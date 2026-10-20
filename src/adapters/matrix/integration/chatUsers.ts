@@ -40,7 +40,11 @@ export async function waitFor<T>(
  */
 export async function startUser(
   username: string,
-  options: { isNewDevice?: boolean } = {}
+  options: {
+    isNewDevice?: boolean
+    /** The user does not prove who they are again (a popup closed). */
+    refusesReauthentication?: boolean
+  } = {}
 ): Promise<ChatUser> {
   if (!options.isNewDevice) await registerUser(HOMESERVER, username, PASSWORD)
   const response = await createClient({ baseUrl: HOMESERVER }).loginRequest({
@@ -66,7 +70,7 @@ export async function startUser(
         } catch (error) {
           const session = (error as { data?: { session?: string } }).data
             ?.session
-          if (!session) throw error
+          if (!session || options.refusesReauthentication) throw error
           await makeRequest({
             type: 'm.login.password',
             identifier: { type: 'm.id.user', user: username },

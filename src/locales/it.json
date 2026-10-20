@@ -1091,7 +1091,8 @@
     "not_encrypted": "Questa conversazione non è cifrata.",
     "unknown_command": "Questo comando non esiste. Inizia con « // » per inviare un testo che inizia con « / ».",
     "address_taken": "questo indirizzo è già in uso",
-    "invalid_color": "questo colore non è valido"
+    "invalid_color": "questo colore non è valido",
+    "reauthentication_failed": "La tua identità non è stata confermata: la finestra di accesso è stata chiusa o bloccata. Riprova e consenti la finestra."
   },
   "archive": {
     "title": "Archivio",
