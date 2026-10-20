@@ -1090,7 +1090,8 @@
     "not_encrypted": "Cette conversation n’est pas chiffrée.",
     "unknown_command": "Cette commande n’existe pas. Commencez par « // » pour envoyer un texte qui commence par « / ».",
     "address_taken": "cette adresse est déjà prise",
-    "invalid_color": "cette couleur n'est pas valide"
+    "invalid_color": "cette couleur n'est pas valide",
+    "reauthentication_failed": "Votre identité n’a pas été confirmée : la fenêtre de connexion a été fermée ou bloquée. Réessayez et autorisez la fenêtre."
   },
   "archive": {
     "title": "Archives",

@@ -5157,3 +5157,22 @@ frame of the video under the mark, from the same file the timeline already
 fetches and caches for the message (no thumbnail is sent with a video). The
 cost: a video not yet shown in the timeline is fetched to draw its tile, as
 an image is.
+
+## D267. Resetting the identity destroys nothing before the server accepts it (asked by Clément, 2026-10-20; completes D14)
+
+- « Reset your identity » makes the new cross-signing identity first, the
+  one step where the server asks the user to sign in again. Meanwhile the
+  secret storage is only set aside (its secrets stay), and put back if the
+  server refuses; the key that opens it also puts it back when the tab
+  closed in between. The secret storage and the key backup are replaced
+  only once the server accepts. Before,
+  `resetEncryption` of the SDK deleted the backup and the secret storage
+  first: a sign-in refused or a popup cut (the COOP of #350) left an account
+  that no device and no key could unlock.
+- The key of the old identity is removed from ToM before the new one is
+  kept: ToM never replaces a key, and the next device read the old one.
+- A popup of the SSO that closes is no longer a refusal by itself: the
+  request is replayed with its session, and the server says whether the
+  user signed in (a page that lost its opener cannot tell the app).
+- A refused re-authentication reads « Your identity was not confirmed… »,
+  no longer « An error occurred ».

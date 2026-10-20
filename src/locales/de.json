@@ -1090,7 +1090,8 @@
     "not_encrypted": "Diese Unterhaltung ist nicht verschlüsselt.",
     "unknown_command": "Diesen Befehl gibt es nicht. Beginnen Sie mit « // », um einen Text zu senden, der mit « / » beginnt.",
     "address_taken": "diese Adresse ist vergeben",
-    "invalid_color": "diese Farbe ist ungültig"
+    "invalid_color": "diese Farbe ist ungültig",
+    "reauthentication_failed": "Ihre Identität wurde nicht bestätigt: Das Anmeldefenster wurde geschlossen oder blockiert. Versuchen Sie es erneut und lassen Sie das Fenster zu."
   },
   "archive": {
     "title": "Archiv",

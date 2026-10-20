@@ -1090,7 +1090,8 @@
     "not_encrypted": "Cuộc trò chuyện này không được mã hóa.",
     "unknown_command": "Lệnh này không tồn tại. Bắt đầu bằng « // » để gửi văn bản bắt đầu bằng « / ».",
     "address_taken": "địa chỉ này đã được dùng",
-    "invalid_color": "màu này không hợp lệ"
+    "invalid_color": "màu này không hợp lệ",
+    "reauthentication_failed": "Danh tính của bạn chưa được xác nhận: cửa sổ đăng nhập đã bị đóng hoặc bị chặn. Hãy thử lại và cho phép cửa sổ."
   },
   "archive": {
     "title": "Lưu trữ",
