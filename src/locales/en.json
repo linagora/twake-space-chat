@@ -648,6 +648,7 @@
     "pushBody": "New message",
     "pushInRoom": "in",
     "pushEncryptedBody": "You have an encrypted message",
+    "pushAssistantRequest": "wants to bring their assistant into the conversation",
     "closedTab": {
       "on": "Notifications also arrive when Twake Chat is closed. Encrypted messages show without their text.",
       "off": "Notifications arrive only while Twake Chat is open."

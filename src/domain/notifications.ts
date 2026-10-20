@@ -63,6 +63,8 @@ export interface IncomingNotice extends IncomingMessage {
   senderName: string
   /** Empty for a message that cannot be read. */
   text: string
+  /** Not a message: a request to bring an assistant in, which the screen words. */
+  isAssistantRequest?: boolean
 }
 
 /** What this device does with notifications, chosen by the user. */

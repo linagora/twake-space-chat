@@ -5169,6 +5169,26 @@ an image is.
 - The end-to-end test asserts the button is not covered or clipped, its pen
   has a size and a colour other than its background.
 
+## D268. A request to bring an assistant in notifies the other members (asked by Clément, 2026-10-20; fixes D132)
+
+- The request is a state event (`app.twake.chat.assistant_request`), which no
+  default push rule matches (`.m.rule.message` wants `m.room.message`) and
+  which the client counted as no incoming message: the other member got no
+  notification, in the app or with the tab closed.
+- The client writes an underride push rule for it (`app.twake.chat.assistant_request`,
+  type and `content.requested` true, action notify), as it does for the ring
+  of a call (D106); a room set to « nothing » stays silent, and Synapse never
+  pushes a user their own event. The push worker words it with
+  `assistant_body` of the pusher.
+- The open app tells it as a mention with its own text, never the text of the
+  event (it has none).
+- A request from someone else, still standing and not answered by the user,
+  counts as one unread and one mention on the row and in the totals
+  (`readMainState`), as a mention does. It stops counting when the user
+  answers it (Oui / Non) or the room is read up to it: the read receipt
+  points to the request, which is the latest event of the room while it
+  waits.
+
 ## D268. Loading screen of the Flutter client, with its Lottie (asked by Clément, 2026-10-20)
 
 Request: « Pour le loader au début, là c'est une sorte de circular avec truc
