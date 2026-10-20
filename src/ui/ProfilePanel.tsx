@@ -339,7 +339,7 @@ export function ProfilePanel({
           {isDirect ? null : (
             <PanelTile
               data-testid="profile-message"
-              icon={<ChatBubble />}
+              icon={<Icon icon={ChatBubble} />}
               label={t('profile.message')}
               disabled={message.isPending}
               onClick={() => {
