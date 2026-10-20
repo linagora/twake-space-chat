@@ -129,7 +129,7 @@ point) are in `DECISION.md`: read it first.
   new encryption session, as the assistant asks when it no longer accepts
   the keys of a message. Rooms created by the app let any
   member write that state. Each user has one assistant, provisioned by ToM
-  (`TomBotProvisioning`) on their request only (D98): the page reads it
+  (`TomBotProvisioning`) on their request only (D98, from Settings › Assistant, `ui/MyAssistantSetting`; the room list has no assistant button, its room is pinned at the top): the page reads it
   (`GET /_twake/v1/bots/me`, 404 `M_BOT_NOT_FOUND` while there is none) and
   « Activate my assistant » creates it (`POST`, with the timezone of the
   browser, which ToM writes in the profile of the bot). « My assistant » opens
