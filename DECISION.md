@@ -5094,3 +5094,15 @@ everywhere, following the Figma design.
 - Chat background: the Figma gradient (default), none (the paper of the theme), ocean, sunset, forest: CSS gradients, each with its dark version. Offered only while the theme does not come from the common settings, as asked. None inside Twake Space (D99).
 - Shades of grey for colour blindness: `filter: grayscale(1)` on the root element.
 - Not done: the paddings of the room list (the compact view already reduces them) and a larger text size (« Large » already exists). The design waits for the review of Swann.
+
+## D262. Three fixes from the feedback of 2026-10-20 (asked by Clément, 2026-10-20; updates D170, D187)
+
+- The user is never one of their own contacts: the Contacts screen and the
+  people of the Create page leave out the account itself, which the address
+  book of an organisation lists (a conversation with oneself does not open).
+- The card of a space (D170) sits in the middle of the conversation pane,
+  not at its bottom near where the composer would be.
+- A contact renamed with « Edit » in the info of a direct room shows under
+  that name in the info: the name the user gave in their address book wins
+  over the Matrix name there. Only for a person the user added to their
+  address book (the people of the organisation keep their Matrix name).
