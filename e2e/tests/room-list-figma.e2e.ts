@@ -296,3 +296,40 @@ test('a row follows the colours of NavItem of twake-mui: grey selection, name in
   // The chevron of NavDropdown: the colour of the text
   expect(colours.chevron).toBe(colours.text)
 })
+
+test('the room list header has the folder and Create actions only, rows have a 48 px avatar, the current tab is blue (design review V2)', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Header ${String(Date.now())}`
+  await createRoom(name, 'Hello')
+  await signIn(fixtures)
+  const row = screen.getByTestId('room-row').filter({ hasText: name })
+  await expect(row).toBeVisible({ timeout: 30_000 })
+
+  // No assistant button above the list: it is in Settings › Assistant
+  await expect(screen.getByTestId('open-assistant')).toHaveCount(0)
+  await expect(screen.getByTestId('activate-assistant')).toHaveCount(0)
+  await expect(screen.getByTestId('recover-assistant')).toHaveCount(0)
+  await expect(screen.getByTestId('new-folder')).toBeVisible()
+  await expect(screen.getByTestId('create-room')).toBeVisible()
+
+  // The avatar of Figma: 48 px, the name in the text colour, the icon tokens
+  const sizes = await browser.evaluate(
+    ([testId]) => {
+      const el = [...document.querySelectorAll('[data-testid="room-row"]')]
+        .find(node => node.textContent?.includes(testId ?? ''))
+        ?.querySelector('.MuiAvatar-root')
+      const rect = el?.getBoundingClientRect()
+      return rect ? [Math.round(rect.width), Math.round(rect.height)] : []
+    },
+    [name]
+  )
+  expect(sizes).toEqual([48, 48])
+
+  // The current tab of the bottom bar is the primary colour
+  const navColor = await browser.evaluate(() => {
+    const nav = document.querySelector('[data-testid="nav-chat"]')
+    return nav ? getComputedStyle(nav).color : ''
+  })
+  // #0A84FF, the main of the palette of twake-mui
+  expect(navColor).toBe('rgb(10, 132, 255)')
+})

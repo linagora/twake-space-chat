@@ -134,12 +134,9 @@ const LEVEL_INDENT = 3
 /** The room a small button of the row takes, with a few pixels to spare. */
 const MENU_BUTTON_WIDTH = 32
 /** The avatar of a row at the top, of a room of a space, of the reduced view. */
-const AVATAR_SIZE = { top: 32, child: 20, dense: 24 }
+const AVATAR_SIZE = { top: 48, child: 32, dense: 24 }
 
-/**
- * The size of the avatar of a row: 32 px, 20 px under a space (smaller than
- * the 48 px of Figma, asked by Clément).
- */
+/** The size of the avatar of a row: 48 px as Figma, 32 px under a space. */
 export const roomAvatarSize = (depth: number, isDense: boolean): number =>
   isDense ? AVATAR_SIZE.dense : depth > 0 ? AVATAR_SIZE.child : AVATAR_SIZE.top
 
@@ -360,7 +357,7 @@ export function RoomRow({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'text.secondary',
+              color: 'action.active',
               backgroundColor: 'background.paper',
               boxShadow: `0 0 0 1px ${palette.divider}`
             }}
@@ -410,7 +407,7 @@ export function RoomRow({
                 display: 'inline-flex',
                 flexShrink: 0,
                 alignSelf: 'center',
-                color: 'text.secondary'
+                color: 'action.active'
               }}
             >
               <Icon icon={Pin} size={16} />
@@ -426,7 +423,7 @@ export function RoomRow({
                 display: 'inline-flex',
                 flexShrink: 0,
                 alignSelf: 'center',
-                color: 'text.secondary'
+                color: 'action.active'
               }}
             >
               <VolumeOff
