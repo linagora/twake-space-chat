@@ -4988,3 +4988,11 @@ Bar web ») and « Bubble message »:
 - **On**: a Ban icon beside the remove one on a member row, by the rights rule
   `canBanMember`, with a confirmation and no reason (as D248), and the « Banned »
   section with Unban. The use cases `banMember` / `unbanMember` are unchanged.
+
+## D253. A larger room-type badge on the room list avatars (asked by Clément, 2026-10-20; updates D191, D246)
+
+- The badge telling the kind of a room (space, channel, public, broadcast,
+  voice) on its avatar in the room list is 20 px with a 12 px icon, in
+  place of 14 px and 9 px: those sizes were set for the 32 px avatars of
+  D191, and stayed tiny on the 48 px avatars of D246. Same corner, same
+  colours.
