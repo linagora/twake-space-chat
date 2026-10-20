@@ -5095,6 +5095,31 @@ everywhere, following the Figma design.
 - Shades of grey for colour blindness: `filter: grayscale(1)` on the root element.
 - Not done: the paddings of the room list (the compact view already reduces them) and a larger text size (« Large » already exists). The design waits for the review of Swann.
 
+## D262. Three fixes from the feedback of 2026-10-20 (asked by Clément, 2026-10-20; updates D170, D187)
+
+- The user is never one of their own contacts: the Contacts screen and the
+  people of the Create page leave out the account itself, which the address
+  book of an organisation lists (a conversation with oneself does not open).
+- The card of a space (D170) sits in the middle of the conversation pane,
+  not at its bottom near where the composer would be.
+- A contact renamed with « Edit » in the info of a direct room shows under
+  that name in the info: the name the user gave in their address book wins
+  over the Matrix name there. Only for a person the user added to their
+  address book (the people of the organisation keep their Matrix name).
+
+## D263. Picker, picture, highlight and folders after the feedback of 2026-10-20 (asked by Clément, 2026-10-20; updates D237)
+
+- The emoji picker no longer shows the name of the emoji in focus under
+  the grid; the search by name stays.
+- In the info of a person or a room, a press on its picture shows it across
+  the pane, up to the header, its name and last activity (or member count)
+  on it, as the Telegram reference; a second press brings the round picture
+  back. Only when there is a picture, never for the assistant.
+- The message a search result or a link led to (`?event=`) is
+  highlighted until the next press in the conversation, no longer for good.
+- « New folder » (D237): a search field above the chats to put in it, and
+  no chat without a name, which could not be told apart.
+
 ## D263. The children of a space are not fetched again at each sync (asked by Clément, 2026-10-20; fixes D202)
 
 « Dans le right panel dans edit les toggle se réactivent ou se
