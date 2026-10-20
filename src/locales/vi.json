@@ -902,6 +902,12 @@
     "pause": "Tạm dừng",
     "position": "Vị trí trong tin nhắn thoại"
   },
+  "audio": {
+    "play": "Phát %{name}",
+    "pause": "Tạm dừng",
+    "position": "Vị trí trong tệp âm thanh",
+    "speed": "Tốc độ phát"
+  },
   "voiceRoom": {
     "empty": "Phòng thoại, chưa có ai",
     "inside": "Trong phòng: %{names}"

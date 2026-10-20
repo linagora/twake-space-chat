@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import {
   blobSafeMimeType,
+  isPlayableAudio,
   isPreviewable,
   type Attachment
 } from '@/domain/attachment'
@@ -19,10 +20,13 @@ export function useAttachmentPreview(
   attachment: Attachment | null
 ): string | null | undefined {
   const { app, accountKey } = useChatApp()
-  // A voice message too: its <audio> plays the decrypted file (D54)
+  // A voice message and an audio file too: their <audio> plays the
+  // decrypted file (D54)
   const isImage =
     attachment !== null &&
-    (isPreviewable(attachment) || attachment.voice !== undefined)
+    (isPreviewable(attachment) ||
+      attachment.voice !== undefined ||
+      isPlayableAudio(attachment))
   // eslint-disable-next-line @tanstack/query/exhaustive-deps -- The type of the file of a message never changes
   const { data, isError } = useQuery({
     // Under « media »: live updates do not refetch it (LiveUpdates)

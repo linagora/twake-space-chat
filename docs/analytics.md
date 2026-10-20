@@ -199,6 +199,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `voice_recording_cancelled` | A voice message being recorded is given up | `roomId`, `input` |
 | `voice_message_sent` | A voice message is sent; then `attachment_sent` and its outcome, with `kind`: `audio` | `roomId`, `durationMs`: number, `isAtLimit`: boolean (stopped by the 30-minute limit), `input` |
 | `voice_message_played` | A voice message of the timeline is played | `roomId`, `input` |
+| `audio_played` | An audio file of the timeline (not a voice message) is played | `roomId`, `input` |
 | `poll_created` | A poll is sent (D54); never the question nor the answers | `roomId`, `answerCount`: number, `input` |
 | `poll_create_failed` | | `roomId`, `errorCode` |
 | `poll_voted` | An answer of a poll is chosen | `roomId`, `input` |

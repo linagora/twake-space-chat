@@ -902,6 +902,12 @@
     "pause": "Pausa",
     "position": "Posición en el mensaje de voz"
   },
+  "audio": {
+    "play": "Reproducir %{name}",
+    "pause": "Pausa",
+    "position": "Posición en el archivo de audio",
+    "speed": "Velocidad de reproducción"
+  },
   "voiceRoom": {
     "empty": "Sala de voz, nadie dentro",
     "inside": "En la sala: %{names}"
