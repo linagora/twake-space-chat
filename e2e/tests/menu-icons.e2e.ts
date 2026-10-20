@@ -106,5 +106,14 @@ test('the menu of a message has four sections, « Delete » in red, last (D163, 
     return { remove: colour('message-delete'), edit: colour('message-edit') }
   })
   expect(colours.remove).not.toBe(colours.edit)
+  // The icon of Delete is drawn in the error colour too (design review V3)
+  const icon = await browser.evaluate(() => {
+    const item = document.querySelector('[data-testid="message-delete"]')
+    const svg = item?.querySelector('svg')
+    const text = item ? getComputedStyle(item).color : ''
+    return svg ? { color: getComputedStyle(svg).color, text } : null
+  })
+  expect(icon?.color).toBe(icon?.text)
+  expect(icon?.color).not.toBe(colours.edit)
   await expectNoAxeViolations(browser)
 })

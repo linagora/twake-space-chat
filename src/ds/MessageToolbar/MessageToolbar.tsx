@@ -123,6 +123,8 @@ export interface MessageToolbarMenuItem {
   isDestructive?: boolean
   /** A line above it: the first item of a new section. */
   startsSection?: boolean
+  /** The item opens a dialog. */
+  'aria-haspopup'?: 'dialog'
   'data-testid'?: string
 }
 
@@ -130,6 +132,7 @@ export interface MessageToolbarMenuItem {
  * The menu of the « … » of a message, with the toolbar at its head.
  */
 export function MessageToolbarMenu({
+  id,
   anchor,
   header,
   items,
@@ -138,6 +141,8 @@ export function MessageToolbarMenu({
   align = 'right',
   point
 }: {
+  /** Of the list of items, for the `aria-controls` of its button. */
+  id?: string
   anchor: HTMLElement | null
   /** Opens at the pointer (right click) rather than at `anchor`. */
   point?: { top: number; left: number } | null
@@ -152,13 +157,14 @@ export function MessageToolbarMenu({
 }): ReactElement {
   const isAbove = placement === 'above'
   const list = (
-    <MenuList dense sx={{ p: 0 }}>
+    <MenuList id={id} dense sx={{ p: 0 }}>
       {items.flatMap(item => [
         item.startsSection ? (
           <Divider key={`${item.label}-line`} component="li" sx={{ my: 0.5 }} />
         ) : null,
         <MenuItem
           key={item.label}
+          aria-haspopup={item['aria-haspopup']}
           data-testid={item['data-testid']}
           onClick={() => {
             onClose()

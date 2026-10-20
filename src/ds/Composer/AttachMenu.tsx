@@ -1,6 +1,6 @@
 // The « + » of the composer: alone it picks a file of the computer; with
 // Drive or a poll beside it, it opens a menu of them.
-import { useRef, useState, type ReactElement } from 'react'
+import { useId, useRef, useState, type ReactElement } from 'react'
 
 import { Drive, Icon, Laptop } from '@linagora/twake-icons'
 import { Box } from '@linagora/twake-mui'
@@ -27,6 +27,7 @@ export function AttachMenu({
 }): ReactElement {
   const fileInput = useRef<HTMLInputElement>(null)
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  const menuId = useId()
   // With another source, the « + » opens a menu; alone, it picks a file
   const hasMenu = Boolean(drive ?? poll)
   return (
@@ -51,7 +52,8 @@ export function AttachMenu({
           data-testid="composer-attach"
           {...(hasMenu && {
             'aria-haspopup': 'menu',
-            'aria-expanded': anchor !== null
+            'aria-expanded': anchor !== null,
+            'aria-controls': anchor ? menuId : undefined
           })}
           onClick={event => {
             if (hasMenu) setAnchor(event.currentTarget)
@@ -65,6 +67,7 @@ export function AttachMenu({
       )}
       {/* The same menu as the one of a message and of a room row */}
       <MessageToolbarMenu
+        id={menuId}
         anchor={anchor}
         align="left"
         onClose={() => {
@@ -87,6 +90,7 @@ export function AttachMenu({
                 {
                   label: drive.label,
                   icon: <Icon icon={Drive} size={16} />,
+                  'aria-haspopup': 'dialog' as const,
                   'data-testid': 'composer-drive',
                   onClick: drive.onClick
                 }
@@ -97,6 +101,7 @@ export function AttachMenu({
                 {
                   label: poll.label,
                   icon: <Icon icon={Poll} size={16} />,
+                  'aria-haspopup': 'dialog' as const,
                   'data-testid': 'composer-poll',
                   onClick: poll.onClick
                 }
