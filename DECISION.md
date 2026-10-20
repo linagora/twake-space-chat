@@ -5013,3 +5013,26 @@ Bar web ») and « Bubble message »:
 - **Timeline scroll bar**: hidden (`scrollbar-width: none`), wheel, keys and
   touch still scroll. The `scrollbar-gutter: stable` of PR 496 still moved the
   messages on hover. The e2e `message-stable` checks that the bar takes no width.
+
+## D256. One people picker for Add members, Assign roles and the Create flow (asked by Clément, 2026-10-20; updates D75, D187, D208)
+
+Clément: for adding members the dialog must show the contacts with their
+photos and the search field, and this component must be shared and reused
+everywhere, following the Figma design.
+
+- **`ui/PeopleSelect`** is the one picker (Figma « Add people », D208): the
+  people picked as chips inside the search field, then the people given to it
+  A to Z (`ContactSections`, the row of the Contacts tab), a filled tick at
+  the end of a picked row. The data source is the caller's: it passes the
+  people already filtered by the query it owns.
+- **Add members** lists at once the address book of the user, the members of
+  the space, and (from two letters) the directory of ToM; a Matrix id typed
+  in full is offered. The hint « Type at least two letters » is gone.
+- **Assign roles** uses it over the members of the room (those whose role may
+  change), listed before anything is typed.
+- **New group** (« Add people ») and **new direct chat** (single pick, the
+  field of `PeoplePicker` is gone) use it over the contacts.
+- Test ids: `{prefix}-search`, `-option`, `-picked` (`add-member`, `assign`,
+  `create-people`, `create-person`).
+- The Figma file lists only its cover page to the tools here, so the node was
+  not read again: the existing « Add people » mockup is followed.
