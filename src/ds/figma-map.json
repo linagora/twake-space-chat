@@ -166,15 +166,6 @@
     "status": "no-figma",
     "note": "Layout only: keeps a trigger within its column"
   },
-  "FlatDialog": {
-    "status": "mapped",
-    "figma": {
-      "library": "Library Twake",
-      "key": "541d02c7d2c5381e4bc110e096c115029b7c4d2a",
-      "name": "🔷 dialog"
-    },
-    "note": "Flatter: 12 px corners, grey flat fields"
-  },
   "FloatingWindow": {
     "status": "no-figma",
     "note": "Window of a thread"

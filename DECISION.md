@@ -4859,3 +4859,25 @@ brand colours everywhere over the AA shades of D23.
 - axe keeps every WCAG and best-practice rule but `color-contrast`
   (`e2e/tests/a11y.ts`): the brand blue is 3.6:1 on white, below the 4.5:1
   of AA, so Chat no longer passes AA on colours.
+
+## Dxxx. Create forms, settings rows and dialog buttons as twake-mui (asked by Clément, 2026-10-20; design review V2 of Swann; updates D75, D187)
+
+- **Create** (items 2, 3): « Create » and « Next » are the contained primary
+  button of twake-mui, without the 100 px corners of `PillButton`. `FlatDialog`
+  and `FlatFields` (12 px corners, grey flat fields) are removed: the dialogs
+  are the twake-mui `Dialog` and the fields keep their idle neutral border,
+  primary on focus.
+- **Create page** (item 4): as the Figma node 18782:29071, each entry is a
+  48 px round icon, primary on primary light (no more green, brown and grey
+  tints). « New broadcast » stays (D187); the Figma has « New contact »
+  instead, which the contacts below already cover.
+- **Settings** (item 5): the icon and the label of a row are the primary text
+  colour, the chevron the `action.active` colour.
+- **Dialog buttons** (items 6, 21, 22): one pattern in every dialog, as Library
+  Twake: a text « Cancel » and one contained primary action (error colour for
+  a destructive one). « New poll » had an outlined Cancel; « Before the call »
+  keeps « Encrypt the call » as the secondary action, now outlined, beside the
+  contained « Join the call ».
+- **Destructive** (item 20): every destructive label and icon already uses
+  `error.main` of the palette; no hard-coded red remains but the unread dot of
+  the tab icon (`NotificationsWatcher`, a canvas that cannot read CSS variables).

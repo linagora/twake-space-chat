@@ -100,14 +100,14 @@ export function SettingsList({
                   }
                 }}
               >
-                <ListItemIcon sx={{ minWidth: 0, color: 'inherit' }}>
+                <ListItemIcon sx={{ minWidth: 0, color: palette.text.primary }}>
                   {section.icon}
                 </ListItemIcon>
                 <ListItemText primary={section.label} />
                 <Box
                   component="span"
                   aria-hidden
-                  sx={{ display: 'inline-flex', color: palette.text.secondary }}
+                  sx={{ display: 'inline-flex', color: palette.action.active }}
                 >
                   <Icon icon={Right} />
                 </Box>

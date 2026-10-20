@@ -6,6 +6,7 @@ import {
   Alert,
   Button,
   Checkbox,
+  Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
@@ -15,7 +16,6 @@ import {
 } from '@linagora/twake-mui'
 
 import { parseMatrixUserId } from '@/domain/roomManagement'
-import { FlatDialog } from '@/ds/FlatDialog/FlatDialog'
 import { Highlight } from '@/ds/Highlight/Highlight'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { SearchField } from '@/ds/SearchField/SearchField'
@@ -143,7 +143,7 @@ export function AddMembersDialog({
   }
 
   return (
-    <FlatDialog
+    <Dialog
       open
       fullWidth
       size="small"
@@ -263,6 +263,6 @@ export function AddMembersDialog({
           {t('members.addSubmit')}
         </Button>
       </DialogActions>
-    </FlatDialog>
+    </Dialog>
   )
 }
