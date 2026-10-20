@@ -2,13 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
-import {
-  Folder,
-  Icon,
-  Peoples,
-  Previous,
-  type IconProps
-} from '@linagora/twake-icons'
+import { Icon, Peoples, Previous, type IconProps } from '@linagora/twake-icons'
 import {
   Alert,
   List,
@@ -23,7 +17,7 @@ import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { SearchField } from '@/ds/SearchField/SearchField'
 import { Stack } from '@/ds/Stack/Stack'
 import { TintedIcon } from '@/ds/TintedIcon/TintedIcon'
-import { Campaign } from '@/ds/icons'
+import { Campaign, Space } from '@/ds/icons'
 
 import { ContactSections } from './ContactSections'
 import { useChatApp } from './chatAppContext'
@@ -38,7 +32,7 @@ const ENTRIES: readonly {
 }[] = [
   { kind: 'group', icon: Peoples },
   { kind: 'feed', icon: Campaign },
-  { kind: 'space', icon: Folder },
+  { kind: 'space', icon: Space },
   { kind: 'page', icon: Campaign }
 ]
 
