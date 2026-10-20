@@ -5107,7 +5107,7 @@ everywhere, following the Figma design.
   over the Matrix name there. Only for a person the user added to their
   address book (the people of the organisation keep their Matrix name).
 
-## D263. The Message tile draws its icon like the others (asked by Clément, 2026-10-20; fixes D236)
+## D265. The Message tile draws its icon like the others (asked by Clément, 2026-10-20; fixes D236)
 
 « Les icônes sont vraiment bizarres, il y a un bug de taille, de couleur,
 sur mobile »: the Message tile of the info of a room and of a person put
