@@ -126,7 +126,7 @@
     "openImage": "Ouvrir %{name}",
     "sendFileTitle": "Envoyer %{name}",
     "sendFilesTitle": "Envoyer %{smart_count} fichier |||| Envoyer %{smart_count} fichiers",
-    "caption": "Légende (facultative)",
+    "caption": "Ajouter une légende",
     "video": "Vidéo %{name}",
     "sendFailed": "Le message n'a pas été envoyé. %{reason}",
     "notReady": "La conversation se charge encore, réessayez dans un instant.",
@@ -648,6 +648,7 @@
     "pushBody": "Nouveau message",
     "pushInRoom": "dans",
     "pushEncryptedBody": "Vous avez un message chiffré",
+    "pushAssistantRequest": "demande à faire venir son assistant dans la conversation",
     "closedTab": {
       "on": "Les notifications arrivent aussi quand Twake Chat est fermé. Un message chiffré s’affiche sans son texte.",
       "off": "Les notifications n'arrivent que lorsque Twake Chat est ouvert."

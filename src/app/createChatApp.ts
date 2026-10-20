@@ -701,6 +701,8 @@ export function createChatApp(deps: {
       tellIncomingCall: makeTellIncomingCall({ notifier }),
       /** The ring of a call reaches every device of the user (D106). */
       saveCallRingRule: () => notificationRules.saveCallRingRule(),
+      saveAssistantRequestRule: () =>
+        notificationRules.saveAssistantRequestRule(),
       fetchNotificationDevice: makeFetchNotificationDevice({ notifier }),
       saveNotificationDevice: makeSaveNotificationDevice({
         notifier,

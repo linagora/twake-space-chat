@@ -126,7 +126,7 @@
     "openImage": "Mở %{name}",
     "sendFileTitle": "Gửi %{name}",
     "sendFilesTitle": "Gửi %{smart_count} tệp",
-    "caption": "Chú thích (không bắt buộc)",
+    "caption": "Thêm chú thích",
     "video": "Video %{name}",
     "sendFailed": "Tin nhắn chưa được gửi. %{reason}",
     "notReady": "Phòng vẫn đang tải, hãy thử lại sau giây lát.",
@@ -648,6 +648,7 @@
     "pushBody": "Tin nhắn mới",
     "pushInRoom": "trong",
     "pushEncryptedBody": "Bạn có một tin nhắn được mã hóa",
+    "pushAssistantRequest": "muốn đưa trợ lý của họ vào cuộc trò chuyện",
     "closedTab": {
       "on": "Thông báo vẫn đến khi Twake Chat đã đóng. Tin nhắn được mã hóa hiển thị không kèm nội dung.",
       "off": "Thông báo chỉ đến khi Twake Chat đang mở."

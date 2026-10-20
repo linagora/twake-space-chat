@@ -89,7 +89,10 @@ jest.mock('./chatAppContext', () => ({
       tracking: { trackUiAction: jest.fn() },
       contacts: {},
       profile: {},
-      notifications: { saveCallRingRule: mockSaveCallRingRule }
+      notifications: {
+        saveCallRingRule: mockSaveCallRingRule,
+        saveAssistantRequestRule: jest.fn(() => Promise.resolve())
+      }
     },
     accountKey: 'account',
     userId: '@alice:localhost',

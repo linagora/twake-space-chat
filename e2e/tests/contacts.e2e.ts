@@ -182,11 +182,51 @@ test('the tabs of the left column share the title, rows and avatars of the room 
   const chats = await measure('[data-testid="room-row"]')
   expect(chats).toEqual([22, 56, 48])
 
+  // The header must not jump between the tabs: title, actions, search box
+  const header = (actions: string[], search: string): Promise<number[][]> =>
+    browser.evaluate(
+      ([ids, field]) => {
+        const box = (node: Element | null): number[] => {
+          if (!node) throw new Error('nothing to measure')
+          const r = node.getBoundingClientRect()
+          return [r.x, r.y, r.width, r.height].map(Math.round)
+        }
+        const input = document.querySelector(`[data-testid="${field}"]`)
+        return [
+          box(document.querySelector('h1')),
+          ...ids.map(id =>
+            box(document.querySelector(`[data-testid="${id}"]`))
+          ),
+          box(input?.closest('.MuiInputBase-root') ?? null)
+        ]
+      },
+      [actions, search] as [string[], string]
+    )
+  const chatsHeader = await header(
+    ['new-folder', 'create-room'],
+    'room-list-search'
+  )
+
   await screen.getByTestId('nav-contacts').click()
   await expect(
     screen.getByTestId('contact').filter({ hasText: 'bob' }).first()
   ).toBeVisible({ timeout: 30_000 })
   expect(await measure('[data-testid="contact"]')).toEqual(chats)
+  const contactsHeader = await header(
+    ['contacts-share', 'contacts-add'],
+    'contacts-search'
+  )
+  // [title, first action, second action, search] as [x, y, width, height]
+  // (the width of the title is its text's, not a place on the screen)
+  const gaps = contactsHeader.map((box, i) =>
+    box.map((value, j) =>
+      i === 0 && j === 2 ? 0 : Math.abs(value - chatsHeader[i][j])
+    )
+  )
+  expect(
+    gaps.flat().every(gap => gap <= 1),
+    JSON.stringify({ gaps, chatsHeader, contactsHeader })
+  ).toBe(true)
   // A name typed in lower case starts with a capital (D209)
   const firstLetter = await browser.evaluate(() => {
     const name = document.querySelector(

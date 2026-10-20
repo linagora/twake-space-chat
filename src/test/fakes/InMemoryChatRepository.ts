@@ -404,6 +404,13 @@ export class InMemoryChatRepository
     return Promise.resolve()
   }
 
+  hasAssistantRequestRule = false
+
+  saveAssistantRequestRule(): Promise<void> {
+    this.hasAssistantRequestRule = true
+    return Promise.resolve()
+  }
+
   privateReceipts = false
 
   fetchPrivateReceipts(): Promise<boolean> {

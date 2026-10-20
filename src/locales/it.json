@@ -126,7 +126,7 @@
     "openImage": "Apri %{name}",
     "sendFileTitle": "Invia %{name}",
     "sendFilesTitle": "Invia %{smart_count} file |||| Invia %{smart_count} file",
-    "caption": "Didascalia (facoltativa)",
+    "caption": "Aggiungi didascalia",
     "video": "Video %{name}",
     "sendFailed": "Il messaggio non è stato inviato. %{reason}",
     "notReady": "La stanza è ancora in caricamento, riprova tra un momento.",
@@ -648,6 +648,7 @@
     "pushBody": "Nuovo messaggio",
     "pushInRoom": "in",
     "pushEncryptedBody": "Hai un messaggio cifrato",
+    "pushAssistantRequest": "vuole portare il suo assistente nella conversazione",
     "closedTab": {
       "on": "Le notifiche arrivano anche con Twake Chat chiuso. Un messaggio cifrato appare senza il suo testo.",
       "off": "Le notifiche arrivano solo mentre Twake Chat è aperto."

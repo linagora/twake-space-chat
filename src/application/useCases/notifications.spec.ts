@@ -42,12 +42,31 @@ const setup = (): {
     watch: onScreen =>
       watchNotifications({
         isRoomOnScreen: roomId => roomId === onScreen,
-        onOpen: () => undefined
+        onOpen: () => undefined,
+        assistantRequestText: 'wants an assistant'
       })
   }
 }
 
 describe('watchNotifications', () => {
+  it('tells a request to bring an assistant in with its own words, even with the text hidden', async () => {
+    const { chatRepository, notifier, watch } = setup()
+    watch()
+
+    chatRepository.emitIncoming({
+      ...NOTICE,
+      text: '',
+      isDirect: true,
+      isMention: true,
+      isAssistantRequest: true
+    })
+    await flush()
+
+    expect(notifier.shown).toEqual([
+      { title: 'Bob', body: 'wants an assistant', tag: '$1' }
+    ])
+  })
+
   it('shows a message of a room the user is not looking at, once per message', async () => {
     const { chatRepository, notifier, watch } = setup()
     watch()
