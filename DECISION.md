@@ -4866,9 +4866,9 @@ From the typing bar of the Twake Matrix mockups (« Input typing bar », « Typi
 Bar web ») and « Bubble message »:
 
 - **Message field**: corners of 22 px (was 24), the edge is `divider`
-  (`border/main`, was a darkened secondary text), one line 44 px high, the
-  text 17 px medium on 24 px; the send and microphone button is 44 px
-  (was 48), `primary` blue. Buttons inside the field keep their 24 px icons
+  (`border/main`, was a darkened secondary text), the text 17 px
+  medium on 24 px; the field and the send and microphone button stay 48 px
+  (buttons of 40 px inside, D167), `primary` blue. Buttons inside the field keep their 24 px icons
   (the mockup has 20). Rest of D167 (16 px around, 8 px before the button)
   stands.
 - **Sender name** of a bubble: `primary.main`, 12 px medium, 0.5 px spacing.

@@ -565,6 +565,7 @@ test('a user sends one message to their assistant, quoted as data, from the menu
   // In the menu of the message (D183)
   await message.getByTestId('message-hover').hover()
   await message.getByTestId('message-more').click()
+  await expect(screen.getByTestId('message-ask-assistant')).toHaveText('Ask AI')
   await screen.getByTestId('message-ask-assistant').click()
 
   // The assistant room opens, with the quote: never words of the owner

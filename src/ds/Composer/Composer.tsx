@@ -202,8 +202,8 @@ export function Composer({
   // As in messaging apps: the round button records while the field is empty
   const showMic = Boolean(voice) && !canSend && message.trim() === ''
   const roundButton = {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     // Round, as the send button of the Feed: the theme rounds every button
     // by 12 px with two classes, which `&&` outweighs
     '&&': { borderRadius: '50%' },
@@ -488,7 +488,7 @@ export function Composer({
               alignItems: 'flex-end',
               gap: 0.5,
               // The buttons sit 4 px from every edge, and one line is as
-              // tall as the send button (44 px)
+              // tall as the send button (48 px)
               p: '4px'
             }}
           >

@@ -279,7 +279,7 @@ test('the buttons of the message field keep the same distance to its edges', asy
     }
   })
   expect(bar).toEqual({
-    radius: '24px',
+    radius: '22px',
     round: '50%',
     around: '16px',
     beforeSend: 8
