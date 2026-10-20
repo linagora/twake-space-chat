@@ -740,10 +740,7 @@
     "wallpaper": "Chat-Hintergrund",
     "wallpaperChoice": {
       "default": "Twake-Verlauf",
-      "none": "Keiner",
-      "ocean": "Ozean",
-      "sunset": "Sonnenuntergang",
-      "forest": "Wald"
+      "none": "Keiner"
     },
     "accessibility": "Barrierefreiheit",
     "grayscale": "Graustufen (Farbenblindheit)"
@@ -1200,6 +1197,10 @@
     "comfortable": "Luftig",
     "compact": "Kompakt",
     "sections": "Nach Kategorie",
-    "recent": "Neueste zuerst"
+    "recent": "Neueste zuerst",
+    "step": "Schritt %{current} von %{total}",
+    "back": "Zurück",
+    "next": "Weiter",
+    "preview": "Vorschau"
   }
 }

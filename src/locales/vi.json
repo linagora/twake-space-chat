@@ -740,10 +740,7 @@
     "wallpaper": "Hình nền trò chuyện",
     "wallpaperChoice": {
       "default": "Dải màu Twake",
-      "none": "Không có",
-      "ocean": "Đại dương",
-      "sunset": "Hoàng hôn",
-      "forest": "Rừng"
+      "none": "Không có"
     },
     "accessibility": "Trợ năng",
     "grayscale": "Thang xám (mù màu)"
@@ -1200,6 +1197,10 @@
     "comfortable": "Thoáng",
     "compact": "Gọn",
     "sections": "Theo danh mục",
-    "recent": "Mới nhất"
+    "recent": "Mới nhất",
+    "step": "Bước %{current}/%{total}",
+    "back": "Quay lại",
+    "next": "Tiếp",
+    "preview": "Xem trước"
   }
 }

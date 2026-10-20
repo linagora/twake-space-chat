@@ -740,10 +740,7 @@
     "wallpaper": "Chat background",
     "wallpaperChoice": {
       "default": "Twake gradient",
-      "none": "None",
-      "ocean": "Ocean",
-      "sunset": "Sunset",
-      "forest": "Forest"
+      "none": "None"
     },
     "accessibility": "Accessibility",
     "grayscale": "Shades of grey (colour blindness)"
@@ -1200,6 +1197,10 @@
     "comfortable": "Airy",
     "compact": "Compact",
     "sections": "By category",
-    "recent": "Most recent first"
+    "recent": "Most recent first",
+    "step": "Step %{current} of %{total}",
+    "back": "Back",
+    "next": "Next",
+    "preview": "Preview"
   }
 }

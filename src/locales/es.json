@@ -740,10 +740,7 @@
     "wallpaper": "Fondo del chat",
     "wallpaperChoice": {
       "default": "Degradado Twake",
-      "none": "Ninguno",
-      "ocean": "Océano",
-      "sunset": "Atardecer",
-      "forest": "Bosque"
+      "none": "Ninguno"
     },
     "accessibility": "Accesibilidad",
     "grayscale": "Escala de grises (daltonismo)"
@@ -1200,6 +1197,10 @@
     "comfortable": "Espaciada",
     "compact": "Compacta",
     "sections": "Por categoría",
-    "recent": "Los más recientes"
+    "recent": "Los más recientes",
+    "step": "Paso %{current} de %{total}",
+    "back": "Atrás",
+    "next": "Siguiente",
+    "preview": "Vista previa"
   }
 }

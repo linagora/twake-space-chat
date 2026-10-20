@@ -15,6 +15,8 @@ import {
   Tooltip
 } from '@linagora/twake-mui'
 
+import { rem } from '@/ds/rem'
+
 export interface ReactionChip {
   key: string
   count: number
@@ -35,7 +37,7 @@ const CHIP = {
   height: 28,
   // Over the corners the theme gives every chip
   '&&': { borderRadius: '16px' },
-  fontSize: 14,
+  fontSize: rem(14),
   fontWeight: 500,
   '& .MuiChip-label': { pl: '6px', pr: '8px' }
 }

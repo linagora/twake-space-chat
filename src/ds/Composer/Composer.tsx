@@ -15,6 +15,7 @@ import { Cross, Icon, Send } from '@linagora/twake-icons'
 import { Box, InputBase, Popover, useTheme } from '@linagora/twake-mui'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { rem } from '@/ds/rem'
 
 import { AttachMenu } from './AttachMenu'
 import {
@@ -647,9 +648,9 @@ export function Composer({
                     sx={{
                       typography: 'body1',
                       // « Input typing bar »: 17 px medium on 24 px
-                      fontSize: 17,
+                      fontSize: rem(17),
                       fontWeight: 500,
-                      lineHeight: '24px',
+                      lineHeight: rem(24),
                       py: '6px',
                       minHeight: 36,
                       ...(segments.length > 1 &&
@@ -816,7 +817,7 @@ function CodeCard({
           pr: 5,
           fontFamily:
             'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
-          fontSize: 13,
+          fontSize: rem(13),
           lineHeight: 1.5,
           '& textarea': { whiteSpace: 'pre', overflowX: 'auto' }
         }}

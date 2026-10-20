@@ -13,15 +13,9 @@ type RoomOrder = 'recent' | 'sections'
 export type TextSize = 'small' | 'normal' | 'large'
 /** `own-right`: own messages on the right; `left`: every message on the left. */
 export type BubbleAlign = 'own-right' | 'left'
-/** What lies behind a conversation: the Figma gradient, a plain paper, or another gradient. */
-export type Wallpaper = 'default' | 'none' | 'ocean' | 'sunset' | 'forest'
-export const WALLPAPERS: readonly Wallpaper[] = [
-  'default',
-  'none',
-  'ocean',
-  'sunset',
-  'forest'
-]
+/** What lies behind a conversation: the Figma gradient or a plain paper. */
+export type Wallpaper = 'default' | 'none'
+export const WALLPAPERS: readonly Wallpaper[] = ['default', 'none']
 
 export interface DisplayPreferences {
   clock: ClockFormat

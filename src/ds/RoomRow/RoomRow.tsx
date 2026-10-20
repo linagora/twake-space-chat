@@ -29,6 +29,7 @@ import { firstPreviewLine } from '@/ds/InlineMarkdown/parseInlineMarkdown'
 import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
 import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
 import { Campaign, ExpandMore, Mic, VolumeOff } from '@/ds/icons'
+import { rem } from '@/ds/rem'
 
 /** A direct conversation has none: its avatar is the person (Figma). */
 export type RoomKindBadge =
@@ -383,7 +384,7 @@ export function RoomRow({
             sx={{
               minWidth: 0,
               // Medium, read or not, as the Figma list: the badge tells
-              fontSize: 14,
+              fontSize: rem(14),
               fontWeight: 500,
               letterSpacing: '0.25px',
               // A capital first, whatever its owner typed (D209)

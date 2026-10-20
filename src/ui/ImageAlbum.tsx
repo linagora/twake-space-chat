@@ -217,7 +217,6 @@ export function ImageAlbum({
       time={formatTime(last.sentAt, lang, display.clock)}
       isDense={display.density === 'compact'}
       isAllLeft={display.bubbleAlign === 'left'}
-      textSize={display.textSize}
       status={
         last.isOwn ? (
           <ReadTicks

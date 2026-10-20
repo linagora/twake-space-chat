@@ -33,18 +33,6 @@ describe('wallpaper', () => {
     expect(backgroundOf('light')).toBe('var(--twake-palette-background-paper)')
   })
 
-  it('is the gradient the user picked', () => {
-    document.documentElement.dataset.wallpaper = 'ocean'
-
-    expect(backgroundOf('light')).toBe('rgb(223, 243, 251)')
-  })
-
-  it('is the dark gradient the user picked, in the dark scheme', () => {
-    document.documentElement.dataset.wallpaper = 'ocean'
-
-    expect(backgroundOf('dark')).toBe('rgb(27, 44, 60)')
-  })
-
   it('is the paper of the theme when the user picked none', () => {
     document.documentElement.dataset.wallpaper = 'none'
 
