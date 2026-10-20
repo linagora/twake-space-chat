@@ -77,7 +77,11 @@ describe('devices and identity reset on a real Synapse', () => {
     stranded.chat.stop()
 
     expect(result).toMatchObject({ ok: true })
-    expect(security).toEqual({ isDeviceVerified: true, hasKeyBackup: true })
+    expect(security).toEqual({
+      isDeviceVerified: true,
+      hasKeyBackup: true,
+      hasSecretStorage: true
+    })
   })
 
   it('a key puts back the secret storage a reset left aside (tab closed)', async () => {

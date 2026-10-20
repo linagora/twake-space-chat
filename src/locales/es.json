@@ -382,11 +382,12 @@
     "invalid": "No es la clave de recuperación de tu cuenta.",
     "failed": "La verificación ha fallado, inténtalo de nuevo.",
     "done": "Dispositivo verificado.",
-    "noBackup": "Tu cuenta aún no tiene copia de seguridad de claves. Créala desde otro cliente de Twake.",
+    "noBackup": "Tu cuenta no tiene clave de recuperación ni copia de seguridad de claves. Si ningún otro dispositivo puede verificar este, restablece tu identidad.",
     "unlocking": "Desbloqueando tus mensajes cifrados…",
     "keepKey": "No se ha podido guardar tu clave de recuperación. Guárdala en un lugar seguro: sin ella, tu historial cifrado se pierde con este dispositivo.",
     "keepKeyTitle": "Guarda tu clave de recuperación",
-    "useOtherDevice": "Usar otro dispositivo"
+    "useOtherDevice": "Usar otro dispositivo",
+    "reset": "Restablecer"
   },
   "emoji": {
     "smileys": "Caras",
