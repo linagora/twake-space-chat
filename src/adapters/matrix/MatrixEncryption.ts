@@ -200,6 +200,8 @@ export class MatrixEncryption implements Encryption {
       if ((await storage.getDefaultKeyId()) === keyId) return
       await new Promise(resolve => setTimeout(resolve, STORAGE_ECHO_POLL_MS))
     }
+    // Going on would let the SDK use the former key
+    throw new Error('secret_storage_key_not_synced')
   }
 
   /**
@@ -506,14 +508,18 @@ export class MatrixEncryption implements Encryption {
   }): Promise<SetUpRecoveryResult> {
     const crypto = this.#client.getCrypto()
     if (!crypto) return { ok: false, error: 'request_failed' }
-    try {
-      if (!options.hasCrossSigning) {
+    if (!options.hasCrossSigning) {
+      try {
         await crypto.bootstrapCrossSigning({
           setupNewCrossSigning: true,
           // A first upload needs no proof of identity (MSC3967)
           authUploadDeviceSigningKeys: this.#authenticate
         })
+      } catch {
+        return { ok: false, error: 'reauthentication_failed' }
       }
+    }
+    try {
       const generated: GeneratedSecretStorageKey = options.recoveryKey
         ? {
             privateKey: decodeRecoveryKey(options.recoveryKey),
@@ -529,13 +535,36 @@ export class MatrixEncryption implements Encryption {
           setupNewSecretStorage: true,
           setupNewKeyBackup: true
         })
+      } catch (error) {
+        // The SDK makes the key the default of the secret storage before it
+        // makes the backup: once it is, a lost key locks the account. It is
+        // handed back, and the next verification makes the missing backup
+        if (!(await this.#opensDefaultStorage(generated.privateKey))) {
+          throw error
+        }
       } finally {
         this.#recoveryKey.forget()
       }
       return { ok: true, recoveryKey }
     } catch {
-      return { ok: false, error: 'reauthentication_failed' }
+      return { ok: false, error: 'request_failed' }
     }
+  }
+
+  /**
+   * Whether the key opens the secret storage the account uses now, read
+   * once the sync brought it (the SDK named it a moment ago, maybe).
+   */
+  async #opensDefaultStorage(key: Uint8Array): Promise<boolean> {
+    const storage = this.#client.secretStorage
+    for (let tries = 0; tries < STORAGE_ECHO_TRIES; tries++) {
+      const storageKey = await storage.getKey().catch(() => null)
+      if (storageKey && (await storage.checkKey(key, storageKey[1]))) {
+        return true
+      }
+      await new Promise(resolve => setTimeout(resolve, STORAGE_ECHO_POLL_MS))
+    }
+    return false
   }
 
   async saveHistoryRestore(): Promise<Result<RestoreHistoryError>> {
