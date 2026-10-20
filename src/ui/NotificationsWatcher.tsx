@@ -68,9 +68,10 @@ export function NotificationsWatcher(): null {
           pathname.current === `/rooms/${encodeURIComponent(roomId)}`,
         onOpen: roomId => {
           void navigate(`/rooms/${encodeURIComponent(roomId)}`)
-        }
+        },
+        assistantRequestText: t('notifications.pushAssistantRequest')
       }),
-    [app, navigate]
+    [app, navigate, t]
   )
 
   // Notifications with the tab closed follow this device; kept in line at
@@ -83,7 +84,8 @@ export function NotificationsWatcher(): null {
         body: t('notifications.pushBody'),
         inRoom: t('notifications.pushInRoom'),
         encryptedBody: t('notifications.pushEncryptedBody'),
-        callBody: t('call.isCalling')
+        callBody: t('call.isCalling'),
+        assistantBody: t('notifications.pushAssistantRequest')
       })
     }
     syncWebPush()

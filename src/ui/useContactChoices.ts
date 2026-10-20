@@ -11,7 +11,7 @@ import { addressBookQuery } from './queries'
  * ToM filtered by what is typed, then the directory for who it does not hold.
  */
 export function useContactChoices(query: string): Contact[] {
-  const { app, accountKey } = useChatApp()
+  const { app, accountKey, userId } = useChatApp()
   const { data: book = [] } = useQuery(addressBookQuery(app, accountKey))
   const text = query.trim()
   const { data: found = [] } = useQuery({
@@ -28,5 +28,6 @@ export function useContactChoices(query: string): Contact[] {
   for (const contact of found) {
     if (!shown.some(each => each.userId === contact.userId)) shown.push(contact)
   }
-  return shown
+  // Never the user
+  return shown.filter(contact => contact.userId !== userId)
 }

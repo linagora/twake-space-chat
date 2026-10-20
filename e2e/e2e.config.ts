@@ -71,7 +71,9 @@ export default {
     // The user who activates their assistant (tests/assistant.e2e.ts)
     bob: { username: 'bob@twake.test', password: 'password' },
     // The large account of tests/perf-large.e2e.ts (scripts/seed-large.mjs)
-    perf: { username: 'perf@twake.test', password: 'password' }
+    perf: { username: 'perf@twake.test', password: 'password' },
+    // An account no device nor key can unlock (tests/stranded-identity.mjs)
+    stranded: { username: 'stranded@twake.test', password: 'password' }
   },
   agents: {
     default: {

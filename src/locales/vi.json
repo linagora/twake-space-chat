@@ -126,7 +126,7 @@
     "openImage": "Mở %{name}",
     "sendFileTitle": "Gửi %{name}",
     "sendFilesTitle": "Gửi %{smart_count} tệp",
-    "caption": "Chú thích (không bắt buộc)",
+    "caption": "Thêm chú thích",
     "video": "Video %{name}",
     "sendFailed": "Tin nhắn chưa được gửi. %{reason}",
     "notReady": "Phòng vẫn đang tải, hãy thử lại sau giây lát.",
@@ -368,7 +368,9 @@
     "dangerZone": "Danger zone",
     "leaveThisChat": "Leave this chat",
     "leaveHint": "This group will still remain after you left",
-    "roomSettings": "Settings"
+    "roomSettings": "Settings",
+    "photoLarge": "Xem ảnh lớn",
+    "photoSmall": "Xem ảnh nhỏ"
   },
   "security": {
     "banner": "Thiết bị này chưa được xác minh: một số tin nhắn không đọc được.",
@@ -380,11 +382,12 @@
     "invalid": "Đây không phải khóa khôi phục của tài khoản bạn.",
     "failed": "Xác minh không thành công, hãy thử lại.",
     "done": "Đã xác minh thiết bị.",
-    "noBackup": "Tài khoản của bạn chưa có bản sao lưu khóa. Hãy tạo nó từ một ứng dụng Twake khác.",
+    "noBackup": "Tài khoản của bạn không có khóa khôi phục lẫn bản sao lưu khóa. Nếu không thiết bị nào khác xác minh được thiết bị này, hãy đặt lại danh tính.",
     "unlocking": "Đang mở khóa tin nhắn được mã hóa…",
     "keepKey": "Không thể lưu khóa khôi phục cho bạn. Hãy cất giữ cẩn thận: nếu mất khóa, lịch sử được mã hóa sẽ mất cùng thiết bị này.",
     "keepKeyTitle": "Hãy giữ khóa khôi phục của bạn",
-    "useOtherDevice": "Dùng thiết bị khác"
+    "useOtherDevice": "Dùng thiết bị khác",
+    "reset": "Đặt lại"
   },
   "emoji": {
     "smileys": "Biểu cảm",
@@ -646,6 +649,7 @@
     "pushBody": "Tin nhắn mới",
     "pushInRoom": "trong",
     "pushEncryptedBody": "Bạn có một tin nhắn được mã hóa",
+    "pushAssistantRequest": "muốn đưa trợ lý của họ vào cuộc trò chuyện",
     "closedTab": {
       "on": "Thông báo vẫn đến khi Twake Chat đã đóng. Tin nhắn được mã hóa hiển thị không kèm nội dung.",
       "off": "Thông báo chỉ đến khi Twake Chat đang mở."
@@ -736,10 +740,7 @@
     "wallpaper": "Hình nền trò chuyện",
     "wallpaperChoice": {
       "default": "Dải màu Twake",
-      "none": "Không có",
-      "ocean": "Đại dương",
-      "sunset": "Hoàng hôn",
-      "forest": "Rừng"
+      "none": "Không có"
     },
     "accessibility": "Trợ năng",
     "grayscale": "Thang xám (mù màu)"
@@ -1088,7 +1089,8 @@
     "not_encrypted": "Cuộc trò chuyện này không được mã hóa.",
     "unknown_command": "Lệnh này không tồn tại. Bắt đầu bằng « // » để gửi văn bản bắt đầu bằng « / ».",
     "address_taken": "địa chỉ này đã được dùng",
-    "invalid_color": "màu này không hợp lệ"
+    "invalid_color": "màu này không hợp lệ",
+    "reauthentication_failed": "Danh tính của bạn chưa được xác nhận: cửa sổ đăng nhập đã bị đóng hoặc bị chặn. Hãy thử lại và cho phép cửa sổ."
   },
   "archive": {
     "title": "Lưu trữ",
@@ -1195,6 +1197,10 @@
     "comfortable": "Thoáng",
     "compact": "Gọn",
     "sections": "Theo danh mục",
-    "recent": "Mới nhất"
+    "recent": "Mới nhất",
+    "step": "Bước %{current}/%{total}",
+    "back": "Quay lại",
+    "next": "Tiếp",
+    "preview": "Xem trước"
   }
 }

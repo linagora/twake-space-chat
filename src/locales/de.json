@@ -126,7 +126,7 @@
     "openImage": "%{name} öffnen",
     "sendFileTitle": "%{name} senden",
     "sendFilesTitle": "%{smart_count} Datei senden |||| %{smart_count} Dateien senden",
-    "caption": "Bildunterschrift (optional)",
+    "caption": "Bildunterschrift hinzufügen",
     "video": "Video %{name}",
     "sendFailed": "Die Nachricht wurde nicht gesendet. %{reason}",
     "notReady": "Der Raum wird noch geladen, versuchen Sie es gleich noch einmal.",
@@ -368,7 +368,9 @@
     "dangerZone": "Danger zone",
     "leaveThisChat": "Leave this chat",
     "leaveHint": "This group will still remain after you left",
-    "roomSettings": "Settings"
+    "roomSettings": "Settings",
+    "photoLarge": "Bild groß anzeigen",
+    "photoSmall": "Bild klein anzeigen"
   },
   "security": {
     "banner": "Dieses Gerät ist nicht verifiziert: Einige Nachrichten sind nicht lesbar.",
@@ -380,11 +382,12 @@
     "invalid": "Das ist nicht der Wiederherstellungsschlüssel Ihres Kontos.",
     "failed": "Die Verifizierung ist fehlgeschlagen, versuchen Sie es erneut.",
     "done": "Gerät verifiziert.",
-    "noBackup": "Ihr Konto hat noch keine Schlüsselsicherung. Erstellen Sie sie in einem anderen Twake-Client.",
+    "noBackup": "Ihr Konto hat weder Wiederherstellungsschlüssel noch Schlüsselsicherung. Wenn kein anderes Gerät dieses verifizieren kann, setzen Sie Ihre Identität zurück.",
     "unlocking": "Ihre verschlüsselten Nachrichten werden entsperrt…",
     "keepKey": "Ihr Wiederherstellungsschlüssel konnte nicht für Sie gespeichert werden. Bewahren Sie ihn sicher auf: Ohne ihn geht Ihr verschlüsselter Verlauf mit diesem Gerät verloren.",
     "keepKeyTitle": "Bewahren Sie Ihren Wiederherstellungsschlüssel auf",
-    "useOtherDevice": "Anderes Gerät verwenden"
+    "useOtherDevice": "Anderes Gerät verwenden",
+    "reset": "Zurücksetzen"
   },
   "emoji": {
     "smileys": "Smileys",
@@ -646,6 +649,7 @@
     "pushBody": "Neue Nachricht",
     "pushInRoom": "in",
     "pushEncryptedBody": "Sie haben eine verschlüsselte Nachricht",
+    "pushAssistantRequest": "möchte seinen Assistenten in die Unterhaltung holen",
     "closedTab": {
       "on": "Benachrichtigungen kommen auch an, wenn Twake Chat geschlossen ist. Verschlüsselte Nachrichten erscheinen ohne Text.",
       "off": "Benachrichtigungen kommen nur an, solange Twake Chat geöffnet ist."
@@ -736,10 +740,7 @@
     "wallpaper": "Chat-Hintergrund",
     "wallpaperChoice": {
       "default": "Twake-Verlauf",
-      "none": "Keiner",
-      "ocean": "Ozean",
-      "sunset": "Sonnenuntergang",
-      "forest": "Wald"
+      "none": "Keiner"
     },
     "accessibility": "Barrierefreiheit",
     "grayscale": "Graustufen (Farbenblindheit)"
@@ -1088,7 +1089,8 @@
     "not_encrypted": "Diese Unterhaltung ist nicht verschlüsselt.",
     "unknown_command": "Diesen Befehl gibt es nicht. Beginnen Sie mit « // », um einen Text zu senden, der mit « / » beginnt.",
     "address_taken": "diese Adresse ist vergeben",
-    "invalid_color": "diese Farbe ist ungültig"
+    "invalid_color": "diese Farbe ist ungültig",
+    "reauthentication_failed": "Ihre Identität wurde nicht bestätigt: Das Anmeldefenster wurde geschlossen oder blockiert. Versuchen Sie es erneut und lassen Sie das Fenster zu."
   },
   "archive": {
     "title": "Archiv",
@@ -1195,6 +1197,10 @@
     "comfortable": "Luftig",
     "compact": "Kompakt",
     "sections": "Nach Kategorie",
-    "recent": "Neueste zuerst"
+    "recent": "Neueste zuerst",
+    "step": "Schritt %{current} von %{total}",
+    "back": "Zurück",
+    "next": "Weiter",
+    "preview": "Vorschau"
   }
 }

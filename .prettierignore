@@ -5,3 +5,4 @@ package-lock.json
 e2e/.e2e/
 e2e/.data/
 .claude/
+public/lottie/*.json

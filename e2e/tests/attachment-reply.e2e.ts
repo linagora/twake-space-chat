@@ -27,7 +27,10 @@ test('a photo sent during a reply answers the quoted message', async fixtures =>
   await expect(screen.getByTestId('composer-context')).toBeVisible()
 
   await screen.getByTestId('composer-file').setInputFiles(PHOTO)
-  await screen.getByTestId('attachment-send').click()
+  await screen
+    .getByTestId('attachment-dialog')
+    .getByTestId('composer-send')
+    .click()
 
   // The image shows the quote, and the reply is over
   const sent = screen

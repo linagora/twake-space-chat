@@ -1,7 +1,11 @@
-import { type Room } from 'matrix-js-sdk'
+import { type MatrixEvent, type Room } from 'matrix-js-sdk'
 
 import { type TimelineReadState } from '@/domain/readState'
 
+import {
+  ASSISTANT_REQUEST_TYPE,
+  readAssistantConsent
+} from './assistantConsent'
 import { isMention, isMessage } from './isShownMessage'
 import { ownReadEventId } from './ownReadReceipt'
 
@@ -23,7 +27,27 @@ export function readMainState(
   isIgnored: (userId: string) => boolean = () => false
 ): TimelineReadState {
   const events = room.getLiveTimeline().getEvents()
-  const messages = events.filter(isMessage)
+  // A request to bring an assistant in waits for a yes like a mention (D268):
+  // the one still standing and not answered by the user, from someone else
+  const consent = readAssistantConsent(room)
+  const isPendingRequest = (event: MatrixEvent): boolean =>
+    event.getType() === ASSISTANT_REQUEST_TYPE &&
+    event.getSender() !== userId &&
+    consent.requests.some(
+      request =>
+        request.requesterId === event.getSender() &&
+        request.at === event.getTs() &&
+        request.assistantId === event.getContent().assistant_id
+    ) &&
+    !consent.answers.some(
+      answer =>
+        answer.userId === userId &&
+        answer.assistantId === event.getContent().assistant_id &&
+        answer.at >= event.getTs()
+    )
+  const messages = events.filter(
+    event => isMessage(event) || isPendingRequest(event)
+  )
   const lastReadEventId = ownReadEventId(room, userId)
   const lastOwnIndex = events.findLastIndex(
     event => isMessage(event) && event.getSender() === userId
@@ -42,14 +66,16 @@ export function readMainState(
     .slice(Math.max(lastOwnIndex, receiptIndex) + 1)
     .filter(
       event =>
-        isMessage(event) &&
+        (isMessage(event) || isPendingRequest(event)) &&
         event.getSender() !== userId &&
         !isIgnored(event.getSender() ?? '')
     )
 
   return {
     unreadCount: unread.length,
-    mentionCount: unread.filter(event => isMention(event, userId)).length,
+    mentionCount: unread.filter(
+      event => isPendingRequest(event) || isMention(event, userId)
+    ).length,
     latestEventId: messages.at(-1)?.getId() ?? null
   }
 }

@@ -25,7 +25,6 @@ const renderPicker = (onPick = jest.fn()): jest.Mock => {
             { label: 'Smileys', emojis: ['😀', '😃'] }
           ]}
           labelFor={emoji => `Insert ${emoji}`}
-          nameOf={emoji => (emoji === '😃' ? 'smiling' : undefined)}
           search={{
             label: 'Search',
             resultsLabel: 'Results',
@@ -41,7 +40,7 @@ const renderPicker = (onPick = jest.fn()): jest.Mock => {
 }
 
 describe('EmojiPicker', () => {
-  it('moves with the arrows and shows the name of the emoji in focus', () => {
+  it('moves with the arrows, with no name under the grid', () => {
     renderPicker()
     const first = screen.getByRole('button', { name: 'Insert 🎉' })
     fireEvent.keyDown(first, { key: 'ArrowRight' })
@@ -51,7 +50,10 @@ describe('EmojiPicker', () => {
     fireEvent.keyDown(screen.getByRole('button', { name: 'Insert 😀' }), {
       key: 'ArrowRight'
     })
-    expect(screen.getByTestId('emoji-name').textContent).toBe('smiling')
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Insert 😃' })
+    )
+    expect(screen.queryByTestId('emoji-name')).toBeNull()
   })
 
   it('enters the grid with the down arrow from the search field', () => {

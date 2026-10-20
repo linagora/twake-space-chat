@@ -60,7 +60,36 @@ export function MediaTile({
         }}
       >
         {isVideo ? (
-          <Box component={PlayArrow} sx={{ width: 32, fill: 'currentColor' }} />
+          <>
+            {src ? (
+              // Its first frame, muted and never played in the tile
+              <Box
+                component="video"
+                src={src}
+                muted
+                playsInline
+                preload="metadata"
+                aria-hidden
+                sx={{
+                  position: 'absolute',
+                  inset: 0,
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover'
+                }}
+              />
+            ) : null}
+            <Box
+              component={PlayArrow}
+              sx={{
+                position: 'relative',
+                width: 32,
+                fill: theme =>
+                  src ? theme.vars.palette.common.white : 'currentColor',
+                filter: src ? 'drop-shadow(0 0 4px rgba(0, 0, 0, 0.6))' : 'none'
+              }}
+            />
+          </>
         ) : src ? (
           <Box
             component="img"

@@ -9,7 +9,6 @@ import {
 
 import {
   Dash,
-  Folder,
   Globe,
   Hand,
   Icon,
@@ -40,6 +39,7 @@ import { PicturePicker } from '@/ds/PicturePicker/PicturePicker'
 import { PillButton } from '@/ds/PillButton/PillButton'
 import { Stack } from '@/ds/Stack/Stack'
 import { ToggleRow } from '@/ds/ToggleRow/ToggleRow'
+import { Space } from '@/ds/icons'
 
 import { FramedShell } from './AppFrame'
 import { CreateGroupPeople, type PickedPeople } from './CreateGroupPeople'
@@ -432,7 +432,7 @@ export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
                           {spaces.map(entry => (
                             <MenuItem key={entry.room.id} value={entry.room.id}>
                               <ListItemIcon>
-                                <Icon icon={Folder} />
+                                <Icon icon={Space} />
                               </ListItemIcon>
                               {entry.room.name}
                             </MenuItem>
@@ -488,7 +488,12 @@ export function CreateRoomScreen({
       narrowPane="start"
       banner={<SecurityBanner />}
       start={view}
-      main={<CenteredState text={t('rooms.none')} />}
+      main={
+        <CenteredState
+          image="/images/no-chat-selected.svg"
+          text={t('rooms.none')}
+        />
+      }
     />
   )
 }

@@ -15,6 +15,8 @@ import {
 } from '@linagora/twake-mui'
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
+import { normalizeForSearch } from '@/domain/search'
+import { SearchField } from '@/ds/SearchField/SearchField'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { PersonAvatar } from './PersonAvatar'
@@ -45,14 +47,22 @@ export function FolderDialog({
   const [name, setName] = useState(renaming ?? '')
   const [isPicking, setIsPicking] = useState(false)
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set())
+  const [query, setQuery] = useState('')
   const [isSaving, setIsSaving] = useState(false)
   const [isFailed, setIsFailed] = useState(false)
   const trimmed = name.trim()
   const isTaken =
     trimmed !== renaming &&
     folders.some(folder => folder.toLowerCase() === trimmed.toLowerCase())
-  // A space is a card, not a chat: it is not filed in a folder
-  const choices = entries.filter(entry => !entry.room.isSpace)
+  // A space is a card, not a chat: it is not filed in a folder. A room
+  // without a name could not be told apart
+  const needle = normalizeForSearch(query.trim())
+  const choices = entries.filter(
+    entry =>
+      !entry.room.isSpace &&
+      entry.room.name.trim() !== '' &&
+      normalizeForSearch(entry.room.name).includes(needle)
+  )
 
   const save = async (): Promise<void> => {
     setIsSaving(true)
@@ -93,6 +103,24 @@ export function FolderDialog({
             <Typography variant="body2" color="text.secondary">
               {t('folders.pick', { name: trimmed })}
             </Typography>
+            <Stack paddingY={1}>
+              <SearchField
+                size="small"
+                placeholder={t('rooms.search')}
+                value={query}
+                onChange={event => {
+                  setQuery(event.target.value)
+                }}
+                onClear={() => {
+                  setQuery('')
+                }}
+                componentsProps={{
+                  inputBase: {
+                    inputProps: { 'data-testid': 'folder-search' }
+                  }
+                }}
+              />
+            </Stack>
             <List data-testid="folder-rooms">
               {choices.map(entry => {
                 const labelId = `${titleId}-${entry.room.id}`

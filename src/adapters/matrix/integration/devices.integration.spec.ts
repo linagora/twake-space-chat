@@ -1,5 +1,5 @@
 // Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
-import { startUser, type ChatUser } from './chatUsers'
+import { startUser, waitFor, type ChatUser } from './chatUsers'
 
 const RUN = String(Date.now())
 
@@ -49,6 +49,58 @@ describe('devices and identity reset on a real Synapse', () => {
     )
     expect(
       (await first.app.encryption.fetchDeviceSecurity()).isDeviceVerified
+    ).toBe(true)
+  })
+
+  it('keeps the backup and the secret storage when the server is refused the proof', async () => {
+    const refusing = await startUser(`devices${RUN}`, {
+      isNewDevice: true,
+      refusesReauthentication: true
+    })
+    const crypto = first.chat.client.getCrypto()
+    const backup = await crypto?.getKeyBackupInfo()
+
+    const result = await refusing.app.encryption.resetIdentity('pointer')
+    refusing.chat.stop()
+
+    expect(result).toEqual({ ok: false, error: 'reauthentication_failed' })
+    expect((await crypto?.getKeyBackupInfo())?.version).toBe(backup?.version)
+    // The secret storage set aside, then put back, reaches it by the sync
+    expect(await waitFor(async () => crypto?.isSecretStorageReady())).toBe(true)
+  })
+
+  it('resets from a device that cannot unlock the account', async () => {
+    const stranded = await startUser(`devices${RUN}`, { isNewDevice: true })
+
+    const result = await stranded.app.encryption.resetIdentity('pointer')
+    const security = await stranded.app.encryption.fetchDeviceSecurity()
+    stranded.chat.stop()
+
+    expect(result).toMatchObject({ ok: true })
+    expect(security).toEqual({
+      isDeviceVerified: true,
+      hasKeyBackup: true,
+      hasSecretStorage: true
+    })
+  })
+
+  it('a key puts back the secret storage a reset left aside (tab closed)', async () => {
+    const reset = await first.app.encryption.resetIdentity('pointer')
+    const recoveryKey = reset.ok && !reset.keySaved ? reset.recoveryKey : ''
+    await first.chat.client.secretStorage.setDefaultKeyId(null)
+    const later = await startUser(`devices${RUN}`, { isNewDevice: true })
+
+    const result = await later.app.encryption.verifyDevice(
+      recoveryKey,
+      'keyboard'
+    )
+    later.chat.stop()
+
+    expect(result).toEqual({ ok: true })
+    expect(
+      await waitFor(async () =>
+        first.chat.client.getCrypto()?.isSecretStorageReady()
+      )
     ).toBe(true)
   })
 })

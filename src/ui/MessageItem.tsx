@@ -598,7 +598,6 @@ function MessageItemView({
       time={formatTime(message.sentAt, lang, display.clock)}
       isDense={display.density === 'compact'}
       isAllLeft={display.bubbleAlign === 'left'}
-      textSize={display.textSize}
       jumboEmoji={
         message.attachment ||
         message.location ||
