@@ -5095,7 +5095,7 @@ everywhere, following the Figma design.
 - Shades of grey for colour blindness: `filter: grayscale(1)` on the root element.
 - Not done: the paddings of the room list (the compact view already reduces them) and a larger text size (« Large » already exists). The design waits for the review of Swann.
 
-## D262. The children of a space are not fetched again at each sync (asked by Clément, 2026-10-20; fixes D202)
+## D263. The children of a space are not fetched again at each sync (asked by Clément, 2026-10-20; fixes D202)
 
 « Dans le right panel dans edit les toggle se réactivent ou se
 redésactivent tout seuls. » The GIFs switch of a channel failed with
