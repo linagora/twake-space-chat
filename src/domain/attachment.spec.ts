@@ -2,6 +2,7 @@ import {
   blobSafeMimeType,
   computeAttachmentKind,
   computeWaveform,
+  isPlayableAudio,
   isPreviewable,
   MAX_PREVIEW_BYTES,
   type Attachment
@@ -29,6 +30,14 @@ describe('isPreviewable', () => {
     expect(isPreviewable({ ...image, size: MAX_PREVIEW_BYTES + 1 })).toBe(false)
     expect(isPreviewable(makeAttachment('video', 'a.mp4'))).toBe(true)
     expect(isPreviewable(makeAttachment('audio', 'a.ogg'))).toBe(false)
+    expect(isPlayableAudio(makeAttachment('audio', 'a.mp3'))).toBe(true)
+    expect(isPlayableAudio(makeAttachment('file', 'a.pdf'))).toBe(false)
+    expect(
+      isPlayableAudio({
+        ...makeAttachment('audio', 'a.mp3'),
+        size: MAX_PREVIEW_BYTES + 1
+      })
+    ).toBe(false)
     expect(isPreviewable(makeAttachment('file', 'a.pdf'))).toBe(false)
   })
 })

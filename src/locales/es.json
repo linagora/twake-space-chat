@@ -704,6 +704,7 @@
     "showList": "Mostrar la lista de conversaciones"
   },
   "display": {
+    "autoplay": "Reproducir imágenes animadas automáticamente",
     "density": "Disposición",
     "densityChoice": {
       "compact": "Compacta",
@@ -901,6 +902,12 @@
     "play": "Reproducir el mensaje de voz",
     "pause": "Pausa",
     "position": "Posición en el mensaje de voz"
+  },
+  "audio": {
+    "play": "Reproducir %{name}",
+    "pause": "Pausa",
+    "position": "Posición en el archivo de audio",
+    "speed": "Velocidad de reproducción"
   },
   "voiceRoom": {
     "empty": "Sala de voz, nadie dentro",

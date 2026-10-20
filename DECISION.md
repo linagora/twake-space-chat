@@ -5053,6 +5053,28 @@ everywhere, following the Figma design.
 - Not done: the list of sent invitations is « Not on Web » in the Notion
   comparison; the old `contacts.sent` section stays as it was.
 
+## D258. An audio file gets a player; one sound at a time (asked by Clément, 2026-10-19; Notion comparison)
+
+- An `m.audio` that is not a voice message (an mp3 sent as a file) used to
+  show as a file chip. It now shows `ds/AudioPlayer`: play / pause, a slider
+  to seek, the time, the speed (1×, 1.5×, 2×, 0.5×, in the order of the
+  Flutter client) and the download. Over 20 MB (`MAX_PREVIEW_BYTES`) it stays
+  a file chip (`isPlayableAudio`).
+- One sound at a time, voice messages included: playing one pauses the one
+  before (`ds/playAlone`), as the Flutter client does.
+- Analytics: `audio_played`; the download is `attachment_opened`.
+
+## D259. Animated images play by themselves only if the user wants it (asked by Clément, 2026-10-19; Notion comparison)
+
+- A switch « Autoplay animated images » in Settings > Appearance, kept per
+  user in the account data `app.twake.chat.autoplay` (`{ enabled }`), so it
+  follows the user on every device. As in Flutter, one switch.
+- Without a choice saved, it follows `prefers-reduced-motion`: reduced
+  motion means no autoplay.
+- Off, a GIF of the timeline (single message or album tile) shows its first
+  frame; a click opens the viewer, which plays it. Videos already wait for a
+  click. WebP and APNG are not covered.
+
 ## D260. The selection bar pins or unpins all the ticked messages at once (asked by Clément, 2026-10-19; Notion comparison; completes D183)
 
 - The bar of the message selection mode (D183) gets « Pin », or « Unpin »

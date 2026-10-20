@@ -255,6 +255,7 @@ export type UiActionEvent =
       input: InputMethod
     }
   | { name: 'voice_message_played'; roomId: string; input: InputMethod }
+  | { name: 'audio_played'; roomId: string; input: InputMethod }
   | {
       name: 'room_search_advanced_toggled'
       roomId: string
@@ -628,6 +629,8 @@ export type AnalyticsEvent =
   | { name: 'notification_settings_failed'; errorCode: string }
   | { name: 'private_receipts_changed'; isPrivate: boolean; input: InputMethod }
   | { name: 'private_receipts_failed'; errorCode: string }
+  | { name: 'autoplay_changed'; isAutoplay: boolean; input: InputMethod }
+  | { name: 'autoplay_failed'; errorCode: string }
   | {
       name: 'notification_device_changed'
       browser: boolean

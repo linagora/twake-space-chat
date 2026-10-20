@@ -704,6 +704,7 @@
     "showList": "Show the room list"
   },
   "display": {
+    "autoplay": "Play animated images automatically",
     "density": "Layout",
     "densityChoice": {
       "compact": "Compact",
@@ -901,6 +902,12 @@
     "play": "Play the voice message",
     "pause": "Pause",
     "position": "Position in the voice message"
+  },
+  "audio": {
+    "play": "Play %{name}",
+    "pause": "Pause",
+    "position": "Position in the audio file",
+    "speed": "Playback speed"
   },
   "voiceRoom": {
     "empty": "Voice room, nobody in it",

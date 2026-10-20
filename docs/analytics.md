@@ -199,6 +199,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `voice_recording_cancelled` | A voice message being recorded is given up | `roomId`, `input` |
 | `voice_message_sent` | A voice message is sent; then `attachment_sent` and its outcome, with `kind`: `audio` | `roomId`, `durationMs`: number, `isAtLimit`: boolean (stopped by the 30-minute limit), `input` |
 | `voice_message_played` | A voice message of the timeline is played | `roomId`, `input` |
+| `audio_played` | An audio file of the timeline (not a voice message) is played | `roomId`, `input` |
 | `poll_created` | A poll is sent (D54); never the question nor the answers | `roomId`, `answerCount`: number, `input` |
 | `poll_create_failed` | | `roomId`, `errorCode` |
 | `poll_voted` | An answer of a poll is chosen | `roomId`, `input` |
@@ -244,6 +245,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `notification_settings_failed` | | `errorCode` |
 | `private_receipts_changed` | The switch of private read receipts in the security settings | `isPrivate`, `input` |
 | `private_receipts_failed` | | `errorCode` |
+| `autoplay_changed` | The switch of animated images playing by themselves in the display settings | `isAutoplay`, `input` |
+| `autoplay_failed` | | `errorCode` |
 | `notification_device_changed` | Browser notifications, sound and the text of the message in them, on this device | `browser`: boolean, `sound`: boolean, `showText`: boolean, `permission`: `default`, `granted`, `denied`, `unsupported`, `input` |
 
 ### Rooms and people

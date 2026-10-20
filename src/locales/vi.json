@@ -704,6 +704,7 @@
     "showList": "Hiện danh sách cuộc trò chuyện"
   },
   "display": {
+    "autoplay": "Tự động phát ảnh động",
     "density": "Bố cục",
     "densityChoice": {
       "compact": "Gọn",
@@ -901,6 +902,12 @@
     "play": "Phát tin nhắn thoại",
     "pause": "Tạm dừng",
     "position": "Vị trí trong tin nhắn thoại"
+  },
+  "audio": {
+    "play": "Phát %{name}",
+    "pause": "Tạm dừng",
+    "position": "Vị trí trong tệp âm thanh",
+    "speed": "Tốc độ phát"
   },
   "voiceRoom": {
     "empty": "Phòng thoại, chưa có ai",

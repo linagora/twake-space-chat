@@ -161,6 +161,33 @@ export function makeSavePrivateReceipts(deps: {
     )
 }
 
+export type FetchAutoplay = () => Promise<boolean | null>
+
+export function makeFetchAutoplay(deps: {
+  accountPrefs: Pick<AccountPrefs, 'fetchAutoplay'>
+}): FetchAutoplay {
+  return () => deps.accountPrefs.fetchAutoplay()
+}
+
+export type SaveAutoplay = (
+  isAutoplay: boolean,
+  input: InputMethod
+) => Promise<Result<RoomRequestError>>
+
+export function makeSaveAutoplay(deps: {
+  accountPrefs: Pick<AccountPrefs, 'saveAutoplay'>
+  analytics: Analytics
+}): SaveAutoplay {
+  const { accountPrefs, analytics } = deps
+  return (isAutoplay, input) =>
+    tracked(
+      analytics,
+      { name: 'autoplay_changed', isAutoplay, input },
+      () => accountPrefs.saveAutoplay(isAutoplay),
+      errorCode => ({ name: 'autoplay_failed', errorCode })
+    )
+}
+
 export type DeleteChat = (
   roomId: string,
   input: InputMethod

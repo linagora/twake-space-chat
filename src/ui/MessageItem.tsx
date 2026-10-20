@@ -30,12 +30,18 @@ import { Button, Chip, Popover, Tooltip, Typography } from '@linagora/twake-mui'
 
 import { openCallInTwakeSpace } from '@/app/twakeSpace'
 import { type OpenQuestion } from '@/domain/assistantQuestion'
-import { computeWaveform, isGif, MAX_WAVEFORM_VALUE } from '@/domain/attachment'
+import {
+  computeWaveform,
+  isGif,
+  isPlayableAudio,
+  MAX_WAVEFORM_VALUE
+} from '@/domain/attachment'
 import { fitPreview, formatDuration } from '@/domain/format'
 import { countJumboEmoji } from '@/domain/jumboEmoji'
 import { openStreetMapUrl } from '@/domain/location'
 import { describeEmote, type Message } from '@/domain/message'
 import { parsePermalink, type ParsedPermalink } from '@/domain/permalink'
+import { AudioPlayer } from '@/ds/AudioPlayer/AudioPlayer'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
 import { MessageBubble } from '@/ds/MessageBubble/MessageBubble'
@@ -67,9 +73,11 @@ import { formatAge, formatFileSize, formatTime } from './format'
 import { roomListQuery } from './queries'
 import { readRecentEmojis, rememberEmoji } from './recentEmojis'
 import { useAttachmentPreview } from './useAttachmentPreview'
+import { useAutoplay } from './useAutoplay'
 import { useI18n } from './useI18n'
 import { type MessageActions } from './useMessageActions'
 import { useIsMyAssistant } from './useMyBot'
+import { useStillFrame } from './useStillFrame'
 import { useVisitorReactionsOf } from './visitorReactions'
 
 export const AVATAR_SIZE = 32
@@ -399,6 +407,11 @@ function MessageItemView({
   const attachment = isHiddenGif ? null : message.attachment
   const preview = useAttachmentPreview(roomId, message.id, attachment)
   const [isViewerOpen, setIsViewerOpen] = useState(false)
+  const isAutoplay = useAutoplay()
+  const still = useStillFrame(
+    preview ?? null,
+    !isAutoplay && attachment?.mimeType === 'image/gif'
+  )
 
   const download = async (): Promise<void> => {
     if (attachment) {
@@ -681,6 +694,27 @@ function MessageItemView({
             })
           }}
         />
+      ) : attachment && preview !== null && isPlayableAudio(attachment) ? (
+        <AudioPlayer
+          src={preview ?? null}
+          duration={attachment.duration ?? 0}
+          playLabel={t('audio.play', { name: attachment.name })}
+          pauseLabel={t('audio.pause')}
+          positionLabel={t('audio.position')}
+          speedLabel={t('audio.speed')}
+          downloadLabel={t('chat.download', { name: attachment.name })}
+          formatTime={formatDuration}
+          onPlay={() => {
+            app.tracking.trackUiAction({
+              name: 'audio_played',
+              roomId,
+              input: 'pointer'
+            })
+          }}
+          onDownload={() => {
+            void download()
+          }}
+        />
       ) : attachment && preview !== null && attachment.kind === 'video' ? (
         <VideoPreview
           src={preview ?? null}
@@ -694,7 +728,7 @@ function MessageItemView({
         />
       ) : attachment && preview !== null ? (
         <ImagePreview
-          src={preview ?? null}
+          src={still}
           alt={message.text || attachment.name}
           {...fitPreview(attachment.dimensions, PREVIEW_SIDE)}
           label={t('chat.openImage', { name: attachment.name })}

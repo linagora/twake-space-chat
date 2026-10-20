@@ -704,6 +704,7 @@
     "showList": "Gesprächsliste einblenden"
   },
   "display": {
+    "autoplay": "Animierte Bilder automatisch abspielen",
     "density": "Layout",
     "densityChoice": {
       "compact": "Kompakt",
@@ -901,6 +902,12 @@
     "play": "Sprachnachricht abspielen",
     "pause": "Pause",
     "position": "Position in der Sprachnachricht"
+  },
+  "audio": {
+    "play": "%{name} abspielen",
+    "pause": "Pause",
+    "position": "Position in der Audiodatei",
+    "speed": "Wiedergabegeschwindigkeit"
   },
   "voiceRoom": {
     "empty": "Sprachraum, niemand drin",

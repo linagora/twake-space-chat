@@ -16,6 +16,10 @@
     "status": "no-figma",
     "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
+  "AudioPlayer": {
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
+  },
   "AppBar": {
     "status": "mapped",
     "figma": {

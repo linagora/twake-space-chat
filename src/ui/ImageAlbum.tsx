@@ -19,9 +19,11 @@ import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
 import { formatTime } from './format'
 import { useAttachmentPreview } from './useAttachmentPreview'
+import { useAutoplay } from './useAutoplay'
 import { useI18n } from './useI18n'
 import { type MessageActions } from './useMessageActions'
 import { useIsMyAssistant } from './useMyBot'
+import { useStillFrame } from './useStillFrame'
 
 /**
  * One image of an album, still a message of its own: its menu of actions,
@@ -49,6 +51,11 @@ function AlbumTile({
   const { attachment } = message
   const preview = useAttachmentPreview(roomId, message.id, attachment)
   const [isViewerOpen, setIsViewerOpen] = useState(false)
+  const isAutoplay = useAutoplay()
+  const still = useStillFrame(
+    preview ?? null,
+    !isAutoplay && attachment?.mimeType === 'image/gif'
+  )
   if (!attachment) return null
   return (
     <AlbumTileFrame
@@ -57,7 +64,7 @@ function AlbumTile({
       isHighlighted={isHighlighted}
       image={
         <ImagePreview
-          src={preview ?? null}
+          src={still}
           alt={attachment.name}
           {...albumTileSize(isWide)}
           isFlush
