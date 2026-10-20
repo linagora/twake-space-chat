@@ -5157,3 +5157,14 @@ frame of the video under the mark, from the same file the timeline already
 fetches and caches for the message (no thumbnail is sent with a video). The
 cost: a video not yet shown in the timeline is fetched to draw its tile, as
 an image is.
+
+## D267. The pen on the picture of a room is a visible button (asked by Clément, 2026-10-20; fixes « broken icon button », D104)
+
+- In « Edit » of the info of a room, the pen over the picture was a pale
+  circle with no pen in it (the tester's « broken icon button »): a bare
+  primary icon button, transparent, drew a blue pen over the edge of the
+  photo, and only its hover tint showed. It is now
+  the Fab of twake-mui, small and primary, the tinted round button meant for
+  an action over a picture, kept named and with its tooltip.
+- The end-to-end test asserts the button is not covered or clipped, its pen
+  has a size and a colour other than its background.
