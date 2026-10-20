@@ -8,6 +8,7 @@ import {
   Checkbox,
   Chip,
   Collapse,
+  Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
@@ -36,7 +37,6 @@ import {
 } from '@/domain/roomManagement'
 import { DetailPage } from '@/ds/DetailPage/DetailPage'
 import { FabDock } from '@/ds/FabDock/FabDock'
-import { FlatDialog } from '@/ds/FlatDialog/FlatDialog'
 import { GroupLabel } from '@/ds/GroupLabel/GroupLabel'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { MenuButton } from '@/ds/MenuButton/MenuButton'
@@ -357,7 +357,7 @@ function AssignRolesDialog({
   )
 
   return (
-    <FlatDialog
+    <Dialog
       open
       fullWidth
       size="small"
@@ -578,6 +578,6 @@ function AssignRolesDialog({
           </Button>
         )}
       </DialogActions>
-    </FlatDialog>
+    </Dialog>
   )
 }

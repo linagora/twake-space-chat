@@ -44,3 +44,41 @@ test('a group is created from the left panel while a room stays open', async fix
     timeout: 30_000
   })
 })
+
+test('the Create page and its button follow twake-mui: primary light icons of 48 px, a standard contained button (design review V2)', async fixtures => {
+  const { screen, browser } = fixtures
+  await signIn(fixtures)
+  await screen.getByTestId('create-room').click()
+  await expect(screen.getByTestId('create-hub')).toBeVisible()
+
+  const icon = await browser.evaluate(() => {
+    const entry = document.querySelector('[data-testid="create-feed"]')!
+    const round = entry.querySelector('[aria-hidden="true"]')!
+    const style = getComputedStyle(round)
+    const probe = document.createElement('span')
+    probe.style.color = 'var(--twake-palette-primary-light)'
+    document.body.append(probe)
+    const light = getComputedStyle(probe).color
+    probe.remove()
+    return { width: style.width, background: style.backgroundColor, light }
+  })
+  expect(icon.width).toBe('48px')
+  expect(icon.background).toBe(icon.light)
+
+  await screen.getByTestId('create-group').click()
+  await screen.getByTestId('create-group-next').click()
+  const button = await browser.evaluate(() => {
+    const el = document.querySelector('[data-testid="create-submit"]')!
+    const style = getComputedStyle(el)
+    const probe = document.createElement('span')
+    probe.style.color = 'var(--twake-palette-primary-main)'
+    document.body.append(probe)
+    const main = getComputedStyle(probe).color
+    probe.remove()
+    return {
+      background: style.backgroundColor,
+      main
+    }
+  })
+  expect(button.background).toBe(button.main)
+})
