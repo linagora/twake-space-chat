@@ -44,11 +44,11 @@ export function makeVerifyDevice(deps: {
       { name: 'device_verification_submitted', method, input },
       async (): Promise<Result<VerifyDeviceUseCaseError>> => {
         const key = normalizeRecoveryKey(recoveryKey)
-        if (key === null) return { ok: false, error: 'empty_key' }
-        const { hasKeyBackup } = await encryption.fetchDeviceSecurity()
-        return encryption.saveDeviceVerification(key, {
-          createMissingBackup: !hasKeyBackup
-        })
+        return key === null
+          ? { ok: false, error: 'empty_key' }
+          : encryption.saveDeviceVerification(key, {
+              createMissingBackup: true
+            })
       },
       errorCode => ({ name: 'device_verification_failed', method, errorCode }),
       () => ({ name: 'device_verification_succeeded', method })

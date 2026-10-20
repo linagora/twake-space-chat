@@ -35,10 +35,8 @@ describe('verifyDevice', () => {
     ])
   })
 
-  it('makes the missing backup of an account that has none', async () => {
-    const analytics = new InMemoryAnalytics()
-    const withBackup = new InMemoryEncryption({ validKey: KEY })
-    const withoutBackup = new InMemoryEncryption({
+  it('lets a typed key make the missing backup', async () => {
+    const encryption = new InMemoryEncryption({
       validKey: KEY,
       security: {
         isDeviceVerified: false,
@@ -46,18 +44,11 @@ describe('verifyDevice', () => {
         hasSecretStorage: true
       }
     })
+    const analytics = new InMemoryAnalytics()
 
-    await makeVerifyDevice({ encryption: withBackup, analytics })(
-      KEY,
-      'keyboard'
-    )
-    await makeVerifyDevice({ encryption: withoutBackup, analytics })(
-      KEY,
-      'keyboard'
-    )
+    await makeVerifyDevice({ encryption, analytics })(KEY, 'keyboard')
 
-    expect(withBackup.createdBackups).toBe(0)
-    expect(withoutBackup.createdBackups).toBe(1)
+    expect(encryption.createdBackups).toBe(1)
   })
 
   it('reports a wrong key and never a success', async () => {

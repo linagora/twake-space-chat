@@ -5351,6 +5351,8 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
   (`backup_not_ready`): the storage holds no backup key and nothing made one.
 - A key typed on an account without backup now makes it
   (`createMissingBackup`), as the unlock with the key of ToM does after its
-  wait. Never when a backup exists: it is read, never replaced.
+  wait. Never over a backup the server has, asked just before: a device
+  setting up writes its backup a moment after its identity, and a reset
+  would delete it (the roast of the change found that race).
 - The device downloads the public keys of the identity before that step:
   a device just started has not, and importing the identity failed.
