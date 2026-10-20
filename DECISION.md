@@ -4860,7 +4860,7 @@ brand colours everywhere over the AA shades of D23.
   (`e2e/tests/a11y.ts`): the brand blue is 3.6:1 on white, below the 4.5:1
   of AA, so Chat no longer passes AA on colours.
 
-## Dxxx. Room list header, rows and icons (asked by Clément, 2026-10-20; design review V2 of Swann; updates D98, D191)
+## D246. Room list header, rows and icons (asked by Clément, 2026-10-20; design review V2 of Swann; updates D98, D191)
 
 Swann's items 7, 8, 9 and 14.
 
