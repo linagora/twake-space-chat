@@ -5,7 +5,7 @@ import { expect } from 'e2e'
  * The rules of RGAA 4.1 that axe can check: WCAG 2.1 and 2.2, levels A and
  * AA, then its best practices (landmarks, headings, one main...). The
  * contrast of colours is left out: the app takes the brand colours of
- * twake-mui as they are (DECISION.md Dxxx, reverses D23).
+ * twake-mui as they are (DECISION.md D245, reverses D23).
  */
 const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
