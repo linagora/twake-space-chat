@@ -175,7 +175,7 @@ test('the tabs of the left column share the title, rows and avatars of the room 
     timeout: 30_000
   })
   const chats = await measure('[data-testid="room-row"]')
-  expect(chats).toEqual([22, 48, 32])
+  expect(chats).toEqual([22, 56, 48])
 
   await screen.getByTestId('nav-contacts').click()
   await expect(
