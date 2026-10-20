@@ -5120,7 +5120,7 @@ everywhere, following the Figma design.
 - « New folder » (D237): a search field above the chats to put in it, and
   no chat without a name, which could not be told apart.
 
-## D263. The children of a space are not fetched again at each sync (asked by Clément, 2026-10-20; fixes D202)
+## D277. The children of a space are not fetched again at each sync (asked by Clément, 2026-10-20; fixes D202)
 
 « Dans le right panel dans edit les toggle se réactivent ou se
 redésactivent tout seuls. » The GIFs switch of a channel failed with
@@ -5189,7 +5189,7 @@ an image is.
   points to the request, which is the latest event of the room while it
   waits.
 
-## D268. Loading screen of the Flutter client, with its Lottie (asked by Clément, 2026-10-20)
+## D278. Loading screen of the Flutter client, with its Lottie (asked by Clément, 2026-10-20)
 
 Request: « Pour le loader au début, là c'est une sorte de circular avec truc
 connexion : reprends le design de l'écran de loading de Flutter pour ce
