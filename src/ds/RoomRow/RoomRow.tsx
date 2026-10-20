@@ -437,7 +437,12 @@ export function RoomRow({
               data-testid="room-time"
               data-gives-way
               // On the right, past a short name and its icon
-              sx={{ flexShrink: 0, ml: 'auto', fontWeight: 500 }}
+              sx={{
+                flexShrink: 0,
+                ml: 'auto',
+                fontWeight: 500,
+                color: palette.text.secondary
+              }}
             >
               {time}
             </Typography>
@@ -475,7 +480,7 @@ export function RoomRow({
                   color="text.secondary"
                   noWrap
                   data-testid="room-row-detail"
-                  sx={{ fontStyle: 'italic' }}
+                  sx={{ fontStyle: 'italic', color: palette.text.secondary }}
                 >
                   {detail}
                 </Typography>
@@ -489,7 +494,7 @@ export function RoomRow({
                   component="div"
                   color="text.secondary"
                   noWrap
-                  sx={{ fontWeight: 500 }}
+                  sx={{ fontWeight: 500, color: palette.text.secondary }}
                 >
                   {sender ? (
                     <Box component="span">
