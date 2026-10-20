@@ -5003,7 +5003,7 @@ Bar web ») and « Bubble message »:
 - The Activity row has no separate person kind (unread, mention, reaction, thread, saved all use the one `ListRowButton`), so it does not use `ContactRow`. Its height still grows with a quoted message.
 - `activity-row-aligned.e2e.ts` keeps the two rows aligned.
 
-## Dxxx. Dialog cleanup and a hidden timeline scroll bar (asked by Clément, 2026-10-20; updates D75, D109)
+## D255. Dialog cleanup and a hidden timeline scroll bar (asked by Clément, 2026-10-20; updates D75, D109)
 
 - **Deleting the message of someone else** (moderator): a plain confirmation
   (title, text, Cancel / Delete), no reason field; the message is redacted
