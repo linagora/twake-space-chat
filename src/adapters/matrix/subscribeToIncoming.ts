@@ -10,6 +10,7 @@ import { describeEmote } from '@/domain/message'
 import { type IncomingNotice } from '@/domain/notifications'
 import { stripBidi } from '@/domain/text'
 
+import { ASSISTANT_REQUEST_TYPE } from './assistantConsent'
 import { isMention, isShownMessage } from './isShownMessage'
 import { readBody } from './readBody'
 
@@ -32,6 +33,29 @@ export function subscribeToIncoming(
     toStartOfTimeline: boolean | undefined
   ): void => {
     if (!room || toStartOfTimeline || event.getTs() < startedAt) return
+    // A state event no push rule of Synapse tells: it asks the other members
+    // for a yes (D132), so it reaches them as a mention, with no text
+    const content = event.getContent()
+    if (
+      event.getType() === ASSISTANT_REQUEST_TYPE &&
+      content.requested === true &&
+      event.getStateKey() === event.getSender() &&
+      event.status === null
+    ) {
+      const senderId = event.getSender() ?? ''
+      listener({
+        roomId: room.roomId,
+        roomName: room.name,
+        messageId: event.getId() ?? '',
+        senderName: stripBidi(event.sender?.name ?? senderId),
+        text: '',
+        isOwn: senderId === userId,
+        isDirect: directRoomIds().has(room.roomId),
+        isMention: true,
+        isAssistantRequest: true
+      })
+      return
+    }
     const deliver = (): void => {
       if (!isShownMessage(event) || event.status !== null) return
       const senderId = event.getSender() ?? ''

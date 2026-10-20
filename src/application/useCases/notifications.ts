@@ -29,6 +29,8 @@ export type WatchNotifications = (screen: {
   onOpen: (roomId: string) => void
   /** The space of a room, which Twake Space opens on a click (D114). */
   spaceOf?: (roomId: string) => string | undefined
+  /** What the notification of a request to bring an assistant in says. */
+  assistantRequestText?: string
 }) => () => void
 
 export function makeWatchNotifications(deps: {
@@ -57,7 +59,11 @@ export function makeWatchNotifications(deps: {
           ? notice.senderName
           : `${notice.senderName} · ${notice.roomName}`,
         // Hidden on a shared screen: the person, never what they wrote
-        body: preferences.showText ? notice.text : '',
+        body: notice.isAssistantRequest
+          ? (screen.assistantRequestText ?? '')
+          : preferences.showText
+            ? notice.text
+            : '',
         // The same message from two tabs, the push worker, or twice: once
         tag: notice.messageId,
         roomId: notice.roomId,

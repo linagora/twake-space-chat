@@ -426,6 +426,7 @@ export function RoomsScreen(): ReactElement {
   // phone of whoever uses Chat only there rings (D106)
   useEffect(() => {
     void app.notifications.saveCallRingRule()
+    void app.notifications.saveAssistantRequestRule()
   }, [app])
   return (
     <>
