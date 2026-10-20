@@ -430,8 +430,9 @@ export function useMessageActions(
             next.add(between)
           }
         } else if (!next.delete(id)) next.add(id)
-        setSelected(next)
-        setAnchorId(id)
+        // The last one unticked leaves the mode, as in WhatsApp
+        setSelected(next.size === 0 ? null : next)
+        setAnchorId(next.size === 0 ? null : id)
       },
       stop: () => {
         setSelected(null)

@@ -5094,3 +5094,15 @@ everywhere, following the Figma design.
 - Chat background: the Figma gradient (default), none (the paper of the theme), ocean, sunset, forest: CSS gradients, each with its dark version. Offered only while the theme does not come from the common settings, as asked. None inside Twake Space (D99).
 - Shades of grey for colour blindness: `filter: grayscale(1)` on the root element.
 - Not done: the paddings of the room list (the compact view already reduces them) and a larger text size (« Large » already exists). The design waits for the review of Swann.
+
+## D263. Picker, picture, selection and folders after the feedback of 2026-10-20 (asked by Clément, 2026-10-20; updates D183, D237)
+
+- The emoji picker no longer shows the name of the emoji in focus under
+  the grid; the search by name stays.
+- In the info of a person or a room, a press on its picture shows it across
+  the pane, up to the header, its name and last activity (or member count)
+  on it, as the Telegram reference; a second press brings the round picture
+  back. Only when there is a picture, never for the assistant.
+- Selection mode (D183): unticking the last ticked message leaves the mode.
+- « New folder » (D237): a search field above the chats to put in it, and
+  no chat without a name, which could not be told apart.

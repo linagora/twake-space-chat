@@ -164,3 +164,28 @@ test('with a file ticked the bar says « 1 file », downloads it, and forwards (
   // The mode ends
   await expect(screen.getByTestId('message-selection-bar')).toHaveCount(0)
 })
+
+test('a press on a ticked message unticks it; the last one unticked leaves the mode', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Untick ${stamp}`
+  const roomId = await createRoom(name, `Seed ${stamp}`)
+  await aliceSays(roomId, `One ${stamp}`)
+  await aliceSays(roomId, `Two ${stamp}`)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const message = (text: string) =>
+    screen.getByTestId('message').filter({ hasText: `${text} ${stamp}` })
+  await expect(message('Two')).toBeVisible({ timeout: 30_000 })
+
+  await message('One').getByTestId('message-hover').hover()
+  await message('One').getByTestId('message-more').click()
+  await screen.getByTestId('message-select').click()
+  await message('Two').click()
+  await expect(message('Two')).toHaveAttribute('aria-checked', 'true')
+  await message('Two').click()
+  await expect(message('Two')).toHaveAttribute('aria-checked', 'false')
+  await message('One').click()
+  await expect(screen.getByTestId('message-selection-bar')).toHaveCount(0)
+  await expect(message('One')).toHaveAttribute('role', 'article')
+})
