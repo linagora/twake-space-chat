@@ -34,7 +34,10 @@ test('a user adds a file from Twake Drive, signing in to the Twake SSO on the wa
   await expect(dialog).toContainText('report.txt', { timeout: 30_000 })
   // Drive took the ID token of the SSO in exchange for its own
   expect(services.exchanged).toContain('"exchange_type":"app"')
-  await screen.getByTestId('attachment-send').click()
+  await screen
+    .getByTestId('attachment-dialog')
+    .getByTestId('composer-send')
+    .click()
 
   await expect
     .poll(async () => (await bobReadsLastContent(roomId)).body, {
@@ -101,7 +104,10 @@ test('inside Twake Space, Drive signs in through a popup and the frame stays', a
   await expect(dialog).toContainText('report.txt', { timeout: 30_000 })
   expect(services.exchanged).toContain('"exchange_type":"app"')
   expect(await browser.url()).toContain(space)
-  await chat.getByTestId('attachment-send').click()
+  await chat
+    .getByTestId('attachment-dialog')
+    .getByTestId('composer-send')
+    .click()
   await expect
     .poll(async () => (await bobReadsLastContent(roomId)).body, {
       timeout: 30_000

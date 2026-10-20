@@ -56,12 +56,13 @@ describe('keepUnchangedMessages', () => {
 })
 
 describe('refreshAccount', () => {
-  it('leaves the queries of ToM alone and refetches the others', async () => {
+  it('leaves the queries of ToM and of the server alone, refetches the others', async () => {
     const queryClient = new QueryClient()
     const keys = [
       ['addressBook', 'a'],
       ['sentInvitations', 'a'],
       ['person', 'a', '@b:x'],
+      ['spaceChildren', 'a', '!space:x'],
       chatKeys.rooms('a')
     ]
     for (const key of keys) queryClient.setQueryData(key, 1)
