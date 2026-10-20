@@ -5120,7 +5120,7 @@ everywhere, following the Figma design.
 - « New folder » (D237): a search field above the chats to put in it, and
   no chat without a name, which could not be told apart.
 
-## Dxxx. A video shows its first frame in the media of a room (asked by Clément, 2026-10-20)
+## D266. A video shows its first frame in the media of a room (asked by Clément, 2026-10-20)
 
 « Missing video thumbnails »: the Media tab of the info of a room or of a
 person drew a video as a grey tile with a play mark. It now shows the first
