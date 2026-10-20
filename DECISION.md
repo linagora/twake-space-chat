@@ -5094,3 +5094,12 @@ everywhere, following the Figma design.
 - Chat background: the Figma gradient (default), none (the paper of the theme), ocean, sunset, forest: CSS gradients, each with its dark version. Offered only while the theme does not come from the common settings, as asked. None inside Twake Space (D99).
 - Shades of grey for colour blindness: `filter: grayscale(1)` on the root element.
 - Not done: the paddings of the room list (the compact view already reduces them) and a larger text size (« Large » already exists). The design waits for the review of Swann.
+
+## Dxxx. A video shows its first frame in the media of a room (asked by Clément, 2026-10-20)
+
+« Missing video thumbnails »: the Media tab of the info of a room or of a
+person drew a video as a grey tile with a play mark. It now shows the first
+frame of the video under the mark, from the same file the timeline already
+fetches and caches for the message (no thumbnail is sent with a video). The
+cost: a video not yet shown in the timeline is fetched to draw its tile, as
+an image is.

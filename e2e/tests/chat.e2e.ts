@@ -658,6 +658,23 @@ test('a user sends a video and sees it play in place, with its length', async fi
     .toEqual([true, true, false])
   // The upload is over: the progress bar is gone
   await expect(screen.getByTestId('upload-progress')).toBeHidden()
+
+  // Its tile in the media of the room shows its first frame, not a blank
+  await showRoomInfo(fixtures)
+  await screen.getByTestId('info-tab-media').click()
+  await expect(screen.getByRole('button', { name: 'clip.mp4' })).toBeVisible()
+  await expect
+    .poll(
+      () =>
+        browser.evaluate(
+          () =>
+            document.querySelector<HTMLVideoElement>(
+              '[data-testid="media-tile"] video'
+            )?.videoWidth ?? 0
+        ),
+      { timeout: 30_000 }
+    )
+    .toBeGreaterThan(0)
 })
 
 test('a user sees who is typing in the header, in place of the members', async fixtures => {
