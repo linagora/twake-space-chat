@@ -11,6 +11,7 @@ import {
   Image,
   Peoples,
   Pin,
+  Shield,
   Videos
 } from '@linagora/twake-icons'
 import {
@@ -35,11 +36,11 @@ export type RoomKindBadge =
   'space' | 'channel' | 'public' | 'broadcast' | 'voice'
 
 const KIND_ICONS = {
-  space: <Icon icon={Cube} size={12} />,
-  channel: <Icon icon={Peoples} size={12} />,
-  public: <Icon icon={Globe} size={12} />,
-  broadcast: <Icon icon={Campaign} size={12} />,
-  voice: <Icon icon={Mic} size={12} />
+  space: <Icon icon={Cube} size={14} />,
+  channel: <Icon icon={Peoples} size={14} />,
+  public: <Icon icon={Globe} size={14} />,
+  broadcast: <Icon icon={Campaign} size={14} />,
+  voice: <Icon icon={Mic} size={14} />
 } satisfies Record<RoomKindBadge, ReactElement>
 
 export interface RoomRowProps {
@@ -69,6 +70,8 @@ export interface RoomRowProps {
   mutedLabel?: string
   /** A favourite (pinned in the mockups): a pin beside the name, named so. */
   pinnedLabel?: string
+  /** The room is end-to-end encrypted: a shield beside the name, named so. */
+  encryptedLabel?: string
   /** An assistant was brought in: its mark beside the name, named so. */
   assistantLabel?: string
   unreadCount: number
@@ -84,11 +87,6 @@ export interface RoomRowProps {
   action?: ReactNode
   /** What the conversation is: a small badge on the avatar tells it. */
   kind?: RoomKindBadge
-  /**
-   * The conversation with the assistant: a shimmering border around the row
-   * (still when the reader asks for less motion).
-   */
-  isShimmering?: boolean
   /**
    * How many spaces up the room sits under, 0 at the top: a room of a space
    * is indented under it, with a small avatar and no badge (Figma).
@@ -241,6 +239,7 @@ export function RoomRow({
   tick,
   mutedLabel,
   pinnedLabel,
+  encryptedLabel,
   assistantLabel,
   unreadCount,
   hasMention,
@@ -250,7 +249,6 @@ export function RoomRow({
   menu,
   action,
   kind,
-  isShimmering = false,
   depth = 0,
   expander,
   detail,
@@ -315,29 +313,7 @@ export function RoomRow({
         // The colours of NavItem of twake-mui: a grey pill, the name in
         // blue (D230)
         '&.Mui-selected': { backgroundColor: palette.action.selected },
-        '&.Mui-selected:hover': { backgroundColor: palette.action.focus },
-        // A light 2 px border with a white glint passing along it, on its own
-        // layer: the fill and the selection of the row stay as they are
-        ...(isShimmering && {
-          '&::before': {
-            content: '""',
-            position: 'absolute',
-            inset: 0,
-            padding: '2px',
-            borderRadius: 'inherit',
-            pointerEvents: 'none',
-            background: `linear-gradient(110deg, transparent 40%, rgba(255, 255, 255, 0.95) 50%, transparent 60%), ${palette.divider}`,
-            backgroundSize: '250% 100%, 100% 100%',
-            backgroundRepeat: 'no-repeat',
-            animation: 'room-row-shimmer 3s ease-in-out infinite',
-            mask: 'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)',
-            maskComposite: 'exclude'
-          },
-          '@keyframes room-row-shimmer': {
-            from: { backgroundPosition: '150% 0, 0 0' },
-            to: { backgroundPosition: '-50% 0, 0 0' }
-          }
-        })
+        '&.Mui-selected:hover': { backgroundColor: palette.action.focus }
       }}
     >
       <Box sx={{ position: 'relative', flexShrink: 0, display: 'flex' }}>
@@ -361,7 +337,7 @@ export function RoomRow({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'action.active',
+              color: 'text.secondary',
               backgroundColor: 'background.paper',
               boxShadow: `0 0 0 1px ${palette.divider}`
             }}
@@ -388,7 +364,7 @@ export function RoomRow({
               letterSpacing: '0.25px',
               // A capital first, whatever its owner typed (D209)
               '&::first-letter': { textTransform: 'uppercase' },
-              color: isSelected ? 'text.primary' : undefined,
+              color: 'text.primary',
               // Its marks right of it, the badge pushed right on its own
               ...(!hasDetails && { alignSelf: 'center' })
             }}
@@ -400,6 +376,22 @@ export function RoomRow({
               label={assistantLabel}
               data-testid="room-assistant"
             />
+          ) : null}
+          {encryptedLabel ? (
+            <Box
+              component="span"
+              role="img"
+              aria-label={encryptedLabel}
+              data-testid="room-encrypted"
+              sx={{
+                display: 'inline-flex',
+                flexShrink: 0,
+                alignSelf: 'center',
+                color: 'text.secondary'
+              }}
+            >
+              <Icon icon={Shield} size={16} />
+            </Box>
           ) : null}
           {pinnedLabel ? (
             <Box

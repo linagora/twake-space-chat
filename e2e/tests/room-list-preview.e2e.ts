@@ -204,3 +204,21 @@ test('the preview of a code block is its first line of code, not an empty line',
     timeout: 30_000
   })
 })
+
+test('an encrypted room shows a shield beside its name, a clear one none', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const secret = `Sealed ${stamp}`
+  const open = `Open ${stamp}`
+  await createRoom(secret, 'Hello', [], { encrypted: true })
+  await createRoom(open, 'Hello')
+  await signIn(fixtures)
+  const row = (name: string) =>
+    screen.getByTestId('room-row').filter({ hasText: name })
+  await expect(row(open)).toBeVisible({ timeout: 30_000 })
+  await expect(row(secret)).toBeVisible({ timeout: 30_000 })
+  await expect(row(secret).getByTestId('room-encrypted')).toHaveAccessibleName(
+    'End-to-end encrypted'
+  )
+  await expect(row(open).getByTestId('room-encrypted')).toHaveCount(0)
+})

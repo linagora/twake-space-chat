@@ -5094,3 +5094,21 @@ everywhere, following the Figma design.
 - Chat background: the Figma gradient (default), none (the paper of the theme), ocean, sunset, forest: CSS gradients, each with its dark version. Offered only while the theme does not come from the common settings, as asked. None inside Twake Space (D99).
 - Shades of grey for colour blindness: `filter: grayscale(1)` on the root element.
 - Not done: the paddings of the room list (the compact view already reduces them) and a larger text size (« Large » already exists). The design waits for the review of Swann.
+
+## Dxxx. Room list rows: text colours, assistant as a regular row, bigger badge, shield (asked by Clément, 2026-10-20; design review V3 of Swann; updates D246, D253)
+
+Items 1, 2, 3 and 5 of the review of Swann Maillard:
+
+- « Use the primary text color for the channel name and the secondary text
+  color for the subtext »: the name is always `text.primary` (selected or
+  not), the sender, preview and time stay `text.secondary`.
+- « Display the AI chat as a regular channel, using the same list item layout »:
+  the assistant row keeps its place at the top but has the layout of any
+  row (48 px avatar, no shimmering border, no special list size). Its avatar
+  is the Figma « avatar IA » (18801:8656): light gradient, sparkle icon.
+- « Increase the group, channel, and space icons … keep the grey icon inside
+  at 14 px »: the badge frame stays 20 px (D253), its icon goes from 12 to
+  14 px, in `text.secondary`.
+- « Show a shield icon in encrypted chats »: a 16 px shield after the name
+  (Figma 18827:12892, `verified_user`), named « End-to-end encrypted »,
+  from `Room.isEncrypted`.

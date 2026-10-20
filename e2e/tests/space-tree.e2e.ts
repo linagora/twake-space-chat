@@ -40,6 +40,28 @@ test('the channels of a space show under it, fold, and a subspace is added from 
   // 20 px on the avatar of 48 px, as the Figma list
   const badge = await spaceRow.getByTestId('room-kind-badge').boundingBox()
   expect(badge?.width).toBe(20)
+  // The icon inside is 14 px (Swann, review V3)
+  const { iconWidth, nameColour, timeColour } = await fixtures.browser.evaluate(
+    () => {
+      const row = document
+        .querySelector('[data-kind="space"]')
+        ?.closest('[data-testid="room-row"]')
+      const colour = (selector: string): string | undefined => {
+        const el = row?.querySelector(selector)
+        return el ? getComputedStyle(el).color : undefined
+      }
+      return {
+        iconWidth: row
+          ?.querySelector('[data-testid="room-kind-badge"] svg')
+          ?.getBoundingClientRect().width,
+        nameColour: colour('[data-testid="room-name"]'),
+        timeColour: colour('[data-testid="room-time"]')
+      }
+    }
+  )
+  expect(iconWidth).toBe(14)
+  // Name in the primary text colour, time in the secondary one
+  expect(nameColour).not.toBe(timeColour)
 
   // Under its space, not among the channels without a space
   await expect

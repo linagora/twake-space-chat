@@ -189,32 +189,29 @@ test('a user opens the encrypted conversation with their assistant, verified by 
     'alice — assistant',
     { timeout: 30_000 }
   )
-  // A shimmering border, and the icon of the assistant in its blue bubble
+  // A regular row (no shimmering border, no badge), its avatar of 48 px
+  // with the icon of the assistant, no initials (Figma 18801:8606)
   expect(
     await fixtures.browser.evaluate(() => {
       const row = document.querySelector(
         '[data-testid="assistant-room"] [data-testid="room-row"]'
       )
       if (!row) return null
+      const avatar = row.querySelector('.MuiAvatar-root')
       return {
         shimmer: getComputedStyle(row, '::before').animationName,
-        // White, right in the bubble
-        icon: (() => {
-          const svg = row.querySelector('.MuiAvatar-root svg')
-          return svg ? getComputedStyle(svg).color : null
-        })(),
-        initials: row.querySelector('.MuiAvatar-root')?.textContent ?? '',
-        // On the blue of the AI button
-        blue: getComputedStyle(
-          row.querySelector('.MuiAvatar-root') ?? row
-        ).backgroundImage.includes('rgb(87, 171, 255)')
+        hasIcon: avatar?.querySelector('svg') != null,
+        initials: avatar?.textContent ?? '',
+        width: avatar?.getBoundingClientRect().width,
+        badge: row.querySelector('[data-testid="room-kind-badge"]') !== null
       }
     })
   ).toEqual({
-    shimmer: 'room-row-shimmer',
-    icon: 'rgb(255, 255, 255)',
+    shimmer: 'none',
+    hasIcon: true,
     initials: '',
-    blue: true
+    width: 48,
+    badge: false
   })
   // The same icon in the conversation: its header and its info panel
   expect(
