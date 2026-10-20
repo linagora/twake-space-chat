@@ -5120,7 +5120,7 @@ everywhere, following the Figma design.
 - « New folder » (D237): a search field above the chats to put in it, and
   no chat without a name, which could not be told apart.
 
-## D262. The first-visit dialog goes step by step with a live preview, the Figma backgrounds only, the text size over the whole app (asked by Clément, 2026-10-20; updates D261)
+## D270. The first-visit dialog goes step by step with a live preview, the Figma backgrounds only, the text size over the whole app (asked by Clément, 2026-10-20; updates D261)
 
 « L'écran de personnalisation doit être étape par étape et il faut avoir une
 vue en direct de ce à quoi ressemble le choix qu'on fait […] Les fonds
