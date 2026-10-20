@@ -319,6 +319,7 @@ export function SecuritySettings(): ReactElement {
             <Button
               color="error"
               variant="outlined"
+              data-testid="identity-reset"
               disabled={reset.isPending}
               onClick={() => {
                 setIsResetting(true)

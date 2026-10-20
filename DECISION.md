@@ -5176,3 +5176,17 @@ an image is.
   user signed in (a page that lost its opener cannot tell the app).
 - A refused re-authentication reads « Your identity was not confirmed… »,
   no longer « An error occurred ».
+
+## D268. A device nothing can unlock is led to the reset (asked by Clément, 2026-10-20; completes D267)
+
+- The banner of an account without key backup and without secret storage
+  no longer says « Create it from another Twake client », which no client
+  can do: it says that no recovery key nor backup exists and offers
+  « Reset », which opens the section where the reset is confirmed. Not
+  inside Twake Space, whose frame shows the room alone.
+- An account with a secret storage but no backup (set up by another client)
+  is offered « Verify », as with a backup: the key or another device still
+  unlocks it, and a reset would lose its history.
+- The popup of the SSO opens in the tab the user last clicked or typed in,
+  no longer in the last tab that called the shared client (a hidden tab
+  polls too, and the browser blocks its popup).

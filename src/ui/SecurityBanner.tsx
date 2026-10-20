@@ -1,8 +1,10 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type ReactElement } from 'react'
+import { useNavigate } from 'react-router'
 
 import { Alert, Button } from '@linagora/twake-mui'
 
+import { isEmbedded } from '@/app/embedSignIn'
 import { type UnlockDeviceOutcome } from '@/application/useCases/unlockDevice'
 
 import { VerifyDeviceDialog } from './VerifyDeviceDialog'
@@ -21,6 +23,7 @@ export function SecurityBanner(): ReactElement | null {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const [isOpen, setIsOpen] = useState(false)
   const [outcome, setOutcome] = useState<UnlockDeviceOutcome | null>(null)
   const [isUnlocking, setIsUnlocking] = useState(
@@ -90,7 +93,7 @@ export function SecurityBanner(): ReactElement | null {
         severity="warning"
         data-testid="security-banner"
         action={
-          security.hasKeyBackup ? (
+          security.hasKeyBackup || security.hasSecretStorage ? (
             <Button
               color="inherit"
               size="small"
@@ -100,10 +103,25 @@ export function SecurityBanner(): ReactElement | null {
             >
               {t('security.verify')}
             </Button>
-          ) : null
+          ) : isEmbedded() ? null : (
+            // No device and no key can unlock the account: the reset of its
+            // identity, confirmed in its section, is the only way out
+            <Button
+              color="inherit"
+              size="small"
+              data-testid="security-banner-reset"
+              onClick={() => {
+                void navigate('/settings/security')
+              }}
+            >
+              {t('security.reset')}
+            </Button>
+          )
         }
       >
-        {security.hasKeyBackup ? t('security.banner') : t('security.noBackup')}
+        {security.hasKeyBackup || security.hasSecretStorage
+          ? t('security.banner')
+          : t('security.noBackup')}
       </Alert>
       <VerifyDeviceDialog
         open={isOpen}

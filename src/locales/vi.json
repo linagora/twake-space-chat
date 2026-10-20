@@ -382,11 +382,12 @@
     "invalid": "Đây không phải khóa khôi phục của tài khoản bạn.",
     "failed": "Xác minh không thành công, hãy thử lại.",
     "done": "Đã xác minh thiết bị.",
-    "noBackup": "Tài khoản của bạn chưa có bản sao lưu khóa. Hãy tạo nó từ một ứng dụng Twake khác.",
+    "noBackup": "Tài khoản của bạn không có khóa khôi phục lẫn bản sao lưu khóa. Nếu không thiết bị nào khác xác minh được thiết bị này, hãy đặt lại danh tính.",
     "unlocking": "Đang mở khóa tin nhắn được mã hóa…",
     "keepKey": "Không thể lưu khóa khôi phục cho bạn. Hãy cất giữ cẩn thận: nếu mất khóa, lịch sử được mã hóa sẽ mất cùng thiết bị này.",
     "keepKeyTitle": "Hãy giữ khóa khôi phục của bạn",
-    "useOtherDevice": "Dùng thiết bị khác"
+    "useOtherDevice": "Dùng thiết bị khác",
+    "reset": "Đặt lại"
   },
   "emoji": {
     "smileys": "Biểu cảm",
