@@ -5332,7 +5332,7 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
 - The popup of the SSO opens only in a tab the user clicked or typed in;
   a tab that just connected is never chosen.
 
-## D280. The popup of a re-authentication opens from the click (asked by Clément, 2026-10-20; completes D268)
+## D280. The popup of a re-authentication opens from the click (asked by Clément, 2026-10-20; completes D269, D271)
 
 - The reset of the identity failed with « the sign-in window was closed or
   blocked »: the browser allows a popup only a few seconds after a click,
@@ -5340,4 +5340,6 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
   set aside, then asks the server, before the popup of the SSO opens.
 - The confirm buttons of the reset and of signing devices out open the
   popup at once, blank; the SSO page of Synapse loads in it when the server
-  asks. It closes when the server asked nothing.
+  asks. It closes when the server asked nothing, even when the screen that
+  asked is gone, and no second one opens while one is open (the same name
+  would load it blank again).

@@ -8,8 +8,9 @@ import { expect } from 'e2e'
 import { expectNoAxeViolations } from './a11y'
 import { signIn } from './flows'
 
-interface Opens {
-  opens: { url: string; allowed: boolean }[]
+interface Popups {
+  allowsPopups: boolean
+  opens: { url: string; allowed: boolean; location: { href: string } }[]
 }
 
 afterEach(async ({ browser }) => {
@@ -49,12 +50,21 @@ test('the popup of the SSO of a reset opens from the click, before the reset wai
   )
   expect(stdout).toContain('READY')
   // Every popup asked is noted, with whether the browser would still allow
-  // it (a click a moment ago), then refused
+  // it (a click a moment ago). Refused while signing in, as a browser does
+  // with no click; a stand-in window once the reset is confirmed
   await browser.addInitScript(`
     window.opens = []
+    window.allowsPopups = false
     window.open = url => {
-      window.opens.push({ url, allowed: navigator.userActivation.isActive })
-      return null
+      const popup = {
+        url,
+        allowed: navigator.userActivation.isActive,
+        closed: false,
+        location: { href: url },
+        close() { this.closed = true }
+      }
+      window.opens.push(popup)
+      return window.allowsPopups ? popup : null
     }
   `)
   await signIn(fixtures, 'stranded')
@@ -64,13 +74,29 @@ test('the popup of the SSO of a reset opens from the click, before the reset wai
   await screen.getByTestId('identity-reset').click()
   // Only the popups of the reset: the sign-in asked its own, with no click
   await browser.evaluate(() => {
-    ;(window as unknown as Opens).opens = []
+    const page = window as unknown as Popups
+    page.opens = []
+    page.allowsPopups = true
   })
   await screen
     .getByRole('dialog')
     .getByRole('button', { name: 'Reset' })
     .click()
 
-  const opens = await browser.evaluate(() => (window as unknown as Opens).opens)
-  expect(opens[0]).toEqual({ url: '', allowed: true })
+  // Opened by the click itself, blank; the SSO page of Synapse loads in it
+  // when the server asks, after the waits of the reset
+  const opens = (): Promise<
+    { url: string; allowed: boolean; href: string }[]
+  > =>
+    browser.evaluate(() =>
+      (window as unknown as Popups).opens.map(popup => ({
+        url: popup.url,
+        allowed: popup.allowed,
+        href: popup.location.href
+      }))
+    )
+  await expect
+    .poll(async () => (await opens())[0]?.href ?? '', { timeout: 30_000 })
+    .toContain('/auth/m.login.sso/fallback/web')
+  expect(await opens()).toMatchObject([{ url: '', allowed: true }])
 })

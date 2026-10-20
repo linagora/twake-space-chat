@@ -2,23 +2,43 @@ import { POPUP_FEATURES } from './embedSignIn'
 
 const NAME = 'twake-chat-reauth'
 
-// Opened by the click, before the waits of the action
+// Opened by the click, before the waits of the action; then in use by the SSO
 let reserved: Window | null = null
+let inUse: Window | null = null
 
 /**
  * Opens the popup of the SSO from the click of an action that may ask who
  * the user is: the browser allows a popup only for a few seconds after a
  * click, and the action (a reset of the identity) may wait longer before
  * the server asks. Gives back what closes it if the server never asked.
+ * Nothing while a popup is open: the same name would reload it blank.
  */
 export function reserveSsoFallbackWindow(): () => void {
+  if ((reserved && !reserved.closed) || (inUse && !inUse.closed)) {
+    return () => undefined
+  }
   const popup = window.open('', NAME, POPUP_FEATURES)
   reserved = popup
   return () => {
-    if (reserved === popup) {
-      popup?.close()
+    if (popup && reserved === popup) {
+      popup.close()
       reserved = null
     }
+  }
+}
+
+/**
+ * Runs an action started by a click with the popup reserved, closed after
+ * it if unused, even when the screen that asked is gone.
+ */
+export async function withSsoFallbackWindow<T>(
+  action: () => Promise<T>
+): Promise<T> {
+  const release = reserveSsoFallbackWindow()
+  try {
+    return await action()
+  } finally {
+    release()
   }
 }
 
@@ -38,12 +58,14 @@ export function openSsoFallbackWindow(url: string): Promise<void> {
       popup = window.open(url, NAME, POPUP_FEATURES)
     }
     reserved = null
+    inUse = popup
     if (!popup) {
       reject(new Error('popup_blocked'))
       return
     }
     const origin = new URL(url).origin
     const finish = (error: Error | null): void => {
+      inUse = null
       window.removeEventListener('message', onMessage)
       window.clearInterval(watch)
       if (error) reject(error)
