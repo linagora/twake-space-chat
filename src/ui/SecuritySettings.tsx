@@ -19,6 +19,7 @@ import {
   Typography
 } from '@linagora/twake-mui'
 
+import { withSsoFallbackWindow } from '@/app/ssoFallbackWindow'
 import { type Device } from '@/domain/encryption'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
@@ -74,7 +75,9 @@ export function SecuritySettings(): ReactElement {
   const refresh = (): Promise<void> => refreshAccount(queryClient, accountKey)
   const remove = useMutation({
     mutationFn: (deviceIds: string[]) =>
-      app.encryption.removeDevice(deviceIds, 'pointer'),
+      withSsoFallbackWindow(() =>
+        app.encryption.removeDevice(deviceIds, 'pointer')
+      ),
     onSuccess: result => {
       if (result.ok) void refresh()
       else
@@ -107,7 +110,8 @@ export function SecuritySettings(): ReactElement {
   })
   const others = devices.filter(device => !device.isCurrent)
   const reset = useMutation({
-    mutationFn: () => app.encryption.resetIdentity('pointer'),
+    mutationFn: () =>
+      withSsoFallbackWindow(() => app.encryption.resetIdentity('pointer')),
     onSuccess: result => {
       if (!result.ok) {
         setProblem(
@@ -339,7 +343,9 @@ export function SecuritySettings(): ReactElement {
           setRemoving(null)
         }}
         onConfirm={() => {
-          if (removing) remove.mutate(removing.ids)
+          if (removing) {
+            remove.mutate(removing.ids)
+          }
           setRemoving(null)
         }}
       />
