@@ -103,6 +103,7 @@ extra_well_known_client_content:
   app.twake.chat:
     enable_invitations: true
     matrix_profile_updates_allowed: false
+    # enable_bans (B2C) stays off here: the tests that need it route the well-known
     support_contact: '@support:localhost'
     # Meet behind the calls (D30): what it does in a call beyond the media
     meet:

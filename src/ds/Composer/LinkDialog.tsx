@@ -3,6 +3,7 @@ import { useId, useState, type ReactElement } from 'react'
 
 import {
   Button,
+  Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
@@ -10,7 +11,6 @@ import {
 } from '@linagora/twake-mui'
 
 import { normalizeUrl, type LinkTarget } from './applyFormat'
-import { FlatDialog } from '../FlatDialog/FlatDialog'
 
 export interface LinkDialogLabels {
   title: string
@@ -39,7 +39,7 @@ export function LinkDialog({
   const address = normalizeUrl(url)
   const isInvalid = url.trim() !== '' && address === null
   return (
-    <FlatDialog
+    <Dialog
       open
       onClose={onCancel}
       size="small"
@@ -91,6 +91,6 @@ export function LinkDialog({
           </Button>
         </DialogActions>
       </form>
-    </FlatDialog>
+    </Dialog>
   )
 }

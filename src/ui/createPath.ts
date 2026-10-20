@@ -16,6 +16,17 @@ export const CREATE_KINDS: readonly CreateKind[] = [
 ]
 
 /**
+ * The room open when Create starts: `/rooms/<id>`, which stays in the centre
+ * while the flow takes the place of the room list. Empty without one, and
+ * inside Twake Space, which has no room list.
+ */
+export function createBase(pathname: string): string {
+  return isEmbedded(pathname)
+    ? ''
+    : (/^\/rooms\/[^/]+/.exec(pathname)?.[0] ?? '')
+}
+
+/**
  * Where a new conversation is made: `/new/<kind>`, `?parent=` a space,
  * `?name=` what was typed in Spotchat. Inside Twake Space under `/embed/`.
  */
@@ -28,10 +39,15 @@ export function createPath(
   if (options.parent) query.set('parent', options.parent)
   if (options.name) query.set('name', options.name)
   const search = query.toString()
-  return `${isEmbedded(pathname) ? '/embed' : ''}/new/${kind}${search ? `?${search}` : ''}`
+  return `${isEmbedded(pathname) ? '/embed' : createBase(pathname)}/new/${kind}${search ? `?${search}` : ''}`
 }
 
 /** The Create page, in place of the room list (D187). */
 export function createHubPath(pathname: string): string {
-  return `${isEmbedded(pathname) ? '/embed' : ''}/new`
+  return `${isEmbedded(pathname) ? '/embed' : createBase(pathname)}/new`
+}
+
+/** The kind a path names, the group when it names none we know. */
+export function asCreateKind(kind: string): CreateKind {
+  return CREATE_KINDS.find(each => each === kind) ?? 'group'
 }

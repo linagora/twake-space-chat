@@ -11,14 +11,14 @@ and the skills it lists. This file only adds what is specific to this app.
 
 Twake Chat is the central area of the Chat tab of Twake Space, nothing around
 it: the message list (bubbles with author, avatar, time, read ticks, own
-messages on the right) (hover: the assistant in blue with its menu, D201, else Forward, and « … »; the menu of the « … » holds the rest; a pinned message shows a pin; ticked messages show a dark bar at the top, D183), the composer (attachment, text, emoji, send) and the
+messages on the right) (hover: Reply and « … »; the menu of the « … », also opened by a right click at the pointer, holds the rest, the assistant too (D201, D234); a pinned message shows a pin; ticked messages show a dark bar at the top, D183), the composer (attachment, text, emoji, send) and the
 info of the room, opened by its header beside the conversation (D192)
-(the header has a « … » menu of the room or of the person, with Delete chat, which
+(the header has a « … » menu of the room or of the person (Report, Room info, Delete chat, Leave room; for a direct message Contact info, Report, Block user, Delete chat), with Delete chat, which
 hides the history for the user alone in the account data
 `app.twake.chat.deleted_chats`, and Block user, D186; DECISION.md D75, on the « Contact info » template, D188: header with back arrow, title and
-« Edit »; avatar, name, member count or last activity, tiles Message / Video / Search /
-More (notification levels, date, links, report; reverses D121; D162),
-description, « Edit » to change picture, name and description and to turn encryption on for good (D104, D203; a direct message, in the clear by default, gets the encryption switch alone), share link with copy (never the alias of the bridge of Space, D162), Members / Media / Links / Files tabs, no Members in a direct message, D161; its card has the Matrix id, phone and e-mail with copy, « Leave chat » and « Block user », which reverses D109 on leaving). Light and dark
+« Edit »; avatar, name, member count or last activity, tiles Message (a generic bubble) / Video / Search (turns the panel into the search, advanced search hidden) /
+More (notification levels, date, links, e-mail, report; reverses D121; D162),
+description, « Edit », a view of the panel closed by « Done » (D236), to change picture, name and description, to turn encryption on for good, the per-room switches of the owner and the roles (« Assign roles » › « Permissions »: roles change nowhere else) (D104, D203; a direct message, in the clear by default, edits the name of the person when in the address book and gets the encryption switch), share link with copy (never the alias of the bridge of Space, D162), Members / Media / Links / Files tabs, no Members in a direct message, D161; its card has the Matrix id, phone and e-mail with copy, « Leave chat » and « Block user », which reverses D109 on leaving). Light and dark
 themes. The info pane is a 360 px column beside the
 conversation from 769 px up, as wide as the list (`ds/ChatShell/layout.ts`); where
 the conversation would keep less than 360 px it floats over it (D220). Around them, Chat always draws its own frame, whatever
@@ -62,7 +62,6 @@ sends none (D94).
 The product decisions (a space and its channels, Discord-like threads, entry
 point) are in `DECISION.md`: read it first.
 
-
 - **SDK**: `matrix-js-sdk` (Rust crypto). Protocol types stay in
   `src/adapters/matrix/`, the only folder that may import it (ESLint).
 - **Layers**: the screens call the use cases of `ChatApp`
@@ -85,9 +84,10 @@ point) are in `DECISION.md`: read it first.
   takes part in (`src/domain/readState.ts`). Marking a room as read sends a
   receipt for the main timeline and for every unread thread.
 - **Create** (DECISION.md D187, D208, updates D75): the pen of the room list opens
-  the Create page `/new` (`ui/CreatePage`: group chat, feed, space, broadcast,
+  the Create page `/new` (`/rooms/:id/new` from a room, which stays open in the centre while Create replaces the list) (`ui/CreatePage`: group chat, feed, space, broadcast,
   then the contacts A to Z, each opening its direct room); the folder opens
-  `/new/space`. A new group is two steps (« Add people », « Create a group »)
+  « New folder » (name, then the chats to put in it: `u.<name>` tags, one chip each in the
+  filters of the list; a Space is made from `/new`). A new group is two steps (« Add people », « Create a group »)
   with `NewRoom.isEncrypted`, in the clear unless the creator asks; never
   encrypted and public. Every `/new/:kind` takes the place of the room list
   too, its button wide and round at the foot (D208); inside Twake Space, in
@@ -95,6 +95,7 @@ point) are in `DECISION.md`: read it first.
   what it offers ticked, encryption only where the room has it. « Browse
   public groups », under the search of the room list, lists the public
   directory not joined yet (`PublicRoomsDialog`, D202).
+- **Invitations** (D248): every invitation, direct, group or space, is joined at once (`acceptInvites`, run by `LiveUpdates`), never from an ignored person; the room list has no « Invitations » section, no Join / Decline. A room joined from an invitation starts with its history unread (`ownReadEventId`). Banning a member asks for no reason.
 - **Sign-in**: the Matrix session comes from the SSO of Synapse (Synapse
   delegates to the Twake identity provider): `buildSsoLoginUrl`, then
   `loginWithToken` on the `loginToken` of the callback. The session is
@@ -128,7 +129,7 @@ point) are in `DECISION.md`: read it first.
   new encryption session, as the assistant asks when it no longer accepts
   the keys of a message. Rooms created by the app let any
   member write that state. Each user has one assistant, provisioned by ToM
-  (`TomBotProvisioning`) on their request only (D98): the page reads it
+  (`TomBotProvisioning`) on their request only (D98, from Settings › Assistant, `ui/MyAssistantSetting`; the room list has no assistant button, its room is pinned at the top): the page reads it
   (`GET /_twake/v1/bots/me`, 404 `M_BOT_NOT_FOUND` while there is none) and
   « Activate my assistant » creates it (`POST`, with the timezone of the
   browser, which ToM writes in the profile of the bot). « My assistant » opens
@@ -224,9 +225,9 @@ No file may import `posthog-js` (ESLint).
 
 ## Accessibility
 
-Every e2e test ends with axe (`e2e/tests/a11y.ts`): a violation fails it.
-Take colours from the theme (`src/app/theme.ts` corrects twake-mui for AA,
-DECISION.md D23) and, in `ds/`, from `theme.vars` so that they follow the
+Every e2e test ends with axe (`e2e/tests/a11y.ts`): a violation fails it,
+except the contrast of colours. Take colours from the theme, the palette of
+twake-mui untouched (DECISION.md D245, reverses D23), and, in `ds/`, from `theme.vars` so that they follow the
 dark scheme. A list holds list items only; a new view focuses its title
 (`PaneHeader focusKey`). A button drawn as an icon is `ds/IconAction`: its
 name shows in a tooltip on hover and keyboard focus, never in a native
@@ -318,7 +319,7 @@ encrypted on the device with a key derived from the one of the crypto store
 
 `discoverTwakeServices` reads the well-known of the homeserver: ToM, identity
 and federated identity servers, the LiveKit server of the calls, and the
-switches of `app.twake.chat` (invitations, profile updates). Matrix works
+switches of `app.twake.chat` (invitations, profile updates, `enable_bans`: off unless true, D252). Matrix works
 without any of them. `parseClientConfig` reads the `config.json` of the client.
 `TomDirectory` searches contacts and invites by e-mail or phone through ToM
 (`searchContacts` and `inviteContact` are null in `ChatApp` without ToM). See

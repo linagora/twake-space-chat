@@ -6,6 +6,7 @@ import {
   makeAddContact,
   makeInviteContact,
   makeRemoveContact,
+  makeUpdateContact,
   makeSearchContacts
 } from './directory'
 
@@ -115,5 +116,26 @@ describe('addContact and removeContact', () => {
       'contact_added',
       'contact_removed'
     ])
+  })
+})
+
+describe('updateContact', () => {
+  it('renames a person of the address book and tracks it', async () => {
+    const directory = new InMemoryDirectory({})
+    const analytics = new InMemoryAnalytics()
+    await makeAddContact({ directory, analytics })(
+      { userId: BOB.userId, displayName: BOB.displayName },
+      'pointer'
+    )
+    const [added] = await directory.fetchAddressBook()
+
+    await makeUpdateContact({ directory, analytics })(
+      added?.contactId ?? '',
+      { userId: BOB.userId, displayName: 'Bobby' },
+      'pointer'
+    )
+
+    expect((await directory.fetchAddressBook())[0]?.displayName).toBe('Bobby')
+    expect(analytics.events.at(-1)?.name).toBe('contact_updated')
   })
 })

@@ -26,9 +26,11 @@ export function EmbedNotifications(): null {
     () =>
       app.notifications.watchNotifications({
         isRoomOnScreen: roomId =>
-          document.visibilityState !== 'visible' ||
-          (document.hasFocus() &&
-            pathname.current === `/embed/rooms/${encodeURIComponent(roomId)}`),
+          document.visibilityState === 'visible' &&
+          document.hasFocus() &&
+          pathname.current === `/embed/rooms/${encodeURIComponent(roomId)}`,
+        // A hidden frame leaves the notification to the worker, not the sound
+        isShownByWorker: () => document.visibilityState !== 'visible',
         // Twake Space opens the space on a click
         onOpen: () => undefined,
         spaceOf: roomId => {

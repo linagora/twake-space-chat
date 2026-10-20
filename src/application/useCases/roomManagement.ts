@@ -10,6 +10,7 @@ import { type ArchivedRoom } from '@/domain/roomArchive'
 import {
   isValidSlug,
   levelOfRole,
+  type ActionLevels,
   parseMatrixUserId,
   type MemberRole,
   type CreateRoomResult,
@@ -120,6 +121,29 @@ export function makeFetchInvites({
   roomManagement
 }: Pick<Deps, 'roomManagement'>): FetchInvites {
   return () => roomManagement.fetchInvites()
+}
+
+/**
+ * Every invitation (direct, group, space) is accepted at once, so that the
+ * room shows as news and not as an invitation. Never from someone the user
+ * ignores or blocked (D186). Returns how many were joined.
+ */
+export type AcceptInvites = () => Promise<number>
+
+export function makeAcceptInvites({
+  roomManagement
+}: Pick<Deps, 'roomManagement'>): AcceptInvites {
+  return async () => {
+    const invites = (await roomManagement.fetchInvites()).filter(
+      invite => !invite.isIgnored
+    )
+    const results = await Promise.all(
+      invites.map(invite =>
+        roomManagement.saveInviteAnswer(invite.roomId, true)
+      )
+    )
+    return results.filter(result => result.ok).length
+  }
 }
 
 export type AnswerInvite = (
@@ -405,16 +429,15 @@ export function makeReportRoom({
 export type BanMember = (
   roomId: string,
   userId: string,
-  reason: string,
   input: InputMethod
 ) => Promise<Result<RoomManagementError>>
 
 export function makeBanMember({ roomManagement, analytics }: Deps): BanMember {
-  return (roomId, userId, reason, input) =>
+  return (roomId, userId, input) =>
     tracked(
       analytics,
       { name: 'member_banned', roomId, input },
-      () => roomManagement.saveMemberBan(roomId, userId, nonBlank(reason)),
+      () => roomManagement.saveMemberBan(roomId, userId),
       errorCode => ({ name: 'member_ban_failed', roomId, errorCode })
     )
 }
@@ -526,6 +549,14 @@ export function makeFetchMembers({
   roomManagement
 }: Pick<Deps, 'roomManagement'>): FetchMembers {
   return roomId => roomManagement.fetchMembers(roomId)
+}
+
+export type FetchActionLevels = (roomId: string) => Promise<ActionLevels>
+
+export function makeFetchActionLevels({
+  roomManagement
+}: Pick<Deps, 'roomManagement'>): FetchActionLevels {
+  return roomId => roomManagement.fetchActionLevels(roomId)
 }
 
 export type FetchPermissions = (roomId: string) => Promise<RoomPermissions>

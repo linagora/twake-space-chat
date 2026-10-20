@@ -279,7 +279,7 @@ test('the buttons of the message field keep the same distance to its edges', asy
     }
   })
   expect(bar).toEqual({
-    radius: '24px',
+    radius: '22px',
     round: '50%',
     around: '16px',
     beforeSend: 8
@@ -603,13 +603,30 @@ test('a user sends an image with a caption, sees it in the timeline and opens it
     viewer.getByRole('img', { name: 'Our new office' })
   ).toBeVisible()
   await expect(viewer.getByLabel('Download photo.png')).toBeVisible()
+  // Full screen (D227): its paper covers the whole viewport
+  await expect
+    .poll(() =>
+      browser.evaluate(() => {
+        const r = document
+          .querySelector('[data-testid="image-viewer"] [role="dialog"]')
+          ?.getBoundingClientRect()
+        return (
+          r !== undefined &&
+          r.left === 0 &&
+          r.top === 0 &&
+          r.width === window.innerWidth &&
+          r.height === window.innerHeight
+        )
+      })
+    )
+    .toBe(true)
   await expectNoAxeViolations(browser)
   await viewer.getByLabel('Close').click()
   await expect(viewer).toBeHidden()
 })
 
 test('a user sends a video and sees it play in place, with its length', async fixtures => {
-  const { screen } = fixtures
+  const { screen, browser } = fixtures
   const stamp = String(Date.now())
   await createRoom(`Video ${stamp}`, 'Show me the clip')
   await signIn(fixtures)
@@ -627,6 +644,17 @@ test('a user sends a video and sees it play in place, with its length', async fi
     timeout: 30_000
   })
   await expect(preview.getByTestId('video-duration')).toHaveText('0:01')
+  // It plays on its own, muted and in a loop, while in view (D227)
+  await expect
+    .poll(() =>
+      browser.evaluate(() => {
+        const v = document.querySelector('[data-testid="video-preview"] video')
+        return v instanceof HTMLVideoElement
+          ? [v.muted, v.loop, v.paused]
+          : null
+      })
+    )
+    .toEqual([true, true, false])
   // The upload is over: the progress bar is gone
   await expect(screen.getByTestId('upload-progress')).toBeHidden()
 })
@@ -1084,7 +1112,7 @@ test('a new user creates a space and a channel, invites a contact found through 
   })
 
   // A channel inside it
-  await screen.getByTestId('space-new-channel').click()
+  await screen.getByTestId('space-create-channel').click()
   await screen.getByTestId('create-name').fill(`Chan ${stamp}`)
   await screen.getByTestId('create-submit').click()
   // The channel opens on its conversation; its info, from its header
@@ -1128,27 +1156,18 @@ test('a new user creates a space and a channel, invites a contact found through 
     .toContain(`hello bob ${stamp}`)
 })
 
-test('a user accepts an invitation, then leaves the room', async fixtures => {
+test('a room a user is invited to is joined at once, and they can leave it', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   await bobInvitesAlice(`Invite ${stamp}`)
   await signIn(fixtures)
 
-  const invite = screen
-    .getByTestId('invite')
+  const row = screen
+    .getByTestId('room-row')
     .filter({ hasText: `Invite ${stamp}` })
-  await expect(invite).toContainText('bob', { timeout: 30_000 })
-  // Drawn at the measures of a room row: the same avatar, the same margins
-  const avatarSizes = await fixtures.browser.evaluate(() =>
-    ['[data-testid="invite"]', '[data-testid="room-row"]'].map(
-      row =>
-        document
-          .querySelector(`${row} .MuiAvatar-root`)
-          ?.getBoundingClientRect().width ?? 0
-    )
-  )
-  expect(avatarSizes[0]).toBe(avatarSizes[1])
-  await invite.getByTestId('invite-accept').click()
+  await expect(row).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('invite')).toHaveCount(0)
+  await row.click()
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('info-panel')).toContainText(
     `Invite ${stamp}`,
@@ -1207,8 +1226,9 @@ test('a user opens the profile of an author, mentions them and writes to them', 
       return null
     }
   })
-  // A tile of the panel, beside Message, Video and Mention
-  await panel.getByTestId('profile-email').click()
+  // Under « More » of the panel
+  await panel.getByTestId('profile-more').click()
+  await screen.getByTestId('profile-email').click()
   expect(
     await fixtures.browser.evaluate(() => document.body.dataset.opened)
   ).toMatch(/mailto(:|%3A)bob(@|%40)twake\.test/)
@@ -1239,6 +1259,7 @@ test('a user opens the profile of an author, mentions them and writes to them', 
   // The info of the direct conversation writes to him too
   await fixtures.browser.goto(directUrl)
   await showRoomInfo(fixtures)
+  await screen.getByTestId('info-more').click()
   await expect(screen.getByTestId('info-email')).toBeVisible({
     timeout: 30_000
   })
@@ -1266,7 +1287,8 @@ test('the profile of a person shows the e-mail they shared since it was last ope
   await expect(screen.getByTestId('copy-email')).toBeVisible({
     timeout: 30_000
   })
-  // Its tile then offers to write
+  // Its « More » menu then offers to write
+  await panel.getByTestId('profile-more').click()
   await expect(screen.getByTestId('profile-email')).toBeVisible({
     timeout: 30_000
   })
@@ -1299,7 +1321,10 @@ test('a user searches a conversation with filters', async fixtures => {
   // The search of the header opens the info panel of the room on its search
   await screen.getByTestId('header-search').click({ timeout: 30_000 })
   const panel = screen.getByTestId('info-panel')
-  await expect(panel).toContainText(`Search ${stamp}`, { timeout: 30_000 })
+  // The panel is the search: its field has the focus
+  await expect(panel.getByTestId('room-search')).toBeFocused({
+    timeout: 30_000
+  })
 
   // Only the field at first; Enter searches, without reloading the page
   await expect(panel.getByTestId('search-author')).toHaveCount(0)
@@ -1320,20 +1345,15 @@ test('a user searches a conversation with filters', async fixtures => {
     .poll(async () => (await fixtures.browser.url()).includes('event='))
     .toBe(true)
 
-  // No file in this conversation: the same search with « With a file » finds nothing
-  await panel.getByTestId('search-advanced').click()
-  await panel.getByRole('checkbox', { name: 'With a file' }).check()
-  await panel.getByTestId('search-submit').click()
-  await expect(panel.getByTestId('search-results')).not.toContainText(
-    'Who wants coffee?'
-  )
-  // No match: the message found before is not highlighted any more
+  // The advanced search is hidden for now
+  await expect(panel.getByTestId('search-advanced')).toHaveCount(0)
+  // No match: the empty state, and the message found before is not highlighted
+  await panel.getByTestId('room-search').fill('zzzzqq')
+  await panel.getByTestId('room-search').press('Enter')
+  await expect(panel.getByTestId('search-empty')).toBeVisible()
   await expect
     .poll(async () => (await fixtures.browser.url()).includes('event='))
     .toBe(false)
-  // The advanced search folds away under its button
-  await panel.getByTestId('search-advanced').click()
-  await expect(panel.getByTestId('search-submit')).toHaveCount(0)
 
   // The index that found it holds the message sealed (D21): the text of no
   // message rests in clear on the device
@@ -1546,6 +1566,16 @@ test('a user switches the notification sound of this device', async fixtures => 
   } else {
     await expect(screen.getByTestId('notification-sound')).toBeChecked()
   }
+})
+
+test('the notification sound of a new device is on (D240)', async fixtures => {
+  const { screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-notifications').click()
+  await expect(screen.getByTestId('notification-sound')).toBeChecked()
 })
 
 test('a user finds a mention in the activity view and jumps to it', async fixtures => {

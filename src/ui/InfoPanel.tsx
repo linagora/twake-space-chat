@@ -6,7 +6,6 @@ import {
   Ai,
   Bell,
   CalendarToday,
-  Chat,
   Check,
   Comment,
   Copy,
@@ -15,7 +14,7 @@ import {
   Icon,
   Link,
   Magnifier,
-  Mail,
+  Email,
   Previous
 } from '@linagora/twake-icons'
 import {
@@ -39,7 +38,11 @@ import { roomLink } from '@/domain/permalink'
 import { isRoomOwner } from '@/domain/roomManagement'
 import { Arriving } from '@/ds/Arriving/Arriving'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
-import { DetailHero, DetailPage } from '@/ds/DetailPage/DetailPage'
+import {
+  DetailHero,
+  DetailPage,
+  DetailSurface
+} from '@/ds/DetailPage/DetailPage'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { Loading } from '@/ds/Loading/Loading'
@@ -47,29 +50,26 @@ import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { ClampedText, PanelCard } from '@/ds/PanelCard/PanelCard'
 import { PanelTile, PanelTiles } from '@/ds/PanelTile/PanelTile'
 import { Stack } from '@/ds/Stack/Stack'
-import { MoreVert, NotificationsOff, Videocam } from '@/ds/icons'
+import { ChatBubble, MoreVert, NotificationsOff, Videocam } from '@/ds/icons'
 
 import { BlockAction } from './BlockAction'
 import { ContactCard } from './ContactCard'
-import { EditRoomDialog } from './EditRoomDialog'
 import { JumpToDate } from './JumpToDate'
 import { useComposeMail } from './MailCompose'
 import { PageSettings } from './PageSettings'
 import { PersonAvatar } from './PersonAvatar'
 import { PinnedMessages } from './PinnedMessages'
 import { ReasonDialog } from './ReasonDialog'
-import { useGifsSection } from './RoomGifsSection'
+import { RoomEditPanel } from './RoomEditPanel'
 import { RoomMembers } from './RoomMembers'
-import { usePublicPageSection } from './RoomPublicPageSection'
-import { useScribeSection } from './RoomScribeSection'
 import { RoomSearch } from './RoomSearch'
 import { RoomSettings } from './RoomSettings'
-import { useSuggestionsSection } from './RoomSuggestionsSection'
 import { SharedContent } from './SharedContent'
 import { SpaceChannels } from './SpaceChannels'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import {
+  addressBookQuery,
   chatKeys,
   chatViewQuery,
   membersQuery,
@@ -148,10 +148,6 @@ export function InfoPanel({
   const [notice, setNotice] = useState<string | null>(null)
   const [dateAnchor, setDateAnchor] = useState<HTMLElement | null>(null)
   const myBot = useMyBot()
-  const suggestionsSection = useSuggestionsSection(roomId)
-  const gifsSection = useGifsSection(roomId)
-  const scribeSection = useScribeSection(roomId)
-  const publicPageSection = usePublicPageSection(roomId)
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, roomId)
   )
@@ -170,6 +166,14 @@ export function InfoPanel({
     staleTime: 0
   })
   const contactEmail = person?.emails[0]
+  // A person of the address book of the user is renamed there (ToM keeps
+  // the name only: the e-mail and phone are theirs)
+  const { data: addressBook = [] } = useQuery(addressBookQuery(app, accountKey))
+  const contactId = addressBook.find(
+    entry => entry.userId === contact?.userId
+  )?.contactId
+  const canEditContact =
+    contactId !== undefined && app.contacts.updateContact !== null
   const composeMail = useComposeMail()
   const [blockProblem, setBlockProblem] = useState<string | null>(null)
   // The owner of the room invites their assistant (D27); once in, no entry.
@@ -244,12 +248,15 @@ export function InfoPanel({
       actions={
         <>
           {/* Who may change the room finds it at once, not under its tabs */}
-          {/* A direct message keeps the name and picture of the other
-              person: only its encryption, while off (D203) */}
-          {permissions?.canEditSettings &&
-          view?.info &&
-          (!isDirect ||
-            (permissions.canEncrypt && listedRoom.isEncrypted !== true)) ? (
+          {/* One « Edit » for a direct conversation: the name of the person
+              when they are in the address book, and the encryption (D203) */}
+          {view?.info &&
+          (isDirect
+            ? canEditContact ||
+              (permissions?.canEditSettings &&
+                permissions.canEncrypt &&
+                listedRoom.isEncrypted !== true)
+            : permissions?.canEditSettings) ? (
             <Button
               size="small"
               data-testid="info-edit"
@@ -284,6 +291,42 @@ export function InfoPanel({
         ) : (
           <Loading label={t('common.loading')} />
         )}
+      </DetailPage>
+    )
+  }
+  // « Edit » takes the place of the info in the panel (D236)
+  if (isEditing) {
+    return (
+      <RoomEditPanel
+        info={info}
+        isDirect={isDirect}
+        contact={
+          canEditContact && contact && contactId
+            ? { userId: contact.userId, contactId }
+            : undefined
+        }
+        isSpace={isSpace}
+        isEncrypted={listedRoom?.isEncrypted === true}
+        titleKind={titleKind}
+        isOpenToAll={listedRoom?.isOpenToAll === true}
+        onClose={() => {
+          setIsEditing(false)
+        }}
+      />
+    )
+  }
+  // The Search tile turns the panel into the search of the room (D-search):
+  // arrow back, field, results
+  if (isSearching) {
+    return (
+      <DetailPage data-testid="info-panel" header={null} isInScroller>
+        <RoomSearch
+          roomId={roomId}
+          onShown={onClose}
+          onBack={() => {
+            setIsSearching(false)
+          }}
+        />
       </DetailPage>
     )
   }
@@ -337,7 +380,7 @@ export function InfoPanel({
           {isSide || !isPaneAlone || isSpace ? null : (
             <PanelTile
               data-testid="info-message"
-              icon={<Icon icon={Chat} />}
+              icon={<ChatBubble />}
               label={t('info.message')}
               onClick={() => {
                 onClose()
@@ -367,21 +410,10 @@ export function InfoPanel({
             data-testid="info-search"
             icon={<Icon icon={Magnifier} />}
             label={t('info.search')}
-            isActive={isSearching}
             onClick={() => {
-              setIsSearching(open => !open)
+              setIsSearching(true)
             }}
           />
-          {contactEmail ? (
-            <PanelTile
-              data-testid="info-email"
-              icon={<Icon icon={Mail} />}
-              label={t('profile.sendEmail')}
-              onClick={() => {
-                composeMail(contactEmail)
-              }}
-            />
-          ) : null}
           <PanelTile
             data-testid="info-more"
             icon={<Icon icon={MoreVert} />}
@@ -390,11 +422,6 @@ export function InfoPanel({
             onClick={setMoreMenu}
           />
         </PanelTiles>
-        {isSearching ? (
-          <Stack paddingX={2}>
-            <RoomSearch roomId={roomId} onShown={onClose} />
-          </Stack>
-        ) : null}
         {isDirect && contact ? (
           <>
             <ContactCard userId={contact.userId} person={person ?? null}>
@@ -461,12 +488,7 @@ export function InfoPanel({
                       )
                     }
                   ]
-                : []),
-              ...(suggestionsSection ? [suggestionsSection] : []),
-              // A space has no composer: its GIFs mean nothing
-              ...(gifsSection && !isSpace ? [gifsSection] : []),
-              ...(scribeSection ? [scribeSection] : []),
-              ...(publicPageSection ? [publicPageSection] : [])
+                : [])
             ]}
           >
             {leaveRow}
@@ -475,58 +497,50 @@ export function InfoPanel({
         <PinnedMessages roomId={roomId} onShown={onClose} />
       </DetailHero>
       {isSpace ? <SpaceChannels spaceId={roomId} /> : null}
-      <Tabs
-        value={shownTab}
-        variant="fullWidth"
-        narrowed
-        onChange={(_event, next: InfoTab) => {
-          app.tracking.trackUiAction({
-            name: 'shared_tab_opened',
-            roomId,
-            tab: next,
-            input: 'pointer'
-          })
-          setTab(next)
-        }}
-      >
-        {tabs.map(each => (
-          <Tab
-            key={each}
-            value={each}
-            label={t(each === 'members' ? 'info.membersTab' : `info.${each}`)}
-            id={`info-tab-${each}`}
-            data-testid={`info-tab-${each}`}
-            aria-controls="info-tab-panel"
-          />
-        ))}
-      </Tabs>
-      {/* What the chosen tab shows, named by it (WAI-ARIA tabs) */}
-      <div
-        role="tabpanel"
-        id="info-tab-panel"
-        aria-labelledby={`info-tab-${shownTab}`}
-      >
-        {shownTab === 'members' ? (
-          <RoomMembers
-            roomId={roomId}
-            spaceId={listedRoom?.parentSpaceIds[0]}
-          />
-        ) : (
-          <SharedContent roomId={roomId} tab={shownTab} onShown={onClose} />
-        )}
-      </div>
-      <PageSettings roomId={roomId} />
-      {isEditing ? (
-        <EditRoomDialog
-          info={info}
-          isDirect={isDirect}
-          isEncrypted={listedRoom?.isEncrypted === true}
-          canEncrypt={permissions?.canEncrypt === true}
-          onClose={() => {
-            setIsEditing(false)
+      {/* Tabs and their content on the paper, apart from the info above (D-Swann #19) */}
+      <DetailSurface data-testid="info-tabs-surface">
+        <Tabs
+          value={shownTab}
+          variant="fullWidth"
+          narrowed
+          onChange={(_event, next: InfoTab) => {
+            app.tracking.trackUiAction({
+              name: 'shared_tab_opened',
+              roomId,
+              tab: next,
+              input: 'pointer'
+            })
+            setTab(next)
           }}
-        />
-      ) : null}
+        >
+          {tabs.map(each => (
+            <Tab
+              key={each}
+              value={each}
+              label={t(each === 'members' ? 'info.membersTab' : `info.${each}`)}
+              id={`info-tab-${each}`}
+              data-testid={`info-tab-${each}`}
+              aria-controls="info-tab-panel"
+            />
+          ))}
+        </Tabs>
+        {/* What the chosen tab shows, named by it (WAI-ARIA tabs) */}
+        <div
+          role="tabpanel"
+          id="info-tab-panel"
+          aria-labelledby={`info-tab-${shownTab}`}
+        >
+          {shownTab === 'members' ? (
+            <RoomMembers
+              roomId={roomId}
+              spaceId={listedRoom?.parentSpaceIds[0]}
+            />
+          ) : (
+            <SharedContent roomId={roomId} tab={shownTab} onShown={onClose} />
+          )}
+        </div>
+      </DetailSurface>
+      <PageSettings roomId={roomId} />
       {/* « Copied », said: the name of the button changes unheard */}
       <LiveStatus text={isCopied ? t('info.copied') : ''} />
       <Menu
@@ -630,6 +644,20 @@ export function InfoPanel({
               <Icon icon={Ai} />
             </ListItemIcon>
             <ListItemText primary={t('assistant.invite')} />
+          </MenuItem>
+        ) : null}
+        {contactEmail ? (
+          <MenuItem
+            data-testid="info-email"
+            onClick={() => {
+              setMoreMenu(null)
+              composeMail(contactEmail)
+            }}
+          >
+            <ListItemIcon>
+              <Icon icon={Email} />
+            </ListItemIcon>
+            <ListItemText primary={t('profile.sendEmail')} />
           </MenuItem>
         ) : null}
         <MenuItem

@@ -61,6 +61,18 @@ export class InMemoryDirectory implements Directory {
     return Promise.resolve({ ok: true })
   }
 
+  updateContact(
+    contactId: string,
+    person: { userId: string; displayName: string }
+  ): Promise<Result<SaveContactError>> {
+    this.#contacts = this.#contacts.map(contact =>
+      contact.contactId === contactId
+        ? { ...contact, displayName: person.displayName }
+        : contact
+    )
+    return Promise.resolve({ ok: true })
+  }
+
   deleteContact(contactId: string): Promise<Result<SaveContactError>> {
     this.#contacts = this.#contacts.filter(
       contact => contact.contactId !== contactId

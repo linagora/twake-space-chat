@@ -112,6 +112,28 @@ export function makeAddContact(deps: {
     )
 }
 
+export type UpdateContact = (
+  contactId: string,
+  person: { userId: string; displayName: string },
+  input: InputMethod
+) => Promise<Result<SaveContactError>>
+
+/** Renames a person of the address book of the user (the only field ToM keeps). */
+export function makeUpdateContact(deps: {
+  directory: Directory
+  analytics: Analytics
+}): UpdateContact {
+  const { directory, analytics } = deps
+
+  return (contactId, person, input) =>
+    tracked(
+      analytics,
+      { name: 'contact_updated', input },
+      () => directory.updateContact(contactId, person),
+      errorCode => ({ name: 'contact_update_failed', errorCode })
+    )
+}
+
 export type RemoveContact = (
   contactId: string,
   input: InputMethod

@@ -139,6 +139,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `profile_email_closed` | The composer of Twake Mail in Chat (D65) closed | `outcome`: `sent`, `draft` (kept in the drafts of Twake Mail) or `cancelled` (closed in Twake Mail: no `input`) |
 | `quick_switcher_opened` | Spotchat, the quick switcher (Ctrl/Cmd+K) | `input` |
 | `quick_switcher_create_chosen` | No conversation matched in Spotchat: the user chose to create a channel of that name | `input` |
+| `room_list_message_opened` | A message found by the search of the room list, opened at its place with its words marked (D21) | `input` |
 | `quick_switcher_room_opened` | A conversation opened from Spotchat | `input`, `isFromDirectory`: a channel of the public directory, joined on the way (D42), `isMessage`: a message of the local index (D21), opened at its place |
 | `room_mention_inserted` | A room picked after « # » in the composer, linked in the text (`roomId`: the room being written in) | `roomId`, `input` |
 | `replacement_room_opened` | « Open the new room » on an upgraded room (`m.room.tombstone`) | `roomId`: the old room, `input` |
@@ -231,6 +232,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_marked_unread_failed` | | `roomId`, `errorCode` |
 | `room_tag_changed` | A room filed among the favourites, at the bottom (low priority), or back by its kind | `roomId`, `tag`: `favourite`, `low_priority`, `none`, `input` |
 | `room_tag_failed` | | `roomId`, `errorCode` |
+| `room_folder_changed` | A room put in a folder of the user, or taken out (create, rename and delete of a folder send one per room) (D237) | `roomId`, `isIn`: boolean, `input` |
+| `room_folder_failed` | | `roomId`, `errorCode` |
 | `space_marked_read` | A whole space is marked as read | `roomId` (the space), `roomCount`: number, `input` |
 | `room_notifications_changed` | The notification level of a room | `roomId`, `level`: `all`, `mentions`, `none`, `input` |
 | `chat_deleted` | A conversation deleted for the user alone (D186) | `roomId`, `input` |
@@ -249,6 +252,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 |---|---|---|
 | `status_set` | The user sets or clears their status (D54); never its text | `isCleared`: boolean, `input` |
 | `status_set_failed` | | `errorCode` |
+| `own_profile_saved` | The user saves their name or picture in the Matrix profile (D239); never their content | `hasName`: boolean, `picture`: `kept`, `changed`, `removed`, `input` |
+| `own_profile_save_failed` | | `errorCode` |
 | `contacts_visibility_changed` | The user chooses who sees their e-mail and phone in ToM, from the profile of the settings (D78) | `visibility`: `private`, `contacts`, `public`, `input` |
 | `contacts_visibility_failed` | | `errorCode` |
 | `room_created` | A conversation, channel, space or Broadcast is created | `kind`: `discussion`, `broadcast`, `space`, `voice`, `page` (a Broadcast, D90), `isInSpace`: boolean, `isPublic`: boolean (in the public directory, D56; an open Broadcast is), `isEncrypted`: boolean (end-to-end encrypted from its creation, D187), `access`: for a Broadcast, `open`, `invite` or `approval`, `input` |
@@ -329,6 +334,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `invitation_failed` | | `errorCode` |
 | `contact_added` | A person is added to the address book at ToM, from their profile | `input` |
 | `contact_add_failed` | | `errorCode` |
+| `contact_updated` | A person of the address book is renamed, from their profile | `input` |
+| `contact_update_failed` | | `errorCode` |
 | `contact_removed` | A person is taken out of the address book at ToM, from their profile | `input` |
 | `contact_remove_failed` | | `errorCode` |
 

@@ -37,8 +37,6 @@ export function PromptButtons({
           <Button
             key={prompt.key}
             variant="outlined"
-            size="small"
-            sx={{ borderRadius: '999px', textTransform: 'none' }}
             data-testid={`prompt-${prompt.key}`}
             disabled={isDisabled}
             onClick={() => {

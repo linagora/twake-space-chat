@@ -2,7 +2,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, showRoomInfo, signIn } from './flows'
+import { openRoom, openRoomEdit, showRoomInfo, signIn } from './flows'
 import {
   aliceMarksDirectWithBob,
   createEncryptedChannel,
@@ -89,6 +89,7 @@ test('no Scribe in an encrypted channel until its owner turns it on', async fixt
 
   // The owner turns it on in the info of the channel
   await showRoomInfo(fixtures)
+  await openRoomEdit(fixtures)
   const scribe = screen.getByTestId('channel-scribe')
   await expect(scribe).not.toBeChecked()
   await scribe.click()
@@ -96,10 +97,11 @@ test('no Scribe in an encrypted channel until its owner turns it on', async fixt
   await expect
     .poll(() => readRoomState(roomId, 'app.twake.chat.scribe', ''))
     .toEqual({ enabled: true })
-  await expect(screen.getByTestId('info-panel')).toContainText(
+  await expect(screen.getByTestId('edit-room')).toContainText(
     'leaves the end-to-end encryption'
   )
   await expectNoAxeViolations(browser)
+  await screen.getByTestId('edit-room-back').click()
   await screen.getByTestId('info-back').click()
 
   // On: the chip is there, and the options say where the text goes

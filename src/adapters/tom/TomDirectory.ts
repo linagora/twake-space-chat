@@ -37,7 +37,7 @@ export class TomDirectory implements Directory {
 
   #request(
     path: string,
-    init?: { method: 'POST'; body: unknown } | { method: 'DELETE' }
+    init?: { method: 'POST' | 'PUT'; body: unknown } | { method: 'DELETE' }
   ): Promise<Response> {
     return tomRequest(this.#baseUrl, this.#getAuthorizationHeader, path, init)
   }
@@ -79,6 +79,24 @@ export class TomDirectory implements Directory {
           contacts: [{ mxid: person.userId, display_name: person.displayName }]
         }
       })
+      return response.ok ? { ok: true } : { ok: false, error: 'request_failed' }
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+  }
+
+  async updateContact(
+    contactId: string,
+    person: { userId: string; displayName: string }
+  ): Promise<Result<SaveContactError>> {
+    try {
+      const response = await this.#request(
+        `/_twake/addressbook/${encodeURIComponent(contactId)}`,
+        {
+          method: 'PUT',
+          body: { mxid: person.userId, display_name: person.displayName }
+        }
+      )
       return response.ok ? { ok: true } : { ok: false, error: 'request_failed' }
     } catch {
       return { ok: false, error: 'request_failed' }
