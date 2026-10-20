@@ -272,6 +272,10 @@
     "status": "no-figma",
     "note": "Not visible: a live region"
   },
+  "SplashLoader": {
+    "status": "no-figma",
+    "note": "The loading screen of the Flutter client"
+  },
   "Loading": {
     "status": "mapped",
     "figma": {
