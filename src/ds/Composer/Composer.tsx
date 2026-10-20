@@ -194,17 +194,16 @@ export function Composer({
       element?.setSelectionRange(from, to)
     })
   }
-  // The edge of the field at 3:1 at least (WCAG 1.4.11), as the text fields
-  // of the theme; its tab takes the same
-  const edge =
-    'color-mix(in srgb, var(--twake-palette-text-secondary) 75%, transparent)'
+  // The edge of the field, as the typing bar of Figma (« Input typing bar »,
+  // border/main): the divider colour; its tab takes the same
+  const edge = theme.vars.palette.divider
   const canSend =
     !disabled && (message.trim() !== '' || context?.allowEmpty === true)
   // As in messaging apps: the round button records while the field is empty
   const showMic = Boolean(voice) && !canSend && message.trim() === ''
   const roundButton = {
-    width: 48,
-    height: 48,
+    width: 44,
+    height: 44,
     // Round, as the send button of the Feed: the theme rounds every button
     // by 12 px with two classes, which `&&` outweighs
     '&&': { borderRadius: '50%' },
@@ -397,7 +396,7 @@ export function Composer({
             flexDirection: 'column',
             border: 1,
             borderColor: edge,
-            borderRadius: '24px',
+            borderRadius: '22px',
             backgroundColor: 'background.paper'
           }}
         >
@@ -488,8 +487,8 @@ export function Composer({
               display: 'flex',
               alignItems: 'flex-end',
               gap: 0.5,
-              // The 40 px buttons sit 4 px from every edge, and one line is
-              // as tall as the send button
+              // The buttons sit 4 px from every edge, and one line is as
+              // tall as the send button (44 px)
               p: '4px'
             }}
           >
@@ -626,9 +625,12 @@ export function Composer({
                     // One line is as tall as the buttons, which stay at the bottom
                     sx={{
                       typography: 'body1',
-                      fontSize: 15,
-                      py: 0.5,
-                      minHeight: 40,
+                      // « Input typing bar »: 17 px medium on 24 px
+                      fontSize: 17,
+                      fontWeight: 500,
+                      lineHeight: '24px',
+                      py: '6px',
+                      minHeight: 36,
                       ...(segments.length > 1 &&
                         segment.value === '' &&
                         focused !== index && { display: 'none' })

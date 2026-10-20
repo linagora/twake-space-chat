@@ -4859,3 +4859,25 @@ brand colours everywhere over the AA shades of D23.
 - axe keeps every WCAG and best-practice rule but `color-contrast`
   (`e2e/tests/a11y.ts`): the brand blue is 3.6:1 on white, below the 4.5:1
   of AA, so Chat no longer passes AA on colours.
+
+## Dxxx. The message field and the assistant follow Library Twake (asked by Clément, 2026-10-20; design review V2 of Swann; updates D167, D164, D234)
+
+From the typing bar of the Twake Matrix mockups (« Input typing bar », « Typing
+Bar web ») and « Bubble message »:
+
+- **Message field**: corners of 22 px (was 24), the edge is `divider`
+  (`border/main`, was a darkened secondary text), one line 44 px high, the
+  text 17 px medium on 24 px; the send and microphone button is 44 px
+  (was 48), `primary` blue. Buttons inside the field keep their 24 px icons
+  (the mockup has 20). Rest of D167 (16 px around, 8 px before the button)
+  stands.
+- **Sender name** of a bubble: `primary.main`, 12 px medium, 0.5 px spacing.
+- **Yes / No** of an assistant question: the default outlined button of
+  twake-mui (primary, round), no longer grey and small.
+- **Assistant avatar**: a light gradient of the primary colour with the
+  outlined AI icon in `primary.main`, in place of solid blue and white.
+- **« Ask AI »** is the label of the message menu item (still never inside
+  Twake Space, D164). The hover already shows Reply, not the assistant (D234).
+- Not done: the quoted-reply indicator. Library Twake and the Matrix mockups
+  have no quoted reply to copy, so the 3 px primary bar stays until Swann
+  sends its design.
