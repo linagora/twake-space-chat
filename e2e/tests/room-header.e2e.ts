@@ -126,7 +126,6 @@ test('the header menu holds Report, Room info, Delete chat and Leave room only; 
   await expect(screen.getByTestId('menu-leave')).toBeVisible()
   for (const gone of [
     'menu-medias',
-    'menu-jump-to-date',
     'menu-share-link',
     'menu-notifications',
     'menu-more'

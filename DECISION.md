@@ -5003,6 +5003,17 @@ Bar web ») and « Bubble message »:
 - The Activity row has no separate person kind (unread, mention, reaction, thread, saved all use the one `ListRowButton`), so it does not use `ContactRow`. Its height still grows with a quoted message.
 - `activity-row-aligned.e2e.ts` keeps the two rows aligned.
 
+## D255. Dialog cleanup and a hidden timeline scroll bar (asked by Clément, 2026-10-20; updates D75, D109)
+
+- **Deleting the message of someone else** (moderator): a plain confirmation
+  (title, text, Cancel / Delete), no reason field; the message is redacted
+  without a reason. The report dialog keeps its reason.
+- **« Go to a date »** leaves the « More » menu of the room info. The date
+  filter stays in the advanced search of the room.
+- **Timeline scroll bar**: hidden (`scrollbar-width: none`), wheel, keys and
+  touch still scroll. The `scrollbar-gutter: stable` of PR 496 still moved the
+  messages on hover. The e2e `message-stable` checks that the bar takes no width.
+
 ## D227. Create a contact by hand, invite a friend with a personal link and QR code (asked by Clément, 2026-10-19; Notion comparison)
 
 - « + » of the Contacts header opens « New contact »: a Matrix id (checked

@@ -153,17 +153,10 @@ export function Timeline({
           minHeight: 0,
           overflowY: 'auto',
           py: 2,
-          // The scroll bar shows under the pointer only; its place is kept, so
-          // that the messages never move when the pointer comes in
-          scrollbarGutter: 'stable',
-          scrollbarColor: 'transparent transparent',
-          '&::-webkit-scrollbar-thumb': { background: 'transparent' },
-          '&:hover': {
-            scrollbarColor: 'rgba(128, 128, 128, 0.45) transparent'
-          },
-          '&:hover::-webkit-scrollbar-thumb': {
-            background: 'rgba(128, 128, 128, 0.45)'
-          },
+          // No scroll bar: it took room on hover and moved the messages. The
+          // wheel, keys and touch still scroll
+          scrollbarWidth: 'none',
+          '&::-webkit-scrollbar': { display: 'none' },
           // The white bubbles of others stand out on it
           ...wallpaper(theme),
           // Inside Twake Space what scrolls keeps 16 px from the edges of the
