@@ -236,7 +236,6 @@
     "copyRefused": "Il browser ha rifiutato la copia.",
     "deleteOthersTitle": "Eliminare questo messaggio di un'altra persona?",
     "deleteOthersText": "Sarà rimosso per tutti nella conversazione, come moderatore.",
-    "deleteReason": "Motivo (facoltativo)",
     "bulkDeleteOthersText": "Vengono eliminati i tuoi messaggi e, come moderatore, quelli degli altri, per tutti nella conversazione.",
     "phoneCall": "Chiama %{number}",
     "phoneCopy": "Copia il numero",
@@ -326,9 +325,6 @@
       "none": "Niente, nemmeno le menzioni."
     },
     "pinned": "Messaggi fissati",
-    "jumpToDate": "Vai a una data",
-    "date": "Data",
-    "go": "Vai",
     "more": "Altre opzioni",
     "noDescription": "Nessuna descrizione",
     "suggestions": {

@@ -236,7 +236,6 @@
     "copyRefused": "Der Browser hat das Kopieren verweigert.",
     "deleteOthersTitle": "Diese Nachricht einer anderen Person löschen?",
     "deleteOthersText": "Sie wird als Moderator für alle in der Unterhaltung entfernt.",
-    "deleteReason": "Grund (optional)",
     "bulkDeleteOthersText": "Ihre eigenen Nachrichten und, als Moderator, die anderer werden für alle in der Unterhaltung gelöscht.",
     "phoneCall": "%{number} anrufen",
     "phoneCopy": "Nummer kopieren",
@@ -326,9 +325,6 @@
       "none": "Nichts, nicht einmal Erwähnungen."
     },
     "pinned": "Angeheftete Beiträge",
-    "jumpToDate": "Zu einem Datum",
-    "date": "Datum",
-    "go": "Los",
     "more": "Weitere Optionen",
     "noDescription": "Keine Beschreibung",
     "suggestions": {
