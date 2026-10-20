@@ -5095,7 +5095,7 @@ everywhere, following the Figma design.
 - Shades of grey for colour blindness: `filter: grayscale(1)` on the root element.
 - Not done: the paddings of the room list (the compact view already reduces them) and a larger text size (« Large » already exists). The design waits for the review of Swann.
 
-## Dxxx. The attachment dialog uses the round field of the room composer (asked by Clément, 2026-10-20; updates D89, D136)
+## D262. The attachment dialog uses the round field of the room composer (asked by Clément, 2026-10-20; updates D89, D136)
 
 « When sending images as gallery or individual files, replace the "caption" field with the main round input field, similar to the chat room, with a send button and an icon to open the file picker. Remove the other buttons and add a "X" to close the modal window. In the field, change the placeholder to "Add caption." »
 
