@@ -75,7 +75,13 @@ export function MessageToolbar({
       aria-label={label}
       elevation={0}
       onKeyDown={move}
-      sx={{ display: 'flex', gap: 0.25, ...SURFACE }}
+      sx={{
+        display: 'flex',
+        gap: 0.25,
+        ...SURFACE,
+        background: 'none',
+        borderRadius: '20px'
+      }}
     >
       {actions.map((action, index) => (
         <IconAction
@@ -129,6 +135,7 @@ export function MessageToolbarMenu({
   items,
   onClose,
   placement = 'above',
+  align = 'right',
   point
 }: {
   anchor: HTMLElement | null
@@ -140,6 +147,8 @@ export function MessageToolbarMenu({
   onClose: () => void
   /** `above` for the « … » at the foot of a message, `below` elsewhere. */
   placement?: 'above' | 'below'
+  /** The edge of the anchor the menu lines up with. */
+  align?: 'left' | 'right'
 }): ReactElement {
   const isAbove = placement === 'above'
   const list = (
@@ -190,11 +199,11 @@ export function MessageToolbarMenu({
       disableAutoFocus={header === undefined}
       anchorOrigin={{
         vertical: isAbove ? 'top' : 'bottom',
-        horizontal: 'right'
+        horizontal: align
       }}
       transformOrigin={{
         vertical: isAbove ? 'bottom' : 'top',
-        horizontal: point ? 'left' : 'right'
+        horizontal: point ? 'left' : align
       }}
       slotProps={{
         paper: {
@@ -208,7 +217,7 @@ export function MessageToolbarMenu({
                   [isAbove ? 'mb' : 'mt']: 0.5,
                   display: 'flex',
                   flexDirection: 'column',
-                  alignItems: 'flex-end',
+                  alignItems: 'center',
                   gap: 0.5,
                   overflow: 'visible',
                   background: 'none'
@@ -226,7 +235,15 @@ export function MessageToolbarMenu({
         <Paper
           elevation={2}
           data-testid="message-menu-quick"
-          sx={{ borderRadius: '20px', '& > *': { borderRadius: '20px' } }}
+          // Only the background is see-through, the buttons stay opaque
+          sx={theme => ({
+            borderRadius: '20px',
+            backgroundColor: theme.alpha(
+              theme.vars.palette.background.paper,
+              0.8
+            ),
+            backdropFilter: 'blur(8px)'
+          })}
         >
           {header}
         </Paper>

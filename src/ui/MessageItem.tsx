@@ -5,11 +5,10 @@ import { useNavigate, useSearchParams } from 'react-router'
 import {
   Assistant,
   CalendarToday,
-  CheckSquare,
+  CheckCircle,
   Comment,
   Copy,
   Dots,
-  Down,
   Download,
   Eye,
   Flag,
@@ -59,6 +58,7 @@ import { Stack } from '@/ds/Stack/Stack'
 import { ThreadCard } from '@/ds/ThreadCard/ThreadCard'
 import { VideoPreview } from '@/ds/VideoPreview/VideoPreview'
 import { VoicePlayer } from '@/ds/VoicePlayer/VoicePlayer'
+import { ExpandMore } from '@/ds/icons'
 
 import { EmojiPickerPanel } from './EmojiPickerPanel'
 import { LinkPreview } from './LinkPreview'
@@ -156,24 +156,22 @@ export function MessageToolbarFor({
       ]
     : []
 
-  // The menu of the mockup first (forward, copy, report, assistant, pin,
-  // select), then ours, a line between the sections (D163, D183)
+  // What happens in the chat first, then the assistant, then the message
+  // itself, what takes it away last (design review V3, item 4)
   const sections: MessageToolbarMenuItem[][] = [
     [
-      ...item(t('chat.forward'), Share, 'message-forward', actions.onForward),
+      ...item(t('chat.reply'), Reply, 'message-reply', actions.onReply),
       ...item(t('chat.copyMessage'), Copy, 'message-copy', actions.onCopy),
-      ...item(t('chat.report'), Flag, 'message-report', actions.onReport),
-      ...assistantItems,
       ...item(
         actions.pin?.isPinned ? t('chat.unpin') : t('chat.pin'),
         Pin,
         'message-pin',
         actions.pin?.onToggle
       ),
-      ...item(t('chat.select'), CheckSquare, 'message-select', actions.onSelect)
+      ...item(t('chat.forward'), Share, 'message-forward', actions.onForward),
+      ...item(t('chat.select'), CheckCircle, 'message-select', actions.onSelect)
     ],
     [
-      ...item(t('chat.reply'), Reply, 'message-reply', actions.onReply),
       ...item(
         t('chat.startThread'),
         Comment,
@@ -182,6 +180,7 @@ export function MessageToolbarFor({
       ),
       ...item(t('chat.edit'), Pen, 'message-edit', actions.onEdit)
     ],
+    assistantItems,
     [
       ...item(
         t('chat.copyLink'),
@@ -208,9 +207,12 @@ export function MessageToolbarFor({
         actions.onShowReaders
       )
     ],
-    item(t('chat.delete'), Trash, 'message-delete', actions.onDelete, {
-      isDestructive: true
-    })
+    [
+      ...item(t('chat.report'), Flag, 'message-report', actions.onReport),
+      ...item(t('chat.delete'), Trash, 'message-delete', actions.onDelete, {
+        isDestructive: true
+      })
+    ]
   ]
   const more = sections
     .filter(section => section.length > 0)
@@ -245,7 +247,7 @@ export function MessageToolbarFor({
     })),
     {
       label: t('chat.moreReactions'),
-      icon: <Icon icon={Down} size={16} />,
+      icon: <Icon icon={ExpandMore} size={16} />,
       'data-testid': 'more-reactions',
       // The picker takes the place of the menu, under the same « … »
       onClick: () => {

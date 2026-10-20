@@ -85,8 +85,7 @@ test('the menu of a message has four sections, « Delete » in red, last (D163, 
   await message.getByTestId('message-more').click()
   await expect(screen.getByTestId('message-delete')).toBeVisible()
 
-  // The mockup's list, our own actions in two more sections, then what
-  // takes the message away
+  // Chat actions first, what takes the message away last (design review V3)
   const order = await browser.evaluate(() =>
     [
       ...document.querySelectorAll(
@@ -96,9 +95,9 @@ test('the menu of a message has four sections, « Delete » in red, last (D163, 
   )
   expect(order.filter(each => each === 'line')).toHaveLength(3)
   const first = order.slice(0, order.indexOf('line'))
-  expect(first.slice(0, 2)).toEqual(['message-forward', 'message-copy'])
+  expect(first.slice(0, 2)).toEqual(['message-reply', 'message-copy'])
   expect(first.at(-1)).toBe('message-select')
-  expect(order.slice(order.lastIndexOf('line') + 1)).toEqual(['message-delete'])
+  expect(order.at(-1)).toBe('message-delete')
   const colours = await browser.evaluate(() => {
     const colour = (id: string): string =>
       getComputedStyle(

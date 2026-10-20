@@ -1,11 +1,12 @@
 // The « + » of the composer: alone it picks a file of the computer; with
 // Drive or a poll beside it, it opens a menu of them.
-import { useId, useRef, useState, type ReactElement } from 'react'
+import { useRef, useState, type ReactElement } from 'react'
 
 import { Drive, Icon, Laptop } from '@linagora/twake-icons'
-import { Box, ListItemIcon, Menu, MenuItem } from '@linagora/twake-mui'
+import { Box } from '@linagora/twake-mui'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { MessageToolbarMenu } from '@/ds/MessageToolbar/MessageToolbar'
 
 import { AddCircle, Poll } from '../icons'
 
@@ -26,7 +27,6 @@ export function AttachMenu({
 }): ReactElement {
   const fileInput = useRef<HTMLInputElement>(null)
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
-  const menuId = useId()
   // With another source, the « + » opens a menu; alone, it picks a file
   const hasMenu = Boolean(drive ?? poll)
   return (
@@ -51,8 +51,7 @@ export function AttachMenu({
           data-testid="composer-attach"
           {...(hasMenu && {
             'aria-haspopup': 'menu',
-            'aria-expanded': anchor !== null,
-            'aria-controls': anchor ? menuId : undefined
+            'aria-expanded': anchor !== null
           })}
           onClick={event => {
             if (hasMenu) setAnchor(event.currentTarget)
@@ -64,80 +63,47 @@ export function AttachMenu({
       ) : (
         <Box sx={{ width: 8 }} />
       )}
-      <Menu
-        id={menuId}
-        anchorEl={anchor}
-        open={anchor !== null}
-        anchorOrigin={{ vertical: 'top', horizontal: 'left' }}
-        transformOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-        // As the rows of the room list: rounded, inset items
-        slotProps={{
-          paper: { sx: { borderRadius: '16px' } },
-          list: {
-            sx: {
-              p: 1,
-              '& .MuiMenuItem-root': {
-                borderRadius: '12px',
-                minHeight: 44,
-                gap: 1.5
-              },
-              '& .MuiListItemIcon-root': {
-                minWidth: 0,
-                color: 'text.secondary'
-              }
-            }
-          }
-        }}
+      {/* The same menu as the one of a message and of a room row */}
+      <MessageToolbarMenu
+        anchor={anchor}
+        align="left"
         onClose={() => {
           setAnchor(null)
         }}
-      >
-        {onAttach ? (
-          <MenuItem
-            data-testid="composer-computer"
-            onClick={() => {
-              setAnchor(null)
-              // In the same click: the browser opens its picker
-              fileInput.current?.click()
-            }}
-          >
-            <ListItemIcon>
-              <Icon icon={Laptop} size={20} />
-            </ListItemIcon>
-            {computerLabel ?? attachLabel}
-          </MenuItem>
-        ) : null}
-        {drive ? (
-          <MenuItem
-            aria-haspopup="dialog"
-            data-testid="composer-drive"
-            onClick={() => {
-              setAnchor(null)
-              drive.onClick()
-            }}
-          >
-            <ListItemIcon>
-              <Icon icon={Drive} size={20} />
-            </ListItemIcon>
-            {drive.label}
-          </MenuItem>
-        ) : null}
-        {poll ? (
-          <MenuItem
-            aria-haspopup="dialog"
-            data-testid="composer-poll"
-            onClick={() => {
-              setAnchor(null)
-              poll.onClick()
-            }}
-          >
-            <ListItemIcon>
-              <Icon icon={Poll} size={20} />
-            </ListItemIcon>
-            {poll.label}
-          </MenuItem>
-        ) : null}
-      </Menu>
+        items={[
+          ...(onAttach
+            ? [
+                {
+                  label: computerLabel ?? attachLabel,
+                  icon: <Icon icon={Laptop} size={16} />,
+                  'data-testid': 'composer-computer',
+                  // In the same click: the browser opens its picker
+                  onClick: () => fileInput.current?.click()
+                }
+              ]
+            : []),
+          ...(drive
+            ? [
+                {
+                  label: drive.label,
+                  icon: <Icon icon={Drive} size={16} />,
+                  'data-testid': 'composer-drive',
+                  onClick: drive.onClick
+                }
+              ]
+            : []),
+          ...(poll
+            ? [
+                {
+                  label: poll.label,
+                  icon: <Icon icon={Poll} size={16} />,
+                  'data-testid': 'composer-poll',
+                  onClick: poll.onClick
+                }
+              ]
+            : [])
+        ]}
+      />
     </>
   )
 }
