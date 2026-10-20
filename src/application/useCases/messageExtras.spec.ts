@@ -122,22 +122,35 @@ describe('pins', () => {
     const setPinned = makeSetPinned(deps)
     const fetchPins = makeFetchPins(deps)
 
-    await setPinned('!a', '$1', true, 'pointer')
-    await setPinned('!a', '$2', true, 'pointer')
+    await setPinned('!a', ['$1'], true, 'pointer')
+    await setPinned('!a', ['$2'], true, 'pointer')
     expect((await fetchPins('!a')).messages.map(m => m.id)).toEqual([
       '$2',
       '$1'
     ])
 
-    await setPinned('!a', '$2', false, 'pointer')
+    await setPinned('!a', ['$2'], false, 'pointer')
     expect((await fetchPins('!a')).messages.map(m => m.id)).toEqual(['$1'])
+  })
+
+  it('pins several messages in one update', async () => {
+    const deps = setup()
+    await makeSetPinned(deps)('!a', ['$1', '$2'], true, 'pointer')
+    expect((await makeFetchPins(deps)('!a')).messages.map(m => m.id)).toEqual([
+      '$2',
+      '$1'
+    ])
+    expect(deps.analytics.events[0]).toMatchObject({
+      name: 'message_pinned',
+      count: 2
+    })
   })
 
   it('fails for a member who may not pin', async () => {
     const deps = setup()
     deps.chatRepository.canChangePins = false
 
-    const result = await makeSetPinned(deps)('!a', '$1', true, 'pointer')
+    const result = await makeSetPinned(deps)('!a', ['$1'], true, 'pointer')
 
     expect(result.ok).toBe(false)
     expect(deps.analytics.events.at(-1)).toMatchObject({

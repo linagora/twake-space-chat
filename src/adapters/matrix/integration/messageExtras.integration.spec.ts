@@ -186,8 +186,8 @@ describe('favourites, pins, forwards and the like on a real Synapse', () => {
     )
     // Both at once: neither may overwrite the list of the other
     await Promise.all([
-      author.app.messages.setPinned(plainRoomId, first.id, true, 'pointer'),
-      author.app.messages.setPinned(plainRoomId, second.id, true, 'pointer')
+      author.app.messages.setPinned(plainRoomId, [first.id], true, 'pointer'),
+      author.app.messages.setPinned(plainRoomId, [second.id], true, 'pointer')
     ])
     // Past the first sync of a new device (20 events)
     for (let index = 0; index < 25; index += 1) {

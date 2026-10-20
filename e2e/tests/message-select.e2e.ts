@@ -11,6 +11,39 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
+test('a user pins and unpins several selected messages at once', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Select pin ${stamp}`
+  const roomId = await createRoom(name, `Seed ${stamp}`)
+  await aliceSays(roomId, `One ${stamp}`)
+  await aliceSays(roomId, `Two ${stamp}`)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const message = (text: string) =>
+    screen.getByTestId('message').filter({ hasText: `${text} ${stamp}` })
+  await expect(message('Two')).toBeVisible({ timeout: 30_000 })
+
+  await message('One').getByTestId('message-hover').hover()
+  await message('One').getByTestId('message-more').click()
+  await screen.getByTestId('message-select').click()
+  await message('Two').click()
+  await expect(screen.getByTestId('bulk-pin')).toHaveText('Pin')
+  await screen.getByTestId('bulk-pin').click()
+  await expect(message('One').getByTestId('message-pin-mark')).toBeVisible()
+  await expect(message('Two').getByTestId('message-pin-mark')).toBeVisible()
+
+  // Both pinned: the same action unpins them
+  await message('One').getByTestId('message-hover').hover()
+  await message('One').getByTestId('message-more').click()
+  await screen.getByTestId('message-select').click()
+  await message('Two').click()
+  await expect(screen.getByTestId('bulk-pin')).toHaveText('Unpin')
+  await screen.getByTestId('bulk-pin').click()
+  await expect(message('One').getByTestId('message-pin-mark')).toHaveCount(0)
+  await expect(message('Two').getByTestId('message-pin-mark')).toHaveCount(0)
+})
+
 test('a user selects messages, copies two, then deletes them', async fixtures => {
   const { screen, browser } = fixtures
   const stamp = String(Date.now())

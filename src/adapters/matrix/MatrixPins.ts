@@ -97,11 +97,11 @@ export class MatrixPins {
 
   savePinned(
     roomId: string,
-    messageId: string,
+    messageIds: readonly string[],
     isPinned: boolean
   ): Promise<Result<RoomRequestError>> {
     const result = this.#queue.then(() =>
-      this.#savePinned(roomId, messageId, isPinned)
+      this.#savePinned(roomId, messageIds, isPinned)
     )
     this.#queue = result
     return result
@@ -109,17 +109,21 @@ export class MatrixPins {
 
   async #savePinned(
     roomId: string,
-    messageId: string,
+    messageIds: readonly string[],
     isPinned: boolean
   ): Promise<Result<RoomRequestError>> {
     const room = this.#client.getRoom(roomId)
     if (!room) return { ok: false, error: 'room_not_found' }
     try {
-      const id = await this.#sender.sentEventId(roomId, messageId)
+      const ids = await Promise.all(
+        messageIds.map(id => this.#sender.sentEventId(roomId, id))
+      )
       // Two pins at once: the second waits for the first and starts from it,
       // not from a state the sync has not brought back yet
-      const others = this.#pinnedIds(room).filter(pinned => pinned !== id)
-      const pinned = isPinned ? [...others, id] : others
+      const others = this.#pinnedIds(room).filter(
+        pinned => !ids.includes(pinned)
+      )
+      const pinned = isPinned ? [...others, ...ids] : others
       await this.#client.sendStateEvent(
         roomId,
         EventType.RoomPinnedEvents,

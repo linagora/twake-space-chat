@@ -5074,3 +5074,12 @@ everywhere, following the Figma design.
 - Off, a GIF of the timeline (single message or album tile) shows its first
   frame; a click opens the viewer, which plays it. Videos already wait for a
   click. WebP and APNG are not covered.
+
+## D260. The selection bar pins or unpins all the ticked messages at once (asked by Clément, 2026-10-19; Notion comparison; completes D183)
+
+- The bar of the message selection mode (D183) gets « Pin », or « Unpin »
+  when every ticked message is already pinned. One `m.room.pinned_events`
+  update holds all of them (`savePinned` takes a list of messages), in
+  timeline order.
+- Offered only when the user may send that state (`RoomPins.canChange`).
+  The event is `message_pinned`, with `count`.

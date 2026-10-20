@@ -499,6 +499,8 @@ export type AnalyticsEvent =
       name: 'message_pinned'
       roomId: string
       isPinned: boolean
+      /** How many messages were pinned or unpinned in the update. */
+      count: number
       input: InputMethod
     }
   | { name: 'message_pin_failed'; roomId: string; errorCode: string }

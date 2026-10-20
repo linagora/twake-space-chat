@@ -118,12 +118,12 @@ export function makeFetchPins({
 
 export type SetPinned = (
   roomId: string,
-  messageId: string,
+  messageIds: readonly string[],
   isPinned: boolean,
   input: InputMethod
 ) => Promise<Result<RoomRequestError>>
 
-/** Pins a message for every member of the room, or unpins it. */
+/** Pins messages for every member of the room, or unpins them, in one update. */
 export function makeSetPinned({
   chatRepository,
   analytics
@@ -131,11 +131,17 @@ export function makeSetPinned({
   chatRepository: Pick<ChatRepository, 'savePinned'>
   analytics: Analytics
 }): SetPinned {
-  return (roomId, messageId, isPinned, input) =>
+  return (roomId, messageIds, isPinned, input) =>
     tracked(
       analytics,
-      { name: 'message_pinned', roomId, isPinned, input },
-      () => chatRepository.savePinned(roomId, messageId, isPinned),
+      {
+        name: 'message_pinned',
+        roomId,
+        isPinned,
+        count: messageIds.length,
+        input
+      },
+      () => chatRepository.savePinned(roomId, messageIds, isPinned),
       errorCode => ({ name: 'message_pin_failed', roomId, errorCode })
     )
 }
