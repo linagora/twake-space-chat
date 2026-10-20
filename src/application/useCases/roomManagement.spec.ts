@@ -3,6 +3,7 @@ import { type RoomMemberDetail } from '@/domain/roomManagement'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 
 import {
+  makeAcceptInvites,
   makeAnswerInvite,
   makeBanMember,
   makeReportRoom,
@@ -134,6 +135,28 @@ describe('answerInvite', () => {
   })
 })
 
+describe('acceptInvites', () => {
+  it('joins every invitation, direct, group or space, but not from ignored people (D186)', async () => {
+    const { roomManagement } = setup()
+    const base = { name: 'x', inviterName: null, isSpace: false }
+    roomManagement.invites = [
+      { ...base, roomId: '!dm', isDirect: true },
+      { ...base, roomId: '!group', isDirect: false },
+      { ...base, roomId: '!space', isDirect: true, isSpace: true },
+      { ...base, roomId: '!blocked', isDirect: true, isIgnored: true }
+    ]
+
+    const count = await makeAcceptInvites({ roomManagement })()
+
+    expect(count).toBe(3)
+    expect(roomManagement.answers).toEqual([
+      { roomId: '!dm', accept: true },
+      { roomId: '!group', accept: true },
+      { roomId: '!space', accept: true }
+    ])
+  })
+})
+
 describe('inviteMember', () => {
   it('reports what the server refuses', async () => {
     const deps = setup()
@@ -172,15 +195,13 @@ describe('saveRoomSettings and saveRoomAvatar', () => {
 })
 
 describe('moderation', () => {
-  it('bans with a trimmed reason, none when blank', async () => {
+  it('bans without asking for a reason', async () => {
     const deps = setup()
 
-    await makeBanMember(deps)('!r', '@bob:t', '  spam ', 'pointer')
-    await makeBanMember(deps)('!r', '@eve:t', ' ', 'pointer')
+    await makeBanMember(deps)('!r', '@bob:t', 'pointer')
 
     expect(deps.roomManagement.banned).toEqual([
-      { roomId: '!r', userId: '@bob:t', reason: 'spam' },
-      { roomId: '!r', userId: '@eve:t', reason: null }
+      { roomId: '!r', userId: '@bob:t' }
     ])
     expect(deps.analytics.events[0]).toEqual({
       name: 'member_banned',

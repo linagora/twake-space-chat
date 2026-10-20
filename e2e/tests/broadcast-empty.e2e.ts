@@ -26,3 +26,22 @@ test('an empty broadcast channel says when it was made, what it is for and invit
   await card.getByTestId('invite-followers').click()
   await expect(screen.getByTestId('add-members-submit')).toBeVisible()
 })
+
+test('an empty conversation is centred in the conversation area', async fixtures => {
+  const { screen } = fixtures
+  const name = `Announce centred ${String(Date.now())}`
+  await aliceBroadcastBobJoined(name)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await expect(screen.getByTestId('empty-conversation')).toBeVisible({
+    timeout: 30_000
+  })
+  const card = await screen.getByTestId('empty-conversation').boundingBox()
+  const area = await screen.getByTestId('timeline').boundingBox()
+  if (!card || !area) throw new Error('no box')
+  const dx = card.x + card.width / 2 - (area.x + area.width / 2)
+  const dy = card.y + card.height / 2 - (area.y + area.height / 2)
+  expect(Math.abs(dx)).toBeLessThan(40)
+  expect(Math.abs(dy)).toBeLessThan(40)
+})

@@ -67,3 +67,46 @@ test('two rooms are selected, marked as read, then one is left', async fixtures 
   await expect(rowOf(first)).toHaveCount(0, { timeout: 30_000 })
   await expect(rowOf(second)).toBeVisible()
 })
+
+test('the row menu mutes and pins, the cross closes the selection', async fixtures => {
+  const { screen } = fixtures
+  const name = `Menu ${Date.now()}`
+  await createRoom(name, 'Hello')
+  await signIn(fixtures)
+  const row = screen.getByTestId('room-row').filter({ hasText: name })
+  const open = () =>
+    screen.getByRole('button', { name: `Options of ${name}` }).click()
+
+  await open()
+  await screen.getByTestId('toggle-mute').click()
+  await expect(row.getByTestId('room-muted')).toBeVisible({ timeout: 30_000 })
+  await open()
+  await expect(screen.getByTestId('toggle-mute')).toHaveText('Unmute')
+  await screen.getByTestId('toggle-mute').click()
+  await expect(row.getByTestId('room-muted')).toHaveCount(0, {
+    timeout: 30_000
+  })
+
+  await open()
+  await expect(screen.getByTestId('toggle-favourite')).toHaveText('Pin')
+  await screen.getByTestId('toggle-favourite').click()
+  await expect(row.getByTestId('room-pinned')).toBeVisible({ timeout: 30_000 })
+  await open()
+  await expect(screen.getByTestId('toggle-favourite')).toHaveText('Unpin')
+  // Leave: icon and label in the error colour
+  const colours = await fixtures.browser.evaluate(() => {
+    const item = document.querySelector('[data-testid="row-leave-room"]')
+    const icon = item?.querySelector('svg')
+    return [item, icon].map((el, i) =>
+      el ? (i ? getComputedStyle(el).fill : getComputedStyle(el).color) : ''
+    )
+  })
+  expect(colours[0]).not.toBe('')
+  expect(colours[1]).toBe(colours[0])
+  await screen.getByTestId('select-rooms').click()
+
+  // The cross ends the mode; Leave waits for a room to be ticked
+  await expect(screen.getByTestId('bulk-leave')).toBeEnabled()
+  await screen.getByTestId('bulk-done').click()
+  await expect(screen.getByTestId('room-selection-bar')).toHaveCount(0)
+})

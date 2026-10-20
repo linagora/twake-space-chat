@@ -62,6 +62,15 @@ export async function showRoomInfo({ screen }: Fixtures): Promise<void> {
   await screen.getByTestId('pane-title-button').click({ timeout: 30_000 })
 }
 
+/** « Edit » of the info of the open room, then its « Permissions » when asked (D236). */
+export async function openRoomEdit(
+  { screen }: Fixtures,
+  { toPermissions = false }: { toPermissions?: boolean } = {}
+): Promise<void> {
+  await screen.getByTestId('info-edit').click({ timeout: 30_000 })
+  if (toPermissions) await screen.getByTestId('edit-assign-roles').click()
+}
+
 /** Starts the call of the open room: the entry is in the « … » menu of the header (D186). */
 export async function startCall({ screen }: Fixtures): Promise<void> {
   await screen.getByTestId('header-more').click({ timeout: 30_000 })

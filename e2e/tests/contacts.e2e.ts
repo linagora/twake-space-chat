@@ -43,10 +43,6 @@ test('a user finds a contact in the address book and writes to them', async fixt
   const bob = screen.getByTestId('contact').filter({ hasText: 'bob' })
   await expect(bob.first()).toBeVisible({ timeout: 30_000 })
 
-  // The « + » of the header takes the keyboard to the search, which invites
-  await screen.getByTestId('contacts-add').click()
-  await expect(screen.getByTestId('contacts-search')).toBeFocused()
-
   // The search keeps the contacts that match, the letters typed in bold
   await screen.getByTestId('contacts-search').fill('bo')
   await expect(bob.first().getByTestId('highlight').first()).toHaveText(/bo/i)
@@ -254,4 +250,36 @@ test('the info of a direct room shows the e-mail Bob shared since it was last op
   } finally {
     await bobShowsHisEmail('public')
   }
+})
+
+test('a user adds a contact by hand and shares their invitation link', async fixtures => {
+  const { screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await screen.getByTestId('nav-contacts').click()
+
+  // « + »: a Matrix id (checked) and a name go to the address book
+  await screen.getByTestId('contacts-add').click()
+  await screen.getByTestId('new-contact-id').fill('bob')
+  await expect(screen.getByTestId('new-contact-save')).toBeDisabled()
+  await screen.getByTestId('new-contact-id').fill('@bob:localhost')
+  await screen.getByTestId('new-contact-name').fill('bob')
+  await screen.getByTestId('new-contact-save').click()
+  await expect(
+    screen.getByRole('status').filter({ hasText: /contact added/i })
+  ).toBeVisible({ timeout: 30_000 })
+
+  // The share icon: the personal link, its QR code and a button to copy it
+  await screen.getByTestId('contacts-share').click()
+  const link = 'https://matrix.to/#/%40alice%3Alocalhost'
+  await expect(screen.getByTestId('invite-link')).toHaveText(link)
+  const qr = screen.getByTestId('verification-qr')
+  await expect(qr).toBeVisible({ timeout: 30_000 })
+  const bytes = await qr.getAttribute('data-qr')
+  expect(Buffer.from(bytes ?? '', 'base64').toString()).toBe(link)
+  await screen.getByTestId('invite-copy').click()
+  // Copied, or told so where the browser refuses the clipboard
+  await expect(screen.getByTestId('invite-dialog')).toContainText(
+    /Copied|The browser refused the copy/
+  )
 })

@@ -25,8 +25,8 @@ import {
 } from '@/ds/Composer/Composer'
 import { IconAction } from '@/ds/IconAction/IconAction'
 
+import { ConfirmDialog } from './ConfirmDialog'
 import { MessageDialogs, type MessageDialog } from './MessageDialogs'
-import { ReasonDialog } from './ReasonDialog'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { readDraft, saveDraft } from './drafts'
@@ -402,14 +402,13 @@ export function useMessageActions(
     }
   }
 
-  const confirmDelete = async (reason?: string): Promise<void> => {
+  const confirmDelete = async (): Promise<void> => {
     const target = deleting
     setDeleting(null)
     if (target) {
       reportFailure(
         await app.messages.deleteMessage(roomId, target.id, 'pointer', {
-          own: target.isOwn,
-          reason
+          own: target.isOwn
         })
       )
     }
@@ -508,21 +507,18 @@ export function useMessageActions(
             setNotice(null)
           }}
         />
-        {/* A moderator removing the message of someone else may say why */}
-        {deleting && !deleting.isOwn ? (
-          <ReasonDialog
-            title={t('chat.deleteOthersTitle')}
-            text={t('chat.deleteOthersText')}
-            label={t('chat.deleteReason')}
-            confirmLabel={t('chat.delete')}
-            onClose={() => {
-              setDeleting(null)
-            }}
-            onConfirm={reason => {
-              void confirmDelete(reason.trim() || undefined)
-            }}
-          />
-        ) : null}
+        <ConfirmDialog
+          open={deleting !== null && !deleting.isOwn}
+          title={t('chat.deleteOthersTitle')}
+          text={t('chat.deleteOthersText')}
+          confirmLabel={t('chat.delete')}
+          onClose={() => {
+            setDeleting(null)
+          }}
+          onConfirm={() => {
+            void confirmDelete()
+          }}
+        />
         <Dialog
           open={deleting?.isOwn === true}
           size="small"

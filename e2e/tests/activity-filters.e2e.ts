@@ -13,7 +13,7 @@ afterEach(async ({ browser }) => {
 })
 
 test('the chips filter the activity, and Mark all read empties Unread', async fixtures => {
-  const { screen } = fixtures
+  const { screen, browser } = fixtures
   const stamp = String(Date.now())
   const name = `Filters ${stamp}`
   const roomId = await createRoom(name, `Hello ${stamp}`)
@@ -30,6 +30,22 @@ test('the chips filter the activity, and Mark all read empties Unread', async fi
   await expect(unread).toBeVisible()
   // Drawn as the mockup: a 48 px avatar, 4 px above and under it
   expect((await mention.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(56)
+
+  // Figma 18798-2695: the author in the primary text colour, what follows
+  // (action, room, quote) in the secondary one
+  const colors = await browser.evaluate(roomName => {
+    const row = document.querySelector('[data-testid="activity-mention"]')
+    const color = (el: Element | null | undefined): string | null =>
+      el ? getComputedStyle(el).color : null
+    const spans = [...(row?.querySelectorAll('span') ?? [])]
+    return {
+      heading: color(document.querySelector('section h2')),
+      actor: color(spans[0]),
+      room: color(spans.find(each => each.textContent === roomName))
+    }
+  }, name)
+  expect(colors.room).not.toBe(colors.actor)
+  expect(colors.heading).toBe(colors.room)
 
   // The search keeps what names it, and says when nothing does
   const search = screen.getByTestId('activity-search')

@@ -39,7 +39,6 @@ export function ActivityItem({
                 flex: 1,
                 minWidth: 0,
                 fontSize: 14,
-                lineHeight: '24px',
                 letterSpacing: '0.25px',
                 '&::first-letter': { textTransform: 'uppercase' }
               }}
@@ -52,29 +51,35 @@ export function ActivityItem({
                   {actor}{' '}
                 </Box>
               ) : null}
-              <Box component="span" sx={{ color: 'text.secondary' }}>
+              <Box
+                component="span"
+                sx={{ color: 'text.secondary', fontWeight: 400 }}
+              >
                 {action}
               </Box>
             </Typography>
             <Typography
               variant="caption"
-              color="text.secondary"
               // The action of the row shows here on hover
               data-gives-way
-              sx={{ fontWeight: 500, letterSpacing: '0.5px', px: 0.5 }}
+              sx={{
+                color: 'text.secondary',
+                fontWeight: 500,
+                letterSpacing: '0.5px',
+                px: 0.5
+              }}
             >
               {time}
             </Typography>
           </Box>
           <Typography
             variant="caption"
-            color="text.secondary"
             noWrap
             sx={{
               display: 'block',
+              color: 'text.secondary',
               fontWeight: 500,
-              letterSpacing: '0.5px',
-              lineHeight: '16px'
+              letterSpacing: '0.5px'
             }}
           >
             {room}
@@ -86,9 +91,9 @@ export function ActivityItem({
         <Box sx={{ py: '5px', px: '36px' }}>
           <Typography
             variant="caption"
-            color="text.secondary"
             sx={{
               pl: 1,
+              color: 'text.secondary',
               borderLeft: 1,
               borderColor: 'divider',
               fontSize: 11,
@@ -106,5 +111,22 @@ export function ActivityItem({
         </Box>
       ) : null}
     </Box>
+  )
+}
+
+/** The day above a group of rows, in the secondary text colour. */
+export function ActivityDay({
+  children
+}: {
+  children: ReactNode
+}): ReactElement {
+  return (
+    <Typography
+      variant="caption"
+      component="h2"
+      sx={{ color: 'text.secondary' }}
+    >
+      {children}
+    </Typography>
   )
 }

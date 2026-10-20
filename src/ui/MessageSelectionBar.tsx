@@ -9,7 +9,6 @@ import { SelectionBar } from '@/ds/SelectionBar/SelectionBar'
 
 import { ConfirmDialog } from './ConfirmDialog'
 import { ForwardDialog } from './MessageDialogs'
-import { ReasonDialog } from './ReasonDialog'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { useDisplayPreferences } from './displayPreferences'
@@ -128,14 +127,12 @@ export function MessageSelectionBar({
     }
     onDone()
   }
-  const remove = async (reason?: string): Promise<void> => {
+  const remove = async (): Promise<void> => {
     track('delete')
     const results = await Promise.all(
       deletable.map(message =>
         app.messages.deleteMessage(roomId, message.id, 'pointer', {
-          own: message.isOwn,
-          // Only a moderator removing the message of someone else gives one
-          reason: message.isOwn ? undefined : reason
+          own: message.isOwn
         })
       )
     )
@@ -238,33 +235,22 @@ export function MessageSelectionBar({
           }}
         />
       ) : null}
-      {dialog === 'delete' && deletable.some(message => !message.isOwn) ? (
-        <ReasonDialog
-          title={t('chat.bulkDeleteTitle', { smart_count: deletable.length })}
-          text={t('chat.bulkDeleteOthersText')}
-          label={t('chat.deleteReason')}
-          confirmLabel={t('chat.delete')}
-          onClose={() => {
-            setDialog(null)
-          }}
-          onConfirm={reason => {
-            void remove(reason.trim() || undefined)
-          }}
-        />
-      ) : (
-        <ConfirmDialog
-          open={dialog === 'delete'}
-          title={t('chat.bulkDeleteTitle', { smart_count: deletable.length })}
-          text={t('chat.bulkDeleteText')}
-          confirmLabel={t('chat.delete')}
-          onClose={() => {
-            setDialog(null)
-          }}
-          onConfirm={() => {
-            void remove()
-          }}
-        />
-      )}
+      <ConfirmDialog
+        open={dialog === 'delete'}
+        title={t('chat.bulkDeleteTitle', { smart_count: deletable.length })}
+        text={t(
+          deletable.some(message => !message.isOwn)
+            ? 'chat.bulkDeleteOthersText'
+            : 'chat.bulkDeleteText'
+        )}
+        confirmLabel={t('chat.delete')}
+        onClose={() => {
+          setDialog(null)
+        }}
+        onConfirm={() => {
+          void remove()
+        }}
+      />
     </>
   )
 }

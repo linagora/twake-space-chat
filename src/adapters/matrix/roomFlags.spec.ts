@@ -7,6 +7,7 @@ import {
   readDirectFromInvites,
   readNotificationLevel,
   readNotificationSettings,
+  readRoomFolders,
   readRoomTag
 } from './roomFlags'
 
@@ -230,5 +231,16 @@ describe('readDirectFromInvites', () => {
       ['!joined:t', '@bob:t'],
       ['!pending:t', '@bob:t']
     ])
+  })
+})
+
+describe('readRoomFolders', () => {
+  it('reads the u. tags, ignoring the spec tags and an empty name', () => {
+    expect(
+      readRoomFolders({
+        tags: { 'u.Team': {}, 'u.': {}, 'm.favourite': {}, 'u.Ana': {} }
+      })
+    ).toEqual(['Ana', 'Team'])
+    expect(readRoomFolders(undefined)).toEqual([])
   })
 })

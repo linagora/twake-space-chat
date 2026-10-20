@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRef, useState, type ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
-import { Icon, PersonAdd } from '@linagora/twake-icons'
+import { Icon, PersonAdd, Share } from '@linagora/twake-icons'
 import {
   Alert,
   List,
@@ -14,20 +14,19 @@ import {
 
 import { parseInvitationTarget, type Contact } from '@/domain/contact'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
-import { Highlight } from '@/ds/Highlight/Highlight'
 import { IconAction } from '@/ds/IconAction/IconAction'
-import { ListRowButton, ListRows } from '@/ds/ListRow/ListRow'
+import { ListRows } from '@/ds/ListRow/ListRow'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
-import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { SearchField } from '@/ds/SearchField/SearchField'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { FramedShell } from './AppFrame'
-import { PersonAvatar } from './PersonAvatar'
+import { ContactRow } from './ContactRow'
+import { InviteDialog } from './InviteDialog'
+import { NewContactDialog } from './NewContactDialog'
 import { useChatApp } from './chatAppContext'
 import { addressBookQuery, sentInvitationsQuery } from './queries'
 import { useI18n } from './useI18n'
-import { usePresence, usePresenceText } from './useStatus'
 
 const matches = (contact: Contact, needle: string): boolean =>
   [contact.displayName, contact.userId, ...contact.emails]
@@ -36,56 +35,6 @@ const matches = (contact: Contact, needle: string): boolean =>
     .replace(/\p{M}/gu, '')
     .toLowerCase()
     .includes(needle)
-
-/** Last seen (D179), or the e-mail when the server hides the presence. */
-function ContactRow({
-  contact,
-  query,
-  disabled,
-  onOpen
-}: {
-  contact: Contact
-  query: string
-  disabled: boolean
-  onOpen: () => void
-}): ReactElement {
-  const presence = usePresenceText(contact.userId)
-  const isOnline = usePresence(contact.userId)?.isOnline === true
-  const secondary = contact.emails[0] ?? contact.userId
-  return (
-    <ListItem disablePadding>
-      <ListRowButton data-testid="contact" disabled={disabled} onClick={onOpen}>
-        <PersonAvatar
-          name={contact.displayName}
-          mxcUrl={contact.avatarUrl}
-          size={roomAvatarSize(0, false)}
-        />
-        <ListItemText
-          // The name as in the room list; under it, in the secondary colour
-          primary={<Highlight text={contact.displayName} query={query} />}
-          slotProps={{
-            primary: {
-              noWrap: true,
-              sx: { fontSize: 14, fontWeight: 500, letterSpacing: '0.25px' }
-            },
-            secondary: {
-              noWrap: true,
-              variant: 'caption',
-              // « Online » in blue, as the « Contact list » of Library Twake
-              sx: {
-                fontWeight: 500,
-                ...(isOnline && { color: 'primary.main' })
-              },
-              // A long address cut by its ellipsis shows whole on hover
-              title: presence ? undefined : secondary
-            }
-          }}
-          secondary={presence ?? <Highlight text={secondary} query={query} />}
-        />
-      </ListRowButton>
-    </ListItem>
-  )
-}
 
 /**
  * The contacts of the user, as in the Flutter Twake Chat: the address book
@@ -99,7 +48,7 @@ export function ContactsScreen(): ReactElement {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [query, setQuery] = useState('')
-  const searchRef = useRef<HTMLInputElement>(null)
+  const [dialog, setDialog] = useState<'new' | 'invite' | null>(null)
   const [notice, setNotice] = useState<{
     severity: 'success' | 'error'
     text: string
@@ -171,16 +120,30 @@ export function ContactsScreen(): ReactElement {
             title={t('frame.contacts')}
             actions={
               // Invites by e-mail: the search takes the address, « Invite … » sends it
-              <IconAction
-                color="primary"
-                label={t('contacts.add')}
-                data-testid="contacts-add"
-                onClick={() => {
-                  searchRef.current?.focus()
-                }}
-              >
-                <Icon icon={PersonAdd} size={24} />
-              </IconAction>
+              <>
+                <IconAction
+                  color="primary"
+                  label={t('contacts.inviteFriend')}
+                  data-testid="contacts-share"
+                  onClick={() => {
+                    setDialog('invite')
+                  }}
+                >
+                  <Icon icon={Share} size={20} />
+                </IconAction>
+                {app.contacts.addContact ? (
+                  <IconAction
+                    color="primary"
+                    label={t('contacts.add')}
+                    data-testid="contacts-add"
+                    onClick={() => {
+                      setDialog('new')
+                    }}
+                  >
+                    <Icon icon={PersonAdd} size={20} />
+                  </IconAction>
+                ) : null}
+              </>
             }
           />
           <Stack paddingX={2} paddingY={0.5}>
@@ -196,7 +159,6 @@ export function ContactsScreen(): ReactElement {
               }}
               componentsProps={{
                 inputBase: {
-                  inputRef: searchRef,
                   inputProps: { 'data-testid': 'contacts-search' }
                 }
               }}
@@ -242,10 +204,11 @@ export function ContactsScreen(): ReactElement {
                 {shown.map(contact => (
                   <ContactRow
                     key={contact.userId}
+                    data-testid="contact"
                     contact={contact}
                     query={query}
                     disabled={open.isPending}
-                    onOpen={() => {
+                    onClick={() => {
                       open.mutate(contact.userId)
                     }}
                   />
@@ -274,7 +237,28 @@ export function ContactsScreen(): ReactElement {
           </Stack>
         </Stack>
       }
-      main={<CenteredState text={t('contacts.pick')} />}
+      main={
+        <>
+          <CenteredState text={t('contacts.pick')} />
+          {dialog === 'invite' ? (
+            <InviteDialog
+              onClose={() => {
+                setDialog(null)
+              }}
+            />
+          ) : null}
+          {dialog === 'new' ? (
+            <NewContactDialog
+              onClose={() => {
+                setDialog(null)
+              }}
+              onAdded={() => {
+                setNotice({ severity: 'success', text: t('contacts.added') })
+              }}
+            />
+          ) : null}
+        </>
+      }
     />
   )
 }

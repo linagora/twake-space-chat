@@ -34,7 +34,6 @@ import {
 } from '@/domain/roomManagement'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import { ChatShell } from '@/ds/ChatShell/ChatShell'
-import { FlatFields } from '@/ds/FlatDialog/FlatDialog'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { PicturePicker } from '@/ds/PicturePicker/PicturePicker'
@@ -44,12 +43,13 @@ import { ToggleRow } from '@/ds/ToggleRow/ToggleRow'
 
 import { FramedShell } from './AppFrame'
 import { CreateGroupPeople, type PickedPeople } from './CreateGroupPeople'
-import { PeoplePicker, type PickedPerson } from './PeoplePicker'
+import { PeopleSelect } from './PeopleSelect'
 import { SecurityBanner } from './SecurityBanner'
 import { useChatApp } from './chatAppContext'
-import { CREATE_KINDS, type CreateKind } from './createPath'
+import { asCreateKind, createBase, type CreateKind } from './createPath'
 import { describeError } from './describeError'
 import { permissionsQuery, roomListQuery } from './queries'
+import { useContactChoices } from './useContactChoices'
 import { useI18n } from './useI18n'
 
 const NO_PARENT = ''
@@ -62,7 +62,49 @@ const ACCESS_ICONS = {
   approval: Hand
 } as const satisfies Record<PageAccess, unknown>
 
-function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
+interface PickedPerson {
+  userId: string
+  name: string
+}
+
+/** The one person of a direct chat, among the contacts (shared picker). */
+function DirectPerson({
+  person,
+  onPick
+}: {
+  person: PickedPerson | null
+  onPick: (person: PickedPerson | null) => void
+}): ReactElement {
+  const { t } = useI18n()
+  const [query, setQuery] = useState('')
+  const choices = useContactChoices(query)
+  return (
+    <Stack data-testid="create-person">
+      <PeopleSelect
+        isSingle
+        allowTypedId
+        people={choices}
+        query={query}
+        onQueryChange={setQuery}
+        picked={
+          new Map(
+            person
+              ? [[person.userId, { name: person.name, avatarUrl: null }]]
+              : []
+          )
+        }
+        onChange={next => {
+          const [first] = [...next]
+          onPick(first ? { userId: first[0], name: first[1].name } : null)
+        }}
+        idPrefix="create-person"
+        placeholder={t('create.person')}
+      />
+    </Stack>
+  )
+}
+
+export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const navigate = useNavigate()
@@ -122,8 +164,9 @@ function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
   const location = useLocation()
   // Back where the user was; to the list when the page opened here
   const goBack = (): void => {
-    if (location.key === 'default') void navigate(prefix || '/')
-    else void navigate(-1)
+    if (location.key === 'default') {
+      void navigate(createBase(location.pathname) || prefix || '/')
+    } else void navigate(-1)
   }
   const describe = (error: string): string =>
     error === 'empty_name'
@@ -238,15 +281,10 @@ function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
           }}
         >
           <Stack grow scroll>
-            <FlatFields>
+            <>
               <Stack gap={2} padding={2}>
                 {kind === 'direct' ? (
-                  <PeoplePicker
-                    label={t('create.person')}
-                    data-testid="create-person"
-                    selected={person}
-                    onPick={setPerson}
-                  />
+                  <DirectPerson person={person} onPick={setPerson} />
                 ) : (
                   <>
                     <Stack align="center">
@@ -410,7 +448,7 @@ function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
                   </Alert>
                 ) : null}
               </Stack>
-            </FlatFields>
+            </>
           </Stack>
           <PillButton
             type="submit"
@@ -440,7 +478,7 @@ export function CreateRoomScreen({
   const { t } = useI18n()
   const { kind = 'group' } = useParams()
   const isInEmbed = isEmbedded(useLocation().pathname)
-  const shown = CREATE_KINDS.find(each => each === kind) ?? 'group'
+  const shown = asCreateKind(kind)
   const view = <CreateRoomView key={shown} kind={shown} />
   return isInEmbed ? (
     <ChatShell labels={labels} narrowPane="main" main={view} />

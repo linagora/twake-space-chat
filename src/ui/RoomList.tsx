@@ -13,19 +13,18 @@ import {
 } from 'react'
 import { useLocation, useMatch, useNavigate } from 'react-router'
 
-import { Ai, FolderAdd, Icon, Pen, Plus } from '@linagora/twake-icons'
+import { FolderAdd, Icon, Plus } from '@linagora/twake-icons'
 import {
   Alert,
-  Button,
-  CircularProgress,
   Collapse,
   List,
   ListSkeleton,
+  Menu,
+  MenuItem,
   Typography
 } from '@linagora/twake-mui'
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
-import { botOf } from '@/domain/bot'
 import { type NotificationLevel } from '@/domain/notifications'
 import { computeTotalUnread, isUnread } from '@/domain/readState'
 import { type PublicRoom, type SpaceChild } from '@/domain/roomManagement'
@@ -50,11 +49,11 @@ import {
   type SectionTitleProps
 } from '@/ds/SectionTitle/SectionTitle'
 import { Stack } from '@/ds/Stack/Stack'
+import { EditSquare } from '@/ds/icons'
 import { EASE_OUT } from '@/ds/motion'
 
-import { InvitesSection, useShownInvites } from './InvitesSection'
+import { FolderDialog } from './FolderDialog'
 import { PersonAvatar } from './PersonAvatar'
-import { PublicRoomsDialog } from './PublicRoomsDialog'
 import { QuickSwitcher } from './QuickSwitcher'
 import { RoomRowMenu } from './RoomRowMenu'
 import { RoomSelectionBar } from './RoomSelectionBar'
@@ -74,16 +73,17 @@ import { roomBadgeKind } from './roomBadgeKind'
 import { describeLastMessage, describeTime, excerptAround } from './roomRowText'
 import { readStringList, writeStringList } from './storedList'
 import { useI18n } from './useI18n'
-import {
-  myBotKey,
-  useActivateMyAssistant,
-  useMyAssistantRoomId,
-  useMyBotAnswer,
-  useOpenMyAssistant
-} from './useMyBot'
+import { useMyAssistantRoomId } from './useMyBot'
 
 type RoomListView =
-  'all' | 'unread' | 'favourites' | 'spaces' | 'directs' | 'broadcasts'
+  | 'all'
+  | 'unread'
+  | 'favourites'
+  | 'spaces'
+  | 'directs'
+  | 'broadcasts'
+  // A folder of the user: `folder:<name>` (D238)
+  | `folder:${string}`
 
 // The chips of the mockup first, then the filters the list had before (D187)
 const VIEWS: readonly [RoomListView, string][] = [
@@ -95,6 +95,11 @@ const VIEWS: readonly [RoomListView, string][] = [
   ['spaces', 'rooms.viewSpaces'],
   ['favourites', 'rooms.viewFavourites']
 ]
+
+const FOLDER_VIEW = 'folder:'
+
+const isFolderView = (view: RoomListView): view is `folder:${string}` =>
+  view.startsWith(FOLDER_VIEW)
 
 function isInView(
   entry: RoomListEntry,
@@ -118,6 +123,8 @@ function isInView(
     // A Broadcast (D90) or a channel where only moderators post (D109)
     case 'broadcasts':
       return entry.room.isPage === true || entry.room.kind === 'broadcast'
+    default:
+      return entry.folders?.includes(view.slice(FOLDER_VIEW.length)) ?? false
   }
 }
 
@@ -143,7 +150,7 @@ function describeMute(
 }
 
 /** The sections of the list that fold, by a key that is never translated. */
-type FoldableSection = 'invites' | 'spaces' | 'directs' | 'low_priority'
+type FoldableSection = 'spaces' | 'directs' | 'low_priority'
 
 /**
  * What the user folded, on this device: the ids of spaces, or the keys of
@@ -168,35 +175,14 @@ export function RoomList(): ReactElement {
   const { t, lang } = useI18n()
   const { app, accountKey } = useChatApp()
   const navigate = useNavigate()
-  const myBotAnswer = useMyBotAnswer()
-  const myBot = botOf(myBotAnswer)
   const queryClient = useQueryClient()
   // The direct room with the assistant: kept at the top of the list (D27)
   const assistantRoomId = useMyAssistantRoomId()
-  // The direct room with the assistant of the user (D27): opened in place
-  const openAssistant = useOpenMyAssistant(roomId => {
-    void navigate(`/rooms/${encodeURIComponent(roomId)}`)
-  })
-  // The user has no assistant yet: created on their request only (D98)
-  const activateAssistant = useActivateMyAssistant(roomId => {
-    void navigate(`/rooms/${encodeURIComponent(roomId)}`)
-  })
-  // The agent lost the identity of the assistant: only its owner asks it back
-  const recoverAssistant = useMutation({
-    mutationFn: async () => {
-      if (!(await app.assistant.recoverMyAssistant?.()))
-        throw new Error('refused')
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: myBotKey(accountKey) })
-    }
-  })
   const match = useMatch('/rooms/:roomId')
   const selectedId = match?.params.roomId
     ? decodeURIComponent(match.params.roomId)
     : null
   const [filter, setFilter] = useState('')
-  const [isBrowsingPublic, setIsBrowsingPublic] = useState(false)
   const [view, setView] = useState<RoomListView>('all')
   // Read again when a conversation gains or loses its draft
   useDraftsVersion()
@@ -217,6 +203,16 @@ export function RoomList(): ReactElement {
     'twake-chat.folded-sections'
   )
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
+  // The folders of the user, one chip each (D238)
+  const folders = [
+    ...new Set(entries.flatMap(entry => entry.folders ?? []))
+  ].sort((a, b) => a.localeCompare(b))
+  const [folderDialog, setFolderDialog] = useState<
+    { renaming?: string } | undefined
+  >()
+  const [folderMenu, setFolderMenu] = useState<
+    { folder: string; anchor: HTMLElement } | undefined
+  >()
   // The people in each voice room, and the press on its row (D61)
   const voiceCalls = useVoiceCalls(
     entries.filter(entry => entry.room.isVoice).map(entry => entry.room.id)
@@ -235,8 +231,12 @@ export function RoomList(): ReactElement {
   )
   const isSyncing = syncState === 'initial'
 
+  const shownView: RoomListView =
+    view.startsWith(FOLDER_VIEW) &&
+    !folders.includes(view.slice(FOLDER_VIEW.length))
+      ? 'all'
+      : view
   const needle = normalizeForSearch(filter.trim())
-  const invites = useShownInvites(needle, view)
   // The people of the directory a search finds, under the rooms (D147)
   const contactQuery = filter.trim()
   const { data: contacts = [] } = useQuery({
@@ -346,19 +346,24 @@ export function RoomList(): ReactElement {
     entry =>
       matches(entry) &&
       entry.room.id !== assistantRoomId &&
-      isInView(entry, view, selectedId, entries)
+      isInView(entry, shownView, selectedId, entries)
   )
   // Favourites on top, low priority at the bottom; the rest by kind, each
   // channel and sub-space under its space (D2b). A favourite that lives in
   // a space stays in its space too: the space keeps all its channels. Its
   // space out of view (a filter, a search), it shows once, in Favourites
-  const filed = visible.filter(
-    entry =>
-      staysInTree(entry) &&
-      (entry.tag !== 'favourite' ||
-        entry.room.isSpace ||
-        parentSpaceOf(entry, visible) !== undefined)
-  )
+  // A search ignores pins and low priority: every match is in its section
+  // (D238)
+  const filed =
+    needle !== ''
+      ? visible
+      : visible.filter(
+          entry =>
+            staysInTree(entry) &&
+            (entry.tag !== 'favourite' ||
+              entry.room.isSpace ||
+              parentSpaceOf(entry, visible) !== undefined)
+        )
   const arranged = arrangeRooms(filed)
 
   const select = (roomId: string, isRange: boolean): void => {
@@ -598,7 +603,7 @@ export function RoomList(): ReactElement {
   // not sink with a quiet space
   const placeOf = (node: SpaceNode<RoomListEntry>): number =>
     Math.min(...inSpace(node).map(entry => visible.indexOf(entry)))
-  const sections: {
+  const roomSections: {
     /** None for the list of the Figma mockups: one list, no titles */
     title?: string
     rows: ReactNode[]
@@ -607,61 +612,79 @@ export function RoomList(): ReactElement {
   }[] =
     // The Figma list: the pinned rooms, then every room by its last
     // activity, each space with its rooms under it; low priority at the end
-    display.roomOrder === 'recent'
-      ? [
+    needle !== ''
+      ? // A search: Groups, then Direct messages (the messages and the
+        // directory follow, D238)
+        [
           {
+            title: t('rooms.groups'),
             rows: [
-              ...favouriteRows,
-              ...[
-                ...arranged.spaces.map(node => ({
-                  at: placeOf(node),
-                  rows: () => renderSpace(node, 0)
-                })),
-                ...[...arranged.channels, ...arranged.directs].map(entry => ({
-                  at: visible.indexOf(entry),
-                  rows: () => [renderRow(entry, 0)]
-                }))
-              ]
-                .sort((first, then) => first.at - then.at)
-                .flatMap(item => item.rows())
+              ...arranged.spaces.flatMap(node => renderSpace(node, 0)),
+              ...arranged.channels.map(entry => renderRow(entry, 0))
             ]
           },
           {
-            title: t('rooms.lowPriority'),
-            rows: lowPriority.map(entry => renderRow(entry, 0)),
-            fold: { section: 'low_priority', entries: lowPriority }
-          }
-        ]
-      : [
-          {
-            title: t('rooms.favourites'),
-            rows: favouriteRows
-          },
-          {
-            title: t('rooms.spaces'),
-            rows: arranged.spaces.flatMap(node => renderSpace(node, 0)),
-            fold: {
-              section: 'spaces',
-              entries: arranged.spaces.flatMap(inSpace)
-            }
-          },
-          {
-            title: t('rooms.channels'),
-            rows: arranged.channels.map(entry => renderRow(entry, 0))
-          },
-          {
             title: t('rooms.directs'),
-            rows: arranged.directs.map(entry => renderRow(entry, 0)),
-            fold: { section: 'directs', entries: arranged.directs }
-          },
-          {
-            title: t('rooms.lowPriority'),
-            rows: lowPriority.map(entry => renderRow(entry, 0)),
-            fold: { section: 'low_priority', entries: lowPriority }
+            rows: arranged.directs.map(entry => renderRow(entry, 0))
           }
         ]
-  sections.push({
-    title: t('rooms.contacts'),
+      : display.roomOrder === 'recent'
+        ? [
+            {
+              rows: [
+                ...favouriteRows,
+                ...[
+                  ...arranged.spaces.map(node => ({
+                    at: placeOf(node),
+                    rows: () => renderSpace(node, 0)
+                  })),
+                  ...[...arranged.channels, ...arranged.directs].map(entry => ({
+                    at: visible.indexOf(entry),
+                    rows: () => [renderRow(entry, 0)]
+                  }))
+                ]
+                  .sort((first, then) => first.at - then.at)
+                  .flatMap(item => item.rows())
+              ]
+            },
+            {
+              title: t('rooms.lowPriority'),
+              rows: lowPriority.map(entry => renderRow(entry, 0)),
+              fold: { section: 'low_priority', entries: lowPriority }
+            }
+          ]
+        : [
+            {
+              title: t('rooms.favourites'),
+              rows: favouriteRows
+            },
+            {
+              title: t('rooms.spaces'),
+              rows: arranged.spaces.flatMap(node => renderSpace(node, 0)),
+              fold: {
+                section: 'spaces',
+                entries: arranged.spaces.flatMap(inSpace)
+              }
+            },
+            {
+              title: t('rooms.channels'),
+              rows: arranged.channels.map(entry => renderRow(entry, 0))
+            },
+            {
+              title: t('rooms.directs'),
+              rows: arranged.directs.map(entry => renderRow(entry, 0)),
+              fold: { section: 'directs', entries: arranged.directs }
+            },
+            {
+              title: t('rooms.lowPriority'),
+              rows: lowPriority.map(entry => renderRow(entry, 0)),
+              fold: { section: 'low_priority', entries: lowPriority }
+            }
+          ]
+  const sections = [...roomSections]
+  // The messages come before the people of the directory (D238)
+  const contactSection = {
+    title: t('rooms.global'),
     rows: contacts.map(contact => (
       <RoomRow
         key={contact.userId}
@@ -686,7 +709,7 @@ export function RoomList(): ReactElement {
         }}
       />
     ))
-  })
+  }
   // Only in the rooms still joined; a stale answer is not shown for new letters
   const entryOf = new Map(entries.map(entry => [entry.room.id, entry]))
   const messageRows = foundMessages.flatMap(message => {
@@ -732,6 +755,7 @@ export function RoomList(): ReactElement {
     ]
   })
   sections.push({ title: t('switcher.messages'), rows: messageRows })
+  sections.push(contactSection)
   const directory =
     filter.trim() === ''
       ? []
@@ -767,8 +791,7 @@ export function RoomList(): ReactElement {
     visible.length === 0 &&
     contacts.length === 0 &&
     messageRows.length === 0 &&
-    directory.length === 0 &&
-    invites.length === 0
+    directory.length === 0
   // A search or a chip that finds nothing says so, never « No conversation yet »
   const emptyText =
     needle !== ''
@@ -786,63 +809,17 @@ export function RoomList(): ReactElement {
             {t('rooms.heading')}
           </Typography>
         </Stack>
-        {/* Until its conversation exists: then its row opens it */}
-        {myBot && app.assistant.openMyAssistant && assistantRoomId === null ? (
-          <IconAction
-            size="xsmall"
-            label={t('assistant.open')}
-            data-testid="open-assistant"
-            disabled={openAssistant.isPending}
-            onClick={() => {
-              openAssistant.mutate()
-            }}
-          >
-            <Icon icon={Ai} size={32} />
-          </IconAction>
-        ) : null}
-        {myBotAnswer === 'not_activated' &&
-        app.assistant.activateMyAssistant ? (
-          <IconAction
-            size="xsmall"
-            label={t('assistant.activate')}
-            data-testid="activate-assistant"
-            disabled={activateAssistant.isPending}
-            onClick={() => {
-              activateAssistant.mutate()
-            }}
-          >
-            <Icon icon={Ai} size={32} />
-          </IconAction>
-        ) : null}
-        {myBotAnswer === 'recovery_needed' &&
-        app.assistant.recoverMyAssistant ? (
-          <IconAction
-            size="xsmall"
-            label={t(
-              recoverAssistant.isError
-                ? 'assistant.recoverFailed'
-                : 'assistant.recover'
-            )}
-            data-testid="recover-assistant"
-            disabled={recoverAssistant.isPending}
-            onClick={() => {
-              recoverAssistant.mutate()
-            }}
-          >
-            <Icon icon={Ai} size={32} />
-          </IconAction>
-        ) : null}
-        {/* Blue, 24 px, as the « List table » of Library Twake */}
+        {/* Blue, 20 px, the size of the icons of the list (Clément, 2026-10-19) */}
         <IconAction
           size="small"
           color="primary"
-          label={t('create.new.space')}
-          data-testid="new-space"
+          label={t('folders.new')}
+          data-testid="new-folder"
           onClick={() => {
-            startCreating('space')
+            setFolderDialog({})
           }}
         >
-          <Icon icon={FolderAdd} size={24} />
+          <Icon icon={FolderAdd} size={20} />
         </IconAction>
         <IconAction
           size="small"
@@ -853,40 +830,9 @@ export function RoomList(): ReactElement {
             void navigate(createHubPath(pathname))
           }}
         >
-          <Icon icon={Pen} size={24} />
+          <EditSquare width={20} height={20} fill="currentColor" aria-hidden />
         </IconAction>
       </Stack>
-      {/* ToM takes about 20 s to make a new assistant */}
-      {activateAssistant.isPending ? (
-        <Alert
-          severity="info"
-          role="status"
-          icon={<CircularProgress size={20} color="inherit" aria-hidden />}
-          data-testid="assistant-activating"
-        >
-          {t('assistant.activating')}
-        </Alert>
-      ) : null}
-      {activateAssistant.isError && myBotAnswer === 'not_activated' ? (
-        <Alert
-          severity="error"
-          role="alert"
-          data-testid="assistant-activate-error"
-          action={
-            <Button
-              color="inherit"
-              size="small"
-              onClick={() => {
-                activateAssistant.mutate()
-              }}
-            >
-              {t('common.retry')}
-            </Button>
-          }
-        >
-          {t('assistant.activateFailed')}
-        </Alert>
-      ) : null}
       <Stack paddingX={2} paddingY={0.5}>
         <SearchField
           size="small"
@@ -909,42 +855,78 @@ export function RoomList(): ReactElement {
             setFilter('')
           }}
         />
-        {/* The public spaces and channels not joined yet (D202) */}
-        <Stack direction="row">
-          <Button
-            variant="text"
-            size="small"
-            data-testid="browse-public-rooms"
-            onClick={() => {
-              setIsBrowsingPublic(true)
-            }}
-          >
-            {t('rooms.browsePublic.open')}
-          </Button>
-        </Stack>
       </Stack>
-      {isBrowsingPublic ? (
-        <PublicRoomsDialog
-          joinedIds={new Set(entries.map(entry => entry.room.id))}
-          onClose={() => {
-            setIsBrowsingPublic(false)
-          }}
-        />
-      ) : null}
       <FilterChips
         label={t('rooms.views')}
         data-testid="room-view"
-        options={VIEWS.map(([value, label]) => ({ value, label: t(label) }))}
-        value={view}
+        options={[
+          ...VIEWS.map(([value, label]) => ({ value, label: t(label) })),
+          ...folders.map(folder => ({
+            value: `${FOLDER_VIEW}${folder}` as RoomListView,
+            label: folder,
+            onContextMenu: (anchor: HTMLElement) => {
+              setFolderMenu({ folder, anchor })
+            }
+          }))
+        ]}
+        value={shownView}
         onChange={value => {
           setView(value)
           app.tracking.trackUiAction({
             name: 'room_list_view_chosen',
-            view: value,
+            view: isFolderView(value) ? 'folder' : value,
             input: 'pointer'
           })
         }}
       />
+      {folderMenu ? (
+        <Menu
+          open
+          anchorEl={folderMenu.anchor}
+          onClose={() => {
+            setFolderMenu(undefined)
+          }}
+        >
+          <MenuItem
+            data-testid="folder-rename"
+            onClick={() => {
+              setFolderDialog({ renaming: folderMenu.folder })
+              setFolderMenu(undefined)
+            }}
+          >
+            {t('folders.rename')}
+          </MenuItem>
+          <MenuItem
+            data-testid="folder-delete"
+            onClick={() => {
+              const { folder } = folderMenu
+              setFolderMenu(undefined)
+              for (const entry of entries) {
+                if (entry.folders?.includes(folder)) {
+                  void app.rooms.setRoomFolder(
+                    entry.room.id,
+                    folder,
+                    false,
+                    'pointer'
+                  )
+                }
+              }
+            }}
+          >
+            {t('folders.delete')}
+          </MenuItem>
+        </Menu>
+      ) : null}
+      {folderDialog ? (
+        <FolderDialog
+          entries={entries.filter(entry => entry.room.id !== assistantRoomId)}
+          folders={folders}
+          renaming={folderDialog.renaming}
+          onClose={() => {
+            setFolderDialog(undefined)
+          }}
+        />
+      ) : null}
       {selected ? (
         <RoomSelectionBar
           roomIds={[...selected]}
@@ -999,10 +981,6 @@ export function RoomList(): ReactElement {
             {renderRow(assistantEntry, 0, undefined, undefined, true)}
           </List>
         ) : null}
-        <InvitesSection
-          expander={sectionExpander('invites')}
-          invites={invites}
-        />
         {isSyncing && entries.length === 0 ? <ListSkeleton count={8} /> : null}
         {sections.map(({ title, rows, fold }) => {
           if (rows.length === 0) return null

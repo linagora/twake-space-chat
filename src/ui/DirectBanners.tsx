@@ -4,7 +4,7 @@ import { useState, type ReactElement } from 'react'
 import { Hand, Icon, PersonAdd } from '@linagora/twake-icons'
 import { Button, Typography } from '@linagora/twake-mui'
 
-import { ActionBanner } from '@/ds/ActionBanner/ActionBanner'
+import { Banner } from '@/ds/Banner/Banner'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { ConfirmDialog } from './ConfirmDialog'
@@ -31,6 +31,7 @@ export function AddContactBanner({
     addressBookQuery(app, accountKey)
   )
   const [problem, setProblem] = useState<string | null>(null)
+  const [isClosed, setIsClosed] = useState(false)
   const add = useMutation({
     mutationFn: () =>
       app.contacts.addContact?.({ userId, displayName: name }, 'pointer') ??
@@ -49,6 +50,7 @@ export function AddContactBanner({
   })
   // Only once the address book is known: no banner flashing for a contact
   if (
+    isClosed ||
     app.contacts.addContact === null ||
     !isSuccess ||
     addressBook.some(contact => contact.userId === userId && contact.contactId)
@@ -56,12 +58,16 @@ export function AddContactBanner({
     return null
   }
   return (
-    <ActionBanner
-      icon={<Icon icon={PersonAdd} />}
+    <Banner
+      closeLabel={t('common.close')}
+      onClose={() => {
+        setIsClosed(true)
+      }}
       data-testid="add-contact-banner"
     >
       <Button
         size="small"
+        startIcon={<Icon icon={PersonAdd} />}
         data-testid="add-contact"
         disabled={add.isPending}
         onClick={() => {
@@ -76,7 +82,7 @@ export function AddContactBanner({
           {problem}
         </Typography>
       ) : null}
-    </ActionBanner>
+    </Banner>
   )
 }
 

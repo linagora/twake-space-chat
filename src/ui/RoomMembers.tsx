@@ -1,18 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 
-import {
-  Account,
-  AssignAdmin,
-  AssignModerator,
-  Cross,
-  Exchange,
-  Forbidden,
-  Icon,
-  Lock,
-  PersonAdd,
-  Unlock
-} from '@linagora/twake-icons'
+import { Forbidden, Icon, PersonAdd, Trash } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
@@ -22,30 +11,23 @@ import {
   ListItemButton,
   ListItemIcon,
   ListItemText,
-  Menu,
-  MenuItem,
   Typography
 } from '@linagora/twake-mui'
 
 import { userPermalink } from '@/domain/permalink'
 import {
-  assignableRoles,
   canBanMember,
   canManageMember,
-  canSetReadOnly,
-  canTransferTo,
-  type MemberRole,
   type RoomMemberDetail
 } from '@/domain/roomManagement'
 import { FitWidth } from '@/ds/FitWidth/FitWidth'
+import { HoverRow, Reveal } from '@/ds/HoverRow/HoverRow'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { Stack } from '@/ds/Stack/Stack'
-import { MoreVert } from '@/ds/icons'
 
 import { AddMembersDialog } from './AddMembersDialog'
 import { ConfirmDialog } from './ConfirmDialog'
 import { PersonAvatar } from './PersonAvatar'
-import { ReasonDialog } from './ReasonDialog'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import {
@@ -57,18 +39,6 @@ import {
 import { useI18n } from './useI18n'
 import { useIsMyAssistant } from './useMyBot'
 import { usePerson } from './usePerson'
-
-const ROLE_ACTION = {
-  admin: 'members.makeAdmin',
-  moderator: 'members.makeModerator',
-  member: 'members.makeMember'
-} as const satisfies Record<MemberRole, string>
-
-const ROLE_ICON = {
-  admin: AssignAdmin,
-  moderator: AssignModerator,
-  member: Account
-} as const satisfies Record<MemberRole, unknown>
 
 function MemberName({ member }: { member: RoomMemberDetail }): ReactElement {
   // The person card needs an e-mail: ToM knows it, Matrix does not
@@ -125,22 +95,17 @@ export function RoomMembers({
   const assistant = useIsMyAssistant()
   const { t } = useI18n()
   const { app, accountKey, userId } = useChatApp()
+  const { bansEnabled } = app
   const queryClient = useQueryClient()
   const [removing, setRemoving] = useState<RoomMemberDetail | null>(null)
-  const [transferring, setTransferring] = useState<RoomMemberDetail | null>(
-    null
-  )
-  // Granting the highest role asks first: only a creator of the room can take it back
-  const [promoting, setPromoting] = useState<RoomMemberDetail | null>(null)
   const [banning, setBanning] = useState<RoomMemberDetail | null>(null)
-  const [menu, setMenu] = useState<{
-    anchor: HTMLElement
-    member: RoomMemberDetail
-  } | null>(null)
   const [isAdding, setIsAdding] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const { data: members = [] } = useQuery(membersQuery(app, accountKey, roomId))
-  const { data: banned = [] } = useQuery(bannedQuery(app, accountKey, roomId))
+  const { data: banned = [] } = useQuery({
+    ...bannedQuery(app, accountKey, roomId),
+    enabled: bansEnabled
+  })
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, roomId)
   )
@@ -192,61 +157,8 @@ export function RoomMembers({
           </ListItem>
         ) : null}
         {members.map(member => (
-          <ListItem
-            key={member.userId}
-            data-testid="member"
-            divider
-            secondaryAction={
-              permissions ? (
-                <Stack direction="row" align="center">
-                  {canBanMember(
-                    member,
-                    permissions,
-                    member.userId === userId
-                  ) ||
-                  canSetReadOnly(
-                    member,
-                    permissions,
-                    member.userId === userId
-                  ) ||
-                  canTransferTo(
-                    member,
-                    permissions,
-                    member.userId === userId
-                  ) ||
-                  assignableRoles(member, permissions, member.userId === userId)
-                    .length > 0 ? (
-                    <IconAction
-                      size="small"
-                      label={t('members.moreFor', { name: member.name })}
-                      data-testid="member-menu"
-                      onClick={event => {
-                        setMenu({ anchor: event.currentTarget, member })
-                      }}
-                    >
-                      <Icon icon={MoreVert} size={14} />
-                    </IconAction>
-                  ) : null}
-                  {canManageMember(
-                    member,
-                    permissions,
-                    member.userId === userId
-                  ) ? (
-                    <IconAction
-                      size="small"
-                      label={t('members.remove', { name: member.name })}
-                      onClick={() => {
-                        setRemoving(member)
-                      }}
-                    >
-                      <Icon icon={Cross} size={14} />
-                    </IconAction>
-                  ) : null}
-                </Stack>
-              ) : null
-            }
-          >
-            <Stack direction="row" align="center" gap={2} grow>
+          <ListItem key={member.userId} data-testid="member" divider>
+            <HoverRow>
               <PersonAvatar
                 name={member.name}
                 mxcUrl={member.avatarUrl}
@@ -267,11 +179,42 @@ export function RoomMembers({
                       : t(`members.role.${member.role}`)}
                 </Typography>
               )}
-            </Stack>
+              {bansEnabled &&
+              permissions &&
+              canBanMember(member, permissions, member.userId === userId) ? (
+                <Reveal>
+                  <IconAction
+                    size="small"
+                    label={t('members.banName', { name: member.name })}
+                    data-testid="member-ban"
+                    onClick={() => {
+                      setBanning(member)
+                    }}
+                  >
+                    <Icon icon={Forbidden} size={14} />
+                  </IconAction>
+                </Reveal>
+              ) : null}
+              {permissions &&
+              canManageMember(member, permissions, member.userId === userId) ? (
+                <Reveal>
+                  <IconAction
+                    size="small"
+                    label={t('members.remove', { name: member.name })}
+                    data-testid="member-remove"
+                    onClick={() => {
+                      setRemoving(member)
+                    }}
+                  >
+                    <Icon icon={Trash} size={14} />
+                  </IconAction>
+                </Reveal>
+              ) : null}
+            </HoverRow>
           </ListItem>
         ))}
       </List>
-      {banned.length > 0 ? (
+      {bansEnabled && banned.length > 0 ? (
         <Stack data-testid="banned-members">
           <Stack paddingX={2} paddingY={1}>
             <Typography variant="subtitle2" component="h3">
@@ -316,119 +259,6 @@ export function RoomMembers({
           </List>
         </Stack>
       ) : null}
-      <Menu
-        anchorEl={menu?.anchor}
-        open={menu !== null}
-        onClose={() => {
-          setMenu(null)
-        }}
-      >
-        {menu && permissions
-          ? assignableRoles(menu.member, permissions, false).map(role => (
-              <MenuItem
-                key={role}
-                data-testid={`member-make-${role}`}
-                onClick={() => {
-                  const target = menu.member
-                  setMenu(null)
-                  setProblem(null)
-                  if (role === 'admin') {
-                    setPromoting(target)
-                    return
-                  }
-                  void app.members
-                    .setMemberRole(roomId, target.userId, role, 'pointer')
-                    .then(report)
-                }}
-              >
-                <ListItemIcon>
-                  <Icon icon={ROLE_ICON[role]} />
-                </ListItemIcon>
-                {t(ROLE_ACTION[role])}
-              </MenuItem>
-            ))
-          : null}
-        {menu && permissions && canSetReadOnly(menu.member, permissions, false)
-          ? [
-              <MenuItem
-                key="read-only"
-                data-testid="member-read-only"
-                onClick={() => {
-                  const target = menu.member
-                  setMenu(null)
-                  setProblem(null)
-                  void app.members
-                    .setMemberReadOnly(
-                      roomId,
-                      target.userId,
-                      !target.isReadOnly,
-                      permissions,
-                      'pointer'
-                    )
-                    .then(report)
-                }}
-              >
-                <ListItemIcon>
-                  <Icon icon={menu.member.isReadOnly ? Unlock : Lock} />
-                </ListItemIcon>
-                {menu.member.isReadOnly
-                  ? t('members.allowToPost')
-                  : t('members.makeReadOnly')}
-              </MenuItem>
-            ]
-          : null}
-        {menu && permissions && canBanMember(menu.member, permissions, false)
-          ? [
-              <MenuItem
-                key="ban"
-                data-testid="member-ban"
-                onClick={() => {
-                  setBanning(menu.member)
-                  setMenu(null)
-                }}
-              >
-                <ListItemIcon>
-                  <Icon icon={Forbidden} />
-                </ListItemIcon>
-                {t('members.ban')}
-              </MenuItem>
-            ]
-          : null}
-        {menu && permissions && canTransferTo(menu.member, permissions, false)
-          ? [
-              <MenuItem
-                key="transfer"
-                data-testid="member-transfer"
-                onClick={() => {
-                  setTransferring(menu.member)
-                  setMenu(null)
-                }}
-              >
-                <ListItemIcon>
-                  <Icon icon={Exchange} />
-                </ListItemIcon>
-                {t('members.transferOwnership')}
-              </MenuItem>
-            ]
-          : null}
-      </Menu>
-      {banning ? (
-        <ReasonDialog
-          title={t('members.banTitle', { name: banning.name })}
-          text={t('members.banText')}
-          label={t('members.banReason')}
-          confirmLabel={t('members.ban')}
-          onClose={() => {
-            setBanning(null)
-          }}
-          onConfirm={reason => {
-            setProblem(null)
-            void app.members
-              .banMember(roomId, banning.userId, reason, 'pointer')
-              .then(report)
-          }}
-        />
-      ) : null}
       {isAdding ? (
         <AddMembersDialog
           roomId={roomId}
@@ -441,46 +271,19 @@ export function RoomMembers({
         />
       ) : null}
       <ConfirmDialog
-        open={promoting !== null}
-        title={t('members.makeOwnerTitle', { name: promoting?.name ?? '' })}
-        text={t(
-          members.find(member => member.userId === userId)?.isCreator
-            ? 'members.makeOwnerText'
-            : 'members.makeOwnerTextShared',
-          { name: promoting?.name ?? '' }
-        )}
-        confirmLabel={t('members.makeAdmin')}
+        open={banning !== null}
+        title={t('members.banTitle', { name: banning?.name ?? '' })}
+        text={t('members.banText')}
+        confirmLabel={t('members.ban')}
         onClose={() => {
-          setPromoting(null)
+          setBanning(null)
         }}
         onConfirm={() => {
-          const target = promoting
+          const target = banning
           if (!target) return
           void app.members
-            .setMemberRole(roomId, target.userId, 'admin', 'pointer')
+            .banMember(roomId, target.userId, 'pointer')
             .then(report)
-        }}
-      />
-      <ConfirmDialog
-        open={transferring !== null}
-        title={t('members.transferTitle', { name: transferring?.name ?? '' })}
-        text={t('members.transferText', { name: transferring?.name ?? '' })}
-        confirmLabel={t('members.transferConfirm')}
-        onClose={() => {
-          setTransferring(null)
-        }}
-        onConfirm={() => {
-          const target = transferring
-          if (!target) return
-          setProblem(null)
-          void app.members
-            .transferOwnership(roomId, target.userId, 'pointer')
-            .then(result => {
-              report(result)
-              return queryClient.invalidateQueries({
-                queryKey: chatKeys.permissions(accountKey, roomId)
-              })
-            })
         }}
       />
       <ConfirmDialog

@@ -4,6 +4,7 @@ import { expect } from 'e2e'
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
 import {
+  aliceFilesLowPriority,
   aliceKnockRoom,
   createPublicRoom,
   createRoom,
@@ -19,7 +20,7 @@ afterEach(async ({ browser }) => {
 test('a user files a room among the favourites, then low priority', async fixtures => {
   const { screen } = fixtures
   const name = `Fav ${String(Date.now())}`
-  await createRoom(name, 'hello favourite')
+  const roomId = await createRoom(name, 'hello favourite')
   await signIn(fixtures)
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row).toBeVisible({ timeout: 30_000 })
@@ -34,10 +35,8 @@ test('a user files a room among the favourites, then low priority', async fixtur
   await expect(row.getByTestId('room-pinned')).toBeVisible()
 
   // Low priority takes it out of the favourites, to the bottom of the list
-  await row.hover()
-  await screen.getByRole('button', { name: `Options of ${name}` }).click()
-  await screen.getByTestId('toggle-low-priority').click()
-  await expect(row).toHaveCount(0)
+  await aliceFilesLowPriority(roomId)
+  await expect(row).toHaveCount(0, { timeout: 30_000 })
   await screen.getByTestId('room-view-all').click()
   await expect
     .poll(async () => {
@@ -196,6 +195,10 @@ test('the room list search finds a message and opens it with its words marked', 
   await screen.getByTestId('room-list-search').fill(word)
   const row = screen.getByTestId('message-row')
   await expect(row).toContainText(name, { timeout: 10_000 })
+  // Under its titled section, the room's own name matching nothing (D238)
+  await expect(
+    screen.getByRole('heading', { name: 'Messages', exact: true })
+  ).toBeVisible()
   await expect(row.getByTestId('highlight').first()).toHaveText(word)
   await row.click()
 
@@ -205,6 +208,24 @@ test('the room list search finds a message and opens it with its words marked', 
     timeout: 30_000
   })
   await expect(found.getByTestId('highlight')).toHaveText(word)
+})
+
+test('the search of the room list groups its results in titled sections', async fixtures => {
+  const { screen } = fixtures
+  const name = `Sectioned ${String(Date.now())}`
+  await createRoom(name, 'hello')
+  await signIn(fixtures)
+  await screen.getByTestId('room-list-search').fill(name)
+  await expect(screen.getByRole('heading', { name: 'Groups' })).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(screen.getByTestId('room-list')).toContainText(name)
+  // Nothing matches as a person or as a message: no empty section
+  await expect(screen.getByRole('heading', { name: 'Global' })).toHaveCount(0)
+  await screen.getByTestId('room-list-search').fill('alice')
+  await expect(screen.getByRole('heading', { name: 'Global' })).toBeVisible({
+    timeout: 30_000
+  })
 })
 
 test('Spotchat offers to create the channel nothing matched', async fixtures => {
@@ -290,16 +311,6 @@ test('a channel is public only when its creator asks', async fixtures => {
     await screen.getByTestId('create-group').click()
     await screen.getByTestId('create-group-next').click()
     await screen.getByTestId('create-name').fill(name)
-    // The fields of the room list: 12 px corners, not the 4 px of MUI
-    const corner = await fixtures.browser.evaluate(
-      () =>
-        getComputedStyle(
-          document
-            .querySelector('[data-testid="create-name"]')!
-            .closest('.MuiOutlinedInput-root')!
-        ).borderTopLeftRadius
-    )
-    expect(corner).toBe('12px')
     const box = screen.getByTestId('create-public')
     await expect(box).not.toBeChecked()
     if (isPublic) await box.check()

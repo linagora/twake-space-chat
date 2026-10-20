@@ -9,7 +9,8 @@
     "cancel": "Cancelar",
     "close": "Cerrar",
     "send": "Enviar",
-    "you": "Tú"
+    "you": "Tú",
+    "back": "Atrás"
   },
   "login": {
     "title": "Te damos la bienvenida a Twake Chat",
@@ -39,6 +40,8 @@
     "direct": "Directo",
     "channels": "Canales",
     "directs": "Mensajes directos",
+    "groups": "Grupos",
+    "global": "Global",
     "signOut": "Cerrar sesión",
     "unread": "%{smart_count} mensaje sin leer |||| %{smart_count} mensajes sin leer",
     "spaces": "Espacios",
@@ -73,8 +76,9 @@
     "addSubspaceTo": "Añadir subespacio a %{name}",
     "favourites": "Favoritos",
     "lowPriority": "Prioridad baja",
-    "addFavourite": "Añadir a favoritos",
-    "removeFavourite": "Quitar de favoritos",
+    "pin": "Fijar",
+    "unpin": "Desfijar",
+    "unmute": "Activar sonido",
     "addLowPriority": "Pasar a prioridad baja",
     "removeLowPriority": "Quitar de prioridad baja",
     "views": "Mostrar",
@@ -186,7 +190,7 @@
     "emojiSuggestions": "Emojis",
     "moreActions": "Más acciones",
     "forward": "Reenviar",
-    "askAssistant": "Preguntar a mi asistente",
+    "askAssistant": "Preguntar a la IA",
     "assistantActions": "Lo que puede hacer mi asistente",
     "assistantEmail": "Redactar un correo",
     "assistantTask": "Crear una tarea",
@@ -232,7 +236,6 @@
     "copyRefused": "El navegador rechazó la copia.",
     "deleteOthersTitle": "¿Eliminar este mensaje de otra persona?",
     "deleteOthersText": "Se eliminará para todos en la conversación, como moderador.",
-    "deleteReason": "Motivo (opcional)",
     "bulkDeleteOthersText": "Se eliminan sus mensajes y, como moderador, los de otros, para todos en la conversación.",
     "phoneCall": "Llamar al %{number}",
     "phoneCopy": "Copiar el número",
@@ -297,6 +300,7 @@
     "searchResults": "%{count} resultado(s)",
     "searchIncomplete": "Solo se ha buscado en el historial reciente.",
     "searchNone": "Ningún mensaje coincide.",
+    "searchBack": "Volver a la información de la sala",
     "show": "Mostrar la información de la sala",
     "hide": "Ocultar la información de la sala",
     "searchAuthor": "Autor",
@@ -321,9 +325,6 @@
       "none": "Nada, ni siquiera las menciones."
     },
     "pinned": "Mensajes fijados",
-    "jumpToDate": "Ir a una fecha",
-    "date": "Fecha",
-    "go": "Ir",
     "more": "Más opciones",
     "noDescription": "Sin descripción",
     "suggestions": {
@@ -358,7 +359,14 @@
     "moreTile": "Más",
     "notifications": "Notificaciones",
     "readMore": "Leer más",
-    "encryptedHelp": "Solo los miembros pueden leer los mensajes. Una vez activado, no se puede desactivar."
+    "encryptedHelp": "Solo los miembros pueden leer los mensajes. Una vez activado, no se puede desactivar.",
+    "done": "Done",
+    "topicHelp": "You can provide an optional description for your group.",
+    "administration": "Administration",
+    "dangerZone": "Danger zone",
+    "leaveThisChat": "Leave this chat",
+    "leaveHint": "This group will still remain after you left",
+    "roomSettings": "Settings"
   },
   "security": {
     "banner": "Este dispositivo no está verificado: algunos mensajes no se pueden leer.",
@@ -436,7 +444,6 @@
     "publicShort": "Público"
   },
   "people": {
-    "typeMore": "Escribe al menos dos letras",
     "none": "Nadie encontrado"
   },
   "invites": {
@@ -471,9 +478,9 @@
     "makeMember": "Hacer miembro",
     "allowToPost": "Permitir escribir",
     "ban": "Expulsar y vetar",
+    "banName": "Vetar a %{name}",
     "banTitle": "¿Vetar a %{name}?",
     "banText": "Sale de la sala y no puede volver a entrar hasta que se levante el veto.",
-    "banReason": "Motivo (opcional)",
     "banned": "Vetados",
     "unban": "Levantar veto",
     "unbanName": "Levantar el veto de %{name}",
@@ -980,7 +987,20 @@
       "accepted": "Aceptada",
       "expired": "Caducada"
     },
-    "add": "Añadir un contacto"
+    "add": "Añadir un contacto",
+    "inviteFriend": "Invitar a un amigo",
+    "inviteIntro": "Quien abra este enlace o escanee este código puede iniciar un chat contigo.",
+    "qrLabel": "Código QR de tu enlace de invitación",
+    "copyLink": "Copiar enlace",
+    "share": "Compartir",
+    "shareText": "Chatea conmigo en Twake Chat",
+    "newTitle": "Nuevo contacto",
+    "matrixId": "ID de Matrix",
+    "name": "Nombre",
+    "idInvalid": "Introduce un ID como @nombre:servidor.",
+    "save": "Añadir",
+    "addFailed": "No se pudo añadir el contacto.",
+    "added": "Contacto añadido."
   },
   "gif": {
     "open": "Enviar un GIF",
@@ -1018,6 +1038,7 @@
     "copyId": "Copiar el identificador Matrix",
     "edit": "Editar en los ajustes de Twake",
     "delete": "Eliminar la cuenta",
+    "removePicture": "Quitar la foto",
     "readOnly": "Tu nombre y tu foto vienen de tu cuenta Twake.",
     "copyRefused": "El navegador rechazó la copia: selecciona el identificador para copiarlo."
   },
@@ -1102,5 +1123,47 @@
     "congratsHistory": "Historial de chat persistente",
     "congratsEncrypted": "Mensajes cifrados de extremo a extremo",
     "congratsAdmins": "Administradores con distintos permisos"
+  },
+  "permissions": {
+    "title": "Permissions",
+    "admins": "Admins of the group (%{count})",
+    "owner": "Owner",
+    "admin": "Admin",
+    "moderator": "Moderator",
+    "member": "Member",
+    "readOnly": "Read only",
+    "add": "Add Admins/moderators",
+    "assign": "Assign roles",
+    "membersOfGroup": "Members of the group (%{count})",
+    "searchMembers": "Search group members",
+    "next": "Next",
+    "done": "Done",
+    "selectRole": "Select role",
+    "moderatorHelp": "Can remove users, delete messages…",
+    "adminHelp": "Can access all features and settings",
+    "details": "What the role %{role} can do",
+    "action": {
+      "removeMember": "Remove a member",
+      "deleteMessages": "Delete messages sent by others",
+      "pinMessage": "Pin a message (for everyone)",
+      "startCall": "Start call",
+      "changeName": "Change group name",
+      "changeDescription": "Change group description",
+      "changeAvatar": "Change group avatar",
+      "changeHistory": "Change history visibility",
+      "assignRoles": "Assign roles"
+    }
+  },
+  "folders": {
+    "new": "Nueva carpeta",
+    "name": "Nombre de la carpeta",
+    "pick": "Elija los chats de «%{name}»",
+    "create": "Crear",
+    "rename": "Renombrar carpeta",
+    "save": "Guardar",
+    "taken": "Ya hay una carpeta con este nombre",
+    "failed": "No se pudo guardar la carpeta. Inténtelo de nuevo.",
+    "delete": "Eliminar carpeta",
+    "menu": "Renombrar o eliminar"
   }
 }

@@ -121,6 +121,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `support_opened` | The direct room with the support contact of the well-known (`support_contact`, D12) is opened, from About | `input` |
 | `support_open_failed` | | `errorCode` |
 | `user_id_copied` | The Matrix id of the user is copied, from the profile of the settings | `input` |
+| `invite_link_copied` | The personal invitation link (matrix.to) is copied, from « Invite a friend » (D227) | `input` |
+| `invite_link_shared` | The personal invitation link is handed to the sharing of the system | `input` |
 | `common_settings_opened` | The link to the common settings, where the shared theme and language, the profile and the account are changed (D38, D67) | `input` |
 | `app_frame_used` | A button of the bottom bar (Contacts, Chat, Activity) or the account menu of the app bar (Settings sends `settings_opened`; D29, D182) | `target`: `discussions` (Chat), `contacts`, `activity`, `account`, `input` |
 | `page_link_copied` | The link of the public page of a room is copied: from the empty broadcast channel, its info, or the settings of a Broadcast (D90, D112) | `roomId`, `input` |
@@ -230,6 +232,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_marked_unread_failed` | | `roomId`, `errorCode` |
 | `room_tag_changed` | A room filed among the favourites, at the bottom (low priority), or back by its kind | `roomId`, `tag`: `favourite`, `low_priority`, `none`, `input` |
 | `room_tag_failed` | | `roomId`, `errorCode` |
+| `room_folder_changed` | A room put in a folder of the user, or taken out (create, rename and delete of a folder send one per room) (D237) | `roomId`, `isIn`: boolean, `input` |
+| `room_folder_failed` | | `roomId`, `errorCode` |
 | `space_marked_read` | A whole space is marked as read | `roomId` (the space), `roomCount`: number, `input` |
 | `room_notifications_changed` | The notification level of a room | `roomId`, `level`: `all`, `mentions`, `none`, `input` |
 | `chat_deleted` | A conversation deleted for the user alone (D186) | `roomId`, `input` |
@@ -248,6 +252,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 |---|---|---|
 | `status_set` | The user sets or clears their status (D54); never its text | `isCleared`: boolean, `input` |
 | `status_set_failed` | | `errorCode` |
+| `own_profile_saved` | The user saves their name or picture in the Matrix profile (D239); never their content | `hasName`: boolean, `picture`: `kept`, `changed`, `removed`, `input` |
+| `own_profile_save_failed` | | `errorCode` |
 | `contacts_visibility_changed` | The user chooses who sees their e-mail and phone in ToM, from the profile of the settings (D78) | `visibility`: `private`, `contacts`, `public`, `input` |
 | `contacts_visibility_failed` | | `errorCode` |
 | `room_created` | A conversation, channel, space or Broadcast is created | `kind`: `discussion`, `broadcast`, `space`, `voice`, `page` (a Broadcast, D90), `isInSpace`: boolean, `isPublic`: boolean (in the public directory, D56; an open Broadcast is), `isEncrypted`: boolean (end-to-end encrypted from its creation, D187), `access`: for a Broadcast, `open`, `invite` or `approval`, `input` |
@@ -328,6 +334,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `invitation_failed` | | `errorCode` |
 | `contact_added` | A person is added to the address book at ToM, from their profile | `input` |
 | `contact_add_failed` | | `errorCode` |
+| `contact_updated` | A person of the address book is renamed, from their profile | `input` |
+| `contact_update_failed` | | `errorCode` |
 | `contact_removed` | A person is taken out of the address book at ToM, from their profile | `input` |
 | `contact_remove_failed` | | `errorCode` |
 
