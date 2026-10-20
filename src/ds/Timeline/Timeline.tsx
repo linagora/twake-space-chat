@@ -153,6 +153,10 @@ export function Timeline({
           minHeight: 0,
           overflowY: 'auto',
           py: 2,
+          // No scroll bar: it took room on hover and moved the messages. The
+          // wheel, keys and touch still scroll
+          scrollbarWidth: 'none',
+          '&::-webkit-scrollbar': { display: 'none' },
           // The white bubbles of others stand out on it
           ...wallpaper(theme),
           // Inside Twake Space what scrolls keeps 16 px from the edges of the

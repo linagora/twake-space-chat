@@ -147,7 +147,13 @@ export type UiActionEvent =
   | {
       name: 'room_list_view_chosen'
       view:
-        'all' | 'unread' | 'favourites' | 'spaces' | 'directs' | 'broadcasts'
+        | 'all'
+        | 'unread'
+        | 'favourites'
+        | 'spaces'
+        | 'directs'
+        | 'broadcasts'
+        | 'folder'
       input: InputMethod
     }
   | {
@@ -225,6 +231,7 @@ export type UiActionEvent =
       /** A message found in the local index, opened at its place. */
       isMessage: boolean
     }
+  | { name: 'room_list_message_opened'; input: InputMethod }
   | { name: 'room_mention_inserted'; roomId: string; input: InputMethod }
   | { name: 'replacement_room_opened'; roomId: string; input: InputMethod }
   | { name: 'inbox_room_opened'; roomId: string; input: InputMethod }
@@ -308,6 +315,13 @@ export type AnalyticsEvent =
       input: InputMethod
     }
   | { name: 'room_tag_failed'; roomId: string; errorCode: string }
+  | {
+      name: 'room_folder_changed'
+      roomId: string
+      isIn: boolean
+      input: InputMethod
+    }
+  | { name: 'room_folder_failed'; roomId: string; errorCode: string }
   | {
       name: 'room_created'
       kind: NewRoomKind
@@ -668,6 +682,8 @@ export type AnalyticsEvent =
   | { name: 'invitation_failed'; errorCode: string }
   | { name: 'contact_added'; input: InputMethod }
   | { name: 'contact_add_failed'; errorCode: string }
+  | { name: 'contact_updated'; input: InputMethod }
+  | { name: 'contact_update_failed'; errorCode: string }
   | { name: 'contact_removed'; input: InputMethod }
   | { name: 'contact_remove_failed'; errorCode: string }
   | { name: 'room_opened'; roomId: string; input: InputMethod }
@@ -698,6 +714,13 @@ export type AnalyticsEvent =
   | { name: 'thread_reply_failed'; roomId: string; errorCode: string }
   | { name: 'status_set'; isCleared: boolean; input: InputMethod }
   | { name: 'status_set_failed'; errorCode: string }
+  | {
+      name: 'own_profile_saved'
+      hasName: boolean
+      picture: 'kept' | 'changed' | 'removed'
+      input: InputMethod
+    }
+  | { name: 'own_profile_save_failed'; errorCode: string }
   | {
       name: 'contacts_visibility_changed'
       visibility: 'private' | 'contacts' | 'public'

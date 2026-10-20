@@ -7,14 +7,17 @@ import {
 const PREFERENCES_KEY = 'twake-chat.notifications'
 /** What `public/push-sw.js` sends a tab on a click: open this room. */
 const OPEN_ROOM = 'twake-chat.open-room'
+const MESSAGE_SOUND = '/message.ogg'
+const SOUND_BURST_MS = 1500
+const GESTURES = ['pointerdown', 'keydown'] as const
 const RING_EVERY_MS = 2000
 /** The lock the tabs and frames of the app share: the one holding it rings. */
 const RING_LOCK = 'twake-chat.ring'
 // On by default, as the Flutter client: the permission is asked at the first
-// action of the user (NotificationsWatcher, D71)
+// action of the user (NotificationsWatcher, D71), and the sound is on (D240)
 const DEFAULT_PREFERENCES: NotificationPreferences = {
   browser: true,
-  sound: false,
+  sound: true,
   showText: true
 }
 
@@ -26,12 +29,45 @@ const DEFAULT_PREFERENCES: NotificationPreferences = {
 export class BrowserNotifier implements Notifier {
   readonly #storage: Storage
   #audio: AudioContext | null = null
+  #message: HTMLAudioElement | null = null
+  #lastSoundAt = 0
   readonly #openListeners = new Set<(roomId: string) => void>()
   /** Shown by `new Notification`, without the push worker: closed by tag. */
   readonly #shown = new Map<string, Notification>()
 
   constructor(storage: Storage) {
     this.#storage = storage
+    // Background playback needs a first gesture of the user on the page (D240)
+    if (typeof document !== 'undefined') {
+      GESTURES.forEach(type => {
+        document.addEventListener(type, this.#unlock, { once: true })
+      })
+    }
+  }
+
+  /** The first click or key unlocks the audio element for later, hidden tab too. */
+  readonly #unlock = (): void => {
+    GESTURES.forEach(type => {
+      document.removeEventListener(type, this.#unlock)
+    })
+    const audio = this.#messageAudio()
+    audio.muted = true
+    // Old browsers return nothing from play()
+    void Promise.resolve(audio.play())
+      .then(() => {
+        audio.pause()
+        audio.currentTime = 0
+        audio.muted = false
+        return undefined
+      })
+      .catch(() => {
+        audio.muted = false
+      })
+  }
+
+  #messageAudio(): HTMLAudioElement {
+    this.#message ??= new Audio(MESSAGE_SOUND)
+    return this.#message
   }
 
   fetchPermission(): BrowserPermission {
@@ -50,9 +86,12 @@ export class BrowserNotifier implements Notifier {
       )
       if (typeof stored === 'object' && stored !== null) {
         const { browser, sound, showText } = stored as Record<string, unknown>
+        const { soundChosen } = stored as Record<string, unknown>
         return {
           browser: browser === true,
-          sound: sound === true,
+          // Off only when the user turned it off: older saves hold the old
+          // default (off) without a choice, and get the sound (D240)
+          sound: soundChosen === true ? sound === true : true,
           // Shown unless the user chose otherwise (older saves have no value)
           showText: showText !== false
         }
@@ -64,7 +103,10 @@ export class BrowserNotifier implements Notifier {
   }
 
   savePreferences(preferences: NotificationPreferences): void {
-    this.#storage.setItem(PREFERENCES_KEY, JSON.stringify(preferences))
+    this.#storage.setItem(
+      PREFERENCES_KEY,
+      JSON.stringify({ ...preferences, soundChosen: true })
+    )
   }
 
   show(notice: {
@@ -88,7 +130,8 @@ export class BrowserNotifier implements Notifier {
     tag: string
     roomId: string
   }): Promise<void> {
-    const options = { body: notice.body, tag: notice.tag }
+    // Never silent: the system plays its sound, the only one with no tab (D240)
+    const options = { body: notice.body, tag: notice.tag, silent: false }
     const registration =
       'serviceWorker' in navigator
         ? await navigator.serviceWorker.getRegistration('/')
@@ -182,11 +225,20 @@ export class BrowserNotifier implements Notifier {
     })
   }
 
+  /**
+   * The sound of the Flutter client (`public/message.ogg`). Browsers ignore
+   * the `sound` of a notification: it plays only while a tab is alive. One
+   * sound for a burst of messages.
+   */
   playSound(): void {
-    this.#play([
-      { frequency: 660, at: 0, length: 0.1 },
-      { frequency: 880, at: 0.12, length: 0.1 }
-    ])
+    const now = Date.now()
+    if (now - this.#lastSoundAt < SOUND_BURST_MS) return
+    this.#lastSoundAt = now
+    // Whatever the visibility of the tab: nothing here looks at it (D240)
+    const audio = this.#messageAudio()
+    audio.currentTime = 0
+    // Refused without a gesture of the user on the page yet: no sound
+    void audio.play().catch(() => undefined)
   }
 
   startRing(): () => void {

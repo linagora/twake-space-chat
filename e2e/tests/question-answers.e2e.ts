@@ -46,6 +46,14 @@ test('« Oui » answers the newest question of the assistant, encrypted, sent ag
   const answers = asked.getByRole('group', { name: 'Répondre à la question' })
   await expect(answers).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByTestId('question-answers')).toHaveCount(1)
+  // The outlined button of twake-mui: a border, no fill
+  const look = await browser.evaluate(() => {
+    const style = getComputedStyle(
+      document.querySelector('[data-testid="question-yes"]') as Element
+    )
+    return [style.borderTopStyle, style.backgroundColor]
+  })
+  expect(look).toEqual(['solid', 'rgba(0, 0, 0, 0)'])
   await expectNoAxeViolations(browser)
 
   // Held on its way, then lost: the buttons wait, then say so

@@ -24,6 +24,8 @@ export interface TwakeServices {
   invitationsEnabled: boolean
   /** The user may change their Matrix profile (name, avatar) from the app. */
   profileUpdatesAllowed: boolean
+  /** `app.twake.chat.enable_bans`: bans in the members of a room (B2C); off when absent (D252). */
+  bansEnabled: boolean
   supportContact: string | null
   /**
    * `app.twake.chat.suggestions_user_id`: the Matrix user that listens to

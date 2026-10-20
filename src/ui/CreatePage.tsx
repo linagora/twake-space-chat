@@ -27,22 +27,19 @@ import { Campaign } from '@/ds/icons'
 
 import { ContactSections } from './ContactSections'
 import { useChatApp } from './chatAppContext'
-import { createPath, type CreateKind } from './createPath'
+import { createBase, createPath, type CreateKind } from './createPath'
 import { useContactChoices } from './useContactChoices'
 import { useI18n } from './useI18n'
 
-type Tint = 'primary' | 'success' | 'warning' | 'secondary'
-
-/** What the page creates, its round icon tinted as in the mockup (D187). */
+/** What the page creates, its round primary icon as in the Figma (D187). */
 const ENTRIES: readonly {
   kind: CreateKind
   icon: IconProps['icon']
-  tint: Tint
 }[] = [
-  { kind: 'group', icon: Peoples, tint: 'primary' },
-  { kind: 'feed', icon: Campaign, tint: 'success' },
-  { kind: 'space', icon: Folder, tint: 'warning' },
-  { kind: 'page', icon: Campaign, tint: 'secondary' }
+  { kind: 'group', icon: Peoples },
+  { kind: 'feed', icon: Campaign },
+  { kind: 'space', icon: Folder },
+  { kind: 'page', icon: Campaign }
 ]
 
 /**
@@ -79,7 +76,7 @@ export function CreatePage(): ReactElement {
             label={t('regions.back')}
             data-testid="create-back"
             onClick={() => {
-              void navigate('/')
+              void navigate(createBase(pathname) || '/')
             }}
           >
             <Icon icon={Previous} />
@@ -105,7 +102,7 @@ export function CreatePage(): ReactElement {
       <Stack grow scroll>
         {needle === '' ? (
           <List dense>
-            {ENTRIES.map(({ kind, icon, tint }) => (
+            {ENTRIES.map(({ kind, icon }) => (
               <ListItem key={kind} disablePadding>
                 <ListItemButton
                   data-testid={`create-${kind}`}
@@ -113,8 +110,8 @@ export function CreatePage(): ReactElement {
                     void navigate(createPath(kind, pathname))
                   }}
                 >
-                  <TintedIcon tint={tint}>
-                    <Icon icon={icon} size={20} />
+                  <TintedIcon>
+                    <Icon icon={icon} size={18} />
                   </TintedIcon>
                   <ListItemText primary={t(`create.new.${kind}`)} />
                 </ListItemButton>

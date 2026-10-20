@@ -23,7 +23,7 @@ import { type ThreadPref } from '@/domain/threadFollow'
 
 import { type MatrixNotificationSettings } from './MatrixNotificationSettings'
 import { decryptShown } from './decryptShown'
-import { localEcho } from './localEcho'
+import { localEcho, sameJson } from './localEcho'
 import {
   getParentSpaceIds,
   getSpaceRooms,
@@ -43,11 +43,13 @@ import {
 } from './readMessages'
 import { readThreadStates } from './readThreadStates'
 import {
+  FOLDER_TAG_PREFIX,
   MARKED_UNREAD_TYPES,
   MATRIX_TAGS,
   readDirectRooms,
   readDirectFromInvites,
   readNotificationLevel,
+  readRoomFolders,
   readRoomTag
 } from './roomFlags'
 
@@ -68,6 +70,8 @@ export class MatrixRoomListReader implements RoomList {
   readonly #notify: () => void
   /** The tag chosen here, shown before the sync confirms it. */
   readonly #tags = new Map<string, RoomTag | null>()
+  /** The folders chosen here, shown before the sync confirms them. */
+  readonly #folders = new Map<string, string[]>()
   /** « Mark as unread » chosen here, shown before the sync confirms it. */
   readonly #markedUnread = new Map<string, boolean>()
   /** By room, the last message past the sync window: null while asked or none. */
@@ -256,13 +260,20 @@ export class MatrixRoomListReader implements RoomList {
     )
     const tag = localEcho(this.#tags.get(roomId), syncedTag)
     if (tag.isEchoed) this.#tags.delete(roomId)
+    const folders = localEcho(
+      this.#folders.get(roomId),
+      readRoomFolders(room?.getAccountData(EventType.Tag)?.getContent()),
+      sameJson
+    )
+    if (folders.isEchoed) this.#folders.delete(roomId)
     return Promise.resolve({
       notificationLevel: readNotificationLevel(
         this.#notifications.pushRules(),
         roomId
       ),
       isMarkedUnread: markedUnread.value,
-      tag: tag.value
+      tag: tag.value,
+      folders: folders.value
     })
   }
 
@@ -283,6 +294,37 @@ export class MatrixRoomListReader implements RoomList {
     this.#tags.set(roomId, tag)
     this.#notify()
     return { ok: true }
+  }
+
+  async saveRoomFolder(
+    roomId: string,
+    folder: string,
+    isIn: boolean
+  ): Promise<Result<RoomRequestError>> {
+    const name = FOLDER_TAG_PREFIX + folder
+    try {
+      if (isIn) await this.#client.setRoomTag(roomId, name, {})
+      else await this.#client.deleteRoomTag(roomId, name)
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+    const now = this.#foldersNow(roomId).filter(each => each !== folder)
+    this.#folders.set(roomId, (isIn ? [...now, folder] : now).sort())
+    this.#notify()
+    return { ok: true }
+  }
+
+  /** The folders shown now: what was chosen here, else what the sync holds. */
+  #foldersNow(roomId: string): string[] {
+    return (
+      this.#folders.get(roomId) ??
+      readRoomFolders(
+        this.#client
+          .getRoom(roomId)
+          ?.getAccountData(EventType.Tag)
+          ?.getContent()
+      )
+    )
   }
 
   async saveMarkedUnread(

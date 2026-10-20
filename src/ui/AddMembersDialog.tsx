@@ -5,39 +5,29 @@ import { Cross, Icon } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
-  Checkbox,
+  Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
-  List,
-  ListItem,
-  Typography
+  DialogTitle
 } from '@linagora/twake-mui'
 
-import { parseMatrixUserId } from '@/domain/roomManagement'
-import { FlatDialog } from '@/ds/FlatDialog/FlatDialog'
-import { Highlight } from '@/ds/Highlight/Highlight'
+import { type Contact } from '@/domain/contact'
+import { normalizeForSearch } from '@/domain/search'
 import { IconAction } from '@/ds/IconAction/IconAction'
-import { SearchField } from '@/ds/SearchField/SearchField'
 import { Stack } from '@/ds/Stack/Stack'
 
-import { PersonAvatar } from './PersonAvatar'
+import { PeopleSelect, type PickedPeople } from './PeopleSelect'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { membersQuery } from './queries'
+import { useContactChoices } from './useContactChoices'
 import { useI18n } from './useI18n'
 
-interface Candidate {
-  userId: string
-  name: string
-  avatarUrl: string | null
-  email: string | null
-}
-
 /**
- * « Add members », as the Flutter Twake Chat: the contacts of ToM found as
- * the user types (or a Matrix id typed in full), checked one by one, invited
- * together.
+ * « Add members »: the shared `PeopleSelect` over the contacts of the user
+ * (their address book, then the directory of ToM once two letters are
+ * typed) and the members of the space, listed at once; a Matrix id typed in
+ * full is offered too. The people checked are invited together.
  */
 export function AddMembersDialog({
   roomId,
@@ -47,7 +37,7 @@ export function AddMembersDialog({
   onInvited
 }: {
   roomId: string
-  /** The space the room is in: its members are offered before any typing. */
+  /** The space the room is in: its members are offered with the contacts. */
   spaceId?: string
   /** Already in the room, or invited: not offered. */
   memberIds: ReadonlySet<string>
@@ -59,72 +49,61 @@ export function AddMembersDialog({
   const titleId = useId()
   const [query, setQuery] = useState('')
   // Kept across searches: a person checked stays checked
-  const [checked, setChecked] = useState<ReadonlyMap<string, Candidate>>(
-    new Map()
-  )
+  const [checked, setChecked] = useState<PickedPeople>(new Map())
   const [isInviting, setIsInviting] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
-  const needle = query.trim()
-  const { data: contacts = [], isFetching } = useQuery({
-    queryKey: ['contacts', accountKey, needle],
-    enabled: app.contacts.searchContacts !== null && needle.length >= 2,
-    queryFn: () => app.contacts.searchContacts?.(needle, 'keyboard') ?? []
-  })
+  const contacts = useContactChoices(query)
   // The members of the space, already known to the client: no search needed
   const { data: spaceMembers = [] } = useQuery({
     ...membersQuery(app, accountKey, spaceId ?? ''),
     enabled: spaceId !== undefined
   })
-  const typed = parseMatrixUserId(needle)
-  const suggested: Candidate[] = spaceMembers
-    .filter(member => !member.isInvited && !member.isBot)
+  const needle = normalizeForSearch(query.trim())
+  const fromSpace: Contact[] = spaceMembers
+    .filter(
+      member =>
+        !member.isInvited &&
+        !member.isBot &&
+        normalizeForSearch(`${member.name} ${member.userId}`).includes(needle)
+    )
     .map(member => ({
       userId: member.userId,
-      name: member.name,
-      avatarUrl: member.avatarUrl,
-      email: null
+      displayName: member.name,
+      firstName: null,
+      lastName: null,
+      emails: [],
+      phones: [],
+      avatarUrl: member.avatarUrl
     }))
-  const found: Candidate[] =
-    needle.length < 2
-      ? suggested
-      : [
-          ...(typed && !contacts.some(contact => contact.userId === typed)
-            ? [{ userId: typed, name: typed, avatarUrl: null, email: null }]
-            : []),
-          ...contacts.map(contact => ({
-            userId: contact.userId,
-            name: contact.displayName,
-            avatarUrl: contact.avatarUrl,
-            email: contact.emails[0] ?? null
-          }))
-        ]
-  // The people checked first, then what the search found
-  const candidates = [
-    ...checked.values(),
-    ...found.filter(person => !checked.has(person.userId))
-  ].filter(person => !memberIds.has(person.userId))
-
-  const toggle = (person: Candidate): void => {
-    setChecked(current => {
-      const next = new Map(current)
-      if (next.has(person.userId)) next.delete(person.userId)
-      else next.set(person.userId, person)
-      return next
-    })
+  const people = [...contacts]
+  for (const person of fromSpace) {
+    if (!people.some(each => each.userId === person.userId)) people.push(person)
   }
+  // Those checked stay listed even when the search no longer finds them
+  for (const [userId, person] of checked) {
+    if (!people.some(each => each.userId === userId)) {
+      people.push({
+        userId,
+        displayName: person.name,
+        firstName: null,
+        lastName: null,
+        emails: [],
+        phones: [],
+        avatarUrl: person.avatarUrl
+      })
+    }
+  }
+  const candidates = people.filter(person => !memberIds.has(person.userId))
+
   const invite = async (): Promise<void> => {
     setIsInviting(true)
     setProblem(null)
     const failed: string[] = []
     let reason: string | undefined
-    for (const person of checked.values()) {
-      const result = await app.members.inviteMember(
-        roomId,
-        person.userId,
-        'pointer'
-      )
+    for (const userId of checked.keys()) {
+      const result = await app.members.inviteMember(roomId, userId, 'pointer')
       if (!result.ok) {
-        failed.push(person.userId)
+        failed.push(userId)
         reason = result.error
       }
     }
@@ -143,7 +122,7 @@ export function AddMembersDialog({
   }
 
   return (
-    <FlatDialog
+    <Dialog
       open
       fullWidth
       size="small"
@@ -159,91 +138,16 @@ export function AddMembersDialog({
         </IconAction>
       </Stack>
       <DialogContent dividers>
-        <SearchField
-          size="small"
+        <PeopleSelect
+          people={candidates}
+          query={query}
+          onQueryChange={setQuery}
+          picked={checked}
+          onChange={setChecked}
+          allowTypedId
+          idPrefix="add-member"
           placeholder={t('members.searchContacts')}
-          value={query}
-          onChange={event => {
-            setQuery(event.target.value)
-          }}
-          onClear={() => {
-            setQuery('')
-          }}
         />
-        {candidates.length === 0 ? (
-          <Stack paddingY={2}>
-            <Typography
-              variant="body2"
-              color="text.secondary"
-              data-testid="add-members-hint"
-            >
-              {needle.length < 2
-                ? t('people.typeMore')
-                : isFetching
-                  ? t('common.loading')
-                  : t('people.none')}
-            </Typography>
-          </Stack>
-        ) : (
-          <List data-testid="add-members-list">
-            {candidates.map(person => {
-              const labelId = `${titleId}-${person.userId}`
-              return (
-                <ListItem key={person.userId} disablePadding divider>
-                  {/* A label around the box: the whole row checks it, and
-                      the box is the one control of the row */}
-                  <Stack
-                    component="label"
-                    direction="row"
-                    align="center"
-                    gap={1}
-                    paddingY={1}
-                    grow
-                    data-testid="add-member-option"
-                  >
-                    <Checkbox
-                      checked={checked.has(person.userId)}
-                      onChange={() => {
-                        toggle(person)
-                      }}
-                      slotProps={{
-                        input: { 'aria-labelledby': labelId }
-                      }}
-                    />
-                    <PersonAvatar
-                      name={person.name}
-                      mxcUrl={person.avatarUrl}
-                      size={48}
-                    />
-                    <Stack grow paddingX={1}>
-                      <Typography id={labelId} variant="body1" noWrap>
-                        <Highlight text={person.name} query={needle} />
-                      </Typography>
-                      {person.name === person.userId ? null : (
-                        <Typography
-                          variant="body2"
-                          color="text.secondary"
-                          noWrap
-                        >
-                          <Highlight text={person.userId} query={needle} />
-                        </Typography>
-                      )}
-                      {person.email ? (
-                        <Typography
-                          variant="body2"
-                          color="text.secondary"
-                          noWrap
-                        >
-                          {person.email}
-                        </Typography>
-                      ) : null}
-                    </Stack>
-                  </Stack>
-                </ListItem>
-              )
-            })}
-          </List>
-        )}
         {problem ? (
           <Alert severity="error" role="alert">
             {problem}
@@ -263,6 +167,6 @@ export function AddMembersDialog({
           {t('members.addSubmit')}
         </Button>
       </DialogActions>
-    </FlatDialog>
+    </Dialog>
   )
 }

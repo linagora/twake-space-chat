@@ -9,7 +9,8 @@
     "cancel": "Cancel",
     "close": "Close",
     "send": "Send",
-    "you": "You"
+    "you": "You",
+    "back": "Back"
   },
   "login": {
     "title": "Welcome to Twake Chat",
@@ -39,6 +40,8 @@
     "direct": "Direct",
     "channels": "Channels",
     "directs": "Direct messages",
+    "groups": "Groups",
+    "global": "Global",
     "signOut": "Sign out",
     "unread": "%{smart_count} unread message |||| %{smart_count} unread messages",
     "spaces": "Spaces",
@@ -73,8 +76,9 @@
     "addSubspaceTo": "Add subspace to %{name}",
     "favourites": "Favourites",
     "lowPriority": "Low priority",
-    "addFavourite": "Add to favourites",
-    "removeFavourite": "Remove from favourites",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "unmute": "Unmute",
     "addLowPriority": "Move to low priority",
     "removeLowPriority": "Remove from low priority",
     "views": "Show",
@@ -186,7 +190,7 @@
     "emojiSuggestions": "Emojis",
     "moreActions": "More actions",
     "forward": "Forward",
-    "askAssistant": "Ask my assistant",
+    "askAssistant": "Ask AI",
     "assistantActions": "What my assistant can do",
     "assistantEmail": "Send an e-mail",
     "assistantTask": "Create a task",
@@ -232,7 +236,6 @@
     "copyRefused": "The browser refused to copy.",
     "deleteOthersTitle": "Delete this message of someone else?",
     "deleteOthersText": "It will be removed for everyone in the conversation, as a moderator.",
-    "deleteReason": "Reason (optional)",
     "bulkDeleteOthersText": "Your own messages and, as a moderator, those of others are deleted, for everyone in the conversation.",
     "phoneCall": "Call %{number}",
     "phoneCopy": "Copy the number",
@@ -297,6 +300,7 @@
     "searchResults": "%{count} result(s)",
     "searchIncomplete": "Only the recent history was searched.",
     "searchNone": "No message matches.",
+    "searchBack": "Back to the room info",
     "show": "Show room info",
     "hide": "Hide room info",
     "searchAuthor": "Author",
@@ -321,9 +325,6 @@
       "none": "Nothing, not even mentions."
     },
     "pinned": "Pinned messages",
-    "jumpToDate": "Go to a date",
-    "date": "Date",
-    "go": "Go",
     "more": "More options",
     "noDescription": "No description",
     "suggestions": {
@@ -358,7 +359,14 @@
     "moreTile": "More",
     "notifications": "Notifications",
     "readMore": "Read more",
-    "encryptedHelp": "Only members can read the messages. Once on, it can't be turned off."
+    "encryptedHelp": "Only members can read the messages. Once on, it can't be turned off.",
+    "done": "Done",
+    "topicHelp": "You can provide an optional description for your group.",
+    "administration": "Administration",
+    "dangerZone": "Danger zone",
+    "leaveThisChat": "Leave this chat",
+    "leaveHint": "This group will still remain after you left",
+    "roomSettings": "Settings"
   },
   "security": {
     "banner": "This device is not verified: some messages cannot be read.",
@@ -436,7 +444,6 @@
     "publicShort": "Public"
   },
   "people": {
-    "typeMore": "Type at least two letters",
     "none": "Nobody found"
   },
   "invites": {
@@ -471,9 +478,9 @@
     "makeMember": "Make member",
     "allowToPost": "Allow to post",
     "ban": "Ban",
+    "banName": "Ban %{name}",
     "banTitle": "Ban %{name}?",
     "banText": "They leave the room and cannot join it again until the ban is lifted.",
-    "banReason": "Reason (optional)",
     "banned": "Banned",
     "unban": "Unban",
     "unbanName": "Unban %{name}",
@@ -1019,6 +1026,7 @@
     "copyId": "Copy the Matrix id",
     "edit": "Edit in the Twake settings",
     "delete": "Delete the account",
+    "removePicture": "Remove the picture",
     "readOnly": "Your name and picture come from your Twake account.",
     "copyRefused": "The browser refused the copy: select the id to copy it."
   },
@@ -1103,5 +1111,47 @@
     "congratsHistory": "Persistent chat history",
     "congratsEncrypted": "End-to-end encrypted messages",
     "congratsAdmins": "Admins with different rights"
+  },
+  "permissions": {
+    "title": "Permissions",
+    "admins": "Admins of the group (%{count})",
+    "owner": "Owner",
+    "admin": "Admin",
+    "moderator": "Moderator",
+    "member": "Member",
+    "readOnly": "Read only",
+    "add": "Add Admins/moderators",
+    "assign": "Assign roles",
+    "membersOfGroup": "Members of the group (%{count})",
+    "searchMembers": "Search group members",
+    "next": "Next",
+    "done": "Done",
+    "selectRole": "Select role",
+    "moderatorHelp": "Can remove users, delete messages…",
+    "adminHelp": "Can access all features and settings",
+    "details": "What the role %{role} can do",
+    "action": {
+      "removeMember": "Remove a member",
+      "deleteMessages": "Delete messages sent by others",
+      "pinMessage": "Pin a message (for everyone)",
+      "startCall": "Start call",
+      "changeName": "Change group name",
+      "changeDescription": "Change group description",
+      "changeAvatar": "Change group avatar",
+      "changeHistory": "Change history visibility",
+      "assignRoles": "Assign roles"
+    }
+  },
+  "folders": {
+    "new": "New folder",
+    "name": "Folder name",
+    "pick": "Choose the chats to put in “%{name}”",
+    "create": "Create",
+    "rename": "Rename folder",
+    "save": "Save",
+    "taken": "A folder has this name already",
+    "failed": "The folder could not be saved. Try again.",
+    "delete": "Delete folder",
+    "menu": "Rename or delete"
   }
 }

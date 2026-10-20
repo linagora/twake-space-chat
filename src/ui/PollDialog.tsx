@@ -5,6 +5,7 @@ import { Cross, Icon, Plus } from '@linagora/twake-icons'
 import {
   Box,
   Button,
+  Dialog,
   DialogActions,
   DialogContent,
   FormControl,
@@ -15,7 +16,6 @@ import {
 
 import { MAX_POLL_ANSWERS, MIN_POLL_ANSWERS, readNewPoll } from '@/domain/poll'
 import { DialogHeader } from '@/ds/DialogHeader/DialogHeader'
-import { FlatDialog } from '@/ds/FlatDialog/FlatDialog'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { Stack } from '@/ds/Stack/Stack'
 import { ToggleRow } from '@/ds/ToggleRow/ToggleRow'
@@ -70,7 +70,7 @@ export function PollDialog({
   })
 
   return (
-    <FlatDialog
+    <Dialog
       open
       fullWidth
       size="small"
@@ -178,9 +178,7 @@ export function PollDialog({
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button variant="outlined" onClick={onClose}>
-          {t('common.cancel')}
-        </Button>
+        <Button onClick={onClose}>{t('common.cancel')}</Button>
         <Button
           variant="contained"
           data-testid="poll-submit"
@@ -192,6 +190,6 @@ export function PollDialog({
           {t('poll.submit')}
         </Button>
       </DialogActions>
-    </FlatDialog>
+    </Dialog>
   )
 }

@@ -80,7 +80,7 @@ test('a user creates an encrypted group: add people, then create a group', async
     .filter({ hasText: 'bob' })
   await expect(bob.first()).toBeVisible({ timeout: 30_000 })
   await bob.first().click()
-  await expect(screen.getByTestId('create-picked')).toBeVisible()
+  await expect(screen.getByTestId('create-people-picked')).toBeVisible()
   await expect(bob.first()).toHaveAttribute('aria-checked', 'true')
   // More people wrap in the field, which grows: never over the title
   await screen.getByTestId('create-people-search').fill('')
@@ -93,9 +93,9 @@ test('a user creates an encrypted group: add people, then create a group', async
     await option.click()
     picked += 1
   }
-  await expect(screen.getByTestId('create-picked')).toHaveCount(3)
+  await expect(screen.getByTestId('create-people-picked')).toHaveCount(3)
   const header = await screen.getByTestId('create-cancel').boundingBox()
-  for (const chip of await screen.getByTestId('create-picked').all()) {
+  for (const chip of await screen.getByTestId('create-people-picked').all()) {
     expect((await chip.boundingBox())?.y ?? 0).toBeGreaterThanOrEqual(
       (header?.y ?? 0) + (header?.height ?? 0)
     )
@@ -144,22 +144,15 @@ test('a contact of the Create page opens the direct conversation with them', asy
   await expect(screen.getByTestId('create-hub')).toHaveCount(0)
 })
 
-test('a search and the chips apply to the invitations, and a search without a match says so (D187)', async fixtures => {
+test('a search finds an invited room, joined at once, and a search without a match says so (D187)', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   const name = `Invited ${stamp}`
   await bobInvitesAlice(name)
   await signIn(fixtures)
-  const invite = screen.getByTestId('invite').filter({ hasText: name })
+  const invite = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(invite).toBeVisible({ timeout: 30_000 })
-
-  // An invitation is neither a favourite nor unread, nor a direct room
-  for (const view of ['unread', 'favourites', 'directs', 'spaces']) {
-    await screen.getByTestId(`room-view-${view}`).click()
-    await expect(invite).toHaveCount(0)
-  }
-  await screen.getByTestId('room-view-all').click()
-  await expect(invite).toBeVisible()
+  await expect(screen.getByTestId('invite')).toHaveCount(0)
 
   const search = screen.getByTestId('room-list-search')
   await search.fill(`nothing like ${stamp}`)
@@ -172,7 +165,7 @@ test('a search and the chips apply to the invitations, and a search without a ma
   )
   await search.fill(name)
   await expect(invite).toBeVisible()
-  // The invitation is what the search found
+  // The joined room is what the search found
   await expect(screen.getByTestId('room-list')).not.toContainText(
     'No conversation found.'
   )
@@ -250,4 +243,86 @@ test('a room named in lower case starts with a capital in the list (D209)', asyn
     `Lower case ${stamp}`,
     { timeout: 30_000 }
   )
+})
+
+test('a row follows the colours of NavItem of twake-mui: grey selection, name in the text colour (D241)', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const space = `Navspace ${stamp}`
+  const channel = `Navchannel ${stamp}`
+  await createSpaceWithChannel(space, channel)
+  await signIn(fixtures)
+  const row = screen.getByTestId('room-row').filter({ hasText: channel })
+  await expect(row).toBeVisible({ timeout: 30_000 })
+  await row.click()
+  await expect(row).toHaveAttribute('aria-current', 'page')
+
+  const colours = await fixtures.browser.evaluate((name: string) => {
+    const rows = [...document.querySelectorAll('[data-testid="room-row"]')]
+    const selected = rows.find(r => r.textContent?.includes(name))!
+    const rgb = (value: string) => value.match(/[\d.]+/g)!.map(Number)
+    const probe = document.createElement('span')
+    probe.className = 'MuiTypography-root'
+    probe.style.color = 'var(--twake-palette-primary-main)'
+    document.body.append(probe)
+    const primary = getComputedStyle(probe).color
+    probe.style.color = 'var(--twake-palette-text-primary)'
+    const text = getComputedStyle(probe).color
+    probe.remove()
+    return {
+      background: rgb(getComputedStyle(selected).backgroundColor),
+      name: getComputedStyle(
+        selected.querySelector('[data-testid="room-name"]')!
+      ).color,
+      chevron: getComputedStyle(
+        document.querySelector('[data-testid="room-row-expander"]')!
+      ).color,
+      primary,
+      text
+    }
+  }, channel)
+  // action.selected: a grey, no tint of blue
+  const [r, g, b] = colours.background
+  expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThan(6)
+  // Not primary: its blue on the grey selection is 4.18, under AA (D241)
+  expect(colours.name).toBe(colours.text)
+  // The chevron of NavDropdown: the colour of the text
+  expect(colours.chevron).toBe(colours.text)
+})
+
+test('the room list header has the folder and Create actions only, rows have a 48 px avatar, the current tab is blue (design review V2)', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Header ${String(Date.now())}`
+  await createRoom(name, 'Hello')
+  await signIn(fixtures)
+  const row = screen.getByTestId('room-row').filter({ hasText: name })
+  await expect(row).toBeVisible({ timeout: 30_000 })
+
+  // No assistant button above the list: it is in Settings › Assistant
+  await expect(screen.getByTestId('open-assistant')).toHaveCount(0)
+  await expect(screen.getByTestId('activate-assistant')).toHaveCount(0)
+  await expect(screen.getByTestId('recover-assistant')).toHaveCount(0)
+  await expect(screen.getByTestId('new-folder')).toBeVisible()
+  await expect(screen.getByTestId('create-room')).toBeVisible()
+
+  // The avatar of Figma: 48 px, the name in the text colour, the icon tokens
+  const sizes = await browser.evaluate(
+    ([testId]) => {
+      const el = [...document.querySelectorAll('[data-testid="room-row"]')]
+        .find(node => node.textContent?.includes(testId ?? ''))
+        ?.querySelector('.MuiAvatar-root')
+      const rect = el?.getBoundingClientRect()
+      return rect ? [Math.round(rect.width), Math.round(rect.height)] : []
+    },
+    [name]
+  )
+  expect(sizes).toEqual([48, 48])
+
+  // The current tab of the bottom bar is the primary colour
+  const navColor = await browser.evaluate(() => {
+    const nav = document.querySelector('[data-testid="nav-chat"]')
+    return nav ? getComputedStyle(nav).color : ''
+  })
+  // #0A84FF, the main of the palette of twake-mui
+  expect(navColor).toBe('rgb(10, 132, 255)')
 })

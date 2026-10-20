@@ -227,6 +227,7 @@ function PreCallDialog({
       <DialogActions>
         {isOngoing ? null : (
           <Button
+            variant="outlined"
             disabled={isJoining}
             data-testid="call-encrypt"
             onClick={() => {

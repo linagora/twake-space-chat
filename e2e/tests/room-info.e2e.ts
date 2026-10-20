@@ -36,6 +36,17 @@ test('a user adds members to a room from its info, checking them in a list', asy
   await expect(alice).toContainText('@alice:localhost')
   await expect(alice).toContainText('Owner')
 
+  // Tabs and members sit on the paper, apart from the grey info above (#19)
+  const surfaces = await browser.evaluate(() => {
+    const bg = (id: string): string | null => {
+      const el = document.querySelector(`[data-testid="${id}"]`)
+      return el ? getComputedStyle(el).backgroundColor : null
+    }
+    return { tabs: bg('info-tabs-surface'), hero: bg('detail-hero') }
+  })
+  expect(surfaces.tabs).not.toBeNull()
+  expect(surfaces.tabs).not.toBe(surfaces.hero)
+
   // « Add members »: nothing to add until someone is checked
   await panel.getByTestId('invite-member').click()
   const submit = screen.getByTestId('add-members-submit')
@@ -47,7 +58,7 @@ test('a user adds members to a room from its info, checking them in a list', asy
   await expect(bob).toBeVisible({ timeout: 30_000 })
   await expectNoAxeViolations(browser)
   await bob.click()
-  await expect(bob.getByRole('checkbox')).toBeChecked()
+  await expect(bob).toBeChecked()
   await expect(submit).toBeEnabled()
   await submit.click()
 
@@ -227,7 +238,10 @@ test('a user saves a file of a room from its info, which says who sent it and wh
     month: '2-digit',
     year: '2-digit'
   }).format(Date.now())
-  await expect(file).toContainText(`alice · 22 bytes · ${today}`)
+  await expect(file).toContainText('alice · 22 bytes')
+  // The date above a download button
+  await expect(screen.getByTestId('shared-file-download')).toBeVisible()
+  await expect(screen.getByTestId('shared-files')).toContainText(today)
 
   // Nothing of the info runs past the page, which would scroll under the bar
   expect(

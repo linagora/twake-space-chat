@@ -9,7 +9,8 @@
     "cancel": "Annulla",
     "close": "Chiudi",
     "send": "Invia",
-    "you": "Tu"
+    "you": "Tu",
+    "back": "Indietro"
   },
   "login": {
     "title": "Benvenuto in Twake Chat",
@@ -39,6 +40,8 @@
     "direct": "Diretto",
     "channels": "Canali",
     "directs": "Messaggi diretti",
+    "groups": "Gruppi",
+    "global": "Globale",
     "signOut": "Esci",
     "unread": "%{smart_count} messaggio non letto |||| %{smart_count} messaggi non letti",
     "spaces": "Spazi",
@@ -73,8 +76,9 @@
     "addSubspaceTo": "Aggiungi sottospazio a %{name}",
     "favourites": "Preferiti",
     "lowPriority": "Bassa priorità",
-    "addFavourite": "Aggiungi ai preferiti",
-    "removeFavourite": "Rimuovi dai preferiti",
+    "pin": "Fissa",
+    "unpin": "Rimuovi",
+    "unmute": "Riattiva audio",
     "addLowPriority": "Sposta in bassa priorità",
     "removeLowPriority": "Rimuovi dalla bassa priorità",
     "views": "Mostra",
@@ -186,7 +190,7 @@
     "emojiSuggestions": "Emoji",
     "moreActions": "Altre azioni",
     "forward": "Inoltra",
-    "askAssistant": "Chiedi al mio assistente",
+    "askAssistant": "Chiedi all’IA",
     "assistantActions": "Cosa può fare il mio assistente",
     "assistantEmail": "Scrivere un'e-mail",
     "assistantTask": "Creare un'attività",
@@ -232,7 +236,6 @@
     "copyRefused": "Il browser ha rifiutato la copia.",
     "deleteOthersTitle": "Eliminare questo messaggio di un'altra persona?",
     "deleteOthersText": "Sarà rimosso per tutti nella conversazione, come moderatore.",
-    "deleteReason": "Motivo (facoltativo)",
     "bulkDeleteOthersText": "Vengono eliminati i tuoi messaggi e, come moderatore, quelli degli altri, per tutti nella conversazione.",
     "phoneCall": "Chiama %{number}",
     "phoneCopy": "Copia il numero",
@@ -297,6 +300,7 @@
     "searchResults": "%{count} risultato/i",
     "searchIncomplete": "È stata cercata solo la cronologia recente.",
     "searchNone": "Nessun messaggio corrisponde.",
+    "searchBack": "Torna alle informazioni della stanza",
     "show": "Mostra le informazioni della stanza",
     "hide": "Nascondi le informazioni della stanza",
     "searchAuthor": "Autore",
@@ -321,9 +325,6 @@
       "none": "Niente, nemmeno le menzioni."
     },
     "pinned": "Messaggi fissati",
-    "jumpToDate": "Vai a una data",
-    "date": "Data",
-    "go": "Vai",
     "more": "Altre opzioni",
     "noDescription": "Nessuna descrizione",
     "suggestions": {
@@ -358,7 +359,14 @@
     "moreTile": "Altro",
     "notifications": "Notifiche",
     "readMore": "Leggi tutto",
-    "encryptedHelp": "Solo i membri possono leggere i messaggi. Una volta attivata, non si può disattivare."
+    "encryptedHelp": "Solo i membri possono leggere i messaggi. Una volta attivata, non si può disattivare.",
+    "done": "Done",
+    "topicHelp": "You can provide an optional description for your group.",
+    "administration": "Administration",
+    "dangerZone": "Danger zone",
+    "leaveThisChat": "Leave this chat",
+    "leaveHint": "This group will still remain after you left",
+    "roomSettings": "Settings"
   },
   "security": {
     "banner": "Questo dispositivo non è verificato: alcuni messaggi non sono leggibili.",
@@ -436,7 +444,6 @@
     "publicShort": "Pubblico"
   },
   "people": {
-    "typeMore": "Digita almeno due lettere",
     "none": "Nessuno trovato"
   },
   "invites": {
@@ -471,9 +478,9 @@
     "makeMember": "Rendi membro",
     "allowToPost": "Consenti di scrivere",
     "ban": "Bandisci",
+    "banName": "Bandisci %{name}",
     "banTitle": "Bandire %{name}?",
     "banText": "Lascia la stanza e non può rientrare finché il ban non viene revocato.",
-    "banReason": "Motivo (facoltativo)",
     "banned": "Bannati",
     "unban": "Revoca il ban",
     "unbanName": "Revoca il ban di %{name}",
@@ -1019,6 +1026,7 @@
     "copyId": "Copia l'ID Matrix",
     "edit": "Modifica nelle impostazioni di Twake",
     "delete": "Elimina l'account",
+    "removePicture": "Rimuovi la foto",
     "readOnly": "Il tuo nome e la tua foto provengono dal tuo account Twake.",
     "copyRefused": "Il browser ha rifiutato la copia: seleziona l'ID per copiarlo."
   },
@@ -1103,5 +1111,47 @@
     "congratsHistory": "Cronologia della chat persistente",
     "congratsEncrypted": "Messaggi crittografati end-to-end",
     "congratsAdmins": "Amministratori con diritti diversi"
+  },
+  "permissions": {
+    "title": "Permissions",
+    "admins": "Admins of the group (%{count})",
+    "owner": "Owner",
+    "admin": "Admin",
+    "moderator": "Moderator",
+    "member": "Member",
+    "readOnly": "Read only",
+    "add": "Add Admins/moderators",
+    "assign": "Assign roles",
+    "membersOfGroup": "Members of the group (%{count})",
+    "searchMembers": "Search group members",
+    "next": "Next",
+    "done": "Done",
+    "selectRole": "Select role",
+    "moderatorHelp": "Can remove users, delete messages…",
+    "adminHelp": "Can access all features and settings",
+    "details": "What the role %{role} can do",
+    "action": {
+      "removeMember": "Remove a member",
+      "deleteMessages": "Delete messages sent by others",
+      "pinMessage": "Pin a message (for everyone)",
+      "startCall": "Start call",
+      "changeName": "Change group name",
+      "changeDescription": "Change group description",
+      "changeAvatar": "Change group avatar",
+      "changeHistory": "Change history visibility",
+      "assignRoles": "Assign roles"
+    }
+  },
+  "folders": {
+    "new": "Nuova cartella",
+    "name": "Nome della cartella",
+    "pick": "Scegli le chat da mettere in «%{name}»",
+    "create": "Crea",
+    "rename": "Rinomina cartella",
+    "save": "Salva",
+    "taken": "Esiste già una cartella con questo nome",
+    "failed": "Impossibile salvare la cartella. Riprova.",
+    "delete": "Elimina cartella",
+    "menu": "Rinomina o elimina"
   }
 }

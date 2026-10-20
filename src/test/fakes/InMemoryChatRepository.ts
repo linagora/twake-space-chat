@@ -693,6 +693,21 @@ export class InMemoryChatRepository
     return Promise.resolve({ ok: true })
   }
 
+  saveRoomFolder(
+    roomId: string,
+    folder: string,
+    isIn: boolean
+  ): Promise<Result<RoomRequestError>> {
+    const flags = this.flags.get(roomId) ?? NO_FLAGS
+    const others = (flags.folders ?? []).filter(each => each !== folder)
+    this.flags.set(roomId, {
+      ...flags,
+      folders: isIn ? [...others, folder] : others
+    })
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
   fetchRoomReadState(roomId: string): Promise<RoomReadState | null> {
     return Promise.resolve(this.#readStates.get(roomId) ?? null)
   }

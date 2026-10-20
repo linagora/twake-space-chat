@@ -8,7 +8,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, showRoomInfo, signIn } from './flows'
+import { openRoom, openRoomEdit, showRoomInfo, signIn } from './flows'
 import { createRoom, login } from './rooms'
 
 afterEach(async ({ browser }) => {
@@ -118,15 +118,17 @@ test('the owner turns the GIFs of a channel off: no button, no GIF file, every G
   await expect(screen.getByTestId('composer-gif')).toBeVisible()
 
   await showRoomInfo(fixtures)
+  await openRoomEdit(fixtures)
   const gifs = screen.getByTestId('channel-gifs')
   await expect(gifs).toBeChecked()
   await gifs.click()
   await expect(gifs).not.toBeChecked()
-  await expect(screen.getByTestId('info-panel')).toContainText(
+  await expect(screen.getByTestId('edit-room')).toContainText(
     'GIFs are turned off in this channel'
   )
   await expect.poll(() => gifsState(alice, roomId)).toEqual({ enabled: false })
   await expectNoAxeViolations(browser)
+  await screen.getByTestId('edit-room-back').click()
   await screen.getByTestId('info-back').click()
 
   // Off: each GIF is a notice, out of the album; the button is gone
@@ -148,8 +150,10 @@ test('the owner turns the GIFs of a channel off: no button, no GIF file, every G
 
   // On again: the album shows anew
   await showRoomInfo(fixtures)
+  await openRoomEdit(fixtures)
   await screen.getByTestId('channel-gifs').click()
   await expect.poll(() => gifsState(alice, roomId)).toEqual({ enabled: true })
+  await screen.getByTestId('edit-room-back').click()
   await screen.getByTestId('info-back').click()
   await expect(album.getByTestId('album-tile')).toHaveCount(2, {
     timeout: 30_000

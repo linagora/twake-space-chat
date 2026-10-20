@@ -33,22 +33,18 @@ const CORS = {
 
 type Fixtures = Parameters<Parameters<typeof test>[1]>[0]
 
-// The way to the assistant, above the room list: its button until the
-// conversation exists, then the row of the conversation
-const ASSISTANT_ENTRY =
-  '[data-testid="open-assistant"], [data-testid="assistant-room"] [data-testid="room-row"]'
+// The way to the assistant: Settings › Assistant (the room list has no button
+// for it, design review V2), then its row at the top of the list
+async function openAssistantSettings({ screen }: Fixtures): Promise<void> {
+  await screen.getByTestId('open-settings').click({ timeout: 30_000 })
+  await screen.getByTestId('open-assistant').click({ timeout: 30_000 })
+}
 
-async function expectAssistantEntry({ browser }: Fixtures): Promise<void> {
-  await expect
-    .poll(
-      () =>
-        browser.evaluate(
-          selector => document.querySelector(selector) !== null,
-          ASSISTANT_ENTRY
-        ),
-      { timeout: 30_000 }
-    )
-    .toBe(true)
+async function expectAssistantEntry(fixtures: Fixtures): Promise<void> {
+  await openAssistantSettings(fixtures)
+  await expect(fixtures.screen.getByTestId('my-assistant-open')).toBeVisible({
+    timeout: 30_000
+  })
 }
 const READY_WAIT_MS = 240_000
 
@@ -177,11 +173,8 @@ test('a user opens the encrypted conversation with their assistant, verified by 
 
   await expectAssistantEntry(fixtures)
   // Activated already: nothing to activate
-  await expect(screen.getByTestId('activate-assistant')).toHaveCount(0)
-  await fixtures.browser.evaluate(selector => {
-    document.querySelector<HTMLElement>(selector)?.click()
-    return null
-  }, ASSISTANT_ENTRY)
+  await expect(screen.getByTestId('my-assistant-activate')).toHaveCount(0)
+  await screen.getByTestId('my-assistant-open').click()
   await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
   // No call with the assistant
   await expect(screen.getByTestId('start-call')).toHaveCount(0)
@@ -293,7 +286,7 @@ test('the owner of a room invites their assistant; a guest cannot', async fixtur
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('info-panel')).toContainText('Guest room')
   await screen.getByTestId('info-more').click()
-  await expect(screen.getByTestId('jump-to-date')).toBeVisible()
+  await expect(screen.getByTestId('share-room-link')).toBeVisible()
   await expect(screen.getByTestId('invite-assistant')).toHaveCount(0)
   await fixtures.browser.keyboard.press('Escape')
 
@@ -304,7 +297,7 @@ test('the owner of a room invites their assistant; a guest cannot', async fixtur
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('info-panel')).toContainText('Secret room')
   await screen.getByTestId('info-more').click()
-  await expect(screen.getByTestId('jump-to-date')).toBeVisible()
+  await expect(screen.getByTestId('share-room-link')).toBeVisible()
   await expect(screen.getByTestId('invite-assistant')).toHaveCount(0)
 })
 
@@ -332,6 +325,7 @@ test('the assistant shows up once ToM has it ready, with no reload', async fixtu
   await signIn(fixtures)
   await expectAssistantEntry(fixtures)
   expect(asked).toBe(2)
+  await screen.getByTestId('nav-chat').click()
 
   // A room on screen, messages coming in: the sync refetches what it shows
   await openRoom(fixtures, name)
@@ -345,7 +339,7 @@ test('the assistant shows up once ToM has it ready, with no reload', async fixtu
   expect(asked).toBe(2)
 })
 
-test('an assistant whose identity the agent lost is recovered from the room list', async fixtures => {
+test('an assistant whose identity the agent lost is recovered from the settings', async fixtures => {
   const { screen, browser } = fixtures
   // ToM, answered here: 422 M_BOT_RECOVERY_NEEDED until the recovery is
   // asked, then the bot once the agent has its identity back
@@ -378,16 +372,19 @@ test('an assistant whose identity the agent lost is recovered from the room list
     )
   })
   await signIn(fixtures)
+  await openAssistantSettings(fixtures)
   const recover = screen.getByRole('button', { name: 'Recover my assistant' })
   await expect(recover).toBeVisible({ timeout: 30_000 })
-  await expect(screen.getByTestId('open-assistant')).toHaveCount(0)
+  await expect(screen.getByTestId('my-assistant-open')).toHaveCount(0)
 
   await recover.click()
-  await expectAssistantEntry(fixtures)
-  await expect(screen.getByTestId('recover-assistant')).toHaveCount(0)
+  await expect(screen.getByTestId('my-assistant-open')).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(screen.getByTestId('my-assistant-recover')).toHaveCount(0)
 })
 
-test('a user without an assistant activates it from the room list, and again once it is deleted', async fixtures => {
+test('a user without an assistant activates it from the settings, and again once it is deleted', async fixtures => {
   const { screen, browser } = fixtures
   const token = await login('bob')
   deleteAssistantOfBob()
@@ -417,15 +414,16 @@ test('a user without an assistant activates it from the room list, and again onc
 
   // « Activate my assistant » in place of « My assistant »: opening Chat
   // created nothing
+  await openAssistantSettings(fixtures)
   const activate = screen.getByRole('button', { name: 'Activate my assistant' })
   await expect(activate).toBeVisible({ timeout: 30_000 })
-  await expect(screen.getByTestId('open-assistant')).toHaveCount(0)
+  await expect(screen.getByTestId('my-assistant-open')).toHaveCount(0)
   expect(creations).toBe(0)
   expect(await readAssistant(token)).toBe('M_BOT_NOT_FOUND')
 
   // A failure says so, with a retry, and the action stays
   await activate.click()
-  const failure = screen.getByTestId('assistant-activate-error')
+  const failure = screen.getByTestId('my-assistant-activate-error')
   await expect(failure).toContainText(
     'My assistant could not be activated, try again',
     { timeout: 30_000 }
@@ -438,7 +436,7 @@ test('a user without an assistant activates it from the room list, and again onc
   await browser.evaluate(() => {
     const observer = new MutationObserver(() => {
       const shown = document.querySelector(
-        '[data-testid="assistant-activating"]'
+        '[data-testid="my-assistant-activating"]'
       )
       if (!shown) return
       document.body.dataset.activating = shown.textContent
@@ -458,12 +456,13 @@ test('a user without an assistant activates it from the room list, and again onc
     'bob — assistant',
     { timeout: 30_000 }
   )
-  await expect(screen.getByTestId('activate-assistant')).toHaveCount(0)
+  await expect(screen.getByTestId('my-assistant-activate')).toHaveCount(0)
   await expect(failure).toHaveCount(0)
 
   // Deleted: the next load offers to activate it again
   deleteAssistantOfBob()
   await fixtures.app.open('/')
+  await openAssistantSettings(fixtures)
   await expect(
     screen.getByRole('button', { name: 'Activate my assistant' })
   ).toBeVisible({ timeout: 30_000 })
@@ -504,10 +503,11 @@ test('an assistant deleted in its room gives way to its activation, with no relo
   hasLeft = true
   await leaveAs(stranger, roomId)
 
+  await openAssistantSettings(fixtures)
   await expect(
     screen.getByRole('button', { name: 'Activate my assistant' })
   ).toBeVisible({ timeout: 30_000 })
-  await expect(screen.getByTestId('open-assistant')).toHaveCount(0)
+  await expect(screen.getByTestId('my-assistant-open')).toHaveCount(0)
   await expect(screen.getByTestId('assistant-room')).toHaveCount(0)
 })
 
@@ -535,7 +535,8 @@ test('« My assistant » opens no room with an assistant ToM no longer has, and 
     )
   })
   await signIn(fixtures)
-  const open = screen.getByTestId('open-assistant')
+  await openAssistantSettings(fixtures)
+  const open = screen.getByTestId('my-assistant-open')
   await expect(open).toBeVisible({ timeout: 30_000 })
 
   isDeleted = true
@@ -544,7 +545,7 @@ test('« My assistant » opens no room with an assistant ToM no longer has, and 
   await expect(
     screen.getByRole('button', { name: 'Activate my assistant' })
   ).toBeVisible({ timeout: 30_000 })
-  await expect(screen.getByTestId('open-assistant')).toHaveCount(0)
+  await expect(screen.getByTestId('my-assistant-open')).toHaveCount(0)
   expect(await aliceDirectRoomWith(strangerId)).toBeNull()
 })
 
@@ -565,6 +566,7 @@ test('a user sends one message to their assistant, quoted as data, from the menu
   // In the menu of the message (D183)
   await message.getByTestId('message-hover').hover()
   await message.getByTestId('message-more').click()
+  await expect(screen.getByTestId('message-ask-assistant')).toHaveText('Ask AI')
   await screen.getByTestId('message-ask-assistant').click()
 
   // The assistant room opens, with the quote: never words of the owner
@@ -582,7 +584,7 @@ test('a user sends one message to their assistant, quoted as data, from the menu
   await expect(screen.getByTestId('message-ask-assistant')).toHaveCount(0)
 })
 
-test('a user asks their assistant to create a meeting from the blue button beside a message', async fixtures => {
+test('a user asks their assistant to create a meeting from the menu of a message', async fixtures => {
   const { screen } = fixtures
   const bot = await myBot()
   skipUnlessAssistant(bot)
@@ -596,10 +598,10 @@ test('a user asks their assistant to create a meeting from the blue button besid
   const message = screen.getByTestId('message').filter({
     hasText: `sync on the roadmap ${stamp}`
   })
-  // In place of forward, the assistant and what it can do (D201)
+  // In the menu of the message, not beside it: what it can do (D201, D234)
   await message.getByTestId('message-hover').hover()
-  await expect(message.getByTestId('message-forward-quick')).toHaveCount(0)
-  await message.getByTestId('message-assistant-quick').click()
+  await expect(message.getByTestId('message-assistant-quick')).toHaveCount(0)
+  await message.getByTestId('message-more').click()
   await expect(screen.getByTestId('assistant-email')).toBeVisible()
   await expect(screen.getByTestId('assistant-task')).toBeVisible()
   await screen.getByTestId('assistant-meeting').click()

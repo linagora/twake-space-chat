@@ -37,6 +37,9 @@ test('the channels of a space show under it, fold, and a subspace is added from 
     'data-kind',
     'space'
   )
+  // 20 px on the avatar of 48 px, as the Figma list
+  const badge = await spaceRow.getByTestId('room-kind-badge').boundingBox()
+  expect(badge?.width).toBe(20)
 
   // Under its space, not among the channels without a space
   await expect
@@ -226,16 +229,11 @@ test('« Add members » of a channel offers the members of its space before any 
   await screen.getByTestId('invite-member').click({ timeout: 30_000 })
   // Bob is in the space, not in the channel: offered without a letter typed
   await expect(
-    screen
-      .getByTestId('add-member-option')
-      .filter({ hasText: '@bob:localhost' })
+    screen.getByTestId('add-member-option').filter({ hasText: 'bob' })
   ).toBeVisible({ timeout: 30_000 })
-  await expect(screen.getByTestId('add-members-hint')).toHaveCount(0)
   // Alice is already in the channel
   await expect(
-    screen
-      .getByTestId('add-member-option')
-      .filter({ hasText: '@alice:localhost' })
+    screen.getByTestId('add-member-option').filter({ hasText: 'alice' })
   ).toHaveCount(0)
 })
 

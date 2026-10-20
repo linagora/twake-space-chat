@@ -5,7 +5,6 @@
 import { type ReactElement, type ReactNode } from 'react'
 
 import {
-  Check,
   Cube,
   Globe,
   Icon,
@@ -14,7 +13,13 @@ import {
   Pin,
   Videos
 } from '@linagora/twake-icons'
-import { Box, ListItemButton, Typography, useTheme } from '@linagora/twake-mui'
+import {
+  Box,
+  Checkbox,
+  ListItemButton,
+  Typography,
+  useTheme
+} from '@linagora/twake-mui'
 
 import { AssistantMark } from '@/ds/AssistantMark/AssistantMark'
 import { Highlight } from '@/ds/Highlight/Highlight'
@@ -30,11 +35,11 @@ export type RoomKindBadge =
   'space' | 'channel' | 'public' | 'broadcast' | 'voice'
 
 const KIND_ICONS = {
-  space: <Icon icon={Cube} size={9} />,
-  channel: <Icon icon={Peoples} size={9} />,
-  public: <Icon icon={Globe} size={9} />,
-  broadcast: <Icon icon={Campaign} size={9} />,
-  voice: <Icon icon={Mic} size={9} />
+  space: <Icon icon={Cube} size={12} />,
+  channel: <Icon icon={Peoples} size={12} />,
+  public: <Icon icon={Globe} size={12} />,
+  broadcast: <Icon icon={Campaign} size={12} />,
+  voice: <Icon icon={Mic} size={12} />
 } satisfies Record<RoomKindBadge, ReactElement>
 
 export interface RoomRowProps {
@@ -129,12 +134,9 @@ const LEVEL_INDENT = 3
 /** The room a small button of the row takes, with a few pixels to spare. */
 const MENU_BUTTON_WIDTH = 32
 /** The avatar of a row at the top, of a room of a space, of the reduced view. */
-const AVATAR_SIZE = { top: 32, child: 20, dense: 24 }
+const AVATAR_SIZE = { top: 48, child: 32, dense: 24 }
 
-/**
- * The size of the avatar of a row: 32 px, 20 px under a space (smaller than
- * the 48 px of Figma, asked by Clément).
- */
+/** The size of the avatar of a row: 48 px as Figma, 32 px under a space. */
 export const roomAvatarSize = (depth: number, isDense: boolean): number =>
   isDense ? AVATAR_SIZE.dense : depth > 0 ? AVATAR_SIZE.child : AVATAR_SIZE.top
 
@@ -307,13 +309,10 @@ export function RoomRow({
         py: isDense ? 0.25 : 0.5,
         minHeight: isDense ? 36 : depth > 0 ? 36 : 48,
         alignItems: 'center',
-        // Light blue, as the Twake Chat mockup selects a conversation; in
-        // the reduced view a grey pill, the name in blue
-        '&.Mui-selected, &.Mui-selected:hover': {
-          backgroundColor: isDense
-            ? palette.action.selected
-            : theme.alpha(palette.primary.main, 0.12)
-        },
+        // The colours of NavItem of twake-mui: a grey pill, the name in
+        // blue (D230)
+        '&.Mui-selected': { backgroundColor: palette.action.selected },
+        '&.Mui-selected:hover': { backgroundColor: palette.action.focus },
         // A light 2 px border with a white glint passing along it, on its own
         // layer: the fill and the selection of the row stay as they are
         ...(isShimmering && {
@@ -343,7 +342,8 @@ export function RoomRow({
           <NameAvatar size={roomAvatarSize(depth, isDense)} name={name} />
         )}
         {kind && depth === 0 && !isDense ? (
-          // The kind, at a glance, in the bottom-right corner
+          // The kind, at a glance, in the bottom-right corner: 20 px on the
+          // avatar of 48 px, as the Figma list (Clément, 2026-10-20)
           <Box
             aria-hidden
             data-testid="room-kind-badge"
@@ -352,13 +352,13 @@ export function RoomRow({
               position: 'absolute',
               right: -2,
               bottom: -2,
-              width: 14,
-              height: 14,
+              width: 20,
+              height: 20,
               borderRadius: '50%',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'text.secondary',
+              color: 'action.active',
               backgroundColor: 'background.paper',
               boxShadow: `0 0 0 1px ${palette.divider}`
             }}
@@ -385,11 +385,9 @@ export function RoomRow({
               letterSpacing: '0.25px',
               // A capital first, whatever its owner typed (D209)
               '&::first-letter': { textTransform: 'uppercase' },
+              color: isSelected ? 'text.primary' : undefined,
               // Its marks right of it, the badge pushed right on its own
-              ...(isDense && {
-                alignSelf: 'center',
-                color: isSelected ? 'primary.dark' : undefined
-              })
+              ...(isDense && { alignSelf: 'center' })
             }}
           >
             <Highlight text={name} query={query} />
@@ -410,7 +408,7 @@ export function RoomRow({
                 display: 'inline-flex',
                 flexShrink: 0,
                 alignSelf: 'center',
-                color: 'text.secondary'
+                color: 'action.active'
               }}
             >
               <Icon icon={Pin} size={16} />
@@ -426,7 +424,7 @@ export function RoomRow({
                 display: 'inline-flex',
                 flexShrink: 0,
                 alignSelf: 'center',
-                color: 'text.secondary'
+                color: 'action.active'
               }}
             >
               <VolumeOff
@@ -546,24 +544,16 @@ export function RoomRow({
           component="span"
           aria-hidden
           data-testid="room-row-check"
-          sx={{
-            flexShrink: 0,
-            width: 20,
-            height: 20,
-            // A square at the end of the row (Figma « Unselect »)
-            borderRadius: '4px',
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            border: 2,
-            borderColor: selection.isChecked
-              ? 'primary.main'
-              : 'text.secondary',
-            color: 'primary.contrastText',
-            backgroundColor: selection.isChecked ? 'primary.main' : undefined
-          }}
+          sx={{ flexShrink: 0, display: 'inline-flex' }}
         >
-          {selection.isChecked ? <Icon icon={Check} size={14} /> : null}
+          {/* The row is the control: the box only shows its state */}
+          <Checkbox
+            checked={selection.isChecked}
+            disableRipple
+            // Not a control of its own: out of the tab order and of the tree
+            slotProps={{ input: { disabled: true } }}
+            sx={{ p: 0, pointerEvents: 'none' }}
+          />
         </Box>
       ) : null}
     </ListItemButton>
@@ -645,7 +635,8 @@ export function RoomRow({
             data-testid="room-row-expander"
             onClick={expander.onToggle}
             sx={{
-              color: 'text.secondary',
+              // The chevron of NavDropdown of twake-mui
+              color: 'text.primary',
               '& svg': { transition: 'transform 150ms' },
               '@media (prefers-reduced-motion: reduce)': {
                 '& svg': { transition: 'none' }

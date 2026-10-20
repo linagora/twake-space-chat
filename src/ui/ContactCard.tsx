@@ -1,6 +1,6 @@
 import { type ReactElement, type ReactNode } from 'react'
 
-import { Account, Icon, Mail, Phone } from '@linagora/twake-icons'
+import { Account, Icon, Email, Phone } from '@linagora/twake-icons'
 
 import { type Contact } from '@/domain/contact'
 import { PanelCard, type PanelSection } from '@/ds/PanelCard/PanelCard'
@@ -54,7 +54,7 @@ export function ContactCard({
           ? [
               {
                 title: t('profile.email'),
-                icon: <Icon icon={Mail} />,
+                icon: <Icon icon={Email} />,
                 content: email,
                 action: <CopyAction text={email} field="email" />
               }
