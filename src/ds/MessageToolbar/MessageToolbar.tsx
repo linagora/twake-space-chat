@@ -75,7 +75,13 @@ export function MessageToolbar({
       aria-label={label}
       elevation={0}
       onKeyDown={move}
-      sx={{ display: 'flex', gap: 0.25, ...SURFACE }}
+      sx={{
+        display: 'flex',
+        gap: 0.25,
+        ...SURFACE,
+        background: 'none',
+        borderRadius: '20px'
+      }}
     >
       {actions.map((action, index) => (
         <IconAction
@@ -117,6 +123,8 @@ export interface MessageToolbarMenuItem {
   isDestructive?: boolean
   /** A line above it: the first item of a new section. */
   startsSection?: boolean
+  /** The item opens a dialog. */
+  'aria-haspopup'?: 'dialog'
   'data-testid'?: string
 }
 
@@ -124,13 +132,17 @@ export interface MessageToolbarMenuItem {
  * The menu of the « … » of a message, with the toolbar at its head.
  */
 export function MessageToolbarMenu({
+  id,
   anchor,
   header,
   items,
   onClose,
   placement = 'above',
+  align = 'right',
   point
 }: {
+  /** Of the list of items, for the `aria-controls` of its button. */
+  id?: string
   anchor: HTMLElement | null
   /** Opens at the pointer (right click) rather than at `anchor`. */
   point?: { top: number; left: number } | null
@@ -140,16 +152,19 @@ export function MessageToolbarMenu({
   onClose: () => void
   /** `above` for the « … » at the foot of a message, `below` elsewhere. */
   placement?: 'above' | 'below'
+  /** The edge of the anchor the menu lines up with. */
+  align?: 'left' | 'right'
 }): ReactElement {
   const isAbove = placement === 'above'
   const list = (
-    <MenuList dense sx={{ p: 0 }}>
+    <MenuList id={id} dense sx={{ p: 0 }}>
       {items.flatMap(item => [
         item.startsSection ? (
           <Divider key={`${item.label}-line`} component="li" sx={{ my: 0.5 }} />
         ) : null,
         <MenuItem
           key={item.label}
+          aria-haspopup={item['aria-haspopup']}
           data-testid={item['data-testid']}
           onClick={() => {
             onClose()
@@ -160,18 +175,21 @@ export function MessageToolbarMenu({
             minHeight: 32,
             typography: 'body2',
             color: item.isDestructive ? 'error.main' : undefined,
-            // twake-mui sizes the icon column to its icon
-            '& .MuiListItemIcon-root': { width: 16, flexShrink: 0 }
+            // twake-mui sizes the icon column to its icon, and greys it
+            // with a rule of its own, which only a rule here outranks
+            '& .MuiListItemIcon-root': {
+              width: 16,
+              flexShrink: 0,
+              color: item.isDestructive ? 'error.main' : 'text.secondary',
+              // The icons of the library set their own colour and fill
+              ...(item.isDestructive && {
+                '& svg': { color: 'inherit' },
+                '& svg, & svg *': { fill: 'currentColor' }
+              })
+            }
           }}
         >
-          <ListItemIcon
-            aria-hidden
-            sx={{
-              color: item.isDestructive ? 'error.main' : 'text.secondary'
-            }}
-          >
-            {item.icon}
-          </ListItemIcon>
+          <ListItemIcon aria-hidden>{item.icon}</ListItemIcon>
           <ListItemText disableTypography>{item.label}</ListItemText>
         </MenuItem>
       ])}
@@ -190,11 +208,11 @@ export function MessageToolbarMenu({
       disableAutoFocus={header === undefined}
       anchorOrigin={{
         vertical: isAbove ? 'top' : 'bottom',
-        horizontal: 'right'
+        horizontal: align
       }}
       transformOrigin={{
         vertical: isAbove ? 'bottom' : 'top',
-        horizontal: point ? 'left' : 'right'
+        horizontal: point ? 'left' : align
       }}
       slotProps={{
         paper: {
@@ -208,7 +226,7 @@ export function MessageToolbarMenu({
                   [isAbove ? 'mb' : 'mt']: 0.5,
                   display: 'flex',
                   flexDirection: 'column',
-                  alignItems: 'flex-end',
+                  alignItems: 'center',
                   gap: 0.5,
                   overflow: 'visible',
                   background: 'none'
@@ -226,7 +244,15 @@ export function MessageToolbarMenu({
         <Paper
           elevation={2}
           data-testid="message-menu-quick"
-          sx={{ borderRadius: '20px', '& > *': { borderRadius: '20px' } }}
+          // Only the background is see-through, the buttons stay opaque
+          sx={theme => ({
+            borderRadius: '20px',
+            backgroundColor: theme.alpha(
+              theme.vars.palette.background.paper,
+              0.8
+            ),
+            backdropFilter: 'blur(8px)'
+          })}
         >
           {header}
         </Paper>

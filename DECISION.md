@@ -5288,3 +5288,9 @@ grand sur toute l'app en direct. »
   show in the twake-mui Snackbar, bottom centre of the window, with a close
   button, no longer as an inline alert under the search field. It stays a
   polite status (`role="status"`).
+
+## D274. The message menu follows the design review, the composer « + » shares its items (asked by Clément, 2026-10-20; design review V3 of Swann, items 4 and 6; updates D163, D171, D183, D201, D234)
+
+- Item 4: « Apply transparency to the emoji toolbar's background only, … rounded corners, and center the context menu directly below it. » The toolbar card has a see-through background (the buttons stay opaque) and round ends; the menu is centred under it. « Select » uses the outlined round check icon of the library; the arrow of the toolbar is a chevron; « Delete » is last, in the error red.
+- Order of the menu, with a line between groups: Reply, Copy message, Pin, Forward, Select / Start a thread, Edit / Ask AI, Send email, Create a task, Create a meeting / Copy link, Save, Edit history, Seen by / Report, Delete. An action the user cannot do stays absent.
+- Item 6: the « + » menu of the composer is drawn by `MessageToolbarMenu`, as the menu of a message and of a room row: same icon size and font.
