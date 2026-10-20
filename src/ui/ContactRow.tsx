@@ -10,6 +10,7 @@ import { type Contact } from '@/domain/contact'
 import { Highlight } from '@/ds/Highlight/Highlight'
 import { ListRowButton } from '@/ds/ListRow/ListRow'
 import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
+import { rem } from '@/ds/rem'
 
 import { PersonAvatar } from './PersonAvatar'
 import { usePresence, usePresenceText } from './useStatus'
@@ -46,7 +47,11 @@ export function ContactRow({
           slotProps={{
             primary: {
               noWrap: true,
-              sx: { fontSize: 14, fontWeight: 500, letterSpacing: '0.25px' }
+              sx: {
+                fontSize: rem(14),
+                fontWeight: 500,
+                letterSpacing: '0.25px'
+              }
             },
             secondary: {
               noWrap: true,

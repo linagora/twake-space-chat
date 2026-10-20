@@ -5095,7 +5095,207 @@ everywhere, following the Figma design.
 - Shades of grey for colour blindness: `filter: grayscale(1)` on the root element.
 - Not done: the paddings of the room list (the compact view already reduces them) and a larger text size (« Large » already exists). The design waits for the review of Swann.
 
-## Dxxx. Room list rows: text colours, assistant as a regular row, bigger badge, shield (asked by Clément, 2026-10-20; design review V3 of Swann; updates D246, D253)
+## D262. Three fixes from the feedback of 2026-10-20 (asked by Clément, 2026-10-20; updates D170, D187)
+
+- The user is never one of their own contacts: the Contacts screen and the
+  people of the Create page leave out the account itself, which the address
+  book of an organisation lists (a conversation with oneself does not open).
+- The card of a space (D170) sits in the middle of the conversation pane,
+  not at its bottom near where the composer would be.
+- A contact renamed with « Edit » in the info of a direct room shows under
+  that name in the info: the name the user gave in their address book wins
+  over the Matrix name there. Only for a person the user added to their
+  address book (the people of the organisation keep their Matrix name).
+
+## D263. Picker, picture, highlight and folders after the feedback of 2026-10-20 (asked by Clément, 2026-10-20; updates D237)
+
+- The emoji picker no longer shows the name of the emoji in focus under
+  the grid; the search by name stays.
+- In the info of a person or a room, a press on its picture shows it across
+  the pane, up to the header, its name and last activity (or member count)
+  on it, as the Telegram reference; a second press brings the round picture
+  back. Only when there is a picture, never for the assistant.
+- The message a search result or a link led to (`?event=`) is
+  highlighted until the next press in the conversation, no longer for good.
+- « New folder » (D237): a search field above the chats to put in it, and
+  no chat without a name, which could not be told apart.
+
+## D263. The children of a space are not fetched again at each sync (asked by Clément, 2026-10-20; fixes D202)
+
+« Dans le right panel dans edit les toggle se réactivent ou se
+redésactivent tout seuls. » The GIFs switch of a channel failed with
+« The server did not accept the request » and went back: Synapse answered
+429. The room list asked `/hierarchy` of every space of the user at each
+sync (the sub-spaces of D202 were refreshed with the account), thousands of
+requests an hour for an account with a dozen spaces, until the server rate
+limited every request of the user, the state of the switches among them.
+The children of a space now keep their stale time of one minute, and are
+fetched again by their screen and after a join, as the address book.
+
+## D264. The attachment dialog uses the round field of the room composer (asked by Clément, 2026-10-20; updates D89, D136)
+
+« When sending images as gallery or individual files, replace the "caption" field with the main round input field, similar to the chat room, with a send button and an icon to open the file picker. Remove the other buttons and add a "X" to close the modal window. In the field, change the placeholder to "Add caption." »
+
+- The dialog under the files holds the `Composer` of the room (`plain`: no wallpaper; `allowEmpty`: a file may go without a caption), with its « + », emoji button, mentions after « @ » and round Send button. Enter sends and Shift+Enter goes to a new line, as in D136.
+- The « + » of the field picks files of the computer and adds them to the dialog (a gallery of several images, as in D89).
+- Cancel and the old Send button are gone. An « X » (named « Close ») at the end of the title closes the dialog and sends nothing.
+- The placeholder is « Add caption » (the label « Caption (optional) » goes), in the seven languages.
+
+## D265. The Message tile draws its icon like the others (asked by Clément, 2026-10-20; fixes D236)
+
+« Les icônes sont vraiment bizarres, il y a un bug de taille, de couleur,
+sur mobile »: the Message tile of the info of a room and of a person put
+the bare SVG of its bubble in the tile, without the `Icon` of twake-icons
+that gives the other tiles their size and the blue of the theme: it filled
+the tile, in black. It now goes through `Icon` as Video, Search and More.
+
+## D266. A video shows its first frame in the media of a room (asked by Clément, 2026-10-20)
+
+« Missing video thumbnails »: the Media tab of the info of a room or of a
+person drew a video as a grey tile with a play mark. It now shows the first
+frame of the video under the mark, from the same file the timeline already
+fetches and caches for the message (no thumbnail is sent with a video). The
+cost: a video not yet shown in the timeline is fetched to draw its tile, as
+an image is.
+
+## D267. The pen on the picture of a room is a visible button (asked by Clément, 2026-10-20; fixes « broken icon button », D104)
+
+- In « Edit » of the info of a room, the pen over the picture was a pale
+  circle with no pen in it (the tester's « broken icon button »): a bare
+  primary icon button, transparent, drew a blue pen over the edge of the
+  photo, and only its hover tint showed. It is now
+  the Fab of twake-mui, small and primary, the tinted round button meant for
+  an action over a picture, kept named and with its tooltip.
+- The end-to-end test asserts the button is not covered or clipped, its pen
+  has a size and a colour other than its background.
+
+## D268. A request to bring an assistant in notifies the other members (asked by Clément, 2026-10-20; fixes D132)
+
+- The request is a state event (`app.twake.chat.assistant_request`), which no
+  default push rule matches (`.m.rule.message` wants `m.room.message`) and
+  which the client counted as no incoming message: the other member got no
+  notification, in the app or with the tab closed.
+- The client writes an underride push rule for it (`app.twake.chat.assistant_request`,
+  type and `content.requested` true, action notify), as it does for the ring
+  of a call (D106); a room set to « nothing » stays silent, and Synapse never
+  pushes a user their own event. The push worker words it with
+  `assistant_body` of the pusher.
+- The open app tells it as a mention with its own text, never the text of the
+  event (it has none).
+- A request from someone else, still standing and not answered by the user,
+  counts as one unread and one mention on the row and in the totals
+  (`readMainState`), as a mention does. It stops counting when the user
+  answers it (Oui / Non) or the room is read up to it: the read receipt
+  points to the request, which is the latest event of the room while it
+  waits.
+
+## D268. Loading screen of the Flutter client, with its Lottie (asked by Clément, 2026-10-20)
+
+Request: « Pour le loader au début, là c'est une sorte de circular avec truc
+connexion : reprends le design de l'écran de loading de Flutter pour ce
+loading state, et prends le lottie du repo Flutter pour le mettre sur la
+version React. »
+
+- The first loading state (session starting) is the Flutter splash: the
+  page background, the Twake Chat animation (`public/lottie/lottie-chat.json`,
+  identical to `assets/lottie-chat.json` of twake-on-matrix) 176 px in the
+  middle, played once, and the Twake Workplace logo 210 px wide, 40 px from
+  the bottom. No visible text; « Connecting to … » stays as the accessible
+  status. It is the `background.paper` of the theme, so it also fits dark
+  and the embed in Twake Space (same state).
+- Player: `lottie-web` 5.13.0, light build (SVG renderer, no expressions;
+  the file uses none), loaded by a dynamic import so the main bundle does
+  not grow. Chosen over `@lottiefiles/dotlottie-web` (WASM, heavier) for a
+  plain JSON file. With `prefers-reduced-motion` the last frame is shown
+  still. The animation is `aria-hidden`.
+- Other spinners of the app are unchanged.
+
+## D269. Resetting the identity destroys nothing before the server accepts it (asked by Clément, 2026-10-20; completes D14)
+
+- « Reset your identity » makes the new cross-signing identity first, the
+  one step where the server asks the user to sign in again. Meanwhile the
+  secret storage is only set aside (its secrets stay), and put back if the
+  server refuses; the key that opens it also puts it back when the tab
+  closed in between. The secret storage and the key backup are replaced
+  only once the server accepts. Before,
+  `resetEncryption` of the SDK deleted the backup and the secret storage
+  first: a sign-in refused or a popup cut (the COOP of #350) left an account
+  that no device and no key could unlock.
+- The key of the old identity is removed from ToM before the new one is
+  kept: ToM never replaces a key, and the next device read the old one.
+- A popup of the SSO that closes is no longer a refusal by itself: the
+  request is replayed with its session, and the server says whether the
+  user signed in (a page that lost its opener cannot tell the app).
+- A refused re-authentication reads « Your identity was not confirmed… »,
+  no longer « An error occurred ».
+
+## D270. The Space icon in place of the folder, and an illustration on the empty states (asked by Clément, 2026-10-20; design review V3 of Swann; updates D187)
+
+- Item 9: « Replace the folder icon with the Space icon from the Twake UI library » (Library Twake 18833:19628). `@linagora/twake-icons` has no such icon, so its path is exported from Figma into `src/ds/icons.tsx` (`Space`). « New Space » on the Create page and the spaces of the parent list of the creation form use it. The folder of the room list stays: it files rooms in folders, it is no Space.
+- Item 10: « Pick a conversation to start. » and « Pick a contact to write to them. » show the illustration of the Figma « no chat selected » (Twake [Matrix] 44070:46082, `public/images/no-chat-selected.svg`, a panda sitting in lotus), through the `image` prop of `CenteredState`. Same text as before.
+
+## D271. A device nothing can unlock is led to the reset (asked by Clément, 2026-10-20; completes D267)
+
+- The banner of an account without key backup and without secret storage
+  no longer says « Create it from another Twake client », which no client
+  can do: it says that no recovery key nor backup exists and offers
+  « Reset », which opens the section where the reset is confirmed. Not
+  inside Twake Space, whose frame shows the room alone.
+- An account with a secret storage but no backup (set up by another client)
+  is offered « Verify », as with a backup: the key or another device still
+  unlocks it, and a reset would lose its history.
+- The popup of the SSO opens in the tab the user last clicked or typed in,
+  no longer in the last tab that called the shared client (a hidden tab
+  polls too, and the browser blocks its popup).
+
+## D272. The first-visit dialog goes step by step with a live preview, the Figma backgrounds only, the text size over the whole app (asked by Clément, 2026-10-20; updates D261)
+
+« L'écran de personnalisation doit être étape par étape et il faut avoir une
+vue en direct de ce à quoi ressemble le choix qu'on fait […] Les fonds
+d'écran de conversation doivent être ceux du Figma, pas inventés genre
+forêt etc. Quand dans taille du texte je mets grande, le texte ne passe pas
+grand sur toute l'app en direct. »
+
+- The first-visit dialog is large (full screen on a phone) and asks one
+  thing per step: layout, order of the room list, theme (« Step n of 3 »,
+  Back, Next, Done; « More options » stays). Beside the choices, a preview
+  drawn with the real room rows and section titles on made-up rooms shows
+  airy or compact rows, a flat list or titled sections, in the theme
+  chosen. It is inert and hidden from assistive technologies; each choice
+  still applies at once.
+- Chat background: the Figma gradient (default) or none. The invented
+  ocean, sunset and forest gradients are gone; a stored one reads as the
+  default.
+- Text size: small, normal and large scale every size of text of the app,
+  live: the type ramp of twake-mui and the `pxToRem` of its components are
+  multiplied by 0.9, 1 or 1.15 in a theme nested under the one of twake-mui
+  (`src/app/textScale.tsx`), and the text sizes the app sets itself in
+  pixels go through `ds/rem`. Emoji, icons and avatars keep their size.
+  Never a CSS `zoom` of the page: tried first, it opened menus and tooltips
+  up to 90 px away from where they were asked. The bubbles have no text
+  size of their own any more.
+
+## D273. Encryption row only when it can be turned on, and the contact toast at the bottom centre (asked by Clément, 2026-10-20; updates D203, D236)
+
+- Tester: « do not understand this option. If I can't edit it, we should [not]
+  show it to me. When I can, let's show it. » The « End-to-end encryption »
+  row of the « Edit » view (rooms and direct chats alike) shows only when the
+  room is not encrypted yet and the user may send `m.room.encryption`. An
+  encrypted room no longer shows a disabled switch there.
+- Tester: « wrong place to display toast ». Clément: « as usual, in the center
+  of the screen, please take a toast from the components ». On the Contacts
+  page, « Contact added. » (and the other results: invitation sent, failures)
+  show in the twake-mui Snackbar, bottom centre of the window, with a close
+  button, no longer as an inline alert under the search field. It stays a
+  polite status (`role="status"`).
+
+## D274. The message menu follows the design review, the composer « + » shares its items (asked by Clément, 2026-10-20; design review V3 of Swann, items 4 and 6; updates D163, D171, D183, D201, D234)
+
+- Item 4: « Apply transparency to the emoji toolbar's background only, … rounded corners, and center the context menu directly below it. » The toolbar card has a see-through background (the buttons stay opaque) and round ends; the menu is centred under it. « Select » uses the outlined round check icon of the library; the arrow of the toolbar is a chevron; « Delete » is last, in the error red.
+- Order of the menu, with a line between groups: Reply, Copy message, Pin, Forward, Select / Start a thread, Edit / Ask AI, Send email, Create a task, Create a meeting / Copy link, Save, Edit history, Seen by / Report, Delete. An action the user cannot do stays absent.
+- Item 6: the « + » menu of the composer is drawn by `MessageToolbarMenu`, as the menu of a message and of a room row: same icon size and font.
+
+## D275. Room list rows: text colours, assistant as a regular row, bigger badge, shield (asked by Clément, 2026-10-20; design review V3 of Swann; updates D246, D253)
 
 Items 1, 2, 3 and 5 of the review of Swann Maillard:
 

@@ -8,6 +8,8 @@ import { type MouseEvent, type ReactElement, type ReactNode } from 'react'
 
 import { Box, ButtonBase, Typography, useTheme } from '@linagora/twake-mui'
 
+import { rem } from '@/ds/rem'
+
 import { UnreadBadge } from '../RoomRow/RoomRow'
 
 export interface BottomNavItem {
@@ -105,8 +107,8 @@ export function BottomNav({
                 maxWidth: '100%',
                 color: 'inherit',
                 textAlign: 'center',
-                fontSize: 11,
-                lineHeight: '16px',
+                fontSize: rem(11),
+                lineHeight: rem(16),
                 letterSpacing: '0.5px',
                 overflowWrap: 'normal',
                 wordBreak: 'keep-all'

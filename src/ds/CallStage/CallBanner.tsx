@@ -4,6 +4,8 @@ import { type ReactElement, type ReactNode } from 'react'
 
 import { Alert, Box, Typography, useTheme } from '@linagora/twake-mui'
 
+import { rem } from '@/ds/rem'
+
 export interface CallBannerCaption {
   id: string
   /** « Pierre: hello ». */
@@ -52,7 +54,7 @@ export function CallBanner({
           aria-live="polite"
           aria-label={captionsLabel}
           data-testid="call-captions"
-          sx={{ m: 0, fontSize: 14, lineHeight: 1.4 }}
+          sx={{ m: 0, fontSize: rem(14), lineHeight: 1.4 }}
         >
           {captions.map(caption => (
             <Box component="span" key={caption.id} sx={{ display: 'block' }}>

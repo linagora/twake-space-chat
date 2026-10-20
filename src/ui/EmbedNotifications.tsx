@@ -6,6 +6,7 @@ import { spaceOfRoom } from '@/domain/room'
 
 import { useChatApp } from './chatAppContext'
 import { roomListQuery } from './queries'
+import { useI18n } from './useI18n'
 
 /**
  * Inside Twake Space, the messages that arrive elsewhere: Twake Space shows
@@ -14,6 +15,7 @@ import { roomListQuery } from './queries'
  * two would show twice (two origins, no shared tag).
  */
 export function EmbedNotifications(): null {
+  const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const location = useLocation()
   const pathname = useRef(location.pathname)
@@ -36,9 +38,10 @@ export function EmbedNotifications(): null {
         spaceOf: roomId => {
           const entry = roomsRef.current?.find(item => item.room.id === roomId)
           return entry ? spaceOfRoom(entry.room) : undefined
-        }
+        },
+        assistantRequestText: t('notifications.pushAssistantRequest')
       }),
-    [app]
+    [app, t]
   )
 
   return null

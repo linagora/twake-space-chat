@@ -7,6 +7,8 @@
  */
 /** The ring of a call (MSC4075), as matrix-js-sdk sends it (D106). */
 const RING_TYPE = 'org.matrix.msc4075.rtc.notification'
+/** The request to bring an assistant in, a state event (D132). */
+const ASSISTANT_REQUEST_TYPE = 'app.twake.chat.assistant_request'
 /** A ring lasts its lifetime, never more than this. */
 const MAX_RING_MS = 90000
 
@@ -29,6 +31,9 @@ function pushDisplay(n, now = Date.now()) {
     const until = sentAt + Math.min(lifetime, MAX_RING_MS)
     if (until <= now) return null
     return { title, body: n.call_body || 'is calling you', until }
+  }
+  if (n.type === ASSISTANT_REQUEST_TYPE) {
+    return { title, body: n.assistant_body || 'Wants to bring an assistant in' }
   }
   // An encrypted event carries ciphertext only: this worker has no keys (D16)
   if (n.type === 'm.room.encrypted') {

@@ -22,7 +22,11 @@ async function bobInAliceAddressBook(): Promise<void> {
       'content-type': 'application/json'
     },
     body: JSON.stringify({
-      contacts: [{ mxid: '@bob:localhost', display_name: 'bob' }]
+      // Alice too, as an organisation lists its own member: never shown
+      contacts: [
+        { mxid: '@bob:localhost', display_name: 'bob' },
+        { mxid: '@alice:localhost', display_name: 'alice' }
+      ]
     })
   })
 }
@@ -38,10 +42,17 @@ test('a user finds a contact in the address book and writes to them', async fixt
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
+  // Nothing selected: the empty state carries its illustration (Swann, V3)
+  const picture = screen.getByTestId('empty-illustration')
+  await expect(picture).toBeVisible()
+
   await screen.getByTestId('nav-contacts').click()
   const list = screen.getByTestId('contacts')
   const bob = screen.getByTestId('contact').filter({ hasText: 'bob' })
+  await expect(picture).toBeVisible()
   await expect(bob.first()).toBeVisible({ timeout: 30_000 })
+  // Never the user: a conversation with oneself does not open
+  await expect(list).not.toContainText('@alice:localhost')
 
   // The search keeps the contacts that match, the letters typed in bold
   await screen.getByTestId('contacts-search').fill('bo')
@@ -169,13 +180,53 @@ test('the tabs of the left column share the title, rows and avatars of the room 
     timeout: 30_000
   })
   const chats = await measure('[data-testid="room-row"]')
-  expect(chats).toEqual([22, 48, 32])
+  expect(chats).toEqual([22, 56, 48])
+
+  // The header must not jump between the tabs: title, actions, search box
+  const header = (actions: string[], search: string): Promise<number[][]> =>
+    browser.evaluate(
+      ([ids, field]) => {
+        const box = (node: Element | null): number[] => {
+          if (!node) throw new Error('nothing to measure')
+          const r = node.getBoundingClientRect()
+          return [r.x, r.y, r.width, r.height].map(Math.round)
+        }
+        const input = document.querySelector(`[data-testid="${field}"]`)
+        return [
+          box(document.querySelector('h1')),
+          ...ids.map(id =>
+            box(document.querySelector(`[data-testid="${id}"]`))
+          ),
+          box(input?.closest('.MuiInputBase-root') ?? null)
+        ]
+      },
+      [actions, search] as [string[], string]
+    )
+  const chatsHeader = await header(
+    ['new-folder', 'create-room'],
+    'room-list-search'
+  )
 
   await screen.getByTestId('nav-contacts').click()
   await expect(
     screen.getByTestId('contact').filter({ hasText: 'bob' }).first()
   ).toBeVisible({ timeout: 30_000 })
   expect(await measure('[data-testid="contact"]')).toEqual(chats)
+  const contactsHeader = await header(
+    ['contacts-share', 'contacts-add'],
+    'contacts-search'
+  )
+  // [title, first action, second action, search] as [x, y, width, height]
+  // (the width of the title is its text's, not a place on the screen)
+  const gaps = contactsHeader.map((box, i) =>
+    box.map((value, j) =>
+      i === 0 && j === 2 ? 0 : Math.abs(value - chatsHeader[i][j])
+    )
+  )
+  expect(
+    gaps.flat().every(gap => gap <= 1),
+    JSON.stringify({ gaps, chatsHeader, contactsHeader })
+  ).toBe(true)
   // A name typed in lower case starts with a capital (D209)
   const firstLetter = await browser.evaluate(() => {
     const name = document.querySelector(
@@ -265,9 +316,26 @@ test('a user adds a contact by hand and shares their invitation link', async fix
   await screen.getByTestId('new-contact-id').fill('@bob:localhost')
   await screen.getByTestId('new-contact-name').fill('bob')
   await screen.getByTestId('new-contact-save').click()
-  await expect(
-    screen.getByRole('status').filter({ hasText: /contact added/i })
-  ).toBeVisible({ timeout: 30_000 })
+  const added = screen.getByRole('status').filter({ hasText: /contact added/i })
+  await expect(added).toBeVisible({ timeout: 30_000 })
+  const placed = await fixtures.browser.evaluate(() => {
+    const el = [...document.querySelectorAll('[role="status"]')].find(e =>
+      /contact added/i.test(e.textContent)
+    )
+    if (!el) return null
+    const r = el.getBoundingClientRect()
+    return {
+      offCentre: Math.abs(r.left + r.width / 2 - window.innerWidth / 2),
+      fromBottom: window.innerHeight - r.bottom
+    }
+  })
+  // A toast, not a line of the list column (D273): bottom centre of the window
+  expect(placed).not.toBeNull()
+  expect(placed?.offCentre).toBeLessThan(8)
+  expect(placed?.fromBottom).toBeLessThan(120)
+  // Its close button dismisses it
+  await added.getByLabel('Close').click()
+  await expect(added).toHaveCount(0)
 
   // The share icon: the personal link, its QR code and a button to copy it
   await screen.getByTestId('contacts-share').click()
@@ -282,4 +350,33 @@ test('a user adds a contact by hand and shares their invitation link', async fix
   await expect(screen.getByTestId('invite-dialog')).toContainText(
     /Copied|The browser refused the copy/
   )
+})
+
+test('a contact renamed from the info of a direct room keeps that name there', async fixtures => {
+  const { screen, app } = fixtures
+  await bobInAliceAddressBook()
+  try {
+    const roomId = await createDirectRoom('hi')
+    await signIn(fixtures)
+    await expect(screen.getByTestId('room-list')).toBeVisible({
+      timeout: 30_000
+    })
+    await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+    await showRoomInfo(fixtures)
+    const panel = screen.getByTestId('info-panel')
+    await expect(panel).toContainText('@bob:localhost', { timeout: 30_000 })
+
+    const renamed = `bob ${String(Date.now())}`
+    await screen.getByTestId('info-edit').click()
+    await screen.getByTestId('edit-contact-name').fill(renamed)
+    await screen.getByTestId('edit-room-save').click()
+    await expect(screen.getByTestId('edit-room')).toHaveCount(0, {
+      timeout: 30_000
+    })
+    await expect(
+      panel.getByRole('heading', { level: 2, name: renamed })
+    ).toBeVisible({ timeout: 30_000 })
+  } finally {
+    await bobInAliceAddressBook()
+  }
 })

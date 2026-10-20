@@ -14,6 +14,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
+import { rem } from '@/ds/rem'
 
 import { EASE_OUT } from '../motion'
 
@@ -24,13 +25,6 @@ const settling = keyframes({ from: { opacity: 1 }, to: { opacity: 0 } })
 const EXPANDED = '[data-message-toolbar] [aria-expanded="true"]'
 /** The message under the pointer: its bubble, avatar and reactions, and the toolbar inside it. */
 const HOVER = '[data-message-hover]:hover'
-
-/** Size of the text of a message: pixels of the font and of the line. */
-const TEXT_SIZES = {
-  small: { fontSize: 13, lineHeight: '18px' },
-  normal: { fontSize: 15, lineHeight: '20px' },
-  large: { fontSize: 18, lineHeight: '26px' }
-} as const
 
 /** A message of 1 to 3 emoji alone (D-jumbo): the size of the font by count. */
 const JUMBO_SIZES = {
@@ -43,7 +37,6 @@ export interface MessageBubbleProps {
   isOwn: boolean
   /** Every message on the left, the own ones too (the default: own on the right). */
   isAllLeft?: boolean
-  textSize?: keyof typeof TEXT_SIZES
   /** The content is 1 to 3 emoji alone: drawn big, with no bubble colour. */
   jumboEmoji?: keyof typeof JUMBO_SIZES
   author: string
@@ -173,7 +166,6 @@ export function BotBadge({ label }: { label: string }): ReactElement {
 export function MessageBubble({
   isOwn,
   isAllLeft = false,
-  textSize = 'normal',
   jumboEmoji,
   author,
   avatar,
@@ -521,7 +513,7 @@ export function MessageBubble({
                     typography: 'body1',
                     ...(jumboEmoji
                       ? JUMBO_SIZES[jumboEmoji]
-                      : TEXT_SIZES[textSize]),
+                      : { fontSize: rem(15), lineHeight: rem(20) }),
                     '& h1, & h2, & h3, & h4, & h5, & h6': {
                       fontSize: '1em',
                       m: 0

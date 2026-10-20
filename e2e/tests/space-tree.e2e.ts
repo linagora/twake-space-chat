@@ -176,6 +176,16 @@ test('a space opens on what it is and what to do there, not on a conversation', 
   await expect(landing).toContainText(space, { timeout: 30_000 })
   await expect(landing).toContainText('Private space')
   await expect(landing).toContainText('1 member')
+  // In the middle of the conversation pane, not at its bottom
+  const centre = async (testId: string): Promise<number> => {
+    const box = await screen.getByTestId(testId).boundingBox()
+    return box ? box.y + box.height / 2 : Number.NaN
+  }
+  await expect
+    .poll(async () =>
+      Math.abs((await centre('space-landing')) - (await centre('timeline')))
+    )
+    .toBeLessThan(16)
   await expect(screen.getByTestId('composer-input')).toHaveCount(0)
   await expect(screen.getByTestId('cannot-post')).toHaveCount(0)
   await expect(screen.getByTestId('message')).toHaveCount(0)
