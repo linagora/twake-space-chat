@@ -46,6 +46,8 @@ export interface TimelineProps {
    * only it, not the page of older ones a scroll back loads.
    */
   announcement?: string
+  /** Content in the middle, not at the bottom: a card with no messages. */
+  isCentered?: boolean
   children: ReactNode
 }
 
@@ -86,6 +88,7 @@ export function Timeline({
   onScroll,
   newBelow,
   announcement,
+  isCentered = false,
   children
 }: TimelineProps): ReactElement {
   const content = useRef<HTMLDivElement>(null)
@@ -179,6 +182,7 @@ export function Timeline({
         <Box ref={content} sx={{ flexShrink: 0, pb: 1 }}>
           {children}
         </Box>
+        {isCentered ? <Box sx={{ flex: 1 }} /> : null}
         <LiveStatus text={announcement ?? ''} />
       </Box>
       {/* The pill of the Feed of Twake Space */}

@@ -725,6 +725,7 @@ export function ChatPane({
             <Timeline
               label={t('chat.timeline')}
               announcement={announcement}
+              isCentered={isLanding}
               scroller={scroller}
               atBottom={history.atBottom}
               onScroll={history.onScroll}
