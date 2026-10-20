@@ -5119,3 +5119,24 @@ everywhere, following the Figma design.
   highlighted until the next press in the conversation, no longer for good.
 - « New folder » (D237): a search field above the chats to put in it, and
   no chat without a name, which could not be told apart.
+
+## Dxxx. Loading screen of the Flutter client, with its Lottie (asked by Clément, 2026-10-20)
+
+Request: « Pour le loader au début, là c'est une sorte de circular avec truc
+connexion : reprends le design de l'écran de loading de Flutter pour ce
+loading state, et prends le lottie du repo Flutter pour le mettre sur la
+version React. »
+
+- The first loading state (session starting) is the Flutter splash: the
+  page background, the Twake Chat animation (`public/lottie/lottie-chat.json`,
+  identical to `assets/lottie-chat.json` of twake-on-matrix) 176 px in the
+  middle, played once, and the Twake Workplace logo 210 px wide, 40 px from
+  the bottom. No visible text; « Connecting to … » stays as the accessible
+  status. It is the `background.paper` of the theme, so it also fits dark
+  and the embed in Twake Space (same state).
+- Player: `lottie-web` 5.13.0, light build (SVG renderer, no expressions;
+  the file uses none), loaded by a dynamic import so the main bundle does
+  not grow. Chosen over `@lottiefiles/dotlottie-web` (WASM, heavier) for a
+  plain JSON file. With `prefers-reduced-motion` the last frame is shown
+  still. The animation is `aria-hidden`.
+- Other spinners of the app are unchanged.

@@ -1,11 +1,12 @@
 import { useMemo, type ReactElement } from 'react'
 import { BrowserRouter } from 'react-router'
 
-import { Button, CircularProgress } from '@linagora/twake-mui'
+import { Button } from '@linagora/twake-mui'
 
 import { type AppConfig } from '@/app/config'
 import { useSession } from '@/app/session'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
+import { SplashLoader } from '@/ds/SplashLoader/SplashLoader'
 
 import { ErrorReportingConsent } from './ErrorReportingConsent'
 import { LiveUpdates } from './LiveUpdates'
@@ -40,10 +41,8 @@ export function App({ config }: { config: AppConfig }): ReactElement | null {
 
   if (state.status === 'loading') {
     return (
-      <CenteredState
-        visual={<CircularProgress aria-hidden />}
-        text={t('login.starting', { url: state.homeserverUrl })}
-        isPage
+      <SplashLoader
+        label={t('login.starting', { url: state.homeserverUrl })}
         data-testid="starting"
       />
     )
