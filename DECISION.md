@@ -5294,3 +5294,21 @@ grand sur toute l'app en direct. »
 - Item 4: « Apply transparency to the emoji toolbar's background only, … rounded corners, and center the context menu directly below it. » The toolbar card has a see-through background (the buttons stay opaque) and round ends; the menu is centred under it. « Select » uses the outlined round check icon of the library; the arrow of the toolbar is a chevron; « Delete » is last, in the error red.
 - Order of the menu, with a line between groups: Reply, Copy message, Pin, Forward, Select / Start a thread, Edit / Ask AI, Send email, Create a task, Create a meeting / Copy link, Save, Edit history, Seen by / Report, Delete. An action the user cannot do stays absent.
 - Item 6: the « + » menu of the composer is drawn by `MessageToolbarMenu`, as the menu of a message and of a room row: same icon size and font.
+
+## D275. Room list rows: text colours, assistant as a regular row, bigger badge, shield (asked by Clément, 2026-10-20; design review V3 of Swann; updates D246, D253)
+
+Items 1, 2, 3 and 5 of the review of Swann Maillard:
+
+- « Use the primary text color for the channel name and the secondary text
+  color for the subtext »: the name is always `text.primary` (selected or
+  not), the sender, preview and time stay `text.secondary`.
+- « Display the AI chat as a regular channel, using the same list item layout »:
+  the assistant row keeps its place at the top but has the layout of any
+  row (48 px avatar, no shimmering border, no special list size). Its avatar
+  is the Figma « avatar IA » (18801:8656): light gradient, sparkle icon.
+- « Increase the group, channel, and space icons … keep the grey icon inside
+  at 14 px »: the badge frame stays 20 px (D253), its icon goes from 12 to
+  14 px, in `text.secondary`.
+- « Show a shield icon in encrypted chats »: a 16 px shield after the name
+  (Figma 18827:12892, `verified_user`), named « End-to-end encrypted »,
+  from `Room.isEncrypted`.

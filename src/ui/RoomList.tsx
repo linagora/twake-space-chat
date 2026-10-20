@@ -415,6 +415,9 @@ export function RoomList(): ReactElement {
         {...describeLastMessage(entry, t, lang)}
         mutedLabel={describeMute(entry, t)}
         pinnedLabel={entry.tag === 'favourite' ? t('rooms.pinned') : undefined}
+        encryptedLabel={
+          entry.room.isEncrypted === true ? t('rooms.encrypted') : undefined
+        }
         assistantLabel={
           entry.room.hasAssistant === true ? t('rooms.hasAssistant') : undefined
         }
@@ -425,15 +428,12 @@ export function RoomList(): ReactElement {
         })}
         isSelected={entry.room.id === selectedId}
         kind={isAssistant ? undefined : roomBadgeKind(entry.room)}
-        isShimmering={isAssistant}
         avatar={
           isAssistant || entry.room.avatarUrl ? (
             <PersonAvatar
               name={roomLabel(entry)}
               mxcUrl={entry.room.avatarUrl ?? null}
-              size={
-                isAssistant && !isDense ? 40 : roomAvatarSize(depth, isDense)
-              }
+              size={roomAvatarSize(depth, isDense)}
               isAssistant={isAssistant}
             />
           ) : undefined
@@ -999,7 +999,7 @@ export function RoomList(): ReactElement {
         }}
       >
         {assistantEntry ? (
-          <List dense data-testid="assistant-room">
+          <List data-testid="assistant-room">
             {renderRow(assistantEntry, 0, undefined, undefined, true)}
           </List>
         ) : null}
