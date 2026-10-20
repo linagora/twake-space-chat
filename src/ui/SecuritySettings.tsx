@@ -19,6 +19,7 @@ import {
   Typography
 } from '@linagora/twake-mui'
 
+import { reserveSsoFallbackWindow } from '@/app/ssoFallbackWindow'
 import { type Device } from '@/domain/encryption'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
@@ -339,7 +340,11 @@ export function SecuritySettings(): ReactElement {
           setRemoving(null)
         }}
         onConfirm={() => {
-          if (removing) remove.mutate(removing.ids)
+          if (removing) {
+            // The server asks who the user is: its popup opens from the click
+            const release = reserveSsoFallbackWindow()
+            remove.mutate(removing.ids, { onSettled: release })
+          }
           setRemoving(null)
         }}
       />
@@ -388,7 +393,8 @@ export function SecuritySettings(): ReactElement {
         }}
         onConfirm={() => {
           setIsResetting(false)
-          reset.mutate()
+          const release = reserveSsoFallbackWindow()
+          reset.mutate(undefined, { onSettled: release })
         }}
       />
     </Stack>
