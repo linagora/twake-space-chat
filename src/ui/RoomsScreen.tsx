@@ -361,7 +361,12 @@ function ActivityRoute(): ReactElement {
       narrowPane="start"
       banner={<SecurityBanner />}
       start={<ActivityScreen />}
-      main={<CenteredState text={t('rooms.none')} />}
+      main={
+        <CenteredState
+          image="/images/no-chat-selected.svg"
+          text={t('rooms.none')}
+        />
+      }
     />
   )
 }
@@ -379,7 +384,12 @@ function CreateHubRoute(): ReactElement {
       narrowPane="start"
       banner={<SecurityBanner />}
       start={<CreatePage />}
-      main={<CenteredState text={t('rooms.none')} />}
+      main={
+        <CenteredState
+          image="/images/no-chat-selected.svg"
+          text={t('rooms.none')}
+        />
+      }
     />
   )
 }
@@ -399,7 +409,12 @@ function NoRoomScreen(): ReactElement {
         </>
       }
       start={<RoomList />}
-      main={<CenteredState text={t('rooms.none')} />}
+      main={
+        <CenteredState
+          image="/images/no-chat-selected.svg"
+          text={t('rooms.none')}
+        />
+      }
     />
   )
 }

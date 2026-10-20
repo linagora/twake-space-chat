@@ -239,7 +239,10 @@ export function ContactsScreen(): ReactElement {
       }
       main={
         <>
-          <CenteredState text={t('contacts.pick')} />
+          <CenteredState
+            image="/images/no-chat-selected.svg"
+            text={t('contacts.pick')}
+          />
           {dialog === 'invite' ? (
             <InviteDialog
               onClose={() => {
