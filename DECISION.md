@@ -4841,3 +4841,30 @@ Four e2e failures after the batch of 2026-10-19.
   and the close « x » at the right as before. twake-mui still has no banner.
 - **Assign roles** (D236): the member count and the arrow at the end of the
   row were stuck together; the end of a panel row spaces them by 8 px.
+
+## Dxxx. Every invitation is accepted at once, and a ban asks for no reason (asked by Clément, 2026-10-20; updates D235, D240)
+
+Clément: « Pas besoin de raison pour le ban »; « les demandes messages semblent
+toujours pas en auto acceptation… on devrait auto accepter ».
+
+- **Invitations**: `acceptInvites` (was `acceptDirectInvites`, run by
+  `LiveUpdates` at start and on each update) joins every invitation: direct,
+  group and space. Never one from a person the user ignores or blocked (D186).
+  The « Invitations » section of the room list, with its Join / Decline,
+  is gone (`InvitesSection`, `InviteList`); the follow requests of a Broadcast
+  keep `InviteRow`.
+- **Unread** (updates D240): the receipt the SDK invents at the join is ignored
+  in a direct room and now in any room whose own join event follows an
+  invitation (`unsigned.prev_content.membership` is `invite`), so the history
+  of a group joined by invitation counts as unread. A room joined by choice
+  reads its earlier history as read, as before. Ceiling: a later change of the
+  user's name or avatar rewrites the member event and the room then reads as
+  joined by choice.
+- **Ban**: asks for no reason. `banMember(roomId, userId, input)` and
+  `saveMemberBan(roomId, userId)` lose their reason; the reason of a ban
+  someone else gave is still shown in the archive of the room.
+- **Members** (asked by Clément, 2026-10-20): the « … » menu of each member in
+  room info › Members is removed, with Ban, Transfer ownership and their
+  dialogs (`ReasonDialog` stays for the other callers). No other entry
+  reaches them: the use cases stay in `ChatApp.members`, « Unban » and the
+  remove button stay in the list.

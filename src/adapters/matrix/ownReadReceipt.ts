@@ -2,10 +2,19 @@ import { ReceiptType, type Room, Thread } from 'matrix-js-sdk'
 
 import { readDirectRooms } from './roomFlags'
 
-/** A direct room: the one a DM invitation is auto-accepted into (D235). */
-function isDirectRoom(room: Room): boolean {
-  return Object.values(readDirectRooms(room.client)).some(ids =>
-    ids.includes(room.roomId)
+/**
+ * A room the user was invited to and joined, auto-accepted (D235): a direct
+ * room, or one whose join event follows an invitation (Dxxx).
+ * ponytail: a later change of name or avatar rewrites the member event, and
+ * the room then reads as joined by choice.
+ */
+function isAcceptedInvite(room: Room): boolean {
+  const own = room.getMember(room.client.getSafeUserId())?.events.member
+  return (
+    own?.getPrevContent().membership === 'invite' ||
+    Object.values(readDirectRooms(room.client)).some(ids =>
+      ids.includes(room.roomId)
+    )
   )
 }
 
@@ -18,14 +27,14 @@ export function ownReadEventId(
   target: Room | Thread,
   userId: string
 ): string | undefined {
-  // In a direct room, never the receipt the SDK invents at the last event of
+  // In an accepted room, never the receipt the SDK invents at the last event of
   // the user, as their join of the room they were invited to (auto-accepted,
-  // D235): what came before it is not read. In any other room a room just
-  // joined counts its earlier history as read.
+  // D235, Dxxx): what came before it is not read. In any other room a room
+  // just joined counts its earlier history as read.
   const room = target instanceof Thread ? target.room : target
   const publicReceipt = target.getReadReceiptForUserId(
     userId,
-    isDirectRoom(room)
+    isAcceptedInvite(room)
   )
   const privateReceipt = target.getReadReceiptForUserId(
     userId,

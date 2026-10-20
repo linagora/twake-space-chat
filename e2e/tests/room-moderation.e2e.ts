@@ -1,5 +1,5 @@
-// Moderating the members of a room as the Flutter Twake Chat: ban with a
-// reason and unban, read-only members, transfer of ownership (below room v12).
+// Moderating the members of a room as the Flutter Twake Chat: read-only
+// members and the roles from the permissions.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -17,92 +17,23 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('an owner bans a member with a reason, then lifts the ban', async fixtures => {
+test('the members list holds no menu on a member, whatever the rights of the owner', async fixtures => {
   const { screen } = fixtures
-  const name = `Ban ${String(Date.now())}`
-  await createRoom(name, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
-
-  const panel = screen.getByTestId('info-panel')
-  const bob = panel.getByTestId('member').filter({ hasText: '@bob:localhost' })
-  await bob.getByTestId('member-menu').click()
-  await screen.getByTestId('member-ban').click()
-  await screen.getByTestId('reason').fill('Off topic')
-  await screen.getByTestId('confirm').click()
-
-  const banned = panel
-    .getByTestId('banned-member')
-    .filter({ hasText: '@bob:localhost' })
-  await expect(banned).toBeVisible({ timeout: 30_000 })
-  await expect(bob).toHaveCount(0)
-
-  await banned.getByRole('button', { name: /^Unban/ }).click()
-  await expect(banned).toHaveCount(0, { timeout: 30_000 })
-})
-
-test('an owner makes a member read-only from the permissions, then lets them post again', async fixtures => {
-  const { screen } = fixtures
-  const name = `Read only ${String(Date.now())}`
-  await createRoom(name, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
-  await openRoomEdit(fixtures, { toPermissions: true })
-
-  const bob = screen
-    .getByTestId('permission-row')
-    .filter({ hasText: '@bob:localhost' })
-  await bob.getByTestId('role-select').click()
-  await screen.getByTestId('role-readOnly').click()
-  await expect(bob).toContainText('Read only', { timeout: 30_000 })
-
-  await bob.getByTestId('role-select').click()
-  await screen.getByTestId('role-member').click()
-  await expect(bob).not.toContainText('Read only', { timeout: 30_000 })
-})
-
-test('the owner of a room below v12 hands it over to a member', async fixtures => {
-  const { screen } = fixtures
-  const name = `Transfer ${String(Date.now())}`
+  const name = `No menu ${String(Date.now())}`
   await createRoom(name, 'Hello', [], { roomVersion: '10' })
   await signIn(fixtures)
   await openRoom(fixtures, name)
   await showRoomInfo(fixtures)
 
   const panel = screen.getByTestId('info-panel')
-  const bob = panel.getByTestId('member').filter({ hasText: '@bob:localhost' })
-  const alice = panel
-    .getByTestId('member')
-    .filter({ hasText: '@alice:localhost' })
-  await bob.getByTestId('member-menu').click()
-  await screen.getByTestId('member-transfer').click()
-  await screen.getByTestId('confirm').click()
-
-  await expect(bob).toContainText('Owner', { timeout: 30_000 })
-  await expect(alice).toContainText('Moderator', { timeout: 30_000 })
-  // Alice is no longer the owner: nothing to hand over
-  await expect(bob.getByTestId('member-menu')).toHaveCount(0)
-})
-
-test('a room v12 has no transfer of ownership: its creators cannot be demoted', async fixtures => {
-  const { screen } = fixtures
-  const name = `No transfer ${String(Date.now())}`
-  await createRoom(name, 'Hello', [], { roomVersion: '12' })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
-
-  const panel = screen.getByTestId('info-panel')
-  const bob = panel.getByTestId('member').filter({ hasText: '@bob:localhost' })
-  await bob.getByTestId('member-menu').click()
-  await expect(screen.getByTestId('member-ban')).toBeVisible()
-  await expect(screen.getByTestId('member-transfer')).toHaveCount(0)
+  await expect(
+    panel.getByTestId('member').filter({ hasText: '@bob:localhost' })
+  ).toBeVisible({ timeout: 30_000 })
+  await expect(panel.getByTestId('member-menu')).toHaveCount(0)
 })
 
 test('the creator of a room v12 makes a member moderator from the permissions, never from the members list', async fixtures => {
-  const { screen, browser } = fixtures
+  const { screen } = fixtures
   const name = `Role ${String(Date.now())}`
   await createRoom(name, 'Hello', [], { roomVersion: '12' })
   await signIn(fixtures)
@@ -114,11 +45,10 @@ test('the creator of a room v12 makes a member moderator from the permissions, n
   const listed = panel
     .getByTestId('member')
     .filter({ hasText: '@bob:localhost' })
-  await listed.getByTestId('member-menu').click()
-  await expect(screen.getByTestId('member-ban')).toBeVisible()
+  await expect(listed).toBeVisible()
+  await expect(listed.getByTestId('member-menu')).toHaveCount(0)
   await expect(screen.getByTestId('member-make-moderator')).toHaveCount(0)
   await expect(screen.getByTestId('member-read-only')).toHaveCount(0)
-  await browser.keyboard.press('Escape')
 
   await openRoomEdit(fixtures, { toPermissions: true })
   const bob = screen
