@@ -4996,3 +4996,9 @@ Bar web ») and « Bubble message »:
   place of 14 px and 9 px: those sizes were set for the 32 px avatars of
   D191, and stayed tiny on the 48 px avatars of D246. Same corner, same
   colours.
+
+## D254. The Activity row is drawn as a Contacts row (asked by Clément, 2026-10-20; updates D179, D191)
+
+- Measured in the browser, light and dark: the avatar (48 px, 16 px from the edge, 4 px from the top), the padding and gap of the button were already those of a Contacts row. The name line was 24 px high and the room line 16 px; both now take the line height of the Contacts row (18.4 px and 15.8 px), so the text sits as in Contacts.
+- The Activity row has no separate person kind (unread, mention, reaction, thread, saved all use the one `ListRowButton`), so it does not use `ContactRow`. Its height still grows with a quoted message.
+- `activity-row-aligned.e2e.ts` keeps the two rows aligned.

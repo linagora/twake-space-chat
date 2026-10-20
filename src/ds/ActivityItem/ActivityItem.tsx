@@ -39,7 +39,6 @@ export function ActivityItem({
                 flex: 1,
                 minWidth: 0,
                 fontSize: 14,
-                lineHeight: '24px',
                 letterSpacing: '0.25px',
                 '&::first-letter': { textTransform: 'uppercase' }
               }}
@@ -80,8 +79,7 @@ export function ActivityItem({
               display: 'block',
               color: 'text.secondary',
               fontWeight: 500,
-              letterSpacing: '0.5px',
-              lineHeight: '16px'
+              letterSpacing: '0.5px'
             }}
           >
             {room}
