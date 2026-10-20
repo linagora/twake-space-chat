@@ -191,8 +191,12 @@ export async function startMatrixChat(
   } finally {
     options.storageKey?.fill(0)
   }
-  // Before the first upload of keys, which the server would refuse
-  if (await hasDivergedKeys(client)) throw new Error(DEVICE_KEYS_DIVERGED)
+  // Before the first upload of keys, which the server would refuse; the
+  // store closed, so that the caller can delete it
+  if (await hasDivergedKeys(client)) {
+    client.stopClient()
+    throw new Error(DEVICE_KEYS_DIVERGED)
+  }
   // Without threadSupport the SDK keeps no thread: every reply would land in
   // the main timeline. Sliding sync sends only the members of the events it
   // sends ($LAZY): without lazyLoadMembers the SDK takes them for all and

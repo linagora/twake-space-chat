@@ -2,7 +2,7 @@
 // (DECISION.md D19): a second tab opens signed in, without the SSO and
 // without « another tab uses Twake Chat », and both stay live.
 import { afterEach, test } from '@e2e-dev/web'
-import { expect } from 'e2e'
+import { credentials, expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { signIn } from './flows'
@@ -172,4 +172,59 @@ test('the session outlives the tab, sealed, and goes at sign-out', async fixture
     clear: false,
     storeKeys: 0
   })
+})
+
+test('a keys store the server does not know is abandoned: a new device signs in', async fixtures => {
+  const { browser, screen } = fixtures
+  // The client runs in the page: a shared worker outlives the reload and
+  // keeps the store open, which the deletion below would wait for
+  await browser.addInitScript(
+    'Object.defineProperty(window, "SharedWorker", { value: undefined })'
+  )
+  // Once the device published its keys (the room list shows from its cache
+  // before): what the server knows for it from then on
+  await fixtures.app.open('/')
+  const published = browser.waitForResponse(/\/keys\/upload$/, {
+    timeout: 60_000
+  })
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await published
+  const deviceKey = 'twake-chat.matrix.device-id:http://127.0.0.1:8008'
+  const readDeviceId = (): Promise<string | null> =>
+    browser.evaluate((key: string) => localStorage.getItem(key), deviceKey)
+  const before = await readDeviceId()
+  expect(before).toBeTruthy()
+
+  // The keys store goes (a profile the browser cleaned), the device id stays
+  // (D72): the server knows other keys for it than the fresh store makes.
+  // Deleted from a page of the origin without the client, which holds it
+  await browser.goto('/embed/overlay.html')
+  await browser.evaluate(
+    (prefix: string) =>
+      Promise.all(
+        ['::matrix-sdk-crypto', '::matrix-sdk-crypto-meta'].map(
+          suffix =>
+            new Promise<boolean>(resolve => {
+              const request = indexedDB.deleteDatabase(`${prefix}${suffix}`)
+              request.onsuccess = () => {
+                resolve(true)
+              }
+              request.onerror = () => {
+                resolve(false)
+              }
+            })
+        )
+      ),
+    `twake-chat:http://127.0.0.1:8008:@alice:localhost:${before ?? ''}`
+  )
+
+  // Abandoned: signed out, and the SSO signs a new device in
+  await browser.goto('/')
+  const account = credentials.user('alice')
+  await screen.getByLabel('Email Address').fill(account.username)
+  await screen.getByLabel('Password').fill(account.password)
+  await screen.getByRole('button', { name: 'Login' }).click()
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 60_000 })
+  await expect.poll(readDeviceId, { timeout: 30_000 }).not.toBe(before)
 })

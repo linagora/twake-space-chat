@@ -138,13 +138,20 @@ test('after the reset, the next device unlocks with the key ToM keeps', async fi
     let response = await send(url, keys)
     if (response.status === 401) {
       const { session } = (await response.json()) as { session: string }
-      await send('/_matrix/client/v3/login', {
-        type: 'm.login.password',
-        identifier: { type: 'm.id.user', user: 'stranded' },
-        password: 'password',
-        initial_device_display_name: 'Phone'
-      })
+      const phone = (await (
+        await send('/_matrix/client/v3/login', {
+          type: 'm.login.password',
+          identifier: { type: 'm.id.user', user: 'stranded' },
+          password: 'password',
+          initial_device_display_name: 'Phone'
+        })
+      ).json()) as { access_token: string }
       await new Promise(resolve => setTimeout(resolve, 3000))
+      // Gone again: the devices of the account would pile up run after run
+      await fetch(new URL('/_matrix/client/v3/logout', url), {
+        method: 'POST',
+        headers: { authorization: `Bearer ${phone.access_token}` }
+      })
       response = await send(url, {
         ...keys,
         auth: {
