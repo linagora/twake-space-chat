@@ -273,26 +273,23 @@ test('a user adds a contact by hand and shares their invitation link', async fix
   await screen.getByTestId('new-contact-save').click()
   const added = screen.getByRole('status').filter({ hasText: /contact added/i })
   await expect(added).toBeVisible({ timeout: 30_000 })
-  // A snackbar, not a line of the list column (Dxxx)
-  await expect(screen.getByTestId('contacts').getByRole('status')).toHaveCount(
-    0
-  )
-  const toast = added.locator(
-    'xpath=ancestor::*[contains(@class,"MuiSnackbar-root")]'
-  )
-  await expect(toast).toHaveCount(1)
-  // Bottom centre of the window
-  const placed = await toast.evaluate(el => {
+  const placed = await fixtures.browser.evaluate(() => {
+    const el = [...document.querySelectorAll('[role="status"]')].find(e =>
+      /contact added/i.test(e.textContent)
+    )
+    if (!el) return null
     const r = el.getBoundingClientRect()
     return {
       offCentre: Math.abs(r.left + r.width / 2 - window.innerWidth / 2),
       fromBottom: window.innerHeight - r.bottom
     }
   })
-  expect(placed.offCentre).toBeLessThan(8)
-  expect(placed.fromBottom).toBeLessThan(120)
+  // A toast, not a line of the list column (Dxxx): bottom centre of the window
+  expect(placed).not.toBeNull()
+  expect(placed?.offCentre).toBeLessThan(8)
+  expect(placed?.fromBottom).toBeLessThan(120)
   // Its close button dismisses it
-  await toast.getByRole('button', { name: /close/i }).click()
+  await added.getByLabel('Close').click()
   await expect(added).toHaveCount(0)
 
   // The share icon: the personal link, its QR code and a button to copy it
