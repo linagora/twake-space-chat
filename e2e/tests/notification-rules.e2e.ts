@@ -77,3 +77,32 @@ test('the switches of notices and member events write their push rules', async f
     ])
   }
 })
+
+test('a request to bring an assistant in has a push rule: its state event matches no default rule', async fixtures => {
+  const token = await aliceToken()
+  await signIn(fixtures)
+
+  await expect
+    .poll(
+      async () => {
+        const response = await fetch(
+          `${HOMESERVER}/_matrix/client/v3/pushrules/global/underride/app.twake.chat.assistant_request`,
+          { headers: { authorization: `Bearer ${token}` } }
+        )
+        return response.ok
+          ? ((await response.json()) as {
+              actions: unknown[]
+              conditions: { key: string; pattern?: string; value?: unknown }[]
+            })
+          : null
+      },
+      { timeout: 15_000 }
+    )
+    .toMatchObject({
+      actions: ['notify'],
+      conditions: [
+        { key: 'type', pattern: 'app.twake.chat.assistant_request' },
+        { key: 'content.requested', value: true }
+      ]
+    })
+})

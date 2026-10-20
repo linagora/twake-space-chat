@@ -5158,7 +5158,38 @@ fetches and caches for the message (no thumbnail is sent with a video). The
 cost: a video not yet shown in the timeline is fetched to draw its tile, as
 an image is.
 
-## D267. Resetting the identity destroys nothing before the server accepts it (asked by Clément, 2026-10-20; completes D14)
+## D267. The pen on the picture of a room is a visible button (asked by Clément, 2026-10-20; fixes « broken icon button », D104)
+
+- In « Edit » of the info of a room, the pen over the picture was a pale
+  circle with no pen in it (the tester's « broken icon button »): a bare
+  primary icon button, transparent, drew a blue pen over the edge of the
+  photo, and only its hover tint showed. It is now
+  the Fab of twake-mui, small and primary, the tinted round button meant for
+  an action over a picture, kept named and with its tooltip.
+- The end-to-end test asserts the button is not covered or clipped, its pen
+  has a size and a colour other than its background.
+
+## D268. A request to bring an assistant in notifies the other members (asked by Clément, 2026-10-20; fixes D132)
+
+- The request is a state event (`app.twake.chat.assistant_request`), which no
+  default push rule matches (`.m.rule.message` wants `m.room.message`) and
+  which the client counted as no incoming message: the other member got no
+  notification, in the app or with the tab closed.
+- The client writes an underride push rule for it (`app.twake.chat.assistant_request`,
+  type and `content.requested` true, action notify), as it does for the ring
+  of a call (D106); a room set to « nothing » stays silent, and Synapse never
+  pushes a user their own event. The push worker words it with
+  `assistant_body` of the pusher.
+- The open app tells it as a mention with its own text, never the text of the
+  event (it has none).
+- A request from someone else, still standing and not answered by the user,
+  counts as one unread and one mention on the row and in the totals
+  (`readMainState`), as a mention does. It stops counting when the user
+  answers it (Oui / Non) or the room is read up to it: the read receipt
+  points to the request, which is the latest event of the room while it
+  waits.
+
+## D269. Resetting the identity destroys nothing before the server accepts it (asked by Clément, 2026-10-20; completes D14)
 
 - « Reset your identity » makes the new cross-signing identity first, the
   one step where the server asks the user to sign in again. Meanwhile the
