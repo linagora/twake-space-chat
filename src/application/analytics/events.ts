@@ -186,6 +186,8 @@ export type UiActionEvent =
   | { name: 'common_settings_opened'; input: InputMethod }
   | { name: 'recovery_key_copied'; input: InputMethod }
   | { name: 'user_id_copied'; input: InputMethod }
+  | { name: 'invite_link_copied'; input: InputMethod }
+  | { name: 'invite_link_shared'; input: InputMethod }
   | { name: 'message_copied'; roomId: string; input: InputMethod }
   | { name: 'help_opened'; input: InputMethod }
   | { name: 'support_opened'; input: InputMethod }
@@ -253,6 +255,7 @@ export type UiActionEvent =
       input: InputMethod
     }
   | { name: 'voice_message_played'; roomId: string; input: InputMethod }
+  | { name: 'audio_played'; roomId: string; input: InputMethod }
   | {
       name: 'room_search_advanced_toggled'
       roomId: string

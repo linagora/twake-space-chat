@@ -903,6 +903,12 @@
     "pause": "Pausa",
     "position": "Posizione nel messaggio vocale"
   },
+  "audio": {
+    "play": "Riproduci %{name}",
+    "pause": "Pausa",
+    "position": "Posizione nel file audio",
+    "speed": "Velocità di riproduzione"
+  },
   "voiceRoom": {
     "empty": "Stanza vocale, nessuno dentro",
     "inside": "Nella stanza: %{names}"
@@ -988,7 +994,20 @@
       "accepted": "Accettato",
       "expired": "Scaduto"
     },
-    "add": "Aggiungi un contatto"
+    "add": "Aggiungi un contatto",
+    "inviteFriend": "Invita un amico",
+    "inviteIntro": "Chi apre questo link o scansiona questo codice può avviare una chat con te.",
+    "qrLabel": "Codice QR del tuo link di invito",
+    "copyLink": "Copia link",
+    "share": "Condividi",
+    "shareText": "Chatta con me su Twake Chat",
+    "newTitle": "Nuovo contatto",
+    "matrixId": "ID Matrix",
+    "name": "Nome",
+    "idInvalid": "Inserisci un ID come @nome:server.",
+    "save": "Aggiungi",
+    "addFailed": "Impossibile aggiungere il contatto.",
+    "added": "Contatto aggiunto."
   },
   "gif": {
     "open": "Invia una GIF",

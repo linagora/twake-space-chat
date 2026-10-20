@@ -30,12 +30,18 @@ import { Button, Chip, Popover, Tooltip, Typography } from '@linagora/twake-mui'
 
 import { openCallInTwakeSpace } from '@/app/twakeSpace'
 import { type OpenQuestion } from '@/domain/assistantQuestion'
-import { computeWaveform, isGif, MAX_WAVEFORM_VALUE } from '@/domain/attachment'
+import {
+  computeWaveform,
+  isGif,
+  isPlayableAudio,
+  MAX_WAVEFORM_VALUE
+} from '@/domain/attachment'
 import { fitPreview, formatDuration } from '@/domain/format'
 import { countJumboEmoji } from '@/domain/jumboEmoji'
 import { openStreetMapUrl } from '@/domain/location'
 import { describeEmote, type Message } from '@/domain/message'
 import { parsePermalink, type ParsedPermalink } from '@/domain/permalink'
+import { AudioPlayer } from '@/ds/AudioPlayer/AudioPlayer'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
 import { MessageBubble } from '@/ds/MessageBubble/MessageBubble'
@@ -686,6 +692,27 @@ function MessageItemView({
               roomId,
               input: 'pointer'
             })
+          }}
+        />
+      ) : attachment && preview !== null && isPlayableAudio(attachment) ? (
+        <AudioPlayer
+          src={preview ?? null}
+          duration={attachment.duration ?? 0}
+          playLabel={t('audio.play', { name: attachment.name })}
+          pauseLabel={t('audio.pause')}
+          positionLabel={t('audio.position')}
+          speedLabel={t('audio.speed')}
+          downloadLabel={t('chat.download', { name: attachment.name })}
+          formatTime={formatDuration}
+          onPlay={() => {
+            app.tracking.trackUiAction({
+              name: 'audio_played',
+              roomId,
+              input: 'pointer'
+            })
+          }}
+          onDownload={() => {
+            void download()
           }}
         />
       ) : attachment && preview !== null && attachment.kind === 'video' ? (

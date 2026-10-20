@@ -1,0 +1,46 @@
+// An audio file that is not a voice message gets a player: play, seek, time,
+// speed, download; one sound at a time (DECISION.md audio player).
+import { afterEach, test } from '@e2e-dev/web'
+import { expect } from 'e2e'
+
+import { expectNoAxeViolations } from './a11y'
+import { openRoom, signIn } from './flows'
+import { bobReadsLastContent, createRoom } from './rooms'
+
+afterEach(async ({ browser }) => {
+  await expectNoAxeViolations(browser)
+})
+
+const TONE = new URL('../fixtures/tone.wav', import.meta.url).pathname
+
+test('an audio file is played in the timeline, with its speed and download', async fixtures => {
+  const { screen } = fixtures
+  const name = `Audio ${String(Date.now())}`
+  const roomId = await createRoom(name, 'Listen to this')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await screen.getByTestId('composer-file').setInputFiles(TONE)
+  await screen.getByTestId('attachment-send').click()
+
+  const player = screen.getByTestId('audio-player')
+  await expect(player).toHaveCount(1, { timeout: 30_000 })
+  await expect(screen.getByTestId('voice-message')).toHaveCount(0)
+  await expect(player.getByRole('slider')).toHaveCount(1)
+  await expect(player.getByTestId('audio-download')).toBeVisible()
+
+  await expect(player.getByTestId('audio-play')).toBeEnabled()
+  await player.getByTestId('audio-play').click()
+  await expect(player.getByTestId('audio-play')).toHaveAttribute(
+    'aria-label',
+    'Pause'
+  )
+
+  await expect(player.getByTestId('audio-speed')).toContainText('1×')
+  await player.getByTestId('audio-speed').click()
+  await expect(player.getByTestId('audio-speed')).toContainText('1.5×')
+
+  await expect
+    .poll(() => bobReadsLastContent(roomId), { timeout: 15_000 })
+    .toMatchObject({ msgtype: 'm.audio', body: 'tone.wav' })
+})

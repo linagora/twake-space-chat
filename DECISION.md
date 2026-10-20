@@ -5037,6 +5037,33 @@ everywhere, following the Figma design.
 - The Figma file lists only its cover page to the tools here, so the node was
   not read again: the existing « Add people » mockup is followed.
 
+## D257. Create a contact by hand, invite a friend with a personal link and QR code (asked by Clément, 2026-10-19; Notion comparison)
+
+- « + » of the Contacts header opens « New contact »: a Matrix id (checked
+  with `parseMatrixUserId`) and a name, written to the ToM address book
+  (`app.contacts.addContact`, already used by the profile). Absent without
+  ToM. It replaces the old « + » that only focused the search (the search
+  still invites by e-mail or phone).
+- The share icon of the same header, and « Invite a friend » in the profile of
+  the Settings, open `InviteDialog`: the matrix.to link of the user
+  (`userPermalink`; Chat opens it as a direct conversation, `parsePermalink`),
+  as a QR code (`ds/QrCode`), a text with « Copy link » and, where
+  `navigator.share` exists, « Share ». Events `invite_link_copied` and
+  `invite_link_shared`.
+- Not done: the list of sent invitations is « Not on Web » in the Notion
+  comparison; the old `contacts.sent` section stays as it was.
+
+## D258. An audio file gets a player; one sound at a time (asked by Clément, 2026-10-19; Notion comparison)
+
+- An `m.audio` that is not a voice message (an mp3 sent as a file) used to
+  show as a file chip. It now shows `ds/AudioPlayer`: play / pause, a slider
+  to seek, the time, the speed (1×, 1.5×, 2×, 0.5×, in the order of the
+  Flutter client) and the download. Over 20 MB (`MAX_PREVIEW_BYTES`) it stays
+  a file chip (`isPlayableAudio`).
+- One sound at a time, voice messages included: playing one pauses the one
+  before (`ds/playAlone`), as the Flutter client does.
+- Analytics: `audio_played`; the download is `attachment_opened`.
+
 ## D259. Animated images play by themselves only if the user wants it (asked by Clément, 2026-10-19; Notion comparison)
 
 - A switch « Autoplay animated images » in Settings > Appearance, kept per

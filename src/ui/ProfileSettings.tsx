@@ -10,6 +10,7 @@ import { Stack } from '@/ds/Stack/Stack'
 import { useOwnProfile } from './AppFrame'
 import { ContactsVisibilitySetting } from './ContactsVisibilitySetting'
 import { EditOwnProfileDialog } from './EditOwnProfileDialog'
+import { InviteDialog } from './InviteDialog'
 import { PersonAvatar } from './PersonAvatar'
 import { StatusDialog } from './StatusDialog'
 import { useChatApp } from './chatAppContext'
@@ -30,6 +31,7 @@ export function ProfileSettings(): ReactElement {
   const { isCopied, isRefused, copy } = useCopy()
   const url = app.settings.commonSettingsUrl
   const [isStatusOpen, setIsStatusOpen] = useState(false)
+  const [isInviteOpen, setIsInviteOpen] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   // Chat edits the name and the picture where the server allows (D239)
   const editable = useOwnProfileEdit()
@@ -94,6 +96,24 @@ export function ProfileSettings(): ReactElement {
             {t('status.set')}
           </Button>
         </Stack>
+      ) : null}
+      <Stack align="start">
+        <Button
+          variant="outlined"
+          data-testid="profile-invite"
+          onClick={() => {
+            setIsInviteOpen(true)
+          }}
+        >
+          {t('contacts.inviteFriend')}
+        </Button>
+      </Stack>
+      {isInviteOpen ? (
+        <InviteDialog
+          onClose={() => {
+            setIsInviteOpen(false)
+          }}
+        />
       ) : null}
       {isStatusOpen ? (
         <StatusDialog
