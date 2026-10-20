@@ -5036,3 +5036,14 @@ everywhere, following the Figma design.
   `create-people`, `create-person`).
 - The Figma file lists only its cover page to the tools here, so the node was
   not read again: the existing « Add people » mockup is followed.
+
+## D259. Animated images play by themselves only if the user wants it (asked by Clément, 2026-10-19; Notion comparison)
+
+- A switch « Autoplay animated images » in Settings > Appearance, kept per
+  user in the account data `app.twake.chat.autoplay` (`{ enabled }`), so it
+  follows the user on every device. As in Flutter, one switch.
+- Without a choice saved, it follows `prefers-reduced-motion`: reduced
+  motion means no autoplay.
+- Off, a GIF of the timeline (single message or album tile) shows its first
+  frame; a click opens the viewer, which plays it. Videos already wait for a
+  click. WebP and APNG are not covered.
