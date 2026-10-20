@@ -465,8 +465,10 @@ export function MessageBubble({
                       variant="caption"
                       component="div"
                       sx={{
+                        // Figma « Bubble message »: label/medium, primary/main
                         fontWeight: 500,
-                        color: palette.primary.dark,
+                        letterSpacing: '0.5px',
+                        color: palette.primary.main,
                         '&::first-letter': { textTransform: 'uppercase' }
                       }}
                     >
