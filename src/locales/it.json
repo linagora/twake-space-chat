@@ -126,7 +126,7 @@
     "openImage": "Apri %{name}",
     "sendFileTitle": "Invia %{name}",
     "sendFilesTitle": "Invia %{smart_count} file |||| Invia %{smart_count} file",
-    "caption": "Didascalia (facoltativa)",
+    "caption": "Aggiungi didascalia",
     "video": "Video %{name}",
     "sendFailed": "Il messaggio non è stato inviato. %{reason}",
     "notReady": "La stanza è ancora in caricamento, riprova tra un momento.",
@@ -368,7 +368,9 @@
     "dangerZone": "Danger zone",
     "leaveThisChat": "Leave this chat",
     "leaveHint": "This group will still remain after you left",
-    "roomSettings": "Settings"
+    "roomSettings": "Settings",
+    "photoLarge": "Mostra la foto in grande",
+    "photoSmall": "Mostra la foto in piccolo"
   },
   "security": {
     "banner": "Questo dispositivo non è verificato: alcuni messaggi non sono leggibili.",

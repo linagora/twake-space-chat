@@ -137,6 +137,10 @@ export function ChatPane({
   // column on its right (D8)
   const isInCall = useIsInCall(roomId)
   const [isSettled, setIsSettled] = useState(false)
+  // The message a link or a search result led to stays highlighted until
+  // the next press in the conversation
+  const [pressedAfterId, setPressedAfterId] = useState<string | null>(null)
+  const highlightedId = focusEventId === pressedAfterId ? null : focusEventId
   useEffect(() => {
     const timer = setTimeout(() => {
       setIsSettled(true)
@@ -729,6 +733,9 @@ export function ChatPane({
               scroller={scroller}
               atBottom={history.atBottom}
               onScroll={history.onScroll}
+              onPress={() => {
+                setPressedAfterId(focusEventId)
+              }}
               newBelow={
                 history.isAway
                   ? {
@@ -853,7 +860,7 @@ export function ChatPane({
                   }
                   actionsFor={messageActions.actionsFor}
                   firstNewId={firstNewId}
-                  focusEventId={focusEventId}
+                  focusEventId={highlightedId}
                   onOpenThread={onOpenThread}
                   onOpenProfile={onOpenProfile}
                   selection={messageActions.selection}

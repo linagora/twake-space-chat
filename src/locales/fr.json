@@ -126,7 +126,7 @@
     "openImage": "Ouvrir %{name}",
     "sendFileTitle": "Envoyer %{name}",
     "sendFilesTitle": "Envoyer %{smart_count} fichier |||| Envoyer %{smart_count} fichiers",
-    "caption": "Légende (facultative)",
+    "caption": "Ajouter une légende",
     "video": "Vidéo %{name}",
     "sendFailed": "Le message n'a pas été envoyé. %{reason}",
     "notReady": "La conversation se charge encore, réessayez dans un instant.",
@@ -368,7 +368,9 @@
     "dangerZone": "Zone de danger",
     "leaveThisChat": "Quitter cette conversation",
     "leaveHint": "Le groupe continuera d'exister après votre départ",
-    "roomSettings": "Réglages"
+    "roomSettings": "Réglages",
+    "photoLarge": "Afficher la photo en grand",
+    "photoSmall": "Afficher la photo en petit"
   },
   "security": {
     "banner": "Cet appareil n'est pas vérifié : certains messages sont illisibles.",

@@ -21,8 +21,14 @@ test('a user steps through the images of a room in the viewer, from the timeline
     await screen
       .getByTestId('composer-file')
       .setInputFiles(new URL('../fixtures/photo.png', import.meta.url).pathname)
-    await screen.getByTestId('attachment-caption').fill(caption)
-    await screen.getByTestId('attachment-send').click()
+    await screen
+      .getByTestId('attachment-dialog')
+      .getByTestId('composer-input')
+      .fill(caption)
+    await screen
+      .getByTestId('attachment-dialog')
+      .getByTestId('composer-send')
+      .click()
     await expect(
       screen.getByTestId('image-preview').getByRole('img', { name: caption })
     ).toBeVisible({ timeout: 30_000 })

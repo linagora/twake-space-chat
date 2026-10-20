@@ -18,3 +18,4 @@ __pycache__/
 e2e/.e2e-*/
 .worktrees/
 .claude/worktrees/
+e2e/.out-*/

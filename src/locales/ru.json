@@ -126,7 +126,7 @@
     "openImage": "Открыть %{name}",
     "sendFileTitle": "Отправить %{name}",
     "sendFilesTitle": "Отправить %{smart_count} файл |||| Отправить %{smart_count} файла |||| Отправить %{smart_count} файлов",
-    "caption": "Подпись (необязательно)",
+    "caption": "Добавить подпись",
     "video": "Видео %{name}",
     "sendFailed": "Сообщение не отправлено. %{reason}",
     "notReady": "Комната ещё загружается, попробуйте через минуту.",
@@ -368,7 +368,9 @@
     "dangerZone": "Danger zone",
     "leaveThisChat": "Leave this chat",
     "leaveHint": "This group will still remain after you left",
-    "roomSettings": "Settings"
+    "roomSettings": "Settings",
+    "photoLarge": "Показать фото крупно",
+    "photoSmall": "Показать фото мельче"
   },
   "security": {
     "banner": "Это устройство не подтверждено: некоторые сообщения нельзя прочитать.",

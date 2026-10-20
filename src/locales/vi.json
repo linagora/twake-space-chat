@@ -126,7 +126,7 @@
     "openImage": "Mở %{name}",
     "sendFileTitle": "Gửi %{name}",
     "sendFilesTitle": "Gửi %{smart_count} tệp",
-    "caption": "Chú thích (không bắt buộc)",
+    "caption": "Thêm chú thích",
     "video": "Video %{name}",
     "sendFailed": "Tin nhắn chưa được gửi. %{reason}",
     "notReady": "Phòng vẫn đang tải, hãy thử lại sau giây lát.",
@@ -368,7 +368,9 @@
     "dangerZone": "Danger zone",
     "leaveThisChat": "Leave this chat",
     "leaveHint": "This group will still remain after you left",
-    "roomSettings": "Settings"
+    "roomSettings": "Settings",
+    "photoLarge": "Xem ảnh lớn",
+    "photoSmall": "Xem ảnh nhỏ"
   },
   "security": {
     "banner": "Thiết bị này chưa được xác minh: một số tin nhắn không đọc được.",
