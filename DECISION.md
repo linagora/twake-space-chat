@@ -4956,7 +4956,7 @@ toujours pas en auto acceptation… on devrait auto accepter ».
   `error.main` of the palette; no hard-coded red remains but the unread dot of
   the tab icon (`NotificationsWatcher`, a canvas that cannot read CSS variables).
 
-## Dxxx. The message field and the assistant follow Library Twake (asked by Clément, 2026-10-20; design review V2 of Swann; updates D167, D164, D234)
+## D250. The message field and the assistant follow Library Twake (asked by Clément, 2026-10-20; design review V2 of Swann; updates D167, D164, D234)
 
 From the typing bar of the Twake Matrix mockups (« Input typing bar », « Typing
 Bar web ») and « Bubble message »:
