@@ -368,7 +368,9 @@
     "dangerZone": "Zone de danger",
     "leaveThisChat": "Quitter cette conversation",
     "leaveHint": "Le groupe continuera d'exister après votre départ",
-    "roomSettings": "Réglages"
+    "roomSettings": "Réglages",
+    "photoLarge": "Afficher la photo en grand",
+    "photoSmall": "Afficher la photo en petit"
   },
   "security": {
     "banner": "Cet appareil n'est pas vérifié : certains messages sont illisibles.",

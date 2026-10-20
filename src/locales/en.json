@@ -368,7 +368,9 @@
     "dangerZone": "Danger zone",
     "leaveThisChat": "Leave this chat",
     "leaveHint": "This group will still remain after you left",
-    "roomSettings": "Settings"
+    "roomSettings": "Settings",
+    "photoLarge": "Show the picture large",
+    "photoSmall": "Show the picture small"
   },
   "security": {
     "banner": "This device is not verified: some messages cannot be read.",

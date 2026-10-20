@@ -72,6 +72,24 @@ test('the owner of a room changes its picture, name and description from its inf
   await expect(
     screen.getByTestId('room-row').filter({ hasText: renamed })
   ).toBeVisible()
+
+  // A press on the picture shows it across the pane, the name on it; a
+  // second press brings it back
+  await screen.getByTestId('info-photo').click()
+  const large = screen.getByTestId('info-photo-large')
+  await expect(large).toBeVisible({ timeout: 30_000 })
+  const widths = await browser.evaluate(() =>
+    ['info-photo-large', 'info-panel'].map(
+      id =>
+        document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect()
+          .width ?? 0
+    )
+  )
+  expect(widths[0]).toBe(widths[1])
+  await expect(panel.getByRole('heading', { name: renamed })).toBeVisible()
+  await expectNoAxeViolations(browser)
+  await large.click()
+  await expect(screen.getByTestId('info-photo')).toBeVisible()
 })
 
 test('a member without the right to change a room sees no pen in its info', async fixtures => {

@@ -348,6 +348,10 @@
     },
     "note": "Sections separated by lines"
   },
+  "HeroPhoto": {
+    "status": "no-figma",
+    "note": "Chat only: the picture across the top of the info, as the Telegram reference Clément gave (2026-10-20)"
+  },
   "PanelHero": {
     "status": "todo",
     "note": "No candidate found; a centred 👤 avatar and texts"
