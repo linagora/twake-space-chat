@@ -37,6 +37,9 @@ test('the channels of a space show under it, fold, and a subspace is added from 
     'data-kind',
     'space'
   )
+  // 20 px on the avatar of 48 px, as the Figma list
+  const badge = await spaceRow.getByTestId('room-kind-badge').boundingBox()
+  expect(badge?.width).toBe(20)
 
   // Under its space, not among the channels without a space
   await expect

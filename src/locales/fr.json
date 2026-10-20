@@ -236,7 +236,6 @@
     "copyRefused": "Le navigateur a refusé de copier.",
     "deleteOthersTitle": "Supprimer ce message d'une autre personne ?",
     "deleteOthersText": "Il sera supprimé pour tout le monde dans la conversation, en tant que modérateur.",
-    "deleteReason": "Motif (facultatif)",
     "bulkDeleteOthersText": "Vos messages et, en tant que modérateur, ceux des autres sont supprimés, pour tout le monde dans la conversation.",
     "phoneCall": "Appeler %{number}",
     "phoneCopy": "Copier le numéro",
@@ -326,9 +325,6 @@
       "none": "Rien, pas même les mentions."
     },
     "pinned": "Messages épinglés",
-    "jumpToDate": "Aller à une date",
-    "date": "Date",
-    "go": "Aller",
     "more": "Plus d'options",
     "noDescription": "Pas de description",
     "suggestions": {
@@ -482,6 +478,7 @@
     "makeMember": "Nommer membre",
     "allowToPost": "Autoriser à écrire",
     "ban": "Bannir",
+    "banName": "Bannir %{name}",
     "banTitle": "Bannir %{name} ?",
     "banText": "Cette personne quitte le salon et ne peut pas le rejoindre tant que le bannissement n'est pas levé.",
     "banned": "Bannis",

@@ -297,6 +297,8 @@ export function createChatApp(deps: {
   meetUrl?: string | null
   /** The Matrix id of the support contact; absent: no « Contact support » (D12). */
   supportContact?: string | null
+  /** Bans in the members of a room (B2C); off when absent (D252). */
+  bansEnabled?: boolean
   /** Absent without Twake Drive and the Twake SSO (D36). */
   drivePicker?: DrivePicker
   /** Absent without the stack of the workplace and the Twake SSO (D53). */
@@ -342,6 +344,7 @@ export function createChatApp(deps: {
     meetFeatures,
     meetUrl = null,
     supportContact,
+    bansEnabled = false,
     drivePicker,
     scribe,
     mailComposer,
@@ -374,6 +377,7 @@ export function createChatApp(deps: {
     : null
   return {
     meetUrl,
+    bansEnabled,
     /** Null without Twake Drive and the Twake SSO (D36): no Drive button. */
     drivePicker: drivePicker ?? null,
     /** Null without the stack of the workplace and the Twake SSO (D53). */

@@ -4978,6 +4978,42 @@ Bar web ») and « Bubble message »:
   have no quoted reply to copy, so the 3 px primary bar stays until Swann
   sends its design.
 
+## D252. Bans show only behind a switch of the well-known (asked by Clément, 2026-10-20; updates D248)
+
+- **Switch**: `app.twake.chat.enable_bans` in the well-known of the homeserver,
+  read by `discoverTwakeServices` (`TwakeServices.bansEnabled`, `ChatApp.bansEnabled`).
+  Off unless it is exactly `true`. It is for B2C.
+- **Off** (default): no ban in the members of a room, no « Banned » section, no
+  Unban. The told-you-were-banned screen (`RoomUnavailable`) stays.
+- **On**: a Ban icon beside the remove one on a member row, by the rights rule
+  `canBanMember`, with a confirmation and no reason (as D248), and the « Banned »
+  section with Unban. The use cases `banMember` / `unbanMember` are unchanged.
+
+## D253. A larger room-type badge on the room list avatars (asked by Clément, 2026-10-20; updates D191, D246)
+
+- The badge telling the kind of a room (space, channel, public, broadcast,
+  voice) on its avatar in the room list is 20 px with a 12 px icon, in
+  place of 14 px and 9 px: those sizes were set for the 32 px avatars of
+  D191, and stayed tiny on the 48 px avatars of D246. Same corner, same
+  colours.
+
+## D254. The Activity row is drawn as a Contacts row (asked by Clément, 2026-10-20; updates D179, D191)
+
+- Measured in the browser, light and dark: the avatar (48 px, 16 px from the edge, 4 px from the top), the padding and gap of the button were already those of a Contacts row. The name line was 24 px high and the room line 16 px; both now take the line height of the Contacts row (18.4 px and 15.8 px), so the text sits as in Contacts.
+- The Activity row has no separate person kind (unread, mention, reaction, thread, saved all use the one `ListRowButton`), so it does not use `ContactRow`. Its height still grows with a quoted message.
+- `activity-row-aligned.e2e.ts` keeps the two rows aligned.
+
+## D255. Dialog cleanup and a hidden timeline scroll bar (asked by Clément, 2026-10-20; updates D75, D109)
+
+- **Deleting the message of someone else** (moderator): a plain confirmation
+  (title, text, Cancel / Delete), no reason field; the message is redacted
+  without a reason. The report dialog keeps its reason.
+- **« Go to a date »** leaves the « More » menu of the room info. The date
+  filter stays in the advanced search of the room.
+- **Timeline scroll bar**: hidden (`scrollbar-width: none`), wheel, keys and
+  touch still scroll. The `scrollbar-gutter: stable` of PR 496 still moved the
+  messages on hover. The e2e `message-stable` checks that the bar takes no width.
+
 ## Dxxx. One people picker for Add members, Assign roles and the Create flow (asked by Clément, 2026-10-20; updates D75, D187, D208)
 
 Clément: for adding members the dialog must show the contacts with their
