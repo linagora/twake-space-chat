@@ -483,6 +483,7 @@
     "makeMember": "Đặt làm thành viên",
     "allowToPost": "Cho phép nhắn",
     "ban": "Cấm",
+    "banName": "Cấm %{name}",
     "banTitle": "Cấm %{name}?",
     "banText": "Họ rời phòng và không thể tham gia lại cho đến khi bỏ cấm.",
     "banned": "Đã bị cấm",

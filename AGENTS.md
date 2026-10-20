@@ -319,7 +319,7 @@ encrypted on the device with a key derived from the one of the crypto store
 
 `discoverTwakeServices` reads the well-known of the homeserver: ToM, identity
 and federated identity servers, the LiveKit server of the calls, and the
-switches of `app.twake.chat` (invitations, profile updates). Matrix works
+switches of `app.twake.chat` (invitations, profile updates, `enable_bans`: off unless true, D252). Matrix works
 without any of them. `parseClientConfig` reads the `config.json` of the client.
 `TomDirectory` searches contacts and invites by e-mail or phone through ToM
 (`searchContacts` and `inviteContact` are null in `ChatApp` without ToM). See
