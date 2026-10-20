@@ -19,7 +19,8 @@ const places = (): string[] => [
     )
   ].map(timeline => {
     const style = getComputedStyle(timeline)
-    return `${style.scrollbarWidth} ${style.scrollbarGutter}`
+    // The bar is hidden and takes no width: what scrolls is as wide inside
+    return `${style.scrollbarWidth} ${String(timeline.offsetWidth - timeline.clientWidth)}`
   }),
   ...[...document.querySelectorAll('[data-testid="message-hover"]')].map(
     message => {
@@ -44,6 +45,14 @@ test('a message never moves (the scroll bar keeps its place) when hovered or rig
     .filter({ hasText: 'Hello' })
   await expect(message).toBeVisible({ timeout: 30_000 })
   await browser.mouse.move(0, 0)
+  expect(
+    await browser.evaluate(() => {
+      const timeline = document.querySelector(
+        '[aria-keyshortcuts="ArrowUp ArrowDown Home End"]'
+      ) as HTMLElement
+      return `${getComputedStyle(timeline).scrollbarWidth} ${String(timeline.offsetWidth - timeline.clientWidth)} ${String(timeline.scrollHeight > timeline.clientHeight)}`
+    })
+  ).toBe('none 0 true')
   const before = await browser.evaluate(places)
 
   await message.hover()

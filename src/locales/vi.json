@@ -236,7 +236,6 @@
     "copyRefused": "Trình duyệt từ chối sao chép.",
     "deleteOthersTitle": "Xóa tin nhắn này của người khác?",
     "deleteOthersText": "Tin nhắn sẽ bị xóa với mọi người trong cuộc trò chuyện, với tư cách người điều hành.",
-    "deleteReason": "Lý do (không bắt buộc)",
     "bulkDeleteOthersText": "Tin nhắn của bạn và, với tư cách người điều hành, của người khác sẽ bị xóa với mọi người trong cuộc trò chuyện.",
     "phoneCall": "Gọi %{number}",
     "phoneCopy": "Sao chép số",
@@ -326,9 +325,6 @@
       "none": "Không gì cả, kể cả khi được nhắc đến."
     },
     "pinned": "Tin nhắn đã ghim",
-    "jumpToDate": "Đến ngày",
-    "date": "Ngày",
-    "go": "Đi",
     "more": "Tùy chọn khác",
     "noDescription": "Không có mô tả",
     "suggestions": {

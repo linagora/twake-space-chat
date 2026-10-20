@@ -286,7 +286,7 @@ test('the owner of a room invites their assistant; a guest cannot', async fixtur
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('info-panel')).toContainText('Guest room')
   await screen.getByTestId('info-more').click()
-  await expect(screen.getByTestId('jump-to-date')).toBeVisible()
+  await expect(screen.getByTestId('share-room-link')).toBeVisible()
   await expect(screen.getByTestId('invite-assistant')).toHaveCount(0)
   await fixtures.browser.keyboard.press('Escape')
 
@@ -297,7 +297,7 @@ test('the owner of a room invites their assistant; a guest cannot', async fixtur
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('info-panel')).toContainText('Secret room')
   await screen.getByTestId('info-more').click()
-  await expect(screen.getByTestId('jump-to-date')).toBeVisible()
+  await expect(screen.getByTestId('share-room-link')).toBeVisible()
   await expect(screen.getByTestId('invite-assistant')).toHaveCount(0)
 })
 
