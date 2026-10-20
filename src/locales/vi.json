@@ -987,7 +987,20 @@
       "accepted": "Đã chấp nhận",
       "expired": "Đã hết hạn"
     },
-    "add": "Thêm liên hệ"
+    "add": "Thêm liên hệ",
+    "inviteFriend": "Mời bạn bè",
+    "inviteIntro": "Ai mở liên kết này hoặc quét mã này đều có thể bắt đầu trò chuyện với bạn.",
+    "qrLabel": "Mã QR của liên kết mời của bạn",
+    "copyLink": "Sao chép liên kết",
+    "share": "Chia sẻ",
+    "shareText": "Trò chuyện với tôi trên Twake Chat",
+    "newTitle": "Liên hệ mới",
+    "matrixId": "ID Matrix",
+    "name": "Tên",
+    "idInvalid": "Nhập ID dạng @ten:maychu.",
+    "save": "Thêm",
+    "addFailed": "Không thể thêm liên hệ.",
+    "added": "Đã thêm liên hệ."
   },
   "gif": {
     "open": "Gửi ảnh GIF",

@@ -5036,3 +5036,20 @@ everywhere, following the Figma design.
   `create-people`, `create-person`).
 - The Figma file lists only its cover page to the tools here, so the node was
   not read again: the existing « Add people » mockup is followed.
+
+## D257. Create a contact by hand, invite a friend with a personal link and QR code (asked by Clément, 2026-10-19; Notion comparison)
+
+- « + » of the Contacts header opens « New contact »: a Matrix id (checked
+  with `parseMatrixUserId`) and a name, written to the ToM address book
+  (`app.contacts.addContact`, already used by the profile). Absent without
+  ToM. It replaces the old « + » that only focused the search (the search
+  still invites by e-mail or phone).
+- The share icon of the same header, and « Invite a friend » in the profile of
+  the Settings, open `InviteDialog`: the matrix.to link of the user
+  (`userPermalink`; Chat opens it as a direct conversation, `parsePermalink`),
+  as a QR code (`ds/QrCode`), a text with « Copy link » and, where
+  `navigator.share` exists, « Share ». Events `invite_link_copied` and
+  `invite_link_shared`.
+- Not done: the list of sent invitations is « Not on Web » in the Notion
+  comparison; the old `contacts.sent` section stays as it was.
+

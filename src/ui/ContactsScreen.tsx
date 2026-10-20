@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRef, useState, type ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
-import { Icon, PersonAdd } from '@linagora/twake-icons'
+import { Icon, PersonAdd, Share } from '@linagora/twake-icons'
 import {
   Alert,
   List,
@@ -22,6 +22,8 @@ import { Stack } from '@/ds/Stack/Stack'
 
 import { FramedShell } from './AppFrame'
 import { ContactRow } from './ContactRow'
+import { InviteDialog } from './InviteDialog'
+import { NewContactDialog } from './NewContactDialog'
 import { useChatApp } from './chatAppContext'
 import { addressBookQuery, sentInvitationsQuery } from './queries'
 import { useI18n } from './useI18n'
@@ -46,7 +48,7 @@ export function ContactsScreen(): ReactElement {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [query, setQuery] = useState('')
-  const searchRef = useRef<HTMLInputElement>(null)
+  const [dialog, setDialog] = useState<'new' | 'invite' | null>(null)
   const [notice, setNotice] = useState<{
     severity: 'success' | 'error'
     text: string
@@ -118,16 +120,30 @@ export function ContactsScreen(): ReactElement {
             title={t('frame.contacts')}
             actions={
               // Invites by e-mail: the search takes the address, « Invite … » sends it
-              <IconAction
-                color="primary"
-                label={t('contacts.add')}
-                data-testid="contacts-add"
-                onClick={() => {
-                  searchRef.current?.focus()
-                }}
-              >
-                <Icon icon={PersonAdd} size={20} />
-              </IconAction>
+              <>
+                <IconAction
+                  color="primary"
+                  label={t('contacts.inviteFriend')}
+                  data-testid="contacts-share"
+                  onClick={() => {
+                    setDialog('invite')
+                  }}
+                >
+                  <Icon icon={Share} size={20} />
+                </IconAction>
+                {app.contacts.addContact ? (
+                  <IconAction
+                    color="primary"
+                    label={t('contacts.add')}
+                    data-testid="contacts-add"
+                    onClick={() => {
+                      setDialog('new')
+                    }}
+                  >
+                    <Icon icon={PersonAdd} size={20} />
+                  </IconAction>
+                ) : null}
+              </>
             }
           />
           <Stack paddingX={2} paddingY={0.5}>
@@ -143,7 +159,6 @@ export function ContactsScreen(): ReactElement {
               }}
               componentsProps={{
                 inputBase: {
-                  inputRef: searchRef,
                   inputProps: { 'data-testid': 'contacts-search' }
                 }
               }}
@@ -222,7 +237,28 @@ export function ContactsScreen(): ReactElement {
           </Stack>
         </Stack>
       }
-      main={<CenteredState text={t('contacts.pick')} />}
+      main={
+        <>
+          <CenteredState text={t('contacts.pick')} />
+          {dialog === 'invite' ? (
+            <InviteDialog
+              onClose={() => {
+                setDialog(null)
+              }}
+            />
+          ) : null}
+          {dialog === 'new' ? (
+            <NewContactDialog
+              onClose={() => {
+                setDialog(null)
+              }}
+              onAdded={() => {
+                setNotice({ severity: 'success', text: t('contacts.added') })
+              }}
+            />
+          ) : null}
+        </>
+      }
     />
   )
 }
