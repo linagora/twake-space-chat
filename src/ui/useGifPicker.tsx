@@ -15,7 +15,7 @@ import { useI18n } from './useI18n'
 const SEARCH_DELAY_MS = 300
 
 /**
- * The GIFs tab of the picker of the composer (D63, Dxxx): trending GIFs, then
+ * The GIFs tab of the picker of the composer (D63, D276): trending GIFs, then
  * the results of the search, all through twake-common-proxy. The GIF picked is sent as an
  * image in the room, or in the thread, answering the reply in progress, which
  * then ends. The tab is absent without the proxy, when it has GIFs off,

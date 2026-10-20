@@ -106,7 +106,7 @@ export function EmojiPicker({
   labelFor: (emoji: string) => string
   /** Absent: no search field. */
   search?: EmojiSearch
-  /** The tabs under the grid (Dxxx). */
+  /** The tabs under the grid (D276). */
   footer?: ReactNode
   onPick: (emoji: string) => void
 }): ReactElement {
@@ -151,7 +151,7 @@ export function EmojiPicker({
       data-testid="emoji-picker"
       sx={{
         p: 1,
-        // 352 × 552 (Dxxx), inside the window of a short frame
+        // 352 × 552 (D276), inside the window of a short frame
         width: 352,
         height: 'min(552px, calc(100dvh - 32px))',
         display: 'flex',

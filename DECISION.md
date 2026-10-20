@@ -5289,7 +5289,31 @@ grand sur toute l'app en direct. »
   button, no longer as an inline alert under the search field. It stays a
   polite status (`role="status"`).
 
-## Dxxx. One picker for emoji and GIFs, the reply inside the composer (asked by Clément, 2026-10-20; design review V3 of Swann, items 7 and 8; updates D63, D146)
+## D274. The message menu follows the design review, the composer « + » shares its items (asked by Clément, 2026-10-20; design review V3 of Swann, items 4 and 6; updates D163, D171, D183, D201, D234)
+
+- Item 4: « Apply transparency to the emoji toolbar's background only, … rounded corners, and center the context menu directly below it. » The toolbar card has a see-through background (the buttons stay opaque) and round ends; the menu is centred under it. « Select » uses the outlined round check icon of the library; the arrow of the toolbar is a chevron; « Delete » is last, in the error red.
+- Order of the menu, with a line between groups: Reply, Copy message, Pin, Forward, Select / Start a thread, Edit / Ask AI, Send email, Create a task, Create a meeting / Copy link, Save, Edit history, Seen by / Report, Delete. An action the user cannot do stays absent.
+- Item 6: the « + » menu of the composer is drawn by `MessageToolbarMenu`, as the menu of a message and of a room row: same icon size and font.
+
+## D275. Room list rows: text colours, assistant as a regular row, bigger badge, shield (asked by Clément, 2026-10-20; design review V3 of Swann; updates D246, D253)
+
+Items 1, 2, 3 and 5 of the review of Swann Maillard:
+
+- « Use the primary text color for the channel name and the secondary text
+  color for the subtext »: the name is always `text.primary` (selected or
+  not), the sender, preview and time stay `text.secondary`.
+- « Display the AI chat as a regular channel, using the same list item layout »:
+  the assistant row keeps its place at the top but has the layout of any
+  row (48 px avatar, no shimmering border, no special list size). Its avatar
+  is the Figma « avatar IA » (18801:8656): light gradient, sparkle icon.
+- « Increase the group, channel, and space icons … keep the grey icon inside
+  at 14 px »: the badge frame stays 20 px (D253), its icon goes from 12 to
+  14 px, in `text.secondary`.
+- « Show a shield icon in encrypted chats »: a 16 px shield after the name
+  (Figma 18827:12892, `verified_user`), named « End-to-end encrypted »,
+  from `Room.isEncrypted`.
+
+## D276. One picker for emoji and GIFs, the reply inside the composer (asked by Clément, 2026-10-20; design review V3 of Swann, items 7 and 8; updates D63, D146)
 
 - Item 7: « the reply preview in the composer go out of the frame of the composer »: it sits inside the container of the composer, 4 px from its edge, rounded on every corner (no bar on the left).
 - Item 8: « Emoji picker and gif picker combined »: the picker is 352 × 552 px, with the tabs « Emoji » and « GIFs » (pills) at the bottom; the search field at the top searches what the tab shows; one popover for both. The composer keeps the emoji button only, the GIF button is gone. Without GIFs (no proxy, or the channel turned them off, D146) there is no GIFs tab. The GIF dialog of D63 is now the GIFs tab; the reaction picker of a message has the new size and no tabs.

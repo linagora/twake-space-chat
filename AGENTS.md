@@ -11,7 +11,7 @@ and the skills it lists. This file only adds what is specific to this app.
 
 Twake Chat is the central area of the Chat tab of Twake Space, nothing around
 it: the message list (bubbles with author, avatar, time, read ticks, own
-messages on the right) (hover: Reply and « … »; the menu of the « … », also opened by a right click at the pointer, holds the rest, the assistant too (D201, D234); a pinned message shows a pin; ticked messages show a dark bar at the top, D183), the composer (attachment, text, emoji, send) and the
+messages on the right) (hover: Reply and « … »; the menu of the « … », also opened by a right click at the pointer, holds the rest, the assistant too, Delete last (D201, D234, D274); a pinned message shows a pin; ticked messages show a dark bar at the top, D183), the composer (attachment, text, emoji, send) and the
 info of the room, opened by its header beside the conversation (D192)
 (the header has a « … » menu of the room or of the person (Report, Room info, Delete chat, Leave room; for a direct message Contact info, Report, Block user, Delete chat), with Delete chat, which
 hides the history for the user alone in the account data
@@ -195,7 +195,7 @@ point) are in `DECISION.md`: read it first.
   proxy takes a Matrix OpenID token, never the access token. The GIF picked
   is downloaded and re-uploaded as an `m.image`. No button without the proxy
   or when its `/v1/modules` has no GIFs; media of another origin are dropped.
-  The GIFs are a tab of the emoji picker of the composer (Dxxx).
+  The GIFs are a tab of the emoji picker of the composer (D276).
   The owner of a channel turns its GIFs off (`app.twake.chat.gifs`, D146):
   no GIFs tab, no GIF file, every `image/gif` shown as a notice.
 - **Analytics**: every user action is an event of

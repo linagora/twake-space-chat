@@ -1,4 +1,4 @@
-// Local design system: the GIFs tab of the picker of the composer (D63, Dxxx):
+// Local design system: the GIFs tab of the picker of the composer (D63, D276):
 // a search field and a grid of previews, each one a button, in the 352 × 552
 // panel of the emoji picker. Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'

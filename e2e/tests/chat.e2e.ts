@@ -151,7 +151,7 @@ test('what shows up now and then arrives with a short motion', async fixtures =>
         banner.left > field.left &&
         banner.right < field.right,
       isUnderTab: tab.bottom <= banner.top,
-      // Rounded on every corner (Dxxx)
+      // Rounded on every corner (D276)
       isRounded: ['TopLeft', 'TopRight', 'BottomLeft', 'BottomRight'].every(
         corner =>
           parseFloat(
