@@ -4923,7 +4923,7 @@ toujours pas en auto acceptation… on devrait auto accepter ».
   reaches them: the use cases stay in `ChatApp.members`, « Unban » and the
   remove button stay in the list.
 
-### Dxxx. Room info tabs on paper, Activity text colours (asked by Clément, 2026-10-20; design review V2 of Swann; updates D75, D179)
+### D249. Room info tabs on paper, Activity text colours (asked by Clément, 2026-10-20; design review V2 of Swann; updates D75, D179)
 
 - The Members / Media / Links / Files tabs and their content sit on the
   `background.paper` of the theme, apart from the grey info area above them
