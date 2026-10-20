@@ -4978,8 +4978,8 @@ Bar web ») and « Bubble message »:
   have no quoted reply to copy, so the 3 px primary bar stays until Swann
   sends its design.
 
-## D252. Activity avatar aligned with the Contacts row (asked by Clément, 2026-10-20; updates D179, D191)
+## Dxxx. The Activity row is drawn as a Contacts row (asked by Clément, 2026-10-20; updates D179, D191)
 
-- The Activity row already draws its avatar as the Contacts row (`ListRowButton`, 48 px, 16 px from the edge, 4 px from the top; name 14 px medium, 0.25 px spacing). Measured in the browser, nothing differs there.
-- Kept on purpose: the name line is 24 px high (Activity mockup) against the two-line text of a contact; the Activity row has no separate person kind, so it does not use `ContactRow`.
+- Measured in the browser, light and dark: the avatar (48 px, 16 px from the edge, 4 px from the top), the padding and gap of the button were already those of a Contacts row. The name line was 24 px high and the room line 16 px; both now take the line height of the Contacts row (18.4 px and 15.8 px), so the text sits as in Contacts.
+- The Activity row has no separate person kind (unread, mention, reaction, thread, saved all use the one `ListRowButton`), so it does not use `ContactRow`. Its height still grows with a quoted message.
 - `activity-row-aligned.e2e.ts` keeps the two rows aligned.
