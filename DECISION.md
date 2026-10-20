@@ -4934,7 +4934,7 @@ toujours pas en auto acceptation… on devrait auto accepter ».
   (set by `sx`, as the `color` prop of a caption was drawn primary), the
   action at weight 400.
 
-## Dxxx. Create forms, settings rows and dialog buttons as twake-mui (asked by Clément, 2026-10-20; design review V2 of Swann; updates D75, D187)
+## D249. Create forms, settings rows and dialog buttons as twake-mui (asked by Clément, 2026-10-20; design review V2 of Swann; updates D75, D187)
 
 - **Create** (items 2, 3): « Create » and « Next » are the contained primary
   button of twake-mui, without the 100 px corners of `PillButton`. `FlatDialog`
