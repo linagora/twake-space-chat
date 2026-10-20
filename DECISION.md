@@ -4859,3 +4859,21 @@ brand colours everywhere over the AA shades of D23.
 - axe keeps every WCAG and best-practice rule but `color-contrast`
   (`e2e/tests/a11y.ts`): the brand blue is 3.6:1 on white, below the 4.5:1
   of AA, so Chat no longer passes AA on colours.
+
+## Dxxx. Room list header, rows and icons (asked by Clément, 2026-10-20; design review V2 of Swann; updates D98, D191)
+
+Swann's items 7, 8, 9 and 14.
+
+- The room list header holds the folder and the « Create » actions only: the
+  assistant button is gone. « My assistant », « Activate my assistant » and
+  « Recover my assistant » (D98, D152) live in Settings › Assistant
+  (`ui/MyAssistantSetting`), which shows when ToM answers for the assistant or
+  the suggestions. Once its room exists, it stays pinned at the top of the
+  list.
+- « Create » is the `edit_square` icon of Library Twake, in a primary icon
+  button, in place of the pen.
+- A row of the list has the 48 px avatar of Figma (32 px under a space);
+  name in the primary text colour, preview and time in the secondary one;
+  the pin, mute and kind icons use the `action.active` token (the
+  « action/icon » of the library). The selected item of the bottom bar is the
+  primary blue on the `action.selected` pill, as Figma.

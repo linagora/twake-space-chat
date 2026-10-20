@@ -40,6 +40,10 @@ import {
 } from './AssistantSuggestionsSetting'
 import { BackToList } from './BackToList'
 import { DeviceVerificationDialog } from './DeviceVerificationDialog'
+import {
+  MyAssistantSetting,
+  useHasMyAssistantAction
+} from './MyAssistantSetting'
 import { NotificationSettings } from './NotificationSettings'
 import { PersonAvatar } from './PersonAvatar'
 import { ProfileSettings } from './ProfileSettings'
@@ -75,6 +79,7 @@ export function SettingsScreen(): ReactElement {
   const isNarrow = useMediaQuery(useTheme().breakpoints.down('md'))
   const analyticsConsent = useAnalyticsConsent()
   const suggestions = useAssistantSuggestions()
+  const hasAssistantAction = useHasMyAssistantAction()
   const profile = useOwnProfile()
   // The direct room with the support contact of the well-known (D12)
   const contactSupport = useMutation({
@@ -119,14 +124,19 @@ export function SettingsScreen(): ReactElement {
       content: <ArchiveSettings />
     },
     // Only where ToM answers for the harness (D139)
-    ...(suggestions === null
+    ...(suggestions === null && !hasAssistantAction
       ? []
       : [
           {
             id: 'assistant' as const,
             label: t('assistantSuggestions.title'),
             icon: <Icon icon={Assistant} />,
-            content: <AssistantSuggestionsSetting />
+            content: (
+              <>
+                <MyAssistantSetting />
+                <AssistantSuggestionsSetting />
+              </>
+            )
           }
         ]),
     // Without an analytics endpoint nor Sentry, nothing to consent to
