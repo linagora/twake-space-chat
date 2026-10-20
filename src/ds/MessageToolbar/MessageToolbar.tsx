@@ -175,22 +175,21 @@ export function MessageToolbarMenu({
             minHeight: 32,
             typography: 'body2',
             color: item.isDestructive ? 'error.main' : undefined,
-            // twake-mui sizes the icon column to its icon
-            '& .MuiListItemIcon-root': { width: 16, flexShrink: 0 }
-          }}
-        >
-          <ListItemIcon
-            aria-hidden
-            sx={{
+            // twake-mui sizes the icon column to its icon, and greys it
+            // with a rule of its own, which only a rule here outranks
+            '& .MuiListItemIcon-root': {
+              width: 16,
+              flexShrink: 0,
               color: item.isDestructive ? 'error.main' : 'text.secondary',
-              // The icons of the library draw with `fill`, grey by default
+              // The icons of the library set their own colour and fill
               ...(item.isDestructive && {
+                '& svg': { color: 'inherit' },
                 '& svg, & svg *': { fill: 'currentColor' }
               })
-            }}
-          >
-            {item.icon}
-          </ListItemIcon>
+            }
+          }}
+        >
+          <ListItemIcon aria-hidden>{item.icon}</ListItemIcon>
           <ListItemText disableTypography>{item.label}</ListItemText>
         </MenuItem>
       ])}
