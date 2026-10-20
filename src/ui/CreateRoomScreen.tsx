@@ -43,12 +43,13 @@ import { ToggleRow } from '@/ds/ToggleRow/ToggleRow'
 
 import { FramedShell } from './AppFrame'
 import { CreateGroupPeople, type PickedPeople } from './CreateGroupPeople'
-import { PeoplePicker, type PickedPerson } from './PeoplePicker'
+import { PeopleSelect } from './PeopleSelect'
 import { SecurityBanner } from './SecurityBanner'
 import { useChatApp } from './chatAppContext'
 import { asCreateKind, createBase, type CreateKind } from './createPath'
 import { describeError } from './describeError'
 import { permissionsQuery, roomListQuery } from './queries'
+import { useContactChoices } from './useContactChoices'
 import { useI18n } from './useI18n'
 
 const NO_PARENT = ''
@@ -60,6 +61,48 @@ const ACCESS_ICONS = {
   invite: Lock,
   approval: Hand
 } as const satisfies Record<PageAccess, unknown>
+
+interface PickedPerson {
+  userId: string
+  name: string
+}
+
+/** The one person of a direct chat, among the contacts (shared picker). */
+function DirectPerson({
+  person,
+  onPick
+}: {
+  person: PickedPerson | null
+  onPick: (person: PickedPerson | null) => void
+}): ReactElement {
+  const { t } = useI18n()
+  const [query, setQuery] = useState('')
+  const choices = useContactChoices(query)
+  return (
+    <Stack data-testid="create-person">
+      <PeopleSelect
+        isSingle
+        allowTypedId
+        people={choices}
+        query={query}
+        onQueryChange={setQuery}
+        picked={
+          new Map(
+            person
+              ? [[person.userId, { name: person.name, avatarUrl: null }]]
+              : []
+          )
+        }
+        onChange={next => {
+          const [first] = [...next]
+          onPick(first ? { userId: first[0], name: first[1].name } : null)
+        }}
+        idPrefix="create-person"
+        placeholder={t('create.person')}
+      />
+    </Stack>
+  )
+}
 
 export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
   const { t } = useI18n()
@@ -241,12 +284,7 @@ export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
             <>
               <Stack gap={2} padding={2}>
                 {kind === 'direct' ? (
-                  <PeoplePicker
-                    label={t('create.person')}
-                    data-testid="create-person"
-                    selected={person}
-                    onPick={setPerson}
-                  />
+                  <DirectPerson person={person} onPick={setPerson} />
                 ) : (
                   <>
                     <Stack align="center">
