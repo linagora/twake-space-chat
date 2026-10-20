@@ -5094,3 +5094,12 @@ everywhere, following the Figma design.
 - Chat background: the Figma gradient (default), none (the paper of the theme), ocean, sunset, forest: CSS gradients, each with its dark version. Offered only while the theme does not come from the common settings, as asked. None inside Twake Space (D99).
 - Shades of grey for colour blindness: `filter: grayscale(1)` on the root element.
 - Not done: the paddings of the room list (the compact view already reduces them) and a larger text size (« Large » already exists). The design waits for the review of Swann.
+
+## Dxxx. The attachment dialog uses the round field of the room composer (asked by Clément, 2026-10-20; updates D89, D136)
+
+« When sending images as gallery or individual files, replace the "caption" field with the main round input field, similar to the chat room, with a send button and an icon to open the file picker. Remove the other buttons and add a "X" to close the modal window. In the field, change the placeholder to "Add caption." »
+
+- The dialog under the files holds the `Composer` of the room (`plain`: no wallpaper; `allowEmpty`: a file may go without a caption), with its « + », emoji button, mentions after « @ » and round Send button. Enter sends and Shift+Enter goes to a new line, as in D136.
+- The « + » of the field picks files of the computer and adds them to the dialog (a gallery of several images, as in D89).
+- Cancel and the old Send button are gone. An « X » (named « Close ») at the end of the title closes the dialog and sends nothing.
+- The placeholder is « Add caption » (the label « Caption (optional) » goes), in the seven languages.

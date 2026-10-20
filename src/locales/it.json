@@ -126,7 +126,7 @@
     "openImage": "Apri %{name}",
     "sendFileTitle": "Invia %{name}",
     "sendFilesTitle": "Invia %{smart_count} file |||| Invia %{smart_count} file",
-    "caption": "Didascalia (facoltativa)",
+    "caption": "Aggiungi didascalia",
     "video": "Video %{name}",
     "sendFailed": "Il messaggio non è stato inviato. %{reason}",
     "notReady": "La stanza è ancora in caricamento, riprova tra un momento.",

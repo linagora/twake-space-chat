@@ -24,8 +24,13 @@ test('the text typed before attaching a photo becomes its caption, in one messag
   await screen.getByTestId('composer-file').setInputFiles(PHOTO)
 
   // The caption starts from what was typed
-  await expect(screen.getByTestId('attachment-caption')).toHaveValue(typed)
-  await screen.getByTestId('attachment-send').click()
+  await expect(
+    screen.getByTestId('attachment-dialog').getByTestId('composer-input')
+  ).toHaveValue(typed)
+  await screen
+    .getByTestId('attachment-dialog')
+    .getByTestId('composer-send')
+    .click()
 
   // One message: the image with that text; the composer is empty again
   await expect(
@@ -48,7 +53,9 @@ test('a user mentions someone in the caption of a photo', async fixtures => {
   await openRoom(fixtures, `Caption mention ${stamp}`)
 
   await screen.getByTestId('composer-file').setInputFiles(PHOTO)
-  const caption = screen.getByTestId('attachment-caption')
+  const caption = screen
+    .getByTestId('attachment-dialog')
+    .getByTestId('composer-input')
   await caption.fill('@bo')
   await expect(screen.getByTestId('mention-suggestion')).toContainText('bob')
   await caption.press('Enter')
@@ -56,7 +63,10 @@ test('a user mentions someone in the caption of a photo', async fixtures => {
   // Enter picked the person: the dialog is still there
   await expect(screen.getByTestId('attachment-dialog')).toBeVisible()
   await caption.pressSequentially(`look ${stamp}`)
-  await screen.getByTestId('attachment-send').click()
+  await screen
+    .getByTestId('attachment-dialog')
+    .getByTestId('composer-send')
+    .click()
 
   // Sent as a real mention: m.mentions and a link to the person
   await expect
@@ -91,7 +101,10 @@ test('the user edits the caption of their photo from the message menu', async fi
 
   await screen.getByTestId('composer-input').fill(before)
   await screen.getByTestId('composer-file').setInputFiles(PHOTO)
-  await screen.getByTestId('attachment-send').click()
+  await screen
+    .getByTestId('attachment-dialog')
+    .getByTestId('composer-send')
+    .click()
   const mine = screen.getByTestId('message').filter({ hasText: before })
   await expect(mine).toHaveCount(1, { timeout: 30_000 })
 
@@ -116,7 +129,9 @@ test('a long caption grows on several lines, and Enter sends it', async fixtures
   await openRoom(fixtures, `Caption lines ${stamp}`)
 
   await screen.getByTestId('composer-file').setInputFiles(PHOTO)
-  const caption = screen.getByTestId('attachment-caption')
+  const caption = screen
+    .getByTestId('attachment-dialog')
+    .getByTestId('composer-input')
   await caption.pressSequentially(`First line ${stamp}`)
   const oneLine = (await caption.boundingBox())?.height ?? 0
   // Shift+Enter goes to a new line: the field grows, the whole text shows
@@ -148,10 +163,49 @@ test('an SVG shows as a file to download, never as an inline image', async fixtu
   await screen
     .getByTestId('composer-file')
     .setInputFiles(new URL('../fixtures/script.svg', import.meta.url).pathname)
-  await screen.getByTestId('attachment-send').click()
+  await screen
+    .getByTestId('attachment-dialog')
+    .getByTestId('composer-send')
+    .click()
 
   await expect(screen.getByTestId('timeline')).toContainText('script.svg', {
     timeout: 30_000
   })
   await expect(screen.getByTestId('image-preview')).toHaveCount(0)
+})
+
+test('the caption field of the dialog adds a file, sends with its button and closes with the X', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const caption = `Two photos ${stamp}`
+  const roomId = await createRoom(`Caption field ${stamp}`, 'Show me')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Caption field ${stamp}`)
+
+  const dialog = screen.getByTestId('attachment-dialog')
+  const field = dialog.getByTestId('composer-input')
+  await screen.getByTestId('composer-file').setInputFiles(PHOTO)
+  await expect(field).toHaveAttribute('aria-label', 'Add caption')
+  // No Cancel and no second Send button: the round field and the X remain
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toHaveCount(0)
+
+  // The X closes the dialog and sends nothing
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(screen.getByTestId('image-preview')).toHaveCount(0)
+
+  await screen.getByTestId('composer-file').setInputFiles(PHOTO)
+  await field.fill(caption)
+  // The field's attachment icon adds a file to the dialog
+  await dialog.getByTestId('composer-file').setInputFiles(PHOTO)
+  await expect(dialog.getByTestId('attachment-image')).toHaveCount(2)
+  await dialog.getByTestId('composer-send').click()
+
+  await expect(dialog).toHaveCount(0)
+  await expect
+    .poll(() => bobReadsLastContent(roomId), { timeout: 30_000 })
+    .toMatchObject({ msgtype: 'm.image', body: caption })
+  await expect(
+    screen.getByTestId('message').filter({ hasText: caption })
+  ).toHaveCount(1, { timeout: 30_000 })
 })
