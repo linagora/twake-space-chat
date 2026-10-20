@@ -5140,3 +5140,11 @@ fetched again by their screen and after a join, as the address book.
 - The « + » of the field picks files of the computer and adds them to the dialog (a gallery of several images, as in D89).
 - Cancel and the old Send button are gone. An « X » (named « Close ») at the end of the title closes the dialog and sends nothing.
 - The placeholder is « Add caption » (the label « Caption (optional) » goes), in the seven languages.
+
+## D265. The Message tile draws its icon like the others (asked by Clément, 2026-10-20; fixes D236)
+
+« Les icônes sont vraiment bizarres, il y a un bug de taille, de couleur,
+sur mobile »: the Message tile of the info of a room and of a person put
+the bare SVG of its bubble in the tile, without the `Icon` of twake-icons
+that gives the other tiles their size and the blue of the theme: it filled
+the tile, in black. It now goes through `Icon` as Video, Search and More.

@@ -425,7 +425,7 @@ export function InfoPanel({
           {isSide || !isPaneAlone || isSpace ? null : (
             <PanelTile
               data-testid="info-message"
-              icon={<ChatBubble />}
+              icon={<Icon icon={ChatBubble} />}
               label={t('info.message')}
               onClick={() => {
                 onClose()

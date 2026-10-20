@@ -27,6 +27,17 @@ test('the status of bob shows in his profile and in the direct room', async fixt
     .click()
   await expect(screen.getByTestId('profile-status')).toHaveText(status)
 
+  // Its Message tile draws its icon at the size of the others (it filled
+  // the tile, in black, on a phone)
+  const iconSizes = await fixtures.browser.evaluate(() =>
+    ['profile-message', 'profile-video'].map(id => {
+      const svg = document.querySelector(`[data-testid="${id}"] svg`)
+      return svg ? Math.round(svg.getBoundingClientRect().width) : 0
+    })
+  )
+  expect(iconSizes[0]).toBeGreaterThan(0)
+  expect(iconSizes[0]).toBe(iconSizes[1])
+
   // Between the two of them, the header says it under his name
   await screen.getByTestId('profile-message').click()
   await expect(screen.getByText(status, { exact: true }).first()).toBeVisible({
