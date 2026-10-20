@@ -137,6 +137,7 @@ export function wireChatApp(
     meetFeatures: services.meet?.features ?? null,
     meetUrl: services.meet?.baseUrl ?? null,
     supportContact: services.supportContact,
+    bansEnabled: services.bansEnabled,
     presence: pausedWhileHidden(matrix.presence),
     polls: matrix.polls,
     ownProfile: matrix.ownProfile,

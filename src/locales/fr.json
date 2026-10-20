@@ -483,6 +483,7 @@
     "makeMember": "Nommer membre",
     "allowToPost": "Autoriser à écrire",
     "ban": "Bannir",
+    "banName": "Bannir %{name}",
     "banTitle": "Bannir %{name} ?",
     "banText": "Cette personne quitte le salon et ne peut pas le rejoindre tant que le bannissement n'est pas levé.",
     "banned": "Bannis",

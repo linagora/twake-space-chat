@@ -232,3 +232,65 @@ test('« Admin » asks first, and says what it does in the room', async fixtures
   await screen.getByTestId('confirm').click()
   await expect(bob).toContainText('Admin', { timeout: 30_000 })
 })
+
+test('without the bans switch of the well-known, the members hold no ban and no banned section (D252)', async fixtures => {
+  const { screen } = fixtures
+  const name = `No bans ${String(Date.now())}`
+  await createRoom(name, 'Hello')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+
+  const panel = screen.getByTestId('info-panel')
+  const bob = panel.getByTestId('member').filter({ hasText: '@bob:localhost' })
+  await expect(bob).toBeVisible({ timeout: 30_000 })
+  await bob.hover()
+  await expect(bob.getByTestId('member-remove')).toBeVisible()
+  await expect(bob.getByTestId('member-ban')).toHaveCount(0)
+  await expect(panel.getByTestId('banned-members')).toHaveCount(0)
+})
+
+test('with the bans switch of the well-known, an owner bans a member after a confirmation and lifts the ban (D252)', async fixtures => {
+  const { screen, browser } = fixtures
+  const wellKnown = (await (
+    await fetch('http://127.0.0.1:8008/.well-known/matrix/client')
+  ).json()) as Record<string, Record<string, unknown>>
+  await browser.route(
+    'http://127.0.0.1:8008/.well-known/matrix/client',
+    route =>
+      route.fulfill({
+        status: 200,
+        headers: { 'access-control-allow-origin': '*' },
+        json: {
+          ...wellKnown,
+          'app.twake.chat': {
+            ...wellKnown['app.twake.chat'],
+            enable_bans: true
+          }
+        }
+      })
+  )
+  const name = `Bans ${String(Date.now())}`
+  await createRoom(name, 'Hello')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+
+  const panel = screen.getByTestId('info-panel')
+  const bob = panel.getByTestId('member').filter({ hasText: '@bob:localhost' })
+  await expect(bob).toBeVisible({ timeout: 30_000 })
+  await bob.hover()
+  await bob.getByTestId('member-ban').click()
+  // No reason asked
+  await expect(screen.getByRole('textbox')).toHaveCount(0)
+  await screen.getByTestId('confirm').click()
+  await expect(bob).toHaveCount(0, { timeout: 30_000 })
+  const banned = panel
+    .getByTestId('banned-member')
+    .filter({ hasText: '@bob:localhost' })
+  await expect(banned).toBeVisible({ timeout: 30_000 })
+  await banned.getByRole('button', { name: /^Unban/ }).click()
+  await expect(banned).toHaveCount(0, { timeout: 30_000 })
+
+  await browser.unroute('http://127.0.0.1:8008/.well-known/matrix/client')
+})
