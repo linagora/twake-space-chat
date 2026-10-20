@@ -163,12 +163,13 @@ export class MatrixEncryption implements Encryption {
       // The backup may have been created a moment ago by another device: the
       // crypto only learns of it by asking the server
       await crypto.checkKeyBackupAndEnable().catch(() => null)
-      const opened = await this.#openBackupKey(crypto, options)
-      if (!opened.ok) return opened
       // The import checks the secrets against the public keys of the user: a
-      // device that has not downloaded them yet (just started) would fail
+      // device that has not downloaded them yet (just started) would fail,
+      // here and when a missing backup is made
       const userId = this.#client.getUserId()
       if (userId) await crypto.userHasCrossSigningKeys(userId, true)
+      const opened = await this.#openBackupKey(crypto, options)
+      if (!opened.ok) return opened
       await crypto.bootstrapCrossSigning({})
       await crypto.crossSignDevice(deviceId)
       // The signature is read back from the server: until then this device
