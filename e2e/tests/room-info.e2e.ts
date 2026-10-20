@@ -58,7 +58,7 @@ test('a user adds members to a room from its info, checking them in a list', asy
   await expect(bob).toBeVisible({ timeout: 30_000 })
   await expectNoAxeViolations(browser)
   await bob.click()
-  await expect(bob.getByRole('checkbox')).toBeChecked()
+  await expect(bob).toBeChecked()
   await expect(submit).toBeEnabled()
   await submit.click()
 

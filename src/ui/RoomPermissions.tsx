@@ -5,7 +5,6 @@ import { Check, Icon, Previous, PersonAdd } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
-  Checkbox,
   Chip,
   Collapse,
   Dialog,
@@ -24,6 +23,7 @@ import {
   Typography
 } from '@linagora/twake-mui'
 
+import { type Contact } from '@/domain/contact'
 import {
   canChangeRole,
   givenRoles,
@@ -46,6 +46,7 @@ import { Stack } from '@/ds/Stack/Stack'
 import { ExpandMore } from '@/ds/icons'
 
 import { ConfirmDialog } from './ConfirmDialog'
+import { PeopleSelect, type PickedPeople } from './PeopleSelect'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
@@ -318,29 +319,29 @@ function AssignRolesDialog({
   const { data: levels } = useQuery(actionLevelsQuery(app, accountKey, roomId))
   const [step, setStep] = useState<'pick' | 'role'>('pick')
   const [query, setQuery] = useState('')
-  const [picked, setPicked] = useState<ReadonlyMap<string, RoomMemberDetail>>(
-    new Map()
-  )
+  const [picked, setPicked] = useState<PickedPeople>(new Map())
   const [role, setRole] = useState<MemberRole>('moderator')
   const [isOpen, setIsOpen] = useState<MemberRole | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const needle = query.trim().toLowerCase()
-  const candidates = members.filter(
-    member =>
-      canChangeRole(member, permissions, false) &&
-      (needle === '' ||
-        member.name.toLowerCase().includes(needle) ||
-        member.userId.toLowerCase().includes(needle))
-  )
-  const toggle = (member: RoomMemberDetail): void => {
-    setPicked(current => {
-      const next = new Map(current)
-      if (next.has(member.userId)) next.delete(member.userId)
-      else next.set(member.userId, member)
-      return next
-    })
-  }
+  const candidates: Contact[] = members
+    .filter(
+      member =>
+        canChangeRole(member, permissions, false) &&
+        (needle === '' ||
+          member.name.toLowerCase().includes(needle) ||
+          member.userId.toLowerCase().includes(needle))
+    )
+    .map(member => ({
+      userId: member.userId,
+      displayName: member.name,
+      firstName: null,
+      lastName: null,
+      emails: [],
+      phones: [],
+      avatarUrl: member.avatarUrl
+    }))
   const save = async (): Promise<void> => {
     setIsSaving(true)
     let failure: string | undefined
@@ -384,83 +385,22 @@ function AssignRolesDialog({
       <DialogContent dividers>
         {step === 'pick' ? (
           <>
-            <SearchField
-              size="small"
+            <PeopleSelect
+              people={candidates}
+              query={query}
+              onQueryChange={setQuery}
+              picked={picked}
+              onChange={setPicked}
+              idPrefix="assign"
               placeholder={t('permissions.searchMembers')}
-              value={query}
-              onChange={event => {
-                setQuery(event.target.value)
-              }}
-              onClear={() => {
-                setQuery('')
-              }}
             />
-            {picked.size > 0 ? (
-              <Stack direction="row" gap={0.5} paddingY={1} wrap>
-                {[...picked.values()].map(member => (
-                  <Chip
-                    key={member.userId}
-                    size="small"
-                    label={member.name}
-                    onDelete={() => {
-                      toggle(member)
-                    }}
-                  />
-                ))}
-              </Stack>
-            ) : null}
-            <GroupLabel isUppercase>
-              {t('permissions.membersOfGroup', { count: candidates.length })}
-            </GroupLabel>
-            <List data-testid="assign-candidates">
-              {candidates.map(member => {
-                const labelId = `${titleId}-${member.userId}`
-                return (
-                  <ListItem key={member.userId} disablePadding divider>
-                    <Stack
-                      component="label"
-                      direction="row"
-                      align="center"
-                      gap={1}
-                      paddingY={0.5}
-                      grow
-                    >
-                      <Checkbox
-                        checked={picked.has(member.userId)}
-                        onChange={() => {
-                          toggle(member)
-                        }}
-                        slotProps={{ input: { 'aria-labelledby': labelId } }}
-                      />
-                      <PersonAvatar
-                        name={member.name}
-                        mxcUrl={member.avatarUrl}
-                        size={40}
-                      />
-                      <Stack grow paddingX={1}>
-                        <Typography id={labelId} variant="body1" noWrap>
-                          {member.name}
-                        </Typography>
-                        <Typography
-                          variant="body2"
-                          color="text.secondary"
-                          noWrap
-                        >
-                          {member.userId}
-                        </Typography>
-                      </Stack>
-                    </Stack>
-                  </ListItem>
-                )
-              })}
-            </List>
           </>
         ) : (
           <>
             <Stack direction="row" gap={0.5} paddingY={1} wrap>
-              {[...picked.values()].map(member => (
+              {[...picked].map(([userId, member]) => (
                 <Chip
-                  key={member.userId}
+                  key={userId}
                   size="small"
                   label={member.name}
                   avatar={
