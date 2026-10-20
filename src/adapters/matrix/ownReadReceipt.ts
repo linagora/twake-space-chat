@@ -4,7 +4,7 @@ import { readDirectRooms } from './roomFlags'
 
 /**
  * A room the user was invited to and joined, auto-accepted (D235): a direct
- * room, or one whose join event follows an invitation (Dxxx).
+ * room, or one whose join event follows an invitation (D248).
  * ponytail: a later change of name or avatar rewrites the member event, and
  * the room then reads as joined by choice.
  */
@@ -29,7 +29,7 @@ export function ownReadEventId(
 ): string | undefined {
   // In an accepted room, never the receipt the SDK invents at the last event of
   // the user, as their join of the room they were invited to (auto-accepted,
-  // D235, Dxxx): what came before it is not read. In any other room a room
+  // D235, D248): what came before it is not read. In any other room a room
   // just joined counts its earlier history as read.
   const room = target instanceof Thread ? target.room : target
   const publicReceipt = target.getReadReceiptForUserId(

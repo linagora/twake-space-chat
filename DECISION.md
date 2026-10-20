@@ -4896,7 +4896,7 @@ Pin is the favourite tag (`m.favourite`), not a second action.
   primary text buttons and Leave stays red, disabled when a direct message
   is ticked.
 
-## Dxxx. Every invitation is accepted at once, and a ban asks for no reason (asked by Clément, 2026-10-20; updates D235, D240)
+## D248. Every invitation is accepted at once, and a ban asks for no reason (asked by Clément, 2026-10-20; updates D235, D240)
 
 Clément: « Pas besoin de raison pour le ban »; « les demandes messages semblent
 toujours pas en auto acceptation… on devrait auto accepter ».

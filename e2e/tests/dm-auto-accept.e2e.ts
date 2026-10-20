@@ -1,5 +1,5 @@
 // A room someone invites the user to, direct or not, is joined at once: it
-// shows as a conversation, not as an invitation (D186, Dxxx).
+// shows as a conversation, not as an invitation (D186, D248).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 

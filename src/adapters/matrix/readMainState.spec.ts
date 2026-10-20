@@ -221,7 +221,7 @@ describe('readMainState', () => {
       expect(readMainState(await joinedRoom(false), ME).unreadCount).toBe(0)
     })
 
-    it('counts what came before the join in a group joined from an invitation (Dxxx)', async () => {
+    it('counts what came before the join in a group joined from an invitation (D248)', async () => {
       const room = await joinedRoom(false)
       const member = new RoomMember(ROOM_ID, ME)
       member.events.member = new MatrixEvent({
