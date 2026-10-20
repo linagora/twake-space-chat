@@ -170,8 +170,7 @@ export class InMemoryRoomManagement implements RoomManagement {
     return this.#write(() => this.publicPageSwitches.push({ roomId, enabled }))
   }
 
-  readonly banned: { roomId: string; userId: string; reason: string | null }[] =
-    []
+  readonly banned: { roomId: string; userId: string }[] = []
   readonly unbanned: { roomId: string; userId: string }[] = []
   bannedMembers = new Map<string, RoomMemberDetail[]>()
 
@@ -186,10 +185,9 @@ export class InMemoryRoomManagement implements RoomManagement {
 
   saveMemberBan(
     roomId: string,
-    userId: string,
-    reason: string | null
+    userId: string
   ): Promise<Result<RoomManagementError>> {
-    return this.#write(() => this.banned.push({ roomId, userId, reason }))
+    return this.#write(() => this.banned.push({ roomId, userId }))
   }
 
   saveMemberUnban(

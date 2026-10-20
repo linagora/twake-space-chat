@@ -3,7 +3,8 @@ import {
   EventType,
   MatrixEvent,
   ReceiptType,
-  Room
+  Room,
+  RoomMember
 } from 'matrix-js-sdk'
 
 import { readMainState } from './readMainState'
@@ -218,6 +219,18 @@ describe('readMainState', () => {
 
     it('reads what came before the join as read in any other room', async () => {
       expect(readMainState(await joinedRoom(false), ME).unreadCount).toBe(0)
+    })
+
+    it('counts what came before the join in a group joined from an invitation (D248)', async () => {
+      const room = await joinedRoom(false)
+      const member = new RoomMember(ROOM_ID, ME)
+      member.events.member = new MatrixEvent({
+        type: EventType.RoomMember,
+        content: { membership: 'join' },
+        unsigned: { prev_content: { membership: 'invite' } }
+      })
+      jest.spyOn(room, 'getMember').mockReturnValue(member)
+      expect(readMainState(room, ME).unreadCount).toBe(2)
     })
   })
 })

@@ -7,17 +7,18 @@ import {
   EyeClosed,
   Icon,
   Logout,
-  Star,
-  StarOutline,
+  Pin,
+  Sound,
   Trash
 } from '@linagora/twake-icons'
-import { Alert, Snackbar } from '@linagora/twake-mui'
+import { Alert, Snackbar, useTheme } from '@linagora/twake-mui'
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { isUnread, type RoomTag } from '@/domain/readState'
 import { type Result } from '@/domain/result'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { MessageToolbarMenu } from '@/ds/MessageToolbar/MessageToolbar'
+import { VolumeOff } from '@/ds/icons'
 
 import { ConfirmDialog } from './ConfirmDialog'
 import { useChatApp } from './chatAppContext'
@@ -25,7 +26,7 @@ import { describeError } from './describeError'
 import { useI18n } from './useI18n'
 
 /**
- * Read or unread, favourite, select, leave (delete for a direct
+ * Read or unread, mute, pin (a favourite), select, leave (delete for a direct
  * message, D225): from the room list.
  */
 export function RoomRowMenu({
@@ -40,6 +41,7 @@ export function RoomRowMenu({
   onLeft: () => void
 }): ReactElement {
   const { t } = useI18n()
+  const theme = useTheme()
   const { app } = useChatApp()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   // Right click on the row: the same menu, at the pointer (the button stays
@@ -66,6 +68,7 @@ export function RoomRowMenu({
   const isDirect = entry.room.kind === 'direct'
   const label = t('rooms.options', { name: entry.room.name })
   const tag = entry.tag ?? null
+  const isMuted = entry.notificationLevel === 'none'
   const run = (action: Promise<Result<string>>): void => {
     setAnchor(null)
     setPoint(null)
@@ -123,13 +126,22 @@ export function RoomRowMenu({
             }
           },
           {
-            label:
-              tag === 'favourite'
-                ? t('rooms.removeFavourite')
-                : t('rooms.addFavourite'),
-            icon: (
-              <Icon icon={tag === 'favourite' ? StarOutline : Star} size={16} />
-            ),
+            label: isMuted ? t('rooms.unmute') : t('rooms.bulkMute'),
+            icon: <Icon icon={isMuted ? Sound : VolumeOff} size={16} />,
+            'data-testid': 'toggle-mute',
+            onClick: () => {
+              run(
+                app.rooms.setNotificationLevel(
+                  entry.room.id,
+                  isMuted ? 'all' : 'none',
+                  'pointer'
+                )
+              )
+            }
+          },
+          {
+            label: tag === 'favourite' ? t('rooms.unpin') : t('rooms.pin'),
+            icon: <Icon icon={Pin} size={16} />,
             'data-testid': 'toggle-favourite',
             onClick: () => {
               toggleTag('favourite')
@@ -143,7 +155,13 @@ export function RoomRowMenu({
           },
           {
             label: t(isDirect ? 'header.deleteChat' : 'settings.leave'),
-            icon: <Icon icon={isDirect ? Trash : Logout} size={16} />,
+            icon: (
+              <Icon
+                icon={isDirect ? Trash : Logout}
+                size={16}
+                color={theme.vars.palette.error.main}
+              />
+            ),
             'data-testid': isDirect ? 'row-delete-chat' : 'row-leave-room',
             isDestructive: true,
             onClick: () => {

@@ -5,7 +5,6 @@
 import { type ReactElement, type ReactNode } from 'react'
 
 import {
-  Check,
   Cube,
   Globe,
   Icon,
@@ -14,7 +13,13 @@ import {
   Pin,
   Videos
 } from '@linagora/twake-icons'
-import { Box, ListItemButton, Typography, useTheme } from '@linagora/twake-mui'
+import {
+  Box,
+  Checkbox,
+  ListItemButton,
+  Typography,
+  useTheme
+} from '@linagora/twake-mui'
 
 import { AssistantMark } from '@/ds/AssistantMark/AssistantMark'
 import { Highlight } from '@/ds/Highlight/Highlight'
@@ -538,24 +543,16 @@ export function RoomRow({
           component="span"
           aria-hidden
           data-testid="room-row-check"
-          sx={{
-            flexShrink: 0,
-            width: 20,
-            height: 20,
-            // A square at the end of the row (Figma « Unselect »)
-            borderRadius: '4px',
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            border: 2,
-            borderColor: selection.isChecked
-              ? 'primary.main'
-              : 'text.secondary',
-            color: 'primary.contrastText',
-            backgroundColor: selection.isChecked ? 'primary.main' : undefined
-          }}
+          sx={{ flexShrink: 0, display: 'inline-flex' }}
         >
-          {selection.isChecked ? <Icon icon={Check} size={14} /> : null}
+          {/* The row is the control: the box only shows its state */}
+          <Checkbox
+            checked={selection.isChecked}
+            disableRipple
+            // Not a control of its own: out of the tab order and of the tree
+            slotProps={{ input: { disabled: true } }}
+            sx={{ p: 0, pointerEvents: 'none' }}
+          />
         </Box>
       ) : null}
     </ListItemButton>
