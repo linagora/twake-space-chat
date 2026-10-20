@@ -5120,7 +5120,7 @@ everywhere, following the Figma design.
 - « New folder » (D237): a search field above the chats to put in it, and
   no chat without a name, which could not be told apart.
 
-## Dxxx. Loading screen of the Flutter client, with its Lottie (asked by Clément, 2026-10-20)
+## D268. Loading screen of the Flutter client, with its Lottie (asked by Clément, 2026-10-20)
 
 Request: « Pour le loader au début, là c'est une sorte de circular avec truc
 connexion : reprends le design de l'écran de loading de Flutter pour ce
