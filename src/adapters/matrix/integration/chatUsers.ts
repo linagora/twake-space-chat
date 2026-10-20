@@ -1,6 +1,7 @@
 // Users of the stack of e2e/docker, signed in by password, each with the app.
 import { createClient } from 'matrix-js-sdk'
 
+import { wait } from '@/adapters/http'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { InMemorySearchIndex } from '@/adapters/memory/InMemorySearchIndex'
 import { createChatApp, type ChatApp } from '@/app/createChatApp'
@@ -44,6 +45,8 @@ export async function startUser(
     isNewDevice?: boolean
     /** The user does not prove who they are again (a popup closed). */
     refusesReauthentication?: boolean
+    /** How long the user takes to prove who they are (an SSO popup). */
+    proofDelayMs?: number
   } = {}
 ): Promise<ChatUser> {
   if (!options.isNewDevice) await registerUser(HOMESERVER, username, PASSWORD)
@@ -71,6 +74,7 @@ export async function startUser(
           const session = (error as { data?: { session?: string } }).data
             ?.session
           if (!session || options.refusesReauthentication) throw error
+          await wait(options.proofDelayMs ?? 0)
           await makeRequest({
             type: 'm.login.password',
             identifier: { type: 'm.id.user', user: username },

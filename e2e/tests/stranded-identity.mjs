@@ -62,12 +62,21 @@ try {
     )
     if (!deleted.ok) throw new Error(JSON.stringify(deleted.json))
   }
-  await call(
-    'PUT',
-    `/_matrix/client/v3/user/${encodeURIComponent(login.user_id)}/account_data/m.secret_storage.default_key`,
-    token,
-    {}
-  )
+  // Its secrets too: a key kept by ToM from that run would put it back
+  for (const type of [
+    'm.secret_storage.default_key',
+    'm.cross_signing.master',
+    'm.cross_signing.self_signing',
+    'm.cross_signing.user_signing',
+    'm.megolm_backup.v1'
+  ]) {
+    await call(
+      'PUT',
+      `/_matrix/client/v3/user/${encodeURIComponent(login.user_id)}/account_data/${type}`,
+      token,
+      {}
+    )
+  }
 
   // A new identity, whose private keys leave with this device
   const client = createClient({

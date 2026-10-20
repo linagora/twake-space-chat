@@ -1,4 +1,4 @@
-import { Method, type MatrixClient } from 'matrix-js-sdk'
+import { MatrixError, Method, type MatrixClient } from 'matrix-js-sdk'
 import {
   CryptoEvent,
   type CryptoApi,
@@ -55,7 +55,6 @@ const TRACKING_POLL_MS = 500
 /** How long the sync may take to bring back the key of the secret storage. */
 const STORAGE_ECHO_TRIES = 50
 const STORAGE_ECHO_POLL_MS = 200
-
 export class MatrixEncryption implements Encryption {
   readonly #client: MatrixClient
   readonly #recoveryKey: RecoveryKeyHolder
@@ -367,6 +366,42 @@ export class MatrixEncryption implements Encryption {
       ? this.#reauthenticate(makeRequest)
       : makeRequest(null).then(() => undefined)
 
+  /**
+   * `#authenticate`, with whether the server asked for the proof: a failure
+   * after that is the proof refused (`reauthentication_failed`), any other
+   * a plain request that failed.
+   */
+  #proofOfIdentity(): {
+    authenticate: UIAuthCallback<void>
+    failure: () => 'reauthentication_failed' | 'request_failed'
+  } {
+    let asked = false
+    return {
+      authenticate: makeRequest =>
+        this.#authenticate(async auth => {
+          try {
+            await makeRequest(auth)
+          } catch (error) {
+            if (
+              error instanceof MatrixError &&
+              error.httpStatus === 401 &&
+              'flows' in error.data
+            ) {
+              asked = true
+            }
+            throw error
+          }
+        }),
+      failure: () => (asked ? 'reauthentication_failed' : 'request_failed')
+    }
+  }
+
+  /** Whether this device holds the three private keys of the identity. */
+  async #hasPrivateIdentity(crypto: CryptoApi): Promise<boolean> {
+    const keys = (await crypto.getCrossSigningStatus()).privateKeysCachedLocally
+    return keys.masterKey && keys.selfSigningKey && keys.userSigningKey
+  }
+
   async fetchDevices(): Promise<readonly Device[]> {
     const crypto = this.#client.getCrypto()
     const userId = this.#client.getUserId()
@@ -403,8 +438,9 @@ export class MatrixEncryption implements Encryption {
   async saveDeviceRemoval(
     deviceIds: readonly string[]
   ): Promise<Result<RemoveDeviceError>> {
+    const proof = this.#proofOfIdentity()
     try {
-      await this.#authenticate(async auth => {
+      await proof.authenticate(async auth => {
         await this.#client.deleteMultipleDevices(
           [...deviceIds],
           auth ?? undefined
@@ -412,7 +448,7 @@ export class MatrixEncryption implements Encryption {
       })
       return { ok: true }
     } catch {
-      return { ok: false, error: 'reauthentication_failed' }
+      return { ok: false, error: proof.failure() }
     }
   }
 
@@ -454,23 +490,40 @@ export class MatrixEncryption implements Encryption {
     // aside (its secrets stay), and put back if the server refuses. Once
     // accepted, the secret storage and the backup are replaced
     const storageKeyId = await this.#client.secretStorage.getDefaultKeyId()
+    const userId = this.#client.getUserId()
+    const deviceId = this.#client.getDeviceId()
+    const proof = this.#proofOfIdentity()
+    // While the user proves who they are, the sync still brings the identity
+    // the server publishes, the old one, and the crypto drops private keys
+    // that match no published identity (D282): the new ones are kept here
+    // from before the proof, and put back once the server has the new one
+    // (the bundle is untyped by the SDK: the JSON of the Rust crypto)
+    const kept: { secrets: object | null } = { secrets: null }
     try {
       if (storageKeyId) await this.#saveDefaultStorageKey(null)
       await crypto.bootstrapCrossSigning({
         setupNewCrossSigning: true,
-        authUploadDeviceSigningKeys: this.#authenticate
+        authUploadDeviceSigningKeys: async makeRequest => {
+          // Dropped already: the old identity stays, nothing published
+          kept.secrets =
+            ((await crypto.exportSecretsBundle?.()) as object | undefined) ??
+            null
+          await proof.authenticate(makeRequest)
+        }
       })
+      if (userId) await crypto.getUserDeviceInfo([userId], true)
+      if (kept.secrets && !(await this.#hasPrivateIdentity(crypto))) {
+        await crypto.importSecretsBundle?.(kept.secrets)
+      }
     } catch {
       if (storageKeyId) {
         await this.#saveDefaultStorageKey(storageKeyId).catch(() => undefined)
       }
-      return { ok: false, error: 'reauthentication_failed' }
+      return { ok: false, error: proof.failure() }
     }
     const created = await this.#createRecovery({ hasCrossSigning: true })
     // As after a verification: this device signed by the new identity, the
     // signature read back from the server, or it would say it is not verified
-    const userId = this.#client.getUserId()
-    const deviceId = this.#client.getDeviceId()
     if (created.ok && userId && deviceId) {
       await crypto.crossSignDevice(deviceId).catch(() => null)
       await crypto.getUserDeviceInfo([userId], true).catch(() => null)
@@ -515,14 +568,15 @@ export class MatrixEncryption implements Encryption {
     const crypto = this.#client.getCrypto()
     if (!crypto) return { ok: false, error: 'request_failed' }
     if (!options.hasCrossSigning) {
+      const proof = this.#proofOfIdentity()
       try {
         await crypto.bootstrapCrossSigning({
           setupNewCrossSigning: true,
           // A first upload needs no proof of identity (MSC3967)
-          authUploadDeviceSigningKeys: this.#authenticate
+          authUploadDeviceSigningKeys: proof.authenticate
         })
       } catch {
-        return { ok: false, error: 'reauthentication_failed' }
+        return { ok: false, error: proof.failure() }
       }
     }
     try {

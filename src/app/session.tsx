@@ -30,6 +30,7 @@ import {
   isSessionValid,
   readRetryAfterSeconds
 } from '@/adapters/matrix/sessionStore'
+import { DEVICE_KEYS_DIVERGED } from '@/adapters/matrix/startMatrixChat'
 import { REKEY_MESSAGE } from '@/adapters/matrix/storeKey'
 import { discoverTwakeServices } from '@/adapters/tom/discoverTwakeServices'
 import { type TwakeServices } from '@/domain/twakeServices'
@@ -151,9 +152,12 @@ async function startOwnedSession(
   } catch (error) {
     const isRekey = error instanceof Error && error.message === REKEY_MESSAGE
     const isLost =
-      error instanceof Error && error.message === STORE_KEY_UNREADABLE
+      error instanceof Error &&
+      (error.message === STORE_KEY_UNREADABLE ||
+        error.message === DEVICE_KEYS_DIVERGED)
     if (!isRekey && !isLost) throw error
-    // A key that cannot be opened loses the keys of the device for good
+    // A key that cannot be opened, or a store the server does not know,
+    // loses the keys of the device for good
     if (isLost) {
       const { abandonDevice } = await import('@/adapters/matrix/rekeyDevice')
       await abandonDevice(sessionVault, credentials)

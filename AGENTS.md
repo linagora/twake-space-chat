@@ -292,7 +292,9 @@ answering its unsubscribe; nothing in `adapters/matrix/` may touch
 session (D218, `storageKey`): it stops a copy of the IndexedDB files, not a
 copy of the whole profile. A device whose store has no key (an old clear one)
 moves to a new device once its key backup is up to date (`rekeyDevice`); it
-is never opened with a key, nor wiped under the same device id. The recovery key is held in memory for
+is never opened with a key, nor wiped under the same device id. A store that
+is not the one the server knows for the device (`DEVICE_KEYS_DIVERGED`, D282)
+is abandoned at start, as one whose key is lost: a new device signs in. The recovery key is held in memory for
 the time of one verification (`RecoveryKeyHolder`), never stored. Never ask
 sliding sync for less state than `REQUIRED_STATE` of `startMatrixChat.ts`.
 
