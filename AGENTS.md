@@ -225,9 +225,9 @@ No file may import `posthog-js` (ESLint).
 
 ## Accessibility
 
-Every e2e test ends with axe (`e2e/tests/a11y.ts`): a violation fails it.
-Take colours from the theme (`src/app/theme.ts` corrects twake-mui for AA,
-DECISION.md D23) and, in `ds/`, from `theme.vars` so that they follow the
+Every e2e test ends with axe (`e2e/tests/a11y.ts`): a violation fails it,
+except the contrast of colours. Take colours from the theme, the palette of
+twake-mui untouched (DECISION.md Dxxx, reverses D23), and, in `ds/`, from `theme.vars` so that they follow the
 dark scheme. A list holds list items only; a new view focuses its title
 (`PaneHeader focusKey`). A button drawn as an icon is `ds/IconAction`: its
 name shows in a tooltip on hover and keyboard focus, never in a native

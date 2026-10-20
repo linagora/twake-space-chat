@@ -3,7 +3,9 @@ import { expect } from 'e2e'
 
 /**
  * The rules of RGAA 4.1 that axe can check: WCAG 2.1 and 2.2, levels A and
- * AA, then its best practices (landmarks, headings, one main...).
+ * AA, then its best practices (landmarks, headings, one main...). The
+ * contrast of colours is left out: the app takes the brand colours of
+ * twake-mui as they are (DECISION.md Dxxx, reverses D23).
  */
 const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
@@ -52,7 +54,8 @@ export async function expectNoAxeViolations(browser: Browser): Promise<void> {
     ).axe
     if (!axe) return ['axe-core is not loaded in the page']
     const result = await axe.run(document, {
-      runOnly: { type: 'tag', values: tags }
+      runOnly: { type: 'tag', values: tags },
+      rules: { 'color-contrast': { enabled: false } }
     })
     // The best practices, but on the page: a tooltip, a menu or a list of
     // choices floats outside the landmarks by nature (a portal at the end
