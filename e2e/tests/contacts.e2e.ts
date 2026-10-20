@@ -42,9 +42,14 @@ test('a user finds a contact in the address book and writes to them', async fixt
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
+  // Nothing selected: the empty state carries its illustration (Swann, V3)
+  const picture = screen.getByTestId('empty-illustration')
+  await expect(picture).toBeVisible()
+
   await screen.getByTestId('nav-contacts').click()
   const list = screen.getByTestId('contacts')
   const bob = screen.getByTestId('contact').filter({ hasText: 'bob' })
+  await expect(picture).toBeVisible()
   await expect(bob.first()).toBeVisible({ timeout: 30_000 })
   // Never the user: a conversation with oneself does not open
   await expect(list).not.toContainText('@alice:localhost')
