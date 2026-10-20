@@ -44,6 +44,86 @@ const makeRoom = async (events: MatrixEvent[]): Promise<Room> => {
   return room
 }
 
+const makeStateEvent = (
+  eventId: string,
+  sender: string,
+  type: string,
+  content: Record<string, unknown>,
+  ts: number
+): MatrixEvent =>
+  new MatrixEvent({
+    event_id: eventId,
+    room_id: ROOM_ID,
+    sender,
+    type,
+    state_key: sender,
+    origin_server_ts: ts,
+    content
+  })
+
+const makeRoomWithState = async (events: MatrixEvent[]): Promise<Room> => {
+  const client = createClient({
+    baseUrl: 'https://matrix.twake.app',
+    userId: ME
+  })
+  const room = new Room(ROOM_ID, client, ME)
+  await room.addLiveEvents(events, { addToState: true })
+  return room
+}
+
+const request = makeStateEvent(
+  '$req',
+  ALICE,
+  'app.twake.chat.assistant_request',
+  { assistant_id: '@bot_alice:twake.app', requested: true },
+  5
+)
+
+describe('readMainState and a request to bring an assistant in (D266)', () => {
+  it('counts a request waiting for the user like a mention', async () => {
+    const room = await makeRoomWithState([request])
+
+    expect(readMainState(room, ME)).toEqual({
+      unreadCount: 1,
+      mentionCount: 1,
+      latestEventId: '$req'
+    })
+  })
+
+  it('stops counting once the user answered it', async () => {
+    const answer = makeStateEvent(
+      '$ans',
+      ME,
+      'app.twake.chat.assistant_consent',
+      { answers: { '@bot_alice:twake.app': { accepted: true } } },
+      6
+    )
+    const room = await makeRoomWithState([request, answer])
+
+    expect(readMainState(room, ME).unreadCount).toBe(0)
+  })
+
+  it('stops counting once the room is read up to it', async () => {
+    const room = await makeRoomWithState([request])
+    room.addReceipt(makeReceipt('$req'))
+
+    expect(readMainState(room, ME).unreadCount).toBe(0)
+  })
+
+  it('counts nothing for a request the user sent', async () => {
+    const own = makeStateEvent(
+      '$own',
+      ME,
+      'app.twake.chat.assistant_request',
+      { assistant_id: '@bot_me:twake.app', requested: true },
+      5
+    )
+    const room = await makeRoomWithState([own])
+
+    expect(readMainState(room, ME).unreadCount).toBe(0)
+  })
+})
+
 describe('readMainState', () => {
   it('counts every message of others when the user never read the room', async () => {
     const room = await makeRoom([

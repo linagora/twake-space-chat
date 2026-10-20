@@ -5119,5 +5119,10 @@ everywhere, following the Figma design.
   pushes a user their own event. The push worker words it with
   `assistant_body` of the pusher.
 - The open app tells it as a mention with its own text, never the text of the
-  event (it has none). The unread count of the room is unchanged: a state
-  event is no message.
+  event (it has none).
+- A request from someone else, still standing and not answered by the user,
+  counts as one unread and one mention on the row and in the totals
+  (`readMainState`), as a mention does. It stops counting when the user
+  answers it (Oui / Non) or the room is read up to it: the read receipt
+  points to the request, which is the latest event of the room while it
+  waits.
