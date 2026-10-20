@@ -479,6 +479,7 @@
     "makeMember": "Rendi membro",
     "allowToPost": "Consenti di scrivere",
     "ban": "Bandisci",
+    "banName": "Bandisci %{name}",
     "banTitle": "Bandire %{name}?",
     "banText": "Lascia la stanza e non può rientrare finché il ban non viene revocato.",
     "banned": "Bannati",

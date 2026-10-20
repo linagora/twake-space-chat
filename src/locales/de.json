@@ -479,6 +479,7 @@
     "makeMember": "Zum Mitglied machen",
     "allowToPost": "Schreiben erlauben",
     "ban": "Sperren",
+    "banName": "%{name} sperren",
     "banTitle": "%{name} sperren?",
     "banText": "Die Person verlässt den Raum und kann nicht beitreten, bis die Sperre aufgehoben wird.",
     "banned": "Gesperrt",

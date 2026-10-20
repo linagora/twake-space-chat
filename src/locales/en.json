@@ -479,6 +479,7 @@
     "makeMember": "Make member",
     "allowToPost": "Allow to post",
     "ban": "Ban",
+    "banName": "Ban %{name}",
     "banTitle": "Ban %{name}?",
     "banText": "They leave the room and cannot join it again until the ban is lifted.",
     "banned": "Banned",

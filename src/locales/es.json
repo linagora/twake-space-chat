@@ -479,6 +479,7 @@
     "makeMember": "Hacer miembro",
     "allowToPost": "Permitir escribir",
     "ban": "Expulsar y vetar",
+    "banName": "Vetar a %{name}",
     "banTitle": "¿Vetar a %{name}?",
     "banText": "Sale de la sala y no puede volver a entrar hasta que se levante el veto.",
     "banned": "Vetados",

@@ -35,11 +35,11 @@ export type RoomKindBadge =
   'space' | 'channel' | 'public' | 'broadcast' | 'voice'
 
 const KIND_ICONS = {
-  space: <Icon icon={Cube} size={9} />,
-  channel: <Icon icon={Peoples} size={9} />,
-  public: <Icon icon={Globe} size={9} />,
-  broadcast: <Icon icon={Campaign} size={9} />,
-  voice: <Icon icon={Mic} size={9} />
+  space: <Icon icon={Cube} size={12} />,
+  channel: <Icon icon={Peoples} size={12} />,
+  public: <Icon icon={Globe} size={12} />,
+  broadcast: <Icon icon={Campaign} size={12} />,
+  voice: <Icon icon={Mic} size={12} />
 } satisfies Record<RoomKindBadge, ReactElement>
 
 export interface RoomRowProps {
@@ -342,7 +342,8 @@ export function RoomRow({
           <NameAvatar size={roomAvatarSize(depth, isDense)} name={name} />
         )}
         {kind && depth === 0 && !isDense ? (
-          // The kind, at a glance, in the bottom-right corner
+          // The kind, at a glance, in the bottom-right corner: 20 px on the
+          // avatar of 48 px, as the Figma list (Clément, 2026-10-20)
           <Box
             aria-hidden
             data-testid="room-kind-badge"
@@ -351,8 +352,8 @@ export function RoomRow({
               position: 'absolute',
               right: -2,
               bottom: -2,
-              width: 14,
-              height: 14,
+              width: 20,
+              height: 20,
               borderRadius: '50%',
               display: 'flex',
               alignItems: 'center',

@@ -94,6 +94,7 @@ export function parseTwakeServices(wellKnown: unknown): TwakeServices {
     invitationsEnabled: app.enable_invitations === true,
     // Allowed unless the homeserver says no
     profileUpdatesAllowed: app.matrix_profile_updates_allowed !== false,
+    bansEnabled: app.enable_bans === true,
     supportContact: typeof supportContact === 'string' ? supportContact : null,
     suggestionsUserId:
       typeof app.suggestions_user_id === 'string'
