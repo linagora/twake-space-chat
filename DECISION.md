@@ -582,7 +582,7 @@ endpoint is renewed at the next start of the app. The e2e stack points
 push services of the browsers are outside it, so the delivery itself is only
 checked by hand.
 
-## D23. Colours that pass AA, darker than the brand (decided, 2026-10-05; reversed by Dxxx, 2026-10-20)
+## D23. Colours that pass AA, darker than the brand (decided, 2026-10-05; reversed by D245, 2026-10-20)
 
 axe, run at the end of every e2e test, measured the twake-mui palette below
 the contrast RGAA 4.1 / WCAG 2.1 AA asks for text (4.5:1): the brand blue
@@ -776,7 +776,7 @@ and the « calls started from the header buttons of Twake Space » of D8.
 - The call button of the header (`CallButton`, `src/ui/Calls.tsx`) records
   the departure from D8.
 - The restyle of the room list, the header, the bubbles and the composer
-  (colours of the theme, D23, then Dxxx) applies as well.
+  (colours of the theme, D23, then D245) applies as well.
 
 ## D30. Calls: Chat's UI on Meet's backend, ToM as the MatrixRTC token service (decided by Clément, 2026-10-06; completes D25)
 
@@ -3263,7 +3263,7 @@ around the bar, 8 px between the field and the send button, the field
 rounded as a pill (24 px, half its height of one line). The tab of the
 formats starts past the round corner. The edge of the field keeps its own
 colour, darker than the mockup: 3:1 against the page (WCAG 1.4.11, D23;
-since Dxxx, the edge of twake-mui).
+since D245, the edge of twake-mui).
 The field stays 48 px high, with buttons of 40 px, where the mockup has
 44 and 36.
 
@@ -4843,7 +4843,7 @@ Four e2e failures after the batch of 2026-10-19.
 - **Assign roles** (D236): the member count and the arrow at the end of the
   row were stuck together; the end of a panel row spaces them by 8 px.
 
-## Dxxx. The brand colours of twake-mui, without the AA shades (asked by Clément, 2026-10-20; reverses D23)
+## D245. The brand colours of twake-mui, without the AA shades (asked by Clément, 2026-10-20; reverses D23)
 
 The design review V2 of Swann Maillard (Twake Notes, 2026-10-20) found the
 blue, the red and the shapes of Chat off the Library Twake: the primary is
@@ -4859,6 +4859,24 @@ brand colours everywhere over the AA shades of D23.
 - axe keeps every WCAG and best-practice rule but `color-contrast`
   (`e2e/tests/a11y.ts`): the brand blue is 3.6:1 on white, below the 4.5:1
   of AA, so Chat no longer passes AA on colours.
+
+## D246. Room list header, rows and icons (asked by Clément, 2026-10-20; design review V2 of Swann; updates D98, D191)
+
+Swann's items 7, 8, 9 and 14.
+
+- The room list header holds the folder and the « Create » actions only: the
+  assistant button is gone. « My assistant », « Activate my assistant » and
+  « Recover my assistant » (D98, D152) live in Settings › Assistant
+  (`ui/MyAssistantSetting`), which shows when ToM answers for the assistant or
+  the suggestions. Once its room exists, it stays pinned at the top of the
+  list.
+- « Create » is the `edit_square` icon of Library Twake, in a primary icon
+  button, in place of the pen.
+- A row of the list has the 48 px avatar of Figma (32 px under a space);
+  name in the primary text colour, preview and time in the secondary one;
+  the pin, mute and kind icons use the `action.active` token (the
+  « action/icon » of the library). The selected item of the bottom bar is the
+  primary blue on the `action.selected` pill, as Figma.
 
 ### Dxxx. Room info tabs on paper, Activity text colours (asked by Clément, 2026-10-20; design review V2 of Swann; updates D75, D179)
 
