@@ -91,12 +91,14 @@
     "emptySearch": "No conversation found.",
     "draft": "Draft: %{text}",
     "orderChoice": {
-      "sections": "Group by kind, under titles"
+      "sections": "Group by kind, under titles",
+      "recent": "Most recent first"
     },
     "hasAssistant": "Assistant present",
     "heading": "Chats",
     "viewSpaces": "Spaces",
-    "pinned": "Favourite"
+    "pinned": "Favourite",
+    "new": "New messages"
   },
   "chat": {
     "composer": "Message",
@@ -493,7 +495,7 @@
     "makeOwnerTextShared": "%{name} will have the same rights as you in this room. You cannot take this back yourself: only %{name} could."
   },
   "settings": {
-    "appearance": "Appearance",
+    "appearance": "Personalization",
     "about": "About",
     "back": "Back to the settings",
     "title": "Settings",
@@ -730,7 +732,17 @@
     },
     "language": "Language",
     "languageAuto": "As the browser",
-    "languageShared": "Your language comes from the Twake settings, shared by every Twake app."
+    "languageShared": "Your language comes from the Twake settings, shared by every Twake app.",
+    "wallpaper": "Chat background",
+    "wallpaperChoice": {
+      "default": "Twake gradient",
+      "none": "None",
+      "ocean": "Ocean",
+      "sunset": "Sunset",
+      "forest": "Forest"
+    },
+    "accessibility": "Accessibility",
+    "grayscale": "Shades of grey (colour blindness)"
   },
   "frame": {
     "offline": "You are offline. The chat will update when the connection is back.",
@@ -1172,5 +1184,17 @@
     "failed": "The folder could not be saved. Try again.",
     "delete": "Delete folder",
     "menu": "Rename or delete"
+  },
+  "personalize": {
+    "title": "Make Twake Chat yours",
+    "text": "Pick how the app looks. You can change it any time in Settings, Personalization.",
+    "order": "Room list",
+    "theme": "Theme",
+    "more": "More options",
+    "done": "Done",
+    "comfortable": "Airy",
+    "compact": "Compact",
+    "sections": "By category",
+    "recent": "Most recent first"
   }
 }

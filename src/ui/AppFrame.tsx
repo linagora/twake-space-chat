@@ -32,6 +32,7 @@ import { ChatShell, type ChatShellProps } from '@/ds/ChatShell/ChatShell'
 import { FeedbackButton } from './FeedbackButton'
 import { OfflineBanner } from './OfflineBanner'
 import { PersonAvatar } from './PersonAvatar'
+import { PersonalizeDialog } from './PersonalizeDialog'
 import { StatusDialog } from './StatusDialog'
 import { useChatApp } from './chatAppContext'
 import { ownProfileQuery, roomListQuery } from './queries'
@@ -116,6 +117,8 @@ export function FramedShell(
   return (
     <>
       <FeedbackButton />
+      {/* The first visit asks how the app should look (D261) */}
+      <PersonalizeDialog />
       <ChatShell
         {...props}
         banner={

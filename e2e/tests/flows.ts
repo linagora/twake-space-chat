@@ -5,21 +5,44 @@ import { findRoomId } from './rooms'
 
 export type Fixtures = Parameters<Parameters<typeof test>[1]>[0]
 
+/** As if the dialog of the first visit (D261) had been closed already. */
+export async function skipPersonalization({
+  browser
+}: Fixtures): Promise<void> {
+  await browser.evaluate(() => {
+    localStorage.setItem('twake-chat.personalized', '1')
+    return true
+  })
+}
+
 // Needs the stack of docker/ (scripts/start.sh) and its demo data
 export async function signIn(
-  { app, screen, browser }: Fixtures,
+  fixtures: Fixtures,
   user = 'alice',
   {
     rings = false,
-    sections = false
+    sections = false,
+    isFirstVisit = false
   }: {
     rings?: boolean
+    /** The dialog of the first visit shows (D261). */
+    isFirstVisit?: boolean
     /** The room list by kind under titles, not the Figma list (D190). */
     sections?: boolean
   } = {}
 ): Promise<void> {
+  const { app, screen, browser } = fixtures
   const account = credentials.user(user)
   await app.open('/')
+  // The dialog of the first visit (D261) would cover the screen
+  if (isFirstVisit) {
+    await browser.evaluate(() => {
+      localStorage.removeItem('twake-chat.personalized')
+      return true
+    })
+  } else {
+    await skipPersonalization(fixtures)
+  }
   // A call of another test rings every device of the account, and its
   // window covers the screen: « Do not disturb » on this device, unless
   // the test is about rings. Read when the page loads, after the SSO.

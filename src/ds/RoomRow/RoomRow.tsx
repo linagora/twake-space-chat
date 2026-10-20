@@ -51,8 +51,8 @@ export interface RoomRowProps {
   /** A picture of the room; initials when absent. */
   avatar?: ReactNode
   /**
-   * The reduced view of the list: a small avatar, the name and the unread
-   * count on one line, neither the time nor the last message.
+   * The compact view of the list: a 32 px avatar and tighter rows, the
+   * last message still shown (D261).
    */
   isDense?: boolean
   /** When the room last moved (« 10:34 », « Mon », « 28 Jul »). */
@@ -133,12 +133,15 @@ export interface RoomRowProps {
 const LEVEL_INDENT = 3
 /** The room a small button of the row takes, with a few pixels to spare. */
 const MENU_BUTTON_WIDTH = 32
-/** The avatar of a row at the top, of a room of a space, of the reduced view. */
-const AVATAR_SIZE = { top: 48, child: 32, dense: 24 }
+/** The avatar of a row at the top and of a room of a space, airy or compact. */
+const AVATAR_SIZE = { top: 48, child: 32 }
+const DENSE_AVATAR_SIZE = { top: 32, child: 24 }
 
 /** The size of the avatar of a row: 48 px as Figma, 32 px under a space. */
-export const roomAvatarSize = (depth: number, isDense: boolean): number =>
-  isDense ? AVATAR_SIZE.dense : depth > 0 ? AVATAR_SIZE.child : AVATAR_SIZE.top
+export const roomAvatarSize = (depth: number, isDense: boolean): number => {
+  const sizes = isDense ? DENSE_AVATAR_SIZE : AVATAR_SIZE
+  return depth > 0 ? sizes.child : sizes.top
+}
 
 /**
  * The unread count of a room, or of a folded section of the list: « @ »
@@ -266,7 +269,7 @@ export function RoomRow({
   const firstLine = preview ? firstPreviewLine(preview) : ''
   // Whether lines show under the name; the height does not depend on it
   const hasDetails =
-    !isDense && (Boolean(detail ?? sender ?? preview) || Boolean(participants))
+    Boolean(detail ?? sender ?? preview) || Boolean(participants)
 
   const badge = isUnread ? (
     <UnreadBadge
@@ -387,7 +390,7 @@ export function RoomRow({
               '&::first-letter': { textTransform: 'uppercase' },
               color: isSelected ? 'text.primary' : undefined,
               // Its marks right of it, the badge pushed right on its own
-              ...(isDense && { alignSelf: 'center' })
+              ...(!hasDetails && { alignSelf: 'center' })
             }}
           >
             <Highlight text={name} query={query} />
@@ -435,7 +438,7 @@ export function RoomRow({
               />
             </Box>
           ) : null}
-          {time && !isDense ? (
+          {time ? (
             <Typography
               variant="caption"
               color="text.secondary"
@@ -455,7 +458,7 @@ export function RoomRow({
               sx={{
                 display: 'flex',
                 alignSelf: 'center',
-                ml: time && !isDense ? 0 : 'auto'
+                ml: time ? 0 : 'auto'
               }}
             >
               {badge}

@@ -13,6 +13,15 @@ type RoomOrder = 'recent' | 'sections'
 export type TextSize = 'small' | 'normal' | 'large'
 /** `own-right`: own messages on the right; `left`: every message on the left. */
 export type BubbleAlign = 'own-right' | 'left'
+/** What lies behind a conversation: the Figma gradient, a plain paper, or another gradient. */
+export type Wallpaper = 'default' | 'none' | 'ocean' | 'sunset' | 'forest'
+export const WALLPAPERS: readonly Wallpaper[] = [
+  'default',
+  'none',
+  'ocean',
+  'sunset',
+  'forest'
+]
 
 export interface DisplayPreferences {
   clock: ClockFormat
@@ -24,6 +33,9 @@ export interface DisplayPreferences {
   language: 'auto' | SupportedLanguage
   /** Do not disturb: no dialog for an incoming call on this device. */
   doNotDisturb: boolean
+  wallpaper: Wallpaper
+  /** The whole app in shades of grey, for colour blindness. */
+  grayscale: boolean
 }
 
 const KEY = 'twake-chat.display'
@@ -34,7 +46,9 @@ const DEFAULTS: DisplayPreferences = {
   textSize: 'normal',
   bubbleAlign: 'own-right',
   language: 'auto',
-  doNotDisturb: false
+  doNotDisturb: false,
+  wallpaper: 'default',
+  grayscale: false
 }
 
 const listeners = new Set<() => void>()
@@ -66,7 +80,10 @@ export function readDisplayPreferences(): DisplayPreferences {
     bubbleAlign: value.bubbleAlign === 'left' ? 'left' : 'own-right',
     language:
       SUPPORTED_LANGUAGES.find(lang => lang === value.language) ?? 'auto',
-    doNotDisturb: value.doNotDisturb === true
+    doNotDisturb: value.doNotDisturb === true,
+    wallpaper:
+      WALLPAPERS.find(choice => choice === value.wallpaper) ?? 'default',
+    grayscale: value.grayscale === true
   }
   return cached
 }

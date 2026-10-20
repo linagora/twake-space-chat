@@ -91,12 +91,14 @@
     "emptySearch": "Nessuna conversazione trovata.",
     "draft": "Bozza: %{text}",
     "orderChoice": {
-      "sections": "Raggruppa per tipo, con titoli"
+      "sections": "Raggruppa per tipo, con titoli",
+      "recent": "Prima i più recenti"
     },
     "hasAssistant": "Assistente presente",
     "heading": "Chat",
     "viewSpaces": "Spazi",
-    "pinned": "Preferito"
+    "pinned": "Preferito",
+    "new": "Nuovi messaggi"
   },
   "chat": {
     "composer": "Messaggio",
@@ -493,7 +495,7 @@
     "makeOwnerTextShared": "%{name} avrà gli stessi diritti tuoi in questa stanza. Non potrai annullarlo da solo: solo %{name} potrebbe."
   },
   "settings": {
-    "appearance": "Aspetto",
+    "appearance": "Personalizzazione",
     "about": "Informazioni",
     "back": "Torna alle impostazioni",
     "title": "Impostazioni",
@@ -730,7 +732,17 @@
     },
     "language": "Lingua",
     "languageAuto": "Come il browser",
-    "languageShared": "La tua lingua viene dalle impostazioni Twake, comuni a tutte le app Twake."
+    "languageShared": "La tua lingua viene dalle impostazioni Twake, comuni a tutte le app Twake.",
+    "wallpaper": "Sfondo della chat",
+    "wallpaperChoice": {
+      "default": "Sfumatura Twake",
+      "none": "Nessuno",
+      "ocean": "Oceano",
+      "sunset": "Tramonto",
+      "forest": "Foresta"
+    },
+    "accessibility": "Accessibilità",
+    "grayscale": "Scala di grigi (daltonismo)"
   },
   "frame": {
     "offline": "Sei offline. La chat si aggiornerà al ritorno della connessione.",
@@ -1172,5 +1184,17 @@
     "failed": "Impossibile salvare la cartella. Riprova.",
     "delete": "Elimina cartella",
     "menu": "Rinomina o elimina"
+  },
+  "personalize": {
+    "title": "Personalizza Twake Chat",
+    "text": "Scegli l'aspetto dell'app. Puoi cambiarlo quando vuoi in Impostazioni, Personalizzazione.",
+    "order": "Elenco delle chat",
+    "theme": "Tema",
+    "more": "Altre opzioni",
+    "done": "Fatto",
+    "comfortable": "Ariosa",
+    "compact": "Compatta",
+    "sections": "Per categoria",
+    "recent": "I più recenti"
   }
 }

@@ -91,12 +91,14 @@
     "emptySearch": "No se encontró ninguna conversación.",
     "draft": "Borrador: %{text}",
     "orderChoice": {
-      "sections": "Agrupar por tipo, con títulos"
+      "sections": "Agrupar por tipo, con títulos",
+      "recent": "Los más recientes primero"
     },
     "hasAssistant": "Asistente presente",
     "heading": "Chats",
     "viewSpaces": "Espacios",
-    "pinned": "Favorito"
+    "pinned": "Favorito",
+    "new": "Mensajes nuevos"
   },
   "chat": {
     "composer": "Mensaje",
@@ -493,7 +495,7 @@
     "makeOwnerTextShared": "%{name} tendrá los mismos derechos que tú en esta sala. No podrás deshacerlo tú mismo: solo %{name} podría."
   },
   "settings": {
-    "appearance": "Apariencia",
+    "appearance": "Personalización",
     "about": "Acerca de",
     "back": "Volver a los ajustes",
     "title": "Ajustes",
@@ -730,7 +732,17 @@
     },
     "language": "Idioma",
     "languageAuto": "Como el navegador",
-    "languageShared": "Tu idioma viene de los ajustes de Twake, comunes a todas las aplicaciones Twake."
+    "languageShared": "Tu idioma viene de los ajustes de Twake, comunes a todas las aplicaciones Twake.",
+    "wallpaper": "Fondo del chat",
+    "wallpaperChoice": {
+      "default": "Degradado Twake",
+      "none": "Ninguno",
+      "ocean": "Océano",
+      "sunset": "Atardecer",
+      "forest": "Bosque"
+    },
+    "accessibility": "Accesibilidad",
+    "grayscale": "Escala de grises (daltonismo)"
   },
   "frame": {
     "offline": "Estás sin conexión. El chat se actualizará cuando vuelva la conexión.",
@@ -1172,5 +1184,17 @@
     "failed": "No se pudo guardar la carpeta. Inténtelo de nuevo.",
     "delete": "Eliminar carpeta",
     "menu": "Renombrar o eliminar"
+  },
+  "personalize": {
+    "title": "Personaliza Twake Chat",
+    "text": "Elige el aspecto de la app. Puedes cambiarlo cuando quieras en Ajustes, Personalización.",
+    "order": "Lista de chats",
+    "theme": "Tema",
+    "more": "Más opciones",
+    "done": "Listo",
+    "comfortable": "Espaciada",
+    "compact": "Compacta",
+    "sections": "Por categoría",
+    "recent": "Los más recientes"
   }
 }

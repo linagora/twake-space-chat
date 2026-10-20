@@ -18,10 +18,6 @@ import {
 import { Stack } from '@/ds/Stack/Stack'
 
 import { useChatApp } from './chatAppContext'
-import {
-  saveDisplayPreferences,
-  useDisplayPreferences
-} from './displayPreferences'
 import { useI18n } from './useI18n'
 
 type Kind = 'directMessages' | 'groups'
@@ -50,7 +46,6 @@ export function NotificationSettings(): ReactElement {
     onSuccess: () => queryClient.invalidateQueries({ queryKey })
   })
 
-  const { doNotDisturb } = useDisplayPreferences()
   const [device, setDevice] = useState(() =>
     app.notifications.fetchNotificationDevice()
   )
@@ -227,27 +222,6 @@ export function NotificationSettings(): ReactElement {
             />
           }
           label={t('notifications.showText')}
-        />
-        {/* This device only: the calls still show in their room */}
-        <FormControlLabel
-          control={
-            <Switch
-              checked={doNotDisturb}
-              slotProps={{
-                input: { 'data-testid': 'do-not-disturb' } as object
-              }}
-              onChange={(_event, checked) => {
-                saveDisplayPreferences({ doNotDisturb: checked })
-                app.tracking.trackUiAction({
-                  name: 'display_setting_changed',
-                  setting: 'do_not_disturb',
-                  value: String(checked),
-                  input: 'pointer'
-                })
-              }}
-            />
-          }
-          label={t('notifications.doNotDisturb')}
         />
       </FormControl>
     </Stack>

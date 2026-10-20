@@ -186,7 +186,7 @@ export function RoomList(): ReactElement {
   const [view, setView] = useState<RoomListView>('all')
   // Read again when a conversation gains or loses its draft
   useDraftsVersion()
-  // The reduced view of the settings: names and unread counts only
+  // The compact view of the settings: smaller avatars, tighter rows
   const display = useDisplayPreferences()
   const isDense = display.density === 'compact'
   // The selection mode (ORG-15): the ticked rooms, null when it is off, and
@@ -431,7 +431,9 @@ export function RoomList(): ReactElement {
             <PersonAvatar
               name={roomLabel(entry)}
               mxcUrl={entry.room.avatarUrl ?? null}
-              size={isAssistant ? 40 : roomAvatarSize(depth, isDense)}
+              size={
+                isAssistant && !isDense ? 40 : roomAvatarSize(depth, isDense)
+              }
               isAssistant={isAssistant}
             />
           ) : undefined
@@ -587,6 +589,7 @@ export function RoomList(): ReactElement {
     ...node.children.flatMap(inSpace)
   ]
   const lowPriority = visible.filter(entry => entry.tag === 'low_priority')
+  const isNew = (entry: RoomListEntry): boolean => isUnread(entry.unread)
   const favouriteRows = visible
     .filter(entry => entry.tag === 'favourite')
     .map(entry =>
@@ -658,6 +661,18 @@ export function RoomList(): ReactElement {
               title: t('rooms.favourites'),
               rows: favouriteRows
             },
+            // The rooms with new messages first; a channel of a space
+            // stays under its space (D261)
+            {
+              title: t('rooms.new'),
+              rows: [...arranged.channels, ...arranged.directs]
+                .filter(isNew)
+                .sort(
+                  (first, then) =>
+                    visible.indexOf(first) - visible.indexOf(then)
+                )
+                .map(entry => renderRow(entry, 0))
+            },
             {
               title: t('rooms.spaces'),
               rows: arranged.spaces.flatMap(node => renderSpace(node, 0)),
@@ -668,12 +683,19 @@ export function RoomList(): ReactElement {
             },
             {
               title: t('rooms.channels'),
-              rows: arranged.channels.map(entry => renderRow(entry, 0))
+              rows: arranged.channels
+                .filter(entry => !isNew(entry))
+                .map(entry => renderRow(entry, 0))
             },
             {
               title: t('rooms.directs'),
-              rows: arranged.directs.map(entry => renderRow(entry, 0)),
-              fold: { section: 'directs', entries: arranged.directs }
+              rows: arranged.directs
+                .filter(entry => !isNew(entry))
+                .map(entry => renderRow(entry, 0)),
+              fold: {
+                section: 'directs',
+                entries: arranged.directs.filter(entry => !isNew(entry))
+              }
             },
             {
               title: t('rooms.lowPriority'),

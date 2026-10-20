@@ -51,6 +51,54 @@ test('a user picks a 24-hour clock and a compact layout', async fixtures => {
   await screen.getByTestId('toggle-sections').click()
 })
 
+test('the first visit asks how the app looks, and the settings hold the rest', async fixtures => {
+  const { app, browser, screen } = fixtures
+  const name = `Personal ${String(Date.now())}`
+  await createRoom(name, 'something new')
+  await signIn(fixtures, 'alice', { isFirstVisit: true })
+
+  // Once per browser (D261): layout, order of the list, theme
+  const dialog = screen.getByTestId('personalize-dialog')
+  await expect(dialog).toBeVisible({ timeout: 30_000 })
+  await screen.getByTestId('personalize-sections').click()
+  await screen.getByTestId('personalize-compact').click()
+  await expectNoAxeViolations(browser)
+  await screen.getByTestId('personalize-done').click()
+  await expect(dialog).toHaveCount(0)
+
+  // By category, the rooms with new messages first
+  const list = screen.getByTestId('room-list')
+  await expect(list.getByText('New messages', { exact: true })).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(list.getByText(name)).toBeVisible()
+  await app.open('/')
+  await expect(list).toBeVisible({ timeout: 30_000 })
+  await expect(dialog).toHaveCount(0)
+
+  // Settings, Personalization: background, greys, do not disturb
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await screen.getByTestId('wallpaper-ocean').click()
+  await screen.getByTestId('toggle-grayscale').click()
+  await expect(screen.getByTestId('toggle-do_not_disturb')).toBeChecked()
+  const root = (): Promise<string> =>
+    browser.evaluate(() =>
+      [
+        document.documentElement.dataset.wallpaper,
+        document.documentElement.dataset.grayscale !== undefined
+      ].join(' ')
+    )
+  await expect.poll(root).toBe('ocean true')
+
+  // Back to the defaults for the tests that follow in this browser
+  await screen.getByTestId('wallpaper-default').click()
+  await screen.getByTestId('toggle-grayscale').click()
+  await screen.getByTestId('toggle-compact').click()
+  await screen.getByTestId('toggle-sections').click()
+  await expect.poll(root).toBe('default false')
+})
+
 test('the text of a message can stay out of the notifications', async fixtures => {
   const { screen } = fixtures
   await signIn(fixtures)

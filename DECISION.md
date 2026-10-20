@@ -5083,3 +5083,14 @@ everywhere, following the Figma design.
   timeline order.
 - Offered only when the user may send that state (`RoomPins.canChange`).
   The event is `message_pinned`, with `count`.
+
+## D261. A Personalization section and a dialog at the first visit (asked by Clément, 2026-10-20; updates D32, D190, D192)
+
+- The settings section « Appearance » is now « Personalization » (same route `/settings/appearance`). It holds the theme, the language, the layout (compact or airy), the order of the room list (by category or most recent first), the chat background, the text size, the alignment of the bubbles, the clock, shades of grey and « Do not disturb », which moves there from Notifications.
+- The first time the web app opens in a browser, once signed in, a dialog asks for the layout, the order of the room list and the theme. Each choice applies at once; « More options » opens the section, « Done » closes it. It never shows again in that browser (`twake-chat.personalized` in the storage of the browser), nor inside Twake Space, whose frame draws no app bar.
+- By category, a « New messages » section comes first, to keep the grouping without missing new messages, with the rooms and direct messages that have unread messages, newest first; they leave their own section while unread. A channel of a space stays under its space.
+- The compact view is now in between: 32 px avatars (24 px under a space) and tighter rows, but the last message and its time still show (updates D190, which showed the name and the count only). No separate avatar size: the compact view is the way to smaller avatars. The avatars of the messages stay 32 px.
+- The info of a room: the paper of the tabs goes down to the end of the side pane, so a short member list leaves no grey under it.
+- Chat background: the Figma gradient (default), none (the paper of the theme), ocean, sunset, forest: CSS gradients, each with its dark version. Offered only while the theme does not come from the common settings, as asked. None inside Twake Space (D99).
+- Shades of grey for colour blindness: `filter: grayscale(1)` on the root element.
+- Not done: the paddings of the room list (the compact view already reduces them) and a larger text size (« Large » already exists). The design waits for the review of Swann.

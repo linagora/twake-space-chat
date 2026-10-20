@@ -214,19 +214,19 @@ test('a user picks the language of the interface, kept on reload', async fixture
   await screen.getByRole('combobox', { name: 'Language' }).click()
   await screen.getByRole('option', { name: 'Français' }).click()
   await expect(
-    screen.getByRole('heading', { name: 'Apparence', level: 1 })
+    screen.getByRole('heading', { name: 'Personnalisation', level: 1 })
   ).toBeVisible()
 
   await app.open('/settings/appearance')
   await expect(
-    screen.getByRole('heading', { name: 'Apparence', level: 1 })
+    screen.getByRole('heading', { name: 'Personnalisation', level: 1 })
   ).toBeVisible({ timeout: 30_000 })
 
   // Back to the language of the browser for the tests that follow
   await screen.getByRole('combobox', { name: 'Langue' }).click()
   await screen.getByRole('option', { name: 'Comme le navigateur' }).click()
   await expect(
-    screen.getByRole('heading', { name: 'Appearance', level: 1 })
+    screen.getByRole('heading', { name: 'Personalization', level: 1 })
   ).toBeVisible()
 })
 

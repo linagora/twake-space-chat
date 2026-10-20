@@ -122,7 +122,12 @@ test('the list shows every room most recent first, each space with its rooms, th
   await screen.getByTestId('toggle-sections').click()
   await screen.getByTestId('nav-chat').click()
   await expect(screen.getByRole('heading', { name: 'Spaces' })).toBeVisible()
-  await expect.poll(() => isFirst(channel, room)).toBe(true)
+  // The room with a new message comes first, under « New messages » (D261)
+  await expect(
+    screen.getByRole('heading', { name: 'New messages' })
+  ).toBeVisible()
+  await expect.poll(() => isFirst('New messages', room)).toBe(true)
+  await expect.poll(() => isFirst(room, space)).toBe(true)
 
   // Kept on the device
   await app.open('/')
@@ -145,8 +150,11 @@ test('a favourite space stays in the tree with its channel, and a favourite chan
   const channel = `Fav leaf ${stamp}`
   await createSpaceWithChannel(space, channel)
   await signIn(fixtures, 'alice', { sections: true })
+  // By its name: the favourite channel also names its space below its own
   const row = (name: string) =>
-    screen.getByTestId('room-row').filter({ hasText: name })
+    screen.getByTestId('room-row').filter({
+      has: screen.getByTestId('room-name').getByText(name, { exact: true })
+    })
   await expect(row(space)).toBeVisible({ timeout: 30_000 })
 
   // Both favourite: each is in Favourites and the space keeps its channel

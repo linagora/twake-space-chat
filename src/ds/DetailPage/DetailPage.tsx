@@ -26,7 +26,9 @@ export function DetailPage({
     <Box
       data-testid={testId}
       sx={{
-        ...(isInScroller ? {} : { flex: 1, minHeight: 0 }),
+        // In a scroller, at least its height: the paper at the end fills
+        // what a short list leaves (D261)
+        ...(isInScroller ? { minHeight: '100%' } : { flex: 1, minHeight: 0 }),
         display: 'flex',
         flexDirection: 'column',
         // Arrives from the side it opens from (D34)
@@ -52,7 +54,7 @@ export function DetailPage({
         // in the scroller, or the page under it could scroll too
         sx={
           isInScroller
-            ? {}
+            ? { flex: 1, display: 'flex', flexDirection: 'column' }
             : { flex: 1, minHeight: 0, overflowY: 'auto', position: 'relative' }
         }
       >
@@ -98,7 +100,11 @@ export function DetailSurface({
   'data-testid'?: string
 }): ReactElement {
   return (
-    <Box data-testid={testId} sx={{ backgroundColor: 'background.paper' }}>
+    // Down to the end of the page: no grey under a short list
+    <Box
+      data-testid={testId}
+      sx={{ flexGrow: 1, backgroundColor: 'background.paper' }}
+    >
       {children}
     </Box>
   )

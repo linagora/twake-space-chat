@@ -180,7 +180,14 @@ export type UiActionEvent =
         | 'bubble_align'
         | 'language'
         | 'do_not_disturb'
+        | 'wallpaper'
+        | 'grayscale'
       value: string
+      input: InputMethod
+    }
+  | {
+      name: 'personalize_dialog_closed'
+      action: 'done' | 'more_options'
       input: InputMethod
     }
   | { name: 'common_settings_opened'; input: InputMethod }

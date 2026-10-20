@@ -23,7 +23,9 @@ import {
   useDisplayPreferences,
   type BubbleAlign,
   type ClockFormat,
-  type TextSize
+  type DisplayPreferences,
+  type TextSize,
+  WALLPAPERS
 } from './displayPreferences'
 import { useSharedLanguage } from './sharedLanguage'
 import { useAutoplay } from './useAutoplay'
@@ -47,6 +49,45 @@ const LANGUAGE_NAMES: Record<SupportedLanguage, string> = {
   it: 'Italiano',
   ru: 'Русский',
   vi: 'Tiếng Việt'
+}
+
+/** A yes or no choice of this device, tracked as the others. */
+function PreferenceSwitch({
+  setting,
+  preference,
+  label
+}: {
+  setting: 'grayscale' | 'do_not_disturb'
+  preference: 'grayscale' | 'doNotDisturb'
+  label: string
+}): ReactElement {
+  const { app } = useChatApp()
+  const display = useDisplayPreferences()
+  return (
+    <FormControlLabel
+      control={
+        <Switch
+          checked={display[preference]}
+          slotProps={{
+            input: { 'data-testid': `toggle-${setting}` } as object
+          }}
+          onChange={(_event, checked) => {
+            const change: Partial<DisplayPreferences> = {
+              [preference]: checked
+            }
+            saveDisplayPreferences(change)
+            app.tracking.trackUiAction({
+              name: 'display_setting_changed',
+              setting,
+              value: String(checked),
+              input: 'pointer'
+            })
+          }}
+        />
+      }
+      label={label}
+    />
+  )
 }
 
 /** The link to the page of the common settings, where shared choices change. */
@@ -230,6 +271,44 @@ export function AppearanceSettings({ label }: { label: string }): ReactElement {
         }
         label={t('display.autoplay')}
       />
+      {/* Chosen with the theme: not while the common settings decide (D261) */}
+      {!themeMode.shared && (
+        <>
+          <Typography variant="subtitle2" component="h2">
+            {t('display.wallpaper')}
+          </Typography>
+          <RadioGroup
+            aria-label={t('display.wallpaper')}
+            value={display.wallpaper}
+            onChange={(_event, value) => {
+              const wallpaper = WALLPAPERS.find(choice => choice === value)
+              if (!wallpaper) return
+              saveDisplayPreferences({ wallpaper })
+              app.tracking.trackUiAction({
+                name: 'display_setting_changed',
+                setting: 'wallpaper',
+                value: wallpaper,
+                input: 'pointer'
+              })
+            }}
+          >
+            {WALLPAPERS.map(choice => (
+              <FormControlLabel
+                key={choice}
+                value={choice}
+                control={
+                  <Radio
+                    slotProps={{
+                      input: { 'data-testid': `wallpaper-${choice}` } as object
+                    }}
+                  />
+                }
+                label={t(`display.wallpaperChoice.${choice}`)}
+              />
+            ))}
+          </RadioGroup>
+        </>
+      )}
       <Typography variant="subtitle2" component="h2">
         {t('display.textSize')}
       </Typography>
@@ -263,6 +342,23 @@ export function AppearanceSettings({ label }: { label: string }): ReactElement {
           />
         ))}
       </RadioGroup>
+      <Typography variant="subtitle2" component="h2">
+        {t('display.accessibility')}
+      </Typography>
+      <PreferenceSwitch
+        setting="grayscale"
+        preference="grayscale"
+        label={t('display.grayscale')}
+      />
+      <Typography variant="subtitle2" component="h2">
+        {t('notifications.title')}
+      </Typography>
+      {/* This device only: the calls still show in their room */}
+      <PreferenceSwitch
+        setting="do_not_disturb"
+        preference="doNotDisturb"
+        label={t('notifications.doNotDisturb')}
+      />
       <Typography variant="subtitle2" component="h2">
         {t('display.align')}
       </Typography>

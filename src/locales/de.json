@@ -91,12 +91,14 @@
     "emptySearch": "Keine Unterhaltung gefunden.",
     "draft": "Entwurf: %{text}",
     "orderChoice": {
-      "sections": "Nach Art gruppieren, mit Überschriften"
+      "sections": "Nach Art gruppieren, mit Überschriften",
+      "recent": "Neueste zuerst"
     },
     "hasAssistant": "Assistent anwesend",
     "heading": "Chats",
     "viewSpaces": "Spaces",
-    "pinned": "Favorit"
+    "pinned": "Favorit",
+    "new": "Neue Nachrichten"
   },
   "chat": {
     "composer": "Nachricht",
@@ -493,7 +495,7 @@
     "makeOwnerTextShared": "%{name} hat in diesem Raum dieselben Rechte wie Sie. Sie können das nicht selbst rückgängig machen: nur %{name} könnte es."
   },
   "settings": {
-    "appearance": "Darstellung",
+    "appearance": "Personalisierung",
     "about": "Über",
     "back": "Zurück zu den Einstellungen",
     "title": "Einstellungen",
@@ -730,7 +732,17 @@
     },
     "language": "Sprache",
     "languageAuto": "Wie der Browser",
-    "languageShared": "Ihre Sprache kommt aus den Twake-Einstellungen, die alle Twake-Apps teilen."
+    "languageShared": "Ihre Sprache kommt aus den Twake-Einstellungen, die alle Twake-Apps teilen.",
+    "wallpaper": "Chat-Hintergrund",
+    "wallpaperChoice": {
+      "default": "Twake-Verlauf",
+      "none": "Keiner",
+      "ocean": "Ozean",
+      "sunset": "Sonnenuntergang",
+      "forest": "Wald"
+    },
+    "accessibility": "Barrierefreiheit",
+    "grayscale": "Graustufen (Farbenblindheit)"
   },
   "frame": {
     "offline": "Sie sind offline. Der Chat wird aktualisiert, sobald die Verbindung wieder da ist.",
@@ -1172,5 +1184,17 @@
     "failed": "Der Ordner konnte nicht gespeichert werden. Versuchen Sie es erneut.",
     "delete": "Ordner löschen",
     "menu": "Umbenennen oder löschen"
+  },
+  "personalize": {
+    "title": "Gestalten Sie Twake Chat",
+    "text": "Wählen Sie das Aussehen der App. Sie können es jederzeit unter Einstellungen, Personalisierung ändern.",
+    "order": "Chatliste",
+    "theme": "Design",
+    "more": "Weitere Optionen",
+    "done": "Fertig",
+    "comfortable": "Luftig",
+    "compact": "Kompakt",
+    "sections": "Nach Kategorie",
+    "recent": "Neueste zuerst"
   }
 }

@@ -91,12 +91,14 @@
     "emptySearch": "Aucune conversation trouvée.",
     "draft": "Brouillon : %{text}",
     "orderChoice": {
-      "sections": "Regrouper par type, sous des titres"
+      "sections": "Regrouper par type, sous des titres",
+      "recent": "Les plus récents d'abord"
     },
     "hasAssistant": "Assistant présent",
     "heading": "Discussions",
     "viewSpaces": "Espaces",
-    "pinned": "Favori"
+    "pinned": "Favori",
+    "new": "Nouveaux messages"
   },
   "chat": {
     "composer": "Message",
@@ -493,7 +495,7 @@
     "makeOwnerTextShared": "%{name} aura les mêmes droits que vous dans ce salon. Vous ne pourrez pas revenir en arrière vous-même : seul %{name} le pourrait."
   },
   "settings": {
-    "appearance": "Apparence",
+    "appearance": "Personnalisation",
     "about": "À propos",
     "back": "Retour aux réglages",
     "title": "Réglages",
@@ -730,7 +732,17 @@
     },
     "language": "Langue",
     "languageAuto": "Comme le navigateur",
-    "languageShared": "Votre langue vient des paramètres Twake, communs à toutes les applications Twake."
+    "languageShared": "Votre langue vient des paramètres Twake, communs à toutes les applications Twake.",
+    "wallpaper": "Fond de discussion",
+    "wallpaperChoice": {
+      "default": "Dégradé Twake",
+      "none": "Aucun",
+      "ocean": "Océan",
+      "sunset": "Coucher de soleil",
+      "forest": "Forêt"
+    },
+    "accessibility": "Accessibilité",
+    "grayscale": "Nuances de gris (daltonisme)"
   },
   "frame": {
     "offline": "Vous êtes hors ligne. La conversation se mettra à jour au retour de la connexion.",
@@ -1172,5 +1184,17 @@
     "failed": "Le dossier n’a pas pu être enregistré. Réessayez.",
     "delete": "Supprimer le dossier",
     "menu": "Renommer ou supprimer"
+  },
+  "personalize": {
+    "title": "Personnalisez Twake Chat",
+    "text": "Choisissez l'apparence de l'app. Vous pourrez la changer à tout moment dans Paramètres, Personnalisation.",
+    "order": "Liste des discussions",
+    "theme": "Thème",
+    "more": "Plus d'options",
+    "done": "Terminer",
+    "comfortable": "Aérée",
+    "compact": "Compacte",
+    "sections": "Par catégorie",
+    "recent": "Les plus récents"
   }
 }
