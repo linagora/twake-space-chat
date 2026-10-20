@@ -4859,3 +4859,14 @@ brand colours everywhere over the AA shades of D23.
 - axe keeps every WCAG and best-practice rule but `color-contrast`
   (`e2e/tests/a11y.ts`): the brand blue is 3.6:1 on white, below the 4.5:1
   of AA, so Chat no longer passes AA on colours.
+
+### Dxxx. Room info tabs on paper, Activity text colours (asked by Clément, 2026-10-20; design review V2 of Swann; updates D75, D179)
+
+- The Members / Media / Links / Files tabs and their content sit on the
+  `background.paper` of the theme, apart from the grey info area above them
+  (`info-tabs-surface` in `InfoPanel`). Selected tab and primary buttons keep
+  the primary colour of twake-mui.
+- Activity rows follow Library Twake 18798-2695: the author in the primary
+  text colour, the action, time, room and quoted message in the secondary one
+  (set by `sx`, as the `color` prop of a caption was drawn primary), the
+  action at weight 400.

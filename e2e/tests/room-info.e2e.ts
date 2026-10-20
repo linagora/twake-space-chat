@@ -36,6 +36,17 @@ test('a user adds members to a room from its info, checking them in a list', asy
   await expect(alice).toContainText('@alice:localhost')
   await expect(alice).toContainText('Owner')
 
+  // Tabs and members sit on the paper, apart from the grey info above (#19)
+  const surfaces = await browser.evaluate(() => {
+    const bg = (id: string): string | null => {
+      const el = document.querySelector(`[data-testid="${id}"]`)
+      return el ? getComputedStyle(el).backgroundColor : null
+    }
+    return { tabs: bg('info-tabs-surface'), hero: bg('detail-hero') }
+  })
+  expect(surfaces.tabs).not.toBeNull()
+  expect(surfaces.tabs).not.toBe(surfaces.hero)
+
   // « Add members »: nothing to add until someone is checked
   await panel.getByTestId('invite-member').click()
   const submit = screen.getByTestId('add-members-submit')
