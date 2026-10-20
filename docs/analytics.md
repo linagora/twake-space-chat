@@ -176,7 +176,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `message_forward_failed` | | `roomId`, `errorCode` |
 | `message_asked_assistant` | A message of a conversation sent to the assistant on request (D74), with what to do with it (D201) | `roomId`, `input`, `task`: `email`, `task` or `meeting`, absent for a plain request |
 | `message_ask_assistant_failed` | | `roomId`, `errorCode` |
-| `message_pinned` | A message pinned or unpinned for every member | `roomId`, `isPinned`: boolean, `input` |
+| `message_pinned` | A message pinned or unpinned for every member | `roomId`, `isPinned`: boolean, `count`: number, `input` |
 | `message_pin_failed` | | `roomId`, `errorCode` |
 | `message_saved` | A message saved for the user alone, or forgotten | `roomId`, `isSaved`: boolean, `input` |
 | `message_save_failed` | | `roomId`, `errorCode` |
@@ -246,6 +246,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `notification_settings_failed` | | `errorCode` |
 | `private_receipts_changed` | The switch of private read receipts in the security settings | `isPrivate`, `input` |
 | `private_receipts_failed` | | `errorCode` |
+| `autoplay_changed` | The switch of animated images playing by themselves in the display settings | `isAutoplay`, `input` |
+| `autoplay_failed` | | `errorCode` |
 | `notification_device_changed` | Browser notifications, sound and the text of the message in them, on this device | `browser`: boolean, `sound`: boolean, `showText`: boolean, `permission`: `default`, `granted`, `denied`, `unsupported`, `input` |
 
 ### Rooms and people

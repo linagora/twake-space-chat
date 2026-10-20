@@ -506,6 +506,8 @@ export type AnalyticsEvent =
       name: 'message_pinned'
       roomId: string
       isPinned: boolean
+      /** How many messages were pinned or unpinned in the update. */
+      count: number
       input: InputMethod
     }
   | { name: 'message_pin_failed'; roomId: string; errorCode: string }
@@ -634,6 +636,8 @@ export type AnalyticsEvent =
   | { name: 'notification_settings_failed'; errorCode: string }
   | { name: 'private_receipts_changed'; isPrivate: boolean; input: InputMethod }
   | { name: 'private_receipts_failed'; errorCode: string }
+  | { name: 'autoplay_changed'; isAutoplay: boolean; input: InputMethod }
+  | { name: 'autoplay_failed'; errorCode: string }
   | {
       name: 'notification_device_changed'
       browser: boolean

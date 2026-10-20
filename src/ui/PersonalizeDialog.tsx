@@ -39,7 +39,7 @@ function isDone(): boolean {
 const THEME_MODES: readonly ThemeMode[] = ['system', 'light', 'dark']
 
 /**
- * The first visit of the web app asks how it should look (Dxxx): the room
+ * The first visit of the web app asks how it should look (D261): the room
  * list compact or airy, by kind or by last activity, and the theme. Each
  * choice applies at once; the rest is in the Personalization settings.
  */

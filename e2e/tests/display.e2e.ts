@@ -57,7 +57,7 @@ test('the first visit asks how the app looks, and the settings hold the rest', a
   await createRoom(name, 'something new')
   await signIn(fixtures, 'alice', { isFirstVisit: true })
 
-  // Once per browser (Dxxx): layout, order of the list, theme
+  // Once per browser (D261): layout, order of the list, theme
   const dialog = screen.getByTestId('personalize-dialog')
   await expect(dialog).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('personalize-sections').click()

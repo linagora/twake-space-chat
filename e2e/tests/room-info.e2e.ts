@@ -47,7 +47,7 @@ test('a user adds members to a room from its info, checking them in a list', asy
   expect(surfaces.tabs).not.toBeNull()
   expect(surfaces.tabs).not.toBe(surfaces.hero)
   // A short list: the paper goes down to the end of the pane, no grey
-  // under it (Dxxx)
+  // under it (D261)
   const gap = await browser.evaluate(() => {
     const surface = document.querySelector('[data-testid="info-tabs-surface"]')
     let scroller = surface?.parentElement ?? null

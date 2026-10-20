@@ -52,7 +52,7 @@ export interface RoomRowProps {
   avatar?: ReactNode
   /**
    * The compact view of the list: a 32 px avatar and tighter rows, the
-   * last message still shown (Dxxx).
+   * last message still shown (D261).
    */
   isDense?: boolean
   /** When the room last moved (« 10:34 », « Mon », « 28 Jul »). */

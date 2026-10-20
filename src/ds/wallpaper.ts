@@ -3,11 +3,11 @@
 // dark, `public/images/chat-bg-*.jpg`, D192). Inside Twake Space
 // (`data-embedded` on the root), none: the room is a part of Space, not of
 // Twake Chat (D99), on the paper of the theme as the rest of the page (ADR
-// 010 of Twake Space). The user may pick another one (Dxxx): `data-wallpaper`
+// 010 of Twake Space). The user may pick another one (D261): `data-wallpaper`
 // on the root, never set inside Twake Space.
 import { type Theme } from '@mui/material/styles'
 
-/** The other gradients of the settings, light then dark (Dxxx). */
+/** The other gradients of the settings, light then dark (D261). */
 const GRADIENTS: Record<string, readonly [string, string, string, string]> = {
   ocean: ['#dff3fb', '#c4d8f6', '#1b2c3c', '#22344f'],
   sunset: ['#fde8dc', '#f3d0e2', '#3a2630', '#2c2238'],

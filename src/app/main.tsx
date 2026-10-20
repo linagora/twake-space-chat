@@ -55,7 +55,7 @@ function Root(): ReactElement {
   useEffect(() => {
     document.documentElement.lang = lang
   }, [lang])
-  // The wallpaper and the greys of the settings (Dxxx); none inside Space (D99)
+  // The wallpaper and the greys of the settings (D261); none inside Space (D99)
   useEffect(() => {
     const root = document.documentElement.dataset
     if (!isEmbedded()) root.wallpaper = wallpaper

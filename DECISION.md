@@ -5064,7 +5064,27 @@ everywhere, following the Figma design.
   before (`ds/playAlone`), as the Flutter client does.
 - Analytics: `audio_played`; the download is `attachment_opened`.
 
-## Dxxx. A Personalization section and a dialog at the first visit (asked by Clément, 2026-10-20; updates D32, D190, D192)
+## D259. Animated images play by themselves only if the user wants it (asked by Clément, 2026-10-19; Notion comparison)
+
+- A switch « Autoplay animated images » in Settings > Appearance, kept per
+  user in the account data `app.twake.chat.autoplay` (`{ enabled }`), so it
+  follows the user on every device. As in Flutter, one switch.
+- Without a choice saved, it follows `prefers-reduced-motion`: reduced
+  motion means no autoplay.
+- Off, a GIF of the timeline (single message or album tile) shows its first
+  frame; a click opens the viewer, which plays it. Videos already wait for a
+  click. WebP and APNG are not covered.
+
+## D260. The selection bar pins or unpins all the ticked messages at once (asked by Clément, 2026-10-19; Notion comparison; completes D183)
+
+- The bar of the message selection mode (D183) gets « Pin », or « Unpin »
+  when every ticked message is already pinned. One `m.room.pinned_events`
+  update holds all of them (`savePinned` takes a list of messages), in
+  timeline order.
+- Offered only when the user may send that state (`RoomPins.canChange`).
+  The event is `message_pinned`, with `count`.
+
+## D261. A Personalization section and a dialog at the first visit (asked by Clément, 2026-10-20; updates D32, D190, D192)
 
 - The settings section « Appearance » is now « Personalization » (same route `/settings/appearance`). It holds the theme, the language, the layout (compact or airy), the order of the room list (by category or most recent first), the chat background, the text size, the alignment of the bubbles, the clock, shades of grey and « Do not disturb », which moves there from Notifications.
 - The first time the web app opens in a browser, once signed in, a dialog asks for the layout, the order of the room list and the theme. Each choice applies at once; « More options » opens the section, « Done » closes it. It never shows again in that browser (`twake-chat.personalized` in the storage of the browser), nor inside Twake Space, whose frame draws no app bar.

@@ -706,6 +706,7 @@
     "showList": "Show the room list"
   },
   "display": {
+    "autoplay": "Play animated images automatically",
     "density": "Layout",
     "densityChoice": {
       "compact": "Compact",

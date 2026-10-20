@@ -5,7 +5,7 @@ import { findRoomId } from './rooms'
 
 export type Fixtures = Parameters<Parameters<typeof test>[1]>[0]
 
-/** As if the dialog of the first visit (Dxxx) had been closed already. */
+/** As if the dialog of the first visit (D261) had been closed already. */
 export async function skipPersonalization({
   browser
 }: Fixtures): Promise<void> {
@@ -25,7 +25,7 @@ export async function signIn(
     isFirstVisit = false
   }: {
     rings?: boolean
-    /** The dialog of the first visit shows (Dxxx). */
+    /** The dialog of the first visit shows (D261). */
     isFirstVisit?: boolean
     /** The room list by kind under titles, not the Figma list (D190). */
     sections?: boolean
@@ -34,7 +34,7 @@ export async function signIn(
   const { app, screen, browser } = fixtures
   const account = credentials.user(user)
   await app.open('/')
-  // The dialog of the first visit (Dxxx) would cover the screen
+  // The dialog of the first visit (D261) would cover the screen
   if (isFirstVisit) {
     await browser.evaluate(() => {
       localStorage.removeItem('twake-chat.personalized')

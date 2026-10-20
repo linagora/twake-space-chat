@@ -43,7 +43,7 @@ export const ACCESSIBLE_THEME: Partial<ThemeOptions> = {
           background: 'rgba(128, 128, 128, 0.45)',
           borderRadius: 4
         },
-        // The whole app in shades of grey, chosen in the settings (Dxxx);
+        // The whole app in shades of grey, chosen in the settings (D261);
         // on the root, filter makes no containing block for fixed elements
         'html[data-grayscale]': { filter: 'grayscale(1)' },
         // Names start with a capital letter wherever a list or a message

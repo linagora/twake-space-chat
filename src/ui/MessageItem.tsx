@@ -73,9 +73,11 @@ import { formatAge, formatFileSize, formatTime } from './format'
 import { roomListQuery } from './queries'
 import { readRecentEmojis, rememberEmoji } from './recentEmojis'
 import { useAttachmentPreview } from './useAttachmentPreview'
+import { useAutoplay } from './useAutoplay'
 import { useI18n } from './useI18n'
 import { type MessageActions } from './useMessageActions'
 import { useIsMyAssistant } from './useMyBot'
+import { useStillFrame } from './useStillFrame'
 import { useVisitorReactionsOf } from './visitorReactions'
 
 export const AVATAR_SIZE = 32
@@ -405,6 +407,11 @@ function MessageItemView({
   const attachment = isHiddenGif ? null : message.attachment
   const preview = useAttachmentPreview(roomId, message.id, attachment)
   const [isViewerOpen, setIsViewerOpen] = useState(false)
+  const isAutoplay = useAutoplay()
+  const still = useStillFrame(
+    preview ?? null,
+    !isAutoplay && attachment?.mimeType === 'image/gif'
+  )
 
   const download = async (): Promise<void> => {
     if (attachment) {
@@ -721,7 +728,7 @@ function MessageItemView({
         />
       ) : attachment && preview !== null ? (
         <ImagePreview
-          src={preview ?? null}
+          src={still}
           alt={message.text || attachment.name}
           {...fitPreview(attachment.dimensions, PREVIEW_SIDE)}
           label={t('chat.openImage', { name: attachment.name })}

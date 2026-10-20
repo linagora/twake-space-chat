@@ -662,7 +662,7 @@ export function RoomList(): ReactElement {
               rows: favouriteRows
             },
             // The rooms with new messages first; a channel of a space
-            // stays under its space (Dxxx)
+            // stays under its space (D261)
             {
               title: t('rooms.new'),
               rows: [...arranged.channels, ...arranged.directs]

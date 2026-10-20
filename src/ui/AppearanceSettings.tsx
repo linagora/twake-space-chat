@@ -1,3 +1,4 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type ReactElement } from 'react'
 
 import { Globe, Icon, Laptop } from '@linagora/twake-icons'
@@ -27,6 +28,7 @@ import {
   WALLPAPERS
 } from './displayPreferences'
 import { useSharedLanguage } from './sharedLanguage'
+import { useAutoplay } from './useAutoplay'
 import { useI18n } from './useI18n'
 import { useThemeMode, type ThemeMode } from './useThemeMode'
 
@@ -113,7 +115,15 @@ function CommonSettingsLink(): ReactElement | null {
 
 export function AppearanceSettings({ label }: { label: string }): ReactElement {
   const { t } = useI18n()
-  const { app } = useChatApp()
+  const { app, accountKey } = useChatApp()
+  const queryClient = useQueryClient()
+  const isAutoplay = useAutoplay()
+  const saveAutoplay = useMutation({
+    mutationFn: (value: boolean) =>
+      app.notifications.saveAutoplay(value, 'pointer'),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['autoplay', accountKey] })
+  })
   const themeMode = useThemeMode()
   const sharedLanguage = useSharedLanguage()
   const display = useDisplayPreferences()
@@ -245,7 +255,23 @@ export function AppearanceSettings({ label }: { label: string }): ReactElement {
         }
         label={t('rooms.orderChoice.sections')}
       />
-      {/* Chosen with the theme: not while the common settings decide (Dxxx) */}
+      {/* Animated images: the first frame only, until opened */}
+      <FormControlLabel
+        control={
+          <Switch
+            checked={isAutoplay}
+            disabled={saveAutoplay.isPending}
+            slotProps={{
+              input: { 'data-testid': 'toggle-autoplay' } as object
+            }}
+            onChange={(_event, checked) => {
+              saveAutoplay.mutate(checked)
+            }}
+          />
+        }
+        label={t('display.autoplay')}
+      />
+      {/* Chosen with the theme: not while the common settings decide (D261) */}
       {!themeMode.shared && (
         <>
           <Typography variant="subtitle2" component="h2">

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 
-import { Copy, Download, Icon, Share, Trash } from '@linagora/twake-icons'
+import { Copy, Download, Icon, Pin, Share, Trash } from '@linagora/twake-icons'
 import { Button } from '@linagora/twake-mui'
 
 import { type Message } from '@/domain/message'
@@ -14,13 +14,14 @@ import { describeError } from './describeError'
 import { useDisplayPreferences } from './displayPreferences'
 import { downloadAttachment } from './downloadAttachment'
 import { formatDay, formatTime } from './format'
-import { permissionsQuery } from './queries'
+import { permissionsQuery, pinsQuery } from './queries'
 import { useI18n } from './useI18n'
 
 /**
  * At the top of the conversation while messages are ticked, a dark bar as the
  * mockup (D183): forward them, download the files, copy them (author and
- * time, in timeline order), delete the ones the user may (their own, and
+ * time, in timeline order), pin them (or unpin them when all are pinned) in
+ * one update when the user may, delete the ones the user may (their own, and
  * those of others when the power levels allow it), one confirmation. The
  * cross, or Escape, leaves the mode.
  */
@@ -43,6 +44,7 @@ export function MessageSelectionBar({
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, roomId)
   )
+  const { data: pins } = useQuery(pinsQuery(app, accountKey, roomId))
   const { clock } = useDisplayPreferences()
   const [dialog, setDialog] = useState<'forward' | 'delete' | null>(null)
   const bar = useRef<HTMLDivElement>(null)
@@ -50,6 +52,8 @@ export function MessageSelectionBar({
   const canRedact = permissions?.canRedact ?? false
   const deletable = chosen.filter(message => message.isOwn || canRedact)
   const count = chosen.length
+  const pinnedIds = new Set(pins?.messages.map(message => message.id))
+  const unpin = count > 0 && chosen.every(message => pinnedIds.has(message.id))
   const files = chosen.filter(message => message.attachment !== null)
   // « 5 files » when every message ticked is one
   const areFiles = count > 0 && files.length === count
@@ -108,6 +112,18 @@ export function MessageSelectionBar({
       if (message.attachment) {
         await downloadAttachment(app, roomId, message.id, message.attachment)
       }
+    }
+    onDone()
+  }
+  const pin = async (): Promise<void> => {
+    const result = await app.messages.setPinned(
+      roomId,
+      chosen.map(message => message.id),
+      !unpin,
+      'pointer'
+    )
+    if (!result.ok) {
+      notify(t('chat.actionFailed', { reason: describeError(t, result.error) }))
     }
     onDone()
   }
@@ -178,6 +194,20 @@ export function MessageSelectionBar({
         >
           {t('chat.copySelected')}
         </Button>
+        {pins?.canChange ? (
+          <Button
+            size="small"
+            color="inherit"
+            disabled={count === 0}
+            startIcon={<Icon icon={Pin} size={16} />}
+            data-testid="bulk-pin"
+            onClick={() => {
+              void pin()
+            }}
+          >
+            {unpin ? t('chat.unpin') : t('chat.pin')}
+          </Button>
+        ) : null}
         <Button
           size="small"
           color="inherit"

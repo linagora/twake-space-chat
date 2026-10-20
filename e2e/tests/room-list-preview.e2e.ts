@@ -134,7 +134,7 @@ test('the compact view keeps the last message beside a smaller avatar', async fi
   await expect(screen.getByTestId('toggle-compact')).toBeChecked()
   await screen.getByTestId('nav-chat').click()
 
-  // In between (Dxxx): a 32 px avatar, the last message still shown
+  // In between (D261): a 32 px avatar, the last message still shown
   await expect(row.getByTestId('unread-badge')).toBeVisible()
   await expect(row.getByTestId('room-preview')).toBeVisible()
   await expect(row.getByTestId('room-time')).toBeVisible()

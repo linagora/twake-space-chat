@@ -32,6 +32,8 @@ import { readThreadStates } from './readThreadStates'
 
 /** Whether the receipts of the user are private (`enabled`, D55). */
 const PRIVATE_RECEIPTS_TYPE = 'app.twake.chat.private_receipts'
+/** Whether animated images play by themselves (`enabled`, D227). */
+const AUTOPLAY_TYPE = 'app.twake.chat.autoplay'
 /** The messages the user saved, ids only (`messages`, D59). */
 const SAVED_MESSAGES_TYPE = 'app.twake.chat.saved_messages'
 /** The chats the user deleted for themselves (`{ [roomId]: { before_ts } }`, D186). */
@@ -275,6 +277,36 @@ export class MatrixAccountPrefs implements AccountPrefs {
     } catch {
       return { ok: false, error: 'request_failed' }
     }
+    return { ok: true }
+  }
+
+  /** What was just chosen here, shown before the sync echoes it. */
+  #autoplayHere: boolean | undefined
+
+  fetchAutoplay(): Promise<boolean | null> {
+    const enabled: unknown = this.#client
+      .getAccountData(AUTOPLAY_TYPE as never)
+      ?.getContent().enabled
+    const synced = typeof enabled === 'boolean' ? enabled : null
+    const { value, isEchoed } = localEcho<boolean | null>(
+      this.#autoplayHere,
+      synced
+    )
+    if (isEchoed) this.#autoplayHere = undefined
+    return Promise.resolve(value)
+  }
+
+  async saveAutoplay(isAutoplay: boolean): Promise<Result<RoomRequestError>> {
+    try {
+      await this.#client.setAccountData(
+        AUTOPLAY_TYPE as never,
+        { enabled: isAutoplay } as never
+      )
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+    this.#autoplayHere = isAutoplay
+    this.#notify()
     return { ok: true }
   }
 

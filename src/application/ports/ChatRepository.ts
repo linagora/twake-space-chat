@@ -115,9 +115,10 @@ export interface ChatRepository {
     messageId: string
   ): Promise<AttachmentContentResult>
   fetchPins(roomId: string): Promise<RoomPins>
+  /** Pins or unpins the messages in one update of the pinned list. */
   savePinned(
     roomId: string,
-    messageId: string,
+    messageIds: readonly string[],
     isPinned: boolean
   ): Promise<Result<RoomRequestError>>
   fetchRoomThreads(roomId: string): Promise<readonly ThreadSummary[]>

@@ -122,7 +122,7 @@ test('the list shows every room most recent first, each space with its rooms, th
   await screen.getByTestId('toggle-sections').click()
   await screen.getByTestId('nav-chat').click()
   await expect(screen.getByRole('heading', { name: 'Spaces' })).toBeVisible()
-  // The room with a new message comes first, under « New messages » (Dxxx)
+  // The room with a new message comes first, under « New messages » (D261)
   await expect(
     screen.getByRole('heading', { name: 'New messages' })
   ).toBeVisible()

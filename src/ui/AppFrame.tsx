@@ -117,7 +117,7 @@ export function FramedShell(
   return (
     <>
       <FeedbackButton />
-      {/* The first visit asks how the app should look (Dxxx) */}
+      {/* The first visit asks how the app should look (D261) */}
       <PersonalizeDialog />
       <ChatShell
         {...props}
