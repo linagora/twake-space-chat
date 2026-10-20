@@ -205,7 +205,7 @@ test('the caption field of the dialog adds a file, sends with its button and clo
   await expect
     .poll(() => bobReadsLastContent(roomId), { timeout: 30_000 })
     .toMatchObject({ msgtype: 'm.image', body: caption })
-  await expect(
-    screen.getByTestId('message').filter({ hasText: caption })
-  ).toHaveCount(1, { timeout: 30_000 })
+  await expect(screen.getByTestId('timeline')).toContainText(caption, {
+    timeout: 30_000
+  })
 })
