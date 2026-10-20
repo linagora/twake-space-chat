@@ -169,9 +169,10 @@ export function InfoPanel({
   // A person of the address book of the user is renamed there (ToM keeps
   // the name only: the e-mail and phone are theirs)
   const { data: addressBook = [] } = useQuery(addressBookQuery(app, accountKey))
-  const contactId = addressBook.find(
+  const contactEntry = addressBook.find(
     entry => entry.userId === contact?.userId
-  )?.contactId
+  )
+  const contactId = contactEntry?.contactId
   const canEditContact =
     contactId !== undefined && app.contacts.updateContact !== null
   const composeMail = useComposeMail()
@@ -217,7 +218,11 @@ export function InfoPanel({
     )
   }
 
-  const info = view?.info
+  // The name the user gave a contact of their address book in « Edit »
+  const info =
+    view?.info && contactId !== undefined && contactEntry?.displayName
+      ? { ...view.info, name: contactEntry.displayName }
+      : view?.info
   // A press on the picture shows it across the pane (Telegram mockup)
   const largePhoto = useMediaUrl(
     isPhotoLarge ? (info?.avatarUrl ?? null) : null,
