@@ -5343,3 +5343,16 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
   asks. It closes when the server asked nothing, even when the screen that
   asked is gone, and no second one opens while one is open (the same name
   would load it blank again).
+
+## D281. A typed recovery key makes the missing key backup (asked by Clément, 2026-10-20; completes D271, D279)
+
+- D271 offers « Verify » to an account with a secret storage but no key
+  backup (set up by another client). The recovery key typed there failed
+  (`backup_not_ready`): the storage holds no backup key and nothing made one.
+- A key typed on an account without backup now makes it
+  (`createMissingBackup`), as the unlock with the key of ToM does after its
+  wait. Never over a backup the server has, asked just before: a device
+  setting up writes its backup a moment after its identity, and a reset
+  would delete it (the roast of the change found that race).
+- The device downloads the public keys of the identity before that step:
+  a device just started has not, and importing the identity failed.

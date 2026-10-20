@@ -35,6 +35,22 @@ describe('verifyDevice', () => {
     ])
   })
 
+  it('lets a typed key make the missing backup', async () => {
+    const encryption = new InMemoryEncryption({
+      validKey: KEY,
+      security: {
+        isDeviceVerified: false,
+        hasKeyBackup: false,
+        hasSecretStorage: true
+      }
+    })
+    const analytics = new InMemoryAnalytics()
+
+    await makeVerifyDevice({ encryption, analytics })(KEY, 'keyboard')
+
+    expect(encryption.createdBackups).toBe(1)
+  })
+
   it('reports a wrong key and never a success', async () => {
     const { encryption, analytics } = setup()
     const verifyDevice = makeVerifyDevice({ encryption, analytics })

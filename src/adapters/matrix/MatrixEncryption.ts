@@ -163,12 +163,13 @@ export class MatrixEncryption implements Encryption {
       // The backup may have been created a moment ago by another device: the
       // crypto only learns of it by asking the server
       await crypto.checkKeyBackupAndEnable().catch(() => null)
-      const opened = await this.#openBackupKey(crypto, options)
-      if (!opened.ok) return opened
       // The import checks the secrets against the public keys of the user: a
-      // device that has not downloaded them yet (just started) would fail
+      // device that has not downloaded them yet (just started) would fail,
+      // here and when a missing backup is made
       const userId = this.#client.getUserId()
       if (userId) await crypto.userHasCrossSigningKeys(userId, true)
+      const opened = await this.#openBackupKey(crypto, options)
+      if (!opened.ok) return opened
       await crypto.bootstrapCrossSigning({})
       await crypto.crossSignDevice(deviceId)
       // The signature is read back from the server: until then this device
@@ -242,7 +243,12 @@ export class MatrixEncryption implements Encryption {
       ) {
         // The device that set the account up died before its backup key
         // reached the secret storage: this one, which opens the storage
-        // (the import of the identity proves it), makes a new backup
+        // (the import of the identity proves it), makes a new backup. Never
+        // over one the server has: a device setting up writes its backup a
+        // moment after the identity, and a reset would delete it
+        if ((await crypto.checkKeyBackupAndEnable())?.backupInfo) {
+          return { ok: false, error: 'backup_not_ready' }
+        }
         await crypto.bootstrapCrossSigning({})
         await crypto.resetKeyBackup()
         await crypto.loadSessionBackupPrivateKeyFromSecretStorage()

@@ -28,10 +28,11 @@ export type VerifyDevice = (
 
 /**
  * The one way to verify a device: the recovery key. Never reports a success
- * the encryption did not confirm.
+ * the encryption did not confirm. An account without a key backup gets one:
+ * the key opens the secret storage, nothing else would make it.
  */
 export function makeVerifyDevice(deps: {
-  encryption: Pick<Encryption, 'saveDeviceVerification'>
+  encryption: Pick<Encryption, 'fetchDeviceSecurity' | 'saveDeviceVerification'>
   analytics: Analytics
 }): VerifyDevice {
   const { encryption, analytics } = deps
@@ -45,7 +46,9 @@ export function makeVerifyDevice(deps: {
         const key = normalizeRecoveryKey(recoveryKey)
         return key === null
           ? { ok: false, error: 'empty_key' }
-          : encryption.saveDeviceVerification(key)
+          : encryption.saveDeviceVerification(key, {
+              createMissingBackup: true
+            })
       },
       errorCode => ({ name: 'device_verification_failed', method, errorCode }),
       () => ({ name: 'device_verification_succeeded', method })
