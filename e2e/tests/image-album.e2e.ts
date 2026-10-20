@@ -24,8 +24,14 @@ test('three images picked at once go in one dialog and make one album', async fi
   const dialog = screen.getByTestId('attachment-dialog')
   await expect(dialog).toContainText('Send 3 files')
   await expect(dialog.getByTestId('attachment-image')).toHaveCount(3)
-  await screen.getByTestId('attachment-caption').fill('Our trip')
-  await screen.getByTestId('attachment-send').click()
+  await screen
+    .getByTestId('attachment-dialog')
+    .getByTestId('composer-input')
+    .fill('Our trip')
+  await screen
+    .getByTestId('attachment-dialog')
+    .getByTestId('composer-send')
+    .click()
 
   const album = screen.getByTestId('image-album')
   await expect(album.getByTestId('album-tile')).toHaveCount(3, {

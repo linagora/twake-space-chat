@@ -9,6 +9,7 @@ import {
   ListItem,
   ListItemButton,
   ListItemText,
+  Snackbar,
   Typography
 } from '@linagora/twake-mui'
 
@@ -44,7 +45,7 @@ const matches = (contact: Contact, needle: string): boolean =>
  */
 export function ContactsScreen(): ReactElement {
   const { t } = useI18n()
-  const { app, accountKey } = useChatApp()
+  const { app, accountKey, userId } = useChatApp()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [query, setQuery] = useState('')
@@ -97,7 +98,10 @@ export function ContactsScreen(): ReactElement {
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
-  const shown = contacts.filter(contact => matches(contact, needle))
+  // Never the user: a conversation with oneself does not open
+  const shown = contacts.filter(
+    contact => contact.userId !== userId && matches(contact, needle)
+  )
   const canInvite =
     invitation !== null &&
     app.contacts.inviteContact !== null &&
@@ -122,6 +126,7 @@ export function ContactsScreen(): ReactElement {
               // Invites by e-mail: the search takes the address, « Invite … » sends it
               <>
                 <IconAction
+                  size="small"
                   color="primary"
                   label={t('contacts.inviteFriend')}
                   data-testid="contacts-share"
@@ -133,6 +138,7 @@ export function ContactsScreen(): ReactElement {
                 </IconAction>
                 {app.contacts.addContact ? (
                   <IconAction
+                    size="small"
                     color="primary"
                     label={t('contacts.add')}
                     data-testid="contacts-add"
@@ -148,6 +154,7 @@ export function ContactsScreen(): ReactElement {
           />
           <Stack paddingX={2} paddingY={0.5}>
             <SearchField
+              size="small"
               placeholder={t('contacts.search')}
               value={query}
               onChange={event => {
@@ -164,13 +171,24 @@ export function ContactsScreen(): ReactElement {
               }}
             />
           </Stack>
-          {notice ? (
-            <Stack paddingX={2} paddingY={1}>
-              <Alert severity={notice.severity} role="status">
-                {notice.text}
-              </Alert>
-            </Stack>
-          ) : null}
+          <Snackbar
+            open={notice !== null}
+            anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+            autoHideDuration={6000}
+            onClose={() => {
+              setNotice(null)
+            }}
+          >
+            <Alert
+              severity={notice?.severity ?? 'success'}
+              role="status"
+              onClose={() => {
+                setNotice(null)
+              }}
+            >
+              {notice?.text}
+            </Alert>
+          </Snackbar>
           <Stack grow scroll>
             {canInvite ? (
               <List dense>
@@ -239,7 +257,10 @@ export function ContactsScreen(): ReactElement {
       }
       main={
         <>
-          <CenteredState text={t('contacts.pick')} />
+          <CenteredState
+            image="/images/no-chat-selected.svg"
+            text={t('contacts.pick')}
+          />
           {dialog === 'invite' ? (
             <InviteDialog
               onClose={() => {

@@ -42,6 +42,7 @@ import {
   DetailPage,
   DetailSurface
 } from '@/ds/DetailPage/DetailPage'
+import { HeroPhoto, PhotoButton } from '@/ds/HeroPhoto/HeroPhoto'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { Loading } from '@/ds/Loading/Loading'
@@ -77,6 +78,7 @@ import {
 } from './queries'
 import { useCopy } from './useCopy'
 import { useI18n } from './useI18n'
+import { useMediaUrl } from './useMediaUrl'
 import { useMyBot, useIsMyAssistant } from './useMyBot'
 import { usePublicLink } from './usePublicLink'
 import { usePresenceText } from './useStatus'
@@ -143,6 +145,7 @@ export function InfoPanel({
   const [moreMenu, setMoreMenu] = useState<HTMLElement | null>(null)
   const [isReporting, setIsReporting] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
+  const [isPhotoLarge, setIsPhotoLarge] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const myBot = useMyBot()
   const { data: permissions } = useQuery(
@@ -166,9 +169,10 @@ export function InfoPanel({
   // A person of the address book of the user is renamed there (ToM keeps
   // the name only: the e-mail and phone are theirs)
   const { data: addressBook = [] } = useQuery(addressBookQuery(app, accountKey))
-  const contactId = addressBook.find(
+  const contactEntry = addressBook.find(
     entry => entry.userId === contact?.userId
-  )?.contactId
+  )
+  const contactId = contactEntry?.contactId
   const canEditContact =
     contactId !== undefined && app.contacts.updateContact !== null
   const composeMail = useComposeMail()
@@ -214,7 +218,16 @@ export function InfoPanel({
     )
   }
 
-  const info = view?.info
+  // The name the user gave a contact of their address book in « Edit »
+  const info =
+    view?.info && contactId !== undefined && contactEntry?.displayName
+      ? { ...view.info, name: contactEntry.displayName }
+      : view?.info
+  // A press on the picture shows it across the pane (Telegram mockup)
+  const largePhoto = useMediaUrl(
+    isPhotoLarge ? (info?.avatarUrl ?? null) : null,
+    640
+  )
   const titleKind = isDirect
     ? 'contact'
     : isSpace
@@ -345,31 +358,66 @@ export function InfoPanel({
     <DetailPage data-testid="info-panel" header={header} isInScroller>
       {/* The grey of the frame behind the white tiles (Flutter mockup) */}
       <DetailHero>
-        <Stack align="center" gap={1} paddingX={2}>
-          <PersonAvatar
-            name={info.name}
-            mxcUrl={info.avatarUrl}
-            size={112}
-            isAssistant={assistant.isRoom(info.roomId)}
-          />
-          <Stack align="center" textAlign="center">
-            <Typography variant="h4" component="h2">
+        {isPhotoLarge && largePhoto ? (
+          <HeroPhoto
+            src={largePhoto}
+            label={t('info.photoSmall')}
+            onClick={() => {
+              setIsPhotoLarge(false)
+            }}
+          >
+            <Typography variant="h4" component="h2" color="inherit">
               {info.name}
             </Typography>
-            {/* Between two people, when they were last active; else the count */}
-            {isDirect ? (
-              lastActive ? (
-                <Typography variant="body1" color="text.secondary">
-                  {lastActive}
-                </Typography>
-              ) : null
+            <Typography variant="body1" color="inherit">
+              {isDirect
+                ? lastActive
+                : t('info.members', { smart_count: info.memberCount })}
+            </Typography>
+          </HeroPhoto>
+        ) : (
+          <Stack align="center" gap={1} paddingX={2}>
+            {info.avatarUrl && !assistant.isRoom(info.roomId) ? (
+              <PhotoButton
+                label={t('info.photoLarge')}
+                onClick={() => {
+                  setIsPhotoLarge(true)
+                }}
+              >
+                <PersonAvatar
+                  name={info.name}
+                  mxcUrl={info.avatarUrl}
+                  size={112}
+                  inButton
+                />
+              </PhotoButton>
             ) : (
-              <Typography variant="body1" color="text.secondary">
-                {t('info.members', { smart_count: info.memberCount })}
-              </Typography>
+              <PersonAvatar
+                name={info.name}
+                mxcUrl={info.avatarUrl}
+                size={112}
+                isAssistant={assistant.isRoom(info.roomId)}
+              />
             )}
+            <Stack align="center" textAlign="center">
+              <Typography variant="h4" component="h2">
+                {info.name}
+              </Typography>
+              {/* Between two people, when they were last active; else the count */}
+              {isDirect ? (
+                lastActive ? (
+                  <Typography variant="body1" color="text.secondary">
+                    {lastActive}
+                  </Typography>
+                ) : null
+              ) : (
+                <Typography variant="body1" color="text.secondary">
+                  {t('info.members', { smart_count: info.memberCount })}
+                </Typography>
+              )}
+            </Stack>
           </Stack>
-        </Stack>
+        )}
         <PanelTiles>
           {/* Beside the conversation (D103, D220: from 769 px), « Message »
               has nothing to open; only a pane shown alone offers it. A space
@@ -377,7 +425,7 @@ export function InfoPanel({
           {isSide || !isPaneAlone || isSpace ? null : (
             <PanelTile
               data-testid="info-message"
-              icon={<ChatBubble />}
+              icon={<Icon icon={ChatBubble} />}
               label={t('info.message')}
               onClick={() => {
                 onClose()

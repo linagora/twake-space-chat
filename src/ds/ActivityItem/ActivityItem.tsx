@@ -6,6 +6,8 @@ import { type ReactElement, type ReactNode } from 'react'
 
 import { Box, Typography } from '@linagora/twake-mui'
 
+import { rem } from '@/ds/rem'
+
 export interface ActivityItemProps {
   /** 48 px, as the mockup. */
   avatar: ReactNode
@@ -38,7 +40,7 @@ export function ActivityItem({
               sx={{
                 flex: 1,
                 minWidth: 0,
-                fontSize: 14,
+                fontSize: rem(14),
                 letterSpacing: '0.25px',
                 '&::first-letter': { textTransform: 'uppercase' }
               }}
@@ -96,9 +98,9 @@ export function ActivityItem({
               color: 'text.secondary',
               borderLeft: 1,
               borderColor: 'divider',
-              fontSize: 11,
+              fontSize: rem(11),
               fontWeight: 500,
-              lineHeight: '13px',
+              lineHeight: rem(13),
               letterSpacing: '0.4px',
               display: '-webkit-box',
               WebkitLineClamp: 2,

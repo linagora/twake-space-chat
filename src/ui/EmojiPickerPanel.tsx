@@ -55,9 +55,6 @@ export function EmojiPickerPanel({
         }))
       ]}
       labelFor={labelFor}
-      // Defined before the set loads: the name line renders from the start, so
-      // the picker keeps its height
-      nameOf={emoji => catalog?.nameOf(emoji)}
       search={{
         label: t('emoji.search'),
         resultsLabel: t('emoji.results'),

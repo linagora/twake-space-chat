@@ -21,6 +21,7 @@ import { startErrorReporting } from './errorReporting'
 import { I18nProvider } from './i18n'
 import { findPreferredLanguage } from './languages'
 import { SessionProvider } from './session'
+import { TextScale } from './textScale'
 import { ACCESSIBLE_THEME, withThemeOptions } from './theme'
 import { connectChatOverlay, connectTwakeSpace } from './twakeSpace'
 
@@ -49,7 +50,7 @@ const queryClient = new QueryClient({
 
 function Root(): ReactElement {
   // The language chosen in the settings, or the one of the browser
-  const { language, wallpaper, grayscale } = useDisplayPreferences()
+  const { language, wallpaper, grayscale, textSize } = useDisplayPreferences()
   const lang =
     language === 'auto' ? findPreferredLanguage(navigator.language) : language
   useEffect(() => {
@@ -61,18 +62,22 @@ function Root(): ReactElement {
     if (!isEmbedded()) root.wallpaper = wallpaper
     if (grayscale) root.grayscale = ''
     else delete root.grayscale
-  }, [wallpaper, grayscale])
+    // Read by the tests; the size itself is in the theme (TextScale)
+    root.textSize = textSize
+  }, [wallpaper, grayscale, textSize])
   return (
     <TwakeMuiThemeProvider themeOptions={theme}>
-      <SpaceOverlayProvider overlay={overlay}>
-        <I18nProvider lang={lang}>
-          <QueryClientProvider client={queryClient}>
-            <SessionProvider config={config}>
-              <App config={config} />
-            </SessionProvider>
-          </QueryClientProvider>
-        </I18nProvider>
-      </SpaceOverlayProvider>
+      <TextScale size={textSize}>
+        <SpaceOverlayProvider overlay={overlay}>
+          <I18nProvider lang={lang}>
+            <QueryClientProvider client={queryClient}>
+              <SessionProvider config={config}>
+                <App config={config} />
+              </SessionProvider>
+            </QueryClientProvider>
+          </I18nProvider>
+        </SpaceOverlayProvider>
+      </TextScale>
     </TwakeMuiThemeProvider>
   )
 }

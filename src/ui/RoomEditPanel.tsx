@@ -197,16 +197,10 @@ export function RoomEditPanel({
           <>
             <Stack align="center" paddingY={1}>
               <CornerBadge
-                badge={
-                  <IconAction
-                    label={t('settings.avatar')}
-                    data-testid="edit-room-avatar"
-                    color="primary"
-                    onClick={() => avatarInput.current?.click()}
-                  >
-                    <Icon icon={Pen} />
-                  </IconAction>
-                }
+                icon={<Icon icon={Pen} />}
+                label={t('settings.avatar')}
+                data-testid="edit-room-avatar"
+                onClick={() => avatarInput.current?.click()}
               >
                 <NameAvatar
                   name={name || info.name}
@@ -265,14 +259,13 @@ export function RoomEditPanel({
             />
           </Stack>
         ) : null}
-        {permissions?.canEncrypt || isEncrypted ? (
+        {permissions?.canEncrypt && !isEncrypted ? (
           <PanelSurface>
             <ToggleRow
               icon={<Icon icon={Shield} />}
               label={t('create.encrypted')}
               help={t('info.encryptedHelp')}
               checked={encrypt}
-              disabled={isEncrypted}
               data-testid="edit-room-encrypted"
               onChange={setEncrypt}
             />

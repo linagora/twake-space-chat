@@ -16,6 +16,7 @@ import {
 } from '@/domain/notifications'
 import { type Result } from '@/domain/result'
 
+import { ASSISTANT_REQUEST_TYPE } from './assistantConsent'
 import {
   DIRECT_RULES,
   EVENT_RULES,
@@ -184,7 +185,44 @@ export class MatrixNotificationSettings implements NotificationRules {
       })
       .catch(() => undefined)
   }
+
+  /**
+   * A request to bring an assistant in is a state event: no default rule
+   * tells it (`.m.rule.message` wants `m.room.message`). An underride rule
+   * pushes it to the other members, after the rules of the rooms, so that a
+   * muted room stays silent; Synapse never pushes a user their own event.
+   */
+  async saveAssistantRequestRule(): Promise<void> {
+    const rules = this.pushRules() as
+      { global?: { underride?: { rule_id: string }[] } } | undefined
+    if (
+      rules?.global?.underride?.some(
+        rule => rule.rule_id === ASSISTANT_REQUEST_RULE
+      )
+    )
+      return
+    await this.#client
+      .addPushRule('global', PushRuleKind.Underride, ASSISTANT_REQUEST_RULE, {
+        actions: [PushRuleActionName.Notify],
+        conditions: [
+          {
+            kind: ConditionKind.EventMatch,
+            key: 'type',
+            pattern: ASSISTANT_REQUEST_TYPE
+          },
+          {
+            kind: ConditionKind.EventPropertyIs,
+            key: 'content.requested',
+            value: true
+          }
+        ]
+      })
+      .catch(() => undefined)
+  }
 }
 
 /** The rule of the ring of a call, written by the app (D106). */
 const CALL_RING_RULE = 'app.twake.chat.call_ring'
+
+/** The rule of the request to bring an assistant in (D132). */
+const ASSISTANT_REQUEST_RULE = 'app.twake.chat.assistant_request'

@@ -9,6 +9,8 @@ export interface CenteredStateProps {
   text?: string
   /** Above the title: a logo, a progress indicator. */
   visual?: ReactNode
+  /** An illustration above the text (a path in `public/`). */
+  image?: string
   children?: ReactNode
   /** The whole page (sign-in, loading): its main landmark. */
   isPage?: boolean
@@ -19,6 +21,7 @@ export function CenteredState({
   title,
   text,
   visual,
+  image,
   children,
   isPage = false,
   'data-testid': testId
@@ -45,6 +48,15 @@ export function CenteredState({
         }}
       >
         {visual}
+        {image ? (
+          <Box
+            component="img"
+            data-testid="empty-illustration"
+            src={image}
+            alt=""
+            sx={{ width: 116, height: 116 }}
+          />
+        ) : null}
         {title ? (
           <Typography variant="h3" component="h1">
             {title}

@@ -56,6 +56,32 @@ test('the owner of a room changes its picture, name and description from its inf
   await expect(screen.getByTestId('edit-room-name')).toHaveValue(name)
   // Its encryption too, off until turned on (D203)
   await expect(screen.getByTestId('edit-room-encrypted')).not.toBeChecked()
+  // The pen on the picture is drawn whole and visible: not clipped, its pen
+  // in a colour other than its own background
+  const pen = await browser.evaluate(() => {
+    const button = document.querySelector('[data-testid="edit-room-avatar"]')
+    const svg = button?.querySelector('svg')
+    if (!button || !svg) return null
+    const box = button.getBoundingClientRect()
+    const hit = document.elementFromPoint(
+      box.left + box.width / 2,
+      box.top + box.height / 2
+    )
+    return {
+      topmost: hit !== null && button.contains(hit),
+      inside:
+        box.left >= 0 &&
+        box.top >= 0 &&
+        box.right <= window.innerWidth &&
+        box.bottom <= window.innerHeight,
+      svgWidth: svg.getBoundingClientRect().width,
+      penColour: getComputedStyle(button).color,
+      background: getComputedStyle(button).backgroundColor
+    }
+  })
+  expect(pen).toMatchObject({ topmost: true, inside: true })
+  expect(pen?.svgWidth).toBeGreaterThan(0)
+  expect(pen?.penColour).not.toBe(pen?.background)
   await screen.getByTestId('edit-room-name').fill(renamed)
   await screen.getByTestId('edit-room-topic').fill('Where we plan')
   await screen.getByTestId('edit-room-avatar-input').setInputFiles(PHOTO)
@@ -72,6 +98,24 @@ test('the owner of a room changes its picture, name and description from its inf
   await expect(
     screen.getByTestId('room-row').filter({ hasText: renamed })
   ).toBeVisible()
+
+  // A press on the picture shows it across the pane, the name on it; a
+  // second press brings it back
+  await screen.getByTestId('info-photo').click()
+  const large = screen.getByTestId('info-photo-large')
+  await expect(large).toBeVisible({ timeout: 30_000 })
+  const widths = await browser.evaluate(() =>
+    ['info-photo-large', 'info-panel'].map(
+      id =>
+        document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect()
+          .width ?? 0
+    )
+  )
+  expect(widths[0]).toBe(widths[1])
+  await expect(panel.getByRole('heading', { name: renamed })).toBeVisible()
+  await expectNoAxeViolations(browser)
+  await large.click()
+  await expect(screen.getByTestId('info-photo')).toBeVisible()
 })
 
 test('a member without the right to change a room sees no pen in its info', async fixtures => {
@@ -119,8 +163,8 @@ test('a direct message in the clear is encrypted from its pen, for good, and is 
   // the encryption is on for good
   await screen.getByTestId('info-edit').click()
   await expect(screen.getByTestId('edit-contact-name')).toBeVisible()
-  await expect(encrypted).toBeChecked()
-  await expect(encrypted).toBeDisabled()
+  // Nothing to turn on any more: the row is gone (D273)
+  await expect(encrypted).toHaveCount(0)
   await screen.getByTestId('edit-room-back').click()
 
   // Nor among the rooms selected in the list

@@ -126,7 +126,7 @@
     "openImage": "Abrir %{name}",
     "sendFileTitle": "Enviar %{name}",
     "sendFilesTitle": "Enviar %{smart_count} archivo |||| Enviar %{smart_count} archivos",
-    "caption": "Leyenda (opcional)",
+    "caption": "Añadir leyenda",
     "video": "Vídeo %{name}",
     "sendFailed": "El mensaje no se ha enviado. %{reason}",
     "notReady": "La sala aún se está cargando, inténtalo de nuevo en un momento.",
@@ -368,7 +368,9 @@
     "dangerZone": "Danger zone",
     "leaveThisChat": "Leave this chat",
     "leaveHint": "This group will still remain after you left",
-    "roomSettings": "Settings"
+    "roomSettings": "Settings",
+    "photoLarge": "Mostrar la foto en grande",
+    "photoSmall": "Mostrar la foto en pequeño"
   },
   "security": {
     "banner": "Este dispositivo no está verificado: algunos mensajes no se pueden leer.",
@@ -380,11 +382,12 @@
     "invalid": "No es la clave de recuperación de tu cuenta.",
     "failed": "La verificación ha fallado, inténtalo de nuevo.",
     "done": "Dispositivo verificado.",
-    "noBackup": "Tu cuenta aún no tiene copia de seguridad de claves. Créala desde otro cliente de Twake.",
+    "noBackup": "Tu cuenta no tiene clave de recuperación ni copia de seguridad de claves. Si ningún otro dispositivo puede verificar este, restablece tu identidad.",
     "unlocking": "Desbloqueando tus mensajes cifrados…",
     "keepKey": "No se ha podido guardar tu clave de recuperación. Guárdala en un lugar seguro: sin ella, tu historial cifrado se pierde con este dispositivo.",
     "keepKeyTitle": "Guarda tu clave de recuperación",
-    "useOtherDevice": "Usar otro dispositivo"
+    "useOtherDevice": "Usar otro dispositivo",
+    "reset": "Restablecer"
   },
   "emoji": {
     "smileys": "Caras",
@@ -648,6 +651,7 @@
     "pushBody": "Mensaje nuevo",
     "pushInRoom": "en",
     "pushEncryptedBody": "Tienes un mensaje cifrado",
+    "pushAssistantRequest": "quiere traer a su asistente a la conversación",
     "closedTab": {
       "on": "Las notificaciones también llegan con Twake Chat cerrado. Un mensaje cifrado se muestra sin su texto.",
       "off": "Las notificaciones solo llegan mientras Twake Chat está abierto."
@@ -738,10 +742,7 @@
     "wallpaper": "Fondo del chat",
     "wallpaperChoice": {
       "default": "Degradado Twake",
-      "none": "Ninguno",
-      "ocean": "Océano",
-      "sunset": "Atardecer",
-      "forest": "Bosque"
+      "none": "Ninguno"
     },
     "accessibility": "Accesibilidad",
     "grayscale": "Escala de grises (daltonismo)"
@@ -1089,7 +1090,8 @@
     "not_encrypted": "Esta conversación no está cifrada.",
     "unknown_command": "Este comando no existe. Empieza con « // » para enviar un texto que empiece por « / ».",
     "address_taken": "esta dirección ya está en uso",
-    "invalid_color": "este color no es válido"
+    "invalid_color": "este color no es válido",
+    "reauthentication_failed": "No se confirmó tu identidad: la ventana de inicio de sesión se cerró o se bloqueó. Inténtalo de nuevo y permite la ventana."
   },
   "archive": {
     "title": "Archivo",
@@ -1196,6 +1198,10 @@
     "comfortable": "Espaciada",
     "compact": "Compacta",
     "sections": "Por categoría",
-    "recent": "Los más recientes"
+    "recent": "Los más recientes",
+    "step": "Paso %{current} de %{total}",
+    "back": "Atrás",
+    "next": "Siguiente",
+    "preview": "Vista previa"
   }
 }

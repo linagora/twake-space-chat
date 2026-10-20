@@ -94,6 +94,19 @@ describe('resetIdentity', () => {
     })
   })
 
+  it('replaces the key of the old identity in the vault, which opens nothing now', async () => {
+    const recoveryVault = new InMemoryRecoveryVault({ recoveryKey: 'old-key' })
+
+    const result = await makeResetIdentity({
+      encryption: new InMemoryEncryption({ validKey: 'old-key' }),
+      analytics: new InMemoryAnalytics(),
+      recoveryVault
+    })('pointer')
+
+    expect(result).toEqual({ ok: true, keySaved: true })
+    expect(await recoveryVault.fetchRecoveryKey()).toBe('new-key-1')
+  })
+
   it('gives the key to the user when there is no vault', async () => {
     const result = await makeResetIdentity({
       encryption: new InMemoryEncryption({ validKey: 'k' }),

@@ -31,6 +31,8 @@ export interface TimelineProps {
    */
   atBottom: RefObject<boolean>
   onScroll?: (isAtBottom: boolean) => void
+  /** A press anywhere in the conversation. */
+  onPress?: () => void
   /**
    * A reader who went up: a button goes down. Once messages came below, it
    * shows their count and `countLabel` joins its name.
@@ -46,6 +48,8 @@ export interface TimelineProps {
    * only it, not the page of older ones a scroll back loads.
    */
   announcement?: string
+  /** Content in the middle, not at the bottom: a card with no messages. */
+  isCentered?: boolean
   children: ReactNode
 }
 
@@ -84,8 +88,10 @@ export function Timeline({
   scroller,
   atBottom,
   onScroll,
+  onPress,
   newBelow,
   announcement,
+  isCentered = false,
   children
 }: TimelineProps): ReactElement {
   const content = useRef<HTMLDivElement>(null)
@@ -141,6 +147,7 @@ export function Timeline({
         aria-label={label}
         aria-keyshortcuts="ArrowUp ArrowDown Home End"
         onKeyDown={moveBetweenMessages}
+        onPointerDown={onPress}
         onScroll={event => {
           const element = event.currentTarget
           const fromBottom =
@@ -179,6 +186,7 @@ export function Timeline({
         <Box ref={content} sx={{ flexShrink: 0, pb: 1 }}>
           {children}
         </Box>
+        {isCentered ? <Box sx={{ flex: 1 }} /> : null}
         <LiveStatus text={announcement ?? ''} />
       </Box>
       {/* The pill of the Feed of Twake Space */}
