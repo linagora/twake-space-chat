@@ -14,7 +14,7 @@ import {
   type FeedItem
 } from '@/domain/activityFeed'
 import { isUnread } from '@/domain/readState'
-import { ActivityItem } from '@/ds/ActivityItem/ActivityItem'
+import { ActivityDay, ActivityItem } from '@/ds/ActivityItem/ActivityItem'
 import { FilterChips } from '@/ds/FilterChips/FilterChips'
 import { HoverActionItem } from '@/ds/HoverActionItem/HoverActionItem'
 import { IconAction } from '@/ds/IconAction/IconAction'
@@ -197,17 +197,13 @@ export function ActivityScreen(): ReactElement {
         {groupByDay(shown, now).map(({ day, items }) => (
           <Stack key={String(day)} component="section">
             <Stack paddingX={2}>
-              <Typography
-                variant="caption"
-                component="h2"
-                color="text.secondary"
-              >
+              <ActivityDay>
                 {day === 'today'
                   ? t('activity.today')
                   : day === 'yesterday'
                     ? t('activity.yesterday')
                     : dayFormat.format(day)}
-              </Typography>
+              </ActivityDay>
             </Stack>
             {/* No line between the rows, as the mockup (D224) */}
             <List dense disablePadding>
