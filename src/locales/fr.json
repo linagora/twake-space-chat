@@ -646,6 +646,7 @@
     "pushBody": "Nouveau message",
     "pushInRoom": "dans",
     "pushEncryptedBody": "Vous avez un message chiffré",
+    "pushAssistantRequest": "demande à faire venir son assistant dans la conversation",
     "closedTab": {
       "on": "Les notifications arrivent aussi quand Twake Chat est fermé. Un message chiffré s’affiche sans son texte.",
       "off": "Les notifications n'arrivent que lorsque Twake Chat est ouvert."

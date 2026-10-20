@@ -24,6 +24,17 @@ const tab = (
 ): WindowClient => ({ url: `${APP}${path}`, focused, visibilityState })
 
 describe('pushDisplay', () => {
+  it('tells a request to bring an assistant in', () => {
+    expect(
+      pushDisplay({
+        sender_display_name: 'Bob',
+        type: 'app.twake.chat.assistant_request',
+        assistant_body: 'demande son assistant',
+        body: 'Nouveau message'
+      })
+    ).toEqual({ title: 'Bob', body: 'demande son assistant' })
+  })
+
   it('names the sender and the room, with the generic body', () => {
     expect(
       pushDisplay({

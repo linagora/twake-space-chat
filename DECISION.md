@@ -5106,3 +5106,18 @@ everywhere, following the Figma design.
   that name in the info: the name the user gave in their address book wins
   over the Matrix name there. Only for a person the user added to their
   address book (the people of the organisation keep their Matrix name).
+
+## D266. A request to bring an assistant in notifies the other members (asked by Clément, 2026-10-20; fixes D132)
+
+- The request is a state event (`app.twake.chat.assistant_request`), which no
+  default push rule matches (`.m.rule.message` wants `m.room.message`) and
+  which the client counted as no incoming message: the other member got no
+  notification, in the app or with the tab closed.
+- The client writes an underride push rule for it (`app.twake.chat.assistant_request`,
+  type and `content.requested` true, action notify), as it does for the ring
+  of a call (D106); a room set to « nothing » stays silent, and Synapse never
+  pushes a user their own event. The push worker words it with
+  `assistant_body` of the pusher.
+- The open app tells it as a mention with its own text, never the text of the
+  event (it has none). The unread count of the room is unchanged: a state
+  event is no message.
