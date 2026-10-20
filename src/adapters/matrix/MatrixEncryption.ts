@@ -52,6 +52,9 @@ export class RecoveryKeyHolder {
 /** How long a device of another user may take to be tracked after a join. */
 const TRACKING_ATTEMPTS = 40
 const TRACKING_POLL_MS = 500
+/** How long the sync may take to bring back the key of the secret storage. */
+const STORAGE_ECHO_TRIES = 50
+const STORAGE_ECHO_POLL_MS = 200
 
 export class MatrixEncryption implements Encryption {
   readonly #client: MatrixClient
@@ -141,6 +144,7 @@ export class MatrixEncryption implements Encryption {
 
     this.#recoveryKey.hold(key)
     try {
+      await this.#putBackSetAsideStorage(key)
       // A wrong key fails the check of the secret storage key; reading a
       // secret with it fails like a storage still being written would
       const storageKey = await this.#client.secretStorage.getKey()
@@ -176,6 +180,36 @@ export class MatrixEncryption implements Encryption {
       return { ok: false, error: 'request_failed' }
     } finally {
       this.#recoveryKey.forget()
+    }
+  }
+
+  /**
+   * Names the key of the secret storage, and waits for the sync to bring it
+   * back: the SDK reads it there, and would go on with the former one.
+   */
+  async #saveDefaultStorageKey(keyId: string | null): Promise<void> {
+    const storage = this.#client.secretStorage
+    await storage.setDefaultKeyId(keyId)
+    for (let tries = 0; tries < STORAGE_ECHO_TRIES; tries++) {
+      if ((await storage.getDefaultKeyId()) === keyId) return
+      await new Promise(resolve => setTimeout(resolve, STORAGE_ECHO_POLL_MS))
+    }
+  }
+
+  /**
+   * A reset of the identity sets the secret storage aside while the server
+   * asks who the user is (`saveIdentityReset`): a tab closed then leaves it
+   * aside. The key that opens it puts it back.
+   */
+  async #putBackSetAsideStorage(key: Uint8Array): Promise<void> {
+    const storage = this.#client.secretStorage
+    if (await storage.getDefaultKeyId()) return
+    const keys = await storage.isStored('m.cross_signing.master')
+    for (const [keyId, info] of Object.entries(keys ?? {})) {
+      if (await storage.checkKey(key, info)) {
+        await this.#saveDefaultStorageKey(keyId)
+        return
+      }
     }
   }
 
@@ -398,12 +432,36 @@ export class MatrixEncryption implements Encryption {
   async saveIdentityReset(): Promise<SetUpRecoveryResult> {
     const crypto = this.#client.getCrypto()
     if (!crypto) return { ok: false, error: 'request_failed' }
+    // Not `resetEncryption`: it deletes the backup and the secret storage
+    // before the server asks who the user is, and a refusal there leaves an
+    // account no device can unlock. The new identity goes first, the one step
+    // that needs the proof. The SDK would write it into the secret storage in
+    // place, which needs the old key nobody holds: the storage is only set
+    // aside (its secrets stay), and put back if the server refuses. Once
+    // accepted, the secret storage and the backup are replaced
+    const storageKeyId = await this.#client.secretStorage.getDefaultKeyId()
     try {
-      await crypto.resetEncryption(this.#authenticate)
+      if (storageKeyId) await this.#saveDefaultStorageKey(null)
+      await crypto.bootstrapCrossSigning({
+        setupNewCrossSigning: true,
+        authUploadDeviceSigningKeys: this.#authenticate
+      })
     } catch {
+      if (storageKeyId) {
+        await this.#saveDefaultStorageKey(storageKeyId).catch(() => undefined)
+      }
       return { ok: false, error: 'reauthentication_failed' }
     }
-    return this.#createRecovery({ hasCrossSigning: true })
+    const created = await this.#createRecovery({ hasCrossSigning: true })
+    // As after a verification: this device signed by the new identity, the
+    // signature read back from the server, or it would say it is not verified
+    const userId = this.#client.getUserId()
+    const deviceId = this.#client.getDeviceId()
+    if (created.ok && userId && deviceId) {
+      await crypto.crossSignDevice(deviceId).catch(() => null)
+      await crypto.getUserDeviceInfo([userId], true).catch(() => null)
+    }
+    return created
   }
 
   async createRecoveryKey(): Promise<string> {
