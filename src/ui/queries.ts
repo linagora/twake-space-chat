@@ -54,7 +54,10 @@ export const chatKeys = {
 // The status (D54) is fetched each time a person is shown, not at each sync,
 // and the assistant (D27) once per page: each refetch would ask ToM again.
 // The address book and the invitations are ToM's too, read again by their
-// screens and after each change.
+// screens and after each change. The children of a space are a request to
+// the server (`/hierarchy`), one per space: at each sync they flooded it
+// until it refused the user's requests (429), a switch of the room info
+// among them; they keep their own stale time.
 const NOT_FROM_SYNC = [
   'media',
   'contacts',
@@ -64,7 +67,8 @@ const NOT_FROM_SYNC = [
   'ownProfileEditable',
   'sharedSettings',
   'status',
-  'myBot'
+  'myBot',
+  'spaceChildren'
 ]
 
 /**

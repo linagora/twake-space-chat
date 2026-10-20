@@ -126,7 +126,7 @@
     "openImage": "Open %{name}",
     "sendFileTitle": "Send %{name}",
     "sendFilesTitle": "Send %{smart_count} file |||| Send %{smart_count} files",
-    "caption": "Caption (optional)",
+    "caption": "Add caption",
     "video": "Video %{name}",
     "sendFailed": "The message was not sent. %{reason}",
     "notReady": "The room is still loading, try again in a moment.",
@@ -648,6 +648,7 @@
     "pushBody": "New message",
     "pushInRoom": "in",
     "pushEncryptedBody": "You have an encrypted message",
+    "pushAssistantRequest": "wants to bring their assistant into the conversation",
     "closedTab": {
       "on": "Notifications also arrive when Twake Chat is closed. Encrypted messages show without their text.",
       "off": "Notifications arrive only while Twake Chat is open."
@@ -1087,7 +1088,8 @@
     "not_encrypted": "This conversation is not encrypted.",
     "unknown_command": "This command does not exist. Start with « // » to send a text that starts with « / ».",
     "address_taken": "this address is taken",
-    "invalid_color": "this colour is not valid"
+    "invalid_color": "this colour is not valid",
+    "reauthentication_failed": "Your identity was not confirmed: the sign-in window was closed or blocked. Try again and allow the window."
   },
   "archive": {
     "title": "Archive",

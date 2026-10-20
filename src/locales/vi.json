@@ -126,7 +126,7 @@
     "openImage": "Mở %{name}",
     "sendFileTitle": "Gửi %{name}",
     "sendFilesTitle": "Gửi %{smart_count} tệp",
-    "caption": "Chú thích (không bắt buộc)",
+    "caption": "Thêm chú thích",
     "video": "Video %{name}",
     "sendFailed": "Tin nhắn chưa được gửi. %{reason}",
     "notReady": "Phòng vẫn đang tải, hãy thử lại sau giây lát.",
@@ -648,6 +648,7 @@
     "pushBody": "Tin nhắn mới",
     "pushInRoom": "trong",
     "pushEncryptedBody": "Bạn có một tin nhắn được mã hóa",
+    "pushAssistantRequest": "muốn đưa trợ lý của họ vào cuộc trò chuyện",
     "closedTab": {
       "on": "Thông báo vẫn đến khi Twake Chat đã đóng. Tin nhắn được mã hóa hiển thị không kèm nội dung.",
       "off": "Thông báo chỉ đến khi Twake Chat đang mở."
@@ -1087,7 +1088,8 @@
     "not_encrypted": "Cuộc trò chuyện này không được mã hóa.",
     "unknown_command": "Lệnh này không tồn tại. Bắt đầu bằng « // » để gửi văn bản bắt đầu bằng « / ».",
     "address_taken": "địa chỉ này đã được dùng",
-    "invalid_color": "màu này không hợp lệ"
+    "invalid_color": "màu này không hợp lệ",
+    "reauthentication_failed": "Danh tính của bạn chưa được xác nhận: cửa sổ đăng nhập đã bị đóng hoặc bị chặn. Hãy thử lại và cho phép cửa sổ."
   },
   "archive": {
     "title": "Lưu trữ",

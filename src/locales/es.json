@@ -126,7 +126,7 @@
     "openImage": "Abrir %{name}",
     "sendFileTitle": "Enviar %{name}",
     "sendFilesTitle": "Enviar %{smart_count} archivo |||| Enviar %{smart_count} archivos",
-    "caption": "Leyenda (opcional)",
+    "caption": "Añadir leyenda",
     "video": "Vídeo %{name}",
     "sendFailed": "El mensaje no se ha enviado. %{reason}",
     "notReady": "La sala aún se está cargando, inténtalo de nuevo en un momento.",
@@ -648,6 +648,7 @@
     "pushBody": "Mensaje nuevo",
     "pushInRoom": "en",
     "pushEncryptedBody": "Tienes un mensaje cifrado",
+    "pushAssistantRequest": "quiere traer a su asistente a la conversación",
     "closedTab": {
       "on": "Las notificaciones también llegan con Twake Chat cerrado. Un mensaje cifrado se muestra sin su texto.",
       "off": "Las notificaciones solo llegan mientras Twake Chat está abierto."
@@ -1087,7 +1088,8 @@
     "not_encrypted": "Esta conversación no está cifrada.",
     "unknown_command": "Este comando no existe. Empieza con « // » para enviar un texto que empiece por « / ».",
     "address_taken": "esta dirección ya está en uso",
-    "invalid_color": "este color no es válido"
+    "invalid_color": "este color no es válido",
+    "reauthentication_failed": "No se confirmó tu identidad: la ventana de inicio de sesión se cerró o se bloqueó. Inténtalo de nuevo y permite la ventana."
   },
   "archive": {
     "title": "Archivo",
