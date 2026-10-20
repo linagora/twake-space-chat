@@ -20,7 +20,7 @@ import { useCopy } from './useCopy'
 import { useI18n } from './useI18n'
 
 /**
- * « Invite a friend » (D227): the personal link of the user, the matrix.to
+ * « Invite a friend » (D257): the personal link of the user, the matrix.to
  * link to a conversation with them, as a QR code to scan, a text to copy
  * and, where the browser has it, the sharing of the system.
  */

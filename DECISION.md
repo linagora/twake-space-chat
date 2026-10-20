@@ -5014,7 +5014,7 @@ Bar web ») and « Bubble message »:
   touch still scroll. The `scrollbar-gutter: stable` of PR 496 still moved the
   messages on hover. The e2e `message-stable` checks that the bar takes no width.
 
-## D227. Create a contact by hand, invite a friend with a personal link and QR code (asked by Clément, 2026-10-19; Notion comparison)
+## D257. Create a contact by hand, invite a friend with a personal link and QR code (asked by Clément, 2026-10-19; Notion comparison)
 
 - « + » of the Contacts header opens « New contact »: a Matrix id (checked
   with `parseMatrixUserId`) and a name, written to the ToM address book
