@@ -91,12 +91,14 @@
     "emptySearch": "Không tìm thấy cuộc trò chuyện nào.",
     "draft": "Bản nháp: %{text}",
     "orderChoice": {
-      "sections": "Nhóm theo loại, có tiêu đề"
+      "sections": "Nhóm theo loại, có tiêu đề",
+      "recent": "Mới nhất trước"
     },
     "hasAssistant": "Có trợ lý",
     "heading": "Trò chuyện",
     "viewSpaces": "Không gian",
-    "pinned": "Yêu thích"
+    "pinned": "Yêu thích",
+    "new": "Mới"
   },
   "chat": {
     "composer": "Tin nhắn",
@@ -498,7 +500,7 @@
     "makeOwnerTextShared": "%{name} sẽ có cùng quyền với bạn trong phòng này. Bạn không thể tự hoàn tác: chỉ %{name} mới làm được."
   },
   "settings": {
-    "appearance": "Giao diện",
+    "appearance": "Cá nhân hóa",
     "about": "Giới thiệu",
     "back": "Quay lại cài đặt",
     "title": "Cài đặt",
@@ -734,7 +736,18 @@
     },
     "language": "Ngôn ngữ",
     "languageAuto": "Theo trình duyệt",
-    "languageShared": "Ngôn ngữ của bạn lấy từ cài đặt Twake, dùng chung cho mọi ứng dụng Twake."
+    "languageShared": "Ngôn ngữ của bạn lấy từ cài đặt Twake, dùng chung cho mọi ứng dụng Twake.",
+    "smallAvatars": "Ảnh đại diện nhỏ trong danh sách",
+    "wallpaper": "Hình nền trò chuyện",
+    "wallpaperChoice": {
+      "default": "Dải màu Twake",
+      "none": "Không có",
+      "ocean": "Đại dương",
+      "sunset": "Hoàng hôn",
+      "forest": "Rừng"
+    },
+    "accessibility": "Trợ năng",
+    "grayscale": "Thang xám (mù màu)"
   },
   "frame": {
     "offline": "Bạn đang ngoại tuyến. Cuộc trò chuyện sẽ cập nhật khi có kết nối lại.",
@@ -1157,5 +1170,17 @@
     "failed": "Không lưu được thư mục. Hãy thử lại.",
     "delete": "Xóa thư mục",
     "menu": "Đổi tên hoặc xóa"
+  },
+  "personalize": {
+    "title": "Cá nhân hóa Twake Chat",
+    "text": "Chọn giao diện của ứng dụng. Bạn có thể thay đổi bất cứ lúc nào trong Cài đặt, Cá nhân hóa.",
+    "order": "Danh sách trò chuyện",
+    "theme": "Giao diện",
+    "more": "Tùy chọn khác",
+    "done": "Xong",
+    "comfortable": "Thoáng",
+    "compact": "Gọn",
+    "sections": "Theo danh mục",
+    "recent": "Mới nhất"
   }
 }

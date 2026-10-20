@@ -11,7 +11,8 @@ import {
   openChildProject,
   openRoom,
   showRoomInfo,
-  signIn
+  signIn,
+  skipPersonalization
 } from './flows'
 
 import {
@@ -1405,6 +1406,7 @@ test('a link from Twake Space opens the message after the sign-in, far back in t
   await app.open(
     `/rooms/${encodeURIComponent(roomId)}?event=${encodeURIComponent(eventId)}`
   )
+  await skipPersonalization(fixtures)
   await screen.getByTestId('sign-in').click()
   await screen.getByLabel('Email Address').fill(alice.username)
   await screen.getByLabel('Password').fill(alice.password)

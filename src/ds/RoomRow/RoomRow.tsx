@@ -135,10 +135,18 @@ const LEVEL_INDENT = 3
 const MENU_BUTTON_WIDTH = 32
 /** The avatar of a row at the top, of a room of a space, of the reduced view. */
 const AVATAR_SIZE = { top: 48, child: 32, dense: 24 }
+/** The same, when the user asks for small avatars (Dxxx). */
+const SMALL_AVATAR_SIZE = { top: 32, child: 24, dense: 24 }
 
 /** The size of the avatar of a row: 48 px as Figma, 32 px under a space. */
-export const roomAvatarSize = (depth: number, isDense: boolean): number =>
-  isDense ? AVATAR_SIZE.dense : depth > 0 ? AVATAR_SIZE.child : AVATAR_SIZE.top
+export const roomAvatarSize = (
+  depth: number,
+  isDense: boolean,
+  isSmall = false
+): number => {
+  const sizes = isSmall ? SMALL_AVATAR_SIZE : AVATAR_SIZE
+  return isDense ? sizes.dense : depth > 0 ? sizes.child : sizes.top
+}
 
 /**
  * The unread count of a room, or of a folded section of the list: « @ »

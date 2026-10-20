@@ -5002,3 +5002,13 @@ Bar web ») and « Bubble message »:
 - Measured in the browser, light and dark: the avatar (48 px, 16 px from the edge, 4 px from the top), the padding and gap of the button were already those of a Contacts row. The name line was 24 px high and the room line 16 px; both now take the line height of the Contacts row (18.4 px and 15.8 px), so the text sits as in Contacts.
 - The Activity row has no separate person kind (unread, mention, reaction, thread, saved all use the one `ListRowButton`), so it does not use `ContactRow`. Its height still grows with a quoted message.
 - `activity-row-aligned.e2e.ts` keeps the two rows aligned.
+
+## Dxxx. A Personalization section and a dialog at the first visit (asked by Clément, 2026-10-20; updates D32, D190, D192)
+
+- The settings section « Appearance » is now « Personalization » (same route `/settings/appearance`). It holds the theme, the language, the layout (compact or airy), the order of the room list (by category or most recent first), small avatars, the chat background, the text size, the alignment of the bubbles, the clock, shades of grey and « Do not disturb », which moves there from Notifications.
+- The first time the web app opens in a browser, once signed in, a dialog asks for the layout, the order of the room list and the theme. Each choice applies at once; « More options » opens the section, « Done » closes it. It never shows again in that browser (`twake-chat.personalized` in the storage of the browser), nor inside Twake Space, whose frame draws no app bar.
+- By category, a « New » section comes first, with the rooms and direct messages that have unread messages, newest first; they leave their own section while unread. A channel of a space stays under its space.
+- Small avatars: 32 px in place of 48 px at the top of the room list, 24 px under a space. The reduced view keeps its 24 px. The avatars of the messages stay 32 px.
+- Chat background: the Figma gradient (default), none (the paper of the theme), ocean, sunset, forest: CSS gradients, each with its dark version. Offered only while the theme does not come from the common settings, as asked. None inside Twake Space (D99).
+- Shades of grey for colour blindness: `filter: grayscale(1)` on the root element.
+- Not done: the paddings of the room list (the compact view already reduces them) and a larger text size (« Large » already exists). The design waits for the review of Swann.

@@ -122,7 +122,10 @@ test('the list shows every room most recent first, each space with its rooms, th
   await screen.getByTestId('toggle-sections').click()
   await screen.getByTestId('nav-chat').click()
   await expect(screen.getByRole('heading', { name: 'Spaces' })).toBeVisible()
-  await expect.poll(() => isFirst(channel, room)).toBe(true)
+  // The room with a new message comes first, under « New » (Dxxx)
+  await expect(screen.getByRole('heading', { name: 'New' })).toBeVisible()
+  await expect.poll(() => isFirst('New', room)).toBe(true)
+  await expect.poll(() => isFirst(room, space)).toBe(true)
 
   // Kept on the device
   await app.open('/')

@@ -49,12 +49,19 @@ const queryClient = new QueryClient({
 
 function Root(): ReactElement {
   // The language chosen in the settings, or the one of the browser
-  const { language } = useDisplayPreferences()
+  const { language, wallpaper, grayscale } = useDisplayPreferences()
   const lang =
     language === 'auto' ? findPreferredLanguage(navigator.language) : language
   useEffect(() => {
     document.documentElement.lang = lang
   }, [lang])
+  // The wallpaper and the greys of the settings (Dxxx); none inside Space (D99)
+  useEffect(() => {
+    const root = document.documentElement.dataset
+    if (!isEmbedded()) root.wallpaper = wallpaper
+    if (grayscale) root.grayscale = ''
+    else delete root.grayscale
+  }, [wallpaper, grayscale])
   return (
     <TwakeMuiThemeProvider themeOptions={theme}>
       <SpaceOverlayProvider overlay={overlay}>
