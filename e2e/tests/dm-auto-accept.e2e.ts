@@ -1,11 +1,11 @@
-// A direct room someone invites the user to is joined at once: it shows as a
-// conversation with an unread message, not as an invitation (D186).
+// A room someone invites the user to, direct or not, is joined at once: it
+// shows as a conversation, not as an invitation (D186, D248).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { signIn } from './flows'
-import { strangerDirectInvitesAlice } from './rooms'
+import { bobInvitesAlice, strangerDirectInvitesAlice } from './rooms'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -25,4 +25,17 @@ test('a direct message from a new person shows as an unread conversation, not an
   await expect(
     screen.getByTestId('invite').filter({ hasText: username })
   ).toHaveCount(0)
+})
+
+test('a group the user is invited to is joined at once, with no Join or Decline', async fixtures => {
+  const { screen } = fixtures
+  const name = `Group ${String(Date.now())}`
+  await bobInvitesAlice(name)
+  await signIn(fixtures)
+
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: name })
+  ).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('invite')).toHaveCount(0)
+  await expect(screen.getByTestId('invite-accept')).toHaveCount(0)
 })

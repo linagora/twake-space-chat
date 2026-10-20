@@ -34,7 +34,6 @@ import {
 } from '@/domain/roomManagement'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import { ChatShell } from '@/ds/ChatShell/ChatShell'
-import { FlatFields } from '@/ds/FlatDialog/FlatDialog'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { PicturePicker } from '@/ds/PicturePicker/PicturePicker'
@@ -239,7 +238,7 @@ export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
           }}
         >
           <Stack grow scroll>
-            <FlatFields>
+            <>
               <Stack gap={2} padding={2}>
                 {kind === 'direct' ? (
                   <PeoplePicker
@@ -411,7 +410,7 @@ export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
                   </Alert>
                 ) : null}
               </Stack>
-            </FlatFields>
+            </>
           </Stack>
           <PillButton
             type="submit"

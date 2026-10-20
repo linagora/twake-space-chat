@@ -53,7 +53,6 @@ import { EditSquare } from '@/ds/icons'
 import { EASE_OUT } from '@/ds/motion'
 
 import { FolderDialog } from './FolderDialog'
-import { InvitesSection, useShownInvites } from './InvitesSection'
 import { PersonAvatar } from './PersonAvatar'
 import { QuickSwitcher } from './QuickSwitcher'
 import { RoomRowMenu } from './RoomRowMenu'
@@ -151,7 +150,7 @@ function describeMute(
 }
 
 /** The sections of the list that fold, by a key that is never translated. */
-type FoldableSection = 'invites' | 'spaces' | 'directs' | 'low_priority'
+type FoldableSection = 'spaces' | 'directs' | 'low_priority'
 
 /**
  * What the user folded, on this device: the ids of spaces, or the keys of
@@ -238,10 +237,6 @@ export function RoomList(): ReactElement {
       ? 'all'
       : view
   const needle = normalizeForSearch(filter.trim())
-  const invites = useShownInvites(
-    needle,
-    isFolderView(shownView) ? 'all' : shownView
-  )
   // The people of the directory a search finds, under the rooms (D147)
   const contactQuery = filter.trim()
   const { data: contacts = [] } = useQuery({
@@ -796,8 +791,7 @@ export function RoomList(): ReactElement {
     visible.length === 0 &&
     contacts.length === 0 &&
     messageRows.length === 0 &&
-    directory.length === 0 &&
-    invites.length === 0
+    directory.length === 0
   // A search or a chip that finds nothing says so, never « No conversation yet »
   const emptyText =
     needle !== ''
@@ -987,10 +981,6 @@ export function RoomList(): ReactElement {
             {renderRow(assistantEntry, 0, undefined, undefined, true)}
           </List>
         ) : null}
-        <InvitesSection
-          expander={sectionExpander('invites')}
-          invites={invites}
-        />
         {isSyncing && entries.length === 0 ? <ListSkeleton count={8} /> : null}
         {sections.map(({ title, rows, fold }) => {
           if (rows.length === 0) return null

@@ -1,6 +1,6 @@
 // Local design system: the dialog of the GIF picker (D63): a search field and
 // a grid of previews, each one a button, in the look of the room list
-// (FlatDialog: rounded corners, a flat grey search). Candidate for twake-ui.
+// (a twake-mui Dialog). Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
 import { Cross, Icon, Magnifier } from '@linagora/twake-icons'
@@ -8,13 +8,13 @@ import {
   Box,
   Button,
   ButtonBase,
+  Dialog,
   DialogTitle,
   InputAdornment,
   TextField,
   Typography
 } from '@linagora/twake-mui'
 
-import { FlatDialog } from '@/ds/FlatDialog/FlatDialog'
 import { IconAction } from '@/ds/IconAction/IconAction'
 
 export interface GifPickerItem {
@@ -57,7 +57,7 @@ export function GifPicker({
   onClose
 }: GifPickerProps): ReactElement {
   return (
-    <FlatDialog
+    <Dialog
       open
       onClose={onClose}
       fullWidth
@@ -165,6 +165,6 @@ export function GifPicker({
           </Button>
         ) : null}
       </Box>
-    </FlatDialog>
+    </Dialog>
   )
 }

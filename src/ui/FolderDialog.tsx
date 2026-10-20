@@ -4,6 +4,7 @@ import {
   Alert,
   Button,
   Checkbox,
+  Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
@@ -14,7 +15,6 @@ import {
 } from '@linagora/twake-mui'
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
-import { FlatDialog } from '@/ds/FlatDialog/FlatDialog'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { PersonAvatar } from './PersonAvatar'
@@ -77,7 +77,7 @@ export function FolderDialog({
   }
 
   return (
-    <FlatDialog
+    <Dialog
       open
       fullWidth
       size="small"
@@ -186,6 +186,6 @@ export function FolderDialog({
           </Button>
         )}
       </DialogActions>
-    </FlatDialog>
+    </Dialog>
   )
 }

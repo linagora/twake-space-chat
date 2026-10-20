@@ -653,10 +653,9 @@ export class MatrixRoomManagement implements RoomManagement {
 
   saveMemberBan(
     roomId: string,
-    userId: string,
-    reason: string | null
+    userId: string
   ): Promise<Result<RoomManagementError>> {
-    return attempt(() => this.#client.ban(roomId, userId, reason ?? undefined))
+    return attempt(() => this.#client.ban(roomId, userId))
   }
 
   saveMemberUnban(

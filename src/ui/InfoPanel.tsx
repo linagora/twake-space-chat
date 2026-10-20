@@ -38,7 +38,11 @@ import { roomLink } from '@/domain/permalink'
 import { isRoomOwner } from '@/domain/roomManagement'
 import { Arriving } from '@/ds/Arriving/Arriving'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
-import { DetailHero, DetailPage } from '@/ds/DetailPage/DetailPage'
+import {
+  DetailHero,
+  DetailPage,
+  DetailSurface
+} from '@/ds/DetailPage/DetailPage'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { Loading } from '@/ds/Loading/Loading'
@@ -493,46 +497,49 @@ export function InfoPanel({
         <PinnedMessages roomId={roomId} onShown={onClose} />
       </DetailHero>
       {isSpace ? <SpaceChannels spaceId={roomId} /> : null}
-      <Tabs
-        value={shownTab}
-        variant="fullWidth"
-        narrowed
-        onChange={(_event, next: InfoTab) => {
-          app.tracking.trackUiAction({
-            name: 'shared_tab_opened',
-            roomId,
-            tab: next,
-            input: 'pointer'
-          })
-          setTab(next)
-        }}
-      >
-        {tabs.map(each => (
-          <Tab
-            key={each}
-            value={each}
-            label={t(each === 'members' ? 'info.membersTab' : `info.${each}`)}
-            id={`info-tab-${each}`}
-            data-testid={`info-tab-${each}`}
-            aria-controls="info-tab-panel"
-          />
-        ))}
-      </Tabs>
-      {/* What the chosen tab shows, named by it (WAI-ARIA tabs) */}
-      <div
-        role="tabpanel"
-        id="info-tab-panel"
-        aria-labelledby={`info-tab-${shownTab}`}
-      >
-        {shownTab === 'members' ? (
-          <RoomMembers
-            roomId={roomId}
-            spaceId={listedRoom?.parentSpaceIds[0]}
-          />
-        ) : (
-          <SharedContent roomId={roomId} tab={shownTab} onShown={onClose} />
-        )}
-      </div>
+      {/* Tabs and their content on the paper, apart from the info above (D-Swann #19) */}
+      <DetailSurface data-testid="info-tabs-surface">
+        <Tabs
+          value={shownTab}
+          variant="fullWidth"
+          narrowed
+          onChange={(_event, next: InfoTab) => {
+            app.tracking.trackUiAction({
+              name: 'shared_tab_opened',
+              roomId,
+              tab: next,
+              input: 'pointer'
+            })
+            setTab(next)
+          }}
+        >
+          {tabs.map(each => (
+            <Tab
+              key={each}
+              value={each}
+              label={t(each === 'members' ? 'info.membersTab' : `info.${each}`)}
+              id={`info-tab-${each}`}
+              data-testid={`info-tab-${each}`}
+              aria-controls="info-tab-panel"
+            />
+          ))}
+        </Tabs>
+        {/* What the chosen tab shows, named by it (WAI-ARIA tabs) */}
+        <div
+          role="tabpanel"
+          id="info-tab-panel"
+          aria-labelledby={`info-tab-${shownTab}`}
+        >
+          {shownTab === 'members' ? (
+            <RoomMembers
+              roomId={roomId}
+              spaceId={listedRoom?.parentSpaceIds[0]}
+            />
+          ) : (
+            <SharedContent roomId={roomId} tab={shownTab} onShown={onClose} />
+          )}
+        </div>
+      </DetailSurface>
       <PageSettings roomId={roomId} />
       {/* « Copied », said: the name of the button changes unheard */}
       <LiveStatus text={isCopied ? t('info.copied') : ''} />
