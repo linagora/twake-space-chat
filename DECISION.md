@@ -4977,3 +4977,14 @@ Bar web ») and « Bubble message »:
 - Not done: the quoted-reply indicator. Library Twake and the Matrix mockups
   have no quoted reply to copy, so the 3 px primary bar stays until Swann
   sends its design.
+
+## D252. Bans show only behind a switch of the well-known (asked by Clément, 2026-10-20; updates D248)
+
+- **Switch**: `app.twake.chat.enable_bans` in the well-known of the homeserver,
+  read by `discoverTwakeServices` (`TwakeServices.bansEnabled`, `ChatApp.bansEnabled`).
+  Off unless it is exactly `true`. It is for B2C.
+- **Off** (default): no ban in the members of a room, no « Banned » section, no
+  Unban. The told-you-were-banned screen (`RoomUnavailable`) stays.
+- **On**: a Ban icon beside the remove one on a member row, by the rights rule
+  `canBanMember`, with a confirmation and no reason (as D248), and the « Banned »
+  section with Unban. The use cases `banMember` / `unbanMember` are unchanged.
