@@ -126,7 +126,7 @@
     "openImage": "Open %{name}",
     "sendFileTitle": "Send %{name}",
     "sendFilesTitle": "Send %{smart_count} file |||| Send %{smart_count} files",
-    "caption": "Caption (optional)",
+    "caption": "Add caption",
     "video": "Video %{name}",
     "sendFailed": "The message was not sent. %{reason}",
     "notReady": "The room is still loading, try again in a moment.",

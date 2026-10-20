@@ -586,8 +586,14 @@ test('a user sends an image with a caption, sees it in the timeline and opens it
   await expect(dialog).toContainText('Send photo.png')
   await expect(dialog.getByTestId('attachment-image')).toBeVisible()
   await expectNoAxeViolations(browser)
-  await screen.getByTestId('attachment-caption').fill('Our new office')
-  await screen.getByTestId('attachment-send').click()
+  await screen
+    .getByTestId('attachment-dialog')
+    .getByTestId('composer-input')
+    .fill('Our new office')
+  await screen
+    .getByTestId('attachment-dialog')
+    .getByTestId('composer-send')
+    .click()
 
   // Shown at its own size (64 × 48), decoded from the bytes of the server
   const image = screen.getByTestId('image-preview').getByRole('img')
@@ -636,7 +642,10 @@ test('a user sends a video and sees it play in place, with its length', async fi
   await screen
     .getByTestId('composer-file')
     .setInputFiles(new URL('../fixtures/clip.mp4', import.meta.url).pathname)
-  await screen.getByTestId('attachment-send').click()
+  await screen
+    .getByTestId('attachment-dialog')
+    .getByTestId('composer-send')
+    .click()
 
   // Played in place, at its own size (64 × 48), decoded from the bytes of
   // the server; its length read by the sender from the file (1.2 s)
@@ -736,12 +745,15 @@ test('a user sends an image inside a thread', async fixtures => {
   // Given up in the dialog: nothing is sent
   await panel.getByTestId('composer-file').setInputFiles(photo)
   const dialog = screen.getByTestId('attachment-dialog')
-  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await dialog.getByRole('button', { name: 'Close' }).click()
   await expect(dialog).toBeHidden()
   await expect(panel.getByTestId('upload-progress')).toHaveCount(0)
 
   await panel.getByTestId('composer-file').setInputFiles(photo)
-  await screen.getByTestId('attachment-send').click()
+  await screen
+    .getByTestId('attachment-dialog')
+    .getByTestId('composer-send')
+    .click()
 
   // In the thread, not in the main timeline
   await expect(panel.getByTestId('image-preview').getByRole('img')).toBeVisible(

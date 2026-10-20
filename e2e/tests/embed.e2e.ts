@@ -466,9 +466,17 @@ test('in Twake Space, the dialogs and the image viewer cover its whole page', as
     await chat
       .getByTestId('composer-file')
       .setInputFiles(new URL('../fixtures/photo.png', import.meta.url).pathname)
-    await expect(chat.getByTestId('attachment-caption')).toHaveCount(0)
-    await overlay.getByTestId('attachment-caption').fill(caption)
-    await overlay.getByTestId('attachment-send').click()
+    await expect(
+      chat.getByTestId('attachment-dialog').getByTestId('composer-input')
+    ).toHaveCount(0)
+    await overlay
+      .getByTestId('attachment-dialog')
+      .getByTestId('composer-input')
+      .fill(caption)
+    await overlay
+      .getByTestId('attachment-dialog')
+      .getByTestId('composer-send')
+      .click()
     await expect(
       chat.getByTestId('image-preview').getByRole('img', { name: caption })
     ).toBeVisible({ timeout: 30_000 })
