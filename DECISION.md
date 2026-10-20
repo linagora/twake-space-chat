@@ -5120,7 +5120,7 @@ everywhere, following the Figma design.
 - « New folder » (D237): a search field above the chats to put in it, and
   no chat without a name, which could not be told apart.
 
-## D263. The children of a space are not fetched again at each sync (asked by Clément, 2026-10-20; fixes D202)
+## D277. The children of a space are not fetched again at each sync (asked by Clément, 2026-10-20; fixes D202)
 
 « Dans le right panel dans edit les toggle se réactivent ou se
 redésactivent tout seuls. » The GIFs switch of a channel failed with
@@ -5189,7 +5189,7 @@ an image is.
   points to the request, which is the latest event of the room while it
   waits.
 
-## D268. Loading screen of the Flutter client, with its Lottie (asked by Clément, 2026-10-20)
+## D278. Loading screen of the Flutter client, with its Lottie (asked by Clément, 2026-10-20)
 
 Request: « Pour le loader au début, là c'est une sorte de circular avec truc
 connexion : reprends le design de l'écran de loading de Flutter pour ce
@@ -5234,7 +5234,7 @@ version React. »
 - Item 9: « Replace the folder icon with the Space icon from the Twake UI library » (Library Twake 18833:19628). `@linagora/twake-icons` has no such icon, so its path is exported from Figma into `src/ds/icons.tsx` (`Space`). « New Space » on the Create page and the spaces of the parent list of the creation form use it. The folder of the room list stays: it files rooms in folders, it is no Space.
 - Item 10: « Pick a conversation to start. » and « Pick a contact to write to them. » show the illustration of the Figma « no chat selected » (Twake [Matrix] 44070:46082, `public/images/no-chat-selected.svg`, a panda sitting in lotus), through the `image` prop of `CenteredState`. Same text as before.
 
-## D271. A device nothing can unlock is led to the reset (asked by Clément, 2026-10-20; completes D267)
+## D271. A device nothing can unlock is led to the reset (asked by Clément, 2026-10-20; completes D269)
 
 - The banner of an account without key backup and without secret storage
   no longer says « Create it from another Twake client », which no client
