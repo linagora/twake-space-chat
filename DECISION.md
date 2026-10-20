@@ -4923,7 +4923,7 @@ toujours pas en auto acceptation… on devrait auto accepter ».
   reaches them: the use cases stay in `ChatApp.members`, « Unban » and the
   remove button stay in the list.
 
-### D249. Room info tabs on paper, Activity text colours (asked by Clément, 2026-10-20; design review V2 of Swann; updates D75, D179)
+## D249. Room info tabs on paper, Activity text colours (asked by Clément, 2026-10-20; design review V2 of Swann; updates D75, D179)
 
 - The Members / Media / Links / Files tabs and their content sit on the
   `background.paper` of the theme, apart from the grey info area above them
@@ -4934,7 +4934,7 @@ toujours pas en auto acceptation… on devrait auto accepter ».
   (set by `sx`, as the `color` prop of a caption was drawn primary), the
   action at weight 400.
 
-## D249. Create forms, settings rows and dialog buttons as twake-mui (asked by Clément, 2026-10-20; design review V2 of Swann; updates D75, D187)
+## D250. Create forms, settings rows and dialog buttons as twake-mui (asked by Clément, 2026-10-20; design review V2 of Swann; updates D75, D187)
 
 - **Create** (items 2, 3): « Create » and « Next » are the contained primary
   button of twake-mui, without the 100 px corners of `PillButton`. `FlatDialog`
@@ -4956,7 +4956,7 @@ toujours pas en auto acceptation… on devrait auto accepter ».
   `error.main` of the palette; no hard-coded red remains but the unread dot of
   the tab icon (`NotificationsWatcher`, a canvas that cannot read CSS variables).
 
-## D250. The message field and the assistant follow Library Twake (asked by Clément, 2026-10-20; design review V2 of Swann; updates D167, D164, D234)
+## D251. The message field and the assistant follow Library Twake (asked by Clément, 2026-10-20; design review V2 of Swann; updates D167, D164, D234)
 
 From the typing bar of the Twake Matrix mockups (« Input typing bar », « Typing
 Bar web ») and « Bubble message »:
