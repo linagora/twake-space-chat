@@ -4859,3 +4859,21 @@ brand colours everywhere over the AA shades of D23.
 - axe keeps every WCAG and best-practice rule but `color-contrast`
   (`e2e/tests/a11y.ts`): the brand blue is 3.6:1 on white, below the 4.5:1
   of AA, so Chat no longer passes AA on colours.
+
+## Dxxx. Row menu with Mute and Pin, selection mode with a cross (asked by Clément, 2026-10-20; design review V2 of Swann; updates D225)
+
+The « … » menu of a room row gets Mute / Unmute, and its favourite item
+becomes Pin / Unpin. In the room list a favourite already shows as a pin, so
+Pin is the favourite tag (`m.favourite`), not a second action.
+
+- Mute / Unmute calls `setNotificationLevel` (`none` / `all`), as the
+  selection bar does; the muted icon of the row follows the room list cache.
+- Leave and Delete chat draw their icon in the colour of their label (the
+  error colour): the icon takes `currentColor`, not the grey of the library.
+- The selection boxes are twake-mui checkboxes, checked in primary. Their
+  input is disabled: the row is the control, and a focusable input in it
+  fails the axe rule `nested-interactive`.
+- The selection bar closes with a small × icon button (named « Done » for
+  screen readers) in place of the « Done » text button; its actions are
+  primary text buttons and Leave stays red, disabled when a direct message
+  is ticked.
