@@ -5148,3 +5148,12 @@ sur mobile »: the Message tile of the info of a room and of a person put
 the bare SVG of its bubble in the tile, without the `Icon` of twake-icons
 that gives the other tiles their size and the blue of the theme: it filled
 the tile, in black. It now goes through `Icon` as Video, Search and More.
+
+## D266. A video shows its first frame in the media of a room (asked by Clément, 2026-10-20)
+
+« Missing video thumbnails »: the Media tab of the info of a room or of a
+person drew a video as a grey tile with a play mark. It now shows the first
+frame of the video under the mark, from the same file the timeline already
+fetches and caches for the message (no thumbnail is sent with a video). The
+cost: a video not yet shown in the timeline is fetched to draw its tile, as
+an image is.

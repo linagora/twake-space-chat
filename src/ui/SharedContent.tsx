@@ -46,13 +46,10 @@ function MediaCell({
   item: SharedItem
   onOpen: (item: SharedItem) => void
 }): ReactElement {
-  // A video shows its play mark: never downloaded to draw a tile
+  // A video shows its first frame under the play mark, from the file the
+  // timeline caches too (no thumbnail is sent with a video)
   const isImage = item.attachment.kind === 'image'
-  const src = useAttachmentPreview(
-    roomId,
-    item.messageId,
-    isImage ? item.attachment : null
-  )
+  const src = useAttachmentPreview(roomId, item.messageId, item.attachment)
   return (
     <MediaTile
       label={item.attachment.name}
