@@ -9,6 +9,7 @@ import {
   ListItem,
   ListItemButton,
   ListItemText,
+  Snackbar,
   Typography
 } from '@linagora/twake-mui'
 
@@ -170,13 +171,24 @@ export function ContactsScreen(): ReactElement {
               }}
             />
           </Stack>
-          {notice ? (
-            <Stack paddingX={2} paddingY={1}>
-              <Alert severity={notice.severity} role="status">
-                {notice.text}
-              </Alert>
-            </Stack>
-          ) : null}
+          <Snackbar
+            open={notice !== null}
+            anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+            autoHideDuration={6000}
+            onClose={() => {
+              setNotice(null)
+            }}
+          >
+            <Alert
+              severity={notice?.severity ?? 'success'}
+              role="status"
+              onClose={() => {
+                setNotice(null)
+              }}
+            >
+              {notice?.text}
+            </Alert>
+          </Snackbar>
           <Stack grow scroll>
             {canInvite ? (
               <List dense>

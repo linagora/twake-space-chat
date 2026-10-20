@@ -316,9 +316,26 @@ test('a user adds a contact by hand and shares their invitation link', async fix
   await screen.getByTestId('new-contact-id').fill('@bob:localhost')
   await screen.getByTestId('new-contact-name').fill('bob')
   await screen.getByTestId('new-contact-save').click()
-  await expect(
-    screen.getByRole('status').filter({ hasText: /contact added/i })
-  ).toBeVisible({ timeout: 30_000 })
+  const added = screen.getByRole('status').filter({ hasText: /contact added/i })
+  await expect(added).toBeVisible({ timeout: 30_000 })
+  const placed = await fixtures.browser.evaluate(() => {
+    const el = [...document.querySelectorAll('[role="status"]')].find(e =>
+      /contact added/i.test(e.textContent)
+    )
+    if (!el) return null
+    const r = el.getBoundingClientRect()
+    return {
+      offCentre: Math.abs(r.left + r.width / 2 - window.innerWidth / 2),
+      fromBottom: window.innerHeight - r.bottom
+    }
+  })
+  // A toast, not a line of the list column (D273): bottom centre of the window
+  expect(placed).not.toBeNull()
+  expect(placed?.offCentre).toBeLessThan(8)
+  expect(placed?.fromBottom).toBeLessThan(120)
+  // Its close button dismisses it
+  await added.getByLabel('Close').click()
+  await expect(added).toHaveCount(0)
 
   // The share icon: the personal link, its QR code and a button to copy it
   await screen.getByTestId('contacts-share').click()

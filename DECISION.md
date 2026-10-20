@@ -5274,3 +5274,17 @@ grand sur toute l'app en direct. »
   Never a CSS `zoom` of the page: tried first, it opened menus and tooltips
   up to 90 px away from where they were asked. The bubbles have no text
   size of their own any more.
+
+## D273. Encryption row only when it can be turned on, and the contact toast at the bottom centre (asked by Clément, 2026-10-20; updates D203, D236)
+
+- Tester: « do not understand this option. If I can't edit it, we should [not]
+  show it to me. When I can, let's show it. » The « End-to-end encryption »
+  row of the « Edit » view (rooms and direct chats alike) shows only when the
+  room is not encrypted yet and the user may send `m.room.encryption`. An
+  encrypted room no longer shows a disabled switch there.
+- Tester: « wrong place to display toast ». Clément: « as usual, in the center
+  of the screen, please take a toast from the components ». On the Contacts
+  page, « Contact added. » (and the other results: invitation sent, failures)
+  show in the twake-mui Snackbar, bottom centre of the window, with a close
+  button, no longer as an inline alert under the search field. It stays a
+  polite status (`role="status"`).
