@@ -55,6 +55,12 @@ export interface ComposerContext {
 }
 
 export interface ComposerProps {
+  /** Inside a dialog: no wallpaper behind the field. */
+  plain?: boolean
+  /** Send with no text (a caption under a file may stay empty). */
+  allowEmpty?: boolean
+  /** The caret goes to the end of the text when the composer appears. */
+  autoFocus?: boolean
   placeholder: string
   attachLabel: string
   /** The file of the computer, in the menu of the « + »: « Add from device ». */
@@ -142,6 +148,9 @@ export interface ComposerProps {
 }
 
 export function Composer({
+  plain = false,
+  allowEmpty = false,
+  autoFocus = false,
   placeholder,
   attachLabel,
   computerLabel,
@@ -198,7 +207,8 @@ export function Composer({
   // border/main): the divider colour; its tab takes the same
   const edge = theme.vars.palette.divider
   const canSend =
-    !disabled && (message.trim() !== '' || context?.allowEmpty === true)
+    !disabled &&
+    (message.trim() !== '' || allowEmpty || context?.allowEmpty === true)
   // As in messaging apps: the round button records while the field is empty
   const showMic = Boolean(voice) && !canSend && message.trim() === ''
   const roundButton = {
@@ -312,6 +322,17 @@ export function Composer({
   })
 
   useEffect(() => {
+    if (!autoFocus) return
+    // After the dialog around it took the focus
+    const frame = requestAnimationFrame(() => {
+      focusField(0, initialText.length)
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+    }
+  }, []) // on mount only
+
+  useEffect(() => {
     if (focusKey === undefined) return
     if (!window.matchMedia('(pointer: fine)').matches) return
     // A keyboard user stays on the title the pane just focused (its focus
@@ -383,7 +404,7 @@ export function Composer({
     <Box
       // The typing bar of the Feed of Twake Space: 16 px around, 8 px before
       // the send button, a field rounded as a pill (D167)
-      sx={theme => ({ p: 2, ...wallpaper(theme) })}
+      sx={theme => ({ p: 2, ...(plain ? {} : wallpaper(theme)) })}
       data-testid="composer"
     >
       <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1 }}>

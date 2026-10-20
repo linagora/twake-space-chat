@@ -10,6 +10,7 @@ import {
 import { findMentionQuery } from '@/ds/Composer/findMentionQuery'
 import { OutgoingImage } from '@/ds/OutgoingImage/OutgoingImage'
 
+import { EmojiPickerPanel } from './EmojiPickerPanel'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { readDraft } from './drafts'
@@ -243,9 +244,23 @@ export function useAttachmentSender(
         imageSrcs={staged.flatMap(item =>
           item.previewUrl ? [item.previewUrl] : []
         )}
-        captionLabel={t('chat.caption')}
-        cancelLabel={t('common.cancel')}
+        placeholder={t('chat.caption')}
+        attachLabel={t('chat.attach')}
+        closeLabel={t('common.close')}
         sendLabel={t('common.send')}
+        emoji={{
+          buttonLabel: t('emoji.insert'),
+          picker: onPick => (
+            <EmojiPickerPanel
+              label={t('emoji.picker')}
+              labelFor={emoji => t('emoji.insertOne', { emoji })}
+              onPick={onPick}
+            />
+          )
+        }}
+        onAttach={file => {
+          send([file])
+        }}
         initialCaption={first.draftText}
         triggers={triggers}
         onSend={confirm}

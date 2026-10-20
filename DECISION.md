@@ -5131,3 +5131,12 @@ requests an hour for an account with a dozen spaces, until the server rate
 limited every request of the user, the state of the switches among them.
 The children of a space now keep their stale time of one minute, and are
 fetched again by their screen and after a join, as the address book.
+
+## D264. The attachment dialog uses the round field of the room composer (asked by Clément, 2026-10-20; updates D89, D136)
+
+« When sending images as gallery or individual files, replace the "caption" field with the main round input field, similar to the chat room, with a send button and an icon to open the file picker. Remove the other buttons and add a "X" to close the modal window. In the field, change the placeholder to "Add caption." »
+
+- The dialog under the files holds the `Composer` of the room (`plain`: no wallpaper; `allowEmpty`: a file may go without a caption), with its « + », emoji button, mentions after « @ » and round Send button. Enter sends and Shift+Enter goes to a new line, as in D136.
+- The « + » of the field picks files of the computer and adds them to the dialog (a gallery of several images, as in D89).
+- Cancel and the old Send button are gone. An « X » (named « Close ») at the end of the title closes the dialog and sends nothing.
+- The placeholder is « Add caption » (the label « Caption (optional) » goes), in the seven languages.
