@@ -8,7 +8,8 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
-  type ReactElement
+  type ReactElement,
+  type ReactNode
 } from 'react'
 
 import { Box, ButtonBase, Typography } from '@linagora/twake-mui'
@@ -30,7 +31,7 @@ export interface EmojiSearch {
   find: (query: string) => readonly string[]
 }
 
-const COLUMNS = 8
+const COLUMNS = 9
 
 const STEPS: Record<string, number> = {
   ArrowRight: 1,
@@ -95,6 +96,7 @@ export function EmojiPicker({
   categories,
   labelFor,
   search,
+  footer,
   onPick
 }: {
   /** Names the picker for screen readers. */
@@ -104,6 +106,8 @@ export function EmojiPicker({
   labelFor: (emoji: string) => string
   /** Absent: no search field. */
   search?: EmojiSearch
+  /** The tabs under the grid (D276). */
+  footer?: ReactNode
   onPick: (emoji: string) => void
 }): ReactElement {
   const [query, setQuery] = useState('')
@@ -145,7 +149,14 @@ export function EmojiPicker({
       role="group"
       aria-label={label}
       data-testid="emoji-picker"
-      sx={{ p: 1, width: COLUMNS * 36 + 16 }}
+      sx={{
+        p: 1,
+        // 352 × 552 (D276), inside the window of a short frame
+        width: 352,
+        height: 'min(552px, calc(100dvh - 32px))',
+        display: 'flex',
+        flexDirection: 'column'
+      }}
     >
       {search ? (
         <Box sx={{ pb: 1 }}>
@@ -172,7 +183,7 @@ export function EmojiPicker({
           when it opens, and would not follow the set loaded after it */}
       <Box
         sx={{
-          height: 'min(280px, calc(100dvh - 140px))',
+          flex: 1,
           minHeight: 72,
           overflowY: 'auto'
         }}
@@ -209,7 +220,8 @@ export function EmojiPicker({
               <Box
                 sx={{
                   display: 'grid',
-                  gridTemplateColumns: `repeat(${String(COLUMNS)}, 36px)`
+                  gridTemplateColumns: `repeat(${String(COLUMNS)}, 36px)`,
+                  justifyContent: 'center'
                 }}
               >
                 {category.emojis.map(emoji => {
@@ -233,6 +245,7 @@ export function EmojiPicker({
           )
         )}
       </Box>
+      {footer}
     </Box>
   )
 }

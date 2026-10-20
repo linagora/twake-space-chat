@@ -195,8 +195,9 @@ point) are in `DECISION.md`: read it first.
   proxy takes a Matrix OpenID token, never the access token. The GIF picked
   is downloaded and re-uploaded as an `m.image`. No button without the proxy
   or when its `/v1/modules` has no GIFs; media of another origin are dropped.
+  The GIFs are a tab of the emoji picker of the composer (D276).
   The owner of a channel turns its GIFs off (`app.twake.chat.gifs`, D146):
-  no button, no GIF file, every `image/gif` shown as a notice.
+  no GIFs tab, no GIF file, every `image/gif` shown as a notice.
 - **Analytics**: every user action is an event of
   `src/application/analytics/events.ts`.
 

@@ -396,6 +396,8 @@
     "insert": "Insert an emoji",
     "insertOne": "Insert %{emoji}",
     "picker": "Emojis",
+    "tab": "Emoji",
+    "tabs": "Emojis and GIFs",
     "recent": "Recent",
     "people": "People",
     "animals": "Animals & nature",
@@ -1024,7 +1026,6 @@
     "added": "Contact added."
   },
   "gif": {
-    "open": "Send a GIF",
     "title": "GIFs",
     "untitled": "Untitled GIF",
     "none": "No GIF found.",

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement } from 'react'
+import { useEffect, useState, type ReactElement, type ReactNode } from 'react'
 
 import { type EmojiCatalog } from '@/domain/emojiCatalog'
 import { EmojiPicker } from '@/ds/EmojiPicker/EmojiPicker'
@@ -16,11 +16,13 @@ export function EmojiPickerPanel({
   label,
   labelFor,
   recent = readRecentEmojis(),
+  footer,
   onPick
 }: {
   label: string
   labelFor: (emoji: string) => string
   recent?: readonly string[]
+  footer?: ReactNode
   onPick: (emoji: string) => void
 }): ReactElement {
   const { t, lang } = useI18n()
@@ -59,6 +61,7 @@ export function EmojiPickerPanel({
         emptyLabel: t('emoji.none'),
         find: query => catalog?.search(query) ?? []
       }}
+      footer={footer}
       onPick={emoji => {
         rememberEmoji(emoji)
         onPick(emoji)

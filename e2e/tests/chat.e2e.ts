@@ -150,10 +150,20 @@ test('what shows up now and then arrives with a short motion', async fixtures =>
         banner.top > field.top &&
         banner.left > field.left &&
         banner.right < field.right,
-      isUnderTab: tab.bottom <= banner.top
+      isUnderTab: tab.bottom <= banner.top,
+      // Rounded on every corner (D276)
+      isRounded: ['TopLeft', 'TopRight', 'BottomLeft', 'BottomRight'].every(
+        corner =>
+          parseFloat(
+            getComputedStyle(
+              document.querySelector('[data-testid="composer-context"]') ??
+                document.body
+            )[`border${corner}Radius` as 'borderTopLeftRadius']
+          ) > 0
+      )
     }
   })
-  expect(layout).toEqual({ isInside: true, isUnderTab: true })
+  expect(layout).toEqual({ isInside: true, isUnderTab: true, isRounded: true })
 
   // What is used all day does not move: a message, a row of the list
   expect(await arrival('[data-testid="message"]')).toBe('none')

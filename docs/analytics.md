@@ -207,7 +207,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `poll_vote_failed` | | `roomId`, `errorCode` |
 | `poll_ended` | A poll is ended, its results final | `roomId`, `input` |
 | `poll_end_failed` | | `roomId`, `errorCode` |
-| `gif_picker_opened` | The GIF button of the composer opens the picker (D63) | `roomId`, `input` |
+| `gif_picker_opened` | The GIFs tab of the picker of the composer opens (D63, D276) | `roomId`, `input` |
 | `gif_sent` | A GIF is picked; then `attachment_sent` and its outcome, with `kind`: `image`; never what was searched | `roomId`, `input` |
 | `gif_download_failed` | The GIF picked could not be downloaded (`expired`, `download_failed`) | `roomId`, `errorCode` |
 | `thread_opened` | A thread is opened | `roomId`, `input` |

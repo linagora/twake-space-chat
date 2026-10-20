@@ -5312,3 +5312,8 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
 - « Show a shield icon in encrypted chats »: a 16 px shield after the name
   (Figma 18827:12892, `verified_user`), named « End-to-end encrypted »,
   from `Room.isEncrypted`.
+
+## D276. One picker for emoji and GIFs, the reply inside the composer (asked by Clément, 2026-10-20; design review V3 of Swann, items 7 and 8; updates D63, D146)
+
+- Item 7: « the reply preview in the composer go out of the frame of the composer »: it sits inside the container of the composer, 4 px from its edge, rounded on every corner (no bar on the left).
+- Item 8: « Emoji picker and gif picker combined »: the picker is 352 × 552 px, with the tabs « Emoji » and « GIFs » (pills) at the bottom; the search field at the top searches what the tab shows; one popover for both. The composer keeps the emoji button only, the GIF button is gone. Without GIFs (no proxy, or the channel turned them off, D146) there is no GIFs tab. The GIF dialog of D63 is now the GIFs tab; the reaction picker of a message has the new size and no tabs.

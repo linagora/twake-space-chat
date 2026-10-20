@@ -134,9 +134,10 @@ test('a user picks a GIF from the trending ones, searches, and sends it', async 
   await signIn(fixtures)
   await openRoom(fixtures, name)
 
-  await screen.getByTestId('composer-gif').click()
+  await screen.getByTestId('composer-emoji').click()
+  await screen.getByTestId('picker-tab-gif').click()
   // Trending first, the field named as the proxy says Klipy asks
-  const search = screen.getByTestId('gif-search')
+  const search = screen.getByTestId('gif-search').getByRole('textbox')
   await expect(search).toHaveAttribute('placeholder', 'Search KLIPY')
   await expect(screen.getByTestId('gif-item')).toHaveCount(2)
   // The previews load straight from the proxy, not through script
@@ -200,7 +201,8 @@ test('a GIF sent during a reply answers the quoted message', async fixtures => {
   await screen.getByTestId('message-reply').click()
   await expect(screen.getByTestId('composer-context')).toBeVisible()
 
-  await screen.getByTestId('composer-gif').click()
+  await screen.getByTestId('composer-emoji').click()
+  await screen.getByTestId('picker-tab-gif').click()
   await screen.getByRole('button', { name: 'First' }).click()
 
   // The reply ends at once; the GIF shows the quote

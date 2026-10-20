@@ -12,7 +12,7 @@ import { findMentionQuery } from '@/ds/Composer/findMentionQuery'
 import { findRoomQuery } from '@/ds/Composer/findRoomQuery'
 import { isInCodeBlock } from '@/ds/Composer/isInCodeBlock'
 
-import { EmojiPickerPanel } from './EmojiPickerPanel'
+import { ComposerPicker } from './ComposerPicker'
 import { useChatApp } from './chatAppContext'
 import { composerFormatting } from './composerFormatting'
 import { emojiSuggestions } from './emojis'
@@ -125,12 +125,8 @@ export function ConversationComposer({
       scribe={hasScribe ? scribe : undefined}
       emoji={{
         buttonLabel: t('emoji.insert'),
-        picker: onPick => (
-          <EmojiPickerPanel
-            label={t('emoji.picker')}
-            labelFor={emoji => t('emoji.insertOne', { emoji })}
-            onPick={onPick}
-          />
+        picker: (onPick, close) => (
+          <ComposerPicker gif={uploads.gif.tab} onPick={onPick} close={close} />
         )
       }}
       onTextChange={text => {
@@ -142,7 +138,6 @@ export function ConversationComposer({
         uploads.attach([file])
       }}
       drive={uploads.drive.button}
-      gif={uploads.gif.button}
     />
   )
 }
