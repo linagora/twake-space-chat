@@ -5,7 +5,11 @@ import { makeUnlockDevice } from './unlockDevice'
 
 const KEY = 'EsTc3jGqbn9a'
 const OTHER_KEY = 'AbCd1234EfGh'
-const NEW_ACCOUNT = { isDeviceVerified: false, hasKeyBackup: false }
+const NEW_ACCOUNT = {
+  isDeviceVerified: false,
+  hasKeyBackup: false,
+  hasSecretStorage: false
+}
 
 describe('unlockDevice', () => {
   it('verifies a new device with the key the vault keeps', async () => {
@@ -21,7 +25,11 @@ describe('unlockDevice', () => {
   it('does nothing on a device already verified', async () => {
     const encryption = new InMemoryEncryption({
       validKey: KEY,
-      security: { isDeviceVerified: true, hasKeyBackup: true }
+      security: {
+        isDeviceVerified: true,
+        hasKeyBackup: true,
+        hasSecretStorage: true
+      }
     })
 
     const outcome = await makeUnlockDevice({

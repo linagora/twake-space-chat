@@ -382,11 +382,12 @@
     "invalid": "Das ist nicht der Wiederherstellungsschlüssel Ihres Kontos.",
     "failed": "Die Verifizierung ist fehlgeschlagen, versuchen Sie es erneut.",
     "done": "Gerät verifiziert.",
-    "noBackup": "Ihr Konto hat noch keine Schlüsselsicherung. Erstellen Sie sie in einem anderen Twake-Client.",
+    "noBackup": "Ihr Konto hat weder Wiederherstellungsschlüssel noch Schlüsselsicherung. Wenn kein anderes Gerät dieses verifizieren kann, setzen Sie Ihre Identität zurück.",
     "unlocking": "Ihre verschlüsselten Nachrichten werden entsperrt…",
     "keepKey": "Ihr Wiederherstellungsschlüssel konnte nicht für Sie gespeichert werden. Bewahren Sie ihn sicher auf: Ohne ihn geht Ihr verschlüsselter Verlauf mit diesem Gerät verloren.",
     "keepKeyTitle": "Bewahren Sie Ihren Wiederherstellungsschlüssel auf",
-    "useOtherDevice": "Anderes Gerät verwenden"
+    "useOtherDevice": "Anderes Gerät verwenden",
+    "reset": "Zurücksetzen"
   },
   "emoji": {
     "smileys": "Smileys",

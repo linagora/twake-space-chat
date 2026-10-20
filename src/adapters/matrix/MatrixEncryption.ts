@@ -116,14 +116,20 @@ export class MatrixEncryption implements Encryption {
     const userId = this.#client.getUserId()
     const deviceId = this.#client.getDeviceId()
     if (!crypto || !userId || !deviceId) {
-      return { isDeviceVerified: false, hasKeyBackup: false }
+      return {
+        isDeviceVerified: false,
+        hasKeyBackup: false,
+        hasSecretStorage: false
+      }
     }
     const status = await crypto.getDeviceVerificationStatus(userId, deviceId)
     return {
       // Not `isVerified()`: a device always trusts itself locally. Verified
       // means signed by the identity of the user.
       isDeviceVerified: status?.crossSigningVerified ?? false,
-      hasKeyBackup: (await crypto.getKeyBackupInfo()) !== null
+      hasKeyBackup: (await crypto.getKeyBackupInfo()) !== null,
+      hasSecretStorage:
+        (await this.#client.secretStorage.getDefaultKeyId()) !== null
     }
   }
 
