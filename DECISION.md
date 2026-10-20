@@ -5094,3 +5094,11 @@ everywhere, following the Figma design.
 - Chat background: the Figma gradient (default), none (the paper of the theme), ocean, sunset, forest: CSS gradients, each with its dark version. Offered only while the theme does not come from the common settings, as asked. None inside Twake Space (D99).
 - Shades of grey for colour blindness: `filter: grayscale(1)` on the root element.
 - Not done: the paddings of the room list (the compact view already reduces them) and a larger text size (« Large » already exists). The design waits for the review of Swann.
+
+## Dxxx. The Message tile draws its icon like the others (asked by Clément, 2026-10-20; fixes D236)
+
+« Les icônes sont vraiment bizarres, il y a un bug de taille, de couleur,
+sur mobile »: the Message tile of the info of a room and of a person put
+the bare SVG of its bubble in the tile, without the `Icon` of twake-icons
+that gives the other tiles their size and the blue of the theme: it filled
+the tile, in black. It now goes through `Icon` as Video, Search and More.
