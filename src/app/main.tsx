@@ -21,6 +21,7 @@ import { startErrorReporting } from './errorReporting'
 import { I18nProvider } from './i18n'
 import { findPreferredLanguage } from './languages'
 import { SessionProvider } from './session'
+import { TextScale } from './textScale'
 import { ACCESSIBLE_THEME, withThemeOptions } from './theme'
 import { connectChatOverlay, connectTwakeSpace } from './twakeSpace'
 
@@ -61,20 +62,22 @@ function Root(): ReactElement {
     if (!isEmbedded()) root.wallpaper = wallpaper
     if (grayscale) root.grayscale = ''
     else delete root.grayscale
-    // The text size of the whole app, by `zoom` on the root (theme.ts)
+    // Read by the tests; the size itself is in the theme (TextScale)
     root.textSize = textSize
   }, [wallpaper, grayscale, textSize])
   return (
     <TwakeMuiThemeProvider themeOptions={theme}>
-      <SpaceOverlayProvider overlay={overlay}>
-        <I18nProvider lang={lang}>
-          <QueryClientProvider client={queryClient}>
-            <SessionProvider config={config}>
-              <App config={config} />
-            </SessionProvider>
-          </QueryClientProvider>
-        </I18nProvider>
-      </SpaceOverlayProvider>
+      <TextScale size={textSize}>
+        <SpaceOverlayProvider overlay={overlay}>
+          <I18nProvider lang={lang}>
+            <QueryClientProvider client={queryClient}>
+              <SessionProvider config={config}>
+                <App config={config} />
+              </SessionProvider>
+            </QueryClientProvider>
+          </I18nProvider>
+        </SpaceOverlayProvider>
+      </TextScale>
     </TwakeMuiThemeProvider>
   )
 }

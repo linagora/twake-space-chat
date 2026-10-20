@@ -128,9 +128,18 @@ test('the first visit asks how the app looks, and the settings hold the rest', a
           .find(h => h.textContent === 'Text size')
           ?.getBoundingClientRect().height ?? 0
     )
+  // and the labels of the bottom bar, sized by the app itself
+  const navSize = (): Promise<number> =>
+    browser.evaluate(() => {
+      const label = document.querySelector('[data-testid="nav-chat"]')
+      const text = label?.querySelector('.MuiTypography-caption')
+      return text ? parseFloat(getComputedStyle(text).fontSize) : 0
+    })
   const normal = await headingHeight()
+  const normalNav = await navSize()
   await screen.getByTestId('text-size-large').click()
   await expect.poll(headingHeight).toBeGreaterThan(normal * 1.1)
+  await expect.poll(navSize).toBeGreaterThan(normalNav * 1.1)
   await screen.getByTestId('text-size-normal').click()
   await expect.poll(headingHeight).toBe(normal)
 
@@ -204,6 +213,33 @@ test('a user picks a large text and every message on the left', async fixtures =
   const right = await centre('message')
   expect(right.x).toBeGreaterThan(right.width)
 
+  // A right click on the row of the room: where its menu opens from the pointer
+  const menuOffset = async (): Promise<{ x: number; y: number }> => {
+    const point = await browser.evaluate((room: string) => {
+      const row = Array.from(document.querySelectorAll('li')).find(li =>
+        li.textContent.includes(room)
+      )
+      const box = row?.getBoundingClientRect()
+      if (!row || !box) return { x: 0, y: 0 }
+      const at = { clientX: box.left + 40, clientY: box.top + box.height / 2 }
+      row.dispatchEvent(
+        new MouseEvent('contextmenu', {
+          bubbles: true,
+          cancelable: true,
+          ...at
+        })
+      )
+      return { x: at.clientX, y: at.clientY }
+    }, name)
+    const menu = screen.getByTestId('mark-unread')
+    await expect(menu).toBeVisible()
+    const item = await menu.boundingBox()
+    await browser.keyboard.press('Escape')
+    await expect(menu).toHaveCount(0)
+    return { x: (item?.x ?? 0) - point.x, y: (item?.y ?? 0) - point.y }
+  }
+  const atNormal = await menuOffset()
+
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('text-size-large').click()
@@ -213,12 +249,17 @@ test('a user picks a large text and every message on the left', async fixtures =
   await expect(own).toBeVisible()
   const left = await centre('message')
   expect(left.x).toBeLessThan(left.width)
-  // Zoomed with the whole app, not in the bubbles alone
+  // The size of the whole app, not of the bubbles alone
   await expect
     .poll(() =>
       browser.evaluate(() => document.documentElement.dataset.textSize)
     )
     .toBe('large')
+  // A menu still opens at the pointer with the large text (a CSS zoom put
+  // it up to 90 px away)
+  const atLarge = await menuOffset()
+  expect(Math.abs(atLarge.x - atNormal.x)).toBeLessThan(12)
+  expect(Math.abs(atLarge.y - atNormal.y)).toBeLessThan(12)
 
   // Back to the defaults for the tests that follow in this browser
   await screen.getByTestId('open-settings').click()

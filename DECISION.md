@@ -5094,3 +5094,30 @@ everywhere, following the Figma design.
 - Chat background: the Figma gradient (default), none (the paper of the theme), ocean, sunset, forest: CSS gradients, each with its dark version. Offered only while the theme does not come from the common settings, as asked. None inside Twake Space (D99).
 - Shades of grey for colour blindness: `filter: grayscale(1)` on the root element.
 - Not done: the paddings of the room list (the compact view already reduces them) and a larger text size (« Large » already exists). The design waits for the review of Swann.
+
+## Dxxx. The first-visit dialog goes step by step with a live preview, the Figma backgrounds only, the text size over the whole app (asked by Clément, 2026-10-20; updates D261)
+
+« L'écran de personnalisation doit être étape par étape et il faut avoir une
+vue en direct de ce à quoi ressemble le choix qu'on fait […] Les fonds
+d'écran de conversation doivent être ceux du Figma, pas inventés genre
+forêt etc. Quand dans taille du texte je mets grande, le texte ne passe pas
+grand sur toute l'app en direct. »
+
+- The first-visit dialog is large (full screen on a phone) and asks one
+  thing per step: layout, order of the room list, theme (« Step n of 3 »,
+  Back, Next, Done; « More options » stays). Beside the choices, a preview
+  drawn with the real room rows and section titles on made-up rooms shows
+  airy or compact rows, a flat list or titled sections, in the theme
+  chosen. It is inert and hidden from assistive technologies; each choice
+  still applies at once.
+- Chat background: the Figma gradient (default) or none. The invented
+  ocean, sunset and forest gradients are gone; a stored one reads as the
+  default.
+- Text size: small, normal and large scale every size of text of the app,
+  live: the type ramp of twake-mui and the `pxToRem` of its components are
+  multiplied by 0.9, 1 or 1.15 in a theme nested under the one of twake-mui
+  (`src/app/textScale.tsx`), and the text sizes the app sets itself in
+  pixels go through `ds/rem`. Emoji, icons and avatars keep their size.
+  Never a CSS `zoom` of the page: tried first, it opened menus and tooltips
+  up to 90 px away from where they were asked. The bubbles have no text
+  size of their own any more.

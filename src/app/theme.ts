@@ -46,10 +46,6 @@ export const ACCESSIBLE_THEME: Partial<ThemeOptions> = {
         // The whole app in shades of grey, chosen in the settings (D261);
         // on the root, filter makes no containing block for fixed elements
         'html[data-grayscale]': { filter: 'grayscale(1)' },
-        // The text size of the settings scales the whole app: the typography
-        // of twake-mui is in pixels, so a root size would change nothing
-        'html[data-text-size="small"]': { zoom: 0.9 },
-        'html[data-text-size="large"]': { zoom: 1.15 },
         // Names start with a capital letter wherever a list or a message
         // shows them, whatever their owner typed (design review, D209)
         '.MuiListItemText-primary::first-letter': {

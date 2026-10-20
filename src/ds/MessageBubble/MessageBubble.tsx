@@ -14,6 +14,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
+import { rem } from '@/ds/rem'
 
 import { EASE_OUT } from '../motion'
 
@@ -512,7 +513,7 @@ export function MessageBubble({
                     typography: 'body1',
                     ...(jumboEmoji
                       ? JUMBO_SIZES[jumboEmoji]
-                      : { fontSize: 15, lineHeight: '20px' }),
+                      : { fontSize: rem(15), lineHeight: rem(20) }),
                     '& h1, & h2, & h3, & h4, & h5, & h6': {
                       fontSize: '1em',
                       m: 0
