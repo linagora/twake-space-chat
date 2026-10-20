@@ -90,8 +90,7 @@ export interface RoomManagement {
   ): Promise<Result<RoomManagementError>>
   saveMemberBan(
     roomId: string,
-    userId: string,
-    reason: string | null
+    userId: string
   ): Promise<Result<RoomManagementError>>
   saveMemberUnban(
     roomId: string,

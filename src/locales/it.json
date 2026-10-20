@@ -485,7 +485,6 @@
     "ban": "Bandisci",
     "banTitle": "Bandire %{name}?",
     "banText": "Lascia la stanza e non può rientrare finché il ban non viene revocato.",
-    "banReason": "Motivo (facoltativo)",
     "banned": "Bannati",
     "unban": "Revoca il ban",
     "unbanName": "Revoca il ban di %{name}",

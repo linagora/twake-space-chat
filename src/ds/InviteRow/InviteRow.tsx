@@ -1,7 +1,7 @@
 // Local design system: an invitation in the room list, at the measures of a
 // room row (40 px avatar, 56 px high, same margins and type): its name, who
 // invites, and « Join » / « Decline » under them. Candidate for twake-ui.
-import { type ReactElement, type ReactNode } from 'react'
+import { type ReactElement } from 'react'
 
 import { Box, Button, Typography } from '@linagora/twake-mui'
 
@@ -79,25 +79,6 @@ export function InviteRow({
           </Button>
         </Box>
       </Box>
-    </Box>
-  )
-}
-
-/** The list of the invitation rows. */
-export function InviteList({
-  children,
-  'data-testid': testId
-}: {
-  children: ReactNode
-  'data-testid'?: string
-}): ReactElement {
-  return (
-    <Box
-      component="ul"
-      data-testid={testId}
-      sx={{ m: 0, p: 0, listStyle: 'none' }}
-    >
-      {children}
     </Box>
   )
 }

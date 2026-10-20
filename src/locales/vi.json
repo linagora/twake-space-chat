@@ -485,7 +485,6 @@
     "ban": "Cấm",
     "banTitle": "Cấm %{name}?",
     "banText": "Họ rời phòng và không thể tham gia lại cho đến khi bỏ cấm.",
-    "banReason": "Lý do (tùy chọn)",
     "banned": "Đã bị cấm",
     "unban": "Bỏ cấm",
     "unbanName": "Bỏ cấm %{name}",

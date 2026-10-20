@@ -485,7 +485,6 @@
     "ban": "Ban",
     "banTitle": "Ban %{name}?",
     "banText": "They leave the room and cannot join it again until the ban is lifted.",
-    "banReason": "Reason (optional)",
     "banned": "Banned",
     "unban": "Unban",
     "unbanName": "Unban %{name}",

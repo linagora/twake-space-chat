@@ -144,22 +144,15 @@ test('a contact of the Create page opens the direct conversation with them', asy
   await expect(screen.getByTestId('create-hub')).toHaveCount(0)
 })
 
-test('a search and the chips apply to the invitations, and a search without a match says so (D187)', async fixtures => {
+test('a search finds an invited room, joined at once, and a search without a match says so (D187)', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   const name = `Invited ${stamp}`
   await bobInvitesAlice(name)
   await signIn(fixtures)
-  const invite = screen.getByTestId('invite').filter({ hasText: name })
+  const invite = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(invite).toBeVisible({ timeout: 30_000 })
-
-  // An invitation is neither a favourite nor unread, nor a direct room
-  for (const view of ['unread', 'favourites', 'directs', 'spaces']) {
-    await screen.getByTestId(`room-view-${view}`).click()
-    await expect(invite).toHaveCount(0)
-  }
-  await screen.getByTestId('room-view-all').click()
-  await expect(invite).toBeVisible()
+  await expect(screen.getByTestId('invite')).toHaveCount(0)
 
   const search = screen.getByTestId('room-list-search')
   await search.fill(`nothing like ${stamp}`)
@@ -172,7 +165,7 @@ test('a search and the chips apply to the invitations, and a search without a ma
   )
   await search.fill(name)
   await expect(invite).toBeVisible()
-  // The invitation is what the search found
+  // The joined room is what the search found
   await expect(screen.getByTestId('room-list')).not.toContainText(
     'No conversation found.'
   )
