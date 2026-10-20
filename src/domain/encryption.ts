@@ -13,6 +13,11 @@ export interface DeviceSecurity {
   isDeviceVerified: boolean
   /** The account has a key backup, so history can be restored. */
   hasKeyBackup: boolean
+  /**
+   * The account has a secret storage: a recovery key, or another device,
+   * can still unlock this one even without a backup.
+   */
+  hasSecretStorage: boolean
 }
 
 /**

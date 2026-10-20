@@ -23,4 +23,10 @@ export interface NotificationRules {
    * user, whoever rings (D106). Kept once written; never throws.
    */
   saveCallRingRule(): Promise<void>
+  /**
+   * Makes the homeserver push a request to bring an assistant in (a state
+   * event no default rule matches) to the pushers of the other members
+   * (D132). Kept once written; never throws.
+   */
+  saveAssistantRequestRule(): Promise<void>
 }

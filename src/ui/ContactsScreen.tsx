@@ -126,6 +126,7 @@ export function ContactsScreen(): ReactElement {
               // Invites by e-mail: the search takes the address, « Invite … » sends it
               <>
                 <IconAction
+                  size="small"
                   color="primary"
                   label={t('contacts.inviteFriend')}
                   data-testid="contacts-share"
@@ -137,6 +138,7 @@ export function ContactsScreen(): ReactElement {
                 </IconAction>
                 {app.contacts.addContact ? (
                   <IconAction
+                    size="small"
                     color="primary"
                     label={t('contacts.add')}
                     data-testid="contacts-add"
@@ -152,6 +154,7 @@ export function ContactsScreen(): ReactElement {
           />
           <Stack paddingX={2} paddingY={0.5}>
             <SearchField
+              size="small"
               placeholder={t('contacts.search')}
               value={query}
               onChange={event => {
@@ -254,7 +257,10 @@ export function ContactsScreen(): ReactElement {
       }
       main={
         <>
-          <CenteredState text={t('contacts.pick')} />
+          <CenteredState
+            image="/images/no-chat-selected.svg"
+            text={t('contacts.pick')}
+          />
           {dialog === 'invite' ? (
             <InviteDialog
               onClose={() => {

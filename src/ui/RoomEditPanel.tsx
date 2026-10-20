@@ -197,16 +197,10 @@ export function RoomEditPanel({
           <>
             <Stack align="center" paddingY={1}>
               <CornerBadge
-                badge={
-                  <IconAction
-                    label={t('settings.avatar')}
-                    data-testid="edit-room-avatar"
-                    color="primary"
-                    onClick={() => avatarInput.current?.click()}
-                  >
-                    <Icon icon={Pen} />
-                  </IconAction>
-                }
+                icon={<Icon icon={Pen} />}
+                label={t('settings.avatar')}
+                data-testid="edit-room-avatar"
+                onClick={() => avatarInput.current?.click()}
               >
                 <NameAvatar
                   name={name || info.name}

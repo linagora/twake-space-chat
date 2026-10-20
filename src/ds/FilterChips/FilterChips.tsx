@@ -5,6 +5,8 @@ import { useRef, type PointerEvent, type ReactElement } from 'react'
 
 import { Box, Chip, useTheme } from '@linagora/twake-mui'
 
+import { rem } from '@/ds/rem'
+
 export interface FilterChipOption<T extends string> {
   value: T
   label: string
@@ -100,7 +102,7 @@ export function FilterChips<T extends string>({
             flexShrink: 0,
             // The theme rounds every chip by 12 px with two classes
             '&&': { borderRadius: '100px' },
-            fontSize: 12,
+            fontSize: rem(12),
             fontWeight: 500,
             letterSpacing: '0.5px',
             color: 'text.primary',

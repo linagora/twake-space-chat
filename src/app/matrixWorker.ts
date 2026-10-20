@@ -36,6 +36,12 @@ export interface SharedSessionControl {
     options: StartOptions
   ): Promise<MatrixCredentials>
   subscribeEvents(listener: (event: SharedSessionEvent) => void): () => void
+  /**
+   * The user clicked or typed in the tab: the popup of a re-authentication
+   * opens there. The calls of a tab do not tell, a hidden tab polls too, and
+   * the browser blocks a popup of a tab the user does not act in.
+   */
+  markActive(): Promise<void>
 }
 
 export interface StartOptions {
@@ -63,7 +69,7 @@ interface Running {
 let current: Running | null = null
 let starting: Promise<Running> | null = null
 const eventListeners = new Set<(event: SharedSessionEvent) => void>()
-// The tab that called last: the one the user acts in, asked for the popup
+// The tab the user acted in last, asked for the popup
 let lastTab: SharedSessionTab | null = null
 
 function broadcast(event: SharedSessionEvent): void {
@@ -180,10 +186,14 @@ function serveTab(port: MessagePort): void {
     subscribeEvents: listener => {
       eventListeners.add(listener)
       return () => eventListeners.delete(listener)
+    },
+    markActive: () => {
+      lastTab = tab
+      return Promise.resolve()
     }
   }
   const rpc = connectRpc<{ tab: SharedSessionTab }>(port, target => {
-    lastTab = tab
+    lastTab ??= tab
     if (target === 'control') return control
     const services = current?.services
     if (!services) return undefined

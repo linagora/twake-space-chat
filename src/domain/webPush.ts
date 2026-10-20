@@ -25,6 +25,8 @@ export interface WebPushContent {
   encryptedBody: string
   /** « is calling you », after the name of whoever calls (D106). */
   callBody: string
+  /** « wants to bring their assistant in », after the name of whoever asks (D132). */
+  assistantBody: string
 }
 
 /** What the pusher carries: the content, and the choice of this device. */

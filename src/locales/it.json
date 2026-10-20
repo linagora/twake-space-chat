@@ -126,7 +126,7 @@
     "openImage": "Apri %{name}",
     "sendFileTitle": "Invia %{name}",
     "sendFilesTitle": "Invia %{smart_count} file |||| Invia %{smart_count} file",
-    "caption": "Didascalia (facoltativa)",
+    "caption": "Aggiungi didascalia",
     "video": "Video %{name}",
     "sendFailed": "Il messaggio non è stato inviato. %{reason}",
     "notReady": "La stanza è ancora in caricamento, riprova tra un momento.",
@@ -382,11 +382,12 @@
     "invalid": "Questa non è la chiave di recupero del tuo account.",
     "failed": "La verifica non è riuscita, riprova.",
     "done": "Dispositivo verificato.",
-    "noBackup": "Il tuo account non ha ancora un backup delle chiavi. Crealo da un altro client Twake.",
+    "noBackup": "Il tuo account non ha né chiave di recupero né backup delle chiavi. Se nessun altro dispositivo può verificare questo, reimposta la tua identità.",
     "unlocking": "Sblocco dei tuoi messaggi cifrati…",
     "keepKey": "Non è stato possibile salvare la tua chiave di recupero. Conservala in un luogo sicuro: senza di essa, la cronologia cifrata va persa con questo dispositivo.",
     "keepKeyTitle": "Conserva la tua chiave di recupero",
-    "useOtherDevice": "Usa un altro dispositivo"
+    "useOtherDevice": "Usa un altro dispositivo",
+    "reset": "Reimposta"
   },
   "emoji": {
     "smileys": "Faccine",
@@ -648,6 +649,7 @@
     "pushBody": "Nuovo messaggio",
     "pushInRoom": "in",
     "pushEncryptedBody": "Hai un messaggio cifrato",
+    "pushAssistantRequest": "vuole portare il suo assistente nella conversazione",
     "closedTab": {
       "on": "Le notifiche arrivano anche con Twake Chat chiuso. Un messaggio cifrato appare senza il suo testo.",
       "off": "Le notifiche arrivano solo mentre Twake Chat è aperto."
@@ -738,10 +740,7 @@
     "wallpaper": "Sfondo della chat",
     "wallpaperChoice": {
       "default": "Sfumatura Twake",
-      "none": "Nessuno",
-      "ocean": "Oceano",
-      "sunset": "Tramonto",
-      "forest": "Foresta"
+      "none": "Nessuno"
     },
     "accessibility": "Accessibilità",
     "grayscale": "Scala di grigi (daltonismo)"
@@ -1090,7 +1089,8 @@
     "not_encrypted": "Questa conversazione non è cifrata.",
     "unknown_command": "Questo comando non esiste. Inizia con « // » per inviare un testo che inizia con « / ».",
     "address_taken": "questo indirizzo è già in uso",
-    "invalid_color": "questo colore non è valido"
+    "invalid_color": "questo colore non è valido",
+    "reauthentication_failed": "La tua identità non è stata confermata: la finestra di accesso è stata chiusa o bloccata. Riprova e consenti la finestra."
   },
   "archive": {
     "title": "Archivio",
@@ -1197,6 +1197,10 @@
     "comfortable": "Ariosa",
     "compact": "Compatta",
     "sections": "Per categoria",
-    "recent": "I più recenti"
+    "recent": "I più recenti",
+    "step": "Passo %{current} di %{total}",
+    "back": "Indietro",
+    "next": "Avanti",
+    "preview": "Anteprima"
   }
 }

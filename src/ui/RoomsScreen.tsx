@@ -361,7 +361,12 @@ function ActivityRoute(): ReactElement {
       narrowPane="start"
       banner={<SecurityBanner />}
       start={<ActivityScreen />}
-      main={<CenteredState text={t('rooms.none')} />}
+      main={
+        <CenteredState
+          image="/images/no-chat-selected.svg"
+          text={t('rooms.none')}
+        />
+      }
     />
   )
 }
@@ -379,7 +384,12 @@ function CreateHubRoute(): ReactElement {
       narrowPane="start"
       banner={<SecurityBanner />}
       start={<CreatePage />}
-      main={<CenteredState text={t('rooms.none')} />}
+      main={
+        <CenteredState
+          image="/images/no-chat-selected.svg"
+          text={t('rooms.none')}
+        />
+      }
     />
   )
 }
@@ -399,7 +409,12 @@ function NoRoomScreen(): ReactElement {
         </>
       }
       start={<RoomList />}
-      main={<CenteredState text={t('rooms.none')} />}
+      main={
+        <CenteredState
+          image="/images/no-chat-selected.svg"
+          text={t('rooms.none')}
+        />
+      }
     />
   )
 }
@@ -426,6 +441,7 @@ export function RoomsScreen(): ReactElement {
   // phone of whoever uses Chat only there rings (D106)
   useEffect(() => {
     void app.notifications.saveCallRingRule()
+    void app.notifications.saveAssistantRequestRule()
   }, [app])
   return (
     <>

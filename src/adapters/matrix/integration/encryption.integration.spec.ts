@@ -128,7 +128,8 @@ describe('end-to-end encryption on a real Synapse', () => {
     expect(recoveryKey).not.toBe('')
     expect(securityAfterSetUp).toEqual({
       isDeviceVerified: true,
-      hasKeyBackup: true
+      hasKeyBackup: true,
+      hasSecretStorage: true
     })
     expect(secondSetUp).toEqual({ ok: false, error: 'already_set_up' })
     expect(analytics.events.map(event => event.name)).toContain(
@@ -163,7 +164,8 @@ describe('end-to-end encryption on a real Synapse', () => {
     })
     expect(await app.encryption.fetchDeviceSecurity()).toEqual({
       isDeviceVerified: false,
-      hasKeyBackup: true
+      hasKeyBackup: true,
+      hasSecretStorage: true
     })
   })
 

@@ -13,6 +13,7 @@ interface SharedSession {
 }
 
 let shared: SharedSession | null | undefined
+const MARK_ACTIVE_MS = 1000
 
 /**
  * The Matrix client shared by the tabs of this browser (DECISION.md D19).
@@ -36,6 +37,20 @@ export function connectSharedSession(): SharedSession | null {
     target => (target === 'tab' ? tab : undefined)
   )
   const control = rpc.remote('control')
+  // Capture: a handler that stops the event must not hide the activity.
+  // Once a second at most: typing a message is many keys
+  let markedAt = 0
+  for (const type of ['pointerdown', 'keydown']) {
+    window.addEventListener(
+      type,
+      () => {
+        if (Date.now() - markedAt < MARK_ACTIVE_MS) return
+        markedAt = Date.now()
+        void control.markActive()
+      },
+      { capture: true, passive: true }
+    )
+  }
   // Held as long as the page lives: the worker learns so that it closed
   const tabLock = `twake-chat-tab:${crypto.randomUUID()}`
   void navigator.locks.request(tabLock, () => {

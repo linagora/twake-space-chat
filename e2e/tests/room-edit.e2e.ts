@@ -56,6 +56,32 @@ test('the owner of a room changes its picture, name and description from its inf
   await expect(screen.getByTestId('edit-room-name')).toHaveValue(name)
   // Its encryption too, off until turned on (D203)
   await expect(screen.getByTestId('edit-room-encrypted')).not.toBeChecked()
+  // The pen on the picture is drawn whole and visible: not clipped, its pen
+  // in a colour other than its own background
+  const pen = await browser.evaluate(() => {
+    const button = document.querySelector('[data-testid="edit-room-avatar"]')
+    const svg = button?.querySelector('svg')
+    if (!button || !svg) return null
+    const box = button.getBoundingClientRect()
+    const hit = document.elementFromPoint(
+      box.left + box.width / 2,
+      box.top + box.height / 2
+    )
+    return {
+      topmost: hit !== null && button.contains(hit),
+      inside:
+        box.left >= 0 &&
+        box.top >= 0 &&
+        box.right <= window.innerWidth &&
+        box.bottom <= window.innerHeight,
+      svgWidth: svg.getBoundingClientRect().width,
+      penColour: getComputedStyle(button).color,
+      background: getComputedStyle(button).backgroundColor
+    }
+  })
+  expect(pen).toMatchObject({ topmost: true, inside: true })
+  expect(pen?.svgWidth).toBeGreaterThan(0)
+  expect(pen?.penColour).not.toBe(pen?.background)
   await screen.getByTestId('edit-room-name').fill(renamed)
   await screen.getByTestId('edit-room-topic').fill('Where we plan')
   await screen.getByTestId('edit-room-avatar-input').setInputFiles(PHOTO)
@@ -137,7 +163,7 @@ test('a direct message in the clear is encrypted from its pen, for good, and is 
   // the encryption is on for good
   await screen.getByTestId('info-edit').click()
   await expect(screen.getByTestId('edit-contact-name')).toBeVisible()
-  // Nothing to turn on any more: the row is gone (Dxxx)
+  // Nothing to turn on any more: the row is gone (D273)
   await expect(encrypted).toHaveCount(0)
   await screen.getByTestId('edit-room-back').click()
 

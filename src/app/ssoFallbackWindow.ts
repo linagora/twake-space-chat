@@ -3,7 +3,8 @@ import { POPUP_FEATURES } from './embedSignIn'
 /**
  * Opens the SSO fallback page of Synapse in a popup and waits for it: the
  * page posts « authDone » to its opener once the user signed in again
- * (spec: fallback auth). Must run from a click, or the browser blocks it.
+ * (spec: fallback auth), or once it closed. Must run from a click, or the
+ * browser blocks it.
  */
 export function openSsoFallbackWindow(url: string): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -26,9 +27,10 @@ export function openSsoFallbackWindow(url: string): Promise<void> {
       }
     }
     window.addEventListener('message', onMessage)
-    // Closed without signing in: the user gave up
+    // Closed: the user gave up, or signed in on a page that lost its opener
+    // on the way (a portal that cuts it): the request replayed tells which
     const watch = window.setInterval(() => {
-      if (popup.closed) finish(new Error('reauthentication_cancelled'))
+      if (popup.closed) finish(null)
     }, 500)
   })
 }

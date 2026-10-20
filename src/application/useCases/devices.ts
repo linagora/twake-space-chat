@@ -105,6 +105,9 @@ export function makeResetIdentity(deps: {
       analytics.track({ name: 'identity_reset_failed', errorCode: reset.error })
       return reset
     }
+    // The vault never replaces a key: the one of the old identity, which
+    // opens nothing now, would be read by the next device
+    await recoveryVault?.deleteRecoveryKey()
     const saved = recoveryVault
       ? await recoveryVault.saveRecoveryKey(reset.recoveryKey)
       : { ok: false }

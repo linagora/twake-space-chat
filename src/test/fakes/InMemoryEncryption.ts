@@ -49,7 +49,8 @@ export class InMemoryEncryption implements Encryption, Verification {
     this.#hasRecovery = options.security?.hasKeyBackup ?? true
     this.#security = options.security ?? {
       isDeviceVerified: false,
-      hasKeyBackup: true
+      hasKeyBackup: true,
+      hasSecretStorage: true
     }
     this.#restoreError = options.restoreError ?? null
   }
@@ -96,7 +97,8 @@ export class InMemoryEncryption implements Encryption, Verification {
     this.#hasRecovery = true
     this.#security = {
       isDeviceVerified: true,
-      hasKeyBackup: true
+      hasKeyBackup: true,
+      hasSecretStorage: true
     }
     return Promise.resolve({ ok: true, recoveryKey })
   }
@@ -231,7 +233,11 @@ export class InMemoryEncryption implements Encryption, Verification {
 
   saveIdentityReset(): Promise<SetUpRecoveryResult> {
     this.resetCount += 1
-    this.#security = { isDeviceVerified: true, hasKeyBackup: true }
+    this.#security = {
+      isDeviceVerified: true,
+      hasKeyBackup: true,
+      hasSecretStorage: true
+    }
     return Promise.resolve({
       ok: true,
       recoveryKey: `new-key-${String(this.resetCount)}`
