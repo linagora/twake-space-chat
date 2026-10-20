@@ -14,20 +14,17 @@ import {
 
 import { parseInvitationTarget, type Contact } from '@/domain/contact'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
-import { Highlight } from '@/ds/Highlight/Highlight'
 import { IconAction } from '@/ds/IconAction/IconAction'
-import { ListRowButton, ListRows } from '@/ds/ListRow/ListRow'
+import { ListRows } from '@/ds/ListRow/ListRow'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
-import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { SearchField } from '@/ds/SearchField/SearchField'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { FramedShell } from './AppFrame'
-import { PersonAvatar } from './PersonAvatar'
+import { ContactRow } from './ContactRow'
 import { useChatApp } from './chatAppContext'
 import { addressBookQuery, sentInvitationsQuery } from './queries'
 import { useI18n } from './useI18n'
-import { usePresence, usePresenceText } from './useStatus'
 
 const matches = (contact: Contact, needle: string): boolean =>
   [contact.displayName, contact.userId, ...contact.emails]
@@ -36,56 +33,6 @@ const matches = (contact: Contact, needle: string): boolean =>
     .replace(/\p{M}/gu, '')
     .toLowerCase()
     .includes(needle)
-
-/** Last seen (D179), or the e-mail when the server hides the presence. */
-function ContactRow({
-  contact,
-  query,
-  disabled,
-  onOpen
-}: {
-  contact: Contact
-  query: string
-  disabled: boolean
-  onOpen: () => void
-}): ReactElement {
-  const presence = usePresenceText(contact.userId)
-  const isOnline = usePresence(contact.userId)?.isOnline === true
-  const secondary = contact.emails[0] ?? contact.userId
-  return (
-    <ListItem disablePadding>
-      <ListRowButton data-testid="contact" disabled={disabled} onClick={onOpen}>
-        <PersonAvatar
-          name={contact.displayName}
-          mxcUrl={contact.avatarUrl}
-          size={roomAvatarSize(0, false)}
-        />
-        <ListItemText
-          // The name as in the room list; under it, in the secondary colour
-          primary={<Highlight text={contact.displayName} query={query} />}
-          slotProps={{
-            primary: {
-              noWrap: true,
-              sx: { fontSize: 14, fontWeight: 500, letterSpacing: '0.25px' }
-            },
-            secondary: {
-              noWrap: true,
-              variant: 'caption',
-              // « Online » in blue, as the « Contact list » of Library Twake
-              sx: {
-                fontWeight: 500,
-                ...(isOnline && { color: 'primary.main' })
-              },
-              // A long address cut by its ellipsis shows whole on hover
-              title: presence ? undefined : secondary
-            }
-          }}
-          secondary={presence ?? <Highlight text={secondary} query={query} />}
-        />
-      </ListRowButton>
-    </ListItem>
-  )
-}
 
 /**
  * The contacts of the user, as in the Flutter Twake Chat: the address book
@@ -179,7 +126,7 @@ export function ContactsScreen(): ReactElement {
                   searchRef.current?.focus()
                 }}
               >
-                <Icon icon={PersonAdd} size={24} />
+                <Icon icon={PersonAdd} size={20} />
               </IconAction>
             }
           />
@@ -242,10 +189,11 @@ export function ContactsScreen(): ReactElement {
                 {shown.map(contact => (
                   <ContactRow
                     key={contact.userId}
+                    data-testid="contact"
                     contact={contact}
                     query={query}
                     disabled={open.isPending}
-                    onOpen={() => {
+                    onClick={() => {
                       open.mutate(contact.userId)
                     }}
                   />

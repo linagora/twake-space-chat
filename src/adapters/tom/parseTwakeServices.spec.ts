@@ -34,10 +34,21 @@ describe('parseTwakeServices', () => {
       meet: null,
       invitationsEnabled: true,
       profileUpdatesAllowed: false,
+      bansEnabled: false,
       supportContact: '@support:twake.app',
       suggestionsUserId: null,
       commonSettings: { applicationUrl: null }
     })
+  })
+
+  it('offers bans only when the well-known switches them on (D252)', () => {
+    const wellKnown = (bans: unknown): unknown => ({
+      ...TWAKE_APP,
+      'app.twake.chat': { enable_bans: bans }
+    })
+    expect(parseTwakeServices(TWAKE_APP).bansEnabled).toBe(false)
+    expect(parseTwakeServices(wellKnown(true)).bansEnabled).toBe(true)
+    expect(parseTwakeServices(wellKnown('yes')).bansEnabled).toBe(false)
   })
 
   it('drops a service that is not https, keeps http on the loopback (D210)', () => {
@@ -93,6 +104,7 @@ describe('parseTwakeServices', () => {
       meet: null,
       invitationsEnabled: false,
       profileUpdatesAllowed: true,
+      bansEnabled: false,
       supportContact: null,
       suggestionsUserId: null,
       commonSettings: null

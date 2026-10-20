@@ -9,7 +9,8 @@
     "cancel": "Отмена",
     "close": "Закрыть",
     "send": "Отправить",
-    "you": "Вы"
+    "you": "Вы",
+    "back": "Назад"
   },
   "login": {
     "title": "Добро пожаловать в Twake Chat",
@@ -39,6 +40,8 @@
     "direct": "Личное",
     "channels": "Каналы",
     "directs": "Личные сообщения",
+    "groups": "Группы",
+    "global": "Глобальные",
     "signOut": "Выйти",
     "unread": "%{smart_count} непрочитанное сообщение |||| %{smart_count} непрочитанных сообщения |||| %{smart_count} непрочитанных сообщений",
     "spaces": "Пространства",
@@ -73,8 +76,9 @@
     "addSubspaceTo": "Добавить подпространство в %{name}",
     "favourites": "Избранное",
     "lowPriority": "Низкий приоритет",
-    "addFavourite": "Добавить в избранное",
-    "removeFavourite": "Убрать из избранного",
+    "pin": "Закрепить",
+    "unpin": "Открепить",
+    "unmute": "Включить звук",
     "addLowPriority": "Перенести в низкий приоритет",
     "removeLowPriority": "Убрать из низкого приоритета",
     "views": "Показать",
@@ -186,7 +190,7 @@
     "emojiSuggestions": "Эмодзи",
     "moreActions": "Другие действия",
     "forward": "Переслать",
-    "askAssistant": "Спросить моего ассистента",
+    "askAssistant": "Спросить ИИ",
     "assistantActions": "Что может мой ассистент",
     "assistantEmail": "Написать письмо",
     "assistantTask": "Создать задачу",
@@ -232,7 +236,6 @@
     "copyRefused": "Браузер отказал в копировании.",
     "deleteOthersTitle": "Удалить это сообщение другого человека?",
     "deleteOthersText": "Оно будет удалено для всех участников беседы от имени модератора.",
-    "deleteReason": "Причина (необязательно)",
     "bulkDeleteOthersText": "Удаляются ваши сообщения и, как модератор, сообщения других — для всех участников беседы.",
     "phoneCall": "Позвонить на %{number}",
     "phoneCopy": "Скопировать номер",
@@ -297,6 +300,7 @@
     "searchResults": "Результатов: %{count}",
     "searchIncomplete": "Поиск выполнен только по недавней истории.",
     "searchNone": "Нет подходящих сообщений.",
+    "searchBack": "Назад к информации о комнате",
     "show": "Показать сведения о комнате",
     "hide": "Скрыть сведения о комнате",
     "searchAuthor": "Автор",
@@ -321,9 +325,6 @@
       "none": "Ничего, даже упоминания."
     },
     "pinned": "Закреплённые сообщения",
-    "jumpToDate": "Перейти к дате",
-    "date": "Дата",
-    "go": "Перейти",
     "more": "Другие действия",
     "noDescription": "Нет описания",
     "suggestions": {
@@ -358,7 +359,14 @@
     "moreTile": "Ещё",
     "notifications": "Уведомления",
     "readMore": "Читать далее",
-    "encryptedHelp": "Только участники могут читать сообщения. После включения его нельзя отключить."
+    "encryptedHelp": "Только участники могут читать сообщения. После включения его нельзя отключить.",
+    "done": "Done",
+    "topicHelp": "You can provide an optional description for your group.",
+    "administration": "Administration",
+    "dangerZone": "Danger zone",
+    "leaveThisChat": "Leave this chat",
+    "leaveHint": "This group will still remain after you left",
+    "roomSettings": "Settings"
   },
   "security": {
     "banner": "Это устройство не подтверждено: некоторые сообщения нельзя прочитать.",
@@ -471,9 +479,9 @@
     "makeMember": "Сделать участником",
     "allowToPost": "Разрешить писать",
     "ban": "Заблокировать",
+    "banName": "Заблокировать %{name}",
     "banTitle": "Заблокировать %{name}?",
     "banText": "Участник покинет комнату и не сможет вернуться, пока блокировка не снята.",
-    "banReason": "Причина (необязательно)",
     "banned": "Заблокированные",
     "unban": "Разблокировать",
     "unbanName": "Разблокировать %{name}",
@@ -1024,6 +1032,7 @@
     "copyId": "Скопировать Matrix ID",
     "edit": "Изменить в настройках Twake",
     "delete": "Удалить учётную запись",
+    "removePicture": "Удалить фото",
     "readOnly": "Ваше имя и фото берутся из учётной записи Twake.",
     "copyRefused": "Браузер запретил копирование: выделите ID, чтобы скопировать его."
   },
@@ -1108,5 +1117,47 @@
     "congratsHistory": "Сохраняемая история чата",
     "congratsEncrypted": "Сквозное шифрование сообщений",
     "congratsAdmins": "Администраторы с разными правами"
+  },
+  "permissions": {
+    "title": "Permissions",
+    "admins": "Admins of the group (%{count})",
+    "owner": "Owner",
+    "admin": "Admin",
+    "moderator": "Moderator",
+    "member": "Member",
+    "readOnly": "Read only",
+    "add": "Add Admins/moderators",
+    "assign": "Assign roles",
+    "membersOfGroup": "Members of the group (%{count})",
+    "searchMembers": "Search group members",
+    "next": "Next",
+    "done": "Done",
+    "selectRole": "Select role",
+    "moderatorHelp": "Can remove users, delete messages…",
+    "adminHelp": "Can access all features and settings",
+    "details": "What the role %{role} can do",
+    "action": {
+      "removeMember": "Remove a member",
+      "deleteMessages": "Delete messages sent by others",
+      "pinMessage": "Pin a message (for everyone)",
+      "startCall": "Start call",
+      "changeName": "Change group name",
+      "changeDescription": "Change group description",
+      "changeAvatar": "Change group avatar",
+      "changeHistory": "Change history visibility",
+      "assignRoles": "Assign roles"
+    }
+  },
+  "folders": {
+    "new": "Новая папка",
+    "name": "Название папки",
+    "pick": "Выберите чаты для папки «%{name}»",
+    "create": "Создать",
+    "rename": "Переименовать папку",
+    "save": "Сохранить",
+    "taken": "Папка с таким названием уже есть",
+    "failed": "Не удалось сохранить папку. Повторите попытку.",
+    "delete": "Удалить папку",
+    "menu": "Переименовать или удалить"
   }
 }

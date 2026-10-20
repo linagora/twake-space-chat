@@ -17,11 +17,15 @@ import { Box, ListItemIcon, Menu, MenuItem, Popper } from '@linagora/twake-mui'
 
 import { splitLinks } from './linkify'
 import { sanitizeMessageHtml } from './sanitizeMessageHtml'
+import { Highlight } from '../Highlight/Highlight'
+import { findMatches } from '../Highlight/findMatches'
 
 export interface RichTextProps {
   /** Untrusted HTML, sanitised here; plain `text` when null. */
   html: string | null
   text: string
+  /** The words of a search, marked in the text (bold, as in the lists). */
+  highlight?: string
   /** A click on a link to a person (a mention pill), with their Matrix id. */
   onUserLinkClick?: (userId: string) => void
   /** A click on a link to a room or a message, with their Matrix ids. */
@@ -229,6 +233,7 @@ function useLinkPreview(
 export function RichText({
   html,
   text,
+  highlight,
   onUserLinkClick,
   onRoomLinkClick,
   parseLink,
@@ -237,6 +242,39 @@ export function RichText({
   phone
 }: RichTextProps): ReactElement {
   const preview = useLinkPreview(renderLinkPreview !== undefined, parseLink)
+  const formatted = useRef<HTMLDivElement>(null)
+  // The sanitised HTML is React's own string: the marks go in its text nodes
+  // once it is in the page, never into the HTML that gets sanitised
+  useEffect(() => {
+    const root = formatted.current
+    if (!root || !highlight) return undefined
+    const marks: HTMLElement[] = []
+    const nodes: Text[] = []
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      // A spoiler stays hidden: a mark would give it away
+      if (!n.parentElement?.closest('[data-mx-spoiler]')) nodes.push(n as Text)
+    }
+    for (const node of nodes) {
+      const ranges = findMatches(node.data, highlight)
+      // From the end, so the offsets of the ranges before stay right
+      for (const [from, to] of [...ranges].reverse()) {
+        const found = node.splitText(from)
+        found.splitText(to - from)
+        const mark = document.createElement('mark')
+        mark.dataset.testid = 'highlight'
+        found.replaceWith(mark)
+        mark.append(found)
+        marks.push(mark)
+      }
+    }
+    return () => {
+      marks.forEach(mark => {
+        mark.replaceWith(...mark.childNodes)
+      })
+      root.normalize()
+    }
+  }, [highlight, html])
   // A link to a person, a room or a message opens here, not matrix.to
   const onClick = (event: MouseEvent): void => {
     const spoiler = (event.target as Element).closest('[data-mx-spoiler]')
@@ -287,7 +325,11 @@ export function RichText({
       >
         {splitLinks(text).map((part, index) =>
           typeof part === 'string' ? (
-            part
+            highlight ? (
+              <Highlight key={index} text={part} query={highlight} />
+            ) : (
+              part
+            )
           ) : 'phone' in part ? (
             phone ? (
               <PhoneLink key={index} number={part.phone} phone={phone} />
@@ -314,10 +356,22 @@ export function RichText({
   return (
     <>
       <Box
+        ref={formatted}
         dangerouslySetInnerHTML={{ __html: sanitizeMessageHtml(html) }}
         onClick={onClick}
         {...preview.handlers}
-        sx={{
+        sx={theme => ({
+          ...(highlight && {
+            '& mark[data-testid="highlight"]': {
+              color: 'inherit',
+              fontWeight: 700,
+              borderRadius: 0.5,
+              backgroundColor: theme.alpha(
+                theme.vars.palette.warning.main,
+                0.15
+              )
+            }
+          }),
           // A spoiler is a block of the colour of the text until revealed
           '& [data-mx-spoiler]:not([data-revealed]):not(:focus)': {
             color: 'transparent',
@@ -327,7 +381,7 @@ export function RichText({
             userSelect: 'none',
             '& *': { color: 'transparent', visibility: 'hidden' }
           }
-        }}
+        })}
       />
       {popper}
     </>

@@ -1,10 +1,10 @@
-// Moderating the members of a room as the Flutter Twake Chat: ban with a
-// reason and unban, read-only members, transfer of ownership (below room v12).
+// Moderating the members of a room as the Flutter Twake Chat: read-only
+// members and the roles from the permissions.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, showRoomInfo, signIn } from './flows'
+import { openRoom, openRoomEdit, showRoomInfo, signIn } from './flows'
 import {
   bobBansAlice,
   bobKicksAlice,
@@ -17,92 +17,22 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('an owner bans a member with a reason, then lifts the ban', async fixtures => {
+test('the members list holds no menu on a member, whatever the rights of the owner', async fixtures => {
   const { screen } = fixtures
-  const name = `Ban ${String(Date.now())}`
-  await createRoom(name, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
-
-  const panel = screen.getByTestId('info-panel')
-  const bob = panel.getByTestId('member').filter({ hasText: '@bob:localhost' })
-  await bob.getByTestId('member-menu').click()
-  await screen.getByTestId('member-ban').click()
-  await screen.getByTestId('reason').fill('Off topic')
-  await screen.getByTestId('confirm').click()
-
-  const banned = panel
-    .getByTestId('banned-member')
-    .filter({ hasText: '@bob:localhost' })
-  await expect(banned).toBeVisible({ timeout: 30_000 })
-  await expect(bob).toHaveCount(0)
-
-  await banned.getByRole('button', { name: /^Unban/ }).click()
-  await expect(banned).toHaveCount(0, { timeout: 30_000 })
-})
-
-test('an owner makes a member read-only, then lets them post again', async fixtures => {
-  const { screen } = fixtures
-  const name = `Read only ${String(Date.now())}`
-  await createRoom(name, 'Hello')
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
-
-  const panel = screen.getByTestId('info-panel')
-  const bob = panel.getByTestId('member').filter({ hasText: '@bob:localhost' })
-  await bob.getByTestId('member-menu').click()
-  await screen.getByTestId('member-read-only').click()
-  await expect(bob).toContainText('Read-only', { timeout: 30_000 })
-
-  await bob.getByTestId('member-menu').click()
-  await expect(screen.getByTestId('member-read-only')).toHaveText(
-    'Allow to post'
-  )
-  await screen.getByTestId('member-read-only').click()
-  await expect(bob).not.toContainText('Read-only', { timeout: 30_000 })
-})
-
-test('the owner of a room below v12 hands it over to a member', async fixtures => {
-  const { screen } = fixtures
-  const name = `Transfer ${String(Date.now())}`
+  const name = `No menu ${String(Date.now())}`
   await createRoom(name, 'Hello', [], { roomVersion: '10' })
   await signIn(fixtures)
   await openRoom(fixtures, name)
   await showRoomInfo(fixtures)
 
   const panel = screen.getByTestId('info-panel')
-  const bob = panel.getByTestId('member').filter({ hasText: '@bob:localhost' })
-  const alice = panel
-    .getByTestId('member')
-    .filter({ hasText: '@alice:localhost' })
-  await bob.getByTestId('member-menu').click()
-  await screen.getByTestId('member-transfer').click()
-  await screen.getByTestId('confirm').click()
-
-  await expect(bob).toContainText('Owner', { timeout: 30_000 })
-  await expect(alice).toContainText('Moderator', { timeout: 30_000 })
-  // Alice is no longer the owner: nothing to hand over
-  await expect(bob.getByTestId('member-menu')).toHaveCount(0)
+  await expect(
+    panel.getByTestId('member').filter({ hasText: '@bob:localhost' })
+  ).toBeVisible({ timeout: 30_000 })
+  await expect(panel.getByTestId('member-menu')).toHaveCount(0)
 })
 
-test('a room v12 has no transfer of ownership: its creators cannot be demoted', async fixtures => {
-  const { screen } = fixtures
-  const name = `No transfer ${String(Date.now())}`
-  await createRoom(name, 'Hello', [], { roomVersion: '12' })
-  await signIn(fixtures)
-  await openRoom(fixtures, name)
-  await showRoomInfo(fixtures)
-
-  const panel = screen.getByTestId('info-panel')
-  const bob = panel.getByTestId('member').filter({ hasText: '@bob:localhost' })
-  await bob.getByTestId('member-menu').click()
-  await expect(screen.getByTestId('member-ban')).toBeVisible()
-  await expect(screen.getByTestId('member-transfer')).toHaveCount(0)
-})
-
-test('the creator of a room v12 makes a member moderator from the members list, then a member again', async fixtures => {
+test('the creator of a room v12 makes a member moderator from the permissions, never from the members list', async fixtures => {
   const { screen } = fixtures
   const name = `Role ${String(Date.now())}`
   await createRoom(name, 'Hello', [], { roomVersion: '12' })
@@ -110,19 +40,80 @@ test('the creator of a room v12 makes a member moderator from the members list, 
   await openRoom(fixtures, name)
   await showRoomInfo(fixtures)
 
+  // The members list holds no action on roles
+  const panel = screen.getByTestId('info-panel')
+  const listed = panel
+    .getByTestId('member')
+    .filter({ hasText: '@bob:localhost' })
+  await expect(listed).toBeVisible()
+  await expect(listed.getByTestId('member-menu')).toHaveCount(0)
+  await expect(screen.getByTestId('member-make-moderator')).toHaveCount(0)
+  await expect(screen.getByTestId('member-read-only')).toHaveCount(0)
+
+  await openRoomEdit(fixtures, { toPermissions: true })
+  const bob = screen
+    .getByTestId('permission-row')
+    .filter({ hasText: '@bob:localhost' })
+  await bob.getByTestId('role-select').click()
+  await screen.getByTestId('role-moderator').click()
+  await expect(bob).toContainText('Moderator', { timeout: 30_000 })
+  await bob.getByTestId('role-select').click()
+  await screen.getByTestId('role-member').click()
+  await expect(bob).not.toContainText('Moderator', { timeout: 30_000 })
+})
+
+test('« Assign roles » picks members, then a role whose rights are the room thresholds', async fixtures => {
+  const { screen } = fixtures
+  const name = `Assign ${String(Date.now())}`
+  await createRoom(name, 'Hello', [], { roomVersion: '12' })
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+  await openRoomEdit(fixtures, { toPermissions: true })
+
+  await screen.getByTestId('permissions-add').click()
+  const dialog = screen.getByTestId('assign-roles')
+  await dialog.getByRole('checkbox').first().check()
+  await dialog.getByTestId('assign-next').click()
+  await screen.getByTestId('assign-moderator').check()
+  await dialog
+    .getByRole('button', { name: 'What the role Moderator can do' })
+    .click()
+  await expect(
+    dialog.getByRole('switch', { name: 'Remove a member' })
+  ).toBeChecked()
+  await dialog.getByTestId('assign-done').click()
+  await expect(dialog).toHaveCount(0, { timeout: 30_000 })
+  await expect(
+    screen.getByTestId('permission-row').filter({ hasText: '@bob:localhost' })
+  ).toContainText('Moderator', { timeout: 30_000 })
+})
+
+test('a delete button shows on a member row on hover and removes them after a confirmation', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Hover remove ${String(Date.now())}`
+  await createRoom(name, 'Hello')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+
   const panel = screen.getByTestId('info-panel')
   const bob = panel.getByTestId('member').filter({ hasText: '@bob:localhost' })
-  await bob.getByTestId('member-menu').click()
-  await screen.getByTestId('member-make-moderator').click()
-  await expect(bob).toContainText('Moderator', { timeout: 30_000 })
-
-  await bob.getByTestId('member-menu').click()
-  await expect(screen.getByTestId('member-make-moderator')).toHaveCount(0)
-  await screen.getByTestId('member-make-member').click()
-  await expect(bob).not.toContainText('Moderator', { timeout: 30_000 })
-  // A member again: the menu offers moderator back
-  await bob.getByTestId('member-menu').click()
-  await expect(screen.getByTestId('member-make-moderator')).toBeVisible()
+  const opacity = (): Promise<string> =>
+    browser.evaluate(() => {
+      const row = [...document.querySelectorAll('[data-testid="member"]')].find(
+        each => each.textContent.includes('@bob:localhost')
+      )
+      const remove = row?.querySelector('[data-testid="member-remove"]')
+      return remove?.parentElement
+        ? getComputedStyle(remove.parentElement).opacity
+        : 'missing'
+    })
+  await bob.hover()
+  await expect.poll(opacity).toBe('1')
+  await bob.getByTestId('member-remove').click()
+  await screen.getByTestId('confirm').click()
+  await expect(bob).toHaveCount(0, { timeout: 30_000 })
 })
 
 test('a member removed from the room they read no longer sees it', async fixtures => {
@@ -216,26 +207,90 @@ test('an empty room does not invite a read-only member to write', async fixtures
   await expect(screen.getByTestId('composer-input')).toBeDisabled()
 })
 
-test('« Make owner » asks first, and says what it does in the room', async fixtures => {
+test('« Admin » asks first, and says what it does in the room', async fixtures => {
   const { screen } = fixtures
-  const name = `Make owner ${String(Date.now())}`
+  const name = `Make admin ${String(Date.now())}`
   await createRoom(name, 'Hello', [], { roomVersion: '12' })
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+  await openRoomEdit(fixtures, { toPermissions: true })
+
+  const bob = screen
+    .getByTestId('permission-row')
+    .filter({ hasText: '@bob:localhost' })
+  await bob.getByTestId('role-select').click()
+  await screen.getByTestId('role-admin').click()
+  // Alice created the room (v12): she keeps the upper hand
+  const dialog = screen.getByRole('dialog')
+  await expect(dialog).toContainText('you keep the upper hand')
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(bob).not.toContainText('Admin')
+
+  await bob.getByTestId('role-select').click()
+  await screen.getByTestId('role-admin').click()
+  await screen.getByTestId('confirm').click()
+  await expect(bob).toContainText('Admin', { timeout: 30_000 })
+})
+
+test('without the bans switch of the well-known, the members hold no ban and no banned section (D252)', async fixtures => {
+  const { screen } = fixtures
+  const name = `No bans ${String(Date.now())}`
+  await createRoom(name, 'Hello')
   await signIn(fixtures)
   await openRoom(fixtures, name)
   await showRoomInfo(fixtures)
 
   const panel = screen.getByTestId('info-panel')
   const bob = panel.getByTestId('member').filter({ hasText: '@bob:localhost' })
-  await bob.getByTestId('member-menu').click()
-  await screen.getByTestId('member-make-admin').click()
-  // Alice created the room (v12): she keeps the upper hand
-  const dialog = screen.getByRole('dialog')
-  await expect(dialog).toContainText('you keep the upper hand')
-  await dialog.getByRole('button', { name: 'Cancel' }).click()
-  await expect(bob).not.toContainText('Owner')
+  await expect(bob).toBeVisible({ timeout: 30_000 })
+  await bob.hover()
+  await expect(bob.getByTestId('member-remove')).toBeVisible()
+  await expect(bob.getByTestId('member-ban')).toHaveCount(0)
+  await expect(panel.getByTestId('banned-members')).toHaveCount(0)
+})
 
-  await bob.getByTestId('member-menu').click()
-  await screen.getByTestId('member-make-admin').click()
+test('with the bans switch of the well-known, an owner bans a member after a confirmation and lifts the ban (D252)', async fixtures => {
+  const { screen, browser } = fixtures
+  const wellKnown = (await (
+    await fetch('http://127.0.0.1:8008/.well-known/matrix/client')
+  ).json()) as Record<string, Record<string, unknown>>
+  await browser.route(
+    'http://127.0.0.1:8008/.well-known/matrix/client',
+    route =>
+      route.fulfill({
+        status: 200,
+        headers: { 'access-control-allow-origin': '*' },
+        json: {
+          ...wellKnown,
+          'app.twake.chat': {
+            ...wellKnown['app.twake.chat'],
+            enable_bans: true
+          }
+        }
+      })
+  )
+  const name = `Bans ${String(Date.now())}`
+  await createRoom(name, 'Hello')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+
+  const panel = screen.getByTestId('info-panel')
+  const bob = panel.getByTestId('member').filter({ hasText: '@bob:localhost' })
+  await expect(bob).toBeVisible({ timeout: 30_000 })
+  await bob.hover()
+  await bob.getByTestId('member-ban').click()
+  // No reason asked
+  await expect(screen.getByRole('textbox')).toHaveCount(0)
   await screen.getByTestId('confirm').click()
-  await expect(bob).toContainText('Owner', { timeout: 30_000 })
+  await expect(bob).toHaveCount(0, { timeout: 30_000 })
+  const banned = panel
+    .getByTestId('banned-member')
+    .filter({ hasText: '@bob:localhost' })
+  await expect(banned).toBeVisible({ timeout: 30_000 })
+  await banned.getByRole('button', { name: /^Unban/ }).click()
+  await expect(banned).toHaveCount(0, { timeout: 30_000 })
+
+  await browser.unroute('http://127.0.0.1:8008/.well-known/matrix/client')
 })

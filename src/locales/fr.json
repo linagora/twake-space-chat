@@ -9,7 +9,8 @@
     "cancel": "Annuler",
     "close": "Fermer",
     "send": "Envoyer",
-    "you": "Vous"
+    "you": "Vous",
+    "back": "Retour"
   },
   "login": {
     "title": "Bienvenue sur Twake Chat",
@@ -39,6 +40,8 @@
     "direct": "Direct",
     "channels": "Canaux",
     "directs": "Messages directs",
+    "groups": "Groupes",
+    "global": "Global",
     "signOut": "Se déconnecter",
     "unread": "%{smart_count} message non lu |||| %{smart_count} messages non lus",
     "spaces": "Espaces",
@@ -73,8 +76,9 @@
     "addSubspaceTo": "Ajouter un sous-espace à %{name}",
     "favourites": "Favoris",
     "lowPriority": "Basse priorité",
-    "addFavourite": "Ajouter aux favoris",
-    "removeFavourite": "Retirer des favoris",
+    "pin": "Épingler",
+    "unpin": "Désépingler",
+    "unmute": "Réactiver le son",
     "addLowPriority": "Mettre en basse priorité",
     "removeLowPriority": "Retirer de la basse priorité",
     "views": "Afficher",
@@ -186,7 +190,7 @@
     "emojiSuggestions": "Emojis",
     "moreActions": "Plus d'actions",
     "forward": "Transférer",
-    "askAssistant": "Demander à mon assistant",
+    "askAssistant": "Demander à l’IA",
     "assistantActions": "Ce que peut faire mon assistant",
     "assistantEmail": "Envoyer un e-mail",
     "assistantTask": "Créer une tâche",
@@ -232,7 +236,6 @@
     "copyRefused": "Le navigateur a refusé de copier.",
     "deleteOthersTitle": "Supprimer ce message d'une autre personne ?",
     "deleteOthersText": "Il sera supprimé pour tout le monde dans la conversation, en tant que modérateur.",
-    "deleteReason": "Motif (facultatif)",
     "bulkDeleteOthersText": "Vos messages et, en tant que modérateur, ceux des autres sont supprimés, pour tout le monde dans la conversation.",
     "phoneCall": "Appeler %{number}",
     "phoneCopy": "Copier le numéro",
@@ -297,6 +300,7 @@
     "searchResults": "%{count} résultat(s)",
     "searchIncomplete": "Seul l'historique récent a été parcouru.",
     "searchNone": "Aucun message ne correspond.",
+    "searchBack": "Retour aux infos de la conversation",
     "show": "Afficher les infos",
     "hide": "Masquer les infos",
     "searchAuthor": "Auteur",
@@ -321,9 +325,6 @@
       "none": "Rien, pas même les mentions."
     },
     "pinned": "Messages épinglés",
-    "jumpToDate": "Aller à une date",
-    "date": "Date",
-    "go": "Aller",
     "more": "Plus d'options",
     "noDescription": "Pas de description",
     "suggestions": {
@@ -358,7 +359,14 @@
     "moreTile": "Plus",
     "notifications": "Notifications",
     "readMore": "Lire la suite",
-    "encryptedHelp": "Seuls les membres peuvent lire les messages. Une fois activé, il ne peut plus être désactivé."
+    "encryptedHelp": "Seuls les membres peuvent lire les messages. Une fois activé, il ne peut plus être désactivé.",
+    "done": "Terminé",
+    "topicHelp": "Vous pouvez ajouter une description facultative à votre groupe.",
+    "administration": "Administration",
+    "dangerZone": "Zone de danger",
+    "leaveThisChat": "Quitter cette conversation",
+    "leaveHint": "Le groupe continuera d'exister après votre départ",
+    "roomSettings": "Réglages"
   },
   "security": {
     "banner": "Cet appareil n'est pas vérifié : certains messages sont illisibles.",
@@ -471,9 +479,9 @@
     "makeMember": "Nommer membre",
     "allowToPost": "Autoriser à écrire",
     "ban": "Bannir",
+    "banName": "Bannir %{name}",
     "banTitle": "Bannir %{name} ?",
     "banText": "Cette personne quitte le salon et ne peut pas le rejoindre tant que le bannissement n'est pas levé.",
-    "banReason": "Motif (facultatif)",
     "banned": "Bannis",
     "unban": "Débannir",
     "unbanName": "Débannir %{name}",
@@ -1024,6 +1032,7 @@
     "copyId": "Copier l'identifiant Matrix",
     "edit": "Modifier dans les paramètres Twake",
     "delete": "Supprimer le compte",
+    "removePicture": "Retirer la photo",
     "readOnly": "Votre nom et votre photo viennent de votre compte Twake.",
     "copyRefused": "Le navigateur a refusé la copie : sélectionnez l'identifiant pour le copier."
   },
@@ -1108,5 +1117,47 @@
     "congratsHistory": "Historique conservé",
     "congratsEncrypted": "Messages chiffrés de bout en bout",
     "congratsAdmins": "Des admins aux droits différents"
+  },
+  "permissions": {
+    "title": "Autorisations",
+    "admins": "Admins du groupe (%{count})",
+    "owner": "Propriétaire",
+    "admin": "Admin",
+    "moderator": "Modérateur",
+    "member": "Membre",
+    "readOnly": "Lecture seule",
+    "add": "Ajouter des admins/modérateurs",
+    "assign": "Attribuer des rôles",
+    "membersOfGroup": "Membres du groupe (%{count})",
+    "searchMembers": "Rechercher un membre du groupe",
+    "next": "Suivant",
+    "done": "Terminé",
+    "selectRole": "Choisir un rôle",
+    "moderatorHelp": "Peut retirer des membres, supprimer des messages…",
+    "adminHelp": "Accède à toutes les fonctions et réglages",
+    "details": "Ce que peut faire le rôle %{role}",
+    "action": {
+      "removeMember": "Retirer un membre",
+      "deleteMessages": "Supprimer les messages des autres",
+      "pinMessage": "Épingler un message (pour tous)",
+      "startCall": "Lancer un appel",
+      "changeName": "Changer le nom du groupe",
+      "changeDescription": "Changer la description du groupe",
+      "changeAvatar": "Changer l'image du groupe",
+      "changeHistory": "Changer la visibilité de l'historique",
+      "assignRoles": "Attribuer des rôles"
+    }
+  },
+  "folders": {
+    "new": "Nouveau dossier",
+    "name": "Nom du dossier",
+    "pick": "Choisissez les discussions à mettre dans « %{name} »",
+    "create": "Créer",
+    "rename": "Renommer le dossier",
+    "save": "Enregistrer",
+    "taken": "Un dossier porte déjà ce nom",
+    "failed": "Le dossier n’a pas pu être enregistré. Réessayez.",
+    "delete": "Supprimer le dossier",
+    "menu": "Renommer ou supprimer"
   }
 }

@@ -25,8 +25,8 @@ audit by an independent auditor gives the compliance rate the law asks for.
 
 ## What the app does
 
-- Colours meet 4.5:1 for text in both themes (DECISION.md D23 lists the
-  shades that replace the design-system ones).
+- Colours are the brand colours of twake-mui, as they are: their contrast is
+  not checked by axe (DECISION.md D245, reverses D23).
 - Landmarks: the app bar is the one banner; the rail (« Sections »), the
   list (« Conversations »), the conversation and the details are named
   regions. F6 and Shift+F6 move between them in that order, skipping the

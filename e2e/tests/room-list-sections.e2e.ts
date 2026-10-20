@@ -3,7 +3,11 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { signIn } from './flows'
-import { bobInvitesAlice, createRoom, createSpaceWithChannel } from './rooms'
+import {
+  aliceFilesLowPriority,
+  createRoom,
+  createSpaceWithChannel
+} from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
@@ -14,14 +18,11 @@ test('a section folds by its title, shows what is unread in it, stays folded, an
   const { app, screen } = fixtures
   const room = `Folded ${String(Date.now())}`
   // Bob wrote in it: unread for alice
-  await createRoom(room, 'Before the fold')
+  await aliceFilesLowPriority(await createRoom(room, 'Before the fold'))
   await signIn(fixtures)
   const row = screen.getByTestId('room-row').filter({ hasText: room })
-  await expect(row).toBeVisible({ timeout: 30_000 })
 
-  // Filed in low priority, from its menu
-  await screen.getByRole('button', { name: `Options of ${room}` }).click()
-  await screen.getByTestId('toggle-low-priority').click()
+  // Filed in low priority
   const title = screen
     .getByTestId('section-expander')
     .filter({ hasText: 'Low priority' })
@@ -48,11 +49,13 @@ test('a section folds by its title, shows what is unread in it, stays folded, an
   })
   await expect(row).toHaveCount(0)
 
-  // A search opens it; cleared, it folds back
+  // A search finds it; cleared, the section is folded again
   const search = screen.getByTestId('room-list-search')
   await search.fill(room)
+  // Low priority and folding do not apply to a search: the room is in
+  // « Groups » (D238)
   await expect(row).toBeVisible()
-  await expect(title).toHaveAttribute('aria-expanded', 'true')
+  await expect(title).toHaveCount(0)
   // The letters typed are marked in the name, even inside a word
   await search.fill(room.slice(0, 4))
   await expect(row.getByTestId('highlight')).toHaveText(['Fold'])
@@ -63,23 +66,15 @@ test('a section folds by its title, shows what is unread in it, stays folded, an
   // And it opens again; the room goes back where it was
   await title.click()
   await expect(row).toBeVisible()
-  await screen.getByRole('button', { name: `Options of ${room}` }).click()
-  await screen.getByTestId('toggle-low-priority').click()
-  await expect(row).toBeVisible()
 })
 
-test('the invitations and the spaces fold too', async fixtures => {
+test('the spaces fold too', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
-  const invite = `Invited ${stamp}`
   const space = `Folded space ${stamp}`
-  await bobInvitesAlice(invite)
   await createSpaceWithChannel(space, `Folded leaf ${stamp}`)
   await signIn(fixtures, 'alice', { sections: true })
-  const inviteRow = screen.getByTestId('invite').filter({ hasText: invite })
-
   for (const [section, item] of [
-    ['Invitations', inviteRow],
     ['Spaces', screen.getByTestId('room-row').filter({ hasText: space })]
   ] as const) {
     const title = screen
@@ -93,10 +88,6 @@ test('the invitations and the spaces fold too', async fixtures => {
     await expect(title).toHaveAttribute('aria-expanded', 'true')
     await expect(item).toBeVisible()
   }
-
-  // The invitation of this test goes, the list stays as it was
-  await inviteRow.getByTestId('invite-decline').click()
-  await expect(inviteRow).toHaveCount(0, { timeout: 30_000 })
 })
 
 test('the list shows every room most recent first, each space with its rooms, then by category', async fixtures => {
@@ -199,25 +190,4 @@ test('the Favourites filter lists a favourite channel of a space once', async fi
   await screen.getByTestId('room-view-favourites').click()
   await expect(row(channel)).toHaveCount(1)
   await expect(row(channel)).toContainText(space)
-})
-
-test('the Broadcasts filter leaves the invitations out, their kind being unknown', async fixtures => {
-  const { screen } = fixtures
-  const invite = `Plain invite ${String(Date.now())}`
-  await bobInvitesAlice(invite)
-  await signIn(fixtures)
-  const inviteRow = screen.getByTestId('invite').filter({ hasText: invite })
-  await expect(inviteRow).toBeVisible({ timeout: 30_000 })
-
-  await screen.getByTestId('room-view-broadcasts').click()
-  await expect(inviteRow).toHaveCount(0)
-  await expect(
-    screen.getByTestId('section-expander').filter({ hasText: 'Invitations' })
-  ).toHaveCount(0)
-
-  await screen.getByTestId('room-view-all').click()
-  await expect(inviteRow).toBeVisible()
-  // The invitation of this test goes, the list stays as it was
-  await inviteRow.getByTestId('invite-decline').click()
-  await expect(inviteRow).toHaveCount(0, { timeout: 30_000 })
 })

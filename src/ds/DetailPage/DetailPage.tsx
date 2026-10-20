@@ -88,3 +88,18 @@ export function DetailHero({
     </Box>
   )
 }
+
+/** What sits on the paper under the grey head of a detail page. */
+export function DetailSurface({
+  children,
+  'data-testid': testId
+}: {
+  children: ReactNode
+  'data-testid'?: string
+}): ReactElement {
+  return (
+    <Box data-testid={testId} sx={{ backgroundColor: 'background.paper' }}>
+      {children}
+    </Box>
+  )
+}

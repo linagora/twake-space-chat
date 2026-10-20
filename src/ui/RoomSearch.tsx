@@ -2,7 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useSearchParams } from 'react-router'
 
-import { Account, Icon, Peoples } from '@linagora/twake-icons'
+import { Account, Icon, Peoples, Previous } from '@linagora/twake-icons'
 import {
   Button,
   Checkbox,
@@ -19,7 +19,9 @@ import {
 } from '@linagora/twake-mui'
 
 import { type SearchMessagesResult } from '@/application/useCases/search'
+import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import { Highlight } from '@/ds/Highlight/Highlight'
+import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { SearchField } from '@/ds/SearchField/SearchField'
 import { Stack } from '@/ds/Stack/Stack'
@@ -30,11 +32,18 @@ import { membersQuery } from './queries'
 import { setRoomSearchMatches } from './roomSearchMatches'
 import { useI18n } from './useI18n'
 
+// ponytail: the author, date and file filters are hidden for now (D-Clément,
+// 2026-10-19); flip to bring them back, the code stays.
+const SHOWS_ADVANCED = false as boolean
+
 export function RoomSearch({
   roomId,
-  onShown
+  onShown,
+  onBack
 }: {
   roomId: string
+  /** The way back to the info: the field then sits beside an arrow. */
+  onBack?: () => void
   /** A result opened: the info panel gives way to the conversation. */
   onShown: () => void
 }): ReactElement {
@@ -45,6 +54,7 @@ export function RoomSearch({
   const show = (messageId: string): void => {
     setSearchParams(params => {
       params.set('event', messageId)
+      params.set('q', query)
       return params
     })
   }
@@ -52,6 +62,7 @@ export function RoomSearch({
   const hideFound = (): void => {
     setSearchParams(params => {
       params.delete('event')
+      params.delete('q')
       return params
     })
   }
@@ -99,50 +110,71 @@ export function RoomSearch({
     <Stack paddingX={2} paddingY={1} gap={1}>
       {/* The field is a form of its own (SearchBar of twake-mui): never
           inside another one, whose submit would reload the page */}
-      <SearchField
-        size="small"
-        placeholder={t('info.searchPlaceholder')}
-        value={query}
-        onChange={event => {
-          setQuery(event.target.value)
-        }}
-        // Replaces the handler of SearchBar, which spreads its props after
-        // it: the page must not be submitted
-        onSubmit={event => {
-          event.preventDefault()
-          search.mutate()
-        }}
-        onClear={() => {
-          setQuery('')
-          setResult(null)
-          setRoomSearchMatches(accountKey, roomId, null)
-          hideFound()
-        }}
-        componentsProps={{
-          inputBase: { inputProps: { 'data-testid': 'room-search' } }
-        }}
-      />
-      {/* The author, the date and the files: an advanced search, folded */}
-      <Stack direction="row">
-        <Button
+      <Stack direction="row" align="center" gap={1}>
+        {onBack ? (
+          <IconAction
+            label={t('info.searchBack')}
+            data-testid="search-back"
+            onClick={onBack}
+          >
+            <Icon icon={Previous} />
+          </IconAction>
+        ) : null}
+        <SearchField
           size="small"
-          aria-expanded={isAdvanced}
-          data-testid="search-advanced"
-          onClick={() => {
-            setIsAdvanced(!isAdvanced)
-            app.tracking.trackUiAction({
-              name: 'room_search_advanced_toggled',
-              roomId,
-              isOpen: !isAdvanced,
-              input: 'pointer'
-            })
+          placeholder={t('info.searchPlaceholder')}
+          value={query}
+          onChange={event => {
+            setQuery(event.target.value)
           }}
-        >
-          {t('info.searchAdvanced')}
-        </Button>
+          // Replaces the handler of SearchBar, which spreads its props after
+          // it: the page must not be submitted
+          onSubmit={event => {
+            event.preventDefault()
+            search.mutate()
+          }}
+          onClear={() => {
+            setQuery('')
+            setResult(null)
+            setRoomSearchMatches(accountKey, roomId, null)
+            hideFound()
+          }}
+          componentsProps={{
+            inputBase: {
+              autoFocus: true,
+              inputProps: { 'data-testid': 'room-search' }
+            }
+          }}
+        />
       </Stack>
+      {/* The author, the date and the files: an advanced search, folded */}
+      {SHOWS_ADVANCED ? (
+        <Stack direction="row">
+          <Button
+            size="small"
+            aria-expanded={isAdvanced}
+            data-testid="search-advanced"
+            onClick={() => {
+              setIsAdvanced(!isAdvanced)
+              app.tracking.trackUiAction({
+                name: 'room_search_advanced_toggled',
+                roomId,
+                isOpen: !isAdvanced,
+                input: 'pointer'
+              })
+            }}
+          >
+            {t('info.searchAdvanced')}
+          </Button>
+        </Stack>
+      ) : null}
       {/* Unfolds under its button (D34), as a space in the room list */}
-      <Collapse in={isAdvanced} timeout={200} easing={EASE_OUT} unmountOnExit>
+      <Collapse
+        in={SHOWS_ADVANCED && isAdvanced}
+        timeout={200}
+        easing={EASE_OUT}
+        unmountOnExit
+      >
         <form
           onSubmit={event => {
             event.preventDefault()
@@ -216,7 +248,10 @@ export function RoomSearch({
             : ''
         }
       />
-      {result?.ok ? (
+      {result?.ok && result.messages.length === 0 ? (
+        <CenteredState text={t('info.searchNone')} data-testid="search-empty" />
+      ) : null}
+      {result?.ok && result.messages.length > 0 ? (
         <Stack data-testid="search-results">
           <Typography variant="caption" color="text.secondary">
             {result.messages.length === 0

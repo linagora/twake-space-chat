@@ -114,7 +114,19 @@ export function EmptyConversation({
     </>
   )
   return (
-    <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
+    // Over the whole area of the closest positioned parent, centred both ways
+    // as EmptyState is (a card taller than the area scrolls)
+    <Box
+      sx={{
+        position: 'absolute',
+        inset: 0,
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        overflow: 'auto',
+        p: 3
+      }}
+    >
       {action || !onClick ? (
         <Box data-testid="empty-conversation" sx={CARD_SX}>
           {content}

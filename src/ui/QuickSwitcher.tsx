@@ -172,7 +172,7 @@ export function QuickSwitcher(): ReactElement | null {
     })
     const at =
       option.kind === 'message'
-        ? `?event=${encodeURIComponent(option.message.messageId)}`
+        ? `?event=${encodeURIComponent(option.message.messageId)}&q=${encodeURIComponent(term)}`
         : ''
     void navigate(`/rooms/${encodeURIComponent(option.roomId)}${at}`)
   }

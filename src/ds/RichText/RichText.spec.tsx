@@ -6,6 +6,9 @@ import {
   render,
   screen
 } from '@testing-library/react'
+import { type ReactElement } from 'react'
+
+import { createTheme, ThemeProvider } from '@linagora/twake-mui'
 
 import { RichText } from './RichText'
 
@@ -148,5 +151,31 @@ describe('RichText phone numbers', () => {
   it('leaves the number as text without the phone prop', () => {
     render(<RichText html={null} text="Call 0612345678" />)
     expect(screen.queryByRole('link')).toBeNull()
+  })
+})
+
+describe('RichText highlight', () => {
+  it('marks the words in a plain text and in formatted text, never in a spoiler', () => {
+    const view = (
+      props: Partial<Parameters<typeof RichText>[0]>
+    ): ReactElement => (
+      <ThemeProvider theme={createTheme({ cssVariables: true })}>
+        <RichText html={null} text="" {...props} />
+      </ThemeProvider>
+    )
+    const { rerender, container } = render(
+      view({ text: 'Hello Quentin', highlight: 'quen' })
+    )
+    expect(screen.getByTestId('highlight').textContent).toBe('Quen')
+    rerender(
+      view({
+        html: '<p>a <b>quentin</b> and <a href="https://x.org">quen</a> <span data-mx-spoiler>quen</span></p>',
+        highlight: 'quen'
+      })
+    )
+    expect(screen.getAllByTestId('highlight')).toHaveLength(2)
+    rerender(view({ html: '<p>quentin</p>', highlight: '' }))
+    expect(container.querySelector('mark')).toBeNull()
+    expect(container.textContent).toBe('quentin')
   })
 })

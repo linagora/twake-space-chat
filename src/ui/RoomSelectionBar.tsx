@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 
+import { Cross, Icon } from '@linagora/twake-icons'
 import { Alert, Button, Snackbar } from '@linagora/twake-mui'
 
 import { type Result } from '@/domain/result'
+import { IconAction } from '@/ds/IconAction/IconAction'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { ConfirmDialog } from './ConfirmDialog'
@@ -90,6 +92,14 @@ export function RoomSelectionBar({
           paddingY={1}
           wrap
         >
+          <IconAction
+            size="small"
+            label={t('rooms.selectDone')}
+            data-testid="bulk-done"
+            onClick={onDone}
+          >
+            <Icon icon={Cross} size={16} />
+          </IconAction>
           <span role="status" data-testid="room-selection-count">
             {t('rooms.selected', { smart_count: count })}
           </span>
@@ -137,9 +147,6 @@ export function RoomSelectionBar({
             }}
           >
             {t('settings.leave')}
-          </Button>
-          <Button size="small" data-testid="bulk-done" onClick={onDone}>
-            {t('rooms.selectDone')}
           </Button>
         </Stack>
       </div>

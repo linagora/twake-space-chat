@@ -22,7 +22,8 @@ export function RoomSettings({
   info,
   isDirect,
   titleKind,
-  isOpenToAll
+  isOpenToAll,
+  hint
 }: {
   info: RoomInfo
   isDirect: boolean
@@ -30,6 +31,8 @@ export function RoomSettings({
   titleKind: 'contact' | 'space' | 'channel' | 'group'
   /** Anyone may join it again (the join rule is `public`). */
   isOpenToAll: boolean
+  /** A line under the row (the danger zone of the Edit view). */
+  hint?: string
 }): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
@@ -53,6 +56,7 @@ export function RoomSettings({
       ) : null}
       <PanelAction
         isDanger
+        hint={hint}
         data-testid={isDirect ? 'delete-chat' : 'leave-room'}
         icon={<Icon icon={isDirect ? Trash : Logout} />}
         label={t(

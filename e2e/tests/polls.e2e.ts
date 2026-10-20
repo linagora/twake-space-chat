@@ -133,16 +133,6 @@ test('a channel of a space takes a poll too', async fixtures => {
   // In the menu of the « + »
   await screen.getByTestId('composer-attach').click()
   await screen.getByTestId('composer-poll').click()
-  // The fields of the room list: 12 px corners, not the 4 px of MUI
-  const corner = await fixtures.browser.evaluate(
-    () =>
-      getComputedStyle(
-        document
-          .querySelector('[data-testid="poll-question"]')!
-          .closest('.MuiOutlinedInput-root')!
-      ).borderTopLeftRadius
-  )
-  expect(corner).toBe('12px')
   await screen.getByRole('button', { name: 'Cancel' }).click()
   await createPoll(screen, question, ['June', 'July'])
   const poll = screen.getByTestId('poll').filter({ hasText: question })

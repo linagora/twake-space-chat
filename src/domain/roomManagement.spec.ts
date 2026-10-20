@@ -4,6 +4,8 @@ import {
   canManageMember,
   canSetReadOnly,
   computeRole,
+  givenRoles,
+  permissionRoleOf,
   isRoomOwner,
   isValidSlug,
   NO_PERMISSIONS,
@@ -216,5 +218,39 @@ describe('the public page of a room (D112)', () => {
     expect(publicPagePath({ ...room, kind: 'direct' })).toBeNull()
     expect(publicPagePath({ ...room, isEncrypted: true })).toBeNull()
     expect(publicPagePath({ ...room, isSpace: true })).toBeNull()
+  })
+})
+
+describe('the roles of the Permissions view', () => {
+  const posting = { ownPowerLevel: 100, readOnlyLevel: -1, defaultLevel: 0 }
+  const broadcast = { ownPowerLevel: 100, readOnlyLevel: 49, defaultLevel: 0 }
+  const member = (isReadOnly: boolean): RoomMemberDetail => ({
+    userId: '@a:x',
+    name: 'A',
+    avatarUrl: null,
+    powerLevel: isReadOnly ? -1 : 0,
+    role: 'member',
+    isInvited: false,
+    isBot: false,
+    isReadOnly,
+    isCreator: false
+  })
+
+  it('shows a member below the level that posts as read only', () => {
+    expect(permissionRoleOf(member(true), posting)).toBe('readOnly')
+    expect(permissionRoleOf(member(false), posting)).toBe('member')
+  })
+
+  it('offers read only only where members post', () => {
+    expect(givenRoles(posting)).toContain('readOnly')
+    expect(givenRoles(broadcast)).not.toContain('readOnly')
+  })
+
+  it('never offers a role above the level of the user', () => {
+    expect(givenRoles({ ...posting, ownPowerLevel: 50 })).toEqual([
+      'moderator',
+      'member',
+      'readOnly'
+    ])
   })
 })

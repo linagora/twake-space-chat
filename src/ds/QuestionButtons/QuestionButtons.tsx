@@ -37,10 +37,6 @@ export function QuestionButtons({
           <Button
             key={answer}
             variant="outlined"
-            // The text colour of the page: the primary one fails AA over
-            // the background of a bubble
-            color="inherit"
-            size="small"
             // Not `disabled`: the button just pressed would lose the focus
             // of the keyboard (WCAG 2.4.3); a press while it waits does
             // nothing

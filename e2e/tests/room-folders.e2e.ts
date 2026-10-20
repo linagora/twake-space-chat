@@ -1,0 +1,67 @@
+// A folder of the room list (D237): a name, two chats ticked, then its chip
+// shows those two rooms alone; delete takes the chip away.
+import { afterEach, test } from '@e2e-dev/web'
+import { expect } from 'e2e'
+
+import { expectNoAxeViolations } from './a11y'
+import { signIn } from './flows'
+import { createRoom } from './rooms'
+
+afterEach(async ({ browser }) => {
+  await expectNoAxeViolations(browser)
+})
+
+test('a folder of two rooms has its chip, which filters the list (D237)', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const [first, second, other] = ['A', 'B', 'C'].map(
+    letter => `Folder ${letter} ${stamp}`
+  )
+  await createRoom(first, 'one')
+  await createRoom(second, 'two')
+  await createRoom(other, 'three')
+  await signIn(fixtures)
+  const rowOf = (name: string) =>
+    screen.getByTestId('room-row').filter({ hasText: name })
+  await expect(rowOf(other)).toBeVisible({ timeout: 30_000 })
+
+  // The icons of the header keep the size of those of the list (20 px)
+  const widths = await fixtures.browser.evaluate(() =>
+    ['new-folder', 'create-room'].map(
+      id =>
+        document
+          .querySelector(`[data-testid="${id}"] svg`)
+          ?.getBoundingClientRect().width
+    )
+  )
+  expect(widths).toEqual([20, 20])
+  await screen.getByTestId('new-folder').click()
+  await screen.getByTestId('folder-name').fill(`Team ${stamp}`)
+  await screen.getByTestId('folder-next').click()
+  for (const name of [first, second]) {
+    await screen
+      .getByTestId('folder-room-option')
+      .filter({ hasText: name })
+      .click()
+  }
+  await screen.getByTestId('folder-save').click()
+
+  const chip = screen.getByTestId(`room-view-folder:Team ${stamp}`)
+  await expect(chip).toBeVisible({ timeout: 30_000 })
+  await chip.click()
+  await expect(rowOf(first)).toBeVisible()
+  await expect(rowOf(second)).toBeVisible()
+  await expect(rowOf(other)).toHaveCount(0)
+
+  // The runner has no right click: the event it would send
+  await fixtures.browser.evaluate(target => {
+    document
+      .querySelector(target)
+      ?.dispatchEvent(
+        new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+      )
+  }, `[data-testid="room-view-folder:Team ${stamp}"]`)
+  await screen.getByTestId('folder-delete').click()
+  await expect(chip).toHaveCount(0, { timeout: 30_000 })
+  await expect(rowOf(other)).toBeVisible()
+})

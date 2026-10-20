@@ -19,6 +19,7 @@ import { type MeetingActions } from '@/application/ports/MeetingActions'
 import { type MessageSender } from '@/application/ports/MessageSender'
 import { type NotificationRules } from '@/application/ports/NotificationRules'
 import { type Notifier } from '@/application/ports/Notifier'
+import { type OwnProfile } from '@/application/ports/OwnProfile'
 import { type Polls } from '@/application/ports/Polls'
 import {
   type Presence,
@@ -92,6 +93,7 @@ import {
   makeFetchPerson,
   makeFetchSentInvitations,
   makeRemoveContact,
+  makeUpdateContact,
   makeInviteContact,
   makeSearchContacts,
   makeFetchAddressBook
@@ -143,6 +145,7 @@ import {
   makeTellIncomingCall,
   makeWatchNotifications
 } from '@/application/useCases/notifications'
+import { makeSaveOwnProfile } from '@/application/useCases/ownProfile'
 import {
   makeAnswerFollowRequest,
   makeFetchFollowRequests,
@@ -169,9 +172,11 @@ import {
   makeSavePrivateReceipts,
   makeDeleteChat,
   makeSetNotificationLevel,
-  makeSetRoomTag
+  makeSetRoomTag,
+  makeSetRoomFolder
 } from '@/application/useCases/roomActions'
 import {
+  makeAcceptInvites,
   makeAnswerInvite,
   makeCreateRoom,
   makeSetChannelGifs,
@@ -184,6 +189,7 @@ import {
   makeForgetRoom,
   makeFetchMembers,
   makeFetchPermissions,
+  makeFetchActionLevels,
   makeFetchAllPublicRooms,
   makeFetchPublicRooms,
   makeFetchSpaceChildren,
@@ -291,6 +297,8 @@ export function createChatApp(deps: {
   meetUrl?: string | null
   /** The Matrix id of the support contact; absent: no « Contact support » (D12). */
   supportContact?: string | null
+  /** Bans in the members of a room (B2C); off when absent (D252). */
+  bansEnabled?: boolean
   /** Absent without Twake Drive and the Twake SSO (D36). */
   drivePicker?: DrivePicker
   /** Absent without the stack of the workplace and the Twake SSO (D53). */
@@ -300,6 +308,8 @@ export function createChatApp(deps: {
   /** Absent in tests: no status, no polls (D54). */
   presence?: Presence
   polls?: Polls
+  /** Absent in tests: no edit of the user's own profile (D239). */
+  ownProfile?: OwnProfile
   /** Absent without a ToM server (D63). */
   gifs?: Gifs
 }) {
@@ -334,11 +344,13 @@ export function createChatApp(deps: {
     meetFeatures,
     meetUrl = null,
     supportContact,
+    bansEnabled = false,
     drivePicker,
     scribe,
     mailComposer,
     presence,
     polls,
+    ownProfile,
     gifs,
     notifier = new InMemoryNotifier()
   } = deps
@@ -365,6 +377,7 @@ export function createChatApp(deps: {
     : null
   return {
     meetUrl,
+    bansEnabled,
     /** Null without Twake Drive and the Twake SSO (D36): no Drive button. */
     drivePicker: drivePicker ?? null,
     /** Null without the stack of the workplace and the Twake SSO (D53). */
@@ -393,6 +406,7 @@ export function createChatApp(deps: {
       setChannelPublicPage: makeSetChannelPublicPage(manage),
       startDirectChat: makeStartDirectChat(manage),
       fetchInvites: makeFetchInvites(manage),
+      acceptInvites: makeAcceptInvites(manage),
       answerInvite: makeAnswerInvite(manage),
       joinRoom: makeJoinRoom(manage),
       leaveRoom: makeLeaveRoom(manage),
@@ -400,6 +414,7 @@ export function createChatApp(deps: {
       forgetRoom: makeForgetRoom(manage),
       reportRoom: makeReportRoom(manage),
       fetchPermissions: makeFetchPermissions(manage),
+      fetchActionLevels: makeFetchActionLevels(manage),
       saveRoomSettings: makeSaveRoomSettings(manage),
       saveRoomAvatar: makeSaveRoomAvatar(manage),
       fetchSpaceChildren: makeFetchSpaceChildren(manage),
@@ -427,6 +442,7 @@ export function createChatApp(deps: {
         analytics
       }),
       setRoomTag: makeSetRoomTag({ roomList, analytics }),
+      setRoomFolder: makeSetRoomFolder({ roomList, analytics }),
       deleteChat: makeDeleteChat({
         accountPrefs,
         roomList,
@@ -546,6 +562,9 @@ export function createChatApp(deps: {
       fetchAddressBook: directory ? makeFetchAddressBook({ directory }) : null,
       fetchPerson: directory ? makeFetchPerson({ directory }) : null,
       addContact: directory ? makeAddContact({ directory, analytics }) : null,
+      updateContact: directory
+        ? makeUpdateContact({ directory, analytics })
+        : null,
       removeContact: directory
         ? makeRemoveContact({ directory, analytics })
         : null,
@@ -710,7 +729,15 @@ export function createChatApp(deps: {
       subscribeStatuses: presence
         ? (listener: StatusListener) => presence.subscribe(listener)
         : null,
-      setStatus: presence ? makeSetStatus({ presence, analytics }) : null
+      setStatus: presence ? makeSetStatus({ presence, analytics }) : null,
+      /** The name and picture of the user (D239); null in tests. */
+      fetchOwnProfile: ownProfile ? () => ownProfile.fetchProfile() : null,
+      fetchOwnProfileEditable: ownProfile
+        ? () => ownProfile.fetchEditable()
+        : null,
+      saveOwnProfile: ownProfile
+        ? makeSaveOwnProfile({ ownProfile, analytics })
+        : null
     },
     settings: {
       /** Null without an analytics endpoint nor Sentry: nothing to consent to. */

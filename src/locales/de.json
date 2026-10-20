@@ -9,7 +9,8 @@
     "cancel": "Abbrechen",
     "close": "Schließen",
     "send": "Senden",
-    "you": "Sie"
+    "you": "Sie",
+    "back": "Zurück"
   },
   "login": {
     "title": "Willkommen bei Twake Chat",
@@ -39,6 +40,8 @@
     "direct": "Direkt",
     "channels": "Kanäle",
     "directs": "Direktnachrichten",
+    "groups": "Gruppen",
+    "global": "Global",
     "signOut": "Abmelden",
     "unread": "%{smart_count} ungelesene Nachricht |||| %{smart_count} ungelesene Nachrichten",
     "spaces": "Bereiche",
@@ -73,8 +76,9 @@
     "addSubspaceTo": "Unterbereich hinzufügen zu %{name}",
     "favourites": "Favoriten",
     "lowPriority": "Niedrige Priorität",
-    "addFavourite": "Zu Favoriten hinzufügen",
-    "removeFavourite": "Aus Favoriten entfernen",
+    "pin": "Anheften",
+    "unpin": "Lösen",
+    "unmute": "Stummschaltung aufheben",
     "addLowPriority": "Auf niedrige Priorität setzen",
     "removeLowPriority": "Aus niedriger Priorität entfernen",
     "views": "Anzeigen",
@@ -186,7 +190,7 @@
     "emojiSuggestions": "Emojis",
     "moreActions": "Weitere Aktionen",
     "forward": "Weiterleiten",
-    "askAssistant": "Meinen Assistenten fragen",
+    "askAssistant": "KI fragen",
     "assistantActions": "Was mein Assistent tun kann",
     "assistantEmail": "E-Mail verfassen",
     "assistantTask": "Aufgabe erstellen",
@@ -232,7 +236,6 @@
     "copyRefused": "Der Browser hat das Kopieren verweigert.",
     "deleteOthersTitle": "Diese Nachricht einer anderen Person löschen?",
     "deleteOthersText": "Sie wird als Moderator für alle in der Unterhaltung entfernt.",
-    "deleteReason": "Grund (optional)",
     "bulkDeleteOthersText": "Ihre eigenen Nachrichten und, als Moderator, die anderer werden für alle in der Unterhaltung gelöscht.",
     "phoneCall": "%{number} anrufen",
     "phoneCopy": "Nummer kopieren",
@@ -297,6 +300,7 @@
     "searchResults": "%{count} Ergebnis(se)",
     "searchIncomplete": "Nur der neueste Verlauf wurde durchsucht.",
     "searchNone": "Keine Nachricht passt.",
+    "searchBack": "Zurück zu den Raum-Infos",
     "show": "Rauminfo anzeigen",
     "hide": "Rauminfo ausblenden",
     "searchAuthor": "Autor",
@@ -321,9 +325,6 @@
       "none": "Nichts, nicht einmal Erwähnungen."
     },
     "pinned": "Angeheftete Beiträge",
-    "jumpToDate": "Zu einem Datum",
-    "date": "Datum",
-    "go": "Los",
     "more": "Weitere Optionen",
     "noDescription": "Keine Beschreibung",
     "suggestions": {
@@ -358,7 +359,14 @@
     "moreTile": "Mehr",
     "notifications": "Benachrichtigungen",
     "readMore": "Mehr anzeigen",
-    "encryptedHelp": "Nur Mitglieder können die Nachrichten lesen. Einmal aktiviert, lässt es sich nicht mehr ausschalten."
+    "encryptedHelp": "Nur Mitglieder können die Nachrichten lesen. Einmal aktiviert, lässt es sich nicht mehr ausschalten.",
+    "done": "Done",
+    "topicHelp": "You can provide an optional description for your group.",
+    "administration": "Administration",
+    "dangerZone": "Danger zone",
+    "leaveThisChat": "Leave this chat",
+    "leaveHint": "This group will still remain after you left",
+    "roomSettings": "Settings"
   },
   "security": {
     "banner": "Dieses Gerät ist nicht verifiziert: Einige Nachrichten sind nicht lesbar.",
@@ -471,9 +479,9 @@
     "makeMember": "Zum Mitglied machen",
     "allowToPost": "Schreiben erlauben",
     "ban": "Sperren",
+    "banName": "%{name} sperren",
     "banTitle": "%{name} sperren?",
     "banText": "Die Person verlässt den Raum und kann nicht beitreten, bis die Sperre aufgehoben wird.",
-    "banReason": "Grund (optional)",
     "banned": "Gesperrt",
     "unban": "Sperre aufheben",
     "unbanName": "Sperre von %{name} aufheben",
@@ -1024,6 +1032,7 @@
     "copyId": "Matrix-ID kopieren",
     "edit": "In den Twake-Einstellungen bearbeiten",
     "delete": "Konto löschen",
+    "removePicture": "Bild entfernen",
     "readOnly": "Ihr Name und Ihr Bild stammen aus Ihrem Twake-Konto.",
     "copyRefused": "Der Browser hat das Kopieren verweigert: Markieren Sie die ID, um sie zu kopieren."
   },
@@ -1108,5 +1117,47 @@
     "congratsHistory": "Dauerhafter Chatverlauf",
     "congratsEncrypted": "Ende-zu-Ende-verschlüsselte Nachrichten",
     "congratsAdmins": "Admins mit unterschiedlichen Rechten"
+  },
+  "permissions": {
+    "title": "Permissions",
+    "admins": "Admins of the group (%{count})",
+    "owner": "Owner",
+    "admin": "Admin",
+    "moderator": "Moderator",
+    "member": "Member",
+    "readOnly": "Read only",
+    "add": "Add Admins/moderators",
+    "assign": "Assign roles",
+    "membersOfGroup": "Members of the group (%{count})",
+    "searchMembers": "Search group members",
+    "next": "Next",
+    "done": "Done",
+    "selectRole": "Select role",
+    "moderatorHelp": "Can remove users, delete messages…",
+    "adminHelp": "Can access all features and settings",
+    "details": "What the role %{role} can do",
+    "action": {
+      "removeMember": "Remove a member",
+      "deleteMessages": "Delete messages sent by others",
+      "pinMessage": "Pin a message (for everyone)",
+      "startCall": "Start call",
+      "changeName": "Change group name",
+      "changeDescription": "Change group description",
+      "changeAvatar": "Change group avatar",
+      "changeHistory": "Change history visibility",
+      "assignRoles": "Assign roles"
+    }
+  },
+  "folders": {
+    "new": "Neuer Ordner",
+    "name": "Ordnername",
+    "pick": "Wählen Sie die Chats für „%{name}“",
+    "create": "Erstellen",
+    "rename": "Ordner umbenennen",
+    "save": "Speichern",
+    "taken": "Ein Ordner hat bereits diesen Namen",
+    "failed": "Der Ordner konnte nicht gespeichert werden. Versuchen Sie es erneut.",
+    "delete": "Ordner löschen",
+    "menu": "Umbenennen oder löschen"
   }
 }

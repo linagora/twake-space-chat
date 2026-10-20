@@ -13,6 +13,7 @@ import {
   Route,
   Routes,
   useLocation,
+  useMatch,
   useNavigate,
   useParams,
   useSearchParams
@@ -31,7 +32,7 @@ import { AssistantQuestionHost } from './AssistantQuestionHost'
 import { ChatPane } from './ChatPane'
 import { ContactsScreen } from './ContactsScreen'
 import { CreatePage } from './CreatePage'
-import { CreateRoomScreen } from './CreateRoomScreen'
+import { CreateRoomScreen, CreateRoomView } from './CreateRoomScreen'
 import { DeviceVerificationDialog } from './DeviceVerificationDialog'
 import { EmbedBadges } from './EmbedBadges'
 import { EmbedHistory } from './EmbedHistory'
@@ -47,6 +48,7 @@ import { EmbedCall } from './calls/EmbedCall'
 import { IncomingCallBanner } from './calls/IncomingCallBanner'
 import { useCallRoomId, useIsInCall } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
+import { asCreateKind } from './createPath'
 import { roomListQuery } from './queries'
 import { useI18n } from './useI18n'
 
@@ -128,6 +130,10 @@ function RoomScreen({
     setInfoPanel('closed')
   }, [id])
   const labels = useShellLabels()
+  // `/rooms/:id/new/...`: Create takes the place of the room list while the
+  // room stays open in the centre
+  const createMatch = useMatch('/rooms/:roomId/new/*')
+  const createKind = createMatch?.params['*']?.split('/')[0]
   // The room list folds by itself during a call, and comes back after it;
   // what the user chose holds until the call starts or ends
   const isInCall = useIsInCall(id)
@@ -168,6 +174,7 @@ function RoomScreen({
     setSearchParams(params => {
       params.delete('user')
       params.delete('event')
+      params.delete('q')
       return params
     })
   }
@@ -214,7 +221,9 @@ function RoomScreen({
   return (
     <Shell
       labels={labels}
-      narrowPane={profileId || isInfoOpen ? 'end' : 'main'}
+      narrowPane={
+        createMatch ? 'start' : profileId || isInfoOpen ? 'end' : 'main'
+      }
       isStartFolded={isListFolded}
       onEndClose={
         profileId
@@ -230,7 +239,17 @@ function RoomScreen({
           <DeviceVerificationDialog />
         </>
       }
-      start={isEmbedded ? undefined : <RoomList />}
+      start={
+        isEmbedded ? undefined : createMatch ? (
+          createKind ? (
+            <CreateRoomView key={createKind} kind={asCreateKind(createKind)} />
+          ) : (
+            <CreatePage />
+          )
+        ) : (
+          <RoomList />
+        )
+      }
       main={
         <ChatPane
           key={id}
@@ -249,9 +268,6 @@ function RoomScreen({
           }}
           onSearch={() => {
             setInfoPanel('search')
-          }}
-          onOpenMedia={() => {
-            setInfoPanel('media')
           }}
           onOpenThread={openThread}
           onOpenProfile={openProfile}
@@ -434,7 +450,7 @@ export function RoomsScreen(): ReactElement {
       ) : (
         <Routes>
           <Route
-            path="/rooms/:roomId"
+            path="/rooms/:roomId/*"
             element={<RoomScreen onThread={setThread} />}
           />
           <Route

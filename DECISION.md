@@ -195,13 +195,13 @@ and `/_twake/identity/v1`) uses the standard flow: an OpenID token
 
 **Endpoints** (ToM, under `/_twake/v1` unless noted):
 
-| Use | Endpoint |
-|---|---|
-| Contacts | `/_twake/identity/v1/lookup/match`, `/lookup`, `/hash_details` (merged list: user registry + synced address book) |
-| Address book | `/_twake/addressbook` (GET, POST) |
-| Invitations | `/invite`, `/invite/generate`, `/invite/{id}/status` |
-| User info | `/user_info/{userId}` and its visibility |
-| Recovery words | `/_twake/recoveryWords` (GET, POST, DELETE) |
+| Use            | Endpoint                                                                                                          |
+| -------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Contacts       | `/_twake/identity/v1/lookup/match`, `/lookup`, `/hash_details` (merged list: user registry + synced address book) |
+| Address book   | `/_twake/addressbook` (GET, POST)                                                                                 |
+| Invitations    | `/invite`, `/invite/generate`, `/invite/{id}/status`                                                              |
+| User info      | `/user_info/{userId}` and its visibility                                                                          |
+| Recovery words | `/_twake/recoveryWords` (GET, POST, DELETE)                                                                       |
 
 **Matrix must work without ToM.** The Flutter client sets ToM up only when
 `t.server` is present and never lets a ToM failure block Matrix. Same here:
@@ -349,7 +349,7 @@ whoever controls ToM can read the encrypted history of the account.
 - The same endpoint and shape as the Flutter client, so both share one key.
 - Two devices of a new account may start at once (two tabs). ToM keeps one key
   per account and refuses a second (409), so it is the point of
-  serialisation: the key is reserved there *before* the secret storage is
+  serialisation: the key is reserved there _before_ the secret storage is
   created, and the device ToM refuses takes the key of the other instead of
   building (it would replace the default key of the account, and the first
   key would open nothing any more). A setup that fails after the reservation
@@ -500,7 +500,6 @@ running and open signed in, without the SSO (`SharedSessionControl.current`).
   another space.
 - A soft logout sends every tab back through the SSO at once.
 
-
 ## D20. Proving identity again goes through the SSO fallback page (decided, 2026-10-05)
 
 When Synapse asks for user-interactive auth (signing out a device, replacing
@@ -583,7 +582,7 @@ endpoint is renewed at the next start of the app. The e2e stack points
 push services of the browsers are outside it, so the delivery itself is only
 checked by hand.
 
-## D23. Colours that pass AA, darker than the brand (decided, 2026-10-05; to bring to the design system)
+## D23. Colours that pass AA, darker than the brand (decided, 2026-10-05; reversed by D245, 2026-10-20)
 
 axe, run at the end of every e2e test, measured the twake-mui palette below
 the contrast RGAA 4.1 / WCAG 2.1 AA asks for text (4.5:1): the brand blue
@@ -698,7 +697,7 @@ Decided with Clément (2026-10-06):
 - **No BotFather: ToM provisions.** `POST /_twake/v1/bots/me`, with the
   Matrix token of the user, creates the account of the bot if needed, gives
   it a profile on the shared Hermes, and answers `{ userId, deviceId,
-  masterKey }`; idempotent. The « My assistant » action of Chat calls it and
+masterKey }`; idempotent. The « My assistant » action of Chat calls it and
   opens the encrypted direct room with the bot (since D98, Chat reads the bot
   with `GET` and calls the `POST` when the user activates their assistant).
   Without the endpoint the
@@ -777,8 +776,7 @@ and the « calls started from the header buttons of Twake Space » of D8.
 - The call button of the header (`CallButton`, `src/ui/Calls.tsx`) records
   the departure from D8.
 - The restyle of the room list, the header, the bubbles and the composer
-  (colours of `src/app/theme.ts`, AA in both schemes, D23) applies as well.
-
+  (colours of the theme, D23, then D245) applies as well.
 
 ## D30. Calls: Chat's UI on Meet's backend, ToM as the MatrixRTC token service (decided by Clément, 2026-10-06; completes D25)
 
@@ -926,7 +924,6 @@ animations »): a chat is used all day, so what is seen all day stays instant.
   held are hidden by the client and come back when they are no longer
   ignored.
 
-
 ## D35. Formatting in the composer, as in Slack (decided, 2026-10-06)
 
 The composer has a formatting toolbar over the text, as Slack: bold,
@@ -987,7 +984,6 @@ fold, as a space does (D34, 200 ms). Favourites and Channels do not.
   Folded invitations show their title only: the section is there only
   while an invitation waits.
 - Each fold sends `room_section_folded`.
-
 
 ## D38. The theme of the common settings wins (decided, 2026-10-06)
 
@@ -1179,7 +1175,7 @@ button or call banner ».
 - The message goes to the origin that greeted the frame (D43), the one page
   that may frame `/embed/` (the e2e serves its stand-in there).
 - Twake Space gives the frame of Chat alone `camera; microphone;
-  display-capture` (each app asks for its own permissions); no `autoplay`:
+display-capture` (each app asks for its own permissions); no `autoplay`:
   the user joins with a click in the frame.
 
 ## D53. The Scribe of Twake Assistant in the composer (decided, 2026-10-07)
@@ -1200,7 +1196,7 @@ by Clément, this exit motion is an exception to D34.
   2026-10-07; it replaced the Assistant intent in a dialog, which needed a
   second click): the prompt of linagora/ai-prompts (system instructions and
   task, copied in `src/domain/scribe.ts`) goes to `POST
-  /ai/v1/chat/completions` of the stack of the workplace that serves the
+/ai/v1/chat/completions` of the stack of the workplace that serves the
   intents of Drive (D36, `TWAKE_DRIVE_URL`, token through
   `@linagora/twake-sdk`), and its answer replaces the whole message. The
   chip turns while the AI works; a failure is said under the timeline.
@@ -1276,7 +1272,7 @@ client has the first two; Element reads all three.
   through the presence API (`PUT/GET /presence/{userId}/status`,
   `status_msg`), with no end date. Sliding sync carries no presence: the
   app reads the status where a person is shown (`GET
-  /presence/{userId}/status`), then reads the people shown again every 15 s
+/presence/{userId}/status`), then reads the people shown again every 15 s
   while someone is listening, **paused while the tab is hidden**, and says
   the user online every 30 s (`MatrixPresence`). A change shows within 15 s,
   not at once (D80). It shows in the profile panel and in the header of a direct
@@ -1320,7 +1316,6 @@ client has the first two; Element reads all three.
   activity view. Analytics:
   `thread_resolved_changed`.
 
-
 ## D57. Inbox in the activity view (decided, 2026-10-07)
 
 - **Inbox** (ORG-10): the first section of the activity view lists every room
@@ -1330,7 +1325,6 @@ client has the first two; Element reads all three.
   timeline and unread threads); the room leaves the inbox. Clicking the row
   opens the room. No « mark all read », no folding yet.
 - Analytics: `inbox_room_opened`; the marking is `room_marked_read`.
-
 
 ## D58. Reactions in the activity view (decided, 2026-10-07)
 
@@ -1342,7 +1336,6 @@ client has the first two; Element reads all three.
   server, so a reaction on a message out of the loaded history is not shown.
 - Newest first, 50 at most. A reaction taken back is dropped.
 - Analytics: `activity_reaction_opened`.
-
 
 ## D59. Saved messages (decided, 2026-10-07)
 
@@ -1361,7 +1354,6 @@ client has the first two; Element reads all three.
   learns which messages the user saved, not what they say.
 - Analytics: `message_saved`, `message_save_failed`, `saved_message_opened`.
 
-
 ## D60. Follow and mute a thread (decided, 2026-10-07)
 
 - **Follow** (THR-03): taking part in a thread (replying, or having started
@@ -1378,12 +1370,11 @@ client has the first two; Element reads all three.
 - **Mute**: a muted thread is still followed but counts nothing (no unread,
   no mention) and, so that the server and the other devices stay silent too,
   `saveThreadPref` writes an override push rule `app.twake.chat.thread.<root
-  id>` with no action, matching the room and the thread relation of the root
+id>` with no action, matching the room and the thread relation of the root
   (`event_property_is` on `content.m\.relates_to.rel_type` and `.event_id`).
   Any other choice removes the rule. A mention in a muted thread is silenced
   too; mute the thread only when that is meant.
 - Analytics: `thread_follow_changed` (with the choice), `thread_follow_failed`.
-
 
 ## D61. Voice room (decided, 2026-10-07)
 
@@ -1700,7 +1691,6 @@ room that is encrypted never offers the Scribe (composer chip, and the
 translation of phase 11). `Room.isEncrypted` comes from `m.room.encryption`
 in the sliding sync state. Other encrypted rooms keep it.
 
-
 ## D74. The assistant suggests from what it may read, never from an encrypted room (decided by Clément, 2026-10-08; completes D27 and D73)
 
 The assistant of each user (D27) offers actions from the conversations,
@@ -1769,7 +1759,6 @@ menu (direct message, group chat, feed, space, voice room), each entry
 `/new/<kind>` (`?parent=` a space, `?name=` from Spotchat; `/embed/new/`
 inside Twake Space). A feed is a broadcast room, a group chat a discussion.
 
-
 ## D76. An archive of the rooms the user left, in the account data (decided by Clément, 2026-10-08; completes D17 and D32)
 
 Asked by Clément, for parity with the Flutter client (« Archive »): rejoin a
@@ -1778,7 +1767,7 @@ room one left, or forget it.
 - Sliding sync does not list the left rooms (D17: they leave the room list),
   and the homeserver has no call for them. The app keeps the list itself:
   account data `app.twake.chat.archived_rooms`, `{ rooms: [{ roomId, name,
-  isDirect, leftAt }] }`, newest first, 200 at most. It follows the user to
+isDirect, leftAt }] }`, newest first, 200 at most. It follows the user to
   their other devices and clients, and holds no content of the rooms.
 - A room is added when the user leaves through the app (`saveLeave`, so the
   bulk leave of the room list too) and when the sync reports the own
@@ -1788,7 +1777,6 @@ room one left, or forget it.
   room by its id; a refusal says a new invitation is needed. Forget calls
   `POST /rooms/{id}/forget` and drops the room from the list. The events
   are `room_joined` (Rejoin) and `room_forgotten`.
-
 
 ## D77. A moderator deletes the messages of others (decided by Clément, 2026-10-08; completes D59)
 
@@ -1801,7 +1789,6 @@ message of someone else when the power levels of the room allow `redact`
   and takes an optional reason (the `reason` of the redaction).
 - The Delete of the message multi-select includes them; one reason for all.
 - `message_deleted` has `own`: false for these.
-
 
 ## D78. The user chooses who sees their e-mail and phone (decided by Clément, 2026-10-08; completes D41)
 
@@ -1844,7 +1831,6 @@ ToM provisions on the e2e stack use `kimi-k3` on
 `OPENROUTER_BASE_URL` and `E2E_AGENT_MODEL`. ToM writes `base_url` and the
 key in the profile of each bot (`bots.model.base_url`). Production does not
 use them: its assistants run on Twake Harness.
-
 
 ## D82. An empty broadcast channel invites its followers (decided by Clément, 2026-10-08)
 
@@ -1973,7 +1959,7 @@ index. No load test (Clément).
 
 - **What it is**: a room whose `m.room.create` has the type
   `app.twake.chat.page` (`Room.isPage`), as a voice room (D61). In the code a
-  *page*, in the screens a Broadcast. Never in a space. A feed (D75) stays a
+  _page_, in the screens a Broadcast. Never in a space. A feed (D75) stays a
   channel of the discussions.
 - **Rail**: « Broadcasts » between Discussions and Settings (`/broadcasts`):
   the ones the user follows, then « Discover », the Broadcasts of the public
@@ -2110,6 +2096,7 @@ card over the app; both answer through `sendMessage`).
   retry that sends the same message again, and « Oui » / « Non » wait for
   it, so as not to answer twice. A typed answer that fails keeps its own
   retry, in the timeline only.
+
 ## D97. The Link button asks for the text and the address (decided by Clément, 2026-10-08; issue #166)
 
 Writing `[text](url)` by hand was too hard (Sentry feedback TWAKE-CHAT-9).
@@ -2466,7 +2453,6 @@ creator invites it, whatever the client.
   leave invitations nobody answers: the harness hears only what arrives once
   the listener is in its namespace.
 
-
 ## D114. Twake Space shows the notification of a call for Chat (decided by Clément, 2026-10-08; completes D110)
 
 - The browser refuses notifications to a frame of another origin, even when
@@ -2725,7 +2711,7 @@ assistant comes in only once they accepted, and never if they refuse.
 - The other member sees, in the conversation, who asks, what the assistant
   would read and for whom, with « Accept » and « Refuse ». Their answer is
   `app.twake.chat.assistant_consent`, keyed by them, `{answers: {<assistant
-  id>: {accepted, ts}}, assistant_id, accepted, ts}`: one answer per
+id>: {accepted, ts}}, assistant_id, accepted, ts}`: one answer per
   assistant, so that a yes to one assistant never withdraws another, with the
   answer just given also written flat for a reader that has not learned the
   map (an older harness image, which reads `{assistant_id, accepted, ts}`).
@@ -3090,7 +3076,7 @@ member must be able to bring theirs.
 
 - `app.twake.chat.assistant_consent`, still keyed by the member who answers,
   holds one answer per assistant: `{"answers": {"<assistant>": {"accepted":
-  true|false, "ts": …}}}`. Chat keeps the others when it writes one.
+true|false, "ts": …}}}`. Chat keeps the others when it writes one.
 - The answer just given has no `ts`: its event dates it, by the clock of
   the server, never by that of the device. An answer kept from an earlier
   event keeps that date in `ts`. An entry is never read later than its
@@ -3276,7 +3262,8 @@ From the mockup of Twake Space (Figma TwakeSpace, « Typing Bar web »): 16 px
 around the bar, 8 px between the field and the send button, the field
 rounded as a pill (24 px, half its height of one line). The tab of the
 formats starts past the round corner. The edge of the field keeps its own
-colour, darker than the mockup: 3:1 against the page (WCAG 1.4.11, D23).
+colour, darker than the mockup: 3:1 against the page (WCAG 1.4.11, D23;
+since D245, the edge of twake-mui).
 The field stays 48 px high, with buttons of 40 px, where the mockup has
 44 and 36.
 
@@ -3374,6 +3361,7 @@ carries the state event `app.twake.chat.public_page` (state_key `""`) with
   owners only.
 - Open Broadcasts made before this keep a history `world_readable` but have
   no page until their owner turns the switch on.
+
 ## D174. Reactions, the emoji picker, the composer and the image viewer after the QA run (issues #357, #369, #370, #375, #376, #378, 2026-10-13)
 
 Found by the automated QA (label `ai-driven-qa`), each checked in the code.
@@ -3395,6 +3383,7 @@ Found by the automated QA (label `ai-driven-qa`), each checked in the code.
   and does not count a deleted message.
 - **The image viewer reads oldest first** (#378): « 1 of 5 » is the oldest
   and → goes to the next newer one, from an album as from the Media tab.
+
 ## D175. The room list and the drawing of a message after the QA run (issues #356, #359, #360, #361, #363, #364, #366, #367, #374, 2026-10-13)
 
 Found by the automated QA (label `ai-driven-qa`), each checked in the code.
@@ -3422,6 +3411,7 @@ Kept as decided, not bugs: no « You: » in the row of a direct room (#372,
 D31), the `dd/mm/yy` of an empty broadcast (#371, D82), no link for an
 address without `http(s)://` or `www.` (#354: « file.txt » or « e.g » would
 become links).
+
 ## D176. Bans, the archive, calls and roles after the QA run (issues #352, #353, #358, #362, #368, #377, 2026-10-13)
 
 Found by the automated QA (label `ai-driven-qa`), each checked in the code.
@@ -3905,6 +3895,7 @@ drops what it points to in the room left (`?thread=`, `?user=`,
 (`EmbedCall`) is left to the pages that show no room. The toggle of the
 call thread keeps to the start of its row there: the side pane button
 floats at its end (D135).
+
 ## D196. A map from the components of src/ds/ to those of Figma (asked by Clément, 2026-10-15)
 
 - The components of the app must move onto the design system, and many in
@@ -4520,7 +4511,510 @@ After D221 (search, outlined chips, Mark all read), the rest of the
 - Never for an attachment, a place, a poll, a notice, an unreadable message,
   a `/me` or a question of the assistant.
 
-## D227. An audio file gets a player; one sound at a time (asked by Clément, 2026-10-19; Notion comparison)
+## D227. The image viewer is full screen; videos play muted in the timeline (asked by Clément, 2026-10-19)
+
+- The image viewer was a `large` dialog (a card with an image at most 80 vh
+  high). It is now a full-screen dialog (`fullScreen`): it covers the whole
+  viewport, over the app bar and the panes, image as large as fits. Arrows,
+  Escape and the focus are unchanged. No button for the browser Fullscreen
+  API: the dialog already fills the page, and the frame of Twake Space may
+  lack `allow="fullscreen"`.
+- A video in the timeline starts on its own, **muted**, in a loop and
+  `playsInline`, while it is on screen (IntersectionObserver), and pauses
+  off screen. Under `prefers-reduced-motion: reduce` it does not start. Its
+  controls stay: the user unmutes or pauses there. Only a video already
+  downloaded and decrypted (the blob URL of the preview) is played, so
+  autoplay costs no extra bandwidth and no encrypted media is fetched for it.
+
+## D228. The search of the room list finds messages, and marks the words (asked by Clément, 2026-10-19; updates D147, D21)
+
+- Two letters typed in the search of the room list also look in the messages
+  this device has read (the local index, D21, the use case of Spotchat; the
+  index never leaves the device). They show in a section « Messages » under
+  the contacts: the room as name and avatar, the author and the excerpt
+  (cut around the first match) with the typed words in bold, the date.
+  At most 20, asked 250 ms after the last letter.
+- A row opens the room at that message (`?event=`) with the words in the
+  address (`?q=`): the message is highlighted as for any jump and its text
+  marks the words too (RichText `highlight`: never inside a spoiler). The
+  search of the room and Spotchat set `?q=` the same way; clearing the
+  search drops it with `?event=`.
+- Analytics: `room_list_message_opened` (never the text).
+
+## D229. Several messages stay pinned, even pinned at once (asked by Clément, 2026-10-19; updates D75)
+
+- Clément: « On devrait pouvoir pin plusieurs messages ». The list of
+  `m.room.pinned_events` already held several, and the bar already shows one
+  at a time (a click shows the next, « Pinned message 2 of 3 »), the list
+  icon and the info list them all, each bubble shows its pin. What lost a
+  pin was two changes sent at once (two members, two clicks before the
+  first answered): both read the same list and the second overwrote the
+  first.
+- `MatrixPins.savePinned` now runs the changes one after the other, each
+  from the list the previous one wrote. Unpinning one keeps the others.
+
+## D230. A row of the room list takes the colours of NavItem of twake-mui (asked by Clément, 2026-10-19)
+
+Clément: « Suis les couleurs de la library twake mui », « primary, secondary,
+tertiary ». The row keeps its layout and takes the colours of `NavItem`,
+`NavLink`, `NavText` and `NavDropdown` of twake-mui:
+
+- the name in `text.primary`, the lines under it in `text.secondary`;
+- the selected row: the grey `action.selected` (in place of the light blue of
+  the mockup), `action.focus` on hover, its name in `primary.main`, in the
+  full and the reduced view (the name goes back to `text.primary`, D241);
+- the chevron of a space in `text.primary`; « + » and « … » stay the
+  `IconButton` of twake-mui.
+
+## D231. The menus of a room hold less, and open on a right click (asked by Clément, 2026-10-19; updates D186, D188)
+
+- Clément: « afficher que report, room info, leave room ; no media, no go to
+  date, no share link, no notifications ». The « … » of the header of a
+  group holds Report, Room info, Delete chat and Leave room (what « More » held, now
+  the main menu), plus « Video call » for a
+  channel (its only way to start a call, D197). Media, Go to date, Share
+  link and Notifications are in the info panel (D188, D162); the assistant
+  invitation is there too (D27).
+- A direct message keeps the person's equivalents: Contact info, Report, Block
+  user, Delete chat (D186). « Add to contacts » stays the banner's.
+- « Retire l'option low priority » : the menu of a row of the list no longer
+  files a room in Low priority (the section stays for rooms filed so by
+  another client, and the bulk bar is unchanged).
+- « Le right clic doit trigger le context menu » : a right click on a row opens
+  its menu at the pointer; the « … » button stays the way in for the
+  keyboard.
+
+## D232. Create takes the place of the room list while the open room stays; one row for people; no « Browse public groups »; quiet scroll bars (asked by Clément, 2026-10-19; updates D187, D202)
+
+Clément: « Pas la même tile de contact entre la création de contacts et page
+contact », « je dois pouvoir créer un groupe tout en restant dans une room »,
+« Retire le bouton Browse public groups », « cache ça » (the « Channels of the
+space » header), no constant scroll bar on the filter chips or the messages.
+
+- Create from a room opens `/rooms/:roomId/new[/:kind]`: the room stays in the
+  centre, the Create page and the group steps replace the room list (back
+  arrow). Without a room, and inside Twake Space, `/new/...` is unchanged.
+  After creating, the new room opens.
+- The contacts of Create and of « Add people » are the `ContactRow` of the
+  Contacts tab; in the group step it carries the tick.
+- The button and dialog « Browse public groups » are removed (reverses the
+  button of D202; the public directory is still found by the room search).
+- The header « Channels of the space » with « Mark all as read » and « New
+  channel » is gone from the info of a space; « New channel » stays on the
+  card of the space (D170).
+- The filter chips are one line scrolled by dragging (no scroll bar); the
+  message list shows its scroll bar under the pointer only.
+
+## D233. The right panel: generic Message icon, e-mail under More, in-panel search, file download, Edit on a person (asked by Clément, 2026-10-19; updates D188, D162)
+
+- The Message tile (info and profile) draws a generic speech bubble
+  (`ds/icons` `ChatBubble`), not the logo of the Chat app.
+- « Send an e-mail » is no tile any more: it is an entry of the « More » menu
+  of the info of a direct room and of the profile of a person.
+- The Search tile turns the panel into the search of the room: arrow back,
+  round field with the focus, results, « No message matches » when none. The
+  advanced search (author, date, files) is hidden for now (`SHOWS_ADVANCED`
+  in `RoomSearch`), its code stays.
+- Each row of the Files tab has a download icon button with its date above.
+- « Edit » on a person: another person of the address book of the user is
+  renamed there (ToM `PUT /_twake/addressbook/:id`, `display_name` only: ToM
+  stores no e-mail or phone on a contact, they are the person's own). One's own
+  profile has no write path in Chat (D18, no Matrix profile edit): « Edit » opens the
+  common settings of Twake, when the well-known names them. A person outside the
+  address book has no « Edit ».
+
+## D234. The hover of a message: reply and « … »; fixed reactions; right click under the pointer; forward to several (asked by Clément, 2026-10-19; updates D171, D183, D201, D74, D164)
+
+Clément on the dev build:
+
+- **Hover toolbar**: Reply first, then « … ». Forward leaves the hover (it
+  stays in the menu). The blue assistant button leaves the hover too: « Ask
+  my assistant », « Email », « Task » and « Meeting » (D201) are items of the
+  « … » menu, in the section of Forward / Copy / Report. **To discuss with
+  Clément**: where the assistant action belongs. It is still never offered
+  inside Twake Space (D164) nor in the room of the assistant.
+- **Reactions of the menu**: the fixed row ❤️ 👍 👎 😂 😮 😢, never the recent
+  ones, then the chevron that opens the whole emoji picker. The picker keeps
+  its « recent » tab.
+- **Hover**: no change of background under the pointer; the zone that shows
+  the toolbar is the same (the bubble, its avatar and reactions).
+- **Right click**: opens the menu of the « … » at the pointer
+  (`anchorReference="anchorPosition"`), everywhere on the message, links
+  included (a link has « Copy link » in the menu). Only a selected text keeps
+  the menu of the browser, so that it can be copied. The keyboard path stays
+  the « … » button.
+- **Low priority** is not an item of the message menu; nothing to remove
+  there (the room row menu is the object of another change).
+- **Forward**: the dialog lists the conversations as rows of people (avatar,
+  name) with a checkbox; several can be ticked, « Forward » sends the
+  message(s) to each, one conversation after the other. The targets are the
+  same as before (no space, no replaced room, no direct room whose peer left,
+  not the current room, no GIF to a room with GIFs off). The notice names
+  every target.
+
+## D235. Direct invitations are accepted, rooms are centred, the banner, the sound (asked by Clément, 2026-10-19; updates D186, D153)
+
+Clément: « On doit avoir l'auto-acceptation des DMs, donc quand on nous envoie
+un DM ça doit s'afficher comme un nouveau message »; empty states centred both
+ways; « Utilise la banner de la library twake mui »; push notifications play
+« le même son que sur le Twake Chat Flutter actuel ».
+
+- An invitation to a direct room (`is_direct` in the invite) is joined at once
+  by `acceptDirectInvites`, run by `LiveUpdates` at start and on each update.
+  Never from a person the user ignores or blocked (D186), never a space. The
+  Flutter client has no such rule: it lists the invitation. A new direct room
+  reads as unread: the receipt the SDK invents at the join of the user
+  (their last own event) is ignored (`ownReadEventId`), so the messages
+  before the join count.
+- `EmptyConversation` (empty room, empty broadcast, assistant onboarding, D153)
+  is centred horizontally and vertically over the conversation area, as
+  `EmptyState` is.
+- `ds/Banner` (Library Twake « banner », which twake-mui 12 lacks) replaces
+  `ActionBanner`: the action (icon and text button) centred, a close button at
+  the right. « Add to contacts » uses it; closing it hides it until the room
+  is opened again. Drawn from the screenshot of Clément: the Figma component
+  node was not read.
+- The sound of a new message is the one of the Flutter client
+  (`public/message.ogg`, `WoodenBeaver_stereo_message-new-instant.ogg`),
+  played by `BrowserNotifier.playSound`, once for a burst (1.5 s). Browsers
+  ignore the `sound` of the Notification API: it plays only while a tab of the
+  app is alive, never for a push shown by the worker with the tabs closed.
+  It follows the existing rules: the sound setting of the device, the
+  notification level of the room, and no sound for the room on screen. The
+  sound setting stays off by default.
+
+
+
+## D236. « Edit » is a view of the right panel, with the roles in « Permissions » (asked by Clément, 2026-10-19; updates D104, D109, D139, D146, D178, D192)
+
+Clément: « Le clic du edit ne doit pas afficher une dialog mais changer le right
+panel », « avec bouton Done »; « Assistants suggestion et gifs doit être dans
+le EDIT mode »; « pas de assign role depuis la liste des membres »; « un delete
+btn qui s'affiche » on hover.
+
+- « Edit » replaces the info in the panel (`RoomEditPanel`): back arrow, title,
+  « Done », the avatar with a pen, Group name, Description, Encryption (turned
+  on for good, never off, never with a public room, D187, D203). A direct chat
+  shows the Encryption switch only. « Done » saves, the back arrow drops the
+  changes.
+- Under them, the per-room switches of the owner: assistant suggestions
+  (D139), GIFs (D146), public page (D178), Scribe (D215). The info keeps the
+  description and the share link.
+- « Administration » › « Assign roles » opens « Permissions »: every member
+  with a role on the right. The creator is « Owner », fixed; the others have a
+  menu Admin / Moderator / Member / Read only (levels 100, 50, 0, and the one
+  below `events_default`, as D109; no « Read only » in a broadcast channel,
+  where nobody posts). Admin asks first, as « Make owner » did.
+- The button « Add Admins/moderators » opens « Assign roles »: pick members,
+  then Moderator or Admin; each lists, read only, what it can do, taken from
+  the power levels of the room (`fetchActionLevels`), not from a fixed table.
+- « Danger zone » › « Leave this chat » ends the Edit view.
+- The members list holds no more action on roles (Make owner / moderator /
+  member, Make read-only): roles change only here. « Ban » and « Transfer
+  ownership » stay in its « … » menu. Removing a member is a delete button on
+  the right of its row, shown on hover and on focus, always without a pointer.
+
+## D237. « New folder » in place of « New space » in the room list, one chip per folder (asked by Clément, 2026-10-19; updates D187)
+
+Clément: « le bouton New space ne doit pas être New space mais NEW FOLDER avec
+nom du folder et ensuite sélection de chats ou groupes etc pour les regrouper,
+et avoir un chip en plus dans ces filtres ».
+
+- The folder icon at the top of the room list opens a dialog: the name, then
+  the chats, groups and direct messages to put in it (a tick each), « Create ».
+  A Space is still made from the Create page (`/new`, « New Space »): only
+  the shortcut went.
+- Each folder is an extra chip after the filters; it shows only its rooms. A
+  right-click (or the menu key) on the chip opens « Rename folder » and
+  « Delete folder ».
+- Storage: Matrix user tags `u.<name>` of `m.tag` on each room. The app
+  already reads `m.tag` per room (favourites), so sliding sync brings them,
+  and other Matrix clients understand them. No account data needed.
+  A folder exists as long as one room holds its tag: a folder needs one room
+  at creation, and deleting one removes the tag from its rooms (the rooms
+  stay). Rename adds the new tag and removes the old one on each room.
+- Spaces are not put in a folder (a space is a card, D170).
+
+
+## D238. The search of the room list is in sections: Groups, Direct messages, Messages, Global (asked by Clément, 2026-10-19; updates D147, D228)
+
+- While something is typed, the list shows only the titled sections that have
+  rows: « Groups » (spaces and channels matching by name), « Direct messages »
+  (people matching), « Messages » (the local index, D21, D228), « Global »
+  (the people of the directory, ToM `searchContacts`, D11), then the public
+  channels to join. Pins, low priority and the folding of sections do not
+  apply to a search. Nothing found keeps the « No results » text.
+- « Global » is not filtered by the direct rooms already open: a person who
+  has one is in the list twice, as in D147.
+
+## D239. « Edit » on one's own profile changes the name and the picture in Chat (asked by Clément, 2026-10-19; updates D233, D18)
+
+- As the Flutter client does (`settings_profile`, `UpdateProfileInteractor`):
+  « Edit » on one's own profile (the right panel and Settings › Profile)
+  opens a dialog with the picture (pick, or remove) and the display name,
+  saved through the Matrix profile API (`setDisplayName`, `uploadContent` +
+  `setAvatarUrl`; an empty `avatar_url` removes the picture).
+- Each field is offered only if `/capabilities` allows it (`m.set_displayname`,
+  `m.set_avatar_url`, allowed when the server says nothing). When both are
+  refused, « Edit » keeps going to the common settings of Twake, as D233 had it.
+- E-mail and phone stay read-only (not editable in Flutter either), and
+  nothing is editable on another person: the rename of a contact of the
+  address book (D233) stays.
+- The name and picture of the user are read from the Matrix profile
+  (`useOwnProfile`, then ToM, then the id): after a save the profile, the
+  account menu and the people queries are read again, and the sync brings the
+  new member events to the messages.
+- Port `OwnProfile` (`MatrixOwnProfile`, served by the shared worker), use case
+  `profile.saveOwnProfile`, events `own_profile_saved` and
+  `own_profile_save_failed` (never the name nor the picture).
+
+## D240. The sound is on by default and plays in the background; only auto-accepted direct rooms start unread (asked by Clément, 2026-10-19; updates D235)
+
+Clément: « Activer le son par défaut : oui »; the unread change of D235 « comme
+tu veux »; « Le son de notification doit être joué même en background ».
+
+- The sound setting of the device is on by default. A save made before this
+  decision holds the old default (off) without a choice: it reads as on. The
+  save now records `soundChosen`; once the user touched the setting, their
+  value, off included, stays.
+- Unread (updates D235): the receipt the SDK invents at the join of the user
+  is ignored only in a direct room (`m.direct`), where the join is the
+  auto-accepted invitation (`ownReadEventId`). In any other room the history
+  before a join counts as read, as before D235.
+- The sound does not look at the visibility of the page: it plays for a room
+  the user is not looking at (`isRoomOnScreen`), page hidden, another tab
+  focused or window minimised. Inside Twake Space a hidden frame leaves the
+  notification to the push worker (`isShownByWorker`) but plays the sound. The
+  audio element is unlocked at the first click or key (`BrowserNotifier`), as
+  browsers allow no sound before one.
+- Ceiling: with no tab of the app open the push worker shows the notification
+  alone. A service worker cannot play a file, so the sound is the one of the
+  system, which plays it because the notification is explicitly `silent: false`
+  (`public/push-sw.js`, `BrowserNotifier`). The Flutter sound cannot play there.
+
+## D241. The selected row and the marks of a search keep AA contrast (2026-10-19; updates D228, D230)
+
+axe failed on two colours drawn by the batch of 2026-10-19:
+
+- the name of the selected row, `primary.main` (#006bd8) on the grey
+  `action.selected`, is 4.18:1. It stays in `text.primary`, bold as before;
+  the grey selection of `NavItem` is kept;
+- the mark of a search (`ds/Highlight`, and the same in `RichText`) tinted
+  `warning.main` at 30 %, which left the text under 3:1 on some rows. The
+  tint is 15 %; the text keeps its colour and the bold.
+
+## D242. One « Edit » for a direct message; a search lists low-priority rooms; e2e write `m.direct` under a lock (asked by Clément, 2026-10-19; updates D233, D236, D238)
+
+Four e2e failures after the batch of 2026-10-19.
+
+- **« Edit » of a direct message** had two meanings: D233 renamed the contact
+  (a dialog), D236 turned the encryption on (the Edit view). With the person in
+  the address book only the first showed, and the encryption switch of a DM
+  was out of reach. Now a DM has one « Edit », the Edit view of D236: the
+  contact name (only when the person is in the address book; the picture stays
+  the person's) and the Encryption switch (while off). The pen stays while one
+  of the two can change. The profile of a person (D233) keeps its dialog.
+- **Search and low priority** (D238): a search ignores pins and low priority,
+  but the room list kept low-priority rooms out of the search sections, so a
+  match in low priority found nothing. Every match is now in its section.
+- **E2E**: the helpers that write `m.direct` of alice or bob read, then write,
+  from several spec files at once, and lost rooms (a DM shown as a group, a
+  left DM with a composer). They take a lock shared by the files.
+
+## D243. Header icons at the size of the list, a generic e-mail icon (asked by Clément, 2026-10-19; updates D237)
+
+- The assistant, New folder and Create icons of the « Discussions » header (and
+  « Add contact » of Contacts) were 24 to 32 px, bigger than the icons of the
+  list. They are 20 px, as before D237.
+- « Send an e-mail » and the e-mail of a contact showed `Mail`, the coloured
+  app icon of Twake Mail. They show `Email`, the plain envelope of
+  twake-icons, as the other actions of the panel.
+
+## D244. Messages never move under the pointer; the banner of Library Twake; room for the count of « Assign roles » (asked by Clément, 2026-10-19; updates D234, D235, D236)
+
+- **Scroll bar**: the timeline showed its scroll bar on hover only by giving
+  it a width then: on a desktop with a mouse the messages moved by its width
+  at each hover or right click. The bar keeps its place
+  (`scrollbar-gutter: stable`) and only its thumb shows on hover.
+- **Banner** (D235): it was the info `Alert` of twake-mui, teal in the theme.
+  The banner of Library Twake (node 435:274) is the neutral grey of the theme
+  (#1d212a at 5 %), so `ds/Banner` draws that bar, with the action centred
+  and the close « x » at the right as before. twake-mui still has no banner.
+- **Assign roles** (D236): the member count and the arrow at the end of the
+  row were stuck together; the end of a panel row spaces them by 8 px.
+
+## D245. The brand colours of twake-mui, without the AA shades (asked by Clément, 2026-10-20; reverses D23)
+
+The design review V2 of Swann Maillard (Twake Notes, 2026-10-20) found the
+blue, the red and the shapes of Chat off the Library Twake: the primary is
+`#0A84FF`, the destructive red is the error of the palette. Clément chose the
+brand colours everywhere over the AA shades of D23.
+
+- `src/app/theme.ts` sets no palette in either scheme: primary, error,
+  success, warning and secondary text are those of twake-mui.
+- Its other overrides that departed from the library go too: the 12 px
+  corners of every button, the slim switch, the darker edge of a text field
+  (idle neutral, primary on focus, as twake-mui draws it) and the grey of a
+  notice.
+- axe keeps every WCAG and best-practice rule but `color-contrast`
+  (`e2e/tests/a11y.ts`): the brand blue is 3.6:1 on white, below the 4.5:1
+  of AA, so Chat no longer passes AA on colours.
+
+## D246. Room list header, rows and icons (asked by Clément, 2026-10-20; design review V2 of Swann; updates D98, D191)
+
+Swann's items 7, 8, 9 and 14.
+
+- The room list header holds the folder and the « Create » actions only: the
+  assistant button is gone. « My assistant », « Activate my assistant » and
+  « Recover my assistant » (D98, D152) live in Settings › Assistant
+  (`ui/MyAssistantSetting`), which shows when ToM answers for the assistant or
+  the suggestions. Once its room exists, it stays pinned at the top of the
+  list.
+- « Create » is the `edit_square` icon of Library Twake, in a primary icon
+  button, in place of the pen.
+- A row of the list has the 48 px avatar of Figma (32 px under a space);
+  name in the primary text colour, preview and time in the secondary one;
+  the pin, mute and kind icons use the `action.active` token (the
+  « action/icon » of the library). The selected item of the bottom bar is the
+  primary blue on the `action.selected` pill, as Figma.
+
+## D247. Row menu with Mute and Pin, selection mode with a cross (asked by Clément, 2026-10-20; design review V2 of Swann; updates D225)
+
+The « … » menu of a room row gets Mute / Unmute, and its favourite item
+becomes Pin / Unpin. In the room list a favourite already shows as a pin, so
+Pin is the favourite tag (`m.favourite`), not a second action.
+
+- Mute / Unmute calls `setNotificationLevel` (`none` / `all`), as the
+  selection bar does; the muted icon of the row follows the room list cache.
+- Leave and Delete chat draw their icon in the colour of their label (the
+  error colour): the icon takes `currentColor`, not the grey of the library.
+- The selection boxes are twake-mui checkboxes, checked in primary. Their
+  input is disabled: the row is the control, and a focusable input in it
+  fails the axe rule `nested-interactive`.
+- The selection bar closes with a small × icon button (named « Done » for
+  screen readers) in place of the « Done » text button; its actions are
+  primary text buttons and Leave stays red, disabled when a direct message
+  is ticked.
+
+## D248. Every invitation is accepted at once, and a ban asks for no reason (asked by Clément, 2026-10-20; updates D235, D240)
+
+Clément: « Pas besoin de raison pour le ban »; « les demandes messages semblent
+toujours pas en auto acceptation… on devrait auto accepter ».
+
+- **Invitations**: `acceptInvites` (was `acceptDirectInvites`, run by
+  `LiveUpdates` at start and on each update) joins every invitation: direct,
+  group and space. Never one from a person the user ignores or blocked (D186).
+  The « Invitations » section of the room list, with its Join / Decline,
+  is gone (`InvitesSection`, `InviteList`); the follow requests of a Broadcast
+  keep `InviteRow`.
+- **Unread** (updates D240): the receipt the SDK invents at the join is ignored
+  in a direct room and now in any room whose own join event follows an
+  invitation (`unsigned.prev_content.membership` is `invite`), so the history
+  of a group joined by invitation counts as unread. A room joined by choice
+  reads its earlier history as read, as before. Ceiling: a later change of the
+  user's name or avatar rewrites the member event and the room then reads as
+  joined by choice.
+- **Ban**: asks for no reason. `banMember(roomId, userId, input)` and
+  `saveMemberBan(roomId, userId)` lose their reason; the reason of a ban
+  someone else gave is still shown in the archive of the room.
+- **Members** (asked by Clément, 2026-10-20): the « … » menu of each member in
+  room info › Members is removed, with Ban, Transfer ownership and their
+  dialogs (`ReasonDialog` stays for the other callers). No other entry
+  reaches them: the use cases stay in `ChatApp.members`, « Unban » and the
+  remove button stay in the list.
+
+## D249. Room info tabs on paper, Activity text colours (asked by Clément, 2026-10-20; design review V2 of Swann; updates D75, D179)
+
+- The Members / Media / Links / Files tabs and their content sit on the
+  `background.paper` of the theme, apart from the grey info area above them
+  (`info-tabs-surface` in `InfoPanel`). Selected tab and primary buttons keep
+  the primary colour of twake-mui.
+- Activity rows follow Library Twake 18798-2695: the author in the primary
+  text colour, the action, time, room and quoted message in the secondary one
+  (set by `sx`, as the `color` prop of a caption was drawn primary), the
+  action at weight 400.
+
+## D250. Create forms, settings rows and dialog buttons as twake-mui (asked by Clément, 2026-10-20; design review V2 of Swann; updates D75, D187)
+
+- **Create** (items 2, 3): « Create » and « Next » are the contained primary
+  button of twake-mui, without the 100 px corners of `PillButton`. `FlatDialog`
+  and `FlatFields` (12 px corners, grey flat fields) are removed: the dialogs
+  are the twake-mui `Dialog` and the fields keep their idle neutral border,
+  primary on focus.
+- **Create page** (item 4): as the Figma node 18782:29071, each entry is a
+  48 px round icon, primary on primary light (no more green, brown and grey
+  tints). « New broadcast » stays (D187); the Figma has « New contact »
+  instead, which the contacts below already cover.
+- **Settings** (item 5): the icon and the label of a row are the primary text
+  colour, the chevron the `action.active` colour.
+- **Dialog buttons** (items 6, 21, 22): one pattern in every dialog, as Library
+  Twake: a text « Cancel » and one contained primary action (error colour for
+  a destructive one). « New poll » had an outlined Cancel; « Before the call »
+  keeps « Encrypt the call » as the secondary action, now outlined, beside the
+  contained « Join the call ».
+- **Destructive** (item 20): every destructive label and icon already uses
+  `error.main` of the palette; no hard-coded red remains but the unread dot of
+  the tab icon (`NotificationsWatcher`, a canvas that cannot read CSS variables).
+
+## D251. The message field and the assistant follow Library Twake (asked by Clément, 2026-10-20; design review V2 of Swann; updates D167, D164, D234)
+
+From the typing bar of the Twake Matrix mockups (« Input typing bar », « Typing
+Bar web ») and « Bubble message »:
+
+- **Message field**: corners of 22 px (was 24), the edge is `divider`
+  (`border/main`, was a darkened secondary text), the text 17 px
+  medium on 24 px; the field and the send and microphone button stay 48 px
+  (buttons of 40 px inside, D167), `primary` blue. Buttons inside the field keep their 24 px icons
+  (the mockup has 20). Rest of D167 (16 px around, 8 px before the button)
+  stands.
+- **Sender name** of a bubble: `primary.main`, 12 px medium, 0.5 px spacing.
+- **Yes / No** of an assistant question: the default outlined button of
+  twake-mui (primary, round), no longer grey and small.
+- **Assistant avatar**: a light gradient of the primary colour with the
+  outlined AI icon in `primary.main`, in place of solid blue and white.
+- **« Ask AI »** is the label of the message menu item (still never inside
+  Twake Space, D164). The hover already shows Reply, not the assistant (D234).
+- Not done: the quoted-reply indicator. Library Twake and the Matrix mockups
+  have no quoted reply to copy, so the 3 px primary bar stays until Swann
+  sends its design.
+
+## D252. Bans show only behind a switch of the well-known (asked by Clément, 2026-10-20; updates D248)
+
+- **Switch**: `app.twake.chat.enable_bans` in the well-known of the homeserver,
+  read by `discoverTwakeServices` (`TwakeServices.bansEnabled`, `ChatApp.bansEnabled`).
+  Off unless it is exactly `true`. It is for B2C.
+- **Off** (default): no ban in the members of a room, no « Banned » section, no
+  Unban. The told-you-were-banned screen (`RoomUnavailable`) stays.
+- **On**: a Ban icon beside the remove one on a member row, by the rights rule
+  `canBanMember`, with a confirmation and no reason (as D248), and the « Banned »
+  section with Unban. The use cases `banMember` / `unbanMember` are unchanged.
+
+## D253. A larger room-type badge on the room list avatars (asked by Clément, 2026-10-20; updates D191, D246)
+
+- The badge telling the kind of a room (space, channel, public, broadcast,
+  voice) on its avatar in the room list is 20 px with a 12 px icon, in
+  place of 14 px and 9 px: those sizes were set for the 32 px avatars of
+  D191, and stayed tiny on the 48 px avatars of D246. Same corner, same
+  colours.
+
+## D254. The Activity row is drawn as a Contacts row (asked by Clément, 2026-10-20; updates D179, D191)
+
+- Measured in the browser, light and dark: the avatar (48 px, 16 px from the edge, 4 px from the top), the padding and gap of the button were already those of a Contacts row. The name line was 24 px high and the room line 16 px; both now take the line height of the Contacts row (18.4 px and 15.8 px), so the text sits as in Contacts.
+- The Activity row has no separate person kind (unread, mention, reaction, thread, saved all use the one `ListRowButton`), so it does not use `ContactRow`. Its height still grows with a quoted message.
+- `activity-row-aligned.e2e.ts` keeps the two rows aligned.
+
+## D255. Dialog cleanup and a hidden timeline scroll bar (asked by Clément, 2026-10-20; updates D75, D109)
+
+- **Deleting the message of someone else** (moderator): a plain confirmation
+  (title, text, Cancel / Delete), no reason field; the message is redacted
+  without a reason. The report dialog keeps its reason.
+- **« Go to a date »** leaves the « More » menu of the room info. The date
+  filter stays in the advanced search of the room.
+- **Timeline scroll bar**: hidden (`scrollbar-width: none`), wheel, keys and
+  touch still scroll. The `scrollbar-gutter: stable` of PR 496 still moved the
+  messages on hover. The e2e `message-stable` checks that the bar takes no width.
+
+## D258. An audio file gets a player; one sound at a time (asked by Clément, 2026-10-19; Notion comparison)
 
 - An `m.audio` that is not a voice message (an mp3 sent as a file) used to
   show as a file chip. It now shows `ds/AudioPlayer`: play / pause, a slider
