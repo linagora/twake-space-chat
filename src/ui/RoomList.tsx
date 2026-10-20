@@ -13,11 +13,9 @@ import {
 } from 'react'
 import { useLocation, useMatch, useNavigate } from 'react-router'
 
-import { Ai, FolderAdd, Icon, Pen, Plus } from '@linagora/twake-icons'
+import { FolderAdd, Icon, Plus } from '@linagora/twake-icons'
 import {
   Alert,
-  Button,
-  CircularProgress,
   Collapse,
   List,
   ListSkeleton,
@@ -27,7 +25,6 @@ import {
 } from '@linagora/twake-mui'
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
-import { botOf } from '@/domain/bot'
 import { type NotificationLevel } from '@/domain/notifications'
 import { computeTotalUnread, isUnread } from '@/domain/readState'
 import { type PublicRoom, type SpaceChild } from '@/domain/roomManagement'
@@ -52,6 +49,7 @@ import {
   type SectionTitleProps
 } from '@/ds/SectionTitle/SectionTitle'
 import { Stack } from '@/ds/Stack/Stack'
+import { EditSquare } from '@/ds/icons'
 import { EASE_OUT } from '@/ds/motion'
 
 import { FolderDialog } from './FolderDialog'
@@ -76,13 +74,7 @@ import { roomBadgeKind } from './roomBadgeKind'
 import { describeLastMessage, describeTime, excerptAround } from './roomRowText'
 import { readStringList, writeStringList } from './storedList'
 import { useI18n } from './useI18n'
-import {
-  myBotKey,
-  useActivateMyAssistant,
-  useMyAssistantRoomId,
-  useMyBotAnswer,
-  useOpenMyAssistant
-} from './useMyBot'
+import { useMyAssistantRoomId } from './useMyBot'
 
 type RoomListView =
   | 'all'
@@ -184,29 +176,9 @@ export function RoomList(): ReactElement {
   const { t, lang } = useI18n()
   const { app, accountKey } = useChatApp()
   const navigate = useNavigate()
-  const myBotAnswer = useMyBotAnswer()
-  const myBot = botOf(myBotAnswer)
   const queryClient = useQueryClient()
   // The direct room with the assistant: kept at the top of the list (D27)
   const assistantRoomId = useMyAssistantRoomId()
-  // The direct room with the assistant of the user (D27): opened in place
-  const openAssistant = useOpenMyAssistant(roomId => {
-    void navigate(`/rooms/${encodeURIComponent(roomId)}`)
-  })
-  // The user has no assistant yet: created on their request only (D98)
-  const activateAssistant = useActivateMyAssistant(roomId => {
-    void navigate(`/rooms/${encodeURIComponent(roomId)}`)
-  })
-  // The agent lost the identity of the assistant: only its owner asks it back
-  const recoverAssistant = useMutation({
-    mutationFn: async () => {
-      if (!(await app.assistant.recoverMyAssistant?.()))
-        throw new Error('refused')
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: myBotKey(accountKey) })
-    }
-  })
   const match = useMatch('/rooms/:roomId')
   const selectedId = match?.params.roomId
     ? decodeURIComponent(match.params.roomId)
@@ -843,52 +815,6 @@ export function RoomList(): ReactElement {
             {t('rooms.heading')}
           </Typography>
         </Stack>
-        {/* Until its conversation exists: then its row opens it */}
-        {myBot && app.assistant.openMyAssistant && assistantRoomId === null ? (
-          <IconAction
-            size="xsmall"
-            label={t('assistant.open')}
-            data-testid="open-assistant"
-            disabled={openAssistant.isPending}
-            onClick={() => {
-              openAssistant.mutate()
-            }}
-          >
-            <Icon icon={Ai} size={20} />
-          </IconAction>
-        ) : null}
-        {myBotAnswer === 'not_activated' &&
-        app.assistant.activateMyAssistant ? (
-          <IconAction
-            size="xsmall"
-            label={t('assistant.activate')}
-            data-testid="activate-assistant"
-            disabled={activateAssistant.isPending}
-            onClick={() => {
-              activateAssistant.mutate()
-            }}
-          >
-            <Icon icon={Ai} size={20} />
-          </IconAction>
-        ) : null}
-        {myBotAnswer === 'recovery_needed' &&
-        app.assistant.recoverMyAssistant ? (
-          <IconAction
-            size="xsmall"
-            label={t(
-              recoverAssistant.isError
-                ? 'assistant.recoverFailed'
-                : 'assistant.recover'
-            )}
-            data-testid="recover-assistant"
-            disabled={recoverAssistant.isPending}
-            onClick={() => {
-              recoverAssistant.mutate()
-            }}
-          >
-            <Icon icon={Ai} size={20} />
-          </IconAction>
-        ) : null}
         {/* Blue, 20 px, the size of the icons of the list (Clément, 2026-10-19) */}
         <IconAction
           size="small"
@@ -910,40 +836,9 @@ export function RoomList(): ReactElement {
             void navigate(createHubPath(pathname))
           }}
         >
-          <Icon icon={Pen} size={20} />
+          <EditSquare width={20} height={20} fill="currentColor" aria-hidden />
         </IconAction>
       </Stack>
-      {/* ToM takes about 20 s to make a new assistant */}
-      {activateAssistant.isPending ? (
-        <Alert
-          severity="info"
-          role="status"
-          icon={<CircularProgress size={20} color="inherit" aria-hidden />}
-          data-testid="assistant-activating"
-        >
-          {t('assistant.activating')}
-        </Alert>
-      ) : null}
-      {activateAssistant.isError && myBotAnswer === 'not_activated' ? (
-        <Alert
-          severity="error"
-          role="alert"
-          data-testid="assistant-activate-error"
-          action={
-            <Button
-              color="inherit"
-              size="small"
-              onClick={() => {
-                activateAssistant.mutate()
-              }}
-            >
-              {t('common.retry')}
-            </Button>
-          }
-        >
-          {t('assistant.activateFailed')}
-        </Alert>
-      ) : null}
       <Stack paddingX={2} paddingY={0.5}>
         <SearchField
           size="small"

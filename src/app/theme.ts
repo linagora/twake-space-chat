@@ -2,7 +2,7 @@ import { type ThemeOptions } from '@mui/material/styles'
 
 /**
  * The colours, corners and sizes are those of twake-mui, as the Library Twake
- * draws them (DECISION.md Dxxx, reverses D23): no palette here.
+ * draws them (DECISION.md D245, reverses D23): no palette here.
  *
  * With « reduce motion », transitions and animations are cut to nothing
  * (RGAA 13.8).
