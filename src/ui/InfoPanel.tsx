@@ -5,7 +5,6 @@ import { useSearchParams } from 'react-router'
 import {
   Ai,
   Bell,
-  CalendarToday,
   Check,
   Comment,
   Copy,
@@ -54,7 +53,6 @@ import { ChatBubble, MoreVert, NotificationsOff, Videocam } from '@/ds/icons'
 
 import { BlockAction } from './BlockAction'
 import { ContactCard } from './ContactCard'
-import { JumpToDate } from './JumpToDate'
 import { useComposeMail } from './MailCompose'
 import { PageSettings } from './PageSettings'
 import { PersonAvatar } from './PersonAvatar'
@@ -146,7 +144,6 @@ export function InfoPanel({
   const [isReporting, setIsReporting] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
-  const [dateAnchor, setDateAnchor] = useState<HTMLElement | null>(null)
   const myBot = useMyBot()
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, roomId)
@@ -579,18 +576,6 @@ export function InfoPanel({
           </MenuItem>
         ))}
         <Divider />
-        <MenuItem
-          data-testid="jump-to-date"
-          onClick={() => {
-            setDateAnchor(moreMenu)
-            setMoreMenu(null)
-          }}
-        >
-          <ListItemIcon>
-            <Icon icon={CalendarToday} />
-          </ListItemIcon>
-          <ListItemText primary={t('info.jumpToDate')} />
-        </MenuItem>
         {/* The link of the room in Twake Chat, as the mockup (D172) */}
         <MenuItem
           data-testid="share-room-link"
@@ -707,14 +692,6 @@ export function InfoPanel({
         onClose={() => {
           setNotice(null)
         }}
-      />
-      <JumpToDate
-        roomId={roomId}
-        anchor={dateAnchor}
-        onClose={() => {
-          setDateAnchor(null)
-        }}
-        onJumped={onClose}
       />
     </DetailPage>
   )

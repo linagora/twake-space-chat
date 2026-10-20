@@ -19,19 +19,24 @@ test('a user picks a person, sees what they typed in bold, and starts the conver
   // lists the contacts instead (D187)
   await fixtures.app.open('/new/direct')
   await expect(screen.getByTestId('create-submit')).toBeDisabled()
-  const field = screen.getByTestId('create-person')
-  await field.fill('bo')
-  const bob = screen.getByTestId('person-option').filter({ hasText: 'bob' })
+  // The contacts are listed before anything is typed
+  await expect(screen.getByTestId('create-person-option').first()).toBeVisible({
+    timeout: 30_000
+  })
+  await screen.getByTestId('create-person-search').fill('bo')
+  const bob = screen
+    .getByTestId('create-person-option')
+    .filter({ hasText: 'bob' })
   await expect(bob.first()).toBeVisible({ timeout: 30_000 })
   // The letters typed show in bold in each result
   await expect(bob.first().getByTestId('highlight').first()).toHaveText(/^bo$/i)
   await bob.first().click()
 
   // Picking is not creating: the page waits for « Create »
-  await expect(field).toHaveValue(/bob/i)
+  await expect(screen.getByTestId('create-person-picked')).toHaveText(/bob/i)
   await expect(screen.getByTestId('create-submit')).toBeEnabled()
   await screen.getByTestId('create-submit').click()
-  await expect(screen.getByTestId('create-person')).toHaveCount(0)
+  await expect(screen.getByTestId('create-person-search')).toHaveCount(0)
   await expect(screen.getByTestId('composer-input')).toBeVisible({
     timeout: 30_000
   })

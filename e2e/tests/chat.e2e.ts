@@ -1125,6 +1125,10 @@ test('a new user creates a space and a channel, invites a contact found through 
 
   // Bob, found among the contacts of ToM, checked in « Add members »
   await screen.getByTestId('invite-member').click()
+  // The contacts are listed with their names before anything is typed
+  await expect(screen.getByTestId('add-member-option').first()).toBeVisible({
+    timeout: 30_000
+  })
   await screen.getByPlaceholder('Search contacts').fill('bob')
   const option = screen
     .getByTestId('add-member-option')

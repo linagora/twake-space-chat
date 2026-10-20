@@ -80,7 +80,7 @@ test('a user creates an encrypted group: add people, then create a group', async
     .filter({ hasText: 'bob' })
   await expect(bob.first()).toBeVisible({ timeout: 30_000 })
   await bob.first().click()
-  await expect(screen.getByTestId('create-picked')).toBeVisible()
+  await expect(screen.getByTestId('create-people-picked')).toBeVisible()
   await expect(bob.first()).toHaveAttribute('aria-checked', 'true')
   // More people wrap in the field, which grows: never over the title
   await screen.getByTestId('create-people-search').fill('')
@@ -93,9 +93,9 @@ test('a user creates an encrypted group: add people, then create a group', async
     await option.click()
     picked += 1
   }
-  await expect(screen.getByTestId('create-picked')).toHaveCount(3)
+  await expect(screen.getByTestId('create-people-picked')).toHaveCount(3)
   const header = await screen.getByTestId('create-cancel').boundingBox()
-  for (const chip of await screen.getByTestId('create-picked').all()) {
+  for (const chip of await screen.getByTestId('create-people-picked').all()) {
     expect((await chip.boundingBox())?.y ?? 0).toBeGreaterThanOrEqual(
       (header?.y ?? 0) + (header?.height ?? 0)
     )

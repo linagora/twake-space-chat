@@ -5003,6 +5003,67 @@ Bar web ») and « Bubble message »:
 - The Activity row has no separate person kind (unread, mention, reaction, thread, saved all use the one `ListRowButton`), so it does not use `ContactRow`. Its height still grows with a quoted message.
 - `activity-row-aligned.e2e.ts` keeps the two rows aligned.
 
+## D255. Dialog cleanup and a hidden timeline scroll bar (asked by Clément, 2026-10-20; updates D75, D109)
+
+- **Deleting the message of someone else** (moderator): a plain confirmation
+  (title, text, Cancel / Delete), no reason field; the message is redacted
+  without a reason. The report dialog keeps its reason.
+- **« Go to a date »** leaves the « More » menu of the room info. The date
+  filter stays in the advanced search of the room.
+- **Timeline scroll bar**: hidden (`scrollbar-width: none`), wheel, keys and
+  touch still scroll. The `scrollbar-gutter: stable` of PR 496 still moved the
+  messages on hover. The e2e `message-stable` checks that the bar takes no width.
+
+## D256. One people picker for Add members, Assign roles and the Create flow (asked by Clément, 2026-10-20; updates D75, D187, D208)
+
+Clément: for adding members the dialog must show the contacts with their
+photos and the search field, and this component must be shared and reused
+everywhere, following the Figma design.
+
+- **`ui/PeopleSelect`** is the one picker (Figma « Add people », D208): the
+  people picked as chips inside the search field, then the people given to it
+  A to Z (`ContactSections`, the row of the Contacts tab), a filled tick at
+  the end of a picked row. The data source is the caller's: it passes the
+  people already filtered by the query it owns.
+- **Add members** lists at once the address book of the user, the members of
+  the space, and (from two letters) the directory of ToM; a Matrix id typed
+  in full is offered. The hint « Type at least two letters » is gone.
+- **Assign roles** uses it over the members of the room (those whose role may
+  change), listed before anything is typed.
+- **New group** (« Add people ») and **new direct chat** (single pick, the
+  field of `PeoplePicker` is gone) use it over the contacts.
+- Test ids: `{prefix}-search`, `-option`, `-picked` (`add-member`, `assign`,
+  `create-people`, `create-person`).
+- The Figma file lists only its cover page to the tools here, so the node was
+  not read again: the existing « Add people » mockup is followed.
+
+## D257. Create a contact by hand, invite a friend with a personal link and QR code (asked by Clément, 2026-10-19; Notion comparison)
+
+- « + » of the Contacts header opens « New contact »: a Matrix id (checked
+  with `parseMatrixUserId`) and a name, written to the ToM address book
+  (`app.contacts.addContact`, already used by the profile). Absent without
+  ToM. It replaces the old « + » that only focused the search (the search
+  still invites by e-mail or phone).
+- The share icon of the same header, and « Invite a friend » in the profile of
+  the Settings, open `InviteDialog`: the matrix.to link of the user
+  (`userPermalink`; Chat opens it as a direct conversation, `parsePermalink`),
+  as a QR code (`ds/QrCode`), a text with « Copy link » and, where
+  `navigator.share` exists, « Share ». Events `invite_link_copied` and
+  `invite_link_shared`.
+- Not done: the list of sent invitations is « Not on Web » in the Notion
+  comparison; the old `contacts.sent` section stays as it was.
+
+## D258. An audio file gets a player; one sound at a time (asked by Clément, 2026-10-19; Notion comparison)
+
+- An `m.audio` that is not a voice message (an mp3 sent as a file) used to
+  show as a file chip. It now shows `ds/AudioPlayer`: play / pause, a slider
+  to seek, the time, the speed (1×, 1.5×, 2×, 0.5×, in the order of the
+  Flutter client) and the download. Over 20 MB (`MAX_PREVIEW_BYTES`) it stays
+  a file chip (`isPlayableAudio`).
+- One sound at a time, voice messages included: playing one pauses the one
+  before (`ds/playAlone`), as the Flutter client does.
+- Analytics: `audio_played`; the download is `attachment_opened`.
+
 ## Dxxx. A Personalization section and a dialog at the first visit (asked by Clément, 2026-10-20; updates D32, D190, D192)
 
 - The settings section « Appearance » is now « Personalization » (same route `/settings/appearance`). It holds the theme, the language, the layout (compact or airy), the order of the room list (by category or most recent first), small avatars, the chat background, the text size, the alignment of the bubbles, the clock, shades of grey and « Do not disturb », which moves there from Notifications.

@@ -238,7 +238,6 @@
     "copyRefused": "Trình duyệt từ chối sao chép.",
     "deleteOthersTitle": "Xóa tin nhắn này của người khác?",
     "deleteOthersText": "Tin nhắn sẽ bị xóa với mọi người trong cuộc trò chuyện, với tư cách người điều hành.",
-    "deleteReason": "Lý do (không bắt buộc)",
     "bulkDeleteOthersText": "Tin nhắn của bạn và, với tư cách người điều hành, của người khác sẽ bị xóa với mọi người trong cuộc trò chuyện.",
     "phoneCall": "Gọi %{number}",
     "phoneCopy": "Sao chép số",
@@ -328,9 +327,6 @@
       "none": "Không gì cả, kể cả khi được nhắc đến."
     },
     "pinned": "Tin nhắn đã ghim",
-    "jumpToDate": "Đến ngày",
-    "date": "Ngày",
-    "go": "Đi",
     "more": "Tùy chọn khác",
     "noDescription": "Không có mô tả",
     "suggestions": {
@@ -450,7 +446,6 @@
     "publicShort": "Công khai"
   },
   "people": {
-    "typeMore": "Nhập ít nhất hai chữ cái",
     "none": "Không tìm thấy ai"
   },
   "invites": {
@@ -920,6 +915,12 @@
     "pause": "Tạm dừng",
     "position": "Vị trí trong tin nhắn thoại"
   },
+  "audio": {
+    "play": "Phát %{name}",
+    "pause": "Tạm dừng",
+    "position": "Vị trí trong tệp âm thanh",
+    "speed": "Tốc độ phát"
+  },
   "voiceRoom": {
     "empty": "Phòng thoại, chưa có ai",
     "inside": "Trong phòng: %{names}"
@@ -1005,7 +1006,20 @@
       "accepted": "Đã chấp nhận",
       "expired": "Đã hết hạn"
     },
-    "add": "Thêm liên hệ"
+    "add": "Thêm liên hệ",
+    "inviteFriend": "Mời bạn bè",
+    "inviteIntro": "Ai mở liên kết này hoặc quét mã này đều có thể bắt đầu trò chuyện với bạn.",
+    "qrLabel": "Mã QR của liên kết mời của bạn",
+    "copyLink": "Sao chép liên kết",
+    "share": "Chia sẻ",
+    "shareText": "Trò chuyện với tôi trên Twake Chat",
+    "newTitle": "Liên hệ mới",
+    "matrixId": "ID Matrix",
+    "name": "Tên",
+    "idInvalid": "Nhập ID dạng @ten:maychu.",
+    "save": "Thêm",
+    "addFailed": "Không thể thêm liên hệ.",
+    "added": "Đã thêm liên hệ."
   },
   "gif": {
     "open": "Gửi ảnh GIF",

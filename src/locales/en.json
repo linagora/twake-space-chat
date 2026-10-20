@@ -238,7 +238,6 @@
     "copyRefused": "The browser refused to copy.",
     "deleteOthersTitle": "Delete this message of someone else?",
     "deleteOthersText": "It will be removed for everyone in the conversation, as a moderator.",
-    "deleteReason": "Reason (optional)",
     "bulkDeleteOthersText": "Your own messages and, as a moderator, those of others are deleted, for everyone in the conversation.",
     "phoneCall": "Call %{number}",
     "phoneCopy": "Copy the number",
@@ -328,9 +327,6 @@
       "none": "Nothing, not even mentions."
     },
     "pinned": "Pinned messages",
-    "jumpToDate": "Go to a date",
-    "date": "Date",
-    "go": "Go",
     "more": "More options",
     "noDescription": "No description",
     "suggestions": {
@@ -450,7 +446,6 @@
     "publicShort": "Public"
   },
   "people": {
-    "typeMore": "Type at least two letters",
     "none": "Nobody found"
   },
   "invites": {
@@ -920,6 +915,12 @@
     "pause": "Pause",
     "position": "Position in the voice message"
   },
+  "audio": {
+    "play": "Play %{name}",
+    "pause": "Pause",
+    "position": "Position in the audio file",
+    "speed": "Playback speed"
+  },
   "voiceRoom": {
     "empty": "Voice room, nobody in it",
     "inside": "In the room: %{names}"
@@ -1005,7 +1006,20 @@
       "accepted": "Accepted",
       "expired": "Expired"
     },
-    "add": "Add a contact"
+    "add": "Add a contact",
+    "inviteFriend": "Invite a friend",
+    "inviteIntro": "Anyone who opens this link or scans this code can start a chat with you.",
+    "qrLabel": "QR code of your invitation link",
+    "copyLink": "Copy link",
+    "share": "Share",
+    "shareText": "Chat with me on Twake Chat",
+    "newTitle": "New contact",
+    "matrixId": "Matrix ID",
+    "name": "Name",
+    "idInvalid": "Enter an ID like @name:server.",
+    "save": "Add",
+    "addFailed": "The contact could not be added.",
+    "added": "Contact added."
   },
   "gif": {
     "open": "Send a GIF",

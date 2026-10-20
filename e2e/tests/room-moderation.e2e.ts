@@ -73,7 +73,12 @@ test('« Assign roles » picks members, then a role whose rights are the room th
 
   await screen.getByTestId('permissions-add').click()
   const dialog = screen.getByTestId('assign-roles')
-  await dialog.getByRole('checkbox').first().check()
+  // The members are listed at once, before anything is typed
+  const member = dialog.getByTestId('assign-option').first()
+  await expect(member).toBeVisible({ timeout: 30_000 })
+  await member.click()
+  await expect(member).toBeChecked()
+  await expect(dialog.getByTestId('assign-picked')).toHaveCount(1)
   await dialog.getByTestId('assign-next').click()
   await screen.getByTestId('assign-moderator').check()
   await dialog

@@ -238,7 +238,6 @@
     "copyRefused": "Il browser ha rifiutato la copia.",
     "deleteOthersTitle": "Eliminare questo messaggio di un'altra persona?",
     "deleteOthersText": "Sarà rimosso per tutti nella conversazione, come moderatore.",
-    "deleteReason": "Motivo (facoltativo)",
     "bulkDeleteOthersText": "Vengono eliminati i tuoi messaggi e, come moderatore, quelli degli altri, per tutti nella conversazione.",
     "phoneCall": "Chiama %{number}",
     "phoneCopy": "Copia il numero",
@@ -328,9 +327,6 @@
       "none": "Niente, nemmeno le menzioni."
     },
     "pinned": "Messaggi fissati",
-    "jumpToDate": "Vai a una data",
-    "date": "Data",
-    "go": "Vai",
     "more": "Altre opzioni",
     "noDescription": "Nessuna descrizione",
     "suggestions": {
@@ -450,7 +446,6 @@
     "publicShort": "Pubblico"
   },
   "people": {
-    "typeMore": "Digita almeno due lettere",
     "none": "Nessuno trovato"
   },
   "invites": {
@@ -920,6 +915,12 @@
     "pause": "Pausa",
     "position": "Posizione nel messaggio vocale"
   },
+  "audio": {
+    "play": "Riproduci %{name}",
+    "pause": "Pausa",
+    "position": "Posizione nel file audio",
+    "speed": "Velocità di riproduzione"
+  },
   "voiceRoom": {
     "empty": "Stanza vocale, nessuno dentro",
     "inside": "Nella stanza: %{names}"
@@ -1005,7 +1006,20 @@
       "accepted": "Accettato",
       "expired": "Scaduto"
     },
-    "add": "Aggiungi un contatto"
+    "add": "Aggiungi un contatto",
+    "inviteFriend": "Invita un amico",
+    "inviteIntro": "Chi apre questo link o scansiona questo codice può avviare una chat con te.",
+    "qrLabel": "Codice QR del tuo link di invito",
+    "copyLink": "Copia link",
+    "share": "Condividi",
+    "shareText": "Chatta con me su Twake Chat",
+    "newTitle": "Nuovo contatto",
+    "matrixId": "ID Matrix",
+    "name": "Nome",
+    "idInvalid": "Inserisci un ID come @nome:server.",
+    "save": "Aggiungi",
+    "addFailed": "Impossibile aggiungere il contatto.",
+    "added": "Contatto aggiunto."
   },
   "gif": {
     "open": "Invia una GIF",

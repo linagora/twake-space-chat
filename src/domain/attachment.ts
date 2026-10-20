@@ -57,6 +57,15 @@ export function computeWaveform(
 /** Larger images and videos show as a file to download, not inline. */
 export const MAX_PREVIEW_BYTES = 20 * 1024 * 1024
 
+/** An audio file (not a voice message) the timeline plays. */
+export function isPlayableAudio(attachment: Attachment): boolean {
+  return (
+    attachment.kind === 'audio' &&
+    attachment.voice === undefined &&
+    (attachment.size === null || attachment.size <= MAX_PREVIEW_BYTES)
+  )
+}
+
 /** An image or a video shown in the timeline, not as a file to download. */
 export function isPreviewable(attachment: Attachment): boolean {
   return (
