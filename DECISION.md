@@ -4878,6 +4878,62 @@ Swann's items 7, 8, 9 and 14.
   « action/icon » of the library). The selected item of the bottom bar is the
   primary blue on the `action.selected` pill, as Figma.
 
+## D247. Row menu with Mute and Pin, selection mode with a cross (asked by Clément, 2026-10-20; design review V2 of Swann; updates D225)
+
+The « … » menu of a room row gets Mute / Unmute, and its favourite item
+becomes Pin / Unpin. In the room list a favourite already shows as a pin, so
+Pin is the favourite tag (`m.favourite`), not a second action.
+
+- Mute / Unmute calls `setNotificationLevel` (`none` / `all`), as the
+  selection bar does; the muted icon of the row follows the room list cache.
+- Leave and Delete chat draw their icon in the colour of their label (the
+  error colour): the icon takes `currentColor`, not the grey of the library.
+- The selection boxes are twake-mui checkboxes, checked in primary. Their
+  input is disabled: the row is the control, and a focusable input in it
+  fails the axe rule `nested-interactive`.
+- The selection bar closes with a small × icon button (named « Done » for
+  screen readers) in place of the « Done » text button; its actions are
+  primary text buttons and Leave stays red, disabled when a direct message
+  is ticked.
+
+## D248. Every invitation is accepted at once, and a ban asks for no reason (asked by Clément, 2026-10-20; updates D235, D240)
+
+Clément: « Pas besoin de raison pour le ban »; « les demandes messages semblent
+toujours pas en auto acceptation… on devrait auto accepter ».
+
+- **Invitations**: `acceptInvites` (was `acceptDirectInvites`, run by
+  `LiveUpdates` at start and on each update) joins every invitation: direct,
+  group and space. Never one from a person the user ignores or blocked (D186).
+  The « Invitations » section of the room list, with its Join / Decline,
+  is gone (`InvitesSection`, `InviteList`); the follow requests of a Broadcast
+  keep `InviteRow`.
+- **Unread** (updates D240): the receipt the SDK invents at the join is ignored
+  in a direct room and now in any room whose own join event follows an
+  invitation (`unsigned.prev_content.membership` is `invite`), so the history
+  of a group joined by invitation counts as unread. A room joined by choice
+  reads its earlier history as read, as before. Ceiling: a later change of the
+  user's name or avatar rewrites the member event and the room then reads as
+  joined by choice.
+- **Ban**: asks for no reason. `banMember(roomId, userId, input)` and
+  `saveMemberBan(roomId, userId)` lose their reason; the reason of a ban
+  someone else gave is still shown in the archive of the room.
+- **Members** (asked by Clément, 2026-10-20): the « … » menu of each member in
+  room info › Members is removed, with Ban, Transfer ownership and their
+  dialogs (`ReasonDialog` stays for the other callers). No other entry
+  reaches them: the use cases stay in `ChatApp.members`, « Unban » and the
+  remove button stay in the list.
+
+### D249. Room info tabs on paper, Activity text colours (asked by Clément, 2026-10-20; design review V2 of Swann; updates D75, D179)
+
+- The Members / Media / Links / Files tabs and their content sit on the
+  `background.paper` of the theme, apart from the grey info area above them
+  (`info-tabs-surface` in `InfoPanel`). Selected tab and primary buttons keep
+  the primary colour of twake-mui.
+- Activity rows follow Library Twake 18798-2695: the author in the primary
+  text colour, the action, time, room and quoted message in the secondary one
+  (set by `sx`, as the `color` prop of a caption was drawn primary), the
+  action at weight 400.
+
 ## Dxxx. Create forms, settings rows and dialog buttons as twake-mui (asked by Clément, 2026-10-20; design review V2 of Swann; updates D75, D187)
 
 - **Create** (items 2, 3): « Create » and « Next » are the contained primary

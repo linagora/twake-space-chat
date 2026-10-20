@@ -124,18 +124,18 @@ export function makeFetchInvites({
 }
 
 /**
- * An invitation to a direct room is accepted at once, so that the message
- * shows as news and not as an invitation. Never from someone the user
+ * Every invitation (direct, group, space) is accepted at once, so that the
+ * room shows as news and not as an invitation. Never from someone the user
  * ignores or blocked (D186). Returns how many were joined.
  */
-export type AcceptDirectInvites = () => Promise<number>
+export type AcceptInvites = () => Promise<number>
 
-export function makeAcceptDirectInvites({
+export function makeAcceptInvites({
   roomManagement
-}: Pick<Deps, 'roomManagement'>): AcceptDirectInvites {
+}: Pick<Deps, 'roomManagement'>): AcceptInvites {
   return async () => {
     const invites = (await roomManagement.fetchInvites()).filter(
-      invite => invite.isDirect && !invite.isSpace && !invite.isIgnored
+      invite => !invite.isIgnored
     )
     const results = await Promise.all(
       invites.map(invite =>
@@ -429,16 +429,15 @@ export function makeReportRoom({
 export type BanMember = (
   roomId: string,
   userId: string,
-  reason: string,
   input: InputMethod
 ) => Promise<Result<RoomManagementError>>
 
 export function makeBanMember({ roomManagement, analytics }: Deps): BanMember {
-  return (roomId, userId, reason, input) =>
+  return (roomId, userId, input) =>
     tracked(
       analytics,
       { name: 'member_banned', roomId, input },
-      () => roomManagement.saveMemberBan(roomId, userId, nonBlank(reason)),
+      () => roomManagement.saveMemberBan(roomId, userId),
       errorCode => ({ name: 'member_ban_failed', roomId, errorCode })
     )
 }

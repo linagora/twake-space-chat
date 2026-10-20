@@ -1156,27 +1156,18 @@ test('a new user creates a space and a channel, invites a contact found through 
     .toContain(`hello bob ${stamp}`)
 })
 
-test('a user accepts an invitation, then leaves the room', async fixtures => {
+test('a room a user is invited to is joined at once, and they can leave it', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   await bobInvitesAlice(`Invite ${stamp}`)
   await signIn(fixtures)
 
-  const invite = screen
-    .getByTestId('invite')
+  const row = screen
+    .getByTestId('room-row')
     .filter({ hasText: `Invite ${stamp}` })
-  await expect(invite).toContainText('bob', { timeout: 30_000 })
-  // Drawn at the measures of a room row: the same avatar, the same margins
-  const avatarSizes = await fixtures.browser.evaluate(() =>
-    ['[data-testid="invite"]', '[data-testid="room-row"]'].map(
-      row =>
-        document
-          .querySelector(`${row} .MuiAvatar-root`)
-          ?.getBoundingClientRect().width ?? 0
-    )
-  )
-  expect(avatarSizes[0]).toBe(avatarSizes[1])
-  await invite.getByTestId('invite-accept').click()
+  await expect(row).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('invite')).toHaveCount(0)
+  await row.click()
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('info-panel')).toContainText(
     `Invite ${stamp}`,

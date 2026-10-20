@@ -21,13 +21,13 @@ export function LiveUpdates(): null {
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null
-    // A direct room the user is invited to is joined at once (D186)
+    // A room the user is invited to is joined at once (D186)
     let isAccepting = false
-    const acceptDirectInvites = (): void => {
+    const acceptInvites = (): void => {
       if (isAccepting) return
       isAccepting = true
       void app.rooms
-        .acceptDirectInvites()
+        .acceptInvites()
         .then(count => {
           if (count > 0) void refreshAccount(queryClient, accountKey)
           return count
@@ -37,9 +37,9 @@ export function LiveUpdates(): null {
           isAccepting = false
         })
     }
-    acceptDirectInvites()
+    acceptInvites()
     const unsubscribe = app.subscribe(() => {
-      acceptDirectInvites()
+      acceptInvites()
       timer ??= setTimeout(() => {
         timer = null
         void refreshAccount(queryClient, accountKey)
