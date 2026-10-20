@@ -5014,7 +5014,7 @@ Bar web ») and « Bubble message »:
   touch still scroll. The `scrollbar-gutter: stable` of PR 496 still moved the
   messages on hover. The e2e `message-stable` checks that the bar takes no width.
 
-## Dxxx. One people picker for Add members, Assign roles and the Create flow (asked by Clément, 2026-10-20; updates D75, D187, D208)
+## D256. One people picker for Add members, Assign roles and the Create flow (asked by Clément, 2026-10-20; updates D75, D187, D208)
 
 Clément: for adding members the dialog must show the contacts with their
 photos and the search field, and this component must be shared and reused
