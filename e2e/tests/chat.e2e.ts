@@ -876,6 +876,9 @@ test('a copied link of Twake Chat to a message opens it in place (D157)', async 
   await expect(target).toHaveAttribute('data-highlighted', 'true', {
     timeout: 30_000
   })
+  // A press on another message ends the highlight
+  await screen.getByTestId('message').filter({ hasText: 'Start' }).click()
+  await expect(target).not.toHaveAttribute('data-highlighted', 'true')
 })
 
 test('a user picks emojis to react and to write', async fixtures => {

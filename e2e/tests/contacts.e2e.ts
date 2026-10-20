@@ -22,7 +22,11 @@ async function bobInAliceAddressBook(): Promise<void> {
       'content-type': 'application/json'
     },
     body: JSON.stringify({
-      contacts: [{ mxid: '@bob:localhost', display_name: 'bob' }]
+      // Alice too, as an organisation lists its own member: never shown
+      contacts: [
+        { mxid: '@bob:localhost', display_name: 'bob' },
+        { mxid: '@alice:localhost', display_name: 'alice' }
+      ]
     })
   })
 }
@@ -47,6 +51,8 @@ test('a user finds a contact in the address book and writes to them', async fixt
   const bob = screen.getByTestId('contact').filter({ hasText: 'bob' })
   await expect(picture).toBeVisible()
   await expect(bob.first()).toBeVisible({ timeout: 30_000 })
+  // Never the user: a conversation with oneself does not open
+  await expect(list).not.toContainText('@alice:localhost')
 
   // The search keeps the contacts that match, the letters typed in bold
   await screen.getByTestId('contacts-search').fill('bo')
@@ -174,7 +180,7 @@ test('the tabs of the left column share the title, rows and avatars of the room 
     timeout: 30_000
   })
   const chats = await measure('[data-testid="room-row"]')
-  expect(chats).toEqual([22, 48, 32])
+  expect(chats).toEqual([22, 56, 48])
 
   await screen.getByTestId('nav-contacts').click()
   await expect(
@@ -287,4 +293,33 @@ test('a user adds a contact by hand and shares their invitation link', async fix
   await expect(screen.getByTestId('invite-dialog')).toContainText(
     /Copied|The browser refused the copy/
   )
+})
+
+test('a contact renamed from the info of a direct room keeps that name there', async fixtures => {
+  const { screen, app } = fixtures
+  await bobInAliceAddressBook()
+  try {
+    const roomId = await createDirectRoom('hi')
+    await signIn(fixtures)
+    await expect(screen.getByTestId('room-list')).toBeVisible({
+      timeout: 30_000
+    })
+    await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+    await showRoomInfo(fixtures)
+    const panel = screen.getByTestId('info-panel')
+    await expect(panel).toContainText('@bob:localhost', { timeout: 30_000 })
+
+    const renamed = `bob ${String(Date.now())}`
+    await screen.getByTestId('info-edit').click()
+    await screen.getByTestId('edit-contact-name').fill(renamed)
+    await screen.getByTestId('edit-room-save').click()
+    await expect(screen.getByTestId('edit-room')).toHaveCount(0, {
+      timeout: 30_000
+    })
+    await expect(
+      panel.getByRole('heading', { level: 2, name: renamed })
+    ).toBeVisible({ timeout: 30_000 })
+  } finally {
+    await bobInAliceAddressBook()
+  }
 })

@@ -44,7 +44,7 @@ const matches = (contact: Contact, needle: string): boolean =>
  */
 export function ContactsScreen(): ReactElement {
   const { t } = useI18n()
-  const { app, accountKey } = useChatApp()
+  const { app, accountKey, userId } = useChatApp()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [query, setQuery] = useState('')
@@ -97,7 +97,10 @@ export function ContactsScreen(): ReactElement {
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
-  const shown = contacts.filter(contact => matches(contact, needle))
+  // Never the user: a conversation with oneself does not open
+  const shown = contacts.filter(
+    contact => contact.userId !== userId && matches(contact, needle)
+  )
   const canInvite =
     invitation !== null &&
     app.contacts.inviteContact !== null &&
