@@ -5095,7 +5095,7 @@ everywhere, following the Figma design.
 - Shades of grey for colour blindness: `filter: grayscale(1)` on the root element.
 - Not done: the paddings of the room list (the compact view already reduces them) and a larger text size (« Large » already exists). The design waits for the review of Swann.
 
-## Dxxx. The first-visit dialog goes step by step with a live preview, the Figma backgrounds only, the text size over the whole app (asked by Clément, 2026-10-20; updates D261)
+## D262. The first-visit dialog goes step by step with a live preview, the Figma backgrounds only, the text size over the whole app (asked by Clément, 2026-10-20; updates D261)
 
 « L'écran de personnalisation doit être étape par étape et il faut avoir une
 vue en direct de ce à quoi ressemble le choix qu'on fait […] Les fonds
