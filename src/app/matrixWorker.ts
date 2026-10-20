@@ -193,7 +193,6 @@ function serveTab(port: MessagePort): void {
     }
   }
   const rpc = connectRpc<{ tab: SharedSessionTab }>(port, target => {
-    lastTab ??= tab
     if (target === 'control') return control
     const services = current?.services
     if (!services) return undefined

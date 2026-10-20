@@ -55,11 +55,12 @@ try {
       token
     )
     if (!backup.ok) break
-    await call(
+    const deleted = await call(
       'DELETE',
       `/_matrix/client/v3/room_keys/version/${backup.json.version}`,
       token
     )
+    if (!deleted.ok) throw new Error(JSON.stringify(deleted.json))
   }
   await call(
     'PUT',

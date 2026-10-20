@@ -1,4 +1,7 @@
 // Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
+import { Method } from 'matrix-js-sdk'
+import { decodeRecoveryKey } from 'matrix-js-sdk/lib/crypto-api'
+
 import { startUser, waitFor, type ChatUser } from './chatUsers'
 
 const RUN = String(Date.now())
@@ -102,5 +105,35 @@ describe('devices and identity reset on a real Synapse', () => {
         first.chat.client.getCrypto()?.isSecretStorageReady()
       )
     ).toBe(true)
+  })
+
+  it('hands back the key of the secret storage when the backup fails after it', async () => {
+    const cut = await startUser(`devices${RUN}`, { isNewDevice: true })
+    // The server refuses the new backup, once: the key is the default of
+    // the secret storage by then
+    const http = cut.chat.client.http
+    const request = http.authedRequest.bind(http)
+    let refused = false
+    http.authedRequest = ((method, path, ...rest) => {
+      if (!refused && method === Method.Post && path === '/room_keys/version') {
+        refused = true
+        return Promise.reject(new Error('backup refused'))
+      }
+      return request(method, path, ...rest)
+    }) as typeof http.authedRequest
+
+    const result = await cut.app.encryption.resetIdentity('pointer')
+    const recoveryKey = result.ok && !result.keySaved ? result.recoveryKey : ''
+    const storage = cut.chat.client.secretStorage
+    const storageKey = await storage.getKey()
+    const opens =
+      recoveryKey !== '' &&
+      storageKey !== null &&
+      (await storage.checkKey(decodeRecoveryKey(recoveryKey), storageKey[1]))
+    cut.chat.stop()
+
+    expect(refused).toBe(true)
+    expect(result).toMatchObject({ ok: true })
+    expect(opens).toBe(true)
   })
 })
