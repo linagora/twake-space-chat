@@ -582,7 +582,7 @@ endpoint is renewed at the next start of the app. The e2e stack points
 push services of the browsers are outside it, so the delivery itself is only
 checked by hand.
 
-## D23. Colours that pass AA, darker than the brand (decided, 2026-10-05; to bring to the design system)
+## D23. Colours that pass AA, darker than the brand (decided, 2026-10-05; reversed by D245, 2026-10-20)
 
 axe, run at the end of every e2e test, measured the twake-mui palette below
 the contrast RGAA 4.1 / WCAG 2.1 AA asks for text (4.5:1): the brand blue
@@ -776,7 +776,7 @@ and the « calls started from the header buttons of Twake Space » of D8.
 - The call button of the header (`CallButton`, `src/ui/Calls.tsx`) records
   the departure from D8.
 - The restyle of the room list, the header, the bubbles and the composer
-  (colours of `src/app/theme.ts`, AA in both schemes, D23) applies as well.
+  (colours of the theme, D23, then D245) applies as well.
 
 ## D30. Calls: Chat's UI on Meet's backend, ToM as the MatrixRTC token service (decided by Clément, 2026-10-06; completes D25)
 
@@ -3262,7 +3262,8 @@ From the mockup of Twake Space (Figma TwakeSpace, « Typing Bar web »): 16 px
 around the bar, 8 px between the field and the send button, the field
 rounded as a pill (24 px, half its height of one line). The tab of the
 formats starts past the round corner. The edge of the field keeps its own
-colour, darker than the mockup: 3:1 against the page (WCAG 1.4.11, D23).
+colour, darker than the mockup: 3:1 against the page (WCAG 1.4.11, D23;
+since D245, the edge of twake-mui).
 The field stays 48 px high, with buttons of 40 px, where the mockup has
 44 and 36.
 
@@ -4841,3 +4842,20 @@ Four e2e failures after the batch of 2026-10-19.
   and the close « x » at the right as before. twake-mui still has no banner.
 - **Assign roles** (D236): the member count and the arrow at the end of the
   row were stuck together; the end of a panel row spaces them by 8 px.
+
+## D245. The brand colours of twake-mui, without the AA shades (asked by Clément, 2026-10-20; reverses D23)
+
+The design review V2 of Swann Maillard (Twake Notes, 2026-10-20) found the
+blue, the red and the shapes of Chat off the Library Twake: the primary is
+`#0A84FF`, the destructive red is the error of the palette. Clément chose the
+brand colours everywhere over the AA shades of D23.
+
+- `src/app/theme.ts` sets no palette in either scheme: primary, error,
+  success, warning and secondary text are those of twake-mui.
+- Its other overrides that departed from the library go too: the 12 px
+  corners of every button, the slim switch, the darker edge of a text field
+  (idle neutral, primary on focus, as twake-mui draws it) and the grey of a
+  notice.
+- axe keeps every WCAG and best-practice rule but `color-contrast`
+  (`e2e/tests/a11y.ts`): the brand blue is 3.6:1 on white, below the 4.5:1
+  of AA, so Chat no longer passes AA on colours.
