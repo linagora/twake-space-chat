@@ -79,7 +79,7 @@ const request = makeStateEvent(
   5
 )
 
-describe('readMainState and a request to bring an assistant in (D266)', () => {
+describe('readMainState and a request to bring an assistant in (D268)', () => {
   it('counts a request waiting for the user like a mention', async () => {
     const room = await makeRoomWithState([request])
 

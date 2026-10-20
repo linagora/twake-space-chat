@@ -27,7 +27,7 @@ export function readMainState(
   isIgnored: (userId: string) => boolean = () => false
 ): TimelineReadState {
   const events = room.getLiveTimeline().getEvents()
-  // A request to bring an assistant in waits for a yes like a mention (D266):
+  // A request to bring an assistant in waits for a yes like a mention (D268):
   // the one still standing and not answered by the user, from someone else
   const consent = readAssistantConsent(room)
   const isPendingRequest = (event: MatrixEvent): boolean =>

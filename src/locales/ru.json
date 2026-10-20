@@ -126,7 +126,7 @@
     "openImage": "Открыть %{name}",
     "sendFileTitle": "Отправить %{name}",
     "sendFilesTitle": "Отправить %{smart_count} файл |||| Отправить %{smart_count} файла |||| Отправить %{smart_count} файлов",
-    "caption": "Подпись (необязательно)",
+    "caption": "Добавить подпись",
     "video": "Видео %{name}",
     "sendFailed": "Сообщение не отправлено. %{reason}",
     "notReady": "Комната ещё загружается, попробуйте через минуту.",
