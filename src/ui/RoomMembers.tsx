@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 
-import { Icon, PersonAdd, Trash } from '@linagora/twake-icons'
+import { Forbidden, Icon, PersonAdd, Trash } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
@@ -15,7 +15,11 @@ import {
 } from '@linagora/twake-mui'
 
 import { userPermalink } from '@/domain/permalink'
-import { canManageMember, type RoomMemberDetail } from '@/domain/roomManagement'
+import {
+  canBanMember,
+  canManageMember,
+  type RoomMemberDetail
+} from '@/domain/roomManagement'
 import { FitWidth } from '@/ds/FitWidth/FitWidth'
 import { HoverRow, Reveal } from '@/ds/HoverRow/HoverRow'
 import { IconAction } from '@/ds/IconAction/IconAction'
@@ -91,12 +95,17 @@ export function RoomMembers({
   const assistant = useIsMyAssistant()
   const { t } = useI18n()
   const { app, accountKey, userId } = useChatApp()
+  const { bansEnabled } = app
   const queryClient = useQueryClient()
   const [removing, setRemoving] = useState<RoomMemberDetail | null>(null)
+  const [banning, setBanning] = useState<RoomMemberDetail | null>(null)
   const [isAdding, setIsAdding] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const { data: members = [] } = useQuery(membersQuery(app, accountKey, roomId))
-  const { data: banned = [] } = useQuery(bannedQuery(app, accountKey, roomId))
+  const { data: banned = [] } = useQuery({
+    ...bannedQuery(app, accountKey, roomId),
+    enabled: bansEnabled
+  })
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, roomId)
   )
@@ -170,6 +179,22 @@ export function RoomMembers({
                       : t(`members.role.${member.role}`)}
                 </Typography>
               )}
+              {bansEnabled &&
+              permissions &&
+              canBanMember(member, permissions, member.userId === userId) ? (
+                <Reveal>
+                  <IconAction
+                    size="small"
+                    label={t('members.banName', { name: member.name })}
+                    data-testid="member-ban"
+                    onClick={() => {
+                      setBanning(member)
+                    }}
+                  >
+                    <Icon icon={Forbidden} size={14} />
+                  </IconAction>
+                </Reveal>
+              ) : null}
               {permissions &&
               canManageMember(member, permissions, member.userId === userId) ? (
                 <Reveal>
@@ -189,7 +214,7 @@ export function RoomMembers({
           </ListItem>
         ))}
       </List>
-      {banned.length > 0 ? (
+      {bansEnabled && banned.length > 0 ? (
         <Stack data-testid="banned-members">
           <Stack paddingX={2} paddingY={1}>
             <Typography variant="subtitle2" component="h3">
@@ -245,6 +270,22 @@ export function RoomMembers({
           onInvited={refresh}
         />
       ) : null}
+      <ConfirmDialog
+        open={banning !== null}
+        title={t('members.banTitle', { name: banning?.name ?? '' })}
+        text={t('members.banText')}
+        confirmLabel={t('members.ban')}
+        onClose={() => {
+          setBanning(null)
+        }}
+        onConfirm={() => {
+          const target = banning
+          if (!target) return
+          void app.members
+            .banMember(roomId, target.userId, 'pointer')
+            .then(report)
+        }}
+      />
       <ConfirmDialog
         open={removing !== null}
         title={t('members.removeTitle', { name: removing?.name ?? '' })}
