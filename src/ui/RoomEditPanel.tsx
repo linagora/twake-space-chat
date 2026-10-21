@@ -30,7 +30,7 @@ import { RoomSettings } from './RoomSettings'
 import { useSuggestionsSection } from './RoomSuggestionsSection'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
-import { addressBookQuery, permissionsQuery } from './queries'
+import { addressBookQuery, chatKeys, permissionsQuery } from './queries'
 import { useI18n } from './useI18n'
 import { useMediaUrl } from './useMediaUrl'
 
@@ -55,7 +55,7 @@ export function RoomEditPanel({
   info: RoomInfo
   isDirect: boolean
   /** The other person of a direct conversation, when in the address book */
-  contact?: { userId: string; contactId: string }
+  contact?: { userId: string; contactId?: string }
   isSpace: boolean
   isEncrypted: boolean
   titleKind: 'contact' | 'space' | 'channel' | 'group'
@@ -130,14 +130,23 @@ export function RoomEditPanel({
       )
     }
     if (isDirect && contact && name.trim() !== info.name) {
-      const result = await app.contacts.updateContact?.(
-        contact.contactId,
-        { userId: contact.userId, displayName: name.trim() },
-        'pointer'
-      )
+      // Someone not yet in the address book joins it under that name
+      const person = { userId: contact.userId, displayName: name.trim() }
+      const result = contact.contactId
+        ? await app.contacts.updateContact?.(
+            contact.contactId,
+            person,
+            'pointer'
+          )
+        : await app.contacts.addContact?.(person, 'pointer')
       if (result) results.push(result)
+      // The name shows in the list and the conversations too
       void queryClient.invalidateQueries({
         queryKey: addressBookQuery(app, accountKey).queryKey
+      })
+      void queryClient.invalidateQueries({ queryKey: ['rooms', accountKey] })
+      void queryClient.invalidateQueries({
+        queryKey: chatKeys.chatView(accountKey, info.roomId)
       })
     }
     if (encrypt && !isEncrypted) {

@@ -63,6 +63,17 @@ export function readDirectRooms(
   )
 }
 
+/** The other person of each direct room, from `m.direct`. */
+export function directUserByRoom(
+  direct: Record<string, string[]>
+): Map<string, string> {
+  return new Map(
+    Object.entries(direct).flatMap(([userId, ids]) =>
+      ids.map(roomId => [roomId, userId] as const)
+    )
+  )
+}
+
 /** A rule that notifies nothing: no action, or the old `dont_notify`. */
 function isSilent(rule: PushRule): boolean {
   return (

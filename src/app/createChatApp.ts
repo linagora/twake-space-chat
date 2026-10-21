@@ -70,6 +70,7 @@ import {
 } from '@/application/useCases/attachments'
 import { makeFetchBotCommands } from '@/application/useCases/botCommands'
 import { makeCallControls } from '@/application/useCases/calls'
+import { makeContactNames } from '@/application/useCases/contactNames'
 import {
   makeFetchContactsVisibility,
   makeSetContactsVisibility
@@ -362,6 +363,17 @@ export function createChatApp(deps: {
     analytics
   })
   const manage = { roomManagement, analytics }
+  const contactNames = makeContactNames({ directory: directory ?? null })
+  // A change to the address book shows in the names at the next read
+  const renames =
+    <A extends unknown[], R>(
+      run: (...args: A) => Promise<R>
+    ): ((...args: A) => Promise<R>) =>
+    async (...args) => {
+      const result = await run(...args)
+      contactNames.reset()
+      return result
+    }
   const sendAttachment = makeSendAttachment({
     chatRepository,
     messageSender,
@@ -431,7 +443,8 @@ export function createChatApp(deps: {
         chatRepository,
         roomList,
         accountPrefs,
-        roomListCache
+        roomListCache,
+        contactNames: contactNames.read
       }),
       fetchSyncState: makeFetchSyncState({ chatRepository }),
       openRoom: makeOpenRoom({ chatRepository, analytics }),
@@ -475,7 +488,11 @@ export function createChatApp(deps: {
       fetchVisitorReactions: makeFetchVisitorReactions({ visitorReactions })
     },
     messages: {
-      fetchChatView: makeFetchChatView({ timelines, accountPrefs }),
+      fetchChatView: makeFetchChatView({
+        timelines,
+        accountPrefs,
+        contactNames: contactNames.read
+      }),
       sendMessage: makeSendMessage({ messageSender, analytics }),
       editMessage: makeEditMessage({ messageSender, analytics }),
       deleteMessage: makeDeleteMessage({ messageSender, analytics }),
@@ -563,12 +580,14 @@ export function createChatApp(deps: {
       /** Null without ToM: no contacts screen to fill. */
       fetchAddressBook: directory ? makeFetchAddressBook({ directory }) : null,
       fetchPerson: directory ? makeFetchPerson({ directory }) : null,
-      addContact: directory ? makeAddContact({ directory, analytics }) : null,
+      addContact: directory
+        ? renames(makeAddContact({ directory, analytics }))
+        : null,
       updateContact: directory
-        ? makeUpdateContact({ directory, analytics })
+        ? renames(makeUpdateContact({ directory, analytics }))
         : null,
       removeContact: directory
-        ? makeRemoveContact({ directory, analytics })
+        ? renames(makeRemoveContact({ directory, analytics }))
         : null,
       fetchSentInvitations: directory
         ? makeFetchSentInvitations({ directory })

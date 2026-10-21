@@ -7,6 +7,7 @@ import {
 } from '@/application/ports/RoomListCache'
 import { isChatHidden } from '@/domain/deletedChats'
 
+import { renameEntries, type ContactNames } from './contactNames'
 import { readRoomUnread } from './readRoomUnread'
 
 export type FetchRoomList = () => Promise<readonly RoomListEntry[]>
@@ -23,17 +24,29 @@ export function makeFetchRoomList(deps: {
   >
   accountPrefs: Pick<AccountPrefs, 'fetchDeletedChats'>
   roomListCache?: RoomListCache
+  /** What the user calls their contacts (D238); none when absent. */
+  contactNames?: () => Promise<ContactNames>
 }): FetchRoomList {
-  const { chatRepository, roomList, accountPrefs, roomListCache } = deps
+  const {
+    chatRepository,
+    roomList,
+    accountPrefs,
+    roomListCache,
+    contactNames
+  } = deps
 
   return async () => {
-    const [all, deleted] = await Promise.all([
+    const [all, deleted, names] = await Promise.all([
       readRoomList(roomList),
-      accountPrefs.fetchDeletedChats()
+      accountPrefs.fetchDeletedChats(),
+      contactNames?.() ?? new Map<string, string>()
     ])
     // A chat the user deleted stays out until a newer message arrives (D186)
-    const entries = all.filter(
-      entry => !isChatHidden(deleted, entry.room.id, entry.lastActivityAt)
+    const entries = renameEntries(
+      all.filter(
+        entry => !isChatHidden(deleted, entry.room.id, entry.lastActivityAt)
+      ),
+      names
     )
     if ((await chatRepository.fetchSyncState()) === 'initial') {
       return entries.length > 0 ? entries : (roomListCache?.read() ?? [])

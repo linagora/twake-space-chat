@@ -36,7 +36,11 @@ import {
   readThreadMessages,
   readVersionText
 } from './readMessages'
-import { readNotificationLevel } from './roomFlags'
+import {
+  directUserByRoom,
+  readDirectRooms,
+  readNotificationLevel
+} from './roomFlags'
 import { readResolvedThreadIds, THREAD_RESOLVED } from './threadResolved'
 
 const HISTORY_PAGE_SIZE = 30
@@ -117,9 +121,12 @@ export class MatrixTimelines implements Timelines {
     const membership = room?.getMyMembership()
     return Promise.resolve(
       room && membership !== 'leave' && membership !== 'ban'
-        ? readRoomInfo(
-            room,
-            readNotificationLevel(this.#notifications.pushRules(), roomId)
+        ? withDirectUser(
+            readRoomInfo(
+              room,
+              readNotificationLevel(this.#notifications.pushRules(), roomId)
+            ),
+            directUserByRoom(readDirectRooms(this.#client)).get(roomId)
           )
         : null
     )
@@ -283,4 +290,8 @@ export class MatrixTimelines implements Timelines {
     const room = this.#client.getRoom(roomId)
     return Promise.resolve(room ? readRoomBotCommands(room) : [])
   }
+}
+
+function withDirectUser(info: RoomInfo, userId: string | undefined): RoomInfo {
+  return userId ? { ...info, directUserId: userId } : info
 }
