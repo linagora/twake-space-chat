@@ -5445,3 +5445,7 @@ The mockup (« create new contact ») has First name, Last name and Username. To
   the server for one message beyond the timeline (once for each token). None:
   the token is dropped, so the button, the reading back to a linked message
   and the search stop at once. A failed probe keeps the button.
+
+## Dxxx. No sender name or avatar in a one-to-one room (asked by Bob, 2026-10-21; updates D190)
+
+In a direct room (`Room.kind === 'direct'`) the messages of the other person show neither their name nor their avatar, and the bubble no longer leaves a gap for the avatar: with two people the author is known. Groups, channels and broadcasts are unchanged (`MessageBubble` `isHideAuthor`, set by `MessageItem`).
