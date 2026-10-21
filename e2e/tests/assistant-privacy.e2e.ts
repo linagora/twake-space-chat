@@ -71,6 +71,20 @@ test('the assistant of alice comes into her encrypted conversation with bob only
   await expect(own).toContainText('Waiting for')
   expect(await membershipOf(secret, strangerId)).toBe(null)
 
+  // Alice cancels her pending request: it is withdrawn, and she may ask again
+  await screen.getByTestId('assistant-request-cancel').click()
+  await expect(own).toHaveCount(0)
+  await expect(invite).toBeVisible()
+  await expect
+    .poll(async () => {
+      const content = await readRoomState(secret, REQUEST, '@alice:localhost')
+      return content?.requested
+    })
+    .toBe(false)
+  await invite.click()
+  await screen.getByTestId('assistant-privacy-invite').click()
+  await expect(own).toBeVisible()
+
   // Bob refuses: no invitation, and alice may ask again
   await putRoomState(bob, secret, CONSENT, '@bob:localhost', {
     assistant_id: strangerId,

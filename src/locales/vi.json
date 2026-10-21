@@ -265,6 +265,7 @@
       "refused": "%{name} đã từ chối thêm trợ lý của bạn vào cuộc trò chuyện này.",
       "present": "Trợ lý của %{name} đọc cuộc trò chuyện này để đề xuất hành động cho họ. Bất kỳ thành viên nào cũng có thể xóa nó.",
       "presentOwn": "Trợ lý của bạn đọc cuộc trò chuyện này để đề xuất hành động cho bạn. Bất kỳ thành viên nào cũng có thể xóa nó.",
+      "cancel": "Hủy yêu cầu",
       "remove": "Xóa",
       "inviteOwn": "Mời trợ lý của tôi"
     },

@@ -5393,6 +5393,16 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
   or new sign-in). If you expected it, press OK. » The device is never shown
   as verified by this press.
 
+## D287. The requester cancels a pending assistant request (asked by Clément, 2026-10-21; completes D132)
+
+- The card « You asked to bring your assistant… » has a « Cancel request »
+  button while the request waits for the other member.
+- It withdraws the request as the owner already does once the assistant is in
+  (`requested: false` on `app.twake.chat.assistant_request`, no new
+  protocol): the other member no longer sees it as pending. Nothing is kicked
+  when the assistant is not a member yet.
+
+## D284. The tabs keep the open room (asked by Clément, feedback of designer Bob, 2026-10-21; updates D182, D187)
 ## D285. The tabs keep the open room (asked by Clément, feedback of designer Bob, 2026-10-21; updates D182, D187)
 
 - On a wide screen, Contacts, Chat and Activity of the bottom bar change the
@@ -5403,6 +5413,18 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
 - On a narrow screen, one pane shows at a time: the tabs still replace the
   room with the list. Outside a room nothing changes.
 
-## D286 (2026-10-21): « New contact » asks first name, last name and Matrix ID
+## D286. A pinned space shows once, and no filter lists a space it should not (asked by the designer, 2026-10-21; updates D187, D238)
 
-The mockup (« create new contact ») has First name, Last name and Username. ToM's address book keeps one `display_name` per contact, so the dialog joins the two names; no e-mail or phone field is added, as ToM would not store it.
+- A pinned space was listed twice: on top and in the tree. It now shows once,
+  on top, with its channels; it leaves the tree. A pinned channel of a space
+  keeps the documented rule (on top, naming its space, and in its space).
+- A space is never a Broadcast: its posting power level made it look like one
+  under that chip.
+- The open room stays in « Unread » as Slack keeps it, but a space is no
+  conversation (D170): it does not.
+- The rule of the chips is `isInView` (`src/domain/roomListView.ts`).
+
+
+## D288 (2026-10-21): « New contact » asks first name, last name and Matrix ID
+
+The mockup (« create new contact ») has First name, Last name and Username. ToM address book keeps one `display_name` per contact, so the dialog joins the two names; no e-mail or phone field is added, as ToM would not store it.

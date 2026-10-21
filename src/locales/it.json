@@ -265,6 +265,7 @@
       "refused": "%{name} ha rifiutato l'aggiunta del tuo assistente a questa conversazione.",
       "present": "L'assistente di %{name} legge questa conversazione per proporgli azioni. Ogni membro può rimuoverlo.",
       "presentOwn": "Il tuo assistente legge questa conversazione per proporti azioni. Ogni membro può rimuoverlo.",
+      "cancel": "Annulla la richiesta",
       "remove": "Rimuovi",
       "inviteOwn": "Invita il mio"
     },

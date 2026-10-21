@@ -27,6 +27,7 @@ import {
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { type NotificationLevel } from '@/domain/notifications'
 import { computeTotalUnread, isUnread } from '@/domain/readState'
+import { FOLDER_VIEW, isInView, type RoomListView } from '@/domain/roomListView'
 import { type PublicRoom, type SpaceChild } from '@/domain/roomManagement'
 import { normalizeForSearch } from '@/domain/search'
 import {
@@ -75,16 +76,6 @@ import { readStringList, writeStringList } from './storedList'
 import { useI18n } from './useI18n'
 import { useMyAssistantRoomId } from './useMyBot'
 
-type RoomListView =
-  | 'all'
-  | 'unread'
-  | 'favourites'
-  | 'spaces'
-  | 'directs'
-  | 'broadcasts'
-  // A folder of the user: `folder:<name>` (D238)
-  | `folder:${string}`
-
 // The chips of the mockup first, then the filters the list had before (D187)
 const VIEWS: readonly [RoomListView, string][] = [
   // The four of the Figma list first, then those the list had
@@ -96,37 +87,8 @@ const VIEWS: readonly [RoomListView, string][] = [
   ['favourites', 'rooms.viewFavourites']
 ]
 
-const FOLDER_VIEW = 'folder:'
-
 const isFolderView = (view: RoomListView): view is `folder:${string}` =>
   view.startsWith(FOLDER_VIEW)
-
-function isInView(
-  entry: RoomListEntry,
-  view: RoomListView,
-  selectedId: string | null,
-  all: readonly RoomListEntry[]
-): boolean {
-  switch (view) {
-    case 'all':
-      return true
-    // The open room stays while it is read, as Slack keeps it
-    case 'unread':
-      return isUnread(entry.unread) || entry.room.id === selectedId
-    case 'favourites':
-      return entry.tag === 'favourite'
-    // A space and the rooms inside a space (D187)
-    case 'spaces':
-      return entry.room.isSpace || parentSpaceOf(entry, all) !== undefined
-    case 'directs':
-      return entry.room.kind === 'direct'
-    // A Broadcast (D90) or a channel where only moderators post (D109)
-    case 'broadcasts':
-      return entry.room.isPage === true || entry.room.kind === 'broadcast'
-    default:
-      return entry.folders?.includes(view.slice(FOLDER_VIEW.length)) ?? false
-  }
-}
 
 /** How long the hierarchy of a space is kept before it is asked again. */
 const SPACE_CHILDREN_STALE_MS = 60_000
@@ -591,7 +553,7 @@ export function RoomList(): ReactElement {
   const lowPriority = visible.filter(entry => entry.tag === 'low_priority')
   const isNew = (entry: RoomListEntry): boolean => isUnread(entry.unread)
   const favouriteRows = visible
-    .filter(entry => entry.tag === 'favourite')
+    .filter(entry => entry.tag === 'favourite' && !entry.room.isSpace)
     .map(entry =>
       renderRow(
         entry,
@@ -602,6 +564,17 @@ export function RoomList(): ReactElement {
         parentSpaceOf(entry, entries)
       )
     )
+  // A pinned space shows once, on top with its channels, not in the tree
+  const pinnedSpaces = arranged.spaces.filter(
+    node => node.item.tag === 'favourite'
+  )
+  const treeSpaces = arranged.spaces.filter(
+    node => node.item.tag !== 'favourite'
+  )
+  const pinnedRows = [
+    ...favouriteRows,
+    ...pinnedSpaces.flatMap(node => renderSpace(node, 0))
+  ]
   // A space sits where its most recent room would: an active channel does
   // not sink with a quiet space
   const placeOf = (node: SpaceNode<RoomListEntry>): number =>
@@ -635,9 +608,9 @@ export function RoomList(): ReactElement {
         ? [
             {
               rows: [
-                ...favouriteRows,
+                ...pinnedRows,
                 ...[
-                  ...arranged.spaces.map(node => ({
+                  ...treeSpaces.map(node => ({
                     at: placeOf(node),
                     rows: () => renderSpace(node, 0)
                   })),
@@ -659,7 +632,7 @@ export function RoomList(): ReactElement {
         : [
             {
               title: t('rooms.favourites'),
-              rows: favouriteRows
+              rows: pinnedRows
             },
             // The rooms with new messages first; a channel of a space
             // stays under its space (D261)
@@ -675,10 +648,10 @@ export function RoomList(): ReactElement {
             },
             {
               title: t('rooms.spaces'),
-              rows: arranged.spaces.flatMap(node => renderSpace(node, 0)),
+              rows: treeSpaces.flatMap(node => renderSpace(node, 0)),
               fold: {
                 section: 'spaces',
-                entries: arranged.spaces.flatMap(inSpace)
+                entries: treeSpaces.flatMap(inSpace)
               }
             },
             {
