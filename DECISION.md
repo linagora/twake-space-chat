@@ -5459,3 +5459,13 @@ The mockup (« create new contact ») has First name, Last name and Username. To
   no longer reports the person once pinned.
 - The assistant of the user has no line and is not pinned here:
   `watchMyAssistantKeys` trusts only what ToM attests.
+## D291. A direct room no longer turns into a group, nor is made twice (asked by Bob, 2026-10-21; updates D75)
+
+- A DM is a DM only through `m.direct` (or `is_dm` of sliding sync, itself read
+  from `m.direct`). Every write to `m.direct` (new direct room, accepted
+  invitation, repair of a room another client accepted) started from the local
+  copy, which is empty until the sync brings the account data: the write then
+  wiped every other conversation, which read as a group of two.
+- Writes now start from the server copy (`getAccountDataFromServer`), merged
+  with the local one. « Message » on a person also reuses the room of an
+  `is_direct` invitation that `m.direct` lacks, instead of making a second one.
