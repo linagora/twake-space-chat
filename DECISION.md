@@ -5474,3 +5474,7 @@ The mockup (« create new contact ») has First name, Last name and Username. To
 ## D293. Status icons of a room row at 12 px (asked by Swann, 2026-10-21; updates D187)
 
 The encryption, pin and mute marks beside a room name are 12 px, the icon size of the Twake UI library, so they no longer stand out. Their accessible names are unchanged.
+
+## Dxxx. Settings pages follow the hierarchy of Notifications (asked by Swann, 2026-10-21; updates D32)
+
+Every settings page uses the layout of the Notifications page: the page title, bold section headings (`SettingsSection` in `src/ds/SettingsSection`), regular labels with their control first, a small muted helper (`SettingHelper`) under the setting it explains, sections 16 px apart and controls 8 px under their heading. The list of settings draws its icons in the secondary text colour, and the chosen item on the select state (`action.selected`) with the primary blue for icon and label.

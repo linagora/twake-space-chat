@@ -2,9 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type ReactElement } from 'react'
 
 import {
-  FormControl,
   FormControlLabel,
-  FormLabel,
   Radio,
   RadioGroup,
   Typography
@@ -14,6 +12,7 @@ import {
   CONTACTS_VISIBILITIES,
   parseContactsVisibility
 } from '@/domain/contactsVisibility'
+import { SettingsSection } from '@/ds/SettingsSection/SettingsSection'
 
 import { useChatApp } from './chatAppContext'
 import { chatKeys } from './queries'
@@ -45,10 +44,11 @@ export function ContactsVisibilitySetting(): ReactElement | null {
   if (!current) return null
 
   return (
-    <FormControl data-testid="contacts-visibility">
-      <FormLabel id="contacts-visibility-label">
-        {t('contactsVisibility.title')}
-      </FormLabel>
+    <SettingsSection
+      id="contacts-visibility-label"
+      title={t('contactsVisibility.title')}
+      data-testid="contacts-visibility"
+    >
       <RadioGroup
         aria-labelledby="contacts-visibility-label"
         value={current}
@@ -76,6 +76,6 @@ export function ContactsVisibilitySetting(): ReactElement | null {
           {t('contactsVisibility.failed')}
         </Typography>
       ) : null}
-    </FormControl>
+    </SettingsSection>
   )
 }

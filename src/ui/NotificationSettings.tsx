@@ -2,20 +2,20 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState, type ReactElement } from 'react'
 
 import {
-  FormControl,
   FormControlLabel,
-  FormLabel,
   Radio,
   RadioGroup,
-  Switch,
-  Typography
+  Switch
 } from '@linagora/twake-mui'
 
 import {
   type NotificationPreferences,
   type NotificationSettings as Levels
 } from '@/domain/notifications'
-import { Stack } from '@/ds/Stack/Stack'
+import {
+  SettingHelper,
+  SettingsSection
+} from '@/ds/SettingsSection/SettingsSection'
 
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
@@ -90,10 +90,10 @@ export function NotificationSettings(): ReactElement {
     device.preferences.browser && device.permission === 'granted'
 
   const choice = (kind: Kind): ReactElement => (
-    <FormControl disabled={!settings || save.isPending}>
-      <FormLabel id={`${labelId}-${kind}`}>
-        {t(`notifications.${kind}`)}
-      </FormLabel>
+    <SettingsSection
+      id={`${labelId}-${kind}`}
+      title={t(`notifications.${kind}`)}
+    >
       <RadioGroup
         aria-labelledby={`${labelId}-${kind}`}
         value={settings?.[kind] ?? 'all'}
@@ -104,6 +104,7 @@ export function NotificationSettings(): ReactElement {
         }}
       >
         <FormControlLabel
+          disabled={!settings || save.isPending}
           value="all"
           control={
             <Radio
@@ -113,6 +114,7 @@ export function NotificationSettings(): ReactElement {
           label={t('notifications.all')}
         />
         <FormControlLabel
+          disabled={!settings || save.isPending}
           value="mentions"
           control={
             <Radio
@@ -124,18 +126,18 @@ export function NotificationSettings(): ReactElement {
           label={t('notifications.mentions')}
         />
       </RadioGroup>
-    </FormControl>
+    </SettingsSection>
   )
 
   return (
-    <Stack gap={2}>
+    <>
       {choice('directMessages')}
       {choice('groups')}
-      <FormControl component="fieldset" disabled={!settings || save.isPending}>
-        <FormLabel component="legend">{t('notifications.events')}</FormLabel>
+      <SettingsSection title={t('notifications.events')}>
         {SWITCHES.map(key => (
           <FormControlLabel
             key={key}
+            disabled={!settings || save.isPending}
             control={
               <Switch
                 checked={settings?.[key] ?? false}
@@ -150,11 +152,8 @@ export function NotificationSettings(): ReactElement {
             label={t(`notifications.${key}`)}
           />
         ))}
-      </FormControl>
-      <FormControl component="fieldset">
-        <FormLabel component="legend">
-          {t('notifications.thisDevice')}
-        </FormLabel>
+      </SettingsSection>
+      <SettingsSection title={t('notifications.thisDevice')}>
         <FormControlLabel
           control={
             <Switch
@@ -177,23 +176,18 @@ export function NotificationSettings(): ReactElement {
         />
         {device.permission === 'denied' ||
         device.permission === 'unsupported' ? (
-          <Typography variant="caption" color="text.secondary" role="status">
+          <SettingHelper role="status">
             {t(`notifications.permission.${device.permission}`)}
-          </Typography>
+          </SettingHelper>
         ) : null}
         {app.notifications.syncWebPush && isBrowserOn ? (
-          <Typography
-            variant="caption"
-            color="text.secondary"
-            role="status"
-            data-testid="closed-tab-notifications"
-          >
+          <SettingHelper role="status" data-testid="closed-tab-notifications">
             {t(
               isPushOn
                 ? 'notifications.closedTab.on'
                 : 'notifications.closedTab.off'
             )}
-          </Typography>
+          </SettingHelper>
         ) : null}
         <FormControlLabel
           control={
@@ -225,7 +219,7 @@ export function NotificationSettings(): ReactElement {
           }
           label={t('notifications.showText')}
         />
-      </FormControl>
-    </Stack>
+      </SettingsSection>
+    </>
   )
 }

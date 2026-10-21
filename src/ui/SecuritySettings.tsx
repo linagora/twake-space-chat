@@ -23,6 +23,10 @@ import { withSsoFallbackWindow } from '@/app/ssoFallbackWindow'
 import { type Device } from '@/domain/encryption'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
+import {
+  SettingHelper,
+  SettingsSection
+} from '@/ds/SettingsSection/SettingsSection'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { ConfirmDialog } from './ConfirmDialog'
@@ -166,9 +170,7 @@ export function SecuritySettings(): ReactElement {
         }
         label={t('settings.privateReceipts')}
       />
-      <Typography variant="body2" color="text.secondary">
-        {t('settings.privateReceiptsHelp')}
-      </Typography>
+      <SettingHelper>{t('settings.privateReceiptsHelp')}</SettingHelper>
       <List data-testid="device-list">
         {devices.map(device => (
           <ListItem
@@ -305,13 +307,8 @@ export function SecuritySettings(): ReactElement {
       <OwnDeviceKey />
       <IgnoredPeople onProblem={setProblem} />
       <RecoveryKeyRow onProblem={setProblem} />
-      <Stack gap={1}>
-        <Typography variant="h6" component="h2">
-          {t('devices.resetTitle')}
-        </Typography>
-        <Typography variant="body2" color="text.secondary">
-          {t('devices.resetExplain')}
-        </Typography>
+      <SettingsSection title={t('devices.resetTitle')}>
+        <SettingHelper>{t('devices.resetExplain')}</SettingHelper>
         {isReset ? (
           <Alert severity="success">
             {newKey
@@ -333,7 +330,7 @@ export function SecuritySettings(): ReactElement {
             </Button>
           </Stack>
         )}
-      </Stack>
+      </SettingsSection>
       <ConfirmDialog
         open={removing !== null}
         title={removing?.title ?? ''}
@@ -442,13 +439,8 @@ function RecoveryKeyRow({
   }
 
   return (
-    <Stack gap={1} data-testid="recovery-key">
-      <Typography variant="h6" component="h2">
-        {t('recoveryKey.title')}
-      </Typography>
-      <Typography variant="body2" color="text.secondary">
-        {t('recoveryKey.explain')}
-      </Typography>
+    <SettingsSection title={t('recoveryKey.title')} data-testid="recovery-key">
+      <SettingHelper>{t('recoveryKey.explain')}</SettingHelper>
       <Stack direction="row" gap={2} align="center">
         <Typography aria-hidden="true">{'\u2022'.repeat(32)}</Typography>
         <Button
@@ -477,7 +469,7 @@ function RecoveryKeyRow({
           void copy()
         }}
       />
-    </Stack>
+    </SettingsSection>
   )
 }
 
@@ -557,14 +549,9 @@ function IgnoredPeople({
     }
   })
   return (
-    <Stack gap={1}>
-      <Typography variant="h6" component="h2">
-        {t('ignored.title')}
-      </Typography>
+    <SettingsSection title={t('ignored.title')}>
       {ignored.length === 0 ? (
-        <Typography variant="body2" color="text.secondary">
-          {t('ignored.none')}
-        </Typography>
+        <SettingHelper>{t('ignored.none')}</SettingHelper>
       ) : (
         <List data-testid="ignored-list">
           {ignored.map(userId => (
@@ -589,7 +576,7 @@ function IgnoredPeople({
           ))}
         </List>
       )}
-    </Stack>
+    </SettingsSection>
   )
 }
 
@@ -609,10 +596,7 @@ function OwnDeviceKey(): ReactElement | null {
   })
   if (!key) return null
   return (
-    <Stack gap={1}>
-      <Typography variant="h6" component="h2">
-        {t('devices.publicKey')}
-      </Typography>
+    <SettingsSection title={t('devices.publicKey')}>
       <Stack direction="row" gap={1} align="center">
         <Typography
           variant="body2"
@@ -632,6 +616,6 @@ function OwnDeviceKey(): ReactElement | null {
         </IconAction>
       </Stack>
       <LiveStatus text={isCopied ? t('info.copied') : ''} />
-    </Stack>
+    </SettingsSection>
   )
 }

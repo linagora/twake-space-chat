@@ -3,6 +3,7 @@ import { type ReactElement } from 'react'
 
 import { FormControlLabel, Switch, Typography } from '@linagora/twake-mui'
 
+import { SettingHelper } from '@/ds/SettingsSection/SettingsSection'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { useChatApp } from './chatAppContext'
@@ -55,9 +56,7 @@ export function AssistantSuggestionsSetting(): ReactElement | null {
         }
         label={t('assistantSuggestions.label')}
       />
-      <Typography variant="body2" color="text.secondary">
-        {t('assistantSuggestions.help')}
-      </Typography>
+      <SettingHelper>{t('assistantSuggestions.help')}</SettingHelper>
       {save.data && !save.data.ok ? (
         <Typography variant="body2" color="error" role="alert">
           {t('assistantSuggestions.failed')}

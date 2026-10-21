@@ -12,6 +12,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { type ArchivedRoom } from '@/domain/roomArchive'
+import { SettingHelper } from '@/ds/SettingsSection/SettingsSection'
 
 import { ConfirmDialog } from './ConfirmDialog'
 import { useChatApp } from './chatAppContext'
@@ -68,7 +69,7 @@ export function ArchiveSettings(): ReactElement {
 
   return (
     <>
-      <Typography color="text.secondary">{t('archive.help')}</Typography>
+      <SettingHelper>{t('archive.help')}</SettingHelper>
       {problem ? (
         <Alert severity="error" role="alert">
           {problem}

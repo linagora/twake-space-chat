@@ -461,6 +461,10 @@
     "status": "todo",
     "note": "Candidate: actionBar (future), compare by eye"
   },
+  "SettingsSection": {
+    "status": "no-figma",
+    "note": "Layout of the Notifications page of Twake [Matrix] (44121:16495)"
+  },
   "SettingsList": {
     "status": "todo",
     "note": "Candidate: the page ❖ List"
