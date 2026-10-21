@@ -365,8 +365,8 @@ function MessageItemView({
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   const { data: rooms } = useQuery(roomListQuery(app, accountKey))
-  const isEncryptedRoom =
-    rooms?.find(entry => entry.room.id === roomId)?.room.isEncrypted === true
+  const listedRoom = rooms?.find(entry => entry.room.id === roomId)?.room
+  const isEncryptedRoom = listedRoom?.isEncrypted === true
   // A link by alias opens a room of the list; an unknown one stays a link
   const parseLink = (href: string): ParsedPermalink | null => {
     const link = parsePermalink(href, window.location.origin)
@@ -426,6 +426,7 @@ function MessageItemView({
       data-testid="message"
       isOwn={message.isOwn}
       isFirstOfGroup={isFirstOfGroup}
+      isHideAuthor={listedRoom?.kind === 'direct'}
       author={message.senderName}
       anchorId={`message-${message.id}`}
       isHighlighted={isHighlighted}

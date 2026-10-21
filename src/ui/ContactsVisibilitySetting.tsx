@@ -1,19 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type ReactElement } from 'react'
 
-import {
-  FormControl,
-  FormControlLabel,
-  FormLabel,
-  Radio,
-  RadioGroup,
-  Typography
-} from '@linagora/twake-mui'
+import { FormControl, RadioGroup, Typography } from '@linagora/twake-mui'
 
 import {
   CONTACTS_VISIBILITIES,
   parseContactsVisibility
 } from '@/domain/contactsVisibility'
+import { ProfileCard, ProfileChoice } from '@/ds/ProfileCard/ProfileCard'
 
 import { useChatApp } from './chatAppContext'
 import { chatKeys } from './queries'
@@ -46,31 +40,32 @@ export function ContactsVisibilitySetting(): ReactElement | null {
 
   return (
     <FormControl data-testid="contacts-visibility">
-      <FormLabel id="contacts-visibility-label">
-        {t('contactsVisibility.title')}
-      </FormLabel>
-      <RadioGroup
-        aria-labelledby="contacts-visibility-label"
-        value={current}
-        onChange={(_event, value) => {
-          save.mutate(value)
-        }}
+      <Typography
+        id="contacts-visibility-label"
+        variant="subtitle1"
+        component="h3"
+        gutterBottom
       >
-        {CONTACTS_VISIBILITIES.map(choice => (
-          <FormControlLabel
-            key={choice}
-            value={choice}
-            control={
-              <Radio
-                slotProps={{
-                  input: { 'data-testid': `visibility-${choice}` } as object
-                }}
-              />
-            }
-            label={t(`contactsVisibility.${choice}`)}
-          />
-        ))}
-      </RadioGroup>
+        {t('contactsVisibility.title')}
+      </Typography>
+      <ProfileCard>
+        <RadioGroup
+          aria-labelledby="contacts-visibility-label"
+          value={current}
+          onChange={(_event, value) => {
+            save.mutate(value)
+          }}
+        >
+          {CONTACTS_VISIBILITIES.map(choice => (
+            <ProfileChoice
+              key={choice}
+              value={choice}
+              label={t(`contactsVisibility.${choice}`)}
+              inputTestId={`visibility-${choice}`}
+            />
+          ))}
+        </RadioGroup>
+      </ProfileCard>
       {save.data && !save.data.ok ? (
         <Typography variant="body2" color="error" role="alert">
           {t('contactsVisibility.failed')}

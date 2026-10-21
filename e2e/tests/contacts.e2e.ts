@@ -351,6 +351,14 @@ test('a user adds a contact by hand and shares their invitation link', async fix
   await expect(screen.getByTestId('invite-dialog')).toContainText(
     /Copied|The browser refused the copy/
   )
+  // One X closes it (review V4): no Close button next to the action
+  const invite = screen.getByRole('dialog')
+  await expect(invite.getByRole('button', { name: 'Close' })).toHaveCount(1)
+  await expect(invite.getByRole('button', { name: 'Close' })).not.toHaveText(
+    'Close'
+  )
+  await invite.getByRole('button', { name: 'Close' }).click()
+  await expect(invite).toHaveCount(0)
 })
 
 test('a contact renamed from the info of a direct room keeps that name there', async fixtures => {

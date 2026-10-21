@@ -6,13 +6,13 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
   TextField,
   Typography
 } from '@linagora/twake-mui'
 
 import { parseMatrixUserId } from '@/domain/roomManagement'
 
+import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { useChatApp } from './chatAppContext'
 import { addressBookQuery } from './queries'
 import { useI18n } from './useI18n'
@@ -62,7 +62,9 @@ export function NewContactDialog({
 
   return (
     <Dialog open size="small" aria-labelledby={titleId} onClose={onClose}>
-      <DialogTitle id={titleId}>{t('contacts.newTitle')}</DialogTitle>
+      <ClosableDialogTitle id={titleId} onClose={onClose}>
+        {t('contacts.newTitle')}
+      </ClosableDialogTitle>
       <DialogContent>
         <TextField
           fullWidth
@@ -105,7 +107,6 @@ export function NewContactDialog({
         ) : null}
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>{t('common.cancel')}</Button>
         <Button
           variant="contained"
           data-testid="new-contact-save"

@@ -5446,6 +5446,59 @@ The mockup (« create new contact ») has First name, Last name and Username. To
   the token is dropped, so the button, the reading back to a linked message
   and the search stop at once. A failed probe keeps the button.
 
+## D291. A direct room no longer turns into a group, nor is made twice (asked by Bob, 2026-10-21; updates D75)
+
+- A DM is a DM only through `m.direct` (or `is_dm` of sliding sync, itself read
+  from `m.direct`). Every write to `m.direct` (new direct room, accepted
+  invitation, repair of a room another client accepted) started from the local
+  copy, which is empty until the sync brings the account data: the write then
+  wiped every other conversation, which read as a group of two.
+- Writes now start from the server copy (`getAccountDataFromServer`), merged
+  with the local one. « Message » on a person also reuses the room of an
+  `is_direct` invitation that `m.direct` lacks, instead of making a second one.
+
+## D292. A changed identity is a line in the conversation, pinned again as it shows (asked by Clément, 2026-10-21; replaces the banner of D284, updates D75)
+
+- The banner above the composer asked the user to accept something that never
+  blocked them: matrix-js-sdk sends to a user whose identity changed unless
+  that user was verified (`errorOnVerifiedUserProblems` is off).
+- The new identity is pinned again (`approveIdentity`, the path of D284) as
+  the line « X has new security keys (new device or new sign-in) » shows,
+  after the messages, like the request card of the assistant. The identity is
+  never marked verified.
+- The line stays in the screen after the pin (`IdentityLines`), as the room
+  no longer reports the person once pinned.
+- The assistant of the user has no line and is not pinned here:
+  `watchMyAssistantKeys` trusts only what ToM attests.
+
+## D293. Status icons of a room row at 12 px (asked by Swann, 2026-10-21; updates D187)
+
+The encryption, pin and mute marks beside a room name are 12 px, the icon size of the Twake UI library, so they no longer stand out. Their accessible names are unchanged.
+
+## D294. One card for every empty area (asked by Swann, 2026-10-21; updates D186)
+
+The empty channel of Twake Space, the pane with nothing selected and the new
+chat card share one surface, border, radius and spacing (`emptyCardSx` in
+`ds/EmptyConversation`), as the « Congratulations on your new chat! » card.
+`EmptyState` and `CenteredState` (with an illustration) draw it too.
+## D295. Own profile screen redone as the Twake profile page (asked by Swann, 2026-10-21; updates D239)
+
+The own profile of the settings follows the Figma Profile page: avatar, name and Matrix id with a blue copy icon, a thin-outlined card of rows (Status, Invite a friend, Edit) with chevrons, then the e-mail and phone visibility as a card of rows where the chosen one ends with a blue check. No shadow, no heavy fill. The card (`ui/ProfileCard`) is local to this page: the shared settings layout belongs to another change. Behaviour is unchanged.
+## D296. The people picker keeps its search in view; « Assign roles » lists every member (asked by Clément, 2026-10-21; completes D187)
+
+- The search field of `PeopleSelect` is sticky at the top of the dialog
+  (`Stack sticky`): it stays in view while the list scrolls, in every dialog
+  that uses the picker.
+- « Assign roles » lists all the members. Those whose role cannot change
+  (`canChangeRole`: creator, same or higher level, invited) are greyed, not
+  pickable, with their role at the end of the row, so the list is never empty.
+## D297. No sender name or avatar in a one-to-one room (asked by Bob, 2026-10-21; updates D190)
+
+In a direct room (`Room.kind === 'direct'`) the messages of the other person show neither their name nor their avatar, and the bubble no longer leaves a gap for the avatar: with two people the author is known. Groups, channels and broadcasts are unchanged (`MessageBubble` `isHideAuthor`, set by `MessageItem`).
+## D298. Dialogs close with the X in their corner, the footer holds the action (asked by Swann, 2026-10-21; updates D257)
+
+Review V4, point 2: no « Close » / « Cancel » button beside the action. Every dialog has the X at the top right (`ui/ClosableDialogTitle`, an `IconAction` named « Close », beside the heading so the heading alone names the dialog); the footer keeps its actions only. A confirm is one action plus the X. Kept: « Decline » of an incoming verification (a real answer, not a way out).
+
 ## Dxxx. The name given to a contact shows everywhere (asked by Clément, 2026-10-21; completes D233)
 
 - The name a user gives a person in « Edit » (address book of ToM) now shows

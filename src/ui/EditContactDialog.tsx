@@ -7,10 +7,10 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
   TextField
 } from '@linagora/twake-mui'
 
+import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { addressBookQuery } from './queries'
@@ -67,7 +67,9 @@ export function EditContactDialog({
       data-testid="edit-contact"
       onClose={onClose}
     >
-      <DialogTitle id={titleId}>{t('info.edit')}</DialogTitle>
+      <ClosableDialogTitle id={titleId} onClose={onClose}>
+        {t('info.edit')}
+      </ClosableDialogTitle>
       <DialogContent>
         <TextField
           fullWidth
@@ -86,7 +88,6 @@ export function EditContactDialog({
         ) : null}
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>{t('common.cancel')}</Button>
         <Button
           variant="contained"
           data-testid="edit-contact-save"

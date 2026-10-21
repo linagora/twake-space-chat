@@ -83,6 +83,36 @@ export function directPeerGuess(
   return guess && guess !== userId ? guess : undefined
 }
 
+/**
+ * Writes `roomId` under `userId` in `m.direct`. The account data is a whole
+ * map: it is written from the server copy, not only the local one, which is
+ * empty until the sync brings it, and would wipe every other conversation
+ * (they would then read as groups, and a second room be made with the person).
+ */
+export async function addDirectRoom(
+  client: MatrixClient,
+  userId: string,
+  roomId: string
+): Promise<void> {
+  const local = readDirectRooms(client)
+  const fromServer: unknown = await client
+    .getAccountDataFromServer(EventType.Direct)
+    .catch(() => null)
+  const direct: Record<string, string[]> = { ...local }
+  if (isRecord(fromServer)) {
+    for (const id of Object.keys(fromServer)) {
+      direct[id] = [
+        ...new Set([...readTexts(fromServer, id), ...(direct[id] ?? [])])
+      ]
+    }
+  }
+  if (direct[userId]?.includes(roomId)) return
+  await client.setAccountData(EventType.Direct, {
+    ...direct,
+    [userId]: [...(direct[userId] ?? []), roomId]
+  })
+}
+
 /** A rule that notifies nothing: no action, or the old `dont_notify`. */
 function isSilent(rule: PushRule): boolean {
   return (
