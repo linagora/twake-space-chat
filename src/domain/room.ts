@@ -15,6 +15,8 @@ export interface Room {
    * timeline carries the messages of its Chat tab (DECISION.md, D2).
    */
   isSpace: boolean
+  /** The other person of a direct room (`m.direct`); absent for any other. */
+  directUserId?: string
   /**
    * A voice room (DECISION.md D61): its call is always open, joined and left
    * from its row of the list. Absent from a list kept by an older session.

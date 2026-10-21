@@ -63,6 +63,26 @@ export function readDirectRooms(
   )
 }
 
+/** The other person of each direct room, from `m.direct`. */
+export function directUserByRoom(
+  direct: Record<string, string[]>
+): Map<string, string> {
+  return new Map(
+    Object.entries(direct).flatMap(([userId, ids]) =>
+      ids.map(roomId => [roomId, userId] as const)
+    )
+  )
+}
+
+/** The other person of a direct room missing from `m.direct`: its members. */
+export function directPeerGuess(
+  room: { guessDMUserId(): string } | null,
+  userId: string
+): string | undefined {
+  const guess = room?.guessDMUserId()
+  return guess && guess !== userId ? guess : undefined
+}
+
 /**
  * Writes `roomId` under `userId` in `m.direct`. The account data is a whole
  * map: it is written from the server copy, not only the local one, which is

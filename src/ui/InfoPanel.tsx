@@ -176,7 +176,10 @@ export function InfoPanel({
   )
   const contactId = contactEntry?.contactId
   const canEditContact =
-    contactId !== undefined && app.contacts.updateContact !== null
+    contact !== undefined &&
+    (contactId !== undefined
+      ? app.contacts.updateContact !== null
+      : app.contacts.addContact !== null)
   const composeMail = useComposeMail()
   const [blockProblem, setBlockProblem] = useState<string | null>(null)
   // The owner of the room invites their assistant (D27); once in, no entry.
@@ -321,9 +324,7 @@ export function InfoPanel({
         info={info}
         isDirect={isDirect}
         contact={
-          canEditContact && contact && contactId
-            ? { userId: contact.userId, contactId }
-            : undefined
+          canEditContact ? { userId: contact.userId, contactId } : undefined
         }
         isSpace={isSpace}
         isEncrypted={listedRoom?.isEncrypted === true}

@@ -137,6 +137,8 @@ export function findFirstUnreadId(
 export interface RoomInfo {
   roomId: string
   name: string
+  /** The other person of a direct room (`m.direct`); absent for any other. */
+  directUserId?: string
   /** `mxc://` URI of the avatar. */
   avatarUrl: string | null
   memberCount: number

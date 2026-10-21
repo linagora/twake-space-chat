@@ -5519,6 +5519,17 @@ with a confirmation).
   (`IconAction`, named « Forget » by its tooltip) beside it.
 - Each archived room is a row with a divider.
 
+## D302. The name given to a contact shows everywhere (asked by Clément, 2026-10-21; completes D233)
+
+- The name a user gives a person in « Edit » (address book of ToM) now shows
+  in the room list, the header and the senders of messages, not only in the
+  info panel. `ChatApp` reads it (`contactNames`, at most once a minute,
+  reset by a change) and `fetchRoomList` / `fetchChatView` apply it;
+  `Room.directUserId` and `RoomInfo.directUserId` (from `m.direct`) say whose
+  name a direct room takes.
+- « Edit » is offered for any direct conversation: a person not in the
+  address book is added to it under that name.
+- Not yet: names inside replies, mentions, reactions and thread summaries.
 ## Dxxx. Settings pages follow the hierarchy of Notifications (asked by Swann, 2026-10-21; updates D32)
 
 Every settings page uses the layout of the Notifications page: the page title, bold section headings (`SettingsSection` in `src/ds/SettingsSection`), regular labels with their control first, a small muted helper (`SettingHelper`) under the setting it explains, sections 16 px apart and controls 8 px under their heading. The list of settings draws its icons in the secondary text colour, and the chosen item on the select state (`action.selected`) with the primary blue for icon and label.
