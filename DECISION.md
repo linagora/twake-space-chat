@@ -5383,7 +5383,7 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
   the stack; `identity-reset.e2e.ts` the reset of the app and the unlock of
   the next device from the key kept by ToM.
 
-## D283. The identity alert shows once, in plain words, and accepts in one press (asked by Clément, 2026-10-21; updates D75)
+## D284. The identity alert shows once, in plain words, and accepts in one press (asked by Clément, 2026-10-21; updates D75)
 
 - The designer did not understand the same warning twice: a banner above the
   composer (« View ») and a card in Contact info (« Accept »).
@@ -5392,8 +5392,9 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
 - The text says what happened: « X reset their encryption keys (new device
   or new sign-in). If you expected it, press OK. » The device is never shown
   as verified by this press.
+<<<<<<< HEAD
 
-## D284. The requester cancels a pending assistant request (asked by Clément, 2026-10-21; completes D132)
+## D285. The requester cancels a pending assistant request (asked by Clément, 2026-10-21; completes D132)
 
 - The card « You asked to bring your assistant… » has a « Cancel request »
   button while the request waits for the other member.
@@ -5401,3 +5402,15 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
   (`requested: false` on `app.twake.chat.assistant_request`, no new
   protocol): the other member no longer sees it as pending. Nothing is kicked
   when the assistant is not a member yet.
+=======
+
+## D284. The tabs keep the open room (asked by Clément, feedback of designer Bob, 2026-10-21; updates D182, D187)
+
+- On a wide screen, Contacts, Chat and Activity of the bottom bar change the
+  left pane only: with a room open, they go to `/rooms/:id/contacts`,
+  `/rooms/:id/activity` and `/rooms/:id`, the room staying in the centre with
+  its address (as Create does, `/rooms/:id/new/...`, D187). Before, they went
+  to `/contacts`, `/activity` and `/`, which closed the room.
+- On a narrow screen, one pane shows at a time: the tabs still replace the
+  room with the list. Outside a room nothing changes.
+>>>>>>> origin/main
