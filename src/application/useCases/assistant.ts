@@ -500,7 +500,11 @@ export function makeRemoveAssistant(deps: {
             )
           : await roomManagement.saveAssistantAnswer(roomId, assistantId, false)
         if (!saved.ok) return saved
-        return roomManagement.saveMemberRemoval(roomId, assistantId)
+        // A request still pending has no member to take out
+        const members = await roomManagement.fetchMembers(roomId)
+        return members.some(member => member.userId === assistantId)
+          ? roomManagement.saveMemberRemoval(roomId, assistantId)
+          : saved
       },
       errorCode => ({ name: 'assistant_remove_failed', roomId, errorCode })
     )
