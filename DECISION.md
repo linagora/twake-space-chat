@@ -5392,7 +5392,6 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
 - The text says what happened: « X reset their encryption keys (new device
   or new sign-in). If you expected it, press OK. » The device is never shown
   as verified by this press.
-<<<<<<< HEAD
 
 ## D285. The requester cancels a pending assistant request (asked by Clément, 2026-10-21; completes D132)
 
@@ -5402,7 +5401,6 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
   (`requested: false` on `app.twake.chat.assistant_request`, no new
   protocol): the other member no longer sees it as pending. Nothing is kicked
   when the assistant is not a member yet.
-=======
 
 ## D284. The tabs keep the open room (asked by Clément, feedback of designer Bob, 2026-10-21; updates D182, D187)
 
@@ -5413,4 +5411,3 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
   to `/contacts`, `/activity` and `/`, which closed the room.
 - On a narrow screen, one pane shows at a time: the tabs still replace the
   room with the list. Outside a room nothing changes.
->>>>>>> origin/main
