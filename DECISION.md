@@ -5404,3 +5404,7 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
   or new sign-in). If you expected it, press OK. » The device is never shown
   as verified by this press.
 >>>>>>> origin/main
+
+## D285. The picture of a profile opens large (2026-10-21)
+
+A press on the avatar in the profile pane (`?user=`, a member) shows it across the pane with the name on it, as in the room info; a second press brings it back. Not for the assistant. Feedback of Bob.
