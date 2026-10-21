@@ -5474,3 +5474,10 @@ The mockup (« create new contact ») has First name, Last name and Username. To
 ## D293. Status icons of a room row at 12 px (asked by Swann, 2026-10-21; updates D187)
 
 The encryption, pin and mute marks beside a room name are 12 px, the icon size of the Twake UI library, so they no longer stand out. Their accessible names are unchanged.
+
+## D294. One card for every empty area (asked by Swann, 2026-10-21; updates D186)
+
+The empty channel of Twake Space, the pane with nothing selected and the new
+chat card share one surface, border, radius and spacing (`emptyCardSx` in
+`ds/EmptyConversation`), as the « Congratulations on your new chat! » card.
+`EmptyState` and `CenteredState` (with an illustration) draw it too.
