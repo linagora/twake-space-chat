@@ -5474,3 +5474,9 @@ The mockup (« create new contact ») has First name, Last name and Username. To
 ## D293. Status icons of a room row at 12 px (asked by Swann, 2026-10-21; updates D187)
 
 The encryption, pin and mute marks beside a room name are 12 px, the icon size of the Twake UI library, so they no longer stand out. Their accessible names are unchanged.
+
+## Dxxx. The video of a message has three sizes and a banner slot (asked by Swann, 2026-10-21; updates D227)
+
+The video of a message (`ds/VideoPreview`) keeps its place in the message and can become a compact player (floating, bottom right, above the composer), an expanded one (centred over a dimmed page, aspect ratio kept) or the whole screen (Fullscreen API on the box, a fixed box when the browser refuses). It is the same `<video>` in all four, only its box changes, so the position and the play state are kept. The resize buttons sit in a bar at the top of the player; closing the expanded or full screen returns to the previous size, Escape too.
+
+The information banner (message and one action button, over the top of the video, clear of the controls) is a `banner` prop of the player; no message passes one yet, as the mockup does not say which information it carries.
