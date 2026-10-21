@@ -364,6 +364,7 @@
     "notifications": "Notifications",
     "readMore": "Lire la suite",
     "encryptedHelp": "Seuls les membres peuvent lire les messages. Une fois activé, il ne peut plus être désactivé.",
+    "encryptedDirectHelp": "Le chiffrement protège les messages contre la lecture par des tiers. Une fois activé, il ne peut plus être désactivé, et l'assistant cesse de lire cette conversation.",
     "done": "Terminé",
     "topicHelp": "Vous pouvez ajouter une description facultative à votre groupe.",
     "administration": "Administration",

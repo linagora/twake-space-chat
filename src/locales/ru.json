@@ -364,6 +364,7 @@
     "notifications": "Уведомления",
     "readMore": "Читать далее",
     "encryptedHelp": "Только участники могут читать сообщения. После включения его нельзя отключить.",
+    "encryptedDirectHelp": "Шифрование защищает сообщения от чтения посторонними. После включения его нельзя отключить, и ассистент перестанет читать этот чат.",
     "done": "Done",
     "topicHelp": "You can provide an optional description for your group.",
     "administration": "Administration",
