@@ -30,6 +30,7 @@ import {
   levelOfRole,
   type MemberRole
 } from '@/domain/roomManagement'
+import { HeroPhoto, PhotoButton } from '@/ds/HeroPhoto/HeroPhoto'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { BotBadge } from '@/ds/MessageBubble/MessageBubble'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
@@ -58,6 +59,7 @@ import {
   roomListQuery
 } from './queries'
 import { useI18n } from './useI18n'
+import { useMediaUrl } from './useMediaUrl'
 import { useMyBot, useIsMyAssistant } from './useMyBot'
 import { useOwnProfileEdit } from './useOwnProfileEdit'
 import { useSidePaneLevel } from './useSidePaneLevel'
@@ -98,6 +100,7 @@ export function ProfilePanel({
   const [problem, setProblem] = useState<string | null>(null)
   const [isRemoving, setIsRemoving] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
+  const [isPhotoLarge, setIsPhotoLarge] = useState(false)
   const ownEdit = useOwnProfileEdit()
   const ownProfile = useOwnProfile()
   const commonSettingsUrl = app.settings.commonSettingsUrl
@@ -139,6 +142,11 @@ export function ProfilePanel({
     !member.isInvited &&
     permissions !== undefined &&
     canManageMember(member, permissions, isSelf)
+  const avatarUrl = isSelf
+    ? ownProfile.mxcUrl
+    : (member?.avatarUrl ?? person?.avatarUrl ?? null)
+  // A press on the picture shows it across the pane, as in the room info
+  const largePhoto = useMediaUrl(isPhotoLarge ? avatarUrl : null, 640)
   const canSetRole =
     member !== undefined &&
     permissions !== undefined &&
@@ -265,45 +273,78 @@ export function ProfilePanel({
           }}
         />
       ) : null}
-      <PanelHero
-        paddingY={2}
-        avatar={
-          <PersonAvatar
-            name={name}
-            mxcUrl={
-              isSelf
-                ? ownProfile.mxcUrl
-                : (member?.avatarUrl ?? person?.avatarUrl ?? null)
-            }
-            size={112}
-            isAssistant={assistant.isUser(userId)}
-          />
-        }
-      >
-        <Typography variant="h4" component={level === 1 ? 'h2' : 'h3'}>
-          {name}
-          {isBot ? <BotBadge label={t('profile.bot')} /> : null}
-          {myBot?.userId === userId ? (
-            <span data-testid="verified-by-twake">
-              <BotBadge label={t('assistant.verifiedByTwake')} />
-            </span>
-          ) : null}
-        </Typography>
-        {status ? (
-          <Typography variant="body2" data-testid="profile-status">
-            {status}
-          </Typography>
-        ) : null}
-        {presenceText ? (
-          <Typography
-            variant="body2"
-            color="text.secondary"
-            data-testid="profile-presence"
+      {isPhotoLarge && largePhoto ? (
+        // HeroPhoto climbs 24 px up to the header: give them back
+        <Stack paddingY={3}>
+          <HeroPhoto
+            src={largePhoto}
+            label={t('info.photoSmall')}
+            onClick={() => {
+              setIsPhotoLarge(false)
+            }}
           >
-            {presenceText}
+            <Typography
+              variant="h4"
+              component={level === 1 ? 'h2' : 'h3'}
+              color="inherit"
+            >
+              {name}
+            </Typography>
+          </HeroPhoto>
+        </Stack>
+      ) : (
+        <PanelHero
+          paddingY={2}
+          avatar={
+            avatarUrl && !assistant.isUser(userId) ? (
+              <PhotoButton
+                label={t('info.photoLarge')}
+                onClick={() => {
+                  setIsPhotoLarge(true)
+                }}
+              >
+                <PersonAvatar
+                  name={name}
+                  mxcUrl={avatarUrl}
+                  size={112}
+                  inButton
+                />
+              </PhotoButton>
+            ) : (
+              <PersonAvatar
+                name={name}
+                mxcUrl={avatarUrl}
+                size={112}
+                isAssistant={assistant.isUser(userId)}
+              />
+            )
+          }
+        >
+          <Typography variant="h4" component={level === 1 ? 'h2' : 'h3'}>
+            {name}
+            {isBot ? <BotBadge label={t('profile.bot')} /> : null}
+            {myBot?.userId === userId ? (
+              <span data-testid="verified-by-twake">
+                <BotBadge label={t('assistant.verifiedByTwake')} />
+              </span>
+            ) : null}
           </Typography>
-        ) : null}
-      </PanelHero>
+          {status ? (
+            <Typography variant="body2" data-testid="profile-status">
+              {status}
+            </Typography>
+          ) : null}
+          {presenceText ? (
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              data-testid="profile-presence"
+            >
+              {presenceText}
+            </Typography>
+          ) : null}
+        </PanelHero>
+      )}
       {isSelf ? null : (
         <PanelTiles>
           {/* In a direct room, the user already writes to that person: no

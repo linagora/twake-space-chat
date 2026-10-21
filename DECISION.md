@@ -5425,6 +5425,10 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
 - The rule of the chips is `isInView` (`src/domain/roomListView.ts`).
 
 
-## D288 (2026-10-21): « New contact » asks first name, last name and Matrix ID
+## D288. The picture of a profile opens large (2026-10-21)
+
+A press on the avatar in the profile pane (`?user=`, a member) shows it across the pane with the name on it, as in the room info; a second press brings it back. Not for the assistant. Feedback of Bob.
+
+## D289 (2026-10-21): « New contact » asks first name, last name and Matrix ID
 
 The mockup (« create new contact ») has First name, Last name and Username. ToM address book keeps one `display_name` per contact, so the dialog joins the two names; no e-mail or phone field is added, as ToM would not store it.
