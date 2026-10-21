@@ -5474,3 +5474,10 @@ The mockup (« create new contact ») has First name, Last name and Username. To
 ## D293. Status icons of a room row at 12 px (asked by Swann, 2026-10-21; updates D187)
 
 The encryption, pin and mute marks beside a room name are 12 px, the icon size of the Twake UI library, so they no longer stand out. Their accessible names are unchanged.
+
+## Dxxx. The encryption switch is on the card of the contact (asked by Clément, 2026-10-21; design review V4 of Swann, item 9; updates D203, D273)
+
+- Swann: « Add an Enable end-to-end encryption setting to the chat's contact information. Display it only when encryption is supported for that conversation. Use the Twake toggle component with brief helper text. »
+- In the info of a direct conversation, under the card of the person, an « End-to-end encryption » switch shows when the user may send `m.room.encryption` (same rule as D273: never a public room). Turning it on encrypts the room at once; Matrix cannot turn it off, so the switch then stays on and greyed. Without the right, nothing shows.
+- The helper text says encryption protects the messages from being read by others, that it is for good, and that the assistant stops reading the chat (a direct conversation starts in the clear, D203).
+- The pen of a direct conversation now edits the name in the address book only; the switch of a group stays in its « Edit ».

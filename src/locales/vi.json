@@ -364,6 +364,7 @@
     "notifications": "Thông báo",
     "readMore": "Xem thêm",
     "encryptedHelp": "Chỉ thành viên mới đọc được tin nhắn. Đã bật thì không thể tắt.",
+    "encryptedDirectHelp": "Mã hóa bảo vệ tin nhắn khỏi bị người khác đọc. Đã bật thì không thể tắt, và trợ lý sẽ không đọc cuộc trò chuyện này nữa.",
     "done": "Done",
     "topicHelp": "You can provide an optional description for your group.",
     "administration": "Administration",

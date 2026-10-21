@@ -14,7 +14,8 @@ import {
   Link,
   Magnifier,
   Email,
-  Previous
+  Previous,
+  Shield
 } from '@linagora/twake-icons'
 import {
   Button,
@@ -47,9 +48,10 @@ import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { Loading } from '@/ds/Loading/Loading'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
-import { ClampedText, PanelCard } from '@/ds/PanelCard/PanelCard'
+import { ClampedText, PanelCard, PanelSurface } from '@/ds/PanelCard/PanelCard'
 import { PanelTile, PanelTiles } from '@/ds/PanelTile/PanelTile'
 import { Stack } from '@/ds/Stack/Stack'
+import { ToggleRow } from '@/ds/ToggleRow/ToggleRow'
 import { ChatBubble, MoreVert, NotificationsOff, Videocam } from '@/ds/icons'
 
 import { BlockAction } from './BlockAction'
@@ -200,6 +202,18 @@ export function InfoPanel({
         queryKey: chatKeys.members(accountKey, roomId)
       })
   })
+  // Encryption goes on for good, from the card of the contact (D203, Dxxx)
+  const encryptRoom = useMutation({
+    mutationFn: async () => {
+      const result = await app.rooms.encryptRoom(roomId, 'pointer')
+      if (!result.ok) throw new Error(result.error)
+    },
+    onError: error => {
+      setBlockProblem(
+        t('settings.failed', { reason: describeError(t, error.message) })
+      )
+    }
+  })
   const setLevel = useMutation({
     mutationFn: (level: NotificationLevel) =>
       app.rooms.setNotificationLevel(roomId, level, 'pointer'),
@@ -258,15 +272,11 @@ export function InfoPanel({
       actions={
         <>
           {/* Who may change the room finds it at once, not under its tabs */}
-          {/* One « Edit » for a direct conversation: the name of the person
-              when they are in the address book, and the encryption (D203) */}
+          {/* A direct conversation has one « Edit »: the name of the person
+              when they are in the address book (its encryption is a switch
+              of the card, Dxxx) */}
           {view?.info &&
-          (isDirect
-            ? canEditContact ||
-              (permissions?.canEditSettings &&
-                permissions.canEncrypt &&
-                listedRoom.isEncrypted !== true)
-            : permissions?.canEditSettings) ? (
+          (isDirect ? canEditContact : permissions?.canEditSettings) ? (
             <Button
               size="small"
               data-testid="info-edit"
@@ -478,6 +488,23 @@ export function InfoPanel({
                 onFailed={setBlockProblem}
               />
             </ContactCard>
+            {permissions?.canEncrypt ? (
+              <PanelSurface>
+                <ToggleRow
+                  icon={<Icon icon={Shield} />}
+                  label={t('create.encrypted')}
+                  help={t('info.encryptedDirectHelp')}
+                  checked={listedRoom.isEncrypted === true}
+                  disabled={
+                    listedRoom.isEncrypted === true || encryptRoom.isPending
+                  }
+                  data-testid="info-encrypted"
+                  onChange={() => {
+                    encryptRoom.mutate()
+                  }}
+                />
+              </PanelSurface>
+            ) : null}
             {blockProblem ? (
               <Stack paddingX={2}>
                 <Alert

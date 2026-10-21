@@ -364,6 +364,7 @@
     "notifications": "Notificaciones",
     "readMore": "Leer más",
     "encryptedHelp": "Solo los miembros pueden leer los mensajes. Una vez activado, no se puede desactivar.",
+    "encryptedDirectHelp": "El cifrado protege los mensajes para que otros no puedan leerlos. Una vez activado, no se puede desactivar, y el asistente deja de leer este chat.",
     "done": "Done",
     "topicHelp": "You can provide an optional description for your group.",
     "administration": "Administration",
