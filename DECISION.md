@@ -5383,7 +5383,8 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
   the stack; `identity-reset.e2e.ts` the reset of the app and the unlock of
   the next device from the key kept by ToM.
 
-## D283. The tabs keep the open room (asked by Clément, feedback of designer Bob, 2026-10-21; updates D182, D187)
+<<<<<<< HEAD
+## D284. The tabs keep the open room (asked by Clément, feedback of designer Bob, 2026-10-21; updates D182, D187)
 
 - On a wide screen, Contacts, Chat and Activity of the bottom bar change the
   left pane only: with a room open, they go to `/rooms/:id/contacts`,
@@ -5392,3 +5393,14 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
   to `/contacts`, `/activity` and `/`, which closed the room.
 - On a narrow screen, one pane shows at a time: the tabs still replace the
   room with the list. Outside a room nothing changes.
+=======
+## D284. The identity alert shows once, in plain words, and accepts in one press (asked by Clément, 2026-10-21; updates D75)
+
+- The designer did not understand the same warning twice: a banner above the
+  composer (« View ») and a card in Contact info (« Accept »).
+- Only the banner stays. Its button is now « OK » and accepts the identity
+  at once (`approveIdentity`); the card of Contact info is gone.
+- The text says what happened: « X reset their encryption keys (new device
+  or new sign-in). If you expected it, press OK. » The device is never shown
+  as verified by this press.
+>>>>>>> origin/main
