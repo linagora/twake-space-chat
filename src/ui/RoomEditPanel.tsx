@@ -41,7 +41,7 @@ import { useMediaUrl } from './useMediaUrl'
  * public page D178, Scribe D215), « Assign roles » and the danger zone. A
  * direct conversation keeps the picture of the other person: it edits their
  * name in the address book, when they are in it (its encryption is a switch
- * of the info, Dxxx).
+ * of the info, D299).
  */
 export function RoomEditPanel({
   info,

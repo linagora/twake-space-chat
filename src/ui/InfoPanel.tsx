@@ -202,7 +202,7 @@ export function InfoPanel({
         queryKey: chatKeys.members(accountKey, roomId)
       })
   })
-  // Encryption goes on for good, from the card of the contact (D203, Dxxx)
+  // Encryption goes on for good, from the card of the contact (D203, D299)
   const encryptRoom = useMutation({
     mutationFn: async () => {
       const result = await app.rooms.encryptRoom(roomId, 'pointer')
@@ -274,7 +274,7 @@ export function InfoPanel({
           {/* Who may change the room finds it at once, not under its tabs */}
           {/* A direct conversation has one « Edit »: the name of the person
               when they are in the address book (its encryption is a switch
-              of the card, Dxxx) */}
+              of the card, D299) */}
           {view?.info &&
           (isDirect ? canEditContact : permissions?.canEditSettings) ? (
             <Button

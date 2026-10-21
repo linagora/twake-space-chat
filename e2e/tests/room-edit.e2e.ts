@@ -1,7 +1,7 @@
 // The pen of the info of a room (D104): its picture, name and description,
 // changed in the right panel (D236) by who may, absent for the others. A direct message
 // keeps the name of the other person; its encryption is a switch of the info,
-// for good (D203, Dxxx), and it is never left either (D109).
+// for good (D203, D299), and it is never left either (D109).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
