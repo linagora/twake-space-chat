@@ -129,6 +129,12 @@
     "sendFilesTitle": "%{smart_count} Datei senden |||| %{smart_count} Dateien senden",
     "caption": "Bildunterschrift hinzufügen",
     "video": "Video %{name}",
+    "videoPlayer": {
+      "compact": "Mini-Player",
+      "expand": "Vergrößern",
+      "fullscreen": "Vollbild",
+      "back": "Zurück zur vorherigen Größe"
+    },
     "sendFailed": "Die Nachricht wurde nicht gesendet. %{reason}",
     "notReady": "Der Raum wird noch geladen, versuchen Sie es gleich noch einmal.",
     "replyInThread": "Im Thread antworten",

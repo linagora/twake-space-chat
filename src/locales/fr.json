@@ -129,6 +129,12 @@
     "sendFilesTitle": "Envoyer %{smart_count} fichier |||| Envoyer %{smart_count} fichiers",
     "caption": "Ajouter une légende",
     "video": "Vidéo %{name}",
+    "videoPlayer": {
+      "compact": "Mini-lecteur",
+      "expand": "Agrandir",
+      "fullscreen": "Plein écran",
+      "back": "Revenir à la taille précédente"
+    },
     "sendFailed": "Le message n'a pas été envoyé. %{reason}",
     "notReady": "La conversation se charge encore, réessayez dans un instant.",
     "replyInThread": "Répondre dans le fil",

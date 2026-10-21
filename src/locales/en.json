@@ -129,6 +129,12 @@
     "sendFilesTitle": "Send %{smart_count} file |||| Send %{smart_count} files",
     "caption": "Add caption",
     "video": "Video %{name}",
+    "videoPlayer": {
+      "compact": "Mini player",
+      "expand": "Expand",
+      "fullscreen": "Full screen",
+      "back": "Back to the previous size"
+    },
     "sendFailed": "The message was not sent. %{reason}",
     "notReady": "The room is still loading, try again in a moment.",
     "replyInThread": "Reply in thread",
