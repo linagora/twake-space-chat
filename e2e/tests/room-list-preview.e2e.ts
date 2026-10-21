@@ -221,4 +221,6 @@ test('an encrypted room shows a shield beside its name, a clear one none', async
     'End-to-end encrypted'
   )
   await expect(row(open).getByTestId('room-encrypted')).toHaveCount(0)
+  const box = await row(secret).getByTestId('room-encrypted').boundingBox()
+  expect(box?.height).toBeLessThanOrEqual(12)
 })
