@@ -36,6 +36,9 @@ import { rem } from '@/ds/rem'
 export type RoomKindBadge =
   'space' | 'channel' | 'public' | 'broadcast' | 'voice'
 
+// Twake UI library icon size for status marks (Swann V4: not predominant)
+const STATUS_ICON_SIZE = 12
+
 const KIND_ICONS = {
   space: <Icon icon={Cube} size={14} />,
   channel: <Icon icon={Peoples} size={14} />,
@@ -391,7 +394,7 @@ export function RoomRow({
                 color: 'text.secondary'
               }}
             >
-              <Icon icon={Shield} size={16} />
+              <Icon icon={Shield} size={STATUS_ICON_SIZE} />
             </Box>
           ) : null}
           {pinnedLabel ? (
@@ -407,7 +410,7 @@ export function RoomRow({
                 color: 'action.active'
               }}
             >
-              <Icon icon={Pin} size={16} />
+              <Icon icon={Pin} size={STATUS_ICON_SIZE} />
             </Box>
           ) : null}
           {mutedLabel ? (
@@ -424,8 +427,8 @@ export function RoomRow({
               }}
             >
               <VolumeOff
-                width={16}
-                height={16}
+                width={STATUS_ICON_SIZE}
+                height={STATUS_ICON_SIZE}
                 fill="currentColor"
                 aria-hidden
               />

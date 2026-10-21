@@ -5,23 +5,35 @@
 // Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
-import { Box, ButtonBase, Typography, useTheme } from '@linagora/twake-mui'
+import {
+  Box,
+  ButtonBase,
+  type Theme,
+  Typography,
+  useTheme
+} from '@linagora/twake-mui'
 
 import { Arriving } from '../Arriving/Arriving'
 
-const cardSx = (background: string, hasAction: boolean) =>
+/**
+ * The card of every empty area (new chat, empty channel, nothing selected):
+ * one surface, border, radius and spacing.
+ */
+export const emptyCardSx = (theme: Theme, size: 'narrow' | 'wide' = 'narrow') =>
   ({
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
     gap: 1.5,
     // The width of the Figma card; wider for buttons (assistant, Broadcast)
-    ...(hasAction ? { maxWidth: 320 } : { width: 268, maxWidth: '100%' }),
+    ...(size === 'wide' ? { maxWidth: 320 } : { width: 268, maxWidth: '100%' }),
     p: 3,
     borderRadius: '14px',
+    border: 1,
+    borderColor: 'divider',
     textAlign: 'center',
     // A translucent card over the wallpaper, readable on it (D186)
-    backgroundColor: background,
+    backgroundColor: theme.alpha(theme.vars.palette.background.paper, 0.8),
     backdropFilter: 'blur(8px)'
   }) as const
 
@@ -50,10 +62,7 @@ export function EmptyConversation({
   action?: ReactNode
 }): ReactElement {
   const theme = useTheme()
-  const CARD_SX = cardSx(
-    theme.alpha(theme.vars.palette.background.paper, 0.8),
-    action !== undefined
-  )
+  const CARD_SX = emptyCardSx(theme, action !== undefined ? 'wide' : 'narrow')
   const content = (
     <>
       {/* A greeting that rises once: a new conversation is rare (D34) */}

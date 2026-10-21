@@ -41,6 +41,7 @@ import {
   UnavailableNotice,
   UnblockBar
 } from './DirectBanners'
+import { IdentityLines } from './IdentityLines'
 import { MessageRun } from './MessageRun'
 import { MessageSelectionBar } from './MessageSelectionBar'
 import { PersonAvatar } from './PersonAvatar'
@@ -325,11 +326,6 @@ export function ChatPane({
       : t('chat.sendFailed', { reason: describeError(t, error) })
 
   const botCommands = useCommandSuggestions(roomId)
-  // The only trust a room shows: something the user can act on
-  const { data: identityWarnings = [] } = useQuery({
-    queryKey: ['identityWarnings', accountKey, roomId],
-    queryFn: () => app.encryption.fetchIdentityWarnings(roomId)
-  })
   const { data: typingNames = [] } = useQuery({
     queryKey: ['typing', accountKey, roomId],
     queryFn: () => app.messages.fetchTypingNames(roomId)
@@ -875,6 +871,7 @@ export function ChatPane({
                   myBotId={myBot?.userId ?? null}
                 />
               ) : null}
+              <IdentityLines roomId={roomId} myBotId={myBot?.userId ?? null} />
               {attachments.outgoing}
             </Timeline>
             {isAddingFollowers ? (
@@ -895,31 +892,6 @@ export function ChatPane({
             {uploads.progress}
             {/* The header shows it; a screen reader hears it */}
             <LiveStatus text={typingLabel ?? ''} />
-            {identityWarnings.slice(0, 1).map(person => (
-              <Alert
-                key={person.userId}
-                severity="warning"
-                data-testid="identity-warning"
-                action={
-                  <Button
-                    size="small"
-                    onClick={() => {
-                      void app.encryption
-                        .approveIdentity(person.userId, 'pointer')
-                        .then(() =>
-                          queryClient.invalidateQueries({
-                            queryKey: ['identityWarnings', accountKey, roomId]
-                          })
-                        )
-                    }}
-                  >
-                    {t('profile.approve')}
-                  </Button>
-                }
-              >
-                {t('profile.identityChanged', { name: person.name })}
-              </Alert>
-            ))}
             {problem ? (
               <Alert
                 severity="warning"

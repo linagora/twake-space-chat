@@ -332,7 +332,8 @@ describe('transfer of ownership (D95)', () => {
 describe('MatrixRoomManagement.saveInviteAnswer', () => {
   const client = (
     isDirect: boolean,
-    direct: Record<string, string[]>
+    direct: Record<string, string[]>,
+    server?: Record<string, string[]>
   ): {
     join: jest.SpyInstance
     save: jest.SpyInstance
@@ -352,6 +353,9 @@ describe('MatrixRoomManagement.saveInviteAnswer', () => {
     jest.spyOn(fake, 'getAccountData').mockReturnValue({
       getContent: () => direct
     } as never)
+    jest
+      .spyOn(fake, 'getAccountDataFromServer')
+      .mockResolvedValue(server ?? direct)
     const join = jest.spyOn(fake, 'joinRoom').mockResolvedValue({} as never)
     const save = jest.spyOn(fake, 'setAccountData').mockResolvedValue({})
     return { join, save, rooms: new MatrixRoomManagement(fake) }
@@ -364,6 +368,17 @@ describe('MatrixRoomManagement.saveInviteAnswer', () => {
       ok: true
     })
     expect(join).toHaveBeenCalledWith('!r')
+    expect(save).toHaveBeenCalledWith('m.direct', {
+      '@carol:t': ['!c'],
+      '@bob:t': ['!r']
+    })
+  })
+
+  it('keeps the other conversations of the server copy when the local one is empty', async () => {
+    const { save, rooms } = client(true, {}, { '@carol:t': ['!c'] })
+
+    await rooms.saveInviteAnswer('!r', true)
+
     expect(save).toHaveBeenCalledWith('m.direct', {
       '@carol:t': ['!c'],
       '@bob:t': ['!r']
@@ -532,5 +547,44 @@ describe('MatrixRoomManagement archive of a ban', () => {
         ]
       })
     )
+  })
+})
+
+describe('MatrixRoomManagement.saveDirectRoom', () => {
+  it('reuses the room of an is_direct invitation that m.direct lacks', async () => {
+    const fake = createClient({
+      baseUrl: 'https://matrix.twake.app',
+      userId: '@alice:t'
+    })
+    const member = (id: string, content: object, sender: string): unknown => ({
+      userId: id,
+      membership: 'join',
+      events: {
+        member: {
+          getContent: () => content,
+          getPrevContent: () => ({ membership: 'invite', is_direct: true }),
+          getUnsigned: () => ({ prev_sender: sender }),
+          getSender: () => sender
+        }
+      }
+    })
+    const room = {
+      roomId: '!dm:t',
+      getMyMembership: () => 'join',
+      getMember: (id: string) =>
+        id === '@alice:t'
+          ? member('@alice:t', { membership: 'join' }, '@bob:t')
+          : { membership: 'join' },
+      getMembers: () => [member('@bob:t', { membership: 'join' }, '@bob:t')]
+    }
+    jest.spyOn(fake, 'getRooms').mockReturnValue([room] as never)
+    jest.spyOn(fake, 'getRoom').mockReturnValue(room as never)
+    jest.spyOn(fake, 'getAccountData').mockReturnValue(undefined)
+    const create = jest.spyOn(fake, 'createRoom')
+
+    await expect(
+      new MatrixRoomManagement(fake).saveDirectRoom('@bob:t')
+    ).resolves.toEqual({ ok: true, roomId: '!dm:t' })
+    expect(create).not.toHaveBeenCalled()
   })
 })

@@ -1,6 +1,6 @@
 import { type ReactElement } from 'react'
 
-import { Chip } from '@linagora/twake-mui'
+import { Chip, Typography } from '@linagora/twake-mui'
 
 import { type Contact } from '@/domain/contact'
 import { parseMatrixUserId } from '@/domain/roomManagement'
@@ -38,7 +38,8 @@ export function PeopleSelect({
   isSingle = false,
   allowTypedId = false,
   idPrefix,
-  placeholder
+  placeholder,
+  locked
 }: {
   people: readonly Contact[]
   query: string
@@ -50,6 +51,8 @@ export function PeopleSelect({
   /** Prefix of the test ids: `-search`, `-option`, `-picked`. */
   idPrefix: string
   placeholder?: string
+  /** People shown greyed and not pickable: user id to the label at the end of the row. */
+  locked?: ReadonlyMap<string, string>
 }): ReactElement {
   const { t } = useI18n()
   const typed = allowTypedId ? parseMatrixUserId(query.trim()) : null
@@ -80,7 +83,8 @@ export function PeopleSelect({
 
   return (
     <>
-      <Stack paddingX={2} paddingY={1}>
+      {/* Sticky: the search stays in view while the list scrolls */}
+      <Stack paddingX={2} paddingY={1} sticky>
         <SearchField
           size="small"
           placeholder={
@@ -130,6 +134,7 @@ export function PeopleSelect({
           'data-testid': `${idPrefix}-option`,
           role: 'checkbox',
           'aria-checked': picked.has(contact.userId),
+          disabled: locked?.has(contact.userId),
           selected: picked.has(contact.userId),
           onClick: () => {
             toggle(contact.userId, {
@@ -138,9 +143,15 @@ export function PeopleSelect({
             })
           }
         })}
-        end={contact => (
-          <CheckCircle isSquare isChecked={picked.has(contact.userId)} />
-        )}
+        end={contact =>
+          locked?.has(contact.userId) ? (
+            <Typography variant="caption" color="text.secondary">
+              {locked.get(contact.userId)}
+            </Typography>
+          ) : (
+            <CheckCircle isSquare isChecked={picked.has(contact.userId)} />
+          )
+        }
       />
     </>
   )
