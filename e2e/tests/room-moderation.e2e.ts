@@ -78,7 +78,7 @@ test('« Assign roles » picks members, then a role whose rights are the room th
   await expect(member).toBeVisible({ timeout: 30_000 })
   // Those whose role cannot change are listed too, greyed with their role
   await expect(
-    dialog.getByTestId('assign-option').filter({ hasText: 'Admin' }).first()
+    dialog.getByTestId('assign-option').filter({ hasText: 'Owner' }).first()
   ).toBeDisabled()
   // The search stays in view when the list scrolls
   await expect(dialog.getByTestId('assign-search')).toBeInViewport()
