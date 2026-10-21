@@ -2,8 +2,8 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { showRoomInfo, signIn } from './flows'
-import { createDirectRoom } from './rooms'
+import { openRoom, showRoomInfo, signIn } from './flows'
+import { createDirectRoom, createRoom } from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
@@ -110,4 +110,29 @@ test('a direct message is deleted, not left, from its info and from its row (D22
   await expect(screen.getByTestId('row-delete-chat')).toHaveText('Delete chat')
   await expect(screen.getByTestId('row-leave-room')).toHaveCount(0)
   await fixtures.browser.keyboard.press('Escape')
+})
+
+test('a direct room shows no name or avatar above the other person, a group still does', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createDirectRoom(`One to one ${stamp}`)
+  const group = `Group ${stamp}`
+  await createRoom(group, `Group words ${stamp}`)
+  await signIn(fixtures)
+  await screen
+    .getByTestId('room-row')
+    .filter({ hasText: `One to one ${stamp}` })
+    .click({ timeout: 30_000 })
+  const message = screen
+    .getByTestId('message')
+    .filter({ hasText: `One to one ${stamp}` })
+  await expect(message).toBeVisible({ timeout: 30_000 })
+  await expect(message.getByTestId('message-author')).toHaveCount(0)
+
+  await openRoom(fixtures, group)
+  const groupMessage = screen
+    .getByTestId('message')
+    .filter({ hasText: `Group words ${stamp}` })
+  await expect(groupMessage).toBeVisible({ timeout: 30_000 })
+  await expect(groupMessage.getByTestId('message-author').first()).toBeVisible()
 })

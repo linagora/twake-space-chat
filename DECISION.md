@@ -5492,3 +5492,6 @@ The own profile of the settings follows the Figma Profile page: avatar, name and
 - « Assign roles » lists all the members. Those whose role cannot change
   (`canChangeRole`: creator, same or higher level, invited) are greyed, not
   pickable, with their role at the end of the row, so the list is never empty.
+## D297. No sender name or avatar in a one-to-one room (asked by Bob, 2026-10-21; updates D190)
+
+In a direct room (`Room.kind === 'direct'`) the messages of the other person show neither their name nor their avatar, and the bubble no longer leaves a gap for the avatar: with two people the author is known. Groups, channels and broadcasts are unchanged (`MessageBubble` `isHideAuthor`, set by `MessageItem`).
