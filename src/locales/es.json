@@ -584,7 +584,7 @@
     "phone": "Teléfono",
     "role": "Rol",
     "approve": "OK",
-    "identityChanged": "%{name} restableció sus claves de cifrado (dispositivo nuevo o nuevo inicio de sesión). Si lo esperabas, pulsa OK.",
+    "identityChanged": "%{name} tiene nuevas claves de seguridad (dispositivo nuevo o nuevo inicio de sesión). Protegen tus mensajes: comprueba que es realmente esa persona. Si lo esperabas, pulsa OK; si no, pregúntale antes de escribir.",
     "bot": "Bot",
     "ignore": "Bloquear usuario",
     "unignore": "Desbloquear usuario",

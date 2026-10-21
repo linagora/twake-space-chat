@@ -584,7 +584,7 @@
     "phone": "Phone",
     "role": "Role",
     "approve": "OK",
-    "identityChanged": "%{name} reset their encryption keys (new device or new sign-in). If you expected it, press OK.",
+    "identityChanged": "%{name} has new security keys (new device or new sign-in). They keep your messages private, so check it's really them: if you expected it, press OK; if not, ask them before writing.",
     "bot": "Bot",
     "ignore": "Block user",
     "unignore": "Unblock user",

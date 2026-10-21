@@ -584,7 +584,7 @@
     "phone": "Telefono",
     "role": "Ruolo",
     "approve": "OK",
-    "identityChanged": "%{name} ha reimpostato le chiavi di cifratura (nuovo dispositivo o nuovo accesso). Se te lo aspettavi, premi OK.",
+    "identityChanged": "%{name} ha nuove chiavi di sicurezza (nuovo dispositivo o nuovo accesso). Proteggono i tuoi messaggi: verifica che sia davvero questa persona. Se te lo aspettavi, premi OK; altrimenti chiediglielo prima di scrivere.",
     "bot": "Bot",
     "ignore": "Blocca utente",
     "unignore": "Sblocca utente",
