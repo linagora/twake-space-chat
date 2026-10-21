@@ -5392,3 +5392,14 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
 - The text says what happened: « X reset their encryption keys (new device
   or new sign-in). If you expected it, press OK. » The device is never shown
   as verified by this press.
+
+## D284. A pinned space shows once, and no filter lists a space it should not (asked by the designer, 2026-10-21; updates D187, D238)
+
+- A pinned space was listed twice: on top and in the tree. It now shows once,
+  on top, with its channels; it leaves the tree. A pinned channel of a space
+  keeps the documented rule (on top, naming its space, and in its space).
+- A space is never a Broadcast: its posting power level made it look like one
+  under that chip.
+- The open room stays in « Unread » as Slack keeps it, but a space is no
+  conversation (D170): it does not.
+- The rule of the chips is `isInView` (`src/domain/roomListView.ts`).
