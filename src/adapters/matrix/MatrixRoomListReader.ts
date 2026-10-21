@@ -46,6 +46,7 @@ import {
   FOLDER_TAG_PREFIX,
   MARKED_UNREAD_TYPES,
   MATRIX_TAGS,
+  addDirectRoom,
   readDirectRooms,
   readDirectFromInvites,
   readNotificationLevel,
@@ -214,7 +215,7 @@ export class MatrixRoomListReader implements RoomList {
       ([roomId]) => !ids.has(roomId)
     )
     for (const [roomId] of missing) ids.add(roomId)
-    if (missing.length > 0) this.#repairDirect(direct, missing)
+    if (missing.length > 0) this.#repairDirect(missing)
     return ids
   }
 
@@ -225,22 +226,19 @@ export class MatrixRoomListReader implements RoomList {
    * Writes to m.direct the direct rooms another client accepted without it,
    * so that every client of the user sees them as conversations.
    */
-  #repairDirect(
-    direct: Record<string, string[]>,
-    missing: readonly (readonly [string, string])[]
-  ): void {
+  #repairDirect(missing: readonly (readonly [string, string])[]): void {
     const fresh = missing.filter(([roomId]) => !this.#repaired.has(roomId))
-    if (fresh.length === 0) return
-    const next = { ...direct }
-    for (const [roomId, inviter] of fresh) {
-      this.#repaired.add(roomId)
-      next[inviter] = [...(next[inviter] ?? []), roomId]
-    }
+    for (const [roomId] of fresh) this.#repaired.add(roomId)
+    // One after the other: each write starts from the server copy
     // ponytail: not retried this session when the write fails; read as direct anyway
-    void this.#client
-      .setAccountData(EventType.Direct, next)
-      .catch(() => undefined)
+    for (const [roomId, inviter] of fresh) {
+      this.#repairQueue = this.#repairQueue
+        .then(() => addDirectRoom(this.#client, inviter, roomId))
+        .catch(() => undefined)
+    }
   }
+
+  #repairQueue: Promise<void> = Promise.resolve()
 
   fetchSpaceRooms(spaceId: string): Promise<readonly Room[]> {
     return Promise.resolve(getSpaceRooms(this.#snapshots, spaceId))

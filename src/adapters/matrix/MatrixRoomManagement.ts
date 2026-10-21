@@ -191,7 +191,11 @@ import { liveState } from './liveState'
 import { displayNameOf, roomLabel, toPerson } from './members'
 import { POLL_RESPONSE } from './polls'
 import { readPowerLevel } from './powerLevels'
-import { readDirectRooms } from './roomFlags'
+import {
+  addDirectRoom,
+  readDirectFromInvites,
+  readDirectRooms
+} from './roomFlags'
 import { THREAD_RESOLVED } from './threadResolved'
 
 /**
@@ -446,14 +450,20 @@ export class MatrixRoomManagement implements RoomManagement {
     const direct: Record<string, string[] | undefined> = readDirectRooms(
       this.#client
     )
-    const usable = (direct[userId] ?? []).filter(roomId => {
-      const room = this.#client.getRoom(roomId)
-      const other = room?.getMember(userId)?.membership
-      return (
-        room?.getMyMembership() === KnownMembership.Join &&
-        (other === KnownMembership.Join || other === KnownMembership.Invite)
-      )
-    })
+    // Rooms made by an is_direct invitation count too: m.direct may lack them
+    const invited = [...readDirectFromInvites(this.#client)]
+      .filter(([, peer]) => peer === userId)
+      .map(([roomId]) => roomId)
+    const usable = [...new Set([...(direct[userId] ?? []), ...invited])].filter(
+      roomId => {
+        const room = this.#client.getRoom(roomId)
+        const other = room?.getMember(userId)?.membership
+        return (
+          room?.getMyMembership() === KnownMembership.Join &&
+          (other === KnownMembership.Join || other === KnownMembership.Invite)
+        )
+      }
+    )
     return usable.at(-1) ?? null
   }
 
@@ -505,13 +515,8 @@ export class MatrixRoomManagement implements RoomManagement {
   }
 
   /** m.direct: how every client knows the room is a conversation with them */
-  async #rememberDirect(userId: string, roomId: string): Promise<void> {
-    const direct = readDirectRooms(this.#client)
-    if (direct[userId]?.includes(roomId)) return
-    await this.#client.setAccountData(EventType.Direct, {
-      ...direct,
-      [userId]: [...(direct[userId] ?? []), roomId]
-    })
+  #rememberDirect(userId: string, roomId: string): Promise<void> {
+    return addDirectRoom(this.#client, userId, roomId)
   }
 
   saveInviteAnswer(
