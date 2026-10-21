@@ -58,6 +58,22 @@ export function AssistantRequestCard({
       })
   })
 
+  const cancel = useMutation({
+    mutationFn: async (assistantId: string) => {
+      const result = await app.assistant.removeAssistant(
+        roomId,
+        assistantId,
+        true,
+        'pointer'
+      )
+      if (!result.ok) throw new Error(result.error)
+    },
+    onSettled: () =>
+      queryClient.invalidateQueries({
+        queryKey: chatKeys.members(accountKey, roomId)
+      })
+  })
+
   const waiting = requestsWaitingFor(consent, userId, memberIds)[0]
   const own =
     myBotId === null
@@ -107,14 +123,37 @@ export function AssistantRequestCard({
   }
   if (own?.kind === 'pending') {
     return (
-      <RequestCard
-        testId="assistant-request-own"
-        icon={icon}
-        title={t('chat.assistantConsent.ownTitle')}
-        help={t('chat.assistantConsent.ownHelp', {
-          names: own.waitingFor.map(nameOf).join(', ')
-        })}
-      />
+      <>
+        <RequestCard
+          testId="assistant-request-own"
+          icon={icon}
+          title={t('chat.assistantConsent.ownTitle')}
+          help={t('chat.assistantConsent.ownHelp', {
+            names: own.waitingFor.map(nameOf).join(', ')
+          })}
+          actions={
+            <Button
+              variant="outlined"
+              color="inherit"
+              size="small"
+              disabled={cancel.isPending}
+              data-testid="assistant-request-cancel"
+              onClick={() => {
+                cancel.mutate(own.request.assistantId)
+              }}
+            >
+              {t('chat.assistantConsent.cancel')}
+            </Button>
+          }
+        />
+        {cancel.error ? (
+          <Alert severity="error" role="alert">
+            {t('chat.actionFailed', {
+              reason: describeError(t, cancel.error.message)
+            })}
+          </Alert>
+        ) : null}
+      </>
     )
   }
   return null

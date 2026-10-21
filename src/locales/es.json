@@ -265,6 +265,7 @@
       "refused": "%{name} rechazó añadir a tu asistente a esta conversación.",
       "present": "El asistente de %{name} lee esta conversación para proponerle acciones. Cualquier miembro puede quitarlo.",
       "presentOwn": "Tu asistente lee esta conversación para proponerte acciones. Cualquier miembro puede quitarlo.",
+      "cancel": "Cancelar la solicitud",
       "remove": "Quitar",
       "inviteOwn": "Invitar al mío"
     },
@@ -1018,7 +1019,8 @@
     "shareText": "Chatea conmigo en Twake Chat",
     "newTitle": "Nuevo contacto",
     "matrixId": "ID de Matrix",
-    "name": "Nombre",
+    "firstName": "Nombre",
+    "lastName": "Apellido",
     "idInvalid": "Introduce un ID como @nombre:servidor.",
     "save": "Añadir",
     "addFailed": "No se pudo añadir el contacto.",

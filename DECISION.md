@@ -5393,6 +5393,16 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
   or new sign-in). If you expected it, press OK. » The device is never shown
   as verified by this press.
 
+## D287. The requester cancels a pending assistant request (asked by Clément, 2026-10-21; completes D132)
+
+- The card « You asked to bring your assistant… » has a « Cancel request »
+  button while the request waits for the other member.
+- It withdraws the request as the owner already does once the assistant is in
+  (`requested: false` on `app.twake.chat.assistant_request`, no new
+  protocol): the other member no longer sees it as pending. Nothing is kicked
+  when the assistant is not a member yet.
+
+## D284. The tabs keep the open room (asked by Clément, feedback of designer Bob, 2026-10-21; updates D182, D187)
 ## D285. The tabs keep the open room (asked by Clément, feedback of designer Bob, 2026-10-21; updates D182, D187)
 
 - On a wide screen, Contacts, Chat and Activity of the bottom bar change the
@@ -5414,13 +5424,11 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
   conversation (D170): it does not.
 - The rule of the chips is `isInView` (`src/domain/roomListView.ts`).
 
-## D287. « Load earlier messages » only when a message waits behind (asked by Clément, 2026-10-21; completes D21)
 
-- A new room, or one with a short history, showed « Load earlier messages »
-  though nothing was left to load: the sync window can stop before the
-  creation of the room and leave a pagination token, with only setup events
-  behind it.
-- Before the view says a room has older messages, `hasMessagesBeyond` asks
-  the server for one message beyond the timeline (once for each token). None:
-  the token is dropped, so the button, the reading back to a linked message
-  and the search stop at once. A failed probe keeps the button.
+## D288. The picture of a profile opens large (2026-10-21)
+
+A press on the avatar in the profile pane (`?user=`, a member) shows it across the pane with the name on it, as in the room info; a second press brings it back. Not for the assistant. Feedback of Bob.
+
+## D289 (2026-10-21): « New contact » asks first name, last name and Matrix ID
+
+The mockup (« create new contact ») has First name, Last name and Username. ToM address book keeps one `display_name` per contact, so the dialog joins the two names; no e-mail or phone field is added, as ToM would not store it.

@@ -265,6 +265,7 @@
       "refused": "%{name} refused to let your assistant into this conversation.",
       "present": "The assistant of %{name} reads this conversation to propose actions to them. Any member can remove it.",
       "presentOwn": "Your assistant reads this conversation to propose actions to you. Any member can remove it.",
+      "cancel": "Cancel request",
       "remove": "Remove",
       "inviteOwn": "Invite mine"
     },
@@ -1018,7 +1019,8 @@
     "shareText": "Chat with me on Twake Chat",
     "newTitle": "New contact",
     "matrixId": "Matrix ID",
-    "name": "Name",
+    "firstName": "First name",
+    "lastName": "Last name",
     "idInvalid": "Enter an ID like @name:server.",
     "save": "Add",
     "addFailed": "The contact could not be added.",
