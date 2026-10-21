@@ -143,7 +143,7 @@ test('the list shows every room most recent first, each space with its rooms, th
   await expect.poll(() => isFirst(room, channel)).toBe(true)
 })
 
-test('a favourite space stays in the tree with its channel, and a favourite channel names its space', async fixtures => {
+test('a favourite space shows once with its channel, and a favourite channel names its space', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   const space = `Fav space ${stamp}`
@@ -165,12 +165,9 @@ test('a favourite space stays in the tree with its channel, and a favourite chan
       .click()
     await screen.getByTestId('toggle-favourite').click()
   }
-  const spaces = screen
-    .getByTestId('section-expander')
-    .filter({ hasText: 'Spaces' })
-  await expect(spaces).toBeVisible({ timeout: 30_000 })
-  // Favourites, then the tree: the space and its channel appear twice
-  await expect(row(space)).toHaveCount(2, { timeout: 30_000 })
+  // A pinned space shows once, on top with its channel; the pinned
+  // channel shows again, naming its space
+  await expect(row(space)).toHaveCount(1, { timeout: 30_000 })
   await expect(row(channel)).toHaveCount(2)
   // The favourite channel tells its space; the one in the tree does not
   await expect(row(channel).filter({ hasText: space })).toHaveCount(1)
@@ -198,4 +195,22 @@ test('the Favourites filter lists a favourite channel of a space once', async fi
   await screen.getByTestId('room-view-favourites').click()
   await expect(row(channel)).toHaveCount(1)
   await expect(row(channel)).toContainText(space)
+})
+
+test('the Broadcasts and Unread filters never list a space, even the open one', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const space = `Chip space ${stamp}`
+  await createSpaceWithChannel(space, `Chip leaf ${stamp}`)
+  await signIn(fixtures)
+  const row = screen.getByTestId('room-row').filter({ hasText: space })
+  await expect(row.first()).toBeVisible({ timeout: 30_000 })
+
+  await screen.getByTestId('room-view-broadcasts').click()
+  await expect(row).toHaveCount(0)
+  // Open, a space does not stay in Unread as a read room does
+  await screen.getByTestId('room-view-all').click()
+  await row.first().click()
+  await screen.getByTestId('room-view-unread').click()
+  await expect(row).toHaveCount(0)
 })
