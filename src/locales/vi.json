@@ -129,6 +129,12 @@
     "sendFilesTitle": "Gửi %{smart_count} tệp",
     "caption": "Thêm chú thích",
     "video": "Video %{name}",
+    "videoPlayer": {
+      "compact": "Trình phát nhỏ",
+      "expand": "Mở rộng",
+      "fullscreen": "Toàn màn hình",
+      "back": "Quay lại kích thước trước"
+    },
     "sendFailed": "Tin nhắn chưa được gửi. %{reason}",
     "notReady": "Phòng vẫn đang tải, hãy thử lại sau giây lát.",
     "replyInThread": "Trả lời trong chuỗi",
