@@ -5431,3 +5431,14 @@ A press on the avatar in the profile pane (`?user=`, a member) shows it across t
 ## D289 (2026-10-21): « New contact » asks first name, last name and Matrix ID
 
 The mockup (« create new contact ») has First name, Last name and Username. ToM address book keeps one `display_name` per contact, so the dialog joins the two names; no e-mail or phone field is added, as ToM would not store it.
+
+## D290. « Load earlier messages » only when a message waits behind (asked by Clément, 2026-10-21; completes D21)
+
+- A new room, or one with a short history, showed « Load earlier messages »
+  though nothing was left to load: the sync window can stop before the
+  creation of the room and leave a pagination token, with only setup events
+  behind it.
+- Before the view says a room has older messages, `hasMessagesBeyond` asks
+  the server for one message beyond the timeline (once for each token). None:
+  the token is dropped, so the button, the reading back to a linked message
+  and the search stop at once. A failed probe keeps the button.
