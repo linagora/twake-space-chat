@@ -5383,7 +5383,17 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
   the stack; `identity-reset.e2e.ts` the reset of the app and the unlock of
   the next device from the key kept by ToM.
 
-## Dxxx. The requester cancels a pending assistant request (asked by Clément, 2026-10-21; completes D132)
+## D283. The identity alert shows once, in plain words, and accepts in one press (asked by Clément, 2026-10-21; updates D75)
+
+- The designer did not understand the same warning twice: a banner above the
+  composer (« View ») and a card in Contact info (« Accept »).
+- Only the banner stays. Its button is now « OK » and accepts the identity
+  at once (`approveIdentity`); the card of Contact info is gone.
+- The text says what happened: « X reset their encryption keys (new device
+  or new sign-in). If you expected it, press OK. » The device is never shown
+  as verified by this press.
+
+## D284. The requester cancels a pending assistant request (asked by Clément, 2026-10-21; completes D132)
 
 - The card « You asked to bring your assistant… » has a « Cancel request »
   button while the request waits for the other member.
