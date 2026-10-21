@@ -5446,7 +5446,7 @@ The mockup (« create new contact ») has First name, Last name and Username. To
   the token is dropped, so the button, the reading back to a linked message
   and the search stop at once. A failed probe keeps the button.
 
-## Dxxx. Status icons of a room row at 12 px (asked by Swann, 2026-10-21; updates D187)
+## D293. Status icons of a room row at 12 px (asked by Swann, 2026-10-21; updates D187)
 
 The encryption, pin and mute marks beside a room name are 12 px, the icon size of the Twake UI library, so they no longer stand out. Their accessible names are unchanged.
 ## D292. A changed identity is a line in the conversation, pinned again as it shows (asked by Clément, 2026-10-21; replaces the banner of D284, updates D75)
