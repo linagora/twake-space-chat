@@ -5504,7 +5504,7 @@ Review V4, point 2: no « Close » / « Cancel » button beside the action. Ever
 - In the info of a direct conversation, under the card of the person, an « End-to-end encryption » switch shows when the user may send `m.room.encryption` (same rule as D273: never a public room). Turning it on encrypts the room at once; Matrix cannot turn it off, so the switch then stays on and greyed. Without the right, nothing shows.
 - The helper text says encryption protects the messages from being read by others, that it is for good, and that the assistant stops reading the chat (a direct conversation starts in the clear, D203).
 - The pen of a direct conversation now edits the name in the address book only; the switch of a group stays in its « Edit ».
-## Dxxx. The video of a message has three sizes and a banner slot (asked by Swann, 2026-10-21; updates D227)
+## D300. The video of a message has three sizes and a banner slot (asked by Swann, 2026-10-21; updates D227)
 
 The video of a message (`ds/VideoPreview`) keeps its place in the message and can become a compact player (floating, bottom right, above the composer), an expanded one (centred over a dimmed page, aspect ratio kept) or the whole screen (Fullscreen API on the box, a fixed box when the browser refuses). It is the same `<video>` in all four, only its box changes, so the position and the play state are kept. The resize buttons sit in a bar at the top of the player; closing the expanded or full screen returns to the previous size, Escape too.
 
