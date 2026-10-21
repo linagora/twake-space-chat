@@ -585,6 +585,7 @@
     "role": "Rol",
     "approve": "OK",
     "identityChanged": "%{name} tiene nuevas claves de seguridad (dispositivo nuevo o nuevo inicio de sesión). Protegen tus mensajes: comprueba que es realmente esa persona. Si lo esperabas, pulsa OK; si no, pregúntale antes de escribir.",
+    "identityLine": "%{name} tiene nuevas claves de seguridad (dispositivo nuevo o nuevo inicio de sesión).",
     "bot": "Bot",
     "ignore": "Bloquear usuario",
     "unignore": "Desbloquear usuario",

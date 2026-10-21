@@ -585,6 +585,7 @@
     "role": "Role",
     "approve": "OK",
     "identityChanged": "%{name} has new security keys (new device or new sign-in). They keep your messages private, so check it's really them: if you expected it, press OK; if not, ask them before writing.",
+    "identityLine": "%{name} has new security keys (new device or new sign-in).",
     "bot": "Bot",
     "ignore": "Block user",
     "unignore": "Unblock user",
