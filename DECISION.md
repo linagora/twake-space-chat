@@ -5475,7 +5475,7 @@ The mockup (« create new contact ») has First name, Last name and Username. To
 
 The encryption, pin and mute marks beside a room name are 12 px, the icon size of the Twake UI library, so they no longer stand out. Their accessible names are unchanged.
 
-## Dxxx. One card for every empty area (asked by Swann, 2026-10-21; updates D186)
+## D294. One card for every empty area (asked by Swann, 2026-10-21; updates D186)
 
 The empty channel of Twake Space, the pane with nothing selected and the new
 chat card share one surface, border, radius and spacing (`emptyCardSx` in
