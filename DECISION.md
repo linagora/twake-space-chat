@@ -5446,7 +5446,7 @@ The mockup (« create new contact ») has First name, Last name and Username. To
   the token is dropped, so the button, the reading back to a linked message
   and the search stop at once. A failed probe keeps the button.
 
-## D291. The people picker keeps its search in view; « Assign roles » lists every member (asked by Clément, 2026-10-21; completes D187)
+## Dxxx. The people picker keeps its search in view; « Assign roles » lists every member (asked by Clément, 2026-10-21; completes D187)
 
 - The search field of `PeopleSelect` is sticky at the top of the dialog
   (`Stack sticky`): it stays in view while the list scrolls, in every dialog
