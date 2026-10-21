@@ -5519,7 +5519,7 @@ with a confirmation).
   (`IconAction`, named « Forget » by its tooltip) beside it.
 - Each archived room is a row with a divider.
 
-## Dxxx. The name given to a contact shows everywhere (asked by Clément, 2026-10-21; completes D233)
+## D302. The name given to a contact shows everywhere (asked by Clément, 2026-10-21; completes D233)
 
 - The name a user gives a person in « Edit » (address book of ToM) now shows
   in the room list, the header and the senders of messages, not only in the
