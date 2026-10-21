@@ -5424,3 +5424,7 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
   conversation (D170): it does not.
 - The rule of the chips is `isInView` (`src/domain/roomListView.ts`).
 
+
+## D288. The picture of a profile opens large (2026-10-21)
+
+A press on the avatar in the profile pane (`?user=`, a member) shows it across the pane with the name on it, as in the room info; a second press brings it back. Not for the assistant. Feedback of Bob.
