@@ -133,6 +133,74 @@ test('the assistant listens to a new space and a channel of it, and its switch r
   await browser.unroute(WELL_KNOWN)
 })
 
+test('turning the GIFs off leaves the assistant suggestions on', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Toggles ${String(Date.now())}`
+  await nameListener(fixtures)
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await screen.getByTestId('create-room').click()
+  await screen.getByTestId('create-group').click()
+  await screen.getByTestId('create-group-next').click()
+  await screen.getByTestId('create-name').fill(name)
+  await screen.getByTestId('create-submit').click()
+  await expect(screen.getByRole('heading', { level: 1, name })).toBeVisible({
+    timeout: 30_000
+  })
+  await showRoomInfo(fixtures)
+  await openRoomEdit(fixtures)
+  await expect(screen.getByTestId('channel-suggestions')).toBeChecked({
+    timeout: 30_000
+  })
+  await screen.getByTestId('channel-gifs').click()
+  await expect(screen.getByTestId('channel-gifs')).not.toBeChecked()
+  await expect(screen.getByTestId('channel-suggestions')).toBeChecked()
+  await screen.getByTestId('edit-room-back').click()
+  await expect(
+    screen.getByTestId('member').filter({ hasText: LISTENER })
+  ).toContainText('Invited', { timeout: 30_000 })
+
+  await browser.unroute(WELL_KNOWN)
+})
+
+test('the listener has joined: its switch removes it without an error', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Joined ${String(Date.now())}`
+  await nameListener(fixtures)
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await screen.getByTestId('create-room').click()
+  await screen.getByTestId('create-group').click()
+  await screen.getByTestId('create-group-next').click()
+  await screen.getByTestId('create-name').fill(name)
+  await screen.getByTestId('create-submit').click()
+  await expect(screen.getByRole('heading', { level: 1, name })).toBeVisible({
+    timeout: 30_000
+  })
+  await showRoomInfo(fixtures)
+  const roomId = (await browser.url()).split('?')[0].split('/').pop() ?? ''
+  const bobToken = await login('bob')
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const joined = await api(
+      'POST',
+      `/_matrix/client/v3/join/${encodeURIComponent(decodeURIComponent(roomId))}`,
+      bobToken,
+      {}
+    )
+    if (!joined.errcode) break
+    await new Promise(resolve => setTimeout(resolve, 1000))
+  }
+  await openRoomEdit(fixtures)
+  const suggestions = screen.getByTestId('channel-suggestions')
+  await expect(suggestions).toBeChecked()
+  await suggestions.click()
+  await expect(suggestions).not.toBeChecked()
+  await expect(screen.getByRole('alert')).toHaveCount(0)
+  await browser.unroute(WELL_KNOWN)
+})
+
 test('a new group outside any space gets the listener too (D102)', async fixtures => {
   const { screen, browser } = fixtures
   const name = `Loose ${String(Date.now())}`
