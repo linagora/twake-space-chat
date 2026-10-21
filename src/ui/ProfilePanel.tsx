@@ -123,11 +123,6 @@ export function ProfilePanel({
       ...personQuery(app, accountKey, userId),
       staleTime: 0
     }).data ?? null
-  const { data: needsApproval = false } = useQuery({
-    queryKey: ['identity', accountKey, userId],
-    queryFn: () => app.encryption.fetchIdentityNeedsApproval(userId)
-  })
-
   const status = useStatus(userId)
   const presenceText = usePresenceText(userId)
   const email = person?.emails[0]
@@ -209,10 +204,6 @@ export function ProfilePanel({
         })
       }
     }
-  })
-  const approve = useMutation({
-    mutationFn: () => app.encryption.approveIdentity(userId, 'pointer'),
-    onSuccess: () => refresh()
   })
 
   return (
@@ -354,25 +345,6 @@ export function ProfilePanel({
           ) : null}
         </PanelHero>
       )}
-      {needsApproval ? (
-        <Stack paddingX={2} paddingY={1}>
-          <Alert
-            severity="warning"
-            action={
-              <Button
-                size="small"
-                onClick={() => {
-                  approve.mutate()
-                }}
-              >
-                {t('profile.approve')}
-              </Button>
-            }
-          >
-            {t('profile.identityChanged', { name })}
-          </Alert>
-        </Stack>
-      ) : null}
       {isSelf ? null : (
         <PanelTiles>
           {/* In a direct room, the user already writes to that person: no
