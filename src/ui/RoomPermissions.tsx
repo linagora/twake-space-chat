@@ -328,10 +328,9 @@ function AssignRolesDialog({
   const candidates: Contact[] = members
     .filter(
       member =>
-        canChangeRole(member, permissions, false) &&
-        (needle === '' ||
-          member.name.toLowerCase().includes(needle) ||
-          member.userId.toLowerCase().includes(needle))
+        needle === '' ||
+        member.name.toLowerCase().includes(needle) ||
+        member.userId.toLowerCase().includes(needle)
     )
     .map(member => ({
       userId: member.userId,
@@ -342,6 +341,12 @@ function AssignRolesDialog({
       phones: [],
       avatarUrl: member.avatarUrl
     }))
+  // Everyone is listed; those whose role cannot change show it, greyed
+  const locked = new Map(
+    members
+      .filter(member => !canChangeRole(member, permissions, false))
+      .map(member => [member.userId, t(`members.role.${member.role}`)])
+  )
   const save = async (): Promise<void> => {
     setIsSaving(true)
     let failure: string | undefined
@@ -395,6 +400,7 @@ function AssignRolesDialog({
               picked={picked}
               onChange={setPicked}
               idPrefix="assign"
+              locked={locked}
               placeholder={t('permissions.searchMembers')}
             />
           </>

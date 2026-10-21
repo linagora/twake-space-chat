@@ -45,7 +45,9 @@ test('a user sees their profile first in the settings, and copies their id', asy
   // As the Flutter client: the profile heads the settings
   await screen.getByTestId('open-settings').click()
   const profile = screen.getByTestId('profile-settings')
+  await expect(profile.getByTestId('profile-name')).toBeVisible()
   await expect(profile.getByTestId('profile-id')).toHaveText(/^@alice:/)
+  await expect(profile.getByTestId('profile-id-copy')).toBeVisible()
 
   await profile.getByTestId('profile-id-copy').click()
   // Copied, or told so where the browser refuses the clipboard

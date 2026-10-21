@@ -1,9 +1,11 @@
 // Local design system: an empty area as Twake Space draws it (Figma
-// « empty states »): a large illustration, a title, an optional action,
-// centred over the whole area. Candidate for twake-ui.
+// « empty states »): an illustration, a title, an optional action,
+// centred over the whole area in the shared empty card. Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
-import { Box, Typography } from '@linagora/twake-mui'
+import { Box, Typography, useTheme } from '@linagora/twake-mui'
+
+import { emptyCardSx } from '../EmptyConversation/EmptyConversation'
 
 export function EmptyState({
   image,
@@ -11,13 +13,14 @@ export function EmptyState({
   children,
   'data-testid': testId
 }: {
-  /** The URL of a 200 px illustration. */
+  /** The URL of the illustration. */
   image: string
   title: string
   /** Under the title: a button. */
   children?: ReactNode
   'data-testid'?: string
 }): ReactElement {
+  const theme = useTheme()
   return (
     // Over the whole area of the closest positioned parent, so it is
     // centred whatever scrolls around it
@@ -27,24 +30,23 @@ export function EmptyState({
         position: 'absolute',
         inset: 0,
         display: 'flex',
-        flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: 5,
-        p: 3,
-        textAlign: 'center'
+        p: 3
       }}
     >
-      <Box
-        component="img"
-        src={image}
-        alt=""
-        sx={{ width: 200, height: 200, flexShrink: 0 }}
-      />
-      <Typography variant="h3" component="p" sx={{ lineHeight: '32px' }}>
-        {title}
-      </Typography>
-      {children}
+      <Box sx={emptyCardSx(theme, 'wide')}>
+        <Box
+          component="img"
+          src={image}
+          alt=""
+          sx={{ width: 126, height: 126, flexShrink: 0 }}
+        />
+        <Typography variant="subtitle1" component="p" sx={{ fontWeight: 500 }}>
+          {title}
+        </Typography>
+        {children}
+      </Box>
     </Box>
   )
 }
