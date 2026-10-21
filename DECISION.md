@@ -5475,6 +5475,12 @@ The mockup (« create new contact ») has First name, Last name and Username. To
 
 The encryption, pin and mute marks beside a room name are 12 px, the icon size of the Twake UI library, so they no longer stand out. Their accessible names are unchanged.
 
+## D294. One card for every empty area (asked by Swann, 2026-10-21; updates D186)
+
+The empty channel of Twake Space, the pane with nothing selected and the new
+chat card share one surface, border, radius and spacing (`emptyCardSx` in
+`ds/EmptyConversation`), as the « Congratulations on your new chat! » card.
+`EmptyState` and `CenteredState` (with an illustration) draw it too.
 ## Dxxx. Own profile screen redone as the Twake profile page (asked by Swann, 2026-10-21; updates D239)
 
 The own profile of the settings follows the Figma Profile page: avatar, name and Matrix id with a blue copy icon, a thin-outlined card of rows (Status, Invite a friend, Edit) with chevrons, then the e-mail and phone visibility as a card of rows where the chosen one ends with a blue check. No shadow, no heavy fill. The card (`ui/ProfileCard`) is local to this page: the shared settings layout belongs to another change. Behaviour is unchanged.
