@@ -122,6 +122,23 @@ export async function createRoomAlone(
   return roomId
 }
 
+/** A room of alice without a message: « Congratulations on your new chat! » */
+export async function createEmptyRoom(name: string): Promise<string> {
+  const alice = await login('alice')
+  // As the app makes one: more setup events than a sync page holds, so the
+  // creation falls out of the timeline of the sync
+  return (
+    await call('POST', '/_matrix/client/v3/createRoom', alice, {
+      name,
+      initial_state: Array.from({ length: 25 }, (_, index) => ({
+        type: 'app.twake.chat.test_setup',
+        state_key: String(index),
+        content: { index }
+      }))
+    })
+  ).room_id as string
+}
+
 /**
  * A channel of bob in the public directory of the homeserver, that alice
  * has not joined: Spotchat offers it (D42).

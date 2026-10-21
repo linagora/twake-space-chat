@@ -30,7 +30,7 @@ import { liveState } from './liveState'
 import { displayNameOf } from './members'
 import { readersOf } from './messageReaders'
 import {
-  hasHistoryBeyond,
+  hasMessagesBeyond,
   readMessages,
   readRoomInfo,
   readThreadMessages,
@@ -89,7 +89,9 @@ export class MatrixTimelines implements Timelines {
 
   fetchHasOlderMessages(roomId: string): Promise<boolean> {
     const timeline = this.#client.getRoom(roomId)?.getLiveTimeline()
-    return Promise.resolve(timeline ? hasHistoryBeyond(timeline) : false)
+    return timeline
+      ? hasMessagesBeyond(this.#client, roomId, timeline)
+      : Promise.resolve(false)
   }
 
   async saveOlderMessages(

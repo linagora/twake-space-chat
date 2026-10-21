@@ -10,7 +10,9 @@ import {
   aliceDirectRoomWithStranger,
   aliceIgnores,
   bobSays,
+  createEmptyRoom,
   createRoom,
+  createRoomAlone,
   leaveAs
 } from './rooms'
 
@@ -227,4 +229,29 @@ test('the « add to contacts » banner is a full-width grey bar with a close but
   )
   await banner.getByRole('button', { name: 'Close' }).click()
   await expect(banner).toHaveCount(0)
+})
+
+test('a new room, or one with a short history, offers no « Load earlier messages »', async fixtures => {
+  const { screen } = fixtures
+  const stamp = Date.now()
+  const fresh = `Fresh ${stamp}`
+  const short = `Short ${stamp}`
+  await signIn(fixtures)
+  // Born while the app is open, as a room made in the app is
+  await createEmptyRoom(fresh)
+  await createRoomAlone(short, `Only ${stamp}`)
+  await openRoom(fixtures, fresh)
+  await expect(
+    screen.getByText('Congratulations on your new chat!')
+  ).toBeVisible({ timeout: 30_000 })
+  await expect(
+    screen.getByRole('button', { name: 'Load earlier messages' })
+  ).toHaveCount(0)
+  await openRoom(fixtures, short)
+  await expect(screen.getByText(`Only ${stamp}`)).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(
+    screen.getByRole('button', { name: 'Load earlier messages' })
+  ).toHaveCount(0)
 })

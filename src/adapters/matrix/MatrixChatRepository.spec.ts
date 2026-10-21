@@ -318,10 +318,44 @@ describe('MatrixChatRepository', () => {
     })
 
     it('has some when the timeline stops before the creation and a token is left', async () => {
-      const repository = await withTimeline(EventType.RoomMessage, 'p1')
+      const { repository, addRoom, client } = setup()
+      await addRoom(EventType.RoomMessage, 'p1')
+      const ask = jest
+        .spyOn(client, 'createMessagesRequest')
+        .mockResolvedValue({
+          start: 'p1',
+          chunk: [
+            {
+              event_id: '$older',
+              room_id: ROOM_ID,
+              sender: '@bob:twake.app',
+              type: EventType.RoomMessage,
+              origin_server_ts: 1,
+              content: { msgtype: 'm.text', body: 'older' }
+            }
+          ]
+        })
 
       expect(await repository.timelines.fetchHasOlderMessages(ROOM_ID)).toBe(
         true
+      )
+      // One probe for a token
+      await repository.timelines.fetchHasOlderMessages(ROOM_ID)
+      expect(ask).toHaveBeenCalledTimes(1)
+    })
+
+    it('has none when nothing but setup events lies behind the timeline', async () => {
+      const { repository, addRoom, client } = setup()
+      await addRoom(EventType.RoomMessage, 'p1')
+      jest
+        .spyOn(client, 'createMessagesRequest')
+        .mockResolvedValue({ start: 'p1', chunk: [] })
+
+      expect(await repository.timelines.fetchHasOlderMessages(ROOM_ID)).toBe(
+        false
+      )
+      expect(await repository.timelines.fetchHasOlderMessages(ROOM_ID)).toBe(
+        false
       )
     })
 
