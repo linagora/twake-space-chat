@@ -8,7 +8,6 @@ import {
   DialogActions,
   DialogContent,
   DialogContentText,
-  DialogTitle,
   List,
   ListItem,
   ListItemAvatar,
@@ -23,6 +22,7 @@ import { hasGifsOff } from '@/domain/room'
 import { normalizeForSearch } from '@/domain/search'
 import { PickRowButton } from '@/ds/PickRowButton/PickRowButton'
 
+import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
@@ -106,7 +106,9 @@ function ReportDialog({
   })
   return (
     <Dialog open size="small" aria-labelledby={titleId} onClose={onClose}>
-      <DialogTitle id={titleId}>{t('chat.reportTitle')}</DialogTitle>
+      <ClosableDialogTitle id={titleId} onClose={onClose}>
+        {t('chat.reportTitle')}
+      </ClosableDialogTitle>
       <DialogContent>
         <DialogContentText>{t('chat.reportText')}</DialogContentText>
         <TextField
@@ -123,7 +125,6 @@ function ReportDialog({
         />
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>{t('common.cancel')}</Button>
         <Button
           variant="contained"
           color="error"
@@ -208,7 +209,9 @@ export function ForwardDialog({
   })
   return (
     <Dialog open size="small" aria-labelledby={titleId} onClose={onClose}>
-      <DialogTitle id={titleId}>{t('chat.forwardTitle')}</DialogTitle>
+      <ClosableDialogTitle id={titleId} onClose={onClose}>
+        {t('chat.forwardTitle')}
+      </ClosableDialogTitle>
       <DialogContent>
         <TextField
           fullWidth
@@ -264,7 +267,6 @@ export function ForwardDialog({
         </List>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>{t('common.cancel')}</Button>
         <Button
           variant="contained"
           data-testid="forward-send"
@@ -296,7 +298,9 @@ function VersionsDialog({
   })
   return (
     <Dialog open size="small" aria-labelledby={titleId} onClose={onClose}>
-      <DialogTitle id={titleId}>{t('chat.versionsTitle')}</DialogTitle>
+      <ClosableDialogTitle id={titleId} onClose={onClose}>
+        {t('chat.versionsTitle')}
+      </ClosableDialogTitle>
       <DialogContent>
         <List data-testid="message-versions">
           {(versions ?? []).toReversed().map((version, index) => (
@@ -311,9 +315,7 @@ function VersionsDialog({
           ))}
         </List>
       </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>{t('common.close')}</Button>
-      </DialogActions>
+      <DialogActions></DialogActions>
     </Dialog>
   )
 }
@@ -333,7 +335,9 @@ function ReadersDialog({
   })
   return (
     <Dialog open size="small" aria-labelledby={titleId} onClose={onClose}>
-      <DialogTitle id={titleId}>{t('chat.readersTitle')}</DialogTitle>
+      <ClosableDialogTitle id={titleId} onClose={onClose}>
+        {t('chat.readersTitle')}
+      </ClosableDialogTitle>
       <DialogContent>
         {readers?.length === 0 ? (
           <Typography variant="body2" color="text.secondary">
@@ -349,9 +353,7 @@ function ReadersDialog({
           </List>
         )}
       </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>{t('common.close')}</Button>
-      </DialogActions>
+      <DialogActions></DialogActions>
     </Dialog>
   )
 }

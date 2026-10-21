@@ -129,6 +129,12 @@
     "sendFilesTitle": "Invia %{smart_count} file |||| Invia %{smart_count} file",
     "caption": "Aggiungi didascalia",
     "video": "Video %{name}",
+    "videoPlayer": {
+      "compact": "Mini player",
+      "expand": "Ingrandisci",
+      "fullscreen": "Schermo intero",
+      "back": "Torna alla dimensione precedente"
+    },
     "sendFailed": "Il messaggio non è stato inviato. %{reason}",
     "notReady": "La stanza è ancora in caricamento, riprova tra un momento.",
     "replyInThread": "Rispondi nel thread",
@@ -364,6 +370,7 @@
     "notifications": "Notifiche",
     "readMore": "Leggi tutto",
     "encryptedHelp": "Solo i membri possono leggere i messaggi. Una volta attivata, non si può disattivare.",
+    "encryptedDirectHelp": "La crittografia impedisce ad altri di leggere i messaggi. Una volta attivata, non si può disattivare, e l'assistente smette di leggere questa chat.",
     "done": "Done",
     "topicHelp": "You can provide an optional description for your group.",
     "administration": "Administration",

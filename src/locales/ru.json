@@ -129,6 +129,12 @@
     "sendFilesTitle": "Отправить %{smart_count} файл |||| Отправить %{smart_count} файла |||| Отправить %{smart_count} файлов",
     "caption": "Добавить подпись",
     "video": "Видео %{name}",
+    "videoPlayer": {
+      "compact": "Мини-плеер",
+      "expand": "Развернуть",
+      "fullscreen": "Во весь экран",
+      "back": "Вернуть прежний размер"
+    },
     "sendFailed": "Сообщение не отправлено. %{reason}",
     "notReady": "Комната ещё загружается, попробуйте через минуту.",
     "replyInThread": "Ответить в ветке",
@@ -364,6 +370,7 @@
     "notifications": "Уведомления",
     "readMore": "Читать далее",
     "encryptedHelp": "Только участники могут читать сообщения. После включения его нельзя отключить.",
+    "encryptedDirectHelp": "Шифрование защищает сообщения от чтения посторонними. После включения его нельзя отключить, и ассистент перестанет читать этот чат.",
     "done": "Done",
     "topicHelp": "You can provide an optional description for your group.",
     "administration": "Administration",

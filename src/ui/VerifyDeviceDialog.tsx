@@ -8,12 +8,12 @@ import {
   DialogActions,
   DialogContent,
   DialogContentText,
-  DialogTitle,
   TextField
 } from '@linagora/twake-mui'
 
 import { Stack } from '@/ds/Stack/Stack'
 
+import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { useChatApp } from './chatAppContext'
 import { chatKeys, refreshAccount } from './queries'
 import { useI18n } from './useI18n'
@@ -68,7 +68,9 @@ export function VerifyDeviceDialog({
           verify.mutate()
         }}
       >
-        <DialogTitle id="verify-title">{t('security.title')}</DialogTitle>
+        <ClosableDialogTitle id="verify-title" onClose={onClose}>
+          {t('security.title')}
+        </ClosableDialogTitle>
         <DialogContent>
           <Stack gap={2}>
             <DialogContentText>{t('security.explain')}</DialogContentText>
@@ -100,7 +102,7 @@ export function VerifyDeviceDialog({
           </Stack>
         </DialogContent>
         <DialogActions>
-          {/* The other way, apart on the left; cancel and verify together */}
+          {/* The other way, apart on the left */}
           <Button
             variant="text"
             data-testid="verify-with-device"
@@ -112,9 +114,6 @@ export function VerifyDeviceDialog({
             {t('security.useOtherDevice')}
           </Button>
           <Stack grow />
-          <Button variant="text" onClick={onClose}>
-            {t('common.cancel')}
-          </Button>
           <Button
             type="submit"
             variant="contained"

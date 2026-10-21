@@ -129,6 +129,12 @@
     "sendFilesTitle": "Send %{smart_count} file |||| Send %{smart_count} files",
     "caption": "Add caption",
     "video": "Video %{name}",
+    "videoPlayer": {
+      "compact": "Mini player",
+      "expand": "Expand",
+      "fullscreen": "Full screen",
+      "back": "Back to the previous size"
+    },
     "sendFailed": "The message was not sent. %{reason}",
     "notReady": "The room is still loading, try again in a moment.",
     "replyInThread": "Reply in thread",
@@ -364,6 +370,7 @@
     "notifications": "Notifications",
     "readMore": "Read more",
     "encryptedHelp": "Only members can read the messages. Once on, it can't be turned off.",
+    "encryptedDirectHelp": "Encryption protects messages from being read by others. Once on, it can't be turned off, and the assistant stops reading this chat.",
     "done": "Done",
     "topicHelp": "You can provide an optional description for your group.",
     "administration": "Administration",

@@ -40,7 +40,8 @@ import { useMediaUrl } from './useMediaUrl'
  * (D203), the per-room settings of its owner (suggestions D139, GIFs D146,
  * public page D178, Scribe D215), « Assign roles » and the danger zone. A
  * direct conversation keeps the picture of the other person: it edits their
- * name in the address book, when they are in it, and its encryption.
+ * name in the address book, when they are in it (its encryption is a switch
+ * of the info, D299).
  */
 export function RoomEditPanel({
   info,
@@ -259,7 +260,7 @@ export function RoomEditPanel({
             />
           </Stack>
         ) : null}
-        {permissions?.canEncrypt && !isEncrypted ? (
+        {permissions?.canEncrypt && !isEncrypted && !isDirect ? (
           <PanelSurface>
             <ToggleRow
               icon={<Icon icon={Shield} />}

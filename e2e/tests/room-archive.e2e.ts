@@ -52,7 +52,10 @@ test('a left room is in the archive, is rejoined, left again, then forgotten', a
   await expect(archived).toBeVisible({ timeout: 30_000 })
   await archived.getByTestId('archive-forget').click()
   // Removed for good: asked first
-  await screen.getByRole('button', { name: 'Cancel' }).click()
+  await screen
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Close' })
+    .click()
   await expect(archived).toBeVisible()
   await archived.getByTestId('archive-forget').click()
   await screen.getByTestId('confirm').click()
@@ -79,7 +82,10 @@ test('the leave dialog of a public room says it can be joined again, a private o
     'You can join it again at any time',
     { timeout: 30_000 }
   )
-  await screen.getByRole('button', { name: 'Cancel' }).click()
+  await screen
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Close' })
+    .click()
 
   await leaveDialog(closed)
   await expect(screen.getByRole('dialog')).toContainText(
@@ -118,7 +124,10 @@ test('the last member leaving a public room is warned nobody can join it again',
     'You are the last member',
     { timeout: 30_000 }
   )
-  await screen.getByRole('button', { name: 'Cancel' }).click()
+  await screen
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Close' })
+    .click()
   // From its info
   await openRoom(fixtures, name)
   await showRoomInfo(fixtures)
