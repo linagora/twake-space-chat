@@ -5474,3 +5474,7 @@ The mockup (« create new contact ») has First name, Last name and Username. To
 ## D293. Status icons of a room row at 12 px (asked by Swann, 2026-10-21; updates D187)
 
 The encryption, pin and mute marks beside a room name are 12 px, the icon size of the Twake UI library, so they no longer stand out. Their accessible names are unchanged.
+
+## Dxxx. Own profile screen redone as the Twake profile page (asked by Swann, 2026-10-21; updates D239)
+
+The own profile of the settings follows the Figma Profile page: avatar, name and Matrix id with a blue copy icon, a thin-outlined card of rows (Status, Invite a friend, Edit) with chevrons, then the e-mail and phone visibility as a card of rows where the chosen one ends with a blue check. No shadow, no heavy fill. The card (`ui/ProfileCard`) is local to this page: the shared settings layout belongs to another change. Behaviour is unchanged.
