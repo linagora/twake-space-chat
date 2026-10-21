@@ -5383,12 +5383,6 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
   the stack; `identity-reset.e2e.ts` the reset of the app and the unlock of
   the next device from the key kept by ToM.
 
-<<<<<<< HEAD
-## D285 (2026-10-21): « New contact » asks first name, last name and Matrix ID
-
-The mockup (« create new contact ») has First name, Last name and Username. ToM's address book keeps one `display_name` per contact, so the dialog joins the two names; no e-mail or phone field is added, as ToM would not store it.
-=======
-<<<<<<< HEAD
 ## D284. The tabs keep the open room (asked by Clément, feedback of designer Bob, 2026-10-21; updates D182, D187)
 
 - On a wide screen, Contacts, Chat and Activity of the bottom bar change the
@@ -5398,7 +5392,7 @@ The mockup (« create new contact ») has First name, Last name and Username. To
   to `/contacts`, `/activity` and `/`, which closed the room.
 - On a narrow screen, one pane shows at a time: the tabs still replace the
   room with the list. Outside a room nothing changes.
-=======
+
 ## D284. The identity alert shows once, in plain words, and accepts in one press (asked by Clément, 2026-10-21; updates D75)
 
 - The designer did not understand the same warning twice: a banner above the
@@ -5408,5 +5402,7 @@ The mockup (« create new contact ») has First name, Last name and Username. To
 - The text says what happened: « X reset their encryption keys (new device
   or new sign-in). If you expected it, press OK. » The device is never shown
   as verified by this press.
->>>>>>> origin/main
->>>>>>> origin/main
+
+## D285 (2026-10-21): « New contact » asks first name, last name and Matrix ID
+
+The mockup (« create new contact ») has First name, Last name and Username. ToM's address book keeps one `display_name` per contact, so the dialog joins the two names; no e-mail or phone field is added, as ToM would not store it.
