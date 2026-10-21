@@ -178,7 +178,6 @@ export function PollDialog({
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>{t('common.cancel')}</Button>
         <Button
           variant="contained"
           data-testid="poll-submit"

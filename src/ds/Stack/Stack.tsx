@@ -24,6 +24,8 @@ export interface StackProps {
   /** Scrolls when its content is taller. */
   scroll?: boolean
   wrap?: boolean
+  /** Stays at the top of its scrolling parent, on the paper. */
+  sticky?: boolean
   textAlign?: 'left' | 'center' | 'right'
   component?: ElementType
   /** With `scroll`: called when the reader nears the end. */
@@ -56,6 +58,7 @@ export function Stack({
   grow = false,
   scroll = false,
   wrap = false,
+  sticky = false,
   textAlign,
   component = 'div',
   onNearEnd,
@@ -95,7 +98,13 @@ export function Stack({
         flexWrap: wrap ? 'wrap' : undefined,
         textAlign,
         ...(grow && { flex: 1, minWidth: 0, minHeight: 0 }),
-        ...(scroll && { overflowY: 'auto' })
+        ...(scroll && { overflowY: 'auto' }),
+        ...(sticky && {
+          position: 'sticky',
+          top: 0,
+          zIndex: 1,
+          bgcolor: 'background.paper'
+        })
       }}
     >
       {children}

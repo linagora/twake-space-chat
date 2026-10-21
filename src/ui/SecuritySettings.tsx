@@ -9,7 +9,6 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
   FormControlLabel,
   List,
   ListItem,
@@ -29,6 +28,7 @@ import {
 } from '@/ds/SettingsSection/SettingsSection'
 import { Stack } from '@/ds/Stack/Stack'
 
+import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { ConfirmDialog } from './ConfirmDialog'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
@@ -495,7 +495,9 @@ function RenameDialog({
           if (!isEmpty) onRename(name)
         }}
       >
-        <DialogTitle id={titleId}>{t('devices.renameTitle')}</DialogTitle>
+        <ClosableDialogTitle id={titleId} onClose={onClose}>
+          {t('devices.renameTitle')}
+        </ClosableDialogTitle>
         <DialogContent>
           <TextField
             fullWidth
@@ -510,7 +512,6 @@ function RenameDialog({
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={onClose}>{t('common.cancel')}</Button>
           <Button
             type="submit"
             disabled={isEmpty}

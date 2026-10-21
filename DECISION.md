@@ -5475,6 +5475,50 @@ The mockup (« create new contact ») has First name, Last name and Username. To
 
 The encryption, pin and mute marks beside a room name are 12 px, the icon size of the Twake UI library, so they no longer stand out. Their accessible names are unchanged.
 
+## D294. One card for every empty area (asked by Swann, 2026-10-21; updates D186)
+
+The empty channel of Twake Space, the pane with nothing selected and the new
+chat card share one surface, border, radius and spacing (`emptyCardSx` in
+`ds/EmptyConversation`), as the « Congratulations on your new chat! » card.
+`EmptyState` and `CenteredState` (with an illustration) draw it too.
+## D295. Own profile screen redone as the Twake profile page (asked by Swann, 2026-10-21; updates D239)
+
+The own profile of the settings follows the Figma Profile page: avatar, name and Matrix id with a blue copy icon, a thin-outlined card of rows (Status, Invite a friend, Edit) with chevrons, then the e-mail and phone visibility as a card of rows where the chosen one ends with a blue check. No shadow, no heavy fill. The card (`ui/ProfileCard`) is local to this page: the shared settings layout belongs to another change. Behaviour is unchanged.
+## D296. The people picker keeps its search in view; « Assign roles » lists every member (asked by Clément, 2026-10-21; completes D187)
+
+- The search field of `PeopleSelect` is sticky at the top of the dialog
+  (`Stack sticky`): it stays in view while the list scrolls, in every dialog
+  that uses the picker.
+- « Assign roles » lists all the members. Those whose role cannot change
+  (`canChangeRole`: creator, same or higher level, invited) are greyed, not
+  pickable, with their role at the end of the row, so the list is never empty.
+## D297. No sender name or avatar in a one-to-one room (asked by Bob, 2026-10-21; updates D190)
+
+In a direct room (`Room.kind === 'direct'`) the messages of the other person show neither their name nor their avatar, and the bubble no longer leaves a gap for the avatar: with two people the author is known. Groups, channels and broadcasts are unchanged (`MessageBubble` `isHideAuthor`, set by `MessageItem`).
+## D298. Dialogs close with the X in their corner, the footer holds the action (asked by Swann, 2026-10-21; updates D257)
+
+Review V4, point 2: no « Close » / « Cancel » button beside the action. Every dialog has the X at the top right (`ui/ClosableDialogTitle`, an `IconAction` named « Close », beside the heading so the heading alone names the dialog); the footer keeps its actions only. A confirm is one action plus the X. Kept: « Decline » of an incoming verification (a real answer, not a way out).
+## D299. The encryption switch is on the card of the contact (asked by Clément, 2026-10-21; design review V4 of Swann, item 9; updates D203, D273)
+
+- Swann: « Add an Enable end-to-end encryption setting to the chat's contact information. Display it only when encryption is supported for that conversation. Use the Twake toggle component with brief helper text. »
+- In the info of a direct conversation, under the card of the person, an « End-to-end encryption » switch shows when the user may send `m.room.encryption` (same rule as D273: never a public room). Turning it on encrypts the room at once; Matrix cannot turn it off, so the switch then stays on and greyed. Without the right, nothing shows.
+- The helper text says encryption protects the messages from being read by others, that it is for good, and that the assistant stops reading the chat (a direct conversation starts in the clear, D203).
+- The pen of a direct conversation now edits the name in the address book only; the switch of a group stays in its « Edit ».
+## D300. The video of a message has three sizes and a banner slot (asked by Swann, 2026-10-21; updates D227)
+
+The video of a message (`ds/VideoPreview`) keeps its place in the message and can become a compact player (floating, bottom right, above the composer), an expanded one (centred over a dimmed page, aspect ratio kept) or the whole screen (Fullscreen API on the box, a fixed box when the browser refuses). It is the same `<video>` in all four, only its box changes, so the position and the play state are kept. The resize buttons sit in a bar at the top of the player; closing the expanded or full screen returns to the previous size, Escape too.
+
+The information banner (message and one action button, over the top of the video, clear of the controls) is a `banner` prop of the player; no message passes one yet, as the mockup does not say which information it carries.
+## D301. The Archive page: outlined Rejoin pill, red trash icon to forget, dividers (asked by Swann, 2026-10-21; updates D76)
+
+Swann's review V4, point 8, from the Figma « Archive » page. The behaviour
+of D76 is unchanged (Rejoin, with the error when the room is closed; Forget
+with a confirmation).
+
+- Rejoin is a small outlined button; Forget is a red trash icon
+  (`IconAction`, named « Forget » by its tooltip) beside it.
+- Each archived room is a row with a divider.
+
 ## Dxxx. Settings pages follow the hierarchy of Notifications (asked by Swann, 2026-10-21; updates D32)
 
 Every settings page uses the layout of the Notifications page: the page title, bold section headings (`SettingsSection` in `src/ds/SettingsSection`), regular labels with their control first, a small muted helper (`SettingHelper`) under the setting it explains, sections 16 px apart and controls 8 px under their heading. The list of settings draws its icons in the secondary text colour, and the chosen item on the select state (`action.selected`) with the primary blue for icon and label.

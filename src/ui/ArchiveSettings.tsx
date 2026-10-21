@@ -2,16 +2,19 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
+import { Icon, Trash } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
   List,
   ListItem,
   ListItemText,
+  Stack,
   Typography
 } from '@linagora/twake-mui'
 
 import { type ArchivedRoom } from '@/domain/roomArchive'
+import { IconAction } from '@/ds/IconAction/IconAction'
 import { SettingHelper } from '@/ds/SettingsSection/SettingsSection'
 
 import { ConfirmDialog } from './ConfirmDialog'
@@ -85,9 +88,12 @@ export function ArchiveSettings(): ReactElement {
           <ListItem
             key={roomId}
             data-testid="archived-room"
+            divider
             secondaryAction={
-              <>
+              <Stack direction="row" spacing={1}>
                 <Button
+                  variant="outlined"
+                  size="small"
                   data-testid="archive-rejoin"
                   onClick={() => {
                     rejoin.mutate(roomId)
@@ -95,16 +101,17 @@ export function ArchiveSettings(): ReactElement {
                 >
                   {t('archive.rejoin')}
                 </Button>
-                <Button
+                <IconAction
+                  label={t('archive.forget')}
                   color="error"
                   data-testid="archive-forget"
                   onClick={() => {
                     setForgetting({ roomId, name })
                   }}
                 >
-                  {t('archive.forget')}
-                </Button>
-              </>
+                  <Icon icon={Trash} />
+                </IconAction>
+              </Stack>
             }
           >
             <ListItemText primary={name || roomId} />

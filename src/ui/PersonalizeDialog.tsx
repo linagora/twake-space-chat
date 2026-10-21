@@ -7,7 +7,6 @@ import {
   DialogActions,
   DialogContent,
   DialogContentText,
-  DialogTitle,
   FormControlLabel,
   Radio,
   RadioGroup,
@@ -17,6 +16,7 @@ import {
 import { Stack } from '@/ds/Stack/Stack'
 import { TwoColumns } from '@/ds/TwoColumns/TwoColumns'
 
+import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { PersonalizePreview } from './PersonalizePreview'
 import { useChatApp } from './chatAppContext'
 import {
@@ -90,7 +90,14 @@ export function PersonalizeDialog(): ReactElement | null {
         close('done')
       }}
     >
-      <DialogTitle id={titleId}>{t('personalize.title')}</DialogTitle>
+      <ClosableDialogTitle
+        id={titleId}
+        onClose={() => {
+          close('done')
+        }}
+      >
+        {t('personalize.title')}
+      </ClosableDialogTitle>
       <DialogContent>
         <TwoColumns>
           <Stack gap={1}>

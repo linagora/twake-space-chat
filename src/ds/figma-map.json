@@ -343,6 +343,10 @@
     "status": "todo",
     "note": "No candidate found; maybe app bar"
   },
+  "ProfileCard": {
+    "status": "no-figma",
+    "note": "Profile page of Twake [Matrix] (44121:16706), outlined card of list items"
+  },
   "PanelCard": {
     "status": "mapped",
     "figma": {

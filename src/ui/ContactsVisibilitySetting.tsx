@@ -1,17 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type ReactElement } from 'react'
 
-import {
-  FormControlLabel,
-  Radio,
-  RadioGroup,
-  Typography
-} from '@linagora/twake-mui'
+import { RadioGroup, Typography } from '@linagora/twake-mui'
 
 import {
   CONTACTS_VISIBILITIES,
   parseContactsVisibility
 } from '@/domain/contactsVisibility'
+import { ProfileCard, ProfileChoice } from '@/ds/ProfileCard/ProfileCard'
 import { SettingsSection } from '@/ds/SettingsSection/SettingsSection'
 
 import { useChatApp } from './chatAppContext'
@@ -49,28 +45,24 @@ export function ContactsVisibilitySetting(): ReactElement | null {
       title={t('contactsVisibility.title')}
       data-testid="contacts-visibility"
     >
-      <RadioGroup
-        aria-labelledby="contacts-visibility-label"
-        value={current}
-        onChange={(_event, value) => {
-          save.mutate(value)
-        }}
-      >
-        {CONTACTS_VISIBILITIES.map(choice => (
-          <FormControlLabel
-            key={choice}
-            value={choice}
-            control={
-              <Radio
-                slotProps={{
-                  input: { 'data-testid': `visibility-${choice}` } as object
-                }}
-              />
-            }
-            label={t(`contactsVisibility.${choice}`)}
-          />
-        ))}
-      </RadioGroup>
+      <ProfileCard>
+        <RadioGroup
+          aria-labelledby="contacts-visibility-label"
+          value={current}
+          onChange={(_event, value) => {
+            save.mutate(value)
+          }}
+        >
+          {CONTACTS_VISIBILITIES.map(choice => (
+            <ProfileChoice
+              key={choice}
+              value={choice}
+              label={t(`contactsVisibility.${choice}`)}
+              inputTestId={`visibility-${choice}`}
+            />
+          ))}
+        </RadioGroup>
+      </ProfileCard>
       {save.data && !save.data.ok ? (
         <Typography variant="body2" color="error" role="alert">
           {t('contactsVisibility.failed')}

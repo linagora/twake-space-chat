@@ -5,11 +5,10 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  DialogContentText,
-  DialogTitle
+  DialogContentText
 } from '@linagora/twake-mui'
 
-import { useI18n } from './useI18n'
+import { ClosableDialogTitle } from './ClosableDialogTitle'
 
 /** « Leave this room? »: an action that cannot be undone alone. */
 export function ConfirmDialog({
@@ -30,7 +29,6 @@ export function ConfirmDialog({
   /** `primary` for an action that gives something back (unblock). */
   confirmColor?: 'error' | 'primary'
 }): ReactElement {
-  const { t } = useI18n()
   const titleId = useId()
   return (
     <Dialog
@@ -39,12 +37,13 @@ export function ConfirmDialog({
       size="small"
       aria-labelledby={titleId}
     >
-      <DialogTitle id={titleId}>{title}</DialogTitle>
+      <ClosableDialogTitle id={titleId} onClose={onClose}>
+        {title}
+      </ClosableDialogTitle>
       <DialogContent>
         <DialogContentText>{text}</DialogContentText>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>{t('common.cancel')}</Button>
         <Button
           variant="contained"
           color={confirmColor}

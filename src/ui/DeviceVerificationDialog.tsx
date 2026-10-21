@@ -8,7 +8,6 @@ import {
   DialogActions,
   DialogContent,
   DialogContentText,
-  DialogTitle,
   Typography
 } from '@linagora/twake-mui'
 
@@ -20,6 +19,7 @@ import { Loading } from '@/ds/Loading/Loading'
 import { QrCode } from '@/ds/QrCode/QrCode'
 import { Stack } from '@/ds/Stack/Stack'
 
+import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { useChatApp } from './chatAppContext'
 import { refreshAccount } from './queries'
 import { useI18n } from './useI18n'
@@ -92,9 +92,9 @@ export function DeviceVerificationDialog(): ReactElement | null {
       container={() => document.body}
       data-testid="verification-dialog"
     >
-      <DialogTitle id="verification-title">
+      <ClosableDialogTitle id="verification-title" onClose={close}>
         {t(`verification.title.${phase}`)}
-      </DialogTitle>
+      </ClosableDialogTitle>
       <DialogContent>
         <Stack gap={2}>
           {phase === 'done' ? (
@@ -167,7 +167,6 @@ export function DeviceVerificationDialog(): ReactElement | null {
           </>
         ) : phase === 'showing_qr' || phase === 'choosing' ? (
           <>
-            <Button onClick={close}>{t('common.cancel')}</Button>
             {canScan && !isScanning ? (
               <Button
                 data-testid="verification-scan"
@@ -228,11 +227,7 @@ export function DeviceVerificationDialog(): ReactElement | null {
               {t('verification.same')}
             </Button>
           </>
-        ) : (
-          <Button onClick={close}>
-            {isRunning ? t('common.cancel') : t('common.close')}
-          </Button>
-        )}
+        ) : null}
       </DialogActions>
     </Dialog>
   )

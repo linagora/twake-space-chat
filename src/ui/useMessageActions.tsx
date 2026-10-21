@@ -9,7 +9,6 @@ import {
   DialogActions,
   DialogContent,
   DialogContentText,
-  DialogTitle,
   Snackbar
 } from '@linagora/twake-mui'
 
@@ -25,6 +24,7 @@ import {
 } from '@/ds/Composer/Composer'
 import { IconAction } from '@/ds/IconAction/IconAction'
 
+import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { ConfirmDialog } from './ConfirmDialog'
 import { MessageDialogs, type MessageDialog } from './MessageDialogs'
 import { useChatApp } from './chatAppContext'
@@ -527,18 +527,18 @@ export function useMessageActions(
             setDeleting(null)
           }}
         >
-          <DialogTitle id="delete-title">{t('chat.deleteTitle')}</DialogTitle>
+          <ClosableDialogTitle
+            id="delete-title"
+            onClose={() => {
+              setDeleting(null)
+            }}
+          >
+            {t('chat.deleteTitle')}
+          </ClosableDialogTitle>
           <DialogContent>
             <DialogContentText>{t('chat.deleteText')}</DialogContentText>
           </DialogContent>
           <DialogActions>
-            <Button
-              onClick={() => {
-                setDeleting(null)
-              }}
-            >
-              {t('common.cancel')}
-            </Button>
             <Button
               variant="contained"
               color="error"

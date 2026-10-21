@@ -697,6 +697,84 @@ test('a user sends a video and sees it play in place, with its length', async fi
     .toBeGreaterThan(0)
 })
 
+test('a video switches from compact to expanded to full screen and back, keeping its position', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Video sizes ${stamp}`, 'Show me the clip')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Video sizes ${stamp}`)
+  await screen
+    .getByTestId('composer-file')
+    .setInputFiles(new URL('../fixtures/clip.mp4', import.meta.url).pathname)
+  await screen
+    .getByTestId('attachment-dialog')
+    .getByTestId('composer-send')
+    .click()
+  const box = screen.getByTestId('video-box')
+  await expect(box).toBeVisible({ timeout: 30_000 })
+  // Stopped half-way: a position that the loop would not keep by chance
+  await expect
+    .poll(() =>
+      browser.evaluate(() => {
+        const v = document.querySelector('[data-testid="video-box"] video')
+        if (!(v instanceof HTMLVideoElement) || v.readyState < 1) return false
+        v.pause()
+        v.currentTime = 0.5
+        return true
+      })
+    )
+    .toBe(true)
+  const state = (): Promise<[number, boolean] | null> =>
+    browser.evaluate(() => {
+      const v = document.querySelector('[data-testid="video-box"] video')
+      return v instanceof HTMLVideoElement ? [v.currentTime, v.paused] : null
+    })
+  const expectKept = async (): Promise<void> => {
+    await expect.poll(state).toEqual([0.5, true])
+  }
+
+  await box.hover()
+  await screen.getByTestId('video-compact').click()
+  await expect(box).toHaveAttribute('data-size', 'compact')
+  await expectKept()
+  const compact = await box.boundingBox()
+  const viewport = await browser.evaluate(() => ({
+    width: window.innerWidth,
+    height: window.innerHeight
+  }))
+  expect(compact).toBeTruthy()
+  // Bottom right of the page, over the composer's line
+  expect(compact!.x + compact!.width).toBeGreaterThan(viewport.width - 40)
+  expect(compact!.y + compact!.height).toBeLessThan(viewport.height - 60)
+
+  await screen.getByTestId('video-expand').click()
+  await expect(box).toHaveAttribute('data-size', 'expanded')
+  await expect(screen.getByTestId('video-backdrop')).toBeVisible()
+  await expectKept()
+  const expanded = await box.boundingBox()
+  expect(expanded!.width).toBeGreaterThan(compact!.width)
+  expect(Math.abs(expanded!.width / expanded!.height - 64 / 48)).toBeLessThan(
+    0.05
+  )
+
+  await screen.getByTestId('video-fullscreen').click()
+  await expect(box).toHaveAttribute('data-size', 'full')
+  await expectKept()
+  await expect
+    .poll(async () => (await box.boundingBox())!.width)
+    .toBe(viewport.width)
+
+  // Closing the full screen returns to the expanded player, then to compact
+  await screen.getByTestId('video-back').click()
+  await expect(box).toHaveAttribute('data-size', 'expanded')
+  await screen.getByTestId('video-compact').click()
+  await expect(box).toHaveAttribute('data-size', 'compact')
+  await screen.getByTestId('video-back').click()
+  await expect(box).toHaveAttribute('data-size', 'inline')
+  await expectKept()
+  await expectNoAxeViolations(browser)
+})
+
 test('a user sees who is typing in the header, in place of the members', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())

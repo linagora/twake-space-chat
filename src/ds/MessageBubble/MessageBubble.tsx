@@ -61,6 +61,8 @@ export interface MessageBubbleProps {
   botLabel?: string | null
   /** First message of a run by the same author: shows name and avatar. */
   isFirstOfGroup?: boolean
+  /** One-to-one room: nobody to tell apart, no name, no avatar, no gap for it. */
+  isHideAuthor?: boolean
   /** The message this one answers, shown above the text; a click goes to it. */
   quote?: { author: string; text: string; onClick?: () => void } | null
   /** « edited », after the time. */
@@ -173,6 +175,7 @@ export function MessageBubble({
   time,
   status,
   isFirstOfGroup = true,
+  isHideAuthor = false,
   anchorId,
   isHighlighted = false,
   onAuthorClick,
@@ -195,7 +198,7 @@ export function MessageBubble({
   const palette = theme.vars.palette
   // On the right: the avatar and the name are not drawn
   const onRight = isOwn && !isAllLeft
-  const showsAuthor = !onRight && isFirstOfGroup
+  const showsAuthor = !onRight && isFirstOfGroup && !isHideAuthor
   // Opaque: the light blue of own messages, whatever lies behind
   const bubbleColor = isOwn
     ? `color-mix(in srgb, ${palette.primary.main} 12%, ${palette.background.paper})`
@@ -418,7 +421,7 @@ export function MessageBubble({
               >
                 {avatar ?? <NameAvatar size={AVATAR_SIZE} name={author} />}
               </AuthorButton>
-            ) : (
+            ) : isHideAuthor ? null : (
               <Box sx={{ width: AVATAR_SIZE, flexShrink: 0 }} />
             )}
             <Box
@@ -612,7 +615,8 @@ export function MessageBubble({
             <Box
               sx={{
                 // Under the bubble, past the place of the avatar
-                ml: onRight ? 0 : `${String(AVATAR_SIZE + 8)}px`,
+                ml:
+                  onRight || isHideAuthor ? 0 : `${String(AVATAR_SIZE + 8)}px`,
                 // No reaction: no box, no gap
                 '&:empty': { display: 'none' }
               }}
