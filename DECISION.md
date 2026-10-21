@@ -5382,3 +5382,13 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
 - `strandedReset.integration.spec.ts` runs the sequence of the cluster on
   the stack; `identity-reset.e2e.ts` the reset of the app and the unlock of
   the next device from the key kept by ToM.
+
+## D283. The identity alert shows once, in plain words, and accepts in one press (asked by Clément, 2026-10-21; updates D75)
+
+- The designer did not understand the same warning twice: a banner above the
+  composer (« View ») and a card in Contact info (« Accept »).
+- Only the banner stays. Its button is now « OK » and accepts the identity
+  at once (`approveIdentity`); the card of Contact info is gone.
+- The text says what happened: « X reset their encryption keys (new device
+  or new sign-in). If you expected it, press OK. » The device is never shown
+  as verified by this press.
