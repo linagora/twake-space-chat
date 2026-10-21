@@ -109,7 +109,7 @@ test('a user renames a device, and is offered to sign all the others out', async
   await screen.getByTestId('devices-sign-out-others').click()
   const confirm = screen.getByRole('dialog')
   await expect(confirm).toContainText(/Sign the \d+ other devices out\?/)
-  await confirm.getByRole('button', { name: 'Cancel' }).click()
+  await confirm.getByRole('button', { name: 'Close' }).click()
   await expect(screen.getByRole('dialog')).toHaveCount(0)
 })
 

@@ -235,7 +235,7 @@ test('« Admin » asks first, and says what it does in the room', async fixtures
   // Alice created the room (v12): she keeps the upper hand
   const dialog = screen.getByRole('dialog')
   await expect(dialog).toContainText('you keep the upper hand')
-  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await dialog.getByRole('button', { name: 'Close' }).click()
   await expect(bob).not.toContainText('Admin')
 
   await bob.getByTestId('role-select').click()

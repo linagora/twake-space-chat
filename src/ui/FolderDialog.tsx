@@ -7,7 +7,6 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
   List,
   ListItem,
   TextField,
@@ -19,6 +18,7 @@ import { normalizeForSearch } from '@/domain/search'
 import { SearchField } from '@/ds/SearchField/SearchField'
 import { Stack } from '@/ds/Stack/Stack'
 
+import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
@@ -94,9 +94,9 @@ export function FolderDialog({
       aria-labelledby={titleId}
       onClose={onClose}
     >
-      <DialogTitle id={titleId}>
+      <ClosableDialogTitle id={titleId} onClose={onClose}>
         {renaming === undefined ? t('folders.new') : t('folders.rename')}
-      </DialogTitle>
+      </ClosableDialogTitle>
       <DialogContent dividers={isPicking}>
         {isPicking ? (
           <>
@@ -184,7 +184,6 @@ export function FolderDialog({
         ) : null}
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>{t('common.cancel')}</Button>
         {renaming === undefined && !isPicking ? (
           <Button
             variant="contained"

@@ -7,10 +7,10 @@ import {
   DialogActions,
   DialogContent,
   DialogContentText,
-  DialogTitle,
   Typography
 } from '@linagora/twake-mui'
 
+import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { chatKeys } from './queries'
@@ -46,7 +46,9 @@ export function AssistantPrivacyDialog({
   })
   return (
     <Dialog open size="small" aria-labelledby={titleId} onClose={onClose}>
-      <DialogTitle id={titleId}>{t('chat.assistantPrivacy.title')}</DialogTitle>
+      <ClosableDialogTitle id={titleId} onClose={onClose}>
+        {t('chat.assistantPrivacy.title')}
+      </ClosableDialogTitle>
       <DialogContent>
         <DialogContentText gutterBottom>
           {t('chat.assistantPrivacy.reads')}
@@ -71,7 +73,6 @@ export function AssistantPrivacyDialog({
         ) : null}
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>{t('common.cancel')}</Button>
         <Button
           variant="contained"
           data-testid="assistant-privacy-invite"
