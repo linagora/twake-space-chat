@@ -1,4 +1,9 @@
-import { createClient, HttpApiEvent, type MatrixClient } from 'matrix-js-sdk'
+import {
+  createClient,
+  HttpApiEvent,
+  Method,
+  type MatrixClient
+} from 'matrix-js-sdk'
 import { type UIAuthCallback } from 'matrix-js-sdk/lib/interactive-auth'
 import { SlidingSync } from 'matrix-js-sdk/lib/sliding-sync'
 
@@ -67,6 +72,35 @@ const SYNC_TIMEOUT_MS = 30_000
 /** The IndexedDB name of the keys of a device. */
 export function cryptoDatabasePrefix(credentials: MatrixCredentials): string {
   return `twake-chat:${credentials.homeserverUrl}:${credentials.userId}:${credentials.deviceId}`
+}
+
+/**
+ * Thrown by `startMatrixChat`: the keys store is not the one the server knows
+ * for this device (a fresh store under a kept device id, D282). Its one-time
+ * keys are refused for good, and every upload of keys after: the device is
+ * abandoned for a new one.
+ */
+export const DEVICE_KEYS_DIVERGED = 'device_keys_diverged'
+
+/** Whether the server holds other keys for this device than the store. */
+async function hasDivergedKeys(client: MatrixClient): Promise<boolean> {
+  const userId = client.getUserId()
+  const deviceId = client.getDeviceId()
+  const own = await client.getCrypto()?.getOwnDeviceKeys()
+  if (!userId || !deviceId || !own) return false
+  const published = await client.http
+    .authedRequest<{
+      device_keys?: Record<
+        string,
+        Record<string, { keys?: Record<string, string> }>
+      >
+    }>(Method.Post, '/keys/query', undefined, {
+      device_keys: { [userId]: [deviceId] }
+    })
+    .catch(() => null)
+  const key =
+    published?.device_keys?.[userId]?.[deviceId]?.keys?.[`ed25519:${deviceId}`]
+  return key !== undefined && key !== own.ed25519
 }
 
 export interface MatrixChat {
@@ -156,6 +190,12 @@ export async function startMatrixChat(
     })
   } finally {
     options.storageKey?.fill(0)
+  }
+  // Before the first upload of keys, which the server would refuse; the
+  // store closed, so that the caller can delete it
+  if (await hasDivergedKeys(client)) {
+    client.stopClient()
+    throw new Error(DEVICE_KEYS_DIVERGED)
   }
   // Without threadSupport the SDK keeps no thread: every reply would land in
   // the main timeline. Sliding sync sends only the members of the events it

@@ -168,6 +168,14 @@ export async function startMatrixServices(
       credentials.homeserverUrl,
       options.openSsoFallback
     )
+  }).catch(async (error: unknown) => {
+    // A device abandoned (D282): its index let go of, for the page to delete
+    try {
+      await searchIndex.delete()
+    } catch {
+      // The start failed first: that is the error to tell
+    }
+    throw error
   })
   const endListeners = new Set<(end: SessionEnd) => void>()
   let hasEnded = false

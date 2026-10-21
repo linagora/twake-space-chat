@@ -100,3 +100,95 @@ test('the popup of the SSO of a reset opens from the click, before the reset wai
     .toContain('/auth/m.login.sso/fallback/web')
   expect(await opens()).toMatchObject([{ url: '', allowed: true }])
 })
+
+test('after the reset, the next device unlocks with the key ToM keeps', async fixtures => {
+  const { screen, browser } = fixtures
+  const { stdout } = await promisify(execFile)(
+    process.execPath,
+    [fileURLToPath(new URL('stranded-identity.mjs', import.meta.url))],
+    { env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '' } }
+  )
+  expect(stdout).toContain('READY')
+  // The client runs in the page: the route below never reaches the requests
+  // of the shared worker. No popup at sign-in, as a browser does with no
+  // click: the device stays stranded until the reset
+  await browser.addInitScript(
+    'Object.defineProperty(window, "SharedWorker", { value: undefined }); window.open = () => null'
+  )
+  await signIn(fixtures, 'stranded')
+  const bannerReset = screen.getByTestId('security-banner-reset')
+  await expect(bannerReset).toBeVisible({ timeout: 90_000 })
+
+  // The proof of identity the server asks for the new keys, given here by
+  // the password of the user in place of the SSO popup, after the seconds a
+  // user takes. Meanwhile another device of theirs signs in (a phone): the
+  // sync brings the identity the server still publishes, the old one (D282)
+  await browser.route(/\/keys\/device_signing\/upload$/, async route => {
+    const { url, headers, postData } = route.request
+    const send = (path: string, body: object): Promise<Response> =>
+      fetch(new URL(path, url), {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: headers.authorization ?? ''
+        },
+        body: JSON.stringify(body)
+      })
+    const keys = JSON.parse(postData ?? '{}') as object
+    let response = await send(url, keys)
+    if (response.status === 401) {
+      const { session } = (await response.json()) as { session: string }
+      const phone = (await (
+        await send('/_matrix/client/v3/login', {
+          type: 'm.login.password',
+          identifier: { type: 'm.id.user', user: 'stranded' },
+          password: 'password',
+          initial_device_display_name: 'Phone'
+        })
+      ).json()) as { access_token: string }
+      await new Promise(resolve => setTimeout(resolve, 3000))
+      // Gone again: the devices of the account would pile up run after run
+      await fetch(new URL('/_matrix/client/v3/logout', url), {
+        method: 'POST',
+        headers: { authorization: `Bearer ${phone.access_token}` }
+      })
+      response = await send(url, {
+        ...keys,
+        auth: {
+          type: 'm.login.password',
+          identifier: { type: 'm.id.user', user: 'stranded' },
+          password: 'password',
+          session
+        }
+      })
+    }
+    await route.fulfill({
+      status: response.status,
+      headers: { 'access-control-allow-origin': '*' },
+      body: await response.text()
+    })
+  })
+  await bannerReset.click()
+  await screen.getByTestId('identity-reset').click()
+  await screen
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Reset' })
+    .click()
+  await expect(screen.getByTestId('settings-security')).toContainText(
+    'Your identity was reset. The new recovery key is kept by your Twake account.',
+    { timeout: 60_000 }
+  )
+
+  // Signed out and in, as on the cluster: a new device, unlocked by the key
+  // ToM keeps, which opens the secret storage the reset built. The server
+  // is asked for no proof: it would mean a new identity, not the unlock
+  await browser.unroute(/\/keys\/device_signing\/upload$/)
+  await screen.getByTestId('app-bar-account').click()
+  await screen.getByTestId('account-sign-out').click()
+  await expect(screen.getByTestId('sign-in')).toBeVisible({ timeout: 30_000 })
+  await signIn(fixtures, 'stranded')
+  await expect(screen.getByTestId('device-unlocked')).toBeVisible({
+    timeout: 90_000
+  })
+  await expect(screen.getByTestId('security-banner')).toHaveCount(0)
+})

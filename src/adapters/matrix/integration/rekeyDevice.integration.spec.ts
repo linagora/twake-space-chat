@@ -6,7 +6,11 @@ import { createClient } from 'matrix-js-sdk'
 import { registerUser } from './registerUser'
 import { type MatrixCredentials } from '../matrixLogin'
 import { abandonDevice, rekeyDevice } from '../rekeyDevice'
-import { cryptoDatabasePrefix, startMatrixChat } from '../startMatrixChat'
+import {
+  cryptoDatabasePrefix,
+  DEVICE_KEYS_DIVERGED,
+  startMatrixChat
+} from '../startMatrixChat'
 import { cryptoStoreExists } from '../storeKey'
 
 const HOMESERVER = 'http://127.0.0.1:8008'
@@ -112,5 +116,18 @@ describe('moving an old clear keys store to a new device', () => {
     expect(await cryptoStoreExists(cryptoDatabasePrefix(credentials))).toBe(
       false
     )
+  })
+
+  it('refuses to start a store that is not the one the server knows for the device', async () => {
+    await registerUser(HOMESERVER, `diverged${RUN}`, PASSWORD)
+    const credentials = await signIn(`diverged${RUN}`)
+    // The keys of the device on the server come from a store since lost
+    const first = await startMatrixChat(credentials, { useIndexedDB: false })
+    await settle()
+    first.stop()
+
+    await expect(
+      startMatrixChat(credentials, { useIndexedDB: false })
+    ).rejects.toThrow(DEVICE_KEYS_DIVERGED)
   })
 })

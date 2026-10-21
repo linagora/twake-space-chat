@@ -5356,3 +5356,29 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
   would delete it (the roast of the change found that race).
 - The device downloads the public keys of the identity before that step:
   a device just started has not, and importing the identity failed.
+
+## D282. The reset keeps its new private keys through the proof of identity (asked by Clément, 2026-10-21; completes D269, D271)
+
+- On the dev cluster a reset said « Your identity was reset », yet the
+  secret storage held no identity and the device stayed « Not verified »:
+  neither the key kept by ToM nor the typed one verified any device after.
+  The crypto makes the new private keys, then asks the server to publish
+  them, which asks for the proof (the SSO popup). Meanwhile the sync brings
+  the identity the server still publishes, the old one, and the Rust crypto
+  drops private keys that match no published identity. The storage was then
+  built around an identity nobody holds, the backup unsigned.
+- The reset keeps the new keys from before the proof (`exportSecretsBundle`)
+  and puts them back once the server publishes the new identity, if they
+  were dropped. Dropped before the proof: the reset fails and the old
+  identity stays on the server, nothing lost.
+- `reauthentication_failed` only when the server asked for the proof and it
+  failed; a request refused otherwise is `request_failed`, never « the
+  sign-in window was closed ».
+- Before that, the device had a fresh keys store under its kept device id
+  (D72): the server refused its one-time keys (400, « already exists »)
+  every 30 s, and the reset with them. A store that is not the one the
+  server knows for the device is abandoned at start, as a store whose key
+  is lost (D218): signed out, and a new device signs in.
+- `strandedReset.integration.spec.ts` runs the sequence of the cluster on
+  the stack; `identity-reset.e2e.ts` the reset of the app and the unlock of
+  the next device from the key kept by ToM.
