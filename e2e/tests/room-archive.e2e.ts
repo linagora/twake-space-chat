@@ -41,6 +41,8 @@ test('a left room is in the archive, is rejoined, left again, then forgotten', a
   await openArchive()
   await expect(archived).toBeVisible({ timeout: 30_000 })
 
+  // Forget is an icon named by its label
+  await expect(archived.getByRole('button', { name: 'Forget' })).toBeVisible()
   await archived.getByTestId('archive-rejoin').click()
   await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
   await expect(rowOf).toBeVisible({ timeout: 30_000 })
