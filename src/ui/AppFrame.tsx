@@ -19,7 +19,9 @@ import {
   ListItemIcon,
   Menu,
   MenuItem,
-  Typography
+  Typography,
+  useMediaQuery,
+  useTheme
 } from '@linagora/twake-mui'
 import { type Sdk } from '@linagora/twake-sdk'
 
@@ -95,8 +97,17 @@ export function FramedShell(
     : null
   // The settings are a screen of their own, beside the discussions
   const isSettings = useMatch('/settings/*') !== null
-  const isContacts = useMatch('/contacts') !== null
-  const isActivity = useMatch('/activity') !== null
+  // On a wide screen the tabs change the left pane only: an open room stays
+  // in the centre, under `/rooms/:id/contacts` and `/rooms/:id/activity`
+  const openRoom = useMatch('/rooms/:roomId/*')?.params.roomId
+  const isNarrow = useMediaQuery(useTheme().breakpoints.down('md'))
+  const tabBase = openRoom && !isNarrow ? `/rooms/${openRoom}` : ''
+  const isContacts =
+    useMatch('/contacts') !== null ||
+    useMatch('/rooms/:roomId/contacts') !== null
+  const isActivity =
+    useMatch('/activity') !== null ||
+    useMatch('/rooms/:roomId/activity') !== null
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
   const unread = computeTotalUnread(entries.map(entry => entry.unread))
   const [accountMenu, setAccountMenu] = useState<HTMLElement | null>(null)
@@ -165,7 +176,7 @@ export function FramedShell(
                     target: 'contacts',
                     input: 'pointer'
                   })
-                  void navigate('/contacts')
+                  void navigate(`${tabBase}/contacts`)
                 }
               },
               {
@@ -184,7 +195,7 @@ export function FramedShell(
                     target: 'discussions',
                     input: 'pointer'
                   })
-                  void navigate('/')
+                  void navigate(tabBase || '/')
                 }
               },
               {
@@ -205,7 +216,7 @@ export function FramedShell(
                     target: 'activity',
                     input: 'pointer'
                   })
-                  void navigate('/activity')
+                  void navigate(`${tabBase}/activity`)
                 }
               },
               {
