@@ -722,6 +722,12 @@ function MessageItemView({
           src={preview ?? null}
           {...fitPreview(attachment.dimensions, PREVIEW_SIDE)}
           label={t('chat.video', { name: attachment.name })}
+          labels={{
+            compact: t('chat.videoPlayer.compact'),
+            expand: t('chat.videoPlayer.expand'),
+            fullscreen: t('chat.videoPlayer.fullscreen'),
+            back: t('chat.videoPlayer.back')
+          }}
           durationLabel={
             attachment.duration === null
               ? null

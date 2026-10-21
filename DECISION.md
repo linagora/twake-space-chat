@@ -5498,6 +5498,26 @@ In a direct room (`Room.kind === 'direct'`) the messages of the other person sho
 ## D298. Dialogs close with the X in their corner, the footer holds the action (asked by Swann, 2026-10-21; updates D257)
 
 Review V4, point 2: no « Close » / « Cancel » button beside the action. Every dialog has the X at the top right (`ui/ClosableDialogTitle`, an `IconAction` named « Close », beside the heading so the heading alone names the dialog); the footer keeps its actions only. A confirm is one action plus the X. Kept: « Decline » of an incoming verification (a real answer, not a way out).
+## D299. The encryption switch is on the card of the contact (asked by Clément, 2026-10-21; design review V4 of Swann, item 9; updates D203, D273)
+
+- Swann: « Add an Enable end-to-end encryption setting to the chat's contact information. Display it only when encryption is supported for that conversation. Use the Twake toggle component with brief helper text. »
+- In the info of a direct conversation, under the card of the person, an « End-to-end encryption » switch shows when the user may send `m.room.encryption` (same rule as D273: never a public room). Turning it on encrypts the room at once; Matrix cannot turn it off, so the switch then stays on and greyed. Without the right, nothing shows.
+- The helper text says encryption protects the messages from being read by others, that it is for good, and that the assistant stops reading the chat (a direct conversation starts in the clear, D203).
+- The pen of a direct conversation now edits the name in the address book only; the switch of a group stays in its « Edit ».
+## D300. The video of a message has three sizes and a banner slot (asked by Swann, 2026-10-21; updates D227)
+
+The video of a message (`ds/VideoPreview`) keeps its place in the message and can become a compact player (floating, bottom right, above the composer), an expanded one (centred over a dimmed page, aspect ratio kept) or the whole screen (Fullscreen API on the box, a fixed box when the browser refuses). It is the same `<video>` in all four, only its box changes, so the position and the play state are kept. The resize buttons sit in a bar at the top of the player; closing the expanded or full screen returns to the previous size, Escape too.
+
+The information banner (message and one action button, over the top of the video, clear of the controls) is a `banner` prop of the player; no message passes one yet, as the mockup does not say which information it carries.
+## D301. The Archive page: outlined Rejoin pill, red trash icon to forget, dividers (asked by Swann, 2026-10-21; updates D76)
+
+Swann's review V4, point 8, from the Figma « Archive » page. The behaviour
+of D76 is unchanged (Rejoin, with the error when the room is closed; Forget
+with a confirmation).
+
+- Rejoin is a small outlined button; Forget is a red trash icon
+  (`IconAction`, named « Forget » by its tooltip) beside it.
+- Each archived room is a row with a divider.
 
 ## Dxxx. The name given to a contact shows everywhere (asked by Clément, 2026-10-21; completes D233)
 

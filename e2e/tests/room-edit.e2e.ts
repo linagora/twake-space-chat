@@ -1,7 +1,7 @@
 // The pen of the info of a room (D104): its picture, name and description,
 // changed in the right panel (D236) by who may, absent for the others. A direct message
-// keeps the name of the other person: its pen turns its encryption on only,
-// for good (D203), and it is never left either (D109).
+// keeps the name of the other person; its encryption is a switch of the info,
+// for good (D203, D299), and it is never left either (D109).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -130,7 +130,7 @@ test('a member without the right to change a room sees no pen in its info', asyn
   await expect(screen.getByTestId('info-edit')).toHaveCount(0)
 })
 
-test('a direct message in the clear is encrypted from its pen, for good, and is left from its card', async fixtures => {
+test('a direct message in the clear is encrypted from the switch of its info, for good, and is left from its card', async fixtures => {
   const { screen, browser } = fixtures
   const name = `Direct no leave ${String(Date.now())}`
   const roomId = await createRoom(name, 'Hello Alice')
@@ -142,30 +142,23 @@ test('a direct message in the clear is encrypted from its pen, for good, and is 
   await expect(screen.getByTestId('delete-chat')).toHaveText('Delete chat', {
     timeout: 30_000
   })
-  await screen.getByTestId('info-edit').click()
-  // The picture stays that of the other person; their name is the contact's
-  // (D233)
-  await expect(screen.getByTestId('edit-room-name')).toHaveCount(0)
-  const encrypted = screen.getByTestId('edit-room-encrypted')
+  // No pen: the contact is not in the address book; the switch is on the card
+  await expect(screen.getByTestId('info-edit')).toHaveCount(0)
+  const encrypted = screen.getByTestId('info-encrypted')
   await expect(encrypted).not.toBeChecked()
-  await encrypted.check()
+  await expect(screen.getByTestId('info-panel')).toContainText(
+    'protects messages from being read by others'
+  )
   await expectNoAxeViolations(browser)
-  await screen.getByTestId('edit-room-save').click()
-  await expect(screen.getByTestId('edit-room')).toHaveCount(0, {
-    timeout: 30_000
-  })
+  await encrypted.check()
   await expect
     .poll(() => readRoomState(roomId, 'm.room.encryption', ''), {
       timeout: 30_000
     })
     .toMatchObject({ algorithm: 'm.megolm.v1.aes-sha2' })
-  // The pen stays for the name of a person of the address book (D233), but
-  // the encryption is on for good
-  await screen.getByTestId('info-edit').click()
-  await expect(screen.getByTestId('edit-contact-name')).toBeVisible()
-  // Nothing to turn on any more: the row is gone (D273)
-  await expect(encrypted).toHaveCount(0)
-  await screen.getByTestId('edit-room-back').click()
+  // On for good: the switch stays, on and greyed
+  await expect(encrypted).toBeChecked({ timeout: 30_000 })
+  await expect(encrypted).toBeDisabled()
 
   // Nor among the rooms selected in the list
   await screen.getByRole('button', { name: `Options of ${name}` }).click()

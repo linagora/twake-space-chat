@@ -129,6 +129,12 @@
     "sendFilesTitle": "Envoyer %{smart_count} fichier |||| Envoyer %{smart_count} fichiers",
     "caption": "Ajouter une légende",
     "video": "Vidéo %{name}",
+    "videoPlayer": {
+      "compact": "Mini-lecteur",
+      "expand": "Agrandir",
+      "fullscreen": "Plein écran",
+      "back": "Revenir à la taille précédente"
+    },
     "sendFailed": "Le message n'a pas été envoyé. %{reason}",
     "notReady": "La conversation se charge encore, réessayez dans un instant.",
     "replyInThread": "Répondre dans le fil",
@@ -364,6 +370,7 @@
     "notifications": "Notifications",
     "readMore": "Lire la suite",
     "encryptedHelp": "Seuls les membres peuvent lire les messages. Une fois activé, il ne peut plus être désactivé.",
+    "encryptedDirectHelp": "Le chiffrement protège les messages contre la lecture par des tiers. Une fois activé, il ne peut plus être désactivé, et l'assistant cesse de lire cette conversation.",
     "done": "Terminé",
     "topicHelp": "Vous pouvez ajouter une description facultative à votre groupe.",
     "administration": "Administration",
