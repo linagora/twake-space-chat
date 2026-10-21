@@ -5382,3 +5382,13 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
 - `strandedReset.integration.spec.ts` runs the sequence of the cluster on
   the stack; `identity-reset.e2e.ts` the reset of the app and the unlock of
   the next device from the key kept by ToM.
+
+## D283. The tabs keep the open room (asked by Clément, feedback of designer Bob, 2026-10-21; updates D182, D187)
+
+- On a wide screen, Contacts, Chat and Activity of the bottom bar change the
+  left pane only: with a room open, they go to `/rooms/:id/contacts`,
+  `/rooms/:id/activity` and `/rooms/:id`, the room staying in the centre with
+  its address (as Create does, `/rooms/:id/new/...`, D187). Before, they went
+  to `/contacts`, `/activity` and `/`, which closed the room.
+- On a narrow screen, one pane shows at a time: the tabs still replace the
+  room with the list. Outside a room nothing changes.
