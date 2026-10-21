@@ -5446,7 +5446,7 @@ The mockup (« create new contact ») has First name, Last name and Username. To
   the token is dropped, so the button, the reading back to a linked message
   and the search stop at once. A failed probe keeps the button.
 
-## D291. The name given to a contact shows everywhere (asked by Clément, 2026-10-21; completes D233)
+## Dxxx. The name given to a contact shows everywhere (asked by Clément, 2026-10-21; completes D233)
 
 - The name a user gives a person in « Edit » (address book of ToM) now shows
   in the room list, the header and the senders of messages, not only in the

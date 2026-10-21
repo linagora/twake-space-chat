@@ -377,7 +377,7 @@ test('a contact renamed from the info of a direct room keeps that name there', a
     await expect(
       panel.getByRole('heading', { level: 2, name: renamed })
     ).toBeVisible({ timeout: 30_000 })
-    // The same name in the room list (D291)
+    // The same name in the room list (Dxxx)
     await expect(screen.getByTestId('room-list')).toContainText(renamed, {
       timeout: 30_000
     })
