@@ -5446,7 +5446,7 @@ The mockup (« create new contact ») has First name, Last name and Username. To
   the token is dropped, so the button, the reading back to a linked message
   and the search stop at once. A failed probe keeps the button.
 
-## Dxxx. A changed identity is a line in the conversation, pinned again as it shows (asked by Clément, 2026-10-21; replaces the banner of D284, updates D75)
+## D292. A changed identity is a line in the conversation, pinned again as it shows (asked by Clément, 2026-10-21; replaces the banner of D284, updates D75)
 
 - The banner above the composer asked the user to accept something that never
   blocked them: matrix-js-sdk sends to a user whose identity changed unless
