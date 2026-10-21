@@ -220,7 +220,10 @@ test('the info of a direct message is a Contact info page: tiles, copy buttons, 
   // every other test
   await panel.getByTestId('block-user').click()
   await expect(screen.getByTestId('confirm')).toBeVisible()
-  await screen.getByRole('button', { name: 'Cancel' }).click()
+  await screen
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Close' })
+    .click()
   await expect(screen.getByTestId('confirm')).toHaveCount(0)
 
   // Shown alone, on a phone, « Message » goes back to the conversation,

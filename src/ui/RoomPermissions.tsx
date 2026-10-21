@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Fragment, useId, useState, type ReactElement } from 'react'
 
-import { Check, Icon, Previous, PersonAdd } from '@linagora/twake-icons'
+import { Check, Cross, Icon, Previous, PersonAdd } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
@@ -381,6 +381,9 @@ function AssignRolesDialog({
         <Stack grow>
           <DialogTitle id={titleId}>{t('permissions.assign')}</DialogTitle>
         </Stack>
+        <IconAction label={t('common.close')} onClick={onClose}>
+          <Icon icon={Cross} />
+        </IconAction>
       </Stack>
       <DialogContent dividers>
         {step === 'pick' ? (
@@ -493,7 +496,6 @@ function AssignRolesDialog({
         ) : null}
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>{t('common.cancel')}</Button>
         {step === 'pick' ? (
           <Button
             variant="contained"

@@ -6,7 +6,6 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
   Typography
 } from '@linagora/twake-mui'
 
@@ -15,6 +14,7 @@ import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { QrCode } from '@/ds/QrCode/QrCode'
 import { Stack } from '@/ds/Stack/Stack'
 
+import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { useChatApp } from './chatAppContext'
 import { useCopy } from './useCopy'
 import { useI18n } from './useI18n'
@@ -59,7 +59,9 @@ export function InviteDialog({
 
   return (
     <Dialog open size="small" aria-labelledby={titleId} onClose={onClose}>
-      <DialogTitle id={titleId}>{t('contacts.inviteFriend')}</DialogTitle>
+      <ClosableDialogTitle id={titleId} onClose={onClose}>
+        {t('contacts.inviteFriend')}
+      </ClosableDialogTitle>
       <DialogContent>
         <Stack gap={2} align="center" data-testid="invite-dialog">
           <Typography variant="body2" color="text.secondary">
@@ -78,7 +80,6 @@ export function InviteDialog({
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>{t('common.close')}</Button>
         <Button
           data-testid="invite-copy"
           startIcon={<Icon icon={isCopied ? Check : Copy} />}

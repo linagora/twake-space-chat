@@ -6,11 +6,10 @@ import {
   DialogActions,
   DialogContent,
   DialogContentText,
-  DialogTitle,
   TextField
 } from '@linagora/twake-mui'
 
-import { useI18n } from './useI18n'
+import { ClosableDialogTitle } from './ClosableDialogTitle'
 
 /** A destructive action that takes an optional reason: ban a member, report a room. */
 export function ReasonDialog({
@@ -28,12 +27,13 @@ export function ReasonDialog({
   onConfirm: (reason: string) => void
   onClose: () => void
 }): ReactElement {
-  const { t } = useI18n()
   const [reason, setReason] = useState('')
   const titleId = useId()
   return (
     <Dialog open size="small" aria-labelledby={titleId} onClose={onClose}>
-      <DialogTitle id={titleId}>{title}</DialogTitle>
+      <ClosableDialogTitle id={titleId} onClose={onClose}>
+        {title}
+      </ClosableDialogTitle>
       <DialogContent>
         <DialogContentText>{text}</DialogContentText>
         <TextField
@@ -50,7 +50,6 @@ export function ReasonDialog({
         />
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>{t('common.cancel')}</Button>
         <Button
           variant="contained"
           color="error"

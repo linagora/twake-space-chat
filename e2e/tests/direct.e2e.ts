@@ -98,7 +98,10 @@ test('a direct message is deleted, not left, from its info and from its row (D22
   await expect(screen.getByTestId('leave-room')).toHaveCount(0)
   await screen.getByTestId('delete-chat').click()
   await expect(screen.getByRole('dialog')).toContainText('Delete this chat?')
-  await screen.getByRole('button', { name: 'Cancel' }).click()
+  await screen
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Close' })
+    .click()
 
   // The menu of its row says the same
   await row.hover()
