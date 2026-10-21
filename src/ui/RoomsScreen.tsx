@@ -30,7 +30,7 @@ import { AnalyticsConsentBar, PageViews } from './AnalyticsConsentBar'
 import { FramedShell } from './AppFrame'
 import { AssistantQuestionHost } from './AssistantQuestionHost'
 import { ChatPane } from './ChatPane'
-import { ContactsScreen } from './ContactsScreen'
+import { ContactsList, ContactsScreen } from './ContactsScreen'
 import { CreatePage } from './CreatePage'
 import { CreateRoomScreen, CreateRoomView } from './CreateRoomScreen'
 import { DeviceVerificationDialog } from './DeviceVerificationDialog'
@@ -134,6 +134,10 @@ function RoomScreen({
   // room stays open in the centre
   const createMatch = useMatch('/rooms/:roomId/new/*')
   const createKind = createMatch?.params['*']?.split('/')[0]
+  // The Contacts and Activity tabs take the place of the room list the same way
+  const isContactsTab = useMatch('/rooms/:roomId/contacts') !== null
+  const isActivityTab = useMatch('/rooms/:roomId/activity') !== null
+  const tab = isContactsTab ? 'contacts' : isActivityTab ? 'activity' : null
   // The room list folds by itself during a call, and comes back after it;
   // what the user chose holds until the call starts or ends
   const isInCall = useIsInCall(id)
@@ -222,7 +226,7 @@ function RoomScreen({
     <Shell
       labels={labels}
       narrowPane={
-        createMatch ? 'start' : profileId || isInfoOpen ? 'end' : 'main'
+        createMatch || tab ? 'start' : profileId || isInfoOpen ? 'end' : 'main'
       }
       isStartFolded={isListFolded}
       onEndClose={
@@ -246,6 +250,10 @@ function RoomScreen({
           ) : (
             <CreatePage />
           )
+        ) : tab === 'contacts' ? (
+          <ContactsList />
+        ) : tab === 'activity' ? (
+          <ActivityScreen />
         ) : (
           <RoomList />
         )
