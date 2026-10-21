@@ -5445,3 +5445,17 @@ The mockup (« create new contact ») has First name, Last name and Username. To
   the server for one message beyond the timeline (once for each token). None:
   the token is dropped, so the button, the reading back to a linked message
   and the search stop at once. A failed probe keeps the button.
+
+## D291. A changed identity is a line in the conversation, pinned again as it shows (asked by Clément, 2026-10-21; replaces the banner of D284, updates D75)
+
+- The banner above the composer asked the user to accept something that never
+  blocked them: matrix-js-sdk sends to a user whose identity changed unless
+  that user was verified (`errorOnVerifiedUserProblems` is off).
+- The new identity is pinned again (`approveIdentity`, the path of D284) as
+  the line « X has new security keys (new device or new sign-in) » shows,
+  after the messages, like the request card of the assistant. The identity is
+  never marked verified.
+- The line stays in the screen after the pin (`IdentityLines`), as the room
+  no longer reports the person once pinned.
+- The assistant of the user has no line and is not pinned here:
+  `watchMyAssistantKeys` trusts only what ToM attests.
