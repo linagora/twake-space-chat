@@ -7,7 +7,6 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
   TextField
 } from '@linagora/twake-mui'
 
@@ -15,6 +14,7 @@ import { PicturePicker } from '@/ds/PicturePicker/PicturePicker'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { useOwnProfile } from './AppFrame'
+import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { chatKeys, refreshAccount } from './queries'
@@ -104,7 +104,9 @@ export function EditOwnProfileDialog({
       data-testid="edit-own-profile"
       onClose={onClose}
     >
-      <DialogTitle id={titleId}>{t('info.edit')}</DialogTitle>
+      <ClosableDialogTitle id={titleId} onClose={onClose}>
+        {t('info.edit')}
+      </ClosableDialogTitle>
       <DialogContent>
         <Stack align="center" gap={1} paddingY={1}>
           {editable.avatar ? (
@@ -154,7 +156,6 @@ export function EditOwnProfileDialog({
         ) : null}
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>{t('common.cancel')}</Button>
         <Button
           variant="contained"
           data-testid="edit-own-profile-save"

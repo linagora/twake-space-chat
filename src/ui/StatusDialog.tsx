@@ -6,11 +6,11 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
   TextField,
   Typography
 } from '@linagora/twake-mui'
 
+import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { useI18n } from './useI18n'
@@ -53,7 +53,9 @@ export function StatusDialog({
 
   return (
     <Dialog open size="small" aria-labelledby={titleId} onClose={onClose}>
-      <DialogTitle id={titleId}>{t('status.title')}</DialogTitle>
+      <ClosableDialogTitle id={titleId} onClose={onClose}>
+        {t('status.title')}
+      </ClosableDialogTitle>
       <DialogContent>
         <TextField
           fullWidth
@@ -86,7 +88,6 @@ export function StatusDialog({
         >
           {t('status.clear')}
         </Button>
-        <Button onClick={onClose}>{t('common.cancel')}</Button>
         <Button
           variant="contained"
           data-testid="status-save"

@@ -155,7 +155,6 @@ export function AddMembersDialog({
         ) : null}
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>{t('common.cancel')}</Button>
         <Button
           variant="contained"
           data-testid="add-members-submit"
