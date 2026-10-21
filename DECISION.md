@@ -5446,7 +5446,7 @@ The mockup (« create new contact ») has First name, Last name and Username. To
   the token is dropped, so the button, the reading back to a linked message
   and the search stop at once. A failed probe keeps the button.
 
-## Dxxx. A direct room no longer turns into a group, nor is made twice (asked by Bob, 2026-10-21; updates D75)
+## D291. A direct room no longer turns into a group, nor is made twice (asked by Bob, 2026-10-21; updates D75)
 
 - A DM is a DM only through `m.direct` (or `is_dm` of sliding sync, itself read
   from `m.direct`). Every write to `m.direct` (new direct room, accepted
