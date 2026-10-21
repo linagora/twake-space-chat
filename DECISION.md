@@ -5484,3 +5484,11 @@ chat card share one surface, border, radius and spacing (`emptyCardSx` in
 ## D295. Own profile screen redone as the Twake profile page (asked by Swann, 2026-10-21; updates D239)
 
 The own profile of the settings follows the Figma Profile page: avatar, name and Matrix id with a blue copy icon, a thin-outlined card of rows (Status, Invite a friend, Edit) with chevrons, then the e-mail and phone visibility as a card of rows where the chosen one ends with a blue check. No shadow, no heavy fill. The card (`ui/ProfileCard`) is local to this page: the shared settings layout belongs to another change. Behaviour is unchanged.
+## D296. The people picker keeps its search in view; « Assign roles » lists every member (asked by Clément, 2026-10-21; completes D187)
+
+- The search field of `PeopleSelect` is sticky at the top of the dialog
+  (`Stack sticky`): it stays in view while the list scrolls, in every dialog
+  that uses the picker.
+- « Assign roles » lists all the members. Those whose role cannot change
+  (`canChangeRole`: creator, same or higher level, invited) are greyed, not
+  pickable, with their role at the end of the row, so the list is never empty.
