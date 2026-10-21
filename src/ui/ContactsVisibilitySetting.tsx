@@ -1,13 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type ReactElement } from 'react'
 
-import { FormControl, RadioGroup, Typography } from '@linagora/twake-mui'
+import { RadioGroup, Typography } from '@linagora/twake-mui'
 
 import {
   CONTACTS_VISIBILITIES,
   parseContactsVisibility
 } from '@/domain/contactsVisibility'
 import { ProfileCard, ProfileChoice } from '@/ds/ProfileCard/ProfileCard'
+import { SettingsSection } from '@/ds/SettingsSection/SettingsSection'
 
 import { useChatApp } from './chatAppContext'
 import { chatKeys } from './queries'
@@ -39,15 +40,11 @@ export function ContactsVisibilitySetting(): ReactElement | null {
   if (!current) return null
 
   return (
-    <FormControl data-testid="contacts-visibility">
-      <Typography
-        id="contacts-visibility-label"
-        variant="subtitle1"
-        component="h3"
-        gutterBottom
-      >
-        {t('contactsVisibility.title')}
-      </Typography>
+    <SettingsSection
+      id="contacts-visibility-label"
+      title={t('contactsVisibility.title')}
+      data-testid="contacts-visibility"
+    >
       <ProfileCard>
         <RadioGroup
           aria-labelledby="contacts-visibility-label"
@@ -71,6 +68,6 @@ export function ContactsVisibilitySetting(): ReactElement | null {
           {t('contactsVisibility.failed')}
         </Typography>
       ) : null}
-    </FormControl>
+    </SettingsSection>
   )
 }

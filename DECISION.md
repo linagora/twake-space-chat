@@ -5530,3 +5530,6 @@ with a confirmation).
 - « Edit » is offered for any direct conversation: a person not in the
   address book is added to it under that name.
 - Not yet: names inside replies, mentions, reactions and thread summaries.
+## D303. Settings pages follow the hierarchy of Notifications (asked by Swann, 2026-10-21; updates D32)
+
+Every settings page uses the layout of the Notifications page: the page title, bold section headings (`SettingsSection` in `src/ds/SettingsSection`), regular labels with their control first, a small muted helper (`SettingHelper`) under the setting it explains, sections 16 px apart and controls 8 px under their heading. The list of settings draws its icons in the secondary text colour, and the chosen item on the select state (`action.selected`) with the primary blue for icon and label.

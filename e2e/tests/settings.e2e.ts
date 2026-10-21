@@ -245,3 +245,34 @@ test('a user finds the help of the deployment in About', async fixtures => {
     /^https:\/\//
   )
 })
+
+test('every settings page has its title and bold section headings', async fixtures => {
+  const { screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await screen.getByTestId('open-settings').click()
+
+  // The page title is the level 1 heading, the sections level 2
+  for (const [open, title, section] of [
+    ['notifications', 'Notifications', 'Direct messages'],
+    ['appearance', 'Personalization', 'Text size'],
+    ['security', 'Security and devices', 'Recovery key']
+  ]) {
+    await screen.getByTestId(`open-${open}`).click()
+    const page = screen.getByTestId(`settings-${open}`)
+    await expect(
+      page.getByRole('heading', { level: 1, name: title })
+    ).toBeVisible({ timeout: 30_000 })
+    await expect(
+      page.getByRole('heading', { level: 2, name: section })
+    ).toBeVisible({ timeout: 30_000 })
+  }
+  await screen.getByTestId('open-archive').click()
+  await expect(screen.getByTestId('settings-archive')).toBeVisible()
+
+  // The chosen page: primary blue on the select state
+  await expect(screen.getByTestId('open-archive')).toHaveAttribute(
+    'aria-current',
+    'page'
+  )
+})

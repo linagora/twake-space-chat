@@ -1,6 +1,7 @@
 // Local design system: the list of the settings, as the Flutter Twake Chat
 // draws it: the title, the user (picture, name, id), a row per section with
-// its icon and a chevron, the chosen one on light blue as a conversation,
+// its icon and a chevron, the chosen one on the select state of the Twake UI
+// (action/select) with the primary blue for icon and label,
 // and the sign-out in red at the end. Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
@@ -96,11 +97,19 @@ export function SettingsList({
                   ...row,
                   // Light blue, as the Twake Chat mockup selects a conversation
                   '&.Mui-selected, &.Mui-selected:hover': {
-                    backgroundColor: theme.alpha(palette.primary.main, 0.12)
+                    backgroundColor: palette.action.selected,
+                    color: palette.primary.main
                   }
                 }}
               >
-                <ListItemIcon sx={{ minWidth: 0, color: palette.text.primary }}>
+                <ListItemIcon
+                  sx={{
+                    minWidth: 0,
+                    color: isSelected
+                      ? palette.primary.main
+                      : palette.text.secondary
+                  }}
+                >
                   {section.icon}
                 </ListItemIcon>
                 <ListItemText primary={section.label} />
