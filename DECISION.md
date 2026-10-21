@@ -5518,3 +5518,15 @@ with a confirmation).
 - Rejoin is a small outlined button; Forget is a red trash icon
   (`IconAction`, named « Forget » by its tooltip) beside it.
 - Each archived room is a row with a divider.
+
+## D302. The name given to a contact shows everywhere (asked by Clément, 2026-10-21; completes D233)
+
+- The name a user gives a person in « Edit » (address book of ToM) now shows
+  in the room list, the header and the senders of messages, not only in the
+  info panel. `ChatApp` reads it (`contactNames`, at most once a minute,
+  reset by a change) and `fetchRoomList` / `fetchChatView` apply it;
+  `Room.directUserId` and `RoomInfo.directUserId` (from `m.direct`) say whose
+  name a direct room takes.
+- « Edit » is offered for any direct conversation: a person not in the
+  address book is added to it under that name.
+- Not yet: names inside replies, mentions, reactions and thread summaries.
