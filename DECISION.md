@@ -5392,6 +5392,9 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
 - The text says what happened: « X reset their encryption keys (new device
   or new sign-in). If you expected it, press OK. » The device is never shown
   as verified by this press.
+- The banner also says why (asked by designer Bob, 2026-10-21: « why should
+  I accept it »): the keys keep the messages private, so the user checks it is
+  really that person, and asks them before writing when it was not expected.
 
 ## D285. The tabs keep the open room (asked by Clément, feedback of designer Bob, 2026-10-21; updates D182, D187)
 

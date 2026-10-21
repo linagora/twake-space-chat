@@ -584,7 +584,7 @@
     "phone": "Telefon",
     "role": "Rolle",
     "approve": "OK",
-    "identityChanged": "%{name} hat die Verschlüsselungsschlüssel zurückgesetzt (neues Gerät oder neue Anmeldung). Wenn Sie das erwartet haben, tippen Sie auf OK.",
+    "identityChanged": "%{name} hat neue Sicherheitsschlüssel (neues Gerät oder neue Anmeldung). Sie schützen Ihre Nachrichten: Prüfen Sie, ob es wirklich diese Person ist. Wenn Sie es erwartet haben, tippen Sie auf OK; sonst fragen Sie nach, bevor Sie schreiben.",
     "bot": "Bot",
     "ignore": "Nutzer blockieren",
     "unignore": "Nutzer entsperren",

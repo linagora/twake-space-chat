@@ -584,7 +584,7 @@
     "phone": "Điện thoại",
     "role": "Vai trò",
     "approve": "OK",
-    "identityChanged": "%{name} đã đặt lại khóa mã hóa (thiết bị mới hoặc đăng nhập mới). Nếu bạn đã biết trước, hãy nhấn OK.",
+    "identityChanged": "%{name} có khóa bảo mật mới (thiết bị mới hoặc đăng nhập mới). Khóa này bảo vệ tin nhắn của bạn: hãy chắc chắn đó đúng là người này. Nếu bạn đã biết trước, hãy nhấn OK; nếu không, hãy hỏi họ trước khi nhắn.",
     "bot": "Bot",
     "ignore": "Chặn người dùng",
     "unignore": "Bỏ chặn người dùng",
