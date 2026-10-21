@@ -43,7 +43,7 @@ const matches = (contact: Contact, needle: string): boolean =>
  * contact opens the direct conversation with them, an e-mail or a phone
  * number nobody has is invited.
  */
-export function ContactsScreen(): ReactElement {
+export function ContactsList(): ReactElement {
   const { t } = useI18n()
   const { app, accountKey, userId } = useChatApp()
   const navigate = useNavigate()
@@ -108,6 +108,167 @@ export function ContactsScreen(): ReactElement {
     shown.length === 0
 
   return (
+    <Stack grow data-testid="contacts">
+      <PaneHeader
+        isSidebar
+        level={1}
+        focusKey="contacts"
+        title={t('frame.contacts')}
+        actions={
+          // Invites by e-mail: the search takes the address, « Invite … » sends it
+          <>
+            <IconAction
+              size="small"
+              color="primary"
+              label={t('contacts.inviteFriend')}
+              data-testid="contacts-share"
+              onClick={() => {
+                setDialog('invite')
+              }}
+            >
+              <Icon icon={Share} size={20} />
+            </IconAction>
+            {app.contacts.addContact ? (
+              <IconAction
+                size="small"
+                color="primary"
+                label={t('contacts.add')}
+                data-testid="contacts-add"
+                onClick={() => {
+                  setDialog('new')
+                }}
+              >
+                <Icon icon={PersonAdd} size={20} />
+              </IconAction>
+            ) : null}
+          </>
+        }
+      />
+      <Stack paddingX={2} paddingY={0.5}>
+        <SearchField
+          size="small"
+          placeholder={t('contacts.search')}
+          value={query}
+          onChange={event => {
+            setQuery(event.target.value)
+            setNotice(null)
+          }}
+          onClear={() => {
+            setQuery('')
+          }}
+          componentsProps={{
+            inputBase: {
+              inputProps: { 'data-testid': 'contacts-search' }
+            }
+          }}
+        />
+      </Stack>
+      <Snackbar
+        open={notice !== null}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        autoHideDuration={6000}
+        onClose={() => {
+          setNotice(null)
+        }}
+      >
+        <Alert
+          severity={notice?.severity ?? 'success'}
+          role="status"
+          onClose={() => {
+            setNotice(null)
+          }}
+        >
+          {notice?.text}
+        </Alert>
+      </Snackbar>
+      <Stack grow scroll>
+        {canInvite ? (
+          <List dense>
+            <ListItem disablePadding>
+              <ListItemButton
+                data-testid="contacts-invite"
+                disabled={invite.isPending}
+                onClick={() => {
+                  invite.mutate()
+                }}
+              >
+                <ListItemText
+                  primary={t('contacts.invite', { contact: query.trim() })}
+                />
+              </ListItemButton>
+            </ListItem>
+          </List>
+        ) : null}
+        {isPending && app.contacts.fetchAddressBook ? null : shown.length ===
+            0 && !canInvite ? (
+          <Stack padding={3} textAlign="center">
+            <Typography variant="body2" color="text.secondary">
+              {contacts.length === 0
+                ? t('contacts.none')
+                : t('contacts.noMatch')}
+            </Typography>
+          </Stack>
+        ) : (
+          <ListRows>
+            {shown.map(contact => (
+              <ContactRow
+                key={contact.userId}
+                data-testid="contact"
+                contact={contact}
+                query={query}
+                disabled={open.isPending}
+                onClick={() => {
+                  open.mutate(contact.userId)
+                }}
+              />
+            ))}
+          </ListRows>
+        )}
+        {sent.length > 0 && needle === '' ? (
+          <Stack paddingY={1} data-testid="sent-invitations">
+            <Stack paddingX={2} paddingY={0.5}>
+              <Typography variant="subtitle2" component="h2">
+                {t('contacts.sent')}
+              </Typography>
+            </Stack>
+            <List dense>
+              {sent.map(invitation => (
+                <ListItem key={invitation.id} data-testid="sent-invitation">
+                  <ListItemText
+                    primary={invitation.recipient}
+                    secondary={t(`contacts.status.${invitation.status}`)}
+                  />
+                </ListItem>
+              ))}
+            </List>
+          </Stack>
+        ) : null}
+      </Stack>
+      {dialog === 'invite' ? (
+        <InviteDialog
+          onClose={() => {
+            setDialog(null)
+          }}
+        />
+      ) : null}
+      {dialog === 'new' ? (
+        <NewContactDialog
+          onClose={() => {
+            setDialog(null)
+          }}
+          onAdded={() => {
+            setNotice({ severity: 'success', text: t('contacts.added') })
+          }}
+        />
+      ) : null}
+    </Stack>
+  )
+}
+
+/** The Contacts tab: its list, and the empty centre. */
+export function ContactsScreen(): ReactElement {
+  const { t } = useI18n()
+  return (
     <FramedShell
       labels={{
         start: t('frame.contacts'),
@@ -115,170 +276,12 @@ export function ContactsScreen(): ReactElement {
         end: t('regions.details')
       }}
       narrowPane="start"
-      start={
-        <Stack grow data-testid="contacts">
-          <PaneHeader
-            isSidebar
-            level={1}
-            focusKey="contacts"
-            title={t('frame.contacts')}
-            actions={
-              // Invites by e-mail: the search takes the address, « Invite … » sends it
-              <>
-                <IconAction
-                  size="small"
-                  color="primary"
-                  label={t('contacts.inviteFriend')}
-                  data-testid="contacts-share"
-                  onClick={() => {
-                    setDialog('invite')
-                  }}
-                >
-                  <Icon icon={Share} size={20} />
-                </IconAction>
-                {app.contacts.addContact ? (
-                  <IconAction
-                    size="small"
-                    color="primary"
-                    label={t('contacts.add')}
-                    data-testid="contacts-add"
-                    onClick={() => {
-                      setDialog('new')
-                    }}
-                  >
-                    <Icon icon={PersonAdd} size={20} />
-                  </IconAction>
-                ) : null}
-              </>
-            }
-          />
-          <Stack paddingX={2} paddingY={0.5}>
-            <SearchField
-              size="small"
-              placeholder={t('contacts.search')}
-              value={query}
-              onChange={event => {
-                setQuery(event.target.value)
-                setNotice(null)
-              }}
-              onClear={() => {
-                setQuery('')
-              }}
-              componentsProps={{
-                inputBase: {
-                  inputProps: { 'data-testid': 'contacts-search' }
-                }
-              }}
-            />
-          </Stack>
-          <Snackbar
-            open={notice !== null}
-            anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-            autoHideDuration={6000}
-            onClose={() => {
-              setNotice(null)
-            }}
-          >
-            <Alert
-              severity={notice?.severity ?? 'success'}
-              role="status"
-              onClose={() => {
-                setNotice(null)
-              }}
-            >
-              {notice?.text}
-            </Alert>
-          </Snackbar>
-          <Stack grow scroll>
-            {canInvite ? (
-              <List dense>
-                <ListItem disablePadding>
-                  <ListItemButton
-                    data-testid="contacts-invite"
-                    disabled={invite.isPending}
-                    onClick={() => {
-                      invite.mutate()
-                    }}
-                  >
-                    <ListItemText
-                      primary={t('contacts.invite', { contact: query.trim() })}
-                    />
-                  </ListItemButton>
-                </ListItem>
-              </List>
-            ) : null}
-            {isPending &&
-            app.contacts.fetchAddressBook ? null : shown.length === 0 &&
-              !canInvite ? (
-              <Stack padding={3} textAlign="center">
-                <Typography variant="body2" color="text.secondary">
-                  {contacts.length === 0
-                    ? t('contacts.none')
-                    : t('contacts.noMatch')}
-                </Typography>
-              </Stack>
-            ) : (
-              <ListRows>
-                {shown.map(contact => (
-                  <ContactRow
-                    key={contact.userId}
-                    data-testid="contact"
-                    contact={contact}
-                    query={query}
-                    disabled={open.isPending}
-                    onClick={() => {
-                      open.mutate(contact.userId)
-                    }}
-                  />
-                ))}
-              </ListRows>
-            )}
-            {sent.length > 0 && needle === '' ? (
-              <Stack paddingY={1} data-testid="sent-invitations">
-                <Stack paddingX={2} paddingY={0.5}>
-                  <Typography variant="subtitle2" component="h2">
-                    {t('contacts.sent')}
-                  </Typography>
-                </Stack>
-                <List dense>
-                  {sent.map(invitation => (
-                    <ListItem key={invitation.id} data-testid="sent-invitation">
-                      <ListItemText
-                        primary={invitation.recipient}
-                        secondary={t(`contacts.status.${invitation.status}`)}
-                      />
-                    </ListItem>
-                  ))}
-                </List>
-              </Stack>
-            ) : null}
-          </Stack>
-        </Stack>
-      }
+      start={<ContactsList />}
       main={
-        <>
-          <CenteredState
-            image="/images/no-chat-selected.svg"
-            text={t('contacts.pick')}
-          />
-          {dialog === 'invite' ? (
-            <InviteDialog
-              onClose={() => {
-                setDialog(null)
-              }}
-            />
-          ) : null}
-          {dialog === 'new' ? (
-            <NewContactDialog
-              onClose={() => {
-                setDialog(null)
-              }}
-              onAdded={() => {
-                setNotice({ severity: 'success', text: t('contacts.added') })
-              }}
-            />
-          ) : null}
-        </>
+        <CenteredState
+          image="/images/no-chat-selected.svg"
+          text={t('contacts.pick')}
+        />
       }
     />
   )

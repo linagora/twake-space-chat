@@ -99,6 +99,7 @@ test('a user reads a conversation, with its thread and its info panel', async fi
   ).toBeVisible()
   // Trust shows only when it asks for an action: nothing changed here
   await expect(screen.getByTestId('identity-warning')).toHaveCount(0)
+  await expect(screen.getByText(/reset their encryption keys/)).toHaveCount(0)
 })
 
 test('what shows up now and then arrives with a short motion', async fixtures => {
