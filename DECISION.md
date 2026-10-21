@@ -5382,3 +5382,7 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
 - `strandedReset.integration.spec.ts` runs the sequence of the cluster on
   the stack; `identity-reset.e2e.ts` the reset of the app and the unlock of
   the next device from the key kept by ToM.
+
+## Dxxx (2026-10-21): « New contact » asks first name, last name and Matrix ID
+
+The mockup (« create new contact ») has First name, Last name and Username. ToM's address book keeps one `display_name` per contact, so the dialog joins the two names; no e-mail or phone field is added, as ToM would not store it.

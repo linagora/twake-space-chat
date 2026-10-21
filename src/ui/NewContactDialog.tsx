@@ -18,8 +18,8 @@ import { addressBookQuery } from './queries'
 import { useI18n } from './useI18n'
 
 /**
- * « New contact »: a Matrix id and a name, written to the address book of
- * the user at ToM. Only offered with ToM (`addContact`).
+ * « New contact »: a first and a last name and a Matrix id, written to the address book of
+ * the user at ToM (which keeps one display name: the two names joined). Only offered with ToM (`addContact`).
  */
 export function NewContactDialog({
   onClose,
@@ -33,7 +33,8 @@ export function NewContactDialog({
   const queryClient = useQueryClient()
   const titleId = useId()
   const [id, setId] = useState('')
-  const [name, setName] = useState('')
+  const [first, setFirst] = useState('')
+  const [last, setLast] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
   const userId = parseMatrixUserId(id)
   const isIdWrong = id.trim() !== '' && userId === null
@@ -42,7 +43,7 @@ export function NewContactDialog({
     mutationFn: async () => {
       if (!userId || !app.contacts.addContact) return
       const result = await app.contacts.addContact(
-        { userId, displayName: name.trim() || userId },
+        { userId, displayName: `${first} ${last}`.trim() || userId },
         'pointer'
       )
       if (!result.ok) throw new Error(result.error)
@@ -66,6 +67,26 @@ export function NewContactDialog({
         <TextField
           fullWidth
           margin="normal"
+          label={t('contacts.firstName')}
+          value={first}
+          slotProps={{ htmlInput: { 'data-testid': 'new-contact-first-name' } }}
+          onChange={event => {
+            setFirst(event.target.value)
+          }}
+        />
+        <TextField
+          fullWidth
+          margin="normal"
+          label={t('contacts.lastName')}
+          value={last}
+          slotProps={{ htmlInput: { 'data-testid': 'new-contact-last-name' } }}
+          onChange={event => {
+            setLast(event.target.value)
+          }}
+        />
+        <TextField
+          fullWidth
+          margin="normal"
           label={t('contacts.matrixId')}
           placeholder="@name:server"
           value={id}
@@ -75,16 +96,6 @@ export function NewContactDialog({
           onChange={event => {
             setId(event.target.value)
             setProblem(null)
-          }}
-        />
-        <TextField
-          fullWidth
-          margin="normal"
-          label={t('contacts.name')}
-          value={name}
-          slotProps={{ htmlInput: { 'data-testid': 'new-contact-name' } }}
-          onChange={event => {
-            setName(event.target.value)
           }}
         />
         {problem ? (
