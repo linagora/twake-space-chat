@@ -5474,3 +5474,13 @@ The mockup (« create new contact ») has First name, Last name and Username. To
 ## D293. Status icons of a room row at 12 px (asked by Swann, 2026-10-21; updates D187)
 
 The encryption, pin and mute marks beside a room name are 12 px, the icon size of the Twake UI library, so they no longer stand out. Their accessible names are unchanged.
+
+## Dxxx. The Archive page: outlined Rejoin pill, red trash icon to forget, dividers (asked by Swann, 2026-10-21; updates D76)
+
+Swann's review V4, point 8, from the Figma « Archive » page. The behaviour
+of D76 is unchanged (Rejoin, with the error when the room is closed; Forget
+with a confirmation).
+
+- Rejoin is a small outlined button; Forget is a red trash icon
+  (`IconAction`, named « Forget » by its tooltip) beside it.
+- Each archived room is a row with a divider.
