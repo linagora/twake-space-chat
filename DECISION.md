@@ -5393,7 +5393,7 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
   or new sign-in). If you expected it, press OK. » The device is never shown
   as verified by this press.
 
-## D285. The requester cancels a pending assistant request (asked by Clément, 2026-10-21; completes D132)
+## D287. The requester cancels a pending assistant request (asked by Clément, 2026-10-21; completes D132)
 
 - The card « You asked to bring your assistant… » has a « Cancel request »
   button while the request waits for the other member.
@@ -5403,6 +5403,7 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
   when the assistant is not a member yet.
 
 ## D284. The tabs keep the open room (asked by Clément, feedback of designer Bob, 2026-10-21; updates D182, D187)
+## D285. The tabs keep the open room (asked by Clément, feedback of designer Bob, 2026-10-21; updates D182, D187)
 
 - On a wide screen, Contacts, Chat and Activity of the bottom bar change the
   left pane only: with a room open, they go to `/rooms/:id/contacts`,
@@ -5411,3 +5412,15 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
   to `/contacts`, `/activity` and `/`, which closed the room.
 - On a narrow screen, one pane shows at a time: the tabs still replace the
   room with the list. Outside a room nothing changes.
+
+## D286. A pinned space shows once, and no filter lists a space it should not (asked by the designer, 2026-10-21; updates D187, D238)
+
+- A pinned space was listed twice: on top and in the tree. It now shows once,
+  on top, with its channels; it leaves the tree. A pinned channel of a space
+  keeps the documented rule (on top, naming its space, and in its space).
+- A space is never a Broadcast: its posting power level made it look like one
+  under that chip.
+- The open room stays in « Unread » as Slack keeps it, but a space is no
+  conversation (D170): it does not.
+- The rule of the chips is `isInView` (`src/domain/roomListView.ts`).
+

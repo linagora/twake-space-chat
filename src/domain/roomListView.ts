@@ -1,0 +1,58 @@
+import { isUnread, type UnreadCount } from './readState'
+import { type Room } from './room'
+import { parentSpaceOf } from './spaceTree'
+
+export type RoomListView =
+  | 'all'
+  | 'unread'
+  | 'favourites'
+  | 'spaces'
+  | 'directs'
+  | 'broadcasts'
+  // A folder of the user: `folder:<name>` (D238)
+  | `folder:${string}`
+
+export const FOLDER_VIEW = 'folder:'
+
+/** The part of a room list entry the views read. */
+interface Viewable {
+  room: Room
+  unread: UnreadCount
+  tag?: string | null
+  folders?: readonly string[]
+}
+
+export function isInView<T extends Viewable>(
+  entry: T,
+  view: RoomListView,
+  selectedId: string | null,
+  all: readonly T[]
+): boolean {
+  switch (view) {
+    case 'all':
+      return true
+    // The open room stays while it is read, as Slack keeps it; a space is
+    // no conversation (D170), it does not
+    case 'unread':
+      return (
+        isUnread(entry.unread) ||
+        (!entry.room.isSpace && entry.room.id === selectedId)
+      )
+    case 'favourites':
+      return entry.tag === 'favourite'
+    // A space and the rooms inside a space (D187)
+    case 'spaces':
+      return entry.room.isSpace || parentSpaceOf(entry, all) !== undefined
+    case 'directs':
+      return entry.room.kind === 'direct'
+    // A Broadcast (D90) or a channel where only moderators post (D109)
+    case 'broadcasts':
+      // (a space's posting level makes it look like one, it is not)
+      return (
+        !entry.room.isSpace &&
+        (entry.room.isPage === true || entry.room.kind === 'broadcast')
+      )
+    default:
+      return entry.folders?.includes(view.slice(FOLDER_VIEW.length)) ?? false
+  }
+}
