@@ -1,10 +1,11 @@
 import { useState, type ReactElement } from 'react'
 
 import { Check, Copy, Icon } from '@linagora/twake-icons'
-import { Button, Link, Typography } from '@linagora/twake-mui'
+import { Link, Typography } from '@linagora/twake-mui'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
+import { ProfileCard, ProfileRow } from '@/ds/ProfileCard/ProfileCard'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { useOwnProfile } from './AppFrame'
@@ -17,6 +18,7 @@ import { useChatApp } from './chatAppContext'
 import { useCopy } from './useCopy'
 import { useI18n } from './useI18n'
 import { useOwnProfileEdit } from './useOwnProfileEdit'
+import { useStatus } from './useStatus'
 
 /**
  * The profile of the user, as the Flutter client shows it: picture, name and
@@ -48,8 +50,10 @@ export function ProfileSettings(): ReactElement {
     })
   }
 
+  const status = useStatus(userId)
+
   return (
-    <Stack gap={2} data-testid="profile-settings">
+    <Stack gap={3} data-testid="profile-settings">
       <Stack direction="row" gap={2} align="center">
         <PersonAvatar name={profile.name} mxcUrl={profile.mxcUrl} size={72} />
         <Stack>
@@ -66,6 +70,7 @@ export function ProfileSettings(): ReactElement {
             </Typography>
             <IconAction
               size="small"
+              color="primary"
               label={isCopied ? t('info.copied') : t('profileSettings.copyId')}
               data-testid="profile-id-copy"
               onClick={() => {
@@ -83,31 +88,35 @@ export function ProfileSettings(): ReactElement {
           {t('profileSettings.copyRefused')}
         </Typography>
       ) : null}
-      {/* Also in the account menu, which a Twake platform bar replaces (D64) */}
-      {app.profile.setStatus ? (
-        <Stack align="start">
-          <Button
-            variant="outlined"
+      <ProfileCard>
+        {/* Also in the account menu, which a Twake platform bar replaces (D64) */}
+        {app.profile.setStatus ? (
+          <ProfileRow
+            label={t('status.set')}
+            value={status}
             data-testid="profile-set-status"
             onClick={() => {
               setIsStatusOpen(true)
             }}
-          >
-            {t('status.set')}
-          </Button>
-        </Stack>
-      ) : null}
-      <Stack align="start">
-        <Button
-          variant="outlined"
+          />
+        ) : null}
+        <ProfileRow
+          label={t('contacts.inviteFriend')}
           data-testid="profile-invite"
           onClick={() => {
             setIsInviteOpen(true)
           }}
-        >
-          {t('contacts.inviteFriend')}
-        </Button>
-      </Stack>
+        />
+        {editable ? (
+          <ProfileRow
+            label={t('info.edit')}
+            data-testid="profile-edit-own"
+            onClick={() => {
+              setIsEditing(true)
+            }}
+          />
+        ) : null}
+      </ProfileCard>
       {isInviteOpen ? (
         <InviteDialog
           onClose={() => {
@@ -123,19 +132,6 @@ export function ProfileSettings(): ReactElement {
         />
       ) : null}
       <ContactsVisibilitySetting />
-      {editable ? (
-        <Stack align="start">
-          <Button
-            variant="outlined"
-            data-testid="profile-edit-own"
-            onClick={() => {
-              setIsEditing(true)
-            }}
-          >
-            {t('info.edit')}
-          </Button>
-        </Stack>
-      ) : null}
       {isEditing && editable ? (
         <EditOwnProfileDialog
           editable={editable}

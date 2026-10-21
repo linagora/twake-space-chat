@@ -370,6 +370,7 @@
     "notifications": "Notifiche",
     "readMore": "Leggi tutto",
     "encryptedHelp": "Solo i membri possono leggere i messaggi. Una volta attivata, non si può disattivare.",
+    "encryptedDirectHelp": "La crittografia impedisce ad altri di leggere i messaggi. Una volta attivata, non si può disattivare, e l'assistente smette di leggere questa chat.",
     "done": "Done",
     "topicHelp": "You can provide an optional description for your group.",
     "administration": "Administration",

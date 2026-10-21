@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Fragment, useId, useState, type ReactElement } from 'react'
 
-import { Check, Icon, Previous, PersonAdd } from '@linagora/twake-icons'
+import { Check, Cross, Icon, Previous, PersonAdd } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
@@ -328,10 +328,9 @@ function AssignRolesDialog({
   const candidates: Contact[] = members
     .filter(
       member =>
-        canChangeRole(member, permissions, false) &&
-        (needle === '' ||
-          member.name.toLowerCase().includes(needle) ||
-          member.userId.toLowerCase().includes(needle))
+        needle === '' ||
+        member.name.toLowerCase().includes(needle) ||
+        member.userId.toLowerCase().includes(needle)
     )
     .map(member => ({
       userId: member.userId,
@@ -342,6 +341,12 @@ function AssignRolesDialog({
       phones: [],
       avatarUrl: member.avatarUrl
     }))
+  // Everyone is listed; those whose role cannot change show it, greyed
+  const locked = new Map(
+    members
+      .filter(member => !canChangeRole(member, permissions, false))
+      .map(member => [member.userId, t(`members.role.${member.role}`)])
+  )
   const save = async (): Promise<void> => {
     setIsSaving(true)
     let failure: string | undefined
@@ -381,6 +386,9 @@ function AssignRolesDialog({
         <Stack grow>
           <DialogTitle id={titleId}>{t('permissions.assign')}</DialogTitle>
         </Stack>
+        <IconAction label={t('common.close')} onClick={onClose}>
+          <Icon icon={Cross} />
+        </IconAction>
       </Stack>
       <DialogContent dividers>
         {step === 'pick' ? (
@@ -392,6 +400,7 @@ function AssignRolesDialog({
               picked={picked}
               onChange={setPicked}
               idPrefix="assign"
+              locked={locked}
               placeholder={t('permissions.searchMembers')}
             />
           </>
@@ -493,7 +502,6 @@ function AssignRolesDialog({
         ) : null}
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>{t('common.cancel')}</Button>
         {step === 'pick' ? (
           <Button
             variant="contained"

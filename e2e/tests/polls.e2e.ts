@@ -133,7 +133,10 @@ test('a channel of a space takes a poll too', async fixtures => {
   // In the menu of the « + »
   await screen.getByTestId('composer-attach').click()
   await screen.getByTestId('composer-poll').click()
-  await screen.getByRole('button', { name: 'Cancel' }).click()
+  await screen
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Close' })
+    .click()
   await createPoll(screen, question, ['June', 'July'])
   const poll = screen.getByTestId('poll').filter({ hasText: question })
   await poll.getByTestId('poll-answer').last().click()

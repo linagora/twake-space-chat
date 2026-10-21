@@ -370,6 +370,7 @@
     "notifications": "Notifications",
     "readMore": "Read more",
     "encryptedHelp": "Only members can read the messages. Once on, it can't be turned off.",
+    "encryptedDirectHelp": "Encryption protects messages from being read by others. Once on, it can't be turned off, and the assistant stops reading this chat.",
     "done": "Done",
     "topicHelp": "You can provide an optional description for your group.",
     "administration": "Administration",

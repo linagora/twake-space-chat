@@ -46,7 +46,7 @@ test('a user blocks the other person of a direct message, then unblocks them fro
   await expect(dialog).toContainText(
     "They won't be notified that you unblocked them."
   )
-  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await dialog.getByRole('button', { name: 'Close' }).click()
   await expect(screen.getByTestId('unblock-bar')).toBeVisible()
 
   await screen.getByTestId('unblock-user').click()

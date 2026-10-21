@@ -45,3 +45,28 @@ test('an empty conversation is centred in the conversation area', async fixtures
   expect(Math.abs(dx)).toBeLessThan(40)
   expect(Math.abs(dy)).toBeLessThan(40)
 })
+
+test('an empty channel and the nothing-selected pane share one card style', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Announce card ${String(Date.now())}`
+  await aliceBroadcastBobJoined(name)
+  await signIn(fixtures)
+
+  // Nothing selected: the mascot sits in the shared card
+  const cardOf = (testId: string) =>
+    browser.evaluate((id: string) => {
+      const el = document.querySelector(`[data-testid="${id}"]`)
+      const card = id === 'empty-illustration' ? el?.parentElement : el
+      const s = card ? getComputedStyle(card) : undefined
+      return s && `${s.borderTopWidth} ${s.borderRadius} ${s.paddingTop}`
+    }, testId)
+  await expect(screen.getByTestId('empty-illustration')).toBeVisible({
+    timeout: 30_000
+  })
+  const none = await cardOf('empty-illustration')
+  expect(none).toMatch(/^1px 14px /)
+
+  await openRoom(fixtures, name)
+  await expect(screen.getByTestId('empty-conversation')).toBeVisible()
+  expect(await cardOf('empty-conversation')).toBe(none)
+})

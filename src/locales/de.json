@@ -370,6 +370,7 @@
     "notifications": "Benachrichtigungen",
     "readMore": "Mehr anzeigen",
     "encryptedHelp": "Nur Mitglieder können die Nachrichten lesen. Einmal aktiviert, lässt es sich nicht mehr ausschalten.",
+    "encryptedDirectHelp": "Die Verschlüsselung schützt Nachrichten davor, von anderen gelesen zu werden. Einmal aktiviert, lässt sie sich nicht mehr ausschalten, und der Assistent liest diesen Chat nicht mehr mit.",
     "done": "Done",
     "topicHelp": "You can provide an optional description for your group.",
     "administration": "Administration",

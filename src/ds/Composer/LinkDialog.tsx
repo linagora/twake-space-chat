@@ -1,7 +1,9 @@
 // Local design system: the « Add a link » dialog of the composer (D97).
 import { useId, useState, type ReactElement } from 'react'
 
+import { Cross, Icon } from '@linagora/twake-icons'
 import {
+  Box,
   Button,
   Dialog,
   DialogActions,
@@ -9,6 +11,8 @@ import {
   DialogTitle,
   TextField
 } from '@linagora/twake-mui'
+
+import { IconAction } from '@/ds/IconAction/IconAction'
 
 import { normalizeUrl, type LinkTarget } from './applyFormat'
 
@@ -52,7 +56,14 @@ export function LinkDialog({
           if (address !== null) onSubmit(text, address)
         }}
       >
-        <DialogTitle id={titleId}>{labels.title}</DialogTitle>
+        <Box sx={{ display: 'flex', alignItems: 'center', pr: 2 }}>
+          <DialogTitle id={titleId} sx={{ flex: 1, minWidth: 0 }}>
+            {labels.title}
+          </DialogTitle>
+          <IconAction label={labels.cancelLabel} onClick={onCancel}>
+            <Icon icon={Cross} />
+          </IconAction>
+        </Box>
         <DialogContent>
           <TextField
             label={labels.textLabel}
@@ -80,7 +91,6 @@ export function LinkDialog({
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={onCancel}>{labels.cancelLabel}</Button>
           <Button
             type="submit"
             variant="contained"
