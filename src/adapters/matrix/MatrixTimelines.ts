@@ -37,6 +37,7 @@ import {
   readVersionText
 } from './readMessages'
 import {
+  directPeerGuess,
   directUserByRoom,
   readDirectRooms,
   readNotificationLevel
@@ -126,7 +127,13 @@ export class MatrixTimelines implements Timelines {
               room,
               readNotificationLevel(this.#notifications.pushRules(), roomId)
             ),
-            directUserByRoom(readDirectRooms(this.#client)).get(roomId)
+            directUserByRoom(readDirectRooms(this.#client)).get(roomId) ??
+              // A direct room another client left out of m.direct: no name
+              // of its own, two people
+              (room.getJoinedMemberCount() === 2 &&
+              !liveState(room)?.getStateEvents('m.room.name', '')
+                ? directPeerGuess(room, this.#client.getUserId() ?? '')
+                : undefined)
           )
         : null
     )

@@ -46,6 +46,7 @@ import {
   FOLDER_TAG_PREFIX,
   MARKED_UNREAD_TYPES,
   MATRIX_TAGS,
+  directPeerGuess,
   directUserByRoom,
   readDirectRooms,
   readDirectFromInvites,
@@ -115,6 +116,10 @@ export class MatrixRoomListReader implements RoomList {
     // Read once, not for each room of a large account
     const directRoomIds = this.directRoomIds()
     const directUsers = directUserByRoom(readDirectRooms(this.#client))
+    const peerOf = (
+      room: ClientRoom | null,
+      known?: string
+    ): string | undefined => known ?? directPeerGuess(room, userId)
     return Promise.resolve(
       [...this.#snapshots.entries()]
         // Invitations are listed apart (RoomManagement), left rooms not at all
@@ -151,8 +156,8 @@ export class MatrixRoomListReader implements RoomList {
                 : snapshot.room.name,
               // m.direct, the account data every Matrix client writes for a DM
               kind: isDirectRoom ? 'direct' : snapshot.room.kind,
-              ...(isDirectRoom && directUsers.has(roomId)
-                ? { directUserId: directUsers.get(roomId) }
+              ...(isDirectRoom && peerOf(room, directUsers.get(roomId))
+                ? { directUserId: peerOf(room, directUsers.get(roomId)) }
                 : {}),
               avatarUrl: room ? readRoomAvatar(room) : null,
               ...(replacedBy ? { replacedBy } : {}),

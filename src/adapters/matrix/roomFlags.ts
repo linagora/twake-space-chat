@@ -74,6 +74,15 @@ export function directUserByRoom(
   )
 }
 
+/** The other person of a direct room missing from `m.direct`: its members. */
+export function directPeerGuess(
+  room: { guessDMUserId(): string } | null,
+  userId: string
+): string | undefined {
+  const guess = room?.guessDMUserId()
+  return guess && guess !== userId ? guess : undefined
+}
+
 /** A rule that notifies nothing: no action, or the old `dont_notify`. */
 function isSilent(rule: PushRule): boolean {
   return (
