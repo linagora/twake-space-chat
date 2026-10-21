@@ -904,10 +904,16 @@ export function ChatPane({
                   <Button
                     size="small"
                     onClick={() => {
-                      onOpenProfile(person.userId, 'warning')
+                      void app.encryption
+                        .approveIdentity(person.userId, 'pointer')
+                        .then(() =>
+                          queryClient.invalidateQueries({
+                            queryKey: ['identityWarnings', accountKey, roomId]
+                          })
+                        )
                     }}
                   >
-                    {t('profile.show')}
+                    {t('profile.approve')}
                   </Button>
                 }
               >
