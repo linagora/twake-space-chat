@@ -59,6 +59,7 @@ describe('the answer to a request for an assistant (D132)', () => {
 describe('removing the assistant (D132)', () => {
   it('withdraws the request of its owner, refuses for the other member', async () => {
     const { roomManagement, remove } = setup()
+    roomManagement.members.set(ROOM, [member('@bob:localhost'), member(BOT)])
     await remove(ROOM, BOT, true, 'pointer')
     await remove(ROOM, BOT, false, 'pointer')
     expect(roomManagement.assistantRequests).toEqual([
@@ -68,5 +69,15 @@ describe('removing the assistant (D132)', () => {
       { roomId: ROOM, assistantId: BOT, accepted: false }
     ])
     expect(roomManagement.removed).toHaveLength(2)
+  })
+
+  it('cancels a pending request without taking out a member that is not there', async () => {
+    const { roomManagement, remove } = setup()
+    roomManagement.members.set(ROOM, [member('@bob:localhost')])
+    expect((await remove(ROOM, BOT, true, 'pointer')).ok).toBe(true)
+    expect(roomManagement.assistantRequests).toEqual([
+      { roomId: ROOM, assistantId: BOT, requested: false }
+    ])
+    expect(roomManagement.removed).toEqual([])
   })
 })

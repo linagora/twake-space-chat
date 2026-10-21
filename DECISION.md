@@ -5382,3 +5382,12 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
 - `strandedReset.integration.spec.ts` runs the sequence of the cluster on
   the stack; `identity-reset.e2e.ts` the reset of the app and the unlock of
   the next device from the key kept by ToM.
+
+## Dxxx. The requester cancels a pending assistant request (asked by Clément, 2026-10-21; completes D132)
+
+- The card « You asked to bring your assistant… » has a « Cancel request »
+  button while the request waits for the other member.
+- It withdraws the request as the owner already does once the assistant is in
+  (`requested: false` on `app.twake.chat.assistant_request`, no new
+  protocol): the other member no longer sees it as pending. Nothing is kicked
+  when the assistant is not a member yet.
