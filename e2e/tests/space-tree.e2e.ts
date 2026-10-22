@@ -70,7 +70,7 @@ test('the channels of a space show under it, fold, and a subspace is added from 
       const at = text.indexOf(channel)
       return (
         at > text.indexOf(space) &&
-        (text.indexOf('Channels') === -1 || at < text.indexOf('Channels'))
+        (text.indexOf('Groups') === -1 || at < text.indexOf('Groups'))
       )
     })
     .toBe(true)
@@ -129,8 +129,8 @@ test('the channels of a space show under it, fold, and a subspace is added from 
   )
   const at = text.indexOf(subspace)
   expect(at).toBeGreaterThan(text.indexOf(space))
-  if (text.includes('Channels')) {
-    expect(at).toBeLessThan(text.indexOf('Channels'))
+  if (text.includes('Groups')) {
+    expect(at).toBeLessThan(text.indexOf('Groups'))
   }
 })
 

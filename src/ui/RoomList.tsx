@@ -671,7 +671,7 @@ export function RoomList(): ReactElement {
               }
             },
             {
-              title: t('rooms.channels'),
+              title: t('rooms.groups'),
               rows: arranged.channels
                 .filter(entry => !isNew(entry))
                 .map(entry => renderRow(entry, 0)),

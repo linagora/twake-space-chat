@@ -96,11 +96,11 @@ test('the channels fold too, as the spaces and the direct messages', async fixtu
   await createRoom(room, 'Read before the fold')
   await signIn(fixtures, 'alice', { sections: true })
   const row = screen.getByTestId('room-row').filter({ hasText: room })
-  // Opened, it is read: it leaves « New messages » for « Channels »
+  // Opened, it is read: it leaves « New messages » for « Groups »
   await row.click()
   const title = screen
     .getByTestId('section-expander')
-    .filter({ hasText: 'Channels' })
+    .filter({ hasText: 'Groups' })
   await expect(title).toHaveAttribute('aria-expanded', 'true', {
     timeout: 30_000
   })

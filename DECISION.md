@@ -5859,3 +5859,15 @@ expected; the code block button hid behind the arrow.
   Slack: it opens the code card of D35 at once.
 - Inline code keeps its backticks in the field: the text stays Markdown
   (D35, no rich editor).
+
+## Dxxx. « Groups » names the rooms without a space in the room list (asked by Clément, 2026-10-22, Quentin's issue #575; updates D37, D310)
+
+Feedback: « New group chat » makes a room that the list then shows under
+« Channels »: two words for one kind of room.
+
+- The section of the rooms without a space is titled « Groups » (fr
+  « Groupes »), as the search already does (D238); the preview of the
+  Personalize steps follows. « New group chat » keeps its name.
+- Its fold state keeps its key (`channels`): a folded section stays folded.
+- The rooms of a space stay its channels (« New channel », « Channels of
+  the space »).

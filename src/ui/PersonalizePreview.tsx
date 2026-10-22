@@ -88,7 +88,7 @@ export function PersonalizePreview({
     >
       {roomOrder === 'sections' ? (
         <>
-          <SectionTitle>{t('rooms.channels')}</SectionTitle>
+          <SectionTitle>{t('rooms.groups')}</SectionTitle>
           <List dense>{CHANNELS.map(row)}</List>
           <SectionTitle>{t('rooms.directs')}</SectionTitle>
           <List dense>{DIRECTS.map(row)}</List>
