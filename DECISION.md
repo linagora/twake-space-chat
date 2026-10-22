@@ -5786,3 +5786,18 @@ it, Alice got an incoming call. It should simply end the call.
   list, the « Encrypted » switches of the create and info panels), but its
   symbol is the `Key` icon of `@linagora/twake-icons` in place of `Shield`.
   The security-key line of the identity change is unchanged.
+
+## D326. Create and the folder pages take the main view, the room list beside them (asked by Clément, 2026-10-22; extends D314 to every flow; reverses D232 and the « in place of the room list » of D187 and D308)
+
+Feedback: creating a new chat should not keep the current conversation on
+screen; the whole flow belongs in the main view, not in the left column.
+
+- The Create page (`/new`, `/rooms/<id>/new`), its steps (`/new/<kind>`) and
+  « Create folder » / « Edit folder » (`/folders/new`,
+  `/folders/edit/<name>`) show in the main view, 610 px wide and centred as
+  the settings (`ds/MainColumn`); the room list stays on the left.
+- The open conversation, its info and the profile pane give their place to
+  the flow; back, Cancel or the end of the flow return to it.
+- On a phone, the flow takes the screen, as a conversation does.
+- Inside Twake Space nothing changes: the frame has no room list, the flow
+  already took the frame alone.

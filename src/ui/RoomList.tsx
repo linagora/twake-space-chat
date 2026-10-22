@@ -55,7 +55,6 @@ import { EditSquare } from '@/ds/icons'
 import { EASE_OUT } from '@/ds/motion'
 
 import { ConfirmDialog } from './ConfirmDialog'
-import { FolderPage } from './FolderPage'
 import { PersonAvatar } from './PersonAvatar'
 import { QuickSwitcher } from './QuickSwitcher'
 import { RoomRowMenu } from './RoomRowMenu'
@@ -152,7 +151,14 @@ export function RoomList(): ReactElement {
     ? decodeURIComponent(match.params.roomId)
     : null
   const [filter, setFilter] = useState('')
-  const [view, setView] = useState<RoomListView>('all')
+  const location = useLocation()
+  const backState = location.state as { folderCreated?: string } | null
+  // Back from « Create folder »: its chip chosen, and said (D326)
+  const [view, setView] = useState<RoomListView>(
+    backState?.folderCreated
+      ? (`${FOLDER_VIEW}${backState.folderCreated}` as RoomListView)
+      : 'all'
+  )
   // Read again when a conversation gains or loses its draft
   useDraftsVersion()
   // The compact view of the settings: smaller avatars, tighter rows
@@ -163,7 +169,7 @@ export function RoomList(): ReactElement {
   const [selected, setSelected] = useState<ReadonlySet<string> | null>(null)
   const [anchorId, setAnchorId] = useState<string | null>(null)
   // The pen opens the Create page, the folder the form of a Space (D187)
-  const { pathname } = useLocation()
+  const { pathname, search } = location
   const startCreating = (kind: CreateKind, parent?: string): void => {
     void navigate(createPath(kind, pathname, { parent }))
   }
@@ -176,12 +182,11 @@ export function RoomList(): ReactElement {
   const folders = [
     ...new Set(entries.flatMap(entry => entry.folders ?? []))
   ].sort((a, b) => a.localeCompare(b))
-  const [folderDialog, setFolderDialog] = useState<
-    { renaming?: string } | undefined
-  >()
   const [folderToDelete, setFolderToDelete] = useState<string>()
   const [isFolderDeleted, setIsFolderDeleted] = useState(false)
-  const [isFolderCreated, setIsFolderCreated] = useState(false)
+  const [isFolderCreated, setIsFolderCreated] = useState(
+    backState?.folderCreated !== undefined
+  )
   const [folderMenu, setFolderMenu] = useState<
     { folder: string; anchor: HTMLElement } | undefined
   >()
@@ -810,24 +815,6 @@ export function RoomList(): ReactElement {
         ? t('rooms.empty')
         : t('rooms.emptyView')
 
-  if (folderDialog) {
-    return (
-      <FolderPage
-        entries={entries.filter(entry => entry.room.id !== assistantRoomId)}
-        folders={folders}
-        editing={folderDialog.renaming}
-        onCreated={name => {
-          // The chip shows once the tags are in the list; until then the view is « all »
-          setView(`${FOLDER_VIEW}${name}` as RoomListView)
-          setIsFolderCreated(true)
-        }}
-        onClose={() => {
-          setFolderDialog(undefined)
-        }}
-      />
-    )
-  }
-
   return (
     <>
       <Stack direction="row" align="center" gap={1} paddingX={2} paddingY={1.5}>
@@ -900,7 +887,9 @@ export function RoomList(): ReactElement {
           label: t('folders.new'),
           icon: <Icon icon={FolderAdd} size={16} />,
           onClick: () => {
-            setFolderDialog({})
+            void navigate('/folders/new', {
+              state: { from: pathname + search }
+            })
           }
         }}
         options={[
@@ -936,7 +925,10 @@ export function RoomList(): ReactElement {
             label={t('info.edit')}
             data-testid="folder-rename"
             onClick={() => {
-              setFolderDialog({ renaming: folderMenu.folder })
+              void navigate(
+                `/folders/edit/${encodeURIComponent(folderMenu.folder)}`,
+                { state: { from: pathname + search } }
+              )
               setFolderMenu(undefined)
             }}
           />

@@ -37,7 +37,7 @@ const ENTRIES: readonly {
 ]
 
 /**
- * The Create page, in place of the room list (D187, D75): what can be
+ * The Create page, in the main view beside the room list (D326): what can be
  * created, then the contacts A to Z, each opening its direct conversation.
  */
 export function CreatePage(): ReactElement {
