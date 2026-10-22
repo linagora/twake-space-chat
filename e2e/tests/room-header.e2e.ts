@@ -267,3 +267,25 @@ test('a new room, or one with a short history, offers no « Load earlier message
     screen.getByRole('button', { name: 'Load earlier messages' })
   ).toHaveCount(0)
 })
+
+test('the header menu goes to a date and to the beginning of the conversation (workshop 2026-10-22)', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Jumps ${stamp}`
+  await createRoom(name, `first ${stamp}`)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await screen.getByTestId('header-more').click()
+  await screen.getByTestId('menu-jump-to-date').click()
+  await screen.getByTestId('jump-go').click()
+  await expect(
+    screen.getByTestId('message').filter({ hasText: `first ${stamp}` })
+  ).toHaveAttribute('data-highlighted', 'true')
+
+  await screen.getByTestId('header-more').click()
+  await screen.getByTestId('menu-jump-to-start').click()
+  await expect(
+    screen.getByTestId('message').filter({ hasText: `first ${stamp}` })
+  ).toHaveAttribute('data-highlighted', 'true')
+})

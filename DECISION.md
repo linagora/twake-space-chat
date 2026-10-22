@@ -5612,3 +5612,17 @@ Clément asked for the rest of the Figma « Folders » (44037:20025) after the
   were the pale blue of the light scheme in the dark one: a pale disc with a
   pale icon. On the dark scheme the disc is the primary colour at 16 %, the
   icon the primary colour. `AddRowContent` draws the same disc.
+
+## Dxxx. Message navigation: Go to date back, a round « Jump to latest », jump to the beginning (workshop Taya, Diana, Quentin, 2026-10-22; updates D231, reverses the removal of « Go to a date » of 2026-10-20)
+
+- **« Go to a date »** is back (`ui/JumpToDate`, `?date=`), as an item of the
+  « … » menu of the header, for a channel and for a direct message. It left the
+  info panel on 2026-10-20 (the menu was trimmed by D231; workshop: « Restore
+  the Go to date button »).
+- **« Jump to latest »** is a round filled arrow down (`ds/IconAction`) at the
+  bottom right of the conversation, in place of the centred pill; same name,
+  same unread count badge.
+- **« Jump to the beginning »**: a second item of the same menu. It is a jump to
+  1970-01-01 (`BEGINNING_DATE`): the history is read back, with no page limit,
+  to the first message, which is shown as a linked one. Diana's upward arrow in
+  the top right corner still needs validation (workshop): not drawn.

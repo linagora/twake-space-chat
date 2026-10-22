@@ -216,6 +216,7 @@ export type UiActionEvent =
   | { name: 'assistant_privacy_opened'; roomId: string; input: InputMethod }
   | { name: 'saved_message_opened'; roomId: string; input: InputMethod }
   | { name: 'room_date_jumped'; roomId: string; input: InputMethod }
+  | { name: 'room_start_jumped'; roomId: string; input: InputMethod }
   | {
       name: 'profile_email_opened'
       /** In Twake Mail; otherwise the mail app of the device (`mailto:`). */

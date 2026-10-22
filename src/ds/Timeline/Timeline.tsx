@@ -10,8 +10,9 @@ import {
   useRef
 } from 'react'
 
-import { Badge, Box, Button } from '@linagora/twake-mui'
+import { Badge, Box } from '@linagora/twake-mui'
 
+import { IconAction } from '../IconAction/IconAction'
 import { LiveStatus } from '../LiveStatus/LiveStatus'
 import { ExpandMore } from '../icons'
 import { wallpaper } from '../wallpaper'
@@ -189,14 +190,13 @@ export function Timeline({
         {isCentered ? <Box sx={{ flex: 1 }} /> : null}
         <LiveStatus text={announcement ?? ''} />
       </Box>
-      {/* The pill of the Feed of Twake Space */}
+      {/* A round arrow down, bottom right (workshop 2026-10-22) */}
       {newBelow ? (
         <Box
           sx={{
             position: 'absolute',
             bottom: 16,
-            left: '50%',
-            transform: 'translateX(-50%)'
+            right: 16
           }}
         >
           <Badge
@@ -213,28 +213,27 @@ export function Timeline({
               }
             })}
           >
-            <Button
-              // Filled, as in Twake Space: a button without a variant is a
-              // text one here (`src/app/theme.ts`), unreadable over messages
-              variant="contained"
-              size="small"
+            <IconAction
+              // Filled, as in Twake Space: unreadable over messages otherwise
               // The name starts with what the pill says (WCAG 2.5.3). Always
-              // set: MUI puts a zero-width space before the icon, which
-              // browsers read into a name taken from the content
-              aria-label={
+              // set: the icon has no text to name it
+              label={
                 newBelow.count > 0
                   ? `${newBelow.label}, ${newBelow.countLabel}`
                   : newBelow.label
               }
+              tooltip={newBelow.label}
               data-testid="jump-to-latest"
-              startIcon={
-                <ExpandMore width={16} height={16} fill="currentColor" />
-              }
               onClick={newBelow.onClick}
-              sx={{ boxShadow: 2 }}
+              sx={theme => ({
+                bgcolor: theme.vars.palette.primary.main,
+                color: theme.vars.palette.primary.contrastText,
+                boxShadow: 2,
+                '&:hover': { bgcolor: theme.vars.palette.primary.dark }
+              })}
             >
-              {newBelow.label}
-            </Button>
+              <ExpandMore width={24} height={24} fill="currentColor" />
+            </IconAction>
           </Badge>
         </Box>
       ) : null}

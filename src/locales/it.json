@@ -336,6 +336,10 @@
       "none": "Niente, nemmeno le menzioni."
     },
     "pinned": "Messaggi fissati",
+    "jumpToDate": "Vai a una data",
+    "date": "Data",
+    "go": "Vai",
+    "jumpToStart": "Vai all'inizio",
     "more": "Altre opzioni",
     "noDescription": "Nessuna descrizione",
     "suggestions": {
