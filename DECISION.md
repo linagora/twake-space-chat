@@ -5819,3 +5819,15 @@ screen; the whole flow belongs in the main view, not in the left column.
 - On a phone, the flow takes the screen, as a conversation does.
 - Inside Twake Space nothing changes: the frame has no room list, the flow
   already took the frame alone.
+
+## D328. Compact density shrinks every inner padding (asked by Clément, 2026-10-22; updates D261)
+
+- Source: Clément, 2026-10-22. In Compact (D261) the settings menu, the
+  Language field and the switches stayed big: only the chat list shrank.
+- One context, `ds/Density` (`useDense`, `DensityProvider` in `app/main.tsx`),
+  true in Compact from 769 px up; a phone keeps the normal size for touch.
+  The ds components read it: list rows, menu actions, settings list and
+  sections, profile rows, pane headers, filter chips; the switches and the
+  language field of the settings use MUI `size="small"` and `dense`. No theme
+  override. Targets stay at 24 px at least (WCAG 2.2). Dialogs keep their
+  spacing.

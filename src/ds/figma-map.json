@@ -125,6 +125,10 @@
     "status": "no-figma",
     "note": "Layout helper: a control over the corner of a picture"
   },
+  "Density": {
+    "status": "no-figma",
+    "note": "Context of the compact display setting"
+  },
   "DetailPage": {
     "status": "no-figma",
     "note": "Layout of a page"
