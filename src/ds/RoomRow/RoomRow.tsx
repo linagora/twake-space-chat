@@ -11,7 +11,7 @@ import {
   Image,
   Peoples,
   Pin,
-  Shield,
+  Key,
   Videos
 } from '@linagora/twake-icons'
 import {
@@ -74,7 +74,7 @@ export interface RoomRowProps {
   mutedLabel?: string
   /** A favourite (pinned in the mockups): a pin beside the name, named so. */
   pinnedLabel?: string
-  /** The room is end-to-end encrypted: a shield beside the name, named so. */
+  /** The room is end-to-end encrypted: a key beside the name, named so. */
   encryptedLabel?: string
   /** An assistant was brought in: its mark beside the name, named so. */
   assistantLabel?: string
@@ -394,7 +394,7 @@ export function RoomRow({
                 color: 'text.secondary'
               }}
             >
-              <Icon icon={Shield} size={STATUS_ICON_SIZE} />
+              <Icon icon={Key} size={STATUS_ICON_SIZE} />
             </Box>
           ) : null}
           {pinnedLabel ? (

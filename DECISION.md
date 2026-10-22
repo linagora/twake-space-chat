@@ -5612,3 +5612,10 @@ Clément asked for the rest of the Figma « Folders » (44037:20025) after the
   were the pale blue of the light scheme in the dark one: a pale disc with a
   pale icon. On the dark scheme the disc is the primary colour at 16 %, the
   icon the primary colour. `AddRowContent` draws the same disc.
+
+## Dxxx. Encrypted indicator: a key, not a shield (workshop Taya, Diana, Quentin, 2026-10-22; updates D275)
+
+- The encrypted chat indicator keeps its place (after the name in the room
+  list, the « Encrypted » switches of the create and info panels), but its
+  symbol is the `Key` icon of `@linagora/twake-icons` in place of `Shield`.
+  The security-key line of the identity change is unchanged.

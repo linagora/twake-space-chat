@@ -7,7 +7,7 @@ import {
   Next,
   Pen,
   Previous,
-  Shield
+  Key
 } from '@linagora/twake-icons'
 import { Alert, Button, TextField, Typography } from '@linagora/twake-mui'
 
@@ -272,7 +272,7 @@ export function RoomEditPanel({
         {permissions?.canEncrypt && !isEncrypted && !isDirect ? (
           <PanelSurface>
             <ToggleRow
-              icon={<Icon icon={Shield} />}
+              icon={<Icon icon={Key} />}
               label={t('create.encrypted')}
               help={t('info.encryptedHelp')}
               checked={encrypt}
