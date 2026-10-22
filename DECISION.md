@@ -5612,3 +5612,8 @@ Clément asked for the rest of the Figma « Folders » (44037:20025) after the
   were the pale blue of the light scheme in the dark one: a pale disc with a
   pale icon. On the dark scheme the disc is the primary colour at 16 %, the
   icon the primary colour. `AddRowContent` draws the same disc.
+## Dxxx. A new folder is selected and confirmed by a toast (workshop Taya, Diana, Quentin, 2026-10-22; updates D237)
+
+- After « Create » on the folder page, the room list shows « Folder created »
+  (the same snackbar as « Folder deleted ») and opens the chip of the new
+  folder as its view. Editing a folder does neither.
