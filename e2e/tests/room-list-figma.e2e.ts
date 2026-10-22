@@ -318,7 +318,7 @@ test('the room list header has the folder and Create actions only, rows have a 4
   await expect(screen.getByTestId('open-assistant')).toHaveCount(0)
   await expect(screen.getByTestId('activate-assistant')).toHaveCount(0)
   await expect(screen.getByTestId('recover-assistant')).toHaveCount(0)
-  await expect(screen.getByTestId('new-folder')).toBeVisible()
+  await expect(screen.getByTestId('room-view-create')).toBeVisible()
   await expect(screen.getByTestId('create-room')).toBeVisible()
 
   // The avatar of Figma: 48 px, the name in the text colour, the icon tokens
