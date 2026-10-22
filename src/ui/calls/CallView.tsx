@@ -4,7 +4,11 @@ import { useEffect, useRef, useState, type ReactElement } from 'react'
 import { Icon } from '@linagora/twake-icons'
 
 import { type CallControls, type MeetView } from '@/application/useCases/calls'
-import { type CallError, type MeetActionError } from '@/domain/call'
+import {
+  type CallError,
+  type MeetActionError,
+  shouldMirror
+} from '@/domain/call'
 import { CallBanner } from '@/ds/CallStage/CallBanner'
 import { CallStage, type CallStageControl } from '@/ds/CallStage/CallStage'
 import {
@@ -247,7 +251,7 @@ export function CallView({
             controls={controls}
             tileId={tile.id}
             isLocal={tile.isLocal}
-            isMirrored={tile.isLocal && !tile.isScreen}
+            isMirrored={shouldMirror(tile)}
           />
         ) : null,
         avatar: (

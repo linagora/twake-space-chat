@@ -203,7 +203,7 @@ test('the tabs of the left column share the title, rows and avatars of the room 
       [actions, search] as [string[], string]
     )
   const chatsHeader = await header(
-    ['new-folder', 'create-room'],
+    ['nav-activity', 'create-room'],
     'room-list-search'
   )
 
@@ -236,6 +236,7 @@ test('the tabs of the left column share the title, rows and avatars of the room 
   })
   expect(firstLetter).toBe('uppercase')
 
+  await screen.getByTestId('nav-chat').click()
   await screen.getByTestId('nav-activity').click()
   await expect(screen.getByTestId('activity')).toBeVisible()
   const title = await browser.evaluate(() => {

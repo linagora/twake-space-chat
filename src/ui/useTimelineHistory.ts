@@ -29,6 +29,8 @@ const SCROLL_KEYS = new Set([
  * `/timestamp_to_event` if users jump further than 600 messages
  */
 const MAX_DATE_PAGES = 20
+/** « Jump to the beginning » is a jump to this day: no page limit, it reads to the first message. */
+export const BEGINNING_DATE = '1970-01-01'
 
 /**
  * The scroll of the message list: stays at the bottom while messages
@@ -199,7 +201,7 @@ export function useTimelineHistory({
       oldest &&
       oldest.sentAt > start &&
       view.hasOlderMessages &&
-      dateTries.current < MAX_DATE_PAGES
+      (focusDate === BEGINNING_DATE || dateTries.current < MAX_DATE_PAGES)
     ) {
       if (!loadOlder.isPending) {
         dateTries.current += 1

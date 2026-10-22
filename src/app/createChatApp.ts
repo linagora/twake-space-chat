@@ -63,6 +63,7 @@ import {
   makeSetAssistantSuggestions
 } from '@/application/useCases/assistantSuggestions'
 import {
+  makeCancelAttachment,
   makeFetchAttachmentPreview,
   makeFetchSharedContent,
   makeOpenAttachment,
@@ -541,6 +542,7 @@ export function createChatApp(deps: {
       fetchMedia: makeFetchMedia({ chatRepository }),
       fetchLinkPreview: makeFetchLinkPreview({ chatRepository }),
       sendAttachment,
+      cancelAttachment: makeCancelAttachment({ messageSender }),
       openAttachment: makeOpenAttachment({ chatRepository, analytics }),
       fetchAttachmentPreview: makeFetchAttachmentPreview({ chatRepository }),
       fetchSharedContent: makeFetchSharedContent({ timelines })

@@ -1,6 +1,6 @@
-import { type ReactElement } from 'react'
+import { type ReactElement, type ReactNode } from 'react'
 
-import { Chip, Typography } from '@linagora/twake-mui'
+import { Button, Chip, Typography } from '@linagora/twake-mui'
 
 import { type Contact } from '@/domain/contact'
 import { parseMatrixUserId } from '@/domain/roomManagement'
@@ -19,9 +19,9 @@ export type PickedPeople = ReadonlyMap<
 >
 
 /**
- * The one picker of people (Figma « Add people », D187): a search field
- * holding the people picked as chips, then the people it is given A to Z,
- * a tick at the end of a picked row. The data source is the caller's: the
+ * The one picker of people (Flutter « Add people », D187): a search field,
+ * the people picked as chips under it with their count and « Deselect all »,
+ * then the people it is given A to Z, a checkbox before each row. The data source is the caller's: the
  * contacts for a new group or a direct chat, the members of a space or a
  * room for « Add members » and « Assign roles ». The caller filters
  * `people` by `query`, which it owns, so that a source may search a server.
@@ -39,7 +39,8 @@ export function PeopleSelect({
   allowTypedId = false,
   idPrefix,
   placeholder,
-  locked
+  locked,
+  leading
 }: {
   people: readonly Contact[]
   query: string
@@ -53,6 +54,8 @@ export function PeopleSelect({
   placeholder?: string
   /** People shown greyed and not pickable: user id to the label at the end of the row. */
   locked?: ReadonlyMap<string, string>
+  /** Before the search field: the back arrow of a page. */
+  leading?: ReactNode
 }): ReactElement {
   const { t } = useI18n()
   const typed = allowTypedId ? parseMatrixUserId(query.trim()) : null
@@ -83,49 +86,79 @@ export function PeopleSelect({
 
   return (
     <>
-      {/* Sticky: the search stays in view while the list scrolls */}
-      <Stack paddingX={2} paddingY={1} sticky>
-        <SearchField
-          size="small"
-          placeholder={
-            picked.size > 0 ? undefined : (placeholder ?? t('rooms.search'))
-          }
-          value={query}
-          onChange={event => {
-            onQueryChange(event.target.value)
-          }}
-          onClear={() => {
-            onQueryChange('')
-          }}
-          componentsProps={{
-            inputBase: {
-              inputProps: { 'data-testid': `${idPrefix}-search` },
-              // The people picked sit in the field, before what is typed
-              sx: { flexWrap: 'wrap', gap: 0.5 },
-              startAdornment:
-                picked.size > 0
-                  ? [...picked].map(([userId, person]) => (
-                      <Chip
-                        key={userId}
-                        size="small"
-                        label={person.name}
-                        avatar={
-                          <PersonAvatar
-                            name={person.name}
-                            mxcUrl={person.avatarUrl}
-                            size={20}
-                          />
-                        }
-                        data-testid={`${idPrefix}-picked`}
-                        onDelete={() => {
-                          toggle(userId, person)
-                        }}
-                      />
-                    ))
-                  : undefined
-            }
-          }}
-        />
+      {/* Sticky: the search (after the back arrow, if any), the people picked
+          as chips and their count stay in view while the list scrolls */}
+      <Stack sticky>
+        <Stack direction="row" align="center" gap={1} paddingX={2} paddingY={1}>
+          {leading}
+          <Stack grow>
+            <SearchField
+              size="small"
+              placeholder={placeholder ?? t('rooms.search')}
+              value={query}
+              onChange={event => {
+                onQueryChange(event.target.value)
+              }}
+              onClear={() => {
+                onQueryChange('')
+              }}
+              componentsProps={{
+                inputBase: {
+                  inputProps: { 'data-testid': `${idPrefix}-search` }
+                }
+              }}
+            />
+          </Stack>
+        </Stack>
+        {picked.size > 0 ? (
+          <Stack direction="row" gap={1} paddingX={2} paddingY={0.5} wrap>
+            {[...picked].map(([userId, person]) => (
+              <Chip
+                key={userId}
+                variant="outlined"
+                label={person.name}
+                avatar={
+                  <PersonAvatar
+                    name={person.name}
+                    mxcUrl={person.avatarUrl}
+                    size={24}
+                  />
+                }
+                data-testid={`${idPrefix}-picked`}
+                onDelete={() => {
+                  toggle(userId, person)
+                }}
+              />
+            ))}
+          </Stack>
+        ) : null}
+        {isSingle ? null : (
+          <Stack
+            direction="row"
+            align="center"
+            justify="space-between"
+            paddingX={2}
+            paddingY={0.5}
+          >
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              data-testid={`${idPrefix}-count`}
+            >
+              {t('create.selectedCount', { count: picked.size })}
+            </Typography>
+            <Button
+              size="small"
+              data-testid={`${idPrefix}-deselect-all`}
+              disabled={picked.size === 0}
+              onClick={() => {
+                onChange(new Map())
+              }}
+            >
+              {t('create.deselectAll')}
+            </Button>
+          </Stack>
+        )}
       </Stack>
       <ContactSections
         contacts={shown}
@@ -143,14 +176,16 @@ export function PeopleSelect({
             })
           }
         })}
+        isDetailed
+        start={contact => (
+          <CheckCircle isSquare isChecked={picked.has(contact.userId)} />
+        )}
         end={contact =>
           locked?.has(contact.userId) ? (
             <Typography variant="caption" color="text.secondary">
               {locked.get(contact.userId)}
             </Typography>
-          ) : (
-            <CheckCircle isSquare isChecked={picked.has(contact.userId)} />
-          )
+          ) : null
         }
       />
     </>

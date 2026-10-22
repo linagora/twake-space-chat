@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type ReactElement } from 'react'
+import { useRef, useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
 import { Icon, Trash } from '@linagora/twake-icons'
@@ -33,6 +33,7 @@ export function ArchiveSettings(): ReactElement {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const queryKey = chatKeys.archive(accountKey)
+  const listRef = useRef<HTMLUListElement>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const [forgetting, setForgetting] = useState<Pick<
     ArchivedRoom,
@@ -42,6 +43,16 @@ export function ArchiveSettings(): ReactElement {
     queryKey,
     queryFn: () => app.rooms.fetchArchive()
   })
+  // One action at a time: the state of a mutation lags behind a double click
+  const busy = useRef(false)
+  const once = (run: () => Promise<unknown>): void => {
+    if (busy.current) return
+    busy.current = true
+    const release = (): void => {
+      busy.current = false
+    }
+    void run().then(release, release)
+  }
   const refresh = (): Promise<void> =>
     queryClient.invalidateQueries({ queryKey })
 
@@ -67,6 +78,8 @@ export function ArchiveSettings(): ReactElement {
       const result = await app.rooms.forgetRoom(roomId, 'pointer')
       setProblem(result.ok ? null : describeError(t, result.error))
       await refresh()
+      // The row that held the focus is gone
+      listRef.current?.focus()
     }
   })
 
@@ -78,7 +91,7 @@ export function ArchiveSettings(): ReactElement {
           {problem}
         </Alert>
       ) : null}
-      <List data-testid="archive-list">
+      <List ref={listRef} tabIndex={-1} data-testid="archive-list">
         {rooms.length === 0 ? (
           <Typography color="text.secondary" component="li">
             {t('archive.empty')}
@@ -96,7 +109,7 @@ export function ArchiveSettings(): ReactElement {
                   size="small"
                   data-testid="archive-rejoin"
                   onClick={() => {
-                    rejoin.mutate(roomId)
+                    once(() => rejoin.mutateAsync(roomId))
                   }}
                 >
                   {t('archive.rejoin')}
@@ -129,7 +142,7 @@ export function ArchiveSettings(): ReactElement {
           setForgetting(null)
         }}
         onConfirm={() => {
-          if (forgetting) forget.mutate(forgetting.roomId)
+          if (forgetting) once(() => forget.mutateAsync(forgetting.roomId))
         }}
       />
     </>
