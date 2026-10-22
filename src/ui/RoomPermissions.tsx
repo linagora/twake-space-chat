@@ -12,7 +12,6 @@ import {
   DialogContent,
   DialogTitle,
   Divider,
-  ExtendableFab,
   List,
   ListItem,
   ListItemText,
@@ -259,14 +258,17 @@ export function RoomPermissions({
       </List>
       {permissions.canSetLevels ? (
         <FabDock>
-          <ExtendableFab
-            label={t('permissions.add')}
-            icon={PersonAdd}
+          {/* Library Twake button (ghost, medium) (the shadow is the dock's) */}
+          <Button
+            variant="ghost"
+            startIcon={<Icon icon={PersonAdd} size={18} />}
             data-testid="permissions-add"
             onClick={() => {
               setIsAdding(true)
             }}
-          />
+          >
+            {t('permissions.add')}
+          </Button>
         </FabDock>
       ) : null}
       {isAdding ? (

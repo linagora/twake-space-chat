@@ -42,7 +42,10 @@ export function ListRowButton(props: ListItemButtonProps): ReactElement {
         py: 0.5,
         gap: 1,
         minHeight: 48,
-        '& .MuiListItemText-root': { my: 0, minWidth: 0 }
+        '& .MuiListItemText-root': { my: 0, minWidth: 0 },
+        // Selected: the grey tokens of the room list (D230)
+        '&.Mui-selected': { backgroundColor: 'action.selected' },
+        '&.Mui-selected:hover': { backgroundColor: 'action.focus' }
       }}
     />
   )

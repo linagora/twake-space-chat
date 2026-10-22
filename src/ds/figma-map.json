@@ -3,6 +3,10 @@
     "status": "todo",
     "note": "Drawn as the Activity list table of ❖ Chat / sidebar (18718:45185); no component of its own in Library Twake"
   },
+  "AddRowContent": {
+    "status": "todo",
+    "note": "Drawn as « Contact list » of Library Twake (18880:11800), no component of its own there"
+  },
   "AlbumGrid": {
     "status": "no-figma",
     "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
@@ -155,7 +159,7 @@
   },
   "FabDock": {
     "status": "no-figma",
-    "note": "Layout helper: holds the ExtendableFab of twake-mui in a scrolling panel"
+    "note": "Layout helper: holds a floating button (ghost Button of twake-mui) in a scrolling panel, with its shadow"
   },
   "FilterChips": {
     "status": "mapped",
