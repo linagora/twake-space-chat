@@ -5696,7 +5696,7 @@ of the « … » menu is gone.
   folder ») left of « All » in the filter chips (`ds/FilterChips`, `create`);
   it opens the page of D308.
 
-## Dxxx. « Seen » is a submenu of the message menu, not a dialog (asked by Bob and Clément, 2026-10-22; updates D274)
+## D327. « Seen » is a submenu of the message menu, not a dialog (asked by Bob and Clément, 2026-10-22; updates D274)
 
 - Source: designer Bob (« closer to this flow », Telegram), Clément (« very
   useful in group chats »), 2026-10-22. The « Seen by » dialog is gone. The
