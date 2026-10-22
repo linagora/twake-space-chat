@@ -26,7 +26,8 @@ import { useI18n } from './useI18n'
 /**
  * The « … » of the header of a conversation (D186, trimmed by D231): Report,
  * Room info and Leave room; for a direct message the person's info, Report,
- * Block user and Delete chat. The rest is in the info panel (D188).
+ * Block user (a direct message is deleted from the row menu of the chat
+ * list only, workshop 2.4). The rest is in the info panel (D188).
  */
 export function RoomHeaderMenu({
   roomId,
@@ -102,16 +103,7 @@ export function RoomHeaderMenu({
           ? item('menu-block', Forbidden, t('header.blockUser'), () => {
               setDialog('block')
             })
-          : null,
-        item(
-          'menu-delete-chat',
-          Trash,
-          t('header.deleteChat'),
-          () => {
-            setDialog('delete')
-          },
-          true
-        )
+          : null
       ]
     : [
         reportItem,

@@ -606,6 +606,8 @@
     "mailDraft": "E-Mail in Ihren Twake Mail-Entwürfen gespeichert",
     "addContact": "Zu Kontakten hinzufügen",
     "removeContact": "Aus Kontakten entfernen",
+    "shareContact": "Kontakt teilen",
+    "sharedChats": "Gemeinsame Chats",
     "username": "Benutzername"
   },
   "devices": {
