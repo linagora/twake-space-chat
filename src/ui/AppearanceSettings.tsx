@@ -7,13 +7,12 @@ import {
   Link,
   ListItemIcon,
   MenuItem,
-  Radio,
-  RadioGroup,
   Switch,
   TextField
 } from '@linagora/twake-mui'
 
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '@/app/languages'
+import { ProfileChoices } from '@/ds/ProfileCard/ProfileCard'
 import {
   SettingHelper,
   SettingsSection
@@ -139,10 +138,16 @@ export function AppearanceSettings({ label }: { label: string }): ReactElement {
             {t('theme.shared')} <CommonSettingsLink />
           </SettingHelper>
         )}
-        <RadioGroup
-          aria-label={label}
+        <ProfileChoices
+          label={label}
           value={themeMode.mode}
-          onChange={(_event, value) => {
+          disabled={themeMode.shared}
+          choices={THEME_MODES.map(choice => ({
+            value: choice,
+            label: t(`theme.choice.${choice}`),
+            testId: `theme-${choice}`
+          }))}
+          onChange={value => {
             const mode = THEME_MODES.find(choice => choice === value)
             if (!mode) return
             app.tracking.trackUiAction({
@@ -152,23 +157,7 @@ export function AppearanceSettings({ label }: { label: string }): ReactElement {
             })
             themeMode.setMode(mode)
           }}
-        >
-          {THEME_MODES.map(choice => (
-            <FormControlLabel
-              key={choice}
-              value={choice}
-              disabled={themeMode.shared}
-              control={
-                <Radio
-                  slotProps={{
-                    input: { 'data-testid': `theme-${choice}` } as object
-                  }}
-                />
-              }
-              label={t(`theme.choice.${choice}`)}
-            />
-          ))}
-        </RadioGroup>
+        />
       </SettingsSection>
       <SettingsSection title={t('display.language')}>
         {/* The language of the common settings wins (D67): changed there only */}
@@ -280,10 +269,15 @@ export function AppearanceSettings({ label }: { label: string }): ReactElement {
       {/* Chosen with the theme: not while the common settings decide (D261) */}
       {!themeMode.shared && (
         <SettingsSection title={t('display.wallpaper')}>
-          <RadioGroup
-            aria-label={t('display.wallpaper')}
+          <ProfileChoices
+            label={t('display.wallpaper')}
             value={display.wallpaper}
-            onChange={(_event, value) => {
+            choices={WALLPAPERS.map(choice => ({
+              value: choice,
+              label: t(`display.wallpaperChoice.${choice}`),
+              testId: `wallpaper-${choice}`
+            }))}
+            onChange={value => {
               const wallpaper = WALLPAPERS.find(choice => choice === value)
               if (!wallpaper) return
               saveDisplayPreferences({ wallpaper })
@@ -294,29 +288,19 @@ export function AppearanceSettings({ label }: { label: string }): ReactElement {
                 input: 'pointer'
               })
             }}
-          >
-            {WALLPAPERS.map(choice => (
-              <FormControlLabel
-                key={choice}
-                value={choice}
-                control={
-                  <Radio
-                    slotProps={{
-                      input: { 'data-testid': `wallpaper-${choice}` } as object
-                    }}
-                  />
-                }
-                label={t(`display.wallpaperChoice.${choice}`)}
-              />
-            ))}
-          </RadioGroup>
+          />
         </SettingsSection>
       )}
       <SettingsSection title={t('display.textSize')}>
-        <RadioGroup
-          aria-label={t('display.textSize')}
+        <ProfileChoices
+          label={t('display.textSize')}
           value={display.textSize}
-          onChange={(_event, value) => {
+          choices={TEXT_SIZES.map(size => ({
+            value: size,
+            label: t(`display.textSizeChoice.${size}`),
+            testId: `text-size-${size}`
+          }))}
+          onChange={value => {
             const textSize = TEXT_SIZES.find(choice => choice === value)
             if (!textSize) return
             saveDisplayPreferences({ textSize })
@@ -327,22 +311,7 @@ export function AppearanceSettings({ label }: { label: string }): ReactElement {
               input: 'pointer'
             })
           }}
-        >
-          {TEXT_SIZES.map(size => (
-            <FormControlLabel
-              key={size}
-              value={size}
-              control={
-                <Radio
-                  slotProps={{
-                    input: { 'data-testid': `text-size-${size}` } as object
-                  }}
-                />
-              }
-              label={t(`display.textSizeChoice.${size}`)}
-            />
-          ))}
-        </RadioGroup>
+        />
       </SettingsSection>
       <SettingsSection title={t('display.accessibility')}>
         <PreferenceSwitch
@@ -360,10 +329,19 @@ export function AppearanceSettings({ label }: { label: string }): ReactElement {
         />
       </SettingsSection>
       <SettingsSection title={t('display.align')}>
-        <RadioGroup
-          aria-label={t('display.align')}
+        <ProfileChoices
+          label={t('display.align')}
           value={display.bubbleAlign}
-          onChange={(_event, value) => {
+          choices={ALIGNS.map(align => ({
+            value: align,
+            label: t(
+              align === 'left'
+                ? 'display.alignChoice.left'
+                : 'display.alignChoice.ownRight'
+            ),
+            testId: `align-${align}`
+          }))}
+          onChange={value => {
             const bubbleAlign = ALIGNS.find(choice => choice === value)
             if (!bubbleAlign) return
             saveDisplayPreferences({ bubbleAlign })
@@ -374,32 +352,18 @@ export function AppearanceSettings({ label }: { label: string }): ReactElement {
               input: 'pointer'
             })
           }}
-        >
-          {ALIGNS.map(align => (
-            <FormControlLabel
-              key={align}
-              value={align}
-              control={
-                <Radio
-                  slotProps={{
-                    input: { 'data-testid': `align-${align}` } as object
-                  }}
-                />
-              }
-              label={t(
-                align === 'left'
-                  ? 'display.alignChoice.left'
-                  : 'display.alignChoice.ownRight'
-              )}
-            />
-          ))}
-        </RadioGroup>
+        />
       </SettingsSection>
       <SettingsSection title={t('display.clock')}>
-        <RadioGroup
-          aria-label={t('display.clock')}
+        <ProfileChoices
+          label={t('display.clock')}
           value={display.clock}
-          onChange={(_event, value) => {
+          choices={CLOCKS.map(clock => ({
+            value: clock,
+            label: t(`display.clockChoice.${clock}`),
+            testId: `clock-${clock}`
+          }))}
+          onChange={value => {
             const clock = CLOCKS.find(choice => choice === value)
             if (!clock) return
             saveDisplayPreferences({ clock })
@@ -410,22 +374,7 @@ export function AppearanceSettings({ label }: { label: string }): ReactElement {
               input: 'pointer'
             })
           }}
-        >
-          {CLOCKS.map(clock => (
-            <FormControlLabel
-              key={clock}
-              value={clock}
-              control={
-                <Radio
-                  slotProps={{
-                    input: { 'data-testid': `clock-${clock}` } as object
-                  }}
-                />
-              }
-              label={t(`display.clockChoice.${clock}`)}
-            />
-          ))}
-        </RadioGroup>
+        />
       </SettingsSection>
     </>
   )

@@ -9,6 +9,7 @@ import {
   ListItemButton,
   ListItemText,
   Radio,
+  RadioGroup,
   Typography,
   type BoxProps
 } from '@linagora/twake-mui'
@@ -61,18 +62,28 @@ export function ProfileRow({
 export function ProfileChoice({
   value,
   label,
-  inputTestId
+  inputTestId,
+  disabled
 }: {
   value: string
   label: string
   inputTestId: string
+  disabled?: boolean
 }): ReactElement {
   return (
     <FormControlLabel
       value={value}
       label={label}
       labelPlacement="start"
-      sx={{ m: 0, minHeight: 56, pl: 2, justifyContent: 'space-between' }}
+      disabled={disabled}
+      sx={{
+        m: 0,
+        minHeight: 56,
+        pl: 2,
+        justifyContent: 'space-between',
+        '&:not(:first-of-type)': { borderTop: 1, borderColor: 'divider' },
+        '&:hover': { backgroundColor: 'action.hover' }
+      }}
       control={
         <Radio
           disableRipple
@@ -82,5 +93,46 @@ export function ProfileChoice({
         />
       }
     />
+  )
+}
+
+/** A radio group drawn as a card of ProfileChoice rows. */
+export function ProfileChoices({
+  choices,
+  value,
+  onChange,
+  label,
+  labelledBy,
+  disabled
+}: {
+  choices: readonly { value: string; label: string; testId: string }[]
+  value: string
+  onChange: (value: string) => void
+  /** The accessible name, or `labelledBy` the id of a heading. */
+  label?: string
+  labelledBy?: string
+  disabled?: boolean
+}): ReactElement {
+  return (
+    <ProfileCard>
+      <RadioGroup
+        aria-label={label}
+        aria-labelledby={labelledBy}
+        value={value}
+        onChange={(_event, next) => {
+          onChange(next)
+        }}
+      >
+        {choices.map(choice => (
+          <ProfileChoice
+            key={choice.value}
+            value={choice.value}
+            label={choice.label}
+            inputTestId={choice.testId}
+            disabled={disabled}
+          />
+        ))}
+      </RadioGroup>
+    </ProfileCard>
   )
 }
