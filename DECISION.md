@@ -5654,3 +5654,13 @@ direct message had (D197). It shows only when the user may start the call
 (may post) or a call is going on to join. Inside Twake Space nothing
 changes: Space starts calls with its own button. The « Video call » entry
 of the « … » menu is gone.
+
+## Dxxx. « Edit » on the own profile goes to the common settings (asked by Clément, 2026-10-22; updates D239)
+
+« Can we please have an edit button here that redirects straight to common
+settings? » The Settings > Profile header has an « Edit » button, right of the
+picture and name, whenever the well-known names the common settings of Twake
+(`commonSettingsUrl`); it opens them in a new tab, and is hidden without them.
+It shows even where Chat edits the name and picture itself (D239): the dialog
+row stays, since it changes the same fields without leaving Chat. The picture
+opens full size on a press, as in the info of a person (`HeroPhoto`).

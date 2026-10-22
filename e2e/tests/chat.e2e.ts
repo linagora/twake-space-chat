@@ -1832,6 +1832,10 @@ test('the theme of the common settings applies, and is changed there only', asyn
     .toBe('dark')
 
   await screen.getByTestId('open-settings').click()
+  // The profile heads the settings, with « Edit » to the common settings
+  await expect(
+    screen.getByTestId('profile-settings').getByTestId('profile-edit')
+  ).toHaveAttribute('href', 'http://127.0.0.1:3000/settings/alice')
   await screen.getByTestId('open-appearance').click()
   await expect(screen.getByTestId('theme-shared')).toBeVisible()
   await expect(screen.getByTestId('theme-dark')).toBeChecked()
