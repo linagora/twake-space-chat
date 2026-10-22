@@ -5875,7 +5875,7 @@ backticks around the text.
   the chip steps out of it before moving, as in Slack.
 - A paste gives plain text only; text dropped on the field is refused; a
   change of the chips empties the undo of the browser.
-## Dxxx. A pick clears the people search; « Add to contacts » shows a toast (asked by Quentin, 2026-10-22; updates D187, D186)
+## D333. A pick clears the people search; « Add to contacts » shows a toast (asked by Quentin, 2026-10-22; updates D187, D186)
 
 Sentry feedback (#570, #571).
 
