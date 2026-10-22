@@ -5551,7 +5551,7 @@ Swann's review V5, points 7 and 8.
   has the specificity of MUI's focus rule and comes later, so a focused field
   under the pointer shows grey. To fix in twake-mui, not overridden here.
 
-## Dxxx. The folder chip has a « ⋮ » menu; Delete asks first and says it is done (asked by Bob, 2026-10-22; updates D237)
+## D306. The folder chip has a « ⋮ » menu; Delete asks first and says it is done (asked by Bob, 2026-10-22; updates D237)
 
 Bob (designer): « how to rename or delete folder? » The right click of D237 was
 the only way in. Figma « Folders » (44037:20025):
