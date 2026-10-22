@@ -5908,7 +5908,7 @@ one album, as D89 joined images of one person within a minute.
 - Inline code keeps its backticks in the field: the text stays Markdown
   (D35, no rich editor).
 
-## Dxxx. A link is previewed under its message, no longer on hover (asked by Quentin, 2026-10-22; updates the hover preview of 94f51a7 and D211)
+## D336. A link is previewed under its message, no longer on hover (asked by Quentin, 2026-10-22; updates the hover preview of 94f51a7 and D211)
 
 Issue #568: a link sent showed its preview in the Links tab of the info but
 not in the timeline, where it only showed on hover.
