@@ -5550,3 +5550,18 @@ Swann's review V5, points 7 and 8.
   twake-mui's: its hover rule (`.root:hover .notchedOutline`, `text.disabled`)
   has the specificity of MUI's focus rule and comes later, so a focused field
   under the pointer shows grey. To fix in twake-mui, not overridden here.
+
+## D306. The folder chip has a « ⋮ » menu; Delete asks first and says it is done (asked by Bob, 2026-10-22; updates D237)
+
+Bob (designer): « how to rename or delete folder? » The right click of D237 was
+the only way in. Figma « Folders » (44037:20025):
+
+- The chosen folder chip shows a « ⋮ » at its end; it opens the menu with
+  « Edit » and « Delete » (icons, Delete in red). The right click and the menu
+  key on the chip still open it. Other chips show no « ⋮ ».
+- « Delete » opens a confirmation (« Delete this folder? », the chats stay
+  where they are), then a snackbar « Folder deleted ».
+- « Edit » is still the rename dialog (D237). Not done, shown by the design:
+  the « Edit folder » page that also adds or removes the chats of the folder
+  (name + ticked chats, Cancel / Save), and « Create folder » as a page
+  instead of the dialog.

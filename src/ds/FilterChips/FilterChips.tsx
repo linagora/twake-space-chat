@@ -1,10 +1,17 @@
 // Local design system: a row of quick filters, one chosen at a time (All,
 // Unread, Favourites...), as WhatsApp shows them above the conversations.
 // Candidate for twake-ui.
-import { useRef, type PointerEvent, type ReactElement } from 'react'
+import {
+  useRef,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactElement
+} from 'react'
 
+import { Icon } from '@linagora/twake-icons'
 import { Box, Chip, useTheme } from '@linagora/twake-mui'
 
+import { MoreVert } from '@/ds/icons'
 import { rem } from '@/ds/rem'
 
 export interface FilterChipOption<T extends string> {
@@ -123,6 +130,27 @@ export function FilterChips<T extends string>({
           onClick={() => {
             onChange(option.value)
           }}
+          // The « ⋮ » of the chosen chip (Library Twake, Folders): inside the
+          // chip, so not a button of its own; the menu key and the right
+          // click reach the same menu
+          onDelete={
+            option.onContextMenu && option.value === value
+              ? (event: MouseEvent<HTMLElement>) => {
+                  const chip = event.currentTarget.closest('.MuiChip-root')
+                  if (chip instanceof HTMLElement) option.onContextMenu?.(chip)
+                }
+              : undefined
+          }
+          deleteIcon={
+            <Box
+              component="span"
+              data-testid={`${testId ?? 'filter'}-menu`}
+              aria-hidden
+              sx={{ display: 'inline-flex', mr: '6px', ml: '-4px' }}
+            >
+              <Icon icon={MoreVert} size={16} />
+            </Box>
+          }
           onContextMenu={
             option.onContextMenu
               ? event => {

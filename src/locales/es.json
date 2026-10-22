@@ -1196,7 +1196,10 @@
     "taken": "Ya hay una carpeta con este nombre",
     "failed": "No se pudo guardar la carpeta. Inténtelo de nuevo.",
     "delete": "Eliminar carpeta",
-    "menu": "Renombrar o eliminar"
+    "menu": "Renombrar o eliminar",
+    "deleteTitle": "¿Eliminar esta carpeta?",
+    "deleteText": "Los chats que contiene se conservan.",
+    "deleted": "Carpeta eliminada"
   },
   "personalize": {
     "title": "Personaliza Twake Chat",
