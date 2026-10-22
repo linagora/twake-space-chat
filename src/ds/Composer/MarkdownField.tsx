@@ -1,0 +1,355 @@
+// Local design system: the text of the composer as Slack draws it, inline
+// code in a chip without its backticks (D332, updates D35). The Markdown
+// stays the model: the backticks are in the page, at a size of zero, so that
+// an offset in the text is an offset in the Markdown.
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type AriaAttributes,
+  type ClipboardEvent,
+  type KeyboardEvent,
+  type ReactElement
+} from 'react'
+
+import { Box, useTheme } from '@linagora/twake-mui'
+
+import { rem } from '@/ds/rem'
+
+/** What the composer reads and moves in a field: a textarea, or this one. */
+export interface FieldHandle {
+  readonly value: string
+  readonly selectionStart: number
+  readonly selectionEnd: number
+  setSelectionRange: (start: number, end: number) => void
+  focus: (options?: FocusOptions) => void
+}
+
+const escape = (text: string): string =>
+  text.replace(/[&<>]/g, char =>
+    char === '&' ? '&amp;' : char === '<' ? '&lt;' : '&gt;'
+  )
+
+// One backtick on each side, not a fence; the code on one line
+const INLINE_CODE = /(?<!`)(`[^`\n]+`)(?!`)/
+
+/** The HTML of the Markdown: the same characters, inline code in a chip. */
+export function markdownHtml(markdown: string): string {
+  const html = markdown
+    .split(INLINE_CODE)
+    .map((part, index) =>
+      index % 2 === 1
+        ? `<span data-tick="">\`</span><code>${escape(part.slice(1, -1))}</code><span data-tick="">\`</span>`
+        : escape(part)
+    )
+    .join('')
+  // A last empty line shows only with a break after it
+  return markdown === '' || markdown.endsWith('\n') ? `${html}<br>` : html
+}
+
+// Plain text only where the browser knows it (Firefox since 136); else
+// the events below keep what it would format out
+const EDITABLE: 'plaintext-only' | 'true' = (() => {
+  if (typeof document === 'undefined') return 'true'
+  const probe = document.createElement('div')
+  try {
+    probe.contentEditable = 'plaintext-only'
+  } catch {
+    return 'true'
+  }
+  return probe.contentEditable === 'plaintext-only' ? 'plaintext-only' : 'true'
+})()
+
+const textOf = (root: HTMLElement): string =>
+  root.textContent.replace(/\u00a0/g, ' ')
+
+const textNodes = (root: Node): Text[] => {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  const nodes: Text[] = []
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    nodes.push(node as Text)
+  }
+  return nodes
+}
+
+/** The offset in the text of a point of the page; the end when outside. */
+function offsetOf(root: HTMLElement, node: Node, offset: number): number {
+  if (!root.contains(node)) return textOf(root).length
+  const range = document.createRange()
+  range.selectNodeContents(root)
+  range.setEnd(node, offset)
+  return range.toString().length
+}
+
+/**
+ * The point of the page at an offset of the text. Between two nodes it is
+ * the start of the next one: after a closing backtick the caret is out of
+ * the chip, after an opening one it is in it, as in Slack.
+ */
+function pointAt(root: HTMLElement, offset: number): [Node, number] {
+  const nodes = textNodes(root)
+  let rest = offset
+  for (const [index, node] of nodes.entries()) {
+    if (rest < node.length || index === nodes.length - 1) {
+      // After a last new line, the caret goes before the break that shows
+      // that line: at the end of the text, Chrome writes before the new line
+      const after = node.nextSibling
+      if (rest >= node.length && node.data.endsWith('\n') && after) {
+        const parent = after.parentNode ?? root
+        return [parent, [...parent.childNodes].indexOf(after)]
+      }
+      return [node, Math.min(rest, node.length)]
+    }
+    rest -= node.length
+  }
+  return [root, 0]
+}
+
+// The last selection of each field: as a textarea, it keeps it while the
+// focus is elsewhere (a dialog) and finds it again on focus
+const kept = new WeakMap<HTMLElement, [number, number]>()
+
+function selectionIn(root: HTMLElement): [number, number] {
+  const selection = document.getSelection()
+  const length = textOf(root).length
+  if (!selection?.anchorNode || !root.contains(selection.anchorNode)) {
+    const [start, end] = kept.get(root) ?? [length, length]
+    return [Math.min(start, length), Math.min(end, length)]
+  }
+  const anchor = offsetOf(root, selection.anchorNode, selection.anchorOffset)
+  const focus = selection.focusNode
+    ? offsetOf(root, selection.focusNode, selection.focusOffset)
+    : anchor
+  const range: [number, number] = [
+    Math.min(anchor, focus),
+    Math.max(anchor, focus)
+  ]
+  kept.set(root, range)
+  return range
+}
+
+function select(root: HTMLElement, start: number, end: number): void {
+  kept.set(root, [start, end])
+  const selection = document.getSelection()
+  if (!selection) return
+  const [startNode, startOffset] = pointAt(root, start)
+  const [endNode, endOffset] = pointAt(root, end)
+  selection.setBaseAndExtent(startNode, startOffset, endNode, endOffset)
+}
+
+/**
+ * A field of plain Markdown text, inline code drawn as a chip. `onChange`
+ * hears each change with the caret after it; `onSelect` each move of the
+ * caret. The text the browser types is read back from the page; what it
+ * would format (⌘B of the browser, a paste of HTML) never reaches it.
+ *
+ * ponytail: writing the page again after a change of the chips (or a
+ * paste, a new line) empties the undo of the browser; keep a history of
+ * our own if people miss ⌘Z there
+ */
+export function MarkdownField({
+  value,
+  placeholder,
+  disabled = false,
+  maxRows,
+  inputRef,
+  onChange,
+  onSelect,
+  onKeyDown,
+  onPaste,
+  onFocus,
+  isHidden = false,
+  aria,
+  testId
+}: {
+  value: string
+  placeholder?: string
+  disabled?: boolean
+  maxRows: number
+  inputRef: (handle: FieldHandle | null) => void
+  onChange: (value: string, caret: number) => void
+  onSelect?: (caret: number) => void
+  onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void
+  /** Called first; a default prevented keeps the text as it is. */
+  onPaste?: (event: ClipboardEvent<HTMLDivElement>) => void
+  onFocus?: () => void
+  /** Kept in the page but not shown (an empty line beside a card). */
+  isHidden?: boolean
+  aria: AriaAttributes & { 'aria-label': string }
+  testId: string
+}): ReactElement {
+  const theme = useTheme()
+  const ref = useRef<HTMLDivElement>(null)
+  const composing = useRef(false)
+  const onSelectRef = useRef(onSelect)
+  onSelectRef.current = onSelect
+
+  // The page follows the text: written again only where it differs
+  const render = (markdown: string, caret: number | null): void => {
+    const root = ref.current
+    if (!root) return
+    const html = markdownHtml(markdown)
+    if (root.innerHTML !== html) {
+      root.innerHTML = html
+      if (caret !== null) select(root, caret, caret)
+    }
+  }
+
+  useLayoutEffect(() => {
+    const root = ref.current
+    if (!root || composing.current) return
+    const hasFocus = document.activeElement === root
+    render(value, hasFocus ? selectionIn(root)[0] : null)
+  }, [value])
+
+  useEffect(() => {
+    const root = ref.current
+    if (!root) return
+    const handle: FieldHandle = {
+      get value() {
+        return textOf(root)
+      },
+      get selectionStart() {
+        return selectionIn(root)[0]
+      },
+      get selectionEnd() {
+        return selectionIn(root)[1]
+      },
+      setSelectionRange: (start, end) => {
+        select(root, start, end)
+      },
+      focus: options => {
+        const [start, end] = selectionIn(root)
+        root.focus(options)
+        select(root, start, end)
+      }
+    }
+    inputRef(handle)
+    const report = (): void => {
+      // Read while it is inside, which also keeps it
+      if (document.activeElement === root)
+        onSelectRef.current?.(selectionIn(root)[0])
+    }
+    document.addEventListener('selectionchange', report)
+    return () => {
+      document.removeEventListener('selectionchange', report)
+      inputRef(null)
+    }
+  }, []) // on mount only: the handle reads the page
+
+  // A text of our own in place of the selection: a paste, a new line
+  const insert = (inserted: string): void => {
+    const root = ref.current
+    if (!root) return
+    const [start, end] = selectionIn(root)
+    const current = textOf(root)
+    const next = current.slice(0, start) + inserted + current.slice(end)
+    const caret = start + inserted.length
+    root.innerHTML = markdownHtml(next)
+    select(root, caret, caret)
+    onChange(next, caret)
+  }
+
+  const read = (): void => {
+    const root = ref.current
+    if (!root || composing.current) return
+    const next = textOf(root)
+    const [caret] = selectionIn(root)
+    render(next, caret)
+    onChange(next, caret)
+  }
+
+  return (
+    <Box
+      ref={ref}
+      role="textbox"
+      aria-multiline
+      aria-disabled={disabled || undefined}
+      aria-placeholder={placeholder}
+      {...aria}
+      data-testid={testId}
+      data-placeholder={placeholder}
+      data-empty={value === '' || undefined}
+      contentEditable={disabled ? 'false' : EDITABLE}
+      suppressContentEditableWarning
+      tabIndex={disabled ? -1 : 0}
+      onBeforeInput={event => {
+        const { inputType, data } = event.nativeEvent
+        if (
+          inputType === 'insertParagraph' ||
+          inputType === 'insertLineBreak'
+        ) {
+          event.preventDefault()
+          insert('\n')
+        } else if (data?.includes('\n')) {
+          // Several lines at once: the browser would make paragraphs of them
+          event.preventDefault()
+          insert(data.replace(/\r\n?/g, '\n'))
+        } else if (
+          inputType.startsWith('format') ||
+          inputType === 'insertFromDrop'
+        ) {
+          event.preventDefault()
+        }
+      }}
+      onInput={read}
+      onCompositionStart={() => {
+        composing.current = true
+      }}
+      onCompositionEnd={() => {
+        composing.current = false
+        read()
+      }}
+      onPaste={event => {
+        onPaste?.(event)
+        if (event.defaultPrevented) return
+        // Plain text only, whatever the page it comes from
+        event.preventDefault()
+        insert(
+          event.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n')
+        )
+      }}
+      onKeyDown={onKeyDown}
+      onFocus={onFocus}
+      sx={{
+        outline: 'none',
+        whiteSpace: 'pre-wrap',
+        overflowWrap: 'anywhere',
+        overflowY: 'auto',
+        cursor: 'text',
+        px: 1,
+        maxHeight: `calc(${String(maxRows)} * 1lh + 12px)`,
+        '&[data-empty]::before': {
+          content: 'attr(data-placeholder)',
+          color: 'text.secondary',
+          pointerEvents: 'none',
+          position: 'absolute'
+        },
+        '&[aria-disabled]': { color: 'text.disabled', cursor: 'default' },
+        '& [data-tick]': { fontSize: 0 },
+        '& code': {
+          fontFamily:
+            'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
+          fontSize: '0.8em',
+          fontWeight: 400,
+          color: theme.vars.palette.warning.main,
+          backgroundColor: theme.alpha(theme.vars.palette.text.primary, 0.06),
+          border: 1,
+          borderColor: 'divider',
+          borderRadius: '4px',
+          px: '3px',
+          py: '1px'
+        },
+        // One line is as tall as the buttons, which stay at the bottom;
+        // « Input typing bar »: 17 px medium on 24 px
+        typography: 'body1',
+        fontSize: rem(17),
+        fontWeight: 500,
+        lineHeight: rem(24),
+        py: '6px',
+        minHeight: 36,
+        ...(isHidden && { display: 'none' })
+      }}
+    />
+  )
+}

@@ -8,6 +8,23 @@ import { isInCodeBlock } from './isInCodeBlock'
 
 const theme = createTheme({ cssVariables: true })
 
+// The text of the composer is a contenteditable: the browser writes the
+// page, then says so with an input event
+const selectIn = (field: HTMLElement, start: number, end: number): void => {
+  const node = field.firstChild ?? field
+  document.getSelection()?.setBaseAndExtent(node, start, node, end)
+}
+const typeInto = (
+  field: HTMLElement,
+  value: string,
+  caret = value.length
+): void => {
+  field.focus()
+  field.textContent = value
+  selectIn(field, caret, caret)
+  fireEvent.input(field)
+}
+
 const renderComposer = (
   props: Partial<Parameters<typeof Composer>[0]> = {}
 ): void => {
@@ -30,9 +47,7 @@ describe('Composer', () => {
     expect(screen.getByRole('button', { name: 'Record' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Send' })).toBeNull()
 
-    fireEvent.change(screen.getByRole('textbox', { name: 'Message' }), {
-      target: { value: 'hi' }
-    })
+    typeInto(screen.getByRole('textbox', { name: 'Message' }), 'hi')
     expect(screen.getByRole('button', { name: 'Send' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Record' })).toBeNull()
   })
@@ -45,7 +60,7 @@ describe('Composer', () => {
     fireEvent.keyDown(input, { key: 'ArrowUp' })
     expect(onEditLast).toHaveBeenCalledTimes(1)
 
-    fireEvent.change(input, { target: { value: 'typing' } })
+    typeInto(input, 'typing')
     fireEvent.keyDown(input, { key: 'ArrowUp' })
     expect(onEditLast).toHaveBeenCalledTimes(1)
   })
@@ -55,13 +70,11 @@ describe('Composer', () => {
     renderComposer({ onSend })
     const input = screen.getByRole('textbox', { name: 'Message' })
 
-    fireEvent.change(input, {
-      target: { value: '```\ncode', selectionStart: 9 }
-    })
+    typeInto(input, '```\ncode')
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(onSend).not.toHaveBeenCalled()
 
-    fireEvent.change(input, { target: { value: 'plain' } })
+    typeInto(input, 'plain')
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(onSend).toHaveBeenCalledWith('plain', [])
   })
@@ -126,7 +139,7 @@ describe('Composer', () => {
         }
       }
     })
-    const input = screen.getByRole<HTMLTextAreaElement>('textbox', {
+    const input = screen.getByRole('textbox', {
       name: 'Message'
     })
     // Folded behind its tab until the user opens it
@@ -143,13 +156,13 @@ describe('Composer', () => {
     expect(more.getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByRole('button', { name: 'quote' })).toBeTruthy()
 
-    fireEvent.change(input, { target: { value: 'hello' } })
-    input.setSelectionRange(0, 5)
+    typeInto(input, 'hello')
+    selectIn(input, 0, 5)
     fireEvent.click(screen.getByRole('button', { name: 'bold' }))
-    expect(input.value).toBe('**hello**')
+    expect(input.textContent).toBe('**hello**')
     expect(onFormat).toHaveBeenLastCalledWith('bold', 'pointer')
 
-    input.setSelectionRange(9, 9)
+    selectIn(input, 9, 9)
     fireEvent.keyDown(input, {
       key: 'c',
       code: 'KeyC',
@@ -166,7 +179,7 @@ describe('Composer', () => {
       shiftKey: true
     })
     // The code block is a card of its own, its fences out of the text
-    expect(input.value).toBe('**hello**')
+    expect(input.textContent).toBe('**hello**')
     expect(screen.getByRole('textbox', { name: 'Code' })).toBeTruthy()
     expect(onFormat).toHaveBeenLastCalledWith('code_block', 'keyboard')
   })
@@ -189,11 +202,11 @@ describe('Composer', () => {
         }
       }
     })
-    const input = screen.getByRole<HTMLTextAreaElement>('textbox', {
+    const input = screen.getByRole('textbox', {
       name: 'Message'
     })
-    fireEvent.change(input, { target: { value: 'see docs' } })
-    input.setSelectionRange(4, 8)
+    typeInto(input, 'see docs')
+    selectIn(input, 4, 8)
     fireEvent.click(screen.getByRole('button', { name: 'Formatting' }))
     fireEvent.click(screen.getByRole('button', { name: 'link' }))
     expect(screen.getByLabelText<HTMLInputElement>('Text').value).toBe('docs')
@@ -207,7 +220,7 @@ describe('Composer', () => {
       target: { value: 'www.a.b' }
     })
     fireEvent.click(add)
-    expect(input.value).toBe('see [docs](https://www.a.b)')
+    expect(input.textContent).toBe('see [docs](https://www.a.b)')
   })
 
   it('turns « ``` » then Enter into a card, and sends it as a fenced block', () => {
@@ -230,12 +243,10 @@ describe('Composer', () => {
         }
       }
     })
-    const input = screen.getByRole<HTMLTextAreaElement>('textbox', {
+    const input = screen.getByRole('textbox', {
       name: 'Message'
     })
-    fireEvent.change(input, {
-      target: { value: 'see\n```', selectionStart: 7 }
-    })
+    typeInto(input, 'see\n```', 7)
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(onSend).not.toHaveBeenCalled()
 
@@ -266,11 +277,11 @@ describe('Composer', () => {
         ].filter(each => each.id.startsWith(query))
     }
     const triggers = [emojis]
-    const typeIn = (value: string): HTMLTextAreaElement => {
-      const input = screen.getByRole<HTMLTextAreaElement>('textbox', {
+    const typeIn = (value: string): HTMLElement => {
+      const input = screen.getByRole('textbox', {
         name: 'Message'
       })
-      fireEvent.change(input, { target: { value } })
+      typeInto(input, value)
       return input
     }
 
@@ -290,7 +301,7 @@ describe('Composer', () => {
       expect(options[1]?.getAttribute('aria-selected')).toBe('true')
 
       fireEvent.keyDown(input, { key: 'Enter' })
-      expect(input.value).toBe('Hi 😄')
+      expect(input.textContent).toBe('Hi 😄')
       expect(onSend).not.toHaveBeenCalled()
       expect(screen.queryByRole('listbox')).toBeNull()
 
@@ -303,7 +314,7 @@ describe('Composer', () => {
       renderComposer({ triggers })
       const input = typeIn(':smiley')
       fireEvent.keyDown(input, { key: 'Tab' })
-      expect(input.value).toBe('😃')
+      expect(input.textContent).toBe('😃')
 
       typeIn('😃 :smi')
       // jsdom splits the name around the <mark> of the typed letters
@@ -312,7 +323,7 @@ describe('Composer', () => {
         .find(each => each.textContent === ':smile:')
       if (!smile) throw new Error('no :smile: option')
       fireEvent.click(smile)
-      expect(input.value).toBe('😃 😄')
+      expect(input.textContent).toBe('😃 😄')
     })
 
     it('closes on Escape and leaves the text as typed', () => {
@@ -320,7 +331,7 @@ describe('Composer', () => {
       const input = typeIn('Hi :sm')
       fireEvent.keyDown(input, { key: 'Escape' })
       expect(screen.queryByRole('listbox')).toBeNull()
-      expect(input.value).toBe('Hi :sm')
+      expect(input.textContent).toBe('Hi :sm')
     })
 
     it('offers nothing inside a code block', () => {
@@ -362,7 +373,7 @@ describe('Composer', () => {
         onPick
       }
     })
-    const input = screen.getByRole<HTMLTextAreaElement>('textbox', {
+    const input = screen.getByRole('textbox', {
       name: 'Message'
     })
     fireEvent.click(screen.getByRole('button', { name: 'Formatting' }))
@@ -376,15 +387,50 @@ describe('Composer', () => {
     })
     expect(correct.disabled).toBe(true)
 
-    fireEvent.change(input, { target: { value: 'helo world' } })
+    typeInto(input, 'helo world')
     fireEvent.click(screen.getByRole('button', { name: 'translate' }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'translate-french' }))
     expect(onPick).toHaveBeenCalledWith('translate-french', 'helo world')
     // At once, without a dialog
     await act(() => Promise.resolve())
-    expect(input.value).toBe('Bonjour le monde')
+    expect(input.textContent).toBe('Bonjour le monde')
 
     fireEvent.click(toggle)
     expect(screen.getByRole('toolbar', { name: 'Formatting' })).toBeTruthy()
+  })
+
+  it('puts the caret after a name inserted from outside, ready to write on', async () => {
+    const props = {
+      placeholder: 'Message',
+      attachLabel: 'Attach',
+      sendLabel: 'Send',
+      onSend: () => undefined
+    }
+    const { rerender } = render(
+      <ThemeProvider theme={theme}>
+        <Composer {...props} />
+      </ThemeProvider>
+    )
+    const input = screen.getByRole('textbox', { name: 'Message' })
+    typeInto(input, 'hello', 0)
+    rerender(
+      <ThemeProvider theme={theme}>
+        <Composer
+          {...props}
+          insertion={{
+            id: 1,
+            suggestion: { id: '@bob:x', label: 'bob' }
+          }}
+        />
+      </ThemeProvider>
+    )
+    await act(
+      () =>
+        new Promise(resolve => {
+          requestAnimationFrame(resolve)
+        })
+    )
+    expect(input.textContent).toBe('bob hello')
+    expect(document.getSelection()?.focusOffset).toBe(4)
   })
 })
