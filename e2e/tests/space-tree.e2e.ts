@@ -134,7 +134,7 @@ test('the channels of a space show under it, fold, and a subspace is added from 
   }
 })
 
-test('a new channel is offered only the spaces the user may add a room to', async fixtures => {
+test('a new channel or subspace is offered only in the spaces the user may add a room to', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   const own = `Own space ${stamp}`
@@ -148,6 +148,13 @@ test('a new channel is offered only the spaces the user may add a room to', asyn
   // Nothing in it for Alice: nothing to fold
   await expect(
     screen.getByRole('button', { name: `Hide the rooms of ${foreign}` })
+  ).toHaveCount(0)
+  // « Add subspace » only on the space she may add a room to (#574)
+  await expect(
+    screen.getByRole('button', { name: `Add subspace to ${own}` })
+  ).toBeVisible()
+  await expect(
+    screen.getByRole('button', { name: `Add subspace to ${foreign}` })
   ).toHaveCount(0)
 
   await screen.getByTestId('create-room').click()

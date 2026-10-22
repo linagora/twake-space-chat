@@ -7,8 +7,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
-  type ReactElement,
-  type SyntheticEvent
+  type ReactElement
 } from 'react'
 
 import { Cross, Icon, Send } from '@linagora/twake-icons'
@@ -25,6 +24,7 @@ import {
   type ScribeProps
 } from './FormatToolbar'
 import { LinkDialog, type LinkDialogLabels } from './LinkDialog'
+import { MarkdownField, type FieldHandle } from './MarkdownField'
 import { SuggestionList } from './SuggestionList'
 import { pasteLink, type TextFormat } from './applyFormat'
 import { isInCodeBlock } from './isInCodeBlock'
@@ -187,10 +187,10 @@ export function Composer({
   const [focused, setFocused] = useState<number | null>(null)
   const text = segments[editing]?.value ?? ''
   const message = serializeSegments(segments)
-  const fieldRefs = useRef<(HTMLTextAreaElement | null)[]>([])
+  const fieldRefs = useRef<(FieldHandle | null)[]>([])
   // The field of the text being written
   const input = {
-    get current(): HTMLTextAreaElement | null {
+    get current(): FieldHandle | null {
       return fieldRefs.current[editing] ?? null
     }
   }
@@ -266,18 +266,14 @@ export function Composer({
   useEffect(() => {
     if (!insertion) return
     const inserted = `${insertion.suggestion.label} `
-    setSegments(current =>
-      current.map((segment, index) => {
-        if (index !== editing) return segment
-        const at = Math.min(caret, segment.value.length)
-        return {
-          ...segment,
-          value: segment.value.slice(0, at) + inserted + segment.value.slice(at)
-        }
-      })
+    const at = Math.min(caret, text.length)
+    changeText(
+      text.slice(0, at) + inserted + text.slice(at),
+      at + inserted.length
     )
     setPicked(current => [...current, insertion.suggestion])
-    input.current?.focus()
+    // The caret after the name, ready to write on
+    focusField(editing, at + inserted.length)
     // Only a new insertion, not a new caret, inserts again
   }, [insertionId])
 
@@ -564,43 +560,34 @@ export function Composer({
                     }}
                   />
                 ) : (
-                  <InputBase
-                    multiline
+                  <MarkdownField
+                    key={`text-${String(index)}`}
                     maxRows={8}
-                    fullWidth
                     placeholder={
                       segments.length === 1 ? placeholder : undefined
                     }
                     value={segment.value}
                     disabled={disabled}
-                    inputProps={{
+                    // The first field keeps its name: the one tests and drafts know
+                    testId={index === 0 ? 'composer-input' : 'composer-text'}
+                    aria={{
                       'aria-label': placeholder,
-                      // The first field keeps its name: the one tests and drafts know
-                      'data-testid':
-                        index === 0 ? 'composer-input' : 'composer-text',
                       // A text box that offers people after « @ », commands
-                      // after « / » or emojis after « : »: no combobox role,
-                      // which a textarea may not take (ARIA in HTML); the
-                      // list and its active option are linked while it shows
+                      // after « / » or emojis after « : »; the list and its
+                      // active option are linked while it shows
                       ...(triggers.length > 0 && {
                         'aria-autocomplete': 'list',
                         ...(suggestions.suggestions.length > 0 && {
                           'aria-controls': suggestions.listId,
                           'aria-activedescendant': `${suggestions.listId}-${String(suggestions.activeIndex)}`
                         })
-                      }),
-                      onSelect: (
-                        event: SyntheticEvent<
-                          HTMLInputElement | HTMLTextAreaElement
-                        >
-                      ) => {
-                        setCaret(event.currentTarget.selectionStart ?? 0)
-                      }
+                      })
                     }}
+                    onSelect={setCaret}
                     onPaste={event => {
-                      const field = event.target as HTMLTextAreaElement
+                      const field = fieldRefs.current[index]
                       const link =
-                        index === editing
+                        index === editing && field
                           ? pasteLink(
                               text,
                               field.selectionStart,
@@ -616,6 +603,7 @@ export function Composer({
                             text.slice(link.to),
                           link.selection[1]
                         )
+                        focusField(index, link.selection[1])
                         return
                       }
                       // A pasted file (a screenshot) is sent like an attached one
@@ -624,34 +612,23 @@ export function Composer({
                       event.preventDefault()
                       files.forEach(onAttach)
                     }}
-                    onChange={event => {
+                    onChange={(value, at) => {
                       if (index !== editing) return
-                      changeText(
-                        event.target.value,
-                        event.target.selectionStart ?? event.target.value.length
-                      )
+                      changeText(value, at)
                     }}
-                    inputRef={(element: HTMLTextAreaElement | null) => {
-                      fieldRefs.current[index] = element
+                    inputRef={handle => {
+                      fieldRefs.current[index] = handle
                     }}
                     onFocus={() => {
                       setEditing(index)
                       setFocused(index)
                     }}
                     onKeyDown={handleKey}
-                    // One line is as tall as the buttons, which stay at the bottom
-                    sx={{
-                      typography: 'body1',
-                      // « Input typing bar »: 17 px medium on 24 px
-                      fontSize: rem(17),
-                      fontWeight: 500,
-                      lineHeight: rem(24),
-                      py: '6px',
-                      minHeight: 36,
-                      ...(segments.length > 1 &&
-                        segment.value === '' &&
-                        focused !== index && { display: 'none' })
-                    }}
+                    isHidden={
+                      segments.length > 1 &&
+                      segment.value === '' &&
+                      focused !== index
+                    }
                   />
                 )
               )}

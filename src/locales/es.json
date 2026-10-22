@@ -610,6 +610,7 @@
     "mailSent": "Correo enviado",
     "mailDraft": "Correo guardado en sus borradores de Twake Mail",
     "addContact": "Añadir a contactos",
+    "contactAdded": "%{name} añadido a tus contactos",
     "removeContact": "Quitar de contactos",
     "shareContact": "Compartir contacto",
     "sharedChats": "Chats en común",
