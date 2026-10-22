@@ -17,6 +17,8 @@ export interface StackProps {
   padding?: number
   paddingX?: number
   paddingY?: number
+  /** In px: the content stays this wide on a wide pane. */
+  maxWidth?: number
   align?: 'start' | 'center' | 'end' | 'stretch' | 'baseline'
   justify?: 'start' | 'center' | 'end' | 'space-between'
   /** Takes the free space of its parent. */
@@ -53,6 +55,7 @@ export function Stack({
   padding,
   paddingX,
   paddingY,
+  maxWidth,
   align,
   justify,
   grow = false,
@@ -93,6 +96,7 @@ export function Stack({
         p: padding,
         px: paddingX,
         py: paddingY,
+        ...(maxWidth && { width: '100%', maxWidth }),
         alignItems: align ? FLEX[align] : undefined,
         justifyContent: justify ? FLEX[justify] : undefined,
         flexWrap: wrap ? 'wrap' : undefined,
