@@ -5758,6 +5758,28 @@ picture and name, whenever the well-known names the common settings of Twake
 It shows even where Chat edits the name and picture itself (D239): the dialog
 row stays, since it changes the same fields without leaving Chat. The picture
 opens full size on a press, as in the info of a person (`HeroPhoto`).
+
+## D324. Ending a call never rings the one who ended it (asked by Bob, 2026-10-22; updates D25, D108)
+
+Bob (designer, 2026-10-22): after Alice ended a video call while Bob stayed in
+it, Alice got an incoming call. It should simply end the call.
+
+- Cause: the memory of the calls the user attended (`attended`) was purged
+  whenever a poll found the room without a call, which happens right after
+  joining, before the membership events reach the room. Once Alice left and
+  Bob remained, the direct room rang her as a new call.
+- The memory is no longer purged for the call the user is in.
+- In a direct call, when the other person leaves (after having been in it),
+  the one who stays leaves too: the call ends, nobody rings (as WhatsApp and
+  Signal do). Waiting alone for the other to answer does not leave.
+- A group call goes on when someone leaves, and the leaver is not rung.
+- Ringing comes from the ring of a new call, never from someone who stays in
+  a call the user attended. Analytics: `input` of `call_left` may be `auto`.
+- The memory of attended calls lives in one app instance; a call left from
+  another tab, frame or device rang the instance that stayed. The room state
+  now says it: the empty call membership of the user is stamped when they
+  left (`fetchLeftAt`); someone who joined the call before that stays in it
+  and does not ring; one who joins after it is a new call.
 ## Dxxx. Encrypted indicator: a key, not a shield (workshop Taya, Diana, Quentin, 2026-10-22; updates D275)
 
 - The encrypted chat indicator keeps its place (after the name in the room
