@@ -175,11 +175,9 @@ test('the bottom bar moves between Contacts, Activity, Settings and Chat', async
     'aria-current',
     'page'
   )
+  // Activity is the bell of the chat list, no tab of the bottom bar
+  await screen.getByTestId('nav-chat').click()
   await screen.getByTestId('nav-activity').click()
-  await expect(screen.getByTestId('nav-activity')).toHaveAttribute(
-    'aria-current',
-    'page'
-  )
   await expect(screen.getByTestId('activity')).toBeVisible()
   await screen.getByTestId('open-settings').click()
   await expect(screen.getByTestId('open-notifications')).toBeVisible()

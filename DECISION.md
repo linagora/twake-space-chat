@@ -5624,3 +5624,15 @@ Clément asked for the rest of the Figma « Folders » (44037:20025) after the
   duration, and a received `m.file` of that kind shows as a video.
 - A video the browser cannot decode (a codec it lacks) falls back to the file
   chip.
+
+## Dxxx. Activity is a bell in the chat list; « Create folder » is a round chip (workshop Taya, Diana, Quentin + Clément, 2026-10-22; updates D182, D285, D308)
+
+- Activity leaves the bottom bar, which keeps Contacts, Chat and Settings. A
+  bell (`ds/IconAction`, name « Activity ») takes the place of the « New
+  folder » button in the header of the chat list. It opens the same route as
+  the tab did (`/activity`, or `/rooms/:id/activity` with a room open, D285)
+  and carries the mentions count of the tab (D182). Inside Twake Space there
+  is no room list, hence no bell, as there was no bottom bar.
+- « Create folder » is a round chip (circle, icon only, named « Create
+  folder ») left of « All » in the filter chips (`ds/FilterChips`, `create`);
+  it opens the page of D308.
