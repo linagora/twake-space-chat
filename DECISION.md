@@ -5749,7 +5749,7 @@ system: I see what I am uploading. Here it is a bit blind. »
 - The previews are object URLs, released when the bubble goes and when the
   pane closes. The linear bar under the timeline is now the GIFs' only.
 
-## Dxxx. « Edit » on the own profile goes to the common settings (asked by Clément, 2026-10-22; updates D239)
+## D323. « Edit » on the own profile goes to the common settings (asked by Clément, 2026-10-22; updates D239)
 
 « Can we please have an edit button here that redirects straight to common
 settings? » The Settings > Profile header has an « Edit » button, right of the
