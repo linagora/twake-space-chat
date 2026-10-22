@@ -336,6 +336,10 @@
       "none": "Không gì cả, kể cả khi được nhắc đến."
     },
     "pinned": "Tin nhắn đã ghim",
+    "jumpToDate": "Đến ngày",
+    "date": "Ngày",
+    "go": "Đi",
+    "jumpToStart": "Chuyển đến đầu",
     "more": "Tùy chọn khác",
     "noDescription": "Không có mô tả",
     "suggestions": {
@@ -606,6 +610,8 @@
     "mailDraft": "Đã lưu email vào thư nháp Twake Mail",
     "addContact": "Thêm vào danh bạ",
     "removeContact": "Xóa khỏi danh bạ",
+    "shareContact": "Chia sẻ liên hệ",
+    "sharedChats": "Cuộc trò chuyện chung",
     "username": "Tên người dùng"
   },
   "devices": {
@@ -1128,7 +1134,6 @@
     "viewContact": "Xem liên hệ",
     "roomInfo": "Thông tin phòng",
     "notifications": "Thông báo",
-    "videoCall": "Gọi video",
     "addContact": "Thêm vào danh bạ",
     "removeContact": "Xóa khỏi danh bạ",
     "medias": "Phương tiện",
@@ -1200,7 +1205,8 @@
     "menu": "Đổi tên hoặc xóa",
     "deleteTitle": "Xóa thư mục này?",
     "deleteText": "Các cuộc trò chuyện trong đó vẫn được giữ nguyên.",
-    "deleted": "Đã xóa thư mục"
+    "deleted": "Đã xóa thư mục",
+    "created": "Đã tạo thư mục"
   },
   "personalize": {
     "title": "Cá nhân hóa Twake Chat",

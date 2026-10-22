@@ -33,7 +33,11 @@ import { AssistantQuestionHost } from './AssistantQuestionHost'
 import { ChatPane } from './ChatPane'
 import { ContactsList, ContactsScreen } from './ContactsScreen'
 import { CreatePage } from './CreatePage'
-import { CreateRoomScreen, CreateRoomView } from './CreateRoomScreen'
+import {
+  CreateRoomScreen,
+  CreateRoomView,
+  isCreatedInMain
+} from './CreateRoomScreen'
 import { DeviceVerificationDialog } from './DeviceVerificationDialog'
 import { EmbedBadges } from './EmbedBadges'
 import { EmbedHistory } from './EmbedHistory'
@@ -138,6 +142,9 @@ function RoomScreen({
   // room stays open in the centre
   const createMatch = useMatch('/rooms/:roomId/new/*')
   const createKind = createMatch?.params['*']?.split('/')[0]
+  // A new group takes the centre; the other flows take the room list
+  const isCreatingInMain =
+    createKind !== undefined && isCreatedInMain(asCreateKind(createKind))
   // The Contacts and Activity tabs take the place of the room list the same way
   const isContactsTab = useMatch('/rooms/:roomId/contacts') !== null
   const isActivityTab = useMatch('/rooms/:roomId/activity') !== null
@@ -230,7 +237,13 @@ function RoomScreen({
     <Shell
       labels={labels}
       narrowPane={
-        createMatch || tab ? 'start' : profileId || isInfoOpen ? 'end' : 'main'
+        isCreatingInMain
+          ? 'main'
+          : createMatch || tab
+            ? 'start'
+            : profileId || isInfoOpen
+              ? 'end'
+              : 'main'
       }
       isStartFolded={isListFolded}
       onEndClose={
@@ -248,7 +261,7 @@ function RoomScreen({
         </>
       }
       start={
-        isEmbedded ? undefined : createMatch ? (
+        isEmbedded ? undefined : createMatch && !isCreatingInMain ? (
           createKind ? (
             <CreateRoomView key={createKind} kind={asCreateKind(createKind)} />
           ) : (
@@ -263,42 +276,46 @@ function RoomScreen({
         )
       }
       main={
-        <ChatPane
-          key={id}
-          roomId={id}
-          isEmbedded={isEmbedded}
-          isAwayFromFrame={isAwayFromFrame}
-          isInfoOpen={isInfoOpen}
-          onToggleInfo={() => {
-            app.tracking.trackUiAction({
-              name: 'info_panel_toggled',
-              roomId: id,
-              isOpen: !isInfoOpen,
-              input: 'pointer'
-            })
-            setInfoPanel(isInfoOpen ? 'closed' : 'info')
-          }}
-          onSearch={() => {
-            setInfoPanel('search')
-          }}
-          onOpenThread={openThread}
-          onOpenProfile={openProfile}
-          mentionInsertion={mention}
-          focusEventId={focusEventId}
-          isListFolded={isListFolded}
-          onToggleList={() => {
-            app.tracking.trackUiAction({
-              name: 'room_list_folded',
-              roomId: id,
-              isFolded: !isListFolded,
-              input: 'pointer'
-            })
-            setFoldChoice({ isInCall, isFolded: !isListFolded })
-          }}
-        />
+        isCreatingInMain ? (
+          <CreateRoomView key={createKind} kind="group" />
+        ) : (
+          <ChatPane
+            key={id}
+            roomId={id}
+            isEmbedded={isEmbedded}
+            isAwayFromFrame={isAwayFromFrame}
+            isInfoOpen={isInfoOpen}
+            onToggleInfo={() => {
+              app.tracking.trackUiAction({
+                name: 'info_panel_toggled',
+                roomId: id,
+                isOpen: !isInfoOpen,
+                input: 'pointer'
+              })
+              setInfoPanel(isInfoOpen ? 'closed' : 'info')
+            }}
+            onSearch={() => {
+              setInfoPanel('search')
+            }}
+            onOpenThread={openThread}
+            onOpenProfile={openProfile}
+            mentionInsertion={mention}
+            focusEventId={focusEventId}
+            isListFolded={isListFolded}
+            onToggleList={() => {
+              app.tracking.trackUiAction({
+                name: 'room_list_folded',
+                roomId: id,
+                isFolded: !isListFolded,
+                input: 'pointer'
+              })
+              setFoldChoice({ isInCall, isFolded: !isListFolded })
+            }}
+          />
+        )
       }
       end={
-        profileId ? (
+        isCreatingInMain ? undefined : profileId ? (
           <ProfilePanel
             key={profileId}
             roomId={id}

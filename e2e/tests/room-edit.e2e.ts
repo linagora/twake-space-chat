@@ -139,9 +139,10 @@ test('a direct message in the clear is encrypted from the switch of its info, fo
   await openRoom(fixtures, name)
   await showRoomInfo(fixtures)
 
-  await expect(screen.getByTestId('delete-chat')).toHaveText('Delete chat', {
+  await expect(screen.getByTestId('info-encrypted')).toBeVisible({
     timeout: 30_000
   })
+  await expect(screen.getByTestId('delete-chat')).toHaveCount(0)
   // No pen: the contact is not in the address book; the switch is on the card
   await expect(screen.getByTestId('info-edit')).toHaveCount(0)
   const encrypted = screen.getByTestId('info-encrypted')

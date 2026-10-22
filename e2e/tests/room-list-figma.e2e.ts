@@ -68,10 +68,12 @@ test('a user creates an encrypted group: add people, then create a group', async
   await expect(screen.getByTestId('create-space')).toBeVisible()
   await screen.getByTestId('create-group').click()
 
-  // The steps take the place of the list too, as in the Figma
+  // The steps of a group are in the centre, the room list stays (workshop 1.3)
+  await expect(screen.getByTestId('create-group-people')).toBeVisible()
   await expect(
     screen.getByRole('navigation').getByTestId('create-group-people')
-  ).toBeVisible()
+  ).toHaveCount(0)
+  await expect(screen.getByTestId('room-list')).toBeVisible()
 
   // Step 1: bob is found, picked as a chip, then « Next »
   await screen.getByTestId('create-people-search').fill('bob')
@@ -288,6 +290,20 @@ test('a row follows the colours of NavItem of twake-mui: grey selection, name in
   expect(colours.name).toBe(colours.text)
   // The chevron of NavDropdown: the colour of the text
   expect(colours.chevron).toBe(colours.text)
+
+  // The chevron never overlaps the time of its row
+  const gap = await fixtures.browser.evaluate(() => {
+    const chevron = document
+      .querySelector('[data-testid="room-row-expander"]')!
+      .getBoundingClientRect()
+    const time = document
+      .querySelector('[data-testid="room-row-expander"]')!
+      .closest('li')!
+      .querySelector('[data-testid="room-time"]')
+      ?.getBoundingClientRect()
+    return time ? chevron.left - time.right : 1
+  })
+  expect(gap).toBeGreaterThanOrEqual(0)
 })
 
 test('the room list header has the folder and Create actions only, rows have a 48 px avatar, the current tab is blue (design review V2)', async fixtures => {
@@ -302,7 +318,7 @@ test('the room list header has the folder and Create actions only, rows have a 4
   await expect(screen.getByTestId('open-assistant')).toHaveCount(0)
   await expect(screen.getByTestId('activate-assistant')).toHaveCount(0)
   await expect(screen.getByTestId('recover-assistant')).toHaveCount(0)
-  await expect(screen.getByTestId('new-folder')).toBeVisible()
+  await expect(screen.getByTestId('room-view-create')).toBeVisible()
   await expect(screen.getByTestId('create-room')).toBeVisible()
 
   // The avatar of Figma: 48 px, the name in the text colour, the icon tokens

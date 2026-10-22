@@ -336,6 +336,10 @@
       "none": "Niente, nemmeno le menzioni."
     },
     "pinned": "Messaggi fissati",
+    "jumpToDate": "Vai a una data",
+    "date": "Data",
+    "go": "Vai",
+    "jumpToStart": "Vai all'inizio",
     "more": "Altre opzioni",
     "noDescription": "Nessuna descrizione",
     "suggestions": {
@@ -606,6 +610,8 @@
     "mailDraft": "E-mail salvata nelle bozze di Twake Mail",
     "addContact": "Aggiungi ai contatti",
     "removeContact": "Rimuovi dai contatti",
+    "shareContact": "Condividi contatto",
+    "sharedChats": "Chat in comune",
     "username": "Nome utente"
   },
   "devices": {
@@ -1128,7 +1134,6 @@
     "viewContact": "Vedi contatto",
     "roomInfo": "Info della stanza",
     "notifications": "Notifiche",
-    "videoCall": "Videochiamata",
     "addContact": "Aggiungi ai contatti",
     "removeContact": "Rimuovi dai contatti",
     "medias": "Media",
@@ -1200,7 +1205,8 @@
     "menu": "Rinomina o elimina",
     "deleteTitle": "Eliminare questa cartella?",
     "deleteText": "Le chat al suo interno restano dove sono.",
-    "deleted": "Cartella eliminata"
+    "deleted": "Cartella eliminata",
+    "created": "Cartella creata"
   },
   "personalize": {
     "title": "Personalizza Twake Chat",

@@ -5,7 +5,6 @@ import { useMatch, useNavigate, useSearchParams } from 'react-router'
 import { SdkProvider, TwakeBar } from '@linagora/twake-bar'
 import {
   Account,
-  Bell,
   Comment,
   Discuss,
   Icon,
@@ -105,9 +104,6 @@ export function FramedShell(
   const isContacts =
     useMatch('/contacts') !== null ||
     useMatch('/rooms/:roomId/contacts') !== null
-  const isActivity =
-    useMatch('/activity') !== null ||
-    useMatch('/rooms/:roomId/activity') !== null
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
   const unread = computeTotalUnread(entries.map(entry => entry.unread))
   const [accountMenu, setAccountMenu] = useState<HTMLElement | null>(null)
@@ -183,7 +179,7 @@ export function FramedShell(
                 key: 'chat',
                 icon: <Icon icon={Discuss} />,
                 label: t('frame.chat'),
-                isSelected: !isSettings && !isContacts && !isActivity,
+                isSelected: !isSettings && !isContacts,
                 badge: {
                   count: unread.unreadCount,
                   label: t('rooms.unread', { smart_count: unread.unreadCount })
@@ -196,27 +192,6 @@ export function FramedShell(
                     input: 'pointer'
                   })
                   void navigate(tabBase || '/')
-                }
-              },
-              {
-                key: 'activity',
-                icon: <Icon icon={Bell} />,
-                label: t('activity.title'),
-                isSelected: isActivity,
-                badge: {
-                  count: unread.mentionCount,
-                  label: t('activity.mentionCount', {
-                    smart_count: unread.mentionCount
-                  })
-                },
-                'data-testid': 'nav-activity',
-                onClick: () => {
-                  app.tracking.trackUiAction({
-                    name: 'app_frame_used',
-                    target: 'activity',
-                    input: 'pointer'
-                  })
-                  void navigate(`${tabBase}/activity`)
                 }
               },
               {

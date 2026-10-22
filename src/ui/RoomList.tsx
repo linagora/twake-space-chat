@@ -13,7 +13,7 @@ import {
 } from 'react'
 import { useLocation, useMatch, useNavigate } from 'react-router'
 
-import { FolderAdd, Icon, Plus, Trash } from '@linagora/twake-icons'
+import { Bell, FolderAdd, Icon, Plus, Trash } from '@linagora/twake-icons'
 import {
   Alert,
   Collapse,
@@ -66,7 +66,12 @@ import {
   VoiceParticipants
 } from './VoiceRooms'
 import { useChatApp } from './chatAppContext'
-import { createHubPath, createPath, type CreateKind } from './createPath'
+import {
+  createBase,
+  createHubPath,
+  createPath,
+  type CreateKind
+} from './createPath'
 import { useDisplayPreferences } from './displayPreferences'
 import { draftKey, readDraft, useDraftsVersion } from './drafts'
 import { describeTyping } from './format'
@@ -176,6 +181,7 @@ export function RoomList(): ReactElement {
   >()
   const [folderToDelete, setFolderToDelete] = useState<string>()
   const [isFolderDeleted, setIsFolderDeleted] = useState(false)
+  const [isFolderCreated, setIsFolderCreated] = useState(false)
   const [folderMenu, setFolderMenu] = useState<
     { folder: string; anchor: HTMLElement } | undefined
   >()
@@ -187,6 +193,7 @@ export function RoomList(): ReactElement {
   // The time to the room list, read by the perf e2e test: the first time
   // rooms are on screen in this page
   const hasRooms = entries.length > 0
+  const { mentionCount } = computeTotalUnread(entries.map(e => e.unread))
   useEffect(() => {
     if (hasRooms && performance.getEntriesByName(ROOM_LIST_MARK).length === 0) {
       performance.mark(ROOM_LIST_MARK)
@@ -809,6 +816,11 @@ export function RoomList(): ReactElement {
         entries={entries.filter(entry => entry.room.id !== assistantRoomId)}
         folders={folders}
         editing={folderDialog.renaming}
+        onCreated={name => {
+          // The chip shows once the tags are in the list; until then the view is « all »
+          setView(`${FOLDER_VIEW}${name}` as RoomListView)
+          setIsFolderCreated(true)
+        }}
         onClose={() => {
           setFolderDialog(undefined)
         }}
@@ -825,17 +837,26 @@ export function RoomList(): ReactElement {
             {t('rooms.heading')}
           </Typography>
         </Stack>
-        {/* Blue, 20 px, the size of the icons of the list (Clément, 2026-10-19) */}
+        {/* The bell opens Activity in the left pane, with the mentions (D182) */}
         <IconAction
           size="small"
           color="primary"
-          label={t('folders.new')}
-          data-testid="new-folder"
+          label={t('activity.title')}
+          badge={{
+            count: mentionCount,
+            label: t('activity.mentionCount', { smart_count: mentionCount })
+          }}
+          data-testid="nav-activity"
           onClick={() => {
-            setFolderDialog({})
+            app.tracking.trackUiAction({
+              name: 'app_frame_used',
+              target: 'activity',
+              input: 'pointer'
+            })
+            void navigate(`${createBase(pathname)}/activity`)
           }}
         >
-          <Icon icon={FolderAdd} size={20} />
+          <Icon icon={Bell} size={20} />
         </IconAction>
         <IconAction
           size="small"
@@ -875,6 +896,13 @@ export function RoomList(): ReactElement {
       <FilterChips
         label={t('rooms.views')}
         data-testid="room-view"
+        create={{
+          label: t('folders.new'),
+          icon: <Icon icon={FolderAdd} size={16} />,
+          onClick: () => {
+            setFolderDialog({})
+          }
+        }}
         options={[
           ...VIEWS.map(([value, label]) => ({ value, label: t(label) })),
           ...folders.map(folder => ({
@@ -946,6 +974,15 @@ export function RoomList(): ReactElement {
             }
           }
           setIsFolderDeleted(true)
+        }}
+      />
+      <Snackbar
+        open={isFolderCreated}
+        autoHideDuration={4000}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        message={t('folders.created')}
+        onClose={() => {
+          setIsFolderCreated(false)
         }}
       />
       <Snackbar
