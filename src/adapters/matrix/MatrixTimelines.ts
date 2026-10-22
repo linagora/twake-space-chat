@@ -256,7 +256,9 @@ export class MatrixTimelines implements Timelines {
     return Promise.resolve(
       readersOf(room, event, userId ?? null).map(id => ({
         userId: id,
-        name: displayNameOf(room, id)
+        name: displayNameOf(room, id),
+        avatarUrl: room.getMember(id)?.getMxcAvatarUrl() ?? null,
+        readAt: room.getReadReceiptForUserId(id)?.data.ts ?? null
       }))
     )
   }

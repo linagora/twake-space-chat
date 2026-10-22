@@ -10,7 +10,6 @@ import {
   Copy,
   Dots,
   Download,
-  Eye,
   Flag,
   History,
   Icon,
@@ -41,6 +40,7 @@ import { openStreetMapUrl } from '@/domain/location'
 import { describeEmote, type Message } from '@/domain/message'
 import { parsePermalink, type ParsedPermalink } from '@/domain/permalink'
 import { AudioPlayer } from '@/ds/AudioPlayer/AudioPlayer'
+import { AvatarStack } from '@/ds/AvatarStack/AvatarStack'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
 import { MessageBubble } from '@/ds/MessageBubble/MessageBubble'
@@ -58,7 +58,7 @@ import { Stack } from '@/ds/Stack/Stack'
 import { ThreadCard } from '@/ds/ThreadCard/ThreadCard'
 import { VideoPreview } from '@/ds/VideoPreview/VideoPreview'
 import { VoicePlayer } from '@/ds/VoicePlayer/VoicePlayer'
-import { ExpandMore } from '@/ds/icons'
+import { DoneAll, ExpandMore } from '@/ds/icons'
 
 import { EmojiPickerPanel } from './EmojiPickerPanel'
 import { LinkPreview } from './LinkPreview'
@@ -98,18 +98,77 @@ const voiceBars = (waveform: readonly number[]): number[] =>
       )
 
 export function MessageToolbarFor({
+  roomId,
+  messageId,
   actions,
-  onStartThread
+  onStartThread,
+  onOpenProfile
 }: {
+  roomId: string
+  messageId: string
   actions: MessageActions
   /** A message with no thread yet, in a room the user may post in. */
   onStartThread?: () => void
+  onOpenProfile?: (userId: string, source: 'author') => void
 }): ReactElement {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
+  const { app, accountKey } = useChatApp()
+  const display = useDisplayPreferences()
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null)
   // Where a right click opened the menu: under the pointer (D234)
   const [point, setPoint] = useState<{ top: number; left: number } | null>(null)
+  // Who has read it, asked once the menu is open (D-seen)
+  const { data: readers = [] } = useQuery({
+    queryKey: ['messageReaders', accountKey, roomId, messageId],
+    queryFn: () =>
+      app.messages.fetchMessageReaders(roomId, messageId, 'pointer'),
+    enabled: moreAnchor !== null || point !== null
+  })
+  const seen: MessageToolbarMenuItem[] =
+    readers.length > 0
+      ? [
+          {
+            label: t('chat.seen', { smart_count: readers.length }),
+            icon: <Icon icon={DoneAll} size={16} />,
+            onClick: () => undefined,
+            'data-testid': 'message-seen',
+            submenu: {
+              label: t('chat.seenBy'),
+              trailing: (
+                <AvatarStack>
+                  {readers.slice(0, 3).map(reader => (
+                    <PersonAvatar
+                      key={reader.userId}
+                      name={reader.name}
+                      mxcUrl={reader.avatarUrl}
+                      size={16}
+                    />
+                  ))}
+                </AvatarStack>
+              ),
+              rows: readers.map(reader => ({
+                key: reader.userId,
+                label: reader.name,
+                secondary:
+                  reader.readAt === null
+                    ? undefined
+                    : formatTime(reader.readAt, lang, display.clock),
+                avatar: (
+                  <PersonAvatar
+                    name={reader.name}
+                    mxcUrl={reader.avatarUrl}
+                    size={24}
+                  />
+                ),
+                onClick: () => {
+                  onOpenProfile?.(reader.userId, 'author')
+                }
+              }))
+            }
+          }
+        ]
+      : []
   const item = (
     label: string,
     icon: typeof Pen,
@@ -199,14 +258,9 @@ export function MessageToolbarFor({
         History,
         'message-versions-open',
         actions.onShowVersions
-      ),
-      ...item(
-        t('chat.readers'),
-        Eye,
-        'message-readers-open',
-        actions.onShowReaders
       )
     ],
+    seen,
     [
       ...item(t('chat.report'), Flag, 'message-report', actions.onReport),
       ...item(t('chat.delete'), Trash, 'message-delete', actions.onDelete, {
@@ -522,7 +576,10 @@ function MessageItemView({
         message.sendStatus === 'sent' &&
         message.notice !== 'deleted' ? (
           <MessageToolbarFor
+            roomId={roomId}
+            messageId={message.id}
             actions={actions}
+            onOpenProfile={onOpenProfile}
             onStartThread={
               // A thread starts where one may answer, and opens from its
               // card once it has replies
