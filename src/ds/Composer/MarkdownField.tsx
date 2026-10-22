@@ -1,5 +1,5 @@
 // Local design system: the text of the composer as Slack draws it, inline
-// code in a chip without its backticks (Dxxx, updates D35). The Markdown
+// code in a chip without its backticks (D332, updates D35). The Markdown
 // stays the model: the backticks are in the page, at a size of zero, so that
 // an offset in the text is an offset in the Markdown.
 import {

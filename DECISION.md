@@ -930,7 +930,7 @@ The composer has a formatting toolbar over the text, as Slack: bold,
 italic, underline, struck | link, numbered and bulleted lists | quote, code,
 code block, each with its shortcut (⌘ or Ctrl: B, I, U, ⇧X, ⇧U, ⇧7, ⇧8, ⇧9,
 ⇧C, ⌥⇧C) shown in its tooltip. The text stays plain Markdown under the field
-(no rich editor; inline code shows as a chip, Dxxx below): a button writes the syntax around the selection and takes
+(no rich editor; inline code shows as a chip, D332): a button writes the syntax around the selection and takes
 it off on a second press; underline is `<u>…</u>`, the one tag the
 Markdown of the app reads. The message is sent as `org.matrix.custom.html`
 (`adapters/matrix/markdown.ts`). A code block is shown as in Slack: a
@@ -5857,9 +5857,9 @@ expected; the code block button hid behind the arrow.
 
 - The code block button joins the main formats, beside inline code, as in
   Slack: it opens the code card of D35 at once.
-- Inline code shows as a chip in the field (next entry).
+- Inline code shows as a chip in the field (D332).
 
-## Dxxx. Inline code as a chip in the composer (asked by Clément, 2026-10-22; updates D35)
+## D332. Inline code as a chip in the composer (asked by Clément, 2026-10-22; updates D35)
 
 Feedback: in the field, inline code should look as in Slack, not as
 backticks around the text.
