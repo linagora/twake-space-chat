@@ -195,6 +195,7 @@ export type UiActionEvent =
   | { name: 'user_id_copied'; input: InputMethod }
   | { name: 'invite_link_copied'; input: InputMethod }
   | { name: 'invite_link_shared'; input: InputMethod }
+  | { name: 'contact_shared'; method: 'share' | 'copy'; input: InputMethod }
   | { name: 'message_copied'; roomId: string; input: InputMethod }
   | { name: 'help_opened'; input: InputMethod }
   | { name: 'support_opened'; input: InputMethod }

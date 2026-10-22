@@ -606,6 +606,8 @@
     "mailDraft": "E-mail saved in your Twake Mail drafts",
     "addContact": "Add to contacts",
     "removeContact": "Remove from contacts",
+    "shareContact": "Share contact",
+    "sharedChats": "Chats in common",
     "username": "Username"
   },
   "devices": {
@@ -1128,7 +1130,6 @@
     "viewContact": "View contact",
     "roomInfo": "Room info",
     "notifications": "Notifications",
-    "videoCall": "Video call",
     "addContact": "Add to contacts",
     "removeContact": "Remove from contacts",
     "medias": "Medias",
@@ -1200,7 +1201,8 @@
     "menu": "Rename or delete",
     "deleteTitle": "Delete this folder?",
     "deleteText": "The chats in it stay where they are.",
-    "deleted": "Folder deleted"
+    "deleted": "Folder deleted",
+    "created": "Folder created"
   },
   "personalize": {
     "title": "Make Twake Chat yours",

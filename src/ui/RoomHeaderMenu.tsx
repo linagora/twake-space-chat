@@ -14,12 +14,10 @@ import { Menu, Snackbar } from '@linagora/twake-mui'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { MenuAction } from '@/ds/MenuAction/MenuAction'
-import { MoreVert, Videocam } from '@/ds/icons'
+import { MoreVert } from '@/ds/icons'
 
 import { ConfirmDialog } from './ConfirmDialog'
 import { ReasonDialog } from './ReasonDialog'
-import { usePreCall } from './calls/CallEntry'
-import { useCall } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { refreshAccount } from './queries'
@@ -28,15 +26,14 @@ import { useI18n } from './useI18n'
 /**
  * The « … » of the header of a conversation (D186, trimmed by D231): Report,
  * Room info and Leave room; for a direct message the person's info, Report,
- * Block user and Delete chat. The rest is in the info panel (D188).
+ * Block user (a direct message is deleted from the row menu of the chat
+ * list only, workshop 2.4). The rest is in the info panel (D188).
  */
 export function RoomHeaderMenu({
   roomId,
   isDirect,
   peerId,
   name,
-  canCall,
-  mayStartCall,
   onOpenInfo,
   onOpenProfile
 }: {
@@ -45,10 +42,6 @@ export function RoomHeaderMenu({
   peerId: string | null
   /** The room, or the other person of a direct message. */
   name: string
-  /** The room takes calls (not the assistant, not a space). */
-  canCall: boolean
-  /** The user may start one: a call going on can always be joined. */
-  mayStartCall: boolean
   /** Opens the info of the room (closed or not). */
   onOpenInfo: () => void
   onOpenProfile: (userId: string) => void
@@ -70,9 +63,6 @@ export function RoomHeaderMenu({
     setNotice(t('chat.actionFailed', { reason: describeError(t, error) }))
   }
 
-  const call = useCall(roomId)
-  const preCall = usePreCall(roomId, isDirect, (call?.peopleCount ?? 0) > 0)
-
   const item = (
     testId: string,
     icon: Parameters<typeof Icon>[0]['icon'],
@@ -93,15 +83,6 @@ export function RoomHeaderMenu({
     />
   )
 
-  // A channel starts its call here (D197); a direct message has its button
-  const callItem =
-    !isDirect &&
-    canCall &&
-    call !== null &&
-    !call.isJoined &&
-    (mayStartCall || call.peopleCount > 0)
-      ? item('menu-video-call', Videocam, t('header.videoCall'), preCall.open)
-      : null
   const reportItem = item(
     'menu-report',
     Flag,
@@ -122,19 +103,9 @@ export function RoomHeaderMenu({
           ? item('menu-block', Forbidden, t('header.blockUser'), () => {
               setDialog('block')
             })
-          : null,
-        item(
-          'menu-delete-chat',
-          Trash,
-          t('header.deleteChat'),
-          () => {
-            setDialog('delete')
-          },
-          true
-        )
+          : null
       ]
     : [
-        callItem,
         reportItem,
         item('menu-room-info', Account, t('header.roomInfo'), onOpenInfo),
         item('menu-delete-chat', Trash, t('header.deleteChat'), () => {
@@ -167,7 +138,6 @@ export function RoomHeaderMenu({
       <Menu anchorEl={anchor} open={isOpen} onClose={close}>
         {items}
       </Menu>
-      {preCall.dialog}
       {dialog === 'report' ? (
         <ReasonDialog
           title={t('info.reportTitle')}

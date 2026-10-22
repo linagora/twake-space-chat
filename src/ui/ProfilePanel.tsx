@@ -44,6 +44,7 @@ import { useOwnProfile } from './AppFrame'
 import { BlockAction } from './BlockAction'
 import { ConfirmDialog } from './ConfirmDialog'
 import { ContactCard } from './ContactCard'
+import { ShareContactAction, SharedChats } from './ContactExtras'
 import { EditContactDialog } from './EditContactDialog'
 import { EditOwnProfileDialog } from './EditOwnProfileDialog'
 import { useComposeMail } from './MailCompose'
@@ -479,6 +480,7 @@ export function ProfilePanel({
               }}
             />
           ) : null}
+          {isSelf ? null : <ShareContactAction userId={userId} name={name} />}
           {isSelf ? null : (
             <BlockAction
               data-testid="profile-ignore"
@@ -489,6 +491,7 @@ export function ProfilePanel({
           )}
         </ContactCard>
       </Stack>
+      {isSelf ? null : <SharedChats userId={userId} />}
       {canSetRole ? (
         <Stack paddingX={2} gap={2}>
           <TextField
