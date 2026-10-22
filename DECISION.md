@@ -5884,3 +5884,12 @@ Sentry feedback (#570, #571).
 - Adding a person to the contacts, from the « … » of their profile or the
   banner of a direct message, shows « <name> added to your contacts » at the
   bottom for 4 s.
+## D334. The image viewer is dark and never enlarges a picture (asked by Quentin, 2026-10-22; updates D227)
+
+- Issue #576: in the light scheme the full-screen viewer was white, so a light
+  picture had no edge, and a small picture was blown up blurry (the image was
+  a flex item stretched to the width, then `object-fit: contain`).
+- The viewer is dark in both schemes, as the video player (`data-theme="dark"`
+  on the dialog: the dark variables of twake-mui, no colour of its own). The
+  picture is centred in the space under the header, whole, at most its own
+  size.
