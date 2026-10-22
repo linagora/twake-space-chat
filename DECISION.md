@@ -5643,7 +5643,7 @@ chat creation interface from the side panel back to the main, central panel ».
   stay in the left panel, as D187 and D232 say: the workshop names the group
   only. `CreateRoomView` is the same component in both places
   (`isCreatedInMain`). Inside Twake Space the form already filled the main pane.
-## Dxxx. Encrypted indicator: a key, not a shield (workshop Taya, Diana, Quentin, 2026-10-22; updates D275)
+## D315. Encrypted indicator: a key, not a shield (workshop Taya, Diana, Quentin, 2026-10-22; updates D275)
 
 - The encrypted chat indicator keeps its place (after the name in the room
   list, the « Encrypted » switches of the create and info panels), but its
