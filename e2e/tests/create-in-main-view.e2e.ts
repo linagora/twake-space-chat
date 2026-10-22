@@ -1,6 +1,7 @@
-// The Create flow takes the place of the room list while the open room stays
-// in the centre (D232, updates D187); the contacts are the rows of the
-// Contacts tab, and the list has no « Browse public groups ».
+// The Create flow takes the main view in place of the open room, the room
+// list beside it, and back returns to the room (D326, reverses D232); the
+// contacts are the rows of the Contacts tab, and the list has no « Browse
+// public groups ».
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -12,7 +13,7 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a group is created in the centre panel, the room list at its left', async fixtures => {
+test('a group is created in the main view, the room list beside it', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   const room = `Stays ${stamp}`
@@ -21,25 +22,31 @@ test('a group is created in the centre panel, the room list at its left', async 
   await signIn(fixtures)
   await expect(screen.getByTestId('browse-public-rooms')).toHaveCount(0)
   await openRoom(fixtures, room)
-  await expect(screen.getByText(`Hello ${stamp}`)).toBeVisible({
-    timeout: 30_000
-  })
+  await expect(
+    screen.getByTestId('timeline').getByText(`Hello ${stamp}`)
+  ).toBeVisible({ timeout: 30_000 })
 
   await screen.getByTestId('create-room').click()
   await expect(screen.getByTestId('create-hub')).toBeVisible()
-  await expect(screen.getByTestId('room-list')).toHaveCount(0)
-  // The conversation stays open beside the Create page
-  await expect(screen.getByText(`Hello ${stamp}`)).toBeVisible()
+  // The room list stays; the conversation gives its place to Create
+  await expect(screen.getByTestId('room-list')).toBeVisible()
+  await expect(screen.getByTestId('timeline')).toHaveCount(0)
   await expect(screen.getByTestId('create-contact').first()).toBeVisible({
     timeout: 30_000
   })
+  // Back returns to the room
+  await screen.getByTestId('create-back').click()
+  await expect(
+    screen.getByTestId('timeline').getByText(`Hello ${stamp}`)
+  ).toBeVisible()
 
+  await screen.getByTestId('create-room').click()
   await screen.getByTestId('create-group').click()
   // The steps of a group are in the centre, in place of the conversation;
   // the room list is back at the left (workshop 1.3)
   await expect(screen.getByTestId('create-group-people')).toBeVisible()
   await expect(screen.getByTestId('room-list')).toBeVisible()
-  await expect(screen.getByText(`Hello ${stamp}`)).toHaveCount(0)
+  await expect(screen.getByTestId('timeline')).toHaveCount(0)
   await screen.getByTestId('create-group-next').click()
   await screen.getByTestId('create-name').fill(name)
   await screen.getByTestId('create-submit').click()

@@ -15,7 +15,7 @@ import {
   Magnifier,
   Email,
   Previous,
-  Shield
+  Key
 } from '@linagora/twake-icons'
 import {
   Button,
@@ -493,7 +493,7 @@ export function InfoPanel({
             {permissions?.canEncrypt ? (
               <PanelSurface>
                 <ToggleRow
-                  icon={<Icon icon={Shield} />}
+                  icon={<Icon icon={Key} />}
                   label={t('create.encrypted')}
                   help={t('info.encryptedDirectHelp')}
                   checked={listedRoom.isEncrypted === true}

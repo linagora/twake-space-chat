@@ -61,6 +61,11 @@ export interface Calls {
    */
   fetchRingingRoomIds(): Promise<readonly string[]>
   /**
+   * When the user last left the call of the room, from any of their devices,
+   * read from the room state; null when never or while in it.
+   */
+  fetchLeftAt(roomId: string, ownUserId: string): Promise<number | null>
+  /**
    * The media keys of the call of the room (the user's own included), from
    * now on and those already known. Returns the unsubscribe.
    */

@@ -1,5 +1,6 @@
-import { useState, type ReactElement } from 'react'
+import { useState, type ReactElement, type ReactNode } from 'react'
 
+import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { PillButton } from '@/ds/PillButton/PillButton'
 import { Stack } from '@/ds/Stack/Stack'
 
@@ -16,10 +17,13 @@ export type { PickedPeople }
  * later.
  */
 export function CreateGroupPeople({
+  back,
   picked,
   onChange,
   onNext
 }: {
+  /** The back arrow, drawn before the search: this step has no header. */
+  back: ReactNode
   picked: PickedPeople
   onChange: (picked: PickedPeople) => void
   onNext: () => void
@@ -30,8 +34,15 @@ export function CreateGroupPeople({
 
   return (
     <Stack grow data-testid="create-group-people">
+      <PaneHeader
+        level={1}
+        isTitleHidden
+        focusKey="people"
+        title={t('create.addPeople')}
+      />
       <Stack grow scroll>
         <PeopleSelect
+          leading={back}
           people={choices}
           query={query}
           onQueryChange={setQuery}

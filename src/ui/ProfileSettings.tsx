@@ -1,8 +1,9 @@
 import { useState, type ReactElement } from 'react'
 
 import { Check, Copy, Icon } from '@linagora/twake-icons'
-import { Link, Typography } from '@linagora/twake-mui'
+import { Button, Link, Typography } from '@linagora/twake-mui'
 
+import { HeroPhoto, PhotoButton } from '@/ds/HeroPhoto/HeroPhoto'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { ProfileCard, ProfileRow } from '@/ds/ProfileCard/ProfileCard'
@@ -17,6 +18,7 @@ import { StatusDialog } from './StatusDialog'
 import { useChatApp } from './chatAppContext'
 import { useCopy } from './useCopy'
 import { useI18n } from './useI18n'
+import { useMediaUrl } from './useMediaUrl'
 import { useOwnProfileEdit } from './useOwnProfileEdit'
 import { useStatus } from './useStatus'
 
@@ -35,6 +37,8 @@ export function ProfileSettings(): ReactElement {
   const [isStatusOpen, setIsStatusOpen] = useState(false)
   const [isInviteOpen, setIsInviteOpen] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
+  const [isPhotoLarge, setIsPhotoLarge] = useState(false)
+  const largePhoto = useMediaUrl(isPhotoLarge ? profile.mxcUrl : null, 640)
   // Chat edits the name and the picture where the server allows (D239)
   const editable = useOwnProfileEdit()
 
@@ -54,33 +58,81 @@ export function ProfileSettings(): ReactElement {
 
   return (
     <Stack gap={3} data-testid="profile-settings">
-      <Stack direction="row" gap={2} align="center">
-        <PersonAvatar name={profile.name} mxcUrl={profile.mxcUrl} size={72} />
-        <Stack>
-          <Typography variant="h6" component="h2" data-testid="profile-name">
-            {profile.name}
-          </Typography>
-          <Stack direction="row" gap={1} align="center">
-            <Typography
-              variant="body2"
-              color="text.secondary"
-              data-testid="profile-id"
-            >
-              {userId}
+      {isPhotoLarge && largePhoto ? (
+        <Stack paddingY={3}>
+          <HeroPhoto
+            src={largePhoto}
+            label={t('info.photoSmall')}
+            onClick={() => {
+              setIsPhotoLarge(false)
+            }}
+          >
+            <Typography variant="h4" component="p" color="inherit">
+              {profile.name}
             </Typography>
-            <IconAction
-              size="small"
-              color="primary"
-              label={isCopied ? t('info.copied') : t('profileSettings.copyId')}
-              data-testid="profile-id-copy"
+          </HeroPhoto>
+        </Stack>
+      ) : null}
+      <Stack direction="row" gap={2} align="center" justify="space-between">
+        <Stack direction="row" gap={2} align="center">
+          {profile.mxcUrl ? (
+            <PhotoButton
+              label={t('info.photoLarge')}
               onClick={() => {
-                void copyId()
+                setIsPhotoLarge(true)
               }}
             >
-              <Icon icon={isCopied ? Check : Copy} />
-            </IconAction>
+              <PersonAvatar
+                name={profile.name}
+                mxcUrl={profile.mxcUrl}
+                size={72}
+                inButton
+              />
+            </PhotoButton>
+          ) : (
+            <PersonAvatar name={profile.name} mxcUrl={null} size={72} />
+          )}
+          <Stack>
+            <Typography variant="h6" component="h2" data-testid="profile-name">
+              {profile.name}
+            </Typography>
+            <Stack direction="row" gap={1} align="center">
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                data-testid="profile-id"
+              >
+                {userId}
+              </Typography>
+              <IconAction
+                size="small"
+                color="primary"
+                label={
+                  isCopied ? t('info.copied') : t('profileSettings.copyId')
+                }
+                data-testid="profile-id-copy"
+                onClick={() => {
+                  void copyId()
+                }}
+              >
+                <Icon icon={isCopied ? Check : Copy} />
+              </IconAction>
+            </Stack>
           </Stack>
         </Stack>
+        {url ? (
+          <Button
+            component="a"
+            variant="outlined"
+            href={url}
+            target="_blank"
+            rel="noreferrer noopener"
+            data-testid="profile-edit"
+            onClick={openCommonSettings}
+          >
+            {t('profileSettings.edit')}
+          </Button>
+        ) : null}
       </Stack>
       <LiveStatus text={isCopied ? t('info.copied') : ''} />
       {isRefused ? (
@@ -142,17 +194,6 @@ export function ProfileSettings(): ReactElement {
       ) : null}
       {url ? (
         <Stack gap={1} align="start">
-          {editable ? null : (
-            <Link
-              href={url}
-              target="_blank"
-              rel="noreferrer noopener"
-              data-testid="profile-edit"
-              onClick={openCommonSettings}
-            >
-              {t('profileSettings.edit')}
-            </Link>
-          )}
           <Link
             color="error"
             href={url}

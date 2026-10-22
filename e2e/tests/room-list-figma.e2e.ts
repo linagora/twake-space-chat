@@ -68,11 +68,8 @@ test('a user creates an encrypted group: add people, then create a group', async
   await expect(screen.getByTestId('create-space')).toBeVisible()
   await screen.getByTestId('create-group').click()
 
-  // The steps of a group are in the centre, the room list stays (workshop 1.3)
+  // The steps take the main view, the room list beside them (D326)
   await expect(screen.getByTestId('create-group-people')).toBeVisible()
-  await expect(
-    screen.getByRole('navigation').getByTestId('create-group-people')
-  ).toHaveCount(0)
   await expect(screen.getByTestId('room-list')).toBeVisible()
 
   // Step 1: bob is found, picked as a chip, then « Next »
@@ -96,12 +93,17 @@ test('a user creates an encrypted group: add people, then create a group', async
     picked += 1
   }
   await expect(screen.getByTestId('create-people-picked')).toHaveCount(3)
-  const header = await screen.getByTestId('create-cancel').boundingBox()
-  for (const chip of await screen.getByTestId('create-people-picked').all()) {
-    expect((await chip.boundingBox())?.y ?? 0).toBeGreaterThanOrEqual(
-      (header?.y ?? 0) + (header?.height ?? 0)
-    )
-  }
+  // Back arrow and search share the header row; the count follows the chips
+  const back = await screen.getByTestId('create-cancel').boundingBox()
+  const search = await screen.getByTestId('create-people-search').boundingBox()
+  expect(Math.abs((back?.y ?? 0) - (search?.y ?? 99))).toBeLessThan(30)
+  await expect(screen.getByTestId('create-people-count')).toContainText('3')
+  // « Deselect all » empties the chips, then the people are picked again
+  await screen.getByTestId('create-people-deselect-all').click()
+  await expect(screen.getByTestId('create-people-picked')).toHaveCount(0)
+  await expect(screen.getByTestId('create-people-count')).toContainText('0')
+  await options.nth(0).click()
+  await expect(screen.getByTestId('create-people-picked')).toHaveCount(1)
   await screen.getByTestId('create-group-next').click()
 
   // Step 2: encrypted and public exclude each other

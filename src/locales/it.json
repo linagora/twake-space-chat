@@ -461,7 +461,9 @@
     "encrypted": "Crittografia end-to-end",
     "publicGroup": "Gruppo pubblico",
     "publicGroupHelp": "Chiunque su questo server può trovare il gruppo e unirsi.",
-    "publicShort": "Pubblico"
+    "publicShort": "Pubblico",
+    "selectedCount": "Utenti selezionati: %{count}",
+    "deselectAll": "Deseleziona tutto"
   },
   "people": {
     "none": "Nessuno trovato"
