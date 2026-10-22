@@ -1,7 +1,7 @@
-// Local design system: a window over the page, bottom right, apart from the
-// panes (a thread): it folds down to its header, or closes. On a phone, the
-// whole screen. Not modal: the conversation behind stays usable. Candidate
-// for twake-ui.
+// Local design system: windows over the page, bottom right, apart from the
+// panes (threads), side by side as the drafts of Gmail: each folds down to
+// its header, or closes. On a phone, the whole screen. Not modal: the
+// conversation behind stays usable. Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
 import { Box, useTheme } from '@linagora/twake-mui'
@@ -12,6 +12,45 @@ import {
 } from '../ChatShell/layout'
 import { arriving, EASE_DRAWER } from '../motion'
 
+/** The windows, the first on the right, the others to its left. */
+export function FloatingWindowStack({
+  children
+}: {
+  children: ReactNode
+}): ReactElement {
+  const theme = useTheme()
+  return (
+    <Box
+      sx={{
+        position: 'fixed',
+        right: 16,
+        bottom: 0,
+        maxWidth: 'calc(100vw - 32px)',
+        display: 'flex',
+        flexDirection: 'row-reverse',
+        alignItems: 'flex-end',
+        gap: 1,
+        // Over the panes, under the menus and dialogs they open
+        zIndex: theme.zIndex.drawer,
+        // The gaps between the windows let the page take the clicks
+        pointerEvents: 'none',
+        '& > *': { pointerEvents: 'auto' },
+        [theme.breakpoints.down('md')]: {
+          left: 0,
+          right: 0,
+          maxWidth: 'none',
+          flexDirection: 'column-reverse',
+          alignItems: 'stretch',
+          gap: 0
+        }
+      }}
+    >
+      {children}
+    </Box>
+  )
+}
+
+/** One window, inside a `FloatingWindowStack`. */
 export function FloatingWindow({
   label,
   header,
@@ -38,26 +77,24 @@ export function FloatingWindow({
       data-testid={testId}
       data-minimized={isMinimized}
       sx={{
-        position: 'fixed',
-        right: 16,
-        maxWidth: 'calc(100vw - 32px)',
+        position: 'relative',
+        // Narrower ones share the width of a small screen
+        minWidth: 0,
+        flexShrink: 1,
         ...(isMinimized
           ? // Lowered: a narrow tab flush with the bottom of the screen, as
             // a draft of Gmail, over as little of the page as it can
             {
-              bottom: 0,
               width: THREAD_WINDOW_FOLDED_WIDTH,
               borderRadius: '12px 12px 0 0'
             }
           : {
-              bottom: 16,
+              mb: 2,
               width: THREAD_WINDOW_WIDTH,
               // Under the header of the room: its buttons stay in reach
               height: 'min(640px, calc(100dvh - 180px))',
               borderRadius: 3
             }),
-        // Over the panes, under the menus and dialogs it opens
-        zIndex: theme.zIndex.drawer,
         display: 'flex',
         flexDirection: 'column',
         overflow: 'hidden',
@@ -71,9 +108,11 @@ export function FloatingWindow({
         // (D34); folding and closing stay instant
         ...arriving('translateY(16px)', 200, EASE_DRAWER),
         [narrow]: isMinimized
-          ? { left: 0, right: 0, width: 'auto', maxWidth: 'none' }
+          ? { width: 'auto' }
           : {
+              position: 'fixed',
               inset: 0,
+              mb: 0,
               width: 'auto',
               maxWidth: 'none',
               height: 'auto',

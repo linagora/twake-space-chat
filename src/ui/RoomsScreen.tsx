@@ -24,6 +24,7 @@ import { findSpaceGeneral } from '@/domain/room'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import { ChatShell } from '@/ds/ChatShell/ChatShell'
 import { type ComposerSuggestion } from '@/ds/Composer/Composer'
+import { FloatingWindowStack } from '@/ds/FloatingWindow/FloatingWindow'
 
 import { ActivityScreen } from './ActivityScreen'
 import { AnalyticsConsentBar, PageViews } from './AnalyticsConsentBar'
@@ -74,7 +75,10 @@ function useShellLabels(): { start: string; main: string; end: string } {
   }
 }
 
-/** The thread shown in its window, whatever room is on screen. */
+/** The thread windows open at once. */
+const MAX_THREAD_WINDOWS = 3
+
+/** A thread shown in its window, whatever room is on screen. */
 interface OpenThread {
   roomId: string
   threadId: string
@@ -443,8 +447,21 @@ export function RoomsScreen(): ReactElement {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   // Above the routes: the window stays open while the user moves around the
-  // app, to answer in the thread (D3). One window: another thread replaces it.
-  const [thread, setThread] = useState<OpenThread | null>(null)
+  // app, to answer in the thread (D3). One window per thread, the newest on
+  // the right, folded or not (D309)
+  const [threads, setThreads] = useState<OpenThread[]>([])
+  const openThread = useCallback((thread: OpenThread): void => {
+    setThreads(open =>
+      open.some(
+        other =>
+          other.roomId === thread.roomId && other.threadId === thread.threadId
+      )
+        ? open
+        : // ponytail: three at most, the oldest goes; as many as fit the
+          // width if users ask for more
+          [thread, ...open].slice(0, MAX_THREAD_WINDOWS)
+    )
+  }, [])
   // An account rule: written from the frame of Twake Space too, so that the
   // phone of whoever uses Chat only there rings (D106)
   useEffect(() => {
@@ -475,7 +492,7 @@ export function RoomsScreen(): ReactElement {
         <Routes>
           <Route
             path="/rooms/:roomId/*"
-            element={<RoomScreen onThread={setThread} />}
+            element={<RoomScreen onThread={openThread} />}
           />
           <Route
             path="/embed/rooms/:roomId"
@@ -483,7 +500,7 @@ export function RoomsScreen(): ReactElement {
               <>
                 <EmbedHistory />
                 <EmbedBadges />
-                <RoomScreen isEmbedded onThread={setThread} />
+                <RoomScreen isEmbedded onThread={openThread} />
               </>
             }
           />
@@ -519,33 +536,37 @@ export function RoomsScreen(): ReactElement {
           <Route path="*" element={<NoRoomScreen />} />
         </Routes>
       )}
-      {thread ? (
-        <ThreadPanel
-          key={`${thread.roomId}:${thread.threadId}`}
-          roomId={thread.roomId}
-          threadId={thread.threadId}
-          onClose={() => {
-            setThread(null)
-            if (searchParams.has('thread')) {
-              setSearchParams(params => {
-                params.delete('thread')
-                params.delete('event')
-                return params
-              })
-            }
-          }}
-          onOpenProfile={(userId, source) => {
-            app.profile.trackProfileOpened(thread.roomId, source, 'pointer')
-            // The profile shows beside the room of the thread; in the frame,
-            // under the id Space framed, never that of its General (D144)
-            const room = encodeURIComponent(
-              isInEmbed ? frameRoomOf(lastEmbedPath.current) : thread.roomId
-            )
-            const query = new URLSearchParams({ user: userId }).toString()
-            void navigate(`${isInEmbed ? '/embed' : ''}/rooms/${room}?${query}`)
-          }}
-        />
-      ) : null}
+      <FloatingWindowStack>
+        {threads.map(thread => (
+          <ThreadPanel
+            key={`${thread.roomId}:${thread.threadId}`}
+            roomId={thread.roomId}
+            threadId={thread.threadId}
+            onClose={() => {
+              setThreads(open => open.filter(other => other !== thread))
+              if (searchParams.get('thread') === thread.threadId) {
+                setSearchParams(params => {
+                  params.delete('thread')
+                  params.delete('event')
+                  return params
+                })
+              }
+            }}
+            onOpenProfile={(userId, source) => {
+              app.profile.trackProfileOpened(thread.roomId, source, 'pointer')
+              // The profile shows beside the room of the thread; in the frame,
+              // under the id Space framed, never that of its General (D144)
+              const room = encodeURIComponent(
+                isInEmbed ? frameRoomOf(lastEmbedPath.current) : thread.roomId
+              )
+              const query = new URLSearchParams({ user: userId }).toString()
+              void navigate(
+                `${isInEmbed ? '/embed' : ''}/rooms/${room}?${query}`
+              )
+            }}
+          />
+        ))}
+      </FloatingWindowStack>
     </>
   )
 }
