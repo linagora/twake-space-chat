@@ -521,7 +521,7 @@ export function ChatPane({
             </IconAction>
           ) : null}
           {/* The assistant and a space take no call. Outside the frame every
-              other room starts it here, left of the search (D313) */}
+              other room starts it here, left of the search (D314) */}
           {assistant.isRoom(roomId) || isLanding ? null : (
             <CallButton
               roomId={roomId}

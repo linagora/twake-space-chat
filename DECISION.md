@@ -5624,8 +5624,13 @@ Clément asked for the rest of the Figma « Folders » (44037:20025) after the
   duration, and a received `m.file` of that kind shows as a video.
 - A video the browser cannot decode (a codec it lacks) falls back to the file
   chip.
+## D313. A new folder is selected and confirmed by a toast (workshop Taya, Diana, Quentin, 2026-10-22; updates D237)
 
-## D313. Every room starts its video call from the header, left of the search (asked by Clément, 2026-10-22; updates D197)
+- After « Create » on the folder page, the room list shows « Folder created »
+  (the same snackbar as « Folder deleted ») and opens the chip of the new
+  folder as its view. Editing a folder does neither.
+
+## D314. Every room starts its video call from the header, left of the search (asked by Clément, 2026-10-22; updates D197)
 
 « Je veux le bouton de video call à gauche de la loupe dans la barre des
 conv quand c'est possible de faire un call. » A channel no longer starts its

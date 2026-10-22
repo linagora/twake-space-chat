@@ -1199,7 +1199,8 @@
     "menu": "Umbenennen oder löschen",
     "deleteTitle": "Diesen Ordner löschen?",
     "deleteText": "Die Chats darin bleiben erhalten.",
-    "deleted": "Ordner gelöscht"
+    "deleted": "Ordner gelöscht",
+    "created": "Ordner erstellt"
   },
   "personalize": {
     "title": "Gestalten Sie Twake Chat",

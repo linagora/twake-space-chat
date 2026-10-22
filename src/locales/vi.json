@@ -1199,7 +1199,8 @@
     "menu": "Đổi tên hoặc xóa",
     "deleteTitle": "Xóa thư mục này?",
     "deleteText": "Các cuộc trò chuyện trong đó vẫn được giữ nguyên.",
-    "deleted": "Đã xóa thư mục"
+    "deleted": "Đã xóa thư mục",
+    "created": "Đã tạo thư mục"
   },
   "personalize": {
     "title": "Cá nhân hóa Twake Chat",
