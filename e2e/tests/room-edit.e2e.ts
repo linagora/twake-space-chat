@@ -150,6 +150,14 @@ test('a direct message in the clear is encrypted from the switch of its info, fo
   await expect(screen.getByTestId('info-panel')).toContainText(
     'protects messages from being read by others'
   )
+  // A safe zone inside the card, as the other cards (14 px above and below)
+  const gap = await encrypted.evaluate(el => {
+    const card = el.closest('.MuiBox-root')?.parentElement
+    const row = el.closest('label')
+    if (!card || !row) return 0
+    return row.getBoundingClientRect().top - card.getBoundingClientRect().top
+  })
+  expect(gap).toBeGreaterThanOrEqual(14)
   await expectNoAxeViolations(browser)
   await encrypted.check()
   await expect

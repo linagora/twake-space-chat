@@ -271,14 +271,16 @@ export function RoomEditPanel({
         ) : null}
         {permissions?.canEncrypt && !isEncrypted && !isDirect ? (
           <PanelSurface>
-            <ToggleRow
-              icon={<Icon icon={Shield} />}
-              label={t('create.encrypted')}
-              help={t('info.encryptedHelp')}
-              checked={encrypt}
-              data-testid="edit-room-encrypted"
-              onChange={setEncrypt}
-            />
+            <Stack paddingY={1.75}>
+              <ToggleRow
+                icon={<Icon icon={Shield} />}
+                label={t('create.encrypted')}
+                help={t('info.encryptedHelp')}
+                checked={encrypt}
+                data-testid="edit-room-encrypted"
+                onChange={setEncrypt}
+              />
+            </Stack>
           </PanelSurface>
         ) : null}
         {problem ? (

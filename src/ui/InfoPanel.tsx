@@ -492,19 +492,21 @@ export function InfoPanel({
             <SharedChats userId={contact.userId} />
             {permissions?.canEncrypt ? (
               <PanelSurface>
-                <ToggleRow
-                  icon={<Icon icon={Shield} />}
-                  label={t('create.encrypted')}
-                  help={t('info.encryptedDirectHelp')}
-                  checked={listedRoom.isEncrypted === true}
-                  disabled={
-                    listedRoom.isEncrypted === true || encryptRoom.isPending
-                  }
-                  data-testid="info-encrypted"
-                  onChange={() => {
-                    encryptRoom.mutate()
-                  }}
-                />
+                <Stack paddingY={1.75}>
+                  <ToggleRow
+                    icon={<Icon icon={Shield} />}
+                    label={t('create.encrypted')}
+                    help={t('info.encryptedDirectHelp')}
+                    checked={listedRoom.isEncrypted === true}
+                    disabled={
+                      listedRoom.isEncrypted === true || encryptRoom.isPending
+                    }
+                    data-testid="info-encrypted"
+                    onChange={() => {
+                      encryptRoom.mutate()
+                    }}
+                  />
+                </Stack>
               </PanelSurface>
             ) : null}
             {blockProblem ? (
