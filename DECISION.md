@@ -5612,3 +5612,12 @@ Clément asked for the rest of the Figma « Folders » (44037:20025) after the
   were the pale blue of the light scheme in the dark one: a pale disc with a
   pale icon. On the dark scheme the disc is the primary colour at 16 %, the
   icon the primary colour. `AddRowContent` draws the same disc.
+
+## Dxxx. Only the own selfie camera is mirrored, not a back camera (asked by workshop Taya, Diana, Quentin, 2026-10-22; updates D309)
+
+- Source: workshop Taya, Diana, Quentin, 2026-10-22, « video is displayed as mirrored ».
+- The rule is one function, `shouldMirror` (`domain/call.ts`): the own
+  camera tile, never a shared screen, never another participant, and never a
+  camera that faces away from the user (`facingMode: 'environment'`, read by
+  `LiveKitCallMedia` from the track settings). A webcam that reports no
+  facing mode is a selfie camera.
