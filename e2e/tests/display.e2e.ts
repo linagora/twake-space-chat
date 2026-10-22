@@ -27,9 +27,9 @@ test('a user picks a 24-hour clock and a compact layout', async fixtures => {
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('clock-24h').click()
-  await screen.getByTestId('toggle-compact').click()
+  await screen.getByTestId('density-compact').click()
   // The order of the room list lives here too, not above the list
-  await screen.getByTestId('toggle-sections').click()
+  await screen.getByTestId('order-sections').click()
   await expect(screen.getByTestId('clock-24h')).toBeChecked()
 
   await screen.getByTestId('nav-chat').click()
@@ -47,8 +47,8 @@ test('a user picks a 24-hour clock and a compact layout', async fixtures => {
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('clock-auto').click()
-  await screen.getByTestId('toggle-compact').click()
-  await screen.getByTestId('toggle-sections').click()
+  await screen.getByTestId('density-comfortable').click()
+  await screen.getByTestId('order-recent').click()
 })
 
 test('the first visit asks how the app looks, and the settings hold the rest', async fixtures => {
@@ -61,30 +61,40 @@ test('the first visit asks how the app looks, and the settings hold the rest', a
   // with a live preview of the room list
   const dialog = screen.getByTestId('personalize-dialog')
   await expect(dialog).toBeVisible({ timeout: 30_000 })
-  const preview = screen.getByTestId('personalize-preview')
-  const rowHeight = (): Promise<number> =>
+  const previews = screen.getByTestId('personalize-preview')
+  const rowHeight = (density: string): Promise<number> =>
     browser.evaluate(
-      () =>
+      d =>
         document
-          .querySelector('[data-testid="preview-row"]')
-          ?.getBoundingClientRect().height ?? 0
+          .querySelector(`[data-density="${d}"] [data-testid="preview-row"]`)
+          ?.getBoundingClientRect().height ?? 0,
+      density
     )
   await expect(screen.getByTestId('personalize-step')).toHaveText('Step 1 of 3')
   await expect(screen.getByTestId('personalize-back')).toHaveCount(0)
-  const airy = await rowHeight()
-  await screen.getByTestId('personalize-compact').click()
-  await expect(preview).toHaveAttribute('data-density', 'compact')
-  expect(await rowHeight()).toBeLessThan(airy)
+  // One card per choice, each with its own preview: airy rows taller
+  await expect(previews).toHaveCount(2)
+  expect(await rowHeight('compact')).toBeLessThan(
+    await rowHeight('comfortable')
+  )
+  // A click on the preview of a card chooses the card
+  await previews.and(screen.locator('[data-density="compact"]')).click({
+    force: true
+  })
+  await expect(screen.getByTestId('personalize-compact')).toBeChecked()
   await expectNoAxeViolations(browser)
 
   await screen.getByTestId('personalize-next').click()
   await expect(screen.getByTestId('personalize-step')).toHaveText('Step 2 of 3')
-  await expect(preview.getByText('Channels', { exact: true })).toHaveCount(0)
+  const channels = (order: string) =>
+    screen
+      .locator(`[data-room-order="${order}"]`)
+      .getByText('Channels', { exact: true })
+  await expect(previews).toHaveCount(2)
+  await expect(channels('recent')).toHaveCount(0)
+  await expect(channels('sections')).toBeVisible()
   await screen.getByTestId('personalize-sections').click()
-  await expect(preview.getByText('Channels', { exact: true })).toBeVisible()
-  await expect(
-    preview.getByText('Direct messages', { exact: true })
-  ).toBeVisible()
+  await expect(screen.getByTestId('personalize-sections')).toBeChecked()
   await screen.getByTestId('personalize-back').click()
   await expect(screen.getByTestId('personalize-compact')).toBeChecked()
   await screen.getByTestId('personalize-next').click()
@@ -146,8 +156,8 @@ test('the first visit asks how the app looks, and the settings hold the rest', a
   // Back to the defaults for the tests that follow in this browser
   await screen.getByTestId('wallpaper-default').click()
   await screen.getByTestId('toggle-grayscale').click()
-  await screen.getByTestId('toggle-compact').click()
-  await screen.getByTestId('toggle-sections').click()
+  await screen.getByTestId('density-comfortable').click()
+  await screen.getByTestId('order-recent').click()
   await expect.poll(root).toBe('default false')
 })
 

@@ -5654,3 +5654,16 @@ direct message had (D197). It shows only when the user may start the call
 (may post) or a call is going on to join. Inside Twake Space nothing
 changes: Space starts calls with its own button. The « Video call » entry
 of the « … » menu is gone.
+## D316. Personalization choices are cards, each with its own preview (asked by workshop Taya, Diana, Quentin, 2026-10-22; updates D261)
+
+- Source: workshop Taya, Diana, Quentin, 2026-10-22, item 1.2: a radio list
+  beside one preview becomes one card per option, side by side, the radio and
+  label on top and the option's own preview below (`ds/OptionCards`); a click
+  anywhere on a card chooses it.
+- First-launch dialog: the density and room order steps use the cards
+  (Airy shows larger rows, Compact smaller ones; by activity or by kind).
+  The theme step keeps its radio list beside the live preview: a preview per
+  theme would need a nested colour scheme.
+- Settings, Personalization: the density and room order switches become the
+  same cards (`density-*`, `order-*`); the other choices stay selection lists,
+  having no preview.
