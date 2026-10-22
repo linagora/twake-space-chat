@@ -70,6 +70,31 @@ test('« ```code » then Enter opens a code card holding the code', async fixtur
   await expect(screen.getByTestId('composer-code')).toHaveValue('const a = 1;')
 })
 
+test('the code button opens an empty chip, the caret in it, no backtick shown', async fixtures => {
+  const { screen } = fixtures
+  const name = `Empty chip ${String(Date.now())}`
+  await createRoom(name, 'chip')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const input = screen.getByTestId('composer-input')
+  await input.click()
+  await screen.getByTestId('composer-formatting-toggle').click()
+  await screen.getByTestId('format-code').click()
+  const chip = input.getByRole('code')
+  await expect(chip).toBeVisible()
+  await expect(chip).toHaveText('')
+  // The backticks are in the text but take no room
+  const ticks = await fixtures.browser.evaluate(() =>
+    [
+      ...document.querySelectorAll('[data-testid="composer-input"] [data-tick]')
+    ].map(tick => tick.getBoundingClientRect().width)
+  )
+  expect(ticks).toEqual([0, 0])
+  await input.pressSequentially('ls -la')
+  await expect(chip).toHaveText('ls -la')
+  await expect(input).toHaveText('`ls -la`')
+})
+
 test('inline code shows as a chip in the field, without its backticks, as in Slack', async fixtures => {
   const { screen } = fixtures
   const name = `Inline code ${String(Date.now())}`

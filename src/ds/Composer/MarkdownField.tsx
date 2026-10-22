@@ -30,8 +30,9 @@ const escape = (text: string): string =>
     char === '&' ? '&amp;' : char === '<' ? '&lt;' : '&gt;'
   )
 
-// One backtick on each side, not a fence; the code on one line
-const INLINE_CODE = /(?<!`)(`[^`\n]+`)(?!`)/
+// One backtick on each side, not a fence; the code on one line. Empty, it
+// is the chip the code button opens, the caret inside
+const INLINE_CODE = /(?<!`)(`[^`\n]*`)(?!`)/
 
 /** The HTML of the Markdown: the same characters, inline code in a chip. */
 export function markdownHtml(markdown: string): string {
@@ -97,6 +98,11 @@ function pointAt(root: HTMLElement, offset: number): [Node, number] {
       if (rest >= node.length && node.data.endsWith('\n') && after) {
         const parent = after.parentNode ?? root
         return [parent, [...parent.childNodes].indexOf(after)]
+      }
+      // An empty chip has no text: the caret goes in it, not in the tick
+      const chip = node.parentElement?.previousElementSibling
+      if (rest === 0 && chip?.tagName === 'CODE' && chip.textContent === '') {
+        return [chip, 0]
       }
       return [node, Math.min(rest, node.length)]
     }
@@ -274,7 +280,9 @@ export function MarkdownField({
       suppressContentEditableWarning
       tabIndex={disabled ? -1 : 0}
       onBeforeInput={event => {
-        const { inputType, data } = event.nativeEvent
+        // React may hand a textInput or keypress here, without inputType
+        const { inputType = '', data } =
+          event.nativeEvent as Partial<InputEvent>
         if (
           inputType === 'insertParagraph' ||
           inputType === 'insertLineBreak'
@@ -332,13 +340,17 @@ export function MarkdownField({
             'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
           fontSize: '0.8em',
           fontWeight: 400,
+          // An orange block, as in Slack, seen even empty
           color: theme.vars.palette.warning.main,
-          backgroundColor: theme.alpha(theme.vars.palette.text.primary, 0.06),
+          backgroundColor: theme.alpha(theme.vars.palette.warning.main, 0.12),
           border: 1,
-          borderColor: 'divider',
+          borderColor: theme.alpha(theme.vars.palette.warning.main, 0.4),
           borderRadius: '4px',
           px: '3px',
-          py: '1px'
+          py: '1px',
+          '&:empty': { px: '0.6ch' },
+          // A space of no width gives the empty block the height of a line
+          '&:empty::before': { content: '"\\200b"' }
         },
         // One line is as tall as the buttons, which stay at the bottom;
         // « Input typing bar »: 17 px medium on 24 px

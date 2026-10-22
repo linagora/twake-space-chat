@@ -5875,6 +5875,12 @@ backticks around the text.
   the chip steps out of it before moving, as in Slack.
 - A paste gives plain text only; text dropped on the field is refused; a
   change of the chips empties the undo of the browser.
+- Inline code is an orange block, as in Slack: orange text on an orange
+  tint with an orange border. The code button on an empty selection opens an
+  empty block with the caret in it, never two visible backticks; typing
+  fills it (Clément, 2026-10-22: « le code inline affiche toujours les
+  backticks », « bloc orange comme sur slack »).
+
 ## D333. A pick clears the people search; « Add to contacts » shows a toast (asked by Quentin, 2026-10-22; updates D187, D186)
 
 Sentry feedback (#570, #571).

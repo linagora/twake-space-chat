@@ -7,10 +7,15 @@ describe('markdownHtml', () => {
     )
   })
 
-  it('leaves fences, empty code and code across lines as text', () => {
+  it('leaves fences and code across lines as text', () => {
     expect(markdownHtml('```js')).toBe('```js')
-    expect(markdownHtml('a `` b')).toBe('a `` b')
     expect(markdownHtml('`a\nb`')).toBe('`a\nb`')
+  })
+
+  it('draws empty code as an empty chip, as the code button opens it', () => {
+    expect(markdownHtml('a `` b')).toBe(
+      'a <span data-tick="">`</span><code></code><span data-tick="">`</span> b'
+    )
   })
 
   it('ends an empty last line with a break, so that it shows', () => {
