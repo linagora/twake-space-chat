@@ -5695,7 +5695,7 @@ of the « … » menu is gone.
 - « Create folder » is a round chip (circle, icon only, named « Create
   folder ») left of « All » in the filter chips (`ds/FilterChips`, `create`);
   it opens the page of D308.
-## Dxxx. Message navigation: Go to date back, a round « Jump to latest », jump to the beginning (workshop Taya, Diana, Quentin, 2026-10-22; updates D231, reverses the removal of « Go to a date » of 2026-10-20)
+## D319. Message navigation: Go to date back, a round « Jump to latest », jump to the beginning (workshop Taya, Diana, Quentin, 2026-10-22; updates D231, reverses the removal of « Go to a date » of 2026-10-20)
 
 - **« Go to a date »** is back (`ui/JumpToDate`, `?date=`), as an item of the
   « … » menu of the header, for a channel and for a direct message. It left the
