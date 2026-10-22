@@ -5716,3 +5716,14 @@ of the « … » menu is gone.
   camera that faces away from the user (`facingMode: 'environment'`, read by
   `LiveKitCallMedia` from the track settings). A webcam that reports no
   facing mode is a selfie camera.
+## D321. The « Add people » step looks like the Flutter client's (asked by Clément, 2026-10-22; updates D187)
+
+Source: Clément, 2026-10-22, the layout of the Flutter client. In
+`PeopleSelect`: the search sits in the header row after the back arrow (`leading`),
+the people picked are chips under it, then « Selected users: n » with
+« Deselect all », then rows with the checkbox first, a large avatar, the name
+(match in the accent colour), the Matrix id and the e-mail on their own lines.
+The group step has no `PaneHeader` band any more (a hidden title keeps the h1).
+The same component serves Add members, Assign roles and the direct chat: they
+get the rows, the chips and the checkbox; the single pick (direct chat) has
+no count nor « Deselect all »; only the group step has a back arrow.

@@ -462,7 +462,9 @@
     "encrypted": "Mã hóa đầu cuối",
     "publicGroup": "Nhóm công khai",
     "publicGroupHelp": "Bất kỳ ai trên máy chủ này đều có thể tìm thấy và tham gia nhóm.",
-    "publicShort": "Công khai"
+    "publicShort": "Công khai",
+    "selectedCount": "Người dùng đã chọn: %{count}",
+    "deselectAll": "Bỏ chọn tất cả"
   },
   "people": {
     "none": "Không tìm thấy ai"

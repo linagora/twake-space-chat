@@ -462,7 +462,9 @@
     "encrypted": "Ende-zu-Ende-Verschlüsselung",
     "publicGroup": "Öffentliche Gruppe",
     "publicGroupHelp": "Alle auf diesem Server können die Gruppe finden und beitreten.",
-    "publicShort": "Öffentlich"
+    "publicShort": "Öffentlich",
+    "selectedCount": "Ausgewählte Nutzer: %{count}",
+    "deselectAll": "Alle abwählen"
   },
   "people": {
     "none": "Niemand gefunden"

@@ -1,6 +1,6 @@
 // Local design system: the tick of a row that is picked in a list, drawn
-// only (the row carries the checkbox role): round before the row, or a
-// filled square at its end, shown only once picked (Figma « Add people »).
+// only (the row carries the checkbox role): round, or a square box before
+// the row, empty until picked (Flutter « Add people »).
 // Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
@@ -13,8 +13,7 @@ export function CheckCircle({
 }: {
   isChecked: boolean
   isSquare?: boolean
-}): ReactElement | null {
-  if (isSquare && !isChecked) return null
+}): ReactElement {
   return (
     <Box
       component="span"
