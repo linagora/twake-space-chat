@@ -77,7 +77,7 @@ autocapture and no session recording. Page views carry the route pattern
 
 | Property | Type | Values |
 |---|---|---|
-| `input` | enum | `pointer`, `keyboard`, `touch`: how the user triggered the action |
+| `input` | enum | `pointer`, `keyboard`, `touch`, `auto` (the app, as the other left a direct call): how the action was triggered |
 | `roomId` | string | the Matrix room id (`!opaque:server`): an id, not a name |
 | `errorCode` | string | a code of the app or of the server (`request_failed`, `M_FORBIDDEN`...), never a message |
 

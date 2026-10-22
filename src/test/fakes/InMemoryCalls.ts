@@ -131,6 +131,13 @@ export class InMemoryCalls implements Calls {
       this.#listeners.delete(listener)
     }
   }
+
+  /** A change of the members, as a membership event of the room. */
+  notify(): void {
+    this.#listeners.forEach(listener => {
+      listener()
+    })
+  }
 }
 
 /** Media without a browser: records what the use cases asked. */

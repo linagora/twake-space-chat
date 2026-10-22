@@ -13,8 +13,8 @@ import { type ScribePrompt } from '@/domain/scribe'
 import { type TextFormat } from '@/domain/textFormat'
 import { type ThreadPref } from '@/domain/threadFollow'
 
-/** How the user triggered the action. */
-export type InputMethod = 'pointer' | 'keyboard' | 'touch'
+/** How the user triggered the action; auto: the app, as the other left a direct call. */
+export type InputMethod = 'pointer' | 'keyboard' | 'touch' | 'auto'
 
 /**
  * Catalogue of the product analytics events (twake-react-app §12). Names are

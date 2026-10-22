@@ -427,6 +427,54 @@ describe('callControls.leave and incoming calls', () => {
     expect(await controls.fetchIncomingCalls('@me:t')).toEqual(['!dm'])
   })
 
+  it('does not ring for the call the user started when a poll came before its members did (Bob, 2026-10-22)', async () => {
+    const { calls, controls } = setup()
+    await controls.join('!dm', CLEAR, true, 'pointer')
+    // The poll runs before the membership events reached the room
+    expect(await controls.fetchIncomingCalls('@me:t')).toEqual([])
+    calls.members.set('!dm', [
+      { userId: '@me:t', deviceId: 'A' },
+      { userId: '@bob:t', deviceId: 'B' }
+    ])
+    await controls.leave('pointer')
+    calls.members.set('!dm', [{ userId: '@bob:t', deviceId: 'B' }])
+
+    expect(await controls.fetchIncomingCalls('@me:t')).toEqual([])
+  })
+
+  it('leaves a direct call once the other left it, a group call never (Bob, 2026-10-22)', async () => {
+    const { calls, controls } = setup()
+    await controls.join('!dm', CLEAR, true, 'pointer')
+    // Alone, waiting for the other to answer: stays
+    calls.members.set('!dm', [{ userId: '@me:t', deviceId: 'A' }])
+    calls.notify()
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(controls.currentRoomId()).toBe('!dm')
+
+    calls.members.set('!dm', [
+      { userId: '@me:t', deviceId: 'A' },
+      { userId: '@bob:t', deviceId: 'B' }
+    ])
+    calls.notify()
+    calls.members.set('!dm', [{ userId: '@me:t', deviceId: 'A' }])
+    calls.notify()
+    await new Promise(resolve => setTimeout(resolve, 0))
+
+    expect(controls.currentRoomId()).toBeNull()
+    expect(calls.left).toEqual(['!dm'])
+
+    await controls.join('!team', CLEAR, false, 'pointer')
+    calls.members.set('!team', [
+      { userId: '@me:t', deviceId: 'A' },
+      { userId: '@bob:t', deviceId: 'B' }
+    ])
+    calls.notify()
+    calls.members.set('!team', [{ userId: '@me:t', deviceId: 'A' }])
+    calls.notify()
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(controls.currentRoomId()).toBe('!team')
+  })
+
   it('stops ringing once the user joined from another tab, frame or device', async () => {
     const { calls, controls } = setup()
     calls.members.set('!dm', [
