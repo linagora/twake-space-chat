@@ -3,6 +3,7 @@ import { type ReactElement, type ReactNode } from 'react'
 import { Cross, Icon } from '@linagora/twake-icons'
 import { DialogTitle } from '@linagora/twake-mui'
 
+import { DialogTitleBar } from '@/ds/DialogTitleBar/DialogTitleBar'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { Stack } from '@/ds/Stack/Stack'
 
@@ -24,13 +25,13 @@ export function ClosableDialogTitle({
 }): ReactElement {
   const { t } = useI18n()
   return (
-    <Stack direction="row" align="center" paddingX={1}>
+    <DialogTitleBar>
       <Stack grow>
         <DialogTitle id={id}>{children}</DialogTitle>
       </Stack>
       <IconAction label={t('common.close')} onClick={onClose}>
         <Icon icon={Cross} />
       </IconAction>
-    </Stack>
+    </DialogTitleBar>
   )
 }

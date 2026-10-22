@@ -2,14 +2,13 @@ import { useMutation } from '@tanstack/react-query'
 import { useEffect, useId, useState, type ReactElement } from 'react'
 import { useSearchParams } from 'react-router'
 
-import { Cross, Icon } from '@linagora/twake-icons'
+import { Icon } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
   Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
   Typography
 } from '@linagora/twake-mui'
 
@@ -17,6 +16,7 @@ import { IconAction } from '@/ds/IconAction/IconAction'
 import { Stack } from '@/ds/Stack/Stack'
 import { Videocam } from '@/ds/icons'
 
+import { ClosableDialogTitle } from '../ClosableDialogTitle'
 import { useChatApp } from '../chatAppContext'
 import { useDisplayPreferences } from '../displayPreferences'
 import { formatTime } from '../format'
@@ -91,20 +91,16 @@ export function OngoingCallBanner({
  * `?call=start` opens that screen, as a press would: Twake Space asks for it
  * (ADR 012), the user still joins with a click (D47). `isButtonHidden`:
  * that screen only, opened by Twake Space, whose own button starts calls.
- * `isStartHidden`: no button to start (a channel starts from the « … » menu,
- * D197), the button stays for a call to join; `?call=start` still works.
  */
 export function CallButton({
   roomId,
   isDirect,
   isButtonHidden = false,
-  isStartHidden = false,
   mayStart = true
 }: {
   roomId: string
   isDirect: boolean
   isButtonHidden?: boolean
-  isStartHidden?: boolean
   /** False when the user may not post: starting a call sends a message (D105). */
   mayStart?: boolean
 }): ReactElement | null {
@@ -129,8 +125,7 @@ export function CallButton({
     )
   }, [isStartAsked, call, isInCall, canOpen, openPreCall, setSearchParams])
   if (!call || call.isJoined || !canOpen) return null
-  if (isButtonHidden || (isStartHidden && call.peopleCount === 0))
-    return preCall.dialog
+  if (isButtonHidden) return preCall.dialog
   const label =
     call.peopleCount > 0
       ? t('call.join', { smart_count: call.peopleCount })
@@ -194,20 +189,9 @@ function PreCallDialog({
 
   return (
     <Dialog open size="small" onClose={onClose} aria-labelledby={titleId}>
-      <Stack direction="row" align="center" justify="space-between">
-        <DialogTitle id={titleId}>
-          {isOngoing ? t('call.joinTitle') : t('call.prepare')}
-        </DialogTitle>
-        <Stack paddingX={1.5}>
-          <IconAction
-            label={t('common.close')}
-            data-testid="call-dialog-close"
-            onClick={onClose}
-          >
-            <Icon icon={Cross} />
-          </IconAction>
-        </Stack>
-      </Stack>
+      <ClosableDialogTitle id={titleId} onClose={onClose}>
+        {isOngoing ? t('call.joinTitle') : t('call.prepare')}
+      </ClosableDialogTitle>
       <DialogContent>
         <Stack gap={1.5}>
           {isOngoing ? (

@@ -176,6 +176,7 @@ export function RoomList(): ReactElement {
   >()
   const [folderToDelete, setFolderToDelete] = useState<string>()
   const [isFolderDeleted, setIsFolderDeleted] = useState(false)
+  const [isFolderCreated, setIsFolderCreated] = useState(false)
   const [folderMenu, setFolderMenu] = useState<
     { folder: string; anchor: HTMLElement } | undefined
   >()
@@ -809,6 +810,11 @@ export function RoomList(): ReactElement {
         entries={entries.filter(entry => entry.room.id !== assistantRoomId)}
         folders={folders}
         editing={folderDialog.renaming}
+        onCreated={name => {
+          // The chip shows once the tags are in the list; until then the view is « all »
+          setView(`${FOLDER_VIEW}${name}` as RoomListView)
+          setIsFolderCreated(true)
+        }}
         onClose={() => {
           setFolderDialog(undefined)
         }}
@@ -946,6 +952,15 @@ export function RoomList(): ReactElement {
             }
           }
           setIsFolderDeleted(true)
+        }}
+      />
+      <Snackbar
+        open={isFolderCreated}
+        autoHideDuration={4000}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        message={t('folders.created')}
+        onClose={() => {
+          setIsFolderCreated(false)
         }}
       />
       <Snackbar

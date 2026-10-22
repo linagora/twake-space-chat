@@ -1130,7 +1130,6 @@
     "viewContact": "Ver contacto",
     "roomInfo": "Información de la sala",
     "notifications": "Notificaciones",
-    "videoCall": "Videollamada",
     "addContact": "Añadir a contactos",
     "removeContact": "Quitar de contactos",
     "medias": "Multimedia",
@@ -1202,7 +1201,8 @@
     "menu": "Renombrar o eliminar",
     "deleteTitle": "¿Eliminar esta carpeta?",
     "deleteText": "Los chats que contiene se conservan.",
-    "deleted": "Carpeta eliminada"
+    "deleted": "Carpeta eliminada",
+    "created": "Carpeta creada"
   },
   "personalize": {
     "title": "Personaliza Twake Chat",
