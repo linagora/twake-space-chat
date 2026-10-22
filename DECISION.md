@@ -5875,6 +5875,10 @@ backticks around the text.
   the chip steps out of it before moving, as in Slack.
 - A paste gives plain text only; text dropped on the field is refused; a
   change of the chips empties the undo of the browser.
+- The code button on an empty selection opens an empty chip with the caret
+  in it, never two visible backticks; typing fills it (Clément, 2026-10-22:
+  « le code inline affiche toujours les backticks »).
+
 ## D333. A pick clears the people search; « Add to contacts » shows a toast (asked by Quentin, 2026-10-22; updates D187, D186)
 
 Sentry feedback (#570, #571).

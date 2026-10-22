@@ -30,8 +30,9 @@ const escape = (text: string): string =>
     char === '&' ? '&amp;' : char === '<' ? '&lt;' : '&gt;'
   )
 
-// One backtick on each side, not a fence; the code on one line
-const INLINE_CODE = /(?<!`)(`[^`\n]+`)(?!`)/
+// One backtick on each side, not a fence; the code on one line. Empty, it
+// is the chip the code button opens, the caret inside
+const INLINE_CODE = /(?<!`)(`[^`\n]*`)(?!`)/
 
 /** The HTML of the Markdown: the same characters, inline code in a chip. */
 export function markdownHtml(markdown: string): string {
@@ -97,6 +98,11 @@ function pointAt(root: HTMLElement, offset: number): [Node, number] {
       if (rest >= node.length && node.data.endsWith('\n') && after) {
         const parent = after.parentNode ?? root
         return [parent, [...parent.childNodes].indexOf(after)]
+      }
+      // An empty chip has no text: the caret goes in it, not in the tick
+      const chip = node.parentElement?.previousElementSibling
+      if (rest === 0 && chip?.tagName === 'CODE' && chip.textContent === '') {
+        return [chip, 0]
       }
       return [node, Math.min(rest, node.length)]
     }
@@ -274,7 +280,9 @@ export function MarkdownField({
       suppressContentEditableWarning
       tabIndex={disabled ? -1 : 0}
       onBeforeInput={event => {
-        const { inputType, data } = event.nativeEvent
+        // React may hand a textInput or keypress here, without inputType
+        const { inputType = '', data } =
+          event.nativeEvent as Partial<InputEvent>
         if (
           inputType === 'insertParagraph' ||
           inputType === 'insertLineBreak'
