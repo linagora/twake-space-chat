@@ -370,21 +370,22 @@ export class MatrixRoomManagement implements RoomManagement {
   #archive(
     roomId: string,
     room: Omit<ArchivedRoom, 'roomId'> | null
-  ): Promise<unknown> {
-    this.#archiveQueue = this.#archiveQueue.then(async () => {
+  ): Promise<boolean> {
+    const done = this.#archiveQueue.then(async () => {
       try {
         const rooms = readArchive(this.#readArchive())
         await this.#client.setAccountData(
           ARCHIVE_TYPE as never,
           { rooms: withArchived(rooms, roomId, room) } as never
         )
-        return undefined
+        return true
       } catch {
         // The archive is a convenience: never fail a leave over it
-        return undefined
+        return false
       }
     })
-    return this.#archiveQueue
+    this.#archiveQueue = done
+    return done
   }
 
   #readArchive(): unknown {
@@ -397,8 +398,12 @@ export class MatrixRoomManagement implements RoomManagement {
 
   async saveForget(roomId: string): Promise<Result<RoomManagementError>> {
     const result = await attempt(() => this.#client.forget(roomId))
-    if (result.ok) await this.#archive(roomId, null)
-    return result
+    // Not found: forgotten elsewhere, the row goes all the same
+    if (!result.ok && result.error !== 'not_found') return result
+    // A row that stays would look like a forget that did nothing
+    return (await this.#archive(roomId, null))
+      ? { ok: true }
+      : { ok: false, error: 'request_failed' }
   }
 
   #userId(): string {

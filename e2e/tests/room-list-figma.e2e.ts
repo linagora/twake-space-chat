@@ -96,12 +96,17 @@ test('a user creates an encrypted group: add people, then create a group', async
     picked += 1
   }
   await expect(screen.getByTestId('create-people-picked')).toHaveCount(3)
-  const header = await screen.getByTestId('create-cancel').boundingBox()
-  for (const chip of await screen.getByTestId('create-people-picked').all()) {
-    expect((await chip.boundingBox())?.y ?? 0).toBeGreaterThanOrEqual(
-      (header?.y ?? 0) + (header?.height ?? 0)
-    )
-  }
+  // Back arrow and search share the header row; the count follows the chips
+  const back = await screen.getByTestId('create-cancel').boundingBox()
+  const search = await screen.getByTestId('create-people-search').boundingBox()
+  expect(Math.abs((back?.y ?? 0) - (search?.y ?? 99))).toBeLessThan(30)
+  await expect(screen.getByTestId('create-people-count')).toContainText('3')
+  // « Deselect all » empties the chips, then the people are picked again
+  await screen.getByTestId('create-people-deselect-all').click()
+  await expect(screen.getByTestId('create-people-picked')).toHaveCount(0)
+  await expect(screen.getByTestId('create-people-count')).toContainText('0')
+  await options.nth(0).click()
+  await expect(screen.getByTestId('create-people-picked')).toHaveCount(1)
   await screen.getByTestId('create-group-next').click()
 
   // Step 2: encrypted and public exclude each other
@@ -318,7 +323,7 @@ test('the room list header has the folder and Create actions only, rows have a 4
   await expect(screen.getByTestId('open-assistant')).toHaveCount(0)
   await expect(screen.getByTestId('activate-assistant')).toHaveCount(0)
   await expect(screen.getByTestId('recover-assistant')).toHaveCount(0)
-  await expect(screen.getByTestId('new-folder')).toBeVisible()
+  await expect(screen.getByTestId('room-view-create')).toBeVisible()
   await expect(screen.getByTestId('create-room')).toBeVisible()
 
   // The avatar of Figma: 48 px, the name in the text colour, the icon tokens

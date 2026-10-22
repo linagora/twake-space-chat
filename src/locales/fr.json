@@ -336,6 +336,10 @@
       "none": "Rien, pas même les mentions."
     },
     "pinned": "Messages épinglés",
+    "jumpToDate": "Aller à une date",
+    "date": "Date",
+    "go": "Aller",
+    "jumpToStart": "Aller au début",
     "more": "Plus d'options",
     "noDescription": "Pas de description",
     "suggestions": {
@@ -458,7 +462,9 @@
     "encrypted": "Chiffrement de bout en bout",
     "publicGroup": "Groupe public",
     "publicGroupHelp": "Toute personne de ce serveur peut trouver et rejoindre le groupe.",
-    "publicShort": "Public"
+    "publicShort": "Public",
+    "selectedCount": "Utilisateurs sélectionnés : %{count}",
+    "deselectAll": "Tout désélectionner"
   },
   "people": {
     "none": "Personne trouvé"
@@ -606,6 +612,8 @@
     "mailDraft": "E-mail enregistré dans vos brouillons Twake Mail",
     "addContact": "Ajouter aux contacts",
     "removeContact": "Retirer des contacts",
+    "shareContact": "Partager le contact",
+    "sharedChats": "Discussions en commun",
     "username": "Nom d'utilisateur"
   },
   "devices": {
