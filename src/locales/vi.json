@@ -606,6 +606,8 @@
     "mailDraft": "Đã lưu email vào thư nháp Twake Mail",
     "addContact": "Thêm vào danh bạ",
     "removeContact": "Xóa khỏi danh bạ",
+    "shareContact": "Chia sẻ liên hệ",
+    "sharedChats": "Cuộc trò chuyện chung",
     "username": "Tên người dùng"
   },
   "devices": {
@@ -1128,7 +1130,6 @@
     "viewContact": "Xem liên hệ",
     "roomInfo": "Thông tin phòng",
     "notifications": "Thông báo",
-    "videoCall": "Gọi video",
     "addContact": "Thêm vào danh bạ",
     "removeContact": "Xóa khỏi danh bạ",
     "medias": "Phương tiện",

@@ -83,7 +83,7 @@ test('starting a conversation with someone twice opens the same room', async fix
   await expect(rooms).toHaveCount(count)
 })
 
-test('a direct message is deleted, not left, from its info and from its row (D225)', async fixtures => {
+test('a direct message is deleted, not left, from its row only, never from its info or header (D225, workshop 2.4)', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   await createDirectRoom(`Delete me ${stamp}`)
@@ -92,16 +92,14 @@ test('a direct message is deleted, not left, from its info and from its row (D22
   await row.click({ timeout: 30_000 })
   await showRoomInfo(fixtures)
 
-  // Beside the conversation, no « Message »; « Delete chat », never « Leave »
+  // Beside the conversation, no « Message »; neither « Delete chat » nor « Leave »
   await expect(screen.getByTestId('info-video')).toBeVisible()
   await expect(screen.getByTestId('info-message')).toHaveCount(0)
   await expect(screen.getByTestId('leave-room')).toHaveCount(0)
-  await screen.getByTestId('delete-chat').click()
-  await expect(screen.getByRole('dialog')).toContainText('Delete this chat?')
-  await screen
-    .getByRole('dialog')
-    .getByRole('button', { name: 'Close' })
-    .click()
+  await expect(screen.getByTestId('delete-chat')).toHaveCount(0)
+  await screen.getByTestId('header-more').click()
+  await expect(screen.getByTestId('menu-delete-chat')).toHaveCount(0)
+  await fixtures.browser.keyboard.press('Escape')
 
   // The menu of its row says the same
   await row.hover()

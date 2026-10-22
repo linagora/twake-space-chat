@@ -606,6 +606,8 @@
     "mailDraft": "Correo guardado en sus borradores de Twake Mail",
     "addContact": "Añadir a contactos",
     "removeContact": "Quitar de contactos",
+    "shareContact": "Compartir contacto",
+    "sharedChats": "Chats en común",
     "username": "Nombre de usuario"
   },
   "devices": {
@@ -1128,7 +1130,6 @@
     "viewContact": "Ver contacto",
     "roomInfo": "Información de la sala",
     "notifications": "Notificaciones",
-    "videoCall": "Videollamada",
     "addContact": "Añadir a contactos",
     "removeContact": "Quitar de contactos",
     "medias": "Multimedia",

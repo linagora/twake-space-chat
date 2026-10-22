@@ -65,6 +65,7 @@ export function FilterChips<T extends string>({
   options,
   value,
   onChange,
+  create,
   'data-testid': testId
 }: {
   /** Names the group for screen readers. */
@@ -72,6 +73,8 @@ export function FilterChips<T extends string>({
   options: readonly FilterChipOption<T>[]
   value: T
   onChange: (value: T) => void
+  /** A round chip, icon only, left of the first one (« new folder »). */
+  create?: { label: string; icon: ReactElement; onClick: () => void }
   'data-testid'?: string
 }): ReactElement {
   const palette = useTheme().vars.palette
@@ -94,6 +97,26 @@ export function FilterChips<T extends string>({
         flexShrink: 0
       }}
     >
+      {create ? (
+        <Chip
+          icon={create.icon}
+          aria-label={create.label}
+          clickable
+          variant="outlined"
+          sx={{
+            height: 32,
+            width: 32,
+            flexShrink: 0,
+            '&&': { borderRadius: '50%' },
+            color: 'primary.main',
+            borderColor: 'divider',
+            '& .MuiChip-label': { display: 'none' },
+            '& .MuiChip-icon': { m: 0, color: 'inherit' }
+          }}
+          data-testid={`${testId ?? 'filter'}-create`}
+          onClick={create.onClick}
+        />
+      ) : null}
       {options.map(option => (
         <Chip
           key={option.value}

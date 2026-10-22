@@ -130,8 +130,8 @@ test('the compact view keeps the last message beside a smaller avatar', async fi
 
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
-  await screen.getByTestId('toggle-compact').click()
-  await expect(screen.getByTestId('toggle-compact')).toBeChecked()
+  await screen.getByTestId('density-compact').click()
+  await expect(screen.getByTestId('density-compact')).toBeChecked()
   await screen.getByTestId('nav-chat').click()
 
   // In between (D261): a 32 px avatar, the last message still shown
@@ -150,9 +150,9 @@ test('the compact view keeps the last message beside a smaller avatar', async fi
   expect((await measure()).weight).toBe('500')
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
-  await expect(screen.getByTestId('toggle-compact')).toBeChecked()
-  await screen.getByTestId('toggle-compact').click()
-  await expect(screen.getByTestId('toggle-compact')).not.toBeChecked()
+  await expect(screen.getByTestId('density-compact')).toBeChecked()
+  await screen.getByTestId('density-comfortable').click()
+  await expect(screen.getByTestId('density-comfortable')).toBeChecked()
 })
 
 test('the preview of a row is one line: the author, then the start of the first line, its Markdown drawn', async fixtures => {

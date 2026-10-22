@@ -56,6 +56,7 @@ import { ChatBubble, MoreVert, NotificationsOff, Videocam } from '@/ds/icons'
 
 import { BlockAction } from './BlockAction'
 import { ContactCard } from './ContactCard'
+import { ShareContactAction, SharedChats } from './ContactExtras'
 import { useComposeMail } from './MailCompose'
 import { PageSettings } from './PageSettings'
 import { PersonAvatar } from './PersonAvatar'
@@ -359,7 +360,6 @@ export function InfoPanel({
   const leaveRow = (
     <RoomSettings
       info={info}
-      isDirect={isDirect}
       titleKind={titleKind}
       isOpenToAll={listedRoom?.isOpenToAll === true}
     />
@@ -481,7 +481,7 @@ export function InfoPanel({
         {isDirect && contact ? (
           <>
             <ContactCard userId={contact.userId} person={person ?? null}>
-              {leaveRow}
+              <ShareContactAction userId={contact.userId} name={info.name} />
               <BlockAction
                 data-testid="block-user"
                 userId={contact.userId}
@@ -489,6 +489,7 @@ export function InfoPanel({
                 onFailed={setBlockProblem}
               />
             </ContactCard>
+            <SharedChats userId={contact.userId} />
             {permissions?.canEncrypt ? (
               <PanelSurface>
                 <ToggleRow
