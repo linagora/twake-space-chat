@@ -5759,7 +5759,7 @@ It shows even where Chat edits the name and picture itself (D239): the dialog
 row stays, since it changes the same fields without leaving Chat. The picture
 opens full size on a press, as in the info of a person (`HeroPhoto`).
 
-## Dxxx. Ending a call never rings the one who ended it (asked by Bob, 2026-10-22; updates D25, D108)
+## D324. Ending a call never rings the one who ended it (asked by Bob, 2026-10-22; updates D25, D108)
 
 Bob (designer, 2026-10-22): after Alice ended a video call while Bob stayed in
 it, Alice got an incoming call. It should simply end the call.
