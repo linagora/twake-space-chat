@@ -114,7 +114,7 @@ function describeMute(
 }
 
 /** The sections of the list that fold, by a key that is never translated. */
-type FoldableSection = 'spaces' | 'directs' | 'low_priority'
+type FoldableSection = 'spaces' | 'channels' | 'directs' | 'low_priority'
 
 /**
  * What the user folded, on this device: the ids of spaces, or the keys of
@@ -662,7 +662,11 @@ export function RoomList(): ReactElement {
               title: t('rooms.channels'),
               rows: arranged.channels
                 .filter(entry => !isNew(entry))
-                .map(entry => renderRow(entry, 0))
+                .map(entry => renderRow(entry, 0)),
+              fold: {
+                section: 'channels',
+                entries: arranged.channels.filter(entry => !isNew(entry))
+              }
             },
             {
               title: t('rooms.directs'),
