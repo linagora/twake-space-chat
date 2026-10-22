@@ -266,18 +266,14 @@ export function Composer({
   useEffect(() => {
     if (!insertion) return
     const inserted = `${insertion.suggestion.label} `
-    setSegments(current =>
-      current.map((segment, index) => {
-        if (index !== editing) return segment
-        const at = Math.min(caret, segment.value.length)
-        return {
-          ...segment,
-          value: segment.value.slice(0, at) + inserted + segment.value.slice(at)
-        }
-      })
+    const at = Math.min(caret, text.length)
+    changeText(
+      text.slice(0, at) + inserted + text.slice(at),
+      at + inserted.length
     )
     setPicked(current => [...current, insertion.suggestion])
-    input.current?.focus()
+    // The caret after the name, ready to write on
+    focusField(editing, at + inserted.length)
     // Only a new insertion, not a new caret, inserts again
   }, [insertionId])
 

@@ -398,4 +398,39 @@ describe('Composer', () => {
     fireEvent.click(toggle)
     expect(screen.getByRole('toolbar', { name: 'Formatting' })).toBeTruthy()
   })
+
+  it('puts the caret after a name inserted from outside, ready to write on', async () => {
+    const props = {
+      placeholder: 'Message',
+      attachLabel: 'Attach',
+      sendLabel: 'Send',
+      onSend: () => undefined
+    }
+    const { rerender } = render(
+      <ThemeProvider theme={theme}>
+        <Composer {...props} />
+      </ThemeProvider>
+    )
+    const input = screen.getByRole('textbox', { name: 'Message' })
+    typeInto(input, 'hello', 0)
+    rerender(
+      <ThemeProvider theme={theme}>
+        <Composer
+          {...props}
+          insertion={{
+            id: 1,
+            suggestion: { id: '@bob:x', label: 'bob' }
+          }}
+        />
+      </ThemeProvider>
+    )
+    await act(
+      () =>
+        new Promise(resolve => {
+          requestAnimationFrame(resolve)
+        })
+    )
+    expect(input.textContent).toBe('bob hello')
+    expect(document.getSelection()?.focusOffset).toBe(4)
+  })
 })
