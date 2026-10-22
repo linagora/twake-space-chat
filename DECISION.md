@@ -5708,7 +5708,7 @@ of the « … » menu is gone.
   1970-01-01 (`BEGINNING_DATE`): the history is read back, with no page limit,
   to the first message, which is shown as a linked one. Diana's upward arrow in
   the top right corner still needs validation (workshop): not drawn.
-## Dxxx. Only the own selfie camera is mirrored, not a back camera (asked by workshop Taya, Diana, Quentin, 2026-10-22; updates D309)
+## D320. Only the own selfie camera is mirrored, not a back camera (asked by workshop Taya, Diana, Quentin, 2026-10-22; updates D309)
 
 - Source: workshop Taya, Diana, Quentin, 2026-10-22, « video is displayed as mirrored ».
 - The rule is one function, `shouldMirror` (`domain/call.ts`): the own
