@@ -5711,3 +5711,26 @@ of the « … » menu is gone.
 - The readers are fetched when the menu opens (`message_readers_opened` now
   fires then). `MessageReader` carries `avatarUrl` and `readAt` (the receipt
   may be on a later message: the time is when they last read).
+
+## D319. Message navigation: Go to date back, a round « Jump to latest », jump to the beginning (workshop Taya, Diana, Quentin, 2026-10-22; updates D231, reverses the removal of « Go to a date » of 2026-10-20)
+
+- **« Go to a date »** is back (`ui/JumpToDate`, `?date=`), as an item of the
+  « … » menu of the header, for a channel and for a direct message. It left the
+  info panel on 2026-10-20 (the menu was trimmed by D231; workshop: « Restore
+  the Go to date button »).
+- **« Jump to latest »** is a round filled arrow down (`ds/IconAction`) at the
+  bottom right of the conversation, in place of the centred pill; same name,
+  same unread count badge.
+- **« Jump to the beginning »**: a second item of the same menu. It is a jump to
+  1970-01-01 (`BEGINNING_DATE`): the history is read back, with no page limit,
+  to the first message, which is shown as a linked one. Diana's upward arrow in
+  the top right corner still needs validation (workshop): not drawn.
+
+## D320. Only the own selfie camera is mirrored, not a back camera (asked by workshop Taya, Diana, Quentin, 2026-10-22; updates D309)
+
+- Source: workshop Taya, Diana, Quentin, 2026-10-22, « video is displayed as mirrored ».
+- The rule is one function, `shouldMirror` (`domain/call.ts`): the own
+  camera tile, never a shared screen, never another participant, and never a
+  camera that faces away from the user (`facingMode: 'environment'`, read by
+  `LiveKitCallMedia` from the track settings). A webcam that reports no
+  facing mode is a selfie camera.

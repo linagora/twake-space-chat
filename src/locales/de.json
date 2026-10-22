@@ -335,6 +335,10 @@
       "none": "Nichts, nicht einmal Erwähnungen."
     },
     "pinned": "Angeheftete Beiträge",
+    "jumpToDate": "Zu einem Datum",
+    "date": "Datum",
+    "go": "Los",
+    "jumpToStart": "Zum Anfang springen",
     "more": "Weitere Optionen",
     "noDescription": "Keine Beschreibung",
     "suggestions": {

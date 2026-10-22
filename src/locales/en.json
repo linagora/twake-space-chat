@@ -335,6 +335,10 @@
       "none": "Nothing, not even mentions."
     },
     "pinned": "Pinned messages",
+    "jumpToDate": "Go to a date",
+    "date": "Date",
+    "go": "Go",
+    "jumpToStart": "Jump to the beginning",
     "more": "More options",
     "noDescription": "No description",
     "suggestions": {
