@@ -126,6 +126,18 @@ test('the header menu holds Report, Room info, Delete chat and Leave room only; 
   await expect(screen.getByTestId('menu-room-info')).toBeVisible()
   await expect(screen.getByTestId('menu-delete-chat')).toBeVisible()
   await expect(screen.getByTestId('menu-leave')).toBeVisible()
+  // The icon of a destructive item is as red as its label, the others' not
+  const colours = await fixtures.browser.evaluate(() => {
+    const colour = (id: string): string[] => {
+      const item = document.querySelector(`[data-testid="${id}"]`)
+      return [item, item?.querySelector('svg')].map(element =>
+        element ? getComputedStyle(element).color : ''
+      )
+    }
+    return { leave: colour('menu-leave'), report: colour('menu-report') }
+  })
+  expect(colours.leave[1]).toBe(colours.leave[0])
+  expect(colours.report[1]).not.toBe(colours.leave[0])
   for (const gone of [
     'menu-medias',
     'menu-share-link',
