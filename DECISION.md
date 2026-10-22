@@ -5801,3 +5801,12 @@ screen; the whole flow belongs in the main view, not in the left column.
 - On a phone, the flow takes the screen, as a conversation does.
 - Inside Twake Space nothing changes: the frame has no room list, the flow
   already took the frame alone.
+
+## Dxxx. The search of the people picker sticks flush under the dialog header (asked by Bob, 2026-10-22; updates D296)
+
+A sticky block stops at the content edge of its scroller, so in a dialog the
+24 px top padding of the twake-mui `DialogContent` stayed open and the rows
+scrolled through it, above the search. `Stack sticky` now paints a band of
+the paper above itself that covers that padding: nothing shows between the
+header and the search, in every dialog of `PeopleSelect` (Add members, Assign
+roles), light and dark.
