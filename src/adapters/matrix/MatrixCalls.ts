@@ -69,9 +69,10 @@ function readRing(event: MatrixEvent): { until: number } | null {
  * the memberships asynchronously, after it listed the rooms).
  */
 function callMembersOf(room: Room, now: number): CallMember[] {
-  return liveMemberEvents(room, now).map(({ userId, deviceId }) => ({
+  return liveMemberEvents(room, now).map(({ userId, deviceId, createdAt }) => ({
     userId,
-    deviceId
+    deviceId,
+    joinedAt: createdAt
   }))
 }
 
@@ -368,6 +369,22 @@ export class MatrixCalls implements Calls {
         .filter(room => callMembersOf(room, now).length > 0)
         .map(room => room.roomId)
     )
+  }
+
+  fetchLeftAt(roomId: string, ownUserId: string): Promise<number | null> {
+    const room = this.#client.getRoom(roomId)
+    if (!room) return Promise.resolve(null)
+    // A left device keeps an empty membership event, stamped when it left
+    const events = (
+      liveState(room)?.getStateEvents(EventType.GroupCallMemberPrefix) ?? []
+    ).filter(event => event.getSender() === ownUserId)
+    if (callMembersOf(room, Date.now()).some(m => m.userId === ownUserId)) {
+      return Promise.resolve(null)
+    }
+    const left = events
+      .filter(event => typeof event.getContent().device_id !== 'string')
+      .map(event => event.getTs())
+    return Promise.resolve(left.length > 0 ? Math.max(...left) : null)
   }
 
   fetchRingingRoomIds(): Promise<readonly string[]> {

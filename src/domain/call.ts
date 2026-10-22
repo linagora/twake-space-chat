@@ -26,6 +26,8 @@ export type CallMediaKind = 'microphone' | 'camera' | 'screen'
 export interface CallMember {
   userId: string
   deviceId: string
+  /** When this device joined (ms); absent when unknown. */
+  joinedAt?: number
 }
 
 /** What the user chose before joining: remembered for the next call. */
@@ -103,12 +105,20 @@ export function isRinging(
   members: readonly CallMember[],
   ownUserId: string,
   isDirect: boolean,
-  isJoined: boolean
+  isJoined: boolean,
+  /** When the user last left the call of the room, from any device (ms). */
+  leftAt: number | null = null
 ): boolean {
   return (
     isDirect &&
     !isJoined &&
-    members.some(member => member.userId !== ownUserId) &&
+    // Someone who was in the call before the user left it stays in it: not a
+    // new call (the leave may come from another tab, frame or device)
+    members.some(
+      member =>
+        member.userId !== ownUserId &&
+        (leftAt === null || (member.joinedAt ?? Infinity) > leftAt)
+    ) &&
     !members.some(member => member.userId === ownUserId)
   )
 }

@@ -475,6 +475,22 @@ describe('callControls.leave and incoming calls', () => {
     expect(controls.currentRoomId()).toBe('!team')
   })
 
+  it('does not ring for a call the user left from another tab, frame or device (Bob, 2026-10-22)', async () => {
+    const { calls, controls } = setup()
+    calls.members.set('!dm', [
+      { userId: '@bob:t', deviceId: 'B', joinedAt: 1000 }
+    ])
+    calls.leftAt.set('!dm', 2000)
+
+    expect(await controls.fetchIncomingCalls('@me:t')).toEqual([])
+
+    // Bob calls again after: a new call, it rings
+    calls.members.set('!dm', [
+      { userId: '@bob:t', deviceId: 'B', joinedAt: 3000 }
+    ])
+    expect(await controls.fetchIncomingCalls('@me:t')).toEqual(['!dm'])
+  })
+
   it('stops ringing once the user joined from another tab, frame or device', async () => {
     const { calls, controls } = setup()
     calls.members.set('!dm', [

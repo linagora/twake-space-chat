@@ -5701,3 +5701,8 @@ it, Alice got an incoming call. It should simply end the call.
 - A group call goes on when someone leaves, and the leaver is not rung.
 - Ringing comes from the ring of a new call, never from someone who stays in
   a call the user attended. Analytics: `input` of `call_left` may be `auto`.
+- The memory of attended calls lives in one app instance; a call left from
+  another tab, frame or device rang the instance that stayed. The room state
+  now says it: the empty call membership of the user is stamped when they
+  left (`fetchLeftAt`); someone who joined the call before that stays in it
+  and does not ring; one who joins after it is a new call.

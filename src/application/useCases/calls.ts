@@ -338,7 +338,8 @@ export function makeCallControls(deps: {
             await calls.fetchCallMembers(roomId),
             ownUserId,
             directIds.has(roomId) || rungIds.has(roomId),
-            session?.roomId === roomId
+            session?.roomId === roomId,
+            await calls.fetchLeftAt(roomId, ownUserId)
           )
             ? roomId
             : null
