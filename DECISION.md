@@ -5893,3 +5893,15 @@ Sentry feedback (#570, #571).
   on the dialog: the dark variables of twake-mui, no colour of its own). The
   picture is centred in the space under the header, whole, at most its own
   size.
+
+## D335. Each send of images is its own album (asked by Quentin, 2026-10-22; updates D89)
+
+Issue #567: two images sent through Attach a few seconds apart were drawn as
+one album, as D89 joined images of one person within a minute.
+
+- Each confirmed send of the attachment dialog marks its files with one id in
+  the content, `app.twake.chat.batch` (`Attachment.batch`). `groupAlbums`
+  joins two images only when their batch is the same: two sends stay two
+  bubbles, however close.
+- Images without the mark (other clients, older messages) keep the rule of
+  D89: the same person, within a minute, the same day.
