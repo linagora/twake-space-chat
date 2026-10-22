@@ -458,7 +458,9 @@
     "encrypted": "End-to-end encryption",
     "publicGroup": "Public group",
     "publicGroupHelp": "Anyone on this server can find and join the group.",
-    "publicShort": "Public"
+    "publicShort": "Public",
+    "selectedCount": "Selected users: %{count}",
+    "deselectAll": "Deselect all"
   },
   "people": {
     "none": "Nobody found"

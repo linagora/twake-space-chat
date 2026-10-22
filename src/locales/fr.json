@@ -458,7 +458,9 @@
     "encrypted": "Chiffrement de bout en bout",
     "publicGroup": "Groupe public",
     "publicGroupHelp": "Toute personne de ce serveur peut trouver et rejoindre le groupe.",
-    "publicShort": "Public"
+    "publicShort": "Public",
+    "selectedCount": "Utilisateurs sélectionnés : %{count}",
+    "deselectAll": "Tout désélectionner"
   },
   "people": {
     "none": "Personne trouvé"
