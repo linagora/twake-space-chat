@@ -5565,3 +5565,18 @@ the only way in. Figma « Folders » (44037:20025):
   the « Edit folder » page that also adds or removes the chats of the folder
   (name + ticked chats, Cancel / Save), and « Create folder » as a page
   instead of the dialog.
+
+
+## Dxxx. « Create folder » and « Edit folder » are pages of the left column, with the chats ticked (asked by Clément, 2026-10-22; updates D237)
+
+Clément asked for the rest of the Figma « Folders » (44037:20025) after the
+« ⋮ » menu.
+
+- « New folder » and the menu's « Edit » no longer open a dialog: a page takes
+  the place of the room list, with the back arrow, the folder name, a search,
+  the chats with a tick each, « Cancel » and « Create » / « Save ».
+- « Edit » shows the chats already in the folder, ticked; unticking one takes
+  it out, ticking another puts it in, and a new name renames the folder on its
+  rooms. A folder needs one chat at least (it lives in its rooms' tags).
+- Not drawn: the number of members under each chat (the room list entry does
+  not carry it).
