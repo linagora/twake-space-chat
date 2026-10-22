@@ -887,7 +887,7 @@
     "title": "Spotchat",
     "placeholder": "Cerca una conversazione, un canale o un messaggio",
     "joined": "Le tue conversazioni",
-    "directory": "Canali a cui unirsi",
+    "directory": "Gruppi a cui unirsi",
     "messages": "Messaggi",
     "join": "Unisciti · %{smart_count} membro |||| Unisciti · %{smart_count} membri",
     "joinFailed": "Impossibile unirsi a questo canale.",

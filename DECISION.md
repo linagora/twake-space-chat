@@ -5869,5 +5869,8 @@ Feedback: « New group chat » makes a room that the list then shows under
   « Groupes »), as the search already does (D238); the preview of the
   Personalize steps follows. « New group chat » keeps its name.
 - Its fold state keeps its key (`channels`): a folded section stays folded.
+- The section of the search for the public rooms is « Groups you can join »
+  (fr « Groupes à rejoindre », in place of the mixed « Channels à
+  rejoindre »).
 - The rooms of a space stay its channels (« New channel », « Channels of
   the space »).

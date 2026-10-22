@@ -887,7 +887,7 @@
     "title": "Spotchat",
     "placeholder": "Unterhaltung, Kanal oder Nachricht suchen",
     "joined": "Ihre Unterhaltungen",
-    "directory": "Kanäle zum Beitreten",
+    "directory": "Gruppen zum Beitreten",
     "messages": "Nachrichten",
     "join": "Beitreten · %{smart_count} Mitglied |||| Beitreten · %{smart_count} Mitglieder",
     "joinFailed": "Diesem Kanal konnte nicht beigetreten werden.",

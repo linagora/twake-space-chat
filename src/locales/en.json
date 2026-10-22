@@ -887,7 +887,7 @@
     "title": "Spotchat",
     "placeholder": "Search a conversation, a channel or a message",
     "joined": "Your conversations",
-    "directory": "Channels you can join",
+    "directory": "Groups you can join",
     "messages": "Messages",
     "join": "Join · %{smart_count} member |||| Join · %{smart_count} members",
     "joinFailed": "This channel could not be joined.",
