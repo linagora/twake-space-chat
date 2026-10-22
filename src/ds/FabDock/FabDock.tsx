@@ -14,7 +14,7 @@ export function FabDock({ children }: { children: ReactNode }): ReactElement {
         justifyContent: 'flex-end',
         pr: 2,
         pointerEvents: 'none',
-        '& > *': { pointerEvents: 'auto' }
+        '& > *': { pointerEvents: 'auto', boxShadow: 6 }
       }}
     >
       {children}

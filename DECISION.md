@@ -5566,6 +5566,15 @@ the only way in. Figma « Folders » (44037:20025):
   (name + ticked chats, Cancel / Save), and « Create folder » as a page
   instead of the dialog.
 
+## D307. Add members row, Permissions button and checked rows per the Library (asked by Swann, 2026-10-22; updates D256)
+
+- The « Add members » row of the members list follows « Contact list » of
+  Library Twake: a light blue 48 px avatar with the person-add icon and a
+  14 px medium label (`ds/AddRowContent`).
+- In Permissions, « Add Admins/moderators » is the ghost button of twake-mui
+  with the person-add icon, its former shadow kept (`ds/FabDock`).
+- A row whose checkbox is checked also shows the selected state (grey
+  `action.selected`), the checkbox staying checked (`ds/ListRow`).
 
 ## Dxxx. « Create folder » and « Edit folder » are pages of the left column, with the chats ticked (asked by Clément, 2026-10-22; updates D237)
 
