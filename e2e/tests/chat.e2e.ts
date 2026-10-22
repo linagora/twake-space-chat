@@ -639,6 +639,34 @@ test('a user sends an image with a caption, sees it in the timeline and opens it
       })
     )
     .toBe(true)
+  // The picture is whole and centred in the space under the header, and
+  // the viewer is dark in either scheme (#576)
+  expect(
+    await browser.evaluate(() => {
+      const viewerRoot = document.querySelector('[data-testid="image-viewer"]')
+      const img = viewerRoot?.querySelector('img')?.getBoundingClientRect()
+      const area = viewerRoot
+        ?.querySelector('img')
+        ?.parentElement?.getBoundingClientRect()
+      if (!viewerRoot || !img || !area) return null
+      const center = (a: number, b: number) => Math.round(a + b / 2)
+      return {
+        theme: viewerRoot.getAttribute('data-theme'),
+        isInside:
+          img.top >= area.top &&
+          img.bottom <= area.bottom &&
+          img.left >= area.left &&
+          img.right <= area.right,
+        isCentred:
+          Math.abs(
+            center(img.left, img.width) - center(area.left, area.width)
+          ) <= 1 &&
+          Math.abs(
+            center(img.top, img.height) - center(area.top, area.height)
+          ) <= 1
+      }
+    })
+  ).toEqual({ theme: 'dark', isInside: true, isCentred: true })
   await expectNoAxeViolations(browser)
   await viewer.getByLabel('Close').click()
   await expect(viewer).toBeHidden()

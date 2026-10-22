@@ -67,6 +67,9 @@ export function ImageViewer({
       fullScreen
       aria-labelledby={titleId}
       data-testid="image-viewer"
+      // Dark in both schemes, as the video player: a light picture keeps
+      // its edges, on the paper of the light scheme it had none
+      data-theme="dark"
     >
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, p: 1, pl: 2 }}>
         <Typography id={titleId} variant="subtitle1" noWrap sx={{ flex: 1 }}>
@@ -107,24 +110,35 @@ export function ImageViewer({
             <Icon icon={Previous} />
           </IconAction>
         ) : null}
-        {src ? (
-          <Box
-            component="img"
-            src={src}
-            alt={alt}
-            sx={{
-              display: 'block',
-              minWidth: 0,
-              flex: 1,
-              maxWidth: '100%',
-              maxHeight: '100%',
-              objectFit: 'contain',
-              mx: 'auto'
-            }}
-          />
-        ) : (
-          <Box sx={{ flex: 1 }} />
-        )}
+        {/* Centred both ways, whole, never enlarged past its own size: as
+            a flex item, the image stretched to the width and a small one
+            was blown up blurry */}
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flex: 1,
+            minWidth: 0,
+            height: '100%',
+            p: 1,
+            boxSizing: 'border-box'
+          }}
+        >
+          {src ? (
+            <Box
+              component="img"
+              src={src}
+              alt={alt}
+              sx={{
+                display: 'block',
+                maxWidth: '100%',
+                maxHeight: '100%',
+                objectFit: 'contain'
+              }}
+            />
+          ) : null}
+        </Box>
         {steps ? (
           <IconAction
             label={steps.nextLabel}

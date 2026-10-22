@@ -5849,3 +5849,13 @@ Feedback: a video showed « This kind of message cannot be shown here. ».
   name is `filename`, else the body, else its kind (« video »).
 - A message without `msgtype`, an empty text, or a file without its file
   keep the « cannot be shown » line.
+
+## Dxxx. The image viewer is dark and never enlarges a picture (asked by Quentin, 2026-10-22; updates D227)
+
+- Issue #576: in the light scheme the full-screen viewer was white, so a light
+  picture had no edge, and a small picture was blown up blurry (the image was
+  a flex item stretched to the width, then `object-fit: contain`).
+- The viewer is dark in both schemes, as the video player (`data-theme="dark"`
+  on the dialog: the dark variables of twake-mui, no colour of its own). The
+  picture is centred in the space under the header, whole, at most its own
+  size.
