@@ -16,14 +16,21 @@ export interface MessageSender {
    * `threadId`: sent as a reply of that thread; null in the main timeline.
    * `replyToId`: the message it answers (quoted); null for none.
    * `onProgress`: called as the bytes go up.
+   * `uploadId`: names the upload for `cancelAttachment`.
    */
   saveAttachment(
     roomId: string,
     file: AttachmentUpload,
     threadId: string | null,
     replyToId: string | null,
-    onProgress?: (progress: UploadProgress) => void
+    onProgress?: (progress: UploadProgress) => void,
+    uploadId?: string
   ): Promise<Result<SendAttachmentError>>
+  /**
+   * Stops that upload: its `saveAttachment` answers `cancelled`. Once the
+   * bytes are up, the message goes out anyway.
+   */
+  cancelAttachment(uploadId: string): Promise<void>
   saveMessage(
     roomId: string,
     text: string,

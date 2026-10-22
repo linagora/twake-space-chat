@@ -45,6 +45,8 @@ export class MatrixMessageSender implements MessageSender {
    */
   // ponytail: grows by one entry per message sent in the session
   readonly #serverIds = new Map<string, string>()
+  /** The uploads going up, by the id the screen gave them. */
+  readonly #uploads = new Map<string, AbortController>()
 
   constructor(client: MatrixClient, notify: () => void) {
     this.#client = client
@@ -77,13 +79,16 @@ export class MatrixMessageSender implements MessageSender {
     file: AttachmentUpload,
     threadId: string | null,
     replyToId: string | null,
-    onProgress?: (progress: UploadProgress) => void
+    onProgress?: (progress: UploadProgress) => void,
+    uploadId?: string
   ): Promise<Result<SendAttachmentError>> {
     const room = await this.#roomWhenSynced(roomId)
     if (!room) return { ok: false, error: 'room_not_found' }
     if (!room.hasEncryptionStateEvent() && !this.#isStateLoaded(room)) {
       return { ok: false, error: 'room_not_ready' }
     }
+    const abortController = new AbortController()
+    if (uploadId) this.#uploads.set(uploadId, abortController)
     try {
       await sendAttachment(
         this.#client,
@@ -93,12 +98,23 @@ export class MatrixMessageSender implements MessageSender {
         threadId,
         // A quoted message still on its way has a local id
         replyToId ? await this.sentEventId(roomId, replyToId) : null,
-        onProgress
+        onProgress,
+        abortController
       )
     } catch {
-      return { ok: false, error: 'request_failed' }
+      return {
+        ok: false,
+        error: abortController.signal.aborted ? 'cancelled' : 'request_failed'
+      }
+    } finally {
+      if (uploadId) this.#uploads.delete(uploadId)
     }
     return { ok: true }
+  }
+
+  cancelAttachment(uploadId: string): Promise<void> {
+    this.#uploads.get(uploadId)?.abort()
+    return Promise.resolve()
   }
 
   #isStateLoaded(room: ClientRoom): boolean {

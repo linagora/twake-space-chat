@@ -32,6 +32,8 @@ export interface SendAttachmentOptions {
   /** Answers that message (quoted); null for none. */
   replyToId?: string | null
   onProgress?: (progress: UploadProgress) => void
+  /** Names the upload, for `cancelAttachment`. */
+  uploadId?: string
 }
 
 export type SendAttachment = (
@@ -50,7 +52,7 @@ export function makeSendAttachment(deps: {
   return (
     roomId,
     file,
-    { input, threadId = null, replyToId = null, onProgress }
+    { input, threadId = null, replyToId = null, onProgress, uploadId }
   ) => {
     // Kind only: a file name is personal data
     const kind = computeAttachmentKind(file.mimeType)
@@ -82,13 +84,26 @@ export function makeSendAttachment(deps: {
                   : file,
                 threadId,
                 replyToId,
-                onProgress
+                onProgress,
+                uploadId
               )
       },
       errorCode => ({ name: 'attachment_send_failed', roomId, errorCode }),
       () => ({ name: 'attachment_send_succeeded', roomId, kind })
     )
   }
+}
+
+export type CancelAttachment = (uploadId: string) => Promise<void>
+
+/**
+ * Stops a file going up. Tracked by the screen with the rest of what the
+ * user gives up (`attachment_discarded`).
+ */
+export function makeCancelAttachment(deps: {
+  messageSender: Pick<MessageSender, 'cancelAttachment'>
+}): CancelAttachment {
+  return uploadId => deps.messageSender.cancelAttachment(uploadId)
 }
 
 export type OpenAttachment = (
