@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 
-import { Forbidden, Icon, PersonAdd, Trash } from '@linagora/twake-icons'
+import { Forbidden, Icon, Trash } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
@@ -9,7 +9,6 @@ import {
   List,
   ListItem,
   ListItemButton,
-  ListItemIcon,
   ListItemText,
   Typography
 } from '@linagora/twake-mui'
@@ -20,6 +19,7 @@ import {
   canManageMember,
   type RoomMemberDetail
 } from '@/domain/roomManagement'
+import { AddRowContent } from '@/ds/AddRowContent/AddRowContent'
 import { FitWidth } from '@/ds/FitWidth/FitWidth'
 import { HoverRow, Reveal } from '@/ds/HoverRow/HoverRow'
 import { IconAction } from '@/ds/IconAction/IconAction'
@@ -146,13 +146,7 @@ export function RoomMembers({
                 setIsAdding(true)
               }}
             >
-              <ListItemIcon>
-                <Icon icon={PersonAdd} color="primary" />
-              </ListItemIcon>
-              <ListItemText
-                primary={t('members.add')}
-                slotProps={{ primary: { color: 'primary' } }}
-              />
+              <AddRowContent label={t('members.add')} />
             </ListItemButton>
           </ListItem>
         ) : null}

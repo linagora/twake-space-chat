@@ -71,6 +71,10 @@ test('« Assign roles » picks members, then a role whose rights are the room th
   await showRoomInfo(fixtures)
   await openRoomEdit(fixtures, { toPermissions: true })
 
+  // Library Twake button: a real button with its icon and label
+  await expect(
+    screen.getByRole('button', { name: 'Add admin / moderator' })
+  ).toBeVisible()
   await screen.getByTestId('permissions-add').click()
   const dialog = screen.getByTestId('assign-roles')
   // The members are listed at once, before anything is typed
@@ -84,6 +88,8 @@ test('« Assign roles » picks members, then a role whose rights are the room th
   await expect(dialog.getByTestId('assign-search')).toBeInViewport()
   await member.click()
   await expect(member).toBeChecked()
+  // A ticked row shows the selected state, the tick stays
+  await expect(member).toHaveClass(/Mui-selected/)
   await expect(dialog.getByTestId('assign-picked')).toHaveCount(1)
   await dialog.getByTestId('assign-next').click()
   await screen.getByTestId('assign-moderator').check()
