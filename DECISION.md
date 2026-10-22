@@ -5839,7 +5839,7 @@ scrolled through it, above the search. `Stack sticky` now paints a band of
 the paper above itself that covers that padding: nothing shows between the
 header and the search, in every dialog of `PeopleSelect` (Add members, Assign
 roles), light and dark.
-## Dxxx. A file with an empty body is drawn, not « cannot be shown » (asked by Clément, 2026-10-21; updates D54)
+## D330. A file with an empty body is drawn, not « cannot be shown » (asked by Clément, 2026-10-21; updates D54)
 
 Feedback: a video showed « This kind of message cannot be shown here. ».
 
