@@ -39,6 +39,7 @@ import { countJumboEmoji } from '@/domain/jumboEmoji'
 import { openStreetMapUrl } from '@/domain/location'
 import { describeEmote, type Message } from '@/domain/message'
 import { parsePermalink, type ParsedPermalink } from '@/domain/permalink'
+import { extractLinks } from '@/domain/sharedContent'
 import { AudioPlayer } from '@/ds/AudioPlayer/AudioPlayer'
 import { AvatarStack } from '@/ds/AvatarStack/AvatarStack'
 import { IconAction } from '@/ds/IconAction/IconAction'
@@ -457,6 +458,9 @@ function MessageItemView({
             )
         }
       : { text: message.text, html: message.html }
+  const previewHref = extractLinks(shown.text).find(
+    href => !href.startsWith('https://matrix.to/') && parseLink(href) === null
+  )
   // A GIF of a room that has them off (D146): a notice, never downloaded
   const isHiddenGif =
     gifsOff && message.attachment !== null && isGif(message.attachment)
@@ -507,44 +511,45 @@ function MessageItemView({
       content={
         // A poll draws its question in its card
         message.undecryptable || message.notice || message.poll ? null : (
-          <RichText
-            html={shown.html}
-            text={shown.text}
-            highlight={highlight}
-            renderLinkPreview={
-              // An encrypted room never asks the homeserver about a link
-              isEncryptedRoom
-                ? undefined
-                : href => <LinkPreview roomId={roomId} href={href} />
-            }
-            onWebLinkClick={href => openCallInTwakeSpace(href, app.meetUrl)}
-            parseLink={parseLink}
-            phone={{
-              callLabel: number => t('chat.phoneCall', { number }),
-              copyLabel: t('chat.phoneCopy'),
-              onAction: action => {
-                app.tracking.trackUiAction({
-                  name: 'phone_number_used',
-                  roomId,
-                  action,
-                  input: 'pointer'
-                })
+          <>
+            <RichText
+              html={shown.html}
+              text={shown.text}
+              highlight={highlight}
+              onWebLinkClick={href => openCallInTwakeSpace(href, app.meetUrl)}
+              parseLink={parseLink}
+              phone={{
+                callLabel: number => t('chat.phoneCall', { number }),
+                copyLabel: t('chat.phoneCopy'),
+                onAction: action => {
+                  app.tracking.trackUiAction({
+                    name: 'phone_number_used',
+                    roomId,
+                    action,
+                    input: 'pointer'
+                  })
+                }
+              }}
+              onUserLinkClick={
+                onOpenProfile
+                  ? userId => {
+                      onOpenProfile(userId, 'mention')
+                    }
+                  : undefined
               }
-            }}
-            onUserLinkClick={
-              onOpenProfile
-                ? userId => {
-                    onOpenProfile(userId, 'mention')
-                  }
-                : undefined
-            }
-            onRoomLinkClick={(roomId, eventId) => {
-              void navigate(
-                `/rooms/${encodeURIComponent(roomId)}` +
-                  (eventId ? `?event=${encodeURIComponent(eventId)}` : '')
-              )
-            }}
-          />
+              onRoomLinkClick={(roomId, eventId) => {
+                void navigate(
+                  `/rooms/${encodeURIComponent(roomId)}` +
+                    (eventId ? `?event=${encodeURIComponent(eventId)}` : '')
+                )
+              }}
+            />
+            {/* The first web link, previewed as in the links of the info
+              (#568); an encrypted room never asks the homeserver (D211) */}
+            {previewHref && !isEncryptedRoom ? (
+              <LinkPreview roomId={roomId} href={previewHref} />
+            ) : null}
+          </>
         )
       }
       quote={

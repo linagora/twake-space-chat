@@ -92,7 +92,13 @@ interface OutgoingFile {
   item: StagedFile
   dimensions: MediaInfo['dimensions']
   isFailed: boolean
-  send: { caption: string; mentions: Mention[]; replyToId: string | null }
+  send: {
+    caption: string
+    mentions: Mention[]
+    replyToId: string | null
+    /** Shared by the files confirmed together: they make one album (#567). */
+    batch: string
+  }
 }
 
 // The size of a picture in a message (MessageItem): the bubble keeps it
@@ -171,6 +177,7 @@ export function useAttachmentSender(
         data: new Uint8Array(await file.arrayBuffer()),
         caption: entry.send.caption,
         captionMentions: entry.send.mentions,
+        batch: entry.send.batch,
         ...(await entry.item.info)
       },
       {
@@ -253,14 +260,15 @@ export function useAttachmentSender(
     item: StagedFile,
     caption: string,
     mentions: Mention[],
-    replyToId: string | null
+    replyToId: string | null,
+    batch: string
   ): void => {
     const entry: OutgoingFile = {
       id: crypto.randomUUID(),
       item,
       dimensions: null,
       isFailed: false,
-      send: { caption, mentions, replyToId }
+      send: { caption, mentions, replyToId, batch }
     }
     setOutgoing(list => [...list, entry])
     void item.info.then(({ dimensions }) => {
@@ -317,13 +325,15 @@ export function useAttachmentSender(
     const replyToId = reply?.id ?? null
     if (replyToId) reply?.clear()
     setStaged([])
+    const batch = crypto.randomUUID()
     staged.forEach((item, index) => {
       const isLast = index === staged.length - 1
       queue(
         item,
         isLast ? caption : '',
         isLast ? pickedMentions(picked) : [],
-        index === 0 ? replyToId : null
+        index === 0 ? replyToId : null,
+        batch
       )
     })
   }

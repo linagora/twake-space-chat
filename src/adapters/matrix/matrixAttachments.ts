@@ -24,6 +24,8 @@ const UNKNOWN_MIME_TYPE = 'application/octet-stream'
 // send and read
 const VOICE_KEY = 'org.matrix.msc3245.voice'
 const AUDIO_KEY = 'org.matrix.msc1767.audio'
+// The files confirmed together in one send (#567): Matrix has no album
+const BATCH_KEY = 'app.twake.chat.batch'
 
 interface EncryptedFile extends Record<string, unknown> {
   url: string
@@ -83,6 +85,9 @@ export function readAttachment(event: MatrixEvent): Attachment | null {
         : null,
     ...(msgtype === 'm.audio' && isRecord(content[VOICE_KEY])
       ? { voice: { waveform: readWaveform(content[AUDIO_KEY]) } }
+      : {}),
+    ...(typeof content[BATCH_KEY] === 'string'
+      ? { batch: content[BATCH_KEY] }
       : {})
   }
 }
@@ -205,6 +210,7 @@ function buildContent(file: AttachmentUpload): Record<string, unknown> {
     msgtype: `m.${computeAttachmentKind(file.mimeType)}`,
     ...mentioned,
     ...text,
+    ...(file.batch && { [BATCH_KEY]: file.batch }),
     info
   }
 }
