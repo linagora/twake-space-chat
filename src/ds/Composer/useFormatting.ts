@@ -10,14 +10,16 @@ import {
   type TextFormat
 } from './applyFormat'
 
-// On one line with the Scribe, the arrow unfolds the others
+// On one line with the Scribe, the arrow unfolds the others; code and code
+// block side by side, as in Slack
 const MAIN_FORMATS: ReadonlySet<TextFormat> = new Set([
   'bold',
   'italic',
   'strike',
   'link',
   'bullet_list',
-  'code'
+  'code',
+  'code_block'
 ])
 
 export const IS_MAC =

@@ -5850,6 +5850,16 @@ Feedback: a video showed « This kind of message cannot be shown here. ».
 - A message without `msgtype`, an empty text, or a file without its file
   keep the « cannot be shown » line.
 
+## D331. Code block beside code in the formatting bar (asked by Clément, 2026-10-22; updates D35)
+
+Feedback: the `<>` button wrote single backticks, where a code block was
+expected; the code block button hid behind the arrow.
+
+- The code block button joins the main formats, beside inline code, as in
+  Slack: it opens the code card of D35 at once.
+- Inline code keeps its backticks in the field: the text stays Markdown
+  (D35, no rich editor).
+
 ## Dxxx. A link is previewed under its message, no longer on hover (asked by Quentin, 2026-10-22; updates the hover preview of 94f51a7 and D211)
 
 Issue #568: a link sent showed its preview in the Links tab of the info but

@@ -23,8 +23,10 @@ test('a user formats a message from the toolbar and sends a code block', async f
   // The formats wait folded behind the tab over the field
   await expect(screen.getByTestId('composer-formatting')).toBeHidden()
   await screen.getByTestId('composer-formatting-toggle').click()
-  // The main formats on one line; the arrow unfolds the others
-  await expect(screen.getByTestId('format-code_block')).toBeHidden()
+  // The main formats on one line, code block beside code as in Slack; the
+  // arrow unfolds the others
+  await expect(screen.getByTestId('format-code_block')).toBeVisible()
+  await expect(screen.getByTestId('format-quote')).toBeHidden()
   await screen.getByTestId('composer-formatting-more').click()
   // Nothing selected: the marks go around the caret
   await input.click()
