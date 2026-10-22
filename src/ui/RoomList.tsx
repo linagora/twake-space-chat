@@ -74,7 +74,7 @@ import {
 import { useDisplayPreferences } from './displayPreferences'
 import { draftKey, readDraft, useDraftsVersion } from './drafts'
 import { describeTyping } from './format'
-import { roomListQuery, syncStateQuery } from './queries'
+import { permissionsQuery, roomListQuery, syncStateQuery } from './queries'
 import { matchesRoom, roomLabel } from './rankRooms'
 import { roomBadgeKind } from './roomBadgeKind'
 import { describeLastMessage, describeTime, excerptAround } from './roomRowText'
@@ -281,11 +281,20 @@ export function RoomList(): ReactElement {
     }
   })
   const matches = (entry: RoomListEntry): boolean => matchesRoom(entry, needle)
-  // The sub-spaces of the user's spaces they may join without an invitation,
-  // not joined yet: shown under their space, a press joins them (D202)
   const spaceIds = entries
     .filter(entry => entry.room.isSpace)
     .map(entry => entry.room.id)
+  // The spaces the user may add a room to (`m.space.child`)
+  const spacePermissions = useQueries({
+    queries: spaceIds.map(id => permissionsQuery(app, accountKey, id))
+  })
+  const addableSpaces = new Set(
+    spaceIds.filter(
+      (_, index) => spacePermissions[index]?.data?.canAddChildren === true
+    )
+  )
+  // The sub-spaces of the user's spaces they may join without an invitation,
+  // not joined yet: shown under their space, a press joins them (D202)
   const spaceChildren = useQueries({
     queries: spaceIds.map(spaceId => ({
       queryKey: ['spaceChildren', accountKey, spaceId],
@@ -490,8 +499,9 @@ export function RoomList(): ReactElement {
               }
             }
           : undefined,
-        // A subspace of a space at the top, left of its menu
-        depth === 0 ? (
+        // A subspace of a space at the top, left of its menu, for whoever
+        // may add a room to it (`m.space.child`): never a refusal at the end
+        depth === 0 && addableSpaces.has(id) ? (
           <IconAction
             size="small"
             label={t('rooms.addSubspaceTo', { name: name || id })}

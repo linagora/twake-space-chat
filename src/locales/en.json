@@ -609,6 +609,7 @@
     "mailSent": "E-mail sent",
     "mailDraft": "E-mail saved in your Twake Mail drafts",
     "addContact": "Add to contacts",
+    "contactAdded": "%{name} added to your contacts",
     "removeContact": "Remove from contacts",
     "shareContact": "Share contact",
     "sharedChats": "Chats in common",

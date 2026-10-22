@@ -609,6 +609,7 @@
     "mailSent": "E-mail envoyé",
     "mailDraft": "E-mail enregistré dans vos brouillons Twake Mail",
     "addContact": "Ajouter aux contacts",
+    "contactAdded": "%{name} ajouté à vos contacts",
     "removeContact": "Retirer des contacts",
     "shareContact": "Partager le contact",
     "sharedChats": "Discussions en commun",

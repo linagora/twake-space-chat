@@ -69,7 +69,9 @@ function moveBetweenMessages(event: KeyboardEvent<HTMLDivElement>): void {
   // Typing, menus and toolbars keep their own arrows
   if (
     !step ||
-    target.closest('input, textarea, [role="menu"], [role="toolbar"]')
+    target.closest(
+      'input, textarea, [role="textbox"], [role="menu"], [role="toolbar"]'
+    )
   ) {
     return
   }

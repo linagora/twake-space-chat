@@ -19,11 +19,11 @@ test('pasting an address over a selection makes it a link', async fixtures => {
   await input.click()
   await input.pressSequentially('read the docs')
   // Select « docs » (the last four characters), then paste an address
+  for (let step = 0; step < 4; step += 1) await input.press('Shift+ArrowLeft')
   await browser.evaluate(() => {
-    const field = document.querySelector<HTMLTextAreaElement>(
+    const field = document.querySelector<HTMLElement>(
       '[data-testid="composer-input"]'
     )
-    field?.setSelectionRange(9, 13)
     const data = new DataTransfer()
     data.setData('text/plain', 'https://example.org/docs')
     field?.dispatchEvent(
@@ -35,7 +35,7 @@ test('pasting an address over a selection makes it a link', async fixtures => {
     )
     return true
   })
-  await expect(input).toHaveValue('read the [docs](https://example.org/docs)')
+  await expect(input).toHaveText('read the [docs](https://example.org/docs)')
 })
 
 test('the Link button asks for the text and the address, and edits a link', async fixtures => {
@@ -47,12 +47,7 @@ test('the Link button asks for the text and the address, and edits a link', asyn
   const input = screen.getByTestId('composer-input')
   await input.click()
   await input.pressSequentially('read the docs')
-  await browser.evaluate(() => {
-    document
-      .querySelector<HTMLTextAreaElement>('[data-testid="composer-input"]')
-      ?.setSelectionRange(9, 13)
-    return true
-  })
+  for (let step = 0; step < 4; step += 1) await input.press('Shift+ArrowLeft')
   await screen.getByTestId('composer-formatting-toggle').click()
   await screen.getByTestId('format-link').click()
   // The selection is the text; a wrong address keeps « Add » disabled
@@ -62,23 +57,19 @@ test('the Link button asks for the text and the address, and edits a link', asyn
   // Escape gives the focus back to the composer
   await browser.keyboard.press('Escape')
   await expect(input).toBeFocused()
-  await expect(input).toHaveValue('read the docs')
+  await expect(input).toHaveText('read the docs')
 
   await screen.getByTestId('format-link').click()
   await screen.getByTestId('link-url').fill('www.example.org/docs')
   await screen.getByTestId('link-confirm').click()
-  await expect(input).toHaveValue(
+  await expect(input).toHaveText(
     'read the [docs](https://www.example.org/docs)'
   )
   await expect(input).toBeFocused()
 
   // The caret in the link: the dialog opens with its values and replaces it
-  await browser.evaluate(() => {
-    document
-      .querySelector<HTMLTextAreaElement>('[data-testid="composer-input"]')
-      ?.setSelectionRange(12, 12)
-    return true
-  })
+  // From the end of « read the [docs](https://www.example.org/docs) »
+  for (let step = 0; step < 33; step += 1) await input.press('ArrowLeft')
   await screen.getByTestId('format-link').click()
   await expect(screen.getByTestId('link-text')).toHaveValue('docs')
   await expect(screen.getByTestId('link-url')).toHaveValue(
@@ -86,7 +77,7 @@ test('the Link button asks for the text and the address, and edits a link', asyn
   )
   await screen.getByTestId('link-text').fill('the docs')
   await screen.getByTestId('link-confirm').click()
-  await expect(input).toHaveValue(
+  await expect(input).toHaveText(
     'read the [the docs](https://www.example.org/docs)'
   )
 

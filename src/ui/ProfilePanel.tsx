@@ -20,6 +20,7 @@ import {
   ListItemText,
   Menu,
   MenuItem,
+  Snackbar,
   TextField,
   Typography
 } from '@linagora/twake-mui'
@@ -99,6 +100,7 @@ export function ProfilePanel({
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [problem, setProblem] = useState<string | null>(null)
+  const [isContactAdded, setIsContactAdded] = useState(false)
   const [isRemoving, setIsRemoving] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [isPhotoLarge, setIsPhotoLarge] = useState(false)
@@ -200,6 +202,8 @@ export function ProfilePanel({
     onSuccess: result => {
       if (result?.ok === false) report(result.error)
       else {
+        // Said aloud: the row of the menu alone changes otherwise
+        if (result && contactId === undefined) setIsContactAdded(true)
         void queryClient.invalidateQueries({
           queryKey: addressBookQuery(app, accountKey).queryKey
         })
@@ -545,6 +549,16 @@ export function ProfilePanel({
           />
         </>
       ) : null}
+      <Snackbar
+        open={isContactAdded}
+        autoHideDuration={4000}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        message={t('profile.contactAdded', { name })}
+        data-testid="contact-added"
+        onClose={() => {
+          setIsContactAdded(false)
+        }}
+      />
     </Stack>
   )
 }
