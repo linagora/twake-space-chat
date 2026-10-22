@@ -16,6 +16,8 @@ export interface Attachment {
   duration: number | null
   /** A voice message (MSC3245); absent for any other file. */
   voice?: VoiceInfo
+  /** Names the files sent together by this app (#567); absent from other clients. */
+  batch?: string
 }
 
 /** What a voice message carries besides its sound (D54). */
@@ -96,6 +98,8 @@ export interface AttachmentUpload {
   captionMentions?: readonly Mention[]
   /** Sends the file as a voice message (D54). */
   voice?: VoiceInfo
+  /** Names the files sent together, so that they show as one album (#567). */
+  batch?: string
 }
 
 /** How far an upload is; `total` is the size of the file. */

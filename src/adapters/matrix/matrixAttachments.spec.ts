@@ -126,6 +126,21 @@ describe('readAttachment', () => {
     expect(attachment?.voice).toEqual({ waveform: [10, 1024] })
   })
 
+  it('reads back the send a file belongs to (#567)', async () => {
+    const content = (await sendInClear({ ...FILE, batch: 'b1' })) as Record<
+      string,
+      unknown
+    >
+    const event = new MatrixEvent({
+      type: 'm.room.message',
+      event_id: '$i',
+      content: { ...content, url: 'mxc://a/b' }
+    })
+
+    expect(readAttachment(event)?.batch).toBe('b1')
+    expect(readAttachment(audio({}))?.batch).toBeUndefined()
+  })
+
   it('reads an audio file without the voice mark as a plain file', () => {
     expect(readAttachment(audio({}))?.voice).toBeUndefined()
   })

@@ -203,7 +203,8 @@ function isAlbumImage(message: Message, hidesGifs: boolean): boolean {
 /**
  * The messages in runs: the images one person sent together (within a
  * minute, the same day) make one run, an album; any other message is a run
- * of its own. As the composer sends them (D89), only the first image may
+ * of its own. Images this app sent carry the send they belong to: only those
+ * of the same send join (#567), two sends a second apart stay two bubbles. As the composer sends them (D89), only the first image may
  * answer a message and only the last may carry a caption. `breakBefore`
  * starts a new run, as the first unread; `hidesGifs` (D146) keeps every GIF
  * out of an album.
@@ -227,6 +228,7 @@ export function groupAlbums(
       (previous.replyTo === null || run.length === 1) &&
       isAlbumImage(message, hidesGifs) &&
       message.replyTo === null &&
+      previous.attachment?.batch === message.attachment?.batch &&
       previous.senderId === message.senderId &&
       message.sentAt - previous.sentAt <= ALBUM_GAP_MS &&
       !startsDay(messages, index)

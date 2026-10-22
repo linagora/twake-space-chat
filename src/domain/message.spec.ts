@@ -193,6 +193,26 @@ describe('groupAlbums', () => {
     ).toEqual([['caption'], ['a'], ['bob'], ['late'], ['text']])
   })
 
+  it('keeps two sends apart, however close (#567)', () => {
+    const sent = (id: string, batch: string): Message => {
+      const message = image(id)
+      return {
+        ...message,
+        attachment: message.attachment && { ...message.attachment, batch }
+      }
+    }
+    expect(
+      ids(
+        groupAlbums([
+          sent('a', 'one'),
+          sent('b', 'one'),
+          sent('c', 'two'),
+          image('other client')
+        ])
+      )
+    ).toEqual([['a', 'b'], ['c'], ['other client']])
+  })
+
   it('starts again at the first unread and after ten images', () => {
     const many = Array.from({ length: 12 }, (_, index) =>
       image(`i${String(index)}`)
