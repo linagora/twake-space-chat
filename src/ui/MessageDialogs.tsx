@@ -12,8 +12,7 @@ import {
   ListItem,
   ListItemAvatar,
   ListItemText,
-  TextField,
-  Typography
+  TextField
 } from '@linagora/twake-mui'
 
 import { isGif } from '@/domain/attachment'
@@ -34,7 +33,7 @@ import { useI18n } from './useI18n'
 
 /** What a message dialog is about; null: none open. */
 export type MessageDialog = {
-  kind: 'report' | 'forward' | 'versions' | 'readers'
+  kind: 'report' | 'forward' | 'versions'
   message: Message
 } | null
 
@@ -70,8 +69,6 @@ export function MessageDialogs({
       )
     case 'versions':
       return <VersionsDialog {...props} />
-    case 'readers':
-      return <ReadersDialog {...props} />
   }
 }
 
@@ -314,44 +311,6 @@ function VersionsDialog({
             </ListItem>
           ))}
         </List>
-      </DialogContent>
-      <DialogActions></DialogActions>
-    </Dialog>
-  )
-}
-
-function ReadersDialog({
-  roomId,
-  message,
-  onClose
-}: DialogProps): ReactElement {
-  const { t } = useI18n()
-  const { app, accountKey } = useChatApp()
-  const titleId = useId()
-  const { data: readers } = useQuery({
-    queryKey: ['messageReaders', accountKey, roomId, message.id],
-    queryFn: () =>
-      app.messages.fetchMessageReaders(roomId, message.id, 'pointer')
-  })
-  return (
-    <Dialog open size="small" aria-labelledby={titleId} onClose={onClose}>
-      <ClosableDialogTitle id={titleId} onClose={onClose}>
-        {t('chat.readersTitle')}
-      </ClosableDialogTitle>
-      <DialogContent>
-        {readers?.length === 0 ? (
-          <Typography variant="body2" color="text.secondary">
-            {t('chat.noReaders')}
-          </Typography>
-        ) : (
-          <List dense data-testid="message-readers">
-            {(readers ?? []).map(reader => (
-              <ListItem key={reader.userId}>
-                <ListItemText primary={reader.name} secondary={reader.userId} />
-              </ListItem>
-            ))}
-          </List>
-        )}
       </DialogContent>
       <DialogActions></DialogActions>
     </Dialog>

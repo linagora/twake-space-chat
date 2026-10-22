@@ -10,6 +10,8 @@ import {
 
 import { Box, Typography } from '@linagora/twake-mui'
 
+import { useDense } from '@/ds/Density/Density'
+
 import { visuallyHidden } from '../visuallyHidden'
 
 export interface PaneHeaderProps {
@@ -72,6 +74,7 @@ export function PaneHeader({
 }: PaneHeaderProps): ReactElement {
   const heading = useRef<HTMLHeadingElement>(null)
   const actionId = useId()
+  const isDense = useDense()
   useEffect(() => {
     if (focusKey !== undefined) heading.current?.focus({ preventScroll: true })
   }, [focusKey])
@@ -88,9 +91,9 @@ export function PaneHeader({
         ...(isTitleHidden
           ? { justifyContent: 'flex-end', pt: 1 }
           : isSidebar
-            ? { py: 1.5 }
+            ? { py: isDense ? 0.75 : 1.5 }
             : {
-                minHeight: 56,
+                minHeight: isDense ? 44 : 56,
                 backgroundColor: 'background.paper',
                 borderBottom: 1,
                 borderColor: 'divider'

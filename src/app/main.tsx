@@ -11,6 +11,7 @@ import {
   TwakeMuiThemeProvider
 } from '@linagora/twake-mui'
 
+import { DensityProvider } from '@/ds/Density/Density'
 import { App } from '@/ui/App'
 import { useDisplayPreferences } from '@/ui/displayPreferences'
 import { followSystemByDefault } from '@/ui/useThemeMode'
@@ -50,7 +51,8 @@ const queryClient = new QueryClient({
 
 function Root(): ReactElement {
   // The language chosen in the settings, or the one of the browser
-  const { language, wallpaper, grayscale, textSize } = useDisplayPreferences()
+  const { language, wallpaper, grayscale, textSize, density } =
+    useDisplayPreferences()
   const lang =
     language === 'auto' ? findPreferredLanguage(navigator.language) : language
   useEffect(() => {
@@ -72,7 +74,9 @@ function Root(): ReactElement {
           <I18nProvider lang={lang}>
             <QueryClientProvider client={queryClient}>
               <SessionProvider config={config}>
-                <App config={config} />
+                <DensityProvider compact={density === 'compact'}>
+                  <App config={config} />
+                </DensityProvider>
               </SessionProvider>
             </QueryClientProvider>
           </I18nProvider>

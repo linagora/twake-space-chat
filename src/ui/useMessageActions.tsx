@@ -56,7 +56,6 @@ export interface MessageActions {
   onReport?: () => void
   /** Only for a corrected message: its earlier versions. */
   onShowVersions?: () => void
-  onShowReaders: () => void
   /** The message is pinned in the room: its bubble shows a pin. */
   isPinned: boolean
   /** Absent when the user may not pin in this room. */
@@ -293,9 +292,6 @@ export function useMessageActions(
               setMessageDialog({ kind: 'versions', message })
             }
           : undefined,
-        onShowReaders: () => {
-          setMessageDialog({ kind: 'readers', message })
-        },
         save: {
           isSaved: savedKey.split(' ').includes(message.id),
           onToggle: () => {

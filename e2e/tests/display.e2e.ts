@@ -27,7 +27,16 @@ test('a user picks a 24-hour clock and a compact layout', async fixtures => {
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('clock-24h').click()
+  const settingsRow = screen.getByTestId('open-appearance')
+  const comfortable = (await settingsRow.boundingBox())?.height ?? 0
   await screen.getByTestId('density-compact').click()
+  // Compact tightens the settings too (D328), never under a 24 px target
+  await expect
+    .poll(async () => (await settingsRow.boundingBox())?.height ?? 0)
+    .toBeLessThan(comfortable)
+  expect((await settingsRow.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(
+    24
+  )
   // The order of the room list lives here too, not above the list
   await screen.getByTestId('order-sections').click()
   await expect(screen.getByTestId('clock-24h')).toBeChecked()
