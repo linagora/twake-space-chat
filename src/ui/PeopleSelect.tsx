@@ -27,7 +27,8 @@ export type PickedPeople = ReadonlyMap<
  * `people` by `query`, which it owns, so that a source may search a server.
  *
  * With `isSingle`, picking a person replaces the one picked. With
- * `allowTypedId`, a Matrix id typed in full is offered as a person.
+ * `allowTypedId`, a Matrix id typed in full is offered as a person. Picking
+ * a row clears the search.
  */
 export function PeopleSelect({
   people,
@@ -174,6 +175,8 @@ export function PeopleSelect({
               name: contact.displayName,
               avatarUrl: contact.avatarUrl
             })
+            // The search is spent: the field is ready for the next person
+            if (query !== '') onQueryChange('')
           }
         })}
         isDetailed

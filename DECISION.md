@@ -5875,3 +5875,12 @@ backticks around the text.
   the chip steps out of it before moving, as in Slack.
 - A paste gives plain text only; text dropped on the field is refused; a
   change of the chips empties the undo of the browser.
+## D333. A pick clears the people search; « Add to contacts » shows a toast (asked by Quentin, 2026-10-22; updates D187, D186)
+
+Sentry feedback (#570, #571).
+
+- `PeopleSelect`, the one picker of people, empties its search once a row is
+  picked, in every picker (new group, direct chat, Add members, Assign roles).
+- Adding a person to the contacts, from the « … » of their profile or the
+  banner of a direct message, shows « <name> added to your contacts » at the
+  bottom for 4 s.
