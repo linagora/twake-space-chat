@@ -5684,7 +5684,7 @@ of the « … » menu is gone.
   data port through the adapter, worker and fakes, and the workshop leaves its
   priority open.
 
-## Dxxx. Activity is a bell in the chat list; « Create folder » is a round chip (workshop Taya, Diana, Quentin + Clément, 2026-10-22; updates D182, D285, D308)
+## D318. Activity is a bell in the chat list; « Create folder » is a round chip (workshop Taya, Diana, Quentin + Clément, 2026-10-22; updates D182, D285, D308)
 
 - Activity leaves the bottom bar, which keeps Contacts, Chat and Settings. A
   bell (`ds/IconAction`, name « Activity ») takes the place of the « New
