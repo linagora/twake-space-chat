@@ -1196,7 +1196,10 @@
     "taken": "Un dossier porte déjà ce nom",
     "failed": "Le dossier n’a pas pu être enregistré. Réessayez.",
     "delete": "Supprimer le dossier",
-    "menu": "Renommer ou supprimer"
+    "menu": "Renommer ou supprimer",
+    "deleteTitle": "Supprimer ce dossier ?",
+    "deleteText": "Les discussions qu’il contient restent en place.",
+    "deleted": "Dossier supprimé"
   },
   "personalize": {
     "title": "Personnalisez Twake Chat",

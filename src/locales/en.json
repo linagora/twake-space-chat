@@ -1196,7 +1196,10 @@
     "taken": "A folder has this name already",
     "failed": "The folder could not be saved. Try again.",
     "delete": "Delete folder",
-    "menu": "Rename or delete"
+    "menu": "Rename or delete",
+    "deleteTitle": "Delete this folder?",
+    "deleteText": "The chats in it stay where they are.",
+    "deleted": "Folder deleted"
   },
   "personalize": {
     "title": "Make Twake Chat yours",

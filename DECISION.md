@@ -5533,3 +5533,19 @@ with a confirmation).
 ## D303. Settings pages follow the hierarchy of Notifications (asked by Swann, 2026-10-21; updates D32)
 
 Every settings page uses the layout of the Notifications page: the page title, bold section headings (`SettingsSection` in `src/ds/SettingsSection`), regular labels with their control first, a small muted helper (`SettingHelper`) under the setting it explains, sections 16 px apart and controls 8 px under their heading. The list of settings draws its icons in the secondary text colour, and the chosen item on the select state (`action.selected`) with the primary blue for icon and label.
+
+
+## Dxxx. The folder chip has a « ⋮ » menu; Delete asks first and says it is done (asked by Bob, 2026-10-22; updates D237)
+
+Bob (designer): « how to rename or delete folder? » The right click of D237 was
+the only way in. Figma « Folders » (44037:20025):
+
+- The chosen folder chip shows a « ⋮ » at its end; it opens the menu with
+  « Edit » and « Delete » (icons, Delete in red). The right click and the menu
+  key on the chip still open it. Other chips show no « ⋮ ».
+- « Delete » opens a confirmation (« Delete this folder? », the chats stay
+  where they are), then a snackbar « Folder deleted ».
+- « Edit » is still the rename dialog (D237). Not done, shown by the design:
+  the « Edit folder » page that also adds or removes the chats of the folder
+  (name + ticked chats, Cancel / Save), and « Create folder » as a page
+  instead of the dialog.
