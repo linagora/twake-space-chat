@@ -14,7 +14,7 @@ import {
   Icon,
   Lock,
   Previous,
-  Shield
+  Key
 } from '@linagora/twake-icons'
 import {
   Alert,
@@ -326,7 +326,7 @@ export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
                           <ToggleRow
                             label={t('create.encrypted')}
                             help={t('info.encryptedHelp')}
-                            icon={<Icon icon={Shield} size={20} />}
+                            icon={<Icon icon={Key} size={20} />}
                             checked={isEncrypted}
                             disabled={isPublic}
                             data-testid="create-encrypted"

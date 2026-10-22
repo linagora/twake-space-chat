@@ -205,7 +205,7 @@ test('the preview of a code block is its first line of code, not an empty line',
   })
 })
 
-test('an encrypted room shows a shield beside its name, a clear one none', async fixtures => {
+test('an encrypted room shows a key beside its name, a clear one none', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   const secret = `Sealed ${stamp}`

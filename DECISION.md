@@ -5780,3 +5780,9 @@ it, Alice got an incoming call. It should simply end the call.
   now says it: the empty call membership of the user is stamped when they
   left (`fetchLeftAt`); someone who joined the call before that stays in it
   and does not ring; one who joins after it is a new call.
+## D325. Encrypted indicator: a key, not a shield (workshop Taya, Diana, Quentin, 2026-10-22; updates D275)
+
+- The encrypted chat indicator keeps its place (after the name in the room
+  list, the « Encrypted » switches of the create and info panels), but its
+  symbol is the `Key` icon of `@linagora/twake-icons` in place of `Shield`.
+  The security-key line of the identity change is unchanged.
