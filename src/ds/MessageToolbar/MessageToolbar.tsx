@@ -14,6 +14,7 @@ import {
   Divider,
   ListItemIcon,
   ListItemText,
+  Menu,
   MenuItem,
   MenuList,
   Paper,
@@ -21,6 +22,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { ExpandMore } from '@/ds/icons'
 
 export interface MessageToolbarAction {
   label: string
@@ -114,6 +116,15 @@ export function MessageToolbar({
   )
 }
 
+/** A row of a submenu: a person, a press opens what it leads to. */
+export interface MessageToolbarSubmenuRow {
+  key: string
+  label: string
+  secondary?: string
+  avatar: ReactNode
+  onClick: () => void
+}
+
 export interface MessageToolbarMenuItem {
   label: string
   /** Every item has one. */
@@ -125,6 +136,14 @@ export interface MessageToolbarMenuItem {
   startsSection?: boolean
   /** The item opens a dialog. */
   'aria-haspopup'?: 'dialog'
+  /** The item opens a submenu (arrow right, press or hover) with these rows. */
+  submenu?: {
+    /** Names the submenu for screen readers. */
+    label: string
+    rows: readonly MessageToolbarSubmenuRow[]
+    /** Drawn at the end of the item, before its chevron. */
+    trailing?: ReactNode
+  }
   'data-testid'?: string
 }
 
@@ -156,44 +175,113 @@ export function MessageToolbarMenu({
   align?: 'left' | 'right'
 }): ReactElement {
   const isAbove = placement === 'above'
+  const [sub, setSub] = useState<{
+    item: MessageToolbarMenuItem
+    anchor: HTMLElement
+  } | null>(null)
   const list = (
-    <MenuList id={id} dense sx={{ p: 0 }}>
-      {items.flatMap(item => [
-        item.startsSection ? (
-          <Divider key={`${item.label}-line`} component="li" sx={{ my: 0.5 }} />
-        ) : null,
-        <MenuItem
-          key={item.label}
-          aria-haspopup={item['aria-haspopup']}
-          data-testid={item['data-testid']}
-          onClick={() => {
-            onClose()
-            item.onClick()
-          }}
-          sx={{
-            borderRadius: 1.5,
-            minHeight: 32,
-            typography: 'body2',
-            color: item.isDestructive ? 'error.main' : undefined,
-            // twake-mui sizes the icon column to its icon, and greys it
-            // with a rule of its own, which only a rule here outranks
-            '& .MuiListItemIcon-root': {
-              width: 16,
-              flexShrink: 0,
-              color: item.isDestructive ? 'error.main' : 'text.secondary',
-              // The icons of the library set their own colour and fill
-              ...(item.isDestructive && {
-                '& svg': { color: 'inherit' },
-                '& svg, & svg *': { fill: 'currentColor' }
-              })
-            }
-          }}
-        >
-          <ListItemIcon aria-hidden>{item.icon}</ListItemIcon>
-          <ListItemText disableTypography>{item.label}</ListItemText>
-        </MenuItem>
-      ])}
-    </MenuList>
+    <>
+      <MenuList id={id} dense sx={{ p: 0 }}>
+        {items.flatMap(item => [
+          item.startsSection ? (
+            <Divider
+              key={`${item.label}-line`}
+              component="li"
+              sx={{ my: 0.5 }}
+            />
+          ) : null,
+          <MenuItem
+            key={item.label}
+            aria-haspopup={item.submenu ? 'menu' : item['aria-haspopup']}
+            aria-expanded={item.submenu ? sub?.item === item : undefined}
+            data-testid={item['data-testid']}
+            onClick={event => {
+              if (item.submenu) {
+                setSub({ item, anchor: event.currentTarget })
+                return
+              }
+              onClose()
+              item.onClick()
+            }}
+            onMouseEnter={event => {
+              if (item.submenu) setSub({ item, anchor: event.currentTarget })
+            }}
+            onKeyDown={event => {
+              if (item.submenu && event.key === 'ArrowRight') {
+                event.preventDefault()
+                setSub({ item, anchor: event.currentTarget })
+              }
+            }}
+            sx={{
+              borderRadius: 1.5,
+              minHeight: 32,
+              typography: 'body2',
+              color: item.isDestructive ? 'error.main' : undefined,
+              // twake-mui sizes the icon column to its icon, and greys it
+              // with a rule of its own, which only a rule here outranks
+              '& .MuiListItemIcon-root': {
+                width: 16,
+                flexShrink: 0,
+                color: item.isDestructive ? 'error.main' : 'text.secondary',
+                // The icons of the library set their own colour and fill
+                ...(item.isDestructive && {
+                  '& svg': { color: 'inherit' },
+                  '& svg, & svg *': { fill: 'currentColor' }
+                })
+              }
+            }}
+          >
+            <ListItemIcon aria-hidden>{item.icon}</ListItemIcon>
+            <ListItemText disableTypography>{item.label}</ListItemText>
+            {item.submenu ? (
+              <>
+                {item.submenu.trailing}
+                <ExpandMore
+                  width={16}
+                  height={16}
+                  fill="currentColor"
+                  aria-hidden
+                  style={{ transform: 'rotate(-90deg)', marginLeft: 4 }}
+                />
+              </>
+            ) : null}
+          </MenuItem>
+        ])}
+      </MenuList>
+      <Menu
+        anchorEl={sub?.anchor}
+        open={sub !== null}
+        onClose={() => {
+          setSub(null)
+        }}
+        anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+        slotProps={{ list: { 'aria-label': sub?.item.submenu?.label } }}
+      >
+        {(sub?.item.submenu?.rows ?? []).map(row => (
+          <MenuItem
+            key={row.key}
+            data-testid="message-seen-row"
+            onClick={() => {
+              setSub(null)
+              onClose()
+              row.onClick()
+            }}
+            // Arrow left is the way back, as Escape
+            onKeyDown={event => {
+              if (event.key === 'ArrowLeft') setSub(null)
+            }}
+          >
+            <ListItemIcon>{row.avatar}</ListItemIcon>
+            <ListItemText
+              primary={row.label}
+              secondary={row.secondary}
+              slotProps={{ primary: { variant: 'body2' } }}
+            />
+          </MenuItem>
+        ))}
+      </Menu>
+    </>
   )
   return (
     <Popover

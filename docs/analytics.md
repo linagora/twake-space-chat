@@ -77,7 +77,7 @@ autocapture and no session recording. Page views carry the route pattern
 
 | Property | Type | Values |
 |---|---|---|
-| `input` | enum | `pointer`, `keyboard`, `touch`: how the user triggered the action |
+| `input` | enum | `pointer`, `keyboard`, `touch`, `auto` (the app, as the other left a direct call): how the action was triggered |
 | `roomId` | string | the Matrix room id (`!opaque:server`): an id, not a name |
 | `errorCode` | string | a code of the app or of the server (`request_failed`, `M_FORBIDDEN`...), never a message |
 
@@ -150,7 +150,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `activity_reaction_opened` | A message opened from a reaction in the activity view | `roomId`, `input` |
 | `activity_filter_changed` | A chip of the activity view chosen (D179) | `filter`, `input` |
 | `display_setting_changed` | A display setting of this device: clock, compact layout | `setting`: `clock`, `density`, `room_order` (the order of the room list), `text_size` (`small`, `normal`, `large`), `bubble_align` (`own-right`, `left`), `language`, `do_not_disturb` (no window for an incoming call), `wallpaper` (`default`, `none`), `grayscale` (the app in shades of grey), `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `recent`, `sections`, a language code, a wallpaper, `true`, `false`), `input` |
-| `attachment_discarded` | The files about to be sent are given up, in the dialog shown before sending | `roomId`, `input` |
+| `attachment_discarded` | The files about to be sent are given up, in the dialog shown before sending, or a file going up is stopped, or one that failed is dropped | `roomId`, `input` |
 | `profile_opened` | The profile of a person is opened | `roomId`, `source`: `author`, `mention`, `warning`, `account_menu` (« My profile »), `header_menu` (« View contact »), `input` |
 | `analytics_consent_given` | The user says yes to the measurement | `input` |
 
@@ -183,7 +183,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `message_saved` | A message saved for the user alone, or forgotten | `roomId`, `isSaved`: boolean, `input` |
 | `message_save_failed` | | `roomId`, `errorCode` |
 | `message_history_opened` | The earlier versions of a corrected message | `roomId`, `versionCount`: number, `input` |
-| `message_readers_opened` | Who has read a message | `roomId`, `readerCount`: number, `input` |
+| `message_readers_opened` | The menu of a message is opened: who has read it | `roomId`, `readerCount`: number, `input` |
 | `message_copied` | The text of a message is copied, from its menu | `roomId`, `input` |
 | `message_link_copied` | The link of a message is copied | `roomId`, `input` |
 | `message_link_copy_failed` | The clipboard refused | `roomId`, `errorCode` |

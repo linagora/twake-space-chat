@@ -215,7 +215,9 @@ export async function sendAttachment(
   isRoomEncrypted: boolean,
   threadId: string | null = null,
   replyToId: string | null = null,
-  onProgress?: (progress: UploadProgress) => void
+  onProgress?: (progress: UploadProgress) => void,
+  /** Aborts the upload; the message is not sent. */
+  abortController?: AbortController
 ): Promise<void> {
   const content = {
     ...buildContent(file),
@@ -233,7 +235,12 @@ export async function sendAttachment(
     const encrypted = WasmAttachment.encrypt(file.data)
     const { content_uri: url } = await client.uploadContent(
       new Blob([new Uint8Array(encrypted.encryptedData)]),
-      { type: UNKNOWN_MIME_TYPE, includeFilename: false, progressHandler }
+      {
+        type: UNKNOWN_MIME_TYPE,
+        includeFilename: false,
+        progressHandler,
+        abortController
+      }
     )
     if (encrypted.mediaEncryptionInfo === undefined) {
       throw new Error('The attachment has no encryption info')
@@ -248,7 +255,7 @@ export async function sendAttachment(
 
   const { content_uri: url } = await client.uploadContent(
     new Blob([new Uint8Array(file.data)]),
-    { type: file.mimeType, name: file.name, progressHandler }
+    { type: file.mimeType, name: file.name, progressHandler, abortController }
   )
   await client.sendMessage(roomId, threadId, { ...content, url } as never)
 }

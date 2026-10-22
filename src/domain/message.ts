@@ -119,6 +119,9 @@ export interface RoomPins {
 export interface MessageReader {
   userId: string
   name: string
+  avatarUrl: string | null
+  /** When their receipt was sent; null if unknown. */
+  readAt: number | null
 }
 
 /**

@@ -175,13 +175,17 @@ describe('message details', () => {
 
   it('gives who read a message and counts them', async () => {
     const deps = setup()
-    deps.chatRepository.readers.set('$1', [
-      { userId: '@marie:t', name: 'Marie' }
-    ])
+    const marie = {
+      userId: '@marie:t',
+      name: 'Marie',
+      avatarUrl: null,
+      readAt: 1000
+    }
+    deps.chatRepository.readers.set('$1', [marie])
 
     const readers = await makeFetchMessageReaders(deps)('!a', '$1', 'pointer')
 
-    expect(readers).toEqual([{ userId: '@marie:t', name: 'Marie' }])
+    expect(readers).toEqual([marie])
     expect(deps.analytics.events[0]).toMatchObject({ readerCount: 1 })
   })
 })

@@ -68,11 +68,8 @@ test('a user creates an encrypted group: add people, then create a group', async
   await expect(screen.getByTestId('create-space')).toBeVisible()
   await screen.getByTestId('create-group').click()
 
-  // The steps of a group are in the centre, the room list stays (workshop 1.3)
+  // The steps take the main view, the room list beside them (D326)
   await expect(screen.getByTestId('create-group-people')).toBeVisible()
-  await expect(
-    screen.getByRole('navigation').getByTestId('create-group-people')
-  ).toHaveCount(0)
   await expect(screen.getByTestId('room-list')).toBeVisible()
 
   // Step 1: bob is found, picked as a chip, then « Next »
