@@ -44,7 +44,7 @@ test('a user picks a 24-hour clock and a compact layout', async fixtures => {
   await screen.getByTestId('nav-chat').click()
   // Grouped by kind, under titles (D190)
   await expect(
-    screen.getByTestId('room-list').getByText('Channels', { exact: true })
+    screen.getByTestId('room-list').getByText('Groups', { exact: true })
   ).toBeVisible({ timeout: 30_000 })
   await openRoom(fixtures, name)
   // « bob, 14:32 »: two digits for the hour, no AM or PM
@@ -98,7 +98,7 @@ test('the first visit asks how the app looks, and the settings hold the rest', a
   const channels = (order: string) =>
     screen
       .locator(`[data-room-order="${order}"]`)
-      .getByText('Channels', { exact: true })
+      .getByText('Groups', { exact: true })
   await expect(previews).toHaveCount(2)
   await expect(channels('recent')).toHaveCount(0)
   await expect(channels('sections')).toBeVisible()

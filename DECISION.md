@@ -5920,3 +5920,17 @@ not in the timeline, where it only showed on hover.
   itself (no title, description or picture): no empty card under every link.
 - The hover preview is gone, as in Element, Telegram and the Flutter client.
 - An encrypted room still never asks the homeserver about a link (D211).
+## D337. « Groups » names the rooms without a space in the room list (asked by Clément, 2026-10-22, Quentin's issue #575; updates D37, D310)
+
+Feedback: « New group chat » makes a room that the list then shows under
+« Channels »: two words for one kind of room.
+
+- The section of the rooms without a space is titled « Groups » (fr
+  « Groupes »), as the search already does (D238); the preview of the
+  Personalize steps follows. « New group chat » keeps its name.
+- Its fold state keeps its key (`channels`): a folded section stays folded.
+- The section of the search for the public rooms is « Groups you can join »
+  (fr « Groupes à rejoindre », in place of the mixed « Channels à
+  rejoindre »).
+- The rooms of a space stay its channels (« New channel », « Channels of
+  the space »).
