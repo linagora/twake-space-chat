@@ -74,7 +74,7 @@ import {
 import { useDisplayPreferences } from './displayPreferences'
 import { draftKey, readDraft, useDraftsVersion } from './drafts'
 import { describeTyping } from './format'
-import { roomListQuery, syncStateQuery } from './queries'
+import { permissionsQuery, roomListQuery, syncStateQuery } from './queries'
 import { matchesRoom, roomLabel } from './rankRooms'
 import { roomBadgeKind } from './roomBadgeKind'
 import { describeLastMessage, describeTime, excerptAround } from './roomRowText'
@@ -490,19 +490,22 @@ export function RoomList(): ReactElement {
               }
             }
           : undefined,
-        // A subspace of a space at the top, left of its menu
+        // A subspace of a space at the top, left of its menu, for whoever
+        // may add a room to it (`m.space.child`): never a refusal at the end
         depth === 0 ? (
-          <IconAction
-            size="small"
-            label={t('rooms.addSubspaceTo', { name: name || id })}
-            tooltip={t('rooms.addSubspace')}
-            data-testid="add-subspace"
-            onClick={() => {
-              startCreating('space', id)
-            }}
-          >
-            <Icon icon={Plus} size={14} />
-          </IconAction>
+          <IfCanAddChildren spaceId={id}>
+            <IconAction
+              size="small"
+              label={t('rooms.addSubspaceTo', { name: name || id })}
+              tooltip={t('rooms.addSubspace')}
+              data-testid="add-subspace"
+              onClick={() => {
+                startCreating('space', id)
+              }}
+            >
+              <Icon icon={Plus} size={14} />
+            </IconAction>
+          </IfCanAddChildren>
         ) : undefined
       ),
       // What it holds folds and unfolds under it (D34): an item of the list
@@ -1096,4 +1099,17 @@ export function RoomList(): ReactElement {
       <QuickSwitcher />
     </>
   )
+}
+
+/** What only a user who may add a room to the space sees (`m.space.child`). */
+function IfCanAddChildren({
+  spaceId,
+  children
+}: {
+  spaceId: string
+  children: ReactNode
+}): ReactNode {
+  const { app, accountKey } = useChatApp()
+  const { data } = useQuery(permissionsQuery(app, accountKey, spaceId))
+  return data?.canAddChildren ? children : null
 }
