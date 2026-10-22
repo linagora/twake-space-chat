@@ -5600,3 +5600,10 @@ Clément asked for the rest of the Figma « Folders » (44037:20025) after the
 - In a call, the own camera tile is flipped left to right, as in a mirror and
   as Meet shows it; the others see the picture unflipped, and a shared screen
   is never flipped.
+
+## Dxxx. Icon discs follow the dark scheme (asked by Clément, 2026-10-22; updates D187)
+
+- The round icons of the Create page and of the « Add … » rows (`ds/TintedIcon`)
+  were the pale blue of the light scheme in the dark one: a pale disc with a
+  pale icon. On the dark scheme the disc is the primary colour at 16 %, the
+  icon the primary colour. `AddRowContent` draws the same disc.
