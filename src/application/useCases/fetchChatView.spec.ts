@@ -38,6 +38,37 @@ describe('fetchChatView', () => {
     })
   })
 
+  // #583: the sync window of a channel holds member joins only, while the
+  // room list shows its last message, asked to the server
+  it('reads the history back to a message when the sync window has none', async () => {
+    const chatRepository = new InMemoryChatRepository({
+      infos: [INFO],
+      messages: { '!a': [] },
+      // Popped from the end: two pages of state events, then the message
+      olderPages: { '!a': [[MESSAGE], [], []] }
+    })
+
+    const view = await makeFetchChatView({ ...chatPorts(chatRepository) })('!a')
+
+    expect(view?.messages).toEqual([MESSAGE])
+    expect(view?.hasOlderMessages).toBe(false)
+  })
+
+  it('stops reading back after a few pages without a message', async () => {
+    const chatRepository = new InMemoryChatRepository({
+      infos: [INFO],
+      messages: { '!a': [] },
+      olderPages: { '!a': Array.from({ length: 50 }, () => []) }
+    })
+    const saveOlder = jest.spyOn(chatRepository, 'saveOlderMessages')
+
+    const view = await makeFetchChatView({ ...chatPorts(chatRepository) })('!a')
+
+    expect(view?.messages).toEqual([])
+    expect(view?.hasOlderMessages).toBe(true)
+    expect(saveOlder.mock.calls.length).toBeLessThan(50)
+  })
+
   it('has nothing to show for a room it does not know', async () => {
     const chatRepository = new InMemoryChatRepository({})
 

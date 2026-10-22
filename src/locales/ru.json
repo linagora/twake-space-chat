@@ -610,6 +610,7 @@
     "mailSent": "Письмо отправлено",
     "mailDraft": "Письмо сохранено в черновиках Twake Mail",
     "addContact": "Добавить в контакты",
+    "contactAdded": "%{name} добавлен(а) в контакты",
     "removeContact": "Удалить из контактов",
     "shareContact": "Поделиться контактом",
     "sharedChats": "Общие чаты",
