@@ -5748,3 +5748,13 @@ system: I see what I am uploading. Here it is a bit blind. »
   `attachment_discarded`.
 - The previews are object URLs, released when the bubble goes and when the
   pane closes. The linear bar under the timeline is now the GIFs' only.
+
+## D323. « Edit » on the own profile goes to the common settings (asked by Clément, 2026-10-22; updates D239)
+
+« Can we please have an edit button here that redirects straight to common
+settings? » The Settings > Profile header has an « Edit » button, right of the
+picture and name, whenever the well-known names the common settings of Twake
+(`commonSettingsUrl`); it opens them in a new tab, and is hidden without them.
+It shows even where Chat edits the name and picture itself (D239): the dialog
+row stays, since it changes the same fields without leaving Chat. The picture
+opens full size on a press, as in the info of a person (`HeroPhoto`).
