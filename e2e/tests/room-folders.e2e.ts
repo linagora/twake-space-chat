@@ -36,7 +36,7 @@ test('a folder of two rooms has its chip, which filters the list (D237)', async 
   )
   expect(widths).toEqual([20, 20])
   await screen.getByTestId('room-view-create').click()
-  // The page takes the main view, the room list beside it (D325)
+  // The page takes the main view, the room list beside it (D326)
   await expect(screen.getByTestId('folder-page')).toBeVisible()
   await expect(screen.getByTestId('room-list')).toBeVisible()
   await screen.getByTestId('folder-name').fill(`Team ${stamp}`)

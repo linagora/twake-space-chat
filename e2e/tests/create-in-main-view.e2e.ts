@@ -1,5 +1,5 @@
 // The Create flow takes the main view in place of the open room, the room
-// list beside it, and back returns to the room (D325, reverses D232); the
+// list beside it, and back returns to the room (D326, reverses D232); the
 // contacts are the rows of the Contacts tab, and the list has no « Browse
 // public groups ».
 import { afterEach, test } from '@e2e-dev/web'

@@ -17,7 +17,7 @@ export const CREATE_KINDS: readonly CreateKind[] = [
 
 /**
  * The room open when Create starts: `/rooms/<id>`, where back returns once
- * the flow has taken the main view (D325). Empty without one, and inside
+ * the flow has taken the main view (D326). Empty without one, and inside
  * Twake Space, which has no room list.
  */
 export function createBase(pathname: string): string {
@@ -42,7 +42,7 @@ export function createPath(
   return `${isEmbedded(pathname) ? '/embed' : createBase(pathname)}/new/${kind}${search ? `?${search}` : ''}`
 }
 
-/** The Create page, in the main view beside the room list (D325). */
+/** The Create page, in the main view beside the room list (D326). */
 export function createHubPath(pathname: string): string {
   return `${isEmbedded(pathname) ? '/embed' : createBase(pathname)}/new`
 }

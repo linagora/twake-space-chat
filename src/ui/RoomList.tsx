@@ -153,7 +153,7 @@ export function RoomList(): ReactElement {
   const [filter, setFilter] = useState('')
   const location = useLocation()
   const backState = location.state as { folderCreated?: string } | null
-  // Back from « Create folder »: its chip chosen, and said (D325)
+  // Back from « Create folder »: its chip chosen, and said (D326)
   const [view, setView] = useState<RoomListView>(
     backState?.folderCreated
       ? (`${FOLDER_VIEW}${backState.folderCreated}` as RoomListView)

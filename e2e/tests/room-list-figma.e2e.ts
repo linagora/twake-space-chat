@@ -68,7 +68,7 @@ test('a user creates an encrypted group: add people, then create a group', async
   await expect(screen.getByTestId('create-space')).toBeVisible()
   await screen.getByTestId('create-group').click()
 
-  // The steps take the main view, the room list beside them (D325)
+  // The steps take the main view, the room list beside them (D326)
   await expect(screen.getByTestId('create-group-people')).toBeVisible()
   await expect(screen.getByTestId('room-list')).toBeVisible()
 
