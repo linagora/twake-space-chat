@@ -342,6 +342,10 @@ export class InMemoryChatRepository
     return Promise.resolve({ ok: true })
   }
 
+  cancelAttachment(): Promise<void> {
+    return Promise.resolve()
+  }
+
   fetchAttachmentContent(
     _roomId: string,
     messageId: string

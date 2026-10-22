@@ -607,6 +607,28 @@ describe('calls', { serial: true }, () => {
     }
   )
   test(
+    'leaving a call while the other stays does not ring the one who left',
+    { timeout: 300_000 },
+    async fixtures => {
+      const { app, screen } = fixtures
+      const stamp = String(Date.now())
+      const roomId = await createRoom(`Leaver ${stamp}`, 'Stay a while')
+      const bob = await bobJoinsTheCall(app.baseUrl ?? '', roomId)
+      try {
+        await aliceJoins(fixtures, roomId, 1)
+        await screen.getByTestId('leave-call').click()
+        await expect(screen.getByTestId('call-stage')).toHaveCount(0)
+        // Bob stays in the call: it does not ring Alice again
+        await new Promise(resolve => setTimeout(resolve, 6_000))
+        await expect(screen.getByTestId('incoming-call')).toHaveCount(0)
+        expect(bob.tiles()).toBeGreaterThan(0)
+      } finally {
+        bob.stop()
+      }
+    }
+  )
+
+  test(
     'the chat of a call in a channel goes to a thread of the channel (D105)',
     { timeout: 300_000 },
     async fixtures => {

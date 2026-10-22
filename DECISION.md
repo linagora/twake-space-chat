@@ -5727,3 +5727,77 @@ The group step has no `PaneHeader` band any more (a hidden title keeps the h1).
 The same component serves Add members, Assign roles and the direct chat: they
 get the rows, the chips and the checkbox; the single pick (direct chat) has
 no count nor « Deselect all »; only the group step has a back arrow.
+
+## D322. A file going up shows in the timeline, with its progress, a stop and a retry (user feedback relayed by Clément, 2026-10-22)
+
+Source: user feedback relayed by Clément, 2026-10-22: « When I upload a video
+in the new chat, the progress bar is fine, but I prefer the current chat's
+system: I see what I am uploading. Here it is a bit blind. »
+
+- As in the Flutter client, every file confirmed shows at once at the end of
+  the timeline, from the file itself: an image, the first frame of a video
+  with a play mark, or the name and size of any other file. Its box has the
+  size of the message it becomes (`fitPreview`), so the swap does not jump.
+- The file going up carries a ring with its percentage; the files waiting
+  their turn a ring without one. A × stops it: the upload is aborted in the
+  worker (`cancelAttachment`, an `AbortController` on `uploadContent`) and no
+  message is sent. Once the bytes are up, the message goes out anyway.
+- A failed upload stays in place with « Not sent. », « Retry » and
+  « Discard », as a failed message does; too large or empty files are dropped
+  with their error, as before. Stopping or dropping one is
+  `attachment_discarded`.
+- The previews are object URLs, released when the bubble goes and when the
+  pane closes. The linear bar under the timeline is now the GIFs' only.
+
+## D323. « Edit » on the own profile goes to the common settings (asked by Clément, 2026-10-22; updates D239)
+
+« Can we please have an edit button here that redirects straight to common
+settings? » The Settings > Profile header has an « Edit » button, right of the
+picture and name, whenever the well-known names the common settings of Twake
+(`commonSettingsUrl`); it opens them in a new tab, and is hidden without them.
+It shows even where Chat edits the name and picture itself (D239): the dialog
+row stays, since it changes the same fields without leaving Chat. The picture
+opens full size on a press, as in the info of a person (`HeroPhoto`).
+
+## D324. Ending a call never rings the one who ended it (asked by Bob, 2026-10-22; updates D25, D108)
+
+Bob (designer, 2026-10-22): after Alice ended a video call while Bob stayed in
+it, Alice got an incoming call. It should simply end the call.
+
+- Cause: the memory of the calls the user attended (`attended`) was purged
+  whenever a poll found the room without a call, which happens right after
+  joining, before the membership events reach the room. Once Alice left and
+  Bob remained, the direct room rang her as a new call.
+- The memory is no longer purged for the call the user is in.
+- In a direct call, when the other person leaves (after having been in it),
+  the one who stays leaves too: the call ends, nobody rings (as WhatsApp and
+  Signal do). Waiting alone for the other to answer does not leave.
+- A group call goes on when someone leaves, and the leaver is not rung.
+- Ringing comes from the ring of a new call, never from someone who stays in
+  a call the user attended. Analytics: `input` of `call_left` may be `auto`.
+- The memory of attended calls lives in one app instance; a call left from
+  another tab, frame or device rang the instance that stayed. The room state
+  now says it: the empty call membership of the user is stamped when they
+  left (`fetchLeftAt`); someone who joined the call before that stays in it
+  and does not ring; one who joins after it is a new call.
+## D325. Encrypted indicator: a key, not a shield (workshop Taya, Diana, Quentin, 2026-10-22; updates D275)
+
+- The encrypted chat indicator keeps its place (after the name in the room
+  list, the « Encrypted » switches of the create and info panels), but its
+  symbol is the `Key` icon of `@linagora/twake-icons` in place of `Shield`.
+  The security-key line of the identity change is unchanged.
+
+## D326. Create and the folder pages take the main view, the room list beside them (asked by Clément, 2026-10-22; extends D314 to every flow; reverses D232 and the « in place of the room list » of D187 and D308)
+
+Feedback: creating a new chat should not keep the current conversation on
+screen; the whole flow belongs in the main view, not in the left column.
+
+- The Create page (`/new`, `/rooms/<id>/new`), its steps (`/new/<kind>`) and
+  « Create folder » / « Edit folder » (`/folders/new`,
+  `/folders/edit/<name>`) show in the main view, 610 px wide and centred as
+  the settings (`ds/MainColumn`); the room list stays on the left.
+- The open conversation, its info and the profile pane give their place to
+  the flow; back, Cancel or the end of the flow return to it.
+- On a phone, the flow takes the screen, as a conversation does.
+- Inside Twake Space nothing changes: the frame has no room list, the flow
+  already took the frame alone.

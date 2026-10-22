@@ -168,6 +168,11 @@ test('a direct message in the clear is encrypted from the switch of its info, fo
   // On for good: the switch stays, on and greyed
   await expect(encrypted).toBeChecked({ timeout: 30_000 })
   await expect(encrypted).toBeDisabled()
+  // Locked: only the switch fades; the texts keep their colour
+  await expect(screen.getByText('End-to-end encryption').first()).not.toHaveCSS(
+    'color',
+    'rgba(66, 66, 68, 0.32)'
+  )
 
   // Nor among the rooms selected in the list
   await screen.getByRole('button', { name: `Options of ${name}` }).click()
