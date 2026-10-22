@@ -60,6 +60,8 @@ test('a left room is in the archive, is rejoined, left again, then forgotten', a
   await archived.getByTestId('archive-forget').click()
   await screen.getByTestId('confirm').click()
   await expect(archived).toHaveCount(0, { timeout: 30_000 })
+  // The focus stays in the list, which says when it is empty
+  await expect(screen.getByTestId('archive-list')).toBeFocused()
 })
 
 test('the leave dialog of a public room says it can be joined again, a private one asks for an invitation', async fixtures => {
