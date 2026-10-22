@@ -296,8 +296,11 @@ export function SettingsScreen(): ReactElement {
               }
               title={shown.label}
             />
-            <Stack grow scroll padding={2} gap={2}>
-              {shown.content}
+            <Stack grow scroll padding={2}>
+              {/* Blocks as wide as the design (610 px), not the whole pane */}
+              <Stack gap={2} maxWidth={610}>
+                {shown.content}
+              </Stack>
             </Stack>
           </Stack>
         ) : null
