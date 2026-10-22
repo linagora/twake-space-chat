@@ -5629,7 +5629,7 @@ Clément asked for the rest of the Figma « Folders » (44037:20025) after the
 - After « Create » on the folder page, the room list shows « Folder created »
   (the same snackbar as « Folder deleted ») and opens the chip of the new
   folder as its view. Editing a folder does neither.
-## Dxxx. A new group is made in the centre, not in the left panel (asked by Taya, Diana and Quentin, workshop 2026-10-22; updates D208, D232)
+## D314. A new group is made in the centre, not in the left panel (asked by Taya, Diana and Quentin, workshop 2026-10-22; updates D208, D232)
 
 Source: workshop Taya, Diana, Quentin, 2026-10-22, item 1.3 « Move the group
 chat creation interface from the side panel back to the main, central panel ».
