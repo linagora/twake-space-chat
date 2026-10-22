@@ -96,6 +96,7 @@ export function SettingsList({
                 sx={{
                   ...row,
                   // Light blue, as the Twake Chat mockup selects a conversation
+                  '&:hover': { backgroundColor: palette.action.hover },
                   '&.Mui-selected, &.Mui-selected:hover': {
                     backgroundColor: palette.action.selected,
                     color: palette.primary.main

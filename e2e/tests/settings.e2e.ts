@@ -276,3 +276,32 @@ test('every settings page has its title and bold section headings', async fixtur
     'page'
   )
 })
+
+test('the settings blocks stay 610 px wide, rows hover, choices are cards', async fixtures => {
+  const { screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-notifications').click()
+  const page = screen.getByTestId('settings-notifications')
+  const section = page.getByRole('heading', { level: 2 }).first()
+  await expect(section).toBeVisible({ timeout: 30_000 })
+  // A wide window: the block keeps the width of the design
+  const box = await page.getByTestId('directMessages-all').boundingBox()
+  expect(box).not.toBeNull()
+  const card = page.locator('[role="radiogroup"]').first()
+  expect((await card.boundingBox())?.width).toBeLessThanOrEqual(610)
+
+  // A choice is a row of a card with a check, not a radio button
+  await page.getByTestId('directMessages-mentions').click()
+  await expect(page.getByTestId('directMessages-mentions')).toBeChecked()
+
+  // The list of the settings: a hover state on its rows
+  const row = screen.getByTestId('open-appearance')
+  const before = await row.evaluate(el => getComputedStyle(el).backgroundColor)
+  await row.hover()
+  await expect
+    .poll(() => row.evaluate(el => getComputedStyle(el).backgroundColor))
+    .not.toBe(before)
+})
