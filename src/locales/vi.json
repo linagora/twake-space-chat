@@ -336,6 +336,10 @@
       "none": "Không gì cả, kể cả khi được nhắc đến."
     },
     "pinned": "Tin nhắn đã ghim",
+    "jumpToDate": "Đến ngày",
+    "date": "Ngày",
+    "go": "Đi",
+    "jumpToStart": "Chuyển đến đầu",
     "more": "Tùy chọn khác",
     "noDescription": "Không có mô tả",
     "suggestions": {
@@ -458,7 +462,9 @@
     "encrypted": "Mã hóa đầu cuối",
     "publicGroup": "Nhóm công khai",
     "publicGroupHelp": "Bất kỳ ai trên máy chủ này đều có thể tìm thấy và tham gia nhóm.",
-    "publicShort": "Công khai"
+    "publicShort": "Công khai",
+    "selectedCount": "Người dùng đã chọn: %{count}",
+    "deselectAll": "Bỏ chọn tất cả"
   },
   "people": {
     "none": "Không tìm thấy ai"

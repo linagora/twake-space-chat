@@ -262,6 +262,12 @@ describe('calls', { serial: true }, () => {
         await expect
           .poll(() => bobVideoDecodes(browser), { timeout: 30_000 })
           .toBe(true)
+        // The others are never flipped (D309: only the own camera is)
+        await expect(
+          browser
+            .locator('[data-testid="call-tile"]', { hasText: 'bob' })
+            .locator('video')
+        ).toHaveAttribute('data-mirrored', 'false')
         await expect
           .poll(() => soundFlows(browser), { timeout: 30_000 })
           .toBe(true)

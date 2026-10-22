@@ -35,6 +35,7 @@ test('a user saves a message, finds it in the activity view, opens it, then unsa
   await row.getByRole('button').first().click()
   await expect(screen.getByTestId('timeline')).toContainText(`Keep ${stamp}`)
 
+  await screen.getByTestId('nav-chat').click()
   await screen.getByTestId('nav-activity').click()
   await screen.getByTestId('activity-filter-saved').click()
   await row.getByTestId('saved-unsave').click()

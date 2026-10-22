@@ -65,6 +65,18 @@ export interface CallTile {
   isSpeaking: boolean
   /** The participant raised their hand (an attribute Meet sets, D30). */
   hasHandRaised: boolean
+  /** The camera looks at the user or away from them; null when unknown. */
+  facingMode: 'user' | 'environment' | null
+}
+
+/**
+ * The own selfie camera shows as in a mirror; never the others, a shared
+ * screen or a back camera (D309, workshop 2026-10-22).
+ */
+export function shouldMirror(
+  tile: Pick<CallTile, 'isLocal' | 'isScreen' | 'facingMode'>
+): boolean {
+  return tile.isLocal && !tile.isScreen && tile.facingMode !== 'environment'
 }
 
 /** A line of the live captions, as LiveKit relays what a participant says. */

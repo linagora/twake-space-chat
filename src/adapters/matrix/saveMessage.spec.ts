@@ -5,6 +5,7 @@ import {
   createClient,
   EventTimeline,
   EventType,
+  MatrixClient,
   MatrixEvent,
   Room
 } from 'matrix-js-sdk'
@@ -190,6 +191,35 @@ describe('MatrixChatRepository.saveMessage', () => {
       'm.mentions': {},
       'm.relates_to': { 'm.in_reply_to': { event_id: '$question' } }
     })
+  })
+
+  it('stops an upload the user cancels, and sends no message', async () => {
+    homeserver = await startFakeHomeserver(200)
+    // An upload that lasts until it is aborted
+    jest.spyOn(MatrixClient.prototype, 'uploadContent').mockImplementation(
+      (_file, options) =>
+        new Promise((_resolve, reject) => {
+          options?.abortController?.signal.addEventListener('abort', () => {
+            reject(new Error('aborted'))
+          })
+        })
+    )
+    const { messageSender } = makeRepository(homeserver)
+
+    const sending = messageSender.saveAttachment(
+      ROOM_ID,
+      { name: 'clip.mp4', mimeType: 'video/mp4', data: new Uint8Array([1]) },
+      null,
+      null,
+      undefined,
+      'upload-1'
+    )
+    await new Promise(resolve => setImmediate(resolve))
+    await messageSender.cancelAttachment('upload-1')
+
+    expect(await sending).toEqual({ ok: false, error: 'cancelled' })
+    expect(homeserver.sent).toHaveLength(0)
+    jest.restoreAllMocks()
   })
 })
 

@@ -24,7 +24,8 @@ const ownTile = (hasHandRaised: boolean): CallTile => ({
   hasVideo: false,
   isMuted: false,
   isSpeaking: false,
-  hasHandRaised
+  hasHandRaised,
+  facingMode: null
 })
 
 const room = (id: string, kind: Room['kind']): Room =>
