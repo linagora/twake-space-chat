@@ -39,6 +39,11 @@ function readEncryptedFile(
     : null
 }
 
+/** Whether the message points at its file: `url`, or `file` when encrypted. */
+export function hasMediaFile(content: Record<string, unknown>): boolean {
+  return typeof content.url === 'string' || readEncryptedFile(content) !== null
+}
+
 /** The attachment a message carries, null for any other message. */
 export function readAttachment(event: MatrixEvent): Attachment | null {
   const content = event.getContent()
@@ -52,9 +57,10 @@ export function readAttachment(event: MatrixEvent): Attachment | null {
   const name =
     typeof filename === 'string'
       ? filename
-      : typeof body === 'string'
+      : typeof body === 'string' && body !== ''
         ? body
-        : ''
+        : // The Twake Flutter client sends an empty body without a caption
+          msgtype.slice('m.'.length)
   const mimeType = inferMimeType(
     name,
     isRecord(info) && typeof info.mimetype === 'string'

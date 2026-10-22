@@ -5801,3 +5801,14 @@ screen; the whole flow belongs in the main view, not in the left column.
 - On a phone, the flow takes the screen, as a conversation does.
 - Inside Twake Space nothing changes: the frame has no room list, the flow
   already took the frame alone.
+
+## Dxxx. A file with an empty body is drawn, not « cannot be shown » (asked by Clément, 2026-10-21; updates D54)
+
+Feedback: a video showed « This kind of message cannot be shown here. ».
+
+- The Twake Flutter client sends a file without a caption with `body: ""`
+  and its name in `filename`. An `m.image`, `m.video`, `m.audio` or `m.file`
+  with its `url` (or `file` when encrypted) is drawn whatever its body; its
+  name is `filename`, else the body, else its kind (« video »).
+- A message without `msgtype`, an empty text, or a file without its file
+  keep the « cannot be shown » line.

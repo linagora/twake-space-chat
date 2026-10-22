@@ -33,7 +33,7 @@ import { isBotMember, peopleOfRoom } from './botCommands'
 import { isCallThreadRoot } from './callThread'
 import { isInMainTimeline, isMessage, isShownMessage } from './isShownMessage'
 import { liveState } from './liveState'
-import { readAttachment, readCaption } from './matrixAttachments'
+import { hasMediaFile, readAttachment, readCaption } from './matrixAttachments'
 import { displayNameOf } from './members'
 import { readersOf } from './messageReaders'
 import { START_TYPES, isPollStart, readPoll, readPollStart } from './polls'
@@ -255,7 +255,11 @@ function readNotice(
   if (isPollStart(event))
     return readPollStart(event.getContent()) ? null : 'unsupported'
   if (event.getType() !== 'm.room.message') return 'unsupported'
-  const { body, msgtype } = event.getContent()
+  const content = event.getContent()
+  const { body, msgtype } = content
+  // A file is drawn from its file: the Twake Flutter client sends one
+  // without a caption with an empty body and its name in `filename`
+  if (readAttachment(event) && hasMediaFile(content)) return null
   return typeof body === 'string' && body !== '' && typeof msgtype === 'string'
     ? null
     : 'unsupported'
