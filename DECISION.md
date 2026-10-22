@@ -5601,7 +5601,7 @@ Clément asked for the rest of the Figma « Folders » (44037:20025) after the
   as Meet shows it; the others see the picture unflipped, and a shared screen
   is never flipped.
 
-## Dxxx. « Channels » folds like « Spaces » and « Direct messages » (asked by Clément, 2026-10-22; completes D37)
+## D310. « Channels » folds like « Spaces » and « Direct messages » (asked by Clément, 2026-10-22; completes D37)
 
 - In the list gathered by type, the « Channels » section has the same title
   expander as « Spaces » and « Direct messages »: folded, its rooms hide and
