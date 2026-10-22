@@ -610,6 +610,8 @@
     "mailDraft": "E-mail saved in your Twake Mail drafts",
     "addContact": "Add to contacts",
     "removeContact": "Remove from contacts",
+    "shareContact": "Share contact",
+    "sharedChats": "Chats in common",
     "username": "Username"
   },
   "devices": {

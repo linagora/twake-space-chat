@@ -551,7 +551,7 @@ describe('calls', { serial: true }, () => {
       await declineRing(screen, false)
       // The cross closes the dialog without a call
       await startCall(fixtures)
-      await screen.getByTestId('call-dialog-close').click()
+      await screen.getByRole('button', { name: 'Close' }).click()
       await expect(screen.getByTestId('join-call')).toHaveCount(0)
       await startCall(fixtures)
       // Whoever starts the call chooses: here, in the clear. A red notice
@@ -850,7 +850,7 @@ addEventListener('message', event => {
         )
         .toBe(true)
       expect(await frameSearch()).toBe('')
-      await chat.getByTestId('call-dialog-close').click()
+      await chat.getByRole('button', { name: 'Close' }).click()
     }
   )
   // Last: Bob leaves without a word, and his call rings on for a while

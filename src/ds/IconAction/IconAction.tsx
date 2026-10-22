@@ -11,6 +11,8 @@ import {
   type IconButtonProps
 } from '@linagora/twake-mui'
 
+import { UnreadBadge } from '../RoomRow/RoomRow'
+
 export type IconActionProps = Omit<IconButtonProps, 'title'> & {
   /** The name of the button, read by screen readers. */
   label: string
@@ -18,11 +20,14 @@ export type IconActionProps = Omit<IconButtonProps, 'title'> & {
   tooltip?: string
   /** A link drawn as an icon (the button renders an `a`). */
   href?: string
+  /** A red count on the corner (the mentions of the bell); none at 0. */
+  badge?: { count: number; label: string }
 }
 
 export function IconAction({
   label,
   tooltip,
+  badge,
   ...props
 }: IconActionProps): ReactElement {
   return (
@@ -46,8 +51,29 @@ export function IconAction({
     >
       {/* Always in a box: a disabled button gets no pointer event, and a
           box added only then would make a new button and lose the focus */}
-      <Box component="span" sx={{ display: 'inline-flex' }}>
+      <Box
+        component="span"
+        sx={{ display: 'inline-flex', position: 'relative' }}
+      >
         <IconButton aria-label={label} {...props} />
+        {badge && badge.count > 0 ? (
+          <Box
+            component="span"
+            sx={{
+              position: 'absolute',
+              top: -2,
+              left: 18,
+              pointerEvents: 'none'
+            }}
+          >
+            <UnreadBadge
+              count={badge.count}
+              hasMention={false}
+              isAlert
+              label={badge.label}
+            />
+          </Box>
+        ) : null}
       </Box>
     </Tooltip>
   )
