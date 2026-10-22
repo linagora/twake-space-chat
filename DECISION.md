@@ -5667,7 +5667,7 @@ of the « … » menu is gone.
 - Settings, Personalization: the density and room order switches become the
   same cards (`density-*`, `order-*`); the other choices stay selection lists,
   having no preview.
-## Dxxx. Contact info: no Delete chat, chats in common, Share contact (asked by the workshop of Taya, Diana and Quentin, 2026-10-22; updates D186, D225, D231)
+## D317. Contact info: no Delete chat, chats in common, Share contact (asked by the workshop of Taya, Diana and Quentin, 2026-10-22; updates D186, D225, D231)
 
 - Source: workshop Taya, Diana, Quentin, 2026-10-22, items 2.4 and 2.5. « Delete
   chat » leaves the contact info of a direct message and the « … » menu of its
