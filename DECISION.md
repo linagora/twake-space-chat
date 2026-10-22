@@ -5716,7 +5716,7 @@ of the « … » menu is gone.
   camera that faces away from the user (`facingMode: 'environment'`, read by
   `LiveKitCallMedia` from the track settings). A webcam that reports no
   facing mode is a selfie camera.
-## Dxxx. The « Add people » step looks like the Flutter client's (asked by Clément, 2026-10-22; updates D187)
+## D321. The « Add people » step looks like the Flutter client's (asked by Clément, 2026-10-22; updates D187)
 
 Source: Clément, 2026-10-22, the layout of the Flutter client. In
 `PeopleSelect`: the search sits in the header row after the back arrow (`leading`),
