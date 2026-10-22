@@ -108,7 +108,7 @@ function release(staged: StagedFile): void {
  * goes with the last file, so that images sent together stay one album (D89).
  * Each file shows at once in `outgoing`, from the file itself, with the
  * progress of its upload and a button to stop it, until it is sent; one that
- * failed stays there, to send again or drop (Dxxx). `isSending` and
+ * failed stays there, to send again or drop (D322). `isSending` and
  * `progress` (0 to 100 of the file going up, null before the first byte) are
  * for the rest of the pane. A failure goes to `report` in words.
  */

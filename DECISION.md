@@ -5728,7 +5728,7 @@ The same component serves Add members, Assign roles and the direct chat: they
 get the rows, the chips and the checkbox; the single pick (direct chat) has
 no count nor « Deselect all »; only the group step has a back arrow.
 
-## Dxxx. A file going up shows in the timeline, with its progress, a stop and a retry (user feedback relayed by Clément, 2026-10-22)
+## D322. A file going up shows in the timeline, with its progress, a stop and a retry (user feedback relayed by Clément, 2026-10-22)
 
 Source: user feedback relayed by Clément, 2026-10-22: « When I upload a video
 in the new chat, the progress bar is fine, but I prefer the current chat's

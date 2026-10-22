@@ -698,7 +698,7 @@ test('a user sends a video and sees it play in place, with its length', async fi
     .toBeGreaterThan(0)
 })
 
-test('a video going up shows its first frame and its progress, and stops on cancel (Dxxx)', async fixtures => {
+test('a video going up shows its first frame and its progress, and stops on cancel (D322)', async fixtures => {
   const { screen, browser } = fixtures
   const stamp = String(Date.now())
   await createRoom(`Video upload ${stamp}`, 'Show me the clip')
