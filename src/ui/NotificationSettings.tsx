@@ -7,6 +7,7 @@ import {
   type NotificationPreferences,
   type NotificationSettings as Levels
 } from '@/domain/notifications'
+import { useDense } from '@/ds/Density/Density'
 import { ProfileChoices } from '@/ds/ProfileCard/ProfileCard'
 import {
   SettingHelper,
@@ -28,6 +29,7 @@ const SWITCHES: Switches[] = [
 /** The defaults of the account: what direct and group rooms tell. */
 export function NotificationSettings(): ReactElement {
   const { t, lang } = useI18n()
+  const size = useDense() ? 'small' : 'medium'
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   const labelId = useId()
@@ -119,6 +121,7 @@ export function NotificationSettings(): ReactElement {
             disabled={!settings || save.isPending}
             control={
               <Switch
+                size={size}
                 checked={settings?.[key] ?? false}
                 slotProps={{
                   input: { 'data-testid': `rule-${key}` } as object
@@ -136,6 +139,7 @@ export function NotificationSettings(): ReactElement {
         <FormControlLabel
           control={
             <Switch
+              size={size}
               checked={isBrowserOn}
               disabled={
                 saveDevice.isPending || device.permission === 'unsupported'
@@ -171,6 +175,7 @@ export function NotificationSettings(): ReactElement {
         <FormControlLabel
           control={
             <Switch
+              size={size}
               checked={device.preferences.sound}
               disabled={saveDevice.isPending}
               slotProps={{
@@ -186,6 +191,7 @@ export function NotificationSettings(): ReactElement {
         <FormControlLabel
           control={
             <Switch
+              size={size}
               checked={device.preferences.showText}
               disabled={saveDevice.isPending || !isBrowserOn}
               slotProps={{

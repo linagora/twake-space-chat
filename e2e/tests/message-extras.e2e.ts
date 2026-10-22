@@ -70,11 +70,10 @@ test('a user pins a message, finds it from the banner and the info panel, then u
     return {
       opacity: getComputedStyle(bar).opacity,
       // An icon on every item (D154)
-      pin: icons('message-pin'),
-      readers: icons('message-readers-open')
+      pin: icons('message-pin')
     }
   })
-  expect(menu).toEqual({ opacity: '1', pin: 1, readers: 1 })
+  expect(menu).toEqual({ opacity: '1', pin: 1 })
   await screen.getByTestId('message-pin').click()
 
   // Under the header, as the Flutter Twake Chat: « Pinned message », its
@@ -370,18 +369,33 @@ test('↑ corrects the last message, its history shows both texts, and « Seen b
   await expect(versions).toContainText('Second take')
   await browser.keyboard.press('Escape')
 
-  // Bob reads it: « Seen by » names him
+  // Bob reads it: « 1 Seen » opens a submenu that names him (Telegram flow)
   await bobReadsAll(roomId)
+  const seen = screen.getByTestId('message-seen')
   await expect
     .poll(async () => {
       await edited.getByTestId('message-hover').hover()
       await edited.getByTestId('message-more').click()
-      await screen.getByTestId('message-readers-open').click()
-      const text = (await screen.getByRole('dialog').textContent()) ?? ''
+      if (await seen.isVisible()) return true
       await browser.keyboard.press('Escape')
-      return text
+      return false
     })
-    .toContain('@bob:localhost')
+    .toBe(true)
+  await expect(seen).toContainText('1 Seen')
+  await seen.focus()
+  await browser.keyboard.press('ArrowRight')
+  await expect(screen.getByTestId('message-seen-row')).toContainText(/bob/i)
+  // Escape closes the submenu only, the menu stays
+  await browser.keyboard.press('Escape')
+  await expect(screen.getByTestId('message-seen-row')).toHaveCount(0)
+  await expect(seen).toBeVisible()
+  await expectNoAxeViolations(browser)
+  // A row opens the profile of the reader
+  await seen.click()
+  await screen.getByTestId('message-seen-row').first().click()
+  await expect
+    .poll(async () => decodeURIComponent(await browser.url()))
+    .toContain('user=@bob:localhost')
 
   // A reaction says who gave it
   await edited.getByTestId('message-hover').hover()

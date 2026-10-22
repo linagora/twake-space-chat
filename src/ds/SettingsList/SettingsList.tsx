@@ -17,6 +17,7 @@ import {
   useTheme
 } from '@linagora/twake-mui'
 
+import { useDense } from '@/ds/Density/Density'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 
 export interface SettingsSection {
@@ -50,13 +51,15 @@ export function SettingsList({
   onSignOut
 }: SettingsListProps): ReactElement {
   const theme = useTheme()
+  const isDense = useDense()
   // CSS variables: the colours follow the light or dark scheme
   const palette = theme.vars.palette
   const row = {
     gap: 2,
     mx: 1,
     borderRadius: '4px',
-    minHeight: 56
+    minHeight: isDense ? 40 : 56,
+    ...(isDense && { py: 0.5 })
   } as const
 
   return (
@@ -64,7 +67,13 @@ export function SettingsList({
       <PaneHeader title={title} isSidebar />
       <Box
         data-testid="settings-profile"
-        sx={{ display: 'flex', alignItems: 'center', gap: 2, px: 2, py: 2 }}
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 2,
+          px: 2,
+          py: isDense ? 1 : 2
+        }}
       >
         {profile.avatar}
         <Box sx={{ minWidth: 0 }}>

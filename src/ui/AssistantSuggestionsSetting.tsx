@@ -3,6 +3,7 @@ import { type ReactElement } from 'react'
 
 import { FormControlLabel, Switch, Typography } from '@linagora/twake-mui'
 
+import { useDense } from '@/ds/Density/Density'
 import { SettingHelper } from '@/ds/SettingsSection/SettingsSection'
 import { Stack } from '@/ds/Stack/Stack'
 
@@ -27,6 +28,7 @@ export function useAssistantSuggestions(): boolean | null {
 /** The switch of the suggestions of the assistant, for the settings (D139). */
 export function AssistantSuggestionsSetting(): ReactElement | null {
   const { t } = useI18n()
+  const size = useDense() ? 'small' : 'medium'
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   const queryKey = chatKeys.assistantSuggestions(accountKey)
@@ -45,6 +47,7 @@ export function AssistantSuggestionsSetting(): ReactElement | null {
       <FormControlLabel
         control={
           <Switch
+            size={size}
             checked={save.isPending ? save.variables : current}
             slotProps={{
               input: { 'data-testid': 'toggle-suggestions' } as object

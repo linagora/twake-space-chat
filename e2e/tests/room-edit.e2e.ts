@@ -150,6 +150,14 @@ test('a direct message in the clear is encrypted from the switch of its info, fo
   await expect(screen.getByTestId('info-panel')).toContainText(
     'protects messages from being read by others'
   )
+  // A safe zone inside the card, as the other cards (14 px above and below)
+  const gap = await encrypted.evaluate(el => {
+    const card = el.closest('.MuiBox-root')?.parentElement
+    const row = el.closest('label')
+    if (!card || !row) return 0
+    return row.getBoundingClientRect().top - card.getBoundingClientRect().top
+  })
+  expect(gap).toBeGreaterThanOrEqual(14)
   await expectNoAxeViolations(browser)
   await encrypted.check()
   await expect
@@ -160,6 +168,11 @@ test('a direct message in the clear is encrypted from the switch of its info, fo
   // On for good: the switch stays, on and greyed
   await expect(encrypted).toBeChecked({ timeout: 30_000 })
   await expect(encrypted).toBeDisabled()
+  // Locked: only the switch fades; the texts keep their colour
+  await expect(screen.getByText('End-to-end encryption').first()).not.toHaveCSS(
+    'color',
+    'rgba(66, 66, 68, 0.32)'
+  )
 
   // Nor among the rooms selected in the list
   await screen.getByRole('button', { name: `Options of ${name}` }).click()
