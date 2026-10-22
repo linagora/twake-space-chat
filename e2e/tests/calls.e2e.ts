@@ -262,6 +262,12 @@ describe('calls', { serial: true }, () => {
         await expect
           .poll(() => bobVideoDecodes(browser), { timeout: 30_000 })
           .toBe(true)
+        // The others are never flipped (D309: only the own camera is)
+        await expect(
+          browser
+            .locator('[data-testid="call-tile"]', { hasText: 'bob' })
+            .locator('video')
+        ).toHaveAttribute('data-mirrored', 'false')
         await expect
           .poll(() => soundFlows(browser), { timeout: 30_000 })
           .toBe(true)
@@ -551,7 +557,7 @@ describe('calls', { serial: true }, () => {
       await declineRing(screen, false)
       // The cross closes the dialog without a call
       await startCall(fixtures)
-      await screen.getByTestId('call-dialog-close').click()
+      await screen.getByRole('button', { name: 'Close' }).click()
       await expect(screen.getByTestId('join-call')).toHaveCount(0)
       await startCall(fixtures)
       // Whoever starts the call chooses: here, in the clear. A red notice
@@ -600,6 +606,28 @@ describe('calls', { serial: true }, () => {
       }
     }
   )
+  test(
+    'leaving a call while the other stays does not ring the one who left',
+    { timeout: 300_000 },
+    async fixtures => {
+      const { app, screen } = fixtures
+      const stamp = String(Date.now())
+      const roomId = await createRoom(`Leaver ${stamp}`, 'Stay a while')
+      const bob = await bobJoinsTheCall(app.baseUrl ?? '', roomId)
+      try {
+        await aliceJoins(fixtures, roomId, 1)
+        await screen.getByTestId('leave-call').click()
+        await expect(screen.getByTestId('call-stage')).toHaveCount(0)
+        // Bob stays in the call: it does not ring Alice again
+        await new Promise(resolve => setTimeout(resolve, 6_000))
+        await expect(screen.getByTestId('incoming-call')).toHaveCount(0)
+        expect(bob.tiles()).toBeGreaterThan(0)
+      } finally {
+        bob.stop()
+      }
+    }
+  )
+
   test(
     'the chat of a call in a channel goes to a thread of the channel (D105)',
     { timeout: 300_000 },
@@ -850,7 +878,7 @@ addEventListener('message', event => {
         )
         .toBe(true)
       expect(await frameSearch()).toBe('')
-      await chat.getByTestId('call-dialog-close').click()
+      await chat.getByRole('button', { name: 'Close' }).click()
     }
   )
   // Last: Bob leaves without a word, and his call rings on for a while

@@ -18,15 +18,20 @@ export function ContactSections({
   contacts,
   query,
   rowProps,
-  end
+  start,
+  end,
+  isDetailed
 }: {
   contacts: readonly Contact[]
   query: string
   rowProps: (contact: Contact) => ListItemButtonProps & {
     'data-testid'?: string
   }
-  /** At the end of a row: the tick of a picked person. */
+  /** Before a row: the checkbox of a picked person. */
+  start?: (contact: Contact) => ReactNode
   end?: (contact: Contact) => ReactNode
+  /** Rows with the id and the e-mail under the name (the people picker). */
+  isDetailed?: boolean
 }): ReactElement {
   const { t } = useI18n()
   return (
@@ -48,7 +53,9 @@ export function ContactSections({
                 key={contact.userId}
                 contact={contact}
                 query={query}
+                start={start?.(contact)}
                 end={end?.(contact)}
+                isDetailed={isDetailed}
                 {...rowProps(contact)}
               />
             ))}

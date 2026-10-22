@@ -121,6 +121,13 @@ export class InMemoryCalls implements Calls {
     )
   }
 
+  /** When the user left the call of a room, from whatever instance. */
+  readonly leftAt = new Map<string, number>()
+
+  fetchLeftAt(roomId: string): Promise<number | null> {
+    return Promise.resolve(this.leftAt.get(roomId) ?? null)
+  }
+
   fetchRingingRoomIds(): Promise<readonly string[]> {
     return Promise.resolve([...this.rung])
   }
@@ -130,6 +137,13 @@ export class InMemoryCalls implements Calls {
     return () => {
       this.#listeners.delete(listener)
     }
+  }
+
+  /** A change of the members, as a membership event of the room. */
+  notify(): void {
+    this.#listeners.forEach(listener => {
+      listener()
+    })
   }
 }
 

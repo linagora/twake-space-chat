@@ -26,6 +26,8 @@ export type CallMediaKind = 'microphone' | 'camera' | 'screen'
 export interface CallMember {
   userId: string
   deviceId: string
+  /** When this device joined (ms); absent when unknown. */
+  joinedAt?: number
 }
 
 /** What the user chose before joining: remembered for the next call. */
@@ -63,6 +65,18 @@ export interface CallTile {
   isSpeaking: boolean
   /** The participant raised their hand (an attribute Meet sets, D30). */
   hasHandRaised: boolean
+  /** The camera looks at the user or away from them; null when unknown. */
+  facingMode: 'user' | 'environment' | null
+}
+
+/**
+ * The own selfie camera shows as in a mirror; never the others, a shared
+ * screen or a back camera (D309, workshop 2026-10-22).
+ */
+export function shouldMirror(
+  tile: Pick<CallTile, 'isLocal' | 'isScreen' | 'facingMode'>
+): boolean {
+  return tile.isLocal && !tile.isScreen && tile.facingMode !== 'environment'
 }
 
 /** A line of the live captions, as LiveKit relays what a participant says. */
@@ -103,12 +117,20 @@ export function isRinging(
   members: readonly CallMember[],
   ownUserId: string,
   isDirect: boolean,
-  isJoined: boolean
+  isJoined: boolean,
+  /** When the user last left the call of the room, from any device (ms). */
+  leftAt: number | null = null
 ): boolean {
   return (
     isDirect &&
     !isJoined &&
-    members.some(member => member.userId !== ownUserId) &&
+    // Someone who was in the call before the user left it stays in it: not a
+    // new call (the leave may come from another tab, frame or device)
+    members.some(
+      member =>
+        member.userId !== ownUserId &&
+        (leftAt === null || (member.joinedAt ?? Infinity) > leftAt)
+    ) &&
     !members.some(member => member.userId === ownUserId)
   )
 }

@@ -1,5 +1,5 @@
 // The Create flow takes the main view in place of the open room, the room
-// list beside it, and back returns to the room (D316, reverses D232); the
+// list beside it, and back returns to the room (D325, reverses D232); the
 // contacts are the rows of the Contacts tab, and the list has no « Browse
 // public groups ».
 import { afterEach, test } from '@e2e-dev/web'
@@ -22,9 +22,9 @@ test('a group is created in the main view, the room list beside it', async fixtu
   await signIn(fixtures)
   await expect(screen.getByTestId('browse-public-rooms')).toHaveCount(0)
   await openRoom(fixtures, room)
-  await expect(screen.getByText(`Hello ${stamp}`)).toBeVisible({
-    timeout: 30_000
-  })
+  await expect(
+    screen.getByTestId('timeline').getByText(`Hello ${stamp}`)
+  ).toBeVisible({ timeout: 30_000 })
 
   await screen.getByTestId('create-room').click()
   await expect(screen.getByTestId('create-hub')).toBeVisible()

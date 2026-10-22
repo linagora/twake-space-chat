@@ -320,7 +320,6 @@ export function RoomEditPanel({
               <PanelSurface>
                 <RoomSettings
                   info={info}
-                  isDirect={false}
                   titleKind={titleKind}
                   isOpenToAll={isOpenToAll}
                   hint={t('info.leaveHint')}

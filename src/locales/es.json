@@ -336,6 +336,10 @@
       "none": "Nada, ni siquiera las menciones."
     },
     "pinned": "Mensajes fijados",
+    "jumpToDate": "Ir a una fecha",
+    "date": "Fecha",
+    "go": "Ir",
+    "jumpToStart": "Ir al principio",
     "more": "Más opciones",
     "noDescription": "Sin descripción",
     "suggestions": {
@@ -458,7 +462,9 @@
     "encrypted": "Cifrado de extremo a extremo",
     "publicGroup": "Grupo público",
     "publicGroupHelp": "Cualquier persona de este servidor puede encontrar el grupo y unirse.",
-    "publicShort": "Público"
+    "publicShort": "Público",
+    "selectedCount": "Usuarios seleccionados: %{count}",
+    "deselectAll": "Deseleccionar todo"
   },
   "people": {
     "none": "Nadie encontrado"
@@ -606,6 +612,8 @@
     "mailDraft": "Correo guardado en sus borradores de Twake Mail",
     "addContact": "Añadir a contactos",
     "removeContact": "Quitar de contactos",
+    "shareContact": "Compartir contacto",
+    "sharedChats": "Chats en común",
     "username": "Nombre de usuario"
   },
   "devices": {

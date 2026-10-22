@@ -27,7 +27,7 @@ test('a folder of two rooms has its chip, which filters the list (D237)', async 
 
   // The icons of the header keep the size of those of the list (20 px)
   const widths = await fixtures.browser.evaluate(() =>
-    ['new-folder', 'create-room'].map(
+    ['nav-activity', 'create-room'].map(
       id =>
         document
           .querySelector(`[data-testid="${id}"] svg`)
@@ -35,8 +35,8 @@ test('a folder of two rooms has its chip, which filters the list (D237)', async 
     )
   )
   expect(widths).toEqual([20, 20])
-  await screen.getByTestId('new-folder').click()
-  // The page takes the main view, the room list beside it (D316)
+  await screen.getByTestId('room-view-create').click()
+  // The page takes the main view, the room list beside it (D325)
   await expect(screen.getByTestId('folder-page')).toBeVisible()
   await expect(screen.getByTestId('room-list')).toBeVisible()
   await screen.getByTestId('folder-name').fill(`Team ${stamp}`)

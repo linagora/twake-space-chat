@@ -336,6 +336,10 @@
       "none": "Nichts, nicht einmal Erwähnungen."
     },
     "pinned": "Angeheftete Beiträge",
+    "jumpToDate": "Zu einem Datum",
+    "date": "Datum",
+    "go": "Los",
+    "jumpToStart": "Zum Anfang springen",
     "more": "Weitere Optionen",
     "noDescription": "Keine Beschreibung",
     "suggestions": {
@@ -458,7 +462,9 @@
     "encrypted": "Ende-zu-Ende-Verschlüsselung",
     "publicGroup": "Öffentliche Gruppe",
     "publicGroupHelp": "Alle auf diesem Server können die Gruppe finden und beitreten.",
-    "publicShort": "Öffentlich"
+    "publicShort": "Öffentlich",
+    "selectedCount": "Ausgewählte Nutzer: %{count}",
+    "deselectAll": "Alle abwählen"
   },
   "people": {
     "none": "Niemand gefunden"
@@ -606,6 +612,8 @@
     "mailDraft": "E-Mail in Ihren Twake Mail-Entwürfen gespeichert",
     "addContact": "Zu Kontakten hinzufügen",
     "removeContact": "Aus Kontakten entfernen",
+    "shareContact": "Kontakt teilen",
+    "sharedChats": "Gemeinsame Chats",
     "username": "Benutzername"
   },
   "devices": {

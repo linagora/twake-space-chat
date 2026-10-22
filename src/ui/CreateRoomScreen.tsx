@@ -240,32 +240,43 @@ export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
 
   return (
     <Stack grow data-testid="create-room-view">
-      <PaneHeader
-        level={1}
-        focusKey={`${kind}-${step}`}
-        title={
-          kind === 'group'
-            ? t(step === 'people' ? 'create.addPeople' : 'create.groupTitle')
-            : t(`create.new.${kind}`)
-        }
-        navigation={
-          <IconAction
-            label={t('common.cancel')}
-            data-testid="create-cancel"
-            onClick={
-              hasPeopleStep && step === 'details'
-                ? () => {
-                    setStep('people')
-                  }
-                : goBack
-            }
-          >
-            <Icon icon={Previous} />
-          </IconAction>
-        }
-      />
+      {kind === 'group' && step === 'people' ? null : (
+        <PaneHeader
+          level={1}
+          focusKey={`${kind}-${step}`}
+          title={
+            kind === 'group'
+              ? t(step === 'people' ? 'create.addPeople' : 'create.groupTitle')
+              : t(`create.new.${kind}`)
+          }
+          navigation={
+            <IconAction
+              label={t('common.cancel')}
+              data-testid="create-cancel"
+              onClick={
+                hasPeopleStep && step === 'details'
+                  ? () => {
+                      setStep('people')
+                    }
+                  : goBack
+              }
+            >
+              <Icon icon={Previous} />
+            </IconAction>
+          }
+        />
+      )}
       {kind === 'group' && step === 'people' ? (
         <CreateGroupPeople
+          back={
+            <IconAction
+              label={t('common.cancel')}
+              data-testid="create-cancel"
+              onClick={goBack}
+            >
+              <Icon icon={Previous} />
+            </IconAction>
+          }
           picked={picked}
           onChange={setPicked}
           onNext={() => {
@@ -467,7 +478,7 @@ export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
 }
 
 /**
- * A new conversation, in the main view beside the room list (D316): never a
+ * A new conversation, in the main view beside the room list (D325): never a
  * dialog over the screen (D75). Inside Twake Space, which has no room list,
  * alone.
  */

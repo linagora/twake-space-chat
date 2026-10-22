@@ -8,10 +8,13 @@ import { findMatches } from './findMatches'
 
 export function Highlight({
   text,
-  query
+  query,
+  isAccent = false
 }: {
   text: string
   query: string
+  /** The match in the accent colour, as the people picker (no tint). */
+  isAccent?: boolean
 }): ReactElement {
   const theme = useTheme()
   const ranges = findMatches(text, query)
@@ -29,10 +32,17 @@ export function Highlight({
         data-testid="highlight"
         sx={{
           // The text keeps its colour: only a light tint and bold (AA)
-          color: 'inherit',
-          fontWeight: 700,
-          borderRadius: 0.5,
-          backgroundColor: theme.alpha(theme.vars.palette.warning.main, 0.15)
+          ...(isAccent
+            ? { color: theme.vars.palette.primary.main, background: 'none' }
+            : {
+                color: 'inherit',
+                borderRadius: 0.5,
+                backgroundColor: theme.alpha(
+                  theme.vars.palette.warning.main,
+                  0.15
+                )
+              }),
+          fontWeight: isAccent ? 600 : 700
         }}
       >
         {text.slice(from, to)}

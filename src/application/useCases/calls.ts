@@ -112,6 +112,9 @@ export function makeCallControls(deps: {
     isCaptioning: boolean
     hasStartedSubtitles: boolean
     isTranscribing: boolean
+    isDirect: boolean
+    /** Someone else was in the call: leaving it then ends a direct call. */
+    hasHadPeer: boolean
   } | null = null
   // The calls the user was in: one left while others stay does not ring
   // again; forgotten once it ends
@@ -224,7 +227,7 @@ export function makeCallControls(deps: {
     return { ok: true, focusUrl, token: server.server.token, encrypted }
   }
 
-  return {
+  const controls: CallControls = {
     join: async (roomId, choice, isDirect, input, threadRoot) => {
       analytics.track({
         name: 'call_started',
@@ -269,7 +272,9 @@ export function makeCallControls(deps: {
         isEncrypted: encrypted,
         isCaptioning: false,
         hasStartedSubtitles: false,
-        isTranscribing: false
+        isTranscribing: false,
+        isDirect,
+        hasHadPeer: false
       }
       attended.add(roomId)
       analytics.track({ name: 'call_joined', roomId })
@@ -312,7 +317,10 @@ export function makeCallControls(deps: {
     fetchIncomingCalls: async ownUserId => {
       const roomIds = await calls.fetchActiveCallRoomIds()
       for (const roomId of attended) {
-        if (!roomIds.includes(roomId)) attended.delete(roomId)
+        // Not the call going on: its members may not have reached the room yet
+        if (!roomIds.includes(roomId) && session?.roomId !== roomId) {
+          attended.delete(roomId)
+        }
       }
       if (roomIds.length === 0) return []
       // A direct conversation rings as long as the other is in the call; a
@@ -330,7 +338,8 @@ export function makeCallControls(deps: {
             await calls.fetchCallMembers(roomId),
             ownUserId,
             directIds.has(roomId) || rungIds.has(roomId),
-            session?.roomId === roomId
+            session?.roomId === roomId,
+            await calls.fetchLeftAt(roomId, ownUserId)
           )
             ? roomId
             : null
@@ -419,4 +428,17 @@ export function makeCallControls(deps: {
       }
     }
   }
+  // In a direct call, the one who stays leaves too once the other left: it
+  // ends, nobody rings (Bob, 2026-10-22). A group call goes on.
+  calls.subscribe(() => {
+    const current = session
+    if (!current?.isDirect) return
+    void (async () => {
+      const members = await calls.fetchCallMembers(current.roomId)
+      if (session !== current) return
+      if (countCallPeople(members) > 1) current.hasHadPeer = true
+      else if (current.hasHadPeer) await controls.leave('auto')
+    })()
+  })
+  return controls
 }

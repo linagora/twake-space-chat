@@ -138,7 +138,7 @@ function RoomScreen({
   }, [id])
   const labels = useShellLabels()
   // `/rooms/:id/new/...`: Create takes the main view, the room list beside
-  // it; back returns to the room (D316)
+  // it; back returns to the room (D325)
   const createMatch = useMatch('/rooms/:roomId/new/*')
   const createKind = createMatch?.params['*']?.split('/')[0]
   // The Contacts and Activity tabs take the place of the room list
@@ -403,7 +403,7 @@ function CreateRoute(): ReactElement {
   return <CreateRoomScreen labels={useShellLabels()} />
 }
 
-/** The Create page in the main view, the room list beside it (D316). */
+/** The Create page in the main view, the room list beside it (D325). */
 function CreateHubRoute(): ReactElement {
   return (
     <FramedShell
@@ -422,7 +422,7 @@ function CreateHubRoute(): ReactElement {
 
 /**
  * « Create folder » and « Edit folder » in the main view, the room list
- * beside it (D316; D308 put them in its place). Back where the user was.
+ * beside it (D325; D308 put them in its place). Back where the user was.
  */
 function FolderRoute(): ReactElement {
   const { app, accountKey } = useChatApp()
