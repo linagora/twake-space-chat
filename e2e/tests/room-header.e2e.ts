@@ -106,6 +106,10 @@ test('a direct message with someone outside the contacts offers to add them', as
   await expect(banner).toContainText('to contacts', { timeout: 30_000 })
   await screen.getByTestId('add-contact').click()
   await expect(banner).toHaveCount(0, { timeout: 30_000 })
+  // A toast confirms it (#571)
+  await expect(screen.getByTestId('contact-added')).toContainText(
+    'added to your contacts'
+  )
 
   // The trimmed menu (D231) no longer holds contacts: the banner did it
   await screen.getByTestId('header-more').click()
