@@ -5612,3 +5612,20 @@ Clément asked for the rest of the Figma « Folders » (44037:20025) after the
   were the pale blue of the light scheme in the dark one: a pale disc with a
   pale icon. On the dark scheme the disc is the primary colour at 16 %, the
   icon the primary colour. `AddRowContent` draws the same disc.
+
+## Dxxx. Contact info: no Delete chat, chats in common, Share contact (asked by the workshop of Taya, Diana and Quentin, 2026-10-22; updates D186, D225, D231)
+
+- Source: workshop Taya, Diana, Quentin, 2026-10-22, items 2.4 and 2.5. « Delete
+  chat » leaves the contact info of a direct message and the « … » menu of its
+  header (reverses D225 and the Delete chat of D186 for a direct message): it
+  stays in the row menu of the chat list only. A group keeps the « Delete chat »
+  of its header menu: its row has none, so removing it would remove the action.
+- The contact info (`InfoPanel` of a direct message and `ProfilePanel`) lists
+  the chats in common (rooms where both are members, the direct one excluded;
+  a press opens the room) and has « Share contact »: the matrix.to link and the
+  name to the Web Share API, copied where the browser has none
+  (`contact_shared`).
+- Not done: a wallpaper per direct chat. The wallpaper is a device setting
+  (`displayPreferences`, D261); a per-room override needs a new room account
+  data port through the adapter, worker and fakes, and the workshop leaves its
+  priority open.

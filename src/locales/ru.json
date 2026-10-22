@@ -606,6 +606,8 @@
     "mailDraft": "Письмо сохранено в черновиках Twake Mail",
     "addContact": "Добавить в контакты",
     "removeContact": "Удалить из контактов",
+    "shareContact": "Поделиться контактом",
+    "sharedChats": "Общие чаты",
     "username": "Имя пользователя"
   },
   "devices": {
