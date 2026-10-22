@@ -5606,6 +5606,12 @@ Clément asked for the rest of the Figma « Folders » (44037:20025) after the
 - In the list gathered by type, the « Channels » section has the same title
   expander as « Spaces » and « Direct messages »: folded, its rooms hide and
   their unread count shows on the title; the choice is kept on the device.
+## D311. Icon discs follow the dark scheme (asked by Clément, 2026-10-22; updates D187)
+
+- The round icons of the Create page and of the « Add … » rows (`ds/TintedIcon`)
+  were the pale blue of the light scheme in the dark one: a pale disc with a
+  pale icon. On the dark scheme the disc is the primary colour at 16 %, the
+  icon the primary colour. `AddRowContent` draws the same disc.
 
 ## Dxxx. A screen recording (.mov) shows as a video, not as a file chip (asked by Clément, 2026-10-22; updates D3)
 
