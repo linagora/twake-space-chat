@@ -1,5 +1,6 @@
 import { useId, useRef, useState, type KeyboardEvent } from 'react'
 
+import { type FieldHandle } from './MarkdownField'
 import {
   applyFormat,
   linkChange,
@@ -71,7 +72,7 @@ export function useFormatting({
   scribe?: { onPick: (prompt: string, text: string) => Promise<string | null> }
   text: string
   message: string
-  input: { readonly current: HTMLTextAreaElement | null }
+  input: { readonly current: FieldHandle | null }
   changeText: (next: string, caret: number) => void
   openCard: (from: number, to: number, code: string) => void
   replaceText: (next: string) => void

@@ -124,7 +124,7 @@ test('a user keeps a draft per conversation and sees it in the list', async fixt
 
   // Back in the room, the text is where the user left it
   await openRoom(fixtures, first)
-  await expect(screen.getByTestId('composer-input')).toHaveValue('half written')
+  await expect(screen.getByTestId('composer-input')).toHaveText('half written')
   await screen.getByTestId('composer-send').click()
   await openRoom(fixtures, second)
   await expect(row.getByTestId('room-row-detail')).toHaveCount(0)
