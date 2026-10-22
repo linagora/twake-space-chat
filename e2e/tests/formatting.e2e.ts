@@ -23,14 +23,16 @@ test('a user formats a message from the toolbar and sends a code block', async f
   // The formats wait folded behind the tab over the field
   await expect(screen.getByTestId('composer-formatting')).toBeHidden()
   await screen.getByTestId('composer-formatting-toggle').click()
-  // The main formats on one line; the arrow unfolds the others
-  await expect(screen.getByTestId('format-code_block')).toBeHidden()
+  // The main formats on one line, code block beside code as in Slack; the
+  // arrow unfolds the others
+  await expect(screen.getByTestId('format-code_block')).toBeVisible()
+  await expect(screen.getByTestId('format-quote')).toBeHidden()
   await screen.getByTestId('composer-formatting-more').click()
   // Nothing selected: the marks go around the caret
   await input.click()
   await screen.getByTestId('format-bold').click()
   await input.pressSequentially('loud')
-  await expect(input).toHaveValue('**loud**')
+  await expect(input).toHaveText('**loud**')
   // Past the closing marks (End does nothing in the browser of the suite)
   await input.press('ArrowRight')
   await input.press('ArrowRight')
@@ -44,7 +46,7 @@ test('a user formats a message from the toolbar and sends a code block', async f
   await code.press('Enter')
   await code.pressSequentially('    return 1')
   await expect(code).toHaveValue('def f():\n    return 1')
-  await expect(screen.getByTestId('composer-input')).toHaveValue('**loud**')
+  await expect(screen.getByTestId('composer-input')).toHaveText('**loud**')
   await screen.getByTestId('composer-send').click()
 
   const message = screen.getByTestId('message').filter({ hasText: 'loud' })
@@ -66,4 +68,34 @@ test('« ```code » then Enter opens a code card holding the code', async fixtur
   await input.pressSequentially('```const a = 1;')
   await input.press('Enter')
   await expect(screen.getByTestId('composer-code')).toHaveValue('const a = 1;')
+})
+
+test('inline code shows as a chip in the field, without its backticks, as in Slack', async fixtures => {
+  const { screen } = fixtures
+  const name = `Inline code ${String(Date.now())}`
+  const roomId = await createRoom(name, 'inline')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const input = screen.getByTestId('composer-input')
+  await input.click()
+  await input.pressSequentially('run `npm test` then')
+  // The Markdown stays the text; the chip is in the font of code, the
+  // backticks take no room, what follows the closing one is out of the chip
+  await expect(input).toHaveText('run `npm test` then')
+  await expect(input.getByRole('code')).toHaveText('npm test')
+  const styles = await fixtures.browser.evaluate(() => {
+    const style = (selector: string): CSSStyleDeclaration =>
+      getComputedStyle(
+        document.querySelector(`[data-testid="composer-input"] ${selector}`) ??
+          document.body
+      )
+    return [style('code').fontFamily, style('[data-tick]').fontSize]
+  })
+  expect(styles[0]).toContain('monospace')
+  expect(styles[1]).toBe('0px')
+  await input.press('Enter')
+
+  await expect
+    .poll(async () => (await bobReadsLastContent(roomId)).formatted_body)
+    .toBe('run <code>npm test</code> then')
 })

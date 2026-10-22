@@ -1,5 +1,6 @@
 import { useId, useRef, useState, type KeyboardEvent } from 'react'
 
+import { type FieldHandle } from './MarkdownField'
 import {
   applyFormat,
   linkChange,
@@ -10,14 +11,16 @@ import {
   type TextFormat
 } from './applyFormat'
 
-// On one line with the Scribe, the arrow unfolds the others
+// On one line with the Scribe, the arrow unfolds the others; code and code
+// block side by side, as in Slack
 const MAIN_FORMATS: ReadonlySet<TextFormat> = new Set([
   'bold',
   'italic',
   'strike',
   'link',
   'bullet_list',
-  'code'
+  'code',
+  'code_block'
 ])
 
 export const IS_MAC =
@@ -69,7 +72,7 @@ export function useFormatting({
   scribe?: { onPick: (prompt: string, text: string) => Promise<string | null> }
   text: string
   message: string
-  input: { readonly current: HTMLTextAreaElement | null }
+  input: { readonly current: FieldHandle | null }
   changeText: (next: string, caret: number) => void
   openCard: (from: number, to: number, code: string) => void
   replaceText: (next: string) => void

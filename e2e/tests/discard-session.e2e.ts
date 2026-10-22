@@ -45,7 +45,7 @@ test('/discardsession sends the next message with a new session, and nothing to 
   await expect(screen.getByTestId('message-notice')).toContainText(
     'Your next message in this conversation will use new keys.'
   )
-  await expect(input).toHaveValue('')
+  await expect(input).toHaveText('')
   await expect(sent('/discardsession')).toHaveCount(0)
   // The last event of the room is still the message before
   expect(await bobReadsLastContent(roomId)).toEqual(second)
@@ -70,6 +70,6 @@ test('/discardsession in a room that is not encrypted says so, and sends nothing
   await expect(screen.getByRole('alert')).toContainText(
     'This conversation is not encrypted.'
   )
-  await expect(input).toHaveValue('')
+  await expect(input).toHaveText('')
   expect(await bobReadsLastContent(roomId)).toEqual(before)
 })

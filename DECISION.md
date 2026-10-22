@@ -929,8 +929,8 @@ animations »): a chat is used all day, so what is seen all day stays instant.
 The composer has a formatting toolbar over the text, as Slack: bold,
 italic, underline, struck | link, numbered and bulleted lists | quote, code,
 code block, each with its shortcut (⌘ or Ctrl: B, I, U, ⇧X, ⇧U, ⇧7, ⇧8, ⇧9,
-⇧C, ⌥⇧C) shown in its tooltip. The text stays plain Markdown in the field
-(no rich editor): a button writes the syntax around the selection and takes
+⇧C, ⌥⇧C) shown in its tooltip. The text stays plain Markdown under the field
+(no rich editor; inline code shows as a chip, D332): a button writes the syntax around the selection and takes
 it off on a second press; underline is `<u>…</u>`, the one tag the
 Markdown of the app reads. The message is sent as `org.matrix.custom.html`
 (`adapters/matrix/markdown.ts`). A code block is shown as in Slack: a
@@ -5850,6 +5850,31 @@ Feedback: a video showed « This kind of message cannot be shown here. ».
 - A message without `msgtype`, an empty text, or a file without its file
   keep the « cannot be shown » line.
 
+## D331. Code block beside code in the formatting bar (asked by Clément, 2026-10-22; updates D35)
+
+Feedback: the `<>` button wrote single backticks, where a code block was
+expected; the code block button hid behind the arrow.
+
+- The code block button joins the main formats, beside inline code, as in
+  Slack: it opens the code card of D35 at once.
+- Inline code shows as a chip in the field (D332).
+
+## D332. Inline code as a chip in the composer (asked by Clément, 2026-10-22; updates D35)
+
+Feedback: in the field, inline code should look as in Slack, not as
+backticks around the text.
+
+- The text of the composer is a field of our own (`ds/Composer/MarkdownField`,
+  contenteditable), no editor library: inline code shows as a chip in the
+  font of code, without its backticks. Bold, italic and the rest keep their
+  Markdown visible.
+- The Markdown stays the model, as in D35: the backticks stay in the page at
+  a size of zero, so an offset of the text is an offset of the Markdown, and
+  the formats, mentions, drafts and paste work on the same string.
+- After the closing backtick the caret is out of the chip; → at the end of
+  the chip steps out of it before moving, as in Slack.
+- A paste gives plain text only; text dropped on the field is refused; a
+  change of the chips empties the undo of the browser.
 ## Dxxx. A pick clears the people search; « Add to contacts » shows a toast (asked by Quentin, 2026-10-22; updates D187, D186)
 
 Sentry feedback (#570, #571).
