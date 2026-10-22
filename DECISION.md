@@ -5643,3 +5643,14 @@ chat creation interface from the side panel back to the main, central panel ».
   stay in the left panel, as D187 and D232 say: the workshop names the group
   only. `CreateRoomView` is the same component in both places
   (`isCreatedInMain`). Inside Twake Space the form already filled the main pane.
+
+## D315. Every room starts its video call from the header, left of the search (asked by Clément, 2026-10-22; updates D197)
+
+« Je veux le bouton de video call à gauche de la loupe dans la barre des
+conv quand c'est possible de faire un call. » A channel no longer starts its
+call from the « … » menu: the header of any room that takes a call (not the
+assistant, not a space) has the camera button left of the search, as a
+direct message had (D197). It shows only when the user may start the call
+(may post) or a call is going on to join. Inside Twake Space nothing
+changes: Space starts calls with its own button. The « Video call » entry
+of the « … » menu is gone.
