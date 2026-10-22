@@ -4,24 +4,17 @@
 import { type ReactElement } from 'react'
 
 import { Icon, PersonAdd } from '@linagora/twake-icons'
-import { Avatar, ListItemText } from '@linagora/twake-mui'
+import { ListItemText } from '@linagora/twake-mui'
 
+import { TintedIcon } from '@/ds/TintedIcon/TintedIcon'
 import { rem } from '@/ds/rem'
 
 export function AddRowContent({ label }: { label: string }): ReactElement {
   return (
     <>
-      <Avatar
-        sx={{
-          width: 48,
-          height: 48,
-          mr: 1,
-          bgcolor: 'primary.light',
-          color: 'primary.main'
-        }}
-      >
+      <TintedIcon>
         <Icon icon={PersonAdd} size={18} />
-      </Avatar>
+      </TintedIcon>
       <ListItemText
         primary={label}
         slotProps={{
