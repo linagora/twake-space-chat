@@ -2,14 +2,13 @@ import { useMutation } from '@tanstack/react-query'
 import { useEffect, useId, useState, type ReactElement } from 'react'
 import { useSearchParams } from 'react-router'
 
-import { Cross, Icon } from '@linagora/twake-icons'
+import { Icon } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
   Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
   Typography
 } from '@linagora/twake-mui'
 
@@ -17,6 +16,7 @@ import { IconAction } from '@/ds/IconAction/IconAction'
 import { Stack } from '@/ds/Stack/Stack'
 import { Videocam } from '@/ds/icons'
 
+import { ClosableDialogTitle } from '../ClosableDialogTitle'
 import { useChatApp } from '../chatAppContext'
 import { useDisplayPreferences } from '../displayPreferences'
 import { formatTime } from '../format'
@@ -189,20 +189,9 @@ function PreCallDialog({
 
   return (
     <Dialog open size="small" onClose={onClose} aria-labelledby={titleId}>
-      <Stack direction="row" align="center" justify="space-between">
-        <DialogTitle id={titleId}>
-          {isOngoing ? t('call.joinTitle') : t('call.prepare')}
-        </DialogTitle>
-        <Stack paddingX={1.5}>
-          <IconAction
-            label={t('common.close')}
-            data-testid="call-dialog-close"
-            onClick={onClose}
-          >
-            <Icon icon={Cross} />
-          </IconAction>
-        </Stack>
-      </Stack>
+      <ClosableDialogTitle id={titleId} onClose={onClose}>
+        {isOngoing ? t('call.joinTitle') : t('call.prepare')}
+      </ClosableDialogTitle>
       <DialogContent>
         <Stack gap={1.5}>
           {isOngoing ? (
