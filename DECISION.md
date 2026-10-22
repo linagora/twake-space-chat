@@ -5820,7 +5820,7 @@ screen; the whole flow belongs in the main view, not in the left column.
 - Inside Twake Space nothing changes: the frame has no room list, the flow
   already took the frame alone.
 
-## Dxxx. Compact density shrinks every inner padding (asked by Clément, 2026-10-22; updates D261)
+## D328. Compact density shrinks every inner padding (asked by Clément, 2026-10-22; updates D261)
 
 - Source: Clément, 2026-10-22. In Compact (D261) the settings menu, the
   Language field and the switches stayed big: only the chat list shrank.

@@ -30,7 +30,7 @@ test('a user picks a 24-hour clock and a compact layout', async fixtures => {
   const settingsRow = screen.getByTestId('open-appearance')
   const comfortable = (await settingsRow.boundingBox())?.height ?? 0
   await screen.getByTestId('density-compact').click()
-  // Compact tightens the settings too (Dxxx), never under a 24 px target
+  // Compact tightens the settings too (D328), never under a 24 px target
   await expect
     .poll(async () => (await settingsRow.boundingBox())?.height ?? 0)
     .toBeLessThan(comfortable)
