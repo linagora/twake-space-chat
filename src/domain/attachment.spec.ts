@@ -2,9 +2,11 @@ import {
   blobSafeMimeType,
   computeAttachmentKind,
   computeWaveform,
+  inferMimeType,
   isPlayableAudio,
   isPreviewable,
   MAX_PREVIEW_BYTES,
+  MAX_VIDEO_PREVIEW_BYTES,
   type Attachment
 } from './attachment'
 
@@ -87,5 +89,31 @@ describe('blobSafeMimeType', () => {
         mimeType: 'image/svg+xml'
       })
     ).toBe(false)
+  })
+})
+
+describe('inferMimeType', () => {
+  it('gives a video its type from the extension when the sender gave none', () => {
+    expect(inferMimeType('Screen 12.19.14.MOV', '')).toBe('video/quicktime')
+    expect(inferMimeType('a.mov', 'application/octet-stream')).toBe(
+      'video/quicktime'
+    )
+    expect(computeAttachmentKind(inferMimeType('a.mov', ''))).toBe('video')
+  })
+
+  it('keeps a type that was given, and leaves other files alone', () => {
+    expect(inferMimeType('a.mov', 'video/mp4')).toBe('video/mp4')
+    expect(inferMimeType('notes.txt', '')).toBe('application/octet-stream')
+  })
+})
+
+describe('isPreviewable, size of a video', () => {
+  it('shows a video of 36 MB inline, and none above its own limit', () => {
+    const video = makeAttachment('video', 'a.mov')
+
+    expect(isPreviewable({ ...video, size: 36 * 1024 * 1024 })).toBe(true)
+    expect(isPreviewable({ ...video, size: MAX_VIDEO_PREVIEW_BYTES + 1 })).toBe(
+      false
+    )
   })
 })

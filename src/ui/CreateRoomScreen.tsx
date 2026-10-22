@@ -44,6 +44,7 @@ import { Space } from '@/ds/icons'
 import { FramedShell } from './AppFrame'
 import { CreateGroupPeople, type PickedPeople } from './CreateGroupPeople'
 import { PeopleSelect } from './PeopleSelect'
+import { RoomList } from './RoomList'
 import { SecurityBanner } from './SecurityBanner'
 import { useChatApp } from './chatAppContext'
 import { asCreateKind, createBase, type CreateKind } from './createPath'
@@ -465,6 +466,9 @@ export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
   )
 }
 
+/** A new group is made in the main pane, beside the room list (workshop 1.3). */
+export const isCreatedInMain = (kind: CreateKind): boolean => kind === 'group'
+
 /**
  * A new conversation, in place of the room list as the Create page and the
  * Twake Matrix Figma (D187, D208): never a dialog over the screen (D75).
@@ -480,19 +484,24 @@ export function CreateRoomScreen({
   const isInEmbed = isEmbedded(useLocation().pathname)
   const shown = asCreateKind(kind)
   const view = <CreateRoomView key={shown} kind={shown} />
+  const inMain = isCreatedInMain(shown)
   return isInEmbed ? (
     <ChatShell labels={labels} narrowPane="main" main={view} />
   ) : (
     <FramedShell
       labels={labels}
-      narrowPane="start"
+      narrowPane={inMain ? 'main' : 'start'}
       banner={<SecurityBanner />}
-      start={view}
+      start={inMain ? <RoomList /> : view}
       main={
-        <CenteredState
-          image="/images/no-chat-selected.svg"
-          text={t('rooms.none')}
-        />
+        inMain ? (
+          view
+        ) : (
+          <CenteredState
+            image="/images/no-chat-selected.svg"
+            text={t('rooms.none')}
+          />
+        )
       }
     />
   )

@@ -31,6 +31,7 @@ export function FolderPage({
   entries,
   folders,
   editing,
+  onCreated,
   onClose
 }: {
   entries: readonly RoomListEntry[]
@@ -38,6 +39,8 @@ export function FolderPage({
   folders: readonly string[]
   /** The folder being edited; absent for a new one. */
   editing?: string
+  /** A new folder was saved: the list shows it. */
+  onCreated?: (name: string) => void
   onClose: () => void
 }): ReactElement {
   const { t } = useI18n()
@@ -92,8 +95,10 @@ export function FolderPage({
       )
     )
     setIsSaving(false)
-    if (results.every(result => result.ok)) onClose()
-    else setIsFailed(true)
+    if (results.every(result => result.ok)) {
+      if (editing === undefined) onCreated?.(trimmed)
+      onClose()
+    } else setIsFailed(true)
   }
 
   return (
