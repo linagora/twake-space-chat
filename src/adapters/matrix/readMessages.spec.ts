@@ -294,6 +294,55 @@ describe('readMessages', () => {
     ])
   })
 
+  it('draws a file sent with an empty body, as the Twake Flutter client sends one without a caption', async () => {
+    const room = makeRoom()
+    const event = (
+      eventId: string,
+      content: Record<string, unknown>
+    ): MatrixEvent =>
+      new MatrixEvent({
+        event_id: eventId,
+        room_id: ROOM_ID,
+        sender: PIERRE,
+        type: EventType.RoomMessage,
+        origin_server_ts: 1,
+        content
+      })
+    await room.addLiveEvents(
+      [
+        event('$flutter', {
+          msgtype: 'm.video',
+          body: '',
+          filename: 'VID_20261022.mp4',
+          url: 'mxc://x/video',
+          info: { mimetype: 'video/mp4', size: 1000, w: 720, h: 1280 }
+        }),
+        event('$nameless', {
+          msgtype: 'm.image',
+          body: '',
+          file: { url: 'mxc://x/image', v: 'v2' },
+          info: { mimetype: 'image/jpeg' }
+        }),
+        event('$nofile', { msgtype: 'm.video', body: '' })
+      ],
+      { addToState: false }
+    )
+
+    expect(
+      readMessages(room, ME).map(message => [
+        message.id,
+        message.notice,
+        message.text,
+        message.attachment?.kind,
+        message.attachment?.name
+      ])
+    ).toEqual([
+      ['$flutter', null, '', 'video', 'VID_20261022.mp4'],
+      ['$nameless', null, '', 'image', 'image'],
+      ['$nofile', 'unsupported', '', undefined, undefined]
+    ])
+  })
+
   it('says an encrypted message not read yet is missing its keys', async () => {
     const room = makeRoom()
     await room.addLiveEvents(
