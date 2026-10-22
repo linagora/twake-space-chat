@@ -5570,8 +5570,8 @@ the only way in. Figma « Folders » (44037:20025):
 
 - The « Add members » row of the members list follows « Contact list » of
   Library Twake: a light blue 48 px avatar with the person-add icon and a
-  14 px medium label ().
+  14 px medium label (`ds/AddRowContent`).
 - In Permissions, « Add Admins/moderators » is the ghost button of twake-mui
-  with the person-add icon, its former shadow kept ().
+  with the person-add icon, its former shadow kept (`ds/FabDock`).
 - A row whose checkbox is checked also shows the selected state (grey
-  ), the checkbox staying checked ().
+  `action.selected`), the checkbox staying checked (`ds/ListRow`).
