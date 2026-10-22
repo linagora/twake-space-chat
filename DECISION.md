@@ -5629,8 +5629,33 @@ Clément asked for the rest of the Figma « Folders » (44037:20025) after the
 - After « Create » on the folder page, the room list shows « Folder created »
   (the same snackbar as « Folder deleted ») and opens the chip of the new
   folder as its view. Editing a folder does neither.
+## D314. A new group is made in the centre, not in the left panel (asked by Taya, Diana and Quentin, workshop 2026-10-22; updates D208, D232)
 
-## D315. Create and the folder pages take the main view, the room list beside them (asked by Clément, 2026-10-22; reverses D232 and the « in place of the room list » of D187 and D308)
+Source: workshop Taya, Diana, Quentin, 2026-10-22, item 1.3 « Move the group
+chat creation interface from the side panel back to the main, central panel ».
+
+- `/new/group` and `/rooms/:roomId/new/group`: the two steps (« Add people »,
+  « Create a group ») fill the main pane; the room list stays at the left.
+  Reverses « in place of the room list » of D208 and D232 for the group.
+  Opened from a room, the form replaces that conversation, which comes back
+  with the back arrow.
+- The Create page and the other flows (feed, space, broadcast, voice, direct)
+  stay in the left panel, as D187 and D232 say: the workshop names the group
+  only. `CreateRoomView` is the same component in both places
+  (`isCreatedInMain`). Inside Twake Space the form already filled the main pane.
+
+## D315. Every room starts its video call from the header, left of the search (asked by Clément, 2026-10-22; updates D197)
+
+« Je veux le bouton de video call à gauche de la loupe dans la barre des
+conv quand c'est possible de faire un call. » A channel no longer starts its
+call from the « … » menu: the header of any room that takes a call (not the
+assistant, not a space) has the camera button left of the search, as a
+direct message had (D197). It shows only when the user may start the call
+(may post) or a call is going on to join. Inside Twake Space nothing
+changes: Space starts calls with its own button. The « Video call » entry
+of the « … » menu is gone.
+
+## D316. Create and the folder pages take the main view, the room list beside them (asked by Clément, 2026-10-22; extends D314 to every flow; reverses D232 and the « in place of the room list » of D187 and D308)
 
 Feedback: creating a new chat should not keep the current conversation on
 screen; the whole flow belongs in the main view, not in the left column.

@@ -1,5 +1,5 @@
 // The Create flow takes the main view in place of the open room, the room
-// list beside it, and back returns to the room (D315, reverses D232); the
+// list beside it, and back returns to the room (D316, reverses D232); the
 // contacts are the rows of the Contacts tab, and the list has no « Browse
 // public groups ».
 import { afterEach, test } from '@e2e-dev/web'
@@ -42,6 +42,8 @@ test('a group is created in the main view, the room list beside it', async fixtu
 
   await screen.getByTestId('create-room').click()
   await screen.getByTestId('create-group').click()
+  // The steps of a group are in the centre, in place of the conversation;
+  // the room list is back at the left (workshop 1.3)
   await expect(screen.getByTestId('create-group-people')).toBeVisible()
   await expect(screen.getByTestId('room-list')).toBeVisible()
   await expect(screen.getByTestId('timeline')).toHaveCount(0)
