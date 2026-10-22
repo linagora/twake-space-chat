@@ -340,13 +340,17 @@ export function MarkdownField({
             'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
           fontSize: '0.8em',
           fontWeight: 400,
+          // An orange block, as in Slack, seen even empty
           color: theme.vars.palette.warning.main,
-          backgroundColor: theme.alpha(theme.vars.palette.text.primary, 0.06),
+          backgroundColor: theme.alpha(theme.vars.palette.warning.main, 0.12),
           border: 1,
-          borderColor: 'divider',
+          borderColor: theme.alpha(theme.vars.palette.warning.main, 0.4),
           borderRadius: '4px',
           px: '3px',
-          py: '1px'
+          py: '1px',
+          '&:empty': { px: '0.6ch' },
+          // A space of no width gives the empty block the height of a line
+          '&:empty::before': { content: '"\\200b"' }
         },
         // One line is as tall as the buttons, which stay at the bottom;
         // « Input typing bar »: 17 px medium on 24 px
