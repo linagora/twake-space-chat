@@ -182,6 +182,52 @@ test('the info of a direct message has no members tab', async fixtures => {
   await expect(panel.getByTestId('invite-member')).toHaveCount(0)
 })
 
+test('the contact info lists the chats in common and shares the contact (workshop 2.5)', async fixtures => {
+  const { screen, app, browser } = fixtures
+  const stamp = String(Date.now())
+  const shared = `Common ${stamp}`
+  await createRoom(shared, `Together ${stamp}`)
+  const roomId = await createDirectRoom('hi')
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+  await showRoomInfo(fixtures)
+
+  const panel = screen.getByTestId('info-panel')
+  // The room of alice and bob is listed; the direct one is not; a press opens it
+  const row = panel.getByTestId('shared-chat').filter({ hasText: shared })
+  await expect(row).toBeVisible({ timeout: 30_000 })
+  await expect(
+    panel.getByTestId('shared-chat').filter({ hasText: 'Bob' })
+  ).toHaveCount(0)
+
+  // The Web Share sheet gets the matrix.to link of the person
+  await browser.evaluate(() => {
+    ;(window as unknown as { shared: unknown }).shared = null
+    navigator.share = (data?: ShareData): Promise<void> => {
+      ;(window as unknown as { shared: unknown }).shared = data
+      return Promise.resolve()
+    }
+  })
+  await panel.getByTestId('share-contact').click()
+  await expect
+    .poll(() =>
+      browser.evaluate(
+        () =>
+          (window as unknown as { shared: { url: string } | null }).shared?.url
+      )
+    )
+    .toBe('https://matrix.to/#/%40bob%3Alocalhost')
+
+  await row.click()
+  await expect(screen.getByTestId('timeline')).toContainText(
+    `Together ${stamp}`,
+    {
+      timeout: 30_000
+    }
+  )
+})
+
 test('the info of a direct message is a Contact info page: tiles, copy buttons, Block user', async fixtures => {
   const { screen, app } = fixtures
   const roomId = await createDirectRoom('hi')
@@ -212,9 +258,11 @@ test('the info of a direct message is a Contact info page: tiles, copy buttons, 
     'Copy username'
   )
   await panel.getByTestId('copy-username').click()
-  // Deleted, never left (D225)
-  await expect(panel.getByTestId('delete-chat')).toHaveText('Delete chat')
+  // Neither deleted nor left from here (workshop 2.4): the chat list does it
+  await expect(panel.getByTestId('delete-chat')).toHaveCount(0)
   await expect(panel.getByTestId('leave-room')).toHaveCount(0)
+  // Shared with the sheet of the system or copied
+  await expect(panel.getByTestId('share-contact')).toBeVisible()
 
   // « Block user » asks first; cancelled here, as it would hide bob from
   // every other test

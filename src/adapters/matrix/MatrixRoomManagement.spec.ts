@@ -550,6 +550,62 @@ describe('MatrixRoomManagement archive of a ban', () => {
   })
 })
 
+describe('MatrixRoomManagement.saveForget', () => {
+  const entry = { roomId: '!r:t', name: 'Old', isDirect: false, leftAt: 1 }
+  const setup = (
+    forget: () => Promise<unknown>,
+    save: () => Promise<unknown> = () => Promise.resolve({})
+  ): { rooms: MatrixRoomManagement; saved: jest.SpyInstance } => {
+    const fake = createClient({
+      baseUrl: 'https://matrix.twake.app',
+      userId: '@bob:t'
+    })
+    jest.spyOn(fake, 'forget').mockImplementation(forget as never)
+    jest.spyOn(fake, 'getAccountData').mockReturnValue({
+      getContent: () => ({ rooms: [entry] })
+    } as never)
+    const saved = jest
+      .spyOn(fake, 'setAccountData')
+      .mockImplementation(save as never)
+    return { rooms: new MatrixRoomManagement(fake), saved }
+  }
+
+  it('drops the row of a room the server no longer knows', async () => {
+    const { rooms, saved } = setup(() =>
+      Promise.reject(new MatrixError({ errcode: 'M_NOT_FOUND' }, 404))
+    )
+
+    expect(await rooms.saveForget('!r:t')).toEqual({ ok: true })
+    expect(saved).toHaveBeenCalledWith('app.twake.chat.archived_rooms', {
+      rooms: []
+    })
+  })
+
+  it('keeps the row when the server refuses', async () => {
+    const { rooms, saved } = setup(() =>
+      Promise.reject(new MatrixError({ errcode: 'M_UNKNOWN' }, 400))
+    )
+
+    expect(await rooms.saveForget('!r:t')).toEqual({
+      ok: false,
+      error: 'request_failed'
+    })
+    expect(saved).not.toHaveBeenCalled()
+  })
+
+  it('fails when the row cannot be dropped, so the user can try again', async () => {
+    const { rooms } = setup(
+      () => Promise.resolve({}),
+      () => Promise.reject(new Error('offline'))
+    )
+
+    expect(await rooms.saveForget('!r:t')).toEqual({
+      ok: false,
+      error: 'request_failed'
+    })
+  })
+})
+
 describe('MatrixRoomManagement.saveDirectRoom', () => {
   it('reuses the room of an is_direct invitation that m.direct lacks', async () => {
     const fake = createClient({

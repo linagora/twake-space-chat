@@ -53,7 +53,8 @@ test('a folder of two rooms has its chip, which filters the list (D237)', async 
 
   const chip = screen.getByTestId(`room-view-folder:Team ${stamp}`)
   await expect(chip).toBeVisible({ timeout: 30_000 })
-  await chip.click()
+  // The toast, and the new folder is already the view
+  await expect(screen.getByText('Folder created')).toBeVisible()
   await expect(rowOf(first)).toBeVisible()
   await expect(rowOf(second)).toBeVisible()
   await expect(rowOf(other)).toHaveCount(0)

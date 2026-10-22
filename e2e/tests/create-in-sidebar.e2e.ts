@@ -12,7 +12,7 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a group is created from the left panel while a room stays open', async fixtures => {
+test('a group is created in the centre panel, the room list at its left', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   const room = `Stays ${stamp}`
@@ -35,8 +35,11 @@ test('a group is created from the left panel while a room stays open', async fix
   })
 
   await screen.getByTestId('create-group').click()
+  // The steps of a group are in the centre, in place of the conversation;
+  // the room list is back at the left (workshop 1.3)
   await expect(screen.getByTestId('create-group-people')).toBeVisible()
-  await expect(screen.getByText(`Hello ${stamp}`)).toBeVisible()
+  await expect(screen.getByTestId('room-list')).toBeVisible()
+  await expect(screen.getByText(`Hello ${stamp}`)).toHaveCount(0)
   await screen.getByTestId('create-group-next').click()
   await screen.getByTestId('create-name').fill(name)
   await screen.getByTestId('create-submit').click()

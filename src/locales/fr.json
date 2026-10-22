@@ -606,6 +606,8 @@
     "mailDraft": "E-mail enregistré dans vos brouillons Twake Mail",
     "addContact": "Ajouter aux contacts",
     "removeContact": "Retirer des contacts",
+    "shareContact": "Partager le contact",
+    "sharedChats": "Discussions en commun",
     "username": "Nom d'utilisateur"
   },
   "devices": {
@@ -1128,7 +1130,6 @@
     "viewContact": "Voir le contact",
     "roomInfo": "Infos du salon",
     "notifications": "Notifications",
-    "videoCall": "Appel vidéo",
     "addContact": "Ajouter aux contacts",
     "removeContact": "Retirer des contacts",
     "medias": "Médias",
@@ -1200,7 +1201,8 @@
     "menu": "Renommer ou supprimer",
     "deleteTitle": "Supprimer ce dossier ?",
     "deleteText": "Les discussions qu’il contient restent en place.",
-    "deleted": "Dossier supprimé"
+    "deleted": "Dossier supprimé",
+    "created": "Dossier créé"
   },
   "personalize": {
     "title": "Personnalisez Twake Chat",
