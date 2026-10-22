@@ -250,4 +250,56 @@ describe('room management on a real Synapse', () => {
 
     expect(second).toEqual({ ok: true, roomId: first.roomId })
   })
+
+  it('finds the direct room again when m.direct was lost, on either side', async () => {
+    const alice = await startUser(`dmalice${RUN}`)
+    const bob = await startUser(`dmbob${RUN}`)
+    try {
+      const aliceId = alice.chat.client.getUserId() ?? ''
+      const bobId = bob.chat.client.getUserId() ?? ''
+      const created = await alice.app.rooms.startDirectChat(bobId, 'pointer')
+      if (!created.ok) throw new Error(created.error)
+      await waitFor(async () =>
+        Promise.resolve(
+          bob.chat.client.getRoom(created.roomId) ? true : undefined
+        )
+      )
+      await bob.chat.client.joinRoom(created.roomId)
+      await waitFor(async () =>
+        Promise.resolve(
+          bob.chat.client.getRoom(created.roomId)?.getMyMembership() === 'join'
+            ? true
+            : undefined
+        )
+      )
+      // The loss that made Bob open a second room: m.direct without Alice
+      await bob.chat.client.setAccountData('m.direct' as never, {})
+      await alice.chat.client.setAccountData('m.direct' as never, {})
+      await waitFor(async () =>
+        Promise.resolve(
+          Object.keys(
+            bob.chat.client
+              .getAccountData('m.direct' as never)
+              ?.getContent<object>() ?? {
+              lost: true
+            }
+          ).length === 0
+            ? true
+            : undefined
+        )
+      )
+
+      expect(await bob.app.rooms.startDirectChat(aliceId, 'pointer')).toEqual({
+        ok: true,
+        roomId: created.roomId
+      })
+      expect(await alice.app.rooms.startDirectChat(bobId, 'pointer')).toEqual({
+        ok: true,
+        roomId: created.roomId
+      })
+    } finally {
+      alice.chat.stop()
+      bob.chat.stop()
+    }
+  }, 60_000)
 })
