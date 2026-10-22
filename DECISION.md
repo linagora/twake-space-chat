@@ -5654,7 +5654,7 @@ direct message had (D197). It shows only when the user may start the call
 (may post) or a call is going on to join. Inside Twake Space nothing
 changes: Space starts calls with its own button. The « Video call » entry
 of the « … » menu is gone.
-## Dxxx. Personalization choices are cards, each with its own preview (asked by workshop Taya, Diana, Quentin, 2026-10-22; updates D261)
+## D316. Personalization choices are cards, each with its own preview (asked by workshop Taya, Diana, Quentin, 2026-10-22; updates D261)
 
 - Source: workshop Taya, Diana, Quentin, 2026-10-22, item 1.2: a radio list
   beside one preview becomes one card per option, side by side, the radio and
