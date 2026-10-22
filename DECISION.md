@@ -5534,6 +5534,6 @@ with a confirmation).
 
 Every settings page uses the layout of the Notifications page: the page title, bold section headings (`SettingsSection` in `src/ds/SettingsSection`), regular labels with their control first, a small muted helper (`SettingHelper`) under the setting it explains, sections 16 px apart and controls 8 px under their heading. The list of settings draws its icons in the secondary text colour, and the chosen item on the select state (`action.selected`) with the primary blue for icon and label.
 
-## Dxxx. Settings blocks 610 px wide, hover on the list, choices as cards (asked by Swann, 2026-10-21; updates D303)
+## D304. Settings blocks 610 px wide, hover on the list, choices as cards (asked by Swann, 2026-10-21; updates D303)
 
 On a wide screen the content of every settings page stays 610 px wide (`Stack maxWidth`), not stretched. The rows of the settings list get the hover background of the theme (`action.hover`). In Notifications and Personalization, each radio group becomes the selection list of the Figma: a card of rows with a blue check on the chosen one (`ProfileChoices` in `src/ds/ProfileCard`), with the same hover. Switches stay switches.
