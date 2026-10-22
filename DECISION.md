@@ -5654,3 +5654,24 @@ direct message had (D197). It shows only when the user may start the call
 (may post) or a call is going on to join. Inside Twake Space nothing
 changes: Space starts calls with its own button. The « Video call » entry
 of the « … » menu is gone.
+
+## Dxxx. A file going up shows in the timeline, with its progress, a stop and a retry (user feedback relayed by Clément, 2026-10-22)
+
+Source: user feedback relayed by Clément, 2026-10-22: « When I upload a video
+in the new chat, the progress bar is fine, but I prefer the current chat's
+system: I see what I am uploading. Here it is a bit blind. »
+
+- As in the Flutter client, every file confirmed shows at once at the end of
+  the timeline, from the file itself: an image, the first frame of a video
+  with a play mark, or the name and size of any other file. Its box has the
+  size of the message it becomes (`fitPreview`), so the swap does not jump.
+- The file going up carries a ring with its percentage; the files waiting
+  their turn a ring without one. A × stops it: the upload is aborted in the
+  worker (`cancelAttachment`, an `AbortController` on `uploadContent`) and no
+  message is sent. Once the bytes are up, the message goes out anyway.
+- A failed upload stays in place with « Not sent. », « Retry » and
+  « Discard », as a failed message does; too large or empty files are dropped
+  with their error, as before. Stopping or dropping one is
+  `attachment_discarded`.
+- The previews are object URLs, released when the bubble goes and when the
+  pane closes. The linear bar under the timeline is now the GIFs' only.

@@ -1,6 +1,11 @@
-import { useRef, useState, type ReactElement } from 'react'
+import { useEffect, useRef, useState, type ReactElement } from 'react'
 
-import { inferMimeType, type AttachmentUpload } from '@/domain/attachment'
+import {
+  computeAttachmentKind,
+  inferMimeType,
+  type AttachmentUpload
+} from '@/domain/attachment'
+import { fitPreview } from '@/domain/format'
 import { type Mention } from '@/domain/mention'
 import { AttachmentDialog } from '@/ds/AttachmentDialog/AttachmentDialog'
 import {
@@ -8,12 +13,13 @@ import {
   type ComposerTrigger
 } from '@/ds/Composer/Composer'
 import { findMentionQuery } from '@/ds/Composer/findMentionQuery'
-import { OutgoingImage } from '@/ds/OutgoingImage/OutgoingImage'
+import { OutgoingAttachment } from '@/ds/OutgoingAttachment/OutgoingAttachment'
 
 import { EmojiPickerPanel } from './EmojiPickerPanel'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { readDraft } from './drafts'
+import { formatFileSize } from './format'
 import { pickedMentions } from './pickedMentions'
 import { useI18n } from './useI18n'
 import { useMemberSuggestions } from './useMemberSuggestions'
@@ -71,11 +77,26 @@ function readMediaInfo(file: File): Promise<MediaInfo> {
 /** A file the user picked and has not confirmed yet. */
 interface StagedFile {
   file: File
-  /** Of an image, to show it in the dialog. */
+  /** Of an image or a video, to show it in the dialog and while it goes up. */
   previewUrl: string | null
   /** What the user had typed in the composer: it starts the caption. */
   draftText: string
+  /** Read as soon as it is picked: its bubble has its size from the start. */
+  info: Promise<MediaInfo>
 }
+
+/** A file confirmed, shown in the timeline until its message arrives. */
+interface OutgoingFile {
+  /** Names its upload, to stop it. */
+  id: string
+  item: StagedFile
+  dimensions: MediaInfo['dimensions']
+  isFailed: boolean
+  send: { caption: string; mentions: Mention[]; replyToId: string | null }
+}
+
+// The size of a picture in a message (MessageItem): the bubble keeps it
+const PREVIEW_SIDE = 320
 
 function release(staged: StagedFile): void {
   if (staged.previewUrl) URL.revokeObjectURL(staged.previewUrl)
@@ -84,10 +105,12 @@ function release(staged: StagedFile): void {
 /**
  * Sends files picked, dropped or pasted, in the room or in a thread. Nothing
  * leaves before the user confirms them in `dialog`, all at once; the caption
- * goes with the last file, so that images sent together stay one album (D89). `isSending` and `progress` (0 to 100 of
- * the file going up, null before the first byte) drive a progress bar; an
- * image shows at once in `outgoing`, under its progress, until it is sent.
- * A failure goes to `report` in words.
+ * goes with the last file, so that images sent together stay one album (D89).
+ * Each file shows at once in `outgoing`, from the file itself, with the
+ * progress of its upload and a button to stop it, until it is sent; one that
+ * failed stays there, to send again or drop (Dxxx). `isSending` and
+ * `progress` (0 to 100 of the file going up, null before the first byte) are
+ * for the rest of the pane. A failure goes to `report` in words.
  */
 export function useAttachmentSender(
   roomId: string,
@@ -104,7 +127,7 @@ export function useAttachmentSender(
   dialog: ReactElement | null
   outgoing: ReactElement | null
 } {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { app } = useChatApp()
   const suggestMembers = useMemberSuggestions(roomId)
   const triggers: ComposerTrigger[] = [
@@ -116,40 +139,67 @@ export function useAttachmentSender(
     }
   ]
   const [staged, setStaged] = useState<readonly StagedFile[]>([])
-  const [pending, setPending] = useState(0)
+  const [outgoing, setOutgoing] = useState<readonly OutgoingFile[]>([])
   const [progress, setProgress] = useState<number | null>(null)
-  // The image going up now, from the file itself
-  const [outgoingUrl, setOutgoingUrl] = useState<string | null>(null)
-  // Uploads go one at a time: they share the progress bar
+  // The file going up now: the others wait their turn
+  const [currentId, setCurrentId] = useState<string | null>(null)
+  // Uploads go one at a time: they share the progress
   const lastUpload = useRef<Promise<void>>(Promise.resolve())
+  // Stopped before their turn came
+  const stopped = useRef(new Set<string>())
+  // The previews still shown when the pane closes are released
+  const shown = useRef(outgoing)
+  shown.current = outgoing
+  useEffect(
+    () => () => {
+      shown.current.forEach(entry => {
+        release(entry.item)
+      })
+    },
+    []
+  )
 
-  const sendOne = async (
-    file: File,
-    caption: string,
-    captionMentions: Mention[],
-    replyToId: string | null
-  ): Promise<void> => {
+  const sendOne = async (entry: OutgoingFile): Promise<void> => {
+    const { file } = entry.item
     setProgress(null)
+    setCurrentId(entry.id)
     const result = await app.attachments.sendAttachment(
       roomId,
       {
         name: file.name,
         mimeType: inferMimeType(file.name, file.type),
         data: new Uint8Array(await file.arrayBuffer()),
-        caption,
-        captionMentions,
-        ...(await readMediaInfo(file))
+        caption: entry.send.caption,
+        captionMentions: entry.send.mentions,
+        ...(await entry.item.info)
       },
       {
         input: 'pointer',
         threadId,
-        replyToId,
+        replyToId: entry.send.replyToId,
+        uploadId: entry.id,
         onProgress: ({ loaded, total }) => {
           setProgress(total > 0 ? Math.round((loaded / total) * 100) : null)
         }
       }
     )
-    if (result.ok) return
+    // Sent (its message is in the timeline by now), stopped, or refused
+    // whatever is tried again: the bubble goes
+    if (
+      result.ok ||
+      result.error === 'cancelled' ||
+      result.error === 'too_large' ||
+      result.error === 'empty_file'
+    ) {
+      drop(entry)
+    } else {
+      setOutgoing(list =>
+        list.map(other =>
+          other.id === entry.id ? { ...other, isFailed: true } : other
+        )
+      )
+    }
+    if (result.ok || result.error === 'cancelled') return
     report(
       result.error === 'too_large'
         ? t('chat.tooLarge', { name: file.name })
@@ -159,6 +209,26 @@ export function useAttachmentSender(
     )
   }
 
+  const drop = (entry: OutgoingFile): void => {
+    release(entry.item)
+    setOutgoing(list => list.filter(other => other.id !== entry.id))
+  }
+
+  /** Goes up after the files before it. */
+  const upload = (entry: OutgoingFile): void => {
+    lastUpload.current = lastUpload.current
+      .then(() => {
+        if (stopped.current.delete(entry.id)) return undefined
+        return sendOne(entry)
+      })
+      .catch(() => {
+        drop(entry)
+      })
+      .finally(() => {
+        setCurrentId(null)
+      })
+  }
+
   const send = (files: readonly File[]): void => {
     if (files.length === 0) return
     report(null)
@@ -166,10 +236,13 @@ export function useAttachmentSender(
     const typed = staged.length === 0 ? readDraft(draft.key).trim() : ''
     const added = files.map((file, index) => ({
       file,
-      previewUrl: file.type.startsWith('image/')
-        ? URL.createObjectURL(file)
-        : null,
-      draftText: index === 0 ? typed : ''
+      previewUrl:
+        file.type.startsWith('image/') ||
+        computeAttachmentKind(inferMimeType(file.name, file.type)) === 'video'
+          ? URL.createObjectURL(file)
+          : null,
+      draftText: index === 0 ? typed : '',
+      info: readMediaInfo(file)
     }))
     setStaged(current => [...current, ...added])
   }
@@ -182,19 +255,55 @@ export function useAttachmentSender(
     mentions: Mention[],
     replyToId: string | null
   ): void => {
-    setPending(count => count + 1)
-    lastUpload.current = lastUpload.current
-      .then(() => {
-        setOutgoingUrl(item.previewUrl)
-        return sendOne(item.file, caption, mentions, replyToId)
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        // The message has its local echo by now
-        setOutgoingUrl(null)
-        release(item)
-        setPending(count => count - 1)
-      })
+    const entry: OutgoingFile = {
+      id: crypto.randomUUID(),
+      item,
+      dimensions: null,
+      isFailed: false,
+      send: { caption, mentions, replyToId }
+    }
+    setOutgoing(list => [...list, entry])
+    void item.info.then(({ dimensions }) => {
+      setOutgoing(list =>
+        list.map(other =>
+          other.id === entry.id ? { ...other, dimensions } : other
+        )
+      )
+      return undefined
+    })
+    upload(entry)
+  }
+
+  /** The user stops a file going up, or waiting its turn. */
+  const stop = (entry: OutgoingFile): void => {
+    stopped.current.add(entry.id)
+    void app.attachments.cancelAttachment(entry.id)
+    drop(entry)
+    app.tracking.trackUiAction({
+      name: 'attachment_discarded',
+      roomId,
+      input: 'pointer'
+    })
+  }
+
+  const retry = (entry: OutgoingFile): void => {
+    report(null)
+    const again = { ...entry, isFailed: false }
+    setOutgoing(list =>
+      list.map(other => (other.id === entry.id ? again : other))
+    )
+    upload(again)
+  }
+
+  /** A failed file the user drops: nothing was sent. */
+  const discard = (entry: OutgoingFile): void => {
+    report(null)
+    drop(entry)
+    app.tracking.trackUiAction({
+      name: 'attachment_discarded',
+      roomId,
+      input: 'pointer'
+    })
   }
 
   const confirm = (
@@ -232,7 +341,7 @@ export function useAttachmentSender(
 
   return {
     send,
-    isSending: pending > 0,
+    isSending: outgoing.some(entry => !entry.isFailed),
     progress,
     dialog: first ? (
       <AttachmentDialog
@@ -243,7 +352,9 @@ export function useAttachmentSender(
             : t('chat.sendFileTitle', { name: first.file.name })
         }
         imageSrcs={staged.flatMap(item =>
-          item.previewUrl ? [item.previewUrl] : []
+          item.previewUrl && item.file.type.startsWith('image/')
+            ? [item.previewUrl]
+            : []
         )}
         placeholder={t('chat.caption')}
         attachLabel={t('chat.attach')}
@@ -268,12 +379,44 @@ export function useAttachmentSender(
         onCancel={cancel}
       />
     ) : null,
-    outgoing: outgoingUrl ? (
-      <OutgoingImage
-        src={outgoingUrl}
-        label={t('chat.sendingFile')}
-        progress={progress}
-      />
-    ) : null
+    outgoing:
+      outgoing.length > 0 ? (
+        <>
+          {outgoing.map(entry => {
+            const { file, previewUrl } = entry.item
+            const kind = computeAttachmentKind(
+              inferMimeType(file.name, file.type)
+            )
+            return (
+              <OutgoingAttachment
+                key={entry.id}
+                kind={kind === 'image' || kind === 'video' ? kind : 'file'}
+                src={previewUrl}
+                {...fitPreview(entry.dimensions ?? null, PREVIEW_SIDE)}
+                name={file.name}
+                sizeLabel={formatFileSize(file.size, lang)}
+                progress={entry.id === currentId ? progress : null}
+                isFailed={entry.isFailed}
+                labels={{
+                  sending: t('chat.sendingFile'),
+                  cancel: t('common.cancel'),
+                  failed: t('chat.notSent'),
+                  retry: t('common.retry'),
+                  discard: t('chat.discard')
+                }}
+                onCancel={() => {
+                  stop(entry)
+                }}
+                onRetry={() => {
+                  retry(entry)
+                }}
+                onDiscard={() => {
+                  discard(entry)
+                }}
+              />
+            )
+          })}
+        </>
+      ) : null
   }
 }

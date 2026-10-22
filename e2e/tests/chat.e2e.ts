@@ -697,6 +697,60 @@ test('a user sends a video and sees it play in place, with its length', async fi
     .toBeGreaterThan(0)
 })
 
+test('a video going up shows its first frame and its progress, and stops on cancel (Dxxx)', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Video upload ${stamp}`, 'Show me the clip')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Video upload ${stamp}`)
+  // The upload hangs until the test lets it go: the bubble stays to be seen.
+  // On the context, so that it reaches the requests of the shared worker
+  let held = true
+  await browser.context().route('**/_matrix/media/*/upload*', async route => {
+    if (held) return
+    await route.continue()
+  })
+  const file = new URL('../fixtures/clip.mp4', import.meta.url).pathname
+
+  await screen.getByTestId('composer-file').setInputFiles(file)
+  await screen
+    .getByTestId('attachment-dialog')
+    .getByTestId('composer-send')
+    .click()
+
+  // Shown at once from the file itself: its first frame, under a ring
+  const outgoing = screen.getByTestId('outgoing-attachment')
+  await expect(outgoing).toHaveAttribute('data-kind', 'video')
+  await expect(outgoing.getByLabel('Sending the file…')).toBeVisible()
+  await expect
+    .poll(() =>
+      browser.evaluate(
+        () =>
+          document.querySelector<HTMLVideoElement>(
+            '[data-testid="outgoing-attachment"] video'
+          )?.videoWidth ?? 0
+      )
+    )
+    .toBeGreaterThan(0)
+  await expectNoAxeViolations(browser)
+
+  // Stopped: the bubble goes and no message is sent
+  await outgoing.getByTestId('outgoing-cancel').click()
+  await expect(outgoing).toBeHidden()
+
+  // Sent again, freely: the bubble becomes the message
+  held = false
+  await screen.getByTestId('composer-file').setInputFiles(file)
+  await screen
+    .getByTestId('attachment-dialog')
+    .getByTestId('composer-send')
+    .click()
+  await expect(screen.getByTestId('video-preview')).toHaveCount(1, {
+    timeout: 30_000
+  })
+  await expect(outgoing).toBeHidden()
+})
+
 test('a video switches from compact to expanded to full screen and back, keeping its position', async fixtures => {
   const { screen, browser } = fixtures
   const stamp = String(Date.now())
