@@ -281,11 +281,20 @@ export function RoomList(): ReactElement {
     }
   })
   const matches = (entry: RoomListEntry): boolean => matchesRoom(entry, needle)
-  // The sub-spaces of the user's spaces they may join without an invitation,
-  // not joined yet: shown under their space, a press joins them (D202)
   const spaceIds = entries
     .filter(entry => entry.room.isSpace)
     .map(entry => entry.room.id)
+  // The spaces the user may add a room to (`m.space.child`)
+  const spacePermissions = useQueries({
+    queries: spaceIds.map(id => permissionsQuery(app, accountKey, id))
+  })
+  const addableSpaces = new Set(
+    spaceIds.filter(
+      (_, index) => spacePermissions[index]?.data?.canAddChildren === true
+    )
+  )
+  // The sub-spaces of the user's spaces they may join without an invitation,
+  // not joined yet: shown under their space, a press joins them (D202)
   const spaceChildren = useQueries({
     queries: spaceIds.map(spaceId => ({
       queryKey: ['spaceChildren', accountKey, spaceId],
@@ -492,20 +501,18 @@ export function RoomList(): ReactElement {
           : undefined,
         // A subspace of a space at the top, left of its menu, for whoever
         // may add a room to it (`m.space.child`): never a refusal at the end
-        depth === 0 ? (
-          <IfCanAddChildren spaceId={id}>
-            <IconAction
-              size="small"
-              label={t('rooms.addSubspaceTo', { name: name || id })}
-              tooltip={t('rooms.addSubspace')}
-              data-testid="add-subspace"
-              onClick={() => {
-                startCreating('space', id)
-              }}
-            >
-              <Icon icon={Plus} size={14} />
-            </IconAction>
-          </IfCanAddChildren>
+        depth === 0 && addableSpaces.has(id) ? (
+          <IconAction
+            size="small"
+            label={t('rooms.addSubspaceTo', { name: name || id })}
+            tooltip={t('rooms.addSubspace')}
+            data-testid="add-subspace"
+            onClick={() => {
+              startCreating('space', id)
+            }}
+          >
+            <Icon icon={Plus} size={14} />
+          </IconAction>
         ) : undefined
       ),
       // What it holds folds and unfolds under it (D34): an item of the list
@@ -1099,17 +1106,4 @@ export function RoomList(): ReactElement {
       <QuickSwitcher />
     </>
   )
-}
-
-/** What only a user who may add a room to the space sees (`m.space.child`). */
-function IfCanAddChildren({
-  spaceId,
-  children
-}: {
-  spaceId: string
-  children: ReactNode
-}): ReactNode {
-  const { app, accountKey } = useChatApp()
-  const { data } = useQuery(permissionsQuery(app, accountKey, spaceId))
-  return data?.canAddChildren ? children : null
 }
