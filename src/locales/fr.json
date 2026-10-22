@@ -1200,7 +1200,8 @@
     "menu": "Renommer ou supprimer",
     "deleteTitle": "Supprimer ce dossier ?",
     "deleteText": "Les discussions qu’il contient restent en place.",
-    "deleted": "Dossier supprimé"
+    "deleted": "Dossier supprimé",
+    "created": "Dossier créé"
   },
   "personalize": {
     "title": "Personnalisez Twake Chat",
