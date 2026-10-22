@@ -5613,7 +5613,7 @@ Clément asked for the rest of the Figma « Folders » (44037:20025) after the
   pale icon. On the dark scheme the disc is the primary colour at 16 %, the
   icon the primary colour. `AddRowContent` draws the same disc.
 
-## Dxxx. A screen recording (.mov) shows as a video, not as a file chip (asked by Clément, 2026-10-22; updates D3)
+## D312. A screen recording (.mov) shows as a video, not as a file chip (asked by Clément, 2026-10-22; updates D3)
 
 - Cause: a video over 20 MB (the limit of images) was shown as a file to
   download; a .mov of 36 MB never reached the player.
