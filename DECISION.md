@@ -5849,3 +5849,16 @@ Feedback: a video showed « This kind of message cannot be shown here. ».
   name is `filename`, else the body, else its kind (« video »).
 - A message without `msgtype`, an empty text, or a file without its file
   keep the « cannot be shown » line.
+
+## Dxxx. A link is previewed under its message, no longer on hover (asked by Quentin, 2026-10-22; updates the hover preview of 94f51a7 and D211)
+
+Issue #568: a link sent showed its preview in the Links tab of the info but
+not in the timeline, where it only showed on hover.
+
+- The first web link of a message (not a person, a room or a message of the
+  app, not matrix.to) gets its card under the text: picture, site, title,
+  description, from the same request as the Links tab (`useLinkPreview`).
+- Nothing while the homeserver is asked, nor when the page says nothing of
+  itself (no title, description or picture): no empty card under every link.
+- The hover preview is gone, as in Element, Telegram and the Flutter client.
+- An encrypted room still never asks the homeserver about a link (D211).
