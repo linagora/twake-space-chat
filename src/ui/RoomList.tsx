@@ -114,7 +114,7 @@ function describeMute(
 }
 
 /** The sections of the list that fold, by a key that is never translated. */
-type FoldableSection = 'spaces' | 'directs' | 'low_priority'
+type FoldableSection = 'spaces' | 'channels' | 'directs' | 'low_priority'
 
 /**
  * What the user folded, on this device: the ids of spaces, or the keys of
@@ -176,6 +176,7 @@ export function RoomList(): ReactElement {
   >()
   const [folderToDelete, setFolderToDelete] = useState<string>()
   const [isFolderDeleted, setIsFolderDeleted] = useState(false)
+  const [isFolderCreated, setIsFolderCreated] = useState(false)
   const [folderMenu, setFolderMenu] = useState<
     { folder: string; anchor: HTMLElement } | undefined
   >()
@@ -662,7 +663,11 @@ export function RoomList(): ReactElement {
               title: t('rooms.channels'),
               rows: arranged.channels
                 .filter(entry => !isNew(entry))
-                .map(entry => renderRow(entry, 0))
+                .map(entry => renderRow(entry, 0)),
+              fold: {
+                section: 'channels',
+                entries: arranged.channels.filter(entry => !isNew(entry))
+              }
             },
             {
               title: t('rooms.directs'),
@@ -805,6 +810,11 @@ export function RoomList(): ReactElement {
         entries={entries.filter(entry => entry.room.id !== assistantRoomId)}
         folders={folders}
         editing={folderDialog.renaming}
+        onCreated={name => {
+          // The chip shows once the tags are in the list; until then the view is « all »
+          setView(`${FOLDER_VIEW}${name}` as RoomListView)
+          setIsFolderCreated(true)
+        }}
         onClose={() => {
           setFolderDialog(undefined)
         }}
@@ -942,6 +952,15 @@ export function RoomList(): ReactElement {
             }
           }
           setIsFolderDeleted(true)
+        }}
+      />
+      <Snackbar
+        open={isFolderCreated}
+        autoHideDuration={4000}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        message={t('folders.created')}
+        onClose={() => {
+          setIsFolderCreated(false)
         }}
       />
       <Snackbar

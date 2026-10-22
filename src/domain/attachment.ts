@@ -56,6 +56,8 @@ export function computeWaveform(
 
 /** Larger images and videos show as a file to download, not inline. */
 export const MAX_PREVIEW_BYTES = 20 * 1024 * 1024
+/** Videos are longer: a screen recording is tens of megabytes. */
+export const MAX_VIDEO_PREVIEW_BYTES = 100 * 1024 * 1024
 
 /** An audio file (not a voice message) the timeline plays. */
 export function isPlayableAudio(attachment: Attachment): boolean {
@@ -71,7 +73,11 @@ export function isPreviewable(attachment: Attachment): boolean {
   return (
     !isSvg(attachment.mimeType) &&
     (attachment.kind === 'image' || attachment.kind === 'video') &&
-    (attachment.size === null || attachment.size <= MAX_PREVIEW_BYTES)
+    (attachment.size === null ||
+      attachment.size <=
+        (attachment.kind === 'video'
+          ? MAX_VIDEO_PREVIEW_BYTES
+          : MAX_PREVIEW_BYTES))
   )
 }
 
@@ -110,6 +116,30 @@ export function computeAttachmentKind(mimeType: string): AttachmentKind {
   if (mimeType.startsWith('video/')) return 'video'
   if (mimeType.startsWith('audio/')) return 'audio'
   return 'file'
+}
+
+const VIDEO_TYPES_BY_EXTENSION: Record<string, string> = {
+  mov: 'video/quicktime',
+  mp4: 'video/mp4',
+  m4v: 'video/mp4',
+  webm: 'video/webm',
+  ogv: 'video/ogg',
+  mkv: 'video/x-matroska',
+  avi: 'video/x-msvideo'
+}
+
+/**
+ * The type of a file whose sender gave none (a browser leaves it empty for
+ * a .mov on some systems, other clients send octet-stream): a video by its
+ * extension, so that it goes as a video.
+ */
+export function inferMimeType(name: string, mimeType: string): string {
+  if (mimeType && mimeType !== 'application/octet-stream') return mimeType
+  const extension = name.split('.').pop()?.toLowerCase() ?? ''
+  return (
+    VIDEO_TYPES_BY_EXTENSION[extension] ??
+    (mimeType || 'application/octet-stream')
+  )
 }
 
 function baseType(mimeType: string): string {

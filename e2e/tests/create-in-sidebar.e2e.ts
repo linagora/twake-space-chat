@@ -12,7 +12,7 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('a group is created from the left panel while a room stays open', async fixtures => {
+test('a group is created in the centre panel, the room list at its left', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   const room = `Stays ${stamp}`
@@ -35,8 +35,11 @@ test('a group is created from the left panel while a room stays open', async fix
   })
 
   await screen.getByTestId('create-group').click()
+  // The steps of a group are in the centre, in place of the conversation;
+  // the room list is back at the left (workshop 1.3)
   await expect(screen.getByTestId('create-group-people')).toBeVisible()
-  await expect(screen.getByText(`Hello ${stamp}`)).toBeVisible()
+  await expect(screen.getByTestId('room-list')).toBeVisible()
+  await expect(screen.getByText(`Hello ${stamp}`)).toHaveCount(0)
   await screen.getByTestId('create-group-next').click()
   await screen.getByTestId('create-name').fill(name)
   await screen.getByTestId('create-submit').click()
@@ -81,4 +84,53 @@ test('the Create page and its button follow twake-mui: primary light icons of 48
     }
   })
   expect(button.background).toBe(button.main)
+})
+
+test('in the dark theme, the icons of the Create page are not pale blue discs', async fixtures => {
+  const { screen, browser, app } = fixtures
+  await signIn(fixtures)
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await screen.getByTestId('theme-dark').click()
+  await app.open('/')
+  await screen.getByTestId('create-room').click()
+  await expect(screen.getByTestId('create-group')).toBeVisible()
+
+  // The disc, over the page behind it: dark, and the icon readable on it
+  const ratio = (): Promise<number> =>
+    browser.evaluate(() => {
+      const disc = document.querySelector(
+        '[data-testid="create-group"] [aria-hidden]'
+      )
+      if (!disc) return 0
+      const channels = (color: string): number[] =>
+        (color.match(/[\d.]+/g) ?? []).map(Number)
+      const luminance = ([r, g, b]: number[]): number => {
+        const [x, y, z] = [r, g, b].map(value => {
+          const c = value / 255
+          return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+        })
+        return 0.2126 * x + 0.7152 * y + 0.0722 * z
+      }
+      let page = [0, 0, 0]
+      for (let node = disc.parentElement; node; node = node.parentElement) {
+        const [r, g, b, a = 1] = channels(
+          getComputedStyle(node).backgroundColor
+        )
+        if (a === 1) {
+          page = [r, g, b]
+          break
+        }
+      }
+      const [r, g, b, a = 1] = channels(getComputedStyle(disc).backgroundColor)
+      const fill = [r, g, b].map((v, i) => v * a + page[i] * (1 - a))
+      const icon = channels(getComputedStyle(disc).color)
+      const [hi, lo] = [luminance(icon), luminance(fill)].sort((m, n) => n - m)
+      return (hi + 0.05) / (lo + 0.05)
+    })
+  await expect.poll(ratio).toBeGreaterThanOrEqual(3)
+
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await screen.getByTestId('theme-system').click()
 })

@@ -5600,3 +5600,57 @@ Clément asked for the rest of the Figma « Folders » (44037:20025) after the
 - In a call, the own camera tile is flipped left to right, as in a mirror and
   as Meet shows it; the others see the picture unflipped, and a shared screen
   is never flipped.
+
+## D310. « Channels » folds like « Spaces » and « Direct messages » (asked by Clément, 2026-10-22; completes D37)
+
+- In the list gathered by type, the « Channels » section has the same title
+  expander as « Spaces » and « Direct messages »: folded, its rooms hide and
+  their unread count shows on the title; the choice is kept on the device.
+## D311. Icon discs follow the dark scheme (asked by Clément, 2026-10-22; updates D187)
+
+- The round icons of the Create page and of the « Add … » rows (`ds/TintedIcon`)
+  were the pale blue of the light scheme in the dark one: a pale disc with a
+  pale icon. On the dark scheme the disc is the primary colour at 16 %, the
+  icon the primary colour. `AddRowContent` draws the same disc.
+
+## D312. A screen recording (.mov) shows as a video, not as a file chip (asked by Clément, 2026-10-22; updates D3)
+
+- Cause: a video over 20 MB (the limit of images) was shown as a file to
+  download; a .mov of 36 MB never reached the player.
+- Videos now show inline up to 100 MB; images keep 20 MB.
+- A file with no type, or `application/octet-stream`, takes the video type of
+  its extension (.mov, .mp4, .m4v, .webm, .ogv, .mkv, .avi), when it is sent
+  and when it is read: it goes as `m.video` with its size, width, height and
+  duration, and a received `m.file` of that kind shows as a video.
+- A video the browser cannot decode (a codec it lacks) falls back to the file
+  chip.
+## D313. A new folder is selected and confirmed by a toast (workshop Taya, Diana, Quentin, 2026-10-22; updates D237)
+
+- After « Create » on the folder page, the room list shows « Folder created »
+  (the same snackbar as « Folder deleted ») and opens the chip of the new
+  folder as its view. Editing a folder does neither.
+## D314. A new group is made in the centre, not in the left panel (asked by Taya, Diana and Quentin, workshop 2026-10-22; updates D208, D232)
+
+Source: workshop Taya, Diana, Quentin, 2026-10-22, item 1.3 « Move the group
+chat creation interface from the side panel back to the main, central panel ».
+
+- `/new/group` and `/rooms/:roomId/new/group`: the two steps (« Add people »,
+  « Create a group ») fill the main pane; the room list stays at the left.
+  Reverses « in place of the room list » of D208 and D232 for the group.
+  Opened from a room, the form replaces that conversation, which comes back
+  with the back arrow.
+- The Create page and the other flows (feed, space, broadcast, voice, direct)
+  stay in the left panel, as D187 and D232 say: the workshop names the group
+  only. `CreateRoomView` is the same component in both places
+  (`isCreatedInMain`). Inside Twake Space the form already filled the main pane.
+
+## D315. Every room starts its video call from the header, left of the search (asked by Clément, 2026-10-22; updates D197)
+
+« Je veux le bouton de video call à gauche de la loupe dans la barre des
+conv quand c'est possible de faire un call. » A channel no longer starts its
+call from the « … » menu: the header of any room that takes a call (not the
+assistant, not a space) has the camera button left of the search, as a
+direct message had (D197). It shows only when the user may start the call
+(may post) or a call is going on to join. Inside Twake Space nothing
+changes: Space starts calls with its own button. The « Video call » entry
+of the « … » menu is gone.
