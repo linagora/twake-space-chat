@@ -88,6 +88,10 @@ test('a user adds a person to the contacts from their profile, then removes them
   await expect(panel).toContainText(strangerId)
   await panel.getByTestId('profile-more').click()
   await screen.getByTestId('profile-contact').click()
+  // A toast confirms it (#571)
+  await expect(screen.getByTestId('contact-added')).toContainText(
+    'added to your contacts'
+  )
   await panel.getByTestId('profile-more').click()
   await expect(screen.getByTestId('profile-contact')).toHaveText(
     'Remove from contacts'

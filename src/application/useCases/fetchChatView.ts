@@ -5,6 +5,13 @@ import { type Message, type RoomInfo } from '@/domain/message'
 
 import { renameSenders, type ContactNames } from './contactNames'
 
+/**
+ * Pages read back, at most, when the sync window of a room holds no message.
+ * ponytail: 10 pages of 30 events; a room with more state in a row shows the
+ * « Load earlier » button
+ */
+const MAX_EMPTY_PAGES = 10
+
 export interface ChatView {
   info: RoomInfo
   messages: readonly Message[]
@@ -18,7 +25,10 @@ export type FetchChatView = (roomId: string) => Promise<ChatView | null>
 export function makeFetchChatView(deps: {
   timelines: Pick<
     Timelines,
-    'fetchHasOlderMessages' | 'fetchRoomInfo' | 'fetchRoomMessages'
+    | 'fetchHasOlderMessages'
+    | 'fetchRoomInfo'
+    | 'fetchRoomMessages'
+    | 'saveOlderMessages'
   >
   accountPrefs: Pick<AccountPrefs, 'fetchDeletedChats'>
   /** What the user calls their contacts (D238); none when absent. */
@@ -27,13 +37,28 @@ export function makeFetchChatView(deps: {
   const { timelines, accountPrefs, contactNames } = deps
 
   return async roomId => {
-    const [info, all, hasOlder, deleted, names] = await Promise.all([
+    const [info, firstAll, firstHasOlder, deleted, names] = await Promise.all([
       timelines.fetchRoomInfo(roomId),
       timelines.fetchRoomMessages(roomId),
       timelines.fetchHasOlderMessages(roomId),
       accountPrefs.fetchDeletedChats(),
       contactNames?.() ?? new Map<string, string>()
     ])
+    let [all, hasOlder] = [firstAll, firstHasOlder]
+    // A sync window of state events alone (members a space adds in bursts)
+    // while the room list shows the last message, asked to the server (#583):
+    // read the history back to it, as nothing on an empty page would
+    for (
+      let page = 0;
+      info && all.length === 0 && hasOlder && page < MAX_EMPTY_PAGES;
+      page += 1
+    ) {
+      if (!(await timelines.saveOlderMessages(roomId)).ok) break
+      ;[all, hasOlder] = await Promise.all([
+        timelines.fetchRoomMessages(roomId),
+        timelines.fetchHasOlderMessages(roomId)
+      ])
+    }
     // The history the user deleted stays hidden (D186); once some of the
     // loaded messages are hidden, what lies above them is too
     const messages = renameSenders(withoutDeleted(deleted, roomId, all), names)

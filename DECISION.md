@@ -929,8 +929,8 @@ animations »): a chat is used all day, so what is seen all day stays instant.
 The composer has a formatting toolbar over the text, as Slack: bold,
 italic, underline, struck | link, numbered and bulleted lists | quote, code,
 code block, each with its shortcut (⌘ or Ctrl: B, I, U, ⇧X, ⇧U, ⇧7, ⇧8, ⇧9,
-⇧C, ⌥⇧C) shown in its tooltip. The text stays plain Markdown in the field
-(no rich editor): a button writes the syntax around the selection and takes
+⇧C, ⌥⇧C) shown in its tooltip. The text stays plain Markdown under the field
+(no rich editor; inline code shows as a chip, D332): a button writes the syntax around the selection and takes
 it off on a second press; underline is `<u>…</u>`, the one tag the
 Markdown of the app reads. The message is sent as `org.matrix.custom.html`
 (`adapters/matrix/markdown.ts`). A code block is shown as in Slack: a
@@ -5857,6 +5857,54 @@ expected; the code block button hid behind the arrow.
 
 - The code block button joins the main formats, beside inline code, as in
   Slack: it opens the code card of D35 at once.
+- Inline code shows as a chip in the field (D332).
+
+## D332. Inline code as a chip in the composer (asked by Clément, 2026-10-22; updates D35)
+
+Feedback: in the field, inline code should look as in Slack, not as
+backticks around the text.
+
+- The text of the composer is a field of our own (`ds/Composer/MarkdownField`,
+  contenteditable), no editor library: inline code shows as a chip in the
+  font of code, without its backticks. Bold, italic and the rest keep their
+  Markdown visible.
+- The Markdown stays the model, as in D35: the backticks stay in the page at
+  a size of zero, so an offset of the text is an offset of the Markdown, and
+  the formats, mentions, drafts and paste work on the same string.
+- After the closing backtick the caret is out of the chip; → at the end of
+  the chip steps out of it before moving, as in Slack.
+- A paste gives plain text only; text dropped on the field is refused; a
+  change of the chips empties the undo of the browser.
+## D333. A pick clears the people search; « Add to contacts » shows a toast (asked by Quentin, 2026-10-22; updates D187, D186)
+
+Sentry feedback (#570, #571).
+
+- `PeopleSelect`, the one picker of people, empties its search once a row is
+  picked, in every picker (new group, direct chat, Add members, Assign roles).
+- Adding a person to the contacts, from the « … » of their profile or the
+  banner of a direct message, shows « <name> added to your contacts » at the
+  bottom for 4 s.
+## D334. The image viewer is dark and never enlarges a picture (asked by Quentin, 2026-10-22; updates D227)
+
+- Issue #576: in the light scheme the full-screen viewer was white, so a light
+  picture had no edge, and a small picture was blown up blurry (the image was
+  a flex item stretched to the width, then `object-fit: contain`).
+- The viewer is dark in both schemes, as the video player (`data-theme="dark"`
+  on the dialog: the dark variables of twake-mui, no colour of its own). The
+  picture is centred in the space under the header, whole, at most its own
+  size.
+
+## D335. Each send of images is its own album (asked by Quentin, 2026-10-22; updates D89)
+
+Issue #567: two images sent through Attach a few seconds apart were drawn as
+one album, as D89 joined images of one person within a minute.
+
+- Each confirmed send of the attachment dialog marks its files with one id in
+  the content, `app.twake.chat.batch` (`Attachment.batch`). `groupAlbums`
+  joins two images only when their batch is the same: two sends stay two
+  bubbles, however close.
+- Images without the mark (other clients, older messages) keep the rule of
+  D89: the same person, within a minute, the same day.
 - Inline code keeps its backticks in the field: the text stays Markdown
   (D35, no rich editor).
 

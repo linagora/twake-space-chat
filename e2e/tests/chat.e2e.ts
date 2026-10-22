@@ -211,7 +211,7 @@ test('a user writes an emoji by its name after « : »', async fixtures => {
   await expect(screen.getByTestId('emoji-suggestions')).toBeVisible()
   await input.press('Escape')
   await expect(screen.getByTestId('emoji-suggestions')).toHaveCount(0)
-  await expect(input).toHaveValue('Salut :smi')
+  await expect(input).toHaveText('Salut :smi')
 
   // ↓ then Enter picks the second one, in place of the name
   await input.fill(`Salut ${stamp} :smi`)
@@ -220,7 +220,7 @@ test('a user writes an emoji by its name after « : »', async fixtures => {
   await input.press('ArrowDown')
   await expect(options.nth(1)).toHaveAttribute('aria-selected', 'true')
   await input.press('Enter')
-  await expect(input).toHaveValue(`Salut ${stamp} 😄`)
+  await expect(input).toHaveText(`Salut ${stamp} 😄`)
   await expect(screen.getByTestId('emoji-suggestions')).toHaveCount(0)
 
   await input.press('Enter')
@@ -450,7 +450,7 @@ test('an unknown « / » command is refused and its text stays to be corrected',
   await expect(screen.getByRole('alert')).toContainText(
     'This command does not exist'
   )
-  await expect(input).toHaveValue('/foo bar')
+  await expect(input).toHaveText('/foo bar')
 
   // Corrected with a second « / »: it goes out
   await input.fill('//foo bar')
@@ -639,6 +639,34 @@ test('a user sends an image with a caption, sees it in the timeline and opens it
       })
     )
     .toBe(true)
+  // The picture is whole and centred in the space under the header, and
+  // the viewer is dark in either scheme (#576)
+  expect(
+    await browser.evaluate(() => {
+      const viewerRoot = document.querySelector('[data-testid="image-viewer"]')
+      const img = viewerRoot?.querySelector('img')?.getBoundingClientRect()
+      const area = viewerRoot
+        ?.querySelector('img')
+        ?.parentElement?.getBoundingClientRect()
+      if (!viewerRoot || !img || !area) return null
+      const center = (a: number, b: number) => Math.round(a + b / 2)
+      return {
+        theme: viewerRoot.getAttribute('data-theme'),
+        isInside:
+          img.top >= area.top &&
+          img.bottom <= area.bottom &&
+          img.left >= area.left &&
+          img.right <= area.right,
+        isCentred:
+          Math.abs(
+            center(img.left, img.width) - center(area.left, area.width)
+          ) <= 1 &&
+          Math.abs(
+            center(img.top, img.height) - center(area.top, area.height)
+          ) <= 1
+      }
+    })
+  ).toEqual({ theme: 'dark', isInside: true, isCentred: true })
   await expectNoAxeViolations(browser)
   await viewer.getByLabel('Close').click()
   await expect(viewer).toBeHidden()
@@ -861,7 +889,7 @@ test('a user mentions someone picked from the « @ » list', async fixtures => {
   await input.fill('@bo')
   await expect(screen.getByTestId('mention-suggestion')).toContainText('bob')
   await input.press('Enter')
-  await expect(input).toHaveValue('bob ')
+  await expect(input).toHaveText('bob ')
   // The text keeps the picked name: it stays a mention
   await input.fill(`bob can you check ${stamp}`)
   await screen.getByTestId('composer-send').click()
@@ -1076,7 +1104,7 @@ test('a user picks emojis to react and to write', async fixtures => {
   await screen.getByTestId('composer-emoji').click()
   await screen.getByRole('button', { name: 'Insert 😀' }).press('ArrowRight')
   await screen.getByRole('button', { name: 'Insert 😃' }).press('Enter')
-  await expect(input).toHaveValue('Yes 😃')
+  await expect(input).toHaveText('Yes 😃')
 })
 
 test('a user finds an emoji by its name in the full picker', async fixtures => {
@@ -1129,7 +1157,7 @@ test('a user finds an emoji by its name in the full picker', async fixtures => {
   // Down from the field enters the results; Enter inserts the first
   await search.press('ArrowDown')
   await screen.getByRole('button', { name: 'Insert 🥐' }).press('Enter')
-  await expect(input).toHaveValue('🥐')
+  await expect(input).toHaveText('🥐')
 
   await screen.getByTestId('composer-emoji').click()
   await screen.getByTestId('emoji-search').getByRole('textbox').fill('qqqzzz')
@@ -1177,7 +1205,7 @@ test('a user picks a bot command from the « / » menu, as in Telegram', async f
     'Ask for days off'
   )
   await input.press('Enter')
-  await expect(input).toHaveValue('/leave ')
+  await expect(input).toHaveText('/leave ')
   await input.fill(`/leave 2 dentist ${stamp}`)
   await screen.getByTestId('composer-send').click()
 
@@ -1236,7 +1264,7 @@ test('a user picks a command of the creator of the platform from the « / » men
     'delete your assistant'
   )
   await input.press('Enter')
-  await expect(input).toHaveValue('/delete ')
+  await expect(input).toHaveText('/delete ')
   await screen.getByTestId('composer-send').click()
 
   // Sent with the « ! » the creator listens to, and named for it (MSC4332):
@@ -1397,7 +1425,7 @@ test('a user opens the profile of an author, mentions them and writes to them', 
   await expect(panel.getByRole('button', { name: 'Close' })).toBeVisible()
 
   await panel.getByTestId('profile-mention').click()
-  await expect(screen.getByTestId('composer-input')).toHaveValue('bob ')
+  await expect(screen.getByTestId('composer-input')).toHaveText('bob ')
 
   // A new e-mail to bob, in Twake Mail (or the mail app of the device), in
   // another tab: the address ToM knows

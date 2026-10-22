@@ -55,3 +55,35 @@ test('three images picked at once go in one dialog and make one album', async fi
   await screen.getByRole('toolbar').getByRole('button').first().click()
   await expect(tile.getByTestId('reaction')).toHaveCount(1)
 })
+
+test('two separate sends make two bubbles, not one album (#567)', async fixtures => {
+  const { screen } = fixtures
+  const name = `Two sends ${String(Date.now())}`
+  await createRoom(name, 'Two sends')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  const photo = new URL('../fixtures/photo.png', import.meta.url).pathname
+  const sendPhotos = async (count: number): Promise<void> => {
+    await screen
+      .getByTestId('composer-file')
+      .setInputFiles(Array.from({ length: count }, () => photo))
+    await screen
+      .getByTestId('attachment-dialog')
+      .getByTestId('composer-send')
+      .click()
+  }
+  await sendPhotos(2)
+  await expect(screen.getByTestId('album-tile')).toHaveCount(2, {
+    timeout: 30_000
+  })
+  await sendPhotos(2)
+
+  // Within the minute, yet each send keeps its own album
+  await expect(screen.getByTestId('image-album')).toHaveCount(2, {
+    timeout: 30_000
+  })
+  await expect(
+    screen.getByTestId('image-album').last().getByTestId('album-tile')
+  ).toHaveCount(2)
+})

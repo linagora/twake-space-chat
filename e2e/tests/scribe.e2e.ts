@@ -45,7 +45,7 @@ test('a user corrects their message with the Scribe of Twake Assistant', async f
   // Signed in to the Twake SSO with the page (D64): the text is rewritten
   // at once, without a dialog
   await screen.getByTestId('scribe-correct-grammar').click()
-  await expect(input).toHaveValue('Hello everyone.')
+  await expect(input).toHaveText('Hello everyone.')
   // The stack took the ID token of the SSO in exchange for its own
   expect(services.exchanged).toContain('"exchange_type":"app"')
   expect(services.asked).toContain('helo every one')
