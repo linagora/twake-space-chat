@@ -5601,13 +5601,12 @@ Clément asked for the rest of the Figma « Folders » (44037:20025) after the
   as Meet shows it; the others see the picture unflipped, and a shared screen
   is never flipped.
 
-<<<<<<< HEAD
 ## D310. « Channels » folds like « Spaces » and « Direct messages » (asked by Clément, 2026-10-22; completes D37)
 
 - In the list gathered by type, the « Channels » section has the same title
   expander as « Spaces » and « Direct messages »: folded, its rooms hide and
   their unread count shows on the title; the choice is kept on the device.
-=======
+
 ## Dxxx. A screen recording (.mov) shows as a video, not as a file chip (asked by Clément, 2026-10-22; updates D3)
 
 - Cause: a video over 20 MB (the limit of images) was shown as a file to
@@ -5619,4 +5618,3 @@ Clément asked for the rest of the Figma « Folders » (44037:20025) after the
   duration, and a received `m.file` of that kind shows as a video.
 - A video the browser cannot decode (a codec it lacks) falls back to the file
   chip.
->>>>>>> 8ff02769 (fix(attachments): a .mov and videos up to 100 MB show as a video)
