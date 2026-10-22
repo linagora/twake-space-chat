@@ -73,7 +73,7 @@ test('« Assign roles » picks members, then a role whose rights are the room th
 
   // Library Twake button: a real button with its icon and label
   await expect(
-    screen.getByRole('button', { name: 'Add admin / moderator' })
+    screen.getByRole('button', { name: 'Add Admins/moderators' })
   ).toBeVisible()
   await screen.getByTestId('permissions-add').click()
   const dialog = screen.getByTestId('assign-roles')
