@@ -520,15 +520,13 @@ export function ChatPane({
               <Icon icon={Assistant} />
             </IconAction>
           ) : null}
-          {/* The assistant takes no call. Outside the frame a channel starts
-              its call from the « … » menu, a direct message from this button,
-              left of the search (D197): the button stays for a call to join */}
-          {assistant.isRoom(roomId) ? null : (
+          {/* The assistant and a space take no call. Outside the frame every
+              other room starts it here, left of the search (D315) */}
+          {assistant.isRoom(roomId) || isLanding ? null : (
             <CallButton
               roomId={roomId}
               isDirect={isDirect}
               isButtonHidden={isEmbedded}
-              isStartHidden={!isEmbedded && !isDirect}
               mayStart={mayPost}
             />
           )}
@@ -547,8 +545,6 @@ export function ChatPane({
               isDirect={isDirect}
               peerId={peerId}
               name={view.info.name}
-              canCall={!assistant.isRoom(roomId) && !isLanding}
-              mayStartCall={mayPost}
               onOpenInfo={() => {
                 if (!isInfoOpen) onToggleInfo()
               }}

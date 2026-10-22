@@ -7,7 +7,10 @@ import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
 import { RoomRow, roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { SectionTitle } from '@/ds/SectionTitle/SectionTitle'
 
-import { useDisplayPreferences } from './displayPreferences'
+import {
+  type DisplayPreferences,
+  useDisplayPreferences
+} from './displayPreferences'
 import { useI18n } from './useI18n'
 
 interface Sample {
@@ -44,9 +47,18 @@ const DIRECTS: readonly Sample[] = [
  * rows and titles on made-up rooms. Inert, so that nothing in it is a
  * control for the keyboard or a screen reader.
  */
-export function PersonalizePreview(): ReactElement {
+export function PersonalizePreview({
+  density: forcedDensity,
+  roomOrder: forcedOrder
+}: {
+  /** What a card shows; the saved choice when left out. */
+  density?: DisplayPreferences['density']
+  roomOrder?: DisplayPreferences['roomOrder']
+} = {}): ReactElement {
   const { t } = useI18n()
-  const { density, roomOrder } = useDisplayPreferences()
+  const saved = useDisplayPreferences()
+  const density = forcedDensity ?? saved.density
+  const roomOrder = forcedOrder ?? saved.roomOrder
   const isDense = density === 'compact'
   const row = (sample: Sample): ReactElement => (
     <RoomRow

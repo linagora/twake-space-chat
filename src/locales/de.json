@@ -336,6 +336,10 @@
       "none": "Nichts, nicht einmal Erwähnungen."
     },
     "pinned": "Angeheftete Beiträge",
+    "jumpToDate": "Zu einem Datum",
+    "date": "Datum",
+    "go": "Los",
+    "jumpToStart": "Zum Anfang springen",
     "more": "Weitere Optionen",
     "noDescription": "Keine Beschreibung",
     "suggestions": {
@@ -608,6 +612,8 @@
     "mailDraft": "E-Mail in Ihren Twake Mail-Entwürfen gespeichert",
     "addContact": "Zu Kontakten hinzufügen",
     "removeContact": "Aus Kontakten entfernen",
+    "shareContact": "Kontakt teilen",
+    "sharedChats": "Gemeinsame Chats",
     "username": "Benutzername"
   },
   "devices": {
@@ -1130,7 +1136,6 @@
     "viewContact": "Kontakt ansehen",
     "roomInfo": "RaumInfo",
     "notifications": "Benachrichtigungen",
-    "videoCall": "Videoanruf",
     "addContact": "Zu Kontakten hinzufügen",
     "removeContact": "Aus Kontakten entfernen",
     "medias": "Medien",

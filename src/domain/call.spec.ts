@@ -1,4 +1,4 @@
-import { findCallThread } from './call'
+import { findCallThread, shouldMirror } from './call'
 import { type Message } from './message'
 
 type Line = Pick<Message, 'id' | 'sentAt' | 'isCallThreadRoot'>
@@ -34,5 +34,16 @@ describe('findCallThread (D105)', () => {
   it('finds none without a root, nor with one of an earlier day', () => {
     expect(findCallThread([message('$a', 1)], NOW)).toBe(null)
     expect(findCallThread([root('$yesterday', 13 * 60)], NOW)).toBe(null)
+  })
+})
+
+describe('shouldMirror', () => {
+  const tile = { isLocal: true, isScreen: false, facingMode: null } as const
+  it('mirrors the own selfie camera only', () => {
+    expect(shouldMirror(tile)).toBe(true)
+    expect(shouldMirror({ ...tile, facingMode: 'user' })).toBe(true)
+    expect(shouldMirror({ ...tile, isLocal: false })).toBe(false)
+    expect(shouldMirror({ ...tile, isScreen: true })).toBe(false)
+    expect(shouldMirror({ ...tile, facingMode: 'environment' })).toBe(false)
   })
 })

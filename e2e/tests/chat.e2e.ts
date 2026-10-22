@@ -401,11 +401,12 @@ test('a new message shows to a reader at the bottom; one who went up is told how
   expect(
     await browser.evaluate(
       () =>
-        document.querySelector('[data-testid="jump-to-latest"]')?.parentElement
-          ?.textContent
+        document
+          .querySelector('[data-testid="jump-to-latest"]')
+          ?.closest('.MuiBadge-root')?.textContent
     )
-  ).toBe('Jump to latest')
-  // A filled pill: its words sit over the messages
+  ).toBe('')
+  // A filled round button, bottom right: it sits over the messages
   expect(
     await browser.evaluate(() => {
       const pill = document.querySelector('[data-testid="jump-to-latest"]')

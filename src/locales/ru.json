@@ -336,6 +336,10 @@
       "none": "Ничего, даже упоминания."
     },
     "pinned": "Закреплённые сообщения",
+    "jumpToDate": "Перейти к дате",
+    "date": "Дата",
+    "go": "Перейти",
+    "jumpToStart": "Перейти к началу",
     "more": "Другие действия",
     "noDescription": "Нет описания",
     "suggestions": {
@@ -608,6 +612,8 @@
     "mailDraft": "Письмо сохранено в черновиках Twake Mail",
     "addContact": "Добавить в контакты",
     "removeContact": "Удалить из контактов",
+    "shareContact": "Поделиться контактом",
+    "sharedChats": "Общие чаты",
     "username": "Имя пользователя"
   },
   "devices": {
@@ -1130,7 +1136,6 @@
     "viewContact": "Показать контакт",
     "roomInfo": "Сведения о комнате",
     "notifications": "Уведомления",
-    "videoCall": "Видеозвонок",
     "addContact": "Добавить в контакты",
     "removeContact": "Удалить из контактов",
     "medias": "Медиа",

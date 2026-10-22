@@ -5644,6 +5644,78 @@ chat creation interface from the side panel back to the main, central panel ».
   only. `CreateRoomView` is the same component in both places
   (`isCreatedInMain`). Inside Twake Space the form already filled the main pane.
 
+## D315. Every room starts its video call from the header, left of the search (asked by Clément, 2026-10-22; updates D197)
+
+« Je veux le bouton de video call à gauche de la loupe dans la barre des
+conv quand c'est possible de faire un call. » A channel no longer starts its
+call from the « … » menu: the header of any room that takes a call (not the
+assistant, not a space) has the camera button left of the search, as a
+direct message had (D197). It shows only when the user may start the call
+(may post) or a call is going on to join. Inside Twake Space nothing
+changes: Space starts calls with its own button. The « Video call » entry
+of the « … » menu is gone.
+## D316. Personalization choices are cards, each with its own preview (asked by workshop Taya, Diana, Quentin, 2026-10-22; updates D261)
+
+- Source: workshop Taya, Diana, Quentin, 2026-10-22, item 1.2: a radio list
+  beside one preview becomes one card per option, side by side, the radio and
+  label on top and the option's own preview below (`ds/OptionCards`); a click
+  anywhere on a card chooses it.
+- First-launch dialog: the density and room order steps use the cards
+  (Airy shows larger rows, Compact smaller ones; by activity or by kind).
+  The theme step keeps its radio list beside the live preview: a preview per
+  theme would need a nested colour scheme.
+- Settings, Personalization: the density and room order switches become the
+  same cards (`density-*`, `order-*`); the other choices stay selection lists,
+  having no preview.
+## D317. Contact info: no Delete chat, chats in common, Share contact (asked by the workshop of Taya, Diana and Quentin, 2026-10-22; updates D186, D225, D231)
+
+- Source: workshop Taya, Diana, Quentin, 2026-10-22, items 2.4 and 2.5. « Delete
+  chat » leaves the contact info of a direct message and the « … » menu of its
+  header (reverses D225 and the Delete chat of D186 for a direct message): it
+  stays in the row menu of the chat list only. A group keeps the « Delete chat »
+  of its header menu: its row has none, so removing it would remove the action.
+- The contact info (`InfoPanel` of a direct message and `ProfilePanel`) lists
+  the chats in common (rooms where both are members, the direct one excluded;
+  a press opens the room) and has « Share contact »: the matrix.to link and the
+  name to the Web Share API, copied where the browser has none
+  (`contact_shared`).
+- Not done: a wallpaper per direct chat. The wallpaper is a device setting
+  (`displayPreferences`, D261); a per-room override needs a new room account
+  data port through the adapter, worker and fakes, and the workshop leaves its
+  priority open.
+
+## D318. Activity is a bell in the chat list; « Create folder » is a round chip (workshop Taya, Diana, Quentin + Clément, 2026-10-22; updates D182, D285, D308)
+
+- Activity leaves the bottom bar, which keeps Contacts, Chat and Settings. A
+  bell (`ds/IconAction`, name « Activity ») takes the place of the « New
+  folder » button in the header of the chat list. It opens the same route as
+  the tab did (`/activity`, or `/rooms/:id/activity` with a room open, D285)
+  and carries the mentions count of the tab (D182). Inside Twake Space there
+  is no room list, hence no bell, as there was no bottom bar.
+- « Create folder » is a round chip (circle, icon only, named « Create
+  folder ») left of « All » in the filter chips (`ds/FilterChips`, `create`);
+  it opens the page of D308.
+## D319. Message navigation: Go to date back, a round « Jump to latest », jump to the beginning (workshop Taya, Diana, Quentin, 2026-10-22; updates D231, reverses the removal of « Go to a date » of 2026-10-20)
+
+- **« Go to a date »** is back (`ui/JumpToDate`, `?date=`), as an item of the
+  « … » menu of the header, for a channel and for a direct message. It left the
+  info panel on 2026-10-20 (the menu was trimmed by D231; workshop: « Restore
+  the Go to date button »).
+- **« Jump to latest »** is a round filled arrow down (`ds/IconAction`) at the
+  bottom right of the conversation, in place of the centred pill; same name,
+  same unread count badge.
+- **« Jump to the beginning »**: a second item of the same menu. It is a jump to
+  1970-01-01 (`BEGINNING_DATE`): the history is read back, with no page limit,
+  to the first message, which is shown as a linked one. Diana's upward arrow in
+  the top right corner still needs validation (workshop): not drawn.
+## D320. Only the own selfie camera is mirrored, not a back camera (asked by workshop Taya, Diana, Quentin, 2026-10-22; updates D309)
+
+- Source: workshop Taya, Diana, Quentin, 2026-10-22, « video is displayed as mirrored ».
+- The rule is one function, `shouldMirror` (`domain/call.ts`): the own
+  camera tile, never a shared screen, never another participant, and never a
+  camera that faces away from the user (`facingMode: 'environment'`, read by
+  `LiveKitCallMedia` from the track settings). A webcam that reports no
+  facing mode is a selfie camera.
 ## Dxxx. The « Add people » step looks like the Flutter client's (asked by Clément, 2026-10-22; updates D187)
 
 Source: Clément, 2026-10-22, the layout of the Flutter client. In
