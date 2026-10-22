@@ -5600,3 +5600,14 @@ Clément asked for the rest of the Figma « Folders » (44037:20025) after the
 - In a call, the own camera tile is flipped left to right, as in a mirror and
   as Meet shows it; the others see the picture unflipped, and a shared screen
   is never flipped.
+
+## D311. Every room starts its video call from the header, left of the search (asked by Clément, 2026-10-22; updates D197)
+
+« Je veux le bouton de video call à gauche de la loupe dans la barre des
+conv quand c'est possible de faire un call. » A channel no longer starts its
+call from the « … » menu: the header of any room that takes a call (not the
+assistant, not a space) has the camera button left of the search, as a
+direct message had (D197). It shows only when the user may start the call
+(may post) or a call is going on to join. Inside Twake Space nothing
+changes: Space starts calls with its own button. The « Video call » entry
+of the « … » menu is gone.

@@ -169,9 +169,10 @@ describe('calls', { serial: true }, () => {
       const roomId = await createRoom(`Quiet call ${stamp}`, 'Busy now')
       await aliceSignedIn(fixtures)
       await screen.getByTestId('open-settings').click()
-      await screen.getByTestId('open-notifications').click()
-      await screen.getByTestId('do-not-disturb').click()
-      await expect(screen.getByTestId('do-not-disturb')).toBeChecked()
+      // A switch of this device, in Personalisation
+      await screen.getByTestId('open-appearance').click()
+      await screen.getByTestId('toggle-do_not_disturb').click()
+      await expect(screen.getByTestId('toggle-do_not_disturb')).toBeChecked()
       const bob = await bobJoinsTheCall(app.baseUrl ?? '', roomId)
       try {
         await app.open(`/rooms/${encodeURIComponent(roomId)}`)
@@ -184,9 +185,11 @@ describe('calls', { serial: true }, () => {
       }
       // Back to normal for the next tests of the group
       await screen.getByTestId('open-settings').click()
-      await screen.getByTestId('open-notifications').click()
-      await screen.getByTestId('do-not-disturb').click()
-      await expect(screen.getByTestId('do-not-disturb')).not.toBeChecked()
+      await screen.getByTestId('open-appearance').click()
+      await screen.getByTestId('toggle-do_not_disturb').click()
+      await expect(
+        screen.getByTestId('toggle-do_not_disturb')
+      ).not.toBeChecked()
     }
   )
 
@@ -523,8 +526,8 @@ describe('calls', { serial: true }, () => {
       await expect(screen.getByTestId('join-call')).toBeVisible({
         timeout: 30_000
       })
-      // The header of a channel still has no button to start (D197)
-      await expect(screen.getByTestId('start-call')).toHaveCount(0)
+      // The header of a channel has its button too, left of the search (D311)
+      await expect(screen.getByTestId('start-call')).toHaveCount(1)
     }
   )
 
