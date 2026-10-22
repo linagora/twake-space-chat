@@ -5849,3 +5849,13 @@ Feedback: a video showed « This kind of message cannot be shown here. ».
   name is `filename`, else the body, else its kind (« video »).
 - A message without `msgtype`, an empty text, or a file without its file
   keep the « cannot be shown » line.
+
+## Dxxx. A pick clears the people search; « Add to contacts » shows a toast (asked by Quentin, 2026-10-22; updates D187, D186)
+
+Sentry feedback (#570, #571).
+
+- `PeopleSelect`, the one picker of people, empties its search once a row is
+  picked, in every picker (new group, direct chat, Add members, Assign roles).
+- Adding a person to the contacts, from the « … » of their profile or the
+  banner of a direct message, shows « <name> added to your contacts » at the
+  bottom for 4 s.
