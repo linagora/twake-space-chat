@@ -5589,3 +5589,14 @@ Clément asked for the rest of the Figma « Folders » (44037:20025) after the
   rooms. A folder needs one chat at least (it lives in its rooms' tags).
 - Not drawn: the number of members under each chat (the room list entry does
   not carry it).
+
+## D309. Several thread windows at once; the own camera as in a mirror (asked by Clément, 2026-10-22; updates D3 and D173)
+
+- Opening a thread no longer replaces the window already open: each thread has
+  its own window, side by side at the bottom right as the drafts of Gmail, the
+  newest on the right. Each folds and closes on its own; opening a thread
+  already open leaves its window as it is. Three at most: a fourth closes the
+  oldest. On a phone, the folded ones stack at the bottom.
+- In a call, the own camera tile is flipped left to right, as in a mirror and
+  as Meet shows it; the others see the picture unflipped, and a shared screen
+  is never flipped.

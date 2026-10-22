@@ -106,11 +106,14 @@ function meetControls(
 function TileVideo({
   controls,
   tileId,
-  isLocal
+  isLocal,
+  isMirrored
 }: {
   controls: CallControls
   tileId: string
   isLocal: boolean
+  /** The own camera, as in a mirror: never a shared screen. */
+  isMirrored: boolean
 }): ReactElement {
   const element = useRef<HTMLVideoElement>(null)
   useEffect(() => {
@@ -122,7 +125,14 @@ function TileVideo({
   // (LiveKitCallMedia); live captions: docs/accessibility.md
   return (
     // eslint-disable-next-line jsx-a11y-x/media-has-caption
-    <video ref={element} autoPlay playsInline muted={isLocal} aria-hidden />
+    <video
+      ref={element}
+      autoPlay
+      playsInline
+      muted={isLocal}
+      aria-hidden
+      data-mirrored={isMirrored}
+    />
   )
 }
 
@@ -237,6 +247,7 @@ export function CallView({
             controls={controls}
             tileId={tile.id}
             isLocal={tile.isLocal}
+            isMirrored={tile.isLocal && !tile.isScreen}
           />
         ) : null,
         avatar: (

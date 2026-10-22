@@ -1,5 +1,6 @@
 // A thread opens in a window over the room (DECISION.md D3), not in the side
-// pane: it folds down to its header, comes back, and closes.
+// pane: it folds down to its header, comes back, and closes. Several stay
+// open side by side, each folding on its own.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -75,4 +76,39 @@ test('the thread window stays open while the user moves to another room', async 
 
   await threadWindow.getByRole('button', { name: 'Close' }).click()
   await expect(threadWindow).toHaveCount(0)
+})
+
+test('several thread windows stay open side by side, each folding on its own', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const first = `Windows one ${stamp}`
+  const second = `Windows two ${stamp}`
+  await createRoom(first, `Windows one root ${stamp}`, [`One ${stamp}`])
+  await createRoom(second, `Windows two root ${stamp}`, [`Two ${stamp}`])
+  await signIn(fixtures)
+
+  for (const room of [first, second]) {
+    await openRoom(fixtures, room)
+    await screen
+      .getByTestId('timeline')
+      .first()
+      .getByTestId('thread-card')
+      .click({ timeout: 30_000 })
+  }
+  const windows = screen.getByTestId('thread-panel')
+  await expect(windows).toHaveCount(2)
+  const one = windows.filter({ hasText: `Windows one root ${stamp}` })
+  const two = windows.filter({ hasText: `Windows two root ${stamp}` })
+  await expect(one).toBeVisible({ timeout: 30_000 })
+  await expect(two).toBeVisible({ timeout: 30_000 })
+
+  // Folding one leaves the other open
+  await one.getByRole('button', { name: 'Minimize the thread' }).click()
+  await expect(one).toHaveAttribute('data-minimized', 'true')
+  await expect(two).toHaveAttribute('data-minimized', 'false')
+  await expect(two.getByText(`Two ${stamp}`)).toBeVisible()
+
+  await two.getByRole('button', { name: 'Close' }).click()
+  await expect(windows).toHaveCount(1)
+  await expect(one).toHaveAttribute('data-minimized', 'true')
 })

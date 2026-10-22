@@ -240,7 +240,9 @@ export function CallStage({
                 width: '100%',
                 height: '100%',
                 objectFit: tile.isScreen ? 'contain' : 'cover'
-              }
+              },
+              // The own camera, as in a mirror
+              '& video[data-mirrored="true"]': { transform: 'scaleX(-1)' }
             }}
           >
             {tile.video ?? tile.avatar}
