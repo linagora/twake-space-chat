@@ -5831,7 +5831,7 @@ screen; the whole flow belongs in the main view, not in the left column.
   language field of the settings use MUI `size="small"` and `dense`. No theme
   override. Targets stay at 24 px at least (WCAG 2.2). Dialogs keep their
   spacing.
-## Dxxx. The search of the people picker sticks flush under the dialog header (asked by Bob, 2026-10-22; updates D296)
+## D329. The search of the people picker sticks flush under the dialog header (asked by Bob, 2026-10-22; updates D296)
 
 A sticky block stops at the content edge of its scroller, so in a dialog the
 24 px top padding of the twake-mui `DialogContent` stayed open and the rows
