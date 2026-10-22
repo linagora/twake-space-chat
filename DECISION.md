@@ -5537,7 +5537,7 @@ Every settings page uses the layout of the Notifications page: the page title, b
 ## D304. Settings blocks 610 px wide, hover on the list, choices as cards (asked by Swann, 2026-10-21; updates D303)
 
 On a wide screen the content of every settings page stays 610 px wide (`Stack maxWidth`), not stretched. The rows of the settings list get the hover background of the theme (`action.hover`). In Notifications and Personalization, each radio group becomes the selection list of the Figma: a card of rows with a blue check on the chosen one (`ProfileChoices` in `src/ds/ProfileCard`), with the same hover. Switches stay switches.
-## Dxxx. The icon of a destructive menu item is red too (asked by Swann, 2026-10-21; updates D154)
+## D305. The icon of a destructive menu item is red too (asked by Swann, 2026-10-21; updates D154)
 
 Swann's review V5, points 7 and 8.
 
