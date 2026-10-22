@@ -1,14 +1,16 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 
 import {
   Account,
+  CalendarToday,
   Flag,
   Forbidden,
   Icon,
   Logout,
-  Trash
+  Trash,
+  Up
 } from '@linagora/twake-icons'
 import { Menu, Snackbar } from '@linagora/twake-mui'
 
@@ -17,11 +19,13 @@ import { MenuAction } from '@/ds/MenuAction/MenuAction'
 import { MoreVert } from '@/ds/icons'
 
 import { ConfirmDialog } from './ConfirmDialog'
+import { JumpToDate } from './JumpToDate'
 import { ReasonDialog } from './ReasonDialog'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { refreshAccount } from './queries'
 import { useI18n } from './useI18n'
+import { BEGINNING_DATE } from './useTimelineHistory'
 
 /**
  * The « … » of the header of a conversation (D186, trimmed by D231): Report,
@@ -50,6 +54,8 @@ export function RoomHeaderMenu({
   const { app, accountKey, userId: ownUserId } = useChatApp()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const [, setSearchParams] = useSearchParams()
+  const [dateAnchor, setDateAnchor] = useState<HTMLElement | null>(null)
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [isOpen, setIsOpen] = useState(false)
   const [dialog, setDialog] = useState<
@@ -91,6 +97,20 @@ export function RoomHeaderMenu({
       setDialog('report')
     }
   )
+  // The conversation reads back to a day, or to its first message
+  const jumpItems = [
+    item('menu-jump-to-date', CalendarToday, t('info.jumpToDate'), () => {
+      setDateAnchor(anchor)
+    }),
+    item('menu-jump-to-start', Up, t('info.jumpToStart'), () => {
+      app.tracking.trackUiAction({
+        name: 'room_start_jumped',
+        roomId,
+        input: 'pointer'
+      })
+      setSearchParams({ date: BEGINNING_DATE })
+    })
+  ]
   const items = isDirect
     ? [
         peerId
@@ -98,6 +118,7 @@ export function RoomHeaderMenu({
               onOpenProfile(peerId)
             })
           : null,
+        ...jumpItems,
         reportItem,
         peerId && peerId !== ownUserId
           ? item('menu-block', Forbidden, t('header.blockUser'), () => {
@@ -106,6 +127,7 @@ export function RoomHeaderMenu({
           : null
       ]
     : [
+        ...jumpItems,
         reportItem,
         item('menu-room-info', Account, t('header.roomInfo'), onOpenInfo),
         item('menu-delete-chat', Trash, t('header.deleteChat'), () => {
@@ -138,6 +160,13 @@ export function RoomHeaderMenu({
       <Menu anchorEl={anchor} open={isOpen} onClose={close}>
         {items}
       </Menu>
+      <JumpToDate
+        roomId={roomId}
+        anchor={dateAnchor}
+        onClose={() => {
+          setDateAnchor(null)
+        }}
+      />
       {dialog === 'report' ? (
         <ReasonDialog
           title={t('info.reportTitle')}

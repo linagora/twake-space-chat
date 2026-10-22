@@ -5695,3 +5695,16 @@ of the « … » menu is gone.
 - « Create folder » is a round chip (circle, icon only, named « Create
   folder ») left of « All » in the filter chips (`ds/FilterChips`, `create`);
   it opens the page of D308.
+## D319. Message navigation: Go to date back, a round « Jump to latest », jump to the beginning (workshop Taya, Diana, Quentin, 2026-10-22; updates D231, reverses the removal of « Go to a date » of 2026-10-20)
+
+- **« Go to a date »** is back (`ui/JumpToDate`, `?date=`), as an item of the
+  « … » menu of the header, for a channel and for a direct message. It left the
+  info panel on 2026-10-20 (the menu was trimmed by D231; workshop: « Restore
+  the Go to date button »).
+- **« Jump to latest »** is a round filled arrow down (`ds/IconAction`) at the
+  bottom right of the conversation, in place of the centred pill; same name,
+  same unread count badge.
+- **« Jump to the beginning »**: a second item of the same menu. It is a jump to
+  1970-01-01 (`BEGINNING_DATE`): the history is read back, with no page limit,
+  to the first message, which is shown as a linked one. Diana's upward arrow in
+  the top right corner still needs validation (workshop): not drawn.
