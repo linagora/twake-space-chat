@@ -182,7 +182,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `message_saved` | A message saved for the user alone, or forgotten | `roomId`, `isSaved`: boolean, `input` |
 | `message_save_failed` | | `roomId`, `errorCode` |
 | `message_history_opened` | The earlier versions of a corrected message | `roomId`, `versionCount`: number, `input` |
-| `message_readers_opened` | Who has read a message | `roomId`, `readerCount`: number, `input` |
+| `message_readers_opened` | The menu of a message is opened: who has read it | `roomId`, `readerCount`: number, `input` |
 | `message_copied` | The text of a message is copied, from its menu | `roomId`, `input` |
 | `message_link_copied` | The link of a message is copied | `roomId`, `input` |
 | `message_link_copy_failed` | The clipboard refused | `roomId`, `errorCode` |

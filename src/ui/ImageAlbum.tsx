@@ -35,7 +35,8 @@ function AlbumTile({
   isWide,
   isHighlighted,
   actions,
-  onOpenThread
+  onOpenThread,
+  onOpenProfile
 }: {
   roomId: string
   message: Message
@@ -45,6 +46,7 @@ function AlbumTile({
   actions?: MessageActions
   /** Absent in a thread. */
   onOpenThread?: (threadId: string) => void
+  onOpenProfile?: (userId: string, source: 'author') => void
 }): ReactElement | null {
   const { t } = useI18n()
   const { app } = useChatApp()
@@ -83,7 +85,10 @@ function AlbumTile({
       menu={
         actions ? (
           <MessageToolbarFor
+            roomId={roomId}
+            messageId={message.id}
             actions={actions}
+            onOpenProfile={onOpenProfile}
             onStartThread={
               // The image leaves the album for its thread card
               onOpenThread && actions.onReply
@@ -236,6 +241,7 @@ export function ImageAlbum({
             isHighlighted={message.id === focusEventId}
             actions={actionsFor(message)}
             onOpenThread={onOpenThread}
+            onOpenProfile={onOpenProfile}
           />
         ))}
       </AlbumGrid>

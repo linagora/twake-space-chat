@@ -5695,3 +5695,19 @@ of the « … » menu is gone.
 - « Create folder » is a round chip (circle, icon only, named « Create
   folder ») left of « All » in the filter chips (`ds/FilterChips`, `create`);
   it opens the page of D308.
+
+## Dxxx. « Seen » is a submenu of the message menu, not a dialog (asked by Bob and Clément, 2026-10-22; updates D274)
+
+- Source: designer Bob (« closer to this flow », Telegram), Clément (« very
+  useful in group chats »), 2026-10-22. The « Seen by » dialog is gone. The
+  « … » menu and the right-click menu of a message have an item with the
+  double tick, « N Seen », up to three stacked avatars of readers and a chevron.
+  A press, the pointer or arrow right opens a submenu of every reader (avatar,
+  name, the time of their receipt); a row opens that person's profile; Escape
+  closes the submenu only.
+- The item shows only when at least one other person has read the message (a
+  direct chat shows 1). It sits in its own section just before the destructive
+  group; the rest of the order of D274 is unchanged.
+- The readers are fetched when the menu opens (`message_readers_opened` now
+  fires then). `MessageReader` carries `avatarUrl` and `readAt` (the receipt
+  may be on a later message: the time is when they last read).
