@@ -5576,7 +5576,7 @@ the only way in. Figma « Folders » (44037:20025):
 - A row whose checkbox is checked also shows the selected state (grey
   `action.selected`), the checkbox staying checked (`ds/ListRow`).
 
-## Dxxx. « Create folder » and « Edit folder » are pages of the left column, with the chats ticked (asked by Clément, 2026-10-22; updates D237)
+## D308. « Create folder » and « Edit folder » are pages of the left column, with the chats ticked (asked by Clément, 2026-10-22; updates D237)
 
 Clément asked for the rest of the Figma « Folders » (44037:20025) after the
 « ⋮ » menu.
