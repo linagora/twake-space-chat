@@ -39,7 +39,7 @@ test('the text typed before attaching a photo becomes its caption, in one messag
   await expect(
     screen.getByTestId('message').filter({ hasText: typed })
   ).toHaveCount(1)
-  await expect(screen.getByTestId('composer-input')).toHaveValue('')
+  await expect(screen.getByTestId('composer-input')).toHaveText('')
   await expect
     .poll(() => bobReadsLastContent(roomId), { timeout: 15_000 })
     .toMatchObject({ msgtype: 'm.image', body: typed, filename: 'photo.png' })
@@ -111,7 +111,7 @@ test('the user edits the caption of their photo from the message menu', async fi
   await mine.getByTestId('message-hover').hover()
   await mine.getByTestId('message-more').click()
   await screen.getByTestId('message-edit').click()
-  await expect(screen.getByTestId('composer-input')).toHaveValue(before)
+  await expect(screen.getByTestId('composer-input')).toHaveText(before)
   await screen.getByTestId('composer-input').fill(after)
   await screen.getByTestId('composer-send').click()
 
