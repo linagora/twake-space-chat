@@ -61,6 +61,7 @@
       "poll": "Poll",
       "encrypted": "Encrypted message",
       "deleted": "Message deleted",
+      "edit": "Edit folder",
       "image": "Image",
       "video": "Video",
       "audio": "Audio",

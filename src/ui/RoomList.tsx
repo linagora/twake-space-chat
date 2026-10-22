@@ -55,7 +55,7 @@ import { EditSquare } from '@/ds/icons'
 import { EASE_OUT } from '@/ds/motion'
 
 import { ConfirmDialog } from './ConfirmDialog'
-import { FolderDialog } from './FolderDialog'
+import { FolderPage } from './FolderPage'
 import { PersonAvatar } from './PersonAvatar'
 import { QuickSwitcher } from './QuickSwitcher'
 import { RoomRowMenu } from './RoomRowMenu'
@@ -799,6 +799,19 @@ export function RoomList(): ReactElement {
         ? t('rooms.empty')
         : t('rooms.emptyView')
 
+  if (folderDialog) {
+    return (
+      <FolderPage
+        entries={entries.filter(entry => entry.room.id !== assistantRoomId)}
+        folders={folders}
+        editing={folderDialog.renaming}
+        onClose={() => {
+          setFolderDialog(undefined)
+        }}
+      />
+    )
+  }
+
   return (
     <>
       <Stack direction="row" align="center" gap={1} paddingX={2} paddingY={1.5}>
@@ -888,7 +901,7 @@ export function RoomList(): ReactElement {
         >
           <MenuAction
             icon={<Icon icon={EditSquare} size={16} />}
-            label={t('folders.rename')}
+            label={t('info.edit')}
             data-testid="folder-rename"
             onClick={() => {
               setFolderDialog({ renaming: folderMenu.folder })
@@ -940,16 +953,6 @@ export function RoomList(): ReactElement {
           setIsFolderDeleted(false)
         }}
       />
-      {folderDialog ? (
-        <FolderDialog
-          entries={entries.filter(entry => entry.room.id !== assistantRoomId)}
-          folders={folders}
-          renaming={folderDialog.renaming}
-          onClose={() => {
-            setFolderDialog(undefined)
-          }}
-        />
-      ) : null}
       {selected ? (
         <RoomSelectionBar
           roomIds={[...selected]}

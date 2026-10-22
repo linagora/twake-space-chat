@@ -37,7 +37,6 @@ test('a folder of two rooms has its chip, which filters the list (D237)', async 
   expect(widths).toEqual([20, 20])
   await screen.getByTestId('new-folder').click()
   await screen.getByTestId('folder-name').fill(`Team ${stamp}`)
-  await screen.getByTestId('folder-next').click()
   // A search on top; every chat offered has a name
   await screen.getByTestId('folder-search').fill(first)
   await expect(screen.getByTestId('folder-room-option')).toHaveCount(1)
@@ -62,10 +61,20 @@ test('a folder of two rooms has its chip, which filters the list (D237)', async 
   // The chosen chip shows its « ⋮ » (the design of the folders): it opens
   // the menu, whose Delete asks first
   await chip.getByTestId('room-view-menu').click()
-  await expect(screen.getByTestId('folder-rename')).toBeVisible()
+  await screen.getByTestId('folder-rename').click()
+  // « Edit folder »: the page holds the name and the chats, two ticked
+  await expect(screen.getByTestId('folder-page')).toBeVisible()
+  await screen.getByTestId('folder-name').fill(`Squad ${stamp}`)
+  await screen.getByTestId('folder-save').click()
+  const renamed = screen.getByTestId(`room-view-folder:Squad ${stamp}`)
+  await expect(renamed).toBeVisible({ timeout: 30_000 })
+  await expect(chip).toHaveCount(0, { timeout: 30_000 })
+  await renamed.click()
+  await expect(rowOf(first)).toBeVisible()
+  await renamed.getByTestId('room-view-menu').click()
   await screen.getByTestId('folder-delete').click()
   await screen.getByTestId('confirm').click()
   await expect(screen.getByText('Folder deleted')).toBeVisible()
-  await expect(chip).toHaveCount(0, { timeout: 30_000 })
+  await expect(renamed).toHaveCount(0, { timeout: 30_000 })
   await expect(rowOf(other)).toBeVisible()
 })
