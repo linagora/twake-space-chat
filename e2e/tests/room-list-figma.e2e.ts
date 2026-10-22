@@ -81,8 +81,9 @@ test('a user creates an encrypted group: add people, then create a group', async
   await bob.first().click()
   await expect(screen.getByTestId('create-people-picked')).toBeVisible()
   await expect(bob.first()).toHaveAttribute('aria-checked', 'true')
+  // The pick clears the search, ready for the next person (#570)
+  await expect(screen.getByTestId('create-people-search')).toHaveValue('')
   // More people wrap in the field, which grows: never over the title
-  await screen.getByTestId('create-people-search').fill('')
   const options = screen.getByTestId('create-people-option')
   await expect(options.nth(2)).toBeVisible({ timeout: 30_000 })
   let picked = 1

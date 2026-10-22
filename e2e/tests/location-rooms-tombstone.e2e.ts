@@ -55,7 +55,7 @@ test('a room picked after « # » is linked and opens in the app', async fixture
     `Target ${stamp}`
   )
   await input.press('Enter')
-  await expect(input).toHaveValue(`#${alias}:localhost `)
+  await expect(input).toHaveText(`#${alias}:localhost `)
   await input.fill(`see #${alias}:localhost ${stamp}`)
   await screen.getByTestId('composer-send').click()
 

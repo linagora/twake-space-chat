@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 
 import { Hand, Icon, PersonAdd } from '@linagora/twake-icons'
-import { Button, Typography } from '@linagora/twake-mui'
+import { Button, Snackbar, Typography } from '@linagora/twake-mui'
 
 import { Banner } from '@/ds/Banner/Banner'
 import { Stack } from '@/ds/Stack/Stack'
@@ -32,6 +32,7 @@ export function AddContactBanner({
   )
   const [problem, setProblem] = useState<string | null>(null)
   const [isClosed, setIsClosed] = useState(false)
+  const [isAdded, setIsAdded] = useState(false)
   const add = useMutation({
     mutationFn: () =>
       app.contacts.addContact?.({ userId, displayName: name }, 'pointer') ??
@@ -42,6 +43,7 @@ export function AddContactBanner({
           t('chat.actionFailed', { reason: describeError(t, result.error) })
         )
       } else {
+        if (result) setIsAdded(true)
         void queryClient.invalidateQueries({
           queryKey: addressBookQuery(app, accountKey).queryKey
         })
@@ -55,7 +57,19 @@ export function AddContactBanner({
     !isSuccess ||
     addressBook.some(contact => contact.userId === userId && contact.contactId)
   ) {
-    return null
+    // The banner goes once the person is in the book: a toast says so
+    return (
+      <Snackbar
+        open={isAdded}
+        autoHideDuration={4000}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        message={t('profile.contactAdded', { name })}
+        data-testid="contact-added"
+        onClose={() => {
+          setIsAdded(false)
+        }}
+      />
+    )
   }
   return (
     <Banner
