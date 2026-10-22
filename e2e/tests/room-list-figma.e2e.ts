@@ -68,10 +68,12 @@ test('a user creates an encrypted group: add people, then create a group', async
   await expect(screen.getByTestId('create-space')).toBeVisible()
   await screen.getByTestId('create-group').click()
 
-  // The steps take the place of the list too, as in the Figma
+  // The steps of a group are in the centre, the room list stays (workshop 1.3)
+  await expect(screen.getByTestId('create-group-people')).toBeVisible()
   await expect(
     screen.getByRole('navigation').getByTestId('create-group-people')
-  ).toBeVisible()
+  ).toHaveCount(0)
+  await expect(screen.getByTestId('room-list')).toBeVisible()
 
   // Step 1: bob is found, picked as a chip, then « Next »
   await screen.getByTestId('create-people-search').fill('bob')
