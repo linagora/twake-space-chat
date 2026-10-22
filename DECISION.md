@@ -5612,6 +5612,18 @@ Clément asked for the rest of the Figma « Folders » (44037:20025) after the
   were the pale blue of the light scheme in the dark one: a pale disc with a
   pale icon. On the dark scheme the disc is the primary colour at 16 %, the
   icon the primary colour. `AddRowContent` draws the same disc.
+
+## D312. A screen recording (.mov) shows as a video, not as a file chip (asked by Clément, 2026-10-22; updates D3)
+
+- Cause: a video over 20 MB (the limit of images) was shown as a file to
+  download; a .mov of 36 MB never reached the player.
+- Videos now show inline up to 100 MB; images keep 20 MB.
+- A file with no type, or `application/octet-stream`, takes the video type of
+  its extension (.mov, .mp4, .m4v, .webm, .ogv, .mkv, .avi), when it is sent
+  and when it is read: it goes as `m.video` with its size, width, height and
+  duration, and a received `m.file` of that kind shows as a video.
+- A video the browser cannot decode (a codec it lacks) falls back to the file
+  chip.
 ## Dxxx. A new folder is selected and confirmed by a toast (workshop Taya, Diana, Quentin, 2026-10-22; updates D237)
 
 - After « Create » on the folder page, the room list shows « Folder created »
