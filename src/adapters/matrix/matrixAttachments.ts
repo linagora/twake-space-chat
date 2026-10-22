@@ -6,6 +6,7 @@ import { type MatrixClient, type MatrixEvent } from 'matrix-js-sdk'
 
 import {
   computeAttachmentKind,
+  inferMimeType,
   MAX_WAVEFORM_VALUE,
   type Attachment,
   type AttachmentUpload,
@@ -46,10 +47,6 @@ export function readAttachment(event: MatrixEvent): Attachment | null {
     return null
   }
   const info: unknown = content.info
-  const mimeType =
-    isRecord(info) && typeof info.mimetype === 'string'
-      ? info.mimetype
-      : UNKNOWN_MIME_TYPE
   const filename: unknown = content.filename
   const body: unknown = content.body
   const name =
@@ -58,6 +55,12 @@ export function readAttachment(event: MatrixEvent): Attachment | null {
       : typeof body === 'string'
         ? body
         : ''
+  const mimeType = inferMimeType(
+    name,
+    isRecord(info) && typeof info.mimetype === 'string'
+      ? info.mimetype
+      : UNKNOWN_MIME_TYPE
+  )
   return {
     kind: computeAttachmentKind(mimeType),
     name: stripBidi(name),

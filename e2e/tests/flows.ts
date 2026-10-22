@@ -94,10 +94,9 @@ export async function openRoomEdit(
   if (toPermissions) await screen.getByTestId('edit-assign-roles').click()
 }
 
-/** Starts the call of the open room: the entry is in the « … » menu of the header (D186). */
+/** Starts the call of the open room: its button left of the search (D315). */
 export async function startCall({ screen }: Fixtures): Promise<void> {
-  await screen.getByTestId('header-more').click({ timeout: 30_000 })
-  await screen.getByTestId('menu-video-call').click()
+  await screen.getByTestId('start-call').click({ timeout: 30_000 })
 }
 
 export async function openRoom(

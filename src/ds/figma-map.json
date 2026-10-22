@@ -129,6 +129,10 @@
     "status": "todo",
     "note": "Candidate: header of the New poll dialog"
   },
+  "DialogTitleBar": {
+    "status": "no-figma",
+    "note": "Layout only: the title row of a dialog with its X"
+  },
   "Divider": {
     "status": "no-figma",
     "note": "Day and « New messages » lines of the timeline; 🔷 divider is a plain rule"

@@ -45,6 +45,8 @@ try {
   // A static page of the origin of the app, to write in its storage
   await page.goto(new URL('/embed/overlay.html', baseUrl).href)
   await page.evaluate(async session => {
+    // As if the dialog of the first visit (D261) had been closed already
+    localStorage.setItem('twake-chat.personalized', '1')
     const db = await new Promise((resolve, reject) => {
       const open = indexedDB.open('twake-chat-session', 1)
       open.onupgradeneeded = () => open.result.createObjectStore('session')
@@ -73,8 +75,7 @@ try {
     })
   }, credentials)
   await page.goto(new URL(`/rooms/${encodeURIComponent(roomId)}`, baseUrl).href)
-  await page.getByTestId('header-more').click({ timeout: 60_000 })
-  await page.getByTestId('menu-video-call').click()
+  await page.getByTestId('start-call').click({ timeout: 60_000 })
   // The choice of encryption shows only to whoever starts the call: « Join
   // the call » in the clear, or « Encrypt the call »
   await page
