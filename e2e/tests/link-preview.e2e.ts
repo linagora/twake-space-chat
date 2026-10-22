@@ -1,11 +1,11 @@
-// A web link previewed on hover, through the homeserver: the browser never
-// calls the site. The Synapse of the stack has previews off: its
+// A web link previewed under its message, as in the links of the info
+// (#568), through the homeserver: the browser never calls the site. The Synapse of the stack has previews off: its
 // `preview_url` is answered here.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, signIn } from './flows'
+import { openRoom, showRoomInfo, signIn } from './flows'
 import { createRoom } from './rooms'
 
 afterEach(async ({ browser }) => {
@@ -18,7 +18,7 @@ const cors = {
   'access-control-allow-methods': 'GET'
 }
 
-test('a user hovers a link and reads what the page is without opening it', async fixtures => {
+test('a user reads what a linked page is under its message, without opening it', async fixtures => {
   const { screen, browser } = fixtures
   const name = `Link preview ${String(Date.now())}`
   const page = 'https://example.org/twake'
@@ -44,23 +44,18 @@ test('a user hovers a link and reads what the page is without opening it', async
   await signIn(fixtures)
   await openRoom(fixtures, name)
 
-  const link = screen.getByRole('link', { name: page })
-  await link.hover()
-  await expect(screen.getByTestId('link-preview-title')).toHaveText(
+  // No hover: the card is under the message, as in the links of the info
+  const message = screen.getByTestId('message').filter({ hasText: page })
+  await expect(message.getByTestId('link-preview-title')).toHaveText(
     'Twake Workplace'
   )
-  await expect(screen.getByTestId('link-preview-description')).toHaveText(
+  await expect(message.getByTestId('link-preview-description')).toHaveText(
     'The open source workplace.'
   )
-  // The open preview is checked too
-  await expectNoAxeViolations(browser)
-
-  await browser.keyboard.press('Escape')
-  await expect(screen.getByTestId('link-preview')).toHaveCount(0)
-  // Left, then hovered again: the preview comes from the cache
-  await screen.getByTestId('composer-input').hover()
-  await link.hover()
-  await expect(screen.getByTestId('link-preview-title')).toBeVisible()
+  // The links of the info show it from the same request
+  await showRoomInfo(fixtures)
+  await screen.getByTestId('info-tab-links').click()
+  await expect(screen.getByTestId('link-row')).toContainText('Twake Workplace')
   expect(asked).toEqual([page])
 })
 
@@ -82,8 +77,8 @@ test('a link of an encrypted room is never asked of the homeserver', async fixtu
   await signIn(fixtures)
   await openRoom(fixtures, name)
 
-  await screen.getByRole('link', { name: page }).hover()
-  // Longer than the delay of the hover preview
+  await expect(screen.getByRole('link', { name: page })).toBeVisible()
+  // Time for a preview to have been asked
   await new Promise(resolve => setTimeout(resolve, 1500))
   await expect(screen.getByTestId('link-preview')).toHaveCount(0)
   expect(asked).toEqual([])

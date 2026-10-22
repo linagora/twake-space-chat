@@ -9,7 +9,7 @@ import { useMediaUrl } from './useMediaUrl'
 
 /**
  * What the homeserver says of a web link: asked once per page and kept, so
- * hovering the link again, or listing it in the info, costs nothing.
+ * the timeline and the links of the info share one request.
  */
 export function useLinkPreview(
   roomId: string,
@@ -23,24 +23,27 @@ export function useLinkPreview(
   })
 }
 
-/** A web link as the homeserver previews it. */
+/**
+ * A web link as the homeserver previews it, under its message; nothing while
+ * it is asked or when the page says nothing of itself.
+ */
 export function LinkPreview({
   roomId,
   href
 }: {
   roomId: string
   href: string
-}): ReactElement {
-  const { data, isPending } = useLinkPreview(roomId, href)
+}): ReactElement | null {
+  const { data } = useLinkPreview(roomId, href)
   const imageSrc = useMediaUrl(data?.imageMxc ?? null, 640)
+  if (!data || (!data.title && !data.description && !data.imageMxc)) return null
   return (
     <LinkPreviewCard
       href={href}
-      title={data?.title ?? null}
-      description={data?.description ?? null}
-      siteName={data?.siteName ?? null}
+      title={data.title}
+      description={data.description}
+      siteName={data.siteName}
       imageSrc={imageSrc}
-      isLoading={isPending}
     />
   )
 }

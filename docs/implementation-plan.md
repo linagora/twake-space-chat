@@ -346,8 +346,8 @@ Chosen by Clément on 2026-10-08 from
 - Composer: spoiler in the formatting bar (the timeline already renders
   `data-mx-spoiler`) [MSG-23]; scheduled sending, editable until it leaves
   [CMP-03].
-- Links: the preview drawn inside the message, not on hover, and the author
-  can remove it [CMP-09].
+- Links: the author can remove the preview of a link [CMP-09]. (The preview
+  drawn under the message, not on hover, is done.)
 - Media: PDF preview [MED-03]. (The viewer moving through the images of the
   room, from the timeline and the Media tab, is done [MED-01, MED-02].)
 - Do not disturb [NOT-03]: a banner at the top of the app while it is on,

@@ -2,18 +2,15 @@
 // other users, so it is sanitised here, with a short list of allowed tags,
 // before React inserts it. Candidate for twake-ui.
 import {
-  type FocusEvent,
   type MouseEvent,
   type ReactElement,
-  type ReactNode,
   useEffect,
-  useId,
   useRef,
   useState
 } from 'react'
 
 import { Copy, Icon, Telephone } from '@linagora/twake-icons'
-import { Box, ListItemIcon, Menu, MenuItem, Popper } from '@linagora/twake-mui'
+import { Box, ListItemIcon, Menu, MenuItem } from '@linagora/twake-mui'
 
 import { splitLinks } from './linkify'
 import { sanitizeMessageHtml } from './sanitizeMessageHtml'
@@ -37,11 +34,6 @@ export interface RichTextProps {
     | { kind: 'user'; userId: string }
     | { kind: 'room'; roomId: string; eventId: string | null }
     | null
-  /**
-   * What a web link leads to, shown over it after a short hover or on
-   * keyboard focus, without following it. No preview when absent.
-   */
-  renderLinkPreview?: (href: string) => ReactNode
   /**
    * A click on a web link, before the browser follows it: true when the
    * caller opened it elsewhere (a call in the window of Twake Space), and
@@ -115,11 +107,6 @@ function PhoneLink({
   )
 }
 
-/** Before a preview opens: a pointer passing by does not ask for one. */
-const OPEN_DELAY = 500
-/** Before it closes: time to move the pointer onto it. */
-const CLOSE_DELAY = 200
-
 /** A click that asks for a new tab or window: always left to the browser. */
 const modifiedClick = (event: MouseEvent): boolean =>
   event.button !== 0 ||
@@ -143,93 +130,6 @@ const webLink = (
     : null
 }
 
-/**
- * The preview of the web link under the pointer or the focus, hoverable and
- * dismissed by Escape (WCAG 1.4.13).
- */
-function useLinkPreview(
-  isEnabled: boolean,
-  parseLink: RichTextProps['parseLink']
-): {
-  link: HTMLAnchorElement | null
-  tooltipId: string
-  handlers: {
-    onMouseOver: (event: MouseEvent) => void
-    onMouseOut: (event: MouseEvent) => void
-    onFocus: (event: FocusEvent) => void
-    onBlur: (event: FocusEvent) => void
-  }
-  keepOpen: () => void
-  close: () => void
-} {
-  const [link, setLink] = useState<HTMLAnchorElement | null>(null)
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const tooltipId = useId()
-  const later = (action: () => void, delay: number): void => {
-    clearTimeout(timer.current)
-    timer.current = setTimeout(action, delay)
-  }
-  const keepOpen = (): void => {
-    clearTimeout(timer.current)
-  }
-  const close = (): void => {
-    later(() => {
-      setLink(null)
-    }, CLOSE_DELAY)
-  }
-  const open = (target: EventTarget, delay: number): void => {
-    const next = isEnabled ? webLink(target, parseLink) : null
-    if (!next) return
-    if (next === link) {
-      keepOpen()
-      return
-    }
-    later(() => {
-      setLink(next)
-    }, delay)
-  }
-  useEffect(() => {
-    if (!link) return undefined
-    link.setAttribute('aria-describedby', tooltipId)
-    const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') setLink(null)
-    }
-    document.addEventListener('keydown', onKey)
-    return () => {
-      link.removeAttribute('aria-describedby')
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [link, tooltipId])
-  useEffect(
-    () => () => {
-      clearTimeout(timer.current)
-    },
-    []
-  )
-  return {
-    link,
-    tooltipId,
-    handlers: {
-      onMouseOver: event => {
-        open(event.target, OPEN_DELAY)
-      },
-      onMouseOut: event => {
-        if (webLink(event.target, parseLink)) close()
-      },
-      onFocus: event => {
-        // ponytail: :focus-visible only, a click on the link does not open it
-        if (event.target.matches(':focus-visible')) open(event.target, 0)
-      },
-      onBlur: () => {
-        clearTimeout(timer.current)
-        setLink(null)
-      }
-    },
-    keepOpen,
-    close
-  }
-}
-
 export function RichText({
   html,
   text,
@@ -237,11 +137,9 @@ export function RichText({
   onUserLinkClick,
   onRoomLinkClick,
   parseLink,
-  renderLinkPreview,
   onWebLinkClick,
   phone
 }: RichTextProps): ReactElement {
-  const preview = useLinkPreview(renderLinkPreview !== undefined, parseLink)
   const formatted = useRef<HTMLDivElement>(null)
   // The sanitised HTML is React's own string: the marks go in its text nodes
   // once it is in the page, never into the HTML that gets sanitised
@@ -300,28 +198,12 @@ export function RichText({
       event.preventDefault()
     }
   }
-  const popper =
-    preview.link && renderLinkPreview ? (
-      <Popper
-        open
-        anchorEl={preview.link}
-        placement="top-start"
-        id={preview.tooltipId}
-        role="tooltip"
-        sx={{ zIndex: 'tooltip' }}
-        onMouseEnter={preview.keepOpen}
-        onMouseLeave={preview.close}
-      >
-        {renderLinkPreview(preview.link.href)}
-      </Popper>
-    ) : null
   if (html === null) {
     return (
       <Box
         component="span"
         sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
         onClick={onClick}
-        {...preview.handlers}
       >
         {splitLinks(text).map((part, index) =>
           typeof part === 'string' ? (
@@ -349,41 +231,33 @@ export function RichText({
             </a>
           )
         )}
-        {popper}
       </Box>
     )
   }
   return (
-    <>
-      <Box
-        ref={formatted}
-        dangerouslySetInnerHTML={{ __html: sanitizeMessageHtml(html) }}
-        onClick={onClick}
-        {...preview.handlers}
-        sx={theme => ({
-          ...(highlight && {
-            '& mark[data-testid="highlight"]': {
-              color: 'inherit',
-              fontWeight: 700,
-              borderRadius: 0.5,
-              backgroundColor: theme.alpha(
-                theme.vars.palette.warning.main,
-                0.15
-              )
-            }
-          }),
-          // A spoiler is a block of the colour of the text until revealed
-          '& [data-mx-spoiler]:not([data-revealed]):not(:focus)': {
-            color: 'transparent',
-            backgroundColor: 'text.primary',
+    <Box
+      ref={formatted}
+      dangerouslySetInnerHTML={{ __html: sanitizeMessageHtml(html) }}
+      onClick={onClick}
+      sx={theme => ({
+        ...(highlight && {
+          '& mark[data-testid="highlight"]': {
+            color: 'inherit',
+            fontWeight: 700,
             borderRadius: 0.5,
-            cursor: 'pointer',
-            userSelect: 'none',
-            '& *': { color: 'transparent', visibility: 'hidden' }
+            backgroundColor: theme.alpha(theme.vars.palette.warning.main, 0.15)
           }
-        })}
-      />
-      {popper}
-    </>
+        }),
+        // A spoiler is a block of the colour of the text until revealed
+        '& [data-mx-spoiler]:not([data-revealed]):not(:focus)': {
+          color: 'transparent',
+          backgroundColor: 'text.primary',
+          borderRadius: 0.5,
+          cursor: 'pointer',
+          userSelect: 'none',
+          '& *': { color: 'transparent', visibility: 'hidden' }
+        }
+      })}
+    />
   )
 }
