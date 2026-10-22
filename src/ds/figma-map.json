@@ -347,6 +347,10 @@
     "status": "todo",
     "note": "No candidate found; maybe app bar"
   },
+  "OptionCards": {
+    "status": "no-figma",
+    "note": "Workshop wireframe 1.2 (2026-10-22): one card per option, radio and label above its own preview"
+  },
   "ProfileCard": {
     "status": "no-figma",
     "note": "Profile page of Twake [Matrix] (44121:16706), outlined card of list items"

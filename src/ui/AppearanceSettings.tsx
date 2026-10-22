@@ -8,10 +8,12 @@ import {
   ListItemIcon,
   MenuItem,
   Switch,
-  TextField
+  TextField,
+  Typography
 } from '@linagora/twake-mui'
 
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '@/app/languages'
+import { OptionCards } from '@/ds/OptionCards/OptionCards'
 import { ProfileChoices } from '@/ds/ProfileCard/ProfileCard'
 import {
   SettingHelper,
@@ -19,6 +21,7 @@ import {
 } from '@/ds/SettingsSection/SettingsSection'
 import { Stack } from '@/ds/Stack/Stack'
 
+import { PersonalizePreview } from './PersonalizePreview'
 import { useChatApp } from './chatAppContext'
 import {
   saveDisplayPreferences,
@@ -205,49 +208,60 @@ export function AppearanceSettings({ label }: { label: string }): ReactElement {
         </Stack>
       </SettingsSection>
       <SettingsSection title={t('display.density')}>
-        {/* The reduced view of the room list: small avatars, no last message */}
-        <FormControlLabel
-          control={
-            <Switch
-              checked={display.density === 'compact'}
-              slotProps={{
-                input: { 'data-testid': 'toggle-compact' } as object
-              }}
-              onChange={(_event, checked) => {
-                const density = checked ? 'compact' : 'comfortable'
-                saveDisplayPreferences({ density })
-                app.tracking.trackUiAction({
-                  name: 'display_setting_changed',
-                  setting: 'density',
-                  value: density,
-                  input: 'pointer'
-                })
-              }}
-            />
-          }
-          label={t('display.densityChoice.compact')}
+        {/* The room list as each choice draws it, side by side */}
+        <OptionCards
+          label={t('display.density')}
+          value={display.density}
+          choices={(['comfortable', 'compact'] as const).map(choice => ({
+            value: choice,
+            label: t(`personalize.${choice}`),
+            testId: `density-${choice}`,
+            preview: (
+              <PersonalizePreview
+                density={choice}
+                roomOrder={display.roomOrder}
+              />
+            )
+          }))}
+          onChange={value => {
+            const density = value === 'compact' ? 'compact' : 'comfortable'
+            saveDisplayPreferences({ density })
+            app.tracking.trackUiAction({
+              name: 'display_setting_changed',
+              setting: 'density',
+              value: density,
+              input: 'pointer'
+            })
+          }}
         />
-        {/* The room list: by kind under titles, not by last activity */}
-        <FormControlLabel
-          control={
-            <Switch
-              checked={display.roomOrder === 'sections'}
-              slotProps={{
-                input: { 'data-testid': 'toggle-sections' } as object
-              }}
-              onChange={(_event, checked) => {
-                const roomOrder = checked ? 'sections' : 'recent'
-                saveDisplayPreferences({ roomOrder })
-                app.tracking.trackUiAction({
-                  name: 'display_setting_changed',
-                  setting: 'room_order',
-                  value: roomOrder,
-                  input: 'pointer'
-                })
-              }}
-            />
-          }
-          label={t('rooms.orderChoice.sections')}
+        {/* The room list: by kind under titles, or by last activity */}
+        <Typography variant="subtitle2" component="h3">
+          {t('personalize.order')}
+        </Typography>
+        <OptionCards
+          label={t('personalize.order')}
+          value={display.roomOrder}
+          choices={(['recent', 'sections'] as const).map(choice => ({
+            value: choice,
+            label: t(`personalize.${choice}`),
+            testId: `order-${choice}`,
+            preview: (
+              <PersonalizePreview
+                density={display.density}
+                roomOrder={choice}
+              />
+            )
+          }))}
+          onChange={value => {
+            const roomOrder = value === 'sections' ? 'sections' : 'recent'
+            saveDisplayPreferences({ roomOrder })
+            app.tracking.trackUiAction({
+              name: 'display_setting_changed',
+              setting: 'room_order',
+              value: roomOrder,
+              input: 'pointer'
+            })
+          }}
         />
         {/* Animated images: the first frame only, until opened */}
         <FormControlLabel

@@ -5612,3 +5612,17 @@ Clément asked for the rest of the Figma « Folders » (44037:20025) after the
   were the pale blue of the light scheme in the dark one: a pale disc with a
   pale icon. On the dark scheme the disc is the primary colour at 16 %, the
   icon the primary colour. `AddRowContent` draws the same disc.
+
+## Dxxx. Personalization choices are cards, each with its own preview (asked by workshop Taya, Diana, Quentin, 2026-10-22; updates D261)
+
+- Source: workshop Taya, Diana, Quentin, 2026-10-22, item 1.2: a radio list
+  beside one preview becomes one card per option, side by side, the radio and
+  label on top and the option's own preview below (`ds/OptionCards`); a click
+  anywhere on a card chooses it.
+- First-launch dialog: the density and room order steps use the cards
+  (Airy shows larger rows, Compact smaller ones; by activity or by kind).
+  The theme step keeps its radio list beside the live preview: a preview per
+  theme would need a nested colour scheme.
+- Settings, Personalization: the density and room order switches become the
+  same cards (`density-*`, `order-*`); the other choices stay selection lists,
+  having no preview.
