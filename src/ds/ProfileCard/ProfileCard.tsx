@@ -14,6 +14,8 @@ import {
   type BoxProps
 } from '@linagora/twake-mui'
 
+import { useDense } from '@/ds/Density/Density'
+
 export function ProfileCard(props: BoxProps): ReactElement {
   return (
     <Box
@@ -41,11 +43,12 @@ export function ProfileRow({
   onClick: () => void
   'data-testid'?: string
 }): ReactElement {
+  const isDense = useDense()
   return (
     <ListItemButton
       data-testid={testId}
       onClick={onClick}
-      sx={{ minHeight: 56, px: 2, gap: 2 }}
+      sx={{ minHeight: isDense ? 40 : 56, px: 2, gap: 2 }}
     >
       <ListItemText primary={label} />
       {value ? (
@@ -70,6 +73,7 @@ export function ProfileChoice({
   inputTestId: string
   disabled?: boolean
 }): ReactElement {
+  const isDense = useDense()
   return (
     <FormControlLabel
       value={value}
@@ -78,7 +82,7 @@ export function ProfileChoice({
       disabled={disabled}
       sx={{
         m: 0,
-        minHeight: 56,
+        minHeight: isDense ? 40 : 56,
         pl: 2,
         justifyContent: 'space-between',
         '&:not(:first-of-type)': { borderTop: 1, borderColor: 'divider' },

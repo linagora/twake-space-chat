@@ -26,6 +26,7 @@ import {
 import { APP_VERSION } from '@/app/config'
 import {} from '@/app/languages'
 import { useSession } from '@/app/session'
+import { useDense } from '@/ds/Density/Density'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { SettingsList } from '@/ds/SettingsList/SettingsList'
 import { Stack } from '@/ds/Stack/Stack'
@@ -72,6 +73,7 @@ type SectionId =
  */
 export function SettingsScreen(): ReactElement {
   const { t } = useI18n()
+  const size = useDense() ? 'small' : 'medium'
   const { app, userId, supportUrl } = useChatApp()
   const { signOut } = useSession()
   const navigate = useNavigate()
@@ -150,6 +152,7 @@ export function SettingsScreen(): ReactElement {
               <FormControlLabel
                 control={
                   <Switch
+                    size={size}
                     checked={analyticsConsent.choice === true}
                     slotProps={{
                       input: { 'data-testid': 'toggle-analytics' } as object

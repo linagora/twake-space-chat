@@ -11,6 +11,7 @@ import {
 import { Icon } from '@linagora/twake-icons'
 import { Box, Chip, useTheme } from '@linagora/twake-mui'
 
+import { useDense } from '@/ds/Density/Density'
 import { MoreVert } from '@/ds/icons'
 import { rem } from '@/ds/rem'
 
@@ -79,6 +80,7 @@ export function FilterChips<T extends string>({
 }): ReactElement {
   const palette = useTheme().vars.palette
   const drag = useDragScroll()
+  const height = useDense() ? 28 : 32
   return (
     <Box
       role="group"
@@ -93,7 +95,7 @@ export function FilterChips<T extends string>({
         '&::-webkit-scrollbar': { display: 'none' },
         gap: '6px',
         px: 2,
-        py: 1,
+        py: height === 28 ? 0.5 : 1,
         flexShrink: 0
       }}
     >
@@ -104,8 +106,8 @@ export function FilterChips<T extends string>({
           clickable
           variant="outlined"
           sx={{
-            height: 32,
-            width: 32,
+            height,
+            width: height,
             flexShrink: 0,
             '&&': { borderRadius: '50%' },
             color: 'primary.main',
@@ -128,7 +130,7 @@ export function FilterChips<T extends string>({
           // line around, 12 px medium; the chosen one filled light blue, its
           // text the blue for text of the theme (AA)
           sx={{
-            height: 32,
+            height,
             flexShrink: 0,
             // The theme rounds every chip by 12 px with two classes
             '&&': { borderRadius: '100px' },

@@ -5727,3 +5727,16 @@ The group step has no `PaneHeader` band any more (a hidden title keeps the h1).
 The same component serves Add members, Assign roles and the direct chat: they
 get the rows, the chips and the checkbox; the single pick (direct chat) has
 no count nor « Deselect all »; only the group step has a back arrow.
+
+
+## Dxxx. Compact density shrinks every inner padding (asked by Clément, 2026-10-22; updates D261)
+
+- Source: Clément, 2026-10-22. In Compact (D261) the settings menu, the
+  Language field and the switches stayed big: only the chat list shrank.
+- One context, `ds/Density` (`useDense`, `DensityProvider` in `app/main.tsx`),
+  true in Compact from 769 px up; a phone keeps the normal size for touch.
+  The ds components read it: list rows, menu actions, settings list and
+  sections, profile rows, pane headers, filter chips; the switches and the
+  language field of the settings use MUI `size="small"` and `dense`. No theme
+  override. Targets stay at 24 px at least (WCAG 2.2). Dialogs keep their
+  spacing.
