@@ -5894,7 +5894,7 @@ Sentry feedback (#570, #571).
   picture is centred in the space under the header, whole, at most its own
   size.
 
-## Dxxx. Each send of images is its own album (asked by Quentin, 2026-10-22; updates D89)
+## D335. Each send of images is its own album (asked by Quentin, 2026-10-22; updates D89)
 
 Issue #567: two images sent through Attach a few seconds apart were drawn as
 one album, as D89 joined images of one person within a minute.
