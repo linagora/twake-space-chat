@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
 
@@ -26,5 +26,41 @@ describe('MessageToolbarMenu', () => {
         screen.getByRole('menuitem', { name: 'Mark as unread' })
       )
     })
+  })
+
+  it('opens the readers with arrow right and a press on one opens it', async () => {
+    const anchor = document.createElement('button')
+    document.body.append(anchor)
+    const open = jest.fn()
+    const onClose = jest.fn()
+    renderWithTheme(
+      <MessageToolbarMenu
+        anchor={anchor}
+        placement="below"
+        onClose={onClose}
+        items={[
+          {
+            label: '2 Seen',
+            icon: null,
+            onClick: jest.fn(),
+            submenu: {
+              label: 'Seen by',
+              rows: [
+                { key: 'a', label: 'Marie', avatar: null, onClick: open },
+                { key: 'b', label: 'Pierre', avatar: null, onClick: jest.fn() }
+              ]
+            }
+          }
+        ]}
+      />
+    )
+
+    const item = screen.getByRole('menuitem', { name: '2 Seen' })
+    expect(screen.queryByRole('menuitem', { name: 'Marie' })).toBeNull()
+    fireEvent.keyDown(item, { key: 'ArrowRight' })
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Marie' }))
+
+    expect(open).toHaveBeenCalledTimes(1)
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 })

@@ -13,6 +13,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '@/app/languages'
+import { useDense } from '@/ds/Density/Density'
 import { OptionCards } from '@/ds/OptionCards/OptionCards'
 import { ProfileChoices } from '@/ds/ProfileCard/ProfileCard'
 import {
@@ -68,10 +69,12 @@ function PreferenceSwitch({
 }): ReactElement {
   const { app } = useChatApp()
   const display = useDisplayPreferences()
+  const size = useDense() ? 'small' : 'medium'
   return (
     <FormControlLabel
       control={
         <Switch
+          size={size}
           checked={display[preference]}
           slotProps={{
             input: { 'data-testid': `toggle-${setting}` } as object
@@ -132,6 +135,7 @@ export function AppearanceSettings({ label }: { label: string }): ReactElement {
   const themeMode = useThemeMode()
   const sharedLanguage = useSharedLanguage()
   const display = useDisplayPreferences()
+  const size = useDense() ? 'small' : 'medium'
   return (
     <>
       <SettingsSection title={t('personalize.theme')}>
@@ -173,6 +177,7 @@ export function AppearanceSettings({ label }: { label: string }): ReactElement {
         <Stack align="start">
           <TextField
             select
+            size={size}
             label={t('display.language')}
             value={display.language}
             disabled={Boolean(sharedLanguage)}
@@ -267,6 +272,7 @@ export function AppearanceSettings({ label }: { label: string }): ReactElement {
         <FormControlLabel
           control={
             <Switch
+              size={size}
               checked={isAutoplay}
               disabled={saveAutoplay.isPending}
               slotProps={{

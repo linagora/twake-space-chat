@@ -20,6 +20,7 @@ import {
 
 import { withSsoFallbackWindow } from '@/app/ssoFallbackWindow'
 import { type Device } from '@/domain/encryption'
+import { useDense } from '@/ds/Density/Density'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import {
@@ -40,6 +41,7 @@ import { useI18n } from './useI18n'
 /** The devices of the user, their trust, and the reset of the identity. */
 export function SecuritySettings(): ReactElement {
   const { t, lang } = useI18n()
+  const size = useDense() ? 'small' : 'medium'
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   // One device, or all the others at once (as the Flutter client offers)
@@ -158,6 +160,7 @@ export function SecuritySettings(): ReactElement {
       <FormControlLabel
         control={
           <Switch
+            size={size}
             checked={isPrivate}
             disabled={saveReceipts.isPending}
             slotProps={{

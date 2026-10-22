@@ -4,6 +4,8 @@ import { type ReactElement, type ReactNode } from 'react'
 
 import { ListItemIcon, ListItemText, MenuItem } from '@linagora/twake-mui'
 
+import { useDense } from '@/ds/Density/Density'
+
 export function MenuAction({
   icon,
   label,
@@ -23,8 +25,10 @@ export function MenuAction({
   'data-testid'?: string
   onClick: () => void
 }): ReactElement {
+  const isDense = useDense()
   return (
     <MenuItem
+      dense={isDense}
       aria-haspopup={hasSubmenu ? 'menu' : undefined}
       // twake-mui colours the icon of a menu item with a rule of two classes:
       // the icon takes the colour from here, not from its own sx

@@ -5695,6 +5695,23 @@ of the « … » menu is gone.
 - « Create folder » is a round chip (circle, icon only, named « Create
   folder ») left of « All » in the filter chips (`ds/FilterChips`, `create`);
   it opens the page of D308.
+
+## D327. « Seen » is a submenu of the message menu, not a dialog (asked by Bob and Clément, 2026-10-22; updates D274)
+
+- Source: designer Bob (« closer to this flow », Telegram), Clément (« very
+  useful in group chats »), 2026-10-22. The « Seen by » dialog is gone. The
+  « … » menu and the right-click menu of a message have an item with the
+  double tick, « N Seen », up to three stacked avatars of readers and a chevron.
+  A press, the pointer or arrow right opens a submenu of every reader (avatar,
+  name, the time of their receipt); a row opens that person's profile; Escape
+  closes the submenu only.
+- The item shows only when at least one other person has read the message (a
+  direct chat shows 1). It sits in its own section just before the destructive
+  group; the rest of the order of D274 is unchanged.
+- The readers are fetched when the menu opens (`message_readers_opened` now
+  fires then). `MessageReader` carries `avatarUrl` and `readAt` (the receipt
+  may be on a later message: the time is when they last read).
+
 ## D319. Message navigation: Go to date back, a round « Jump to latest », jump to the beginning (workshop Taya, Diana, Quentin, 2026-10-22; updates D231, reverses the removal of « Go to a date » of 2026-10-20)
 
 - **« Go to a date »** is back (`ui/JumpToDate`, `?date=`), as an item of the
@@ -5708,6 +5725,7 @@ of the « … » menu is gone.
   1970-01-01 (`BEGINNING_DATE`): the history is read back, with no page limit,
   to the first message, which is shown as a linked one. Diana's upward arrow in
   the top right corner still needs validation (workshop): not drawn.
+
 ## D320. Only the own selfie camera is mirrored, not a back camera (asked by workshop Taya, Diana, Quentin, 2026-10-22; updates D309)
 
 - Source: workshop Taya, Diana, Quentin, 2026-10-22, « video is displayed as mirrored ».
@@ -5802,6 +5820,25 @@ screen; the whole flow belongs in the main view, not in the left column.
 - Inside Twake Space nothing changes: the frame has no room list, the flow
   already took the frame alone.
 
+## D328. Compact density shrinks every inner padding (asked by Clément, 2026-10-22; updates D261)
+
+- Source: Clément, 2026-10-22. In Compact (D261) the settings menu, the
+  Language field and the switches stayed big: only the chat list shrank.
+- One context, `ds/Density` (`useDense`, `DensityProvider` in `app/main.tsx`),
+  true in Compact from 769 px up; a phone keeps the normal size for touch.
+  The ds components read it: list rows, menu actions, settings list and
+  sections, profile rows, pane headers, filter chips; the switches and the
+  language field of the settings use MUI `size="small"` and `dense`. No theme
+  override. Targets stay at 24 px at least (WCAG 2.2). Dialogs keep their
+  spacing.
+## D329. The search of the people picker sticks flush under the dialog header (asked by Bob, 2026-10-22; updates D296)
+
+A sticky block stops at the content edge of its scroller, so in a dialog the
+24 px top padding of the twake-mui `DialogContent` stayed open and the rows
+scrolled through it, above the search. `Stack sticky` now paints a band of
+the paper above itself that covers that padding: nothing shows between the
+header and the search, in every dialog of `PeopleSelect` (Add members, Assign
+roles), light and dark.
 ## Dxxx. A file with an empty body is drawn, not « cannot be shown » (asked by Clément, 2026-10-21; updates D54)
 
 Feedback: a video showed « This kind of message cannot be shown here. ».

@@ -107,7 +107,20 @@ export function Stack({
           position: 'sticky',
           top: 0,
           zIndex: 1,
-          bgcolor: 'background.paper'
+          bgcolor: 'background.paper',
+          // A sticky box stops at the content edge of its scroller: the top
+          // padding of the scroller (24 px for a twake-mui DialogContent)
+          // stays open and the rows show through it. This band covers it.
+          // ponytail: 24 px fits twake-mui dialogs; raise it for a deeper padding
+          '&::before': {
+            content: '""',
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: '100%',
+            height: 24,
+            bgcolor: 'background.paper'
+          }
         })
       }}
     >

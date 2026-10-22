@@ -10,6 +10,8 @@ import {
   type ListProps
 } from '@linagora/twake-mui'
 
+import { useDense } from '@/ds/Density/Density'
+
 /** A list of `ListItem`s, a line across between two of them. */
 export function ListRows(props: ListProps): ReactElement {
   return (
@@ -33,15 +35,16 @@ export function ListRows(props: ListProps): ReactElement {
 
 /** The button of a row, as a row of the room list. */
 export function ListRowButton(props: ListItemButtonProps): ReactElement {
+  const isDense = useDense()
   return (
     <ListItemButton
       {...props}
       sx={{
         mx: 1,
         px: 1,
-        py: 0.5,
+        py: isDense ? 0.25 : 0.5,
         gap: 1,
-        minHeight: 48,
+        minHeight: isDense ? 36 : 48,
         '& .MuiListItemText-root': { my: 0, minWidth: 0 },
         // Selected: the grey tokens of the room list (D230)
         '&.Mui-selected': { backgroundColor: 'action.selected' },

@@ -27,6 +27,10 @@
     "status": "no-figma",
     "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
+  "AvatarStack": {
+    "status": "no-figma",
+    "note": "Overlapping avatars of the Seen item, drawn in the Telegram reference of the design feedback"
+  },
   "AssistantMark": {
     "status": "no-figma",
     "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
@@ -120,6 +124,10 @@
   "CornerBadge": {
     "status": "no-figma",
     "note": "Layout helper: a control over the corner of a picture"
+  },
+  "Density": {
+    "status": "no-figma",
+    "note": "Context of the compact display setting"
   },
   "DetailPage": {
     "status": "no-figma",

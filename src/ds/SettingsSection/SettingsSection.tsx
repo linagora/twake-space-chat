@@ -6,6 +6,7 @@ import { type ReactElement, type ReactNode } from 'react'
 
 import { Typography } from '@linagora/twake-mui'
 
+import { useDense } from '@/ds/Density/Density'
 import { Stack } from '@/ds/Stack/Stack'
 
 /** A bold heading with its controls; `id` names a group (aria-labelledby). */
@@ -20,8 +21,9 @@ export function SettingsSection({
   children: ReactNode
   'data-testid'?: string
 }): ReactElement {
+  const isDense = useDense()
   return (
-    <Stack gap={1} data-testid={testId}>
+    <Stack gap={isDense ? 0.5 : 1} data-testid={testId}>
       <Typography
         variant="subtitle1"
         component="h2"

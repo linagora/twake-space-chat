@@ -86,6 +86,28 @@ test('« Assign roles » picks members, then a role whose rights are the room th
   ).toBeDisabled()
   // The search stays in view when the list scrolls
   await expect(dialog.getByTestId('assign-search')).toBeInViewport()
+  // Flush under the header: scrolled to the end, the top edge of the list
+  // shows the search block, never a row through the padding above it
+  const search = dialog.getByTestId('assign-search')
+  expect(
+    await search.evaluate(input => {
+      const scroller = input.closest('.MuiDialogContent-root')
+      const sticky = [...document.querySelectorAll('*')].find(
+        element =>
+          getComputedStyle(element).position === 'sticky' &&
+          element.contains(input)
+      )
+      if (!scroller || !sticky) return false
+      scroller.scrollTop = scroller.scrollHeight
+      const edge = scroller.getBoundingClientRect()
+      const field = input.getBoundingClientRect()
+      const hit = document.elementFromPoint(
+        field.left + field.width / 2,
+        edge.top + 2
+      )
+      return hit !== null && sticky.contains(hit)
+    })
+  ).toBe(true)
   await member.click()
   await expect(member).toBeChecked()
   // A ticked row shows the selected state, the tick stays
