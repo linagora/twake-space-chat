@@ -55,7 +55,6 @@ import { EditSquare } from '@/ds/icons'
 import { EASE_OUT } from '@/ds/motion'
 
 import { ConfirmDialog } from './ConfirmDialog'
-import { FolderPage } from './FolderPage'
 import { PersonAvatar } from './PersonAvatar'
 import { QuickSwitcher } from './QuickSwitcher'
 import { RoomRowMenu } from './RoomRowMenu'
@@ -171,9 +170,6 @@ export function RoomList(): ReactElement {
   const folders = [
     ...new Set(entries.flatMap(entry => entry.folders ?? []))
   ].sort((a, b) => a.localeCompare(b))
-  const [folderDialog, setFolderDialog] = useState<
-    { renaming?: string } | undefined
-  >()
   const [folderToDelete, setFolderToDelete] = useState<string>()
   const [isFolderDeleted, setIsFolderDeleted] = useState(false)
   const [folderMenu, setFolderMenu] = useState<
@@ -799,19 +795,6 @@ export function RoomList(): ReactElement {
         ? t('rooms.empty')
         : t('rooms.emptyView')
 
-  if (folderDialog) {
-    return (
-      <FolderPage
-        entries={entries.filter(entry => entry.room.id !== assistantRoomId)}
-        folders={folders}
-        editing={folderDialog.renaming}
-        onClose={() => {
-          setFolderDialog(undefined)
-        }}
-      />
-    )
-  }
-
   return (
     <>
       <Stack direction="row" align="center" gap={1} paddingX={2} paddingY={1.5}>
@@ -828,7 +811,7 @@ export function RoomList(): ReactElement {
           label={t('folders.new')}
           data-testid="new-folder"
           onClick={() => {
-            setFolderDialog({})
+            void navigate('/folders/new')
           }}
         >
           <Icon icon={FolderAdd} size={20} />
@@ -904,7 +887,9 @@ export function RoomList(): ReactElement {
             label={t('info.edit')}
             data-testid="folder-rename"
             onClick={() => {
-              setFolderDialog({ renaming: folderMenu.folder })
+              void navigate(
+                `/folders/edit/${encodeURIComponent(folderMenu.folder)}`
+              )
               setFolderMenu(undefined)
             }}
           />

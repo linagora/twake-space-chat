@@ -31,9 +31,9 @@ import {
   type NewRoomKind,
   type PageAccess
 } from '@/domain/roomManagement'
-import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import { ChatShell } from '@/ds/ChatShell/ChatShell'
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { MainColumn } from '@/ds/MainColumn/MainColumn'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { PicturePicker } from '@/ds/PicturePicker/PicturePicker'
 import { PillButton } from '@/ds/PillButton/PillButton'
@@ -44,6 +44,7 @@ import { Space } from '@/ds/icons'
 import { FramedShell } from './AppFrame'
 import { CreateGroupPeople, type PickedPeople } from './CreateGroupPeople'
 import { PeopleSelect } from './PeopleSelect'
+import { RoomList } from './RoomList'
 import { SecurityBanner } from './SecurityBanner'
 import { useChatApp } from './chatAppContext'
 import { asCreateKind, createBase, type CreateKind } from './createPath'
@@ -466,16 +467,15 @@ export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
 }
 
 /**
- * A new conversation, in place of the room list as the Create page and the
- * Twake Matrix Figma (D187, D208): never a dialog over the screen (D75).
- * Inside Twake Space, which has no room list, in the main pane.
+ * A new conversation, in the main view beside the room list (D310): never a
+ * dialog over the screen (D75). Inside Twake Space, which has no room list,
+ * alone.
  */
 export function CreateRoomScreen({
   labels
 }: {
   labels: { start: string; main: string; end: string }
 }): ReactElement {
-  const { t } = useI18n()
   const { kind = 'group' } = useParams()
   const isInEmbed = isEmbedded(useLocation().pathname)
   const shown = asCreateKind(kind)
@@ -485,15 +485,10 @@ export function CreateRoomScreen({
   ) : (
     <FramedShell
       labels={labels}
-      narrowPane="start"
+      narrowPane="main"
       banner={<SecurityBanner />}
-      start={view}
-      main={
-        <CenteredState
-          image="/images/no-chat-selected.svg"
-          text={t('rooms.none')}
-        />
-      }
+      start={<RoomList />}
+      main={<MainColumn>{view}</MainColumn>}
     />
   )
 }

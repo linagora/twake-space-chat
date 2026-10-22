@@ -25,6 +25,7 @@ import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import { ChatShell } from '@/ds/ChatShell/ChatShell'
 import { type ComposerSuggestion } from '@/ds/Composer/Composer'
 import { FloatingWindowStack } from '@/ds/FloatingWindow/FloatingWindow'
+import { MainColumn } from '@/ds/MainColumn/MainColumn'
 
 import { ActivityScreen } from './ActivityScreen'
 import { AnalyticsConsentBar, PageViews } from './AnalyticsConsentBar'
@@ -38,6 +39,7 @@ import { DeviceVerificationDialog } from './DeviceVerificationDialog'
 import { EmbedBadges } from './EmbedBadges'
 import { EmbedHistory } from './EmbedHistory'
 import { EmbedNotifications } from './EmbedNotifications'
+import { FolderPage } from './FolderPage'
 import { InfoPanel } from './InfoPanel'
 import { MailComposeHost } from './MailCompose'
 import { NotificationsWatcher } from './NotificationsWatcher'
@@ -52,6 +54,7 @@ import { useChatApp } from './chatAppContext'
 import { asCreateKind } from './createPath'
 import { roomListQuery } from './queries'
 import { useI18n } from './useI18n'
+import { useMyAssistantRoomId } from './useMyBot'
 
 // The settings stay out of the first page: their own chunk, once opened
 const SettingsScreen = lazy(() =>
@@ -134,11 +137,11 @@ function RoomScreen({
     setInfoPanel('closed')
   }, [id])
   const labels = useShellLabels()
-  // `/rooms/:id/new/...`: Create takes the place of the room list while the
-  // room stays open in the centre
+  // `/rooms/:id/new/...`: Create takes the main view, the room list beside
+  // it; back returns to the room (D310)
   const createMatch = useMatch('/rooms/:roomId/new/*')
   const createKind = createMatch?.params['*']?.split('/')[0]
-  // The Contacts and Activity tabs take the place of the room list the same way
+  // The Contacts and Activity tabs take the place of the room list
   const isContactsTab = useMatch('/rooms/:roomId/contacts') !== null
   const isActivityTab = useMatch('/rooms/:roomId/activity') !== null
   const tab = isContactsTab ? 'contacts' : isActivityTab ? 'activity' : null
@@ -230,7 +233,13 @@ function RoomScreen({
     <Shell
       labels={labels}
       narrowPane={
-        createMatch || tab ? 'start' : profileId || isInfoOpen ? 'end' : 'main'
+        tab
+          ? 'start'
+          : createMatch
+            ? 'main'
+            : profileId || isInfoOpen
+              ? 'end'
+              : 'main'
       }
       isStartFolded={isListFolded}
       onEndClose={
@@ -248,13 +257,7 @@ function RoomScreen({
         </>
       }
       start={
-        isEmbedded ? undefined : createMatch ? (
-          createKind ? (
-            <CreateRoomView key={createKind} kind={asCreateKind(createKind)} />
-          ) : (
-            <CreatePage />
-          )
-        ) : tab === 'contacts' ? (
+        isEmbedded ? undefined : tab === 'contacts' ? (
           <ContactsList />
         ) : tab === 'activity' ? (
           <ActivityScreen />
@@ -263,42 +266,55 @@ function RoomScreen({
         )
       }
       main={
-        <ChatPane
-          key={id}
-          roomId={id}
-          isEmbedded={isEmbedded}
-          isAwayFromFrame={isAwayFromFrame}
-          isInfoOpen={isInfoOpen}
-          onToggleInfo={() => {
-            app.tracking.trackUiAction({
-              name: 'info_panel_toggled',
-              roomId: id,
-              isOpen: !isInfoOpen,
-              input: 'pointer'
-            })
-            setInfoPanel(isInfoOpen ? 'closed' : 'info')
-          }}
-          onSearch={() => {
-            setInfoPanel('search')
-          }}
-          onOpenThread={openThread}
-          onOpenProfile={openProfile}
-          mentionInsertion={mention}
-          focusEventId={focusEventId}
-          isListFolded={isListFolded}
-          onToggleList={() => {
-            app.tracking.trackUiAction({
-              name: 'room_list_folded',
-              roomId: id,
-              isFolded: !isListFolded,
-              input: 'pointer'
-            })
-            setFoldChoice({ isInCall, isFolded: !isListFolded })
-          }}
-        />
+        createMatch ? (
+          <MainColumn>
+            {createKind ? (
+              <CreateRoomView
+                key={createKind}
+                kind={asCreateKind(createKind)}
+              />
+            ) : (
+              <CreatePage />
+            )}
+          </MainColumn>
+        ) : (
+          <ChatPane
+            key={id}
+            roomId={id}
+            isEmbedded={isEmbedded}
+            isAwayFromFrame={isAwayFromFrame}
+            isInfoOpen={isInfoOpen}
+            onToggleInfo={() => {
+              app.tracking.trackUiAction({
+                name: 'info_panel_toggled',
+                roomId: id,
+                isOpen: !isInfoOpen,
+                input: 'pointer'
+              })
+              setInfoPanel(isInfoOpen ? 'closed' : 'info')
+            }}
+            onSearch={() => {
+              setInfoPanel('search')
+            }}
+            onOpenThread={openThread}
+            onOpenProfile={openProfile}
+            mentionInsertion={mention}
+            focusEventId={focusEventId}
+            isListFolded={isListFolded}
+            onToggleList={() => {
+              app.tracking.trackUiAction({
+                name: 'room_list_folded',
+                roomId: id,
+                isFolded: !isListFolded,
+                input: 'pointer'
+              })
+              setFoldChoice({ isInCall, isFolded: !isListFolded })
+            }}
+          />
+        )
       }
       end={
-        profileId ? (
+        createMatch ? undefined : profileId ? (
           <ProfilePanel
             key={profileId}
             roomId={id}
@@ -387,20 +403,61 @@ function CreateRoute(): ReactElement {
   return <CreateRoomScreen labels={useShellLabels()} />
 }
 
-/** The Create page in place of the room list (D187). */
+/** The Create page in the main view, the room list beside it (D310). */
 function CreateHubRoute(): ReactElement {
-  const { t } = useI18n()
   return (
     <FramedShell
       labels={useShellLabels()}
-      narrowPane="start"
+      narrowPane="main"
       banner={<SecurityBanner />}
-      start={<CreatePage />}
+      start={<RoomList />}
       main={
-        <CenteredState
-          image="/images/no-chat-selected.svg"
-          text={t('rooms.none')}
-        />
+        <MainColumn>
+          <CreatePage />
+        </MainColumn>
+      }
+    />
+  )
+}
+
+/**
+ * « Create folder » and « Edit folder » in the main view, the room list
+ * beside it (D310; D308 put them in its place). Back where the user was.
+ */
+function FolderRoute(): ReactElement {
+  const { app, accountKey } = useChatApp()
+  const { name } = useParams()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const assistantRoomId = useMyAssistantRoomId()
+  const { data: entries } = useQuery(roomListQuery(app, accountKey))
+  const folders = [
+    ...new Set((entries ?? []).flatMap(entry => entry.folders ?? []))
+  ]
+  return (
+    <FramedShell
+      labels={useShellLabels()}
+      narrowPane="main"
+      banner={<SecurityBanner />}
+      start={<RoomList />}
+      main={
+        <MainColumn>
+          {/* The chats already in the folder are ticked once the list is read */}
+          {entries ? (
+            <FolderPage
+              key={name ?? ''}
+              entries={entries.filter(
+                entry => entry.room.id !== assistantRoomId
+              )}
+              folders={folders}
+              editing={name}
+              onClose={() => {
+                if (location.key === 'default') void navigate('/')
+                else void navigate(-1)
+              }}
+            />
+          ) : null}
+        </MainColumn>
       }
     />
   )
@@ -505,6 +562,8 @@ export function RoomsScreen(): ReactElement {
             }
           />
           <Route path="/new" element={<CreateHubRoute />} />
+          <Route path="/folders/new" element={<FolderRoute />} />
+          <Route path="/folders/edit/:name" element={<FolderRoute />} />
           <Route path="/new/:kind" element={<CreateRoute />} />
           <Route
             path="/embed/new/:kind"

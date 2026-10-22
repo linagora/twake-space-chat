@@ -293,6 +293,10 @@
     },
     "note": "Circular, centred in its area"
   },
+  "MainColumn": {
+    "status": "no-figma",
+    "note": "Layout helper: a page of the main view, 610 px wide, centred"
+  },
   "MediaGrid": {
     "status": "mapped",
     "figma": {

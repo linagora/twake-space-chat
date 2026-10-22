@@ -36,6 +36,9 @@ test('a folder of two rooms has its chip, which filters the list (D237)', async 
   )
   expect(widths).toEqual([20, 20])
   await screen.getByTestId('new-folder').click()
+  // The page takes the main view, the room list beside it (D310)
+  await expect(screen.getByTestId('folder-page')).toBeVisible()
+  await expect(screen.getByTestId('room-list')).toBeVisible()
   await screen.getByTestId('folder-name').fill(`Team ${stamp}`)
   // A search on top; every chat offered has a name
   await screen.getByTestId('folder-search').fill(first)
