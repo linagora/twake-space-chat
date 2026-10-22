@@ -53,8 +53,9 @@ describe('Timeline', () => {
     expect(onClick).toHaveBeenCalledTimes(1)
     // No « 0 » left in the page, even hidden
     expect(
-      screen.getByTestId('jump-to-latest').parentElement?.textContent
-    ).toBe('Jump to latest')
+      screen.getByTestId('jump-to-latest').closest('.MuiBadge-root')
+        ?.textContent
+    ).toBe('')
   })
 
   it('tells the reader the bottom came to them when the list shrinks', () => {

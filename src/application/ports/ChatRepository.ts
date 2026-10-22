@@ -18,8 +18,9 @@ export type SaveReadReceiptsError = 'event_not_found' | 'request_failed'
 export type FetchOlderMessagesError = 'room_not_found' | 'request_failed'
 
 /** `room_not_ready`: the state of the room (encryption) has not arrived yet. */
+/** `cancelled`: the user stopped the upload, nothing was sent. */
 export type SendAttachmentError =
-  'room_not_found' | 'room_not_ready' | 'request_failed'
+  'room_not_found' | 'room_not_ready' | 'request_failed' | 'cancelled'
 
 export type AttachmentContentResult =
   | { ok: true; data: Uint8Array }

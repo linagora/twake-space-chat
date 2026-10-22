@@ -137,6 +137,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `quoted_message_opened` | The message a reply answers, shown from its quote | `roomId`, `input` |
 | `assistant_privacy_opened` | « Invite the assistant » in an encrypted direct conversation opens the warning before the request to the other member (D128, D132) | `roomId`, `input` |
 | `room_date_jumped` | « Go to a date » in a conversation | `roomId`, `input` |
+| `room_start_jumped` | « Jump to the beginning » in a conversation | `roomId`, `input` |
 | `profile_email_opened` | « Send an e-mail » on a profile: a new message to that person | `hasTwakeMail`: in Twake Mail (`TWAKE_MAIL_URL`) rather than the mail app of the device, `isInWindow`: in the composer of Twake Mail in a dialog of Chat (D65) rather than a tab, `input` |
 | `profile_email_closed` | The composer of Twake Mail in Chat (D65) closed | `outcome`: `sent`, `draft` (kept in the drafts of Twake Mail) or `cancelled` (closed in Twake Mail: no `input`) |
 | `quick_switcher_opened` | Spotchat, the quick switcher (Ctrl/Cmd+K) | `input` |
@@ -149,7 +150,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `activity_reaction_opened` | A message opened from a reaction in the activity view | `roomId`, `input` |
 | `activity_filter_changed` | A chip of the activity view chosen (D179) | `filter`, `input` |
 | `display_setting_changed` | A display setting of this device: clock, compact layout | `setting`: `clock`, `density`, `room_order` (the order of the room list), `text_size` (`small`, `normal`, `large`), `bubble_align` (`own-right`, `left`), `language`, `do_not_disturb` (no window for an incoming call), `wallpaper` (`default`, `none`), `grayscale` (the app in shades of grey), `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `recent`, `sections`, a language code, a wallpaper, `true`, `false`), `input` |
-| `attachment_discarded` | The files about to be sent are given up, in the dialog shown before sending | `roomId`, `input` |
+| `attachment_discarded` | The files about to be sent are given up, in the dialog shown before sending, or a file going up is stopped, or one that failed is dropped | `roomId`, `input` |
 | `profile_opened` | The profile of a person is opened | `roomId`, `source`: `author`, `mention`, `warning`, `account_menu` (« My profile »), `header_menu` (« View contact »), `input` |
 | `analytics_consent_given` | The user says yes to the measurement | `input` |
 

@@ -240,32 +240,43 @@ export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
 
   return (
     <Stack grow data-testid="create-room-view">
-      <PaneHeader
-        level={1}
-        focusKey={`${kind}-${step}`}
-        title={
-          kind === 'group'
-            ? t(step === 'people' ? 'create.addPeople' : 'create.groupTitle')
-            : t(`create.new.${kind}`)
-        }
-        navigation={
-          <IconAction
-            label={t('common.cancel')}
-            data-testid="create-cancel"
-            onClick={
-              hasPeopleStep && step === 'details'
-                ? () => {
-                    setStep('people')
-                  }
-                : goBack
-            }
-          >
-            <Icon icon={Previous} />
-          </IconAction>
-        }
-      />
+      {kind === 'group' && step === 'people' ? null : (
+        <PaneHeader
+          level={1}
+          focusKey={`${kind}-${step}`}
+          title={
+            kind === 'group'
+              ? t(step === 'people' ? 'create.addPeople' : 'create.groupTitle')
+              : t(`create.new.${kind}`)
+          }
+          navigation={
+            <IconAction
+              label={t('common.cancel')}
+              data-testid="create-cancel"
+              onClick={
+                hasPeopleStep && step === 'details'
+                  ? () => {
+                      setStep('people')
+                    }
+                  : goBack
+              }
+            >
+              <Icon icon={Previous} />
+            </IconAction>
+          }
+        />
+      )}
       {kind === 'group' && step === 'people' ? (
         <CreateGroupPeople
+          back={
+            <IconAction
+              label={t('common.cancel')}
+              data-testid="create-cancel"
+              onClick={goBack}
+            >
+              <Icon icon={Previous} />
+            </IconAction>
+          }
           picked={picked}
           onChange={setPicked}
           onNext={() => {

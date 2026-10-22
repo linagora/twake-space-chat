@@ -253,7 +253,11 @@ export class LiveKitCallMedia implements CallMedia {
         hasVideo: camera !== undefined && !camera.isMuted && !!camera.track,
         isMuted: !participant.isMicrophoneEnabled,
         isSpeaking: participant.isSpeaking,
-        hasHandRaised: Boolean(participant.attributes[HAND_RAISED_ATTRIBUTE])
+        hasHandRaised: Boolean(participant.attributes[HAND_RAISED_ATTRIBUTE]),
+        facingMode: isLocal
+          ? ((camera?.track?.mediaStreamTrack.getSettings().facingMode as
+              'user' | 'environment' | undefined) ?? null)
+          : null
       }
       return screen?.track
         ? [
