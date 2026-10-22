@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactElement } from 'react'
 
-import { type AttachmentUpload } from '@/domain/attachment'
+import { inferMimeType, type AttachmentUpload } from '@/domain/attachment'
 import { type Mention } from '@/domain/mention'
 import { AttachmentDialog } from '@/ds/AttachmentDialog/AttachmentDialog'
 import {
@@ -62,8 +62,9 @@ function readVideoInfo(file: File): Promise<MediaInfo> {
 
 /** What every client needs to reserve the place of a media before loading it. */
 function readMediaInfo(file: File): Promise<MediaInfo> {
-  if (file.type.startsWith('image/')) return readImageInfo(file)
-  if (file.type.startsWith('video/')) return readVideoInfo(file)
+  const type = inferMimeType(file.name, file.type)
+  if (type.startsWith('image/')) return readImageInfo(file)
+  if (type.startsWith('video/')) return readVideoInfo(file)
   return Promise.resolve({ dimensions: null, duration: null })
 }
 
@@ -133,7 +134,7 @@ export function useAttachmentSender(
       roomId,
       {
         name: file.name,
-        mimeType: file.type || 'application/octet-stream',
+        mimeType: inferMimeType(file.name, file.type),
         data: new Uint8Array(await file.arrayBuffer()),
         caption,
         captionMentions,

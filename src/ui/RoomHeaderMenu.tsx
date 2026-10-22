@@ -16,13 +16,11 @@ import { Menu, Snackbar } from '@linagora/twake-mui'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { MenuAction } from '@/ds/MenuAction/MenuAction'
-import { MoreVert, Videocam } from '@/ds/icons'
+import { MoreVert } from '@/ds/icons'
 
 import { ConfirmDialog } from './ConfirmDialog'
 import { JumpToDate } from './JumpToDate'
 import { ReasonDialog } from './ReasonDialog'
-import { usePreCall } from './calls/CallEntry'
-import { useCall } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { refreshAccount } from './queries'
@@ -39,8 +37,6 @@ export function RoomHeaderMenu({
   isDirect,
   peerId,
   name,
-  canCall,
-  mayStartCall,
   onOpenInfo,
   onOpenProfile
 }: {
@@ -49,10 +45,6 @@ export function RoomHeaderMenu({
   peerId: string | null
   /** The room, or the other person of a direct message. */
   name: string
-  /** The room takes calls (not the assistant, not a space). */
-  canCall: boolean
-  /** The user may start one: a call going on can always be joined. */
-  mayStartCall: boolean
   /** Opens the info of the room (closed or not). */
   onOpenInfo: () => void
   onOpenProfile: (userId: string) => void
@@ -76,9 +68,6 @@ export function RoomHeaderMenu({
     setNotice(t('chat.actionFailed', { reason: describeError(t, error) }))
   }
 
-  const call = useCall(roomId)
-  const preCall = usePreCall(roomId, isDirect, (call?.peopleCount ?? 0) > 0)
-
   const item = (
     testId: string,
     icon: Parameters<typeof Icon>[0]['icon'],
@@ -99,15 +88,6 @@ export function RoomHeaderMenu({
     />
   )
 
-  // A channel starts its call here (D197); a direct message has its button
-  const callItem =
-    !isDirect &&
-    canCall &&
-    call !== null &&
-    !call.isJoined &&
-    (mayStartCall || call.peopleCount > 0)
-      ? item('menu-video-call', Videocam, t('header.videoCall'), preCall.open)
-      : null
   const reportItem = item(
     'menu-report',
     Flag,
@@ -155,7 +135,6 @@ export function RoomHeaderMenu({
         )
       ]
     : [
-        callItem,
         ...jumpItems,
         reportItem,
         item('menu-room-info', Account, t('header.roomInfo'), onOpenInfo),
@@ -189,7 +168,6 @@ export function RoomHeaderMenu({
       <Menu anchorEl={anchor} open={isOpen} onClose={close}>
         {items}
       </Menu>
-      {preCall.dialog}
       <JumpToDate
         roomId={roomId}
         anchor={dateAnchor}

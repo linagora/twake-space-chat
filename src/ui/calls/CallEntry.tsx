@@ -91,20 +91,16 @@ export function OngoingCallBanner({
  * `?call=start` opens that screen, as a press would: Twake Space asks for it
  * (ADR 012), the user still joins with a click (D47). `isButtonHidden`:
  * that screen only, opened by Twake Space, whose own button starts calls.
- * `isStartHidden`: no button to start (a channel starts from the « … » menu,
- * D197), the button stays for a call to join; `?call=start` still works.
  */
 export function CallButton({
   roomId,
   isDirect,
   isButtonHidden = false,
-  isStartHidden = false,
   mayStart = true
 }: {
   roomId: string
   isDirect: boolean
   isButtonHidden?: boolean
-  isStartHidden?: boolean
   /** False when the user may not post: starting a call sends a message (D105). */
   mayStart?: boolean
 }): ReactElement | null {
@@ -129,8 +125,7 @@ export function CallButton({
     )
   }, [isStartAsked, call, isInCall, canOpen, openPreCall, setSearchParams])
   if (!call || call.isJoined || !canOpen) return null
-  if (isButtonHidden || (isStartHidden && call.peopleCount === 0))
-    return preCall.dialog
+  if (isButtonHidden) return preCall.dialog
   const label =
     call.peopleCount > 0
       ? t('call.join', { smart_count: call.peopleCount })
