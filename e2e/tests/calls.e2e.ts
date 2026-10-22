@@ -526,7 +526,7 @@ describe('calls', { serial: true }, () => {
       await expect(screen.getByTestId('join-call')).toBeVisible({
         timeout: 30_000
       })
-      // The header of a channel has its button too, left of the search (D311)
+      // The header of a channel has its button too, left of the search (D313)
       await expect(screen.getByTestId('start-call')).toHaveCount(1)
     }
   )

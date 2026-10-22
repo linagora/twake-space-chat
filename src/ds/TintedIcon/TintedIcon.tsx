@@ -22,7 +22,12 @@ export function TintedIcon({
         alignItems: 'center',
         justifyContent: 'center',
         color: theme.vars.palette.primary.main,
-        backgroundColor: theme.vars.palette.primary.light
+        backgroundColor: theme.vars.palette.primary.light,
+        // The light tint is a pale blue: on the dark scheme it glares.
+        ...theme.applyStyles('dark', {
+          color: theme.vars.palette.primary.main,
+          backgroundColor: theme.alpha(theme.vars.palette.primary.main, 0.16)
+        })
       })}
     >
       {children}

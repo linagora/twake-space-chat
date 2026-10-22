@@ -29,6 +29,8 @@ export interface VideoPreviewProps {
     fullscreen: string
     back: string
   }
+  /** The browser cannot play it (a codec it lacks): the caller shows the file instead. */
+  onError?: () => void
   /** What the video has to say, and the one thing to do about it. */
   banner?: { message: string; actionLabel: string; onAction: () => void }
 }
@@ -40,6 +42,7 @@ export function VideoPreview({
   label,
   durationLabel,
   labels,
+  onError,
   banner
 }: VideoPreviewProps): ReactElement {
   const video = useRef<HTMLVideoElement>(null)
@@ -263,6 +266,7 @@ export function VideoPreview({
               playsInline
               controls
               preload="metadata"
+              onError={onError}
               aria-label={label}
               sx={{
                 display: 'block',

@@ -409,6 +409,8 @@ function MessageItemView({
   const attachment = isHiddenGif ? null : message.attachment
   const preview = useAttachmentPreview(roomId, message.id, attachment)
   const [isViewerOpen, setIsViewerOpen] = useState(false)
+  // A video the browser cannot decode shows as the file to download
+  const [isVideoBroken, setIsVideoBroken] = useState(false)
   const isAutoplay = useAutoplay()
   const still = useStillFrame(
     preview ?? null,
@@ -717,11 +719,17 @@ function MessageItemView({
             void download()
           }}
         />
-      ) : attachment && preview !== null && attachment.kind === 'video' ? (
+      ) : attachment &&
+        preview !== null &&
+        attachment.kind === 'video' &&
+        !isVideoBroken ? (
         <VideoPreview
           src={preview ?? null}
           {...fitPreview(attachment.dimensions, PREVIEW_SIDE)}
           label={t('chat.video', { name: attachment.name })}
+          onError={() => {
+            setIsVideoBroken(true)
+          }}
           labels={{
             compact: t('chat.videoPlayer.compact'),
             expand: t('chat.videoPlayer.expand'),
@@ -734,7 +742,7 @@ function MessageItemView({
               : formatDuration(attachment.duration)
           }
         />
-      ) : attachment && preview !== null ? (
+      ) : attachment && preview !== null && !isVideoBroken ? (
         <ImagePreview
           src={still}
           alt={message.text || attachment.name}

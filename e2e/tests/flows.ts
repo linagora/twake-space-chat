@@ -94,7 +94,7 @@ export async function openRoomEdit(
   if (toPermissions) await screen.getByTestId('edit-assign-roles').click()
 }
 
-/** Starts the call of the open room: its button left of the search (D311). */
+/** Starts the call of the open room: its button left of the search (D313). */
 export async function startCall({ screen }: Fixtures): Promise<void> {
   await screen.getByTestId('start-call').click({ timeout: 30_000 })
 }

@@ -90,6 +90,27 @@ test('the spaces fold too', async fixtures => {
   }
 })
 
+test('the channels fold too, as the spaces and the direct messages', async fixtures => {
+  const { screen } = fixtures
+  const room = `Folded channel ${String(Date.now())}`
+  await createRoom(room, 'Read before the fold')
+  await signIn(fixtures, 'alice', { sections: true })
+  const row = screen.getByTestId('room-row').filter({ hasText: room })
+  // Opened, it is read: it leaves « New messages » for « Channels »
+  await row.click()
+  const title = screen
+    .getByTestId('section-expander')
+    .filter({ hasText: 'Channels' })
+  await expect(title).toHaveAttribute('aria-expanded', 'true', {
+    timeout: 30_000
+  })
+  await title.click()
+  await expect(title).toHaveAttribute('aria-expanded', 'false')
+  await expect(row).toHaveCount(0)
+  await title.click()
+  await expect(row).toBeVisible()
+})
+
 test('the list shows every room most recent first, each space with its rooms, then by category', async fixtures => {
   const { app, screen } = fixtures
   const stamp = String(Date.now())

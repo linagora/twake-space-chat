@@ -125,7 +125,7 @@ export type UiActionEvent =
   | { name: 'space_folded'; isFolded: boolean; input: InputMethod }
   | {
       name: 'room_section_folded'
-      section: 'invites' | 'spaces' | 'directs' | 'low_priority'
+      section: 'invites' | 'spaces' | 'channels' | 'directs' | 'low_priority'
       isFolded: boolean
       input: InputMethod
     }
