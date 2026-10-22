@@ -1,5 +1,5 @@
 // The Create flow takes the main view in place of the open room, the room
-// list beside it, and back returns to the room (D310, reverses D232); the
+// list beside it, and back returns to the room (D315, reverses D232); the
 // contacts are the rows of the Contacts tab, and the list has no « Browse
 // public groups ».
 import { afterEach, test } from '@e2e-dev/web'
@@ -89,4 +89,53 @@ test('the Create page and its button follow twake-mui: primary light icons of 48
     }
   })
   expect(button.background).toBe(button.main)
+})
+
+test('in the dark theme, the icons of the Create page are not pale blue discs', async fixtures => {
+  const { screen, browser, app } = fixtures
+  await signIn(fixtures)
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await screen.getByTestId('theme-dark').click()
+  await app.open('/')
+  await screen.getByTestId('create-room').click()
+  await expect(screen.getByTestId('create-group')).toBeVisible()
+
+  // The disc, over the page behind it: dark, and the icon readable on it
+  const ratio = (): Promise<number> =>
+    browser.evaluate(() => {
+      const disc = document.querySelector(
+        '[data-testid="create-group"] [aria-hidden]'
+      )
+      if (!disc) return 0
+      const channels = (color: string): number[] =>
+        (color.match(/[\d.]+/g) ?? []).map(Number)
+      const luminance = ([r, g, b]: number[]): number => {
+        const [x, y, z] = [r, g, b].map(value => {
+          const c = value / 255
+          return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+        })
+        return 0.2126 * x + 0.7152 * y + 0.0722 * z
+      }
+      let page = [0, 0, 0]
+      for (let node = disc.parentElement; node; node = node.parentElement) {
+        const [r, g, b, a = 1] = channels(
+          getComputedStyle(node).backgroundColor
+        )
+        if (a === 1) {
+          page = [r, g, b]
+          break
+        }
+      }
+      const [r, g, b, a = 1] = channels(getComputedStyle(disc).backgroundColor)
+      const fill = [r, g, b].map((v, i) => v * a + page[i] * (1 - a))
+      const icon = channels(getComputedStyle(disc).color)
+      const [hi, lo] = [luminance(icon), luminance(fill)].sort((m, n) => n - m)
+      return (hi + 0.05) / (lo + 0.05)
+    })
+  await expect.poll(ratio).toBeGreaterThanOrEqual(3)
+
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await screen.getByTestId('theme-system').click()
 })

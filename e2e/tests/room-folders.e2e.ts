@@ -36,7 +36,7 @@ test('a folder of two rooms has its chip, which filters the list (D237)', async 
   )
   expect(widths).toEqual([20, 20])
   await screen.getByTestId('new-folder').click()
-  // The page takes the main view, the room list beside it (D310)
+  // The page takes the main view, the room list beside it (D315)
   await expect(screen.getByTestId('folder-page')).toBeVisible()
   await expect(screen.getByTestId('room-list')).toBeVisible()
   await screen.getByTestId('folder-name').fill(`Team ${stamp}`)
@@ -56,7 +56,8 @@ test('a folder of two rooms has its chip, which filters the list (D237)', async 
 
   const chip = screen.getByTestId(`room-view-folder:Team ${stamp}`)
   await expect(chip).toBeVisible({ timeout: 30_000 })
-  await chip.click()
+  // The toast, and the new folder is already the view
+  await expect(screen.getByText('Folder created')).toBeVisible()
   await expect(rowOf(first)).toBeVisible()
   await expect(rowOf(second)).toBeVisible()
   await expect(rowOf(other)).toHaveCount(0)

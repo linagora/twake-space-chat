@@ -96,7 +96,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `voice_room_toggled` | The row of a voice room is pressed to join or leave its call (D61) | `roomId`, `isJoining`: boolean, `input` |
 | `room_list_filtered` | The first character typed in the room list filter (once per search) | `input` |
 | `space_folded` | The rooms under a space folded or shown again, in the room list | `isFolded`: boolean, `input` |
-| `room_section_folded` | A section of the room list folded or shown again by its title | `section`: `invites`, `spaces`, `directs`, `low_priority`, `isFolded`: boolean, `input` |
+| `room_section_folded` | A section of the room list folded or shown again by its title | `section`: `invites`, `spaces`, `channels`, `directs`, `low_priority`, `isFolded`: boolean, `input` |
 | `info_panel_toggled` | The info panel is shown or hidden | `roomId`, `isOpen`: boolean, `input` |
 | `latest_messages_shown` | The button over the messages that takes a reader who went up down to the latest ones | `roomId`, `count`: messages of others that came below (0 for none), `input` |
 | `call_channel_shown` | During a call in a channel, the channel is shown in place of the thread of the call, or the thread again (D105) | `roomId`, `isShown`: boolean, `input` |

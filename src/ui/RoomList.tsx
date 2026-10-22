@@ -113,7 +113,7 @@ function describeMute(
 }
 
 /** The sections of the list that fold, by a key that is never translated. */
-type FoldableSection = 'spaces' | 'directs' | 'low_priority'
+type FoldableSection = 'spaces' | 'channels' | 'directs' | 'low_priority'
 
 /**
  * What the user folded, on this device: the ids of spaces, or the keys of
@@ -146,7 +146,14 @@ export function RoomList(): ReactElement {
     ? decodeURIComponent(match.params.roomId)
     : null
   const [filter, setFilter] = useState('')
-  const [view, setView] = useState<RoomListView>('all')
+  const location = useLocation()
+  const backState = location.state as { folderCreated?: string } | null
+  // Back from « Create folder »: its chip chosen, and said (D315)
+  const [view, setView] = useState<RoomListView>(
+    backState?.folderCreated
+      ? (`${FOLDER_VIEW}${backState.folderCreated}` as RoomListView)
+      : 'all'
+  )
   // Read again when a conversation gains or loses its draft
   useDraftsVersion()
   // The compact view of the settings: smaller avatars, tighter rows
@@ -157,7 +164,7 @@ export function RoomList(): ReactElement {
   const [selected, setSelected] = useState<ReadonlySet<string> | null>(null)
   const [anchorId, setAnchorId] = useState<string | null>(null)
   // The pen opens the Create page, the folder the form of a Space (D187)
-  const { pathname } = useLocation()
+  const { pathname, search } = location
   const startCreating = (kind: CreateKind, parent?: string): void => {
     void navigate(createPath(kind, pathname, { parent }))
   }
@@ -172,6 +179,9 @@ export function RoomList(): ReactElement {
   ].sort((a, b) => a.localeCompare(b))
   const [folderToDelete, setFolderToDelete] = useState<string>()
   const [isFolderDeleted, setIsFolderDeleted] = useState(false)
+  const [isFolderCreated, setIsFolderCreated] = useState(
+    backState?.folderCreated !== undefined
+  )
   const [folderMenu, setFolderMenu] = useState<
     { folder: string; anchor: HTMLElement } | undefined
   >()
@@ -658,7 +668,11 @@ export function RoomList(): ReactElement {
               title: t('rooms.channels'),
               rows: arranged.channels
                 .filter(entry => !isNew(entry))
-                .map(entry => renderRow(entry, 0))
+                .map(entry => renderRow(entry, 0)),
+              fold: {
+                section: 'channels',
+                entries: arranged.channels.filter(entry => !isNew(entry))
+              }
             },
             {
               title: t('rooms.directs'),
@@ -811,7 +825,9 @@ export function RoomList(): ReactElement {
           label={t('folders.new')}
           data-testid="new-folder"
           onClick={() => {
-            void navigate('/folders/new')
+            void navigate('/folders/new', {
+              state: { from: pathname + search }
+            })
           }}
         >
           <Icon icon={FolderAdd} size={20} />
@@ -888,7 +904,8 @@ export function RoomList(): ReactElement {
             data-testid="folder-rename"
             onClick={() => {
               void navigate(
-                `/folders/edit/${encodeURIComponent(folderMenu.folder)}`
+                `/folders/edit/${encodeURIComponent(folderMenu.folder)}`,
+                { state: { from: pathname + search } }
               )
               setFolderMenu(undefined)
             }}
@@ -927,6 +944,15 @@ export function RoomList(): ReactElement {
             }
           }
           setIsFolderDeleted(true)
+        }}
+      />
+      <Snackbar
+        open={isFolderCreated}
+        autoHideDuration={4000}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        message={t('folders.created')}
+        onClose={() => {
+          setIsFolderCreated(false)
         }}
       />
       <Snackbar

@@ -467,7 +467,7 @@ export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
 }
 
 /**
- * A new conversation, in the main view beside the room list (D310): never a
+ * A new conversation, in the main view beside the room list (D315): never a
  * dialog over the screen (D75). Inside Twake Space, which has no room list,
  * alone.
  */

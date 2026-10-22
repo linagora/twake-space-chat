@@ -68,7 +68,7 @@ test('a user creates an encrypted group: add people, then create a group', async
   await expect(screen.getByTestId('create-space')).toBeVisible()
   await screen.getByTestId('create-group').click()
 
-  // The steps take the main view, the room list beside them (D310)
+  // The steps take the main view, the room list beside them (D315)
   await expect(screen.getByTestId('create-group-people')).toBeVisible()
   await expect(screen.getByTestId('room-list')).toBeVisible()
 
@@ -287,6 +287,20 @@ test('a row follows the colours of NavItem of twake-mui: grey selection, name in
   expect(colours.name).toBe(colours.text)
   // The chevron of NavDropdown: the colour of the text
   expect(colours.chevron).toBe(colours.text)
+
+  // The chevron never overlaps the time of its row
+  const gap = await fixtures.browser.evaluate(() => {
+    const chevron = document
+      .querySelector('[data-testid="room-row-expander"]')!
+      .getBoundingClientRect()
+    const time = document
+      .querySelector('[data-testid="room-row-expander"]')!
+      .closest('li')!
+      .querySelector('[data-testid="room-time"]')
+      ?.getBoundingClientRect()
+    return time ? chevron.left - time.right : 1
+  })
+  expect(gap).toBeGreaterThanOrEqual(0)
 })
 
 test('the room list header has the folder and Create actions only, rows have a 48 px avatar, the current tab is blue (design review V2)', async fixtures => {

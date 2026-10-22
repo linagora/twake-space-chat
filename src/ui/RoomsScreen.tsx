@@ -138,7 +138,7 @@ function RoomScreen({
   }, [id])
   const labels = useShellLabels()
   // `/rooms/:id/new/...`: Create takes the main view, the room list beside
-  // it; back returns to the room (D310)
+  // it; back returns to the room (D315)
   const createMatch = useMatch('/rooms/:roomId/new/*')
   const createKind = createMatch?.params['*']?.split('/')[0]
   // The Contacts and Activity tabs take the place of the room list
@@ -403,7 +403,7 @@ function CreateRoute(): ReactElement {
   return <CreateRoomScreen labels={useShellLabels()} />
 }
 
-/** The Create page in the main view, the room list beside it (D310). */
+/** The Create page in the main view, the room list beside it (D315). */
 function CreateHubRoute(): ReactElement {
   return (
     <FramedShell
@@ -422,7 +422,7 @@ function CreateHubRoute(): ReactElement {
 
 /**
  * « Create folder » and « Edit folder » in the main view, the room list
- * beside it (D310; D308 put them in its place). Back where the user was.
+ * beside it (D315; D308 put them in its place). Back where the user was.
  */
 function FolderRoute(): ReactElement {
   const { app, accountKey } = useChatApp()
@@ -430,6 +430,8 @@ function FolderRoute(): ReactElement {
   const navigate = useNavigate()
   const location = useLocation()
   const assistantRoomId = useMyAssistantRoomId()
+  const from = (location.state as { from?: string } | null)?.from ?? '/'
+  const created = useRef<string | null>(null)
   const { data: entries } = useQuery(roomListQuery(app, accountKey))
   const folders = [
     ...new Set((entries ?? []).flatMap(entry => entry.folders ?? []))
@@ -451,9 +453,17 @@ function FolderRoute(): ReactElement {
               )}
               folders={folders}
               editing={name}
+              onCreated={folder => {
+                created.current = folder
+              }}
               onClose={() => {
-                if (location.key === 'default') void navigate('/')
-                else void navigate(-1)
+                // Back where the list was; a new folder comes back chosen
+                void navigate(from, {
+                  replace: true,
+                  state: created.current
+                    ? { folderCreated: created.current }
+                    : null
+                })
               }}
             />
           ) : null}
