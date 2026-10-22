@@ -59,15 +59,13 @@ test('a folder of two rooms has its chip, which filters the list (D237)', async 
   await expect(rowOf(second)).toBeVisible()
   await expect(rowOf(other)).toHaveCount(0)
 
-  // The runner has no right click: the event it would send
-  await fixtures.browser.evaluate(target => {
-    document
-      .querySelector(target)
-      ?.dispatchEvent(
-        new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
-      )
-  }, `[data-testid="room-view-folder:Team ${stamp}"]`)
+  // The chosen chip shows its « ⋮ » (the design of the folders): it opens
+  // the menu, whose Delete asks first
+  await chip.getByTestId('room-view-menu').click()
+  await expect(screen.getByTestId('folder-rename')).toBeVisible()
   await screen.getByTestId('folder-delete').click()
+  await screen.getByTestId('confirm').click()
+  await expect(screen.getByText('Folder deleted')).toBeVisible()
   await expect(chip).toHaveCount(0, { timeout: 30_000 })
   await expect(rowOf(other)).toBeVisible()
 })

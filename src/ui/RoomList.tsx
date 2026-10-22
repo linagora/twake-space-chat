@@ -13,14 +13,14 @@ import {
 } from 'react'
 import { useLocation, useMatch, useNavigate } from 'react-router'
 
-import { FolderAdd, Icon, Plus } from '@linagora/twake-icons'
+import { FolderAdd, Icon, Plus, Trash } from '@linagora/twake-icons'
 import {
   Alert,
   Collapse,
   List,
   ListSkeleton,
   Menu,
-  MenuItem,
+  Snackbar,
   Typography
 } from '@linagora/twake-mui'
 
@@ -39,6 +39,7 @@ import {
 import { FilterChips } from '@/ds/FilterChips/FilterChips'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
+import { MenuAction } from '@/ds/MenuAction/MenuAction'
 import {
   RoomRow,
   roomAvatarSize,
@@ -53,6 +54,7 @@ import { Stack } from '@/ds/Stack/Stack'
 import { EditSquare } from '@/ds/icons'
 import { EASE_OUT } from '@/ds/motion'
 
+import { ConfirmDialog } from './ConfirmDialog'
 import { FolderDialog } from './FolderDialog'
 import { PersonAvatar } from './PersonAvatar'
 import { QuickSwitcher } from './QuickSwitcher'
@@ -172,6 +174,8 @@ export function RoomList(): ReactElement {
   const [folderDialog, setFolderDialog] = useState<
     { renaming?: string } | undefined
   >()
+  const [folderToDelete, setFolderToDelete] = useState<string>()
+  const [isFolderDeleted, setIsFolderDeleted] = useState(false)
   const [folderMenu, setFolderMenu] = useState<
     { folder: string; anchor: HTMLElement } | undefined
   >()
@@ -882,36 +886,60 @@ export function RoomList(): ReactElement {
             setFolderMenu(undefined)
           }}
         >
-          <MenuItem
+          <MenuAction
+            icon={<Icon icon={EditSquare} size={16} />}
+            label={t('folders.rename')}
             data-testid="folder-rename"
             onClick={() => {
               setFolderDialog({ renaming: folderMenu.folder })
               setFolderMenu(undefined)
             }}
-          >
-            {t('folders.rename')}
-          </MenuItem>
-          <MenuItem
+          />
+          <MenuAction
+            icon={<Icon icon={Trash} size={16} />}
+            label={t('folders.delete')}
+            isDestructive
             data-testid="folder-delete"
             onClick={() => {
-              const { folder } = folderMenu
+              setFolderToDelete(folderMenu.folder)
               setFolderMenu(undefined)
-              for (const entry of entries) {
-                if (entry.folders?.includes(folder)) {
-                  void app.rooms.setRoomFolder(
-                    entry.room.id,
-                    folder,
-                    false,
-                    'pointer'
-                  )
-                }
-              }
             }}
-          >
-            {t('folders.delete')}
-          </MenuItem>
+          />
         </Menu>
       ) : null}
+      <ConfirmDialog
+        open={folderToDelete !== undefined}
+        title={t('folders.deleteTitle')}
+        text={t('folders.deleteText')}
+        confirmLabel={t('folders.delete')}
+        onClose={() => {
+          setFolderToDelete(undefined)
+        }}
+        onConfirm={() => {
+          const folder = folderToDelete
+          if (folder === undefined) return
+          for (const entry of entries) {
+            if (entry.folders?.includes(folder)) {
+              void app.rooms.setRoomFolder(
+                entry.room.id,
+                folder,
+                false,
+                'pointer'
+              )
+            }
+          }
+          setIsFolderDeleted(true)
+        }}
+      />
+      <Snackbar
+        open={isFolderDeleted}
+        autoHideDuration={4000}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        message={t('folders.deleted')}
+        onClose={() => {
+          setIsFolderDeleted(false)
+        }}
+      />
       {folderDialog ? (
         <FolderDialog
           entries={entries.filter(entry => entry.room.id !== assistantRoomId)}

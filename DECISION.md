@@ -5533,3 +5533,35 @@ with a confirmation).
 ## D303. Settings pages follow the hierarchy of Notifications (asked by Swann, 2026-10-21; updates D32)
 
 Every settings page uses the layout of the Notifications page: the page title, bold section headings (`SettingsSection` in `src/ds/SettingsSection`), regular labels with their control first, a small muted helper (`SettingHelper`) under the setting it explains, sections 16 px apart and controls 8 px under their heading. The list of settings draws its icons in the secondary text colour, and the chosen item on the select state (`action.selected`) with the primary blue for icon and label.
+
+## D304. Settings blocks 610 px wide, hover on the list, choices as cards (asked by Swann, 2026-10-21; updates D303)
+
+On a wide screen the content of every settings page stays 610 px wide (`Stack maxWidth`), not stretched. The rows of the settings list get the hover background of the theme (`action.hover`). In Notifications and Personalization, each radio group becomes the selection list of the Figma: a card of rows with a blue check on the chosen one (`ProfileChoices` in `src/ds/ProfileCard`), with the same hover. Switches stay switches.
+## D305. The icon of a destructive menu item is red too (asked by Swann, 2026-10-21; updates D154)
+
+Swann's review V5, points 7 and 8.
+
+- `ds/MenuAction` (the « … » menu of the room header) coloured the label of a
+  destructive item (Delete chat, Leave) but not its icon: twake-mui colours
+  the icon of a menu item with a rule of two classes, which beat the `sx` of
+  the icon. The item now sets the colour of its icon itself.
+- Focus border of text fields: no deviation in the app, every field is the
+  `TextField` of twake-mui. The grey border seen on a focused field is
+  twake-mui's: its hover rule (`.root:hover .notchedOutline`, `text.disabled`)
+  has the specificity of MUI's focus rule and comes later, so a focused field
+  under the pointer shows grey. To fix in twake-mui, not overridden here.
+
+## D306. The folder chip has a « ⋮ » menu; Delete asks first and says it is done (asked by Bob, 2026-10-22; updates D237)
+
+Bob (designer): « how to rename or delete folder? » The right click of D237 was
+the only way in. Figma « Folders » (44037:20025):
+
+- The chosen folder chip shows a « ⋮ » at its end; it opens the menu with
+  « Edit » and « Delete » (icons, Delete in red). The right click and the menu
+  key on the chip still open it. Other chips show no « ⋮ ».
+- « Delete » opens a confirmation (« Delete this folder? », the chats stay
+  where they are), then a snackbar « Folder deleted ».
+- « Edit » is still the rename dialog (D237). Not done, shown by the design:
+  the « Edit folder » page that also adds or removes the chats of the folder
+  (name + ticked chats, Cancel / Save), and « Create folder » as a page
+  instead of the dialog.

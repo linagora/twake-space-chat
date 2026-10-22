@@ -26,12 +26,19 @@ export function MenuAction({
   return (
     <MenuItem
       aria-haspopup={hasSubmenu ? 'menu' : undefined}
-      sx={isDestructive ? { color: 'error.main' } : undefined}
+      // twake-mui colours the icon of a menu item with a rule of two classes:
+      // the icon takes the colour from here, not from its own sx
+      sx={
+        isDestructive
+          ? {
+              color: 'error.main',
+              '& .MuiListItemIcon-root': { color: 'error.main' }
+            }
+          : undefined
+      }
       {...props}
     >
-      <ListItemIcon sx={isDestructive ? { color: 'inherit' } : undefined}>
-        {icon}
-      </ListItemIcon>
+      <ListItemIcon>{icon}</ListItemIcon>
       <ListItemText primary={label} />
       {trailing}
     </MenuItem>

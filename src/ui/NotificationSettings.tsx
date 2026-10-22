@@ -1,17 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState, type ReactElement } from 'react'
 
-import {
-  FormControlLabel,
-  Radio,
-  RadioGroup,
-  Switch
-} from '@linagora/twake-mui'
+import { FormControlLabel, Switch } from '@linagora/twake-mui'
 
 import {
   type NotificationPreferences,
   type NotificationSettings as Levels
 } from '@/domain/notifications'
+import { ProfileChoices } from '@/ds/ProfileCard/ProfileCard'
 import {
   SettingHelper,
   SettingsSection
@@ -94,38 +90,21 @@ export function NotificationSettings(): ReactElement {
       id={`${labelId}-${kind}`}
       title={t(`notifications.${kind}`)}
     >
-      <RadioGroup
-        aria-labelledby={`${labelId}-${kind}`}
+      <ProfileChoices
+        labelledBy={`${labelId}-${kind}`}
         value={settings?.[kind] ?? 'all'}
-        onChange={(_event, value) => {
+        disabled={!settings || save.isPending}
+        choices={(['all', 'mentions'] as const).map(level => ({
+          value: level,
+          label: t(`notifications.${level}`),
+          testId: `${kind}-${level}`
+        }))}
+        onChange={value => {
           if (settings && (value === 'all' || value === 'mentions')) {
             save.mutate({ ...settings, [kind]: value })
           }
         }}
-      >
-        <FormControlLabel
-          disabled={!settings || save.isPending}
-          value="all"
-          control={
-            <Radio
-              slotProps={{ input: { 'data-testid': `${kind}-all` } as object }}
-            />
-          }
-          label={t('notifications.all')}
-        />
-        <FormControlLabel
-          disabled={!settings || save.isPending}
-          value="mentions"
-          control={
-            <Radio
-              slotProps={{
-                input: { 'data-testid': `${kind}-mentions` } as object
-              }}
-            />
-          }
-          label={t('notifications.mentions')}
-        />
-      </RadioGroup>
+      />
     </SettingsSection>
   )
 

@@ -1196,7 +1196,10 @@
     "taken": "Ein Ordner hat bereits diesen Namen",
     "failed": "Der Ordner konnte nicht gespeichert werden. Versuchen Sie es erneut.",
     "delete": "Ordner löschen",
-    "menu": "Umbenennen oder löschen"
+    "menu": "Umbenennen oder löschen",
+    "deleteTitle": "Diesen Ordner löschen?",
+    "deleteText": "Die Chats darin bleiben erhalten.",
+    "deleted": "Ordner gelöscht"
   },
   "personalize": {
     "title": "Gestalten Sie Twake Chat",
