@@ -290,6 +290,20 @@ test('a row follows the colours of NavItem of twake-mui: grey selection, name in
   expect(colours.name).toBe(colours.text)
   // The chevron of NavDropdown: the colour of the text
   expect(colours.chevron).toBe(colours.text)
+
+  // The chevron never overlaps the time of its row
+  const gap = await fixtures.browser.evaluate(() => {
+    const chevron = document
+      .querySelector('[data-testid="room-row-expander"]')!
+      .getBoundingClientRect()
+    const time = document
+      .querySelector('[data-testid="room-row-expander"]')!
+      .closest('li')!
+      .querySelector('[data-testid="room-time"]')
+      ?.getBoundingClientRect()
+    return time ? chevron.left - time.right : 1
+  })
+  expect(gap).toBeGreaterThanOrEqual(0)
 })
 
 test('the room list header has the folder and Create actions only, rows have a 48 px avatar, the current tab is blue (design review V2)', async fixtures => {

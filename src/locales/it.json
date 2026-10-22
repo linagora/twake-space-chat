@@ -1200,7 +1200,8 @@
     "menu": "Rinomina o elimina",
     "deleteTitle": "Eliminare questa cartella?",
     "deleteText": "Le chat al suo interno restano dove sono.",
-    "deleted": "Cartella eliminata"
+    "deleted": "Cartella eliminata",
+    "created": "Cartella creata"
   },
   "personalize": {
     "title": "Personalizza Twake Chat",

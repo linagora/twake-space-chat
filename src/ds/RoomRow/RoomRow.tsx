@@ -310,7 +310,8 @@ export function RoomRow({
         // indented under it
         mx: 1,
         pl: 1 + depth * LEVEL_INDENT,
-        pr: 1,
+        // Room kept for the chevron of a space: time and badge end before it
+        pr: expander && !selection ? 5 : 1,
         py: isDense ? 0.25 : 0.5,
         minHeight: isDense ? 36 : depth > 0 ? 36 : 48,
         alignItems: 'center',
@@ -350,10 +351,7 @@ export function RoomRow({
           </Box>
         ) : null}
       </Box>
-      <Box
-        data-row-text
-        sx={{ flex: 1, minWidth: 0, ...(expander && !hasDetails && { pr: 4 }) }}
-      >
+      <Box data-row-text sx={{ flex: 1, minWidth: 0 }}>
         <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1 }}>
           <Typography
             variant="body2"
@@ -471,9 +469,7 @@ export function RoomRow({
             sx={{
               display: 'flex',
               alignItems: 'flex-start',
-              gap: 1,
-              // The chevron of a space sits under the time, at the end
-              ...(expander && { pr: 4 })
+              gap: 1
             }}
           >
             <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -625,11 +621,10 @@ export function RoomRow({
             display: 'flex',
             position: 'absolute',
             right: 8,
-            // On the line of the last message, under the time (Figma);
-            // beside the name when there is none
-            ...(hasDetails
-              ? { bottom: 0 }
-              : { top: '50%', transform: 'translateY(-50%)' })
+            // Centred on the row, in the room kept by its padding: never
+            // over the time, whatever the density or the text size
+            top: '50%',
+            transform: 'translateY(-50%)'
           }}
         >
           <IconAction
