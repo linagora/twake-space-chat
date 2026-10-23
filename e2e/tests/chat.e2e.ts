@@ -820,6 +820,8 @@ test('a video switches from compact to expanded to full screen and back, keeping
   await screen.getByTestId('video-compact').click()
   await expect(box).toHaveAttribute('data-size', 'compact')
   await expectKept()
+  // The message keeps the frame it left on, not an empty box
+  await expect(screen.getByTestId('video-poster')).toBeVisible()
   const compact = await box.boundingBox()
   const viewport = await browser.evaluate(() => ({
     width: window.innerWidth,
@@ -855,6 +857,7 @@ test('a video switches from compact to expanded to full screen and back, keeping
   await screen.getByTestId('video-back').click()
   await expect(box).toHaveAttribute('data-size', 'inline')
   await expectKept()
+  await expect(screen.getByTestId('video-poster')).toBeHidden()
   await expectNoAxeViolations(browser)
 })
 
