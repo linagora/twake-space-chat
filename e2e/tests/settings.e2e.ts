@@ -37,6 +37,20 @@ test('a user copies the recovery key ToM keeps, after a warning', async fixtures
   )
 })
 
+test('the device of this browser is listed by name, not by its id', async fixtures => {
+  const { screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-security').click()
+  // Named at sign-in from the browser and the system
+  await expect(screen.getByTestId('device-list')).toContainText(
+    /Twake Chat \(\w+ on \w+\)/,
+    { timeout: 30_000 }
+  )
+})
+
 test('a user sees their profile first in the settings, and copies their id', async fixtures => {
   const { screen } = fixtures
   await signIn(fixtures)

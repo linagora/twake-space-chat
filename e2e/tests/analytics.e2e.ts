@@ -89,6 +89,10 @@ test('with a Sentry DSN and no analytics endpoint, the bar asks about error repo
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-analytics').click()
   await expect(screen.getByTestId('toggle-analytics')).toBeChecked()
+  // The switch says what it sends, as the bar did
+  await expect(screen.getByTestId('analytics-help')).toContainText(
+    'anonymous report'
+  )
   await screen.getByTestId('toggle-analytics').click()
   await expect.poll(storedConsent, { timeout: 15_000 }).toBe(false)
 })

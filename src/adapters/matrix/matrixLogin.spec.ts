@@ -142,6 +142,24 @@ describe('loginWithToken', () => {
     expect(credentials.deviceId).toBe('MYDEVICE')
   })
 
+  it('names a new device, so that the list of devices does not show its id', async () => {
+    const credentials = await loginWithToken(
+      homeserver.url,
+      'tok-4',
+      memoryStorage(),
+      'Twake Chat (Firefox on Linux)'
+    )
+
+    expect(homeserver.loginRequests).toEqual([
+      {
+        type: 'm.login.token',
+        token: 'tok-4',
+        initial_device_display_name: 'Twake Chat (Firefox on Linux)'
+      }
+    ])
+    expect(credentials.deviceId).toBe('NEWDEVICE')
+  })
+
   it('does not reuse the device of another homeserver', async () => {
     const storage = memoryStorage()
     storage.setItem(deviceIdStorageKey('https://other.example.com'), 'FOREIGN')

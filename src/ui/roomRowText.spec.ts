@@ -63,4 +63,10 @@ describe('describeLastMessage', () => {
     ).toBe('image')
     expect(describeLastMessage(entryWith({}), t, 'en').media).toBeUndefined()
   })
+
+  it('shows no message under a space, whose card no longer shows them (D170)', () => {
+    const entry = { ...entryWith({}), room: aRoom({ isSpace: true }) }
+
+    expect(describeLastMessage(entry, t, 'en')).toEqual({})
+  })
 })
