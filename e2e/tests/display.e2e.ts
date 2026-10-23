@@ -51,6 +51,18 @@ test('a user picks a 24-hour clock and a compact layout', async fixtures => {
   await expect(
     screen.getByTestId('message').filter({ hasText: 'what time is it' })
   ).toHaveAttribute('aria-label', /, \d{2}:\d{2}$/)
+  // Its info beside it: both headers end on the same line, in compact too
+  await showRoomInfo(fixtures)
+  const headerBottom = async (
+    pane: ReturnType<typeof screen.getByTestId>
+  ): Promise<number> => {
+    const box = await pane.getByTestId('pane-header').first().boundingBox()
+    return (box?.y ?? 0) + (box?.height ?? 0)
+  }
+  await expect(screen.getByTestId('info-panel')).toBeVisible()
+  expect(await headerBottom(screen.getByTestId('info-panel'))).toBe(
+    await headerBottom(screen.getByRole('main'))
+  )
 
   // Back to the defaults for the tests that follow in this browser
   await screen.getByTestId('open-settings').click()
