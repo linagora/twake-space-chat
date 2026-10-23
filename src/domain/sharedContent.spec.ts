@@ -34,7 +34,11 @@ describe('extractLinks', () => {
   })
 
   it('finds nothing in a text without link', () => {
-    expect(extractLinks('no link here, example.com is not one')).toEqual([])
+    expect(extractLinks('no link here, report.pdf is not one')).toEqual([])
+  })
+
+  it('gives a bare domain its https, for the Links tab and the preview', () => {
+    expect(extractLinks('see facebook.com')).toEqual(['https://facebook.com'])
   })
 })
 

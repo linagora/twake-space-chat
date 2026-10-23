@@ -6039,3 +6039,18 @@ and stays gone. Clément: « faut peut-être qu'on le mette dans Modifier ».
 - The row opens the one people picker (`PeopleSelect`, single choice) over
   the joined members, the owners greyed, then a confirmation: red for a
   transfer, primary for an added owner.
+## D347. A bare domain is a link (asked by Bob, 2026-10-23; updates D175)
+
+A message « facebook.com » showed as plain text, without link or preview.
+
+- An address without `http(s)://` or `www.` is a link when its ending is a
+  known one (facebook.com, linagora.com/path, bbc.co.uk), as in Slack and
+  WhatsApp, and opens as `https://`. D175 kept them as text so that
+  « file.txt » or « e.g » would not become links: they still do not.
+- The endings are a short list in the code, not the public suffix list
+  (41 kB gzipped). Those that are also file extensions (md, sh, py, rs, pl,
+  so, zip, mov) stay out, so that README.md or run.sh is no link; a domain
+  after « @ » or « / », a version number and a word inside a code span stay
+  text.
+- Its https address is the one previewed under the message and listed in
+  the Links tab (D211 still: no preview in an encrypted room).
