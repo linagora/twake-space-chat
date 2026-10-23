@@ -6130,3 +6130,36 @@ folders ».
   of someone online stay grey.
 - `ds/PillButton` (« Next », « Create »): the contained button at its own
   width (160 px at least), on the right of the foot of the pane.
+
+## D350. The public link sits under the description; the cover and colour of the public page move to « Edit », the colour a dot of the palette (asked by Bob and Clément, 2026-10-23; updates D178)
+
+Bob, in the info of a new Broadcast: « What's that? Do we need that? »,
+then « can we have public link next to description », then « color picker
+doesn't work; can we move color picker to the edit mode ».
+
+- **Info**: the link of the public page is a « Public link » row in the
+  card of the description, under a line, with a copy button, beside
+  « Share link » when the room has an address (as Telegram). The info keeps
+  the requests to follow a Broadcast, nothing else of the page.
+- **Edit**: under the switch « Public web page », a « Public page » group
+  for whoever may change the settings, while the room has a public page
+  (any room, D178, not only a Broadcast): one line that says what it is
+  (« Anyone with the public link, under the description, can read the
+  posts of this channel on the web, without an account »; visitors may
+  also react and report, D122), « Change the cover image », and « Colour of
+  the page ». Each choice is saved at once, as the switches beside it.
+- **Colour**: no longer the native colour input. It saved only when the
+  field lost the focus: closing the panel with the field still focused, or
+  leaving the picker of the browser open, saved nothing, and the colour
+  came back after a reload. It is now a row of dots, `ds/ColorDots` (the
+  folder colours, D348) on the Drive palette of twake-mui, laid out as the
+  colour picker of Figma (Twake [Matrix] 37196:22613): 48 px dots (40 px
+  compact), a tick on the picked one in a colour legible on it, the label
+  above. The palette stays the Drive one, not the pastels of that mockup:
+  ToM draws the cover, the borders and the pressed reactions, white text
+  on them, in this colour. The folders take the same look. No « none » dot
+  here: the stored format cannot clear the colour.
+- **Format**: unchanged, the hex of `accent_color` in
+  `app.twake.chat.page_style`, which ToM reads as `--accent` of the page
+  (read at most once a minute). A colour picked before, outside the
+  palette, is kept and shows no dot ticked.

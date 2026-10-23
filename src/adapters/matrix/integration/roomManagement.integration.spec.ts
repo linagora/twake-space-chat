@@ -53,6 +53,29 @@ describe('room management on a real Synapse', () => {
     )
   })
 
+  it('saves the colour of the page in its state and reads it back (D350)', async () => {
+    expect(
+      await owner.app.pages.savePageStyle(
+        channelId,
+        { accentColor: '#9E83E8' },
+        'pointer'
+      )
+    ).toEqual({ ok: true })
+    const state = (await owner.chat.client.getStateEvent(
+      channelId,
+      'app.twake.chat.page_style',
+      ''
+    )) as { accent_color?: string }
+    expect(state.accent_color).toBe('#9E83E8')
+    // What the info shows once the sync brings the event back
+    await waitFor(async () =>
+      (await owner.app.pages.fetchPageStyle(channelId)).accentColor ===
+      '#9E83E8'
+        ? true
+        : null
+    )
+  })
+
   it('invites a member, who sees the invitation and accepts it', async () => {
     const guestId = guest.chat.client.getUserId() ?? ''
     expect(

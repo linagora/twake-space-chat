@@ -1127,10 +1127,10 @@
   },
   "page": {
     "title": "Öffentliche Seite",
-    "copyLink": "Link kopieren",
-    "noPublicPage": "Nur ein für alle offener Broadcast hat eine öffentliche Webseite.",
+    "help": "Wer den öffentlichen Link unter der Beschreibung hat, kann die Beiträge dieses Kanals im Web lesen, ohne Konto.",
     "cover": "Titelbild ändern",
     "color": "Farbe der Seite",
+    "colorN": "Farbe %{n}",
     "requests": "Anfragen zum Folgen",
     "approve": "Annehmen",
     "refuse": "Ablehnen"

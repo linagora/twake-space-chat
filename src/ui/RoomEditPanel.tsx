@@ -24,6 +24,7 @@ import { PanelAction, PanelCard, PanelSurface } from '@/ds/PanelCard/PanelCard'
 import { Stack } from '@/ds/Stack/Stack'
 import { ToggleRow } from '@/ds/ToggleRow/ToggleRow'
 
+import { PageStyleSettings } from './PageSettings'
 import { useGifsSection } from './RoomGifsSection'
 import { RoomOwnershipDialog } from './RoomOwnershipDialog'
 import { RoomPermissions } from './RoomPermissions'
@@ -299,6 +300,8 @@ export function RoomEditPanel({
           <>
             <GroupLabel isHidden>{t('info.roomSettings')}</GroupLabel>
             <PanelCard sections={sections} />
+            {/* Under the switch of the public page: its cover and colour (D350) */}
+            <PageStyleSettings roomId={info.roomId} />
             {permissions?.canSetLevels ? (
               <div>
                 <GroupLabel>{t('info.administration')}</GroupLabel>
