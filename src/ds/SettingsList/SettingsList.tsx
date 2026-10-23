@@ -18,7 +18,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { useDense } from '@/ds/Density/Density'
-import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
+import { SidebarHeader } from '@/ds/SidebarHeader/SidebarHeader'
 
 export interface SettingsSection {
   id: string
@@ -64,7 +64,7 @@ export function SettingsList({
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-      <PaneHeader title={title} isSidebar />
+      <SidebarHeader title={title} level={2} />
       <Box
         data-testid="settings-profile"
         sx={{

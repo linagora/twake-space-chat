@@ -14,8 +14,8 @@ import {
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { normalizeForSearch } from '@/domain/search'
 import { IconAction } from '@/ds/IconAction/IconAction'
-import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { SearchField } from '@/ds/SearchField/SearchField'
+import { SidebarHeader } from '@/ds/SidebarHeader/SidebarHeader'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { PersonAvatar } from './PersonAvatar'
@@ -103,10 +103,8 @@ export function FolderPage({
 
   return (
     <Stack grow data-testid="folder-page">
-      <PaneHeader
-        level={1}
+      <SidebarHeader
         focusKey="folder"
-        isSidebar
         title={editing === undefined ? t('folders.new') : t('folders.edit')}
         navigation={
           <IconAction

@@ -25,6 +25,7 @@ import {
 } from './FormatToolbar'
 import { LinkDialog, type LinkDialogLabels } from './LinkDialog'
 import { MarkdownField, type FieldHandle } from './MarkdownField'
+import { RoundButton } from './RoundButton'
 import { SuggestionList } from './SuggestionList'
 import { pasteLink, type TextFormat } from './applyFormat'
 import { isInCodeBlock } from './isInCodeBlock'
@@ -172,8 +173,6 @@ export function Composer({
   focusKey
 }: ComposerProps): ReactElement {
   const theme = useTheme()
-  // CSS variables: the colours follow the light or dark scheme
-  const palette = theme.vars.palette
   // With the toolbar, a code block is a card of its own (as in Slack): the
   // message is text and cards; `text` is the text being written in
   const [segments, setSegments] = useState<Segment[]>(() =>
@@ -209,20 +208,6 @@ export function Composer({
     (message.trim() !== '' || allowEmpty || context?.allowEmpty === true)
   // As in messaging apps: the round button records while the field is empty
   const showMic = Boolean(voice) && !canSend && message.trim() === ''
-  const roundButton = {
-    width: 48,
-    height: 48,
-    // Round, as the send button of the Feed: the theme rounds every button
-    // by 12 px with two classes, which `&&` outweighs
-    '&&': { borderRadius: '50%' },
-    color: palette.primary.contrastText,
-    backgroundColor: palette.primary.main,
-    '&:hover': { backgroundColor: palette.primary.dark },
-    '&.Mui-disabled': {
-      color: palette.primary.contrastText,
-      backgroundColor: theme.alpha(palette.primary.main, 0.3)
-    }
-  }
   const [caret, setCaret] = useState(initialText.length)
   const [picked, setPicked] = useState<ComposerSuggestion[]>([])
 
@@ -666,26 +651,24 @@ export function Composer({
           </Box>
         </Box>
         {showMic && voice ? (
-          <IconAction
+          <RoundButton
             label={voice.label}
             tooltip={voice.disabledReason ?? undefined}
             disabled={disabled || Boolean(voice.disabledReason)}
             data-testid="composer-voice"
             onClick={voice.onClick}
-            sx={roundButton}
           >
             <Icon icon={Mic} />
-          </IconAction>
+          </RoundButton>
         ) : (
-          <IconAction
+          <RoundButton
             label={sendLabel}
             disabled={!canSend}
             data-testid="composer-send"
             onClick={send}
-            sx={roundButton}
           >
             <Icon icon={Send} />
-          </IconAction>
+          </RoundButton>
         )}
       </Box>
     </Box>

@@ -40,6 +40,11 @@ test('a user records a voice message, sends it, and plays it', async fixtures =>
   await screen.getByTestId('composer-voice').click()
   await pause(2000)
   await expect(screen.getByTestId('voice-elapsed')).toContainText('0:0')
+  // Send is the round blue button of the composer, under the same name
+  await expect(screen.getByTestId('voice-send')).toHaveAttribute(
+    'aria-label',
+    'Send'
+  )
   await screen.getByTestId('voice-send').click()
 
   // The timeline plays it, its waveform a slider
