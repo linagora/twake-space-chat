@@ -23,6 +23,18 @@ describe('locales', () => {
       expect(keysOf(dictionary).sort()).toEqual(reference)
     }
   })
+
+  it('quote with the marks of their language, French guillemets only where they belong (QA audit)', () => {
+    for (const dictionary of [en, de, vi]) {
+      expect(JSON.stringify(dictionary)).not.toMatch(/[«»]/)
+    }
+  })
+
+  it('never name Spotchat in the help of a public switch (QA audit UX-4b)', () => {
+    for (const dictionary of [en, fr, de, es, itLocale, ru, vi]) {
+      expect(dictionary.create.public).not.toMatch(/Spotchat/)
+    }
+  })
 })
 
 describe('findPreferredLanguage', () => {
