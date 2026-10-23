@@ -6468,7 +6468,7 @@ for its play button; leaving the screen still pauses it, coming back never
 starts it. Without autoplay it is neither `muted` nor `loop`: the play button
 plays it once, with its sound. The animated images (GIFs) keep their own
 autoplay setting.
-## Dxxx. The assistant is invited from the header of a group too (asked by Bob and Clément, 2026-10-23; updates D128, D107)
+## D367. The assistant is invited from the header of a group too (asked by Bob and Clément, 2026-10-23; updates D128, D107)
 
 - The ✦ « Invite the assistant » button of the header of a conversation
   shows in a group or channel too, under the rule of the « … » of the info

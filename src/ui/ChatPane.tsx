@@ -431,7 +431,7 @@ export function ChatPane({
   const canAskForAssistant =
     mayAskForAssistant && (ownRequest === 'none' || ownRequest === 'refused')
   // A group or channel in the clear takes it straight in, warned all the
-  // same (Dxxx): the same rule as the info (D27)
+  // same (D367): the same rule as the info (D27)
   const invitesAssistantDirectly =
     myBot !== null &&
     listedRoom !== undefined &&
@@ -511,7 +511,7 @@ export function ChatPane({
       }
       actions={
         <>
-          {/* Invited by choice, after a warning (D128, Dxxx): the sparkle of
+          {/* Invited by choice, after a warning (D128, D367): the sparkle of
               the mockup */}
           {canAskForAssistant || invitesAssistantDirectly ? (
             <IconAction

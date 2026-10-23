@@ -20,7 +20,7 @@ import { useI18n } from './useI18n'
  * Before the owner of an encrypted direct conversation asks to bring their
  * assistant in (D128, D132): what it will read, who sees it, that the other
  * member decides, how it leaves, and the way without it. In a group or
- * channel in the clear it comes in at once, after the same warning (Dxxx).
+ * channel in the clear it comes in at once, after the same warning (D367).
  */
 export function AssistantPrivacyDialog({
   roomId,
@@ -28,7 +28,7 @@ export function AssistantPrivacyDialog({
   onClose
 }: {
   roomId: string
-  /** In at once, no one asked (a group in the clear, Dxxx). */
+  /** In at once, no one asked (a group in the clear, D367). */
   invitesDirectly?: boolean
   onClose: () => void
 }): ReactElement {

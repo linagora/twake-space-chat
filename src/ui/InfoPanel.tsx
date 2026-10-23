@@ -185,7 +185,7 @@ export function InfoPanel({
       : app.contacts.addContact !== null)
   const composeMail = useComposeMail()
   const [blockProblem, setBlockProblem] = useState<string | null>(null)
-  // The owner of a group in the clear invites their assistant (D27, Dxxx),
+  // The owner of a group in the clear invites their assistant (D27, D367),
   // as from the header; elsewhere the header asks first (D128, D203)
   const canInvite =
     myBot !== null &&

@@ -283,7 +283,7 @@ test('the owner of a room invites their assistant; a guest cannot', async fixtur
   await expect(screen.getByTestId('invite-assistant')).toHaveCount(0)
   await expect(screen.getByTestId('header-invite-assistant')).toHaveCount(0)
 
-  // From the header of a group too, after the same warning (Dxxx)
+  // From the header of a group too, after the same warning (D367)
   await fixtures.app.open(`/rooms/${encodeURIComponent(headerRoom)}`)
   await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('header-invite-assistant').click({ timeout: 30_000 })
