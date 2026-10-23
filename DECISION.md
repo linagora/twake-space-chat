@@ -6219,6 +6219,59 @@ selector in the common groups block ».
   select under its cards (there since the profile's first version): roles
   change in « Assign roles » and « Permissions » of Edit (D236). The profile
   shows the role read only.
+
+## D354. The built-in filters are folders: ordered, renamed, deleted; « All » stays first (asked by Clément, 2026-10-23; updates D348, D187, D109)
+
+Clément, on Settings › Folders: « cette page dossier devrait permettre de
+trier, modifier, supprimer ceux par défaut autre que "Tout" ». As in Telegram,
+« All chats » is fixed and everything else is a folder.
+
+- Unread, Broadcast, Direct, Spaces and Favourites (the chips of D187 and
+  D109) are listed in Settings › Folders among the folders of the user, in one
+  order, which the chips of the list follow. « All » is no folder: always the
+  first chip, not listed, never moved or deleted.
+- A built-in is moved (drag, Move up / Move down), edited (name, emoji,
+  colour) and deleted like any folder. Its rule stays its own: its page shows
+  it as a line under « Included chats », without the kinds or the chats to
+  tick. Its default name follows the language; only a name the user typed is
+  kept. Its chip keeps its value (`room-view-unread`…) and gets the « ⋮ » menu
+  of a folder.
+- A built-in deleted is offered under « Recommended » with « Add », which puts
+  it back last. Deleting it touches no tag.
+- Storage: the same account data `app.twake.chat.folders`, an entry `{
+  builtin, name?, emoji?, color? }` at its place among the folders, `{
+  builtin, hidden: true }` once deleted. A built-in the account data does not
+  know (none saved yet, the content of D348, a built-in added later) shows
+  first, in the order of the chips before: an account that never touched its
+  folders sees the same chips as before. Older clients skip these entries
+  (they have no `name`).
+- Left as is: « Recommended » still offers « Direct messages » (direct chats
+  but the bots) while the built-in « Direct » (every direct chat) is there.
+## D355. One set of tiles for a person everywhere (asked by Bob, 2026-10-23; updates D188)
+
+Bob: « There's some new set of actions here. Could you please make the
+action set standard everywhere? » The profile of a member opened from a
+group showed « Send a message / Video / Mention / More », the info of a
+direct room « Message / Video / Search / More ».
+
+- A person has the tiles of the info of a direct room, wherever the
+  profile opens (a group, a direct room, Contacts): **Message / Video /
+  Search / More**, same labels, icons, order and size (`ds/PanelTile`,
+  the one row of both panels).
+- **Message** opens or starts the direct conversation. **Search** searches
+  in it: from a group it opens that conversation with its info on the
+  search (`?search=1`, as `?call=start`); in the direct room itself, the
+  search of the room takes the place of the profile.
+- **Mention** moves into **More**, first, before the e-mail and the
+  contacts; More is no longer disabled outside a direct room.
+- D197 holds: in the direct room with that person, no Message and no
+  Mention.
+- The info of a room keeps its own set (D188, D189), on the same tiles.
+- The tiles follow the density (D261): less padding in the compact view.
+- Bob: « When I'm in DMs and open your profile, I see your role. We don't
+  need to show the role in DMs ». The role (read only, D353) shows only for
+  a member of a group, channel or space: not in a direct room, nor where
+  there is no room (Contacts).
 ## Dxxx. The notices of a conversation share one bar (asked by Clément, 2026-10-23; updates D132, D186, D193)
 
 - Under the header of a conversation, the notices take one bar,
