@@ -1,3 +1,4 @@
+import { type TypingPerson } from '@/application/ports/ChatRepository'
 import { type NotificationLevel } from '@/domain/notifications'
 import { type RoomTag, type UnreadCount } from '@/domain/readState'
 import { type Room } from '@/domain/room'
@@ -14,7 +15,7 @@ export interface RoomListEntry {
   /** A reaction to a message of the user, newer than `lastMessage`. */
   lastReaction?: RoomReaction | null
   /** The others typing in the room now; never kept across reloads. */
-  typingNames?: readonly string[]
+  typing?: readonly TypingPerson[]
   /** Muted (`mentions`, `none`): the list shows it beside the name. */
   notificationLevel: NotificationLevel
   /** Favourite or low priority; absent in a list kept by an older version. */

@@ -1,6 +1,7 @@
 import { type Directory } from '@/application/ports/Directory'
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { type Message } from '@/domain/message'
+import { type ThreadSummary } from '@/domain/thread'
 
 /** User id to the name the user gave that contact in their address book. */
 export type ContactNames = ReadonlyMap<string, string>
@@ -45,6 +46,30 @@ export function makeContactNames(deps: { directory: Directory | null }): {
   }
 }
 
+/** The name the user gave this person, else the one Matrix gives. */
+export const nameOf = (
+  names: ContactNames,
+  userId: string | undefined,
+  matrixName: string
+): string => (userId ? names.get(userId) : undefined) ?? matrixName
+
+/**
+ * People (members, readers, typing) under the user's names; `matrixName`
+ * keeps the name Matrix gives, which a search still finds (D302).
+ */
+export const renamePeople = <T extends { userId: string; name: string }>(
+  people: readonly T[],
+  names: ContactNames
+): readonly (T & { matrixName?: string })[] =>
+  names.size === 0
+    ? people
+    : people.map(person => {
+        const name = names.get(person.userId)
+        return name && name !== person.name
+          ? { ...person, name, matrixName: person.name }
+          : person
+      })
+
 /** The room list with the direct rooms and senders under the user's names. */
 export const renameEntries = (
   entries: readonly RoomListEntry[],
@@ -56,19 +81,83 @@ export const renameEntries = (
         const name = entry.room.directUserId
           ? names.get(entry.room.directUserId)
           : undefined
-        return name ? { ...entry, room: { ...entry.room, name } } : entry
+        const { lastMessage, lastReaction } = entry
+        return {
+          ...entry,
+          room: name ? { ...entry.room, name } : entry.room,
+          typing: entry.typing && renamePeople(entry.typing, names),
+          lastMessage: lastMessage && {
+            ...lastMessage,
+            senderName: nameOf(
+              names,
+              lastMessage.senderId,
+              lastMessage.senderName
+            )
+          },
+          lastReaction: lastReaction && {
+            ...lastReaction,
+            senderName: nameOf(
+              names,
+              lastReaction.senderId,
+              lastReaction.senderName
+            )
+          }
+        }
       })
 
-/** The senders of the messages under the user's names. */
-export const renameSenders = (
-  messages: readonly Message[],
+/**
+ * A message under the user's names: its sender, the author of the message
+ * it quotes, who reacted, and the last reply of its thread.
+ */
+export const renameMessage = <T extends Message>(
+  message: T,
   names: ContactNames
-): readonly Message[] =>
+): T => {
+  const { replyTo, thread } = message
+  return {
+    ...message,
+    senderName: nameOf(names, message.senderId, message.senderName),
+    replyTo: replyTo?.senderName
+      ? {
+          ...replyTo,
+          senderName: nameOf(names, replyTo.senderId, replyTo.senderName)
+        }
+      : replyTo,
+    reactions: message.reactions.map(reaction => ({
+      ...reaction,
+      senders: reaction.senders.map(sender => ({
+        ...sender,
+        name: nameOf(names, sender.userId, sender.name)
+      }))
+    })),
+    thread: thread && renameThread(thread, names)
+  }
+}
+
+/** The last reply of a thread under the user's names. */
+export const renameThread = (
+  thread: ThreadSummary,
+  names: ContactNames
+): ThreadSummary =>
+  thread.lastReply
+    ? {
+        ...thread,
+        lastReply: {
+          ...thread.lastReply,
+          senderName: nameOf(
+            names,
+            thread.lastReply.senderId,
+            thread.lastReply.senderName
+          )
+        }
+      }
+    : thread
+
+/** The messages under the user's names. */
+export const renameSenders = <T extends Message>(
+  messages: readonly T[],
+  names: ContactNames
+): readonly T[] =>
   names.size === 0
     ? messages
-    : messages.map(message => {
-        const name = names.get(message.senderId)
-        return name && name !== message.senderName
-          ? { ...message, senderName: name }
-          : message
-      })
+    : messages.map(message => renameMessage(message, names))

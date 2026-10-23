@@ -6219,3 +6219,23 @@ selector in the common groups block ».
   select under its cards (there since the profile's first version): roles
   change in « Assign roles » and « Permissions » of Edit (D236). The profile
   shows the role read only.
+
+## Dxxx. The name given to a contact in mentions, reactions, typing and the lists of people (asked by Bob, 2026-10-23; completes D302)
+
+Bob: « I renamed you, but I still see your default names in autocomplete ».
+
+- The names of D302 now also show in the « @ » suggestions, the members and
+  the profile, the call tiles, « Seen by », the reactions, « is typing » (room
+  and list), the quote of a reply, the last reply of a thread, pinned and
+  searched messages, the Activity and the identity lines. `ChatApp` applies
+  them where those use cases answer (`contactNames.ts`: `renamePeople`,
+  `renameMessage`, `renameEntries`); the reactions, the quote, the room
+  preview and the typing people now carry the user id this needs.
+- A search of people (« @ », Add members) finds the person by the name the
+  user gave, by their Matrix name (`matrixName`) and by their user id.
+- A mention pill in a received message shows the name the reader gave that
+  person (`RichText personName`); the text of the event is not rewritten.
+- Picking a person after « @ » writes the name the user sees (their contact
+  name) into the message, as before with the Matrix name.
+- Not yet: the system notifications and the sender names of the Media, Links
+  and Files tabs.

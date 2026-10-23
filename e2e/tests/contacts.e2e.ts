@@ -380,7 +380,8 @@ test('a contact renamed from the info of a direct room keeps that name there', a
     const panel = screen.getByTestId('info-panel')
     await expect(panel).toContainText('@bob:localhost', { timeout: 30_000 })
 
-    const renamed = `bob ${String(Date.now())}`
+    // Nothing in common with the Matrix name « bob »
+    const renamed = `Robert ${String(Date.now())}`
     await screen.getByTestId('info-edit').click()
     await screen.getByTestId('edit-contact-name').fill(renamed)
     await screen.getByTestId('edit-room-save').click()
@@ -394,6 +395,20 @@ test('a contact renamed from the info of a direct room keeps that name there', a
     await expect(screen.getByTestId('room-list')).toContainText(renamed, {
       timeout: 30_000
     })
+    // The « @ » suggestions show it and find it, the Matrix name too (Bob,
+    // 2026-10-23)
+    const input = screen.getByTestId('composer-input')
+    await input.fill('@rob')
+    await expect(screen.getByTestId('mention-suggestion')).toContainText(
+      renamed,
+      { timeout: 30_000 }
+    )
+    await input.fill('@bo')
+    await expect(screen.getByTestId('mention-suggestion')).toContainText(
+      renamed
+    )
+    await input.press('Enter')
+    await expect(input).toHaveText(`${renamed} `)
   } finally {
     await bobInAliceAddressBook()
   }

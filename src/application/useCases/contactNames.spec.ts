@@ -1,6 +1,13 @@
 import { type Contact } from '@/domain/contact'
+import { matchMembers } from '@/domain/mention'
+import { type Message } from '@/domain/message'
 
-import { makeContactNames } from './contactNames'
+import {
+  makeContactNames,
+  renameEntries,
+  renamePeople,
+  renameSenders
+} from './contactNames'
 
 const contact = (
   userId: string,
@@ -30,5 +37,89 @@ describe('makeContactNames', () => {
     book = [contact('@a:x', 'Anna', 'c1')]
     names.reset()
     expect((await names.read()).get('@a:x')).toBe('Anna')
+  })
+})
+
+describe('renamePeople in the « @ » suggestions', () => {
+  const names = new Map([['@cguyon:x', 'Boss']])
+  const members = renamePeople(
+    [
+      { userId: '@cguyon:x', name: 'Clément Guyon' },
+      { userId: '@smaillard:x', name: 'smaillard' }
+    ],
+    names
+  )
+
+  it('shows the name given to the contact', () => {
+    expect(members[0]).toEqual({
+      userId: '@cguyon:x',
+      name: 'Boss',
+      matrixName: 'Clément Guyon'
+    })
+    expect(members[1]).toEqual({ userId: '@smaillard:x', name: 'smaillard' })
+  })
+
+  it('finds the person by that name, the Matrix name and the user id', () => {
+    // The given name, a word of the Matrix name, the user id
+    for (const query of ['bos', 'clement', 'cguy']) {
+      expect(matchMembers(members, query, '@me:x')[0]?.userId).toBe('@cguyon:x')
+    }
+  })
+})
+
+describe('renameSenders and renameEntries', () => {
+  const names = new Map([['@a:x', 'Ann']])
+
+  it('renames the sender, the quoted author, who reacted and the last thread reply', () => {
+    const [message] = renameSenders<Message>(
+      [
+        {
+          senderId: '@a:x',
+          senderName: 'a',
+          replyTo: {
+            messageId: '$q',
+            senderId: '@a:x',
+            senderName: 'a',
+            text: ''
+          },
+          reactions: [
+            {
+              key: '👍',
+              count: 1,
+              ownReactionId: null,
+              senders: [{ userId: '@a:x', name: 'a', avatarUrl: null }]
+            }
+          ],
+          thread: {
+            lastReply: {
+              senderId: '@a:x',
+              senderName: 'a',
+              text: '',
+              sentAt: 0
+            }
+          }
+        } as never
+      ],
+      names
+    )
+    expect(message?.senderName).toBe('Ann')
+    expect(message?.replyTo?.senderName).toBe('Ann')
+    expect(message?.reactions[0]?.senders[0]?.name).toBe('Ann')
+    expect(message?.thread?.lastReply?.senderName).toBe('Ann')
+  })
+
+  it('renames the sender of the last message of a room', () => {
+    const [entry] = renameEntries(
+      [
+        {
+          room: { id: '!r', name: 'Team' },
+          lastMessage: { senderId: '@a:x', senderName: 'a' },
+          lastReaction: null
+        } as never
+      ],
+      names
+    )
+    expect(entry?.room.name).toBe('Team')
+    expect(entry?.lastMessage?.senderName).toBe('Ann')
   })
 })

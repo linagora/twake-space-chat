@@ -446,7 +446,7 @@ export function RoomList(): ReactElement {
         }}
         action={action}
         detail={
-          describeTyping(entry.typingNames ?? [], t) ??
+          describeTyping(entry.typing?.map(({ name }) => name) ?? [], t) ??
           draftOf(entry.room.id) ??
           (parent ? roomLabel(parent) : undefined)
         }

@@ -71,7 +71,15 @@ import {
 } from '@/application/useCases/attachments'
 import { makeFetchBotCommands } from '@/application/useCases/botCommands'
 import { makeCallControls } from '@/application/useCases/calls'
-import { makeContactNames } from '@/application/useCases/contactNames'
+import {
+  makeContactNames,
+  nameOf,
+  renameMessage,
+  renamePeople,
+  renameSenders,
+  renameThread,
+  type ContactNames
+} from '@/application/useCases/contactNames'
 import {
   makeFetchContactsVisibility,
   makeSetContactsVisibility
@@ -377,6 +385,27 @@ export function createChatApp(deps: {
       contactNames.reset()
       return result
     }
+  // What a use case answers, under the names the user gave their contacts
+  const named =
+    <A extends unknown[], R>(
+      run: (...args: A) => Promise<R>,
+      rename: (result: R, names: ContactNames) => R
+    ): ((...args: A) => Promise<R>) =>
+    async (...args) => {
+      const [result, names] = await Promise.all([
+        run(...args),
+        contactNames.read()
+      ])
+      return names.size === 0 ? result : rename(result, names)
+    }
+  const renameHits = <T extends { senderId: string; senderName: string }>(
+    hits: readonly T[],
+    names: ContactNames
+  ): readonly T[] =>
+    hits.map(hit => ({
+      ...hit,
+      senderName: nameOf(names, hit.senderId, hit.senderName)
+    }))
   const sendAttachment = makeSendAttachment({
     chatRepository,
     messageSender,
@@ -479,7 +508,7 @@ export function createChatApp(deps: {
       setMemberReadOnly: makeSetMemberReadOnly(manage),
       fetchBannedMembers: makeFetchBannedMembers(manage),
       setMemberRole: makeSetMemberRole(manage),
-      fetchMembers: makeFetchMembers(manage),
+      fetchMembers: named(makeFetchMembers(manage), renamePeople),
       ignorePerson: makeIgnorePerson({ timelines, analytics }),
       fetchIgnoredUsers: makeFetchIgnoredUsers({ timelines })
     },
@@ -509,13 +538,19 @@ export function createChatApp(deps: {
         writeText: text => navigator.clipboard.writeText(text),
         origin: () => window.location.origin
       }),
-      fetchTypingNames: makeFetchTypingNames({ timelines }),
+      fetchTypingNames: makeFetchTypingNames({
+        timelines,
+        contactNames: contactNames.read
+      }),
       fetchBotCommands: makeFetchBotCommands({ timelines }),
       notifyTyping: makeNotifyTyping({ timelines, now: Date.now }),
       loadOlderMessages: makeLoadOlderMessages({ timelines, analytics }),
       reportMessage: makeReportMessage({ messageSender, analytics }),
       forwardMessage: makeForwardMessage({ messageSender, analytics }),
-      fetchPins: makeFetchPins({ chatRepository }),
+      fetchPins: named(makeFetchPins({ chatRepository }), (pins, names) => ({
+        ...pins,
+        messages: renameSenders(pins.messages, names)
+      })),
       setPinned: makeSetPinned({ chatRepository, analytics }),
       fetchSavedMessages: makeFetchSavedMessages({ accountPrefs }),
       setSaved: makeSetSaved({ accountPrefs, analytics }),
@@ -523,19 +558,31 @@ export function createChatApp(deps: {
         timelines,
         analytics
       }),
-      fetchMessageReaders: makeFetchMessageReaders({ timelines, analytics }),
-      searchMessages: makeSearchMessages({
-        timelines,
-        accountPrefs,
-        analytics,
-        searchIndex
-      }),
+      fetchMessageReaders: named(
+        makeFetchMessageReaders({ timelines, analytics }),
+        renamePeople
+      ),
+      searchMessages: named(
+        makeSearchMessages({
+          timelines,
+          accountPrefs,
+          analytics,
+          searchIndex
+        }),
+        (result, names) =>
+          result.ok
+            ? { ...result, messages: renameHits(result.messages, names) }
+            : result
+      ),
       /** Spotchat: the messages of every room this device has read. */
-      searchAllMessages: makeSearchAllMessages({
-        timelines,
-        accountPrefs,
-        searchIndex
-      }),
+      searchAllMessages: named(
+        makeSearchAllMessages({
+          timelines,
+          accountPrefs,
+          searchIndex
+        }),
+        renameHits
+      ),
       /** Polls (D54); null without them (tests). */
       createPoll: polls ? makeCreatePoll({ polls, analytics }) : null,
       votePoll: polls ? makeVotePoll({ polls, analytics }) : null,
@@ -552,17 +599,23 @@ export function createChatApp(deps: {
       fetchSharedContent: makeFetchSharedContent({ timelines })
     },
     threads: {
-      fetchThreadMessages: makeFetchThreadMessages({ timelines }),
+      fetchThreadMessages: named(
+        makeFetchThreadMessages({ timelines }),
+        (messages, names) => messages && renameSenders(messages, names)
+      ),
       trackThreadOpened: makeTrackThreadOpened({ analytics }),
       replyInThread: makeReplyInThread({ messageSender, analytics }),
       fetchThreadResolution: makeFetchThreadResolution({ timelines }),
       saveThreadResolved: makeSaveThreadResolved({ timelines, analytics }),
       fetchThreadFollow: makeFetchThreadFollow({ accountPrefs }),
       saveThreadPref: makeSaveThreadPref({ accountPrefs, analytics }),
-      fetchChannelThreads: makeFetchChannelThreads({
-        chatRepository,
-        accountPrefs
-      })
+      fetchChannelThreads: named(
+        makeFetchChannelThreads({
+          chatRepository,
+          accountPrefs
+        }),
+        (threads, names) => threads.map(thread => renameThread(thread, names))
+      )
     },
     calls: {
       /** Null without calls (tests): the screens hide the call button. */
@@ -579,6 +632,11 @@ export function createChatApp(deps: {
           : null
     },
     contacts: {
+      /**
+       * User id to the name the user gave that contact (D302); empty without
+       * ToM. The pills of mentions in messages read it.
+       */
+      fetchContactNames: contactNames.read,
       /** Null when the homeserver has no ToM server: the screens hide contacts. */
       searchContacts: directory
         ? makeSearchContacts({ directory, analytics })
@@ -682,10 +740,10 @@ export function createChatApp(deps: {
         encryption
       }),
       approveIdentity: makeApproveIdentity({ encryption, analytics }),
-      fetchIdentityWarnings: makeFetchIdentityWarnings({
-        roomManagement,
-        encryption
-      }),
+      fetchIdentityWarnings: named(
+        makeFetchIdentityWarnings({ roomManagement, encryption }),
+        renamePeople
+      ),
       discardRoomSession: makeDiscardRoomSession({ encryption, analytics }),
       fetchDeviceSecurity: makeFetchDeviceSecurity({ encryption }),
       verification: makeVerification({ verification, analytics }),
@@ -722,7 +780,24 @@ export function createChatApp(deps: {
         roomList,
         notifier
       }),
-      fetchActivity: makeFetchActivity({ chatRepository, accountPrefs }),
+      fetchActivity: named(
+        makeFetchActivity({ chatRepository, accountPrefs }),
+        ({ mentions, threads, reactions }, names) => ({
+          mentions: mentions.map(entry => ({
+            ...entry,
+            message: renameMessage(entry.message, names)
+          })),
+          threads: threads.map(entry => ({
+            ...entry,
+            thread: renameThread(entry.thread, names)
+          })),
+          reactions: reactions.map(entry => ({
+            ...entry,
+            senderName: nameOf(names, entry.senderId, entry.senderName),
+            message: renameMessage(entry.message, names)
+          }))
+        })
+      ),
       tellIncomingCall: makeTellIncomingCall({ notifier }),
       /** The ring of a call reaches every device of the user (D106). */
       saveCallRingRule: () => notificationRules.saveCallRingRule(),
