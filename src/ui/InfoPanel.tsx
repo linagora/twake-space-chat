@@ -50,6 +50,7 @@ import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { Loading } from '@/ds/Loading/Loading'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { ClampedText, PanelCard, PanelSurface } from '@/ds/PanelCard/PanelCard'
+import { HeroName } from '@/ds/PanelHero/PanelHero'
 import { PanelTile, PanelTiles } from '@/ds/PanelTile/PanelTile'
 import { Stack } from '@/ds/Stack/Stack'
 import { ToggleRow } from '@/ds/ToggleRow/ToggleRow'
@@ -378,9 +379,7 @@ export function InfoPanel({
               setIsPhotoLarge(false)
             }}
           >
-            <Typography variant="h4" component="h2" color="inherit">
-              {info.name}
-            </Typography>
+            <HeroName name={info.name} component="h2" color="inherit" />
             <Typography variant="body1" color="inherit">
               {isDirect
                 ? lastActive
@@ -412,9 +411,7 @@ export function InfoPanel({
               />
             )}
             <Stack align="center" textAlign="center">
-              <Typography variant="h4" component="h2">
-                {info.name}
-              </Typography>
+              <HeroName name={info.name} component="h2" />
               {/* Between two people, when they were last active; else the count */}
               {isDirect ? (
                 lastActive ? (

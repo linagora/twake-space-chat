@@ -4,7 +4,7 @@ import { type Analytics } from '@/application/ports/Analytics'
 import { type RoomRequestError } from '@/application/ports/ChatRepository'
 import { type NotificationRules } from '@/application/ports/NotificationRules'
 import { type RoomList } from '@/application/ports/RoomList'
-import { type Folder } from '@/domain/folders'
+import { withHiddenBuiltins, type Folder } from '@/domain/folders'
 import {
   type NotificationLevel,
   type NotificationSettings
@@ -119,7 +119,8 @@ export function makeSaveFolders(deps: {
     tracked(
       analytics,
       { name: 'folders_saved', count: folders.length, input },
-      () => accountPrefs.saveFolders(folders),
+      // The built-ins left out are saved hidden (D354)
+      () => accountPrefs.saveFolders(withHiddenBuiltins(folders)),
       errorCode => ({ name: 'folders_failed', errorCode })
     )
 }

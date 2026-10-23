@@ -1,8 +1,12 @@
 // Local design system: a square action of the info panel, icon above its
-// label, as in the mockups (Mute, Search). Candidate for twake-ui.
+// label, as in the mockups (Mute, Search). The one row of actions of the
+// info of a room and of the profile of a person (D355). Candidate for
+// twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
 import { Box, ButtonBase, Typography } from '@linagora/twake-mui'
+
+import { useDense } from '@/ds/Density/Density'
 
 export interface PanelTileProps {
   icon: ReactNode
@@ -25,6 +29,7 @@ export function PanelTile({
   hasMenu = false,
   'data-testid': testId
 }: PanelTileProps): ReactElement {
+  const isDense = useDense()
   return (
     <ButtonBase
       onClick={event => {
@@ -38,7 +43,7 @@ export function PanelTile({
         flex: 1,
         flexDirection: 'column',
         gap: 0.5,
-        py: 1.5,
+        py: isDense ? 1 : 1.5,
         borderRadius: 3,
         // A white card on the grey of the panel, a blue icon, a dark label
         // (Twake Chat mockup)

@@ -124,6 +124,22 @@ test('what shows up now and then arrives with a short motion', async fixtures =>
   expect(await arrival('[data-testid="info-panel"]')).toBe('0.2s')
   await screen.getByTestId('info-back').click()
 
+  // The arrow takes the place of the mic at the first letter: barely a motion
+  await screen.getByTestId('composer-input').fill('x')
+  await expect(screen.getByTestId('composer-round-icon')).toBeVisible()
+  expect(await arrival('[data-testid="composer-round-icon"]')).toBe('0.1s')
+  await screen.getByTestId('composer-input').fill('')
+  // The mic comes back the same way
+  await expect(screen.getByTestId('composer-voice')).toBeVisible()
+  expect(
+    await browser.evaluate(() => {
+      const icon = document.querySelector(
+        '[data-testid="composer-voice"] [data-testid="composer-round-icon"]'
+      )
+      return icon ? getComputedStyle(icon).animationDuration : 'none'
+    })
+  ).toBe('0.1s')
+
   // The banner of a reply, used all day: barely a motion
   const message = screen
     .getByTestId('message')
@@ -165,6 +181,14 @@ test('what shows up now and then arrives with a short motion', async fixtures =>
     }
   })
   expect(layout).toEqual({ isInside: true, isUnderTab: true, isRounded: true })
+
+  // The bar of ticked messages pushes the conversation down: it arrives
+  await message.getByTestId('message-hover').hover()
+  await message.getByTestId('message-more').click()
+  await screen.getByTestId('message-select').click()
+  await expect(screen.getByTestId('message-selection-bar')).toBeVisible()
+  expect(await arrival('[data-testid="message-selection-bar"]')).toBe('0.15s')
+  await screen.getByTestId('bulk-cancel').click()
 
   // What is used all day does not move: a message, a row of the list
   expect(await arrival('[data-testid="message"]')).toBe('none')
@@ -1423,11 +1447,19 @@ test('a user opens the profile of an author, mentions them and writes to them', 
     .click()
   const panel = screen.getByTestId('profile-panel')
   await expect(panel).toContainText('@bob:localhost')
+  // In a group, his role (read only)
+  await expect(panel).toContainText('Role')
   // The head of the panel: its title and a way to close it
   await expect(panel.getByRole('heading', { name: 'bob' })).toBeVisible()
   await expect(panel.getByRole('button', { name: 'Close' })).toBeVisible()
 
-  await panel.getByTestId('profile-mention').click()
+  // The tiles of a person are those of a direct room: Message / Video /
+  // Search / More, everywhere (D355); Mention is under « More »
+  await expect(panel.getByTestId('profile-search')).toBeVisible()
+  await expect(panel.getByTestId('profile-search')).toHaveText('Search')
+  await expect(panel.getByTestId('profile-message')).toHaveText('Message')
+  await panel.getByTestId('profile-more').click()
+  await screen.getByTestId('profile-mention').click()
   await expect(screen.getByTestId('composer-input')).toHaveText('bob ')
 
   // A new e-mail to bob, in Twake Mail (or the mail app of the device), in
@@ -1445,11 +1477,13 @@ test('a user opens the profile of an author, mentions them and writes to them', 
     await fixtures.browser.evaluate(() => document.body.dataset.opened)
   ).toMatch(/mailto(:|%3A)bob(@|%40)twake\.test/)
 
-  // Opens the direct conversation with bob (reused when there is one)
-  await panel.getByTestId('profile-message').click()
+  // Search opens the direct conversation with bob (reused when there is
+  // one; « Message » opens it too, status.e2e) on its search
+  await panel.getByTestId('profile-search').click()
   await expect(screen.getByTestId('profile-panel')).toHaveCount(0, {
     timeout: 30_000
   })
+  await expect(screen.getByTestId('room-search')).toBeVisible()
 
   // In that direct conversation, his profile still has its tiles
   const directUrl = (await fixtures.browser.url()).split('?')[0]
@@ -1460,7 +1494,16 @@ test('a user opens the profile of an author, mentions them and writes to them', 
   await expect(screen.getByTestId('profile-video')).toBeVisible()
   // but none to write to him nor to mention him: that is the room (D197)
   await expect(screen.getByTestId('profile-message')).toHaveCount(0)
+  // and no role: two people, nothing to tell (D355)
+  await expect(screen.getByTestId('profile-panel')).not.toContainText('Role')
+  await screen.getByTestId('profile-more').click()
+  await expect(screen.getByTestId('profile-email')).toBeVisible()
   await expect(screen.getByTestId('profile-mention')).toHaveCount(0)
+  await fixtures.browser.keyboard.press('Escape')
+  // There, Search opens the search of that room in place of the profile
+  await screen.getByTestId('profile-search').click()
+  await expect(screen.getByTestId('profile-panel')).toHaveCount(0)
+  await expect(screen.getByTestId('room-search')).toBeVisible()
   // The video call starts from the header, left of the search (D197)
   const start = screen.getByTestId('start-call')
   await expect(start).toBeVisible({ timeout: 30_000 })

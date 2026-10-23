@@ -227,6 +227,8 @@
     "searchOlder": "Kết quả cũ hơn",
     "searchNewer": "Kết quả mới hơn",
     "searchClose": "Đóng tìm kiếm",
+    "noticePrevious": "Thông báo trước",
+    "noticeNext": "Thông báo tiếp theo",
     "cannotPost": "Chỉ người điều hành mới có thể viết trong phòng này.",
     "cannotPostAlone": "Bạn có thể đọc cuộc trò chuyện này nhưng không thể viết trong đó.",
     "startThread": "Bắt đầu chuỗi",
@@ -593,7 +595,6 @@
     "offline": "Ngoại tuyến",
     "lastSeen": "Hoạt động %{when}",
     "open": "Xem hồ sơ của %{name}",
-    "message": "Gửi tin nhắn",
     "sendEmail": "Gửi email",
     "mention": "Nhắc đến",
     "email": "Email",
@@ -1241,6 +1242,13 @@
       "group": "Trò chuyện với nhiều người",
       "broadcast": "Bản tin và kênh chỉ người kiểm duyệt đăng",
       "bot": "Trò chuyện với trợ lý và bot"
+    },
+    "rule": {
+      "unread": "Các cuộc trò chuyện có tin nhắn chưa đọc",
+      "broadcasts": "Các bản tin và kênh chỉ người kiểm duyệt đăng bài",
+      "directs": "Trò chuyện với một người",
+      "spaces": "Các không gian và cuộc trò chuyện trong đó",
+      "favourites": "Các cuộc trò chuyện được đánh dấu yêu thích"
     },
     "color": "Màu thư mục",
     "colorHelp": "Hiển thị cạnh tên thư mục trong danh sách trò chuyện.",

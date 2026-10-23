@@ -187,6 +187,9 @@ test('the contact info lists the chats in common and shares the contact (worksho
   const stamp = String(Date.now())
   const shared = `Common ${stamp}`
   await createRoom(shared, `Together ${stamp}`)
+  // A room of the two of them named after bob: a stray conversation with
+  // him, as a second room with an assistant was, never listed (D357)
+  await createRoom('Bob', `Stray ${stamp}`)
   const roomId = await createDirectRoom('hi')
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
@@ -194,7 +197,8 @@ test('the contact info lists the chats in common and shares the contact (worksho
   await showRoomInfo(fixtures)
 
   const panel = screen.getByTestId('info-panel')
-  // The room of alice and bob is listed; the direct one is not; a press opens it
+  // The room of alice and bob is listed; the direct one and the stray one
+  // are not; a press opens it
   const row = panel.getByTestId('shared-chat').filter({ hasText: shared })
   await expect(row).toBeVisible({ timeout: 30_000 })
   await expect(
@@ -226,6 +230,41 @@ test('the contact info lists the chats in common and shares the contact (worksho
       timeout: 30_000
     }
   )
+})
+
+test('a name of a thousand characters from another client is cut, and the profile has no role select (D353)', async fixtures => {
+  const { screen, app } = fixtures
+  const stamp = String(Date.now())
+  // Longer than the 100 characters the app takes (D351): an older room
+  const long =
+    `Long ${stamp} ${'Lorem ipsum dolor sit amet '.repeat(40)}`.trimEnd()
+  const roomId = await createRoom(long, `Together ${stamp}`)
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await app.open(`/rooms/${encodeURIComponent(roomId)}?user=%40bob%3Alocalhost`)
+  const profile = screen.getByTestId('profile-panel')
+  await expect(profile).toBeVisible({ timeout: 30_000 })
+  // Roles change in « Assign roles » only
+  await expect(screen.getByTestId('profile-role')).toHaveCount(0)
+
+  // One line, cut by an ellipsis, the whole name on hover
+  const row = profile
+    .getByTestId('shared-chat')
+    .filter({ hasText: `Long ${stamp}` })
+  await expect(row).toBeVisible({ timeout: 30_000 })
+  await expect(row.getByTitle(long)).toHaveCSS('text-overflow', 'ellipsis')
+  expect((await row.boundingBox())?.height ?? 0).toBeLessThan(64)
+
+  // The name of the room info stops at three lines
+  await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+  await showRoomInfo(fixtures)
+  const title = screen
+    .getByTestId('info-panel')
+    .getByRole('heading', { level: 2 })
+    .filter({ hasText: `Long ${stamp}` })
+  await expect(title).toHaveCSS('-webkit-line-clamp', '3')
+  const box = await title.boundingBox()
+  expect(box?.height ?? 0).toBeLessThan(160)
 })
 
 test('the info of a direct message is a Contact info page: tiles, copy buttons, Block user', async fixtures => {

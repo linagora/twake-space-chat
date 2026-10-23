@@ -134,7 +134,10 @@ export function ArchiveSettings(): ReactElement {
               </Stack>
             }
           >
-            <ListItemText primary={name || roomId} />
+            <ListItemText
+              primary={name || roomId}
+              slotProps={{ primary: { noWrap: true, title: name || roomId } }}
+            />
           </ListItem>
         ))}
       </List>

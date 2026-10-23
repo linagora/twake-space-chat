@@ -227,6 +227,8 @@
     "searchOlder": "Résultat plus ancien",
     "searchNewer": "Résultat plus récent",
     "searchClose": "Fermer la recherche",
+    "noticePrevious": "Avis précédent",
+    "noticeNext": "Avis suivant",
     "cannotPost": "Seuls les modérateurs peuvent écrire dans ce salon.",
     "cannotPostAlone": "Vous pouvez lire cette conversation mais pas y écrire.",
     "startThread": "Créer un thread",
@@ -593,7 +595,6 @@
     "offline": "Hors ligne",
     "lastSeen": "Vu %{when}",
     "open": "Voir le profil de %{name}",
-    "message": "Envoyer un message",
     "sendEmail": "Envoyer un e-mail",
     "mention": "Mentionner",
     "email": "E-mail",
@@ -1241,6 +1242,13 @@
       "group": "Les discussions à plusieurs",
       "broadcast": "Les diffusions et les canaux où seuls les modérateurs publient",
       "bot": "Les discussions avec les assistants et les bots"
+    },
+    "rule": {
+      "unread": "Les discussions avec des messages non lus",
+      "broadcasts": "Les diffusions et les canaux où seuls les modérateurs publient",
+      "directs": "Les discussions avec une personne",
+      "spaces": "Les espaces et leurs discussions",
+      "favourites": "Les discussions mises en favori"
     },
     "color": "Couleur du dossier",
     "colorHelp": "Affichée à côté du nom du dossier dans la liste des discussions.",
