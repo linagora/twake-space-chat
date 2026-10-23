@@ -6176,3 +6176,26 @@ doesn't work; can we move color picker to the edit mode ».
 - Folders keep their 60 characters. A longer name from another client
   stays as it is: rows and headers cut it on one line.
 - Feedback: a group named with a Lorem Ipsum paragraph filled its info.
+
+## Dxxx. Long names from other clients are cut; no role select in a profile (asked by Bob, 2026-10-23; complements D351, updates D236)
+
+Bob: a group named with a whole Lorem Ipsum paragraph (made by another client,
+before the 100-character limit of D351) filled « Chats in common » on twelve
+centred lines and hid its avatar; « I think we don't need to display the role
+selector in the common groups block ».
+
+- A row shows a room or person name on one line, cut by an ellipsis, the
+  whole name on hover (`title`) and in its accessible name, as the room list:
+  every `PanelAction` of the info and profile cards, « Chats in common », the
+  rooms of Forward, the archived rooms, the « @ » and « / » suggestions of
+  the composer.
+- « Chats in common » uses the rows of the room list (`ListRows`,
+  `ListRowButton`): the room avatar, then its name, at the sizes of the
+  density (`roomAvatarSize`), in a flush card (`PanelSurface isFlush`).
+- The name under the avatar of the room info and of a profile, and on the
+  large picture, stops at three lines with an ellipsis (`HeroName`); a word
+  with no space breaks anywhere.
+- The profile of a person opened from a group no longer has the « Role »
+  select under its cards (there since the profile's first version): roles
+  change in « Assign roles » and « Permissions » of Edit (D236). The profile
+  shows the role read only.

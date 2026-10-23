@@ -2,16 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 
-import {
-  Account,
-  AssignAdmin,
-  AssignModerator,
-  Icon,
-  Email,
-  PersonAdd,
-  Previous,
-  Trash
-} from '@linagora/twake-icons'
+import { Icon, Email, PersonAdd, Previous, Trash } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
@@ -21,23 +12,17 @@ import {
   Menu,
   MenuItem,
   Snackbar,
-  TextField,
   Typography
 } from '@linagora/twake-mui'
 
-import {
-  canChangeRole,
-  canManageMember,
-  levelOfRole,
-  type MemberRole
-} from '@/domain/roomManagement'
+import { canManageMember } from '@/domain/roomManagement'
 import { MAX_NAME_LENGTH } from '@/domain/text'
 import { HeroPhoto, PhotoButton } from '@/ds/HeroPhoto/HeroPhoto'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { BotBadge } from '@/ds/MessageBubble/MessageBubble'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { PanelAction } from '@/ds/PanelCard/PanelCard'
-import { PanelHero } from '@/ds/PanelHero/PanelHero'
+import { HeroName, PanelHero } from '@/ds/PanelHero/PanelHero'
 import { PanelTile, PanelTiles } from '@/ds/PanelTile/PanelTile'
 import { Stack } from '@/ds/Stack/Stack'
 import { ChatBubble, MoreVert, Videocam } from '@/ds/icons'
@@ -67,14 +52,6 @@ import { useMyBot, useIsMyAssistant } from './useMyBot'
 import { useOwnProfileEdit } from './useOwnProfileEdit'
 import { useSidePaneLevel } from './useSidePaneLevel'
 import { usePresenceText, useStatus } from './useStatus'
-
-const ROLES: readonly MemberRole[] = ['member', 'moderator', 'admin']
-
-const ROLE_ICONS = {
-  admin: AssignAdmin,
-  moderator: AssignModerator,
-  member: Account
-} as const satisfies Record<MemberRole, unknown>
 
 /**
  * A person, opened from a message (author or mention), in the side pane in
@@ -151,10 +128,6 @@ export function ProfilePanel({
     : (member?.avatarUrl ?? person?.avatarUrl ?? null)
   // A press on the picture shows it across the pane, as in the room info
   const largePhoto = useMediaUrl(isPhotoLarge ? avatarUrl : null, 640)
-  const canSetRole =
-    member !== undefined &&
-    permissions !== undefined &&
-    canChangeRole(member, permissions, isSelf)
 
   const refresh = (): Promise<void> => refreshAccount(queryClient, accountKey)
   const report = (error: string | undefined): void => {
@@ -175,14 +148,6 @@ export function ProfilePanel({
       if (result.ok) {
         void navigate(`/rooms/${encodeURIComponent(result.roomId)}?call=start`)
       } else report(result.error)
-    }
-  })
-  const changeRole = useMutation({
-    mutationFn: (role: MemberRole) =>
-      app.members.setMemberRole(roomId, userId, role, 'pointer'),
-    onSuccess: result => {
-      if (result.ok) void refresh()
-      else report(result.error)
     }
   })
   // Absent without ToM. The people of the organisation are listed but not
@@ -290,13 +255,11 @@ export function ProfilePanel({
               setIsPhotoLarge(false)
             }}
           >
-            <Typography
-              variant="h4"
+            <HeroName
+              name={name}
               component={level === 1 ? 'h2' : 'h3'}
               color="inherit"
-            >
-              {name}
-            </Typography>
+            />
           </HeroPhoto>
         </Stack>
       ) : (
@@ -327,15 +290,14 @@ export function ProfilePanel({
             )
           }
         >
-          <Typography variant="h4" component={level === 1 ? 'h2' : 'h3'}>
-            {name}
+          <HeroName name={name} component={level === 1 ? 'h2' : 'h3'}>
             {isBot ? <BotBadge label={t('profile.bot')} /> : null}
             {myBot?.userId === userId ? (
               <span data-testid="verified-by-twake">
                 <BotBadge label={t('assistant.verifiedByTwake')} />
               </span>
             ) : null}
-          </Typography>
+          </HeroName>
           {status ? (
             <Typography variant="body2" data-testid="profile-status">
               {status}
@@ -465,7 +427,8 @@ export function ProfilePanel({
           userId={userId}
           person={person}
           extraSections={
-            member && !canSetRole
+            // Read only: roles change in « Assign roles » (Dxxx)
+            member
               ? [
                   {
                     title: t('profile.role'),
@@ -498,34 +461,6 @@ export function ProfilePanel({
         </ContactCard>
       </Stack>
       {isSelf ? null : <SharedChats userId={userId} />}
-      {canSetRole ? (
-        <Stack paddingX={2} gap={2}>
-          <TextField
-            select
-            size="small"
-            label={t('profile.role')}
-            value={member.role}
-            disabled={changeRole.isPending}
-            slotProps={{ htmlInput: { 'data-testid': 'profile-role' } }}
-            onChange={event => {
-              changeRole.mutate(event.target.value as MemberRole)
-            }}
-          >
-            {ROLES.map(role => (
-              <MenuItem
-                key={role}
-                value={role}
-                disabled={levelOfRole(role) > permissions.ownPowerLevel}
-              >
-                <ListItemIcon>
-                  <Icon icon={ROLE_ICONS[role]} />
-                </ListItemIcon>
-                {t(`members.role.${role}`)}
-              </MenuItem>
-            ))}
-          </TextField>
-        </Stack>
-      ) : null}
       {canManage ? (
         <>
           <ConfirmDialog
