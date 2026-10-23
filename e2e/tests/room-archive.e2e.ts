@@ -41,7 +41,10 @@ test('a left room is in the archive, is rejoined, left again, then forgotten', a
   await openArchive()
   await expect(archived).toBeVisible({ timeout: 30_000 })
 
-  // The buttons of a row never touch the next row
+  // The button keeps its own height beside the icon, and never touches the next row
+  expect(
+    (await archived.getByTestId('archive-rejoin').boundingBox())?.height
+  ).toBeLessThan(40)
   const rowBox = await archived.boundingBox()
   const rejoinBox = await archived.getByTestId('archive-rejoin').boundingBox()
   expect(

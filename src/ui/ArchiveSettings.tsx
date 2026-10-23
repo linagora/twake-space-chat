@@ -110,7 +110,7 @@ export function ArchiveSettings(): ReactElement {
             data-testid="archived-room"
             divider
             secondaryAction={
-              <Stack direction="row" gap={1}>
+              <Stack direction="row" gap={1} align="center">
                 <Button
                   variant="outlined"
                   size="small"
