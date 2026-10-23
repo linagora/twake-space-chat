@@ -311,7 +311,7 @@
   },
   "FormColumn": {
     "status": "no-figma",
-    "note": "Layout helper: the fields of a form in a page of the main view, 640 px at most, centred"
+    "note": "Layout helper: the fields of a form in a page of the main view, 680 px at most, centred"
   },
   "MainColumn": {
     "status": "no-figma",

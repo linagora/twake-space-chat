@@ -228,7 +228,7 @@ export function FolderPage({
         }
       />
       <Stack grow scroll>
-        {/* The fields in a column of 640 px, the chats below the whole
+        {/* The fields in a column of 680 px, the chats below the whole
             width (Dxxx) */}
         <FormColumn>
           <Stack paddingX={2} paddingY={1} gap={2}>

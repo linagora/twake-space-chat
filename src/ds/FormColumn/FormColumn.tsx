@@ -1,5 +1,5 @@
 // Local design system: the fields of a form in a page of the main view, at
-// most 640 px wide and centred, its button at the right edge of that column
+// most 680 px wide and centred, its button at the right edge of that column
 // (Swann, Dxxx). The page around it keeps the whole width (D340): headers
 // and lists are not in it.
 import { type ReactElement, type ReactNode } from 'react'
@@ -12,6 +12,6 @@ export function FormColumn({
   children: ReactNode
 }): ReactElement {
   return (
-    <Box sx={{ width: '100%', maxWidth: 640, marginX: 'auto' }}>{children}</Box>
+    <Box sx={{ width: '100%', maxWidth: 680, marginX: 'auto' }}>{children}</Box>
   )
 }
