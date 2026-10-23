@@ -6506,7 +6506,7 @@ autoplay setting.
 - Feedback: Clément saw a flat grey box while media loaded, and two videos
   with two different players.
 
-## Dxxx — « Send an e-mail » in the e-mail row, room under the right pane (2026-10-23)
+## D370. « Send an e-mail » in the e-mail row, room under the right pane (2026-10-23)
 
 - The « E-mail » row of a profile and of a contact card has a text button
   « Send an e-mail » (`profile.sendEmail`, already translated) beside the
