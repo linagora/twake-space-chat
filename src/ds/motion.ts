@@ -14,13 +14,17 @@ export const EASE_DRAWER = 'cubic-bezier(0.32, 0.72, 0, 1)'
 /**
  * Styles of an element that arrives from `transform`, faded, when it is
  * drawn. It leaves at once: nothing here waits for an exit.
+ *
+ * `backwards`, never `both`: an animation that keeps filling its transform
+ * after it ends makes the element the box of every `position: fixed` inside
+ * it, so a video enlarged in a thread window stayed caught in that window.
  */
 export const arriving = (
   transform: string,
   ms: number,
   ease: string = EASE_OUT
 ): object => ({
-  animation: `${keyframes({ from: { opacity: 0, transform } })} ${String(ms)}ms ${ease} both`
+  animation: `${keyframes({ from: { opacity: 0, transform } })} ${String(ms)}ms ${ease} backwards`
 })
 
 /**
