@@ -25,6 +25,7 @@ import {
 import { normalizeForSearch } from '@/domain/search'
 import { ColorDots } from '@/ds/ColorDots/ColorDots'
 import { useDense } from '@/ds/Density/Density'
+import { FormColumn } from '@/ds/FormColumn/FormColumn'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { SearchField } from '@/ds/SearchField/SearchField'
@@ -227,134 +228,140 @@ export function FolderPage({
         }
       />
       <Stack grow scroll>
-        <Stack paddingX={2} paddingY={1} gap={2}>
-          <Stack direction="row" align="center" gap={1}>
-            <IconAction
-              label={t('folders.emoji')}
-              data-testid="folder-emoji"
-              onClick={event => {
-                setEmojiAnchor(event.currentTarget)
-              }}
-            >
-              {emoji ? (
-                <span aria-hidden>{emoji}</span>
-              ) : (
-                <Icon icon={FolderIcon} />
-              )}
-            </IconAction>
-            <TextField
-              fullWidth
-              size="small"
-              label={t('folders.name')}
-              value={name}
-              error={isTaken}
-              helperText={isTaken ? t('folders.taken') : undefined}
-              slotProps={{
-                htmlInput: { maxLength: 60, 'data-testid': 'folder-name' }
-              }}
-              onChange={event => {
-                setName(event.target.value)
-              }}
-            />
-          </Stack>
-          <Popover
-            anchorEl={emojiAnchor}
-            open={emojiAnchor !== null}
-            anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-            onClose={() => {
-              setEmojiAnchor(null)
-            }}
-          >
-            <EmojiPickerPanel
-              label={t('folders.emoji')}
-              labelFor={each => each}
-              footer={
-                emoji ? (
-                  <Button
-                    size="small"
-                    data-testid="folder-emoji-clear"
-                    onClick={() => {
-                      setEmoji(undefined)
-                      setEmojiAnchor(null)
-                    }}
-                  >
-                    {t('folders.noEmoji')}
-                  </Button>
-                ) : null
-              }
-              onPick={each => {
-                setEmoji(each)
-                setEmojiAnchor(null)
-              }}
-            />
-          </Popover>
-          {builtin ? (
-            <SettingsSection
-              title={t('folders.included')}
-              data-testid="folder-rule"
-            >
-              <SettingHelper>{t(`folders.rule.${builtin}`)}</SettingHelper>
-            </SettingsSection>
-          ) : (
-            <SettingsSection
-              title={t('folders.included')}
-              data-testid="folder-types"
-            >
-              <SettingHelper>{t('folders.includedHelp')}</SettingHelper>
-              <Stack>
-                {FOLDER_CHAT_TYPES.map(type => (
-                  <FormControlLabel
-                    key={type}
-                    control={
-                      <Checkbox
-                        checked={include.includes(type)}
-                        onChange={() => {
-                          toggleType(type)
-                        }}
-                        slotProps={{
-                          input: {
-                            'data-testid': `folder-type-${type}`
-                          } as object
-                        }}
-                      />
-                    }
-                    label={t(`folders.type.${type}`)}
-                  />
-                ))}
-              </Stack>
-            </SettingsSection>
-          )}
-          <SettingsSection title={t('folders.color')}>
-            <SettingHelper>{t('folders.colorHelp')}</SettingHelper>
-            <ColorDots
-              label={t('folders.color')}
-              value={color}
-              noneLabel={t('folders.noColor')}
-              labelFor={index => t('folders.colorN', { n: index })}
-              data-testid="folder-color"
-              onChange={setColor}
-            />
-          </SettingsSection>
-          {builtin ? null : (
-            <SettingsSection title={t('folders.chats')}>
-              <SettingHelper>{t('folders.chatsHelp')}</SettingHelper>
-              <SearchField
+        {/* The fields in a column of 640 px, the chats below the whole
+            width (Dxxx) */}
+        <FormColumn>
+          <Stack paddingX={2} paddingY={1} gap={2}>
+            <Stack direction="row" align="center" gap={1}>
+              <IconAction
+                label={t('folders.emoji')}
+                data-testid="folder-emoji"
+                onClick={event => {
+                  setEmojiAnchor(event.currentTarget)
+                }}
+              >
+                {emoji ? (
+                  <span aria-hidden>{emoji}</span>
+                ) : (
+                  <Icon icon={FolderIcon} />
+                )}
+              </IconAction>
+              <TextField
+                fullWidth
                 size="small"
-                placeholder={t('rooms.search')}
-                value={query}
+                label={t('folders.name')}
+                value={name}
+                error={isTaken}
+                helperText={isTaken ? t('folders.taken') : undefined}
+                slotProps={{
+                  htmlInput: { maxLength: 60, 'data-testid': 'folder-name' }
+                }}
                 onChange={event => {
-                  setQuery(event.target.value)
-                }}
-                onClear={() => {
-                  setQuery('')
-                }}
-                componentsProps={{
-                  inputBase: { inputProps: { 'data-testid': 'folder-search' } }
+                  setName(event.target.value)
                 }}
               />
+            </Stack>
+            <Popover
+              anchorEl={emojiAnchor}
+              open={emojiAnchor !== null}
+              anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+              onClose={() => {
+                setEmojiAnchor(null)
+              }}
+            >
+              <EmojiPickerPanel
+                label={t('folders.emoji')}
+                labelFor={each => each}
+                footer={
+                  emoji ? (
+                    <Button
+                      size="small"
+                      data-testid="folder-emoji-clear"
+                      onClick={() => {
+                        setEmoji(undefined)
+                        setEmojiAnchor(null)
+                      }}
+                    >
+                      {t('folders.noEmoji')}
+                    </Button>
+                  ) : null
+                }
+                onPick={each => {
+                  setEmoji(each)
+                  setEmojiAnchor(null)
+                }}
+              />
+            </Popover>
+            {builtin ? (
+              <SettingsSection
+                title={t('folders.included')}
+                data-testid="folder-rule"
+              >
+                <SettingHelper>{t(`folders.rule.${builtin}`)}</SettingHelper>
+              </SettingsSection>
+            ) : (
+              <SettingsSection
+                title={t('folders.included')}
+                data-testid="folder-types"
+              >
+                <SettingHelper>{t('folders.includedHelp')}</SettingHelper>
+                <Stack>
+                  {FOLDER_CHAT_TYPES.map(type => (
+                    <FormControlLabel
+                      key={type}
+                      control={
+                        <Checkbox
+                          checked={include.includes(type)}
+                          onChange={() => {
+                            toggleType(type)
+                          }}
+                          slotProps={{
+                            input: {
+                              'data-testid': `folder-type-${type}`
+                            } as object
+                          }}
+                        />
+                      }
+                      label={t(`folders.type.${type}`)}
+                    />
+                  ))}
+                </Stack>
+              </SettingsSection>
+            )}
+            <SettingsSection title={t('folders.color')}>
+              <SettingHelper>{t('folders.colorHelp')}</SettingHelper>
+              <ColorDots
+                label={t('folders.color')}
+                value={color}
+                noneLabel={t('folders.noColor')}
+                labelFor={index => t('folders.colorN', { n: index })}
+                data-testid="folder-color"
+                onChange={setColor}
+              />
             </SettingsSection>
-          )}
-        </Stack>
+            {builtin ? null : (
+              <SettingsSection title={t('folders.chats')}>
+                <SettingHelper>{t('folders.chatsHelp')}</SettingHelper>
+                <SearchField
+                  size="small"
+                  placeholder={t('rooms.search')}
+                  value={query}
+                  onChange={event => {
+                    setQuery(event.target.value)
+                  }}
+                  onClear={() => {
+                    setQuery('')
+                  }}
+                  componentsProps={{
+                    inputBase: {
+                      inputProps: { 'data-testid': 'folder-search' }
+                    }
+                  }}
+                />
+              </SettingsSection>
+            )}
+          </Stack>
+        </FormColumn>
         <List dense={isDense} data-testid="folder-rooms">
           {(builtin ? [] : choices).map(entry => {
             const isExcluded = !picked.has(entry.room.id) && isOfKind(entry)
@@ -402,38 +409,40 @@ export function FolderPage({
           })}
         </List>
       </Stack>
-      {isFailed ? (
-        <Alert severity="error" role="alert">
-          {t('folders.failed')}
-        </Alert>
-      ) : null}
-      <Stack direction="row" gap={1} padding={2}>
-        <Button
-          fullWidth
-          variant="outlined"
-          data-testid="folder-cancel"
-          onClick={onClose}
-        >
-          {t('common.cancel')}
-        </Button>
-        <Button
-          fullWidth
-          variant="contained"
-          data-testid="folder-save"
-          // A folder holds a chat picked, or a kind of chats (D348)
-          disabled={
-            isSaving ||
-            trimmed === '' ||
-            isTaken ||
-            (!builtin && picked.size === 0 && include.length === 0)
-          }
-          onClick={() => {
-            void save()
-          }}
-        >
-          {editing === undefined ? t('folders.create') : t('folders.save')}
-        </Button>
-      </Stack>
+      <FormColumn>
+        {isFailed ? (
+          <Alert severity="error" role="alert">
+            {t('folders.failed')}
+          </Alert>
+        ) : null}
+        <Stack direction="row" gap={1} padding={2}>
+          <Button
+            fullWidth
+            variant="outlined"
+            data-testid="folder-cancel"
+            onClick={onClose}
+          >
+            {t('common.cancel')}
+          </Button>
+          <Button
+            fullWidth
+            variant="contained"
+            data-testid="folder-save"
+            // A folder holds a chat picked, or a kind of chats (D348)
+            disabled={
+              isSaving ||
+              trimmed === '' ||
+              isTaken ||
+              (!builtin && picked.size === 0 && include.length === 0)
+            }
+            onClick={() => {
+              void save()
+            }}
+          >
+            {editing === undefined ? t('folders.create') : t('folders.save')}
+          </Button>
+        </Stack>
+      </FormColumn>
     </Stack>
   )
 }

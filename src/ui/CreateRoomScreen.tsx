@@ -1,5 +1,5 @@
 import { useMutation, useQueries, useQuery } from '@tanstack/react-query'
-import { useEffect, useState, type ReactElement } from 'react'
+import { Fragment, useEffect, useState, type ReactElement } from 'react'
 import {
   useLocation,
   useNavigate,
@@ -33,6 +33,7 @@ import {
 } from '@/domain/roomManagement'
 import { MAX_NAME_LENGTH } from '@/domain/text'
 import { ChatShell } from '@/ds/ChatShell/ChatShell'
+import { FormColumn } from '@/ds/FormColumn/FormColumn'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { MainColumn } from '@/ds/MainColumn/MainColumn'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
@@ -240,6 +241,7 @@ export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
     }
   })
 
+  const Column = kind === 'direct' ? Fragment : FormColumn
   return (
     <Stack grow data-testid="create-room-view">
       {kind === 'group' && step === 'people' ? null : (
@@ -295,7 +297,9 @@ export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
           }}
         >
           <Stack grow scroll>
-            <>
+            {/* The fields in a column of 640 px; the people of a direct
+                message are a list, the whole width (Dxxx) */}
+            <Column>
               <Stack gap={2} padding={2}>
                 {kind === 'direct' ? (
                   <DirectPerson person={person} onPick={setPerson} />
@@ -466,17 +470,19 @@ export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
                   </Alert>
                 ) : null}
               </Stack>
-            </>
+            </Column>
           </Stack>
-          <PillButton
-            type="submit"
-            disabled={
-              create.isPending || (kind === 'direct' && person === null)
-            }
-            data-testid="create-submit"
-          >
-            {t('create.submit')}
-          </PillButton>
+          <FormColumn>
+            <PillButton
+              type="submit"
+              disabled={
+                create.isPending || (kind === 'direct' && person === null)
+              }
+              data-testid="create-submit"
+            >
+              {t('create.submit')}
+            </PillButton>
+          </FormColumn>
         </Stack>
       )}
     </Stack>

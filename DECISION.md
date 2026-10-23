@@ -6311,3 +6311,18 @@ direct room « Message / Video / Search / More ».
   member count, long names) is left to the work on long names.
 - Rooms made before stay. Each can go with « Leave » in its info; no cleanup
   runs from the app.
+
+## Dxxx. The fields of a form in a centred column of 640 px (asked by Swann, decided by Clément, 2026-10-23; updates D340)
+
+- Feedback (Swann): on a large screen « New broadcast » ran its fields and
+  its button across the whole main view, and the eye travelled from one edge
+  to the other. A column of 600 to 700 px, centred.
+- Decision (Clément): the page keeps the whole width of the main view
+  (D340): its header, its background and its lists (contacts A to Z, the
+  people of a new group or a direct message, the chats of a folder). Only
+  the fields of a form (picture, name, description, switches, choices) and
+  its buttons go in a centred column of 640 px at most, `ds/FormColumn`;
+  « Create » ends at the right edge of that column.
+- Where: every create form of the main view (group « Create a group »,
+  feed, space, broadcast, voice) and the « New folder » / « Edit folder »
+  page (fields and Cancel / Save). Below 640 px nothing changes.

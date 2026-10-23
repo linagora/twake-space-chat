@@ -1,7 +1,8 @@
 // The Create flow takes the main view in place of the open room, the room
 // list beside it, and back returns to the room (D326, reverses D232); the
 // contacts are the rows of the Contacts tab, and the list has no « Browse
-// public groups ». The page takes the whole width of the main view (D340).
+// public groups ». The page takes the whole width of the main view (D340);
+// the fields of a form a centred column of 640 px (Dxxx).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -61,6 +62,31 @@ test('a group is created in the main view, the room list beside it', async fixtu
   await expect(screen.getByTestId('room-list')).toBeVisible()
   await expect(screen.getByTestId('timeline')).toHaveCount(0)
   await screen.getByTestId('create-group-next').click()
+  await expect(screen.getByTestId('create-name')).toBeVisible()
+  // The page still fills the main view; its fields and button are a column
+  // of 640 px in its centre, the button at the right edge of it (Dxxx)
+  const form = await fixtures.browser.evaluate(() => {
+    const box = (id: string): DOMRect =>
+      document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect()
+    const list = box('room-list')
+    const page = box('create-room-view')
+    const field = box('create-name')
+    const submit = box('create-submit')
+    return {
+      gap: page.left - list.right,
+      right: window.innerWidth - page.right,
+      field: field.width,
+      centre: Math.abs(
+        (field.left + field.right) / 2 - (page.left + page.right) / 2
+      ),
+      button: Math.abs(submit.right - field.right)
+    }
+  })
+  expect(form.gap).toBeLessThan(48)
+  expect(form.right).toBeLessThan(48)
+  expect(form.field).toBeLessThanOrEqual(680)
+  expect(form.centre).toBeLessThan(24)
+  expect(form.button).toBeLessThan(4)
   await screen.getByTestId('create-name').fill(name)
   await screen.getByTestId('create-submit').click()
   await expect(screen.getByRole('heading', { level: 1, name })).toBeVisible({
