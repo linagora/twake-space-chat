@@ -6457,3 +6457,14 @@ screen; the button should name what it creates.
   ASCII but « : », a host name or an IP, a port) and adds the « @ » to
   `name:server`. It saves an id nobody holds yet; the toast says so on
   opening.
+
+## D366. A video in the timeline plays only when the user starts it (asked by Bob, 2026-10-23; reverses the autoplay of D227)
+
+Bob heard the sound of an mp4 start by itself while he scrolled. The video of
+a message started on its own whenever it came into view (D227, muted on the
+first render only): once its sound was turned on, every scroll back to it
+played it aloud, and with `loop` it never stopped. Now a video waits, paused,
+for its play button; leaving the screen still pauses it, coming back never
+starts it. Without autoplay it is neither `muted` nor `loop`: the play button
+plays it once, with its sound. The animated images (GIFs) keep their own
+autoplay setting.

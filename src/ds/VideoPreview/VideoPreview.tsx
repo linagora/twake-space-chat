@@ -100,15 +100,13 @@ export function VideoPreview({
     else box.current?.focus()
   }, [size])
   const isInline = size === 'inline'
-  // Muted loop while on screen, paused off screen; none under reduced motion.
-  // Only a `src` already downloaded and decrypted gets here, so no extra fetch
+  // Played only by the user (D366): paused when it leaves the screen, never
+  // started when it comes back, so scrolling never plays it, nor its sound
   useEffect(() => {
     const el = video.current
     if (!el || !src || typeof IntersectionObserver === 'undefined') return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const observer = new IntersectionObserver(([entry]) => {
-      if (entry?.isIntersecting) el.play().catch(() => undefined)
-      else el.pause()
+      if (entry && !entry.isIntersecting) el.pause()
     })
     observer.observe(el)
     return () => {
@@ -284,8 +282,6 @@ export function VideoPreview({
               component="video"
               ref={video}
               src={src}
-              muted
-              loop
               playsInline
               controls
               preload="metadata"
