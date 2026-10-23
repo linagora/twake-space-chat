@@ -1454,7 +1454,7 @@ test('a user opens the profile of an author, mentions them and writes to them', 
   await expect(panel.getByRole('button', { name: 'Close' })).toBeVisible()
 
   // The tiles of a person are those of a direct room: Message / Video /
-  // Search / More, everywhere (Dxxx); Mention is under « More »
+  // Search / More, everywhere (D355); Mention is under « More »
   await expect(panel.getByTestId('profile-search')).toBeVisible()
   await expect(panel.getByTestId('profile-search')).toHaveText('Search')
   await expect(panel.getByTestId('profile-message')).toHaveText('Message')
@@ -1494,7 +1494,7 @@ test('a user opens the profile of an author, mentions them and writes to them', 
   await expect(screen.getByTestId('profile-video')).toBeVisible()
   // but none to write to him nor to mention him: that is the room (D197)
   await expect(screen.getByTestId('profile-message')).toHaveCount(0)
-  // and no role: two people, nothing to tell (Dxxx)
+  // and no role: two people, nothing to tell (D355)
   await expect(screen.getByTestId('profile-panel')).not.toContainText('Role')
   await screen.getByTestId('profile-more').click()
   await expect(screen.getByTestId('profile-email')).toBeVisible()

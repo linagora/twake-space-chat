@@ -334,7 +334,7 @@ export function ProfilePanel({
       {isSelf ? null : (
         <PanelTiles>
           {/* The tiles of a person are those of the info of a direct room,
-              everywhere: Message / Video / Search / More (D188, Dxxx). In a
+              everywhere: Message / Video / Search / More (D188, D355). In a
               direct room, the user already writes to that person: no
               Message tile, no Mention in More (D197) */}
           {isDirect ? null : (
@@ -472,7 +472,7 @@ export function ProfilePanel({
           person={person}
           extraSections={
             // Read only: roles change in « Assign roles » (D353). None in a
-            // direct room: two people, no role to tell (Dxxx)
+            // direct room: two people, no role to tell (D355)
             member && !isDirect
               ? [
                   {

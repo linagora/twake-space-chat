@@ -1,6 +1,6 @@
 // Local design system: a square action of the info panel, icon above its
 // label, as in the mockups (Mute, Search). The one row of actions of the
-// info of a room and of the profile of a person (Dxxx). Candidate for
+// info of a room and of the profile of a person (D355). Candidate for
 // twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 

@@ -6247,7 +6247,7 @@ trier, modifier, supprimer ceux par défaut autre que "Tout" ». As in Telegram,
   (they have no `name`).
 - Left as is: « Recommended » still offers « Direct messages » (direct chats
   but the bots) while the built-in « Direct » (every direct chat) is there.
-## Dxxx. One set of tiles for a person everywhere (asked by Bob, 2026-10-23; updates D188)
+## D355. One set of tiles for a person everywhere (asked by Bob, 2026-10-23; updates D188)
 
 Bob: « There's some new set of actions here. Could you please make the
 action set standard everywhere? » The profile of a member opened from a
