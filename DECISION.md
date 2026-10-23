@@ -6494,7 +6494,7 @@ autoplay setting.
 - The Language field has no floating label: the section title names it (`aria-label` keeps the accessible name).
 - « Liste des discussions » is a section of its own, 16 px under the previous one, as the other sections of the Appearance page.
 
-## Dxxx — Media shimmer and one video shape (2026-10-23)
+## D369. Media shimmer and one video shape (2026-10-23)
 
 - An image, a video and the picture of a link preview show a wave skeleton
   (`Skeleton`, `animation="wave"`) until the media itself is loaded (`load`,
