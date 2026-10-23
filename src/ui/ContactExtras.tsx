@@ -3,12 +3,17 @@ import { type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
 import { Check, Icon, Share } from '@linagora/twake-icons'
+import { ListItem, ListItemText } from '@linagora/twake-mui'
 
 import { userPermalink } from '@/domain/permalink'
+import { useDense } from '@/ds/Density/Density'
 import { GroupLabel } from '@/ds/GroupLabel/GroupLabel'
+import { ListRowButton, ListRows } from '@/ds/ListRow/ListRow'
 import { PanelAction, PanelSurface } from '@/ds/PanelCard/PanelCard'
-import { ChatBubble } from '@/ds/icons'
+import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
+import { rem } from '@/ds/rem'
 
+import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { membersQuery, roomListQuery } from './queries'
 import { useCopy } from './useCopy'
@@ -76,6 +81,7 @@ export function SharedChats({
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const navigate = useNavigate()
+  const isDense = useDense()
   const { data: rooms = [] } = useQuery(roomListQuery(app, accountKey))
   const candidates = rooms.filter(entry => entry.room.kind !== 'direct')
   const shared = useQueries({
@@ -91,18 +97,40 @@ export function SharedChats({
   return (
     <div data-testid="shared-chats">
       <GroupLabel>{t('profile.sharedChats')}</GroupLabel>
-      <PanelSurface>
-        {shared.map(entry => (
-          <PanelAction
-            key={entry.room.id}
-            data-testid="shared-chat"
-            icon={<Icon icon={ChatBubble} />}
-            label={entry.room.name}
-            onClick={() => {
-              void navigate(`/rooms/${encodeURIComponent(entry.room.id)}`)
-            }}
-          />
-        ))}
+      <PanelSurface isFlush>
+        {/* The rows of the room list: avatar, one line cut by an ellipsis */}
+        <ListRows disablePadding>
+          {shared.map(entry => (
+            <ListItem key={entry.room.id} disablePadding>
+              <ListRowButton
+                data-testid="shared-chat"
+                onClick={() => {
+                  void navigate(`/rooms/${encodeURIComponent(entry.room.id)}`)
+                }}
+              >
+                <PersonAvatar
+                  name={entry.room.name}
+                  mxcUrl={entry.room.avatarUrl ?? null}
+                  size={roomAvatarSize(0, isDense)}
+                />
+                <ListItemText
+                  primary={entry.room.name}
+                  slotProps={{
+                    primary: {
+                      noWrap: true,
+                      title: entry.room.name,
+                      sx: {
+                        fontSize: rem(14),
+                        fontWeight: 500,
+                        letterSpacing: '0.25px'
+                      }
+                    }
+                  }}
+                />
+              </ListRowButton>
+            </ListItem>
+          ))}
+        </ListRows>
       </PanelSurface>
     </div>
   )

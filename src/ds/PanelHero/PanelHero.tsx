@@ -3,6 +3,8 @@
 // for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
+import { Typography } from '@linagora/twake-mui'
+
 import { Stack } from '../Stack/Stack'
 
 export function PanelHero({
@@ -26,5 +28,42 @@ export function PanelHero({
       {avatar}
       {children}
     </Stack>
+  )
+}
+
+/**
+ * The name under the avatar or on the picture: three lines at most, cut by
+ * an ellipsis, whole on hover. A name from another client can be a paragraph
+ * (D353); a word with no space breaks anywhere.
+ */
+export function HeroName({
+  name,
+  component,
+  color,
+  children
+}: {
+  name: string
+  component: 'h2' | 'h3' | 'p'
+  color?: 'inherit'
+  /** After the name, on its line (badges). */
+  children?: ReactNode
+}): ReactElement {
+  return (
+    <Typography
+      variant="h4"
+      component={component}
+      color={color}
+      title={name}
+      sx={{
+        display: '-webkit-box',
+        WebkitLineClamp: 3,
+        WebkitBoxOrient: 'vertical',
+        overflow: 'hidden',
+        overflowWrap: 'anywhere'
+      }}
+    >
+      {name}
+      {children}
+    </Typography>
   )
 }
