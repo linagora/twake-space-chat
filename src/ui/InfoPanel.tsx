@@ -3,7 +3,7 @@ import { useState, type ReactElement } from 'react'
 import { useSearchParams } from 'react-router'
 
 import {
-  Ai,
+  Assistant,
   Bell,
   Check,
   Comment,
@@ -711,7 +711,7 @@ export function InfoPanel({
             }}
           >
             <ListItemIcon>
-              <Icon icon={Ai} />
+              <Icon icon={Assistant} />
             </ListItemIcon>
             <ListItemText primary={t('assistant.invite')} />
           </MenuItem>
