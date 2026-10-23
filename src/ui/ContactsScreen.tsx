@@ -248,7 +248,7 @@ export function ContactsList(): ReactElement {
             0 && !canInvite ? (
           <Stack padding={3} textAlign="center">
             <Typography variant="body2" color="text.secondary">
-              {contacts.length === 0
+              {contacts.length === 0 && query.trim() === ''
                 ? t('contacts.none')
                 : t('contacts.noMatch')}
             </Typography>

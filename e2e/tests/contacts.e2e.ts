@@ -460,3 +460,46 @@ test('a contact whose Matrix id nobody holds says so and can be deleted, the lis
     screen.getByTestId('contact').filter({ hasText: 'Nobody' })
   ).toHaveCount(0, { timeout: 30_000 })
 })
+
+// QA audit (2026-10-23): a highlighted id stays on one line, « no match »
+// waits for 2 letters and the answer of the directory, and the Contacts tab
+// searched says « no match », never « no contacts »
+test('a search of people highlights the id on one line and says « no match » only when nobody matches', async fixtures => {
+  const { screen } = fixtures
+  await bobInAliceAddressBook()
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await screen.getByTestId('create-room').click()
+  await screen.getByTestId('create-group').click()
+  const search = screen.getByTestId('create-people-search')
+  const noMatch = screen.getByText('No contact matches.')
+
+  // One letter asks no directory: never « nobody »
+  await search.fill('q')
+  await expect(noMatch).toHaveCount(0)
+  await search.fill('qzxwv')
+  await expect(noMatch).toBeVisible({ timeout: 30_000 })
+
+  // The id under the name, its match in the accent colour, on one line
+  await search.fill('bob:loc')
+  const bob = screen
+    .getByTestId('create-people-option')
+    .filter({ hasText: '@bob:localhost' })
+  await expect(bob.first()).toBeVisible({ timeout: 30_000 })
+  const id = bob.first().getByText('@bob:localhost', { exact: true })
+  const mark = bob.first().getByTestId('highlight').first()
+  const idBox = await id.boundingBox()
+  const markBox = await mark.boundingBox()
+  expect(Math.abs((idBox?.y ?? 0) - (markBox?.y ?? 99))).toBeLessThan(4)
+  expect(idBox?.height ?? 99).toBeLessThan(2 * (markBox?.height ?? 0))
+
+  await screen.getByTestId('nav-contacts').click()
+  await screen.getByTestId('contacts-search').fill('qzxwv')
+  await expect(screen.getByTestId('contacts')).toContainText(
+    'No contact matches.'
+  )
+  await expect(screen.getByTestId('contacts')).not.toContainText(
+    'No contacts yet.'
+  )
+})

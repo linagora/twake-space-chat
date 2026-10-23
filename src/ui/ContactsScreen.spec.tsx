@@ -1,0 +1,46 @@
+/** @jest-environment jsdom */
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, screen } from '@testing-library/react'
+
+import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { createChatApp } from '@/app/createChatApp'
+import { I18nProvider } from '@/app/i18n'
+import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
+import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
+import { chatPorts } from '@/test/fakes/chatPorts'
+import { renderWithTheme } from '@/test/renderWithTheme'
+
+import { ContactsList } from './ContactsScreen'
+import { ChatAppProvider } from './chatAppContext'
+
+jest.mock('react-router', () => ({ useNavigate: () => () => undefined }))
+jest.mock('./AppFrame', () => ({ FramedShell: () => null }))
+
+const app = createChatApp({
+  ...chatPorts(new InMemoryChatRepository({})),
+  roomManagement: new InMemoryRoomManagement(),
+  encryption: new InMemoryEncryption({ validKey: 'k' }),
+  verification: new InMemoryEncryption({ validKey: 'k' }),
+  analytics: new InMemoryAnalytics()
+})
+
+describe('ContactsList', () => {
+  it('an empty address book searched says nobody matches, not « no contacts »', async () => {
+    renderWithTheme(
+      <I18nProvider lang="en">
+        <QueryClientProvider client={new QueryClient()}>
+          <ChatAppProvider value={{ app, accountKey: 'a', userId: '@me:x' }}>
+            <ContactsList />
+          </ChatAppProvider>
+        </QueryClientProvider>
+      </I18nProvider>
+    )
+    expect(await screen.findByText('No contacts yet.')).toBeTruthy()
+    fireEvent.change(screen.getByTestId('contacts-search'), {
+      target: { value: 'zz' }
+    })
+    expect(await screen.findByText('No contact matches.')).toBeTruthy()
+    expect(screen.queryByText('No contacts yet.')).toBeNull()
+  })
+})
