@@ -30,6 +30,7 @@ import { useSession } from '@/app/session'
 import { useDense } from '@/ds/Density/Density'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { SettingsList } from '@/ds/SettingsList/SettingsList'
+import { SettingHelper } from '@/ds/SettingsSection/SettingsSection'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { consentTexts, useAnalyticsConsent } from './AnalyticsConsentBar'
@@ -158,21 +159,27 @@ export function SettingsScreen(): ReactElement {
             label: t(consentTexts(analyticsConsent.scope).setting),
             icon: <Icon icon={Stats} />,
             content: (
-              <FormControlLabel
-                control={
-                  <Switch
-                    size={size}
-                    checked={analyticsConsent.choice === true}
-                    slotProps={{
-                      input: { 'data-testid': 'toggle-analytics' } as object
-                    }}
-                    onChange={(_event, checked) => {
-                      analyticsConsent.choose(checked)
-                    }}
-                  />
-                }
-                label={t(consentTexts(analyticsConsent.scope).setting)}
-              />
+              <Stack gap={1}>
+                <FormControlLabel
+                  control={
+                    <Switch
+                      size={size}
+                      checked={analyticsConsent.choice === true}
+                      slotProps={{
+                        input: { 'data-testid': 'toggle-analytics' } as object
+                      }}
+                      onChange={(_event, checked) => {
+                        analyticsConsent.choose(checked)
+                      }}
+                    />
+                  }
+                  label={t(consentTexts(analyticsConsent.scope).setting)}
+                />
+                {/* What is sent, the words of the consent bar */}
+                <SettingHelper data-testid="analytics-help">
+                  {t(consentTexts(analyticsConsent.scope).text)}
+                </SettingHelper>
+              </Stack>
             )
           }
         ]

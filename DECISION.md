@@ -5940,8 +5940,8 @@ Feedback: « New group chat » makes a room that the list then shows under
 - The section of the search for the public rooms is « Groups you can join »
   (fr « Groupes à rejoindre », in place of the mixed « Channels à
   rejoindre »).
-- The rooms of a space stay its channels (« New channel », « Channels of
-  the space »).
+- The rooms of a space stay its channels (« Channels of the space »); its
+  button « New channel » became « New group chat » (Dxxx below).
 
 ## D338. An upgraded room leads back to the history of the old one (asked by Clément, 2026-10-23, Quentin's issue #462; completes D223)
 
@@ -6311,6 +6311,163 @@ direct room « Message / Video / Search / More ».
   member count, long names) is left to the work on long names.
 - Rooms made before stay. Each can go with « Leave » in its info; no cleanup
   runs from the app.
+
+## D358. The name given to a contact in mentions, reactions, typing and the lists of people (asked by Bob, 2026-10-23; completes D302)
+
+Bob: « I renamed you, but I still see your default names in autocomplete ».
+
+- The names of D302 now also show in the « @ » suggestions, the members and
+  the profile, the call tiles, « Seen by », the reactions, « is typing » (room
+  and list), the quote of a reply, the last reply of a thread, pinned and
+  searched messages, the Activity and the identity lines. `ChatApp` applies
+  them where those use cases answer (`contactNames.ts`: `renamePeople`,
+  `renameMessage`, `renameEntries`); the reactions, the quote, the room
+  preview and the typing people now carry the user id this needs.
+- A search of people (« @ », Add members) finds the person by the name the
+  user gave, by their Matrix name (`matrixName`) and by their user id.
+- A mention pill in a received message shows the name the reader gave that
+  person (`RichText personName`); the text of the event is not rewritten.
+- Picking a person after « @ » (or « Mention » on a profile) lists them under
+  the contact name but writes their Matrix name into the message
+  (`mentionText`): a private name never reaches the other members; each
+  reader's pill shows their own name for that person (coordinator,
+  2026-10-23).
+- Bob saw two profiles of one person: opened from a group (a mention, an
+  author: `ProfilePanel`, `?user=`) it showed the Matrix name, the info of
+  the direct room the contact name. Both are
+  the « Contact info » template (D188) and every entry point already opens
+  `?user=`; the names now match. The tiles (« Send a message », « Mention »
+  outside a direct room, D197) and « Remove » (a manager, D236) differ by
+  design: aligning them is left to Bob and Clément.
+- Not yet: the system notifications and the sender names of the Media, Links
+  and Files tabs.
+
+## D359. The channels of a space are rows, as « Chats in common » (asked by Bob, 2026-10-23; updates D353)
+
+Bob, in the feedback room: the channels in « Space info » were text with an
+« Open » button, no avatar; « It should be the same type of block as the
+list of common chats. Same styles: avatar and name. Clickable. Can be opened
+without a button ».
+
+- The channels of a space are a titled card « Channels of the space » with
+  the block of « Chats in common » (`ui/ChatRows`): the room avatar (from the
+  hierarchy of the space, `SpaceChild.avatarUrl`), its name on one line, the
+  whole row opens the channel. No « Open » or « Join » button: a channel the
+  user is not in is joined, then opened, by its row. The member count is no
+  longer shown, as « Chats in common » shows none.
+- A space with no channel shows no card.
+- The Space landing card lists no channels: nothing changes there.
+## D360. The colour in « Edit » is the colour of the public page, alone (asked by Bob, clarified by Clément, 2026-10-23; updates D350)
+
+Bob, on the « Edit » of a channel: « This screen mixes two types of
+settings. Remove the section that describes the public link. »; Clément
+crossed out the title « Public page », its help and « Change the cover
+image ». Bob also asked that the colour tint the messages and be light;
+Clément settled it: the colour is the one of the public web page only, never
+a colour of the room in Chat, where every room looks the same.
+
+- **Edit**: under the switch « Public web page », one card « Colour of the
+  page », while the room has a public page, for whoever may change the
+  settings. No title, no help, no cover button: a cover set before stays on
+  the page (saving a colour keeps `cover_url`), it is no longer changed
+  from Chat.
+- **Palette**: ToM takes any `#rrggbb` in `accent_color` and has no palette
+  of its own (default `#2b6cb0`). It paints the accent behind the cover, the
+  avatar and the pressed reactions, with white text on them, and as the
+  border of the posts; the text of the posts never sits on it. So the light
+  pastels Bob asked for would be unreadable there: the dots are the colours
+  of the Drive palette on which white text keeps 4.5:1 (8 of 20), as the
+  page shows them. Lighter colours need ToM to draw dark text on them first.
+  The folders keep the whole palette (`ColorDots` takes a `palette`).
+- A colour picked before outside these dots is kept and shows no dot ticked.
+## D361. The fields of a form in a centred column of 680 px (asked by Swann, decided by Clément, 2026-10-23; updates D340)
+
+- Feedback (Swann): on a large screen « New broadcast » ran its fields and
+  its button across the whole main view, and the eye travelled from one edge
+  to the other. A column of 600 to 700 px, centred.
+- Decision (Clément): the page keeps the whole width of the main view
+  (D340): its header, its background and its lists (contacts A to Z, the
+  people of a new group or a direct message, the chats of a folder). Only
+  the fields of a form (picture, name, description, switches, choices) and
+  its buttons go in a centred column of 680 px at most (the value Swann
+  confirmed), `ds/FormColumn`;
+  « Create » ends at the right edge of that column.
+- Where: every create form of the main view (group « Create a group »,
+  feed, space, broadcast, voice) and the « New folder » / « Edit folder »
+  page (fields and Cancel / Save). Below 680 px nothing changes.
+## D362. The picture of a linked page, whole and at its shape (asked by Bob, 2026-10-23; updates D336)
+
+- Feedback: « can we have also image in preview: title, description,
+  image », showing Telegram's card of a GitHub link.
+- The card already showed `og:image` (the copy Synapse keeps, `mxc://`), but
+  asked a 640×640 crop: a wide picture (GitHub, news sites: 1.91:1) came
+  cut to its middle square, then cut again to the card.
+- Now the picture is asked whole (`scale`), on top of the card, at the shape
+  the page gives (`og:image:width`/`height`, 1.91:1 when unsaid), never
+  taller than 200 px (cover), as Slack and Telegram. The room is kept before
+  it loads.
+- The Links tab keeps its small square picture beside each link.
+- The missing picture could not be reproduced on dev (Synapse answers the
+  picture and its thumbnail): a page whose picture Synapse could not fetch
+  still shows title and description alone.
+- An encrypted room still asks nothing of the homeserver (D211).
+
+## D363. The button of a space that creates a group says « New group chat » (asked by Bob, 2026-10-23; updates D337, D170)
+
+Feedback: « New channel » on the card of a space opens the group creation
+screen; the button should name what it creates.
+
+- The button of the space card (`ui/SpaceLanding`) reads « New group chat »
+  (fr « Nouveau groupe »), the label of the Create page (`create.new.group`);
+  the key `space.newChannel` is gone.
+- « Channels of the space » keeps its name: it lists every room of the
+  space, broadcasts and voice rooms too. The broadcast and feed entries are
+  unchanged.
+## D364. A PDF opens in the viewer (asked by Bob, 2026-10-23; updates D334)
+
+- Feedback: « It would be nice to be able to view PDFs ». A PDF was a chip
+  that downloaded it.
+- Now its chip (a file icon, « Open ») opens the viewer of the images: dark,
+  full window, its name, download and close. The browser's own PDF viewer
+  shows it in a frame of the file, decrypted in an encrypted room; no
+  library added. A PDF is known by its type or its `.pdf` name.
+- Where the browser shows no PDF (`navigator.pdfViewerEnabled` false: phones),
+  the chip downloads it as before.
+- The CSP lets the app frame its own `blob:` URLs (`frame-src`): without it
+  the frame stays empty. The file is typed `application/pdf` only for this
+  frame; a download keeps its opaque type.
+- No first-page picture in the bubble; the Files tab still downloads.
+
+## D365. A contact nobody answers to never holds the Contacts list (asked by Bob, 2026-10-23)
+
+- Feedback: « I broke the contacts section — created a user with a wrong
+  matrix id and everything froze ». The id was `@twake:ssdsd.com`: right by
+  the grammar, but no homeserver answers at that domain.
+- Cause: opening the contact asks Synapse to create a direct room and
+  invite them; Synapse creates the room, then waits on the remote server
+  (136 s measured on the e2e stack) before it answers 502, leaving an empty
+  room behind. Meanwhile every row of the list was disabled.
+- Now a new direct room first asks for the person's profile: 404 (nobody)
+  or 5xx (their server cannot be reached, about 10 s) makes no room and
+  answers `unknown_user`; a hidden profile (403) still makes it. Only the
+  row being opened waits. The toast says « No account answers to … » and,
+  for a contact the user added, offers « Delete » (the edit dialog changes
+  the name only).
+- « New contact » checks the grammar of the spec (a localpart of printable
+  ASCII but « : », a host name or an IP, a port) and adds the « @ » to
+  `name:server`. It saves an id nobody holds yet; the toast says so on
+  opening.
+
+## D366. A video in the timeline plays only when the user starts it (asked by Bob, 2026-10-23; reverses the autoplay of D227)
+
+Bob heard the sound of an mp4 start by itself while he scrolled. The video of
+a message started on its own whenever it came into view (D227, muted on the
+first render only): once its sound was turned on, every scroll back to it
+played it aloud, and with `loop` it never stopped. Now a video waits, paused,
+for its play button; leaving the screen still pauses it, coming back never
+starts it. Without autoplay it is neither `muted` nor `loop`: the play button
+plays it once, with its sound. The animated images (GIFs) keep their own
+autoplay setting.
 ## Dxxx. The assistant is invited from the header of a group too (asked by Bob and Clément, 2026-10-23; updates D128, D107)
 
 - The ✦ « Invite the assistant » button of the header of a conversation

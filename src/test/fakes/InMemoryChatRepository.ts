@@ -12,7 +12,8 @@ import {
   type SaveReadReceiptsError,
   type OutgoingMessageOptions,
   type SendMessageError,
-  type SendMessageResult
+  type SendMessageResult,
+  type TypingPerson
 } from '@/application/ports/ChatRepository'
 import { type MessageSender } from '@/application/ports/MessageSender'
 import { type NotificationRules } from '@/application/ports/NotificationRules'
@@ -518,10 +519,10 @@ export class InMemoryChatRepository
 
   readonly typingNotices: { roomId: string; isTyping: boolean }[] = []
   /** Who types, per room: set by the tests. */
-  readonly typingNames = new Map<string, readonly string[]>()
+  readonly typingPeople = new Map<string, readonly TypingPerson[]>()
 
-  fetchTypingNames(roomId: string): Promise<readonly string[]> {
-    return Promise.resolve(this.typingNames.get(roomId) ?? [])
+  fetchTypingPeople(roomId: string): Promise<readonly TypingPerson[]> {
+    return Promise.resolve(this.typingPeople.get(roomId) ?? [])
   }
 
   saveTyping(roomId: string, isTyping: boolean): Promise<void> {

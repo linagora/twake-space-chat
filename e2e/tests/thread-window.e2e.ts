@@ -112,3 +112,52 @@ test('several thread windows stay open side by side, each folding on its own', a
   await expect(windows).toHaveCount(1)
   await expect(one).toHaveAttribute('data-minimized', 'true')
 })
+
+test('a video of a thread window enlarges over the whole page, and comes back to the thread', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  const room = `Window video ${stamp}`
+  const reply = `Window video reply ${stamp}`
+  await createRoom(room, `Window video root ${stamp}`, [reply])
+  await signIn(fixtures)
+  await openRoom(fixtures, room)
+  await screen
+    .getByTestId('timeline')
+    .first()
+    .getByTestId('thread-card')
+    .click({ timeout: 30_000 })
+  const threadWindow = screen.getByTestId('thread-panel')
+  await expect(threadWindow).toContainText(reply, { timeout: 30_000 })
+
+  await threadWindow
+    .getByTestId('composer-file')
+    .setInputFiles(new URL('../fixtures/clip.mp4', import.meta.url).pathname)
+  await screen
+    .getByTestId('attachment-dialog')
+    .getByTestId('composer-send')
+    .click()
+  const box = threadWindow.getByTestId('video-box')
+  await expect(box).toBeVisible({ timeout: 30_000 })
+
+  // Expanded: wider than the window it came from, not caught inside it
+  await box.hover()
+  await threadWindow.getByTestId('video-expand').click()
+  await expect(box).toHaveAttribute('data-size', 'expanded')
+  const frame = await threadWindow.boundingBox()
+  const expanded = await box.boundingBox()
+  expect(expanded!.width).toBeGreaterThan(frame!.width)
+  expect(expanded!.x).toBeGreaterThanOrEqual(0)
+  const viewport = await browser.evaluate(() => ({
+    width: window.innerWidth,
+    height: window.innerHeight
+  }))
+  // The backdrop covers the page, not the window alone
+  const backdrop = await screen.getByTestId('video-backdrop').boundingBox()
+  expect(backdrop!.width).toBe(viewport.width)
+
+  // Back in its message; the thread stays open with its replies
+  await screen.getByTestId('video-back').click()
+  await expect(box).toHaveAttribute('data-size', 'inline')
+  await expect(threadWindow).toHaveAttribute('data-minimized', 'false')
+  await expect(threadWindow.getByText(reply)).toBeVisible()
+})

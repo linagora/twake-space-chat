@@ -380,7 +380,8 @@ test('a contact renamed from the info of a direct room keeps that name there', a
     const panel = screen.getByTestId('info-panel')
     await expect(panel).toContainText('@bob:localhost', { timeout: 30_000 })
 
-    const renamed = `bob ${String(Date.now())}`
+    // Nothing in common with the Matrix name « bob »
+    const renamed = `Robert ${String(Date.now())}`
     await screen.getByTestId('info-edit').click()
     await screen.getByTestId('edit-contact-name').fill(renamed)
     await screen.getByTestId('edit-room-save').click()
@@ -394,7 +395,111 @@ test('a contact renamed from the info of a direct room keeps that name there', a
     await expect(screen.getByTestId('room-list')).toContainText(renamed, {
       timeout: 30_000
     })
+    // The « @ » suggestions show it and find it, the Matrix name too (Bob,
+    // 2026-10-23)
+    const input = screen.getByTestId('composer-input')
+    await input.fill('@rob')
+    await expect(screen.getByTestId('mention-suggestion')).toContainText(
+      renamed,
+      { timeout: 30_000 }
+    )
+    await input.fill('@bo')
+    await expect(screen.getByTestId('mention-suggestion')).toContainText(
+      renamed
+    )
+    await input.press('Enter')
+    // The Matrix name goes in the message: the given name stays private
+    await expect(input).toHaveText('bob ')
+    const stamp = String(Date.now())
+    await input.pressSequentially(`look ${stamp}`)
+    await screen.getByTestId('composer-send').click()
+    // The pill opens the one profile of a person, in the side pane (?user=),
+    // under the name given (Bob, 2026-10-23)
+    const sent = screen.getByTestId('message').filter({ hasText: stamp })
+    await sent.getByRole('link', { name: renamed }).first().click()
+    const profile = screen.getByTestId('profile-panel')
+    await expect(profile.getByRole('heading', { name: renamed })).toBeVisible({
+      timeout: 30_000
+    })
+    await expect(profile.getByTestId('profile-edit')).toBeVisible()
   } finally {
     await bobInAliceAddressBook()
   }
+})
+
+test('a contact whose Matrix id nobody holds says so and can be deleted, the list never frozen', async fixtures => {
+  const { screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await screen.getByTestId('nav-contacts').click()
+
+  // The grammar of a Matrix id is checked as typed; « name:server » gets its « @ »
+  await screen.getByTestId('contacts-add').click()
+  await screen.getByTestId('new-contact-id').fill('@мой:localhost')
+  await expect(screen.getByTestId('new-contact-save')).toBeDisabled()
+  await expect(screen.getByText(/enter an id like/i)).toBeVisible()
+  const nobody = `nobody-${String(Date.now())}`
+  await screen.getByTestId('new-contact-id').fill(`${nobody}:localhost`)
+  await screen.getByTestId('new-contact-first-name').fill('Nobody')
+  await screen.getByTestId('new-contact-save').click()
+  await expect(
+    screen.getByRole('status').filter({ hasText: /contact added/i })
+  ).toBeVisible({ timeout: 30_000 })
+
+  // Opening it: a toast within seconds, the other rows still enabled
+  await screen.getByTestId('contacts-search').fill(nobody)
+  await screen.getByTestId('contact').filter({ hasText: 'Nobody' }).click()
+  const toast = screen
+    .getByRole('status')
+    .filter({ hasText: /no account answers/i })
+  await expect(toast).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('contact').first()).toBeEnabled()
+
+  await toast.getByTestId('contacts-delete-unknown').click()
+  await expect(
+    screen.getByTestId('contact').filter({ hasText: 'Nobody' })
+  ).toHaveCount(0, { timeout: 30_000 })
+})
+
+// QA audit (2026-10-23): a highlighted id stays on one line, « no match »
+// waits for 2 letters and the answer of the directory, and the Contacts tab
+// searched says « no match », never « no contacts »
+test('a search of people highlights the id on one line and says « no match » only when nobody matches', async fixtures => {
+  const { screen } = fixtures
+  await bobInAliceAddressBook()
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await screen.getByTestId('create-room').click()
+  await screen.getByTestId('create-group').click()
+  const search = screen.getByTestId('create-people-search')
+  const noMatch = screen.getByText('No contact matches.')
+
+  // One letter asks no directory: never « nobody »
+  await search.fill('q')
+  await expect(noMatch).toHaveCount(0)
+  await search.fill('qzxwv')
+  await expect(noMatch).toBeVisible({ timeout: 30_000 })
+
+  // The id under the name, its match in the accent colour, on one line
+  await search.fill('bob:loc')
+  const bob = screen
+    .getByTestId('create-people-option')
+    .filter({ hasText: '@bob:localhost' })
+  await expect(bob.first()).toBeVisible({ timeout: 30_000 })
+  const id = bob.first().getByText('@bob:localhost', { exact: true })
+  const mark = bob.first().getByTestId('highlight').first()
+  const idBox = await id.boundingBox()
+  const markBox = await mark.boundingBox()
+  expect(Math.abs((idBox?.y ?? 0) - (markBox?.y ?? 99))).toBeLessThan(4)
+  expect(idBox?.height ?? 99).toBeLessThan(2 * (markBox?.height ?? 0))
+
+  await screen.getByTestId('nav-contacts').click()
+  await screen.getByTestId('contacts-search').fill('qzxwv')
+  await expect(screen.getByTestId('contacts')).toContainText(
+    'No contact matches.'
+  )
+  await expect(screen.getByTestId('contacts')).not.toContainText(
+    'No contacts yet.'
+  )
 })

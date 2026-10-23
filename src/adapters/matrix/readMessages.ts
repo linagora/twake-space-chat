@@ -143,6 +143,7 @@ function readQuote(event: MatrixEvent, room: Room): Message['replyTo'] {
   const senderId = quoted.getSender()
   return {
     messageId,
+    ...(senderId ? { senderId } : {}),
     senderName:
       quoted.sender?.name ?? (senderId ? displayNameOf(room, senderId) : null),
     text:
@@ -187,6 +188,7 @@ function readReactions(
         .map(reaction => {
           const sender = reaction.getSender() ?? ''
           return {
+            userId: sender,
             name: displayNameOf(room, sender),
             avatarUrl: room.getMember(sender)?.getMxcAvatarUrl() ?? null
           }
@@ -382,6 +384,7 @@ export function findLastReactionToMe(
   return reaction
     ? {
         key: reaction.getRelation()?.key ?? '',
+        senderId: reaction.getSender() ?? '',
         senderName: displayNameOf(room, reaction.getSender() ?? ''),
         sentAt: reaction.getTs()
       }
@@ -514,6 +517,7 @@ export function readRoomPreview(
     ...(!event.isRedacted() && !isUnreadable && isCallThreadRoot(event)
       ? { isCallThreadRoot: true }
       : {}),
+    senderId,
     senderName: stripBidi(event.sender?.name ?? displayNameOf(room, senderId)),
     isOwn,
     sentAt: event.getTs(),

@@ -35,14 +35,14 @@ const bob = {
   avatarUrl: null
 }
 
-const renderRow = (compact: boolean): void => {
+const renderRow = (compact: boolean, query = ''): void => {
   renderWithTheme(
     <I18nProvider lang="en">
       <QueryClientProvider client={new QueryClient()}>
         <ChatAppProvider value={{ app, accountKey: 'a', userId: '@me:x' }}>
           <DensityProvider compact={compact}>
             <List>
-              <ContactRow contact={bob} query="" isDetailed />
+              <ContactRow contact={bob} query={query} isDetailed />
             </List>
           </DensityProvider>
         </ChatAppProvider>
@@ -61,5 +61,16 @@ describe('ContactRow', () => {
     renderRow(true)
     expect(screen.queryByText('@bob:localhost')).toBeNull()
     expect(screen.getByText('bob@example.org')).toBeTruthy()
+  })
+
+  // The Stack of a line is a column: each piece of a highlight as its own
+  // child would sit on its own line (QA audit, 2026-10-23)
+  it('keeps a highlighted id on one line', () => {
+    renderRow(false, 'bob')
+    for (const mark of screen.getAllByTestId('highlight')) {
+      expect(getComputedStyle(mark.parentElement as Element).display).not.toBe(
+        'flex'
+      )
+    }
   })
 })

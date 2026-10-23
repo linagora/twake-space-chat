@@ -30,6 +30,26 @@ describe('RichText links', () => {
     ])
   })
 
+  it('shows a mention pill under the name the reader gave the person', () => {
+    render(
+      <RichText
+        html={
+          'Hi <a href="https://matrix.to/#/@ann:x">ann</a> and <a href="https://matrix.to/#/@bob:x">bob</a>'
+        }
+        text="Hi ann and bob"
+        parseLink={href => ({
+          kind: 'user',
+          userId: href.split('#/')[1] ?? ''
+        })}
+        personName={userId => (userId === '@ann:x' ? 'Annie' : undefined)}
+      />
+    )
+    expect(screen.getAllByRole('link').map(link => link.textContent)).toEqual([
+      'Annie',
+      'bob'
+    ])
+  })
+
   it('leaves a click asking for a new tab to the browser', () => {
     const onWebLinkClick = jest.fn(() => true)
     render(

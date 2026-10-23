@@ -1,5 +1,5 @@
 import { useMutation, useQueries, useQuery } from '@tanstack/react-query'
-import { useEffect, useState, type ReactElement } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactElement } from 'react'
 import {
   useLocation,
   useNavigate,
@@ -33,6 +33,7 @@ import {
 } from '@/domain/roomManagement'
 import { MAX_NAME_LENGTH } from '@/domain/text'
 import { ChatShell } from '@/ds/ChatShell/ChatShell'
+import { FormColumn } from '@/ds/FormColumn/FormColumn'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { MainColumn } from '@/ds/MainColumn/MainColumn'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
@@ -136,6 +137,9 @@ export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
   const [allowsReactions, setAllowsReactions] = useState(true)
   const isPage = kind === 'page'
   const [problem, setProblem] = useState<string | null>(null)
+  // Said under the name, never in the bubble of the browser (noValidate)
+  const [isNameMissing, setIsNameMissing] = useState(false)
+  const nameInput = useRef<HTMLInputElement>(null)
   // A new group: its people first, then its details (D187). Where the link
   // already says what it is for (a space, a name typed), only the details
   const [picked, setPicked] = useState<PickedPeople>(new Map())
@@ -228,6 +232,7 @@ export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
     },
     onMutate: () => {
       setProblem(null)
+      setIsNameMissing(false)
     },
     onSuccess: result => {
       if (!result) return
@@ -236,10 +241,14 @@ export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
         void navigate(`${prefix}/rooms/${encodeURIComponent(result.roomId)}`, {
           replace: true
         })
+      } else if (result.error === 'empty_name') {
+        setIsNameMissing(true)
+        nameInput.current?.focus()
       } else setProblem(describe(result.error))
     }
   })
 
+  const Column = kind === 'direct' ? Fragment : FormColumn
   return (
     <Stack grow data-testid="create-room-view">
       {kind === 'group' && step === 'people' ? null : (
@@ -289,13 +298,16 @@ export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
         <Stack
           grow
           component="form"
+          noValidate
           onSubmit={event => {
             event.preventDefault()
             create.mutate()
           }}
         >
           <Stack grow scroll>
-            <>
+            {/* The fields in a column of 680 px; the people of a direct
+                message are a list, the whole width (D361) */}
+            <Column>
               <Stack gap={2} padding={2}>
                 {kind === 'direct' ? (
                   <DirectPerson person={person} onPick={setPerson} />
@@ -315,7 +327,13 @@ export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
                       )}
                       value={name}
                       required
-                      helperText={lengthHint(name, MAX_NAME_LENGTH)}
+                      error={isNameMissing}
+                      helperText={
+                        isNameMissing
+                          ? t('create.nameRequired')
+                          : lengthHint(name, MAX_NAME_LENGTH)
+                      }
+                      inputRef={nameInput}
                       slotProps={{
                         htmlInput: {
                           maxLength: MAX_NAME_LENGTH,
@@ -466,17 +484,19 @@ export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
                   </Alert>
                 ) : null}
               </Stack>
-            </>
+            </Column>
           </Stack>
-          <PillButton
-            type="submit"
-            disabled={
-              create.isPending || (kind === 'direct' && person === null)
-            }
-            data-testid="create-submit"
-          >
-            {t('create.submit')}
-          </PillButton>
+          <FormColumn>
+            <PillButton
+              type="submit"
+              disabled={
+                create.isPending || (kind === 'direct' && person === null)
+              }
+              data-testid="create-submit"
+            >
+              {t('create.submit')}
+            </PillButton>
+          </FormColumn>
         </Stack>
       )}
     </Stack>

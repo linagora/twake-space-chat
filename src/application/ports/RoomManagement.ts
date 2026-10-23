@@ -27,6 +27,8 @@ export type RoomManagementError =
   | 'already_member'
   /** The suggestions listener may not join an encrypted room (D102). */
   | 'encrypted'
+  /** No account holds this Matrix id, or its server cannot be reached. */
+  | 'unknown_user'
 
 /**
  * Creating, joining, leaving rooms and managing their members and settings:

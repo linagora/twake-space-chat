@@ -430,7 +430,7 @@
     "person": "Personne (nom ou @id:serveur)",
     "name": "Nom",
     "topic": "Description",
-    "public": "Public : tout le monde sur le serveur le trouve dans Spotchat et peut le rejoindre",
+    "public": "Toute personne de ce serveur peut le trouver et le rejoindre.",
     "inSpace": "Dans l’espace",
     "noSpace": "Aucun",
     "submit": "Créer",
@@ -545,10 +545,7 @@
     "private": "Espace privé",
     "invite": "Inviter des personnes",
     "channels": "Canaux de l’espace",
-    "markRead": "Tout marquer comme lu",
-    "newChannel": "Nouveau canal",
-    "open": "Ouvrir",
-    "join": "Rejoindre"
+    "markRead": "Tout marquer comme lu"
   },
   "session": {
     "otherTabTitle": "Ouvert dans un autre onglet",
@@ -1026,6 +1023,8 @@
     "invited": "Invitation envoyée.",
     "inviteFailed": "L’invitation n’a pas pu être envoyée.",
     "openFailed": "La conversation n’a pas pu s’ouvrir.",
+    "unknownUser": "Aucun compte ne répond à %{id} : vérifiez l’identifiant, ou supprimez ce contact.",
+    "deleteContact": "Supprimer",
     "sent": "Invitations envoyées",
     "status": {
       "pending": "En attente",
@@ -1093,6 +1092,7 @@
   },
   "errors": {
     "unknown": "Une erreur est survenue.",
+    "unknown_user": "Aucun compte ne répond à cet identifiant Matrix.",
     "request_failed": "Le serveur n’a pas accepté la demande.",
     "too_large": "C’est trop volumineux pour le serveur.",
     "empty_file": "Le fichier est vide.",
@@ -1129,9 +1129,6 @@
     "forgetText": "Le salon est retiré définitivement de vos archives."
   },
   "page": {
-    "title": "Page publique",
-    "help": "Toute personne qui a le lien public, sous la description, peut lire les messages de ce canal sur le web, sans compte.",
-    "cover": "Changer l'image de couverture",
     "color": "Couleur de la page",
     "colorN": "Couleur %{n}",
     "requests": "Demandes d'abonnement",

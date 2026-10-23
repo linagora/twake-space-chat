@@ -16,6 +16,9 @@ export function describeLastMessage(
   t: ReturnType<typeof useI18n>['t'],
   lang: string
 ): Pick<RoomRowProps, 'sender' | 'preview' | 'tick' | 'media'> {
+  // A space is no conversation in Chat alone: its card no longer shows the
+  // messages of its room, nor does its row (D170)
+  if (entry.room.isSpace) return {}
   const isDirect = entry.room.kind === 'direct'
   // Someone reacted to a message of the user since: said in its place
   const reaction = entry.lastReaction

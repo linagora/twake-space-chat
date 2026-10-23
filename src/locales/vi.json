@@ -260,7 +260,7 @@
       "readsClear": "Trợ lý sẽ trở thành thành viên: nó sẽ đọc các tin nhắn gửi sau khi nó vào, để chỉ đề xuất cho bạn các hành động, như một cuộc họp. Nó không bao giờ viết ở đây.",
       "visible": "Các thành viên khác thấy nó trong danh sách, và mỗi người có thể xóa nó bất cứ lúc nào.",
       "consent": "Các thành viên khác quyết định trước: trợ lý chỉ vào khi mọi người đồng ý, và không bao giờ nếu có người từ chối.",
-      "alternative": "Nếu không có nó, « %{action} » trong menu của một tin nhắn chỉ gửi tin nhắn đó tới trợ lý của bạn.",
+      "alternative": "Nếu không có nó, “%{action}” trong menu của một tin nhắn chỉ gửi tin nhắn đó tới trợ lý của bạn.",
       "invite": "Xin sự đồng ý của họ"
     },
     "assistantConsent": {
@@ -430,7 +430,7 @@
     "person": "Người (tên hoặc @id:máy chủ)",
     "name": "Tên",
     "topic": "Mô tả",
-    "public": "Công khai: mọi người trên máy chủ tìm thấy trong Spotchat và có thể tham gia",
+    "public": "Bất kỳ ai trên máy chủ này đều có thể tìm thấy và tham gia.",
     "inSpace": "Trong không gian",
     "noSpace": "Không",
     "submit": "Tạo",
@@ -545,10 +545,7 @@
     "private": "Không gian riêng tư",
     "invite": "Mời mọi người",
     "channels": "Các kênh của không gian",
-    "markRead": "Đánh dấu tất cả đã đọc",
-    "newChannel": "Kênh mới",
-    "open": "Mở",
-    "join": "Tham gia"
+    "markRead": "Đánh dấu tất cả đã đọc"
   },
   "session": {
     "otherTabTitle": "Đang mở ở thẻ khác",
@@ -902,7 +899,7 @@
     "move": "Di chuyển",
     "open": "Mở",
     "close": "Đóng",
-    "create": "Tạo kênh « %{name} »"
+    "create": "Tạo kênh “%{name}”"
   },
   "format": {
     "toolbar": "Định dạng",
@@ -989,7 +986,7 @@
     "attach": "Đính kèm",
     "link": "Gửi liên kết",
     "failed": "Không thể mở Twake Drive hoặc không nhận được tệp. Hãy thử lại.",
-    "shortcuts": "Không thể gửi lối tắt dưới dạng tệp; hãy dùng « Gửi liên kết »."
+    "shortcuts": "Không thể gửi lối tắt dưới dạng tệp; hãy dùng “Gửi liên kết”."
   },
   "scribe": {
     "label": "Scribe",
@@ -1026,6 +1023,8 @@
     "invited": "Đã gửi lời mời.",
     "inviteFailed": "Không thể gửi lời mời.",
     "openFailed": "Không thể mở cuộc trò chuyện.",
+    "unknownUser": "Không có tài khoản nào với %{id}: hãy kiểm tra ID hoặc xóa liên hệ này.",
+    "deleteContact": "Xóa",
     "sent": "Lời mời đã gửi",
     "status": {
       "pending": "Đang chờ",
@@ -1093,6 +1092,7 @@
   },
   "errors": {
     "unknown": "Đã xảy ra lỗi.",
+    "unknown_user": "Không có tài khoản nào với Matrix ID này.",
     "request_failed": "Máy chủ không chấp nhận yêu cầu.",
     "too_large": "Nội dung quá lớn đối với máy chủ.",
     "empty_file": "Tệp trống.",
@@ -1113,7 +1113,7 @@
     "connection_failed": "Không thể kết nối máy chủ, hãy kiểm tra kết nối.",
     "not_an_image": "Tệp này không phải là hình ảnh.",
     "not_encrypted": "Cuộc trò chuyện này không được mã hóa.",
-    "unknown_command": "Lệnh này không tồn tại. Bắt đầu bằng « // » để gửi văn bản bắt đầu bằng « / ».",
+    "unknown_command": "Lệnh này không tồn tại. Bắt đầu bằng “//” để gửi văn bản bắt đầu bằng “/”.",
     "address_taken": "địa chỉ này đã được dùng",
     "invalid_color": "màu này không hợp lệ",
     "reauthentication_failed": "Danh tính của bạn chưa được xác nhận: cửa sổ đăng nhập đã bị đóng hoặc bị chặn. Hãy thử lại và cho phép cửa sổ."
@@ -1129,9 +1129,6 @@
     "forgetText": "Phòng sẽ bị xóa vĩnh viễn khỏi kho lưu trữ của bạn."
   },
   "page": {
-    "title": "Trang công khai",
-    "help": "Bất kỳ ai có liên kết công khai, bên dưới phần mô tả, đều có thể đọc các bài đăng của kênh này trên web mà không cần tài khoản.",
-    "cover": "Đổi ảnh bìa",
     "color": "Màu của trang",
     "colorN": "Màu %{n}",
     "requests": "Yêu cầu theo dõi",

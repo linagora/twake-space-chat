@@ -260,7 +260,7 @@
       "readsClear": "Ihr Assistent würde Mitglied: Er läse die Nachrichten, die nach seinem Beitritt gesendet werden, um nur Ihnen Aktionen vorzuschlagen, etwa ein Meeting. Er schreibt hier nie.",
       "visible": "Die anderen Mitglieder sehen ihn unter den Mitgliedern, und jeder von Ihnen kann ihn jederzeit entfernen.",
       "consent": "Die anderen Mitglieder entscheiden zuerst: Der Assistent tritt erst bei, wenn jedes zustimmt, und nie, wenn eines ablehnt.",
-      "alternative": "Ohne ihn sendet « %{action} » im Menü einer Nachricht nur diese Nachricht an Ihren Assistenten.",
+      "alternative": "Ohne ihn sendet „%{action}“ im Menü einer Nachricht nur diese Nachricht an Ihren Assistenten.",
       "invite": "Um ihre Zustimmung bitten"
     },
     "assistantConsent": {
@@ -430,7 +430,7 @@
     "person": "Person (Name oder @id:server)",
     "name": "Name",
     "topic": "Beschreibung",
-    "public": "Öffentlich: Alle auf dem Server finden ihn in Spotchat und können beitreten",
+    "public": "Alle auf diesem Server können ihn finden und beitreten.",
     "inSpace": "Im Bereich",
     "noSpace": "Keiner",
     "submit": "Erstellen",
@@ -545,10 +545,7 @@
     "private": "Privater Space",
     "invite": "Personen einladen",
     "channels": "Kanäle des Bereichs",
-    "markRead": "Alles als gelesen markieren",
-    "newChannel": "Neuer Kanal",
-    "open": "Öffnen",
-    "join": "Beitreten"
+    "markRead": "Alles als gelesen markieren"
   },
   "session": {
     "otherTabTitle": "In einem anderen Tab geöffnet",
@@ -989,7 +986,7 @@
     "attach": "Anhängen",
     "link": "Link senden",
     "failed": "Twake Drive konnte nicht geöffnet werden oder hat keine Datei geliefert. Versuchen Sie es erneut.",
-    "shortcuts": "Verknüpfungen können nicht als Dateien gesendet werden; verwenden Sie « Link senden »."
+    "shortcuts": "Verknüpfungen können nicht als Dateien gesendet werden; verwenden Sie „Link senden“."
   },
   "scribe": {
     "label": "Scribe",
@@ -1026,6 +1023,8 @@
     "invited": "Einladung gesendet.",
     "inviteFailed": "Die Einladung konnte nicht gesendet werden.",
     "openFailed": "Die Unterhaltung konnte nicht geöffnet werden.",
+    "unknownUser": "Kein Konto antwortet auf %{id}: prüfe die ID oder lösche diesen Kontakt.",
+    "deleteContact": "Löschen",
     "sent": "Gesendete Einladungen",
     "status": {
       "pending": "Ausstehend",
@@ -1093,6 +1092,7 @@
   },
   "errors": {
     "unknown": "Etwas ist schiefgelaufen.",
+    "unknown_user": "Kein Konto antwortet auf diese Matrix-ID.",
     "request_failed": "Der Server hat die Anfrage nicht angenommen.",
     "too_large": "Es ist zu groß für den Server.",
     "empty_file": "Die Datei ist leer.",
@@ -1113,7 +1113,7 @@
     "connection_failed": "Der Server ist nicht erreichbar, prüfen Sie Ihre Verbindung.",
     "not_an_image": "Diese Datei ist kein Bild.",
     "not_encrypted": "Diese Unterhaltung ist nicht verschlüsselt.",
-    "unknown_command": "Diesen Befehl gibt es nicht. Beginnen Sie mit « // », um einen Text zu senden, der mit « / » beginnt.",
+    "unknown_command": "Diesen Befehl gibt es nicht. Beginnen Sie mit „//“, um einen Text zu senden, der mit „/“ beginnt.",
     "address_taken": "diese Adresse ist vergeben",
     "invalid_color": "diese Farbe ist ungültig",
     "reauthentication_failed": "Ihre Identität wurde nicht bestätigt: Das Anmeldefenster wurde geschlossen oder blockiert. Versuchen Sie es erneut und lassen Sie das Fenster zu."
@@ -1129,9 +1129,6 @@
     "forgetText": "Der Raum wird endgültig aus Ihrem Archiv entfernt."
   },
   "page": {
-    "title": "Öffentliche Seite",
-    "help": "Wer den öffentlichen Link unter der Beschreibung hat, kann die Beiträge dieses Kanals im Web lesen, ohne Konto.",
-    "cover": "Titelbild ändern",
     "color": "Farbe der Seite",
     "colorN": "Farbe %{n}",
     "requests": "Anfragen zum Folgen",

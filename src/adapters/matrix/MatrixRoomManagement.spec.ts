@@ -652,6 +652,7 @@ describe('MatrixRoomManagement.saveDirectRoom', () => {
     rooms: MatrixRoomManagement
     create: jest.SpyInstance
     invite: jest.SpyInstance
+    profile: jest.SpyInstance
   } {
     const fake = createClient({
       baseUrl: 'https://matrix.twake.app',
@@ -676,7 +677,8 @@ describe('MatrixRoomManagement.saveDirectRoom', () => {
     jest.spyOn(fake, 'getAccountDataFromServer').mockResolvedValue(null)
     jest.spyOn(fake, 'setAccountData').mockResolvedValue({})
     const invite = jest.spyOn(fake, 'invite').mockResolvedValue({})
-    return { rooms: new MatrixRoomManagement(fake), create, invite }
+    const profile = jest.spyOn(fake, 'getProfileInfo').mockResolvedValue({})
+    return { rooms: new MatrixRoomManagement(fake), create, invite, profile }
   }
 
   it('reuses the room of a person not loaded yet ($LAZY), never a second one (D357)', async () => {
@@ -719,6 +721,36 @@ describe('MatrixRoomManagement.saveDirectRoom', () => {
     invite.mockRejectedValue(new Error('forbidden'))
 
     await expect(rooms.saveDirectRoom('@bob:t')).resolves.toEqual({
+      ok: true,
+      roomId: '!new:t'
+    })
+    expect(create).toHaveBeenCalled()
+  })
+
+  it.each([
+    ['nobody holds the id', 404],
+    ['its server cannot be reached', 502]
+  ])(
+    'makes no room when %s: Synapse would hold the request for minutes',
+    async (_, status) => {
+      const { rooms, create, profile } = directWithBob(null, 0)
+      profile.mockRejectedValue(
+        new MatrixError({ errcode: 'M_UNKNOWN' }, status)
+      )
+
+      await expect(rooms.saveDirectRoom('@twake:ssdsd.com')).resolves.toEqual({
+        ok: false,
+        error: 'unknown_user'
+      })
+      expect(create).not.toHaveBeenCalled()
+    }
+  )
+
+  it('still makes the room of a person whose profile is hidden (403)', async () => {
+    const { rooms, create, profile } = directWithBob(null, 0)
+    profile.mockRejectedValue(new MatrixError({ errcode: 'M_FORBIDDEN' }, 403))
+
+    await expect(rooms.saveDirectRoom('@carol:t')).resolves.toEqual({
       ok: true,
       roomId: '!new:t'
     })

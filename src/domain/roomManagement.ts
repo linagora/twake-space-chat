@@ -67,6 +67,8 @@ export type MemberRole = 'admin' | 'moderator' | 'member'
 export interface RoomMemberDetail {
   userId: string
   name: string
+  /** The Matrix name, when the user gave the person another (D302). */
+  matrixName?: string
   avatarUrl: string | null
   powerLevel: number
   role: MemberRole
@@ -346,6 +348,7 @@ export interface SpaceChild {
   roomId: string
   name: string
   topic: string | null
+  avatarUrl: string | null
   memberCount: number
   isSpace: boolean
   isJoined: boolean
@@ -439,8 +442,16 @@ export function isValidColor(color: string): boolean {
   return /^#[0-9a-f]{6}$/i.test(color)
 }
 
-/** `@name:server`, the id of a Matrix user typed by hand; null otherwise. */
+/**
+ * `@name:server`, the id of a Matrix user typed by hand; null otherwise.
+ * The grammar of the spec: a localpart of printable ASCII but « : » (the
+ * historical ids too), a host name or an IP, an optional port.
+ */
 export function parseMatrixUserId(text: string): string | null {
   const trimmed = text.trim()
-  return /^@[^:\s]+:[^\s:]+(?::\d+)?$/.test(trimmed) ? trimmed : null
+  return /^@[\x21-\x39\x3B-\x7E]+:(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(?::\d{1,5})?$/.test(
+    trimmed
+  )
+    ? trimmed
+    : null
 }

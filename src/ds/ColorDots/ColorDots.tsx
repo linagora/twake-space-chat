@@ -16,6 +16,7 @@ export function ColorDots({
   noneLabel,
   labelFor,
   onChange,
+  palette = COLORS,
   'data-testid': testId
 }: {
   /** Names the group. */
@@ -27,6 +28,8 @@ export function ColorDots({
   /** Names a dot: its place in the palette, a hex says nothing aloud. */
   labelFor: (index: number) => string
   onChange: (color: string | undefined) => void
+  /** The colours offered; the Drive palette of twake-mui by default. */
+  palette?: readonly string[]
   'data-testid'?: string
 }): ReactElement {
   // The 48 px dots of the Figma colour picker (Twake [Matrix] 37196:22613),
@@ -83,7 +86,9 @@ export function ColorDots({
       sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, p: 0.5 }}
     >
       {noneLabel === undefined ? null : dot(undefined, noneLabel, 0)}
-      {COLORS.map((color, index) => dot(color, labelFor(index + 1), index + 1))}
+      {palette.map((color, index) =>
+        dot(color, labelFor(index + 1), index + 1)
+      )}
     </Box>
   )
 }

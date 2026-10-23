@@ -718,17 +718,18 @@ test('a user sends a video and sees it play in place, with its length', async fi
     timeout: 30_000
   })
   await expect(preview.getByTestId('video-duration')).toHaveText('0:01')
-  // It plays on its own, muted and in a loop, while in view (D227)
+  // It waits for the user, loaded but paused, its sound on for the play
+  // button: being in view never starts it (D366, reverses D227)
   await expect
     .poll(() =>
       browser.evaluate(() => {
         const v = document.querySelector('[data-testid="video-preview"] video')
-        return v instanceof HTMLVideoElement
+        return v instanceof HTMLVideoElement && v.readyState >= 1
           ? [v.muted, v.loop, v.paused]
           : null
       })
     )
-    .toEqual([true, true, false])
+    .toEqual([false, false, true])
   // The upload is over: the progress bar is gone
   await expect(screen.getByTestId('upload-progress')).toBeHidden()
 
@@ -1339,7 +1340,8 @@ test('a new user creates a space and a channel, invites a contact found through 
   await screen.getByTestId('create-name').fill(`Space ${stamp}`)
   await screen.getByTestId('create-submit').click()
   await showRoomInfo(fixtures)
-  await expect(screen.getByTestId('space-channels')).toBeVisible({
+  // No channel yet: the space shows no « Channels » card
+  await expect(screen.getByTestId('info-panel')).toBeVisible({
     timeout: 30_000
   })
 

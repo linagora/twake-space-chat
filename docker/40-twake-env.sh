@@ -76,7 +76,8 @@ if [ -n "${TWAKE_DRIVE_URL:-}" ]; then
   drive_origin=$(origin "$(printf '%s' "$TWAKE_DRIVE_URL" | sed -E 's#^(https?://)[^./]*[{][^}]*[}][^./]*[.]#\1*.#')")
   connect="$connect $drive_origin $(origin "${SSO_URL:-}")"
 fi
-frame="'self'"
+# blob: the viewer of a PDF of a message, a frame of the decrypted file
+frame="'self' blob:"
 [ -n "$drive_origin" ] && frame="$frame $drive_origin"
 # Twake Mail (D65): the stack sends the intent of its composer there. Not in
 # Twake Space (/embed/), where « Send an e-mail » opens a tab

@@ -44,18 +44,21 @@ export function readLoginToken(callbackUrl: URL): string | null {
  * Exchanges the `loginToken` for a session. The device id of the previous
  * sign-in is asked again: a reload signs in silently, and a new device on
  * every reload would lose the end-to-end keys held by the crypto store and
- * ask the user to verify again.
+ * ask the user to verify again. `deviceName` names a new device; the
+ * homeserver keeps the name of a device it already has.
  */
 export async function loginWithToken(
   homeserverUrl: string,
   loginToken: string,
-  storage: DeviceIdStorage
+  storage: DeviceIdStorage,
+  deviceName?: string
 ): Promise<MatrixCredentials> {
   const knownDeviceId = storage.getItem(deviceIdStorageKey(homeserverUrl))
   const response = await createClient({ baseUrl: homeserverUrl }).loginRequest({
     type: 'm.login.token',
     token: loginToken,
-    ...(knownDeviceId !== null && { device_id: knownDeviceId })
+    ...(knownDeviceId !== null && { device_id: knownDeviceId }),
+    ...(deviceName !== undefined && { initial_device_display_name: deviceName })
   })
   storage.setItem(deviceIdStorageKey(homeserverUrl), response.device_id)
   return {

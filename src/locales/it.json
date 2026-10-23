@@ -430,7 +430,7 @@
     "person": "Persona (nome o @id:server)",
     "name": "Nome",
     "topic": "Descrizione",
-    "public": "Pubblico: chiunque sul server lo trova in Spotchat e può unirsi",
+    "public": "Chiunque su questo server può trovarlo e unirsi.",
     "inSpace": "Nello spazio",
     "noSpace": "Nessuno",
     "submit": "Crea",
@@ -545,10 +545,7 @@
     "private": "Spazio privato",
     "invite": "Invita persone",
     "channels": "Canali dello spazio",
-    "markRead": "Segna tutto come letto",
-    "newChannel": "Nuovo canale",
-    "open": "Apri",
-    "join": "Partecipa"
+    "markRead": "Segna tutto come letto"
   },
   "session": {
     "otherTabTitle": "Aperto in un’altra scheda",
@@ -1026,6 +1023,8 @@
     "invited": "Invito inviato.",
     "inviteFailed": "Impossibile inviare l’invito.",
     "openFailed": "Impossibile aprire la conversazione.",
+    "unknownUser": "Nessun account risponde a %{id}: controlla l’ID o elimina questo contatto.",
+    "deleteContact": "Elimina",
     "sent": "Inviti inviati",
     "status": {
       "pending": "In attesa",
@@ -1093,6 +1092,7 @@
   },
   "errors": {
     "unknown": "Qualcosa è andato storto.",
+    "unknown_user": "Nessun account risponde a questo ID Matrix.",
     "request_failed": "Il server non ha accettato la richiesta.",
     "too_large": "È troppo grande per il server.",
     "empty_file": "Il file è vuoto.",
@@ -1129,9 +1129,6 @@
     "forgetText": "La stanza viene rimossa definitivamente dal tuo archivio."
   },
   "page": {
-    "title": "Pagina pubblica",
-    "help": "Chiunque abbia il link pubblico, sotto la descrizione, può leggere i post di questo canale sul web, senza account.",
-    "cover": "Cambia l'immagine di copertina",
     "color": "Colore della pagina",
     "colorN": "Colore %{n}",
     "requests": "Richieste di seguire",

@@ -512,6 +512,11 @@ export class MatrixRoomManagement implements RoomManagement {
         return { ok: true, roomId: existing.roomId }
       }
     }
+    // Synapse makes the room before it invites, then waits minutes on a
+    // server that does not answer: ask for their profile first (bounded by
+    // the server), and make no room for an account nobody holds
+    const unknown = await this.#findUnknownUser(userId)
+    if (unknown) return { ok: false, error: unknown }
     try {
       const { room_id: roomId } = await this.#client.createRoom({
         is_direct: true,
@@ -525,6 +530,20 @@ export class MatrixRoomManagement implements RoomManagement {
       return { ok: true, roomId }
     } catch (error) {
       return { ok: false, error: toError(error) }
+    }
+  }
+
+  /** Null when the account answers, or hides its profile (403). */
+  async #findUnknownUser(userId: string): Promise<RoomManagementError | null> {
+    try {
+      await this.#client.getProfileInfo(userId)
+      return null
+    } catch (error) {
+      if (!(error instanceof MatrixError)) return 'request_failed'
+      // 404: no such account; 5xx: its server cannot be reached
+      return error.httpStatus === 404 || (error.httpStatus ?? 0) >= 500
+        ? 'unknown_user'
+        : null
     }
   }
 
@@ -1080,6 +1099,7 @@ export class MatrixRoomManagement implements RoomManagement {
           roomId: room.room_id,
           name: roomLabel(room),
           topic: room.topic ?? null,
+          avatarUrl: room.avatar_url ?? null,
           memberCount: room.num_joined_members,
           isSpace: room.room_type === RoomType.Space,
           isJoined:
