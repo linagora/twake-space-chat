@@ -2,7 +2,13 @@
 // panes (threads), side by side as the drafts of Gmail: each folds down to
 // its header, or closes. On a phone, the whole screen. Not modal: the
 // conversation behind stays usable. Candidate for twake-ui.
-import { type ReactElement, type ReactNode } from 'react'
+import {
+  type ReactElement,
+  type ReactNode,
+  useEffect,
+  useRef,
+  type RefObject
+} from 'react'
 
 import { Box, useTheme } from '@linagora/twake-mui'
 
@@ -13,6 +19,46 @@ import {
 } from '../ChatShell/layout'
 import { arriving, EASE_DRAWER } from '../motion'
 
+const CLEARANCE = '--composer-clearance'
+
+/**
+ * Writes on `node` the height the room's composer takes from the bottom of
+ * the page (it grows with its lines, a reply, the toolbar), so the windows
+ * stand above its send button. The composer is the first in the document: the
+ * windows come after the room.
+ */
+function useComposerClearance(node: RefObject<HTMLElement | null>): void {
+  useEffect(() => {
+    let composer: Element | null = null
+    const resizes = new ResizeObserver(update)
+    function update(): void {
+      const next = document.querySelector('[data-testid="composer"]')
+      if (next !== composer) {
+        if (composer) resizes.unobserve(composer)
+        if (next) resizes.observe(next)
+        composer = next
+      }
+      const top = composer?.getBoundingClientRect().top
+      if (top === undefined) node.current?.style.removeProperty(CLEARANCE)
+      else
+        node.current?.style.setProperty(
+          CLEARANCE,
+          `${String(Math.max(0, Math.round(window.innerHeight - top)) + 8)}px`
+        )
+    }
+    // A room opening replaces its composer
+    const changes = new MutationObserver(update)
+    changes.observe(document.body, { childList: true, subtree: true })
+    window.addEventListener('resize', update)
+    update()
+    return () => {
+      resizes.disconnect()
+      changes.disconnect()
+      window.removeEventListener('resize', update)
+    }
+  }, [node])
+}
+
 /** The windows, the first on the right, the others to its left. */
 export function FloatingWindowStack({
   children
@@ -20,13 +66,16 @@ export function FloatingWindowStack({
   children: ReactNode
 }): ReactElement {
   const theme = useTheme()
+  const stack = useRef<HTMLDivElement>(null)
+  useComposerClearance(stack)
   return (
     <Box
+      ref={stack}
       sx={{
         position: 'fixed',
         right: 16,
         // Above the composer of the room, whose send button sits bottom right
-        bottom: THREAD_WINDOW_BOTTOM_OFFSET,
+        bottom: `var(${CLEARANCE}, ${String(THREAD_WINDOW_BOTTOM_OFFSET)}px)`,
         maxWidth: 'calc(100vw - 32px)',
         display: 'flex',
         flexDirection: 'row-reverse',
@@ -93,7 +142,7 @@ export function FloatingWindow({
           : {
               width: THREAD_WINDOW_WIDTH,
               // Under the header of the room: its buttons stay in reach
-              height: `min(640px, calc(100dvh - ${String(180 + THREAD_WINDOW_BOTTOM_OFFSET)}px))`,
+              height: `min(640px, calc(100dvh - 180px - var(${CLEARANCE}, ${String(THREAD_WINDOW_BOTTOM_OFFSET)}px)))`,
               borderRadius: 3
             }),
         display: 'flex',

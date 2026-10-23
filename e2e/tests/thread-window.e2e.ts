@@ -199,4 +199,11 @@ test('the thread window, open or folded, leaves the send button of the room free
     .click()
   await expect(threadWindow).toHaveAttribute('data-minimized', 'true')
   expect(await isUncovered()).toBe(true)
+
+  // The composer grows with its lines: the windows follow
+  await composer.getByRole('textbox').fill('a\nb\nc\nd\ne\nf')
+  await expect(threadWindow).toHaveAttribute('data-minimized', 'true')
+  await expect.poll(isUncovered).toBe(true)
+  await threadWindow.getByRole('button', { name: 'Restore the thread' }).click()
+  await expect.poll(isUncovered).toBe(true)
 })
