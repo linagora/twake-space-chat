@@ -104,6 +104,28 @@ describe('holdStoreLock', () => {
     expect(onLost).toHaveBeenCalledTimes(1)
   })
 
+  it('gives the lock of the homeserver back when a later build steals the account', async () => {
+    const onLost = jest.fn()
+    await holdStoreLock(ALICE, { ifAvailable: true }, onLost)
+
+    // A later build steals the lock of the account alone
+    void navigator.locks.request(
+      `twake-chat:${ALICE.userId}`,
+      { steal: true },
+      () => new Promise(() => undefined)
+    )
+    await new Promise(resolve => setTimeout(resolve, 0))
+
+    expect(onLost).toHaveBeenCalledTimes(1)
+    expect(
+      await navigator.locks.request(
+        `twake-chat:${ALICE.homeserverUrl}`,
+        { ifAvailable: true },
+        lock => lock !== null
+      )
+    ).toBe(true)
+  })
+
   it('gives both locks back at release', async () => {
     const first = await holdStoreLock(ALICE, { ifAvailable: true }, jest.fn())
     first?.release()

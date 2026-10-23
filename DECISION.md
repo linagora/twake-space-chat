@@ -457,9 +457,9 @@ encrypted or not by the choice of whoever starts it (D-c), whatever the room.
   answers, and forgets it at sign-out.
 - Two tabs of one browser share the device and its IndexedDB keys store; two
   Rust crypto instances on one store corrupt it. A Web Lock per homeserver
-  gives the session to one tab. Another tab says so and offers « Use it
-  here », which steals the lock; the tab that lost it reloads and says the
-  same, as Element does with its « open in another window » screen.
+  (and per account, D368) gives the session to one tab. Another tab says so
+  and offers « Use it here », which steals the lock; the tab that lost it
+  reloads and says the same, as Element does with its « open in another window » screen.
 
 ### Every tab shares one client (decided by Clément, 2026-10-07)
 
@@ -6488,7 +6488,7 @@ autoplay setting.
   other items, not the blue square `Ai`.
 - Feedback: Bob could not find how to add his assistant to a group.
 
-## Dxxx. Several Matrix accounts at once, any homeserver (asked by Clément, 2026-10-23; updates D19, D72, D124, D131; reverses « Not in v1 » of the implementation plan)
+## D368. Several Matrix accounts at once, any homeserver (asked by Clément, 2026-10-23; updates D19, D124; reverses « Not in v1 » of the implementation plan)
 
 - Twake Chat holds up to 5 Matrix accounts at once, on one homeserver or
   several, each signed in by the login its homeserver offers (`/login`

@@ -58,30 +58,33 @@ export async function holdStoreLock(
   onLost: () => void
 ): Promise<Held | null> {
   let isLost = false
+  let ofServer: Held | null = null
+  let ofAccount: Held | null = null
   const lose = (): void => {
     if (isLost) return
     isLost = true
+    // A thief that takes one lock only (a later build): the other one goes
+    // too, or it would stay held by an owner that stopped
+    ofServer?.release()
+    ofAccount?.release()
     onLost()
   }
-  const ofServer = await holdLock(
+  ofServer = await holdLock(
     `twake-chat:${account.homeserverUrl}`,
     options,
     lose
   )
   if (!ofServer) return null
-  const ofAccount = await holdLock(
-    `twake-chat:${account.userId}`,
-    options,
-    lose
-  )
+  ofAccount = await holdLock(`twake-chat:${account.userId}`, options, lose)
   if (!ofAccount) {
     ofServer.release()
     return null
   }
+  const held = { ofServer, ofAccount }
   return {
     release: () => {
-      ofAccount.release()
-      ofServer.release()
+      held.ofAccount.release()
+      held.ofServer.release()
     }
   }
 }
