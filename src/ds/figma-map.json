@@ -493,6 +493,10 @@
     "status": "no-figma",
     "note": "Layout of the Notifications page of Twake [Matrix] (44121:16495)"
   },
+  "SidebarHeader": {
+    "status": "todo",
+    "note": "Candidate: the top of the sidebar of 03 PATTERNS (title, actions, Search)"
+  },
   "SettingsList": {
     "status": "todo",
     "note": "Candidate: the page ❖ List"
