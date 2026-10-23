@@ -6423,7 +6423,7 @@ screen; the button should name what it creates.
 - « Channels of the space » keeps its name: it lists every room of the
   space, broadcasts and voice rooms too. The broadcast and feed entries are
   unchanged.
-## Dxxx. A PDF opens in the viewer (asked by Bob, 2026-10-23; updates D334)
+## D364. A PDF opens in the viewer (asked by Bob, 2026-10-23; updates D334)
 
 - Feedback: « It would be nice to be able to view PDFs ». A PDF was a chip
   that downloaded it.
