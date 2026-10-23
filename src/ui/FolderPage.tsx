@@ -24,12 +24,12 @@ import {
 import { normalizeForSearch } from '@/domain/search'
 import { ColorDots } from '@/ds/ColorDots/ColorDots'
 import { IconAction } from '@/ds/IconAction/IconAction'
-import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { SearchField } from '@/ds/SearchField/SearchField'
 import {
   SettingHelper,
   SettingsSection
 } from '@/ds/SettingsSection/SettingsSection'
+import { SidebarHeader } from '@/ds/SidebarHeader/SidebarHeader'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { EmojiPickerPanel } from './EmojiPickerPanel'
@@ -177,10 +177,8 @@ export function FolderPage({
 
   return (
     <Stack grow data-testid="folder-page">
-      <PaneHeader
-        level={1}
+      <SidebarHeader
         focusKey="folder"
-        isSidebar
         title={editing === undefined ? t('folders.new') : t('folders.edit')}
         navigation={
           <IconAction

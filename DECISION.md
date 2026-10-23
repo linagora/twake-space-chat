@@ -5980,6 +5980,43 @@ Twake Drive's picker offers a shared drive as its shortcut, a `.url` file
 ## D341. The message keeps the frame of its video while it plays elsewhere (asked by Bob, 2026-10-23; updates D300)
 
 When the video of a message becomes the compact, expanded or full-screen player, its place in the message shows the frame it left on (drawn once on a canvas, never a second `<video>`), not an empty box. Back in the message, the video covers it again.
+## D342. The attachment dialog shows a frame of each video (asked by Bob, 2026-10-23; updates D264)
+
+« When I upload a video, there should be a static preview image in this
+window »: the dialog showed images only, and a video (a `.mov` screen
+recording) left it with its title and the caption field.
+
+- A video shows a frame of its first tenth of a second, from the file itself,
+  where an image shows (one large, several as squares), with the play mark
+  of the bubble it becomes. It never plays in the dialog.
+- A video the browser cannot read (no picture) shows its name and size
+  beside a camera icon.
+- The title stays on one line; a long file name ends with « … ».
+## D343. The top of the left column is the same in every tab (asked by Clément, 2026-10-23)
+
+Going from Contacts to Chat, the title, the buttons and the search moved:
+each tab drew its own top (the room list ignored the compact view, Activity
+had a larger search).
+
+- One component, `ds/SidebarHeader`, draws the title (22 px), the actions
+  (small icon buttons, or a small text button) and the search (small size)
+  of Chats, Contacts, Activity, Settings and a folder page.
+- The title row is 56 px high, 48 px in the compact view, whatever it holds:
+  the height of the header of the room beside it. The search follows 4 px
+  under it, 16 px from the sides.
+- Switching tabs keeps the title and the search at the same pixels, in both
+  densities and both themes.
+- Its action icons are outlined, as the bell and the pen of Chats: share and
+  add a contact no longer use the filled icons (asked by Bob, 2026-10-23).
+## D344. Poll texts stop at 150 characters (asked by Bob, 2026-10-23; updates D54)
+
+- The question and each answer of a new poll take 150 characters at most:
+  the fields stop there (a paste is cut), a counter « 132/150 » shows under
+  a field from 130 characters, and `readNewPoll` refuses a longer text.
+- A poll of another client with longer answers stays readable: each answer
+  shows three lines at most, cut by an ellipsis; its whole text stays the
+  name of the button and shows on hover. Feedback: answers of Lorem Ipsum
+  paragraphs grew into huge rounded blobs.
 
 ## Dxxx. Folders as in Telegram: Settings › Folders, kinds of chats, exclusions, colour (asked by Clément, 2026-10-23; updates D237, D308, D313, D318)
 

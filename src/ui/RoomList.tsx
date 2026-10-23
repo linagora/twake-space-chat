@@ -45,11 +45,11 @@ import {
   roomAvatarSize,
   type RoomRowProps
 } from '@/ds/RoomRow/RoomRow'
-import { SearchField } from '@/ds/SearchField/SearchField'
 import {
   SectionTitle,
   type SectionTitleProps
 } from '@/ds/SectionTitle/SectionTitle'
+import { SidebarHeader } from '@/ds/SidebarHeader/SidebarHeader'
 import { Stack } from '@/ds/Stack/Stack'
 import { EditSquare } from '@/ds/icons'
 import { EASE_OUT } from '@/ds/motion'
@@ -826,55 +826,57 @@ export function RoomList(): ReactElement {
 
   return (
     <>
-      <Stack direction="row" align="center" gap={1} paddingX={2} paddingY={1.5}>
-        {/* The account is in the menu of the app bar, not here */}
-        <Stack grow>
-          <Typography variant="h4" component="h1" noWrap>
-            {t('rooms.heading')}
-          </Typography>
-        </Stack>
-        {/* The bell opens Activity in the left pane, with the mentions (D182) */}
-        <IconAction
-          size="small"
-          color="primary"
-          label={t('activity.title')}
-          badge={{
-            count: mentionCount,
-            label: t('activity.mentionCount', { smart_count: mentionCount })
-          }}
-          data-testid="nav-activity"
-          onClick={() => {
-            app.tracking.trackUiAction({
-              name: 'app_frame_used',
-              target: 'activity',
-              input: 'pointer'
-            })
-            void navigate(`${createBase(pathname)}/activity`)
-          }}
-        >
-          <Icon icon={Bell} size={20} />
-        </IconAction>
-        <IconAction
-          size="small"
-          color="primary"
-          label={t('create.title')}
-          data-testid="create-room"
-          onClick={() => {
-            void navigate(createHubPath(pathname))
-          }}
-        >
-          <EditSquare width={20} height={20} fill="currentColor" aria-hidden />
-        </IconAction>
-      </Stack>
-      <Stack paddingX={2} paddingY={0.5}>
-        <SearchField
-          size="small"
-          placeholder={t('rooms.search')}
-          componentsProps={{
+      {/* The account is in the menu of the app bar, not here */}
+      <SidebarHeader
+        title={t('rooms.heading')}
+        actions={
+          <>
+            {/* The bell opens Activity in the left pane, with the mentions (D182) */}
+            <IconAction
+              size="small"
+              color="primary"
+              label={t('activity.title')}
+              badge={{
+                count: mentionCount,
+                label: t('activity.mentionCount', { smart_count: mentionCount })
+              }}
+              data-testid="nav-activity"
+              onClick={() => {
+                app.tracking.trackUiAction({
+                  name: 'app_frame_used',
+                  target: 'activity',
+                  input: 'pointer'
+                })
+                void navigate(`${createBase(pathname)}/activity`)
+              }}
+            >
+              <Icon icon={Bell} size={20} />
+            </IconAction>
+            <IconAction
+              size="small"
+              color="primary"
+              label={t('create.title')}
+              data-testid="create-room"
+              onClick={() => {
+                void navigate(createHubPath(pathname))
+              }}
+            >
+              <EditSquare
+                width={20}
+                height={20}
+                fill="currentColor"
+                aria-hidden
+              />
+            </IconAction>
+          </>
+        }
+        search={{
+          placeholder: t('rooms.search'),
+          componentsProps: {
             inputBase: { inputProps: { 'data-testid': 'room-list-search' } }
-          }}
-          value={filter}
-          onChange={event => {
+          },
+          value: filter,
+          onChange: event => {
             // Once per search, never the text typed
             if (filter === '' && event.target.value !== '') {
               app.tracking.trackUiAction({
@@ -883,12 +885,12 @@ export function RoomList(): ReactElement {
               })
             }
             setFilter(event.target.value)
-          }}
-          onClear={() => {
+          },
+          onClear: () => {
             setFilter('')
-          }}
-        />
-      </Stack>
+          }
+        }}
+      />
       <FilterChips
         label={t('rooms.views')}
         data-testid="room-view"
