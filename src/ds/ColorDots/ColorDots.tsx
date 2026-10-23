@@ -22,15 +22,16 @@ export function ColorDots({
   label: string
   /** The colour picked, or undefined for none. */
   value: string | undefined
-  /** Names the first dot, which takes the colour away. */
-  noneLabel: string
+  /** Names the first dot, which takes the colour away; no such dot without it. */
+  noneLabel?: string
   /** Names a dot: its place in the palette, a hex says nothing aloud. */
   labelFor: (index: number) => string
   onChange: (color: string | undefined) => void
   'data-testid'?: string
 }): ReactElement {
-  // 24 px at least: the target size of WCAG 2.2 AA
-  const size = useDense() ? 24 : 28
+  // The 48 px dots of the Figma colour picker (Twake [Matrix] 37196:22613),
+  // 40 px in the compact view: above the 24 px target of WCAG 2.2 AA
+  const size = useDense() ? 40 : 48
   const dot = (
     color: string | undefined,
     name: string,
@@ -52,14 +53,13 @@ export function ColorDots({
           height: size,
           borderRadius: '50%',
           flexShrink: 0,
-          color: color ? '#fff' : 'text.secondary',
+          // The picked one shows a tick, legible on light and dark dots
+          color: theme =>
+            color ? theme.palette.getContrastText(color) : 'text.secondary',
           backgroundColor: color ?? 'transparent',
-          // A ring tells the dot from the page, dark ones in the dark scheme
-          // too, and the picked one from the others
-          boxShadow: theme =>
-            isChecked
-              ? `0 0 0 2px ${theme.vars.palette.background.paper}, 0 0 0 4px ${theme.vars.palette.text.primary}`
-              : `inset 0 0 0 1px ${theme.vars.palette.divider}`,
+          // A thin ring tells the dot from the page, dark ones in the dark
+          // scheme too
+          boxShadow: theme => `inset 0 0 0 1px ${theme.vars.palette.divider}`,
           '&.Mui-focusVisible': {
             outline: '2px solid',
             outlineColor: 'primary.main',
@@ -82,7 +82,7 @@ export function ColorDots({
       data-testid={testId}
       sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, p: 0.5 }}
     >
-      {dot(undefined, noneLabel, 0)}
+      {noneLabel === undefined ? null : dot(undefined, noneLabel, 0)}
       {COLORS.map((color, index) => dot(color, labelFor(index + 1), index + 1))}
     </Box>
   )

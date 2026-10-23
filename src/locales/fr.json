@@ -1128,10 +1128,10 @@
   },
   "page": {
     "title": "Page publique",
-    "copyLink": "Copier le lien",
-    "noPublicPage": "Seule une diffusion ouverte à tous a une page web publique.",
+    "help": "Toute personne qui a le lien public, sous la description, peut lire les messages de ce canal sur le web, sans compte.",
     "cover": "Changer l'image de couverture",
     "color": "Couleur de la page",
+    "colorN": "Couleur %{n}",
     "requests": "Demandes d'abonnement",
     "approve": "Accepter",
     "refuse": "Refuser"
