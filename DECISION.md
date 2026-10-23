@@ -6018,7 +6018,7 @@ had a larger search).
   name of the button and shows on hover. Feedback: answers of Lorem Ipsum
   paragraphs grew into huge rounded blobs.
 
-## Dxxx. Ownership from « Edit »: transfer below room v12, add an owner from v12 (asked by Bob and Clément, 2026-10-23; updates D95, D249)
+## Dxxx. Ownership from « Edit »: transfer below room v12, add an owner from v12 (asked by Bob and Clément, 2026-10-23; updates D95, D248)
 
 « How do I transfer ownership of a group or channel? I couldn't find it »
 (Bob): the action of D95 lived in the « … » menu of a member, which is gone
