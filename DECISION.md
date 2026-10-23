@@ -5942,3 +5942,17 @@ Feedback: « New group chat » makes a room that the list then shows under
   rejoindre »).
 - The rooms of a space stay its channels (« New channel », « Channels of
   the space »).
+
+## Dxxx. An upgraded room leads back to the history of the old one (asked by Clément, 2026-10-23, Quentin's issue #462; completes D223)
+
+Since D223 the old room leaves the list once its replacement is joined: its
+history was out of reach.
+
+- The room reads `predecessor.room_id` of its `m.room.create`
+  (`readPredecessorRoom`, `RoomInfo.predecessor`).
+- At the start of its history, above the first message, it says « This chat
+  continues an older one » with « See older messages », which opens the old
+  room. That room opens at its end, which is its tombstone: no `?event=`, the
+  tombstone is no message the timeline could scroll to.
+- A user not in the old room gets what any link to such a room gives (D166):
+  the offer to join.
