@@ -6525,7 +6525,7 @@ taller (the zero-size backticks kept the 24 px line height of the field, which
 raised the text out of its centre while the code was on). The code card has
 8 px around it and 16 px before its text, as the code of a sent message.
 
-## Dxxx — The thread window keeps the send button free (2026-10-23)
+## D372. The thread window keeps the send button free (2026-10-23)
 
 - The floating thread windows, open or folded, sit above the room's
   composer, measured as it grows (`--composer-clearance`, 88 px until it is
