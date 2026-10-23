@@ -6112,6 +6112,6 @@ Clément keeps the block where it is, with an explanation.
   (`COLORS`), through `ds/ColorDots`, the radio group of the folder
   colours (D348), its « none » dot left out. A click saves at once. The
   value stays the hex of `accent_color` in `app.twake.chat.page_style`; a
-  colour picked before,
-  outside the palette, is kept and shows no dot ticked. No dot takes the
-  colour away: the stored format has no way to clear it.
+  colour picked before, outside the palette, is kept and shows no dot
+  ticked. No dot takes the colour away: the stored format has no way to
+  clear it.
