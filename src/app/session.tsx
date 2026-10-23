@@ -38,6 +38,7 @@ import { clearDrafts } from '@/ui/drafts'
 
 import { type AppConfig } from './config'
 import { type ChatApp } from './createChatApp'
+import { deviceDisplayName } from './deviceName'
 import { isEmbedded, signInSilently, signInWithPopup } from './embedSignIn'
 import { type MatrixServices } from './matrixSession'
 import { type SharedSessionEvent } from './matrixWorker'
@@ -310,7 +311,8 @@ async function signInWith(
     const credentials = await loginWithToken(
       config.homeserverUrl,
       loginToken,
-      localStorage
+      localStorage,
+      deviceDisplayName(navigator.userAgent)
     )
     await storePersistentSession(sessionVault, credentials)
     return await startOwnedSession(config, credentials)
