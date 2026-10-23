@@ -138,6 +138,7 @@ describe('readMessages', () => {
     expect(answer?.html).toBe('yes')
     expect(answer?.replyTo).toEqual({
       messageId: '$q',
+      senderId: PIERRE,
       senderName: PIERRE,
       text: 'lunch?'
     })
@@ -173,15 +174,15 @@ describe('readMessages', () => {
         ownReactionId: '$r2',
         // No member event in this room: the ids stand for the names
         senders: [
-          { name: PIERRE, avatarUrl: null },
-          { name: ME, avatarUrl: null }
+          { userId: PIERRE, name: PIERRE, avatarUrl: null },
+          { userId: ME, name: ME, avatarUrl: null }
         ]
       },
       {
         key: '🎉',
         count: 1,
         ownReactionId: null,
-        senders: [{ name: PIERRE, avatarUrl: null }]
+        senders: [{ userId: PIERRE, name: PIERRE, avatarUrl: null }]
       }
     ])
   })
@@ -546,6 +547,7 @@ describe('readRoomPreview', () => {
     expect(previewOf(room)).toEqual({
       kind: 'text',
       text: 'lunch\nat noon?',
+      senderId: PIERRE,
       senderName: PIERRE,
       isOwn: false,
       sentAt: 1,
@@ -919,6 +921,7 @@ describe('findLastReactionToMe', () => {
 
     expect(findLastReactionToMe(room, ME, findLastMessage(room))).toEqual({
       key: '👍',
+      senderId: PIERRE,
       senderName: PIERRE,
       sentAt: 2
     })

@@ -17,6 +17,7 @@ export interface RoomPreview {
   isCallThreadRoot?: true
   /** The text, or the caption of a file; empty when there is none. */
   text: string
+  senderId?: string
   senderName: string
   isOwn: boolean
   /** Epoch milliseconds. */
@@ -34,6 +35,7 @@ export interface RoomPreview {
  */
 export interface RoomReaction {
   key: string
+  senderId?: string
   senderName: string
   /** Epoch milliseconds. */
   sentAt: number

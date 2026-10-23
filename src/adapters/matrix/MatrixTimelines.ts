@@ -9,7 +9,8 @@ import {
 
 import {
   type FetchOlderMessagesError,
-  type RoomRequestError
+  type RoomRequestError,
+  type TypingPerson
 } from '@/application/ports/ChatRepository'
 import { type Timelines } from '@/application/ports/Timelines'
 import { type BotCommand } from '@/domain/botCommand'
@@ -139,13 +140,13 @@ export class MatrixTimelines implements Timelines {
     )
   }
 
-  fetchTypingNames(roomId: string): Promise<readonly string[]> {
+  fetchTypingPeople(roomId: string): Promise<readonly TypingPerson[]> {
     const userId = this.#client.getUserId()
     const members = this.#client.getRoom(roomId)?.getMembers() ?? []
     return Promise.resolve(
       members
         .filter(member => member.typing && member.userId !== userId)
-        .map(member => member.name)
+        .map(({ userId, name }) => ({ userId, name }))
     )
   }
 
