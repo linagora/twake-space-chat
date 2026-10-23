@@ -29,8 +29,9 @@ export function ColorDots({
   onChange: (color: string | undefined) => void
   'data-testid'?: string
 }): ReactElement {
-  // 24 px at least: the target size of WCAG 2.2 AA
-  const size = useDense() ? 24 : 28
+  // The 48 px dots of the Figma colour picker (Twake [Matrix] 37196:22613),
+  // 40 px in the compact view: above the 24 px target of WCAG 2.2 AA
+  const size = useDense() ? 40 : 48
   const dot = (
     color: string | undefined,
     name: string,
@@ -52,14 +53,13 @@ export function ColorDots({
           height: size,
           borderRadius: '50%',
           flexShrink: 0,
-          color: color ? '#fff' : 'text.secondary',
+          // The picked one shows a tick, legible on light and dark dots
+          color: theme =>
+            color ? theme.palette.getContrastText(color) : 'text.secondary',
           backgroundColor: color ?? 'transparent',
-          // A ring tells the dot from the page, dark ones in the dark scheme
-          // too, and the picked one from the others
-          boxShadow: theme =>
-            isChecked
-              ? `0 0 0 2px ${theme.vars.palette.background.paper}, 0 0 0 4px ${theme.vars.palette.text.primary}`
-              : `inset 0 0 0 1px ${theme.vars.palette.divider}`,
+          // A thin ring tells the dot from the page, dark ones in the dark
+          // scheme too
+          boxShadow: theme => `inset 0 0 0 1px ${theme.vars.palette.divider}`,
           '&.Mui-focusVisible': {
             outline: '2px solid',
             outlineColor: 'primary.main',
