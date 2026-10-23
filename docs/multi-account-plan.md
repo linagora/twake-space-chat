@@ -127,9 +127,10 @@ one run at once (D124). The lock is the only thing that must change one
 release ahead; the session and the device id can move at read time in
 Phase 2, since `session:${hs}` already gives the user id.
 
-- `holdStoreLock(account)` takes `twake-chat:${hs}` then
-  `twake-chat:${userId}`, steals both, reports a loss of either once
-  (`src/app/storeLock.ts`). Phase 3 drops the first.
+- `holdStoreLock(account)` takes `twake-chat:${hs}` shared, then
+  `twake-chat:${userId}` exclusive, reports a loss of either once
+  (`src/app/storeLock.ts`). The accounts of one homeserver share the first;
+  a build of before holds it exclusive and stays out.
 - Tests: `src/app/storeLock.spec.ts` (an older build holding the
   homeserver lock, a later one holding the account lock, steal, release).
 - DECISION.md: the multi-account entry, D19 updated.

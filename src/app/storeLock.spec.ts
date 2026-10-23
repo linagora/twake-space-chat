@@ -2,35 +2,53 @@
 import { holdStoreLock } from './storeLock'
 
 interface Holder {
+  mode: LockMode
   steal: () => void
 }
 
-/** Web Locks with `ifAvailable` and `steal`, as the store lock asks them. */
+/**
+ * Web Locks with `ifAvailable`, `steal` and the shared mode, as the store
+ * lock asks them; a request that waits is tried again.
+ */
 function fakeLocks(): Pick<LockManager, 'request'> {
-  const held = new Map<string, Holder>()
+  const held = new Map<string, Holder[]>()
   const request = (
     name: string,
     options: LockOptions,
     callback: (lock: Lock | null) => unknown
   ): Promise<unknown> => {
-    const current = held.get(name)
-    if (current && options.ifAvailable) {
-      return Promise.resolve(callback(null))
+    const mode = options.mode ?? 'exclusive'
+    const holders = held.get(name) ?? []
+    const isFree =
+      holders.length === 0 ||
+      (mode === 'shared' && holders.every(other => other.mode === 'shared'))
+    if (!isFree && !options.steal) {
+      if (options.ifAvailable) return Promise.resolve(callback(null))
+      // Waits its turn, as the browser queues it
+      return new Promise(resolve => setTimeout(resolve, 0)).then(() =>
+        request(name, options, callback)
+      )
     }
-    if (current && !options.steal) {
-      return Promise.reject(new Error('the fake does not queue'))
+    if (options.steal) {
+      holders.forEach(other => {
+        other.steal()
+      })
+      held.set(name, [])
     }
-    current?.steal()
     return new Promise((resolve, reject) => {
-      const holder = {
+      const holder: Holder = {
+        mode,
         steal: () => {
           reject(new Error('AbortError'))
         }
       }
-      held.set(name, holder)
+      held.set(name, [...(held.get(name) ?? []), holder])
       void (async () => {
-        const value: unknown = await callback({ name, mode: 'exclusive' })
-        if (held.get(name) === holder) held.delete(name)
+        const value: unknown = await callback({ name, mode })
+        held.set(
+          name,
+          (held.get(name) ?? []).filter(other => other !== holder)
+        )
         resolve(value)
       })()
     })
@@ -124,6 +142,38 @@ describe('holdStoreLock', () => {
         lock => lock !== null
       )
     ).toBe(true)
+  })
+
+  it('lets two accounts of one homeserver run side by side', async () => {
+    const onLost = jest.fn()
+    const second = { ...ALICE, userId: '@second:example' }
+
+    expect(await holdStoreLock(ALICE, { ifAvailable: true }, onLost)).not.toBe(
+      null
+    )
+    expect(
+      await holdStoreLock(second, { ifAvailable: true }, jest.fn())
+    ).not.toBe(null)
+    expect(onLost).not.toHaveBeenCalled()
+  })
+
+  it('takes the store from a build of before, which held the homeserver alone', async () => {
+    let lost = false
+    void navigator.locks
+      .request(
+        `twake-chat:${ALICE.homeserverUrl}`,
+        {},
+        () => new Promise(() => undefined)
+      )
+      .catch(() => {
+        lost = true
+      })
+
+    const held = await holdStoreLock(ALICE, { steal: true }, jest.fn())
+    await new Promise(resolve => setTimeout(resolve, 0))
+
+    expect(held).not.toBe(null)
+    expect(lost).toBe(true)
   })
 
   it('gives both locks back at release', async () => {

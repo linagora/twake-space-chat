@@ -6504,8 +6504,8 @@ autoplay setting.
 - One account on screen at a time, a switcher in the account menu; the
   others keep syncing, ringing and notifying. One call per device across
   accounts. No account in the URL.
-- Phase 1 (this entry): the lock of the keys store (D19) is two Web Locks,
-  `twake-chat:<homeserver>` then `twake-chat:<user id>`, taken and stolen
-  together (D124). A build of before holds the first alone, the builds of
-  multi-account will hold the second alone; while both kinds may run during
-  a rollout, holding both keeps each out of the other's store.
+- Phase 1 (this entry): the lock of the keys store (D19) is two Web Locks:
+  `twake-chat:<homeserver>`, shared, then `twake-chat:<user id>`,
+  exclusive. The accounts of one homeserver share the first; a build of
+  before holds it alone and exclusive, so the two kinds never open one store
+  at once during a rollout, and a steal (D124) takes it from that build.
