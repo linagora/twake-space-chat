@@ -90,16 +90,22 @@ export function ContactRow({
           secondary={
             isDetailed ? (
               <>
+                {/* One inline element per line: the column of the Stack would
+                    put each piece of the highlight on its own line */}
                 <Stack component="span">
-                  <Highlight text={contact.userId} query={query} isAccent />
+                  <span>
+                    <Highlight text={contact.userId} query={query} isAccent />
+                  </span>
                 </Stack>
                 {contact.emails[0] ? (
                   <Stack component="span">
-                    <Highlight
-                      text={contact.emails[0]}
-                      query={query}
-                      isAccent
-                    />
+                    <span>
+                      <Highlight
+                        text={contact.emails[0]}
+                        query={query}
+                        isAccent
+                      />
+                    </span>
                   </Stack>
                 ) : null}
               </>

@@ -6,6 +6,12 @@ import { normalizeForSearch } from '@/domain/search'
 import { useChatApp } from './chatAppContext'
 import { addressBookQuery } from './queries'
 
+/** The directory search of `text`, which the list waits for (D187). */
+export const contactSearchKey = (
+  accountKey: string,
+  text: string
+): readonly unknown[] => ['contacts', accountKey, text]
+
 /**
  * The people a search of the Create flow offers (D187): the address book of
  * ToM filtered by what is typed, then the directory for who it does not hold.
@@ -15,7 +21,7 @@ export function useContactChoices(query: string): Contact[] {
   const { data: book = [] } = useQuery(addressBookQuery(app, accountKey))
   const text = query.trim()
   const { data: found = [] } = useQuery({
-    queryKey: ['contacts', accountKey, text],
+    queryKey: contactSearchKey(accountKey, text),
     enabled: app.contacts.searchContacts !== null && text.length >= 2,
     queryFn: () => app.contacts.searchContacts?.(text, 'keyboard') ?? []
   })
