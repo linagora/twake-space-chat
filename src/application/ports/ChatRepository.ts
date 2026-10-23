@@ -62,6 +62,8 @@ export interface MediaContent {
   mimeType: string
 }
 
+export type MediaMethod = 'crop' | 'scale'
+
 /** What the homeserver read of a web page (its Open Graph tags). */
 export interface LinkPreview {
   title: string | null
@@ -69,6 +71,9 @@ export interface LinkPreview {
   siteName: string | null
   /** The picture of the page, kept by the homeserver (`mxc://`). */
   imageMxc: string | null
+  /** Its size as the page says (`og:image:width`/`height`), when it does. */
+  imageWidth: number | null
+  imageHeight: number | null
 }
 
 /** What goes out with the text of a message. */
@@ -84,8 +89,15 @@ export interface OutgoingMessageOptions {
 }
 
 export interface ChatRepository {
-  /** A picture (`mxc://`) at about this size, null when unavailable. */
-  fetchMedia(mxcUrl: string, size: number): Promise<MediaContent | null>
+  /**
+   * A picture (`mxc://`) at about this size, null when unavailable: cut to a
+   * square (`crop`, avatars) or whole within it (`scale`).
+   */
+  fetchMedia(
+    mxcUrl: string,
+    size: number,
+    method?: MediaMethod
+  ): Promise<MediaContent | null>
   /**
    * A web page as the homeserver previews it: the browser never calls the
    * site. Null when the server has no preview (off, unreachable, empty).

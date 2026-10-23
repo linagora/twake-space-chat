@@ -6311,3 +6311,19 @@ direct room « Message / Video / Search / More ».
   member count, long names) is left to the work on long names.
 - Rooms made before stay. Each can go with « Leave » in its info; no cleanup
   runs from the app.
+## Dxxx. The picture of a linked page, whole and at its shape (asked by Bob, 2026-10-23; updates D336)
+
+- Feedback: « can we have also image in preview: title, description,
+  image », showing Telegram's card of a GitHub link.
+- The card already showed `og:image` (the copy Synapse keeps, `mxc://`), but
+  asked a 640×640 crop: a wide picture (GitHub, news sites: 1.91:1) came
+  cut to its middle square, then cut again to the card.
+- Now the picture is asked whole (`scale`), on top of the card, at the shape
+  the page gives (`og:image:width`/`height`, 1.91:1 when unsaid), never
+  taller than 200 px (cover), as Slack and Telegram. The room is kept before
+  it loads.
+- The Links tab keeps its small square picture beside each link.
+- The missing picture could not be reproduced on dev (Synapse answers the
+  picture and its thumbnail): a page whose picture Synapse could not fetch
+  still shows title and description alone.
+- An encrypted room still asks nothing of the homeserver (D211).
