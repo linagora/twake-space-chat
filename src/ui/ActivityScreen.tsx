@@ -19,10 +19,9 @@ import { FilterChips } from '@/ds/FilterChips/FilterChips'
 import { HoverActionItem } from '@/ds/HoverActionItem/HoverActionItem'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ListRowButton } from '@/ds/ListRow/ListRow'
-import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { ResolvedMark } from '@/ds/ResolvedMark/ResolvedMark'
 import { UnreadBadge } from '@/ds/RoomRow/RoomRow'
-import { SearchField } from '@/ds/SearchField/SearchField'
+import { SidebarHeader } from '@/ds/SidebarHeader/SidebarHeader'
 import { Stack } from '@/ds/Stack/Stack'
 import { DoneAll } from '@/ds/icons'
 
@@ -105,9 +104,7 @@ export function ActivityScreen(): ReactElement {
 
   return (
     <Stack grow data-testid="activity">
-      <PaneHeader
-        isSidebar
-        level={1}
+      <SidebarHeader
         focusKey="activity"
         navigation={<BackToList />}
         title={t('activity.title')}
@@ -151,22 +148,20 @@ export function ActivityScreen(): ReactElement {
             {t('activity.markAllRead')}
           </Button>
         }
-      />
-      <Stack paddingX={2} paddingY={0.5}>
-        <SearchField
-          placeholder={t('rooms.search')}
-          value={query}
-          onChange={event => {
+        search={{
+          placeholder: t('rooms.search'),
+          value: query,
+          onChange: event => {
             setQuery(event.target.value)
-          }}
-          onClear={() => {
+          },
+          onClear: () => {
             setQuery('')
-          }}
-          componentsProps={{
+          },
+          componentsProps: {
             inputBase: { inputProps: { 'data-testid': 'activity-search' } }
-          }}
-        />
-      </Stack>
+          }
+        }}
+      />
       <FilterChips
         label={t('activity.filters')}
         data-testid="activity-filter"

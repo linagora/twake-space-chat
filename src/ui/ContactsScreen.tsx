@@ -17,8 +17,7 @@ import { parseInvitationTarget, type Contact } from '@/domain/contact'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ListRows } from '@/ds/ListRow/ListRow'
-import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
-import { SearchField } from '@/ds/SearchField/SearchField'
+import { SidebarHeader } from '@/ds/SidebarHeader/SidebarHeader'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { FramedShell } from './AppFrame'
@@ -109,9 +108,7 @@ export function ContactsList(): ReactElement {
 
   return (
     <Stack grow data-testid="contacts">
-      <PaneHeader
-        isSidebar
-        level={1}
+      <SidebarHeader
         focusKey="contacts"
         title={t('frame.contacts')}
         actions={
@@ -143,26 +140,23 @@ export function ContactsList(): ReactElement {
             ) : null}
           </>
         }
-      />
-      <Stack paddingX={2} paddingY={0.5}>
-        <SearchField
-          size="small"
-          placeholder={t('contacts.search')}
-          value={query}
-          onChange={event => {
+        search={{
+          placeholder: t('contacts.search'),
+          value: query,
+          onChange: event => {
             setQuery(event.target.value)
             setNotice(null)
-          }}
-          onClear={() => {
+          },
+          onClear: () => {
             setQuery('')
-          }}
-          componentsProps={{
+          },
+          componentsProps: {
             inputBase: {
               inputProps: { 'data-testid': 'contacts-search' }
             }
-          }}
-        />
-      </Stack>
+          }
+        }}
+      />
       <Snackbar
         open={notice !== null}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}

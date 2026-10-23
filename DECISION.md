@@ -5967,3 +5967,18 @@ Twake Drive's picker offers a shared drive as its shortcut, a `.url` file
 - Whenever one is left out, even beside files that go up, the conversation
   says « Shortcuts can't be sent as files; use « Send a link » » (D200).
 - The card of a Drive file waits for its mockup.
+
+## Dxxx. The top of the left column is the same in every tab (asked by Clément, 2026-10-23)
+
+Going from Contacts to Chat, the title, the buttons and the search moved:
+each tab drew its own top (the room list ignored the compact view, Activity
+had a larger search).
+
+- One component, `ds/SidebarHeader`, draws the title (22 px), the actions
+  (small icon buttons, or a small text button) and the search (small size)
+  of Chats, Contacts, Activity, Settings and a folder page.
+- The title row is 56 px high, 48 px in the compact view, whatever it holds:
+  the height of the header of the room beside it. The search follows 4 px
+  under it, 16 px from the sides.
+- Switching tabs keeps the title and the search at the same pixels, in both
+  densities and both themes.
