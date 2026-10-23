@@ -6487,3 +6487,9 @@ autoplay setting.
   the same outlined assistant icon of `@linagora/twake-icons`, grey as the
   other items, not the blue square `Ai`.
 - Feedback: Bob could not find how to add his assistant to a group.
+
+## Dxxx — Settings spacing: left-rooms rows, one language label, room order a section (2026-10-23)
+
+- The rows of the left rooms (D76) have 8 px above and below, so the buttons of two rows no longer touch; the buttons stay the twake-mui ones (`outlined`, `small`, no `sx`).
+- The Language field has no floating label: the section title names it (`aria-label` keeps the accessible name).
+- « Liste des discussions » is a section of its own, 16 px under the previous one, as the other sections of the Appearance page.

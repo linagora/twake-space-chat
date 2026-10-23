@@ -9,13 +9,13 @@ import {
   List,
   ListItem,
   ListItemText,
-  Stack,
   Typography
 } from '@linagora/twake-mui'
 
 import { type ArchivedRoom } from '@/domain/roomArchive'
 import { useDense } from '@/ds/Density/Density'
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { Stack } from '@/ds/Stack/Stack'
 import { SettingHelper } from '@/ds/SettingsSection/SettingsSection'
 
 import { ConfirmDialog } from './ConfirmDialog'
@@ -110,7 +110,7 @@ export function ArchiveSettings(): ReactElement {
             data-testid="archived-room"
             divider
             secondaryAction={
-              <Stack direction="row" spacing={1}>
+              <Stack direction="row" gap={1}>
                 <Button
                   variant="outlined"
                   size="small"
@@ -134,10 +134,13 @@ export function ArchiveSettings(): ReactElement {
               </Stack>
             }
           >
-            <ListItemText
-              primary={name || roomId}
-              slotProps={{ primary: { noWrap: true, title: name || roomId } }}
-            />
+            {/* Taller than the buttons beside it, so two rows never touch */}
+            <Stack paddingY={1.5}>
+              <ListItemText
+                primary={name || roomId}
+                slotProps={{ primary: { noWrap: true, title: name || roomId } }}
+              />
+            </Stack>
           </ListItem>
         ))}
       </List>
