@@ -5980,7 +5980,7 @@ Twake Drive's picker offers a shared drive as its shortcut, a `.url` file
 ## D341. The message keeps the frame of its video while it plays elsewhere (asked by Bob, 2026-10-23; updates D300)
 
 When the video of a message becomes the compact, expanded or full-screen player, its place in the message shows the frame it left on (drawn once on a canvas, never a second `<video>`), not an empty box. Back in the message, the video covers it again.
-## Dxxx. The attachment dialog shows a frame of each video (asked by Bob, 2026-10-23; updates D264)
+## D342. The attachment dialog shows a frame of each video (asked by Bob, 2026-10-23; updates D264)
 
 « When I upload a video, there should be a static preview image in this
 window »: the dialog showed images only, and a video (a `.mov` screen
