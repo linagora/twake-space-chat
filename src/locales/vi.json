@@ -1126,9 +1126,6 @@
     "forgetText": "Phòng sẽ bị xóa vĩnh viễn khỏi kho lưu trữ của bạn."
   },
   "page": {
-    "title": "Trang công khai",
-    "help": "Bất kỳ ai có liên kết công khai, bên dưới phần mô tả, đều có thể đọc các bài đăng của kênh này trên web mà không cần tài khoản.",
-    "cover": "Đổi ảnh bìa",
     "color": "Màu của trang",
     "colorN": "Màu %{n}",
     "requests": "Yêu cầu theo dõi",

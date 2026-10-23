@@ -1126,9 +1126,6 @@
     "forgetText": "La sala se elimina definitivamente de tu archivo."
   },
   "page": {
-    "title": "Página pública",
-    "help": "Cualquiera con el enlace público, bajo la descripción, puede leer las publicaciones de este canal en la web, sin cuenta.",
-    "cover": "Cambiar la imagen de portada",
     "color": "Color de la página",
     "colorN": "Color %{n}",
     "requests": "Solicitudes para seguir",

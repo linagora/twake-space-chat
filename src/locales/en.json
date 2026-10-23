@@ -1126,9 +1126,6 @@
     "forgetText": "The room is removed from your archive for good."
   },
   "page": {
-    "title": "Public page",
-    "help": "Anyone with the public link, under the description, can read the posts of this channel on the web, without an account.",
-    "cover": "Change the cover image",
     "color": "Colour of the page",
     "colorN": "Colour %{n}",
     "requests": "Requests to follow",

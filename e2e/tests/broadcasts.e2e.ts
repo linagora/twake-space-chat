@@ -106,15 +106,14 @@ test(
       { timeout: 30_000 }
     )
     // The link sits in the card of the description, with its copy; the
-    // cover and the colour moved to « Edit » (D350)
+    // colour of the page moved to « Edit » (D350)
     await expect(screen.getByTestId('page-link-copy')).toBeVisible()
     await expect(screen.getByTestId('page-color')).toHaveCount(0)
     await screen.getByTestId('info-edit').click()
-    // A line says what the page is; its colour is a dot of the palette,
-    // saved at once as the hex it always was
-    await expect(screen.getByTestId('page-style')).toContainText(
-      'without an account'
-    )
+    // Only the colour of the page (D360): no title, help or cover; a dot of
+    // the palette, saved at once as the hex it always was
+    await expect(screen.getByTestId('page-style')).toBeVisible()
+    await expect(screen.getByTestId('page-cover')).toHaveCount(0)
     await screen.getByTestId('page-color-3').click()
     await expect(screen.getByTestId('page-color-3')).toHaveAttribute(
       'aria-checked',
@@ -133,7 +132,7 @@ test(
           ).accent_color,
         { timeout: 30_000 }
       )
-      .toBe('#9E83E8')
+      .toBe('#006BD8')
     // Still picked after a reload
     await fixtures.app.open(`/rooms/${encodeURIComponent(roomId)}`)
     await showRoomInfo(fixtures)
@@ -158,7 +157,7 @@ test(
       .toBe(true)
     const html = await (await fetch(`${PAGES}/b/${slug}`)).text()
     // The colour picked in « Edit » is the accent of the page (D350)
-    expect(html.toUpperCase()).toContain('--ACCENT: #9E83E8')
+    expect(html.toUpperCase()).toContain('--ACCENT: #006BD8')
     expect(html).toContain(`<link rel="canonical" href="${PAGES}/b/${slug}">`)
     expect(html).toContain('application/ld+json')
     expect(await (await fetch(`${PAGES}/sitemap.xml`)).text()).toContain(

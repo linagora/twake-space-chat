@@ -1126,9 +1126,6 @@
     "forgetText": "Der Raum wird endgültig aus Ihrem Archiv entfernt."
   },
   "page": {
-    "title": "Öffentliche Seite",
-    "help": "Wer den öffentlichen Link unter der Beschreibung hat, kann die Beiträge dieses Kanals im Web lesen, ohne Konto.",
-    "cover": "Titelbild ändern",
     "color": "Farbe der Seite",
     "colorN": "Farbe %{n}",
     "requests": "Anfragen zum Folgen",
