@@ -1,13 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRef, useState, type ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
 
-import { Alert, Button, List, Typography } from '@linagora/twake-mui'
+import { Alert, List, Typography } from '@linagora/twake-mui'
 
 import type { Room } from '@/domain/room'
 import { type PageStyle, publicPagePath } from '@/domain/roomManagement'
 import { ColorDots } from '@/ds/ColorDots/ColorDots'
 import { useDense } from '@/ds/Density/Density'
-import { GroupLabel } from '@/ds/GroupLabel/GroupLabel'
 import { InviteRow } from '@/ds/InviteRow/InviteRow'
 import { PanelSurface } from '@/ds/PanelCard/PanelCard'
 import { SectionTitle } from '@/ds/SectionTitle/SectionTitle'
@@ -26,8 +25,8 @@ function useRoom(roomId: string): Room | undefined {
 
 /**
  * What a Broadcast adds to the info of its room (DECISION.md D90): the
- * requests to follow it. Its link is in the card of the description, its
- * cover and colour in « Edit » (D350). Null for any other room.
+ * requests to follow it. Its link is in the card of the description, the
+ * colour of its page in « Edit » (D350, Dxxx). Null for any other room.
  */
 export function PageSettings({
   roomId
@@ -116,10 +115,26 @@ function FollowRequests({ roomId }: { roomId: string }): ReactElement | null {
 }
 
 /**
- * The cover and the colour of the public page of a room, in its « Edit »
- * (D350, asked by Bob): for whoever may change the settings, while the room
- * has a public page (D178). Each choice is saved at once, as the switches
- * beside it.
+ * The colours offered for the public page: those of the Drive palette on
+ * which the white text of ToM stays legible (4.5:1, WCAG AA). ToM paints the
+ * accent behind the cover, the avatar and the pressed reactions, white text
+ * on them; the text of the posts never sits on it (Dxxx).
+ */
+export const PAGE_COLORS: readonly string[] = [
+  '#273891',
+  '#7E57E3',
+  '#006BD8',
+  '#038199',
+  '#457D6C',
+  '#B85B17',
+  '#131326',
+  '#646580'
+]
+
+/**
+ * The colour of the public page of a room, in its « Edit » (D350, Dxxx): for
+ * whoever may change the settings, while the room has a public page (D178).
+ * Saved at once, as the switches beside it.
  */
 export function PageStyleSettings({
   roomId
@@ -141,18 +156,18 @@ function PageStyleView({ roomId }: { roomId: string }): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
-  const coverInput = useRef<HTMLInputElement>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const styleKey = ['pageStyle', accountKey, roomId]
   const { data: style } = useQuery({
     queryKey: styleKey,
     queryFn: () => app.pages.fetchPageStyle(roomId)
   })
-  const save = async (
-    change: Parameters<typeof app.pages.savePageStyle>[1],
-    shown: Partial<PageStyle>
-  ): Promise<void> => {
-    const result = await app.pages.savePageStyle(roomId, change, 'pointer')
+  const save = async (accentColor: string): Promise<void> => {
+    const result = await app.pages.savePageStyle(
+      roomId,
+      { accentColor },
+      'pointer'
+    )
     setProblem(
       result.ok
         ? null
@@ -160,61 +175,26 @@ function PageStyleView({ roomId }: { roomId: string }): ReactElement {
     )
     // Shown at once: the event comes back with the next sync only
     if (result.ok && style) {
-      queryClient.setQueryData<PageStyle>(styleKey, { ...style, ...shown })
+      queryClient.setQueryData<PageStyle>(styleKey, { ...style, accentColor })
     }
   }
 
   return (
     <div data-testid="page-style">
-      <GroupLabel>{t('page.title')}</GroupLabel>
       <PanelSurface>
         <Stack paddingY={1.75} gap={1.5}>
-          <Typography variant="body2" color="text.secondary">
-            {t('page.help')}
-          </Typography>
-          <input
-            ref={coverInput}
-            type="file"
-            accept="image/*"
-            hidden
-            onChange={event => {
-              const file = event.target.files?.[0]
-              event.target.value = ''
-              if (!file) return
-              void file.arrayBuffer().then(buffer =>
-                save(
-                  {
-                    cover: {
-                      name: file.name,
-                      mimeType: file.type,
-                      data: new Uint8Array(buffer)
-                    }
-                  },
-                  {}
-                )
-              )
-            }}
-          />
-          <Stack direction="row">
-            <Button
-              size="small"
-              data-testid="page-cover"
-              onClick={() => coverInput.current?.click()}
-            >
-              {t('page.cover')}
-            </Button>
-          </Stack>
           <Typography variant="subtitle2" color="text.secondary">
             {t('page.color')}
           </Typography>
           <ColorDots
             label={t('page.color')}
             value={style?.accentColor ?? undefined}
+            palette={PAGE_COLORS}
             labelFor={index => t('page.colorN', { n: index })}
             data-testid="page-color"
             onChange={picked => {
               if (picked === undefined || picked === style?.accentColor) return
-              void save({ accentColor: picked }, { accentColor: picked })
+              void save(picked)
             }}
           />
           {problem ? (

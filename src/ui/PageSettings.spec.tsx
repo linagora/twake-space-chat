@@ -1,4 +1,5 @@
 /** @jest-environment jsdom */
+import { getContrastRatio } from '@mui/material/styles'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 
@@ -12,7 +13,7 @@ import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { chatPorts } from '@/test/fakes/chatPorts'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
-import { PageStyleSettings } from './PageSettings'
+import { PAGE_COLORS, PageStyleSettings } from './PageSettings'
 import { ChatAppProvider } from './chatAppContext'
 
 jest.mock('./useI18n', () => ({
@@ -68,7 +69,7 @@ describe('PageStyleSettings (D350)', () => {
     fireEvent.click(screen.getByTestId('page-color-3'))
 
     await waitFor(() => {
-      expect(rooms.pageStyles.get(ROOM)?.accentColor).toBe('#9E83E8')
+      expect(rooms.pageStyles.get(ROOM)?.accentColor).toBe('#006BD8')
     })
     await waitFor(() => {
       expect(
@@ -79,6 +80,20 @@ describe('PageStyleSettings (D350)', () => {
       screen.getByTestId('page-color-1').getAttribute('aria-checked')
     ).toBe('false')
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('offers only colours under which the white text of the page is legible', () => {
+    for (const color of PAGE_COLORS) {
+      expect(getContrastRatio(color, '#fff')).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  it('offers only the colour, no title, help or cover (Dxxx)', async () => {
+    setup(true)
+    await screen.findByTestId('page-color')
+    expect(screen.queryByText('page.help')).toBeNull()
+    expect(screen.queryByText('page.cover')).toBeNull()
+    expect(screen.getAllByRole('radio')).toHaveLength(PAGE_COLORS.length)
   })
 
   it('is not there for whoever may not change the settings', async () => {

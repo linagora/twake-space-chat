@@ -6311,3 +6311,27 @@ direct room « Message / Video / Search / More ».
   member count, long names) is left to the work on long names.
 - Rooms made before stay. Each can go with « Leave » in its info; no cleanup
   runs from the app.
+
+## Dxxx. The colour in « Edit » is the colour of the public page, alone (asked by Bob, clarified by Clément, 2026-10-23; updates D350)
+
+Bob, on the « Edit » of a channel: « This screen mixes two types of
+settings. Remove the section that describes the public link. »; Clément
+crossed out the title « Public page », its help and « Change the cover
+image ». Bob also asked that the colour tint the messages and be light;
+Clément settled it: the colour is the one of the public web page only, never
+a colour of the room in Chat, where every room looks the same.
+
+- **Edit**: under the switch « Public web page », one card « Colour of the
+  page », while the room has a public page, for whoever may change the
+  settings. No title, no help, no cover button: a cover set before stays on
+  the page (saving a colour keeps `cover_url`), it is no longer changed
+  from Chat.
+- **Palette**: ToM takes any `#rrggbb` in `accent_color` and has no palette
+  of its own (default `#2b6cb0`). It paints the accent behind the cover, the
+  avatar and the pressed reactions, with white text on them, and as the
+  border of the posts; the text of the posts never sits on it. So the light
+  pastels Bob asked for would be unreadable there: the dots are the colours
+  of the Drive palette on which white text keeps 4.5:1 (8 of 20), as the
+  page shows them. Lighter colours need ToM to draw dark text on them first.
+  The folders keep the whole palette (`ColorDots` takes a `palette`).
+- A colour picked before outside these dots is kept and shows no dot ticked.

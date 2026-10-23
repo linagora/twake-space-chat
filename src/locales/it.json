@@ -1128,9 +1128,6 @@
     "forgetText": "La stanza viene rimossa definitivamente dal tuo archivio."
   },
   "page": {
-    "title": "Pagina pubblica",
-    "help": "Chiunque abbia il link pubblico, sotto la descrizione, può leggere i post di questo canale sul web, senza account.",
-    "cover": "Cambia l'immagine di copertina",
     "color": "Colore della pagina",
     "colorN": "Colore %{n}",
     "requests": "Richieste di seguire",
