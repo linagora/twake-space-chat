@@ -6518,7 +6518,7 @@ autoplay setting.
   minimum height so a short page does not scroll.
 - Feedback: Clément, 2026-10-23.
 
-## Dxxx — The composer: a chip keeps the line height, the code card has room (2026-10-23)
+## D371. The composer: a chip keeps the line height, the code card has room (2026-10-23)
 
 Asked by Clément. Inline code in the composer no longer makes its line 6 px
 taller (the zero-size backticks kept the 24 px line height of the field, which
