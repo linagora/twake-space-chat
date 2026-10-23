@@ -1,3 +1,4 @@
+import { useIsFetching } from '@tanstack/react-query'
 import { type ReactElement, type ReactNode } from 'react'
 
 import { Box, type ListItemButtonProps, Typography } from '@linagora/twake-mui'
@@ -7,6 +8,8 @@ import { ListRows } from '@/ds/ListRow/ListRow'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { ContactRow } from './ContactRow'
+import { useChatApp } from './chatAppContext'
+import { contactSearchKey } from './useContactChoices'
 import { useI18n } from './useI18n'
 
 /**
@@ -34,6 +37,13 @@ export function ContactSections({
   isDetailed?: boolean
 }): ReactElement {
   const { t } = useI18n()
+  const { accountKey } = useChatApp()
+  const text = query.trim()
+  // « No match » only once the directory was asked: from 2 letters, as
+  // `useContactChoices`, and after its answer
+  const isSearching =
+    useIsFetching({ queryKey: contactSearchKey(accountKey, text) }) > 0
+  const isNoMatch = text.length >= 2 && !isSearching && contacts.length === 0
   return (
     <>
       {groupByInitial(contacts).map(({ letter, people }) => (
@@ -62,7 +72,7 @@ export function ContactSections({
           </ListRows>
         </Box>
       ))}
-      {query.trim() !== '' && contacts.length === 0 ? (
+      {isNoMatch ? (
         <Stack padding={2}>
           <Typography variant="body2" color="text.secondary">
             {t('contacts.noMatch')}
