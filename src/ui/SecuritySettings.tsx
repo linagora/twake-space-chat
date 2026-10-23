@@ -322,7 +322,7 @@ export function SecuritySettings(): ReactElement {
           <Stack direction="row">
             <Button
               color="error"
-              variant="outlined"
+              variant="text"
               data-testid="identity-reset"
               disabled={reset.isPending}
               onClick={() => {

@@ -39,6 +39,10 @@ test('a device that nothing can unlock is led to the reset of the identity', asy
   await reset.click()
 
   await expect(screen.getByTestId('identity-reset')).toBeVisible()
+  // A text button, not an outlined pill (Clément, 2026-10-23)
+  await expect(screen.getByTestId('identity-reset')).toHaveClass(
+    /MuiButton-text/
+  )
 })
 
 test('the popup of the SSO of a reset opens from the click, before the reset waits', async fixtures => {
