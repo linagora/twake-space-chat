@@ -6289,7 +6289,7 @@ direct room « Message / Video / Search / More ».
   timeline); the security of the device (above the whole screen).
 - Feedback: three bands stacked above the pinned message in a direct
   message (refused assistant, assistant at work, add to contacts).
-## Dxxx. One room with the assistant; chats in common without stray conversations (asked by Bob, 2026-10-23; updates D291)
+## D357. One room with the assistant; chats in common without stray conversations (asked by Bob, 2026-10-23; updates D291)
 
 - Feedback: the contact info of Bob's assistant listed eight « Assistant de
   bpodvalnyi » under « Chats in common », each a room of Bob and the bot.

@@ -498,7 +498,7 @@ export class MatrixRoomManagement implements RoomManagement {
       return { ok: true, roomId: existing.roomId }
     }
     // They left (an assistant does on /delete): asked back into the same
-    // room, never a second one beside it (Dxxx). A new room only when the
+    // room, never a second one beside it (D357). A new room only when the
     // invitation fails
     if (existing) {
       const back = await attempt(() =>

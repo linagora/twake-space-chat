@@ -98,7 +98,7 @@ describe('hasGifsOff', () => {
   })
 })
 
-describe('chatsInCommon (Dxxx)', () => {
+describe('chatsInCommon (D357)', () => {
   const bob = { userId: '@bob:t', name: 'Bob' }
   const me = { userId: '@me:t', name: 'Me' }
   const entry = (

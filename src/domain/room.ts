@@ -163,7 +163,7 @@ export function findSpaceGeneral(
  * first: never a direct one, nor a room of the two of them alone that is
  * empty or named after the person. That one is a conversation with them
  * another client made, or a second one made before m.direct was kept
- * (D291): it would only repeat their name (Dxxx).
+ * (D291): it would only repeat their name (D357).
  *
  * ponytail: « named after the person » is read from the name shown; a room
  * the user named after them on purpose is left out too

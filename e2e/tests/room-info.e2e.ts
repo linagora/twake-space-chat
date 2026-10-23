@@ -188,7 +188,7 @@ test('the contact info lists the chats in common and shares the contact (worksho
   const shared = `Common ${stamp}`
   await createRoom(shared, `Together ${stamp}`)
   // A room of the two of them named after bob: a stray conversation with
-  // him, as a second room with an assistant was, never listed (Dxxx)
+  // him, as a second room with an assistant was, never listed (D357)
   await createRoom('Bob', `Stray ${stamp}`)
   const roomId = await createDirectRoom('hi')
   await signIn(fixtures)

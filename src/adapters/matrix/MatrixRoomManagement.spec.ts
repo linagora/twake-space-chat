@@ -679,7 +679,7 @@ describe('MatrixRoomManagement.saveDirectRoom', () => {
     return { rooms: new MatrixRoomManagement(fake), create, invite }
   }
 
-  it('reuses the room of a person not loaded yet ($LAZY), never a second one (Dxxx)', async () => {
+  it('reuses the room of a person not loaded yet ($LAZY), never a second one (D357)', async () => {
     const { rooms, create } = directWithBob(null)
 
     await expect(rooms.saveDirectRoom('@bob:t')).resolves.toEqual({
@@ -690,7 +690,7 @@ describe('MatrixRoomManagement.saveDirectRoom', () => {
     expect(create).not.toHaveBeenCalled()
   })
 
-  it('asks a person who left back into the same room (Dxxx)', async () => {
+  it('asks a person who left back into the same room (D357)', async () => {
     const { rooms, create, invite } = directWithBob('leave', 1)
 
     // Not offered as the room with them until they are back
@@ -703,7 +703,7 @@ describe('MatrixRoomManagement.saveDirectRoom', () => {
     expect(create).not.toHaveBeenCalled()
   })
 
-  it('asks back a person whose leave is out of the sync, into the same room (Dxxx)', async () => {
+  it('asks back a person whose leave is out of the sync, into the same room (D357)', async () => {
     const { rooms, create, invite } = directWithBob(null, 1)
 
     await expect(rooms.saveDirectRoom('@bob:t')).resolves.toEqual({
