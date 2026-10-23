@@ -164,6 +164,8 @@
     "roomReplaced": "Phòng này đã được thay thế.",
     "openReplacement": "Mở phòng mới",
     "replacementFailed": "Không thể mở phòng mới.",
+    "continuesOlder": "Cuộc trò chuyện này tiếp nối một cuộc cũ hơn.",
+    "openPredecessor": "Xem tin nhắn cũ hơn",
     "dropToSend": "Thả để gửi",
     "sendingFile": "Đang gửi tệp…",
     "tooLarge": "%{name} vượt quá kích thước máy chủ chấp nhận.",

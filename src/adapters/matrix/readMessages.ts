@@ -618,6 +618,18 @@ export function readReplacementRoom(room: Room): string | null {
 }
 
 /**
+ * The room this one continues (`predecessor` of `m.room.create`), null for a
+ * room that was not created by an upgrade.
+ */
+export function readPredecessorRoom(room: Room): string | null {
+  const predecessor: unknown = liveState(room)
+    ?.getStateEvents('m.room.create', '')
+    ?.getContent().predecessor
+  const roomId = isRecord(predecessor) ? predecessor.room_id : null
+  return typeof roomId === 'string' && roomId.startsWith('!') ? roomId : null
+}
+
+/**
  * The picture of the room; a room without its own and without a name (a
  * conversation with one person) shows the picture of that person.
  */
@@ -653,6 +665,7 @@ export function readRoomInfo(
     shareAlias: isSpaceManaged(alias) ? null : alias,
     notificationLevel,
     replacedBy: readReplacementRoom(room),
+    predecessor: readPredecessorRoom(room),
     assistantConsent: readAssistantConsent(room)
   }
 }

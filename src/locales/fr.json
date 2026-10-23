@@ -164,6 +164,8 @@
     "roomReplaced": "Ce salon a été remplacé.",
     "openReplacement": "Ouvrir le nouveau salon",
     "replacementFailed": "Impossible d'ouvrir le nouveau salon.",
+    "continuesOlder": "Cette discussion fait suite à une plus ancienne.",
+    "openPredecessor": "Voir les anciens messages",
     "dropToSend": "Déposez pour envoyer",
     "sendingFile": "Envoi du fichier…",
     "tooLarge": "%{name} dépasse la taille acceptée par le serveur.",

@@ -164,6 +164,8 @@
     "roomReplaced": "Questa stanza è stata sostituita.",
     "openReplacement": "Apri la nuova stanza",
     "replacementFailed": "Impossibile aprire la nuova stanza.",
+    "continuesOlder": "Questa chat continua una precedente.",
+    "openPredecessor": "Vedi i messaggi precedenti",
     "dropToSend": "Rilascia per inviare",
     "sendingFile": "Invio del file…",
     "tooLarge": "%{name} supera la dimensione accettata dal server.",

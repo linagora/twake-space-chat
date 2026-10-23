@@ -152,6 +152,8 @@ export interface RoomInfo {
   notificationLevel: NotificationLevel
   /** The room was upgraded (`m.room.tombstone`): the id of the room that replaces it. */
   replacedBy?: string | null
+  /** The room was created by an upgrade: the room it continues (`m.room.create`). */
+  predecessor?: string | null
   /** Who asked to bring their assistant in, and who answered (D132). */
   assistantConsent?: AssistantConsent
 }

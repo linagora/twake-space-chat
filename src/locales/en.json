@@ -164,6 +164,8 @@
     "roomReplaced": "This room has been replaced.",
     "openReplacement": "Open the new room",
     "replacementFailed": "The new room could not be opened.",
+    "continuesOlder": "This chat continues an older one.",
+    "openPredecessor": "See older messages",
     "dropToSend": "Drop to send",
     "sendingFile": "Sending the file…",
     "tooLarge": "%{name} is larger than the server accepts.",

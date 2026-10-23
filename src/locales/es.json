@@ -164,6 +164,8 @@
     "roomReplaced": "Esta sala ha sido reemplazada.",
     "openReplacement": "Abrir la nueva sala",
     "replacementFailed": "No se pudo abrir la nueva sala.",
+    "continuesOlder": "Este chat continúa uno anterior.",
+    "openPredecessor": "Ver mensajes anteriores",
     "dropToSend": "Suelta para enviar",
     "sendingFile": "Enviando el archivo…",
     "tooLarge": "%{name} supera el tamaño que acepta el servidor.",
