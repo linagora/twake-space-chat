@@ -736,7 +736,8 @@ function CodeCard({
       data-testid="composer-code-card"
       sx={{
         position: 'relative',
-        mx: 0.5,
+        // Room around the card, so that it never touches the edges of the field
+        m: 1,
         border: 1,
         borderColor: 'divider',
         borderRadius: '8px',
@@ -781,8 +782,8 @@ function CodeCard({
           }
         }}
         sx={{
-          px: 1.5,
-          py: 1,
+          px: 2,
+          py: 1.5,
           pr: 5,
           fontFamily:
             'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',

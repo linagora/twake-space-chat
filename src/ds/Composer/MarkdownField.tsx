@@ -336,7 +336,9 @@ export function MarkdownField({
           position: 'absolute'
         },
         '&[aria-disabled]': { color: 'text.disabled', cursor: 'default' },
-        '& [data-tick]': { fontSize: 0 },
+        // Without a line height of zero too, the 24 px of the field would
+        // make the line with a chip 6 px taller than the others
+        '& [data-tick]': { fontSize: 0, lineHeight: 0 },
         '& code': {
           fontFamily:
             'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',

@@ -1,17 +1,19 @@
 // Local design system: what a web page is, shown under the message that
 // links it: its picture, title, description and site. Candidate for
 // twake-ui.
-import { type ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
 
-import { Box, Typography } from '@linagora/twake-mui'
+import { Box, Skeleton, Typography } from '@linagora/twake-mui'
 
 export interface LinkPreviewCardProps {
   href: string
   title: string | null
   description: string | null
   siteName: string | null
-  /** The picture of the page, as a URL an <img> can show. */
+  /** The picture of the page, as a URL an <img> can show; null while it loads. */
   imageSrc: string | null
+  /** The page has a picture, which may still be loading. */
+  hasImage?: boolean
   /** Its size, when the page says it: the room is kept before it loads. */
   imageWidth?: number | null
   imageHeight?: number | null
@@ -27,9 +29,11 @@ export function LinkPreviewCard({
   description,
   siteName,
   imageSrc,
+  hasImage = false,
   imageWidth,
   imageHeight
 }: LinkPreviewCardProps): ReactElement {
+  const [isLoaded, setIsLoaded] = useState(false)
   // The host, always: the page may say nothing of itself
   const host = (() => {
     try {
@@ -52,15 +56,10 @@ export function LinkPreviewCard({
         backgroundColor: theme.vars.palette.background.paper
       })}
     >
-      {imageSrc ? (
+      {imageSrc || hasImage ? (
         <Box
-          component="img"
-          src={imageSrc}
-          // Decorative: the title says what the page is
-          alt=""
-          data-testid="link-preview-image"
           sx={{
-            display: 'block',
+            position: 'relative',
             width: '100%',
             // Its own shape (Open Graph's 1.91:1 when unsaid), never taller
             // than IMAGE_MAX_HEIGHT
@@ -69,10 +68,38 @@ export function LinkPreviewCard({
                 ? `${String(imageWidth)} / ${String(imageHeight)}`
                 : '1.91 / 1',
             maxHeight: IMAGE_MAX_HEIGHT,
-            objectFit: 'cover',
             backgroundColor: 'action.hover'
           }}
-        />
+        >
+          {imageSrc ? (
+            <Box
+              component="img"
+              src={imageSrc}
+              // Decorative: the title says what the page is
+              alt=""
+              data-testid="link-preview-image"
+              onLoad={() => {
+                setIsLoaded(true)
+              }}
+              sx={{
+                display: 'block',
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover'
+              }}
+            />
+          ) : null}
+          {isLoaded ? null : (
+            <Skeleton
+              variant="rectangular"
+              animation="wave"
+              data-testid="link-preview-shimmer"
+              width="100%"
+              height="100%"
+              sx={{ position: 'absolute', inset: 0 }}
+            />
+          )}
+        </Box>
       ) : null}
       <Box sx={{ p: 1.5, display: 'grid', gap: 0.5 }}>
         <Typography variant="caption" color="text.secondary" noWrap>
