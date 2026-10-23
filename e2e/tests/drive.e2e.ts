@@ -115,6 +115,36 @@ test('inside Twake Space, Drive signs in through a popup and the frame stays', a
     .toBe('report.txt')
 })
 
+// Drive offers a shared drive as its shortcut, a « .url » file
+// (linagora/twake-drive#4297): Chat never sends it as a file (#245)
+const SHORTCUT_PICKER = `<!doctype html><html lang="en"><title>Drive</title><body><script>
+window.addEventListener('message', () => {
+  parent.postMessage({ type: '${INTENT}:done', document: [{
+    id: 'f3', name: 'Team.url', size: 176, mimeType: 'application/internet-shortcut',
+    downloadLink: '${DRIVE}/files/download/f3'
+  }] }, '*')
+})
+parent.postMessage({ type: '${INTENT}:ready' }, '*')
+</script></body></html>`
+
+test('a shortcut picked in Twake Drive is not sent, and the user is told to send a link', async fixtures => {
+  const { browser, screen } = fixtures
+  await routeTwakeServices(browser, SHORTCUT_PICKER)
+  const name = `Drive shortcut ${String(Date.now())}`
+  const roomId = await createRoom(name, 'Share the team drive')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await screen.getByTestId('composer-attach').click()
+  await screen.getByTestId('composer-drive').click()
+  await expect(screen.getByRole('alert')).toContainText(
+    'Shortcuts can’t be sent as files',
+    { timeout: 30_000 }
+  )
+  await expect(screen.getByTestId('attachment-dialog')).toHaveCount(0)
+  expect((await bobReadsLastContent(roomId)).body).toBe('Share the team drive')
+})
+
 // A picker that waits: it tells the dialog what each of its buttons says
 const WAITING_PICKER = `<!doctype html><html lang="en"><title>Drive</title><body><main><h1>Drive</h1>
 <button data-say="readyToUse">Ready to use</button>

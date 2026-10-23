@@ -985,7 +985,8 @@
     "open": "Add from Twake Drive",
     "attach": "Attach",
     "link": "Send a link",
-    "failed": "Twake Drive could not be opened, or gave no file. Try again."
+    "failed": "Twake Drive could not be opened, or gave no file. Try again.",
+    "shortcuts": "Shortcuts can’t be sent as files; use « Send a link »."
   },
   "scribe": {
     "label": "Scribe",

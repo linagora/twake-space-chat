@@ -985,7 +985,8 @@
     "open": "Aggiungi da Twake Drive",
     "attach": "Allega",
     "link": "Invia il link",
-    "failed": "Impossibile aprire Twake Drive o nessun file restituito. Riprova."
+    "failed": "Impossibile aprire Twake Drive o nessun file restituito. Riprova.",
+    "shortcuts": "Le scorciatoie non possono essere inviate come file; usa « Invia il link »."
   },
   "scribe": {
     "label": "Scribe",

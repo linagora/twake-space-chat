@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { waitFor } from '@testing-library/react'
 
-import { TwakeDrivePicker } from './TwakeDrivePicker'
+import { isShortcut, TwakeDrivePicker } from './TwakeDrivePicker'
 import { WorkplaceStack } from './WorkplaceStack'
 import { sso, stackAnswer, TOKEN_EXCHANGE } from './testing'
 
@@ -97,6 +97,12 @@ describe('TwakeDrivePicker.pick', () => {
           name: 'a.pdf',
           mimeType: 'application/pdf',
           downloadLink: 'https://alice.twake.app/files/downloads/x'
+        },
+        // A shared drive, offered as its shortcut (#245): never downloaded
+        {
+          name: 'Team.url',
+          mimeType: 'application/internet-shortcut',
+          downloadLink: 'https://alice.twake.app/files/downloads/shortcut'
         }
       ]
     }
@@ -134,6 +140,8 @@ describe('TwakeDrivePicker.pick', () => {
           ? picked.files.map(f => [f.name, f.type])
           : picked
       ).toEqual([['a.pdf', 'application/pdf']])
+      expect(picked?.kind === 'files' && picked.shortcuts).toBe(1)
+      expect(calls.some(c => c.url.endsWith('/shortcut'))).toBe(false)
       expect(
         calls.filter(c => c.url.endsWith('/auth/token_exchange'))
       ).toHaveLength(1)
@@ -186,5 +194,18 @@ describe('TwakeDrivePicker.pick', () => {
       global.fetch = realFetch
       create.mockRestore()
     }
+  })
+})
+
+describe('isShortcut', () => {
+  it('tells a Cozy shortcut by its type, or by its .url name', () => {
+    expect(
+      isShortcut({ name: 'Team', mimeType: 'application/internet-shortcut' })
+    ).toBe(true)
+    expect(isShortcut({ name: 'Team.URL', mimeType: null })).toBe(true)
+    expect(isShortcut({ name: 'a.pdf', mimeType: 'application/pdf' })).toBe(
+      false
+    )
+    expect(isShortcut({ name: 'url', mimeType: 'text/plain' })).toBe(false)
   })
 })

@@ -22,7 +22,8 @@ const MAX_FILE_SIZE = 50 * 1024 * 1024
  */
 export function useDrivePicker(
   roomId: string,
-  onFiles: (files: readonly File[]) => void,
+  /** The files picked, and how many shortcuts were left out (#245). */
+  onFiles: (files: readonly File[], shortcuts: number) => void,
   onLinks: (links: readonly DriveLink[]) => void,
   /** The conversation is loaded: back from the SSO, it can take files. */
   isReady: boolean
@@ -74,6 +75,11 @@ export function useDrivePicker(
         if (!picked) return picked
         const count =
           picked.kind === 'files' ? picked.files.length : picked.links.length
+        // Shortcuts alone (#245): no file, but the user hears why
+        if (picked.kind === 'files' && count === 0 && picked.shortcuts > 0) {
+          onFiles([], picked.shortcuts)
+          return picked
+        }
         if (count === 0) return picked
         app.tracking.trackUiAction({
           name: 'drive_files_picked',
@@ -82,7 +88,7 @@ export function useDrivePicker(
           as: picked.kind === 'files' ? 'attachment' : 'link',
           input: 'pointer'
         })
-        if (picked.kind === 'files') onFiles(picked.files)
+        if (picked.kind === 'files') onFiles(picked.files, picked.shortcuts)
         else onLinks(picked.links)
         return picked
       })
