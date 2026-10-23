@@ -259,7 +259,10 @@ export function ForwardDialog({
                       size={roomAvatarSize(0, isDense)}
                     />
                   </ListItemAvatar>
-                  <ListItemText primary={name} />
+                  <ListItemText
+                    primary={name}
+                    slotProps={{ primary: { noWrap: true, title: name } }}
+                  />
                 </PickRowButton>
               </ListItem>
             )
