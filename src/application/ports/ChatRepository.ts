@@ -51,7 +51,13 @@ export interface RoomListItem {
   /** A reaction to a message of the user, newer than `lastMessage`. */
   lastReaction?: RoomReaction | null
   /** The others typing in the room now. */
-  typingNames?: readonly string[]
+  typing?: readonly TypingPerson[]
+}
+
+/** Someone typing, under their Matrix name. */
+export interface TypingPerson {
+  userId: string
+  name: string
 }
 
 /** `initial`: the first sync has not answered yet, lists are not complete. */

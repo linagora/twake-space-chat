@@ -1,5 +1,7 @@
 import { type Timelines } from '@/application/ports/Timelines'
 
+import { renamePeople, type ContactNames } from './contactNames'
+
 /** How long the server shows the user as typing after one notice. */
 export const TYPING_TIMEOUT_MS = 6000
 /** One notice per this delay while the user keeps typing. */
@@ -8,9 +10,18 @@ export const TYPING_RESEND_MS = 4000
 export type FetchTypingNames = (roomId: string) => Promise<readonly string[]>
 
 export function makeFetchTypingNames(deps: {
-  timelines: Pick<Timelines, 'fetchTypingNames'>
+  timelines: Pick<Timelines, 'fetchTypingPeople'>
+  /** What the user calls their contacts (D302); none when absent. */
+  contactNames?: () => Promise<ContactNames>
 }): FetchTypingNames {
-  return roomId => deps.timelines.fetchTypingNames(roomId)
+  const { timelines, contactNames } = deps
+  return async roomId => {
+    const [people, names] = await Promise.all([
+      timelines.fetchTypingPeople(roomId),
+      contactNames?.() ?? new Map<string, string>()
+    ])
+    return renamePeople(people, names).map(({ name }) => name)
+  }
 }
 
 /**

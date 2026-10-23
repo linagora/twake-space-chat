@@ -64,7 +64,9 @@ export function AddMembersDialog({
       member =>
         !member.isInvited &&
         !member.isBot &&
-        normalizeForSearch(`${member.name} ${member.userId}`).includes(needle)
+        normalizeForSearch(
+          `${member.name} ${member.matrixName ?? ''} ${member.userId}`
+        ).includes(needle)
     )
     .map(member => ({
       userId: member.userId,
