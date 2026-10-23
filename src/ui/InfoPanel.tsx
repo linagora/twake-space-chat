@@ -554,7 +554,7 @@ export function InfoPanel({
                     }
                   ]
                 : []),
-              // Beside the description, as Telegram (Dxxx; D112, D178)
+              // Beside the description, as Telegram (D350; D112, D178)
               ...(publicLink.link
                 ? [
                     {

@@ -27,7 +27,7 @@ function useRoom(roomId: string): Room | undefined {
 /**
  * What a Broadcast adds to the info of its room (DECISION.md D90): the
  * requests to follow it. Its link is in the card of the description, its
- * cover and colour in « Edit » (Dxxx). Null for any other room.
+ * cover and colour in « Edit » (D350). Null for any other room.
  */
 export function PageSettings({
   roomId
@@ -117,7 +117,7 @@ function FollowRequests({ roomId }: { roomId: string }): ReactElement | null {
 
 /**
  * The cover and the colour of the public page of a room, in its « Edit »
- * (Dxxx, asked by Bob): for whoever may change the settings, while the room
+ * (D350, asked by Bob): for whoever may change the settings, while the room
  * has a public page (D178). Each choice is saved at once, as the switches
  * beside it.
  */

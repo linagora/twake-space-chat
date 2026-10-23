@@ -110,7 +110,7 @@
   },
   "ColorDots": {
     "status": "todo",
-    "note": "The colour of a folder (Telegram, D348) or of a public page (Dxxx), from the Drive palette of twake-mui (COLORS of ColorList); laid out as the colour picker of Twake [Matrix] 37196:22613, not drawn in Library Twake"
+    "note": "The colour of a folder (Telegram, D348) or of a public page (D350), from the Drive palette of twake-mui (COLORS of ColorList); laid out as the colour picker of Twake [Matrix] 37196:22613, not drawn in Library Twake"
   },
   "Composer": {
     "status": "no-figma",

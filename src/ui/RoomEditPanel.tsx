@@ -300,7 +300,7 @@ export function RoomEditPanel({
           <>
             <GroupLabel isHidden>{t('info.roomSettings')}</GroupLabel>
             <PanelCard sections={sections} />
-            {/* Under the switch of the public page: its cover and colour (Dxxx) */}
+            {/* Under the switch of the public page: its cover and colour (D350) */}
             <PageStyleSettings roomId={info.roomId} />
             {permissions?.canSetLevels ? (
               <div>

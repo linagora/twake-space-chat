@@ -6131,7 +6131,7 @@ folders ».
 - `ds/PillButton` (« Next », « Create »): the contained button at its own
   width (160 px at least), on the right of the foot of the pane.
 
-## Dxxx. The public link sits under the description; the cover and colour of the public page move to « Edit », the colour a dot of the palette (asked by Bob and Clément, 2026-10-23; updates D178)
+## D350. The public link sits under the description; the cover and colour of the public page move to « Edit », the colour a dot of the palette (asked by Bob and Clément, 2026-10-23; updates D178)
 
 Bob, in the info of a new Broadcast: « What's that? Do we need that? »,
 then « can we have public link next to description », then « color picker

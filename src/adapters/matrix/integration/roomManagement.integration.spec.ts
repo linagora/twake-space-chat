@@ -53,7 +53,7 @@ describe('room management on a real Synapse', () => {
     )
   })
 
-  it('saves the colour of the page in its state and reads it back (Dxxx)', async () => {
+  it('saves the colour of the page in its state and reads it back (D350)', async () => {
     expect(
       await owner.app.pages.savePageStyle(
         channelId,

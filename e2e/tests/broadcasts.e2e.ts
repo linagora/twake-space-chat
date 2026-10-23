@@ -106,7 +106,7 @@ test(
       { timeout: 30_000 }
     )
     // The link sits in the card of the description, with its copy; the
-    // cover and the colour moved to « Edit » (Dxxx)
+    // cover and the colour moved to « Edit » (D350)
     await expect(screen.getByTestId('page-link-copy')).toBeVisible()
     await expect(screen.getByTestId('page-color')).toHaveCount(0)
     await screen.getByTestId('info-edit').click()
@@ -157,7 +157,7 @@ test(
       )
       .toBe(true)
     const html = await (await fetch(`${PAGES}/b/${slug}`)).text()
-    // The colour picked in « Edit » is the accent of the page (Dxxx)
+    // The colour picked in « Edit » is the accent of the page (D350)
     expect(html.toUpperCase()).toContain('--ACCENT: #9E83E8')
     expect(html).toContain(`<link rel="canonical" href="${PAGES}/b/${slug}">`)
     expect(html).toContain('application/ld+json')
