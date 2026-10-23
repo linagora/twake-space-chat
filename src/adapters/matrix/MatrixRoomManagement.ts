@@ -1080,6 +1080,7 @@ export class MatrixRoomManagement implements RoomManagement {
           roomId: room.room_id,
           name: roomLabel(room),
           topic: room.topic ?? null,
+          avatarUrl: room.avatar_url ?? null,
           memberCount: room.num_joined_members,
           isSpace: room.room_type === RoomType.Space,
           isJoined:

@@ -225,6 +225,20 @@ test('a space opens on what it is and what to do there, not on a conversation', 
   await screen.getByTestId('space-create-channel').click()
   await expect.poll(() => browser.url()).toContain('/new/')
   expect(decodeURIComponent(await browser.url())).toContain(spaceId)
+
+  // A channel of its info opens from its row, as a chat in common: no
+  // « Open » button
+  await openRoom(fixtures, space)
+  await landing.getByTestId('space-open-info').click()
+  const channels = screen.getByTestId('space-channels')
+  await expect(channels.getByRole('button', { name: 'Open' })).toHaveCount(0)
+  await channels
+    .getByTestId('space-channel')
+    .filter({ hasText: `Chan ${stamp}` })
+    .click()
+  await expect(
+    screen.getByRole('heading', { level: 1, name: `Chan ${stamp}` })
+  ).toBeVisible({ timeout: 30_000 })
 })
 
 test('the calls of a space keep their thread under its card', async fixtures => {

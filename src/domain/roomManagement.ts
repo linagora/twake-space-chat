@@ -348,6 +348,7 @@ export interface SpaceChild {
   roomId: string
   name: string
   topic: string | null
+  avatarUrl: string | null
   memberCount: number
   isSpace: boolean
   isJoined: boolean
