@@ -603,6 +603,17 @@ export async function bobOpensCallThread(
   })
 }
 
+/** Bob sends a megolm event no device holds the session of: it stays undecryptable. */
+export async function bobSaysUndecryptable(roomId: string): Promise<string> {
+  return bobSends(roomId, 'm.room.encrypted', {
+    algorithm: 'm.megolm.v1.aes-sha2',
+    ciphertext: 'AwgAEnA',
+    device_id: 'NOSUCHDEVICE',
+    sender_key: 'nosuchsenderkey',
+    session_id: 'nosuchsession'
+  })
+}
+
 /** Bob reacts to a message with `key`. */
 export async function bobReacts(
   roomId: string,

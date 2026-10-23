@@ -3,7 +3,14 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
-import { aliceSays, bobReacts, bobSays, createRoom } from './rooms'
+import {
+  alicePins,
+  aliceSays,
+  bobReacts,
+  bobSays,
+  bobSaysUndecryptable,
+  createRoom
+} from './rooms'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -126,5 +133,49 @@ test('a bubble keeps its box when hovered, with many reactions and a short text'
         before
       )
     }
+  }
+})
+
+test('an undecryptable pinned message with many reactions keeps its bubble and its reactions when hovered', async fixtures => {
+  const { browser, screen } = fixtures
+  const name = `Unreadable ${String(Date.now())}`
+  const roomId = await createRoom(name, 'First')
+  const locked = await bobSaysUndecryptable(roomId)
+  for (const key of [
+    '😀',
+    '😮',
+    '👍',
+    '❤️',
+    '🎉',
+    '🔥',
+    '👀',
+    '🙏',
+    '😂',
+    '💯'
+  ])
+    await bobReacts(roomId, locked, key)
+  await alicePins(roomId, [locked])
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const message = screen
+    .getByTestId('message-hover')
+    .filter({ has: screen.getByTestId('undecryptable') })
+  await expect(message).toBeVisible({ timeout: 30_000 })
+  const boxes = (): string[] =>
+    [
+      ...document.querySelectorAll(
+        '[data-testid="message-bubble"], [data-testid="reactions"]'
+      )
+    ].map(element => {
+      const box = element.getBoundingClientRect()
+      return `${String(Math.round(box.left))},${String(Math.round(box.top))},${String(Math.round(box.width))}x${String(Math.round(box.height))}`
+    })
+  for (const width of [1280, 900, 800, 700, 560]) {
+    await browser.setViewport({ width, height: 720 })
+    await browser.mouse.move(0, 0)
+    const before = await browser.evaluate(boxes)
+    await message.hover()
+    await expect(message.getByTestId('message-more')).toBeVisible()
+    expect(await browser.evaluate(boxes), `${String(width)} px`).toEqual(before)
   }
 })
