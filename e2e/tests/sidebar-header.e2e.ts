@@ -6,7 +6,7 @@ import { signIn } from './flows'
 
 type Box = { x: number; y: number; width: number; height: number } | null
 
-// The top of the left column is one component in every tab (Dxxx): going
+// The top of the left column is one component in every tab (D343): going
 // from Contacts to Chat moves neither the title nor the search, in either
 // density
 test('the title and the search keep their place between Contacts and Chat', async fixtures => {

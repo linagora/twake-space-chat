@@ -5992,7 +5992,7 @@ recording) left it with its title and the caption field.
 - A video the browser cannot read (no picture) shows its name and size
   beside a camera icon.
 - The title stays on one line; a long file name ends with « … ».
-## Dxxx. The top of the left column is the same in every tab (asked by Clément, 2026-10-23)
+## D343. The top of the left column is the same in every tab (asked by Clément, 2026-10-23)
 
 Going from Contacts to Chat, the title, the buttons and the search moved:
 each tab drew its own top (the room list ignored the compact view, Activity
