@@ -181,11 +181,11 @@ export class MatrixRoomListReader implements RoomList {
               : null,
             // ponytail: every member of every room on each refresh; read the
             // typing event itself if large rooms show up in the profiles
-            typingNames: room
+            typing: room
               ? room
                   .getMembers()
                   .filter(member => member.typing && member.userId !== userId)
-                  .map(member => member.name)
+                  .map(member => ({ userId: member.userId, name: member.name }))
               : []
           }
         })

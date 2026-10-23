@@ -67,6 +67,8 @@ export type MemberRole = 'admin' | 'moderator' | 'member'
 export interface RoomMemberDetail {
   userId: string
   name: string
+  /** The Matrix name, when the user gave the person another (D302). */
+  matrixName?: string
   avatarUrl: string | null
   powerLevel: number
   role: MemberRole

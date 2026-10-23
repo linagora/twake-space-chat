@@ -380,7 +380,8 @@ test('a contact renamed from the info of a direct room keeps that name there', a
     const panel = screen.getByTestId('info-panel')
     await expect(panel).toContainText('@bob:localhost', { timeout: 30_000 })
 
-    const renamed = `bob ${String(Date.now())}`
+    // Nothing in common with the Matrix name « bob »
+    const renamed = `Robert ${String(Date.now())}`
     await screen.getByTestId('info-edit').click()
     await screen.getByTestId('edit-contact-name').fill(renamed)
     await screen.getByTestId('edit-room-save').click()
@@ -394,6 +395,33 @@ test('a contact renamed from the info of a direct room keeps that name there', a
     await expect(screen.getByTestId('room-list')).toContainText(renamed, {
       timeout: 30_000
     })
+    // The « @ » suggestions show it and find it, the Matrix name too (Bob,
+    // 2026-10-23)
+    const input = screen.getByTestId('composer-input')
+    await input.fill('@rob')
+    await expect(screen.getByTestId('mention-suggestion')).toContainText(
+      renamed,
+      { timeout: 30_000 }
+    )
+    await input.fill('@bo')
+    await expect(screen.getByTestId('mention-suggestion')).toContainText(
+      renamed
+    )
+    await input.press('Enter')
+    // The Matrix name goes in the message: the given name stays private
+    await expect(input).toHaveText('bob ')
+    const stamp = String(Date.now())
+    await input.pressSequentially(`look ${stamp}`)
+    await screen.getByTestId('composer-send').click()
+    // The pill opens the one profile of a person, in the side pane (?user=),
+    // under the name given (Bob, 2026-10-23)
+    const sent = screen.getByTestId('message').filter({ hasText: stamp })
+    await sent.getByRole('link', { name: renamed }).first().click()
+    const profile = screen.getByTestId('profile-panel')
+    await expect(profile.getByRole('heading', { name: renamed })).toBeVisible({
+      timeout: 30_000
+    })
+    await expect(profile.getByTestId('profile-edit')).toBeVisible()
   } finally {
     await bobInAliceAddressBook()
   }

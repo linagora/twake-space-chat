@@ -25,6 +25,11 @@ export interface RichTextProps {
   highlight?: string
   /** A click on a link to a person (a mention pill), with their Matrix id. */
   onUserLinkClick?: (userId: string) => void
+  /**
+   * The name the reader gave a person: their pills show it in place of the
+   * text the sender wrote; undefined keeps that text. Needs `parseLink`.
+   */
+  personName?: (userId: string) => string | undefined
   /** A click on a link to a room or a message, with their Matrix ids. */
   onRoomLinkClick?: (roomId: string, eventId: string | null) => void
   /** What a href points at, ids decoded; no link opens here when absent. */
@@ -107,6 +112,28 @@ function PhoneLink({
   )
 }
 
+/** The pills of the people the reader named, under those names. */
+function renamePills(
+  html: string,
+  parseLink: RichTextProps['parseLink'],
+  personName: RichTextProps['personName']
+): string {
+  if (!parseLink || !personName || !html.includes('<a')) return html
+  // A template parses without running or loading anything
+  const template = document.createElement('template')
+  template.innerHTML = html
+  let isRenamed = false
+  for (const link of template.content.querySelectorAll('a[href]')) {
+    const target = parseLink(link.getAttribute('href') ?? '')
+    const name = target?.kind === 'user' ? personName(target.userId) : undefined
+    if (name && link.textContent !== name) {
+      link.textContent = name
+      isRenamed = true
+    }
+  }
+  return isRenamed ? template.innerHTML : html
+}
+
 /** A click that asks for a new tab or window: always left to the browser. */
 const modifiedClick = (event: MouseEvent): boolean =>
   event.button !== 0 ||
@@ -135,6 +162,7 @@ export function RichText({
   text,
   highlight,
   onUserLinkClick,
+  personName,
   onRoomLinkClick,
   parseLink,
   onWebLinkClick,
@@ -237,7 +265,9 @@ export function RichText({
   return (
     <Box
       ref={formatted}
-      dangerouslySetInnerHTML={{ __html: sanitizeMessageHtml(html) }}
+      dangerouslySetInnerHTML={{
+        __html: renamePills(sanitizeMessageHtml(html), parseLink, personName)
+      }}
       onClick={onClick}
       sx={theme => ({
         ...(highlight && {

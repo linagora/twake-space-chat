@@ -85,6 +85,7 @@ export function readActivity(
               roomId: room.roomId,
               roomName: room.name,
               key: reaction.getRelation()?.key ?? '',
+              senderId: sender,
               senderName: displayNameOf(room, sender),
               reactedAt: reaction.getTs(),
               message: toMessage(event, room, userId, null)

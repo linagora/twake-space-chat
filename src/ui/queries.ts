@@ -231,6 +231,13 @@ export const callQuery = (app: ChatApp, accountKey: string, roomId: string) =>
       }
   })
 
+/** User id to the name the user gave that contact (D302). */
+export const contactNamesQuery = (app: ChatApp, accountKey: string) =>
+  queryOptions({
+    queryKey: ['contactNames', accountKey],
+    queryFn: () => app.contacts.fetchContactNames()
+  })
+
 export const membersQuery = (
   app: ChatApp,
   accountKey: string,
