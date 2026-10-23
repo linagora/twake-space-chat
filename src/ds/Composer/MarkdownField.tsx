@@ -14,6 +14,7 @@ import {
 
 import { Box, useTheme } from '@linagora/twake-mui'
 
+import { useDense } from '@/ds/Density/Density'
 import { rem } from '@/ds/rem'
 
 /** What the composer reads and moves in a field: a textarea, or this one. */
@@ -185,6 +186,7 @@ export function MarkdownField({
   testId: string
 }): ReactElement {
   const theme = useTheme()
+  const isDense = useDense()
   const ref = useRef<HTMLDivElement>(null)
   const composing = useRef(false)
   const onSelectRef = useRef(onSelect)
@@ -358,8 +360,9 @@ export function MarkdownField({
         fontSize: rem(17),
         fontWeight: 500,
         lineHeight: rem(24),
-        py: '6px',
-        minHeight: 36,
+        // Compact (D328): 4 px less above and below
+        py: isDense ? '2px' : '6px',
+        minHeight: isDense ? 28 : 36,
         ...(isHidden && { display: 'none' })
       }}
     />

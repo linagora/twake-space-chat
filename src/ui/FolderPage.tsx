@@ -23,7 +23,9 @@ import {
 } from '@/domain/folders'
 import { normalizeForSearch } from '@/domain/search'
 import { ColorDots } from '@/ds/ColorDots/ColorDots'
+import { useDense } from '@/ds/Density/Density'
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { SearchField } from '@/ds/SearchField/SearchField'
 import {
   SettingHelper,
@@ -60,6 +62,7 @@ export function FolderPage({
   onClose: () => void
 }): ReactElement {
   const { t } = useI18n()
+  const isDense = useDense()
   const { app } = useChatApp()
   const current = folders.find(folder => folder.name === editing)
   const [name, setName] = useState(editing ?? '')
@@ -308,7 +311,7 @@ export function FolderPage({
             />
           </SettingsSection>
         </Stack>
-        <List data-testid="folder-rooms">
+        <List dense={isDense} data-testid="folder-rooms">
           {choices.map(entry => {
             const isExcluded = !picked.has(entry.room.id) && isOfKind(entry)
             return (
@@ -326,7 +329,7 @@ export function FolderPage({
                   <PersonAvatar
                     name={entry.room.name}
                     mxcUrl={entry.room.avatarUrl ?? null}
-                    size={40}
+                    size={roomAvatarSize(0, isDense)}
                   />
                   <Stack grow>
                     <Typography variant="body1" noWrap>

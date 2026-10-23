@@ -14,6 +14,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { type ArchivedRoom } from '@/domain/roomArchive'
+import { useDense } from '@/ds/Density/Density'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { SettingHelper } from '@/ds/SettingsSection/SettingsSection'
 
@@ -29,6 +30,7 @@ import { useI18n } from './useI18n'
  */
 export function ArchiveSettings(): ReactElement {
   const { t } = useI18n()
+  const isDense = useDense()
   const { app, accountKey } = useChatApp()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -91,7 +93,12 @@ export function ArchiveSettings(): ReactElement {
           {problem}
         </Alert>
       ) : null}
-      <List ref={listRef} tabIndex={-1} data-testid="archive-list">
+      <List
+        dense={isDense}
+        ref={listRef}
+        tabIndex={-1}
+        data-testid="archive-list"
+      >
         {rooms.length === 0 ? (
           <Typography color="text.secondary" component="li">
             {t('archive.empty')}

@@ -105,6 +105,13 @@ test('a user creates an encrypted group: add people, then create a group', async
   await expect(screen.getByTestId('create-people-count')).toContainText('0')
   await options.nth(0).click()
   await expect(screen.getByTestId('create-people-picked')).toHaveCount(1)
+  // « Next » at its own width, not across the pane (Bob, 2026-10-23)
+  const next = await screen.getByTestId('create-group-next').boundingBox()
+  const step = await screen.getByTestId('create-group-people').boundingBox()
+  expect(next?.width ?? 0).toBeLessThan((step?.width ?? 0) / 2)
+  // The id and the e-mail stay grey, even for someone online
+  const firstLine = options.nth(0).locator('.MuiListItemText-secondary')
+  await expect(firstLine).not.toHaveCSS('color', 'rgb(10, 132, 255)')
   await screen.getByTestId('create-group-next').click()
 
   // Step 2: encrypted and public exclude each other
@@ -130,6 +137,35 @@ test('a user creates an encrypted group: add people, then create a group', async
     'End-to-end encrypted messages',
     { timeout: 30_000 }
   )
+})
+
+test('in Compact the people of « Add people » shrink as the room list (D349)', async fixtures => {
+  const { screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  const option = screen.getByTestId('create-people-option').first()
+  const rowHeight = async (): Promise<number> => {
+    await screen.getByTestId('create-room').click()
+    await screen.getByTestId('create-group').click()
+    await expect(option).toBeVisible({ timeout: 30_000 })
+    const height = (await option.boundingBox())?.height ?? 0
+    await screen.getByTestId('create-cancel').click()
+    return height
+  }
+  const comfortable = await rowHeight()
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await screen.getByTestId('density-compact').click()
+  await screen.getByTestId('nav-chat').click()
+  // 32 px avatar and one line under the name, never under a 24 px target
+  const compact = await rowHeight()
+  expect(compact).toBeLessThan(comfortable)
+  expect(compact).toBeGreaterThanOrEqual(24)
+
+  // Back to the defaults for the tests that follow in this browser
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await screen.getByTestId('density-comfortable').click()
 })
 
 test('a contact of the Create page opens the direct conversation with them', async fixtures => {

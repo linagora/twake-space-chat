@@ -34,12 +34,14 @@ import {
   type RoomMemberDetail,
   type RoomPermissions as Permissions
 } from '@/domain/roomManagement'
+import { useDense } from '@/ds/Density/Density'
 import { DetailPage } from '@/ds/DetailPage/DetailPage'
 import { FabDock } from '@/ds/FabDock/FabDock'
 import { GroupLabel } from '@/ds/GroupLabel/GroupLabel'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { MenuButton } from '@/ds/MenuButton/MenuButton'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
+import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { SearchField } from '@/ds/SearchField/SearchField'
 import { Stack } from '@/ds/Stack/Stack'
 import { ExpandMore } from '@/ds/icons'
@@ -155,6 +157,8 @@ export function RoomPermissions({
   const { t } = useI18n()
   const { app, accountKey, userId } = useChatApp()
   const apply = useApplyRole(roomId)
+  // The avatars of the room list, Comfortable or Compact (D328)
+  const isDense = useDense()
   const [query, setQuery] = useState('')
   const [isAdding, setIsAdding] = useState(false)
   const [promoting, setPromoting] = useState<RoomMemberDetail | null>(null)
@@ -226,14 +230,14 @@ export function RoomPermissions({
           {problem}
         </Alert>
       ) : null}
-      <List>
+      <List dense={isDense}>
         {shown.map(member => (
           <ListItem key={member.userId} divider data-testid="permission-row">
             <Stack direction="row" align="center" gap={2} grow>
               <PersonAvatar
                 name={member.name}
                 mxcUrl={member.avatarUrl}
-                size={40}
+                size={roomAvatarSize(0, isDense)}
               />
               <Stack grow>
                 <Typography variant="body1" noWrap>

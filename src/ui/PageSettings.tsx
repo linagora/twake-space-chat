@@ -5,6 +5,7 @@ import { Alert, Button, List, TextField, Typography } from '@linagora/twake-mui'
 
 import type { Room } from '@/domain/room'
 import { publicPagePath } from '@/domain/roomManagement'
+import { useDense } from '@/ds/Density/Density'
 import { InviteRow } from '@/ds/InviteRow/InviteRow'
 import { SectionTitle } from '@/ds/SectionTitle/SectionTitle'
 import { Stack } from '@/ds/Stack/Stack'
@@ -52,6 +53,7 @@ function PageSettingsView({
   hasPublicPage: boolean
 }): ReactElement {
   const { t } = useI18n()
+  const isDense = useDense()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   const coverInput = useRef<HTMLInputElement>(null)
@@ -203,7 +205,7 @@ function PageSettingsView({
       {requests.length > 0 ? (
         <>
           <SectionTitle>{t('page.requests')}</SectionTitle>
-          <List disablePadding data-testid="follow-requests">
+          <List dense={isDense} disablePadding data-testid="follow-requests">
             {requests.map(request => (
               <InviteRow
                 key={request.userId}

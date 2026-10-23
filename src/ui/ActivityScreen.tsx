@@ -15,12 +15,13 @@ import {
 } from '@/domain/activityFeed'
 import { isUnread } from '@/domain/readState'
 import { ActivityDay, ActivityItem } from '@/ds/ActivityItem/ActivityItem'
+import { useDense } from '@/ds/Density/Density'
 import { FilterChips } from '@/ds/FilterChips/FilterChips'
 import { HoverActionItem } from '@/ds/HoverActionItem/HoverActionItem'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ListRowButton } from '@/ds/ListRow/ListRow'
 import { ResolvedMark } from '@/ds/ResolvedMark/ResolvedMark'
-import { UnreadBadge } from '@/ds/RoomRow/RoomRow'
+import { roomAvatarSize, UnreadBadge } from '@/ds/RoomRow/RoomRow'
 import { SidebarHeader } from '@/ds/SidebarHeader/SidebarHeader'
 import { Stack } from '@/ds/Stack/Stack'
 import { DoneAll } from '@/ds/icons'
@@ -28,6 +29,8 @@ import { DoneAll } from '@/ds/icons'
 import { BackToList } from './BackToList'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
+import { useDisplayPreferences } from './displayPreferences'
+import { formatTime } from './format'
 import { chatKeys, roomListQuery, savedQuery } from './queries'
 import { useI18n } from './useI18n'
 
@@ -48,6 +51,7 @@ const roomPath = (item: FeedItem): string => {
  */
 export function ActivityScreen(): ReactElement {
   const { t, lang } = useI18n()
+  const isDense = useDense()
   const { app, accountKey } = useChatApp()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -73,7 +77,8 @@ export function ActivityScreen(): ReactElement {
   const shown = searchFeed(filterFeed(feed, filter), query)
   const now = Date.now()
   const dayFormat = new Intl.DateTimeFormat(lang, { dateStyle: 'long' })
-  const timeFormat = new Intl.DateTimeFormat(lang, { timeStyle: 'short' })
+  // The clock of the settings, as the times of the conversations
+  const { clock } = useDisplayPreferences()
 
   const open = (item: FeedItem): void => {
     if (item.kind === 'unread') {
@@ -264,7 +269,7 @@ export function ActivityScreen(): ReactElement {
                         <PersonAvatar
                           name={item.actorName ?? item.roomName}
                           mxcUrl={item.actorAvatarUrl}
-                          size={48}
+                          size={roomAvatarSize(0, isDense)}
                         />
                       }
                       actor={item.actorName}
@@ -276,7 +281,7 @@ export function ActivityScreen(): ReactElement {
                           ) : null}
                         </>
                       }
-                      time={timeFormat.format(item.at)}
+                      time={formatTime(item.at, lang, clock)}
                       room={
                         item.threadTitle
                           ? `${item.threadTitle} · ${item.roomName}`
