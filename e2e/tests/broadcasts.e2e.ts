@@ -110,7 +110,7 @@ test(
     await expect(screen.getByTestId('page-link-copy')).toBeVisible()
     await expect(screen.getByTestId('page-color')).toHaveCount(0)
     await screen.getByTestId('info-edit').click()
-    // Only the colour of the page (Dxxx): no title, help or cover; a dot of
+    // Only the colour of the page (D360): no title, help or cover; a dot of
     // the palette, saved at once as the hex it always was
     await expect(screen.getByTestId('page-style')).toBeVisible()
     await expect(screen.getByTestId('page-cover')).toHaveCount(0)

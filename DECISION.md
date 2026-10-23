@@ -6357,7 +6357,7 @@ without a button ».
   longer shown, as « Chats in common » shows none.
 - A space with no channel shows no card.
 - The Space landing card lists no channels: nothing changes there.
-## Dxxx. The colour in « Edit » is the colour of the public page, alone (asked by Bob, clarified by Clément, 2026-10-23; updates D350)
+## D360. The colour in « Edit » is the colour of the public page, alone (asked by Bob, clarified by Clément, 2026-10-23; updates D350)
 
 Bob, on the « Edit » of a channel: « This screen mixes two types of
 settings. Remove the section that describes the public link. »; Clément

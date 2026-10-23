@@ -88,7 +88,7 @@ describe('PageStyleSettings (D350)', () => {
     }
   })
 
-  it('offers only the colour, no title, help or cover (Dxxx)', async () => {
+  it('offers only the colour, no title, help or cover (D360)', async () => {
     setup(true)
     await screen.findByTestId('page-color')
     expect(screen.queryByText('page.help')).toBeNull()

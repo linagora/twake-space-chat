@@ -26,7 +26,7 @@ function useRoom(roomId: string): Room | undefined {
 /**
  * What a Broadcast adds to the info of its room (DECISION.md D90): the
  * requests to follow it. Its link is in the card of the description, the
- * colour of its page in « Edit » (D350, Dxxx). Null for any other room.
+ * colour of its page in « Edit » (D350, D360). Null for any other room.
  */
 export function PageSettings({
   roomId
@@ -118,7 +118,7 @@ function FollowRequests({ roomId }: { roomId: string }): ReactElement | null {
  * The colours offered for the public page: those of the Drive palette on
  * which the white text of ToM stays legible (4.5:1, WCAG AA). ToM paints the
  * accent behind the cover, the avatar and the pressed reactions, white text
- * on them; the text of the posts never sits on it (Dxxx).
+ * on them; the text of the posts never sits on it (D360).
  */
 export const PAGE_COLORS: readonly string[] = [
   '#273891',
@@ -132,7 +132,7 @@ export const PAGE_COLORS: readonly string[] = [
 ]
 
 /**
- * The colour of the public page of a room, in its « Edit » (D350, Dxxx): for
+ * The colour of the public page of a room, in its « Edit » (D350, D360): for
  * whoever may change the settings, while the room has a public page (D178).
  * Saved at once, as the switches beside it.
  */
