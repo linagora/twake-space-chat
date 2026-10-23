@@ -4,6 +4,7 @@ import { type Analytics } from '@/application/ports/Analytics'
 import { type RoomRequestError } from '@/application/ports/ChatRepository'
 import { type NotificationRules } from '@/application/ports/NotificationRules'
 import { type RoomList } from '@/application/ports/RoomList'
+import { type Folder } from '@/domain/folders'
 import {
   type NotificationLevel,
   type NotificationSettings
@@ -88,6 +89,38 @@ export function makeSetRoomFolder(deps: {
       { name: 'room_folder_changed', roomId, isIn, input },
       () => roomList.saveRoomFolder(roomId, folder, isIn),
       errorCode => ({ name: 'room_folder_failed', roomId, errorCode })
+    )
+}
+
+export type FetchFolders = () => Promise<readonly Folder[]>
+
+/** The folders of the user in their order, with their rules (D348). */
+export function makeFetchFolders(deps: {
+  accountPrefs: Pick<AccountPrefs, 'fetchFolders'>
+}): FetchFolders {
+  return () => deps.accountPrefs.fetchFolders()
+}
+
+export type SaveFolders = (
+  folders: readonly Folder[],
+  input: InputMethod
+) => Promise<Result<RoomRequestError>>
+
+/**
+ * Saves every folder at once: their order, kinds, exclusions, emoji and
+ * colour (D348). The chats picked one by one stay tags (`setRoomFolder`).
+ */
+export function makeSaveFolders(deps: {
+  accountPrefs: Pick<AccountPrefs, 'saveFolders'>
+  analytics: Analytics
+}): SaveFolders {
+  const { accountPrefs, analytics } = deps
+  return (folders, input) =>
+    tracked(
+      analytics,
+      { name: 'folders_saved', count: folders.length, input },
+      () => accountPrefs.saveFolders(folders),
+      errorCode => ({ name: 'folders_failed', errorCode })
     )
 }
 

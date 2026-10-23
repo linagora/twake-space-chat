@@ -60,7 +60,6 @@
       "poll": "Poll",
       "encrypted": "Encrypted message",
       "deleted": "Message deleted",
-      "edit": "Edit folder",
       "image": "Image",
       "video": "Video",
       "audio": "Audio",
@@ -513,7 +512,9 @@
     "transferConfirm": "Transfer",
     "makeOwnerTitle": "Make %{name} an owner?",
     "makeOwnerText": "%{name} will be able to manage this room and its members. As its creator, you keep the upper hand and can change their role back.",
-    "makeOwnerTextShared": "%{name} will have the same rights as you in this room. You cannot take this back yourself: only %{name} could."
+    "makeOwnerTextShared": "%{name} will have the same rights as you in this room. You cannot take this back yourself: only %{name} could.",
+    "addOwner": "Add an owner",
+    "addOwnerHelp": "In this room its creator stays owner for good: ownership cannot be handed over, only shared."
   },
   "settings": {
     "appearance": "Personalization",
@@ -1211,7 +1212,42 @@
     "deleteTitle": "Delete this folder?",
     "deleteText": "The chats in it stay where they are.",
     "deleted": "Folder deleted",
-    "created": "Folder created"
+    "created": "Folder created",
+    "edit": "Edit folder",
+    "editAll": "Edit folders",
+    "title": "Folders",
+    "intro": "Make folders for different groups of chats and switch between them quickly.",
+    "count": "%{smart_count} chat |||| %{smart_count} chats",
+    "hint": "Drag a folder to reorder it, or use its menu to move or delete it.",
+    "recommended": "Recommended",
+    "add": "Add",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "actions": "Actions of %{name}",
+    "empty": "No folder yet.",
+    "emoji": "Choose an emoji",
+    "noEmoji": "No emoji",
+    "included": "Included chats",
+    "includedHelp": "Chats of these kinds go in by themselves, new ones too.",
+    "type": {
+      "direct": "Direct messages",
+      "group": "Groups",
+      "broadcast": "Channels",
+      "bot": "Bots"
+    },
+    "recommend": {
+      "direct": "Chats with one person",
+      "group": "Chats with several people",
+      "broadcast": "Broadcasts and channels where only moderators post",
+      "bot": "Chats with assistants and bots"
+    },
+    "color": "Folder colour",
+    "colorHelp": "Shown beside the folder name in the chat list.",
+    "noColor": "No colour",
+    "colorN": "Colour %{n}",
+    "chats": "Chats",
+    "chatsHelp": "A ticked chat is in the folder. Untick a chat of an included kind to exclude it.",
+    "excluded": "Excluded"
   },
   "personalize": {
     "title": "Make Twake Chat yours",

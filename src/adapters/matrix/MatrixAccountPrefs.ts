@@ -9,6 +9,7 @@ import {
 import { type AccountPrefs } from '@/application/ports/AccountPrefs'
 import { type RoomRequestError } from '@/application/ports/ChatRepository'
 import { readDeletedChats, type DeletedChats } from '@/domain/deletedChats'
+import { readFolders, writeFolders, type Folder } from '@/domain/folders'
 import { type Result } from '@/domain/result'
 import {
   readSavedRefs,
@@ -38,6 +39,8 @@ const AUTOPLAY_TYPE = 'app.twake.chat.autoplay'
 const SAVED_MESSAGES_TYPE = 'app.twake.chat.saved_messages'
 /** The chats the user deleted for themselves (`{ [roomId]: { before_ts } }`, D186). */
 const DELETED_CHATS_TYPE = 'app.twake.chat.deleted_chats'
+/** The folders of the user, in order: kinds, exclusions, emoji, colour (D348). */
+const FOLDERS_TYPE = 'app.twake.chat.folders'
 /** What the user chose for threads: follow, unfollow, mute (D60). */
 const THREAD_PREFS_TYPE = 'app.twake.chat.thread_prefs'
 
@@ -339,6 +342,33 @@ export class MatrixAccountPrefs implements AccountPrefs {
       return { ok: false, error: 'request_failed' }
     }
     this.#deletedHere = next
+    this.#notify()
+    return { ok: true }
+  }
+
+  /** What was just saved here, shown before the sync echoes it. */
+  #foldersHere: Folder[] | undefined
+
+  fetchFolders(): Promise<readonly Folder[]> {
+    const synced = readFolders(
+      this.#client.getAccountData(FOLDERS_TYPE as never)?.getContent()
+    )
+    const { value, isEchoed } = localEcho(this.#foldersHere, synced, sameJson)
+    if (isEchoed) this.#foldersHere = undefined
+    return Promise.resolve(value)
+  }
+
+  async saveFolders(
+    folders: readonly Folder[]
+  ): Promise<Result<RoomRequestError>> {
+    const content = writeFolders(folders)
+    try {
+      await this.#client.setAccountData(FOLDERS_TYPE as never, content as never)
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+    // As the sync will bring it back
+    this.#foldersHere = readFolders(content)
     this.#notify()
     return { ok: true }
   }

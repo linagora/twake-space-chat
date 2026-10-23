@@ -26,6 +26,7 @@ import {
 import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
 import { type BotCommand } from '@/domain/botCommand'
 import { type DeletedChats } from '@/domain/deletedChats'
+import { type Folder } from '@/domain/folders'
 import { type Mention } from '@/domain/mention'
 import {
   type Message,
@@ -231,6 +232,18 @@ export class InMemoryChatRepository
   }
 
   deletedChats: DeletedChats = {}
+
+  folderList: readonly Folder[] = []
+
+  fetchFolders(): Promise<readonly Folder[]> {
+    return Promise.resolve(this.folderList)
+  }
+
+  saveFolders(folders: readonly Folder[]): Promise<Result<RoomRequestError>> {
+    this.folderList = folders
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
 
   fetchDeletedChats(): Promise<DeletedChats> {
     return Promise.resolve(this.deletedChats)

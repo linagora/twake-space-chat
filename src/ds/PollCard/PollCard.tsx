@@ -89,7 +89,17 @@ export function PollCard({
             >
               <Box
                 component="span"
-                sx={{ minWidth: 0, overflowWrap: 'anywhere' }}
+                // A long answer of another client stays three lines, its
+                // whole text on hover (D344); the name of the button keeps it
+                title={answer.text.length > 100 ? answer.text : undefined}
+                sx={{
+                  minWidth: 0,
+                  overflowWrap: 'anywhere',
+                  display: '-webkit-box',
+                  WebkitLineClamp: 3,
+                  WebkitBoxOrient: 'vertical',
+                  overflow: 'hidden'
+                }}
               >
                 {answer.text}
               </Box>

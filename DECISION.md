@@ -6008,6 +6008,91 @@ had a larger search).
   densities and both themes.
 - Its action icons are outlined, as the bell and the pen of Chats: share and
   add a contact no longer use the filled icons (asked by Bob, 2026-10-23).
+## D344. Poll texts stop at 150 characters (asked by Bob, 2026-10-23; updates D54)
+
+- The question and each answer of a new poll take 150 characters at most:
+  the fields stop there (a paste is cut), a counter « 132/150 » shows under
+  a field from 130 characters, and `readNewPoll` refuses a longer text.
+- A poll of another client with longer answers stays readable: each answer
+  shows three lines at most, cut by an ellipsis; its whole text stays the
+  name of the button and shows on hover. Feedback: answers of Lorem Ipsum
+  paragraphs grew into huge rounded blobs.
+
+## D345. A pinned reply opens in its thread (asked by Bob, 2026-10-23; updates D3)
+
+A message pinned from a thread shows in the pinned banner and list of the room like any other. A click on it opens the window of its thread (`?thread=` and `?event=`), scrolled to the reply and highlighted, each time; the conversation of the room stays where it is. A pinned message of the room still scrolls the room to it.
+## D346. Ownership from « Edit »: transfer below room v12, add an owner from v12 (asked by Bob and Clément, 2026-10-23; updates D95, D248)
+
+« How do I transfer ownership of a group or channel? I couldn't find it »
+(Bob): the action of D95 lived in the « … » menu of a member, which is gone
+and stays gone. Clément: « faut peut-être qu'on le mette dans Modifier ».
+
+- The « Edit » page of a group, channel or space shows, under
+  « Administration », one ownership row for its owner, never for a direct
+  conversation (`ownershipAction`).
+- Below room v12, for the sole owner: « Transfer ownership », as D95 (one
+  `m.room.power_levels` event, the member to 100, the owner to 50).
+- From room v12 (MSC4289), where a creator stays owner for good and nothing
+  can be handed over: « Add an owner », with that reason under it. It sets
+  the member to 100 as « Admin » of the permissions does; the creator stays
+  owner (`canAddOwner`: an owner of a v12 room not managed by Twake Space).
+- The row opens the one people picker (`PeopleSelect`, single choice) over
+  the joined members, the owners greyed, then a confirmation: red for a
+  transfer, primary for an added owner.
+## D347. A bare domain is a link (asked by Bob, 2026-10-23; updates D175)
+
+A message « facebook.com » showed as plain text, without link or preview.
+
+- An address without `http(s)://` or `www.` is a link when its ending is a
+  known one (facebook.com, linagora.com/path, bbc.co.uk), as in Slack and
+  WhatsApp, and opens as `https://`. D175 kept them as text so that
+  « file.txt » or « e.g » would not become links: they still do not.
+- The endings are a short list in the code, not the public suffix list
+  (41 kB gzipped). Those that are also file extensions (md, sh, py, rs, pl,
+  so, zip, mov) stay out, so that README.md or run.sh is no link; a domain
+  after « @ » or « / », a version number and a word inside a code span stay
+  text.
+- Its https address is the one previewed under the message and listed in
+  the Links tab (D211 still: no preview in an encrypted room).
+## D348. Folders as in Telegram: Settings › Folders, kinds of chats, exclusions, colour (asked by Clément, 2026-10-23; updates D237, D308, D313, D318)
+
+A colleague, relayed by Clément: « check in Telegram logic how to create and
+situate "folder". It's very good and flexible. And you can change colours like
+we do in Drive ». Clément: « retire la bulle avec l'icône dedans au début des
+folders ».
+
+- The round « Create folder » chip left of « All » (D318) is gone. Folders are
+  made and managed in Settings › Folders (`/settings/folders`), also reached by
+  « Edit folders » in the « ⋮ » menu of a folder chip.
+- Settings › Folders: the folders in their order (emoji or folder icon in its
+  colour, name, number of chats, chevron to its page), « New folder », drag a
+  row or use its menu (Move up, Move down, Delete) to reorder or delete, and
+  « Recommended »: one folder per kind of chat (Direct messages, Groups,
+  Channels, Bots) with « Add », offered while no folder takes in exactly that
+  kind. Telegram's « New » (unread) is not offered: the Unread chip is there.
+- The folder page (D308) adds: an emoji beside the name, « Included chats »
+  by kind (direct = a direct chat whose peer is not a bot; bot = `@bot_` /
+  `@hermes_`; channel = a Broadcast or a room where only moderators post;
+  group = any other room; a space is in no folder), and a colour among the
+  Drive palette (`COLORS` of twake-mui), shown as a dot before the name on the
+  chip, never as the colour of the text (several fail AA in one scheme). The
+  chats are listed ticked when in the folder: ticking one not of an included
+  kind picks it (its `u.<name>` tag, D237); unticking one of an included kind
+  excludes it. A folder holds a chat picked or a kind: it may have no tag.
+- The rules are evaluated at each read of the list: a new direct chat lands in
+  a folder of direct messages by itself.
+- Storage: the tags of D237 stay for the chats picked one by one (other
+  clients read them). The order, emoji, colour, kinds and exclusions are in
+  the account data `app.twake.chat.folders` (`{ folders: [{ name, emoji?,
+  color?, include?, exclude? }] }`, in order). A folder only the tags know (made
+  before) comes after them, by name, with no rule. Deleting a folder takes its
+  tag off its rooms and its entry out.
+- A folder made from Settings returns to Settings: the toast and selection of
+  D313 are no longer reached.
+- Not done: Telegram's invite link of a folder, and « Show folder names in the
+  chat list » (a line of folder names on each row of the list).
+- The `ColorList` of twake-mui gives its dots no name and no checked state
+  (axe); `ds/ColorDots` is a radio group over the same `COLORS`.
 
 ## Dxxx. The public link sits under the description; the « Public page » block says what it is, its colour a dot of the palette (asked by Bob and Clément, 2026-10-23; updates D178)
 
@@ -6025,7 +6110,8 @@ Clément keeps the block where it is, with an explanation.
 - « Colour of the page » is no longer the native colour input (a raw bar
   of the browser): it is a row of dots, the Drive palette of twake-mui
   (`COLORS`), through `ds/ColorDots`, the radio group of the folder
-  colours. A click saves at once. The value stays the hex of
-  `accent_color` in `app.twake.chat.page_style`; a colour picked before,
+  colours (D348), its « none » dot left out. A click saves at once. The
+  value stays the hex of `accent_color` in `app.twake.chat.page_style`; a
+  colour picked before,
   outside the palette, is kept and shows no dot ticked. No dot takes the
   colour away: the stored format has no way to clear it.

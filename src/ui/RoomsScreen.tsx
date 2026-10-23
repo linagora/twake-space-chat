@@ -53,6 +53,7 @@ import { useCallRoomId, useIsInCall } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
 import { asCreateKind } from './createPath'
 import { roomListQuery } from './queries'
+import { useFolders } from './useFolders'
 import { useI18n } from './useI18n'
 import { useMyAssistantRoomId } from './useMyBot'
 
@@ -157,7 +158,8 @@ function RoomScreen({
   const [searchParams, setSearchParams] = useSearchParams()
   const threadId = searchParams.get('thread')
   const profileId = searchParams.get('user')
-  const focusEventId = searchParams.get('event')
+  // With `?thread=`, the message is in the window of the thread, not here
+  const focusEventId = threadId ? null : searchParams.get('event')
   const { app } = useChatApp()
   const [mention, setMention] = useState<{
     id: number
@@ -433,9 +435,7 @@ function FolderRoute(): ReactElement {
   const from = (location.state as { from?: string } | null)?.from ?? '/'
   const created = useRef<string | null>(null)
   const { data: entries } = useQuery(roomListQuery(app, accountKey))
-  const folders = [
-    ...new Set((entries ?? []).flatMap(entry => entry.folders ?? []))
-  ]
+  const { folders, isRead } = useFolders()
   return (
     <FramedShell
       labels={useShellLabels()}
@@ -444,8 +444,8 @@ function FolderRoute(): ReactElement {
       start={<RoomList />}
       main={
         <MainColumn>
-          {/* The chats already in the folder are ticked once the list is read */}
-          {entries ? (
+          {/* The chats already in the folder are ticked once both are read */}
+          {entries && isRead ? (
             <FolderPage
               key={name ?? ''}
               entries={entries.filter(

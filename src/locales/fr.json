@@ -60,7 +60,6 @@
       "poll": "Sondage",
       "encrypted": "Message chiffré",
       "deleted": "Message supprimé",
-      "edit": "Modifier le dossier",
       "image": "Image",
       "video": "Vidéo",
       "audio": "Audio",
@@ -513,7 +512,9 @@
     "transferConfirm": "Transférer",
     "makeOwnerTitle": "Faire de %{name} un propriétaire ?",
     "makeOwnerText": "%{name} pourra gérer ce salon et ses membres. En tant que créateur, vous gardez la main et pouvez lui retirer ce rôle.",
-    "makeOwnerTextShared": "%{name} aura les mêmes droits que vous dans ce salon. Vous ne pourrez pas revenir en arrière vous-même : seul %{name} le pourrait."
+    "makeOwnerTextShared": "%{name} aura les mêmes droits que vous dans ce salon. Vous ne pourrez pas revenir en arrière vous-même : seul %{name} le pourrait.",
+    "addOwner": "Ajouter un propriétaire",
+    "addOwnerHelp": "Dans ce salon, son créateur reste propriétaire pour toujours : la propriété ne peut pas être transférée, seulement partagée."
   },
   "settings": {
     "appearance": "Personnalisation",
@@ -1211,7 +1212,42 @@
     "deleteTitle": "Supprimer ce dossier ?",
     "deleteText": "Les discussions qu’il contient restent en place.",
     "deleted": "Dossier supprimé",
-    "created": "Dossier créé"
+    "created": "Dossier créé",
+    "edit": "Modifier le dossier",
+    "editAll": "Modifier les dossiers",
+    "title": "Dossiers",
+    "intro": "Créez des dossiers pour différents groupes de discussions et passez de l’un à l’autre rapidement.",
+    "count": "%{smart_count} discussion |||| %{smart_count} discussions",
+    "hint": "Glissez un dossier pour le déplacer, ou utilisez son menu pour le déplacer ou le supprimer.",
+    "recommended": "Recommandés",
+    "add": "Ajouter",
+    "moveUp": "Monter",
+    "moveDown": "Descendre",
+    "actions": "Actions de %{name}",
+    "empty": "Aucun dossier pour l’instant.",
+    "emoji": "Choisir un emoji",
+    "noEmoji": "Aucun emoji",
+    "included": "Discussions incluses",
+    "includedHelp": "Les discussions de ces types y entrent d’elles-mêmes, les nouvelles aussi.",
+    "type": {
+      "direct": "Messages directs",
+      "group": "Groupes",
+      "broadcast": "Canaux",
+      "bot": "Bots"
+    },
+    "recommend": {
+      "direct": "Les discussions avec une personne",
+      "group": "Les discussions à plusieurs",
+      "broadcast": "Les diffusions et les canaux où seuls les modérateurs publient",
+      "bot": "Les discussions avec les assistants et les bots"
+    },
+    "color": "Couleur du dossier",
+    "colorHelp": "Affichée à côté du nom du dossier dans la liste des discussions.",
+    "noColor": "Aucune couleur",
+    "colorN": "Couleur %{n}",
+    "chats": "Discussions",
+    "chatsHelp": "Une discussion cochée est dans le dossier. Décochez une discussion d’un type inclus pour l’exclure.",
+    "excluded": "Exclue"
   },
   "personalize": {
     "title": "Personnalisez Twake Chat",

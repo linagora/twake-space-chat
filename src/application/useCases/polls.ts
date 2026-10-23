@@ -6,7 +6,10 @@ import { type Result } from '@/domain/result'
 
 import { tracked } from './tracked'
 
-/** `invalid_poll`: no question, or fewer than two answers (or more than 20). */
+/**
+ * `invalid_poll`: no question, fewer than two answers (or more than 20), or
+ * a text past 150 characters.
+ */
 export type CreatePollError = 'invalid_poll' | SavePollError
 
 export type CreatePoll = (
