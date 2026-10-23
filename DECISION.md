@@ -6311,7 +6311,7 @@ direct room « Message / Video / Search / More ».
   member count, long names) is left to the work on long names.
 - Rooms made before stay. Each can go with « Leave » in its info; no cleanup
   runs from the app.
-## Dxxx. A PDF opens in the viewer (asked by Bob, 2026-10-23; updates the image viewer of #616)
+## Dxxx. A PDF opens in the viewer (asked by Bob, 2026-10-23; updates D334)
 
 - Feedback: « It would be nice to be able to view PDFs ». A PDF was a chip
   that downloaded it.
