@@ -1023,6 +1023,8 @@
     "invited": "Đã gửi lời mời.",
     "inviteFailed": "Không thể gửi lời mời.",
     "openFailed": "Không thể mở cuộc trò chuyện.",
+    "unknownUser": "Không có tài khoản nào với %{id}: hãy kiểm tra ID hoặc xóa liên hệ này.",
+    "deleteContact": "Xóa",
     "sent": "Lời mời đã gửi",
     "status": {
       "pending": "Đang chờ",
@@ -1090,6 +1092,7 @@
   },
   "errors": {
     "unknown": "Đã xảy ra lỗi.",
+    "unknown_user": "Không có tài khoản nào với Matrix ID này.",
     "request_failed": "Máy chủ không chấp nhận yêu cầu.",
     "too_large": "Nội dung quá lớn đối với máy chủ.",
     "empty_file": "Tệp trống.",

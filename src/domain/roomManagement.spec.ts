@@ -28,6 +28,16 @@ describe('parseMatrixUserId', () => {
     expect(parseMatrixUserId('bob@twake.app')).toBe(null)
     expect(parseMatrixUserId('@bob')).toBe(null)
   })
+
+  it('refuses what the Matrix grammar does not allow', () => {
+    expect(parseMatrixUserId('@мой:twake.app')).toBe(null)
+    expect(parseMatrixUserId('@bob:twake_app.com')).toBe(null)
+    expect(parseMatrixUserId('@bob:twake.app:port')).toBe(null)
+    expect(parseMatrixUserId('@bob:[::1]:8448')).toBe('@bob:[::1]:8448')
+    expect(parseMatrixUserId('@bot_alice.x=1/2+3:t')).toBe(
+      '@bot_alice.x=1/2+3:t'
+    )
+  })
 })
 
 describe('computeRole', () => {

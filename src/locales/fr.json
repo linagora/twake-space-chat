@@ -1023,6 +1023,8 @@
     "invited": "Invitation envoyée.",
     "inviteFailed": "L’invitation n’a pas pu être envoyée.",
     "openFailed": "La conversation n’a pas pu s’ouvrir.",
+    "unknownUser": "Aucun compte ne répond à %{id} : vérifiez l’identifiant, ou supprimez ce contact.",
+    "deleteContact": "Supprimer",
     "sent": "Invitations envoyées",
     "status": {
       "pending": "En attente",
@@ -1090,6 +1092,7 @@
   },
   "errors": {
     "unknown": "Une erreur est survenue.",
+    "unknown_user": "Aucun compte ne répond à cet identifiant Matrix.",
     "request_failed": "Le serveur n’a pas accepté la demande.",
     "too_large": "C’est trop volumineux pour le serveur.",
     "empty_file": "Le fichier est vide.",

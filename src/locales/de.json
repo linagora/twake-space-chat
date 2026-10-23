@@ -1023,6 +1023,8 @@
     "invited": "Einladung gesendet.",
     "inviteFailed": "Die Einladung konnte nicht gesendet werden.",
     "openFailed": "Die Unterhaltung konnte nicht geöffnet werden.",
+    "unknownUser": "Kein Konto antwortet auf %{id}: prüfe die ID oder lösche diesen Kontakt.",
+    "deleteContact": "Löschen",
     "sent": "Gesendete Einladungen",
     "status": {
       "pending": "Ausstehend",
@@ -1090,6 +1092,7 @@
   },
   "errors": {
     "unknown": "Etwas ist schiefgelaufen.",
+    "unknown_user": "Kein Konto antwortet auf diese Matrix-ID.",
     "request_failed": "Der Server hat die Anfrage nicht angenommen.",
     "too_large": "Es ist zu groß für den Server.",
     "empty_file": "Die Datei ist leer.",

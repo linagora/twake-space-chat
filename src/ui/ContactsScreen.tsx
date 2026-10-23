@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router'
 
 import {
   Alert,
+  Button,
   List,
   ListItem,
   ListItemButton,
@@ -52,19 +53,44 @@ export function ContactsList(): ReactElement {
   const [notice, setNotice] = useState<{
     severity: 'success' | 'error'
     text: string
+    /** A contact of the user nobody answers to: offered for deletion. */
+    contactId?: string
   } | null>(null)
   const { data: contacts = [], isPending } = useQuery(
     addressBookQuery(app, accountKey)
   )
   const { data: sent = [] } = useQuery(sentInvitationsQuery(app, accountKey))
   const open = useMutation({
-    mutationFn: async (userId: string) => {
-      const result = await app.rooms.startDirectChat(userId, 'pointer')
+    mutationFn: async (contact: Contact) => {
+      const result = await app.rooms.startDirectChat(contact.userId, 'pointer')
       if (!result.ok) throw new Error(result.error)
       return result.roomId
     },
     onSuccess: roomId => {
       void navigate(`/rooms/${encodeURIComponent(roomId)}`)
+    },
+    onError: (error, contact) => {
+      setNotice(
+        error.message === 'unknown_user'
+          ? {
+              severity: 'error',
+              text: t('contacts.unknownUser', { id: contact.userId }),
+              contactId: contact.contactId
+            }
+          : { severity: 'error', text: t('contacts.openFailed') }
+      )
+    }
+  })
+  const remove = useMutation({
+    mutationFn: async (contactId: string) => {
+      const result = await app.contacts.removeContact?.(contactId, 'pointer')
+      if (result?.ok === false) throw new Error(result.error)
+    },
+    onSuccess: () => {
+      setNotice(null)
+      void queryClient.invalidateQueries({
+        queryKey: addressBookQuery(app, accountKey).queryKey
+      })
     },
     onError: () => {
       setNotice({ severity: 'error', text: t('contacts.openFailed') })
@@ -178,6 +204,21 @@ export function ContactsList(): ReactElement {
         <Alert
           severity={notice?.severity ?? 'success'}
           role="status"
+          action={
+            notice?.contactId && app.contacts.removeContact ? (
+              <Button
+                color="inherit"
+                size="small"
+                data-testid="contacts-delete-unknown"
+                disabled={remove.isPending}
+                onClick={() => {
+                  if (notice.contactId) remove.mutate(notice.contactId)
+                }}
+              >
+                {t('contacts.deleteContact')}
+              </Button>
+            ) : undefined
+          }
           onClose={() => {
             setNotice(null)
           }}
@@ -220,9 +261,11 @@ export function ContactsList(): ReactElement {
                 data-testid="contact"
                 contact={contact}
                 query={query}
-                disabled={open.isPending}
+                // The row being opened alone: a server that never answers
+                // must not hold the whole list (Dxxx)
+                disabled={open.isPending && open.variables === contact}
                 onClick={() => {
-                  open.mutate(contact.userId)
+                  open.mutate(contact)
                 }}
               />
             ))}
