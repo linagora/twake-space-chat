@@ -15,6 +15,7 @@ import { findFirstUnreadId } from '@/domain/message'
 import { canPost, offersScribe } from '@/domain/room'
 import { isRoomOwner } from '@/domain/roomManagement'
 import { AssistantMark } from '@/ds/AssistantMark/AssistantMark'
+import { BannerStack } from '@/ds/BannerStack/BannerStack'
 import { CallLayout } from '@/ds/CallLayout/CallLayout'
 import { Composer, type ComposerSuggestion } from '@/ds/Composer/Composer'
 import { DropZone } from '@/ds/DropZone/DropZone'
@@ -30,15 +31,15 @@ import { Timeline } from '@/ds/Timeline/Timeline'
 import { SidePanel } from '@/ds/icons'
 
 import { AddMembersDialog } from './AddMembersDialog'
-import { AssistantConsentBanners } from './AssistantConsentBanners'
+import { useAssistantConsentBanners } from './AssistantConsentBanners'
 import { AssistantOnboarding } from './AssistantOnboarding'
 import { AssistantPrivacyDialog } from './AssistantPrivacyDialog'
 import { AssistantRequestCard } from './AssistantRequestCard'
 import { BackToList, ListFoldButton } from './BackToList'
 import { ConversationComposer } from './ConversationComposer'
 import {
-  AddContactBanner,
   UnavailableNotice,
+  useAddContactBanner,
   UnblockBar
 } from './DirectBanners'
 import { IdentityLines } from './IdentityLines'
@@ -574,6 +575,39 @@ export function ChatPane({
     />
   )
 
+  // One bar of notices under the header, the most urgent first (Dxxx)
+  const consentBanners = useAssistantConsentBanners({
+    isOn: asksForConsent,
+    roomId,
+    consent: assistantConsent,
+    members: roomMembers,
+    myBotId: myBot?.userId ?? null,
+    ...(canInviteAssistant
+      ? {
+          onInviteOwn: () => {
+            app.tracking.trackUiAction({
+              name: 'assistant_privacy_opened',
+              roomId,
+              input: 'pointer'
+            })
+            setIsAssistantPrivacyOpen(true)
+          }
+        }
+      : {})
+  })
+  const addContact = useAddContactBanner({
+    isOn:
+      isDirect &&
+      peerId !== null &&
+      peerId !== ownUserId &&
+      !isEmbedded &&
+      !isPeerBlocked &&
+      !assistant.isRoom(roomId) &&
+      view !== null,
+    userId: peerId ?? '',
+    name: view?.info.name ?? ''
+  })
+
   const header = (
     <>
       {isFramed ? null : paneHeader}
@@ -585,35 +619,17 @@ export function ChatPane({
           }}
         />
       ) : null}
-      {asksForConsent ? (
-        <AssistantConsentBanners
-          roomId={roomId}
-          consent={assistantConsent}
-          members={roomMembers}
-          myBotId={myBot?.userId ?? null}
-          {...(canInviteAssistant
-            ? {
-                onInviteOwn: () => {
-                  app.tracking.trackUiAction({
-                    name: 'assistant_privacy_opened',
-                    roomId,
-                    input: 'pointer'
-                  })
-                  setIsAssistantPrivacyOpen(true)
-                }
-              }
-            : {})}
-        />
-      ) : null}
-      {isDirect &&
-      peerId !== null &&
-      peerId !== ownUserId &&
-      !isEmbedded &&
-      !isPeerBlocked &&
-      !assistant.isRoom(roomId) &&
-      view ? (
-        <AddContactBanner userId={peerId} name={view.info.name} />
-      ) : null}
+      <BannerStack
+        key={roomId}
+        items={[
+          ...consentBanners,
+          ...(addContact.item ? [addContact.item] : [])
+        ]}
+        previousLabel={t('chat.noticePrevious')}
+        nextLabel={t('chat.noticeNext')}
+        closeLabel={t('common.close')}
+      />
+      {addContact.toast}
       <PinnedBar roomId={roomId} />
       <OngoingCallBanner roomId={roomId} isDirect={isDirect} />
       {searchMatches ? (

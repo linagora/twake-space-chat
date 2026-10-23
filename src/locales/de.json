@@ -227,6 +227,8 @@
     "searchOlder": "Älterer Treffer",
     "searchNewer": "Neuerer Treffer",
     "searchClose": "Suche schließen",
+    "noticePrevious": "Vorheriger Hinweis",
+    "noticeNext": "Nächster Hinweis",
     "cannotPost": "Nur Moderatoren können in diesem Raum schreiben.",
     "cannotPostAlone": "Sie können diese Unterhaltung lesen, aber nicht darin schreiben.",
     "startThread": "Thread starten",

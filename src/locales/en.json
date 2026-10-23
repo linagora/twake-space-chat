@@ -227,6 +227,8 @@
     "searchOlder": "Older result",
     "searchNewer": "Newer result",
     "searchClose": "Close the search",
+    "noticePrevious": "Previous notice",
+    "noticeNext": "Next notice",
     "cannotPost": "Only moderators can post in this room.",
     "cannotPostAlone": "You can read this conversation but not post in it.",
     "startThread": "Start a thread",

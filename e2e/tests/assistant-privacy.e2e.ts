@@ -4,6 +4,7 @@ import { expect } from 'e2e'
 import { expectNoAxeViolations } from './a11y'
 import { signIn } from './flows'
 import {
+  aliceDirectRoomWithStranger,
   createDirectRoom,
   createEncryptedChannel,
   createRoom,
@@ -353,4 +354,59 @@ test('a request to bring an assistant in is unread on the row of bob until he an
   await expect(row.getByTestId('unread-badge')).toHaveCount(0, {
     timeout: 30_000
   })
+})
+
+test('the notices of a conversation share one bar, the most urgent first, paged by arrows (Dxxx)', async fixtures => {
+  const { screen, browser } = fixtures
+  const ofAlice = await registerStranger('bot_ofalice')
+  await browser.route('http://127.0.0.1:3001/_twake/v1/bots/me', route =>
+    route.fulfill({
+      status: 200,
+      headers: {
+        'access-control-allow-origin': '*',
+        'access-control-allow-headers': 'authorization, content-type',
+        'access-control-allow-methods': 'GET, POST'
+      },
+      json: { userId: ofAlice.strangerId, deviceId: 'A', masterKey: 'none' }
+    })
+  )
+  // Someone outside her contacts refuses her assistant: two notices
+  const { roomId, strangerId, stranger } = await aliceDirectRoomWithStranger()
+  await putRoomState(
+    await login('alice'),
+    roomId,
+    REQUEST,
+    '@alice:localhost',
+    {
+      assistant_id: ofAlice.strangerId,
+      requested: true
+    }
+  )
+  await putRoomState(stranger, roomId, CONSENT, strangerId, {
+    assistant_id: ofAlice.strangerId,
+    ts: Date.now() + 1000,
+    accepted: false
+  })
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await fixtures.app.open(`/rooms/${encodeURIComponent(roomId)}`)
+
+  // The refusal shows, the offer to add the contact waits behind it
+  const refused = screen.getByTestId('assistant-refused')
+  await expect(refused).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('add-contact-banner')).toHaveCount(0)
+  const position = screen.getByTestId('banner-stack-position')
+  await expect(position).toHaveText('1/2')
+  await expectNoAxeViolations(browser)
+  await screen.getByRole('button', { name: 'Next notice' }).click()
+  await expect(screen.getByTestId('add-contact-banner')).toBeVisible()
+  await expect(refused).toHaveCount(0)
+  await expect(position).toHaveText('2/2')
+  await screen.getByRole('button', { name: 'Previous notice' }).click()
+  await expect(refused).toBeVisible()
+
+  // Closed, the refusal gives its place to the next, alone without arrows
+  await refused.getByRole('button', { name: 'Close' }).click()
+  await expect(screen.getByTestId('add-contact-banner')).toBeVisible()
+  await expect(position).toHaveCount(0)
 })

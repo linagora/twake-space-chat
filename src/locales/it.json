@@ -227,6 +227,8 @@
     "searchOlder": "Risultato precedente",
     "searchNewer": "Risultato più recente",
     "searchClose": "Chiudi la ricerca",
+    "noticePrevious": "Avviso precedente",
+    "noticeNext": "Avviso successivo",
     "cannotPost": "Solo i moderatori possono scrivere in questa stanza.",
     "cannotPostAlone": "Puoi leggere questa conversazione ma non scriverci.",
     "startThread": "Avvia un thread",
