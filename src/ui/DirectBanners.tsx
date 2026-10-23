@@ -4,6 +4,7 @@ import { useState, type ReactElement } from 'react'
 import { Hand, Icon, PersonAdd } from '@linagora/twake-icons'
 import { Button, Snackbar, Typography } from '@linagora/twake-mui'
 
+import { MAX_NAME_LENGTH } from '@/domain/text'
 import { Banner } from '@/ds/Banner/Banner'
 import { Stack } from '@/ds/Stack/Stack'
 
@@ -35,8 +36,11 @@ export function AddContactBanner({
   const [isAdded, setIsAdded] = useState(false)
   const add = useMutation({
     mutationFn: () =>
-      app.contacts.addContact?.({ userId, displayName: name }, 'pointer') ??
-      Promise.resolve(null),
+      // Their Matrix name may be longer than a name typed here (Dxxx)
+      app.contacts.addContact?.(
+        { userId, displayName: name.trim().slice(0, MAX_NAME_LENGTH) },
+        'pointer'
+      ) ?? Promise.resolve(null),
     onSuccess: result => {
       if (result?.ok === false) {
         setProblem(

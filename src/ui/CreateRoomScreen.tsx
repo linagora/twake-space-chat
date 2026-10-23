@@ -31,6 +31,7 @@ import {
   type NewRoomKind,
   type PageAccess
 } from '@/domain/roomManagement'
+import { MAX_NAME_LENGTH } from '@/domain/text'
 import { ChatShell } from '@/ds/ChatShell/ChatShell'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { MainColumn } from '@/ds/MainColumn/MainColumn'
@@ -49,6 +50,7 @@ import { SecurityBanner } from './SecurityBanner'
 import { useChatApp } from './chatAppContext'
 import { asCreateKind, createBase, type CreateKind } from './createPath'
 import { describeError } from './describeError'
+import { lengthHint } from './lengthHint'
 import { permissionsQuery, roomListQuery } from './queries'
 import { useContactChoices } from './useContactChoices'
 import { useI18n } from './useI18n'
@@ -313,8 +315,12 @@ export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
                       )}
                       value={name}
                       required
+                      helperText={lengthHint(name, MAX_NAME_LENGTH)}
                       slotProps={{
-                        htmlInput: { 'data-testid': 'create-name' }
+                        htmlInput: {
+                          maxLength: MAX_NAME_LENGTH,
+                          'data-testid': 'create-name'
+                        }
                       }}
                       onChange={event => {
                         setName(event.target.value)

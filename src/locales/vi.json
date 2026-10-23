@@ -1096,6 +1096,7 @@
     "empty_file": "Tệp trống.",
     "empty_message": "Tin nhắn trống.",
     "empty_name": "Cần có tên.",
+    "name_too_long": "Tên dài tối đa 100 ký tự.",
     "room_not_found": "Cuộc trò chuyện này không còn nữa.",
     "room_not_ready": "Cuộc trò chuyện vẫn đang tải, hãy thử lại sau giây lát.",
     "forbidden": "Bạn không được phép làm việc này ở đây.",

@@ -19,3 +19,11 @@ export const MAX_STATUS_LENGTH = 100
 export function normalizeStatus(text: string | null): string | null {
   return nonBlank((text ?? '').trim().slice(0, MAX_STATUS_LENGTH))
 }
+
+/** Characters of a name the user types: their own, a contact, a room (Dxxx). */
+export const MAX_NAME_LENGTH = 100
+
+/** True when the name, trimmed, is longer than `MAX_NAME_LENGTH`. */
+export function isNameTooLong(name: string): boolean {
+  return name.trim().length > MAX_NAME_LENGTH
+}

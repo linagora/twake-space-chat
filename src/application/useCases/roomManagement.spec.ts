@@ -94,6 +94,23 @@ describe('createRoom', () => {
       errorCode: 'empty_name'
     })
   })
+
+  it('refuses a name past 100 characters (Dxxx)', async () => {
+    const deps = setup()
+
+    const result = await makeCreateRoom(deps)(
+      {
+        name: 'x'.repeat(101),
+        topic: '',
+        kind: 'discussion',
+        parentSpaceId: null
+      },
+      'keyboard'
+    )
+
+    expect(result).toEqual({ ok: false, error: 'name_too_long' })
+    expect(deps.roomManagement.created).toEqual([])
+  })
 })
 
 describe('startDirectChat', () => {
@@ -190,6 +207,10 @@ describe('saveRoomSettings and saveRoomAvatar', () => {
       { roomId: '!r', name: 'New' }
     ])
     expect(empty).toEqual({ ok: false, error: 'empty_name' })
+    expect(await save('!r', { name: 'x'.repeat(101) }, 'keyboard')).toEqual({
+      ok: false,
+      error: 'name_too_long'
+    })
     expect(avatar).toEqual({ ok: false, error: 'not_an_image' })
   })
 })

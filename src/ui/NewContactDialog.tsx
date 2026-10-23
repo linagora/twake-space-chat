@@ -11,9 +11,11 @@ import {
 } from '@linagora/twake-mui'
 
 import { parseMatrixUserId } from '@/domain/roomManagement'
+import { MAX_NAME_LENGTH } from '@/domain/text'
 
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { useChatApp } from './chatAppContext'
+import { lengthHint } from './lengthHint'
 import { addressBookQuery } from './queries'
 import { useI18n } from './useI18n'
 
@@ -71,7 +73,13 @@ export function NewContactDialog({
           margin="normal"
           label={t('contacts.firstName')}
           value={first}
-          slotProps={{ htmlInput: { 'data-testid': 'new-contact-first-name' } }}
+          helperText={lengthHint(first, MAX_NAME_LENGTH)}
+          slotProps={{
+            htmlInput: {
+              maxLength: MAX_NAME_LENGTH,
+              'data-testid': 'new-contact-first-name'
+            }
+          }}
           onChange={event => {
             setFirst(event.target.value)
           }}
@@ -81,7 +89,13 @@ export function NewContactDialog({
           margin="normal"
           label={t('contacts.lastName')}
           value={last}
-          slotProps={{ htmlInput: { 'data-testid': 'new-contact-last-name' } }}
+          helperText={lengthHint(last, MAX_NAME_LENGTH)}
+          slotProps={{
+            htmlInput: {
+              maxLength: MAX_NAME_LENGTH,
+              'data-testid': 'new-contact-last-name'
+            }
+          }}
           onChange={event => {
             setLast(event.target.value)
           }}

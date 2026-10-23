@@ -6130,3 +6130,17 @@ folders ».
   of someone online stay grey.
 - `ds/PillButton` (« Next », « Create »): the contained button at its own
   width (160 px at least), on the right of the foot of the pane.
+
+## Dxxx. Names stop at 100 characters (asked by Bob, 2026-10-23)
+
+- Every name the user types takes 100 characters at most (`MAX_NAME_LENGTH`
+  of `domain/text.ts`): their own name, a contact (new, renamed), a group,
+  channel, feed, broadcast or space, created or edited. The field stops
+  there (a paste is cut) and shows the counter of D344 (« 92/100 ») from 80
+  characters; the use cases refuse a longer name (`name_too_long`). A new
+  contact keeps a first and a last name of 100 each; joined past 100, it is
+  refused.
+- « Add to contacts » keeps the Matrix name of the person cut to 100.
+- Folders keep their 60 characters. A longer name from another client
+  stays as it is: rows and headers cut it on one line.
+- Feedback: a group named with a Lorem Ipsum paragraph filled its info.
