@@ -6039,7 +6039,7 @@ and stays gone. Clément: « faut peut-être qu'on le mette dans Modifier ».
 - The row opens the one people picker (`PeopleSelect`, single choice) over
   the joined members, the owners greyed, then a confirmation: red for a
   transfer, primary for an added owner.
-## Dxxx. A bare domain is a link (asked by Bob, 2026-10-23; updates D175)
+## D347. A bare domain is a link (asked by Bob, 2026-10-23; updates D175)
 
 A message « facebook.com » showed as plain text, without link or preview.
 
