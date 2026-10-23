@@ -8,6 +8,7 @@ import {
   AssignModerator,
   Icon,
   Email,
+  Magnifier,
   PersonAdd,
   Previous,
   Trash
@@ -166,6 +167,16 @@ export function ProfilePanel({
     onSuccess: result => {
       if (result.ok) {
         void navigate(`/rooms/${encodeURIComponent(result.roomId)}`)
+      } else report(result.error)
+    }
+  })
+  // Search looks in the direct conversation with the person: the info of
+  // that room opens on its search (`?search=1`, as `?call=start`)
+  const search = useMutation({
+    mutationFn: () => app.rooms.startDirectChat(userId, 'pointer'),
+    onSuccess: result => {
+      if (result.ok) {
+        void navigate(`/rooms/${encodeURIComponent(result.roomId)}?search=1`)
       } else report(result.error)
     }
   })
@@ -354,13 +365,15 @@ export function ProfilePanel({
       )}
       {isSelf ? null : (
         <PanelTiles>
-          {/* In a direct room, the user already writes to that person: no
-              message nor mention tile (D197) */}
+          {/* The tiles of a person are those of the info of a direct room,
+              everywhere: Message / Video / Search / More (D188, Dxxx). In a
+              direct room, the user already writes to that person: no
+              Message tile, no Mention in More (D197) */}
           {isDirect ? null : (
             <PanelTile
               data-testid="profile-message"
               icon={<Icon icon={ChatBubble} />}
-              label={t('profile.message')}
+              label={t('info.message')}
               disabled={message.isPending}
               onClick={() => {
                 message.mutate()
@@ -386,22 +399,31 @@ export function ProfilePanel({
               )
             }}
           />
-          {isDirect ? null : (
-            <PanelTile
-              data-testid="profile-mention"
-              icon={<Typography component="span">@</Typography>}
-              label={t('profile.mention')}
-              onClick={() => {
-                onMention({ userId, name })
-              }}
-            />
-          )}
+          <PanelTile
+            data-testid="profile-search"
+            icon={<Icon icon={Magnifier} />}
+            label={t('info.search')}
+            disabled={search.isPending}
+            onClick={() => {
+              if (!isDirect) {
+                search.mutate()
+                return
+              }
+              setSearchParams(
+                params => {
+                  params.set('search', '1')
+                  return params
+                },
+                { replace: true }
+              )
+            }}
+          />
           <PanelTile
             data-testid="profile-more"
             icon={<Icon icon={MoreVert} />}
             label={t('info.moreTile')}
             hasMenu
-            disabled={!app.contacts.addContact && !email}
+            disabled={isDirect && !app.contacts.addContact && !email}
             onClick={setMoreMenu}
           />
         </PanelTiles>
@@ -413,6 +435,22 @@ export function ProfilePanel({
           setMoreMenu(null)
         }}
       >
+        {isDirect ? null : (
+          <MenuItem
+            data-testid="profile-mention"
+            onClick={() => {
+              setMoreMenu(null)
+              onMention({ userId, name })
+            }}
+          >
+            <ListItemIcon>
+              <Typography component="span" aria-hidden>
+                @
+              </Typography>
+            </ListItemIcon>
+            <ListItemText primary={t('profile.mention')} />
+          </MenuItem>
+        )}
         {email ? (
           <MenuItem
             data-testid="profile-email"

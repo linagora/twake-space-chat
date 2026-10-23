@@ -592,7 +592,6 @@
     "offline": "Ngoại tuyến",
     "lastSeen": "Hoạt động %{when}",
     "open": "Xem hồ sơ của %{name}",
-    "message": "Gửi tin nhắn",
     "sendEmail": "Gửi email",
     "mention": "Nhắc đến",
     "email": "Email",

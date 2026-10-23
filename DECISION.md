@@ -6176,3 +6176,25 @@ doesn't work; can we move color picker to the edit mode ».
 - Folders keep their 60 characters. A longer name from another client
   stays as it is: rows and headers cut it on one line.
 - Feedback: a group named with a Lorem Ipsum paragraph filled its info.
+
+## Dxxx. One set of tiles for a person everywhere (asked by Bob, 2026-10-23; updates D188)
+
+Bob: « There's some new set of actions here. Could you please make the
+action set standard everywhere? » The profile of a member opened from a
+group showed « Send a message / Video / Mention / More », the info of a
+direct room « Message / Video / Search / More ».
+
+- A person has the tiles of the info of a direct room, wherever the
+  profile opens (a group, a direct room, Contacts): **Message / Video /
+  Search / More**, same labels, icons, order and size (`ds/PanelTile`,
+  the one row of both panels).
+- **Message** opens or starts the direct conversation. **Search** searches
+  in it: from a group it opens that conversation with its info on the
+  search (`?search=1`, as `?call=start`); in the direct room itself, the
+  search of the room takes the place of the profile.
+- **Mention** moves into **More**, first, before the e-mail and the
+  contacts; More is no longer disabled outside a direct room.
+- D197 holds: in the direct room with that person, no Message and no
+  Mention.
+- The info of a room keeps its own set (D188, D189), on the same tiles.
+- The tiles follow the density (D261): less padding in the compact view.

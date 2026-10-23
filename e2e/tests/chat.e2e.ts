@@ -1427,7 +1427,13 @@ test('a user opens the profile of an author, mentions them and writes to them', 
   await expect(panel.getByRole('heading', { name: 'bob' })).toBeVisible()
   await expect(panel.getByRole('button', { name: 'Close' })).toBeVisible()
 
-  await panel.getByTestId('profile-mention').click()
+  // The tiles of a person are those of a direct room: Message / Video /
+  // Search / More, everywhere (Dxxx); Mention is under « More »
+  await expect(panel.getByTestId('profile-search')).toBeVisible()
+  await expect(panel.getByTestId('profile-search')).toHaveText('Search')
+  await expect(panel.getByTestId('profile-message')).toHaveText('Message')
+  await panel.getByTestId('profile-more').click()
+  await screen.getByTestId('profile-mention').click()
   await expect(screen.getByTestId('composer-input')).toHaveText('bob ')
 
   // A new e-mail to bob, in Twake Mail (or the mail app of the device), in
@@ -1445,11 +1451,13 @@ test('a user opens the profile of an author, mentions them and writes to them', 
     await fixtures.browser.evaluate(() => document.body.dataset.opened)
   ).toMatch(/mailto(:|%3A)bob(@|%40)twake\.test/)
 
-  // Opens the direct conversation with bob (reused when there is one)
-  await panel.getByTestId('profile-message').click()
+  // Search opens the direct conversation with bob (reused when there is
+  // one; « Message » opens it too, status.e2e) on its search
+  await panel.getByTestId('profile-search').click()
   await expect(screen.getByTestId('profile-panel')).toHaveCount(0, {
     timeout: 30_000
   })
+  await expect(screen.getByTestId('room-search')).toBeVisible()
 
   // In that direct conversation, his profile still has its tiles
   const directUrl = (await fixtures.browser.url()).split('?')[0]
@@ -1460,7 +1468,14 @@ test('a user opens the profile of an author, mentions them and writes to them', 
   await expect(screen.getByTestId('profile-video')).toBeVisible()
   // but none to write to him nor to mention him: that is the room (D197)
   await expect(screen.getByTestId('profile-message')).toHaveCount(0)
+  await screen.getByTestId('profile-more').click()
+  await expect(screen.getByTestId('profile-email')).toBeVisible()
   await expect(screen.getByTestId('profile-mention')).toHaveCount(0)
+  await fixtures.browser.keyboard.press('Escape')
+  // There, Search opens the search of that room in place of the profile
+  await screen.getByTestId('profile-search').click()
+  await expect(screen.getByTestId('profile-panel')).toHaveCount(0)
+  await expect(screen.getByTestId('room-search')).toBeVisible()
   // The video call starts from the header, left of the search (D197)
   const start = screen.getByTestId('start-call')
   await expect(start).toBeVisible({ timeout: 30_000 })
