@@ -2,15 +2,64 @@
 // panes (threads), side by side as the drafts of Gmail: each folds down to
 // its header, or closes. On a phone, the whole screen. Not modal: the
 // conversation behind stays usable. Candidate for twake-ui.
-import { type ReactElement, type ReactNode } from 'react'
+import {
+  type ReactElement,
+  type ReactNode,
+  useEffect,
+  useRef,
+  type RefObject
+} from 'react'
 
 import { Box, useTheme } from '@linagora/twake-mui'
 
 import {
+  THREAD_WINDOW_BOTTOM_OFFSET,
   THREAD_WINDOW_FOLDED_WIDTH,
   THREAD_WINDOW_WIDTH
 } from '../ChatShell/layout'
 import { arriving, EASE_DRAWER } from '../motion'
+
+const CLEARANCE = '--composer-clearance'
+
+/**
+ * Writes on `node` the height the room's composer takes from the bottom of
+ * the page (it grows with its lines, a reply, the toolbar), so the windows
+ * stand above its send button. The composer is the first in the document: the
+ * windows come after the room.
+ */
+function useComposerClearance(node: RefObject<HTMLElement | null>): void {
+  useEffect(() => {
+    let composer: Element | null = null
+    // ponytail: no ResizeObserver (jsdom): the mutations and resizes still run
+    const resizes =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update)
+    function update(): void {
+      const next = document.querySelector('[data-testid="composer"]')
+      if (next !== composer) {
+        if (composer) resizes?.unobserve(composer)
+        if (next) resizes?.observe(next)
+        composer = next
+      }
+      const top = composer?.getBoundingClientRect().top
+      if (top === undefined) node.current?.style.removeProperty(CLEARANCE)
+      else
+        node.current?.style.setProperty(
+          CLEARANCE,
+          `${String(Math.max(0, Math.round(window.innerHeight - top)) + 8)}px`
+        )
+    }
+    // A room opening replaces its composer
+    const changes = new MutationObserver(update)
+    changes.observe(document.body, { childList: true, subtree: true })
+    window.addEventListener('resize', update)
+    update()
+    return () => {
+      resizes?.disconnect()
+      changes.disconnect()
+      window.removeEventListener('resize', update)
+    }
+  }, [node])
+}
 
 /** The windows, the first on the right, the others to its left. */
 export function FloatingWindowStack({
@@ -19,12 +68,16 @@ export function FloatingWindowStack({
   children: ReactNode
 }): ReactElement {
   const theme = useTheme()
+  const stack = useRef<HTMLDivElement>(null)
+  useComposerClearance(stack)
   return (
     <Box
+      ref={stack}
       sx={{
         position: 'fixed',
         right: 16,
-        bottom: 0,
+        // Above the composer of the room, whose send button sits bottom right
+        bottom: `var(${CLEARANCE}, ${String(THREAD_WINDOW_BOTTOM_OFFSET)}px)`,
         maxWidth: 'calc(100vw - 32px)',
         display: 'flex',
         flexDirection: 'row-reverse',
@@ -38,6 +91,7 @@ export function FloatingWindowStack({
         [theme.breakpoints.down('md')]: {
           left: 0,
           right: 0,
+          bottom: 0,
           maxWidth: 'none',
           flexDirection: 'column-reverse',
           alignItems: 'stretch',
@@ -82,17 +136,15 @@ export function FloatingWindow({
         minWidth: 0,
         flexShrink: 1,
         ...(isMinimized
-          ? // Lowered: a narrow tab flush with the bottom of the screen, as
-            // a draft of Gmail, over as little of the page as it can
+          ? // Folded: a narrow tab, over as little of the page as it can
             {
               width: THREAD_WINDOW_FOLDED_WIDTH,
-              borderRadius: '12px 12px 0 0'
+              borderRadius: 3
             }
           : {
-              mb: 2,
               width: THREAD_WINDOW_WIDTH,
               // Under the header of the room: its buttons stay in reach
-              height: 'min(640px, calc(100dvh - 180px))',
+              height: `min(640px, calc(100dvh - 180px - var(${CLEARANCE}, ${String(THREAD_WINDOW_BOTTOM_OFFSET)}px)))`,
               borderRadius: 3
             }),
         display: 'flex',
@@ -102,17 +154,20 @@ export function FloatingWindow({
         // The shadow hardly shows on the dark scheme: a line draws the edge
         border: 1,
         borderColor: 'divider',
-        ...(isMinimized && { borderBottom: 0 }),
         backgroundColor: theme.vars.palette.background.paper,
         // Rises from the bottom edge it sits on, as the side pane slides in
         // (D34); folding and closing stay instant
         ...arriving('translateY(16px)', 200, EASE_DRAWER),
         [narrow]: isMinimized
-          ? { width: 'auto' }
+          ? // On a phone the tab is flush with the bottom edge
+            {
+              width: 'auto',
+              borderRadius: '12px 12px 0 0',
+              borderBottom: 0
+            }
           : {
               position: 'fixed',
               inset: 0,
-              mb: 0,
               width: 'auto',
               maxWidth: 'none',
               height: 'auto',

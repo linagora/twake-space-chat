@@ -8,7 +8,7 @@ import {
   type ReactNode
 } from 'react'
 
-import { Box, Typography } from '@linagora/twake-mui'
+import { Box, Typography, useTheme } from '@linagora/twake-mui'
 
 import { useDense } from '@/ds/Density/Density'
 
@@ -77,6 +77,7 @@ export function PaneHeader({
   const heading = useRef<HTMLHeadingElement>(null)
   const actionId = useId()
   const isDense = useDense()
+  const theme = useTheme()
   useEffect(() => {
     if (focusKey !== undefined) heading.current?.focus({ preventScroll: true })
   }, [focusKey])
@@ -173,9 +174,10 @@ export function PaneHeader({
           {subtitle ? (
             <Typography
               variant="caption"
-              color="text.secondary"
               component="p"
               noWrap
+              // The grey of the secondary line of a room row
+              sx={{ color: theme.vars.palette.text.secondary }}
               data-testid="pane-subtitle"
             >
               {subtitle}

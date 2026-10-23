@@ -6524,3 +6524,14 @@ Asked by Clément. Inline code in the composer no longer makes its line 6 px
 taller (the zero-size backticks kept the 24 px line height of the field, which
 raised the text out of its centre while the code was on). The code card has
 8 px around it and 16 px before its text, as the code of a sent message.
+
+## D372. The thread window keeps the send button free (2026-10-23)
+
+- The floating thread windows, open or folded, sit above the room's
+  composer, measured as it grows (`--composer-clearance`, 88 px until it is
+  found), so they no longer cover its send button; the folded tab is a rounded card there, not
+  flush with the edge. On a phone the windows stay full width and flush.
+- The subtitle of a pane header (the thread's first message) takes
+  `theme.vars.palette.text.secondary`, the grey of the secondary line of a
+  room row.
+- Feedback: the window hid the send button; its subtitle was too white.
