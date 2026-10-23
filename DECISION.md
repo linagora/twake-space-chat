@@ -5967,3 +5967,16 @@ Twake Drive's picker offers a shared drive as its shortcut, a `.url` file
 - Whenever one is left out, even beside files that go up, the conversation
   says « Shortcuts can't be sent as files; use « Send a link » » (D200).
 - The card of a Drive file waits for its mockup.
+
+## Dxxx. The attachment dialog shows a frame of each video (asked by Bob, 2026-10-23; updates D264)
+
+« When I upload a video, there should be a static preview image in this
+window »: the dialog showed images only, and a video (a `.mov` screen
+recording) left it with its title and the caption field.
+
+- A video shows a frame of its first tenth of a second, from the file itself,
+  where an image shows (one large, several as squares), with the play mark
+  of the bubble it becomes. It never plays in the dialog.
+- A video the browser cannot read (no picture) shows its name and size
+  beside a camera icon.
+- The title stays on one line; a long file name ends with « … ».
