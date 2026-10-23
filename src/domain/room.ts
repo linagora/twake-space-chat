@@ -157,3 +157,40 @@ export function findSpaceGeneral(
       /^#twake-space-.+-general:/.test(room.alias ?? '')
   )
 }
+
+/**
+ * The chats the user has in common with a person (contact info), the latest
+ * first: never a direct one, nor a room of the two of them alone that is
+ * empty or named after the person. That one is a conversation with them
+ * another client made, or a second one made before m.direct was kept
+ * (D291): it would only repeat their name (D357).
+ *
+ * ponytail: « named after the person » is read from the name shown; a room
+ * the user named after them on purpose is left out too
+ */
+export function chatsInCommon<
+  T extends {
+    room: Pick<Room, 'id' | 'name' | 'kind'>
+    lastActivityAt: number
+    lastMessage: unknown
+  }
+>(
+  entries: readonly T[],
+  membersOf: (
+    roomId: string
+  ) => readonly { userId: string; name: string }[] | undefined,
+  userId: string
+): T[] {
+  return entries
+    .filter(entry => {
+      if (entry.room.kind === 'direct') return false
+      const members = membersOf(entry.room.id) ?? []
+      const person = members.find(member => member.userId === userId)
+      if (!person) return false
+      return !(
+        members.length === 2 &&
+        (entry.lastMessage === null || entry.room.name === person.name)
+      )
+    })
+    .sort((a, b) => b.lastActivityAt - a.lastActivityAt)
+}

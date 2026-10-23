@@ -2,6 +2,7 @@ import { aRoom } from '@/test/builders'
 
 import {
   canBeListenedTo,
+  chatsInCommon,
   canPost,
   computeRoomKind,
   hasGifsOff,
@@ -94,5 +95,50 @@ describe('hasGifsOff', () => {
         makeRoom({ isEncrypted: true, scribeOn: true, kind: 'direct' })
       )
     ).toBe(false)
+  })
+})
+
+describe('chatsInCommon (D357)', () => {
+  const bob = { userId: '@bob:t', name: 'Bob' }
+  const me = { userId: '@me:t', name: 'Me' }
+  const entry = (
+    id: string,
+    name: string,
+    lastActivityAt: number,
+    kind: Room['kind'] = 'discussion',
+    lastMessage: string | null = 'hi'
+  ): {
+    room: Pick<Room, 'id' | 'name' | 'kind'>
+    lastActivityAt: number
+    lastMessage: string | null
+  } => ({
+    room: { id, name, kind },
+    lastActivityAt,
+    lastMessage
+  })
+  const members: Record<string, { userId: string; name: string }[]> = {
+    '!team:t': [me, bob, { userId: '@carol:t', name: 'Carol' }],
+    '!pair:t': [me, bob],
+    '!stray:t': [me, bob],
+    '!empty:t': [me, bob],
+    '!dm:t': [me, bob],
+    '!other:t': [me, { userId: '@carol:t', name: 'Carol' }]
+  }
+
+  it('lists the rooms with the person, the latest first, never a stray or empty conversation with them', () => {
+    const listed = chatsInCommon(
+      [
+        entry('!team:t', 'Team', 1),
+        entry('!pair:t', 'Lunch', 3),
+        entry('!stray:t', 'Bob', 9),
+        entry('!empty:t', 'Renamed', 9, 'discussion', null),
+        entry('!dm:t', 'Bob', 9, 'direct'),
+        entry('!other:t', 'Carol', 9),
+        entry('!unknown:t', 'Not loaded', 9)
+      ],
+      roomId => members[roomId],
+      '@bob:t'
+    )
+    expect(listed.map(e => e.room.id)).toEqual(['!pair:t', '!team:t'])
   })
 })

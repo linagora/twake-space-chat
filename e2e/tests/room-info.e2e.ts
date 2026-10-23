@@ -187,6 +187,9 @@ test('the contact info lists the chats in common and shares the contact (worksho
   const stamp = String(Date.now())
   const shared = `Common ${stamp}`
   await createRoom(shared, `Together ${stamp}`)
+  // A room of the two of them named after bob: a stray conversation with
+  // him, as a second room with an assistant was, never listed (D357)
+  await createRoom('Bob', `Stray ${stamp}`)
   const roomId = await createDirectRoom('hi')
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
@@ -194,7 +197,8 @@ test('the contact info lists the chats in common and shares the contact (worksho
   await showRoomInfo(fixtures)
 
   const panel = screen.getByTestId('info-panel')
-  // The room of alice and bob is listed; the direct one is not; a press opens it
+  // The room of alice and bob is listed; the direct one and the stray one
+  // are not; a press opens it
   const row = panel.getByTestId('shared-chat').filter({ hasText: shared })
   await expect(row).toBeVisible({ timeout: 30_000 })
   await expect(

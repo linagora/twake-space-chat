@@ -6289,3 +6289,25 @@ direct room « Message / Video / Search / More ».
   timeline); the security of the device (above the whole screen).
 - Feedback: three bands stacked above the pinned message in a direct
   message (refused assistant, assistant at work, add to contacts).
+## D357. One room with the assistant; chats in common without stray conversations (asked by Bob, 2026-10-23; updates D291)
+
+- Feedback: the contact info of Bob's assistant listed eight « Assistant de
+  bpodvalnyi » under « Chats in common », each a room of Bob and the bot.
+- Cause: until D291 every write to `m.direct` wiped the others. The room with
+  the assistant then read as a group of two, and the next « Ask my assistant »
+  or « My assistant » made a new one. Two holes stayed after D291: a room
+  whose other member was not loaded yet (sliding sync loads only the senders
+  of the last events) and a room the other member left (an assistant does on
+  /delete) were both passed over for a new room.
+- Now `saveDirectRoom` reuses the latest direct room the user is in: one where
+  the person is not loaded counts when the room holds two people; in any other
+  they are invited back (they left, or their leave is out of the sync), and
+  the room written to `m.direct`. A new room only when there is none, or the
+  invitation fails. The rooms the user left are not reused: an invite-only
+  room cannot be joined again.
+- « Chats in common » leaves out, besides the direct room, a room of the two
+  of them alone that is empty or named after the person (a stray
+  conversation), and lists the latest first. The row itself (last activity,
+  member count, long names) is left to the work on long names.
+- Rooms made before stay. Each can go with « Leave » in its info; no cleanup
+  runs from the app.
