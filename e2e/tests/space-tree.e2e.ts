@@ -221,7 +221,10 @@ test('a space opens on what it is and what to do there, not on a conversation', 
   await expect(info.getByTestId('leave-room')).toHaveText('Leave space')
   await screen.getByTestId('info-back').click()
 
-  // A new channel, in this space
+  // A new group chat, in this space: the button says what it opens (Dxxx)
+  await expect(screen.getByTestId('space-create-channel')).toHaveText(
+    'New group chat'
+  )
   await screen.getByTestId('space-create-channel').click()
   await expect.poll(() => browser.url()).toContain('/new/')
   expect(decodeURIComponent(await browser.url())).toContain(spaceId)

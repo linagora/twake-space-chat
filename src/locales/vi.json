@@ -544,8 +544,7 @@
     "private": "Không gian riêng tư",
     "invite": "Mời mọi người",
     "channels": "Các kênh của không gian",
-    "markRead": "Đánh dấu tất cả đã đọc",
-    "newChannel": "Kênh mới"
+    "markRead": "Đánh dấu tất cả đã đọc"
   },
   "session": {
     "otherTabTitle": "Đang mở ở thẻ khác",
