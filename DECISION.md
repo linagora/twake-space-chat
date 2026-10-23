@@ -6423,3 +6423,17 @@ screen; the button should name what it creates.
 - « Channels of the space » keeps its name: it lists every room of the
   space, broadcasts and voice rooms too. The broadcast and feed entries are
   unchanged.
+## D364. A PDF opens in the viewer (asked by Bob, 2026-10-23; updates D334)
+
+- Feedback: « It would be nice to be able to view PDFs ». A PDF was a chip
+  that downloaded it.
+- Now its chip (a file icon, « Open ») opens the viewer of the images: dark,
+  full window, its name, download and close. The browser's own PDF viewer
+  shows it in a frame of the file, decrypted in an encrypted room; no
+  library added. A PDF is known by its type or its `.pdf` name.
+- Where the browser shows no PDF (`navigator.pdfViewerEnabled` false: phones),
+  the chip downloads it as before.
+- The CSP lets the app frame its own `blob:` URLs (`frame-src`): without it
+  the frame stays empty. The file is typed `application/pdf` only for this
+  frame; a download keeps its opaque type.
+- No first-page picture in the bubble; the Files tab still downloads.
