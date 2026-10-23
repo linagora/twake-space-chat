@@ -7,6 +7,7 @@ import { expect } from 'e2e'
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, showRoomInfo, signIn } from './flows'
 import {
+  aliceSays,
   bobInvitesAlice,
   bobSays,
   createDirectRoom,
@@ -284,6 +285,46 @@ test('a room named in lower case starts with a capital in the list (D209)', asyn
     `Lower case ${stamp}`,
     { timeout: 30_000 }
   )
+})
+
+test('the author of the last message starts with a capital, as the name (D209)', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Author case ${stamp}`
+  const roomId = await createRoom(name, 'Hello')
+  await bobSays(roomId, `Hi ${stamp}`)
+  await signIn(fixtures)
+  const row = screen.getByTestId('room-row').filter({ hasText: name })
+  await expect(row.getByTestId('room-preview')).toHaveText(`Hi ${stamp}`, {
+    timeout: 30_000
+  })
+
+  // The display name of bob stays « bob » in Matrix; the line draws « Bob »
+  const transform = await fixtures.browser.evaluate((roomName: string) => {
+    const rows = [...document.querySelectorAll('[data-testid="room-row"]')]
+    const line = rows
+      .find(r => r.textContent?.includes(roomName))
+      ?.querySelector('[data-testid="room-preview"]')?.parentElement
+    return line ? getComputedStyle(line, '::first-letter').textTransform : ''
+  }, name)
+  expect(transform).toBe('uppercase')
+})
+
+test('a space row shows no message of its room, which its card no longer shows (D170)', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const space = `Quiet space ${stamp}`
+  const { spaceId } = await createSpaceWithChannel(
+    space,
+    `Quiet channel ${stamp}`
+  )
+  await aliceSays(spaceId, `Old space message ${stamp}`)
+  await signIn(fixtures)
+  const row = screen.getByTestId('room-row').filter({ hasText: space })
+  await expect(row).toBeVisible({ timeout: 30_000 })
+
+  await expect(row.getByTestId('room-preview')).toHaveCount(0)
+  await expect(row).not.toContainText(`Old space message ${stamp}`)
 })
 
 test('a row follows the colours of NavItem of twake-mui: grey selection, name in the text colour (D241)', async fixtures => {
