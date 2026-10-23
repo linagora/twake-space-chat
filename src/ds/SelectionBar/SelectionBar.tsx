@@ -9,6 +9,8 @@ import { Box } from '@linagora/twake-mui'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
 
+import { arriving } from '../motion'
+
 export function SelectionBar({
   barRef,
   label,
@@ -44,6 +46,8 @@ export function SelectionBar({
         px: 2,
         py: 0.5,
         backgroundColor: 'grey.900',
+        // It pushes the conversation down: it arrives rather than pops (D34)
+        ...arriving('translateY(-4px)', 150),
         color: 'common.white',
         '& .MuiButton-root.Mui-disabled': { color: 'grey.500' }
       }}
