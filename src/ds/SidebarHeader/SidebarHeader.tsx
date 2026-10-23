@@ -14,13 +14,8 @@ import {
 import { Box, Typography } from '@linagora/twake-mui'
 
 import { useDense } from '@/ds/Density/Density'
+import { PANE_HEADER_HEIGHT } from '@/ds/PaneHeader/PaneHeader'
 import { SearchField } from '@/ds/SearchField/SearchField'
-
-/**
- * The height of the title row: the same whatever it holds (icon buttons, a
- * text button, a badge), and that of the header of the room beside it.
- */
-const ROW_HEIGHT = { comfortable: 56, compact: 48 } as const
 
 export interface SidebarHeaderProps {
   title: string
@@ -64,7 +59,9 @@ export function SidebarHeader({
           alignItems: 'center',
           gap: 1,
           px: 2,
-          height: ROW_HEIGHT[isDense ? 'compact' : 'comfortable']
+          // That of the header of the room beside it, whatever the row holds
+          // (icon buttons, a text button, a badge)
+          height: PANE_HEADER_HEIGHT[isDense ? 'compact' : 'comfortable']
         }}
       >
         {navigation}

@@ -5968,6 +5968,15 @@ Twake Drive's picker offers a shared drive as its shortcut, a `.url` file
   says « Shortcuts can't be sent as files; use « Send a link » » (D200).
 - The card of a Drive file waits for its mockup.
 
+## D340. Create and the folder pages take the whole width of the main view (asked by Clément, 2026-10-23; updates D326)
+
+- The Create page, its steps (new group, feed, space, broadcast) and
+  « Create folder » / « Edit folder » fill the whole main view beside the
+  room list, with the usual padding of a page: no longer a column 610 px
+  wide in its centre (`ds/MainColumn`). Feedback: « ça devrait prendre
+  toute la page, pas juste en colonne au milieu ».
+- The settings keep their 610 px blocks (D304).
+
 ## Dxxx. The top of the left column is the same in every tab (asked by Clément, 2026-10-23)
 
 Going from Contacts to Chat, the title, the buttons and the search moved:
