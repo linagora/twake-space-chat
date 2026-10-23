@@ -494,7 +494,15 @@ export function RoomRow({
                   component="div"
                   color="text.secondary"
                   noWrap
-                  sx={{ fontWeight: 500, color: palette.text.secondary }}
+                  sx={{
+                    fontWeight: 500,
+                    color: palette.text.secondary,
+                    // The author starts with a capital, as the name (D209);
+                    // the line, not its inline span, takes ::first-letter
+                    ...(sender && {
+                      '&::first-letter': { textTransform: 'uppercase' }
+                    })
+                  }}
                 >
                   {sender ? (
                     <Box component="span">
