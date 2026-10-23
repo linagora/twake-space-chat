@@ -158,7 +158,8 @@ function RoomScreen({
   const [searchParams, setSearchParams] = useSearchParams()
   const threadId = searchParams.get('thread')
   const profileId = searchParams.get('user')
-  const focusEventId = searchParams.get('event')
+  // With `?thread=`, the message is in the window of the thread, not here
+  const focusEventId = threadId ? null : searchParams.get('event')
   const { app } = useChatApp()
   const [mention, setMention] = useState<{
     id: number

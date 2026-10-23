@@ -813,7 +813,13 @@ export class MatrixRoomManagement implements RoomManagement {
             member =>
               member.membership === KnownMembership.Join &&
               member.powerLevel >= ADMIN_LEVEL
-          ).length === 1
+          ).length === 1,
+      // From v12 the creators are owners for good: one more, never in their place
+      canAddOwner:
+        !isManagedBySpace &&
+        hasCreators(roomVersionOf(room)) &&
+        level >= ADMIN_LEVEL &&
+        state.maySendStateEvent(EventType.RoomPowerLevels, userId)
     })
   }
 

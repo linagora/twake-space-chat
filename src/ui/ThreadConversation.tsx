@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, type ReactElement } from 'react'
+import { useLocation, useSearchParams } from 'react-router'
 
 import { Typography } from '@linagora/twake-mui'
 
@@ -60,6 +61,22 @@ export function ThreadConversation({
       element.scrollTop = element.scrollHeight
     }
   }, [lastId])
+
+  // A link to a reply of this thread (`?thread=` and `?event=`, a pinned
+  // reply): scrolled to and highlighted
+  const [searchParams] = useSearchParams()
+  const focusEventId =
+    searchParams.get('thread') === threadId ? searchParams.get('event') : null
+  const isLoaded = messages !== undefined
+  // Each link counts, even to the reply already linked
+  const { key: linkKey } = useLocation()
+  useEffect(() => {
+    if (!focusEventId || !isLoaded) return
+    const target = document.getElementById(`message-${focusEventId}`)
+    if (!target) return
+    atBottom.current = false
+    target.scrollIntoView({ block: 'center' })
+  }, [focusEventId, isLoaded, linkKey])
 
   // Replies of a thread follow each other: no quote inside it
   const botCommands = useCommandSuggestions(roomId)
@@ -122,6 +139,7 @@ export function ThreadConversation({
               actionsFor={messageActions.actionsFor}
               onOpenProfile={onOpenProfile}
               selection={messageActions.selection}
+              focusEventId={focusEventId}
             />
           ) : null}
           {attachments.outgoing}
