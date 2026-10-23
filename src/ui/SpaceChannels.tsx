@@ -2,15 +2,19 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
-import { Button, List, ListItem, ListItemText } from '@linagora/twake-mui'
-
-import { Stack } from '@/ds/Stack/Stack'
-
+import { ChatRows } from './ChatRows'
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
 
-/** The channels of a space: open, join, create one, read them all. */
-export function SpaceChannels({ spaceId }: { spaceId: string }): ReactElement {
+/**
+ * The channels of a space, as the chats in common of a profile: the whole
+ * row opens one, joining it first when the user is not in it.
+ */
+export function SpaceChannels({
+  spaceId
+}: {
+  spaceId: string
+}): ReactElement | null {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
@@ -19,60 +23,35 @@ export function SpaceChannels({ spaceId }: { spaceId: string }): ReactElement {
     queryKey: ['spaceChildren', accountKey, spaceId],
     queryFn: () => app.rooms.fetchSpaceChildren(spaceId)
   })
+  if (children.length === 0) return null
   const open = (roomId: string): void => {
     void navigate(`/rooms/${encodeURIComponent(roomId)}`)
   }
-
   return (
-    <Stack data-testid="space-channels">
-      <List dense>
-        {children.map(child => (
-          <ListItem
-            key={child.roomId}
-            data-testid="space-channel"
-            secondaryAction={
-              child.isJoined ? (
-                <Button
-                  variant="text"
-                  size="small"
-                  onClick={() => {
-                    open(child.roomId)
-                  }}
-                >
-                  {t('space.open')}
-                </Button>
-              ) : (
-                <Button
-                  size="small"
-                  variant="text"
-                  data-testid="space-join"
-                  onClick={() => {
-                    void app.rooms
-                      .joinRoom(child.roomId, 'pointer')
-                      .then(result => {
-                        if (result.ok) {
-                          void queryClient.invalidateQueries({
-                            queryKey: ['spaceChildren', accountKey, spaceId]
-                          })
-                          open(child.roomId)
-                        }
-                        return result
-                      })
-                  }}
-                >
-                  {t('space.join')}
-                </Button>
-              )
-            }
-          >
-            <ListItemText
-              primary={child.name}
-              secondary={t('info.members', { smart_count: child.memberCount })}
-              slotProps={{ primary: { variant: 'body2', noWrap: true } }}
-            />
-          </ListItem>
-        ))}
-      </List>
-    </Stack>
+    <ChatRows
+      title={t('space.channels')}
+      testId="space-channels"
+      rowTestId="space-channel"
+      rows={children.map(child => ({
+        id: child.roomId,
+        name: child.name,
+        avatarUrl: child.avatarUrl
+      }))}
+      onOpen={roomId => {
+        if (children.find(child => child.roomId === roomId)?.isJoined) {
+          open(roomId)
+          return
+        }
+        void app.rooms.joinRoom(roomId, 'pointer').then(result => {
+          if (result.ok) {
+            void queryClient.invalidateQueries({
+              queryKey: ['spaceChildren', accountKey, spaceId]
+            })
+            open(roomId)
+          }
+          return result
+        })
+      }}
+    />
   )
 }

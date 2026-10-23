@@ -576,8 +576,8 @@ export function InfoPanel({
           </PanelCard>
         )}
         <PinnedMessages roomId={roomId} onShown={onClose} />
+        {isSpace ? <SpaceChannels spaceId={roomId} /> : null}
       </DetailHero>
-      {isSpace ? <SpaceChannels spaceId={roomId} /> : null}
       {/* Tabs and their content on the paper, apart from the info above (D-Swann #19) */}
       <DetailSurface data-testid="info-tabs-surface">
         <Tabs

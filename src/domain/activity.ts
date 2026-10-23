@@ -18,6 +18,7 @@ export interface ActivityReaction {
   roomId: string
   roomName: string
   key: string
+  senderId?: string
   senderName: string
   reactedAt: number
   /** The message reacted to. */

@@ -545,9 +545,7 @@
     "invite": "Mời mọi người",
     "channels": "Các kênh của không gian",
     "markRead": "Đánh dấu tất cả đã đọc",
-    "newChannel": "Kênh mới",
-    "open": "Mở",
-    "join": "Tham gia"
+    "newChannel": "Kênh mới"
   },
   "session": {
     "otherTabTitle": "Đang mở ở thẻ khác",
@@ -1128,9 +1126,6 @@
     "forgetText": "Phòng sẽ bị xóa vĩnh viễn khỏi kho lưu trữ của bạn."
   },
   "page": {
-    "title": "Trang công khai",
-    "help": "Bất kỳ ai có liên kết công khai, bên dưới phần mô tả, đều có thể đọc các bài đăng của kênh này trên web mà không cần tài khoản.",
-    "cover": "Đổi ảnh bìa",
     "color": "Màu của trang",
     "colorN": "Màu %{n}",
     "requests": "Yêu cầu theo dõi",

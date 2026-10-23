@@ -22,6 +22,7 @@ import {
   Typography
 } from '@linagora/twake-mui'
 
+import { mentionText } from '@/domain/mention'
 import { canManageMember } from '@/domain/roomManagement'
 import { MAX_NAME_LENGTH } from '@/domain/text'
 import { HeroPhoto, PhotoButton } from '@/ds/HeroPhoto/HeroPhoto'
@@ -408,7 +409,10 @@ export function ProfilePanel({
             data-testid="profile-mention"
             onClick={() => {
               setMoreMenu(null)
-              onMention({ userId, name })
+              onMention({
+                userId,
+                name: member ? mentionText(member) : name
+              })
             }}
           >
             <ListItemIcon>

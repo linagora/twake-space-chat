@@ -36,7 +36,7 @@ import { useSuggestionsSection } from './RoomSuggestionsSection'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { lengthHint } from './lengthHint'
-import { addressBookQuery, chatKeys, permissionsQuery } from './queries'
+import { addressBookQuery, permissionsQuery, refreshAccount } from './queries'
 import { useI18n } from './useI18n'
 import { useMediaUrl } from './useMediaUrl'
 
@@ -148,14 +148,12 @@ export function RoomEditPanel({
           )
         : await app.contacts.addContact?.(person, 'pointer')
       if (result) results.push(result)
-      // The name shows in the list and the conversations too
+      // The name shows in the list, the conversations, the members and
+      // the « @ » suggestions too (D302)
       void queryClient.invalidateQueries({
         queryKey: addressBookQuery(app, accountKey).queryKey
       })
-      void queryClient.invalidateQueries({ queryKey: ['rooms', accountKey] })
-      void queryClient.invalidateQueries({
-        queryKey: chatKeys.chatView(accountKey, info.roomId)
-      })
+      void refreshAccount(queryClient, accountKey)
     }
     if (encrypt && !isEncrypted) {
       results.push(await app.rooms.encryptRoom(info.roomId, 'pointer'))
