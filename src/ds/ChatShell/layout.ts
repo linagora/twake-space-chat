@@ -11,5 +11,7 @@ export const PANE_GAPS = 24
 /** The thread window, open and folded (it floats over the panes, D3). */
 export const THREAD_WINDOW_WIDTH = 420
 export const THREAD_WINDOW_FOLDED_WIDTH = 320
+/** Keeps the send button of the composer, bottom right, out of the windows. */
+export const THREAD_WINDOW_BOTTOM_OFFSET = 88
 /** The conversation column beside a call. */
 export const CALL_CONVERSATION_WIDTH = 380

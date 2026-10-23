@@ -161,3 +161,42 @@ test('a video of a thread window enlarges over the whole page, and comes back to
   await expect(threadWindow).toHaveAttribute('data-minimized', 'false')
   await expect(threadWindow.getByText(reply)).toBeVisible()
 })
+
+test('the thread window, open or folded, leaves the send button of the room free', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  const room = `Window send ${stamp}`
+  await createRoom(room, `Window send root ${stamp}`, [`Reply ${stamp}`])
+  await signIn(fixtures)
+  await openRoom(fixtures, room)
+  const composer = screen.getByTestId('composer').first()
+  await composer.getByRole('textbox').fill('hello')
+  const send = composer.getByTestId('composer-send')
+  await expect(send).toBeVisible()
+  // The button is the topmost element at its centre
+  const isUncovered = async (): Promise<boolean> => {
+    const box = (await send.boundingBox())!
+    return browser.evaluate(
+      ([x, y]) =>
+        document
+          .elementFromPoint(x!, y!)
+          ?.closest('[data-testid="composer-send"]') !== null,
+      [box.x + box.width / 2, box.y + box.height / 2]
+    )
+  }
+
+  await screen
+    .getByTestId('timeline')
+    .first()
+    .getByTestId('thread-card')
+    .click({ timeout: 30_000 })
+  const threadWindow = screen.getByRole('dialog', { name: 'Thread' })
+  await expect(threadWindow).toBeVisible()
+  expect(await isUncovered()).toBe(true)
+
+  await threadWindow
+    .getByRole('button', { name: 'Minimize the thread' })
+    .click()
+  await expect(threadWindow).toHaveAttribute('data-minimized', 'true')
+  expect(await isUncovered()).toBe(true)
+})

@@ -6487,3 +6487,14 @@ autoplay setting.
   the same outlined assistant icon of `@linagora/twake-icons`, grey as the
   other items, not the blue square `Ai`.
 - Feedback: Bob could not find how to add his assistant to a group.
+
+## Dxxx — The thread window keeps the send button free (2026-10-23)
+
+- The floating thread windows, open or folded, sit 88 px above the bottom
+  edge (`THREAD_WINDOW_BOTTOM_OFFSET`), so they no longer cover the send
+  button of the room's composer; the folded tab is a rounded card there, not
+  flush with the edge. On a phone the windows stay full width and flush.
+- The subtitle of a pane header (the thread's first message) takes
+  `theme.vars.palette.text.secondary`, the grey of the secondary line of a
+  room row.
+- Feedback: the window hid the send button; its subtitle was too white.
