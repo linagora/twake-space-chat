@@ -22,7 +22,7 @@ import { useI18n } from './useI18n'
 
 /**
  * « Transfer ownership » (D95) or « Add an owner » (room v12) from « Edit »
- * (Dxxx): one member picked among those who may take it, then confirmed.
+ * (D346): one member picked among those who may take it, then confirmed.
  */
 export function RoomOwnershipDialog({
   roomId,

@@ -334,7 +334,7 @@ test('with the bans switch of the well-known, an owner bans a member after a con
   await browser.unroute('http://127.0.0.1:8008/.well-known/matrix/client')
 })
 
-test('the owner of a room below v12 hands it over from « Edit » (D95, Dxxx)', async fixtures => {
+test('the owner of a room below v12 hands it over from « Edit » (D95, D346)', async fixtures => {
   const { screen } = fixtures
   const name = `Transfer ${String(Date.now())}`
   await createRoom(name, 'Hello', [], { roomVersion: '10' })
@@ -370,7 +370,7 @@ test('the owner of a room below v12 hands it over from « Edit » (D95, Dxxx)', 
   ).toContainText('Moderator', { timeout: 30_000 })
 })
 
-test('the creator of a room v12 adds an owner from « Edit », as ownership cannot move there (Dxxx)', async fixtures => {
+test('the creator of a room v12 adds an owner from « Edit », as ownership cannot move there (D346)', async fixtures => {
   const { screen } = fixtures
   const name = `Add owner ${String(Date.now())}`
   await createRoom(name, 'Hello', [], { roomVersion: '12' })

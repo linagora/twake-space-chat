@@ -258,7 +258,7 @@ describe('the roles of the Permissions view', () => {
   })
 })
 
-describe('ownershipAction (D95, Dxxx)', () => {
+describe('ownershipAction (D95, D346)', () => {
   const owner = { ...NO_PERMISSIONS, canSetLevels: true, ownPowerLevel: 100 }
   const below12 = { ...owner, canTransferOwnership: true }
   // A creator of a room v12 sits above every level

@@ -6021,7 +6021,7 @@ had a larger search).
 ## D345. A pinned reply opens in its thread (asked by Bob, 2026-10-23; updates D3)
 
 A message pinned from a thread shows in the pinned banner and list of the room like any other. A click on it opens the window of its thread (`?thread=` and `?event=`), scrolled to the reply and highlighted, each time; the conversation of the room stays where it is. A pinned message of the room still scrolls the room to it.
-## Dxxx. Ownership from « Edit »: transfer below room v12, add an owner from v12 (asked by Bob and Clément, 2026-10-23; updates D95, D248)
+## D346. Ownership from « Edit »: transfer below room v12, add an owner from v12 (asked by Bob and Clément, 2026-10-23; updates D95, D248)
 
 « How do I transfer ownership of a group or channel? I couldn't find it »
 (Bob): the action of D95 lived in the « … » menu of a member, which is gone

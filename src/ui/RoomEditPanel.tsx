@@ -319,7 +319,7 @@ export function RoomEditPanel({
                       setIsAssigning(true)
                     }}
                   />
-                  {/* Hand the room over below v12 (D95), add an owner from v12 (Dxxx) */}
+                  {/* Hand the room over below v12 (D95), add an owner from v12 (D346) */}
                   {ownership ? (
                     <PanelAction
                       data-testid="edit-ownership"

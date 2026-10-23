@@ -128,7 +128,7 @@ export interface RoomPermissions {
    */
   canTransferOwnership: boolean
   /**
-   * Make a member an owner beside the creators (Dxxx): from room v12, where
+   * Make a member an owner beside the creators (D346): from room v12, where
    * ownership cannot be handed over, for an owner of the room.
    */
   canAddOwner: boolean
@@ -217,7 +217,7 @@ export function canSetReadOnly(
 }
 
 /**
- * What « Edit » offers its owner about ownership (Dxxx): hand the room over
+ * What « Edit » offers its owner about ownership (D346): hand the room over
  * below v12 (D95), add an owner from v12, where the creators stay owners.
  */
 export function ownershipAction(
