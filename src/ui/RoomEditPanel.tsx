@@ -14,6 +14,7 @@ import { Alert, Button, TextField, Typography } from '@linagora/twake-mui'
 
 import { type RoomInfo } from '@/domain/message'
 import { ownershipAction } from '@/domain/roomManagement'
+import { MAX_NAME_LENGTH } from '@/domain/text'
 import { CornerBadge } from '@/ds/CornerBadge/CornerBadge'
 import { DetailHero, DetailPage } from '@/ds/DetailPage/DetailPage'
 import { GroupLabel } from '@/ds/GroupLabel/GroupLabel'
@@ -24,6 +25,7 @@ import { PanelAction, PanelCard, PanelSurface } from '@/ds/PanelCard/PanelCard'
 import { Stack } from '@/ds/Stack/Stack'
 import { ToggleRow } from '@/ds/ToggleRow/ToggleRow'
 
+import { PageStyleSettings } from './PageSettings'
 import { useGifsSection } from './RoomGifsSection'
 import { RoomOwnershipDialog } from './RoomOwnershipDialog'
 import { RoomPermissions } from './RoomPermissions'
@@ -33,6 +35,7 @@ import { RoomSettings } from './RoomSettings'
 import { useSuggestionsSection } from './RoomSuggestionsSection'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
+import { lengthHint } from './lengthHint'
 import { addressBookQuery, chatKeys, permissionsQuery } from './queries'
 import { useI18n } from './useI18n'
 import { useMediaUrl } from './useMediaUrl'
@@ -241,7 +244,13 @@ export function RoomEditPanel({
                 fullWidth
                 label={t('create.name')}
                 value={name}
-                slotProps={{ htmlInput: { 'data-testid': 'edit-room-name' } }}
+                helperText={lengthHint(name, MAX_NAME_LENGTH)}
+                slotProps={{
+                  htmlInput: {
+                    maxLength: MAX_NAME_LENGTH,
+                    'data-testid': 'edit-room-name'
+                  }
+                }}
                 onChange={event => {
                   setName(event.target.value)
                 }}
@@ -267,7 +276,13 @@ export function RoomEditPanel({
               fullWidth
               label={t('create.name')}
               value={name}
-              slotProps={{ htmlInput: { 'data-testid': 'edit-contact-name' } }}
+              helperText={lengthHint(name, MAX_NAME_LENGTH)}
+              slotProps={{
+                htmlInput: {
+                  maxLength: MAX_NAME_LENGTH,
+                  'data-testid': 'edit-contact-name'
+                }
+              }}
               onChange={event => {
                 setName(event.target.value)
               }}
@@ -299,6 +314,8 @@ export function RoomEditPanel({
           <>
             <GroupLabel isHidden>{t('info.roomSettings')}</GroupLabel>
             <PanelCard sections={sections} />
+            {/* Under the switch of the public page: its cover and colour (D350) */}
+            <PageStyleSettings roomId={info.roomId} />
             {permissions?.canSetLevels ? (
               <div>
                 <GroupLabel>{t('info.administration')}</GroupLabel>

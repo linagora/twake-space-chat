@@ -1096,6 +1096,7 @@
     "empty_file": "Tệp trống.",
     "empty_message": "Tin nhắn trống.",
     "empty_name": "Cần có tên.",
+    "name_too_long": "Tên dài tối đa 100 ký tự.",
     "room_not_found": "Cuộc trò chuyện này không còn nữa.",
     "room_not_ready": "Cuộc trò chuyện vẫn đang tải, hãy thử lại sau giây lát.",
     "forbidden": "Bạn không được phép làm việc này ở đây.",
@@ -1127,10 +1128,10 @@
   },
   "page": {
     "title": "Trang công khai",
-    "copyLink": "Sao chép liên kết",
-    "noPublicPage": "Chỉ kênh phát mở cho mọi người mới có trang web công khai.",
+    "help": "Bất kỳ ai có liên kết công khai, bên dưới phần mô tả, đều có thể đọc các bài đăng của kênh này trên web mà không cần tài khoản.",
     "cover": "Đổi ảnh bìa",
     "color": "Màu của trang",
+    "colorN": "Màu %{n}",
     "requests": "Yêu cầu theo dõi",
     "approve": "Duyệt",
     "refuse": "Từ chối"

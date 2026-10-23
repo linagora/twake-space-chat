@@ -179,3 +179,32 @@ test('a direct message in the clear is encrypted from the switch of its info, fo
   await screen.getByTestId('select-rooms').click()
   await expect(screen.getByTestId('bulk-leave')).toBeDisabled()
 })
+
+test('the name of a new group and of a room in edit stops at 100 characters', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Long name ${stamp}`
+  const long = 'a'.repeat(130)
+  await createRoomAlone(name, '')
+  await signIn(fixtures)
+
+  // A new group: the field stops at 100, its counter shows from 80
+  await screen.getByTestId('create-room').click()
+  await screen.getByTestId('create-group').click()
+  await screen.getByTestId('create-group-next').click()
+  await screen.getByTestId('create-name').fill('a'.repeat(85))
+  await expect(screen.getByText('85/100')).toBeVisible()
+  await screen.getByTestId('create-name').fill(long)
+  await expect(screen.getByTestId('create-name')).toHaveValue('a'.repeat(100))
+  await expect(screen.getByText('100/100')).toBeVisible()
+
+  // The name of a room in its Edit page, the same
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+  await screen.getByTestId('info-edit').click()
+  await screen.getByTestId('edit-room-name').fill(long)
+  await expect(screen.getByTestId('edit-room-name')).toHaveValue(
+    'a'.repeat(100)
+  )
+  await expect(screen.getByText('100/100')).toBeVisible()
+})

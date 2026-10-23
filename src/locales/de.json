@@ -1096,6 +1096,7 @@
     "empty_file": "Die Datei ist leer.",
     "empty_message": "Die Nachricht ist leer.",
     "empty_name": "Ein Name ist erforderlich.",
+    "name_too_long": "Ein Name hat höchstens 100 Zeichen.",
     "room_not_found": "Diese Unterhaltung ist nicht mehr verfügbar.",
     "room_not_ready": "Die Unterhaltung wird noch geladen, versuchen Sie es gleich noch einmal.",
     "forbidden": "Sie dürfen das hier nicht tun.",
@@ -1127,10 +1128,10 @@
   },
   "page": {
     "title": "Öffentliche Seite",
-    "copyLink": "Link kopieren",
-    "noPublicPage": "Nur ein für alle offener Broadcast hat eine öffentliche Webseite.",
+    "help": "Wer den öffentlichen Link unter der Beschreibung hat, kann die Beiträge dieses Kanals im Web lesen, ohne Konto.",
     "cover": "Titelbild ändern",
     "color": "Farbe der Seite",
+    "colorN": "Farbe %{n}",
     "requests": "Anfragen zum Folgen",
     "approve": "Annehmen",
     "refuse": "Ablehnen"

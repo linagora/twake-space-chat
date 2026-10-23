@@ -138,4 +138,24 @@ describe('updateContact', () => {
     expect((await directory.fetchAddressBook())[0]?.displayName).toBe('Bobby')
     expect(analytics.events.at(-1)?.name).toBe('contact_updated')
   })
+
+  it('refuses a name past 100 characters, added or renamed (D351)', async () => {
+    const directory = new InMemoryDirectory({})
+    const analytics = new InMemoryAnalytics()
+    const person = { userId: BOB.userId, displayName: 'x'.repeat(101) }
+
+    const added = await makeAddContact({ directory, analytics })(
+      person,
+      'pointer'
+    )
+    const renamed = await makeUpdateContact({ directory, analytics })(
+      'c1',
+      person,
+      'pointer'
+    )
+
+    expect(added).toEqual({ ok: false, error: 'name_too_long' })
+    expect(renamed).toEqual({ ok: false, error: 'name_too_long' })
+    expect(await directory.fetchAddressBook()).toEqual([])
+  })
 })

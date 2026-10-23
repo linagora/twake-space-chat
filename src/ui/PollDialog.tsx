@@ -28,19 +28,13 @@ import { Poll } from '@/ds/icons'
 
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
+import { lengthHint } from './lengthHint'
 import { useI18n } from './useI18n'
 
 /** One field of an answer; `key` keeps its place when another is removed. */
 interface AnswerField {
   key: number
   text: string
-}
-
-/** « 132/150 » under a field close to the cap (D344); nothing before. */
-function lengthHint(text: string): string | undefined {
-  return text.length >= MAX_POLL_TEXT_LENGTH - 20
-    ? `${String(text.length)}/${String(MAX_POLL_TEXT_LENGTH)}`
-    : undefined
 }
 
 /**
@@ -112,7 +106,7 @@ export function PollDialog({
             size="small"
             placeholder={t('poll.questionPlaceholder')}
             value={question}
-            helperText={lengthHint(question)}
+            helperText={lengthHint(question, MAX_POLL_TEXT_LENGTH)}
             slotProps={{
               htmlInput: {
                 id: questionId,
@@ -134,7 +128,7 @@ export function PollDialog({
                     size="small"
                     placeholder={t('poll.answer', { index: index + 1 })}
                     value={answer.text}
-                    helperText={lengthHint(answer.text)}
+                    helperText={lengthHint(answer.text, MAX_POLL_TEXT_LENGTH)}
                     slotProps={{
                       htmlInput: {
                         maxLength: MAX_POLL_TEXT_LENGTH,

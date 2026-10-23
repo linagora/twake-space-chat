@@ -543,24 +543,32 @@ export function InfoPanel({
                       title: t('info.shareLink'),
                       content: info.shareAlias,
                       action: (
-                        <IconAction
-                          size="small"
-                          label={isCopied ? t('info.copied') : t('info.copy')}
-                          onClick={() => {
+                        <CopyAction
+                          isCopied={isCopied}
+                          testId="link"
+                          onCopy={() => {
                             void copy(info.shareAlias ?? '')
                           }}
-                        >
-                          {/* A new element at each change: the icon pops in */}
-                          <Arriving
-                            key={String(isCopied)}
-                            isInline
-                            from="scale(0.9)"
-                            ms={150}
-                            data-testid={isCopied ? 'link-copied' : 'link-copy'}
-                          >
-                            <Icon icon={isCopied ? Check : Copy} />
-                          </Arriving>
-                        </IconAction>
+                        />
+                      )
+                    }
+                  ]
+                : []),
+              // Beside the description, as Telegram (D350; D112, D178)
+              ...(publicLink.link
+                ? [
+                    {
+                      title: t('info.publicLink'),
+                      // Text, as the share link: it wraps rather than overflow
+                      content: (
+                        <span data-testid="page-link">{publicLink.link}</span>
+                      ),
+                      action: (
+                        <CopyAction
+                          isCopied={publicLink.isCopied}
+                          testId="page-link"
+                          onCopy={publicLink.copy}
+                        />
                       )
                     }
                   ]
@@ -773,5 +781,36 @@ export function InfoPanel({
         }}
       />
     </DetailPage>
+  )
+}
+
+/** The copy button of a link of the card; its icon pops in at each change. */
+function CopyAction({
+  isCopied,
+  testId,
+  onCopy
+}: {
+  isCopied: boolean
+  /** `<testId>-copy`, then `<testId>-copied`. */
+  testId: string
+  onCopy: () => void
+}): ReactElement {
+  const { t } = useI18n()
+  return (
+    <IconAction
+      size="small"
+      label={isCopied ? t('info.copied') : t('info.copy')}
+      onClick={onCopy}
+    >
+      <Arriving
+        key={String(isCopied)}
+        isInline
+        from="scale(0.9)"
+        ms={150}
+        data-testid={isCopied ? `${testId}-copied` : `${testId}-copy`}
+      >
+        <Icon icon={isCopied ? Check : Copy} />
+      </Arriving>
+    </IconAction>
   )
 }
