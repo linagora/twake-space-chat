@@ -1126,8 +1126,7 @@
   },
   "page": {
     "title": "Pagina pubblica",
-    "help": "Chiunque abbia questo link può leggere i post di questo canale sul web, senza account.",
-    "copyLink": "Copia il link",
+    "help": "Chiunque abbia il link pubblico, sotto la descrizione, può leggere i post di questo canale sul web, senza account.",
     "noPublicPage": "Solo una diffusione aperta a tutti ha una pagina web pubblica.",
     "cover": "Cambia l'immagine di copertina",
     "color": "Colore della pagina",

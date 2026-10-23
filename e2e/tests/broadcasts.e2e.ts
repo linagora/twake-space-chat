@@ -105,6 +105,11 @@ test(
       `${PAGES}/b/${slug}`,
       { timeout: 30_000 }
     )
+    // The link sits in the card of the description, with its copy (Dxxx)
+    await expect(screen.getByTestId('page-link-copy')).toBeVisible()
+    await expect(
+      screen.getByTestId('page-settings').getByTestId('page-link')
+    ).toHaveCount(0)
     // A line says what the page is (Dxxx); its colour is a dot of the
     // palette, saved as the hex it always was
     await expect(screen.getByTestId('page-help')).toBeVisible()

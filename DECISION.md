@@ -6009,14 +6009,19 @@ had a larger search).
 - Its action icons are outlined, as the bell and the pen of Chats: share and
   add a contact no longer use the filled icons (asked by Bob, 2026-10-23).
 
-## Dxxx. The « Public page » block says what it is; its colour is a dot of the palette (asked by Bob and Clément, 2026-10-23; updates D178)
+## Dxxx. The public link sits under the description; the « Public page » block says what it is, its colour a dot of the palette (asked by Bob and Clément, 2026-10-23; updates D178)
 
 Bob, in the info of a new Broadcast: « What's that? Do we need that? ».
 Clément keeps the block where it is, with an explanation.
 
-- One line under the title, while the page has a link: « Anyone with this
-  link can read the posts of this channel on the web, without an account »
-  (D112, D178; visitors may also react and report, D122).
+- Its link moves up, as in Telegram (asked by Bob, 2026-10-23): a
+  « Public link » row in the card of the description, under a line, with
+  a copy button, beside the « Share link » row when the room has an
+  address. The « Public page » block below keeps the cover and the colour.
+- One line under the title of that block, while the page has a link:
+  « Anyone with the public link, under the description, can read the posts
+  of this channel on the web, without an account » (D112, D178; visitors
+  may also react and report, D122).
 - « Colour of the page » is no longer the native colour input (a raw bar
   of the browser): it is a row of dots, the Drive palette of twake-mui
   (`COLORS`), through `ds/ColorDots`, the radio group of the folder

@@ -57,7 +57,7 @@ function PageSettingsView({
   const queryClient = useQueryClient()
   const coverInput = useRef<HTMLInputElement>(null)
   const [problem, setProblem] = useState<string | null>(null)
-  const { link, isCopied, copy } = usePublicLink(roomId)
+  const { link } = usePublicLink(roomId)
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, roomId)
   )
@@ -111,39 +111,14 @@ function PageSettingsView({
     <Stack data-testid="page-settings">
       <SectionTitle>{t('page.title')}</SectionTitle>
       <Stack paddingX={2} paddingY={1} gap={1.5}>
-        {link ? (
-          <Typography
-            variant="body2"
-            color="text.secondary"
-            data-testid="page-help"
-          >
-            {t('page.help')}
-          </Typography>
-        ) : null}
-        {link ? (
-          <Stack direction="row" align="center" gap={1}>
-            <Stack grow>
-              <Typography
-                variant="body2"
-                component="a"
-                href={link}
-                target="_blank"
-                rel="noreferrer"
-                noWrap
-                data-testid="page-link"
-              >
-                {link}
-              </Typography>
-            </Stack>
-            <Button size="small" data-testid="page-link-copy" onClick={copy}>
-              {isCopied ? t('info.copied') : t('page.copyLink')}
-            </Button>
-          </Stack>
-        ) : (
-          <Typography variant="body2" color="text.secondary">
-            {t('page.noPublicPage')}
-          </Typography>
-        )}
+        {/* Its link is in the card of the description (Dxxx) */}
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          data-testid={link ? 'page-help' : undefined}
+        >
+          {link ? t('page.help') : t('page.noPublicPage')}
+        </Typography>
         {permissions?.canEditSettings && hasPublicPage ? (
           <>
             <input

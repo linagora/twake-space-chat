@@ -1126,8 +1126,7 @@
   },
   "page": {
     "title": "Page publique",
-    "help": "Toute personne qui a ce lien peut lire les messages de ce canal sur le web, sans compte.",
-    "copyLink": "Copier le lien",
+    "help": "Toute personne qui a le lien public, sous la description, peut lire les messages de ce canal sur le web, sans compte.",
     "noPublicPage": "Seule une diffusion ouverte à tous a une page web publique.",
     "cover": "Changer l'image de couverture",
     "color": "Couleur de la page",
