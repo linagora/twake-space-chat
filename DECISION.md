@@ -6327,8 +6327,11 @@ Bob: « I renamed you, but I still see your default names in autocomplete ».
   user gave, by their Matrix name (`matrixName`) and by their user id.
 - A mention pill in a received message shows the name the reader gave that
   person (`RichText personName`); the text of the event is not rewritten.
-- Picking a person after « @ » writes the name the user sees (their contact
-  name) into the message, as before with the Matrix name.
+- Picking a person after « @ » (or « Mention » on a profile) lists them under
+  the contact name but writes their Matrix name into the message
+  (`mentionText`): a private name never reaches the other members; each
+  reader's pill shows their own name for that person (coordinator,
+  2026-10-23).
 - Bob saw two profiles of one person: opened from a group (a mention, an
   author: `ProfilePanel`, `?user=`) it showed the Matrix name, the info of
   the direct room the contact name. Both are

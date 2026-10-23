@@ -408,7 +408,8 @@ test('a contact renamed from the info of a direct room keeps that name there', a
       renamed
     )
     await input.press('Enter')
-    await expect(input).toHaveText(`${renamed} `)
+    // The Matrix name goes in the message: the given name stays private
+    await expect(input).toHaveText('bob ')
     const stamp = String(Date.now())
     await input.pressSequentially(`look ${stamp}`)
     await screen.getByTestId('composer-send').click()

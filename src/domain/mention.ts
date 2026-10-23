@@ -45,6 +45,15 @@ export function matchMembers<
 }
 
 /**
+ * What a mention writes in the message: the Matrix name, never the name the
+ * user gave the person, which stays private (D302).
+ */
+export const mentionText = (member: {
+  name: string
+  matrixName?: string
+}): string => member.matrixName ?? member.name
+
+/**
  * The mentions picked while writing that the text still holds: one erased
  * after being picked notifies nobody. Each person once.
  */

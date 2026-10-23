@@ -1,5 +1,5 @@
 import { type Contact } from '@/domain/contact'
-import { matchMembers } from '@/domain/mention'
+import { matchMembers, mentionText } from '@/domain/mention'
 import { type Message } from '@/domain/message'
 
 import {
@@ -57,6 +57,10 @@ describe('renamePeople in the « @ » suggestions', () => {
       matrixName: 'Clément Guyon'
     })
     expect(members[1]).toEqual({ userId: '@smaillard:x', name: 'smaillard' })
+  })
+
+  it('writes the Matrix name in the message, never the private one', () => {
+    expect(members.map(mentionText)).toEqual(['Clément Guyon', 'smaillard'])
   })
 
   it('finds the person by that name, the Matrix name and the user id', () => {
