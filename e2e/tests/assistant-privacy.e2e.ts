@@ -356,7 +356,7 @@ test('a request to bring an assistant in is unread on the row of bob until he an
   })
 })
 
-test('the notices of a conversation share one bar, the most urgent first, paged by arrows (Dxxx)', async fixtures => {
+test('the notices of a conversation share one bar, the most urgent first, paged by arrows (D356)', async fixtures => {
   const { screen, browser } = fixtures
   const ofAlice = await registerStranger('bot_ofalice')
   await browser.route('http://127.0.0.1:3001/_twake/v1/bots/me', route =>

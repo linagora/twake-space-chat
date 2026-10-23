@@ -17,7 +17,7 @@ import { useI18n } from './useI18n'
 /**
  * Under the header of a direct message with someone who is not in the
  * contacts of the user (ToM): a press adds them (D186). The last notice of
- * the bar under the header (Dxxx); the toast that says it is done renders
+ * the bar under the header (D356); the toast that says it is done renders
  * on its own.
  */
 export function useAddContactBanner({

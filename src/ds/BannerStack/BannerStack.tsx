@@ -1,5 +1,5 @@
 // Local design system: the notices under the header of a conversation, in
-// one bar (Dxxx): the most urgent shows, « 1/3 » and ‹ › page through the
+// one bar (D356): the most urgent shows, « 1/3 » and ‹ › page through the
 // others, each keeps its own actions and close « x ». The neutral grey of
 // the « banner » of Library Twake (node 435:274), one height for all.
 // Candidate for twake-ui.

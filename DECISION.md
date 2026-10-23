@@ -6272,7 +6272,7 @@ direct room « Message / Video / Search / More ».
   need to show the role in DMs ». The role (read only, D353) shows only for
   a member of a group, channel or space: not in a direct room, nor where
   there is no room (Contacts).
-## Dxxx. The notices of a conversation share one bar (asked by Clément, 2026-10-23; updates D132, D186, D193)
+## D356. The notices of a conversation share one bar (asked by Clément, 2026-10-23; updates D132, D186, D193)
 
 - Under the header of a conversation, the notices take one bar,
   `ds/BannerStack`, in place of a band each: the most urgent shows, « 1/3 »

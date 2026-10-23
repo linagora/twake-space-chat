@@ -22,7 +22,7 @@ import { useI18n } from './useI18n'
  * members only (D132; the request itself is `AssistantRequestCard`): the
  * refusal of another member, the assistant at work with « Remove » for
  * both, and the invitation its owner's client sends once the other member
- * accepted. As notices of the one bar under the header (Dxxx): the
+ * accepted. As notices of the one bar under the header (D356): the
  * failure first, then the assistant at work, then the refusal.
  */
 export function useAssistantConsentBanners({

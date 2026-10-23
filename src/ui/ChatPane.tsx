@@ -575,7 +575,7 @@ export function ChatPane({
     />
   )
 
-  // One bar of notices under the header, the most urgent first (Dxxx)
+  // One bar of notices under the header, the most urgent first (D356)
   const consentBanners = useAssistantConsentBanners({
     isOn: asksForConsent,
     roomId,
