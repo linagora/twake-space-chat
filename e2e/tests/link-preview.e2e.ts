@@ -73,6 +73,8 @@ test('a user reads what a linked page is under its message, without opening it',
     'The open source workplace.'
   )
   await expect(message.getByTestId('link-preview-image')).toBeVisible()
+  // The shimmer of the picture is gone once it is shown
+  await expect(message.getByTestId('link-preview-shimmer')).toHaveCount(0)
   expect(pictures[0]).toBe('scale')
   // The links of the info show it from the same request
   await showRoomInfo(fixtures)
