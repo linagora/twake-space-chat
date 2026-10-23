@@ -5,7 +5,7 @@ import { Hand, Icon, PersonAdd } from '@linagora/twake-icons'
 import { Button, Snackbar, Typography } from '@linagora/twake-mui'
 
 import { MAX_NAME_LENGTH } from '@/domain/text'
-import { Banner } from '@/ds/Banner/Banner'
+import { type BannerItem } from '@/ds/BannerStack/BannerStack'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { ConfirmDialog } from './ConfirmDialog'
@@ -16,21 +16,28 @@ import { useI18n } from './useI18n'
 
 /**
  * Under the header of a direct message with someone who is not in the
- * contacts of the user (ToM): a press adds them (D186).
+ * contacts of the user (ToM): a press adds them (D186). The last notice of
+ * the bar under the header (D356); the toast that says it is done renders
+ * on its own.
  */
-export function AddContactBanner({
+export function useAddContactBanner({
+  isOn,
   userId,
   name
 }: {
+  /** False outside a direct message the banner fits. */
+  isOn: boolean
   userId: string
   name: string
-}): ReactElement | null {
+}): { item: BannerItem | null; toast: ReactElement } {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
-  const { data: addressBook, isSuccess } = useQuery(
-    addressBookQuery(app, accountKey)
-  )
+  // Read in a direct message only, as when the banner was its own component
+  const { data: addressBook, isSuccess } = useQuery({
+    ...addressBookQuery(app, accountKey),
+    enabled: isOn
+  })
   const [problem, setProblem] = useState<string | null>(null)
   const [isClosed, setIsClosed] = useState(false)
   const [isAdded, setIsAdded] = useState(false)
@@ -54,54 +61,61 @@ export function AddContactBanner({
       }
     }
   })
+  // The banner goes once the person is in the book: a toast says so
+  const toast = (
+    <Snackbar
+      open={isAdded}
+      autoHideDuration={4000}
+      anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      message={t('profile.contactAdded', { name })}
+      data-testid="contact-added"
+      onClose={() => {
+        setIsAdded(false)
+      }}
+    />
+  )
   // Only once the address book is known: no banner flashing for a contact
   if (
+    !isOn ||
     isClosed ||
     app.contacts.addContact === null ||
     !isSuccess ||
     addressBook.some(contact => contact.userId === userId && contact.contactId)
   ) {
-    // The banner goes once the person is in the book: a toast says so
-    return (
-      <Snackbar
-        open={isAdded}
-        autoHideDuration={4000}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-        message={t('profile.contactAdded', { name })}
-        data-testid="contact-added"
-        onClose={() => {
-          setIsAdded(false)
-        }}
-      />
-    )
+    return { item: null, toast }
   }
-  return (
-    <Banner
-      closeLabel={t('common.close')}
-      onClose={() => {
+  return {
+    toast,
+    item: {
+      key: 'add-contact',
+      priority: 3,
+      'data-testid': 'add-contact-banner',
+      onClose: () => {
         setIsClosed(true)
-      }}
-      data-testid="add-contact-banner"
-    >
-      <Button
-        size="small"
-        startIcon={<Icon icon={PersonAdd} />}
-        data-testid="add-contact"
-        disabled={add.isPending}
-        onClick={() => {
-          setProblem(null)
-          add.mutate()
-        }}
-      >
-        {t('header.addToContacts', { name })}
-      </Button>
-      {problem ? (
-        <Typography variant="caption" role="alert" component="p">
-          {problem}
-        </Typography>
-      ) : null}
-    </Banner>
-  )
+      },
+      content: (
+        <>
+          <Button
+            size="small"
+            startIcon={<Icon icon={PersonAdd} />}
+            data-testid="add-contact"
+            disabled={add.isPending}
+            onClick={() => {
+              setProblem(null)
+              add.mutate()
+            }}
+          >
+            {t('header.addToContacts', { name })}
+          </Button>
+          {problem ? (
+            <Typography variant="caption" role="alert" component="p">
+              {problem}
+            </Typography>
+          ) : null}
+        </>
+      )
+    }
+  }
 }
 
 /** In place of the composer: the other person is blocked (D186). */

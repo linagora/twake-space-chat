@@ -25,9 +25,15 @@ import {
 } from '@linagora/twake-mui'
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
+import { type Folder as ChatFolder } from '@/domain/folders'
 import { type NotificationLevel } from '@/domain/notifications'
 import { computeTotalUnread, isUnread } from '@/domain/readState'
-import { FOLDER_VIEW, isInView, type RoomListView } from '@/domain/roomListView'
+import {
+  FOLDER_VIEW,
+  folderView,
+  isInView,
+  type RoomListView
+} from '@/domain/roomListView'
 import { type PublicRoom, type SpaceChild } from '@/domain/roomManagement'
 import { normalizeForSearch } from '@/domain/search'
 import {
@@ -79,20 +85,9 @@ import { matchesRoom, roomLabel } from './rankRooms'
 import { roomBadgeKind } from './roomBadgeKind'
 import { describeLastMessage, describeTime, excerptAround } from './roomRowText'
 import { readStringList, writeStringList } from './storedList'
-import { useFolders } from './useFolders'
+import { folderEditPath, folderLabel, useFolders } from './useFolders'
 import { useI18n } from './useI18n'
 import { useMyAssistantRoomId } from './useMyBot'
-
-// The chips of the mockup first, then the filters the list had before (D187)
-const VIEWS: readonly [RoomListView, string][] = [
-  // The four of the Figma list first, then those the list had
-  ['all', 'rooms.viewAll'],
-  ['unread', 'rooms.viewUnread'],
-  ['broadcasts', 'rooms.viewBroadcasts'],
-  ['directs', 'rooms.viewDirects'],
-  ['spaces', 'rooms.viewSpaces'],
-  ['favourites', 'rooms.viewFavourites']
-]
 
 const isFolderView = (view: RoomListView): view is `folder:${string}` =>
   view.startsWith(FOLDER_VIEW)
@@ -179,15 +174,16 @@ export function RoomList(): ReactElement {
     'twake-chat.folded-sections'
   )
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
-  // The folders of the user, one chip each, in their order (D238, D348)
+  // « All », then the folders, built-in or not, one chip each, in their
+  // order (D238, D348, D354)
   const { folders, remove: removeFolder } = useFolders()
-  const [folderToDelete, setFolderToDelete] = useState<string>()
+  const [folderToDelete, setFolderToDelete] = useState<ChatFolder>()
   const [isFolderDeleted, setIsFolderDeleted] = useState(false)
   const [isFolderCreated, setIsFolderCreated] = useState(
     backState?.folderCreated !== undefined
   )
   const [folderMenu, setFolderMenu] = useState<
-    { folder: string; anchor: HTMLElement } | undefined
+    { folder: ChatFolder; anchor: HTMLElement } | undefined
   >()
   // The people in each voice room, and the press on its row (D61)
   const voiceCalls = useVoiceCalls(
@@ -208,11 +204,12 @@ export function RoomList(): ReactElement {
   )
   const isSyncing = syncState === 'initial'
 
-  const shownView: RoomListView =
-    view.startsWith(FOLDER_VIEW) &&
-    !folders.some(folder => folder.name === view.slice(FOLDER_VIEW.length))
-      ? 'all'
-      : view
+  // A folder deleted, or a built-in hidden, gives way to « All »
+  const shownView: RoomListView = folders.some(
+    folder => folderView(folder) === view
+  )
+    ? view
+    : 'all'
   const needle = normalizeForSearch(filter.trim())
   // The people of the directory a search finds, under the rooms (D147)
   const contactQuery = filter.trim()
@@ -303,7 +300,7 @@ export function RoomList(): ReactElement {
   })
   const joinedIds = new Set(entries.map(entry => entry.room.id))
   const joinableUnder = (spaceId: string): readonly SpaceChild[] =>
-    view === 'all' || view === 'spaces'
+    shownView === 'all' || shownView === 'spaces'
       ? (spaceChildren[spaceIds.indexOf(spaceId)]?.data ?? []).filter(
           child =>
             child.isSpace &&
@@ -820,7 +817,7 @@ export function RoomList(): ReactElement {
   const emptyText =
     needle !== ''
       ? t('rooms.emptySearch')
-      : view === 'all'
+      : shownView === 'all'
         ? t('rooms.empty')
         : t('rooms.emptyView')
 
@@ -895,13 +892,15 @@ export function RoomList(): ReactElement {
         label={t('rooms.views')}
         data-testid="room-view"
         options={[
-          ...VIEWS.map(([value, label]) => ({ value, label: t(label) })),
-          ...folders.map(({ name, emoji, color }) => ({
-            value: `${FOLDER_VIEW}${name}` as RoomListView,
-            label: emoji ? `${emoji} ${name}` : name,
-            color,
+          { value: 'all', label: t('rooms.viewAll') },
+          ...folders.map(folder => ({
+            value: folderView(folder),
+            label: folder.emoji
+              ? `${folder.emoji} ${folderLabel(folder, t)}`
+              : folderLabel(folder, t),
+            color: folder.color,
             onContextMenu: (anchor: HTMLElement) => {
-              setFolderMenu({ folder: name, anchor })
+              setFolderMenu({ folder, anchor })
             }
           }))
         ]}
@@ -928,10 +927,9 @@ export function RoomList(): ReactElement {
             label={t('info.edit')}
             data-testid="folder-rename"
             onClick={() => {
-              void navigate(
-                `/folders/edit/${encodeURIComponent(folderMenu.folder)}`,
-                { state: { from: pathname + search } }
-              )
+              void navigate(folderEditPath(folderMenu.folder), {
+                state: { from: pathname + search }
+              })
               setFolderMenu(undefined)
             }}
           />
@@ -1034,7 +1032,8 @@ export function RoomList(): ReactElement {
           // ponytail: the other views filter the rooms synced so far; a
           // favourite past the window shows once All has scrolled to it
           // (a sliding sync list filtered by tag if users miss some)
-          if (needle === '' && view === 'all') void app.rooms.loadMoreRooms()
+          if (needle === '' && shownView === 'all')
+            void app.rooms.loadMoreRooms()
         }}
       >
         {assistantEntry ? (
