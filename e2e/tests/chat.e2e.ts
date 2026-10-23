@@ -2086,9 +2086,7 @@ test('a reload keeps the session of the tab, without signing in again', async fi
 function browserDeviceId(browser: Browser): Promise<string> {
   return browser.evaluate(
     () =>
-      localStorage.getItem(
-        'twake-chat.matrix.device-id:http://127.0.0.1:8008'
-      ) ?? ''
+      localStorage.getItem('twake-chat.matrix.device-id:@alice:localhost') ?? ''
   )
 }
 

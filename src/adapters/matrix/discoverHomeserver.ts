@@ -50,8 +50,10 @@ async function answersVersions(baseUrl: string): Promise<boolean> {
 /**
  * The homeserver of a server name, as the spec finds it (Client-Server API,
  * « Server Discovery »): its `/.well-known/matrix/client`, checked by
- * `/versions`. Without a well-known (IGNORE, the SDK says PROMPT), the
- * server name itself is tried as the homeserver.
+ * `/versions`. A well-known that names something else than a homeserver
+ * (FAIL_ERROR) stops there. Without a usable well-known (IGNORE, which the
+ * SDK says PROMPT, and FAIL_PROMPT), the spec asks the user for the
+ * homeserver: the server name they typed is tried as one.
  */
 async function findHomeserver(server: string): Promise<string> {
   const config = await AutoDiscovery.findClientConfig(server)
@@ -59,12 +61,12 @@ async function findHomeserver(server: string): Promise<string> {
   if (homeserver.state === AutoDiscoveryAction.SUCCESS && homeserver.base_url) {
     return homeserver.base_url
   }
-  if (homeserver.state === AutoDiscoveryAction.PROMPT) {
-    const guess = server.includes('://') ? server : `https://${server}`
-    if (await answersVersions(guess)) return guess
-    fail('homeserver_not_found')
+  if (homeserver.state === AutoDiscoveryAction.FAIL_ERROR) {
+    fail('homeserver_invalid')
   }
-  fail('homeserver_invalid')
+  const guess = server.includes('://') ? server : `https://${server}`
+  if (await answersVersions(guess)) return guess
+  fail('homeserver_not_found')
 }
 
 /** Where an account of `input` signs in, and how. */

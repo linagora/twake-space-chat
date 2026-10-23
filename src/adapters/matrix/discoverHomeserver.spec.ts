@@ -110,6 +110,15 @@ describe('discoverLogin', () => {
     await server.close()
   })
 
+  it('says when nothing answers at all', async () => {
+    const closed = await startServer(() => ({}))
+    await closed.close()
+
+    await expect(discoverLogin(closed.url)).rejects.toThrow(
+      'homeserver_not_found'
+    )
+  })
+
   it('says when the homeserver offers no way this app signs in with', async () => {
     const homeserver = await startServer(() => ({
       '/_matrix/client/versions': VERSIONS,

@@ -1,7 +1,7 @@
 import { useMemo, type ReactElement } from 'react'
 import { BrowserRouter } from 'react-router'
 
-import { Button } from '@linagora/twake-mui'
+import { Button, Snackbar } from '@linagora/twake-mui'
 
 import { type AppConfig } from '@/app/config'
 import { useSession } from '@/app/session'
@@ -20,7 +20,7 @@ import { useI18n } from './useI18n'
 import { SharedTheme } from './useThemeMode'
 
 export function App({ config }: { config: AppConfig }): ReactElement | null {
-  const { state, takeOver } = useSession()
+  const { state, takeOver, dismissEnded } = useSession()
   const { t } = useI18n()
   const ready = state.status === 'ready' ? state : null
   const { supportUrl, twakeMailUrl, publicPagesUrl, assistantCreatorId } =
@@ -81,6 +81,14 @@ export function App({ config }: { config: AppConfig }): ReactElement | null {
             <BackgroundAccount />
           </ChatAppProvider>
         ))}
+      {/* An account the server signed out while others stay */}
+      <Snackbar
+        open={Boolean(ready?.endedUserId)}
+        autoHideDuration={10_000}
+        message={t('accounts.ended', { name: ready?.endedUserId ?? '' })}
+        onClose={dismissEnded}
+        data-testid="account-ended"
+      />
       {/* Another account on screen starts its screens again, at the path
           the switch chose */}
       <ChatAppProvider key={value.userId} value={value}>

@@ -6497,15 +6497,44 @@ autoplay setting.
   `docs/multi-account-plan.md`.
 - An account is its user id: every store, lock and key of an account
   derives from it. No account is privileged: each gets the Twake services
-  its own homeserver declares in its well-known. The first signed in is the
-  default one. The services of the deployment (workplace bar, Drive, Mail,
-  `ANALYTICS_URL`, GIF proxy) go only to the account of the Twake SSO of the
-  deployment; another account never sends them its token.
-- One account on screen at a time, a switcher in the account menu; the
-  others keep syncing, ringing and notifying. One call per device across
-  accounts. No account in the URL.
-- Phase 1 (this entry): the lock of the keys store (D19) is two Web Locks,
+  its own homeserver declares in its well-known (ToM, LiveKit, Meet). The
+  first signed in is the default one; the page reopens on the account last
+  on screen.
+- The services of the deployment (Twake SSO, workplace bar, Drive, Mail,
+  scribe, `ANALYTICS_URL`, GIF proxy, public pages) go to the first account
+  of the configured homeserver alone; another account never sends them its
+  token, and its analytics go to its own ToM, or nowhere.
+- One account on screen at a time: the account menu of the app bar lists
+  them with what waits in each, and « Add an account »; the settings have
+  an « Accounts » section (open, add, sign out of this one, of all), the way
+  to them under the bar of the platform. The others keep syncing, joining
+  their invitations, notifying and ringing; a click on their notification or
+  ring puts that account on screen at the room. The Chat badge, the title
+  and the icon of the tab count every account. No account in the URL; a
+  notification opened with the tabs closed adds `?account=`, read once.
+- Adding an account: a server name, an address or a user id; the
+  well-known, `/versions`, then the flows of `/login`. SSO in a popup, one
+  button per provider of the server (the `state` checked as D217 asks); the
+  password form when the server offers it. An account already there is
+  refused, and the device its sign-in just made is signed out again. A
+  second account on the IdP of the first: the IdP signs the first in again,
+  so the dialog points to the password.
+- One call per device across accounts (D131): the media of a call
+  connects only once the call of another account is left.
+- Storage: one sealed session per account (`session:<user id>`) and the list
+  of accounts with the one on screen (`accounts`) in `twake-chat-session`;
+  one device id per account (`twake-chat.matrix.device-id:<user id>`); room
+  list cache and drafts per account. The session and the device id kept per
+  homeserver before are read once and moved. Signing out of one account
+  forgets its own; the browser push subscription goes with the last one.
+- Push: the accounts of a browser share its push key, so the pusher is set
+  with `append: true` (else the server deletes the others'), and names its
+  account (`user_id` in `default_payload`) for the click.
+- The shared worker runs one client per account (rpc targets
+  `<port> <user id>`). The lock of the keys store (D19) is two Web Locks,
   `twake-chat:<homeserver>` then `twake-chat:<user id>`, taken and stolen
-  together (D124). A build of before holds the first alone, the builds of
-  multi-account will hold the second alone; while both kinds may run during
-  a rollout, holding both keeps each out of the other's store.
+  together (D124): a build of before holds the first alone, and a later one
+  may hold the second alone; holding both keeps each out of the other's
+  store during a rollout. A thief of one gives the other back.
+- Inside Twake Space, the frame shows the account of the configured
+  homeserver alone (D39).

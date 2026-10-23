@@ -81,6 +81,9 @@ const SESSION_ENDED_KEY = 'twake-chat.session-ended'
 // its device is asked again
 const SIGN_IN_USER_KEY = 'twake-chat.sign-in-user'
 
+/** What names an account: its user id, on its homeserver. */
+type AccountOf = Pick<MatrixCredentials, 'homeserverUrl' | 'userId'>
+
 /** Accounts at most in one browser (D368). */
 export const MAX_ACCOUNTS = 5
 
@@ -124,6 +127,8 @@ interface SessionApi {
   takeOver: () => void
   /** Puts another account on screen, at `path`. */
   switchAccount: (userId: string, path?: string) => void
+  /** The notice of an account the server signed out was read. */
+  dismissEnded: () => void
   /** Where an account of a server name or a user id signs in (D368). */
   discoverLogin: (input: string) => Promise<LoginChoices>
   /**
@@ -146,6 +151,8 @@ const SessionContext = createContext<SessionApi | null>(null)
 // What signs each account out, and its app, by user id
 const stops = new Map<string, () => Promise<void>>()
 const apps = new Map<string, ChatApp>()
+// Accounts the user signs out: the end their session reports is theirs
+const leaving = new Set<string>()
 // The state of the page, changed by the end of a session too
 let setSessionState:
   ((update: (state: SessionState) => SessionState) => void) | null = null
@@ -197,7 +204,7 @@ function restart(): void {
 function isDeploymentAccount(
   config: AppConfig,
   credentials: MatrixCredentials,
-  others: readonly { homeserverUrl: string; userId: string }[]
+  others: readonly AccountOf[]
 ): boolean {
   if (credentials.homeserverUrl !== config.homeserverUrl) return false
   const first = others.find(
@@ -208,7 +215,7 @@ function isDeploymentAccount(
 
 /** Forgets what this browser keeps of an account. */
 async function forgetAccount(
-  credentials: { homeserverUrl: string; userId: string },
+  credentials: AccountOf,
   keepDevice: boolean
 ): Promise<void> {
   await forgetPersistentSession(sessionVault, credentials.userId)
@@ -265,6 +272,8 @@ async function onSessionEvent(
     window.location.reload()
     return
   }
+  // The sign-out of the user already forgot it and chose what shows next
+  if (leaving.has(credentials.userId)) return
   const isLast = pageAccounts.length <= 1
   switch (event) {
     case 'soft':
@@ -308,7 +317,7 @@ const workerAccounts = new Map<string, MatrixCredentials>()
 async function startAccount(
   config: AppConfig,
   credentials: MatrixCredentials,
-  others: readonly MatrixCredentials[]
+  others: readonly AccountOf[]
 ): Promise<ReadyAccount | 'other-tab'> {
   const steal = sessionStorage.getItem(TAKE_OVER_KEY) !== null
   const services = await discoverTwakeServices(credentials.homeserverUrl)
@@ -642,15 +651,7 @@ async function addAccount(
   }
   saveDeviceId(localStorage, credentials)
   await storePersistentSession(sessionVault, credentials)
-  const others = current.map(account => ({
-    homeserverUrl: account.homeserverUrl,
-    userId: account.userId
-  }))
-  const started = await startAccount(
-    config,
-    credentials,
-    others as MatrixCredentials[]
-  )
+  const started = await startAccount(config, credentials, current)
   if (started === 'other-tab') throw new Error('keys_store_unavailable')
   await saveActiveSession(sessionVault, started.userId)
   return started
@@ -743,6 +744,7 @@ export function SessionProvider({
           account => account.userId === ready?.activeUserId
         )
         if (!active) return
+        leaving.add(active.userId)
         try {
           await stops.get(active.userId)?.()
         } catch {
@@ -750,12 +752,13 @@ export function SessionProvider({
         }
         await forgetAccount(active, false)
         if (accounts.length > 1) {
+          // The next account starts at the room list
+          window.history.replaceState(null, '', '/')
           dropAccount(active.userId, 'signed-out')
           const next = accounts.find(
             account => account.userId !== active.userId
           )
           if (next) await saveActiveSession(sessionVault, next.userId)
-          window.history.replaceState(null, '', '/')
           return
         }
         sessionStorage.setItem(NO_AUTO_SIGN_IN_KEY, '1')
@@ -763,6 +766,7 @@ export function SessionProvider({
       },
       signOutAll: async () => {
         for (const account of accounts) {
+          leaving.add(account.userId)
           try {
             await stops.get(account.userId)?.()
           } catch {
@@ -783,6 +787,12 @@ export function SessionProvider({
           return now
             ? { ...now, activeUserId: userId, endedUserId: null }
             : current
+        })
+      },
+      dismissEnded: () => {
+        setState(current => {
+          const now = readyState(current)
+          return now ? { ...now, endedUserId: null } : current
         })
       },
       discoverLogin: async input => {
