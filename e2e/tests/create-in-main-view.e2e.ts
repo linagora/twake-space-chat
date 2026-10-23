@@ -1,7 +1,7 @@
 // The Create flow takes the main view in place of the open room, the room
 // list beside it, and back returns to the room (D326, reverses D232); the
 // contacts are the rows of the Contacts tab, and the list has no « Browse
-// public groups ».
+// public groups ». The page takes the whole width of the main view (Dxxx).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -34,6 +34,19 @@ test('a group is created in the main view, the room list beside it', async fixtu
   await expect(screen.getByTestId('create-contact').first()).toBeVisible({
     timeout: 30_000
   })
+  // The page fills the main view to its right edge, not a column in its
+  // centre (Dxxx, updates D326)
+  const edges = await fixtures.browser.evaluate(() => {
+    const list = document.querySelector('[data-testid="room-list"]')!
+    const hub = document.querySelector('[data-testid="create-hub"]')!
+    return {
+      gap:
+        hub.getBoundingClientRect().left - list.getBoundingClientRect().right,
+      right: window.innerWidth - hub.getBoundingClientRect().right
+    }
+  })
+  expect(edges.gap).toBeLessThan(48)
+  expect(edges.right).toBeLessThan(48)
   // Back returns to the room
   await screen.getByTestId('create-back').click()
   await expect(

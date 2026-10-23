@@ -1,5 +1,5 @@
-// Local design system: a page in the main view as wide as the blocks of the
-// settings (610 px), centred, the room list beside it (Create, folders).
+// Local design system: a page in the main view, the whole width of it, the
+// room list beside it (Create, folders; D326, full width since Dxxx).
 import { type ReactElement, type ReactNode } from 'react'
 
 import { Box } from '@linagora/twake-mui'
@@ -15,8 +15,6 @@ export function MainColumn({
         flex: 1,
         minHeight: 0,
         width: '100%',
-        maxWidth: 610,
-        mx: 'auto',
         display: 'flex',
         flexDirection: 'column'
       }}

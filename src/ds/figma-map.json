@@ -307,7 +307,7 @@
   },
   "MainColumn": {
     "status": "no-figma",
-    "note": "Layout helper: a page of the main view, 610 px wide, centred"
+    "note": "Layout helper: a page of the main view, its whole width"
   },
   "MediaGrid": {
     "status": "mapped",
