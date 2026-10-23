@@ -221,3 +221,41 @@ test('a poll stays inside its bubble on a narrow screen', async fixtures => {
   expect(overflow).toBeLessThanOrEqual(0)
   await browser.setViewport({ width: 1280, height: 720 })
 })
+
+test('the question and the answers of a new poll stop at 150 characters', async fixtures => {
+  const { screen } = fixtures
+  const name = `Poll length ${String(Date.now())}`
+  await createRoom(name, 'Long texts')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await screen.getByTestId('composer-attach').click()
+  await screen.getByTestId('composer-poll').click()
+  const long = 'a'.repeat(200)
+  await screen.getByTestId('poll-question').fill(long)
+  await screen.getByTestId('poll-answer-field').first().fill(long)
+  await expect(screen.getByTestId('poll-question')).toHaveValue('a'.repeat(150))
+  await expect(screen.getByTestId('poll-answer-field').first()).toHaveValue(
+    'a'.repeat(150)
+  )
+  await expect(screen.getByText('150/150').first()).toBeVisible()
+})
+
+test('a long answer of another client stays three lines', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Long poll ${stamp}`
+  const question = `Long answers ${stamp}?`
+  const roomId = await createRoom(name, 'Lorem ipsum')
+  const long =
+    'Lorem ipsum dolor sit amet, consectetur adipiscing elit. '.repeat(20)
+  await bobStartsPoll(roomId, question, [long, 'Short'])
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const poll = screen.getByTestId('poll').filter({ hasText: question })
+  const answer = poll.getByTestId('poll-answer').first()
+  await expect(answer).toHaveCount(1)
+
+  // Three lines of text and the padding of the button, never the whole text
+  expect((await answer.boundingBox())?.height ?? 999).toBeLessThan(120)
+})
