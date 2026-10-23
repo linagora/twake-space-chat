@@ -6241,3 +6241,7 @@ direct room « Message / Video / Search / More ».
   Mention.
 - The info of a room keeps its own set (D188, D189), on the same tiles.
 - The tiles follow the density (D261): less padding in the compact view.
+- Bob: « When I'm in DMs and open your profile, I see your role. We don't
+  need to show the role in DMs ». The role (read only, D353) shows only for
+  a member of a group, channel or space: not in a direct room, nor where
+  there is no room (Contacts).

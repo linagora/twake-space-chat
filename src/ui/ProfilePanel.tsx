@@ -471,8 +471,9 @@ export function ProfilePanel({
           userId={userId}
           person={person}
           extraSections={
-            // Read only: roles change in « Assign roles » (D353)
-            member
+            // Read only: roles change in « Assign roles » (D353). None in a
+            // direct room: two people, no role to tell (Dxxx)
+            member && !isDirect
               ? [
                   {
                     title: t('profile.role'),

@@ -1447,6 +1447,8 @@ test('a user opens the profile of an author, mentions them and writes to them', 
     .click()
   const panel = screen.getByTestId('profile-panel')
   await expect(panel).toContainText('@bob:localhost')
+  // In a group, his role (read only)
+  await expect(panel).toContainText('Role')
   // The head of the panel: its title and a way to close it
   await expect(panel.getByRole('heading', { name: 'bob' })).toBeVisible()
   await expect(panel.getByRole('button', { name: 'Close' })).toBeVisible()
@@ -1492,6 +1494,8 @@ test('a user opens the profile of an author, mentions them and writes to them', 
   await expect(screen.getByTestId('profile-video')).toBeVisible()
   // but none to write to him nor to mention him: that is the room (D197)
   await expect(screen.getByTestId('profile-message')).toHaveCount(0)
+  // and no role: two people, nothing to tell (Dxxx)
+  await expect(screen.getByTestId('profile-panel')).not.toContainText('Role')
   await screen.getByTestId('profile-more').click()
   await expect(screen.getByTestId('profile-email')).toBeVisible()
   await expect(screen.getByTestId('profile-mention')).toHaveCount(0)
