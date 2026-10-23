@@ -5940,8 +5940,8 @@ Feedback: « New group chat » makes a room that the list then shows under
 - The section of the search for the public rooms is « Groups you can join »
   (fr « Groupes à rejoindre », in place of the mixed « Channels à
   rejoindre »).
-- The rooms of a space stay its channels (« New channel », « Channels of
-  the space »).
+- The rooms of a space stay its channels (« Channels of the space »); its
+  button « New channel » became « New group chat » (Dxxx below).
 
 ## D338. An upgraded room leads back to the history of the old one (asked by Clément, 2026-10-23, Quentin's issue #462; completes D223)
 
@@ -6411,3 +6411,15 @@ a colour of the room in Chat, where every room looks the same.
   picture and its thumbnail): a page whose picture Synapse could not fetch
   still shows title and description alone.
 - An encrypted room still asks nothing of the homeserver (D211).
+
+## D363. The button of a space that creates a group says « New group chat » (asked by Bob, 2026-10-23; updates D337, D170)
+
+Feedback: « New channel » on the card of a space opens the group creation
+screen; the button should name what it creates.
+
+- The button of the space card (`ui/SpaceLanding`) reads « New group chat »
+  (fr « Nouveau groupe »), the label of the Create page (`create.new.group`);
+  the key `space.newChannel` is gone.
+- « Channels of the space » keeps its name: it lists every room of the
+  space, broadcasts and voice rooms too. The broadcast and feed entries are
+  unchanged.
