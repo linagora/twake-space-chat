@@ -6177,7 +6177,7 @@ doesn't work; can we move color picker to the edit mode ».
   stays as it is: rows and headers cut it on one line.
 - Feedback: a group named with a Lorem Ipsum paragraph filled its info.
 
-## Dxxx. Four more arrivals, from a second animation pass (asked by Clément, 2026-10-23; updates D34)
+## D352. Four more arrivals, from a second animation pass (asked by Clément, 2026-10-23; updates D34)
 
 A pass of « find animation opportunities » (method of Emil Kowalski) kept
 four places that popped in or swapped at once; the rest of D34 stands.
