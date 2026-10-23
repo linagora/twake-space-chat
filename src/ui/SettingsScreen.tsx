@@ -4,6 +4,7 @@ import { Navigate, useNavigate, useParams } from 'react-router'
 
 import {
   Account,
+  Accounts,
   Archive,
   Assistant,
   Bell,
@@ -33,6 +34,7 @@ import { SettingsList } from '@/ds/SettingsList/SettingsList'
 import { SettingHelper } from '@/ds/SettingsSection/SettingsSection'
 import { Stack } from '@/ds/Stack/Stack'
 
+import { AccountsSettings } from './AccountsSettings'
 import { consentTexts, useAnalyticsConsent } from './AnalyticsConsentBar'
 import { FramedShell, useOwnProfile } from './AppFrame'
 import { AppearanceSettings } from './AppearanceSettings'
@@ -61,6 +63,7 @@ import {} from './useThemeMode'
 
 type SectionId =
   | 'account'
+  | 'accounts'
   | 'notifications'
   | 'appearance'
   | 'archive'
@@ -110,6 +113,13 @@ export function SettingsScreen(): ReactElement {
       label: t('profileSettings.title'),
       icon: <Icon icon={Account} />,
       content: <ProfileSettings />
+    },
+    // Every Matrix account of the browser (D368)
+    {
+      id: 'accounts',
+      label: t('accounts.title'),
+      icon: <Icon icon={Accounts} />,
+      content: <AccountsSettings />
     },
     {
       id: 'notifications',

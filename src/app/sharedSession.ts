@@ -1,5 +1,6 @@
 import { type MatrixServices } from './matrixSession'
 import {
+  accountTarget,
   type SharedSessionControl,
   type SharedSessionTab
 } from './matrixWorker'
@@ -8,8 +9,8 @@ import { openSsoFallbackWindow } from './ssoFallbackWindow'
 
 interface SharedSession {
   control: SharedSessionControl
-  /** The ports of the client of the worker; served once a session runs. */
-  services: MatrixServices
+  /** The ports of the client of an account; served once its session runs. */
+  servicesOf: (userId: string) => MatrixServices
 }
 
 let shared: SharedSession | null | undefined
@@ -32,11 +33,10 @@ export function connectSharedSession(): SharedSession | null {
   )
   worker.port.start()
   const tab: SharedSessionTab = { openSsoFallback: openSsoFallbackWindow }
-  const rpc = connectRpc<MatrixServices & { control: SharedSessionControl }>(
-    worker.port,
-    target => (target === 'tab' ? tab : undefined)
+  const rpc = connectRpc<Record<string, unknown>>(worker.port, target =>
+    target === 'tab' ? tab : undefined
   )
-  const control = rpc.remote('control')
+  const control = rpc.remote('control') as SharedSessionControl
   // Capture: a handler that stops the event must not hide the activity.
   // Once a second at most: typing a message is many keys
   let markedAt = 0
@@ -57,27 +57,40 @@ export function connectSharedSession(): SharedSession | null {
     void control.attach(tabLock)
     return new Promise<void>(() => undefined)
   })
+  const ofAccount = new Map<string, MatrixServices>()
   shared = {
     control,
-    services: {
-      chatRepository: rpc.remote('chatRepository'),
-      timelines: rpc.remote('timelines'),
-      messageSender: rpc.remote('messageSender'),
-      notificationRules: rpc.remote('notificationRules'),
-      accountPrefs: rpc.remote('accountPrefs'),
-      roomList: rpc.remote('roomList'),
-      roomManagement: rpc.remote('roomManagement'),
-      encryption: rpc.remote('encryption'),
-      verification: rpc.remote('verification'),
-      searchIndex: rpc.remote('searchIndex'),
-      calls: rpc.remote('calls'),
-      presence: rpc.remote('presence'),
-      polls: rpc.remote('polls'),
-      ownProfile: rpc.remote('ownProfile'),
-      consentStore: rpc.remote('consentStore'),
-      pushPusher: rpc.remote('pushPusher'),
-      assistantQuestions: rpc.remote('assistantQuestions'),
-      session: rpc.remote('session')
+    servicesOf: userId => {
+      let services = ofAccount.get(userId)
+      if (!services) {
+        const remote = <Name extends keyof MatrixServices>(
+          name: Name
+        ): MatrixServices[Name] =>
+          rpc.remote(accountTarget(name, userId)) as MatrixServices[Name]
+        // Every port: the compiler says when one is missing
+        services = {
+          chatRepository: remote('chatRepository'),
+          timelines: remote('timelines'),
+          messageSender: remote('messageSender'),
+          notificationRules: remote('notificationRules'),
+          accountPrefs: remote('accountPrefs'),
+          roomList: remote('roomList'),
+          roomManagement: remote('roomManagement'),
+          encryption: remote('encryption'),
+          verification: remote('verification'),
+          searchIndex: remote('searchIndex'),
+          calls: remote('calls'),
+          presence: remote('presence'),
+          polls: remote('polls'),
+          ownProfile: remote('ownProfile'),
+          consentStore: remote('consentStore'),
+          pushPusher: remote('pushPusher'),
+          assistantQuestions: remote('assistantQuestions'),
+          session: remote('session')
+        }
+        ofAccount.set(userId, services)
+      }
+      return services
     }
   }
   return shared

@@ -28,6 +28,8 @@ const DEFAULT_PREFERENCES: NotificationPreferences = {
  */
 export class BrowserNotifier implements Notifier {
   readonly #storage: Storage
+  /** The account whose notifications this one shows and opens (D368). */
+  readonly #userId: string | null
   #audio: AudioContext | null = null
   #message: HTMLAudioElement | null = null
   #lastSoundAt = 0
@@ -35,8 +37,9 @@ export class BrowserNotifier implements Notifier {
   /** Shown by `new Notification`, without the push worker: closed by tag. */
   readonly #shown = new Map<string, Notification>()
 
-  constructor(storage: Storage) {
+  constructor(storage: Storage, userId: string | null = null) {
     this.#storage = storage
+    this.#userId = userId
     // Background playback needs a first gesture of the user on the page (D240)
     if (typeof document !== 'undefined') {
       GESTURES.forEach(type => {
@@ -139,7 +142,7 @@ export class BrowserNotifier implements Notifier {
     if (registration?.active) {
       await registration.showNotification(notice.title, {
         ...options,
-        data: { roomId: notice.roomId }
+        data: { roomId: notice.roomId, userId: this.#userId }
       })
       return
     }
@@ -175,8 +178,15 @@ export class BrowserNotifier implements Notifier {
   readonly #onMessage = (event: MessageEvent): void => {
     const data: unknown = event.data
     if (typeof data !== 'object' || data === null) return
-    const { type, roomId } = data as Record<string, unknown>
-    if (type === OPEN_ROOM && typeof roomId === 'string') this.#emitOpen(roomId)
+    const { type, roomId, userId } = data as Record<string, unknown>
+    // A notification of another account opens that one
+    const isMine =
+      typeof userId !== 'string' ||
+      this.#userId === null ||
+      userId === this.#userId
+    if (type === OPEN_ROOM && typeof roomId === 'string' && isMine) {
+      this.#emitOpen(roomId)
+    }
   }
 
   #emitOpen(roomId: string): void {

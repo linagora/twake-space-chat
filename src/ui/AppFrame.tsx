@@ -30,11 +30,13 @@ import { AppBar } from '@/ds/AppBar/AppBar'
 import { BottomNav } from '@/ds/BottomNav/BottomNav'
 import { ChatShell, type ChatShellProps } from '@/ds/ChatShell/ChatShell'
 
+import { AccountMenuItems, SignOutAllItem } from './AccountsSettings'
 import { FeedbackButton } from './FeedbackButton'
 import { OfflineBanner } from './OfflineBanner'
 import { PersonAvatar } from './PersonAvatar'
 import { PersonalizeDialog } from './PersonalizeDialog'
 import { StatusDialog } from './StatusDialog'
+import { useAccountsUnread } from './accounts'
 import { useChatApp } from './chatAppContext'
 import { ownProfileQuery, roomListQuery } from './queries'
 import { useI18n } from './useI18n'
@@ -105,7 +107,12 @@ export function FramedShell(
     useMatch('/contacts') !== null ||
     useMatch('/rooms/:roomId/contacts') !== null
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
+  // The badge counts every account of the browser (D368)
+  const accountsUnread = useAccountsUnread()
   const unread = computeTotalUnread(entries.map(entry => entry.unread))
+  for (const [other, waiting] of accountsUnread) {
+    if (other !== userId) unread.unreadCount += waiting.unreadCount
+  }
   const [accountMenu, setAccountMenu] = useState<HTMLElement | null>(null)
   const [isStatusOpen, setIsStatusOpen] = useState(false)
   const { name, mxcUrl } = useOwnProfile()
@@ -231,6 +238,13 @@ export function FramedShell(
           </Typography>
         </MenuItem>
         <Divider />
+        {/* The accounts of the browser, and a way to add one (D368) */}
+        <AccountMenuItems
+          onClose={() => {
+            setAccountMenu(null)
+          }}
+        />
+        <Divider />
         {/* The profile opens in the side pane of a room (?user=) */}
         <MenuItem
           data-testid="open-my-profile"
@@ -273,6 +287,11 @@ export function FramedShell(
           </ListItemIcon>
           {t('rooms.signOut')}
         </MenuItem>
+        <SignOutAllItem
+          onClose={() => {
+            setAccountMenu(null)
+          }}
+        />
       </Menu>
       {isStatusOpen ? (
         <StatusDialog

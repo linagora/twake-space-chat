@@ -10,36 +10,49 @@ import {
 
 import { type Sdk } from '@linagora/twake-sdk'
 
-import { clearRoomListCaches } from '@/adapters/browser/StorageRoomListCache'
+import { clearRoomListCache } from '@/adapters/browser/StorageRoomListCache'
 import { WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
 import {
+  discoverLogin,
+  type LoginChoices
+} from '@/adapters/matrix/discoverHomeserver'
+import {
   buildSsoLoginUrl,
-  deviceIdStorageKey,
+  forgetDeviceId,
+  loginWithPassword,
   loginWithToken,
+  readDeviceId,
   readLoginToken,
+  saveDeviceId,
   type MatrixCredentials
 } from '@/adapters/matrix/matrixLogin'
 import {
   forgetPersistentSession,
   STORE_KEY_UNREADABLE,
   indexedDbSessionVault,
-  readPersistentSession,
+  readPersistentSessions,
+  saveActiveSession,
   storePersistentSession
 } from '@/adapters/matrix/persistentSession'
 import {
   isSessionValid,
-  readRetryAfterSeconds
+  readRetryAfterSeconds,
+  signOutCredentials
 } from '@/adapters/matrix/sessionStore'
 import { DEVICE_KEYS_DIVERGED } from '@/adapters/matrix/startMatrixChat'
 import { REKEY_MESSAGE } from '@/adapters/matrix/storeKey'
 import { discoverTwakeServices } from '@/adapters/tom/discoverTwakeServices'
-import { type TwakeServices } from '@/domain/twakeServices'
 import { clearDrafts } from '@/ui/drafts'
 
 import { type AppConfig } from './config'
 import { type ChatApp } from './createChatApp'
 import { deviceDisplayName } from './deviceName'
-import { isEmbedded, signInSilently, signInWithPopup } from './embedSignIn'
+import {
+  isEmbedded,
+  signInInPopup,
+  signInSilently,
+  signInWithPopup
+} from './embedSignIn'
 import { type MatrixServices } from './matrixSession'
 import { type SharedSessionEvent } from './matrixWorker'
 import { toLocalPath } from './returnTo'
@@ -56,15 +69,34 @@ import {
 } from './twakeSso'
 import { wireChatApp } from './wireChatApp'
 
+export type { LoginChoices } from '@/adapters/matrix/discoverHomeserver'
+
 const RETURN_TO_KEY = 'twake-chat.return-to'
 // Set at sign-out: the page must not sign back in by itself
 const NO_AUTO_SIGN_IN_KEY = 'twake-chat.no-auto-sign-in'
 const CALLBACK_PATH = '/callback'
 // Set when the server ended the session: the sign-in screen says why
 const SESSION_ENDED_KEY = 'twake-chat.session-ended'
+// The account a sign-in through the redirect is for, when the app knows it:
+// its device is asked again
+const SIGN_IN_USER_KEY = 'twake-chat.sign-in-user'
 
-// The Matrix session outlives the tabs, sealed in IndexedDB (D72)
+/** Accounts at most in one browser (D368). */
+export const MAX_ACCOUNTS = 5
+
+// The Matrix sessions outlive the tabs, sealed in IndexedDB (D72)
 const sessionVault = indexedDbSessionVault()
+
+/** A signed-in account, with the app that serves it. */
+export interface ReadyAccount {
+  app: ChatApp
+  userId: string
+  homeserverUrl: string
+  /** Keys the cache of the screens: one per account. */
+  accountKey: string
+  /** The Twake platform of the user, for its bar (D64); null without it. */
+  platform: Sdk | null
+}
 
 type SessionState =
   | { status: 'loading'; homeserverUrl: string }
@@ -73,26 +105,52 @@ type SessionState =
   | { status: 'signed-out'; error: string | null }
   | {
       status: 'ready'
-      app: ChatApp
-      userId: string
-      /** Keys the cache of the screens: one per account. */
-      accountKey: string
-      /** The Twake platform of the user, for its bar (D64); null without it. */
-      platform: Sdk | null
+      /** In the order they were added (D368). */
+      accounts: ReadyAccount[]
+      /** The account on screen. */
+      activeUserId: string
+      /** An account the server signed out while others stay; null else. */
+      endedUserId: string | null
     }
 
 interface SessionApi {
   state: SessionState
   signIn: () => void
+  /** Signs the account on screen out; the others stay. */
   signOut: () => Promise<void>
+  /** Signs every account out. */
+  signOutAll: () => Promise<void>
   /** Uses the session in this tab; the other tab gives it up. */
   takeOver: () => void
+  /** Puts another account on screen, at `path`. */
+  switchAccount: (userId: string, path?: string) => void
+  /** Where an account of a server name or a user id signs in (D368). */
+  discoverLogin: (input: string) => Promise<LoginChoices>
+  /**
+   * Adds an account through the SSO of its homeserver, in a popup: call it
+   * from a click. `idpId` picks a provider of the homeserver.
+   */
+  addAccountWithSso: (
+    choices: LoginChoices,
+    idpId: string | null
+  ) => Promise<void>
+  addAccountWithPassword: (
+    choices: LoginChoices,
+    user: string,
+    password: string
+  ) => Promise<void>
 }
 
 const SessionContext = createContext<SessionApi | null>(null)
 
-let stopChat: (() => Promise<void>) | null = null
+// What signs each account out, and its app, by user id
+const stops = new Map<string, () => Promise<void>>()
+const apps = new Map<string, ChatApp>()
+// The state of the page, changed by the end of a session too
+let setSessionState:
+  ((update: (state: SessionState) => SessionState) => void) | null = null
 
+// Set in the tab that asks another one to give the keys store up
 const TAKE_OVER_KEY = 'twake-chat.take-over'
 
 // Twake Space replaces the frame of Chat when the user opens another space
@@ -132,31 +190,217 @@ function restart(): void {
 }
 
 /**
- * The Matrix client shared by the tabs (D19), the frame of Twake Space
- * included: when Space and Chat are same-site, the frame shares the storage
- * and the locks of the tabs, and its own client would lock them out.
+ * The account that gets the services of the deployment (D368): the first
+ * one on its homeserver. Its Twake SSO, Drive, Mail, scribe, platform bar,
+ * `ANALYTICS_URL` and GIF proxy never see the token of another account.
  */
-function sharedSessionOfPage(): ReturnType<typeof connectSharedSession> {
-  return connectSharedSession()
+function isDeploymentAccount(
+  config: AppConfig,
+  credentials: MatrixCredentials,
+  others: readonly { homeserverUrl: string; userId: string }[]
+): boolean {
+  if (credentials.homeserverUrl !== config.homeserverUrl) return false
+  const first = others.find(
+    other => other.homeserverUrl === config.homeserverUrl
+  )
+  return !first || first.userId === credentials.userId
+}
+
+/** Forgets what this browser keeps of an account. */
+async function forgetAccount(
+  credentials: { homeserverUrl: string; userId: string },
+  keepDevice: boolean
+): Promise<void> {
+  await forgetPersistentSession(sessionVault, credentials.userId)
+  if (!keepDevice) forgetDeviceId(localStorage, credentials)
+  clearRoomListCache(localStorage, credentials.userId)
+  clearDrafts(sessionStorage, credentials.userId)
+}
+
+function readyState(
+  state: SessionState
+): Extract<SessionState, { status: 'ready' }> | null {
+  return state.status === 'ready' ? state : null
+}
+
+/** The account leaves the page; the last one sends the page back to the start. */
+function dropAccount(userId: string, reason: 'ended' | 'signed-out'): void {
+  stops.delete(userId)
+  apps.delete(userId)
+  setSessionState?.(state => {
+    const ready = readyState(state)
+    if (!ready) return state
+    const accounts = ready.accounts.filter(account => account.userId !== userId)
+    const [first] = accounts
+    if (!first) return state
+    return {
+      ...ready,
+      accounts,
+      activeUserId:
+        ready.activeUserId === userId ? first.userId : ready.activeUserId,
+      endedUserId: reason === 'ended' ? userId : ready.endedUserId
+    }
+  })
+}
+
+// The accounts on the page, as the last render saw them
+let pageAccounts: readonly ReadyAccount[] = []
+
+/** Signs in again through the SSO, when the account is of the configured homeserver. */
+function signInAgain(config: AppConfig, credentials: MatrixCredentials): void {
+  if (isEmbedded()) window.location.reload()
+  else if (credentials.homeserverUrl === config.homeserverUrl) {
+    redirectToSso(config, credentials.userId)
+  } else restart()
+}
+
+/** The session of an account ended, here or in another tab, or another owner took it. */
+async function onSessionEvent(
+  config: AppConfig,
+  credentials: MatrixCredentials,
+  event: SharedSessionEvent
+): Promise<void> {
+  if (event === 'taken-over') {
+    // The keys store is another tab's now: this one says so
+    window.location.reload()
+    return
+  }
+  const isLast = pageAccounts.length <= 1
+  switch (event) {
+    case 'soft':
+      // Soft logout: the device and its keys stay; signing in again resumes
+      // (in Twake Space, silently on the reload)
+      await forgetAccount(credentials, true)
+      if (!isLast) {
+        dropAccount(credentials.userId, 'ended')
+        return
+      }
+      signInAgain(config, credentials)
+      return
+    case 'hard':
+      await forgetAccount(credentials, false)
+      if (!isLast) {
+        dropAccount(credentials.userId, 'ended')
+        return
+      }
+      sessionStorage.setItem(SESSION_ENDED_KEY, '1')
+      sessionStorage.setItem(NO_AUTO_SIGN_IN_KEY, '1')
+      restart()
+      return
+    case 'signed-out':
+      await forgetAccount(credentials, false)
+      if (!isLast) {
+        dropAccount(credentials.userId, 'signed-out')
+        return
+      }
+      sessionStorage.setItem(NO_AUTO_SIGN_IN_KEY, '1')
+      restart()
+  }
+}
+
+let isListeningToWorker = false
+const workerAccounts = new Map<string, MatrixCredentials>()
+
+/**
+ * Starts the session of an account and wires its app. `others` are the
+ * accounts before it, to tell which one gets the services of the deployment.
+ */
+async function startAccount(
+  config: AppConfig,
+  credentials: MatrixCredentials,
+  others: readonly MatrixCredentials[]
+): Promise<ReadyAccount | 'other-tab'> {
+  const steal = sessionStorage.getItem(TAKE_OVER_KEY) !== null
+  const services = await discoverTwakeServices(credentials.homeserverUrl)
+  const shared = connectSharedSession()
+  let matrix: MatrixServices
+  let started = credentials
+  if (shared) {
+    started = await shared.control.start(credentials, {
+      liveKitUrl: services.liveKitUrl,
+      ...(isEmbedded() && { waitMs: EMBED_LOCK_WAIT_MS })
+    })
+    // The session another tab started, when one runs
+    await storePersistentSession(sessionVault, started)
+    workerAccounts.set(started.userId, started)
+    if (!isListeningToWorker) {
+      isListeningToWorker = true
+      shared.control.subscribeEvents((userId, event) => {
+        const account = workerAccounts.get(userId)
+        if (account) void onSessionEvent(config, account, event)
+      })
+    }
+    matrix = shared.servicesOf(started.userId)
+  } else {
+    const isOwner = await holdTabLock(credentials, steal)
+    if (!isOwner) return 'other-tab'
+    // The client of the page, loaded only where no shared worker runs it
+    const { openDeviceSearchIndex, startMatrixServices } =
+      await import('./matrixSession')
+    matrix = await startMatrixServices(credentials, {
+      openSearchIndex: key => openDeviceSearchIndex(credentials, key),
+      openSsoFallback: openSsoFallbackWindow,
+      liveKitUrl: services.liveKitUrl
+    })
+    matrix.session.subscribeEnd(event => {
+      void onSessionEvent(config, credentials, event)
+    })
+  }
+  const isDeployment = isDeploymentAccount(config, started, others)
+  const localpart = started.userId.replace(/^@/, '').split(':')[0] ?? ''
+  // One token of the stack for Drive, the scribe and Twake Mail
+  const sso = isDeployment ? twakeSsoOf(config) : null
+  const workplace =
+    config.twakeDriveUrl && sso
+      ? new WorkplaceStack(config.twakeDriveUrl, sso, localpart)
+      : null
+  const { app, stop } = wireChatApp(config, started, matrix, services, {
+    workplace,
+    isDeployment,
+    isLastAccount: () => stops.size <= 1,
+    leaveOtherCalls: async () => {
+      for (const [userId, other] of apps) {
+        const controls = other.calls.callControls
+        if (userId !== started.userId && controls?.currentRoomId()) {
+          await controls.leave('pointer')
+        }
+      }
+    }
+  })
+  stops.set(started.userId, stop)
+  apps.set(started.userId, app)
+  return {
+    app,
+    userId: started.userId,
+    homeserverUrl: started.homeserverUrl,
+    accountKey: started.userId,
+    platform: isDeployment ? platformOf(config, localpart) : null
+  }
 }
 
 /**
- * Starts the session; an old keys store moved to a new device (D218) signs
- * in again at once, without a prompt while the SSO session lives.
+ * Starts an account; an old keys store moved to a new device (D218) signs
+ * in again at once when it is the only account, without a prompt while the
+ * SSO session lives. Null when the account could not start: it is dropped.
  */
-async function startOwnedSession(
+async function startOwnedAccount(
   config: AppConfig,
-  credentials: MatrixCredentials
-): Promise<SessionState> {
+  credentials: MatrixCredentials,
+  others: readonly MatrixCredentials[],
+  isOnly: boolean
+): Promise<ReadyAccount | 'other-tab' | 'redirected' | null> {
   try {
-    return await startOwnedSessionOnce(config, credentials)
+    return await startAccount(config, credentials, others)
   } catch (error) {
     const isRekey = error instanceof Error && error.message === REKEY_MESSAGE
     const isLost =
       error instanceof Error &&
       (error.message === STORE_KEY_UNREADABLE ||
         error.message === DEVICE_KEYS_DIVERGED)
-    if (!isRekey && !isLost) throw error
+    if (!isRekey && !isLost) {
+      if (isOnly) throw error
+      return null
+    }
     // A key that cannot be opened, or a store the server does not know,
     // loses the keys of the device for good
     if (isLost) {
@@ -165,134 +409,69 @@ async function startOwnedSession(
     }
     // The old device is gone: a new one signs in (its id is forgotten),
     // with no end reason and no pause of the automatic sign-in
-    await forgetPersistentSession(sessionVault, config.homeserverUrl)
-    localStorage.removeItem(deviceIdStorageKey(config.homeserverUrl))
-    clearRoomListCaches(localStorage)
-    if (isEmbedded()) window.location.reload()
-    else redirectToSso(config)
-    return { status: 'loading', homeserverUrl: config.homeserverUrl }
+    await forgetAccount(credentials, false)
+    if (!isOnly) return null
+    signInAgain(config, credentials)
+    return 'redirected'
   }
 }
 
-async function startOwnedSessionOnce(
+/** Starts the accounts in order; the active one goes on screen. */
+async function startAccounts(
   config: AppConfig,
-  credentials: MatrixCredentials
+  accounts: readonly MatrixCredentials[],
+  active: string | null
 ): Promise<SessionState> {
-  if (await signInTwakeSso(config)) {
+  // The platform bar needs the Twake SSO, which leaves the page once
+  if (
+    accounts.some(account => account.homeserverUrl === config.homeserverUrl) &&
+    (await signInTwakeSso(config))
+  ) {
     return { status: 'loading', homeserverUrl: config.homeserverUrl }
   }
-  const steal = sessionStorage.getItem(TAKE_OVER_KEY) !== null
+  const ready: ReadyAccount[] = []
+  for (const [index, credentials] of accounts.entries()) {
+    const result = await startOwnedAccount(
+      config,
+      credentials,
+      accounts.slice(0, index),
+      accounts.length === 1
+    )
+    if (result === 'other-tab') return { status: 'other-tab' }
+    if (result === 'redirected') {
+      return { status: 'loading', homeserverUrl: config.homeserverUrl }
+    }
+    if (result) ready.push(result)
+  }
   sessionStorage.removeItem(TAKE_OVER_KEY)
-  const services = await discoverTwakeServices(config.homeserverUrl)
-  const shared = sharedSessionOfPage()
-  if (shared) {
-    const started = await shared.control.start(credentials, {
-      liveKitUrl: services.liveKitUrl,
-      ...(isEmbedded() && { waitMs: EMBED_LOCK_WAIT_MS })
-    })
-    // The session another tab started, when one runs
-    await storePersistentSession(sessionVault, started)
-    shared.control.subscribeEvents(event => {
-      void onSessionEvent(config, event)
-    })
-    return startSession(config, started, shared.services, services)
-  }
-  const isOwner = await holdTabLock(credentials, steal)
-  if (!isOwner) return { status: 'other-tab' }
-  // The client of the page, loaded only where no shared worker runs it
-  const { openDeviceSearchIndex, startMatrixServices } =
-    await import('./matrixSession')
-  const matrix = await startMatrixServices(credentials, {
-    openSearchIndex: key => openDeviceSearchIndex(credentials, key),
-    openSsoFallback: openSsoFallbackWindow,
-    liveKitUrl: services.liveKitUrl
-  })
-  matrix.session.subscribeEnd(event => {
-    void onSessionEvent(config, event)
-  })
-  return startSession(config, credentials, matrix, services)
-}
-
-/** Forgets the session of this browser, at sign-out or when the server ended it. */
-async function forgetTabSession(config: AppConfig): Promise<void> {
-  await forgetPersistentSession(sessionVault, config.homeserverUrl)
-  localStorage.removeItem(deviceIdStorageKey(config.homeserverUrl))
-  clearRoomListCaches(localStorage)
-  clearDrafts(sessionStorage)
-  sessionStorage.setItem(NO_AUTO_SIGN_IN_KEY, '1')
-}
-
-/** The session ended, here or in another tab, or another owner took it. */
-async function onSessionEvent(
-  config: AppConfig,
-  event: SharedSessionEvent
-): Promise<void> {
-  switch (event) {
-    case 'taken-over':
-      // The keys store is another tab's now: this one says so
-      window.location.reload()
-      return
-    case 'soft':
-      // Soft logout: the device and its keys stay; signing in again resumes
-      // (in Twake Space, silently on the reload)
-      await forgetPersistentSession(sessionVault, config.homeserverUrl)
-      if (isEmbedded()) window.location.reload()
-      else redirectToSso(config)
-      return
-    case 'hard':
-      await forgetTabSession(config)
-      sessionStorage.setItem(SESSION_ENDED_KEY, '1')
-      restart()
-      return
-    case 'signed-out':
-      await forgetTabSession(config)
-      restart()
-  }
-}
-
-function startSession(
-  config: AppConfig,
-  credentials: MatrixCredentials,
-  matrix: MatrixServices,
-  services: TwakeServices
-): SessionState {
-  const localpart = credentials.userId.replace(/^@/, '').split(':')[0] ?? ''
-  // One token of the stack for Drive, the scribe and Twake Mail
-  const sso = twakeSsoOf(config)
-  const workplace =
-    config.twakeDriveUrl && sso
-      ? new WorkplaceStack(config.twakeDriveUrl, sso, localpart)
-      : null
-  const { app, stop } = wireChatApp(
-    config,
-    credentials,
-    matrix,
-    services,
-    workplace
-  )
-  stopChat = stop
+  const [first] = ready
+  if (!first) return { status: 'signed-out', error: null }
   return {
     status: 'ready',
-    app,
-    userId: credentials.userId,
-    accountKey: credentials.userId,
-    platform: platformOf(config, localpart)
+    accounts: ready,
+    activeUserId: ready.some(account => account.userId === active)
+      ? (active ?? first.userId)
+      : first.userId,
+    endedUserId: null
   }
 }
 
-/** The SSO of Synapse, back on `redirect`. */
+/** The SSO of the configured homeserver, back on `redirect`. */
 function ssoLoginUrl(config: AppConfig): (redirect: string) => string {
   return redirect =>
     buildSsoLoginUrl(config.homeserverUrl, redirect, config.ssoIdpId)
 }
 
-function redirectToSso(config: AppConfig): void {
+/** Leaves for the SSO; `userId` names the account to sign in again. */
+function redirectToSso(config: AppConfig, userId?: string): void {
   sessionStorage.setItem(
     RETURN_TO_KEY,
     window.location.pathname === CALLBACK_PATH
       ? '/'
       : window.location.pathname + window.location.search
   )
+  if (userId) sessionStorage.setItem(SIGN_IN_USER_KEY, userId)
+  else sessionStorage.removeItem(SIGN_IN_USER_KEY)
   window.location.assign(
     ssoLoginUrl(config)(
       `${window.location.origin}${CALLBACK_PATH}?state=${newSsoState(sessionStorage)}`
@@ -300,35 +479,66 @@ function redirectToSso(config: AppConfig): void {
   )
 }
 
-/** Exchanges the `loginToken` of an SSO callback for the session of the tab. */
+function signedOutWith(error: unknown): SessionState {
+  const retryAfter = readRetryAfterSeconds(error)
+  if (retryAfter !== null) {
+    return { status: 'signed-out', error: `rate-limited:${String(retryAfter)}` }
+  }
+  return {
+    status: 'signed-out',
+    error: error instanceof Error ? error.message : String(error)
+  }
+}
+
+/**
+ * Exchanges the `loginToken` of an SSO callback of the configured homeserver
+ * for its session, then starts it with the other accounts of the browser.
+ */
 async function signInWith(
   config: AppConfig,
-  callback: URL
+  callback: URL,
+  userId: string | null
 ): Promise<SessionState> {
   const loginToken = readLoginToken(callback)
   if (!loginToken) return { status: 'signed-out', error: null }
   try {
-    const credentials = await loginWithToken(
-      config.homeserverUrl,
-      loginToken,
-      localStorage,
-      deviceDisplayName(navigator.userAgent)
-    )
+    const credentials = await loginWithToken(config.homeserverUrl, loginToken, {
+      deviceId: readDeviceId(localStorage, {
+        homeserverUrl: config.homeserverUrl,
+        userId
+      }),
+      deviceName: deviceDisplayName(navigator.userAgent)
+    })
+    saveDeviceId(localStorage, credentials)
     await storePersistentSession(sessionVault, credentials)
-    return await startOwnedSession(config, credentials)
+    if (isEmbedded()) return await startAccounts(config, [credentials], null)
+    const { accounts } = await readPersistentSessions(sessionVault)
+    const others = await validOthers(accounts, credentials.userId)
+    return await startAccounts(
+      config,
+      [...others, credentials],
+      credentials.userId
+    )
   } catch (error) {
-    const retryAfter = readRetryAfterSeconds(error)
-    if (retryAfter !== null) {
-      return {
-        status: 'signed-out',
-        error: `rate-limited:${String(retryAfter)}`
-      }
-    }
-    return {
-      status: 'signed-out',
-      error: error instanceof Error ? error.message : String(error)
-    }
+    return signedOutWith(error)
   }
+}
+
+/** The other sessions of the browser still valid: the others are forgotten. */
+async function validOthers(
+  accounts: readonly MatrixCredentials[],
+  except: string
+): Promise<MatrixCredentials[]> {
+  const running = (await connectSharedSession()?.control.running()) ?? []
+  const valid: MatrixCredentials[] = []
+  for (const account of accounts) {
+    if (account.userId === except) continue
+    const live = running.find(other => other.userId === account.userId)
+    if (live) valid.push(live)
+    else if (await isSessionValid(account)) valid.push(account)
+    else await forgetPersistentSession(sessionVault, account.userId)
+  }
+  return valid
 }
 
 // One bootstrap per page: the login token can be used once, and React
@@ -344,29 +554,40 @@ function bootstrap(config: AppConfig): Promise<SessionState> {
     if (url.pathname === CALLBACK_PATH) {
       const returnTo = toLocalPath(sessionStorage.getItem(RETURN_TO_KEY))
       window.history.replaceState(null, '', returnTo)
+      const userId = sessionStorage.getItem(SIGN_IN_USER_KEY)
+      sessionStorage.removeItem(SIGN_IN_USER_KEY)
       // A link this tab did not ask for would sign it into another account
       if (!takeSsoState(sessionStorage, url.searchParams.get('state'))) {
         return { status: 'signed-out', error: 'sign-in-rejected' }
       }
-      return signInWith(config, url)
+      return signInWith(config, url, userId)
     }
-    // Another tab signed in: this one joins its session (D19)
-    const running = await sharedSessionOfPage()?.control.current()
-    if (running?.homeserverUrl === config.homeserverUrl) {
-      return startOwnedSession(config, running)
-    }
-    // A reload, or a tab opened after the others closed: the session of
-    // this browser, without signing in again
-    const stored = await readPersistentSession(
+    // The sessions of this browser, without signing in again; another tab's
+    // running in the shared worker join as they are (D19)
+    const stored = await readPersistentSessions(
       sessionVault,
       config.homeserverUrl
-    ).catch(() => null)
-    if (stored) {
-      if (await isSessionValid(stored)) {
-        return startOwnedSession(config, stored)
-      }
-      await forgetPersistentSession(sessionVault, config.homeserverUrl)
+    )
+    // In Twake Space, the account of the configured homeserver alone (D368)
+    const candidates = isEmbedded()
+      ? stored.accounts
+          .filter(account => account.homeserverUrl === config.homeserverUrl)
+          .slice(0, 1)
+      : stored.accounts
+    const valid = await validOthers(candidates, '')
+    // A notification opened with the tabs closed names its account (D368)
+    const named = url.searchParams.get('account')
+    if (named !== null) {
+      url.searchParams.delete('account')
+      window.history.replaceState(null, '', url.pathname + url.search)
     }
+    if (valid.length > 0) {
+      return startAccounts(config, valid, named ?? stored.active)
+    }
+    // The account the page signs back in, when its device is known
+    const lastUserId =
+      candidates.find(account => account.homeserverUrl === config.homeserverUrl)
+        ?.userId ?? null
     // In Twake Space, the frame signs in without leaving its page (D39)
     if (isEmbedded()) {
       if (sessionStorage.getItem(SESSION_ENDED_KEY) !== null) {
@@ -379,7 +600,7 @@ function bootstrap(config: AppConfig): Promise<SessionState> {
       const callback = await signInSilently(ssoLoginUrl(config)).catch(
         () => null
       )
-      if (callback) return signInWith(config, callback)
+      if (callback) return signInWith(config, callback, lastUserId)
       // Not signed in at the SSO: Twake Space signs the user in again, and
       // the sign-in button opens a popup meanwhile
       getTwakeSpace()?.notifyLoginRequired()
@@ -387,10 +608,13 @@ function bootstrap(config: AppConfig): Promise<SessionState> {
     }
     // A device from a previous sign-in: the SSO signs back in silently
     if (
-      localStorage.getItem(deviceIdStorageKey(config.homeserverUrl)) !== null &&
+      readDeviceId(localStorage, {
+        homeserverUrl: config.homeserverUrl,
+        userId: lastUserId
+      }) !== null &&
       sessionStorage.getItem(NO_AUTO_SIGN_IN_KEY) === null
     ) {
-      redirectToSso(config)
+      redirectToSso(config, lastUserId ?? undefined)
       return { status: 'loading', homeserverUrl: config.homeserverUrl }
     }
     if (sessionStorage.getItem(SESSION_ENDED_KEY) !== null) {
@@ -400,6 +624,36 @@ function bootstrap(config: AppConfig): Promise<SessionState> {
     return { status: 'signed-out', error: null }
   })()
   return bootstrapPromise
+}
+
+/**
+ * A new account joins the page: its session is kept, started and put on
+ * screen. An account already there is refused, and the device the sign-in
+ * just made is signed out again.
+ */
+async function addAccount(
+  config: AppConfig,
+  credentials: MatrixCredentials,
+  current: readonly ReadyAccount[]
+): Promise<ReadyAccount> {
+  if (current.some(account => account.userId === credentials.userId)) {
+    await signOutCredentials(credentials).catch(() => undefined)
+    throw new Error('account_already_added')
+  }
+  saveDeviceId(localStorage, credentials)
+  await storePersistentSession(sessionVault, credentials)
+  const others = current.map(account => ({
+    homeserverUrl: account.homeserverUrl,
+    userId: account.userId
+  }))
+  const started = await startAccount(
+    config,
+    credentials,
+    others as MatrixCredentials[]
+  )
+  if (started === 'other-tab') throw new Error('keys_store_unavailable')
+  await saveActiveSession(sessionVault, started.userId)
+  return started
 }
 
 export function SessionProvider({
@@ -415,6 +669,11 @@ export function SessionProvider({
   })
 
   useEffect(() => {
+    pageAccounts = readyState(state)?.accounts ?? []
+  }, [state])
+
+  useEffect(() => {
+    setSessionState = setState
     let isCurrent = true
     bootstrap(config)
       .then(next => {
@@ -427,8 +686,37 @@ export function SessionProvider({
     }
   }, [config])
 
-  const api = useMemo(
-    (): SessionApi => ({
+  const api = useMemo((): SessionApi => {
+    const ready = readyState(state)
+    const accounts = ready?.accounts ?? []
+    const join = (account: ReadyAccount): void => {
+      setState(current => {
+        const now = readyState(current)
+        if (!now) return current
+        return {
+          ...now,
+          accounts: [...now.accounts, account],
+          activeUserId: account.userId
+        }
+      })
+    }
+    const checkRoom = (choices: LoginChoices): void => {
+      if (accounts.length >= MAX_ACCOUNTS) throw new Error('too_many_accounts')
+      if (accounts.some(account => account.userId === choices.user)) {
+        throw new Error('account_already_added')
+      }
+    }
+    // The device of an account signed in before, when the user named it
+    const loginOptions = (
+      homeserverUrl: string,
+      user: string | null
+    ): { deviceId: string | null; deviceName: string } => ({
+      deviceId: user?.startsWith('@')
+        ? readDeviceId(localStorage, { homeserverUrl, userId: user })
+        : null,
+      deviceName: deviceDisplayName(navigator.userAgent)
+    })
+    return {
       state,
       signIn: () => {
         sessionStorage.removeItem(NO_AUTO_SIGN_IN_KEY)
@@ -440,12 +728,9 @@ export function SessionProvider({
         signInWithPopup(ssoLoginUrl(config))
           .then(callback => {
             setState({ status: 'loading', homeserverUrl: config.homeserverUrl })
-            return signInWith(config, callback)
+            return signInWith(config, callback, null)
           })
-          .catch((error: unknown) => ({
-            status: 'signed-out' as const,
-            error: error instanceof Error ? error.message : String(error)
-          }))
+          .catch(signedOutWith)
           .then(setState)
           .catch(() => undefined)
       },
@@ -454,17 +739,92 @@ export function SessionProvider({
         window.location.reload()
       },
       signOut: async () => {
+        const active = accounts.find(
+          account => account.userId === ready?.activeUserId
+        )
+        if (!active) return
         try {
-          await stopChat?.()
+          await stops.get(active.userId)?.()
         } catch {
           // The session ends here whatever the server says
         }
-        await forgetTabSession(config)
+        await forgetAccount(active, false)
+        if (accounts.length > 1) {
+          dropAccount(active.userId, 'signed-out')
+          const next = accounts.find(
+            account => account.userId !== active.userId
+          )
+          if (next) await saveActiveSession(sessionVault, next.userId)
+          window.history.replaceState(null, '', '/')
+          return
+        }
+        sessionStorage.setItem(NO_AUTO_SIGN_IN_KEY, '1')
         restart()
+      },
+      signOutAll: async () => {
+        for (const account of accounts) {
+          try {
+            await stops.get(account.userId)?.()
+          } catch {
+            // The session ends here whatever the server says
+          }
+          await forgetAccount(account, false)
+        }
+        sessionStorage.setItem(NO_AUTO_SIGN_IN_KEY, '1')
+        restart()
+      },
+      switchAccount: (userId, path = '/') => {
+        if (!accounts.some(account => account.userId === userId)) return
+        void saveActiveSession(sessionVault, userId)
+        // The router of the account starts there
+        window.history.pushState(null, '', path)
+        setState(current => {
+          const now = readyState(current)
+          return now
+            ? { ...now, activeUserId: userId, endedUserId: null }
+            : current
+        })
+      },
+      discoverLogin: async input => {
+        if (accounts.length >= MAX_ACCOUNTS)
+          throw new Error('too_many_accounts')
+        return discoverLogin(input)
+      },
+      addAccountWithSso: async (choices, idpId) => {
+        checkRoom(choices)
+        // The popup opens at once, from the click; the page and its
+        // accounts stay (the state of the popup is checked as D217 asks)
+        const callback = await signInInPopup(ssoState =>
+          buildSsoLoginUrl(
+            choices.homeserverUrl,
+            `${window.location.origin}/embed/callback?state=${ssoState}`,
+            idpId ?? undefined
+          )
+        )
+        const loginToken = readLoginToken(callback)
+        if (!loginToken) throw new Error('sign-in-rejected')
+        const credentials = await loginWithToken(
+          choices.homeserverUrl,
+          loginToken,
+          loginOptions(choices.homeserverUrl, choices.user)
+        )
+        join(await addAccount(config, credentials, accounts))
+      },
+      addAccountWithPassword: async (choices, user, password) => {
+        checkRoom(choices)
+        if (accounts.some(account => account.userId === user)) {
+          throw new Error('account_already_added')
+        }
+        const credentials = await loginWithPassword(
+          choices.homeserverUrl,
+          user,
+          password,
+          loginOptions(choices.homeserverUrl, user)
+        )
+        join(await addAccount(config, credentials, accounts))
       }
-    }),
-    [state, config]
-  )
+    }
+  }, [state, config])
 
   return (
     <SessionContext.Provider value={api}>{children}</SessionContext.Provider>

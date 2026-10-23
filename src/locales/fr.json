@@ -1270,5 +1270,38 @@
     "back": "Retour",
     "next": "Suivant",
     "preview": "Aperçu"
+  },
+  "accounts": {
+    "title": "Comptes",
+    "add": "Ajouter un compte",
+    "signOutThis": "Se déconnecter de ce compte",
+    "signOutAll": "Se déconnecter de tous les comptes",
+    "onScreen": "À l'écran",
+    "switch": "Ouvrir",
+    "ended": "%{name} a été déconnecté par son serveur. Ajoutez-le de nouveau pour l'utiliser.",
+    "dialogTitle": "Ajouter un compte",
+    "server": "Serveur ou identifiant Matrix",
+    "serverHelp": "Par exemple matrix.org ou @alice:matrix.org",
+    "continue": "Continuer",
+    "signInWith": "Se connecter avec %{name}",
+    "signInSso": "Se connecter sur la page du serveur",
+    "on": "Compte sur %{server}",
+    "or": "ou",
+    "user": "Nom d'utilisateur",
+    "password": "Mot de passe",
+    "signIn": "Se connecter",
+    "sameIdp": "Si la page vous connecte à un compte déjà ajouté, déconnectez-vous d'abord sur cette page, ou utilisez le mot de passe.",
+    "errors": {
+      "homeserver_not_found": "Aucun serveur Matrix ne répond à cette adresse.",
+      "homeserver_invalid": "Cette adresse mène à autre chose qu'un serveur Matrix.",
+      "no_supported_login": "Ce serveur ne propose aucune connexion prise en charge par Twake Chat.",
+      "account_already_added": "Ce compte est déjà ajouté.",
+      "too_many_accounts": "Vous pouvez ajouter jusqu'à %{max} comptes.",
+      "popup_blocked": "Le navigateur a bloqué la fenêtre de connexion. Autorisez les fenêtres pop-up et réessayez.",
+      "M_FORBIDDEN": "Nom d'utilisateur ou mot de passe incorrect.",
+      "M_USER_DEACTIVATED": "Ce compte est désactivé.",
+      "rate_limited": "Trop de tentatives. Réessayez dans un instant.",
+      "generic": "La connexion a échoué. Réessayez."
+    }
   }
 }

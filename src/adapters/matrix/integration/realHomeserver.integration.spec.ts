@@ -3,8 +3,9 @@ import { createClient, Direction, type MatrixClient } from 'matrix-js-sdk'
 
 import { type MatrixChatRepository } from '@/adapters/matrix/MatrixChatRepository'
 import {
-  deviceIdStorageKey,
-  loginWithToken
+  loginWithToken,
+  readDeviceId,
+  saveDeviceId
 } from '@/adapters/matrix/matrixLogin'
 import {
   startMatrixChat,
@@ -42,7 +43,8 @@ describe('a real Synapse', () => {
       'alice@twake.test',
       'password'
     )
-    const credentials = await loginWithToken(HOMESERVER, loginToken, storage)
+    const credentials = await loginWithToken(HOMESERVER, loginToken)
+    saveDeviceId(storage, credentials)
     alice = createClient({
       baseUrl: HOMESERVER,
       userId: credentials.userId,
@@ -128,10 +130,16 @@ describe('a real Synapse', () => {
       'password'
     )
 
-    const again = await loginWithToken(HOMESERVER, loginToken, storage)
+    const known = readDeviceId(storage, {
+      homeserverUrl: HOMESERVER,
+      userId: '@alice:localhost'
+    })
+    const again = await loginWithToken(HOMESERVER, loginToken, {
+      deviceId: known
+    })
 
     expect(again.userId).toBe('@alice:localhost')
-    expect(again.deviceId).toBe(storage.getItem(deviceIdStorageKey(HOMESERVER)))
+    expect(again.deviceId).toBe(known)
     expect(again.deviceId).toBe(alice.getDeviceId())
   })
 

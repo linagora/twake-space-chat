@@ -95,14 +95,24 @@ export function useIsRinging(): boolean {
  * during another call is a banner, never a dialog over the call. In « Do
  * not disturb », nothing: the room still says a call goes on.
  */
+// The call answered from the ring of an account not on screen (D368): the
+// banner of that account, once on screen, answers it
+let pendingAnswer: string | null = null
+
 export function IncomingCallBanner({
-  isEmbedded = false
+  isEmbedded = false,
+  onAnswer
 }: {
   /**
    * In the frame of Twake Space (D110): the ring takes the page of Space,
    * and the call is answered in place, the room shown stays.
    */
   isEmbedded?: boolean
+  /**
+   * For an account not on screen (D368): puts it on screen at the room,
+   * whose ring then answers there.
+   */
+  onAnswer?: (roomId: string) => void
 } = {}): ReactElement | null {
   const { t } = useI18n()
   const { app, accountKey, userId } = useChatApp()
@@ -209,9 +219,22 @@ export function IncomingCallBanner({
     })
   }, [app, ringingRoomId, isInCall, t])
   useFullPage(isEmbedded && ringingRoomId !== undefined)
+  // Answered from another account: the ring of this one answers it
+  const answerOnArrival = useRef<() => void>(() => undefined)
+  useEffect(() => {
+    if (roomId !== undefined && pendingAnswer === roomId && !onAnswer) {
+      pendingAnswer = null
+      answerOnArrival.current()
+    }
+  }, [roomId, onAnswer])
   if (!controls || !roomId || doNotDisturb) return null
 
   const answer = (): void => {
+    if (onAnswer) {
+      pendingAnswer = roomId
+      onAnswer(roomId)
+      return
+    }
     // The other tabs and frames go quiet first, or one of them takes the
     // ring over while this one connects (D108)
     saveDeclined([...declined, roomId])
@@ -245,6 +268,7 @@ export function IncomingCallBanner({
       }
     })()
   }
+  answerOnArrival.current = answer
   const decline = (): void => {
     const next = [...declined, roomId]
     setAnswerError(null)

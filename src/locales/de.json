@@ -1270,5 +1270,38 @@
     "back": "Zurück",
     "next": "Weiter",
     "preview": "Vorschau"
+  },
+  "accounts": {
+    "title": "Konten",
+    "add": "Konto hinzufügen",
+    "signOutThis": "Von diesem Konto abmelden",
+    "signOutAll": "Von allen Konten abmelden",
+    "onScreen": "Angezeigt",
+    "switch": "Öffnen",
+    "ended": "%{name} wurde von seinem Server abgemeldet. Fügen Sie es erneut hinzu, um es zu nutzen.",
+    "dialogTitle": "Konto hinzufügen",
+    "server": "Server oder Matrix-ID",
+    "serverHelp": "Zum Beispiel matrix.org oder @alice:matrix.org",
+    "continue": "Weiter",
+    "signInWith": "Mit %{name} anmelden",
+    "signInSso": "Auf der Seite des Servers anmelden",
+    "on": "Konto auf %{server}",
+    "or": "oder",
+    "user": "Benutzername",
+    "password": "Passwort",
+    "signIn": "Anmelden",
+    "sameIdp": "Wenn die Seite Sie mit einem bereits hinzugefügten Konto anmeldet, melden Sie sich dort zuerst ab oder nutzen Sie das Passwort.",
+    "errors": {
+      "homeserver_not_found": "Unter dieser Adresse antwortet kein Matrix-Server.",
+      "homeserver_invalid": "Diese Adresse führt zu etwas, das kein Matrix-Server ist.",
+      "no_supported_login": "Dieser Server bietet keine Anmeldung, die Twake Chat unterstützt.",
+      "account_already_added": "Dieses Konto ist bereits hinzugefügt.",
+      "too_many_accounts": "Sie können bis zu %{max} Konten hinzufügen.",
+      "popup_blocked": "Der Browser hat das Anmeldefenster blockiert. Erlauben Sie Pop-ups und versuchen Sie es erneut.",
+      "M_FORBIDDEN": "Falscher Benutzername oder falsches Passwort.",
+      "M_USER_DEACTIVATED": "Dieses Konto ist deaktiviert.",
+      "rate_limited": "Zu viele Versuche. Versuchen Sie es gleich noch einmal.",
+      "generic": "Die Anmeldung ist fehlgeschlagen. Versuchen Sie es erneut."
+    }
   }
 }

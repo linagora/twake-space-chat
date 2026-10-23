@@ -1,7 +1,8 @@
-// The shared worker of the tabs (DECISION.md D19): the one Matrix client of
-// the browser, its keys store and its search index. Every tab of the app is
-// a view on it, through `rpc.ts`; the first tab that signs in starts it, the
-// next ones find it running.
+// The shared worker of the tabs (DECISION.md D19): the Matrix clients of the
+// browser, one per account (docs/multi-account-plan.md), their keys stores and
+// search indexes. Every tab of the app is a view on them, through `rpc.ts`;
+// the first tab that signs an account in starts its client, the next ones
+// find it running.
 import { type MatrixCredentials } from '@/adapters/matrix/matrixLogin'
 import { type Calls } from '@/application/ports/Calls'
 
@@ -17,6 +18,14 @@ import { holdStoreLock } from './storeLock'
 /** Sent to the tabs: the session ended, or another owner took the keys. */
 export type SharedSessionEvent = SessionEnd | 'taken-over'
 
+/**
+ * The rpc target of a port of an account: the name of the port, a space,
+ * the user id (a space is in no user id).
+ */
+export function accountTarget(service: string, userId: string): string {
+  return `${service} ${userId}`
+}
+
 /** What the worker serves to a tab under `control`. */
 export interface SharedSessionControl {
   /**
@@ -24,10 +33,11 @@ export interface SharedSessionControl {
    * so that it closed, and drops what it had subscribed or joined.
    */
   attach(tabLock: string): Promise<void>
-  /** The session running here; null before a tab signs in. */
-  current(): Promise<MatrixCredentials | null>
+  /** The sessions running here, one per account. */
+  running(): Promise<MatrixCredentials[]>
   /**
-   * Starts the session, or answers the one already running. The keys store
+   * Starts the session of an account, or answers the one of that account
+   * already running. The keys store
    * held by another owner (the worker of another build of the app) is taken
    * from it: its tabs reload into this build (D124).
    */
@@ -35,7 +45,9 @@ export interface SharedSessionControl {
     credentials: MatrixCredentials,
     options: StartOptions
   ): Promise<MatrixCredentials>
-  subscribeEvents(listener: (event: SharedSessionEvent) => void): () => void
+  subscribeEvents(
+    listener: (userId: string, event: SharedSessionEvent) => void
+  ): () => void
   /**
    * The user clicked or typed in the tab: the popup of a re-authentication
    * opens there. The calls of a tab do not tell, a hidden tab polls too, and
@@ -65,29 +77,32 @@ interface Running {
   services: MatrixServices
 }
 
-// The session running, and the start under way
-let current: Running | null = null
-let starting: Promise<Running> | null = null
-const eventListeners = new Set<(event: SharedSessionEvent) => void>()
+// The sessions running, and the starts under way, by user id
+const running = new Map<string, Running>()
+const starting = new Map<string, Promise<Running>>()
+const eventListeners = new Set<
+  (userId: string, event: SharedSessionEvent) => void
+>()
 // The tab the user acted in last, asked for the popup
 let lastTab: SharedSessionTab | null = null
 
-function broadcast(event: SharedSessionEvent): void {
-  for (const listener of eventListeners) listener(event)
+function broadcast(userId: string, event: SharedSessionEvent): void {
+  for (const listener of eventListeners) listener(userId, event)
 }
 
 async function startRunning(
   credentials: MatrixCredentials,
   options: StartOptions
 ): Promise<Running> {
+  const { userId } = credentials
   let services: MatrixServices | null = null
   // Set by onLost, which TypeScript does not follow into the await
   let isLost = false as boolean
   const onLost = (): void => {
     isLost = true
     services?.session.stop()
-    current = null
-    broadcast('taken-over')
+    running.delete(userId)
+    broadcast(userId, 'taken-over')
   }
   // The tabs of one build share this worker: another owner is the worker of
   // another build, whose tabs reload into this one once it is taken (D124)
@@ -119,13 +134,14 @@ async function startRunning(
     throw new Error('keys_store_taken')
   }
   services.session.subscribeEnd(end => {
-    current = null
+    running.delete(userId)
     // The next sign-in of a tab starts a session here again
     lock.release()
-    broadcast(end)
+    broadcast(userId, end)
   })
-  current = { credentials, services }
-  return current
+  const started = { credentials, services }
+  running.set(userId, started)
+  return started
 }
 
 /** The calls of a tab: what it joined is left when it closes. */
@@ -155,32 +171,44 @@ function trackJoins(calls: Calls, joined: Set<string>): Calls {
 
 function serveTab(port: MessagePort): void {
   port.start()
-  const joined = new Set<string>()
-  let tracked: { services: MatrixServices; calls: Calls } | null = null
+  // What the tab joined, by account
+  const joined = new Map<string, Set<string>>()
+  const tracked = new Map<string, { services: MatrixServices; calls: Calls }>()
   let tab: SharedSessionTab | null = null
   const control: SharedSessionControl = {
     attach: tabLock => {
       void navigator.locks.request(tabLock, async () => {
         rpc.dispose()
         if (lastTab === tab) lastTab = null
-        for (const roomId of joined) {
-          await current?.services.calls.saveLeave(roomId).catch(() => undefined)
+        for (const [userId, rooms] of joined) {
+          for (const roomId of rooms) {
+            await running
+              .get(userId)
+              ?.services.calls.saveLeave(roomId)
+              .catch(() => undefined)
+          }
         }
         port.close()
       })
       return Promise.resolve()
     },
-    current: async () => {
-      await starting
-      return current?.credentials ?? null
+    running: async () => {
+      await Promise.allSettled(starting.values())
+      return [...running.values()].map(each => each.credentials)
     },
     start: async (credentials, options) => {
+      const { userId } = credentials
       // Two tabs signing in at once start one session
+      const current = running.get(userId)
       if (current) return current.credentials
-      starting ??= startRunning(credentials, options).finally(() => {
-        starting = null
-      })
-      return (await starting).credentials
+      let start = starting.get(userId)
+      if (!start) {
+        start = startRunning(credentials, options).finally(() => {
+          starting.delete(userId)
+        })
+        starting.set(userId, start)
+      }
+      return (await start).credentials
     },
     subscribeEvents: listener => {
       eventListeners.add(listener)
@@ -193,13 +221,23 @@ function serveTab(port: MessagePort): void {
   }
   const rpc = connectRpc<{ tab: SharedSessionTab }>(port, target => {
     if (target === 'control') return control
-    const services = current?.services
-    if (!services) return undefined
-    if (target !== 'calls') return services[target as keyof MatrixServices]
-    if (tracked?.services !== services) {
-      tracked = { services, calls: trackJoins(services.calls, joined) }
+    const space = target.indexOf(' ')
+    const service = target.slice(0, space)
+    const userId = target.slice(space + 1)
+    const services = running.get(userId)?.services
+    if (space < 0 || !services) return undefined
+    if (service !== 'calls') return services[service as keyof MatrixServices]
+    let rooms = joined.get(userId)
+    if (!rooms) {
+      rooms = new Set()
+      joined.set(userId, rooms)
     }
-    return tracked.calls
+    let calls = tracked.get(userId)
+    if (calls?.services !== services) {
+      calls = { services, calls: trackJoins(services.calls, rooms) }
+      tracked.set(userId, calls)
+    }
+    return calls.calls
   })
   tab = rpc.remote('tab')
 }

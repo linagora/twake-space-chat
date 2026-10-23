@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router'
 
 import { computeTotalUnread, isUnread } from '@/domain/readState'
 
+import { useAccountsUnread } from './accounts'
 import { useChatApp } from './chatAppContext'
 import { roomListQuery } from './queries'
 import { useI18n } from './useI18n'
@@ -48,11 +49,21 @@ function setFavicon(href: string): void {
 
 /**
  * Notifications of the browser for what arrives elsewhere, the count of
- * unread rooms in the title of the tab, and a dot on its icon.
+ * unread rooms in the title of the tab, and a dot on its icon. For an account
+ * not on screen (D368), `onOpenRoom` puts it on screen at the room clicked,
+ * and the title stays the one of the account on screen.
  */
-export function NotificationsWatcher(): null {
+export function NotificationsWatcher({
+  onOpenRoom
+}: {
+  onOpenRoom?: (roomId: string) => void
+} = {}): null {
   const { t, lang } = useI18n()
-  const { app, accountKey } = useChatApp()
+  const { app, accountKey, userId } = useChatApp()
+  const isBackground = onOpenRoom !== undefined
+  const openRoom = useRef(onOpenRoom)
+  openRoom.current = onOpenRoom
+  const accountsUnread = useAccountsUnread()
   const navigate = useNavigate()
   const location = useLocation()
   const pathname = useRef(location.pathname)
@@ -63,15 +74,17 @@ export function NotificationsWatcher(): null {
     () =>
       app.notifications.watchNotifications({
         isRoomOnScreen: roomId =>
+          !isBackground &&
           document.visibilityState === 'visible' &&
           document.hasFocus() &&
           pathname.current === `/rooms/${encodeURIComponent(roomId)}`,
         onOpen: roomId => {
-          void navigate(`/rooms/${encodeURIComponent(roomId)}`)
+          if (openRoom.current) openRoom.current(roomId)
+          else void navigate(`/rooms/${encodeURIComponent(roomId)}`)
         },
         assistantRequestText: t('notifications.pushAssistantRequest')
       }),
-    [app, navigate, t]
+    [app, navigate, t, isBackground]
   )
 
   // Notifications with the tab closed follow this device; kept in line at
@@ -91,7 +104,10 @@ export function NotificationsWatcher(): null {
     syncWebPush()
     const { preferences, permission } =
       app.notifications.fetchNotificationDevice()
-    if (!preferences.browser || permission !== 'default') return undefined
+    // The account on screen asks the browser, once for all
+    if (isBackground || !preferences.browser || permission !== 'default') {
+      return undefined
+    }
     const ask = (event: Event): void => {
       stop()
       void app.notifications
@@ -108,13 +124,18 @@ export function NotificationsWatcher(): null {
     document.addEventListener('click', ask, true)
     document.addEventListener('keydown', ask, true)
     return stop
-  }, [app, lang, t])
+  }, [app, lang, t, isBackground])
 
-  // The same total as the Chat badge (D182)
-  const { unreadCount } = computeTotalUnread(
+  // The same total as the Chat badge (D182), with the other accounts (D368)
+  let { unreadCount } = computeTotalUnread(
     (rooms ?? []).map(entry => entry.unread)
   )
-  const hasUnread = (rooms ?? []).some(entry => isUnread(entry.unread))
+  let hasUnread = (rooms ?? []).some(entry => isUnread(entry.unread))
+  for (const [other, waiting] of accountsUnread) {
+    if (other === userId) continue
+    unreadCount += waiting.unreadCount
+    hasUnread ||= waiting.hasUnread
+  }
   // The title names the view (RGAA 8.6), after the count of unread messages
   const openRoomId = /^\/rooms\/([^/]+)/.exec(location.pathname)?.[1]
   const view =
@@ -125,11 +146,12 @@ export function NotificationsWatcher(): null {
             ?.room.name
         : undefined
   useEffect(() => {
+    if (isBackground) return
     const count = unreadCount > 0 ? `(${String(unreadCount)}) ` : ''
     const name = view ? `${view} · ` : ''
     document.title = `${count}${name}${t('app.title')}`
     setFavicon(drawFavicon(hasUnread))
-  }, [unreadCount, hasUnread, view, t])
+  }, [unreadCount, hasUnread, view, t, isBackground])
 
   return null
 }

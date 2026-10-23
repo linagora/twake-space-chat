@@ -1270,5 +1270,38 @@
     "back": "Back",
     "next": "Next",
     "preview": "Preview"
+  },
+  "accounts": {
+    "title": "Accounts",
+    "add": "Add an account",
+    "signOutThis": "Sign out of this account",
+    "signOutAll": "Sign out of all accounts",
+    "onScreen": "On screen",
+    "switch": "Open",
+    "ended": "%{name} was signed out by its server. Add it again to use it.",
+    "dialogTitle": "Add an account",
+    "server": "Server or Matrix ID",
+    "serverHelp": "For example matrix.org or @alice:matrix.org",
+    "continue": "Continue",
+    "signInWith": "Sign in with %{name}",
+    "signInSso": "Sign in on the page of the server",
+    "on": "Account on %{server}",
+    "or": "or",
+    "user": "Username",
+    "password": "Password",
+    "signIn": "Sign in",
+    "sameIdp": "If the page signs you in as an account already added, sign out there first, or use the password.",
+    "errors": {
+      "homeserver_not_found": "No Matrix server answers at this address.",
+      "homeserver_invalid": "This address leads to something that is not a Matrix server.",
+      "no_supported_login": "This server offers no sign-in that Twake Chat supports.",
+      "account_already_added": "This account is already added.",
+      "too_many_accounts": "You can add up to %{max} accounts.",
+      "popup_blocked": "The browser blocked the sign-in window. Allow pop-ups and try again.",
+      "M_FORBIDDEN": "Wrong username or password.",
+      "M_USER_DEACTIVATED": "This account is deactivated.",
+      "rate_limited": "Too many attempts. Try again in a moment.",
+      "generic": "The sign-in failed. Try again."
+    }
   }
 }

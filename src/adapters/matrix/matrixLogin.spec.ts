@@ -4,8 +4,12 @@ import { type AddressInfo } from 'node:net'
 import {
   buildSsoLoginUrl,
   deviceIdStorageKey,
+  forgetDeviceId,
+  loginWithPassword,
   loginWithToken,
-  readLoginToken
+  readDeviceId,
+  readLoginToken,
+  saveDeviceId
 } from './matrixLogin'
 import { memoryStorage } from './testing'
 
@@ -111,10 +115,8 @@ describe('loginWithToken', () => {
     await homeserver.close()
   })
 
-  it('exchanges the login token for a session and remembers the device', async () => {
-    const storage = memoryStorage()
-
-    const credentials = await loginWithToken(homeserver.url, 'tok-1', storage)
+  it('exchanges the login token for a session', async () => {
+    const credentials = await loginWithToken(homeserver.url, 'tok-1')
 
     expect(credentials).toEqual({
       homeserverUrl: homeserver.url,
@@ -125,16 +127,12 @@ describe('loginWithToken', () => {
     expect(homeserver.loginRequests).toEqual([
       { type: 'm.login.token', token: 'tok-1' }
     ])
-    expect(storage.getItem(deviceIdStorageKey(homeserver.url))).toBe(
-      'NEWDEVICE'
-    )
   })
 
-  it('asks for the same device again after a reload', async () => {
-    const storage = memoryStorage()
-    storage.setItem(deviceIdStorageKey(homeserver.url), 'MYDEVICE')
-
-    const credentials = await loginWithToken(homeserver.url, 'tok-2', storage)
+  it('asks for the device of the previous sign-in again', async () => {
+    const credentials = await loginWithToken(homeserver.url, 'tok-2', {
+      deviceId: 'MYDEVICE'
+    })
 
     expect(homeserver.loginRequests).toEqual([
       { type: 'm.login.token', token: 'tok-2', device_id: 'MYDEVICE' }
@@ -143,12 +141,9 @@ describe('loginWithToken', () => {
   })
 
   it('names a new device, so that the list of devices does not show its id', async () => {
-    const credentials = await loginWithToken(
-      homeserver.url,
-      'tok-4',
-      memoryStorage(),
-      'Twake Chat (Firefox on Linux)'
-    )
+    await loginWithToken(homeserver.url, 'tok-4', {
+      deviceName: 'Twake Chat (Firefox on Linux)'
+    })
 
     expect(homeserver.loginRequests).toEqual([
       {
@@ -157,18 +152,84 @@ describe('loginWithToken', () => {
         initial_device_display_name: 'Twake Chat (Firefox on Linux)'
       }
     ])
-    expect(credentials.deviceId).toBe('NEWDEVICE')
+  })
+})
+
+describe('loginWithPassword', () => {
+  it('signs in with a user and a password', async () => {
+    const homeserver = await startFakeHomeserver()
+
+    const credentials = await loginWithPassword(
+      homeserver.url,
+      'alice',
+      'secret',
+      { deviceName: 'Twake Chat (web)' }
+    )
+    await homeserver.close()
+
+    expect(homeserver.loginRequests).toEqual([
+      {
+        type: 'm.login.password',
+        identifier: { type: 'm.id.user', user: 'alice' },
+        password: 'secret',
+        initial_device_display_name: 'Twake Chat (web)'
+      }
+    ])
+    expect(credentials.userId).toBe('@alice:twake.app')
+  })
+})
+
+describe('the device id of an account', () => {
+  const ALICE = {
+    homeserverUrl: 'https://matrix.twake.app',
+    userId: '@alice:twake.app',
+    deviceId: 'ALICEDEV',
+    accessToken: 'syt'
+  }
+
+  it('is kept per account, so that two accounts of one homeserver keep theirs', () => {
+    const storage = memoryStorage()
+    saveDeviceId(storage, ALICE)
+    saveDeviceId(storage, {
+      ...ALICE,
+      userId: '@bob:twake.app',
+      deviceId: 'BOBDEV'
+    })
+
+    expect(readDeviceId(storage, ALICE)).toBe('ALICEDEV')
+    expect(readDeviceId(storage, { ...ALICE, userId: '@bob:twake.app' })).toBe(
+      'BOBDEV'
+    )
   })
 
-  it('does not reuse the device of another homeserver', async () => {
+  it('reads the one kept per homeserver before multi-account, then moves it', () => {
+    const storage = memoryStorage()
+    storage.setItem(deviceIdStorageKey(ALICE.homeserverUrl), 'OLDDEV')
+
+    expect(readDeviceId(storage, { homeserverUrl: ALICE.homeserverUrl })).toBe(
+      'OLDDEV'
+    )
+    saveDeviceId(storage, { ...ALICE, deviceId: 'OLDDEV' })
+
+    expect(storage.getItem(deviceIdStorageKey(ALICE.homeserverUrl))).toBe(null)
+    expect(readDeviceId(storage, ALICE)).toBe('OLDDEV')
+  })
+
+  it('never takes the device of another homeserver', () => {
     const storage = memoryStorage()
     storage.setItem(deviceIdStorageKey('https://other.example.com'), 'FOREIGN')
 
-    const credentials = await loginWithToken(homeserver.url, 'tok-3', storage)
+    expect(readDeviceId(storage, { homeserverUrl: ALICE.homeserverUrl })).toBe(
+      null
+    )
+  })
 
-    expect(homeserver.loginRequests).toEqual([
-      { type: 'm.login.token', token: 'tok-3' }
-    ])
-    expect(credentials.deviceId).toBe('NEWDEVICE')
+  it('is forgotten with the old key', () => {
+    const storage = memoryStorage()
+    storage.setItem(deviceIdStorageKey(ALICE.homeserverUrl), 'OLDDEV')
+    saveDeviceId(storage, ALICE)
+    forgetDeviceId(storage, ALICE)
+
+    expect(readDeviceId(storage, ALICE)).toBe(null)
   })
 })
