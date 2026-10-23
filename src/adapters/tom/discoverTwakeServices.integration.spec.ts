@@ -13,6 +13,7 @@ describe('discoverTwakeServices on a real Synapse', () => {
         baseUrl: 'http://127.0.0.1:8071',
         features: { recording: true, subtitles: true, transcription: true }
       },
+      assistantsUrl: null,
       invitationsEnabled: true,
       profileUpdatesAllowed: false,
       bansEnabled: false,
