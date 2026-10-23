@@ -1270,5 +1270,40 @@
     "back": "Quay lại",
     "next": "Tiếp",
     "preview": "Xem trước"
+  },
+  "accounts": {
+    "title": "Tài khoản",
+    "add": "Thêm tài khoản",
+    "signOutThis": "Đăng xuất khỏi tài khoản này",
+    "signOutAll": "Đăng xuất khỏi tất cả tài khoản",
+    "onScreen": "Đang hiển thị",
+    "switch": "Mở",
+    "ended": "Máy chủ đã đăng xuất %{name}. Hãy thêm lại để sử dụng.",
+    "dialogTitle": "Thêm tài khoản",
+    "server": "Máy chủ hoặc Matrix ID",
+    "serverHelp": "Ví dụ matrix.org hoặc @alice:matrix.org",
+    "continue": "Tiếp tục",
+    "signInWith": "Đăng nhập bằng %{name}",
+    "signInSso": "Đăng nhập trên trang của máy chủ",
+    "on": "Tài khoản trên %{server}",
+    "onVia": "Tài khoản trên %{server}, do %{host} phục vụ",
+    "or": "hoặc",
+    "user": "Tên người dùng",
+    "password": "Mật khẩu",
+    "signIn": "Đăng nhập",
+    "sameIdp": "Nếu trang đăng nhập bằng một tài khoản đã thêm, hãy đăng xuất ở đó trước hoặc dùng mật khẩu.",
+    "errors": {
+      "homeserver_not_found": "Không có máy chủ Matrix nào trả lời tại địa chỉ này.",
+      "homeserver_invalid": "Địa chỉ này không dẫn đến máy chủ Matrix.",
+      "no_supported_login": "Máy chủ này không có cách đăng nhập nào Twake Chat hỗ trợ.",
+      "account_already_added": "Tài khoản này đã được thêm.",
+      "too_many_accounts": "Bạn có thể thêm tối đa %{max} tài khoản.",
+      "popup_blocked": "Trình duyệt đã chặn cửa sổ đăng nhập. Hãy cho phép cửa sổ bật lên và thử lại.",
+      "M_FORBIDDEN": "Sai tên người dùng hoặc mật khẩu.",
+      "M_USER_DEACTIVATED": "Tài khoản này đã bị vô hiệu hóa.",
+      "rate_limited": "Quá nhiều lần thử. Hãy thử lại sau giây lát.",
+      "generic": "Đăng nhập thất bại. Hãy thử lại.",
+      "insecure_homeserver": "Máy chủ này không dùng HTTPS: mật khẩu sẽ gửi đi không mã hóa."
+    }
   }
 }

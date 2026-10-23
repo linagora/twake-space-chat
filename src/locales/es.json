@@ -1270,5 +1270,40 @@
     "back": "Atrás",
     "next": "Siguiente",
     "preview": "Vista previa"
+  },
+  "accounts": {
+    "title": "Cuentas",
+    "add": "Añadir una cuenta",
+    "signOutThis": "Cerrar sesión en esta cuenta",
+    "signOutAll": "Cerrar sesión en todas las cuentas",
+    "onScreen": "En pantalla",
+    "switch": "Abrir",
+    "ended": "Su servidor cerró la sesión de %{name}. Añádala de nuevo para usarla.",
+    "dialogTitle": "Añadir una cuenta",
+    "server": "Servidor o ID de Matrix",
+    "serverHelp": "Por ejemplo matrix.org o @alice:matrix.org",
+    "continue": "Continuar",
+    "signInWith": "Iniciar sesión con %{name}",
+    "signInSso": "Iniciar sesión en la página del servidor",
+    "on": "Cuenta en %{server}",
+    "onVia": "Cuenta en %{server}, servida por %{host}",
+    "or": "o",
+    "user": "Nombre de usuario",
+    "password": "Contraseña",
+    "signIn": "Iniciar sesión",
+    "sameIdp": "Si la página inicia sesión con una cuenta ya añadida, cierre sesión allí primero o use la contraseña.",
+    "errors": {
+      "homeserver_not_found": "Ningún servidor Matrix responde en esta dirección.",
+      "homeserver_invalid": "Esta dirección lleva a algo que no es un servidor Matrix.",
+      "no_supported_login": "Este servidor no ofrece ningún inicio de sesión compatible con Twake Chat.",
+      "account_already_added": "Esta cuenta ya está añadida.",
+      "too_many_accounts": "Puede añadir hasta %{max} cuentas.",
+      "popup_blocked": "El navegador bloqueó la ventana de inicio de sesión. Permita las ventanas emergentes e inténtelo de nuevo.",
+      "M_FORBIDDEN": "Nombre de usuario o contraseña incorrectos.",
+      "M_USER_DEACTIVATED": "Esta cuenta está desactivada.",
+      "rate_limited": "Demasiados intentos. Inténtelo de nuevo en un momento.",
+      "generic": "El inicio de sesión falló. Inténtelo de nuevo.",
+      "insecure_homeserver": "Este servidor no se alcanza por HTTPS: la contraseña viajaría en claro."
+    }
   }
 }

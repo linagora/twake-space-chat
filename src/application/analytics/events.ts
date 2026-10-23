@@ -161,6 +161,7 @@ export type UiActionEvent =
       what:
         | 'screen'
         | 'account'
+        | 'accounts'
         | 'notifications'
         | 'appearance'
         | 'archive'
@@ -199,6 +200,13 @@ export type UiActionEvent =
   | { name: 'contact_shared'; method: 'share' | 'copy'; input: InputMethod }
   | { name: 'message_copied'; roomId: string; input: InputMethod }
   | { name: 'help_opened'; input: InputMethod }
+  | { name: 'account_added'; method: 'sso' | 'password'; input: InputMethod }
+  | { name: 'account_switched'; input: InputMethod }
+  | {
+      name: 'account_signed_out'
+      scope: 'this' | 'all'
+      input: InputMethod
+    }
   | { name: 'support_opened'; input: InputMethod }
   | { name: 'support_open_failed'; errorCode: string }
   | {

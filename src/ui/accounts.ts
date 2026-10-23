@@ -1,0 +1,74 @@
+import { useQueries } from '@tanstack/react-query'
+
+import { type ReadyAccount, useSession } from '@/app/session'
+import { computeTotalUnread, isUnread } from '@/domain/readState'
+
+import { roomListQuery } from './queries'
+
+/** The accounts of the browser (D373), the one on screen first named. */
+export function useAccounts(): {
+  accounts: readonly ReadyAccount[]
+  activeUserId: string | null
+} {
+  const { state } = useSession()
+  return state.status === 'ready'
+    ? { accounts: state.accounts, activeUserId: state.activeUserId }
+    : { accounts: [], activeUserId: null }
+}
+
+export interface AccountUnread {
+  unreadCount: number
+  hasUnread: boolean
+}
+
+/** What waits in each account, by user id, as the Chat badge counts it (D182). */
+export function useAccountsUnread(): ReadonlyMap<string, AccountUnread> {
+  const { accounts } = useAccounts()
+  const lists = useQueries({
+    queries: accounts.map(account =>
+      roomListQuery(account.app, account.accountKey)
+    )
+  })
+  return new Map(
+    accounts.map((account, index) => {
+      const entries = lists[index]?.data ?? []
+      return [
+        account.userId,
+        {
+          unreadCount: computeTotalUnread(entries.map(entry => entry.unread))
+            .unreadCount,
+          hasUnread: entries.some(entry => isUnread(entry.unread))
+        }
+      ]
+    })
+  )
+}
+
+/** The text of an error of a sign-in, from its Matrix code or its message. */
+export function accountErrorKey(error: unknown): string {
+  const fields =
+    typeof error === 'object' && error !== null
+      ? (error as Record<string, unknown>)
+      : {}
+  if (fields.httpStatus === 429) return 'accounts.errors.rate_limited'
+  const known = [
+    'homeserver_not_found',
+    'homeserver_invalid',
+    'insecure_homeserver',
+    'no_supported_login',
+    'account_already_added',
+    'too_many_accounts',
+    'popup_blocked',
+    'M_FORBIDDEN',
+    'M_USER_DEACTIVATED'
+  ]
+  const code =
+    typeof fields.errcode === 'string'
+      ? fields.errcode
+      : error instanceof Error
+        ? error.message
+        : ''
+  return known.includes(code)
+    ? `accounts.errors.${code}`
+    : 'accounts.errors.generic'
+}

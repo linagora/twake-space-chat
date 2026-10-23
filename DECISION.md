@@ -457,9 +457,9 @@ encrypted or not by the choice of whoever starts it (D-c), whatever the room.
   answers, and forgets it at sign-out.
 - Two tabs of one browser share the device and its IndexedDB keys store; two
   Rust crypto instances on one store corrupt it. A Web Lock per homeserver
-  gives the session to one tab. Another tab says so and offers « Use it
-  here », which steals the lock; the tab that lost it reloads and says the
-  same, as Element does with its « open in another window » screen.
+  (and per account, D373) gives the session to one tab. Another tab says so
+  and offers « Use it here », which steals the lock; the tab that lost it
+  reloads and says the same, as Element does with its « open in another window » screen.
 
 ### Every tab shares one client (decided by Clément, 2026-10-07)
 
@@ -6535,3 +6535,57 @@ raised the text out of its centre while the code was on). The code card has
   `theme.vars.palette.text.secondary`, the grey of the secondary line of a
   room row.
 - Feedback: the window hid the send button; its subtitle was too white.
+
+## D373. Several Matrix accounts at once, any homeserver (asked by Clément, 2026-10-23; updates D19, D124; reverses « Not in v1 » of the implementation plan)
+
+- Twake Chat holds up to 5 Matrix accounts at once, on one homeserver or
+  several, each signed in by the login its homeserver offers (`/login`
+  flows of the spec: SSO with the providers of the server, password when
+  offered; the OAuth 2.0 API of spec v1.15 last). The plan, in phases, is
+  `docs/multi-account-plan.md`.
+- An account is its user id: every store, lock and key of an account
+  derives from it. No account is privileged: each gets the Twake services
+  its own homeserver declares in its well-known (ToM, LiveKit, Meet). The
+  first signed in is the default one; the page reopens on the account last
+  on screen.
+- The services of the deployment (Twake SSO, workplace bar, Drive, Mail,
+  scribe, `ANALYTICS_URL`, GIF proxy, public pages) go to the first account
+  of the configured homeserver alone; another account never sends them its
+  token, and its analytics go to its own ToM, or nowhere.
+- One account on screen at a time: the account menu of the app bar lists
+  them with what waits in each, and « Add an account »; the settings have
+  an « Accounts » section (open, add, sign out of this one, of all), the way
+  to them under the bar of the platform. The others keep syncing, joining
+  their invitations, notifying and ringing; a click on their notification or
+  ring puts that account on screen at the room. The Chat badge, the title
+  and the icon of the tab count every account. No account in the URL; a
+  notification opened with the tabs closed adds `?account=`, read once.
+- Adding an account: a server name, an address or a user id; the
+  well-known, `/versions`, then the flows of `/login`. SSO in a popup, one
+  button per provider of the server (the `state` checked as D217 asks); the
+  password form when the server offers it. An account already there is
+  refused, and the device its sign-in just made is signed out again. A
+  second account on the IdP of the first: the IdP signs the first in again,
+  so the dialog points to the password.
+- One call per device across accounts (D131): the media of a call
+  connects only once the call of another account is left.
+- Storage: one sealed session per account (`session:<user id>`) and the list
+  of accounts with the one on screen (`accounts`) in `twake-chat-session`;
+  one device id per account (`twake-chat.matrix.device-id:<user id>`); room
+  list cache and drafts per account. The session and the device id kept per
+  homeserver before are read once and moved; the account of a homeserver
+  signed in last (`twake-chat.matrix.last-account:<homeserver>`) keeps its
+  device when the sealed sessions are evicted. Signing out of one account
+  forgets its own; the browser push subscription goes with the last one.
+- Push: the accounts of a browser share its push key, so the pusher is set
+  with `append: true` (else the server deletes the others'), and names its
+  account (`user_id` in `default_payload`) for the click.
+- The shared worker runs one client per account (rpc targets
+  `<port> <user id>`). The lock of the keys store (D19) is two Web Locks:
+  `twake-chat:<homeserver>`, shared, then `twake-chat:<user id>`,
+  exclusive. The accounts of one homeserver share the first; a build of
+  before holds it alone and exclusive, so the two kinds never open one store
+  at once during a rollout, and a steal (D124) takes it from that build. A
+  thief of one gives the other back.
+- Inside Twake Space, the frame shows the account of the configured
+  homeserver alone (D39).

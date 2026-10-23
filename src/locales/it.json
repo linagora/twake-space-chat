@@ -1270,5 +1270,40 @@
     "back": "Indietro",
     "next": "Avanti",
     "preview": "Anteprima"
+  },
+  "accounts": {
+    "title": "Account",
+    "add": "Aggiungi un account",
+    "signOutThis": "Esci da questo account",
+    "signOutAll": "Esci da tutti gli account",
+    "onScreen": "Sullo schermo",
+    "switch": "Apri",
+    "ended": "Il server ha disconnesso %{name}. Aggiungilo di nuovo per usarlo.",
+    "dialogTitle": "Aggiungi un account",
+    "server": "Server o ID Matrix",
+    "serverHelp": "Ad esempio matrix.org o @alice:matrix.org",
+    "continue": "Continua",
+    "signInWith": "Accedi con %{name}",
+    "signInSso": "Accedi dalla pagina del server",
+    "on": "Account su %{server}",
+    "onVia": "Account su %{server}, servito da %{host}",
+    "or": "oppure",
+    "user": "Nome utente",
+    "password": "Password",
+    "signIn": "Accedi",
+    "sameIdp": "Se la pagina ti fa accedere con un account già aggiunto, esci prima da lì o usa la password.",
+    "errors": {
+      "homeserver_not_found": "Nessun server Matrix risponde a questo indirizzo.",
+      "homeserver_invalid": "Questo indirizzo porta a qualcosa che non è un server Matrix.",
+      "no_supported_login": "Questo server non offre alcun accesso supportato da Twake Chat.",
+      "account_already_added": "Questo account è già aggiunto.",
+      "too_many_accounts": "Puoi aggiungere fino a %{max} account.",
+      "popup_blocked": "Il browser ha bloccato la finestra di accesso. Consenti i pop-up e riprova.",
+      "M_FORBIDDEN": "Nome utente o password errati.",
+      "M_USER_DEACTIVATED": "Questo account è disattivato.",
+      "rate_limited": "Troppi tentativi. Riprova tra poco.",
+      "generic": "L'accesso non è riuscito. Riprova.",
+      "insecure_homeserver": "Questo server non è raggiunto via HTTPS: la password viaggerebbe in chiaro."
+    }
   }
 }

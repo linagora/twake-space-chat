@@ -29,3 +29,18 @@ export function readRetryAfterSeconds(error: unknown): number | null {
   const ms = matrixRetryAfterMs(error)
   return ms === null ? 60 : Math.ceil(ms / 1000)
 }
+
+/** Ends a session the app will not use: its device goes with it. */
+export async function signOutCredentials(
+  credentials: MatrixCredentials
+): Promise<void> {
+  await fetch(`${credentials.homeserverUrl}/_matrix/client/v3/logout`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${credentials.accessToken}`,
+      'Content-Type': 'application/json'
+    },
+    body: '{}',
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+  })
+}

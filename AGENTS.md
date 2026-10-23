@@ -96,6 +96,13 @@ point) are in `DECISION.md`: read it first.
   public groups », under the search of the room list, lists the public
   directory not joined yet (`PublicRoomsDialog`, D202).
 - **Invitations** (D248): every invitation, direct, group or space, is joined at once (`acceptInvites`, run by `LiveUpdates`), never from an ignored person; the room list has no « Invitations » section, no Join / Decline. A room joined from an invitation starts with its history unread (`ownReadEventId`). Banning a member asks for no reason.
+- **Accounts** (DECISION.md D373): up to 5 Matrix accounts at once, on
+  any homeserver, keyed by their user id (`ReadyAccount` of
+  `src/app/session.tsx`). One on screen (`ChatAppProvider`), the others in
+  `ui/BackgroundAccount` (sync, invitations, notifications, rings). A new
+  one signs in by the `/login` of its server (`discoverHomeserver`: SSO in a
+  popup, password). Only the first account of the configured homeserver
+  gets the services of the deployment (`isDeployment` of `wireChatApp`).
 - **Sign-in**: the Matrix session comes from the SSO of Synapse (Synapse
   delegates to the Twake identity provider): `buildSsoLoginUrl`, then
   `loginWithToken` on the `loginToken` of the callback. The session is
@@ -281,9 +288,10 @@ Without the key the bot tests skip.
 
 ## Encryption
 
-The Matrix client runs in a shared worker, one for every tab
-(`src/app/matrixWorker.ts`, DECISION.md D19): the tabs call its ports through
-`src/app/rpc.ts`. A port method answers a promise, or is a `subscribe…`
+The Matrix clients run in a shared worker, one for every tab
+(`src/app/matrixWorker.ts`, DECISION.md D19), one client per account
+(D373): the tabs call its ports through `src/app/rpc.ts`, a target per port
+and account (`accountTarget`). A port method answers a promise, or is a `subscribe…`
 answering its unsubscribe; nothing in `adapters/matrix/` may touch
 `window` or `document`. Without a shared worker the page runs the client.
 

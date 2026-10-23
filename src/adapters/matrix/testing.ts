@@ -38,12 +38,18 @@ export const makeRoom = (): Room => {
   return new Room(ROOM_ID, client, ME)
 }
 
-export const memoryStorage = (): Pick<Storage, 'getItem' | 'setItem'> => {
+export const memoryStorage = (): Pick<
+  Storage,
+  'getItem' | 'setItem' | 'removeItem'
+> => {
   const items = new Map<string, string>()
   return {
     getItem: key => items.get(key) ?? null,
     setItem: (key, value) => {
       items.set(key, value)
+    },
+    removeItem: key => {
+      items.delete(key)
     }
   }
 }

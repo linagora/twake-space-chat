@@ -1513,3 +1513,38 @@ export async function resetAliceBuiltinFolders(): Promise<void> {
     )
   })
 }
+
+/**
+ * A second account for alice to add (D373), with a room of its own and a
+ * friend in it who writes there: the friend's token answers `friendSays`.
+ */
+export async function secondAccountWithRoom(name: string): Promise<{
+  username: string
+  userId: string
+  roomId: string
+  friendSays: (text: string) => Promise<string>
+}> {
+  const { strangerId: userId, stranger: token } =
+    await registerStranger('second')
+  const { strangerId: friendId, stranger: friend } =
+    await registerStranger('friend')
+  const roomId = (
+    await call('POST', '/_matrix/client/v3/createRoom', token, {
+      name,
+      invite: [friendId]
+    })
+  ).room_id as string
+  await call(
+    'POST',
+    `/_matrix/client/v3/join/${encodeURIComponent(roomId)}`,
+    friend,
+    {}
+  )
+  await send(token, roomId, 'Hello from the second account')
+  return {
+    username: userId.slice(1).split(':')[0] ?? '',
+    userId,
+    roomId,
+    friendSays: text => send(friend, roomId, text)
+  }
+}

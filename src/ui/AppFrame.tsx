@@ -30,11 +30,14 @@ import { AppBar } from '@/ds/AppBar/AppBar'
 import { BottomNav } from '@/ds/BottomNav/BottomNav'
 import { ChatShell, type ChatShellProps } from '@/ds/ChatShell/ChatShell'
 
+import { AccountMenuItems, SignOutAllItem } from './AccountsSettings'
+import { AddAccountDialog } from './AddAccountDialog'
 import { FeedbackButton } from './FeedbackButton'
 import { OfflineBanner } from './OfflineBanner'
 import { PersonAvatar } from './PersonAvatar'
 import { PersonalizeDialog } from './PersonalizeDialog'
 import { StatusDialog } from './StatusDialog'
+import { useAccountsUnread } from './accounts'
 import { useChatApp } from './chatAppContext'
 import { ownProfileQuery, roomListQuery } from './queries'
 import { useI18n } from './useI18n'
@@ -105,9 +108,15 @@ export function FramedShell(
     useMatch('/contacts') !== null ||
     useMatch('/rooms/:roomId/contacts') !== null
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
+  // The badge counts every account of the browser (D373)
+  const accountsUnread = useAccountsUnread()
   const unread = computeTotalUnread(entries.map(entry => entry.unread))
+  for (const [other, waiting] of accountsUnread) {
+    if (other !== userId) unread.unreadCount += waiting.unreadCount
+  }
   const [accountMenu, setAccountMenu] = useState<HTMLElement | null>(null)
   const [isStatusOpen, setIsStatusOpen] = useState(false)
+  const [isAddingAccount, setIsAddingAccount] = useState(false)
   const { name, mxcUrl } = useOwnProfile()
   const avatar = (size: number): ReactElement => (
     <PersonAvatar name={name} mxcUrl={mxcUrl} size={size} inButton />
@@ -231,6 +240,16 @@ export function FramedShell(
           </Typography>
         </MenuItem>
         <Divider />
+        {/* The accounts of the browser, and a way to add one (D373) */}
+        <AccountMenuItems
+          onClose={() => {
+            setAccountMenu(null)
+          }}
+          onAdd={() => {
+            setIsAddingAccount(true)
+          }}
+        />
+        <Divider />
         {/* The profile opens in the side pane of a room (?user=) */}
         <MenuItem
           data-testid="open-my-profile"
@@ -273,7 +292,19 @@ export function FramedShell(
           </ListItemIcon>
           {t('rooms.signOut')}
         </MenuItem>
+        <SignOutAllItem
+          onClose={() => {
+            setAccountMenu(null)
+          }}
+        />
       </Menu>
+      {isAddingAccount ? (
+        <AddAccountDialog
+          onClose={() => {
+            setIsAddingAccount(false)
+          }}
+        />
+      ) : null}
       {isStatusOpen ? (
         <StatusDialog
           onClose={() => {
