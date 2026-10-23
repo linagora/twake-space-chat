@@ -1240,6 +1240,13 @@
       "broadcast": "Les diffusions et les canaux où seuls les modérateurs publient",
       "bot": "Les discussions avec les assistants et les bots"
     },
+    "rule": {
+      "unread": "Les discussions avec des messages non lus",
+      "broadcasts": "Les diffusions et les canaux où seuls les modérateurs publient",
+      "directs": "Les discussions avec une personne",
+      "spaces": "Les espaces et leurs discussions",
+      "favourites": "Les discussions mises en favori"
+    },
     "color": "Couleur du dossier",
     "colorHelp": "Affichée à côté du nom du dossier dans la liste des discussions.",
     "noColor": "Aucune couleur",

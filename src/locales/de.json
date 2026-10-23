@@ -1240,6 +1240,13 @@
       "broadcast": "Broadcasts und Kanäle, in denen nur Moderatoren posten",
       "bot": "Chats mit Assistenten und Bots"
     },
+    "rule": {
+      "unread": "Chats mit ungelesenen Nachrichten",
+      "broadcasts": "Broadcasts und Kanäle, in denen nur Moderatoren posten",
+      "directs": "Chats mit einer Person",
+      "spaces": "Spaces und die Chats darin",
+      "favourites": "Als Favorit markierte Chats"
+    },
     "color": "Ordnerfarbe",
     "colorHelp": "Neben dem Ordnernamen in der Chatliste angezeigt.",
     "noColor": "Keine Farbe",

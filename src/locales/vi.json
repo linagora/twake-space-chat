@@ -1240,6 +1240,13 @@
       "broadcast": "Bản tin và kênh chỉ người kiểm duyệt đăng",
       "bot": "Trò chuyện với trợ lý và bot"
     },
+    "rule": {
+      "unread": "Các cuộc trò chuyện có tin nhắn chưa đọc",
+      "broadcasts": "Các bản tin và kênh chỉ người kiểm duyệt đăng bài",
+      "directs": "Trò chuyện với một người",
+      "spaces": "Các không gian và cuộc trò chuyện trong đó",
+      "favourites": "Các cuộc trò chuyện được đánh dấu yêu thích"
+    },
     "color": "Màu thư mục",
     "colorHelp": "Hiển thị cạnh tên thư mục trong danh sách trò chuyện.",
     "noColor": "Không màu",
