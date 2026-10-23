@@ -5956,7 +5956,7 @@ history was out of reach.
   tombstone is no message the timeline could scroll to.
 - A user not in the old room gets what any link to such a room gives (D166):
   the offer to join.
-## Dxxx. A Drive shortcut is never sent as a file (asked by Quentin, 2026-10-23, issue #245; refs D200)
+## D339. A Drive shortcut is never sent as a file (asked by Quentin, 2026-10-23, issue #245; refs D200)
 
 Twake Drive's picker offers a shared drive as its shortcut, a `.url` file
 (linagora/twake-drive#4297), which Chat downloaded and sent as a file.
