@@ -5,7 +5,9 @@
 // (facebook.com, linagora.com/path), as Slack and WhatsApp do.
 // ponytail: a short list of endings, not the public suffix list (tldts, 41 kB
 // gzipped). Endings that are also file extensions (md, sh, py, rs, pl, so,
-// zip, mov) stay out, so that README.md or run.sh is no link.
+// zip, mov) stay out, so that README.md or run.sh is no link. A sentence
+// glued to the next one (« yes.No ») links too, as in Slack. After « : » it is
+// the server of a Matrix id (@bob:linagora.com), no link.
 const TLD =
   'com|org|net|edu|gov|int|info|biz|io|app|dev|ai|co|me|tv|fm|ly|gg|xyz|' +
   'online|site|tech|cloud|shop|store|blog|news|social|chat|space|' +
@@ -13,7 +15,7 @@ const TLD =
   'us|br|ar|mx|jp|cn|kr|in|au|nz|ru|ua|vn|sg|tn|ma|dz|sn|ci|cm'
 const URL = new RegExp(
   `(?:https?://|(?<![\\w@./-])www\\.)[^\\s<>"']*[^\\s<>"'.,;:!?)\\]]` +
-    `|(?<![\\w@./-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+(?:${TLD})` +
+    `|(?<![\\w@./:-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+(?:${TLD})` +
     `(?![\\w@-]|\\.[\\w-])(?:[/?#](?:[^\\s<>"']*[^\\s<>"'.,;:!?)\\]])?)?`,
   'gi'
 )

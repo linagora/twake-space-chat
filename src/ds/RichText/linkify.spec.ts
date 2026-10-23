@@ -74,7 +74,8 @@ describe('splitLinks, bare domains', () => {
     'node.js',
     'example.comment',
     'path/to/example.com',
-    'facebook.com.evil'
+    'facebook.com.evil',
+    'ping @bob:linagora.com in #general:linagora.com'
   ])('leaves %s alone', text => {
     expect(splitLinks(text)).toEqual([text])
   })
