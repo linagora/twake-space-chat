@@ -6412,7 +6412,7 @@ a colour of the room in Chat, where every room looks the same.
   still shows title and description alone.
 - An encrypted room still asks nothing of the homeserver (D211).
 
-## Dxxx. The button of a space that creates a group says « New group chat » (asked by Bob, 2026-10-23; updates D337, D170)
+## D363. The button of a space that creates a group says « New group chat » (asked by Bob, 2026-10-23; updates D337, D170)
 
 Feedback: « New channel » on the card of a space opens the group creation
 screen; the button should name what it creates.

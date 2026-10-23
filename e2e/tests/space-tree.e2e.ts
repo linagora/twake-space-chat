@@ -221,7 +221,7 @@ test('a space opens on what it is and what to do there, not on a conversation', 
   await expect(info.getByTestId('leave-room')).toHaveText('Leave space')
   await screen.getByTestId('info-back').click()
 
-  // A new group chat, in this space: the button says what it opens (Dxxx)
+  // A new group chat, in this space: the button says what it opens (D363)
   await expect(screen.getByTestId('space-create-channel')).toHaveText(
     'New group chat'
   )
