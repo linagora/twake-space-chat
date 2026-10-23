@@ -18,6 +18,7 @@ import {
   FOLDER_CHAT_TYPES,
   folderChatTypeOf,
   isInFolder,
+  type BuiltinFolder,
   type Folder,
   type FolderChatType
 } from '@/domain/folders'
@@ -37,6 +38,7 @@ import { Stack } from '@/ds/Stack/Stack'
 import { EmojiPickerPanel } from './EmojiPickerPanel'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
+import { BUILTIN_LABELS, folderLabel } from './useFolders'
 import { useI18n } from './useI18n'
 
 /**
@@ -44,11 +46,13 @@ import { useI18n } from './useI18n'
  * its emoji, the kinds of chats it takes in by itself, its colour, then the
  * chats, ticked when in it. A ticked chat not of those kinds is picked by
  * its `u.<name>` tag (D237); an unticked one of those kinds is excluded.
+ * A built-in filter (Dxxx) keeps its rule: its name, emoji and colour only.
  */
 export function FolderPage({
   entries,
   folders,
   editing,
+  builtin,
   onCreated,
   onClose
 }: {
@@ -57,6 +61,8 @@ export function FolderPage({
   folders: readonly Folder[]
   /** The folder being edited; absent for a new one. */
   editing?: string
+  /** The built-in folder being edited. */
+  builtin?: BuiltinFolder
   /** A new folder was saved: the list shows it. */
   onCreated?: (name: string) => void
   onClose: () => void
@@ -64,8 +70,13 @@ export function FolderPage({
   const { t } = useI18n()
   const isDense = useDense()
   const { app } = useChatApp()
-  const current = folders.find(folder => folder.name === editing)
-  const [name, setName] = useState(editing ?? '')
+  const current = folders.find(folder =>
+    builtin ? folder.builtin === builtin : folder.name === editing
+  )
+  const ownName = builtin ? t(BUILTIN_LABELS[builtin]) : ''
+  const [name, setName] = useState(
+    current ? folderLabel(current, t) : (editing ?? '')
+  )
   const [emoji, setEmoji] = useState(current?.emoji)
   const [color, setColor] = useState(current?.color)
   const [include, setInclude] = useState<readonly FolderChatType[]>(
@@ -85,9 +96,11 @@ export function FolderPage({
   const [isSaving, setIsSaving] = useState(false)
   const [isFailed, setIsFailed] = useState(false)
   const trimmed = name.trim()
-  const isTaken =
-    trimmed !== editing &&
-    folders.some(folder => folder.name.toLowerCase() === trimmed.toLowerCase())
+  const isTaken = folders.some(
+    folder =>
+      folder !== current &&
+      folderLabel(folder, t).toLowerCase() === trimmed.toLowerCase()
+  )
   const isOfKind = (entry: RoomListEntry): boolean => {
     const type = folderChatTypeOf(entry.room)
     return type !== null && include.includes(type)
@@ -124,6 +137,26 @@ export function FolderPage({
   const save = async (): Promise<void> => {
     setIsSaving(true)
     setIsFailed(false)
+    if (builtin && current) {
+      // Its own name is not kept: it follows the language
+      const result = await app.rooms.saveFolders(
+        folders.map(folder =>
+          folder === current
+            ? {
+                ...current,
+                name: trimmed === ownName ? '' : trimmed,
+                emoji,
+                color
+              }
+            : folder
+        ),
+        'pointer'
+      )
+      setIsSaving(false)
+      if (result.ok) onClose()
+      else setIsFailed(true)
+      return
+    }
     const isRenamed = editing !== undefined && trimmed !== editing
     // Picked one by one: ticked, and not of a kind the folder takes in
     const tagged = new Set(
@@ -255,33 +288,42 @@ export function FolderPage({
               }}
             />
           </Popover>
-          <SettingsSection
-            title={t('folders.included')}
-            data-testid="folder-types"
-          >
-            <SettingHelper>{t('folders.includedHelp')}</SettingHelper>
-            <Stack>
-              {FOLDER_CHAT_TYPES.map(type => (
-                <FormControlLabel
-                  key={type}
-                  control={
-                    <Checkbox
-                      checked={include.includes(type)}
-                      onChange={() => {
-                        toggleType(type)
-                      }}
-                      slotProps={{
-                        input: {
-                          'data-testid': `folder-type-${type}`
-                        } as object
-                      }}
-                    />
-                  }
-                  label={t(`folders.type.${type}`)}
-                />
-              ))}
-            </Stack>
-          </SettingsSection>
+          {builtin ? (
+            <SettingsSection
+              title={t('folders.included')}
+              data-testid="folder-rule"
+            >
+              <SettingHelper>{t(`folders.rule.${builtin}`)}</SettingHelper>
+            </SettingsSection>
+          ) : (
+            <SettingsSection
+              title={t('folders.included')}
+              data-testid="folder-types"
+            >
+              <SettingHelper>{t('folders.includedHelp')}</SettingHelper>
+              <Stack>
+                {FOLDER_CHAT_TYPES.map(type => (
+                  <FormControlLabel
+                    key={type}
+                    control={
+                      <Checkbox
+                        checked={include.includes(type)}
+                        onChange={() => {
+                          toggleType(type)
+                        }}
+                        slotProps={{
+                          input: {
+                            'data-testid': `folder-type-${type}`
+                          } as object
+                        }}
+                      />
+                    }
+                    label={t(`folders.type.${type}`)}
+                  />
+                ))}
+              </Stack>
+            </SettingsSection>
+          )}
           <SettingsSection title={t('folders.color')}>
             <SettingHelper>{t('folders.colorHelp')}</SettingHelper>
             <ColorDots
@@ -293,26 +335,28 @@ export function FolderPage({
               onChange={setColor}
             />
           </SettingsSection>
-          <SettingsSection title={t('folders.chats')}>
-            <SettingHelper>{t('folders.chatsHelp')}</SettingHelper>
-            <SearchField
-              size="small"
-              placeholder={t('rooms.search')}
-              value={query}
-              onChange={event => {
-                setQuery(event.target.value)
-              }}
-              onClear={() => {
-                setQuery('')
-              }}
-              componentsProps={{
-                inputBase: { inputProps: { 'data-testid': 'folder-search' } }
-              }}
-            />
-          </SettingsSection>
+          {builtin ? null : (
+            <SettingsSection title={t('folders.chats')}>
+              <SettingHelper>{t('folders.chatsHelp')}</SettingHelper>
+              <SearchField
+                size="small"
+                placeholder={t('rooms.search')}
+                value={query}
+                onChange={event => {
+                  setQuery(event.target.value)
+                }}
+                onClear={() => {
+                  setQuery('')
+                }}
+                componentsProps={{
+                  inputBase: { inputProps: { 'data-testid': 'folder-search' } }
+                }}
+              />
+            </SettingsSection>
+          )}
         </Stack>
         <List dense={isDense} data-testid="folder-rooms">
-          {choices.map(entry => {
+          {(builtin ? [] : choices).map(entry => {
             const isExcluded = !picked.has(entry.room.id) && isOfKind(entry)
             return (
               <ListItem key={entry.room.id} disablePadding divider>
@@ -381,7 +425,7 @@ export function FolderPage({
             isSaving ||
             trimmed === '' ||
             isTaken ||
-            (picked.size === 0 && include.length === 0)
+            (!builtin && picked.size === 0 && include.length === 0)
           }
           onClick={() => {
             void save()

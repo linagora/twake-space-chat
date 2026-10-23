@@ -1241,6 +1241,13 @@
       "broadcast": "Broadcasts and channels where only moderators post",
       "bot": "Chats with assistants and bots"
     },
+    "rule": {
+      "unread": "Chats with unread messages",
+      "broadcasts": "Broadcasts and channels where only moderators post",
+      "directs": "Chats with one person",
+      "spaces": "Spaces and the chats inside them",
+      "favourites": "Chats marked as favourite"
+    },
     "color": "Folder colour",
     "colorHelp": "Shown beside the folder name in the chat list.",
     "noColor": "No colour",

@@ -1484,3 +1484,21 @@ export async function aliceFilesLowPriority(roomId: string): Promise<void> {
   await call('DELETE', `${base}/m.favourite`, token).catch(() => ({}))
   await call('PUT', `${base}/m.lowpriority`, token, { order: 0.5 })
 }
+
+/**
+ * Alice's built-in folders back as they were (Dxxx): their entries out of
+ * `app.twake.chat.folders`, her own folders kept. A test that hides one
+ * would leave the other tests without its chip.
+ */
+export async function resetAliceBuiltinFolders(): Promise<void> {
+  const token = await login('alice')
+  const path = `/_matrix/client/v3/user/${encodeURIComponent('@alice:localhost')}/account_data/app.twake.chat.folders`
+  const current = await call('GET', path, token).catch(() => ({}))
+  const folders = Array.isArray(current.folders) ? current.folders : []
+  await call('PUT', path, token, {
+    folders: folders.filter(
+      (folder: unknown) =>
+        typeof folder !== 'object' || folder === null || !('builtin' in folder)
+    )
+  })
+}

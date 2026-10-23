@@ -1,19 +1,19 @@
-import { isInFolder, type Folder } from './folders'
+import { isInFolder, type BuiltinFolder, type Folder } from './folders'
 import { isUnread, type UnreadCount } from './readState'
 import { type Room } from './room'
 import { parentSpaceOf } from './spaceTree'
 
 export type RoomListView =
   | 'all'
-  | 'unread'
-  | 'favourites'
-  | 'spaces'
-  | 'directs'
-  | 'broadcasts'
+  | BuiltinFolder
   // A folder of the user: `folder:<name>` (D238)
   | `folder:${string}`
 
 export const FOLDER_VIEW = 'folder:'
+
+/** The chip of a folder: a built-in keeps its own (Dxxx). */
+export const folderView = (folder: Folder): RoomListView =>
+  folder.builtin ?? `${FOLDER_VIEW}${folder.name}`
 
 /** The part of a room list entry the views read. */
 interface Viewable {
@@ -59,7 +59,7 @@ export function isInView<T extends Viewable>(
       const name = view.slice(FOLDER_VIEW.length)
       return isInFolder(
         entry,
-        folders.find(folder => folder.name === name) ?? {
+        folders.find(folder => !folder.builtin && folder.name === name) ?? {
           name,
           include: [],
           exclude: []

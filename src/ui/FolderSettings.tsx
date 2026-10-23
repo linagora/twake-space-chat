@@ -19,11 +19,12 @@ import {
 } from '@linagora/twake-mui'
 
 import {
+  BUILTIN_FOLDERS,
   FOLDER_CHAT_TYPES,
-  isInFolder,
   isRecommendationTaken,
   type Folder
 } from '@/domain/folders'
+import { folderView, isInView } from '@/domain/roomListView'
 import { AddRowContent } from '@/ds/AddRowContent/AddRowContent'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ListRowButton, ListRows } from '@/ds/ListRow/ListRow'
@@ -35,22 +36,28 @@ import {
 import { MoreVert } from '@/ds/icons'
 
 import { ConfirmDialog } from './ConfirmDialog'
-import { useFolders } from './useFolders'
+import {
+  BUILTIN_LABELS,
+  folderEditPath,
+  folderLabel,
+  useFolders
+} from './useFolders'
 import { useI18n } from './useI18n'
 
 const FROM_SETTINGS = { state: { from: '/settings/folders' } }
 
 /**
  * Settings › Folders (Telegram « Chat folders », D348): the folders in their
- * order, each to its page; a new one; drag or the menu to reorder; delete;
- * one recommended folder per kind of chat.
+ * order, the built-in filters among them (Dxxx), each to its page; a new
+ * one; drag or the menu to reorder; delete; one recommended folder per kind
+ * of chat, and the built-ins deleted. « All » is no folder: always first.
  */
 export function FolderSettings(): ReactElement {
   const { t } = useI18n()
   const navigate = useNavigate()
   const { folders, entries, save, remove } = useFolders()
   const [menu, setMenu] = useState<{ index: number; anchor: HTMLElement }>()
-  const [toDelete, setToDelete] = useState<string>()
+  const [toDelete, setToDelete] = useState<Folder>()
   const [isFailed, setIsFailed] = useState(false)
   const dragged = useRef<number | null>(null)
 
@@ -64,17 +71,19 @@ export function FolderSettings(): ReactElement {
     if (folder) next.splice(to, 0, folder)
     void run(save(next))
   }
-  const names = new Set(folders.map(folder => folder.name.toLowerCase()))
+  const names = new Set(
+    folders.map(folder => folderLabel(folder, t).toLowerCase())
+  )
   const recommended = FOLDER_CHAT_TYPES.filter(
     type =>
       !isRecommendationTaken(type, folders) &&
       !names.has(t(`folders.type.${type}`).toLowerCase())
   )
+  const deleted = BUILTIN_FOLDERS.filter(
+    builtin => !folders.some(folder => folder.builtin === builtin)
+  )
   const open = (folder: Folder): void => {
-    void navigate(
-      `/folders/edit/${encodeURIComponent(folder.name)}`,
-      FROM_SETTINGS
-    )
+    void navigate(folderEditPath(folder), FROM_SETTINGS)
   }
 
   return (
@@ -89,7 +98,7 @@ export function FolderSettings(): ReactElement {
         <ListRows data-testid="folder-list">
           {folders.map((folder, index) => (
             <ListItem
-              key={folder.name}
+              key={folderView(folder)}
               disablePadding
               data-testid="folder-row"
               // Native drag: the menu moves a folder by the keyboard
@@ -107,7 +116,9 @@ export function FolderSettings(): ReactElement {
               }}
               secondaryAction={
                 <IconAction
-                  label={t('folders.actions', { name: folder.name })}
+                  label={t('folders.actions', {
+                    name: folderLabel(folder, t)
+                  })}
                   data-testid="folder-row-menu"
                   onClick={event => {
                     setMenu({ index, anchor: event.currentTarget })
@@ -133,10 +144,12 @@ export function FolderSettings(): ReactElement {
                   />
                 )}
                 <ListItemText
-                  primary={folder.name}
+                  primary={folderLabel(folder, t)}
                   secondary={t('folders.count', {
                     smart_count: entries.filter(entry =>
-                      isInFolder(entry, folder)
+                      isInView(entry, folderView(folder), null, entries, [
+                        folder
+                      ])
                     ).length
                   })}
                 />
@@ -159,12 +172,40 @@ export function FolderSettings(): ReactElement {
           {folders.length === 0 ? t('folders.empty') : t('folders.hint')}
         </SettingHelper>
       </SettingsSection>
-      {recommended.length > 0 ? (
+      {recommended.length > 0 || deleted.length > 0 ? (
         <SettingsSection
           title={t('folders.recommended')}
           data-testid="folder-recommended"
         >
           <ListRows>
+            {deleted.map(builtin => (
+              <ListItem
+                key={builtin}
+                data-testid={`folder-recommended-${builtin}`}
+                secondaryAction={
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    data-testid={`folder-add-${builtin}`}
+                    onClick={() => {
+                      void run(
+                        save([
+                          ...folders,
+                          { builtin, name: '', include: [], exclude: [] }
+                        ])
+                      )
+                    }}
+                  >
+                    {t('folders.add')}
+                  </Button>
+                }
+              >
+                <ListItemText
+                  primary={t(BUILTIN_LABELS[builtin])}
+                  secondary={t(`folders.rule.${builtin}`)}
+                />
+              </ListItem>
+            ))}
             {recommended.map(type => (
               <ListItem
                 key={type}
@@ -236,7 +277,7 @@ export function FolderSettings(): ReactElement {
             isDestructive
             data-testid="folder-delete"
             onClick={() => {
-              setToDelete(folders[menu.index]?.name)
+              setToDelete(folders[menu.index])
               setMenu(undefined)
             }}
           />
