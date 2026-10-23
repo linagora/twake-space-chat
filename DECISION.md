@@ -5976,3 +5976,13 @@ Twake Drive's picker offers a shared drive as its shortcut, a `.url` file
   wide in its centre (`ds/MainColumn`). Feedback: « ça devrait prendre
   toute la page, pas juste en colonne au milieu ».
 - The settings keep their 610 px blocks (D304).
+
+## Dxxx. Poll texts stop at 150 characters (asked by Bob, 2026-10-23; updates D54)
+
+- The question and each answer of a new poll take 150 characters at most:
+  the fields stop there (a paste is cut), a counter « 132/150 » shows under
+  a field from 130 characters, and `readNewPoll` refuses a longer text.
+- A poll of another client with longer answers stays readable: each answer
+  shows three lines at most, cut by an ellipsis; its whole text stays the
+  name of the button and shows on hover. Feedback: answers of Lorem Ipsum
+  paragraphs grew into huge rounded blobs.
