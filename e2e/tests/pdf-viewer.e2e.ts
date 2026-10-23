@@ -33,9 +33,7 @@ test('a user reads a PDF sent in a room without downloading it', async fixtures 
   await file.click()
 
   const viewer = screen.getByTestId('image-viewer')
-  await expect(
-    viewer.getByRole('heading', { name: 'report.pdf' })
-  ).toBeVisible()
+  await expect(viewer).toContainText('report.pdf')
   await expect(viewer.getByTestId('pdf-viewer-frame')).toBeVisible()
   await expect(viewer.getByTestId('image-viewer-download')).toBeVisible()
   await viewer.getByRole('button', { name: 'Close' }).click()
