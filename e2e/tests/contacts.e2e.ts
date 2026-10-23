@@ -426,3 +426,37 @@ test('a contact renamed from the info of a direct room keeps that name there', a
     await bobInAliceAddressBook()
   }
 })
+
+test('a contact whose Matrix id nobody holds says so and can be deleted, the list never frozen', async fixtures => {
+  const { screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await screen.getByTestId('nav-contacts').click()
+
+  // The grammar of a Matrix id is checked as typed; « name:server » gets its « @ »
+  await screen.getByTestId('contacts-add').click()
+  await screen.getByTestId('new-contact-id').fill('@мой:localhost')
+  await expect(screen.getByTestId('new-contact-save')).toBeDisabled()
+  await expect(screen.getByText(/enter an id like/i)).toBeVisible()
+  const nobody = `nobody-${String(Date.now())}`
+  await screen.getByTestId('new-contact-id').fill(`${nobody}:localhost`)
+  await screen.getByTestId('new-contact-first-name').fill('Nobody')
+  await screen.getByTestId('new-contact-save').click()
+  await expect(
+    screen.getByRole('status').filter({ hasText: /contact added/i })
+  ).toBeVisible({ timeout: 30_000 })
+
+  // Opening it: a toast within seconds, the other rows still enabled
+  await screen.getByTestId('contacts-search').fill(nobody)
+  await screen.getByTestId('contact').filter({ hasText: 'Nobody' }).click()
+  const toast = screen
+    .getByRole('status')
+    .filter({ hasText: /no account answers/i })
+  await expect(toast).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('contact').first()).toBeEnabled()
+
+  await toast.getByTestId('contacts-delete-unknown').click()
+  await expect(
+    screen.getByTestId('contact').filter({ hasText: 'Nobody' })
+  ).toHaveCount(0, { timeout: 30_000 })
+})

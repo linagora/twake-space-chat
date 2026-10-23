@@ -1022,6 +1022,8 @@
     "invited": "Invito inviato.",
     "inviteFailed": "Impossibile inviare l’invito.",
     "openFailed": "Impossibile aprire la conversazione.",
+    "unknownUser": "Nessun account risponde a %{id}: controlla l’ID o elimina questo contatto.",
+    "deleteContact": "Elimina",
     "sent": "Inviti inviati",
     "status": {
       "pending": "In attesa",
@@ -1089,6 +1091,7 @@
   },
   "errors": {
     "unknown": "Qualcosa è andato storto.",
+    "unknown_user": "Nessun account risponde a questo ID Matrix.",
     "request_failed": "Il server non ha accettato la richiesta.",
     "too_large": "È troppo grande per il server.",
     "empty_file": "Il file è vuoto.",

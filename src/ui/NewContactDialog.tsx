@@ -38,7 +38,10 @@ export function NewContactDialog({
   const [first, setFirst] = useState('')
   const [last, setLast] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
-  const userId = parseMatrixUserId(id)
+  // « name:server » typed without its « @ » is read with it
+  const userId = parseMatrixUserId(
+    id.trim().startsWith('@') ? id : `@${id.trim()}`
+  )
   const isIdWrong = id.trim() !== '' && userId === null
 
   const add = useMutation({

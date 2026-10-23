@@ -6437,3 +6437,23 @@ screen; the button should name what it creates.
   the frame stays empty. The file is typed `application/pdf` only for this
   frame; a download keeps its opaque type.
 - No first-page picture in the bubble; the Files tab still downloads.
+
+## D365. A contact nobody answers to never holds the Contacts list (asked by Bob, 2026-10-23)
+
+- Feedback: « I broke the contacts section — created a user with a wrong
+  matrix id and everything froze ». The id was `@twake:ssdsd.com`: right by
+  the grammar, but no homeserver answers at that domain.
+- Cause: opening the contact asks Synapse to create a direct room and
+  invite them; Synapse creates the room, then waits on the remote server
+  (136 s measured on the e2e stack) before it answers 502, leaving an empty
+  room behind. Meanwhile every row of the list was disabled.
+- Now a new direct room first asks for the person's profile: 404 (nobody)
+  or 5xx (their server cannot be reached, about 10 s) makes no room and
+  answers `unknown_user`; a hidden profile (403) still makes it. Only the
+  row being opened waits. The toast says « No account answers to … » and,
+  for a contact the user added, offers « Delete » (the edit dialog changes
+  the name only).
+- « New contact » checks the grammar of the spec (a localpart of printable
+  ASCII but « : », a host name or an IP, a port) and adds the « @ » to
+  `name:server`. It saves an id nobody holds yet; the toast says so on
+  opening.
