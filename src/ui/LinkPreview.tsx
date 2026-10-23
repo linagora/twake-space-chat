@@ -45,6 +45,7 @@ export function LinkPreview({
       description={data.description}
       siteName={data.siteName}
       imageSrc={imageSrc}
+      hasImage={Boolean(data.imageMxc)}
       imageWidth={data.imageWidth}
       imageHeight={data.imageHeight}
     />

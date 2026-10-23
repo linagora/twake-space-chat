@@ -795,7 +795,7 @@ function MessageItemView({
         !isVideoBroken ? (
         <VideoPreview
           src={preview ?? null}
-          {...fitPreview(attachment.dimensions, PREVIEW_SIDE)}
+          {...fitPreview(attachment.dimensions, PREVIEW_SIDE, 16 / 9)}
           label={t('chat.video', { name: attachment.name })}
           onError={() => {
             setIsVideoBroken(true)

@@ -6493,3 +6493,15 @@ autoplay setting.
 - The rows of the left rooms (D76) have 8 px above and below, so the buttons of two rows no longer touch; the buttons stay the twake-mui ones (`outlined`, `small`, no `sx`).
 - The Language field has no floating label: the section title names it (`aria-label` keeps the accessible name).
 - « Liste des discussions » is a section of its own, 16 px under the previous one, as the other sections of the Appearance page.
+
+## D369. Media shimmer and one video shape (2026-10-23)
+
+- An image, a video and the picture of a link preview show a wave skeleton
+  (`Skeleton`, `animation="wave"`) until the media itself is loaded (`load`,
+  `loadeddata`), not only until its URL is known. The global
+  `prefers-reduced-motion` rule of the theme stills it.
+- A video whose sender gave no dimensions takes a 16:9 box, not a square: a
+  square box made Chrome draw its floating audio-like control pill, a wide one
+  its usual bar with the timeline above the buttons.
+- Feedback: Clément saw a flat grey box while media loaded, and two videos
+  with two different players.
