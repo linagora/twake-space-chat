@@ -5,6 +5,8 @@ import { type ReactElement } from 'react'
 
 import { Box, Link, Typography } from '@linagora/twake-mui'
 
+import { useDense } from '@/ds/Density/Density'
+
 const THUMBNAIL = 56
 
 export function LinkRow({
@@ -27,6 +29,7 @@ export function LinkRow({
   } catch {
     // Not a URL the browser reads: its first letter
   }
+  const isDense = useDense()
   const letter = host
     .replace(/^www\./, '')
     .charAt(0)
@@ -40,7 +43,7 @@ export function LinkRow({
         alignItems: 'center',
         gap: 2,
         px: 2,
-        py: 1.5,
+        py: isDense ? 0.75 : 1.5,
         borderBottom: 1,
         borderColor: 'divider'
       }}

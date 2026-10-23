@@ -6,6 +6,7 @@ import { type ReactElement } from 'react'
 import { Cross, Icon, Send } from '@linagora/twake-icons'
 import { Box, Typography } from '@linagora/twake-mui'
 
+import { useDense } from '@/ds/Density/Density'
 import { IconAction } from '@/ds/IconAction/IconAction'
 
 import { RoundButton } from './RoundButton'
@@ -28,9 +29,10 @@ export function RecordingBar({
   onCancel: () => void
   onSend: () => void
 }): ReactElement {
+  const isDense = useDense()
   return (
     <Box
-      sx={theme => ({ p: 2, ...wallpaper(theme) })}
+      sx={theme => ({ p: isDense ? 1 : 2, ...wallpaper(theme) })}
       data-testid="voice-recorder"
     >
       <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1 }}>
@@ -42,8 +44,9 @@ export function RecordingBar({
             alignItems: 'center',
             gap: 0.5,
             // The field of the composer: its edge, its pill, its 4 px
-            p: '4px',
-            minHeight: 48,
+            // (flush in Compact, as the composer)
+            p: isDense ? 0 : '4px',
+            minHeight: isDense ? 40 : 48,
             border: 1,
             borderColor: 'divider',
             borderRadius: '22px',

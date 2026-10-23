@@ -6094,6 +6094,43 @@ folders ».
 - The `ColorList` of twake-mui gives its dots no name and no checked state
   (axe); `ds/ColorDots` is a radio group over the same `COLORS`.
 
+
+
+
+
+## D349. Every personalisation choice applies to every screen and component (asked by Clément and Bob, 2026-10-23; updates D328, D321, D250)
+
+- Source: Clément, 2026-10-23: the « Add people » step and the Contacts page
+  stayed large in Compact; « every personalisation choice applies to every
+  screen, every page, every component », through shared components.
+- Rule: a list, a row or a card reads the density of `ds/Density`
+  (`useDense`) and the avatar sizes of the room list (`roomAvatarSize`);
+  a time reads the clock of the settings (`formatTime` with its `clock`).
+  This reverses « Dialogs keep their spacing » of D328.
+  Bob, 2026-10-23: the details of some people were blue; « Next » took the
+  whole width.
+- `ui/ContactRow`, the one row of a person (Contacts tab, Create page,
+  `PeopleSelect` of « Add people », Add members, Assign roles), reads
+  `useDense` (D328): the avatar of the room list (48 px, 32 px in Compact,
+  `roomAvatarSize`), and in Compact one line under the name, as a
+  conversation of the list (the last activity, else the e-mail or the id);
+  the Matrix id and the e-mail on their own lines only in Comfortable. The
+  56 px avatar of D321 goes. `ds/ListRows` drops the line between rows in
+  Compact, as the room list. The members and the roles of a room take the
+  same avatar sizes.
+- Also read the density now: the members (and banned) and the roles of a
+  room, the archives, the follow requests of a Broadcast, the rooms of a
+  folder, the forward dialog (MUI `dense` and the room list avatars), the
+  Activity rows (avatar) and the links of the info (`ds/LinkRow`). The
+  Activity times follow the 12/24-hour clock.
+- The composer and the voice recording bar: 8 px around in Compact (16 px
+  otherwise), the buttons flush in the field, the round Send and microphone
+  of 40 px (48 px otherwise), one line of text 28 px high (36 px).
+- The blue of « Online » colours the presence only: the id and the e-mail
+  of someone online stay grey.
+- `ds/PillButton` (« Next », « Create »): the contained button at its own
+  width (160 px at least), on the right of the foot of the pane.
+
 ## Dxxx. The public link sits under the description; the « Public page » block says what it is, its colour a dot of the palette (asked by Bob and Clément, 2026-10-23; updates D178)
 
 Bob, in the info of a new Broadcast: « What's that? Do we need that? ».

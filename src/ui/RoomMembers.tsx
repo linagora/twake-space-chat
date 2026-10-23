@@ -20,9 +20,11 @@ import {
   type RoomMemberDetail
 } from '@/domain/roomManagement'
 import { AddRowContent } from '@/ds/AddRowContent/AddRowContent'
+import { useDense } from '@/ds/Density/Density'
 import { FitWidth } from '@/ds/FitWidth/FitWidth'
 import { HoverRow, Reveal } from '@/ds/HoverRow/HoverRow'
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { AddMembersDialog } from './AddMembersDialog'
@@ -96,6 +98,8 @@ export function RoomMembers({
   const { t } = useI18n()
   const { app, accountKey, userId } = useChatApp()
   const { bansEnabled } = app
+  // The avatars of the room list, Comfortable or Compact (D328)
+  const isDense = useDense()
   const queryClient = useQueryClient()
   const [removing, setRemoving] = useState<RoomMemberDetail | null>(null)
   const [banning, setBanning] = useState<RoomMemberDetail | null>(null)
@@ -136,7 +140,7 @@ export function RoomMembers({
           {problem}
         </Alert>
       ) : null}
-      <List>
+      <List dense={isDense}>
         {permissions?.canInvite ? (
           <ListItem disablePadding divider>
             <ListItemButton
@@ -156,7 +160,7 @@ export function RoomMembers({
               <PersonAvatar
                 name={member.name}
                 mxcUrl={member.avatarUrl}
-                size={48}
+                size={roomAvatarSize(0, isDense)}
                 isAssistant={assistant.isUser(member.userId)}
               />
               <Stack grow>
@@ -215,7 +219,7 @@ export function RoomMembers({
               {t('members.banned')}
             </Typography>
           </Stack>
-          <List>
+          <List dense={isDense}>
             {banned.map(member => (
               <ListItem
                 key={member.userId}
@@ -242,7 +246,7 @@ export function RoomMembers({
                   <PersonAvatar
                     name={member.name}
                     mxcUrl={member.avatarUrl}
-                    size={48}
+                    size={roomAvatarSize(0, isDense)}
                   />
                   <Stack grow>
                     <MemberName member={member} />

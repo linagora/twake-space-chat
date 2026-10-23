@@ -19,7 +19,9 @@ import { isGif } from '@/domain/attachment'
 import { type Message } from '@/domain/message'
 import { hasGifsOff } from '@/domain/room'
 import { normalizeForSearch } from '@/domain/search'
+import { useDense } from '@/ds/Density/Density'
 import { PickRowButton } from '@/ds/PickRowButton/PickRowButton'
+import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { PersonAvatar } from './PersonAvatar'
@@ -154,6 +156,7 @@ export function ForwardDialog({
   onDone: (notice: string) => void
 }): ReactElement {
   const { t } = useI18n()
+  const isDense = useDense()
   const { app, accountKey } = useChatApp()
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
   const [filter, setFilter] = useState('')
@@ -253,7 +256,7 @@ export function ForwardDialog({
                     <PersonAvatar
                       name={name}
                       mxcUrl={entry.room.avatarUrl ?? null}
-                      size={40}
+                      size={roomAvatarSize(0, isDense)}
                     />
                   </ListItemAvatar>
                   <ListItemText primary={name} />
