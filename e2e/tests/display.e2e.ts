@@ -315,6 +315,15 @@ test('a banner tells the user the browser is offline, then goes away', async fix
     }, isOnline)
   await setOnline(false)
   await expect(screen.getByTestId('offline-banner')).toBeVisible()
+  // It pushes the frame down: it slides in rather than jolts (D34)
+  expect(
+    await browser.evaluate(() => {
+      const banner = document.querySelector(
+        '[data-testid="offline-banner"]'
+      )?.parentElement
+      return banner ? getComputedStyle(banner).animationDuration : 'none'
+    })
+  ).toBe('0.2s')
   await expect(
     screen.getByRole('status').filter({ hasText: 'offline' })
   ).toBeVisible()

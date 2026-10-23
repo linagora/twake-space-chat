@@ -71,7 +71,15 @@ export function SuggestionList({
         >
           {suggestion.avatar}
           <Box sx={{ minWidth: 0 }}>
-            <Box sx={{ typography: 'body2', fontWeight: 500 }}>
+            <Box
+              sx={{
+                typography: 'body2',
+                fontWeight: 500,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap'
+              }}
+            >
               <Highlight text={suggestion.label} query={query} />
             </Box>
             {suggestion.detail ? (
@@ -80,7 +88,8 @@ export function SuggestionList({
                   typography: 'caption',
                   color: 'text.secondary',
                   overflow: 'hidden',
-                  textOverflow: 'ellipsis'
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap'
                 }}
               >
                 {suggestion.detail}

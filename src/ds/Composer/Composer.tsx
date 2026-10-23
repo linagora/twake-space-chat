@@ -40,8 +40,9 @@ import {
 import { type ComposerSuggestion, type ComposerTrigger } from './types'
 import { useFormatting } from './useFormatting'
 import { useSuggestions } from './useSuggestions'
+import { Arriving } from '../Arriving/Arriving'
 import { Mic, Smiley } from '../icons'
-import { arriving } from '../motion'
+import { arriving, useHasChanged } from '../motion'
 import { wallpaper } from '../wallpaper'
 
 export type { ComposerSuggestion, ComposerTrigger }
@@ -210,6 +211,24 @@ export function Composer({
     (message.trim() !== '' || allowEmpty || context?.allowEmpty === true)
   // As in messaging apps: the round button records while the field is empty
   const showMic = Boolean(voice) && !canSend && message.trim() === ''
+  // The mic gives way to the arrow at the first letter, and back: the icon
+  // swaps with barely a motion, the button itself stays (D34)
+  const hasSwapped = useHasChanged(showMic)
+  const roundIcon = (icon: ReactElement): ReactElement =>
+    hasSwapped ? (
+      // A new key at each swap: the button stays, its icon plays again
+      <Arriving
+        key={showMic ? 'mic' : 'send'}
+        isInline
+        from="scale(0.8)"
+        ms={100}
+        data-testid="composer-round-icon"
+      >
+        {icon}
+      </Arriving>
+    ) : (
+      icon
+    )
   const [caret, setCaret] = useState(initialText.length)
   const [picked, setPicked] = useState<ComposerSuggestion[]>([])
 
@@ -663,7 +682,7 @@ export function Composer({
             data-testid="composer-voice"
             onClick={voice.onClick}
           >
-            <Icon icon={Mic} />
+            {roundIcon(<Icon icon={Mic} />)}
           </RoundButton>
         ) : (
           <RoundButton
@@ -672,7 +691,7 @@ export function Composer({
             data-testid="composer-send"
             onClick={send}
           >
-            <Icon icon={Send} />
+            {roundIcon(<Icon icon={Send} />)}
           </RoundButton>
         )}
       </Box>

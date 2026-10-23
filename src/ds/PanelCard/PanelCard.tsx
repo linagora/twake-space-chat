@@ -20,12 +20,22 @@ export interface PanelSection {
   action?: ReactNode
 }
 
+const oneLine = {
+  display: 'block',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap'
+} as const
+
 /** The white rounded surface of the panel's cards (outlined in Twake Space, D158). */
 export function PanelSurface({
   children,
+  isFlush = false,
   'data-testid': testId
 }: {
   children: ReactNode
+  /** Rows that bring their own margins (`ListRows`): no padding of its own. */
+  isFlush?: boolean
   'data-testid'?: string
 }): ReactElement {
   return (
@@ -33,7 +43,8 @@ export function PanelSurface({
       data-testid={testId}
       sx={{
         mx: 2,
-        px: 2,
+        px: isFlush ? 0 : 2,
+        py: isFlush ? 1 : 0,
         borderRadius: 3,
         backgroundColor: 'background.paper',
         'html[data-embedded] &': { border: 1, borderColor: 'divider' }
@@ -83,9 +94,13 @@ export function PanelAction({
       }}
     >
       {icon}
-      {hint ? (
-        <Box sx={{ textAlign: 'start' }}>
+      {/* One line, cut by an ellipsis, whole on hover: a name from another
+          client can be a paragraph (D353) */}
+      <Box sx={{ flex: 1, minWidth: 0, textAlign: 'start' }}>
+        <Box component="span" title={label} sx={oneLine}>
           {label}
+        </Box>
+        {hint ? (
           <Typography
             variant="caption"
             color="text.secondary"
@@ -94,12 +109,10 @@ export function PanelAction({
           >
             {hint}
           </Typography>
-        </Box>
-      ) : (
-        label
-      )}
+        ) : null}
+      </Box>
       {trailing ? (
-        <Box sx={{ ml: 'auto', display: 'flex', alignItems: 'center', gap: 1 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           {trailing}
         </Box>
       ) : null}
