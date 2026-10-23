@@ -592,7 +592,6 @@
     "offline": "Offline",
     "lastSeen": "Last seen %{when}",
     "open": "View the profile of %{name}",
-    "message": "Send a message",
     "sendEmail": "Send an e-mail",
     "mention": "Mention",
     "email": "E-mail",

@@ -137,6 +137,22 @@ function RoomScreen({
   useEffect(() => {
     setInfoPanel('closed')
   }, [id])
+  // `?search=1` (the Search tile of a person) opens the info of the room on
+  // its search, in place of the profile
+  const [searchParams, setSearchParams] = useSearchParams()
+  const isSearchAsked = searchParams.get('search') !== null
+  useEffect(() => {
+    if (!isSearchAsked) return
+    setInfoPanel('search')
+    setSearchParams(
+      params => {
+        params.delete('search')
+        params.delete('user')
+        return params
+      },
+      { replace: true }
+    )
+  }, [isSearchAsked, setSearchParams])
   const labels = useShellLabels()
   // `/rooms/:id/new/...`: Create takes the main view, the room list beside
   // it; back returns to the room (D326)
@@ -155,7 +171,6 @@ function RoomScreen({
   } | null>(null)
   const isListFolded =
     foldChoice?.isInCall === isInCall ? foldChoice.isFolded : isInCall
-  const [searchParams, setSearchParams] = useSearchParams()
   const threadId = searchParams.get('thread')
   const profileId = searchParams.get('user')
   // With `?thread=`, the message is in the window of the thread, not here

@@ -6247,3 +6247,28 @@ trier, modifier, supprimer ceux par défaut autre que "Tout" ». As in Telegram,
   (they have no `name`).
 - Left as is: « Recommended » still offers « Direct messages » (direct chats
   but the bots) while the built-in « Direct » (every direct chat) is there.
+## D355. One set of tiles for a person everywhere (asked by Bob, 2026-10-23; updates D188)
+
+Bob: « There's some new set of actions here. Could you please make the
+action set standard everywhere? » The profile of a member opened from a
+group showed « Send a message / Video / Mention / More », the info of a
+direct room « Message / Video / Search / More ».
+
+- A person has the tiles of the info of a direct room, wherever the
+  profile opens (a group, a direct room, Contacts): **Message / Video /
+  Search / More**, same labels, icons, order and size (`ds/PanelTile`,
+  the one row of both panels).
+- **Message** opens or starts the direct conversation. **Search** searches
+  in it: from a group it opens that conversation with its info on the
+  search (`?search=1`, as `?call=start`); in the direct room itself, the
+  search of the room takes the place of the profile.
+- **Mention** moves into **More**, first, before the e-mail and the
+  contacts; More is no longer disabled outside a direct room.
+- D197 holds: in the direct room with that person, no Message and no
+  Mention.
+- The info of a room keeps its own set (D188, D189), on the same tiles.
+- The tiles follow the density (D261): less padding in the compact view.
+- Bob: « When I'm in DMs and open your profile, I see your role. We don't
+  need to show the role in DMs ». The role (read only, D353) shows only for
+  a member of a group, channel or space: not in a direct room, nor where
+  there is no room (Contacts).
