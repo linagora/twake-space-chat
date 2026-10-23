@@ -13,6 +13,7 @@ import {
 import { Cross, Icon, Send } from '@linagora/twake-icons'
 import { Box, InputBase, Popover, useTheme } from '@linagora/twake-mui'
 
+import { useDense } from '@/ds/Density/Density'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { rem } from '@/ds/rem'
 
@@ -173,6 +174,7 @@ export function Composer({
   focusKey
 }: ComposerProps): ReactElement {
   const theme = useTheme()
+  const isDense = useDense()
   // With the toolbar, a code block is a card of its own (as in Slack): the
   // message is text and cards; `text` is the text being written in
   const [segments, setSegments] = useState<Segment[]>(() =>
@@ -383,7 +385,10 @@ export function Composer({
     <Box
       // The typing bar of the Feed of Twake Space: 16 px around, 8 px before
       // the send button, a field rounded as a pill (D167)
-      sx={theme => ({ p: 2, ...(plain ? {} : wallpaper(theme)) })}
+      sx={theme => ({
+        p: isDense ? 1 : 2,
+        ...(plain ? {} : wallpaper(theme))
+      })}
       data-testid="composer"
     >
       <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1 }}>
@@ -486,8 +491,8 @@ export function Composer({
               alignItems: 'flex-end',
               gap: 0.5,
               // The buttons sit 4 px from every edge, and one line is as
-              // tall as the send button (48 px)
-              p: '4px'
+              // tall as the send button (48 px); flush in Compact (40 px)
+              p: isDense ? 0 : '4px'
             }}
           >
             <AttachMenu

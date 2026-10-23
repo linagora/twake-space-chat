@@ -6019,6 +6019,9 @@ recording) left it with its title and the caption field.
   folder, the forward dialog (MUI `dense` and the room list avatars), the
   Activity rows (avatar) and the links of the info (`ds/LinkRow`). The
   Activity times follow the 12/24-hour clock.
+- The composer and the voice recording bar: 8 px around in Compact (16 px
+  otherwise), the buttons flush in the field, the round Send and microphone
+  of 40 px (48 px otherwise), one line of text 28 px high (36 px).
 - The blue of « Online » colours the presence only: the id and the e-mail
   of someone online stay grey.
 - `ds/PillButton` (« Next », « Create »): the contained button at its own
