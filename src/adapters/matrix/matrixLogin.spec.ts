@@ -215,6 +215,19 @@ describe('the device id of an account', () => {
     expect(readDeviceId(storage, ALICE)).toBe('OLDDEV')
   })
 
+  it('asks the device of the account signed in last when the sessions are gone', () => {
+    const storage = memoryStorage()
+    saveDeviceId(storage, ALICE)
+
+    expect(readDeviceId(storage, { homeserverUrl: ALICE.homeserverUrl })).toBe(
+      'ALICEDEV'
+    )
+    forgetDeviceId(storage, ALICE)
+    expect(readDeviceId(storage, { homeserverUrl: ALICE.homeserverUrl })).toBe(
+      null
+    )
+  })
+
   it('never takes the device of another homeserver', () => {
     const storage = memoryStorage()
     storage.setItem(deviceIdStorageKey('https://other.example.com'), 'FOREIGN')

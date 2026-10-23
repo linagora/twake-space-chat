@@ -234,6 +234,8 @@ function readyState(
 function dropAccount(userId: string, reason: 'ended' | 'signed-out'): void {
   stops.delete(userId)
   apps.delete(userId)
+  // Its end, if any, came before: the account may come back later
+  leaving.delete(userId)
   setSessionState?.(state => {
     const ready = readyState(state)
     if (!ready) return state
@@ -366,7 +368,8 @@ async function startAccount(
   const { app, stop } = wireChatApp(config, started, matrix, services, {
     workplace,
     isDeployment,
-    isLastAccount: () => stops.size <= 1,
+    // Its stop leaves the map before it runs (signOut, signOutAll)
+    isLastAccount: () => stops.size === 0,
     leaveOtherCalls: async () => {
       for (const [userId, other] of apps) {
         const controls = other.calls.callControls
@@ -745,8 +748,11 @@ export function SessionProvider({
         )
         if (!active) return
         leaving.add(active.userId)
+        const stop = stops.get(active.userId)
+        stops.delete(active.userId)
+        apps.delete(active.userId)
         try {
-          await stops.get(active.userId)?.()
+          await stop?.()
         } catch {
           // The session ends here whatever the server says
         }
@@ -767,8 +773,11 @@ export function SessionProvider({
       signOutAll: async () => {
         for (const account of accounts) {
           leaving.add(account.userId)
+          const stop = stops.get(account.userId)
+          stops.delete(account.userId)
+          apps.delete(account.userId)
           try {
-            await stops.get(account.userId)?.()
+            await stop?.()
           } catch {
             // The session ends here whatever the server says
           }

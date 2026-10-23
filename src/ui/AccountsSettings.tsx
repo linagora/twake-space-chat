@@ -80,18 +80,20 @@ function useSwitchAccount(): (userId: string) => void {
 
 /**
  * The accounts in the account menu of the app bar (D368): each with what
- * waits in it; a click puts it on screen. « Add an account » after them.
+ * waits in it; a click puts it on screen. « Add an account » after them:
+ * the menu closes, and `onAdd` opens the dialog.
  */
 export function AccountMenuItems({
-  onClose
+  onClose,
+  onAdd
 }: {
   onClose: () => void
+  onAdd: () => void
 }): ReactElement {
   const { t } = useI18n()
   const { accounts, activeUserId } = useAccounts()
   const unread = useAccountsUnread()
   const switchTo = useSwitchAccount()
-  const [isAdding, setIsAdding] = useState(false)
   return (
     <>
       {accounts.length > 1
@@ -129,7 +131,8 @@ export function AccountMenuItems({
       <MenuItem
         data-testid="add-account"
         onClick={() => {
-          setIsAdding(true)
+          onClose()
+          onAdd()
         }}
       >
         <ListItemIcon>
@@ -137,14 +140,6 @@ export function AccountMenuItems({
         </ListItemIcon>
         {t('accounts.add')}
       </MenuItem>
-      {isAdding ? (
-        <AddAccountDialog
-          onClose={() => {
-            setIsAdding(false)
-            onClose()
-          }}
-        />
-      ) : null}
     </>
   )
 }

@@ -93,11 +93,16 @@ test('alice adds a second account, switches between them, and each keeps its own
   await expect(secondRow).toBeVisible({ timeout: 30_000 })
   await app.open('/settings/accounts')
   await screen.getByTestId('accounts-sign-out').click({ timeout: 30_000 })
-  await openAccountMenu(fixtures)
-  await expect(screen.getByTestId('account-switch')).toHaveCount(0, {
+  // Alice comes on screen, at her room list
+  await expect(screen.getByTestId('room-list')).toBeVisible({
     timeout: 30_000
   })
-  await expect(screen.getByTestId('account-identity')).toContainText('alice')
+  await expect(secondRow).toHaveCount(0)
+  await openAccountMenu(fixtures)
+  await expect(screen.getByTestId('account-identity')).toContainText('alice', {
+    timeout: 30_000
+  })
+  await expect(screen.getByTestId('account-switch')).toHaveCount(0)
   // Alice went on without a reload to the start (that one pauses the
   // automatic sign-in)
   expect(

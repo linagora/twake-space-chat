@@ -6525,7 +6525,9 @@ autoplay setting.
   of accounts with the one on screen (`accounts`) in `twake-chat-session`;
   one device id per account (`twake-chat.matrix.device-id:<user id>`); room
   list cache and drafts per account. The session and the device id kept per
-  homeserver before are read once and moved. Signing out of one account
+  homeserver before are read once and moved; the account of a homeserver
+  signed in last (`twake-chat.matrix.last-account:<homeserver>`) keeps its
+  device when the sealed sessions are evicted. Signing out of one account
   forgets its own; the browser push subscription goes with the last one.
 - Push: the accounts of a browser share its push key, so the pusher is set
   with `append: true` (else the server deletes the others'), and names its

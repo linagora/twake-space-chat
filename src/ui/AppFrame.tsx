@@ -31,6 +31,7 @@ import { BottomNav } from '@/ds/BottomNav/BottomNav'
 import { ChatShell, type ChatShellProps } from '@/ds/ChatShell/ChatShell'
 
 import { AccountMenuItems, SignOutAllItem } from './AccountsSettings'
+import { AddAccountDialog } from './AddAccountDialog'
 import { FeedbackButton } from './FeedbackButton'
 import { OfflineBanner } from './OfflineBanner'
 import { PersonAvatar } from './PersonAvatar'
@@ -115,6 +116,7 @@ export function FramedShell(
   }
   const [accountMenu, setAccountMenu] = useState<HTMLElement | null>(null)
   const [isStatusOpen, setIsStatusOpen] = useState(false)
+  const [isAddingAccount, setIsAddingAccount] = useState(false)
   const { name, mxcUrl } = useOwnProfile()
   const avatar = (size: number): ReactElement => (
     <PersonAvatar name={name} mxcUrl={mxcUrl} size={size} inButton />
@@ -243,6 +245,9 @@ export function FramedShell(
           onClose={() => {
             setAccountMenu(null)
           }}
+          onAdd={() => {
+            setIsAddingAccount(true)
+          }}
         />
         <Divider />
         {/* The profile opens in the side pane of a room (?user=) */}
@@ -293,6 +298,13 @@ export function FramedShell(
           }}
         />
       </Menu>
+      {isAddingAccount ? (
+        <AddAccountDialog
+          onClose={() => {
+            setIsAddingAccount(false)
+          }}
+        />
+      ) : null}
       {isStatusOpen ? (
         <StatusDialog
           onClose={() => {

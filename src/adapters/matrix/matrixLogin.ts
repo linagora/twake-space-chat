@@ -20,6 +20,12 @@ export interface MatrixCredentials {
 
 type DeviceIdStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
+// The account of a homeserver signed in last: its device is asked again
+// when the sealed sessions are gone (the storage of IndexedDB evicted)
+function lastAccountKey(homeserverUrl: string): string {
+  return `twake-chat.matrix.last-account:${homeserverUrl}`
+}
+
 /** The account a sign-in is for, when the app knows it. */
 export interface KnownAccount {
   homeserverUrl: string
@@ -27,17 +33,17 @@ export interface KnownAccount {
 }
 
 /**
- * The device of the previous sign-in of an account, to ask for again. Without
- * a user id (a first sign-in after the update), the device the homeserver
- * had before multi-account.
+ * The device of the previous sign-in of an account, to ask for again.
+ * Without a user id, the one of the account of that homeserver signed in
+ * last, or the device the homeserver had before multi-account.
  */
 export function readDeviceId(
   storage: DeviceIdStorage,
   account: KnownAccount
 ): string | null {
-  const own = account.userId
-    ? storage.getItem(deviceIdStorageKey(account.userId))
-    : null
+  const userId =
+    account.userId ?? storage.getItem(lastAccountKey(account.homeserverUrl))
+  const own = userId ? storage.getItem(deviceIdStorageKey(userId)) : null
   return own ?? storage.getItem(deviceIdStorageKey(account.homeserverUrl))
 }
 
@@ -47,6 +53,7 @@ export function saveDeviceId(
   credentials: MatrixCredentials
 ): void {
   storage.setItem(deviceIdStorageKey(credentials.userId), credentials.deviceId)
+  storage.setItem(lastAccountKey(credentials.homeserverUrl), credentials.userId)
   storage.removeItem(deviceIdStorageKey(credentials.homeserverUrl))
 }
 
@@ -57,6 +64,11 @@ export function forgetDeviceId(
 ): void {
   storage.removeItem(deviceIdStorageKey(account.userId))
   storage.removeItem(deviceIdStorageKey(account.homeserverUrl))
+  if (
+    storage.getItem(lastAccountKey(account.homeserverUrl)) === account.userId
+  ) {
+    storage.removeItem(lastAccountKey(account.homeserverUrl))
+  }
 }
 
 export interface LoginOptions {

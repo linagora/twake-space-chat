@@ -179,7 +179,9 @@ export class BrowserNotifier implements Notifier {
     const data: unknown = event.data
     if (typeof data !== 'object' || data === null) return
     const { type, roomId, userId } = data as Record<string, unknown>
-    // A notification of another account opens that one
+    // A notification of another account opens that one. ponytail: a push
+    // worker of before multi-account names none, and every account opens
+    // it, until the new worker takes over (skipWaiting)
     const isMine =
       typeof userId !== 'string' ||
       this.#userId === null ||
