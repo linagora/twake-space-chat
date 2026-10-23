@@ -119,7 +119,7 @@ export function makeSaveFolders(deps: {
     tracked(
       analytics,
       { name: 'folders_saved', count: folders.length, input },
-      // The built-ins left out are saved hidden (Dxxx)
+      // The built-ins left out are saved hidden (D354)
       () => accountPrefs.saveFolders(withHiddenBuiltins(folders)),
       errorCode => ({ name: 'folders_failed', errorCode })
     )

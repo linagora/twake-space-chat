@@ -13,7 +13,7 @@ export const FOLDER_CHAT_TYPES: readonly FolderChatType[] = [
 
 /**
  * The filters the chat list always had (D187), folders like the others
- * (Dxxx): ordered, renamed, hidden. « All » is none of them, always first.
+ * (D354): ordered, renamed, hidden. « All » is none of them, always first.
  */
 export type BuiltinFolder =
   'unread' | 'broadcasts' | 'directs' | 'spaces' | 'favourites'
@@ -36,7 +36,7 @@ export const BUILTIN_FOLDERS: readonly BuiltinFolder[] = [
 export interface Folder {
   /** For a built-in, the name the user gave it; empty for its own. */
   name: string
-  /** A built-in filter (Dxxx): its rule is its own, not `include`. */
+  /** A built-in filter (D354): its rule is its own, not `include`. */
   builtin?: BuiltinFolder
   /** A built-in the user deleted; it comes back by « Recommended ». */
   hidden?: true
@@ -131,7 +131,7 @@ export function writeFolders(folders: readonly Folder[]): {
 
 /**
  * What is saved: the folders shown, in their order, then the built-ins not
- * among them, hidden (Dxxx). A built-in the account data does not know shows.
+ * among them, hidden (D354). A built-in the account data does not know shows.
  */
 export function withHiddenBuiltins(folders: readonly Folder[]): Folder[] {
   const shown = folders.filter(folder => !folder.hidden)
@@ -151,7 +151,7 @@ export function withHiddenBuiltins(folders: readonly Folder[]): Folder[] {
 
 /**
  * The folders shown, in their order: the built-ins the account data does not
- * know first, as the chips were before (Dxxx), then those of the account
+ * know first, as the chips were before (D354), then those of the account
  * data but the hidden ones, then those only the tags know (a folder made
  * before D348, or by another client), by name.
  */

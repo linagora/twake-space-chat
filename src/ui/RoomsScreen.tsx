@@ -436,7 +436,7 @@ function FolderRoute(): ReactElement {
   const created = useRef<string | null>(null)
   const { data: entries } = useQuery(roomListQuery(app, accountKey))
   const { folders, isRead } = useFolders()
-  // A built-in by its kind (Dxxx); one hidden or unknown is no page
+  // A built-in by its kind (D354); one hidden or unknown is no page
   const builtinFolder = folders.find(
     folder => folder.builtin !== undefined && folder.builtin === builtin
   )?.builtin

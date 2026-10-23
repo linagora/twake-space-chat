@@ -143,7 +143,7 @@ test('a folder takes in a kind of chats, new ones too, and keeps out the exclude
   await expect(row).toHaveCount(0, { timeout: 30_000 })
 })
 
-test('a built-in filter is a folder: moved, renamed, deleted, added back; All stays first (Dxxx)', async fixtures => {
+test('a built-in filter is a folder: moved, renamed, deleted, added back; All stays first (D354)', async fixtures => {
   const { screen } = fixtures
   await resetAliceBuiltinFolders()
   try {

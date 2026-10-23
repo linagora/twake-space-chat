@@ -175,7 +175,7 @@ export function RoomList(): ReactElement {
   )
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
   // « All », then the folders, built-in or not, one chip each, in their
-  // order (D238, D348, Dxxx)
+  // order (D238, D348, D354)
   const { folders, remove: removeFolder } = useFolders()
   const [folderToDelete, setFolderToDelete] = useState<ChatFolder>()
   const [isFolderDeleted, setIsFolderDeleted] = useState(false)

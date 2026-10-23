@@ -46,7 +46,7 @@ import { useI18n } from './useI18n'
  * its emoji, the kinds of chats it takes in by itself, its colour, then the
  * chats, ticked when in it. A ticked chat not of those kinds is picked by
  * its `u.<name>` tag (D237); an unticked one of those kinds is excluded.
- * A built-in filter (Dxxx) keeps its rule: its name, emoji and colour only.
+ * A built-in filter (D354) keeps its rule: its name, emoji and colour only.
  */
 export function FolderPage({
   entries,

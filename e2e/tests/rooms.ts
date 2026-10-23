@@ -1486,7 +1486,7 @@ export async function aliceFilesLowPriority(roomId: string): Promise<void> {
 }
 
 /**
- * Alice's built-in folders back as they were (Dxxx): their entries out of
+ * Alice's built-in folders back as they were (D354): their entries out of
  * `app.twake.chat.folders`, her own folders kept. A test that hides one
  * would leave the other tests without its chip.
  */

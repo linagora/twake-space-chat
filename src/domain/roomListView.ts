@@ -11,7 +11,7 @@ export type RoomListView =
 
 export const FOLDER_VIEW = 'folder:'
 
-/** The chip of a folder: a built-in keeps its own (Dxxx). */
+/** The chip of a folder: a built-in keeps its own (D354). */
 export const folderView = (folder: Folder): RoomListView =>
   folder.builtin ?? `${FOLDER_VIEW}${folder.name}`
 

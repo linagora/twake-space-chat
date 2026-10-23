@@ -8,7 +8,7 @@ import { folderView } from '@/domain/roomListView'
 import { useChatApp } from './chatAppContext'
 import { foldersQuery, roomListQuery } from './queries'
 
-/** The name of a built-in folder while the user gave it none (Dxxx). */
+/** The name of a built-in folder while the user gave it none (D354). */
 export const BUILTIN_LABELS: Record<BuiltinFolder, string> = {
   unread: 'rooms.viewUnread',
   broadcasts: 'rooms.viewBroadcasts',
@@ -44,7 +44,7 @@ export function useFolders(): {
   save: (next: readonly Folder[]) => Promise<Result<string>>
   /**
    * Takes its tag off its rooms (they stay) and drops it from the list; a
-   * built-in is hidden (Dxxx).
+   * built-in is hidden (D354).
    */
   remove: (folder: Folder) => Promise<Result<string>>
 } {

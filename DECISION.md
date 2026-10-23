@@ -6220,7 +6220,7 @@ selector in the common groups block ».
   change in « Assign roles » and « Permissions » of Edit (D236). The profile
   shows the role read only.
 
-## Dxxx. The built-in filters are folders: ordered, renamed, deleted; « All » stays first (asked by Clément, 2026-10-23; updates D348, D187, D109)
+## D354. The built-in filters are folders: ordered, renamed, deleted; « All » stays first (asked by Clément, 2026-10-23; updates D348, D187, D109)
 
 Clément, on Settings › Folders: « cette page dossier devrait permettre de
 trier, modifier, supprimer ceux par défaut autre que "Tout" ». As in Telegram,

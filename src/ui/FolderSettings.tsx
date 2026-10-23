@@ -48,7 +48,7 @@ const FROM_SETTINGS = { state: { from: '/settings/folders' } }
 
 /**
  * Settings › Folders (Telegram « Chat folders », D348): the folders in their
- * order, the built-in filters among them (Dxxx), each to its page; a new
+ * order, the built-in filters among them (D354), each to its page; a new
  * one; drag or the menu to reorder; delete; one recommended folder per kind
  * of chat, and the built-ins deleted. « All » is no folder: always first.
  */
