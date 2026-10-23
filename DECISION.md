@@ -5941,7 +5941,7 @@ Feedback: « New group chat » makes a room that the list then shows under
   (fr « Groupes à rejoindre », in place of the mixed « Channels à
   rejoindre »).
 - The rooms of a space stay its channels (« Channels of the space »); its
-  button « New channel » became « New group chat » (Dxxx below).
+  button « New channel » became « New group chat » (D368 below).
 
 ## D338. An upgraded room leads back to the history of the old one (asked by Clément, 2026-10-23, Quentin's issue #462; completes D223)
 
@@ -6488,7 +6488,7 @@ autoplay setting.
   other items, not the blue square `Ai`.
 - Feedback: Bob could not find how to add his assistant to a group.
 
-## Dxxx — Settings spacing: left-rooms rows, one language label, room order a section (2026-10-23)
+## D368. Settings spacing: left-rooms rows, one language label, room order a section (2026-10-23)
 
 - The rows of the left rooms (D76) have 8 px above and below, so the buttons of two rows no longer touch; the buttons stay the twake-mui ones (`outlined`, `small`, no `sx`).
 - The Language field has no floating label: the section title names it (`aria-label` keeps the accessible name).
