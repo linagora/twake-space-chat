@@ -140,3 +140,42 @@ test('inline code shows as a chip in the field, without its backticks, as in Sla
   )
   expect(sent).toBe(styles[2])
 })
+
+test('a chip does not make the line taller, and the code card has room around it', async fixtures => {
+  const { screen } = fixtures
+  const name = `Chip height ${String(Date.now())}`
+  await createRoom(name, 'height')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const input = screen.getByTestId('composer-input')
+  await input.click()
+  await screen.getByTestId('composer-formatting-toggle').click()
+  await input.pressSequentially('qwqdqwdwq')
+  const height = async (): Promise<number> =>
+    (await input.boundingBox())?.height ?? 0
+  const plain = await height()
+  await input.press('Shift+Home')
+  await screen.getByTestId('format-code').click()
+  await expect(input.getByRole('code')).toHaveText('qwqdqwdwq')
+  expect(await height()).toBeLessThan(plain + 2)
+  await screen.getByTestId('format-code').click()
+  await expect(input.getByRole('code')).toHaveCount(0)
+  expect(await height()).toBe(plain)
+
+  // The card keeps 8 px from the edges of the field and 12 px before its text
+  await screen.getByTestId('format-code_block').click()
+  const code = screen.getByTestId('composer-code')
+  await code.pressSequentially('dwwdw')
+  const gaps = await fixtures.browser.evaluate(() => {
+    const card = document.querySelector('[data-testid="composer-code-card"]')
+    const area = card?.querySelector('textarea')
+    const rect = card?.getBoundingClientRect()
+    const text = area?.getBoundingClientRect()
+    return [
+      text && rect ? text.left - rect.left : 0,
+      card ? Number.parseFloat(getComputedStyle(card).marginTop) : 0
+    ]
+  })
+  expect(gaps[0]).toBeGreaterThanOrEqual(16)
+  expect(gaps[1]).toBe(8)
+})
