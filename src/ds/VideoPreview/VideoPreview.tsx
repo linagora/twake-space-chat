@@ -47,10 +47,13 @@ export function VideoPreview({
 }: VideoPreviewProps): ReactElement {
   const video = useRef<HTMLVideoElement>(null)
   const box = useRef<HTMLDivElement>(null)
+  // The frame shown when the player left the message, kept in its place
+  const poster = useRef<HTMLCanvasElement>(null)
   const [size, setSize] = useState<Size>('inline')
   // Where closing the compact, expanded or full player goes back to
   const [previous, setPrevious] = useState<Size>('inline')
   const goTo = (next: Size): void => {
+    if (size === 'inline') drawPoster(video.current, poster.current)
     if (next === 'inline' || next === 'compact') setPrevious('inline')
     else setPrevious(size)
     setSize(next)
@@ -200,7 +203,27 @@ export function VideoPreview({
       }}
     >
       {/* Its place in the message stays while the player is out of it */}
-      <Box sx={{ aspectRatio: `${String(width)} / ${String(height)}` }}>
+      <Box
+        sx={{
+          position: 'relative',
+          aspectRatio: `${String(width)} / ${String(height)}`
+        }}
+      >
+        <Box
+          component="canvas"
+          ref={poster}
+          aria-hidden
+          data-testid="video-poster"
+          sx={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            objectFit: 'contain',
+            bgcolor: 'common.black',
+            visibility: isInline ? 'hidden' : 'visible'
+          }}
+        />
         {size === 'expanded' ? (
           <Box
             data-testid="video-backdrop"
@@ -328,4 +351,15 @@ export function VideoPreview({
       ) : null}
     </Box>
   )
+}
+
+/** The frame the video shows now, drawn on the canvas; nothing before it has one. */
+function drawPoster(
+  video: HTMLVideoElement | null,
+  canvas: HTMLCanvasElement | null
+): void {
+  if (!video || !canvas || video.videoWidth === 0) return
+  canvas.width = video.videoWidth
+  canvas.height = video.videoHeight
+  canvas.getContext('2d')?.drawImage(video, 0, 0)
 }

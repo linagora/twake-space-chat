@@ -5968,6 +5968,19 @@ Twake Drive's picker offers a shared drive as its shortcut, a `.url` file
   says « Shortcuts can't be sent as files; use « Send a link » » (D200).
 - The card of a Drive file waits for its mockup.
 
+## D340. Create and the folder pages take the whole width of the main view (asked by Clément, 2026-10-23; updates D326)
+
+- The Create page, its steps (new group, feed, space, broadcast) and
+  « Create folder » / « Edit folder » fill the whole main view beside the
+  room list, with the usual padding of a page: no longer a column 610 px
+  wide in its centre (`ds/MainColumn`). Feedback: « ça devrait prendre
+  toute la page, pas juste en colonne au milieu ».
+- The settings keep their 610 px blocks (D304).
+
+## D341. The message keeps the frame of its video while it plays elsewhere (asked by Bob, 2026-10-23; updates D300)
+
+When the video of a message becomes the compact, expanded or full-screen player, its place in the message shows the frame it left on (drawn once on a canvas, never a second `<video>`), not an empty box. Back in the message, the video covers it again.
+
 ## Dxxx. Every personalisation choice applies to every screen and component (asked by Clément and Bob, 2026-10-23; updates D328, D321, D250)
 
 - Source: Clément, 2026-10-23: the « Add people » step and the Contacts page
