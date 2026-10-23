@@ -4,7 +4,7 @@ import { type OwnProfile } from '@/application/ports/OwnProfile'
 import { makeSaveOwnProfile } from './ownProfile'
 
 describe('saveOwnProfile', () => {
-  it('refuses a name past 100 characters without saving it (Dxxx)', async () => {
+  it('refuses a name past 100 characters without saving it (D351)', async () => {
     const saved: unknown[] = []
     const ownProfile: OwnProfile = {
       fetchEditable: () => Promise.resolve({ name: true, avatar: true }),

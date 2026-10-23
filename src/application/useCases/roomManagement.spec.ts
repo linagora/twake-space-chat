@@ -95,7 +95,7 @@ describe('createRoom', () => {
     })
   })
 
-  it('refuses a name past 100 characters (Dxxx)', async () => {
+  it('refuses a name past 100 characters (D351)', async () => {
     const deps = setup()
 
     const result = await makeCreateRoom(deps)(

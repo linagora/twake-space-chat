@@ -17,7 +17,7 @@ export type SaveOwnProfile = (
 
 /**
  * The user changes their name and picture (D239); never tracks them. A name
- * past `MAX_NAME_LENGTH` is refused (Dxxx).
+ * past `MAX_NAME_LENGTH` is refused (D351).
  */
 export function makeSaveOwnProfile(deps: {
   ownProfile: OwnProfile

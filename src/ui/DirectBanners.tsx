@@ -36,7 +36,7 @@ export function AddContactBanner({
   const [isAdded, setIsAdded] = useState(false)
   const add = useMutation({
     mutationFn: () =>
-      // Their Matrix name may be longer than a name typed here (Dxxx)
+      // Their Matrix name may be longer than a name typed here (D351)
       app.contacts.addContact?.(
         { userId, displayName: name.trim().slice(0, MAX_NAME_LENGTH) },
         'pointer'

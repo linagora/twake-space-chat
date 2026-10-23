@@ -197,7 +197,7 @@ export function ProfilePanel({
         ? (app.contacts.removeContact?.(contactId, 'pointer') ??
           Promise.resolve(null))
         : (app.contacts.addContact?.(
-            // Their Matrix name may be longer than a name typed here (Dxxx)
+            // Their Matrix name may be longer than a name typed here (D351)
             { userId, displayName: name.trim().slice(0, MAX_NAME_LENGTH) },
             'pointer'
           ) ?? Promise.resolve(null)),

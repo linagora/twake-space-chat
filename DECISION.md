@@ -6163,7 +6163,7 @@ doesn't work; can we move color picker to the edit mode ».
   `app.twake.chat.page_style`, which ToM reads as `--accent` of the page
   (read at most once a minute). A colour picked before, outside the
   palette, is kept and shows no dot ticked.
-## Dxxx. Names stop at 100 characters (asked by Bob, 2026-10-23)
+## D351. Names stop at 100 characters (asked by Bob, 2026-10-23)
 
 - Every name the user types takes 100 characters at most (`MAX_NAME_LENGTH`
   of `domain/text.ts`): their own name, a contact (new, renamed), a group,

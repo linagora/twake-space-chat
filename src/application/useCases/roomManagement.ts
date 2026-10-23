@@ -32,7 +32,7 @@ interface Deps {
 
 export type CreateRoomError =
   | 'empty_name'
-  /** Longer than `MAX_NAME_LENGTH` (Dxxx). */
+  /** Longer than `MAX_NAME_LENGTH` (D351). */
   | 'name_too_long'
   /** The address of an open Broadcast (D90): letters, digits and dashes. */
   | 'invalid_address'

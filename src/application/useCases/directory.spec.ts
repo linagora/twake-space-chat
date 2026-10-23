@@ -139,7 +139,7 @@ describe('updateContact', () => {
     expect(analytics.events.at(-1)?.name).toBe('contact_updated')
   })
 
-  it('refuses a name past 100 characters, added or renamed (Dxxx)', async () => {
+  it('refuses a name past 100 characters, added or renamed (D351)', async () => {
     const directory = new InMemoryDirectory({})
     const analytics = new InMemoryAnalytics()
     const person = { userId: BOB.userId, displayName: 'x'.repeat(101) }

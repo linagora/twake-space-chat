@@ -92,7 +92,7 @@ export function makeFetchPerson(deps: { directory: Directory }): FetchPerson {
   return userId => deps.directory.fetchContact(userId)
 }
 
-/** `name_too_long`: past `MAX_NAME_LENGTH` (Dxxx). */
+/** `name_too_long`: past `MAX_NAME_LENGTH` (D351). */
 export type ContactNameError = SaveContactError | 'name_too_long'
 
 export type AddContact = (
