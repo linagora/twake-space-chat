@@ -259,7 +259,7 @@
       "reads": "This conversation is encrypted end to end. Your assistant would become one of its members: it would read the messages sent once it is in, to propose actions to you alone, such as a meeting. It never writes here.",
       "visible": "The other members see it among the members, and any of you can remove it at any time.",
       "consent": "The other members decide first: the assistant comes in only once each of them accepts, and never if one refuses.",
-      "alternative": "Without it, « %{action} » in the menu of a message sends only that message to your assistant.",
+      "alternative": "Without it, “%{action}” in the menu of a message sends only that message to your assistant.",
       "invite": "Ask for their agreement"
     },
     "assistantConsent": {
@@ -429,7 +429,7 @@
     "person": "Person (name or @id:server)",
     "name": "Name",
     "topic": "Description",
-    "public": "Public: anyone on the server finds it in Spotchat and may join",
+    "public": "Anyone on this server can find and join it.",
     "inSpace": "In the space",
     "noSpace": "None",
     "submit": "Create",
@@ -898,7 +898,7 @@
     "move": "Move",
     "open": "Open",
     "close": "Close",
-    "create": "Create the channel « %{name} »"
+    "create": "Create the channel “%{name}”"
   },
   "format": {
     "toolbar": "Formatting",
@@ -985,7 +985,7 @@
     "attach": "Attach",
     "link": "Send a link",
     "failed": "Twake Drive could not be opened, or gave no file. Try again.",
-    "shortcuts": "Shortcuts can’t be sent as files; use « Send a link »."
+    "shortcuts": "Shortcuts can’t be sent as files; use “Send a link”."
   },
   "scribe": {
     "label": "Scribe",
@@ -1112,7 +1112,7 @@
     "connection_failed": "The server cannot be reached, check your connection.",
     "not_an_image": "This file is not an image.",
     "not_encrypted": "This conversation is not encrypted.",
-    "unknown_command": "This command does not exist. Start with « // » to send a text that starts with « / ».",
+    "unknown_command": "This command does not exist. Start with “//” to send a text that starts with “/”.",
     "address_taken": "this address is taken",
     "invalid_color": "this colour is not valid",
     "reauthentication_failed": "Your identity was not confirmed: the sign-in window was closed or blocked. Try again and allow the window."

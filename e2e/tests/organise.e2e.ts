@@ -386,3 +386,20 @@ test('Spotchat lists a message sent from this device once, even after a reload',
   })
   await findOnce()
 })
+
+// The app says what is missing in the language of the app, never the bubble
+// of the browser; a feed's public switch never names Spotchat (QA audit)
+test('an empty name is said under the field of a new feed', async fixtures => {
+  const { screen } = fixtures
+  await signIn(fixtures)
+  await screen.getByTestId('create-room').click()
+  await screen.getByTestId('create-feed').click()
+  await expect(screen.getByText(/Spotchat/)).toHaveCount(0)
+
+  await screen.getByTestId('create-submit').click()
+
+  await expect(screen.getByText('Give it a name.')).toBeVisible({
+    timeout: 10_000
+  })
+  await expect(screen.getByTestId('create-name')).toBeFocused()
+})
