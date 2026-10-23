@@ -5,6 +5,7 @@ import {
   inferMimeType,
   isPlayableAudio,
   isPreviewable,
+  isViewablePdf,
   MAX_PREVIEW_BYTES,
   MAX_VIDEO_PREVIEW_BYTES,
   type Attachment
@@ -115,5 +116,27 @@ describe('isPreviewable, size of a video', () => {
     expect(isPreviewable({ ...video, size: MAX_VIDEO_PREVIEW_BYTES + 1 })).toBe(
       false
     )
+  })
+})
+
+describe('isViewablePdf', () => {
+  const pdf = {
+    ...makeAttachment('file', 'Report.PDF'),
+    mimeType: 'application/octet-stream'
+  }
+
+  it('opens a PDF, by its type or its name, where the browser shows one', () => {
+    expect(isViewablePdf(pdf, true)).toBe(true)
+    expect(
+      isViewablePdf(
+        { ...pdf, name: 'report', mimeType: 'application/pdf; x=1' },
+        true
+      )
+    ).toBe(true)
+  })
+
+  it('downloads it where the browser cannot (phones), and any other file', () => {
+    expect(isViewablePdf(pdf, false)).toBe(false)
+    expect(isViewablePdf(makeAttachment('file', 'notes.txt'), true)).toBe(false)
   })
 })

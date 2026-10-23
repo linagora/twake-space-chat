@@ -544,8 +544,7 @@
     "private": "Espace privé",
     "invite": "Inviter des personnes",
     "channels": "Canaux de l’espace",
-    "markRead": "Tout marquer comme lu",
-    "newChannel": "Nouveau canal"
+    "markRead": "Tout marquer comme lu"
   },
   "session": {
     "otherTabTitle": "Ouvert dans un autre onglet",
