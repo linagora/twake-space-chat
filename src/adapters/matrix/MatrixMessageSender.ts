@@ -370,11 +370,24 @@ export class MatrixMessageSender implements MessageSender {
     }: Omit<OutgoingMessageOptions, 'replyToId'> = {}
   ): Promise<Result<SendMessageError>> {
     // The SDK adds the m.thread relation (with its reply fallback)
-    return this.#send(roomId, () =>
-      this.#client.sendMessage(roomId, threadId, {
-        ...buildTextContent(text, mentions, isEmote),
-        ...(command ? buildCommandContent(text, command) : {})
-      } as never)
-    )
+    const txnId = this.#client.makeTxnId()
+    return this.#send(roomId, () => {
+      const sent = this.#client.sendMessage(
+        roomId,
+        threadId,
+        {
+          ...buildTextContent(text, mentions, isEmote),
+          ...(command ? buildCommandContent(text, command) : {})
+        } as never,
+        txnId
+      )
+      // The SDK puts the echo of a reply in no timeline (only the room's
+      // pending list, which it keeps empty here): the thread shows it from
+      // now on, not once the server answered
+      const room = this.#client.getRoom(roomId)
+      const echo = room?.getEventForTxnId(txnId)
+      if (echo) room?.getThread(threadId)?.addEvent(echo, false)
+      return sent
+    })
   }
 }
