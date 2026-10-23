@@ -1,4 +1,10 @@
-import { pressAnswer, readNewPoll, tallyPoll, type PollResponse } from './poll'
+import {
+  MAX_POLL_TEXT_LENGTH,
+  pressAnswer,
+  readNewPoll,
+  tallyPoll,
+  type PollResponse
+} from './poll'
 
 const POLL = {
   answers: [
@@ -91,5 +97,13 @@ describe('readNewPoll', () => {
   it('refuses a poll without a question or with fewer than two answers', () => {
     expect(readNewPoll('  ', ['A', 'B'])).toBeNull()
     expect(readNewPoll('Lunch?', ['Pizza', ' '])).toBeNull()
+  })
+
+  it('refuses a question or an answer longer than 150 characters', () => {
+    const long = 'a'.repeat(MAX_POLL_TEXT_LENGTH + 1)
+    const max = 'a'.repeat(MAX_POLL_TEXT_LENGTH)
+    expect(readNewPoll(long, ['A', 'B'])).toBeNull()
+    expect(readNewPoll('Lunch?', ['A', long])).toBeNull()
+    expect(readNewPoll(max, ['A', ` ${max} `])).not.toBeNull()
   })
 })

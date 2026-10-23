@@ -1,12 +1,8 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 
-import { Cross, Icon, Send } from '@linagora/twake-icons'
-import { Typography } from '@linagora/twake-mui'
-
 import { computeWaveform, MAX_VOICE_MS } from '@/domain/attachment'
 import { formatDuration } from '@/domain/format'
-import { IconAction } from '@/ds/IconAction/IconAction'
-import { Stack } from '@/ds/Stack/Stack'
+import { RecordingBar } from '@/ds/Composer/RecordingBar'
 
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
@@ -227,38 +223,18 @@ export function useVoiceMessage(
 
   const recorder =
     startedAt === null ? null : (
-      <Stack
-        direction="row"
-        align="center"
-        gap={1}
-        paddingX={3}
-        paddingY={2}
-        data-testid="voice-recorder"
-      >
-        <IconAction
-          label={t('voice.cancel')}
-          data-testid="voice-cancel"
-          onClick={cancel}
-        >
-          <Icon icon={Cross} />
-        </IconAction>
-        <Stack grow>
-          <Typography variant="body2" data-testid="voice-elapsed">
-            {t('voice.recording', {
-              time: formatDuration(Math.max(0, now - startedAt))
-            })}
-          </Typography>
-        </Stack>
-        <IconAction
-          label={t('voice.send')}
-          data-testid="voice-send"
-          onClick={() => {
-            void send(false)
-          }}
-        >
-          <Icon icon={Send} />
-        </IconAction>
-      </Stack>
+      <RecordingBar
+        time={t('voice.recording', {
+          time: formatDuration(Math.max(0, now - startedAt))
+        })}
+        cancelLabel={t('voice.cancel')}
+        sendLabel={t('common.send')}
+        sendTooltip={t('voice.send')}
+        onCancel={cancel}
+        onSend={() => {
+          void send(false)
+        }}
+      />
     )
 
   return {
