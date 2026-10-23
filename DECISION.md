@@ -5968,10 +5968,15 @@ Twake Drive's picker offers a shared drive as its shortcut, a `.url` file
   says « Shortcuts can't be sent as files; use « Send a link » » (D200).
 - The card of a Drive file waits for its mockup.
 
-## Dxxx. The rows of people follow the Compact density, grey details, « Next » at its own width (asked by Clément and Bob, 2026-10-23; updates D328, D321, D250)
+## Dxxx. Every personalisation choice applies to every screen and component (asked by Clément and Bob, 2026-10-23; updates D328, D321, D250)
 
-- Source: Clément, 2026-10-23: the « Add people » step stayed large in
-  Compact; the sizes must follow the personalisation, in shared components.
+- Source: Clément, 2026-10-23: the « Add people » step and the Contacts page
+  stayed large in Compact; « every personalisation choice applies to every
+  screen, every page, every component », through shared components.
+- Rule: a list, a row or a card reads the density of `ds/Density`
+  (`useDense`) and the avatar sizes of the room list (`roomAvatarSize`);
+  a time reads the clock of the settings (`formatTime` with its `clock`).
+  This reverses « Dialogs keep their spacing » of D328.
   Bob, 2026-10-23: the details of some people were blue; « Next » took the
   whole width.
 - `ui/ContactRow`, the one row of a person (Contacts tab, Create page,
@@ -5983,6 +5988,11 @@ Twake Drive's picker offers a shared drive as its shortcut, a `.url` file
   56 px avatar of D321 goes. `ds/ListRows` drops the line between rows in
   Compact, as the room list. The members and the roles of a room take the
   same avatar sizes.
+- Also read the density now: the members (and banned) and the roles of a
+  room, the archives, the follow requests of a Broadcast, the rooms of a
+  folder, the forward dialog (MUI `dense` and the room list avatars), the
+  Activity rows (avatar) and the links of the info (`ds/LinkRow`). The
+  Activity times follow the 12/24-hour clock.
 - The blue of « Online » colours the presence only: the id and the e-mail
   of someone online stay grey.
 - `ds/PillButton` (« Next », « Create »): the contained button at its own

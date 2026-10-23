@@ -13,8 +13,10 @@ import {
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { normalizeForSearch } from '@/domain/search'
+import { useDense } from '@/ds/Density/Density'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
+import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { SearchField } from '@/ds/SearchField/SearchField'
 import { Stack } from '@/ds/Stack/Stack'
 
@@ -44,6 +46,7 @@ export function FolderPage({
   onClose: () => void
 }): ReactElement {
   const { t } = useI18n()
+  const isDense = useDense()
   const { app } = useChatApp()
   const [name, setName] = useState(editing ?? '')
   const [picked, setPicked] = useState<ReadonlySet<string>>(
@@ -154,7 +157,7 @@ export function FolderPage({
         </Typography>
       </Stack>
       <Stack grow scroll>
-        <List data-testid="folder-rooms">
+        <List dense={isDense} data-testid="folder-rooms">
           {choices.map(entry => (
             <ListItem key={entry.room.id} disablePadding divider>
               <Stack
@@ -170,7 +173,7 @@ export function FolderPage({
                 <PersonAvatar
                   name={entry.room.name}
                   mxcUrl={entry.room.avatarUrl ?? null}
-                  size={40}
+                  size={roomAvatarSize(0, isDense)}
                 />
                 <Stack grow>
                   <Typography variant="body1" noWrap>

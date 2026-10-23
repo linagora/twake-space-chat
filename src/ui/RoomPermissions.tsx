@@ -230,7 +230,7 @@ export function RoomPermissions({
           {problem}
         </Alert>
       ) : null}
-      <List>
+      <List dense={isDense}>
         {shown.map(member => (
           <ListItem key={member.userId} divider data-testid="permission-row">
             <Stack direction="row" align="center" gap={2} grow>

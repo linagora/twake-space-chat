@@ -140,7 +140,7 @@ export function RoomMembers({
           {problem}
         </Alert>
       ) : null}
-      <List>
+      <List dense={isDense}>
         {permissions?.canInvite ? (
           <ListItem disablePadding divider>
             <ListItemButton
@@ -219,7 +219,7 @@ export function RoomMembers({
               {t('members.banned')}
             </Typography>
           </Stack>
-          <List>
+          <List dense={isDense}>
             {banned.map(member => (
               <ListItem
                 key={member.userId}
