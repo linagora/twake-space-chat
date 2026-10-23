@@ -2,7 +2,7 @@
 // list beside it, and back returns to the room (D326, reverses D232); the
 // contacts are the rows of the Contacts tab, and the list has no « Browse
 // public groups ». The page takes the whole width of the main view (D340);
-// the fields of a form a centred column of 680 px (Dxxx).
+// the fields of a form a centred column of 680 px (D361).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -64,7 +64,7 @@ test('a group is created in the main view, the room list beside it', async fixtu
   await screen.getByTestId('create-group-next').click()
   await expect(screen.getByTestId('create-name')).toBeVisible()
   // The page still fills the main view; its fields and button are a column
-  // of 680 px in its centre, the button at the right edge of it (Dxxx)
+  // of 680 px in its centre, the button at the right edge of it (D361)
   const form = await fixtures.browser.evaluate(() => {
     const box = (id: string): DOMRect =>
       document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect()

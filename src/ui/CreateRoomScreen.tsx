@@ -298,7 +298,7 @@ export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
         >
           <Stack grow scroll>
             {/* The fields in a column of 680 px; the people of a direct
-                message are a list, the whole width (Dxxx) */}
+                message are a list, the whole width (D361) */}
             <Column>
               <Stack gap={2} padding={2}>
                 {kind === 'direct' ? (

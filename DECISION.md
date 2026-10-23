@@ -6380,7 +6380,7 @@ a colour of the room in Chat, where every room looks the same.
   page shows them. Lighter colours need ToM to draw dark text on them first.
   The folders keep the whole palette (`ColorDots` takes a `palette`).
 - A colour picked before outside these dots is kept and shows no dot ticked.
-## Dxxx. The fields of a form in a centred column of 680 px (asked by Swann, decided by Clément, 2026-10-23; updates D340)
+## D361. The fields of a form in a centred column of 680 px (asked by Swann, decided by Clément, 2026-10-23; updates D340)
 
 - Feedback (Swann): on a large screen « New broadcast » ran its fields and
   its button across the whole main view, and the eye travelled from one edge
