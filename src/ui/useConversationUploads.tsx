@@ -90,7 +90,16 @@ export function useConversationUploads({
       return result
     })
   }
-  const drive = useDrivePicker(roomId, attach, sendLinks, isReady)
+  const drive = useDrivePicker(
+    roomId,
+    (files, shortcuts) => {
+      attach(files)
+      // After the send, which clears the problem shown
+      if (shortcuts > 0) report(t('drive.shortcuts'))
+    },
+    sendLinks,
+    isReady
+  )
   // A file or a GIF going out: they share the progress bar
   const upload = attachments.isSending
     ? attachments

@@ -983,7 +983,8 @@
     "open": "Thêm từ Twake Drive",
     "attach": "Đính kèm",
     "link": "Gửi liên kết",
-    "failed": "Không thể mở Twake Drive hoặc không nhận được tệp. Hãy thử lại."
+    "failed": "Không thể mở Twake Drive hoặc không nhận được tệp. Hãy thử lại.",
+    "shortcuts": "Không thể gửi lối tắt dưới dạng tệp; hãy dùng « Gửi liên kết »."
   },
   "scribe": {
     "label": "Scribe",

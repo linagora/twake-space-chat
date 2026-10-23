@@ -983,7 +983,8 @@
     "open": "Aus Twake Drive hinzufügen",
     "attach": "Anhängen",
     "link": "Link senden",
-    "failed": "Twake Drive konnte nicht geöffnet werden oder hat keine Datei geliefert. Versuchen Sie es erneut."
+    "failed": "Twake Drive konnte nicht geöffnet werden oder hat keine Datei geliefert. Versuchen Sie es erneut.",
+    "shortcuts": "Verknüpfungen können nicht als Dateien gesendet werden; verwenden Sie « Link senden »."
   },
   "scribe": {
     "label": "Scribe",

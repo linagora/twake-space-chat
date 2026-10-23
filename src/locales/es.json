@@ -983,7 +983,8 @@
     "open": "Añadir desde Twake Drive",
     "attach": "Adjuntar",
     "link": "Enviar el enlace",
-    "failed": "No se pudo abrir Twake Drive o no devolvió ningún archivo. Inténtalo de nuevo."
+    "failed": "No se pudo abrir Twake Drive o no devolvió ningún archivo. Inténtalo de nuevo.",
+    "shortcuts": "Los accesos directos no se pueden enviar como archivos; usa « Enviar el enlace »."
   },
   "scribe": {
     "label": "Scribe",

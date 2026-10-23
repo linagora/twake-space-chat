@@ -21,6 +21,18 @@ interface FilePickerEntry {
 }
 
 /**
+ * A Cozy shortcut (`class: "shortcut"`, a `.url` file), as Drive's picker
+ * offers a shared drive (linagora/twake-drive#4297): its bytes are a link,
+ * never a file to send (#245).
+ */
+export function isShortcut(entry: FilePickerEntry): boolean {
+  return (
+    entry.mimeType === 'application/internet-shortcut' ||
+    entry.name.toLowerCase().endsWith('.url')
+  )
+}
+
+/**
  * The picker of Twake Drive, a Cozy intent (PICK io.cozy.files) shown with
  * cozy-interapp (D36). Drive takes the ID token of the Twake SSO in exchange
  * for its own token, as Twake Calendar does; the picked files come back as
@@ -106,8 +118,9 @@ export class TwakeDrivePicker implements DrivePicker {
         })
       }
     }
+    const attachable = entries.filter(entry => !isShortcut(entry))
     const files = await Promise.all(
-      entries.map(async entry => {
+      attachable.map(async entry => {
         if (!entry.downloadLink) throw new Error('no_download_link')
         const response = await fetch(entry.downloadLink)
         if (!response.ok) throw new Error(`download_${String(response.status)}`)
@@ -116,7 +129,11 @@ export class TwakeDrivePicker implements DrivePicker {
         })
       })
     )
-    return { kind: 'files', files }
+    return {
+      kind: 'files',
+      files,
+      shortcuts: entries.length - attachable.length
+    }
   }
 
   stop(): void {

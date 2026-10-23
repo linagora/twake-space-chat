@@ -19,9 +19,12 @@ export interface DriveLink {
   url: string
 }
 
-/** What the user picked: the files, downloaded, or their links. */
+/**
+ * What the user picked: the files, downloaded, or their links. The
+ * shortcuts picked (a `.url` file) are left out of the files and counted.
+ */
 export type DrivePick =
-  | { kind: 'files'; files: readonly File[] }
+  | { kind: 'files'; files: readonly File[]; shortcuts: number }
   | { kind: 'links'; links: readonly DriveLink[] }
 
 /**
