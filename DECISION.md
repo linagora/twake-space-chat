@@ -5943,7 +5943,7 @@ Feedback: « New group chat » makes a room that the list then shows under
 - The rooms of a space stay its channels (« New channel », « Channels of
   the space »).
 
-## Dxxx. An upgraded room leads back to the history of the old one (asked by Clément, 2026-10-23, Quentin's issue #462; completes D223)
+## D338. An upgraded room leads back to the history of the old one (asked by Clément, 2026-10-23, Quentin's issue #462; completes D223)
 
 Since D223 the old room leaves the list once its replacement is joined: its
 history was out of reach.
