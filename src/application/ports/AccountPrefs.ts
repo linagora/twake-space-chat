@@ -40,7 +40,7 @@ export interface AccountPrefs {
   ): Promise<Result<RoomRequestError>>
   /**
    * The folders of the user in their order, with their kinds of chats,
-   * exclusions, emoji and colour (Dxxx); the chats picked one by one are tags.
+   * exclusions, emoji and colour (D348); the chats picked one by one are tags.
    */
   fetchFolders(): Promise<readonly Folder[]>
   saveFolders(folders: readonly Folder[]): Promise<Result<RoomRequestError>>

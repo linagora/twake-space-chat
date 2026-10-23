@@ -179,7 +179,7 @@ export function RoomList(): ReactElement {
     'twake-chat.folded-sections'
   )
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
-  // The folders of the user, one chip each, in their order (D238, Dxxx)
+  // The folders of the user, one chip each, in their order (D238, D348)
   const { folders, remove: removeFolder } = useFolders()
   const [folderToDelete, setFolderToDelete] = useState<string>()
   const [isFolderDeleted, setIsFolderDeleted] = useState(false)

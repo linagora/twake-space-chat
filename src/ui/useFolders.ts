@@ -8,7 +8,7 @@ import { useChatApp } from './chatAppContext'
 import { foldersQuery, roomListQuery } from './queries'
 
 /**
- * The folders of the user in their order (Dxxx): those of the account data,
+ * The folders of the user in their order (D348): those of the account data,
  * then those only the tags of the rooms know (D237).
  */
 export function useFolders(): {

@@ -6054,7 +6054,7 @@ A message « facebook.com » showed as plain text, without link or preview.
   text.
 - Its https address is the one previewed under the message and listed in
   the Links tab (D211 still: no preview in an encrypted room).
-## Dxxx. Folders as in Telegram: Settings › Folders, kinds of chats, exclusions, colour (asked by Clément, 2026-10-23; updates D237, D308, D313, D318)
+## D348. Folders as in Telegram: Settings › Folders, kinds of chats, exclusions, colour (asked by Clément, 2026-10-23; updates D237, D308, D313, D318)
 
 A colleague, relayed by Clément: « check in Telegram logic how to create and
 situate "folder". It's very good and flexible. And you can change colours like

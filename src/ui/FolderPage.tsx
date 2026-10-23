@@ -38,7 +38,7 @@ import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
 
 /**
- * « Create folder » and « Edit folder » (D308, Telegram, Dxxx): the name and
+ * « Create folder » and « Edit folder » (D308, Telegram, D348): the name and
  * its emoji, the kinds of chats it takes in by itself, its colour, then the
  * chats, ticked when in it. A ticked chat not of those kinds is picked by
  * its `u.<name>` tag (D237); an unticked one of those kinds is excluded.
@@ -373,7 +373,7 @@ export function FolderPage({
           fullWidth
           variant="contained"
           data-testid="folder-save"
-          // A folder holds a chat picked, or a kind of chats (Dxxx)
+          // A folder holds a chat picked, or a kind of chats (D348)
           disabled={
             isSaving ||
             trimmed === '' ||

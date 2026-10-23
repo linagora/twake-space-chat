@@ -28,7 +28,7 @@ export function isInView<T extends Viewable>(
   view: RoomListView,
   selectedId: string | null,
   all: readonly T[],
-  /** The folders of the user, with their kinds and exclusions (Dxxx). */
+  /** The folders of the user, with their kinds and exclusions (D348). */
   folders: readonly Folder[] = []
 ): boolean {
   switch (view) {

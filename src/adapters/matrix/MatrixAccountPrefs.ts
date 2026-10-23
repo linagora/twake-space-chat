@@ -39,7 +39,7 @@ const AUTOPLAY_TYPE = 'app.twake.chat.autoplay'
 const SAVED_MESSAGES_TYPE = 'app.twake.chat.saved_messages'
 /** The chats the user deleted for themselves (`{ [roomId]: { before_ts } }`, D186). */
 const DELETED_CHATS_TYPE = 'app.twake.chat.deleted_chats'
-/** The folders of the user, in order: kinds, exclusions, emoji, colour (Dxxx). */
+/** The folders of the user, in order: kinds, exclusions, emoji, colour (D348). */
 const FOLDERS_TYPE = 'app.twake.chat.folders'
 /** What the user chose for threads: follow, unfollow, mute (D60). */
 const THREAD_PREFS_TYPE = 'app.twake.chat.thread_prefs'

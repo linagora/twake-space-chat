@@ -12,7 +12,7 @@ export const FOLDER_CHAT_TYPES: readonly FolderChatType[] = [
 ]
 
 /**
- * A folder of the user (D237, Dxxx). Its chats picked one by one are the
+ * A folder of the user (D237, D348). Its chats picked one by one are the
  * `u.<name>` tags of the rooms; the rest is in the account data
  * (`app.twake.chat.folders`), in the order of the list: the kinds of chats it
  * takes in, the chats kept out, an emoji and a colour.
@@ -79,7 +79,7 @@ export function writeFolders(folders: readonly Folder[]): {
 
 /**
  * The folders in their order: those of the account data, then those only
- * the tags know (a folder made before Dxxx, or by another client), by name.
+ * the tags know (a folder made before D348, or by another client), by name.
  */
 export function listFolders(
   saved: readonly Folder[],

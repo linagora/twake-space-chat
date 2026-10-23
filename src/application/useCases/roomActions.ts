@@ -94,7 +94,7 @@ export function makeSetRoomFolder(deps: {
 
 export type FetchFolders = () => Promise<readonly Folder[]>
 
-/** The folders of the user in their order, with their rules (Dxxx). */
+/** The folders of the user in their order, with their rules (D348). */
 export function makeFetchFolders(deps: {
   accountPrefs: Pick<AccountPrefs, 'fetchFolders'>
 }): FetchFolders {
@@ -108,7 +108,7 @@ export type SaveFolders = (
 
 /**
  * Saves every folder at once: their order, kinds, exclusions, emoji and
- * colour (Dxxx). The chats picked one by one stay tags (`setRoomFolder`).
+ * colour (D348). The chats picked one by one stay tags (`setRoomFolder`).
  */
 export function makeSaveFolders(deps: {
   accountPrefs: Pick<AccountPrefs, 'saveFolders'>

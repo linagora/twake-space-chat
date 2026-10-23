@@ -321,7 +321,7 @@ test('the room list header has the folder and Create actions only, rows have a 4
   await expect(screen.getByTestId('open-assistant')).toHaveCount(0)
   await expect(screen.getByTestId('activate-assistant')).toHaveCount(0)
   await expect(screen.getByTestId('recover-assistant')).toHaveCount(0)
-  // No round « Create folder » chip: folders are made in Settings (Dxxx)
+  // No round « Create folder » chip: folders are made in Settings (D348)
   await expect(screen.getByTestId('room-view-create')).toHaveCount(0)
   await expect(screen.getByTestId('create-room')).toBeVisible()
 

@@ -18,7 +18,7 @@ import { rem } from '@/ds/rem'
 export interface FilterChipOption<T extends string> {
   value: T
   label: string
-  /** A dot of this colour before the label (a folder, Dxxx). */
+  /** A dot of this colour before the label (a folder, D348). */
   color?: string
   /** The press of the right button or the menu key on the chip. */
   onContextMenu?: (anchor: HTMLElement) => void

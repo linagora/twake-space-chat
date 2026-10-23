@@ -41,7 +41,7 @@ import { useI18n } from './useI18n'
 const FROM_SETTINGS = { state: { from: '/settings/folders' } }
 
 /**
- * Settings › Folders (Telegram « Chat folders », Dxxx): the folders in their
+ * Settings › Folders (Telegram « Chat folders », D348): the folders in their
  * order, each to its page; a new one; drag or the menu to reorder; delete;
  * one recommended folder per kind of chat.
  */

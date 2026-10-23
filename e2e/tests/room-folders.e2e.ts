@@ -1,6 +1,6 @@
 // A folder of the room list (D237): a name, two chats ticked, then its chip
 // shows those two rooms alone; delete takes the chip away. Folders are made
-// in Settings › Folders (Telegram, Dxxx), which also takes kinds of chats.
+// in Settings › Folders (Telegram, D348), which also takes kinds of chats.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -36,7 +36,7 @@ test('a folder of two rooms has its chip, which filters the list (D237)', async 
     )
   )
   expect(widths).toEqual([20, 20])
-  // No round chip before « All » (Dxxx): Settings › Folders makes them
+  // No round chip before « All » (D348): Settings › Folders makes them
   await expect(screen.getByTestId('room-view-create')).toHaveCount(0)
   await fixtures.app.open('/settings/folders')
   await screen.getByTestId('folder-new').click()
@@ -89,7 +89,7 @@ test('a folder of two rooms has its chip, which filters the list (D237)', async 
   await expect(rowOf(other)).toBeVisible()
 })
 
-test('a folder takes in a kind of chats, new ones too, and keeps out the excluded (Dxxx)', async fixtures => {
+test('a folder takes in a kind of chats, new ones too, and keeps out the excluded (D348)', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   const [kept, excluded, later] = ['K', 'E', 'L'].map(
