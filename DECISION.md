@@ -5968,7 +5968,7 @@ Twake Drive's picker offers a shared drive as its shortcut, a `.url` file
   says « Shortcuts can't be sent as files; use « Send a link » » (D200).
 - The card of a Drive file waits for its mockup.
 
-## Dxxx. Create and the folder pages take the whole width of the main view (asked by Clément, 2026-10-23; updates D326)
+## D340. Create and the folder pages take the whole width of the main view (asked by Clément, 2026-10-23; updates D326)
 
 - The Create page, its steps (new group, feed, space, broadcast) and
   « Create folder » / « Edit folder » fill the whole main view beside the

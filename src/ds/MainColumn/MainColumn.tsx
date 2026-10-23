@@ -1,5 +1,5 @@
 // Local design system: a page in the main view, the whole width of it, the
-// room list beside it (Create, folders; D326, full width since Dxxx).
+// room list beside it (Create, folders; D326, full width since D340).
 import { type ReactElement, type ReactNode } from 'react'
 
 import { Box } from '@linagora/twake-mui'
