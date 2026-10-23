@@ -93,13 +93,12 @@ async function startRunning(
   // another build, whose tabs reload into this one once it is taken (D124)
   const lock =
     (await holdStoreLock(
-      credentials.homeserverUrl,
+      credentials,
       options.waitMs !== undefined
         ? { signal: AbortSignal.timeout(options.waitMs) }
         : { ifAvailable: true },
       onLost
-    )) ??
-    (await holdStoreLock(credentials.homeserverUrl, { steal: true }, onLost))
+    )) ?? (await holdStoreLock(credentials, { steal: true }, onLost))
   if (!lock) throw new Error('keys_store_unavailable')
   try {
     services = await startMatrixServices(credentials, {

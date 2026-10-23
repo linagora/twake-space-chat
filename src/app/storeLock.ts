@@ -1,15 +1,18 @@
-/**
- * The Web Lock of the keys store, page and worker alike. One owner holds
- * the keys store of a device: two Rust crypto instances on one IndexedDB
- * store corrupt it (DECISION.md D19). The lock is held until
- * `release`, or until another owner steals it: then `onLost`, and the store
- * must not be used any more. Null when another owner holds it.
- */
-export function holdStoreLock(
-  homeserverUrl: string,
+interface Held {
+  release: () => void
+}
+
+/** The account whose keys store a lock guards. */
+export interface LockedAccount {
+  homeserverUrl: string
+  userId: string
+}
+
+function holdLock(
+  name: string,
   options: LockOptions,
   onLost: () => void
-): Promise<{ release: () => void } | null> {
+): Promise<Held | null> {
   let release = (): void => undefined
   const held = new Promise<void>(resolve => {
     release = resolve
@@ -17,7 +20,7 @@ export function holdStoreLock(
   let isHeld = false
   return new Promise(resolve => {
     navigator.locks
-      .request(`twake-chat:${homeserverUrl}`, options, lock => {
+      .request(name, options, lock => {
         if (!lock) {
           resolve(null)
           return undefined
@@ -33,4 +36,52 @@ export function holdStoreLock(
         else resolve(null)
       })
   })
+}
+
+/**
+ * The Web Lock of the keys store, page and worker alike. One owner holds
+ * the keys store of a device: two Rust crypto instances on one IndexedDB
+ * store corrupt it (DECISION.md D19). The lock is held until
+ * `release`, or until another owner steals it: then `onLost`, and the store
+ * must not be used any more. Null when another owner holds it.
+ *
+ * Two locks, taken in this order: the one of the homeserver, which builds
+ * before multi-account hold alone, and the one of the account, which the
+ * next ones will hold alone so that two accounts of one homeserver run
+ * side by side (docs/multi-account-plan.md, Phase 1). While builds of both
+ * kinds may run at once, holding both keeps each of them out of the other's
+ * store.
+ */
+export async function holdStoreLock(
+  account: LockedAccount,
+  options: LockOptions,
+  onLost: () => void
+): Promise<Held | null> {
+  let isLost = false
+  const lose = (): void => {
+    if (isLost) return
+    isLost = true
+    onLost()
+  }
+  const ofServer = await holdLock(
+    `twake-chat:${account.homeserverUrl}`,
+    options,
+    lose
+  )
+  if (!ofServer) return null
+  const ofAccount = await holdLock(
+    `twake-chat:${account.userId}`,
+    options,
+    lose
+  )
+  if (!ofAccount) {
+    ofServer.release()
+    return null
+  }
+  return {
+    release: () => {
+      ofAccount.release()
+      ofServer.release()
+    }
+  }
 }

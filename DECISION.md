@@ -6487,3 +6487,25 @@ autoplay setting.
   the same outlined assistant icon of `@linagora/twake-icons`, grey as the
   other items, not the blue square `Ai`.
 - Feedback: Bob could not find how to add his assistant to a group.
+
+## Dxxx. Several Matrix accounts at once, any homeserver (asked by Clément, 2026-10-23; updates D19, D72, D124, D131; reverses « Not in v1 » of the implementation plan)
+
+- Twake Chat holds up to 5 Matrix accounts at once, on one homeserver or
+  several, each signed in by the login its homeserver offers (`/login`
+  flows of the spec: SSO with the providers of the server, password when
+  offered; the OAuth 2.0 API of spec v1.15 last). The plan, in phases, is
+  `docs/multi-account-plan.md`.
+- An account is its user id: every store, lock and key of an account
+  derives from it. No account is privileged: each gets the Twake services
+  its own homeserver declares in its well-known. The first signed in is the
+  default one. The services of the deployment (workplace bar, Drive, Mail,
+  `ANALYTICS_URL`, GIF proxy) go only to the account of the Twake SSO of the
+  deployment; another account never sends them its token.
+- One account on screen at a time, a switcher in the account menu; the
+  others keep syncing, ringing and notifying. One call per device across
+  accounts. No account in the URL.
+- Phase 1 (this entry): the lock of the keys store (D19) is two Web Locks,
+  `twake-chat:<homeserver>` then `twake-chat:<user id>`, taken and stolen
+  together (D124). A build of before holds the first alone, the builds of
+  multi-account will hold the second alone; while both kinds may run during
+  a rollout, holding both keeps each out of the other's store.

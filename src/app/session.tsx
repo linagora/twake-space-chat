@@ -105,13 +105,13 @@ const EMBED_LOCK_WAIT_MS = 5_000
  * this one took over. True when this tab holds it.
  */
 async function holdTabLock(
-  homeserverUrl: string,
+  credentials: MatrixCredentials,
   steal: boolean
 ): Promise<boolean> {
   // ponytail: browsers without Web Locks (none supported today) share the store
   if (!('locks' in navigator)) return true
   const lock = await holdStoreLock(
-    homeserverUrl,
+    credentials,
     steal
       ? { steal: true }
       : isEmbedded()
@@ -197,7 +197,7 @@ async function startOwnedSessionOnce(
     })
     return startSession(config, started, shared.services, services)
   }
-  const isOwner = await holdTabLock(config.homeserverUrl, steal)
+  const isOwner = await holdTabLock(credentials, steal)
   if (!isOwner) return { status: 'other-tab' }
   // The client of the page, loaded only where no shared worker runs it
   const { openDeviceSearchIndex, startMatrixServices } =
