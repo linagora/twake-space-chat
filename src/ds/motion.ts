@@ -2,6 +2,8 @@
 // shows up now and then (a side pane, a banner) arrives instead of popping
 // in; what is used all day stays instant. `transform` and `opacity` only,
 // under 300 ms. « Reduce motion » cuts all of it (src/app/theme.ts).
+import { useState } from 'react'
+
 import { keyframes } from '@linagora/twake-mui'
 
 /** Starts fast, settles softly: what answers the user. */
@@ -20,3 +22,15 @@ export const arriving = (
 ): object => ({
   animation: `${keyframes({ from: { opacity: 0, transform } })} ${String(ms)}ms ${ease} both`
 })
+
+/**
+ * Whether `value` changed since the element was drawn: a change of state
+ * arrives, the element drawn with its room (or scrolled back into view)
+ * does not move.
+ */
+export function useHasChanged(value: unknown): boolean {
+  const [first] = useState(value)
+  const [hasChanged, setHasChanged] = useState(false)
+  if (!hasChanged && value !== first) setHasChanged(true)
+  return hasChanged
+}

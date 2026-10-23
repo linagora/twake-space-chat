@@ -2,6 +2,8 @@ import { useSyncExternalStore, type ReactElement } from 'react'
 
 import { Alert } from '@linagora/twake-mui'
 
+import { Arriving } from '@/ds/Arriving/Arriving'
+
 import { useI18n } from './useI18n'
 
 function subscribe(listener: () => void): () => void {
@@ -23,8 +25,11 @@ export function OfflineBanner(): ReactElement | null {
   )
   if (isOnline) return null
   return (
-    <Alert severity="warning" role="status" data-testid="offline-banner">
-      {t('frame.offline')}
-    </Alert>
+    // Rare and worrying: it slides in rather than jolts the frame (D34)
+    <Arriving from="translateY(-8px)" ms={200}>
+      <Alert severity="warning" role="status" data-testid="offline-banner">
+        {t('frame.offline')}
+      </Alert>
+    </Arriving>
   )
 }
