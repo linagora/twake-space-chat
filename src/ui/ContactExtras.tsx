@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router'
 import { Check, Icon, Share } from '@linagora/twake-icons'
 
 import { userPermalink } from '@/domain/permalink'
+import { chatsInCommon } from '@/domain/room'
 import { PanelAction } from '@/ds/PanelCard/PanelCard'
 
 import { ChatRows } from './ChatRows'
@@ -66,7 +67,7 @@ export function ShareContactAction({
   )
 }
 
-/** The chats the user has in common with a person; the direct one is left out. */
+/** The chats the user has in common with a person (`chatsInCommon`). */
 export function SharedChats({
   userId
 }: {
@@ -81,10 +82,12 @@ export function SharedChats({
     queries: candidates.map(entry =>
       membersQuery(app, accountKey, entry.room.id)
     ),
-    combine: results =>
-      candidates.filter((_, index) =>
-        results[index]?.data?.some(member => member.userId === userId)
+    combine: results => {
+      const members = new Map(
+        candidates.map((entry, index) => [entry.room.id, results[index]?.data])
       )
+      return chatsInCommon(candidates, roomId => members.get(roomId), userId)
+    }
   })
   if (shared.length === 0) return null
   return (

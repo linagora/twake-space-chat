@@ -643,4 +643,85 @@ describe('MatrixRoomManagement.saveDirectRoom', () => {
     ).resolves.toEqual({ ok: true, roomId: '!dm:t' })
     expect(create).not.toHaveBeenCalled()
   })
+
+  /** A room of m.direct with bob, where bob is `peer` (null: not loaded). */
+  function directWithBob(
+    peer: string | null,
+    count = 2
+  ): {
+    rooms: MatrixRoomManagement
+    create: jest.SpyInstance
+    invite: jest.SpyInstance
+  } {
+    const fake = createClient({
+      baseUrl: 'https://matrix.twake.app',
+      userId: '@alice:t'
+    })
+    const room = {
+      roomId: '!dm:t',
+      getMyMembership: () => 'join',
+      getMember: (id: string) =>
+        id === '@bob:t' && peer ? { membership: peer } : null,
+      getMembers: () => [],
+      getInvitedAndJoinedMemberCount: () => count
+    }
+    jest.spyOn(fake, 'getRooms').mockReturnValue([room] as never)
+    jest.spyOn(fake, 'getRoom').mockReturnValue(room as never)
+    jest
+      .spyOn(fake, 'getAccountData')
+      .mockReturnValue({ getContent: () => ({ '@bob:t': ['!dm:t'] }) } as never)
+    const create = jest
+      .spyOn(fake, 'createRoom')
+      .mockResolvedValue({ room_id: '!new:t' })
+    jest.spyOn(fake, 'getAccountDataFromServer').mockResolvedValue(null)
+    jest.spyOn(fake, 'setAccountData').mockResolvedValue({})
+    const invite = jest.spyOn(fake, 'invite').mockResolvedValue({})
+    return { rooms: new MatrixRoomManagement(fake), create, invite }
+  }
+
+  it('reuses the room of a person not loaded yet ($LAZY), never a second one (D357)', async () => {
+    const { rooms, create } = directWithBob(null)
+
+    await expect(rooms.saveDirectRoom('@bob:t')).resolves.toEqual({
+      ok: true,
+      roomId: '!dm:t'
+    })
+    await expect(rooms.fetchDirectRoomId('@bob:t')).resolves.toBe('!dm:t')
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('asks a person who left back into the same room (D357)', async () => {
+    const { rooms, create, invite } = directWithBob('leave', 1)
+
+    // Not offered as the room with them until they are back
+    await expect(rooms.fetchDirectRoomId('@bob:t')).resolves.toBeNull()
+    await expect(rooms.saveDirectRoom('@bob:t')).resolves.toEqual({
+      ok: true,
+      roomId: '!dm:t'
+    })
+    expect(invite).toHaveBeenCalledWith('!dm:t', '@bob:t')
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('asks back a person whose leave is out of the sync, into the same room (D357)', async () => {
+    const { rooms, create, invite } = directWithBob(null, 1)
+
+    await expect(rooms.saveDirectRoom('@bob:t')).resolves.toEqual({
+      ok: true,
+      roomId: '!dm:t'
+    })
+    expect(invite).toHaveBeenCalledWith('!dm:t', '@bob:t')
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('makes a new room when they cannot be asked back (banned, erased)', async () => {
+    const { rooms, create, invite } = directWithBob('leave', 1)
+    invite.mockRejectedValue(new Error('forbidden'))
+
+    await expect(rooms.saveDirectRoom('@bob:t')).resolves.toEqual({
+      ok: true,
+      roomId: '!new:t'
+    })
+    expect(create).toHaveBeenCalled()
+  })
 })

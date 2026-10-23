@@ -448,10 +448,15 @@ export class MatrixRoomManagement implements RoomManagement {
   }
 
   /**
-   * A direct room with this user that both still take part in: the user
-   * joined it, the other joined it or is invited. The latest one wins.
+   * The direct room with this user the user is in, the latest one first:
+   * `present` when the other joined it, is invited, or is not loaded yet
+   * ($LAZY: a person who sent nothing lately) while the room counts two
+   * people; else gone (they left, or their leave is out of the sync). Null
+   * when the user is in none.
    */
-  #existingDirectRoom(userId: string): string | null {
+  #existingDirectRoom(
+    userId: string
+  ): { roomId: string; isPeerGone: boolean } | null {
     const direct: Record<string, string[] | undefined> = readDirectRooms(
       this.#client
     )
@@ -459,21 +464,29 @@ export class MatrixRoomManagement implements RoomManagement {
     const invited = [...readDirectFromInvites(this.#client)]
       .filter(([, peer]) => peer === userId)
       .map(([roomId]) => roomId)
-    const usable = [...new Set([...(direct[userId] ?? []), ...invited])].filter(
-      roomId => {
-        const room = this.#client.getRoom(roomId)
-        const other = room?.getMember(userId)?.membership
-        return (
-          room?.getMyMembership() === KnownMembership.Join &&
-          (other === KnownMembership.Join || other === KnownMembership.Invite)
-        )
-      }
-    )
-    return usable.at(-1) ?? null
+    const mine = [...new Set([...(direct[userId] ?? []), ...invited])]
+      .map(roomId => this.#client.getRoom(roomId))
+      .filter(room => room?.getMyMembership() === KnownMembership.Join)
+    const present = mine.filter(room => {
+      const other = room?.getMember(userId)?.membership
+      return (
+        other === KnownMembership.Join ||
+        other === KnownMembership.Invite ||
+        (other === undefined &&
+          (room?.getInvitedAndJoinedMemberCount() ?? 0) >= 2)
+      )
+    })
+    const room = present.at(-1) ?? mine.at(-1)
+    return room
+      ? { roomId: room.roomId, isPeerGone: present.length === 0 }
+      : null
   }
 
   fetchDirectRoomId(userId: string): Promise<string | null> {
-    return Promise.resolve(this.#existingDirectRoom(userId))
+    const existing = this.#existingDirectRoom(userId)
+    return Promise.resolve(
+      existing && !existing.isPeerGone ? existing.roomId : null
+    )
   }
 
   async saveDirectRoom(
@@ -481,7 +494,24 @@ export class MatrixRoomManagement implements RoomManagement {
     options: { isEncrypted?: boolean } = {}
   ): Promise<CreateRoomResult<RoomManagementError>> {
     const existing = this.#existingDirectRoom(userId)
-    if (existing) return { ok: true, roomId: existing }
+    if (existing && !existing.isPeerGone) {
+      return { ok: true, roomId: existing.roomId }
+    }
+    // They left (an assistant does on /delete): asked back into the same
+    // room, never a second one beside it (D357). A new room only when the
+    // invitation fails
+    if (existing) {
+      const back = await attempt(() =>
+        this.#client.invite(existing.roomId, userId)
+      )
+      if (back.ok) {
+        // Read as theirs again by every client, if m.direct lacked it
+        await this.#rememberDirect(userId, existing.roomId).catch(
+          () => undefined
+        )
+        return { ok: true, roomId: existing.roomId }
+      }
+    }
     try {
       const { room_id: roomId } = await this.#client.createRoom({
         is_direct: true,

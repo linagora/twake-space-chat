@@ -6247,6 +6247,71 @@ trier, modifier, supprimer ceux par défaut autre que "Tout" ». As in Telegram,
   (they have no `name`).
 - Left as is: « Recommended » still offers « Direct messages » (direct chats
   but the bots) while the built-in « Direct » (every direct chat) is there.
+## D355. One set of tiles for a person everywhere (asked by Bob, 2026-10-23; updates D188)
+
+Bob: « There's some new set of actions here. Could you please make the
+action set standard everywhere? » The profile of a member opened from a
+group showed « Send a message / Video / Mention / More », the info of a
+direct room « Message / Video / Search / More ».
+
+- A person has the tiles of the info of a direct room, wherever the
+  profile opens (a group, a direct room, Contacts): **Message / Video /
+  Search / More**, same labels, icons, order and size (`ds/PanelTile`,
+  the one row of both panels).
+- **Message** opens or starts the direct conversation. **Search** searches
+  in it: from a group it opens that conversation with its info on the
+  search (`?search=1`, as `?call=start`); in the direct room itself, the
+  search of the room takes the place of the profile.
+- **Mention** moves into **More**, first, before the e-mail and the
+  contacts; More is no longer disabled outside a direct room.
+- D197 holds: in the direct room with that person, no Message and no
+  Mention.
+- The info of a room keeps its own set (D188, D189), on the same tiles.
+- The tiles follow the density (D261): less padding in the compact view.
+- Bob: « When I'm in DMs and open your profile, I see your role. We don't
+  need to show the role in DMs ». The role (read only, D353) shows only for
+  a member of a group, channel or space: not in a direct room, nor where
+  there is no room (Contacts).
+## D356. The notices of a conversation share one bar (asked by Clément, 2026-10-23; updates D132, D186, D193)
+
+- Under the header of a conversation, the notices take one bar,
+  `ds/BannerStack`, in place of a band each: the most urgent shows, « 1/3 »
+  and ‹ › (« Previous notice », « Next notice ») page through the others.
+  Each keeps its own buttons (Remove, Invite mine, Add to contacts) and its
+  close « x »; closed, it gives its place to the next. All take the neutral
+  grey of the banner of Library Twake and one height, 48 px (40 px
+  compact, D261).
+- Order: a failure (removing an assistant), then the assistant that reads
+  the conversation, then the refusal of yours, then « Add to contacts ».
+- Not in that bar: the pinned message, the ongoing call and the search
+  (state of the room, below it); the replaced room (in place of the
+  composer); the identity changes and the requests of an assistant (in the
+  timeline); the security of the device (above the whole screen).
+- Feedback: three bands stacked above the pinned message in a direct
+  message (refused assistant, assistant at work, add to contacts).
+## D357. One room with the assistant; chats in common without stray conversations (asked by Bob, 2026-10-23; updates D291)
+
+- Feedback: the contact info of Bob's assistant listed eight « Assistant de
+  bpodvalnyi » under « Chats in common », each a room of Bob and the bot.
+- Cause: until D291 every write to `m.direct` wiped the others. The room with
+  the assistant then read as a group of two, and the next « Ask my assistant »
+  or « My assistant » made a new one. Two holes stayed after D291: a room
+  whose other member was not loaded yet (sliding sync loads only the senders
+  of the last events) and a room the other member left (an assistant does on
+  /delete) were both passed over for a new room.
+- Now `saveDirectRoom` reuses the latest direct room the user is in: one where
+  the person is not loaded counts when the room holds two people; in any other
+  they are invited back (they left, or their leave is out of the sync), and
+  the room written to `m.direct`. A new room only when there is none, or the
+  invitation fails. The rooms the user left are not reused: an invite-only
+  room cannot be joined again.
+- « Chats in common » leaves out, besides the direct room, a room of the two
+  of them alone that is empty or named after the person (a stray
+  conversation), and lists the latest first. The row itself (last activity,
+  member count, long names) is left to the work on long names.
+- Rooms made before stay. Each can go with « Leave » in its info; no cleanup
+  runs from the app.
+
 
 ## Dxxx. The channels of a space are rows, as « Chats in common » (asked by Bob, 2026-10-23; updates D353)
 
