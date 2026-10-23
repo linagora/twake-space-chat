@@ -201,3 +201,24 @@ export function blobSafeMimeType(mimeType: string): string {
   const base = baseType(mimeType)
   return BLOB_SAFE_TYPES.has(base) ? base : 'application/octet-stream'
 }
+
+const SVG_MIN_SIDE = 512
+const SVG_MAX_SIDE = 4096
+
+/**
+ * The canvas an SVG is drawn on: its long side at least 512 px and at most
+ * 4096, whatever size the file declares (a huge one must not crash the tab).
+ */
+export function svgCanvasSize(
+  width: number,
+  height: number
+): { width: number; height: number } {
+  const w = width > 0 ? width : SVG_MIN_SIDE
+  const h = height > 0 ? height : SVG_MIN_SIDE
+  const long = Math.max(w, h)
+  const scale = Math.min(SVG_MAX_SIDE, Math.max(SVG_MIN_SIDE, long)) / long
+  return {
+    width: Math.max(1, Math.round(w * scale)),
+    height: Math.max(1, Math.round(h * scale))
+  }
+}

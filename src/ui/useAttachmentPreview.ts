@@ -5,12 +5,13 @@ import {
   isPlayableAudio,
   isPreviewable,
   isSvg,
+  svgCanvasSize,
   type Attachment
 } from '@/domain/attachment'
 
 import { useChatApp } from './chatAppContext'
 
-const SVG_MIN_SIDE = 512
+const SVG_TIMEOUT_MS = 5000
 
 /**
  * A PNG URL drawn from an SVG. The SVG only ever lives in an <img>, where no
@@ -24,13 +25,19 @@ async function svgToPngUrl(data: Uint8Array): Promise<string | null> {
   try {
     const image = new Image()
     image.src = svgUrl
-    await image.decode()
-    const width = image.naturalWidth || SVG_MIN_SIDE
-    const height = image.naturalHeight || SVG_MIN_SIDE
-    const scale = Math.max(1, SVG_MIN_SIDE / Math.max(width, height))
+    // A file that never loads falls back to the file chip (null)
+    await Promise.race([
+      image.decode(),
+      new Promise<never>((_resolve, reject) =>
+        setTimeout(() => {
+          reject(new Error('svg timeout'))
+        }, SVG_TIMEOUT_MS)
+      )
+    ])
+    const size = svgCanvasSize(image.naturalWidth, image.naturalHeight)
     const canvas = document.createElement('canvas')
-    canvas.width = Math.round(width * scale)
-    canvas.height = Math.round(height * scale)
+    canvas.width = size.width
+    canvas.height = size.height
     canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height)
     const png = await new Promise<Blob | null>(resolve => {
       canvas.toBlob(resolve, 'image/png')

@@ -1,5 +1,6 @@
 import {
   blobSafeMimeType,
+  svgCanvasSize,
   computeAttachmentKind,
   computeWaveform,
   inferMimeType,
@@ -138,5 +139,13 @@ describe('isViewablePdf', () => {
   it('downloads it where the browser cannot (phones), and any other file', () => {
     expect(isViewablePdf(pdf, false)).toBe(false)
     expect(isViewablePdf(makeAttachment('file', 'notes.txt'), true)).toBe(false)
+  })
+})
+
+describe('svgCanvasSize', () => {
+  test('a huge SVG is scaled down, a small one up, a sizeless one defaults', () => {
+    expect(svgCanvasSize(100000, 50000)).toEqual({ width: 4096, height: 2048 })
+    expect(svgCanvasSize(10, 10)).toEqual({ width: 512, height: 512 })
+    expect(svgCanvasSize(0, 0)).toEqual({ width: 512, height: 512 })
   })
 })
