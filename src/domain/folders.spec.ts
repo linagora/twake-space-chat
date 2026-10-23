@@ -1,9 +1,11 @@
 import {
+  BUILTIN_FOLDERS,
   folderChatTypeOf,
   isInFolder,
   isRecommendationTaken,
   listFolders,
   readFolders,
+  withHiddenBuiltins,
   writeFolders,
   type Folder
 } from './folders'
@@ -65,8 +67,84 @@ describe('folders', () => {
       { room: room('!b'), folders: ['Alpha'] }
     ]
     expect(
-      listFolders([folder({ name: 'Work' })], entries).map(f => f.name)
+      listFolders([folder({ name: 'Work' })], entries)
+        .filter(f => !f.builtin)
+        .map(f => f.name)
     ).toEqual(['Work', 'Alpha', 'Zed'])
+  })
+
+  const builtin = (
+    name: (typeof BUILTIN_FOLDERS)[number],
+    extra: Partial<Folder> = {}
+  ): Folder => ({ builtin: name, name: '', include: [], exclude: [], ...extra })
+  const keys = (folders: readonly Folder[]): string[] =>
+    folders.map(f => f.builtin ?? f.name)
+
+  it('shows the built-ins first, in the order of the chips, while the account data does not know them (D354)', () => {
+    // No account data, and the content of D348, which had none
+    expect(keys(listFolders([], []))).toEqual([...BUILTIN_FOLDERS])
+    expect(
+      keys(listFolders(readFolders({ folders: [{ name: 'Work' }] }), []))
+    ).toEqual([...BUILTIN_FOLDERS, 'Work'])
+  })
+
+  it('keeps the order of the built-ins saved among the folders, without the hidden ones', () => {
+    const saved = readFolders(
+      writeFolders(
+        withHiddenBuiltins([
+          folder(),
+          builtin('favourites', { name: 'Stars', emoji: '⭐' }),
+          builtin('unread')
+        ])
+      )
+    )
+    expect(keys(listFolders(saved, []))).toEqual([
+      'Work',
+      'favourites',
+      'unread'
+    ])
+    expect(listFolders(saved, [])[1]).toMatchObject({
+      name: 'Stars',
+      emoji: '⭐'
+    })
+  })
+
+  it('saves the built-ins left out as hidden, and only their kind', () => {
+    expect(
+      writeFolders(
+        withHiddenBuiltins([builtin('spaces', { color: '#2D83FF' })])
+      )
+    ).toEqual({
+      folders: [
+        { builtin: 'spaces', color: '#2D83FF' },
+        { builtin: 'unread', hidden: true },
+        { builtin: 'broadcasts', hidden: true },
+        { builtin: 'directs', hidden: true },
+        { builtin: 'favourites', hidden: true }
+      ]
+    })
+    // Added back from « Recommended »: shown again, at its place
+    expect(
+      keys(
+        withHiddenBuiltins([
+          ...withHiddenBuiltins([]).filter(f => f.builtin !== 'unread'),
+          builtin('unread')
+        ]).filter(f => !f.hidden)
+      )
+    ).toEqual(['unread'])
+  })
+
+  it('reads a built-in once, whatever else a client wrote', () => {
+    expect(
+      readFolders({
+        folders: [
+          { builtin: 'unread', name: 3, include: ['direct'] },
+          { builtin: 'unread', hidden: true },
+          { builtin: 'all' },
+          { builtin: 'directs', name: ' Mine ', hidden: 'yes' }
+        ]
+      })
+    ).toEqual([builtin('unread'), builtin('directs', { name: 'Mine' })])
   })
 
   it('tells the kind of a chat', () => {
@@ -82,6 +160,15 @@ describe('folders', () => {
     )
     expect(folderChatTypeOf(room('!a', { isPage: true }))).toBe('broadcast')
     expect(folderChatTypeOf(room('!a', { isSpace: true }))).toBeNull()
+  })
+
+  it('never holds a chat by a built-in, whose rule is its own', () => {
+    expect(
+      isInFolder(
+        { room: room('!a', { kind: 'direct' }), folders: [''] },
+        builtin('directs')
+      )
+    ).toBe(false)
   })
 
   it('holds the chats picked one by one (old folders)', () => {

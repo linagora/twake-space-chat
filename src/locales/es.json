@@ -1239,6 +1239,13 @@
       "broadcast": "Difusiones y canales donde solo publican los moderadores",
       "bot": "Chats con asistentes y bots"
     },
+    "rule": {
+      "unread": "Chats con mensajes sin leer",
+      "broadcasts": "Difusiones y canales donde solo publican los moderadores",
+      "directs": "Chats con una persona",
+      "spaces": "Espacios y sus chats",
+      "favourites": "Chats marcados como favoritos"
+    },
     "color": "Color de la carpeta",
     "colorHelp": "Se muestra junto al nombre de la carpeta en la lista de chats.",
     "noColor": "Sin color",

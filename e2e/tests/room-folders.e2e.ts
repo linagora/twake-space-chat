@@ -6,7 +6,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { signIn } from './flows'
-import { createRoom } from './rooms'
+import { createRoom, resetAliceBuiltinFolders } from './rooms'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -141,4 +141,88 @@ test('a folder takes in a kind of chats, new ones too, and keeps out the exclude
   await screen.getByTestId('folder-delete').click()
   await screen.getByTestId('confirm').click()
   await expect(row).toHaveCount(0, { timeout: 30_000 })
+})
+
+test('a built-in filter is a folder: moved, renamed, deleted, added back; All stays first (D354)', async fixtures => {
+  const { screen } = fixtures
+  await resetAliceBuiltinFolders()
+  try {
+    await signIn(fixtures)
+    // The chips in their order, « All » first, the « ⋮ » of a chip aside
+    const chips = () =>
+      fixtures.browser.evaluate(() =>
+        [
+          ...document.querySelectorAll(
+            '[data-testid="room-view"] > [data-testid^="room-view-"]'
+          )
+        ].map(chip => chip.getAttribute('data-testid'))
+      )
+    await expect(screen.getByTestId('room-view-unread')).toBeVisible({
+      timeout: 30_000
+    })
+    expect((await chips()).slice(0, 6)).toEqual([
+      'room-view-all',
+      'room-view-unread',
+      'room-view-broadcasts',
+      'room-view-directs',
+      'room-view-spaces',
+      'room-view-favourites'
+    ])
+
+    await fixtures.app.open('/settings/folders')
+    const rowOf = (name: RegExp) =>
+      screen.getByTestId('folder-row').filter({ hasText: name })
+    // « All » is no folder: not listed, never moved or deleted
+    await expect(rowOf(/^All/)).toHaveCount(0)
+    // Unread one place down
+    await rowOf(/^Unread/)
+      .getByTestId('folder-row-menu')
+      .click()
+    await expect(screen.getByTestId('folder-move-up')).toHaveCount(0)
+    await screen.getByTestId('folder-move-down').click()
+    await expect(screen.getByTestId('folder-row').nth(1)).toContainText(
+      'Unread',
+      { timeout: 30_000 }
+    )
+    // Favourites renamed: its rule is shown, not offered
+    await rowOf(/^Favourites/)
+      .getByTestId('folder-row-open')
+      .click()
+    await expect(screen.getByTestId('folder-rule')).toBeVisible()
+    await expect(screen.getByTestId('folder-types')).toHaveCount(0)
+    await screen.getByTestId('folder-name').fill('Stars')
+    await screen.getByTestId('folder-save').click()
+    await expect(rowOf(/^Stars/)).toBeVisible({ timeout: 30_000 })
+    // Spaces deleted: offered again under « Recommended »
+    await rowOf(/^Spaces/)
+      .getByTestId('folder-row-menu')
+      .click()
+    await screen.getByTestId('folder-delete').click()
+    await screen.getByTestId('confirm').click()
+    await expect(rowOf(/^Spaces/)).toHaveCount(0, { timeout: 30_000 })
+    await expect(screen.getByTestId('folder-recommended-spaces')).toBeVisible()
+
+    // The chips follow
+    await fixtures.app.open('/')
+    await expect(screen.getByTestId('room-view-favourites')).toHaveText(
+      'Stars',
+      { timeout: 30_000 }
+    )
+    await expect(screen.getByTestId('room-view-spaces')).toHaveCount(0)
+    expect((await chips()).slice(0, 5)).toEqual([
+      'room-view-all',
+      'room-view-broadcasts',
+      'room-view-unread',
+      'room-view-directs',
+      'room-view-favourites'
+    ])
+
+    // « Add » brings Spaces back, last
+    await fixtures.app.open('/settings/folders')
+    await screen.getByTestId('folder-add-spaces').click()
+    await expect(rowOf(/^Spaces/)).toBeVisible({ timeout: 30_000 })
+    await expect(screen.getByTestId('folder-recommended-spaces')).toHaveCount(0)
+  } finally {
+    await resetAliceBuiltinFolders()
+  }
 })

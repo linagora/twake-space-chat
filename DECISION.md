@@ -6220,6 +6220,34 @@ selector in the common groups block ».
   change in « Assign roles » and « Permissions » of Edit (D236). The profile
   shows the role read only.
 
+## D354. The built-in filters are folders: ordered, renamed, deleted; « All » stays first (asked by Clément, 2026-10-23; updates D348, D187, D109)
+
+Clément, on Settings › Folders: « cette page dossier devrait permettre de
+trier, modifier, supprimer ceux par défaut autre que "Tout" ». As in Telegram,
+« All chats » is fixed and everything else is a folder.
+
+- Unread, Broadcast, Direct, Spaces and Favourites (the chips of D187 and
+  D109) are listed in Settings › Folders among the folders of the user, in one
+  order, which the chips of the list follow. « All » is no folder: always the
+  first chip, not listed, never moved or deleted.
+- A built-in is moved (drag, Move up / Move down), edited (name, emoji,
+  colour) and deleted like any folder. Its rule stays its own: its page shows
+  it as a line under « Included chats », without the kinds or the chats to
+  tick. Its default name follows the language; only a name the user typed is
+  kept. Its chip keeps its value (`room-view-unread`…) and gets the « ⋮ » menu
+  of a folder.
+- A built-in deleted is offered under « Recommended » with « Add », which puts
+  it back last. Deleting it touches no tag.
+- Storage: the same account data `app.twake.chat.folders`, an entry `{
+  builtin, name?, emoji?, color? }` at its place among the folders, `{
+  builtin, hidden: true }` once deleted. A built-in the account data does not
+  know (none saved yet, the content of D348, a built-in added later) shows
+  first, in the order of the chips before: an account that never touched its
+  folders sees the same chips as before. Older clients skip these entries
+  (they have no `name`).
+- Left as is: « Recommended » still offers « Direct messages » (direct chats
+  but the bots) while the built-in « Direct » (every direct chat) is there.
+
 ## Dxxx. The channels of a space are rows, as « Chats in common » (asked by Bob, 2026-10-23; updates D353)
 
 Bob, in the feedback room: the channels in « Space info » were text with an
