@@ -82,14 +82,14 @@ describe('blobSafeMimeType', () => {
     expect(blobSafeMimeType(input)).toBe(expected)
   })
 
-  test('an SVG is a file, not an image', () => {
-    expect(computeAttachmentKind('image/svg+xml')).toBe('file')
+  test('an SVG is an image, whose blob stays an opaque download', () => {
+    expect(computeAttachmentKind('image/svg+xml')).toBe('image')
     expect(
       isPreviewable({
         ...makeAttachment('image', 'a.svg'),
         mimeType: 'image/svg+xml'
       })
-    ).toBe(false)
+    ).toBe(true)
   })
 })
 

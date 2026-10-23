@@ -89,7 +89,6 @@ export function isViewablePdf(
 /** An image or a video shown in the timeline, not as a file to download. */
 export function isPreviewable(attachment: Attachment): boolean {
   return (
-    !isSvg(attachment.mimeType) &&
     (attachment.kind === 'image' || attachment.kind === 'video') &&
     (attachment.size === null ||
       attachment.size <=
@@ -130,8 +129,6 @@ export function isGif(attachment: { mimeType: string }): boolean {
 }
 
 export function computeAttachmentKind(mimeType: string): AttachmentKind {
-  // A script can hide in an SVG: it shows as a file, never as an image
-  if (isSvg(mimeType)) return 'file'
   if (mimeType.startsWith('image/')) return 'image'
   if (mimeType.startsWith('video/')) return 'video'
   if (mimeType.startsWith('audio/')) return 'audio'
@@ -166,7 +163,8 @@ function baseType(mimeType: string): string {
   return (mimeType.split(';')[0] ?? '').trim().toLowerCase()
 }
 
-function isSvg(mimeType: string): boolean {
+/** A script can hide in an SVG: its preview is a PNG drawn from it (D-svg). */
+export function isSvg(mimeType: string): boolean {
   return baseType(mimeType) === 'image/svg+xml'
 }
 

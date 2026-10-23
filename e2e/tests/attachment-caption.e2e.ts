@@ -153,7 +153,7 @@ test('a long caption grows on several lines, and Enter sends it', async fixtures
     })
 })
 
-test('an SVG shows as a file to download, never as an inline image', async fixtures => {
+test('an SVG shows as an image drawn from a PNG, its script never runs', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   await createRoom(`Svg file ${stamp}`, 'Show me')
@@ -168,10 +168,13 @@ test('an SVG shows as a file to download, never as an inline image', async fixtu
     .getByTestId('composer-send')
     .click()
 
-  await expect(screen.getByTestId('timeline')).toContainText('script.svg', {
-    timeout: 30_000
-  })
-  await expect(screen.getByTestId('image-preview')).toHaveCount(0)
+  const preview = screen.getByTestId('image-preview')
+  await expect(preview).toBeVisible({ timeout: 30_000 })
+  // Drawn from a PNG: the script of the SVG never runs
+  await expect(screen.getByTestId('timeline')).not.toContainText('pwned')
+  expect(await fixtures.browser.evaluate(() => document.title)).not.toBe(
+    'pwned'
+  )
 })
 
 test('the caption field of the dialog adds a file, sends with its button and closes with the X', async fixtures => {

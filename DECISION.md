@@ -4245,6 +4245,19 @@ tab, would run next to the worker, the session and the keys.
   as an inline image, in an album, in the viewer or in the Media tab;
   `isPreviewable` refuses it too.
 
+## Dxxx — SVG shown as a picture, drawn as a PNG (2026-10-23; updates D213)
+
+Clément: an `.svg` shown only as a download chip. It is now an `image`
+(`computeAttachmentKind`, `isPreviewable`): the timeline, the viewer and the
+Media tab show it. A script can hide in an SVG, so the SVG is never what the
+page keeps: `useAttachmentPreview` decrypts the file as any other, loads it
+in an `<img>` from a blob URL (no script runs there), draws it on a canvas,
+revokes that URL at once and keeps a PNG blob (at least 512 px on its long
+side). « Open image in a new tab » thus reaches a PNG, never an SVG of our
+origin. The download is unchanged (`blobSafeMimeType`: octet-stream). The
+SVG is never inline, in an `<object>`, an `<iframe>` or `innerHTML`.
+PDF: already opened in the viewer by the browser (#655); see the CSP below.
+
 ## D216. A later member cannot downgrade a call, nor bring the suggestions into an encrypted room (asked by Clément, 2026-10-16; updates D102, D203)
 
 Security audit of 2026-10-16 (low findings):
