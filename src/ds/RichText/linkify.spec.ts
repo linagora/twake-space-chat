@@ -45,6 +45,48 @@ describe('splitLinks, more cases', () => {
   })
 })
 
+describe('splitLinks, bare domains', () => {
+  // A bare domain with a known ending is a link towards https (Bob, 2026-10-23)
+  it.each([
+    ['facebook.com', 'facebook.com'],
+    ['Facebook.COM', 'Facebook.COM'],
+    ['see linagora.com/path?a=1.', 'linagora.com/path?a=1'],
+    ['(facebook.com)', 'facebook.com'],
+    ['it is on facebook.com.', 'facebook.com'],
+    ['bbc.co.uk/news, then', 'bbc.co.uk/news'],
+    ['twake-chat.linagora.fr/', 'twake-chat.linagora.fr/'],
+    ['www.example.org', 'www.example.org']
+  ])('links %s', (text, url) => {
+    expect(splitLinks(text)).toContainEqual({
+      href: `https://${url}`,
+      text: url
+    })
+  })
+
+  it.each([
+    'me@facebook.com',
+    'jean.it@linagora.com',
+    'report.pdf',
+    'README.md and run.sh',
+    'archive.zip',
+    'version 1.2.3, v2.0 or 12.5',
+    'e.g. etc.',
+    'node.js',
+    'example.comment',
+    'path/to/example.com',
+    'facebook.com.evil',
+    'ping @bob:linagora.com in #general:linagora.com'
+  ])('leaves %s alone', text => {
+    expect(splitLinks(text)).toEqual([text])
+  })
+
+  it('keeps the scheme an address was written with', () => {
+    expect(splitLinks('http://facebook.com')).toEqual([
+      { href: 'http://facebook.com', text: 'http://facebook.com' }
+    ])
+  })
+})
+
 describe('splitLinks phone numbers', () => {
   it('finds international and French numbers', () => {
     expect(splitLinks('Call +33 1 23 45 67 89 or 06.12.34.56.78.')).toEqual([

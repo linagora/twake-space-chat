@@ -6039,6 +6039,61 @@ and stays gone. Clément: « faut peut-être qu'on le mette dans Modifier ».
 - The row opens the one people picker (`PeopleSelect`, single choice) over
   the joined members, the owners greyed, then a confirmation: red for a
   transfer, primary for an added owner.
+## D347. A bare domain is a link (asked by Bob, 2026-10-23; updates D175)
+
+A message « facebook.com » showed as plain text, without link or preview.
+
+- An address without `http(s)://` or `www.` is a link when its ending is a
+  known one (facebook.com, linagora.com/path, bbc.co.uk), as in Slack and
+  WhatsApp, and opens as `https://`. D175 kept them as text so that
+  « file.txt » or « e.g » would not become links: they still do not.
+- The endings are a short list in the code, not the public suffix list
+  (41 kB gzipped). Those that are also file extensions (md, sh, py, rs, pl,
+  so, zip, mov) stay out, so that README.md or run.sh is no link; a domain
+  after « @ » or « / », a version number and a word inside a code span stay
+  text.
+- Its https address is the one previewed under the message and listed in
+  the Links tab (D211 still: no preview in an encrypted room).
+## D348. Folders as in Telegram: Settings › Folders, kinds of chats, exclusions, colour (asked by Clément, 2026-10-23; updates D237, D308, D313, D318)
+
+A colleague, relayed by Clément: « check in Telegram logic how to create and
+situate "folder". It's very good and flexible. And you can change colours like
+we do in Drive ». Clément: « retire la bulle avec l'icône dedans au début des
+folders ».
+
+- The round « Create folder » chip left of « All » (D318) is gone. Folders are
+  made and managed in Settings › Folders (`/settings/folders`), also reached by
+  « Edit folders » in the « ⋮ » menu of a folder chip.
+- Settings › Folders: the folders in their order (emoji or folder icon in its
+  colour, name, number of chats, chevron to its page), « New folder », drag a
+  row or use its menu (Move up, Move down, Delete) to reorder or delete, and
+  « Recommended »: one folder per kind of chat (Direct messages, Groups,
+  Channels, Bots) with « Add », offered while no folder takes in exactly that
+  kind. Telegram's « New » (unread) is not offered: the Unread chip is there.
+- The folder page (D308) adds: an emoji beside the name, « Included chats »
+  by kind (direct = a direct chat whose peer is not a bot; bot = `@bot_` /
+  `@hermes_`; channel = a Broadcast or a room where only moderators post;
+  group = any other room; a space is in no folder), and a colour among the
+  Drive palette (`COLORS` of twake-mui), shown as a dot before the name on the
+  chip, never as the colour of the text (several fail AA in one scheme). The
+  chats are listed ticked when in the folder: ticking one not of an included
+  kind picks it (its `u.<name>` tag, D237); unticking one of an included kind
+  excludes it. A folder holds a chat picked or a kind: it may have no tag.
+- The rules are evaluated at each read of the list: a new direct chat lands in
+  a folder of direct messages by itself.
+- Storage: the tags of D237 stay for the chats picked one by one (other
+  clients read them). The order, emoji, colour, kinds and exclusions are in
+  the account data `app.twake.chat.folders` (`{ folders: [{ name, emoji?,
+  color?, include?, exclude? }] }`, in order). A folder only the tags know (made
+  before) comes after them, by name, with no rule. Deleting a folder takes its
+  tag off its rooms and its entry out.
+- A folder made from Settings returns to Settings: the toast and selection of
+  D313 are no longer reached.
+- Not done: Telegram's invite link of a folder, and « Show folder names in the
+  chat list » (a line of folder names on each row of the list).
+- The `ColorList` of twake-mui gives its dots no name and no checked state
+  (axe); `ds/ColorDots` is a radio group over the same `COLORS`.
+
 
 
 

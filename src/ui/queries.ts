@@ -41,6 +41,7 @@ export const chatKeys = {
   assistantSuggestions: (accountKey: string) =>
     ['assistantSuggestions', accountKey] as const,
   archive: (accountKey: string) => ['archive', accountKey] as const,
+  folders: (accountKey: string) => ['folders', accountKey] as const,
   saved: (accountKey: string) => ['saved', accountKey] as const,
   ignoredUsers: (accountKey: string) => ['ignoredUsers', accountKey] as const,
   // Every query of the calls: invalidated when someone joins or leaves one
@@ -291,6 +292,13 @@ export const ownProfileEditableQuery = (app: ChatApp, accountKey: string) =>
     enabled: app.profile.fetchOwnProfileEditable !== null,
     staleTime: Infinity,
     queryFn: () => app.profile.fetchOwnProfileEditable?.() ?? null
+  })
+
+export const foldersQuery = (app: ChatApp, accountKey: string) =>
+  queryOptions({
+    queryKey: chatKeys.folders(accountKey),
+    queryFn: () => app.rooms.fetchFolders(),
+    networkMode: LOCAL_READ
   })
 
 export const pinsQuery = (app: ChatApp, accountKey: string, roomId: string) =>
