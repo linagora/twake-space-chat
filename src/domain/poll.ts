@@ -33,7 +33,7 @@ export interface PollResponse {
 
 export const MIN_POLL_ANSWERS = 2
 export const MAX_POLL_ANSWERS = 20
-/** Characters of the question and of each answer (Dxxx). */
+/** Characters of the question and of each answer (D344). */
 export const MAX_POLL_TEXT_LENGTH = 150
 
 /**

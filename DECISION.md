@@ -6008,7 +6008,7 @@ had a larger search).
   densities and both themes.
 - Its action icons are outlined, as the bell and the pen of Chats: share and
   add a contact no longer use the filled icons (asked by Bob, 2026-10-23).
-## Dxxx. Poll texts stop at 150 characters (asked by Bob, 2026-10-23; updates D54)
+## D344. Poll texts stop at 150 characters (asked by Bob, 2026-10-23; updates D54)
 
 - The question and each answer of a new poll take 150 characters at most:
   the fields stop there (a paste is cut), a counter « 132/150 » shows under

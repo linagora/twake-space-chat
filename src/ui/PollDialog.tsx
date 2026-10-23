@@ -36,7 +36,7 @@ interface AnswerField {
   text: string
 }
 
-/** « 132/150 » under a field close to the cap (Dxxx); nothing before. */
+/** « 132/150 » under a field close to the cap (D344); nothing before. */
 function lengthHint(text: string): string | undefined {
   return text.length >= MAX_POLL_TEXT_LENGTH - 20
     ? `${String(text.length)}/${String(MAX_POLL_TEXT_LENGTH)}`
