@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
-import { Icon, PersonAdd, Share } from '@linagora/twake-icons'
 import {
   Alert,
   List,
@@ -19,6 +18,7 @@ import { IconAction } from '@/ds/IconAction/IconAction'
 import { ListRows } from '@/ds/ListRow/ListRow'
 import { SidebarHeader } from '@/ds/SidebarHeader/SidebarHeader'
 import { Stack } from '@/ds/Stack/Stack'
+import { PersonAddOutlined, ShareOutlined } from '@/ds/icons'
 
 import { FramedShell } from './AppFrame'
 import { ContactRow } from './ContactRow'
@@ -123,7 +123,12 @@ export function ContactsList(): ReactElement {
                 setDialog('invite')
               }}
             >
-              <Icon icon={Share} size={20} />
+              <ShareOutlined
+                width={20}
+                height={20}
+                fill="currentColor"
+                aria-hidden
+              />
             </IconAction>
             {app.contacts.addContact ? (
               <IconAction
@@ -135,7 +140,12 @@ export function ContactsList(): ReactElement {
                   setDialog('new')
                 }}
               >
-                <Icon icon={PersonAdd} size={20} />
+                <PersonAddOutlined
+                  width={20}
+                  height={20}
+                  fill="currentColor"
+                  aria-hidden
+                />
               </IconAction>
             ) : null}
           </>

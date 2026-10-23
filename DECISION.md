@@ -5982,3 +5982,5 @@ had a larger search).
   under it, 16 px from the sides.
 - Switching tabs keeps the title and the search at the same pixels, in both
   densities and both themes.
+- Its action icons are outlined, as the bell and the pen of Chats: share and
+  add a contact no longer use the filled icons (asked by Bob, 2026-10-23).
