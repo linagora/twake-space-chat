@@ -238,7 +238,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_tag_failed` | | `roomId`, `errorCode` |
 | `room_folder_changed` | A room put in a folder of the user, or taken out (create, rename and delete of a folder send one per room) (D237) | `roomId`, `isIn`: boolean, `input` |
 | `room_folder_failed` | | `roomId`, `errorCode` |
-| `folders_saved` | The folders of the user saved at once: created, edited, reordered, deleted, a recommended one added (D348) | `count`: number of folders, `input` |
+| `folders_saved` | The folders of the user saved at once: created, edited, reordered, deleted, a recommended one added (D348); the built-in filters among them (D354) | `count`: number of folders shown, built-ins included, `input` |
 | `folders_failed` | | `errorCode` |
 | `space_marked_read` | A whole space is marked as read | `roomId` (the space), `roomCount`: number, `input` |
 | `room_notifications_changed` | The notification level of a room | `roomId`, `level`: `all`, `mentions`, `none`, `input` |
