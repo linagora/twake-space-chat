@@ -6177,6 +6177,26 @@ doesn't work; can we move color picker to the edit mode ».
   stays as it is: rows and headers cut it on one line.
 - Feedback: a group named with a Lorem Ipsum paragraph filled its info.
 
+## D352. Four more arrivals, from a second animation pass (asked by Clément, 2026-10-23; updates D34)
+
+A pass of « find animation opportunities » (method of Emil Kowalski) kept
+four places that popped in or swapped at once; the rest of D34 stands.
+
+- The dark bar of ticked messages (`ds/SelectionBar`) pushes the
+  conversation down: it arrives from 4 px above, 150 ms.
+- The « offline » banner pushes the whole frame down, rarely: it arrives
+  from 8 px above, 200 ms.
+- The tick of a row picked in a list (`ds/CheckCircle`) grows from
+  `scale(0.6)`, 125 ms, on a press only: a row drawn ticked with its list,
+  or scrolled back into view, does not move (`useHasChanged` of
+  `ds/motion.ts`).
+- The icon of the round button of the composer, mic or arrow, grows from
+  `scale(0.8)` in 100 ms when it swaps (seen tens of times a day, so barely
+  a motion); the composer drawn with its room does not move.
+- Turned down: the pinned, ongoing call and « add contact » banners (drawn
+  with each room, they would move at every switch), the exit of the yes/no
+  answers (nothing waits for an exit), the card of a space (opened as
+  often as a room).
 ## Dxxx. Long names from other clients are cut; no role select in a profile (asked by Bob, 2026-10-23; complements D351, updates D236)
 
 Bob: a group named with a whole Lorem Ipsum paragraph (made by another client,
