@@ -6326,5 +6326,7 @@ direct room « Message / Video / Search / More ».
   the request and the agreement of the others (D128, D132, D203).
 - The mark of an assistant beside a name, in the room list and the header,
   is grey as the other marks of the row (key, pin, muted); in the row it is
-  12 px as they are.
+  12 px as they are. « Invite my assistant » in the « … » of the info takes
+  the same outlined assistant icon of `@linagora/twake-icons`, grey as the
+  other items, not the blue square `Ai`.
 - Feedback: Bob could not find how to add his assistant to a group.
