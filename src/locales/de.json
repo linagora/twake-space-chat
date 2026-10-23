@@ -1286,6 +1286,7 @@
     "signInWith": "Mit %{name} anmelden",
     "signInSso": "Auf der Seite des Servers anmelden",
     "on": "Konto auf %{server}",
+    "onVia": "Konto auf %{server}, bereitgestellt von %{host}",
     "or": "oder",
     "user": "Benutzername",
     "password": "Passwort",
@@ -1301,7 +1302,8 @@
       "M_FORBIDDEN": "Falscher Benutzername oder falsches Passwort.",
       "M_USER_DEACTIVATED": "Dieses Konto ist deaktiviert.",
       "rate_limited": "Zu viele Versuche. Versuchen Sie es gleich noch einmal.",
-      "generic": "Die Anmeldung ist fehlgeschlagen. Versuchen Sie es erneut."
+      "generic": "Die Anmeldung ist fehlgeschlagen. Versuchen Sie es erneut.",
+      "insecure_homeserver": "Dieser Server ist nicht über HTTPS erreichbar: das Passwort ginge im Klartext."
     }
   }
 }

@@ -197,20 +197,34 @@ function restart(): void {
 }
 
 /**
- * The account that gets the services of the deployment (D368): the first
- * one on its homeserver. Its Twake SSO, Drive, Mail, scribe, platform bar,
- * `ANALYTICS_URL` and GIF proxy never see the token of another account.
+ * Whether the Twake SSO of the page is this account (D368): its workplace
+ * (Drive, Mail, scribe, platform bar) never serves another one. The SSO
+ * names the user by its `sub` or the part of its e-mail before the @, as
+ * the localpart of the Matrix id. Signed out at the SSO, the first account
+ * of the configured homeserver has it, as before multi-account (it signs in
+ * at the SSO when Drive asks).
  */
-function isDeploymentAccount(
+function ownsWorkplace(
   config: AppConfig,
   credentials: MatrixCredentials,
   others: readonly AccountOf[]
 ): boolean {
   if (credentials.homeserverUrl !== config.homeserverUrl) return false
-  const first = others.find(
+  const sso = twakeSsoOf(config)
+  const localpart = localpartOf(credentials.userId)
+  const names = sso?.isAuthenticated()
+    ? [sso.getSubject(), sso.getEmail()?.split('@')[0]].filter(Boolean)
+    : []
+  // Signed in at the SSO as someone else: not this account
+  if (names.length > 0) return names.includes(localpart)
+  const ofServer = others.filter(
     other => other.homeserverUrl === config.homeserverUrl
   )
-  return !first || first.userId === credentials.userId
+  return ofServer.length === 0
+}
+
+function localpartOf(userId: string): string {
+  return userId.replace(/^@/, '').split(':')[0] ?? ''
 }
 
 /** Forgets what this browser keeps of an account. */
@@ -333,6 +347,8 @@ async function startAccount(
     })
     // The session another tab started, when one runs
     await storePersistentSession(sessionVault, started)
+    // Its device, kept per account from now on (D368)
+    saveDeviceId(localStorage, started)
     workerAccounts.set(started.userId, started)
     if (!isListeningToWorker) {
       isListeningToWorker = true
@@ -356,11 +372,15 @@ async function startAccount(
     matrix.session.subscribeEnd(event => {
       void onSessionEvent(config, credentials, event)
     })
+    saveDeviceId(localStorage, credentials)
   }
-  const isDeployment = isDeploymentAccount(config, started, others)
-  const localpart = started.userId.replace(/^@/, '').split(':')[0] ?? ''
+  // The configured homeserver is the one of the deployment: its services
+  // serve its accounts; its workplace, the account of its SSO alone
+  const isDeployment = started.homeserverUrl === config.homeserverUrl
+  const hasWorkplace = ownsWorkplace(config, started, others)
+  const localpart = localpartOf(started.userId)
   // One token of the stack for Drive, the scribe and Twake Mail
-  const sso = isDeployment ? twakeSsoOf(config) : null
+  const sso = hasWorkplace ? twakeSsoOf(config) : null
   const workplace =
     config.twakeDriveUrl && sso
       ? new WorkplaceStack(config.twakeDriveUrl, sso, localpart)
@@ -386,7 +406,7 @@ async function startAccount(
     userId: started.userId,
     homeserverUrl: started.homeserverUrl,
     accountKey: started.userId,
-    platform: isDeployment ? platformOf(config, localpart) : null
+    platform: hasWorkplace ? platformOf(config, localpart) : null
   }
 }
 
@@ -652,10 +672,20 @@ async function addAccount(
     await signOutCredentials(credentials).catch(() => undefined)
     throw new Error('account_already_added')
   }
-  saveDeviceId(localStorage, credentials)
+  // Kept only once started: an account that cannot start leaves no
+  // session, and its new device goes
+  let started: ReadyAccount | 'other-tab'
+  try {
+    started = await startAccount(config, credentials, current)
+  } catch (error) {
+    await signOutCredentials(credentials).catch(() => undefined)
+    throw error
+  }
+  if (started === 'other-tab') {
+    await signOutCredentials(credentials).catch(() => undefined)
+    throw new Error('keys_store_unavailable')
+  }
   await storePersistentSession(sessionVault, credentials)
-  const started = await startAccount(config, credentials, current)
-  if (started === 'other-tab') throw new Error('keys_store_unavailable')
   await saveActiveSession(sessionVault, started.userId)
   return started
 }

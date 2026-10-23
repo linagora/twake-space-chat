@@ -19,7 +19,7 @@ async function startServer(
     response.statusCode = body === null ? 404 : 200
     response.end(JSON.stringify(body ?? {}))
   })
-  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+  await new Promise<void>(resolve => server.listen(0, '0.0.0.0', resolve))
   const { port } = server.address() as AddressInfo
   return {
     url: `http://127.0.0.1:${String(port)}`,
@@ -108,6 +108,18 @@ describe('discoverLogin', () => {
       'homeserver_invalid'
     )
     await server.close()
+  })
+
+  it('refuses a homeserver in the clear, out of this machine', async () => {
+    const homeserver = await startServer(() => ({
+      '/_matrix/client/versions': VERSIONS,
+      '/_matrix/client/v3/login': SSO_AND_PASSWORD
+    }))
+    // Reached by an address that is not the loopback
+    const outside = homeserver.url.replace('127.0.0.1', '0.0.0.0')
+
+    await expect(discoverLogin(outside)).rejects.toThrow('insecure_homeserver')
+    await homeserver.close()
   })
 
   it('says when nothing answers at all', async () => {

@@ -21,7 +21,10 @@ export interface LoginChoices {
 
 /** Why a homeserver cannot be signed in to. */
 export type DiscoveryError =
-  'homeserver_not_found' | 'homeserver_invalid' | 'no_supported_login'
+  | 'homeserver_not_found'
+  | 'homeserver_invalid'
+  | 'insecure_homeserver'
+  | 'no_supported_login'
 
 function fail(error: DiscoveryError): never {
   throw new Error(error)
@@ -69,11 +72,18 @@ async function findHomeserver(server: string): Promise<string> {
   fail('homeserver_not_found')
 }
 
+const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]'])
+
 /** Where an account of `input` signs in, and how. */
 export async function discoverLogin(input: string): Promise<LoginChoices> {
   const { server, user } = parse(input)
   if (server === '') fail('homeserver_not_found')
   const homeserverUrl = await findHomeserver(server)
+  // A password or a token in the clear: only on this machine
+  const { protocol, hostname } = new URL(homeserverUrl)
+  if (protocol !== 'https:' && !LOOPBACK.has(hostname)) {
+    fail('insecure_homeserver')
+  }
   const { flows } = await createClient({ baseUrl: homeserverUrl })
     .loginFlows()
     .catch(() => fail('homeserver_invalid'))

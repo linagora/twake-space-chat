@@ -6,7 +6,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { signIn, type Fixtures } from './flows'
-import { secondAccountWithRoom } from './rooms'
+import { bobSays, createRoom, secondAccountWithRoom } from './rooms'
 
 const HOMESERVER = 'http://127.0.0.1:8008'
 
@@ -42,6 +42,20 @@ test('alice adds a second account, switches between them, and each keeps its own
   const stamp = String(Date.now())
   const name = `Second account ${stamp}`
   const second = await secondAccountWithRoom(name)
+  const aliceRoomName = `Alice keeps syncing ${stamp}`
+  const aliceRoom = await createRoom(aliceRoomName, 'Started')
+  // The well-known of the stack names localhost; alice signed in on
+  // 127.0.0.1: both accounts on the very same homeserver URL, as in a
+  // deployment, so that they share its lock (D368)
+  await fixtures.browser.route(
+    `${HOMESERVER}/.well-known/matrix/client`,
+    route =>
+      route.fulfill({
+        status: 200,
+        headers: { 'access-control-allow-origin': '*' },
+        json: { 'm.homeserver': { base_url: HOMESERVER } }
+      })
+  )
   await signIn(fixtures)
   await expect(screen.getByTestId('room-row').first()).toBeVisible({
     timeout: 30_000
@@ -65,6 +79,14 @@ test('alice adds a second account, switches between them, and each keeps its own
     .click()
   await expect(secondRow).toHaveCount(0, { timeout: 30_000 })
 
+  // Alice still syncs once the second account runs beside her (both on the
+  // same homeserver share its lock): a new message of bob reaches her
+  const late = `Still in sync ${stamp}`
+  await bobSays(aliceRoom, late)
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: aliceRoomName })
+  ).toContainText(late, { timeout: 60_000 })
+
   // The second account keeps syncing: a message there counts in the menu
   await second.friendSays(`While away ${stamp}`)
   await openAccountMenu(fixtures)
@@ -72,7 +94,7 @@ test('alice adds a second account, switches between them, and each keeps its own
     screen
       .getByTestId('account-switch')
       .filter({ hasText: second.userId })
-      .getByText('1', { exact: true })
+      .getByTestId('account-unread')
   ).toBeVisible({ timeout: 60_000 })
   await fixtures.browser.keyboard.press('Escape')
 
@@ -97,7 +119,7 @@ test('alice adds a second account, switches between them, and each keeps its own
   await expect(screen.getByTestId('room-list')).toBeVisible({
     timeout: 30_000
   })
-  await expect(secondRow).toHaveCount(0)
+  await expect(secondRow).toHaveCount(0, { timeout: 30_000 })
   await openAccountMenu(fixtures)
   await expect(screen.getByTestId('account-identity')).toContainText('alice', {
     timeout: 30_000

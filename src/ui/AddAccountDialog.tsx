@@ -74,7 +74,10 @@ export function AddAccountDialog({
     onSuccess: onClose,
     onError: fail
   })
-  const isBusy = discover.isPending || add.isPending
+  // A popup of the SSO the user closed never answers: its buttons stay
+  // usable, a click opens it again
+  const isBusy =
+    discover.isPending || (add.isPending && 'password' in add.variables)
   const signInWithPassword = (): void => {
     if (user.trim() !== '' && password !== '') {
       add.mutate({ user: user.trim(), password })
@@ -113,7 +116,13 @@ export function AddAccountDialog({
         ) : (
           <Stack gap={2}>
             <Typography variant="body2" data-testid="add-account-server-name">
-              {t('accounts.on', { server: choices.serverName })}
+              {/* The well-known may point elsewhere: where the password goes */}
+              {new URL(choices.homeserverUrl).host === choices.serverName
+                ? t('accounts.on', { server: choices.serverName })
+                : t('accounts.onVia', {
+                    server: choices.serverName,
+                    host: new URL(choices.homeserverUrl).host
+                  })}
             </Typography>
             {choices.sso ? (
               <Stack gap={1}>

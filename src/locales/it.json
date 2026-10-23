@@ -1286,6 +1286,7 @@
     "signInWith": "Accedi con %{name}",
     "signInSso": "Accedi dalla pagina del server",
     "on": "Account su %{server}",
+    "onVia": "Account su %{server}, servito da %{host}",
     "or": "oppure",
     "user": "Nome utente",
     "password": "Password",
@@ -1301,7 +1302,8 @@
       "M_FORBIDDEN": "Nome utente o password errati.",
       "M_USER_DEACTIVATED": "Questo account è disattivato.",
       "rate_limited": "Troppi tentativi. Riprova tra poco.",
-      "generic": "L'accesso non è riuscito. Riprova."
+      "generic": "L'accesso non è riuscito. Riprova.",
+      "insecure_homeserver": "Questo server non è raggiunto via HTTPS: la password viaggerebbe in chiaro."
     }
   }
 }

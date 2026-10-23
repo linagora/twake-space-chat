@@ -34,9 +34,9 @@ export interface WireOptions {
   /** The stack of the workplace (Drive, scribe, Mail); null without it. */
   workplace: WorkplaceStack | null
   /**
-   * The account that gets the services of the deployment (D368):
-   * `ANALYTICS_URL`, the GIF proxy, the public pages. Another account never
-   * sends them its token; its own ToM serves it.
+   * An account of the configured homeserver (D368): `ANALYTICS_URL`, the GIF
+   * proxy and the public pages of the deployment serve it. An account of
+   * another homeserver never sends them its token; its own ToM serves it.
    */
   isDeployment: boolean
   /** Whether this account is the last of the browser, at its sign-out. */
@@ -53,20 +53,13 @@ function oneCallPerDevice(
   media: CallMedia,
   leaveOtherCalls: () => Promise<void>
 ): CallMedia {
-  return new Proxy(media, {
-    get: (target, key, receiver) => {
-      if (key === 'connect') {
-        return async (...args: Parameters<CallMedia['connect']>) => {
-          await leaveOtherCalls()
-          return target.connect(...args)
-        }
-      }
-      const value: unknown = Reflect.get(target, key, receiver)
-      return typeof value === 'function'
-        ? (value as (...args: unknown[]) => unknown).bind(target)
-        : value
+  return {
+    ...media,
+    connect: async (...args) => {
+      await leaveOtherCalls()
+      return media.connect(...args)
     }
-  })
+  }
 }
 
 /**

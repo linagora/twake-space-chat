@@ -47,14 +47,29 @@ export function readDeviceId(
   return own ?? storage.getItem(deviceIdStorageKey(account.homeserverUrl))
 }
 
-/** Keeps the device of a sign-in for the next one; the old key goes. */
+/**
+ * Keeps the device of a session for the next sign-in. The key of before
+ * multi-account goes once it held this device: another account of the
+ * homeserver may still need it.
+ */
 export function saveDeviceId(
   storage: DeviceIdStorage,
   credentials: MatrixCredentials
 ): void {
   storage.setItem(deviceIdStorageKey(credentials.userId), credentials.deviceId)
   storage.setItem(lastAccountKey(credentials.homeserverUrl), credentials.userId)
-  storage.removeItem(deviceIdStorageKey(credentials.homeserverUrl))
+  removeOldKeyOf(storage, credentials.homeserverUrl, credentials.deviceId)
+}
+
+function removeOldKeyOf(
+  storage: DeviceIdStorage,
+  homeserverUrl: string,
+  deviceId: string | null
+): void {
+  const oldKey = deviceIdStorageKey(homeserverUrl)
+  if (deviceId !== null && storage.getItem(oldKey) === deviceId) {
+    storage.removeItem(oldKey)
+  }
 }
 
 /** The device is gone: the next sign-in of this account makes a new one. */
@@ -62,8 +77,12 @@ export function forgetDeviceId(
   storage: DeviceIdStorage,
   account: { homeserverUrl: string; userId: string }
 ): void {
+  removeOldKeyOf(
+    storage,
+    account.homeserverUrl,
+    storage.getItem(deviceIdStorageKey(account.userId))
+  )
   storage.removeItem(deviceIdStorageKey(account.userId))
-  storage.removeItem(deviceIdStorageKey(account.homeserverUrl))
   if (
     storage.getItem(lastAccountKey(account.homeserverUrl)) === account.userId
   ) {

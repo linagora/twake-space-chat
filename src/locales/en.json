@@ -1286,6 +1286,7 @@
     "signInWith": "Sign in with %{name}",
     "signInSso": "Sign in on the page of the server",
     "on": "Account on %{server}",
+    "onVia": "Account on %{server}, served by %{host}",
     "or": "or",
     "user": "Username",
     "password": "Password",
@@ -1301,7 +1302,8 @@
       "M_FORBIDDEN": "Wrong username or password.",
       "M_USER_DEACTIVATED": "This account is deactivated.",
       "rate_limited": "Too many attempts. Try again in a moment.",
-      "generic": "The sign-in failed. Try again."
+      "generic": "The sign-in failed. Try again.",
+      "insecure_homeserver": "This server is not reached through HTTPS: its password would go in the clear."
     }
   }
 }

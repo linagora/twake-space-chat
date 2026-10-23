@@ -54,6 +54,7 @@ export function accountErrorKey(error: unknown): string {
   const known = [
     'homeserver_not_found',
     'homeserver_invalid',
+    'insecure_homeserver',
     'no_supported_login',
     'account_already_added',
     'too_many_accounts',

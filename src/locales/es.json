@@ -1286,6 +1286,7 @@
     "signInWith": "Iniciar sesión con %{name}",
     "signInSso": "Iniciar sesión en la página del servidor",
     "on": "Cuenta en %{server}",
+    "onVia": "Cuenta en %{server}, servida por %{host}",
     "or": "o",
     "user": "Nombre de usuario",
     "password": "Contraseña",
@@ -1301,7 +1302,8 @@
       "M_FORBIDDEN": "Nombre de usuario o contraseña incorrectos.",
       "M_USER_DEACTIVATED": "Esta cuenta está desactivada.",
       "rate_limited": "Demasiados intentos. Inténtelo de nuevo en un momento.",
-      "generic": "El inicio de sesión falló. Inténtelo de nuevo."
+      "generic": "El inicio de sesión falló. Inténtelo de nuevo.",
+      "insecure_homeserver": "Este servidor no se alcanza por HTTPS: la contraseña viajaría en claro."
     }
   }
 }

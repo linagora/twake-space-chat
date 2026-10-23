@@ -1286,6 +1286,7 @@
     "signInWith": "Đăng nhập bằng %{name}",
     "signInSso": "Đăng nhập trên trang của máy chủ",
     "on": "Tài khoản trên %{server}",
+    "onVia": "Tài khoản trên %{server}, do %{host} phục vụ",
     "or": "hoặc",
     "user": "Tên người dùng",
     "password": "Mật khẩu",
@@ -1301,7 +1302,8 @@
       "M_FORBIDDEN": "Sai tên người dùng hoặc mật khẩu.",
       "M_USER_DEACTIVATED": "Tài khoản này đã bị vô hiệu hóa.",
       "rate_limited": "Quá nhiều lần thử. Hãy thử lại sau giây lát.",
-      "generic": "Đăng nhập thất bại. Hãy thử lại."
+      "generic": "Đăng nhập thất bại. Hãy thử lại.",
+      "insecure_homeserver": "Máy chủ này không dùng HTTPS: mật khẩu sẽ gửi đi không mã hóa."
     }
   }
 }

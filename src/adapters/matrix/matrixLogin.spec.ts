@@ -237,12 +237,26 @@ describe('the device id of an account', () => {
     )
   })
 
-  it('is forgotten with the old key', () => {
+  it('is forgotten with the old key when it held this device', () => {
     const storage = memoryStorage()
-    storage.setItem(deviceIdStorageKey(ALICE.homeserverUrl), 'OLDDEV')
     saveDeviceId(storage, ALICE)
+    // As an older build wrote it again meanwhile
+    storage.setItem(deviceIdStorageKey(ALICE.homeserverUrl), 'ALICEDEV')
     forgetDeviceId(storage, ALICE)
 
     expect(readDeviceId(storage, ALICE)).toBe(null)
+  })
+
+  it('keeps the old key of another account of the homeserver', () => {
+    const storage = memoryStorage()
+    // Alice's device, kept before multi-account
+    storage.setItem(deviceIdStorageKey(ALICE.homeserverUrl), 'ALICEDEV')
+    const bob = { ...ALICE, userId: '@bob:twake.app', deviceId: 'BOBDEV' }
+    saveDeviceId(storage, bob)
+    forgetDeviceId(storage, bob)
+
+    expect(storage.getItem(deviceIdStorageKey(ALICE.homeserverUrl))).toBe(
+      'ALICEDEV'
+    )
   })
 })

@@ -2,13 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactElement, type ReactNode } from 'react'
 
 import { Icon, Logout, Plus } from '@linagora/twake-icons'
-import {
-  Badge,
-  Button,
-  ListItemIcon,
-  MenuItem,
-  Typography
-} from '@linagora/twake-mui'
+import { Button, ListItemIcon, MenuItem, Typography } from '@linagora/twake-mui'
 
 import { type ReadyAccount, useSession } from '@/app/session'
 import { Stack } from '@/ds/Stack/Stack'
@@ -44,8 +38,15 @@ function InAccount({
   )
 }
 
-/** The name and picture of an account, read by its own app. */
-function AccountIdentity({ size }: { size: number }): ReactElement {
+/** The name and picture of an account, read by its own app, and what waits in it. */
+function AccountIdentity({
+  size,
+  unread = 0
+}: {
+  size: number
+  unread?: number
+}): ReactElement {
+  const { t } = useI18n()
   const { app, accountKey, userId } = useChatApp()
   const profile = useQuery(ownProfileQuery(app, accountKey)).data
   const name = profile?.name ?? userId
@@ -63,6 +64,15 @@ function AccountIdentity({ size }: { size: number }): ReactElement {
         <Typography variant="caption" color="text.secondary" noWrap>
           {userId}
         </Typography>
+        {unread > 0 ? (
+          <Typography
+            variant="caption"
+            color="error"
+            data-testid="account-unread"
+          >
+            {t('rooms.unread', { smart_count: unread })}
+          </Typography>
+        ) : null}
       </Stack>
     </Stack>
   )
@@ -112,17 +122,7 @@ export function AccountMenuItems({
                 }}
               >
                 <InAccount account={account}>
-                  <Badge
-                    color="error"
-                    badgeContent={isActive ? 0 : count}
-                    aria-label={
-                      count > 0 && !isActive
-                        ? t('rooms.unread', { smart_count: count })
-                        : undefined
-                    }
-                  >
-                    <AccountIdentity size={28} />
-                  </Badge>
+                  <AccountIdentity size={28} unread={isActive ? 0 : count} />
                 </InAccount>
               </MenuItem>
             )
