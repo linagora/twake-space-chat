@@ -30,12 +30,14 @@ const CLEARANCE = '--composer-clearance'
 function useComposerClearance(node: RefObject<HTMLElement | null>): void {
   useEffect(() => {
     let composer: Element | null = null
-    const resizes = new ResizeObserver(update)
+    // ponytail: no ResizeObserver (jsdom): the mutations and resizes still run
+    const resizes =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update)
     function update(): void {
       const next = document.querySelector('[data-testid="composer"]')
       if (next !== composer) {
-        if (composer) resizes.unobserve(composer)
-        if (next) resizes.observe(next)
+        if (composer) resizes?.unobserve(composer)
+        if (next) resizes?.observe(next)
         composer = next
       }
       const top = composer?.getBoundingClientRect().top
@@ -52,7 +54,7 @@ function useComposerClearance(node: RefObject<HTMLElement | null>): void {
     window.addEventListener('resize', update)
     update()
     return () => {
-      resizes.disconnect()
+      resizes?.disconnect()
       changes.disconnect()
       window.removeEventListener('resize', update)
     }
