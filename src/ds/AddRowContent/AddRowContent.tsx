@@ -3,17 +3,24 @@
 // icon, a 14 px medium label. Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
-import { Icon, PersonAdd } from '@linagora/twake-icons'
+import { Icon, PersonAdd, type IconProps } from '@linagora/twake-icons'
 import { ListItemText } from '@linagora/twake-mui'
 
 import { TintedIcon } from '@/ds/TintedIcon/TintedIcon'
 import { rem } from '@/ds/rem'
 
-export function AddRowContent({ label }: { label: string }): ReactElement {
+export function AddRowContent({
+  label,
+  icon = PersonAdd
+}: {
+  label: string
+  /** The person-add icon unless said. */
+  icon?: IconProps['icon']
+}): ReactElement {
   return (
     <>
       <TintedIcon>
-        <Icon icon={PersonAdd} size={18} />
+        <Icon icon={icon} size={18} />
       </TintedIcon>
       <ListItemText
         primary={label}

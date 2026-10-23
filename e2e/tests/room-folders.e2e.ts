@@ -1,5 +1,6 @@
 // A folder of the room list (D237): a name, two chats ticked, then its chip
-// shows those two rooms alone; delete takes the chip away.
+// shows those two rooms alone; delete takes the chip away. Folders are made
+// in Settings › Folders (Telegram, D348), which also takes kinds of chats.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -35,10 +36,11 @@ test('a folder of two rooms has its chip, which filters the list (D237)', async 
     )
   )
   expect(widths).toEqual([20, 20])
-  await screen.getByTestId('room-view-create').click()
-  // The page takes the main view, the room list beside it (D326)
+  // No round chip before « All » (D348): Settings › Folders makes them
+  await expect(screen.getByTestId('room-view-create')).toHaveCount(0)
+  await fixtures.app.open('/settings/folders')
+  await screen.getByTestId('folder-new').click()
   await expect(screen.getByTestId('folder-page')).toBeVisible()
-  await expect(screen.getByTestId('room-list')).toBeVisible()
   await screen.getByTestId('folder-name').fill(`Team ${stamp}`)
   // A search on top; every chat offered has a name
   await screen.getByTestId('folder-search').fill(first)
@@ -53,11 +55,15 @@ test('a folder of two rooms has its chip, which filters the list (D237)', async 
       .click()
   }
   await screen.getByTestId('folder-save').click()
+  // Back in the settings, the folder listed with its two chats
+  await expect(
+    screen.getByTestId('folder-row').filter({ hasText: `Team ${stamp}` })
+  ).toContainText('2 chats', { timeout: 30_000 })
 
+  await fixtures.app.open('/')
   const chip = screen.getByTestId(`room-view-folder:Team ${stamp}`)
   await expect(chip).toBeVisible({ timeout: 30_000 })
-  // The toast, and the new folder is already the view
-  await expect(screen.getByText('Folder created')).toBeVisible()
+  await chip.click()
   await expect(rowOf(first)).toBeVisible()
   await expect(rowOf(second)).toBeVisible()
   await expect(rowOf(other)).toHaveCount(0)
@@ -81,4 +87,58 @@ test('a folder of two rooms has its chip, which filters the list (D237)', async 
   await expect(screen.getByText('Folder deleted')).toBeVisible()
   await expect(renamed).toHaveCount(0, { timeout: 30_000 })
   await expect(rowOf(other)).toBeVisible()
+})
+
+test('a folder takes in a kind of chats, new ones too, and keeps out the excluded (D348)', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const [kept, excluded, later] = ['K', 'E', 'L'].map(
+    letter => `Kind ${letter} ${stamp}`
+  )
+  await createRoom(kept, 'one')
+  await createRoom(excluded, 'two')
+  await signIn(fixtures)
+  const rowOf = (name: string) =>
+    screen.getByTestId('room-row').filter({ hasText: name })
+  await expect(rowOf(excluded)).toBeVisible({ timeout: 30_000 })
+
+  await fixtures.app.open('/settings/folders')
+  await screen.getByTestId('folder-new').click()
+  const name = `Groups ${stamp}`
+  await screen.getByTestId('folder-name').fill(name)
+  // Groups ticks every group; unticking one excludes it
+  await screen.getByTestId('folder-type-group').check()
+  const excludedOption = screen
+    .getByTestId('folder-room-option')
+    .filter({ hasText: excluded })
+  await excludedOption.click()
+  await expect(excludedOption).toContainText('Excluded')
+  // A colour of the Drive palette, a radio each
+  await screen.getByTestId('folder-color-5').click()
+  await expect(screen.getByTestId('folder-color-5')).toHaveAttribute(
+    'aria-checked',
+    'true'
+  )
+  await screen.getByTestId('folder-save').click()
+  await expect(
+    screen.getByTestId('folder-row').filter({ hasText: name })
+  ).toBeVisible({ timeout: 30_000 })
+
+  await fixtures.app.open('/')
+  const chip = screen.getByTestId(`room-view-folder:${name}`)
+  await chip.click()
+  await expect(rowOf(kept)).toBeVisible({ timeout: 30_000 })
+  await expect(rowOf(excluded)).toHaveCount(0)
+  // A group made afterwards lands in it by itself
+  await createRoom(later, 'three')
+  await expect(rowOf(later)).toBeVisible({ timeout: 30_000 })
+
+  // The « ⋮ » of the chip leads to Settings › Folders, where it is deleted
+  await chip.getByTestId('room-view-menu').click()
+  await screen.getByTestId('folder-settings').click()
+  const row = screen.getByTestId('folder-row').filter({ hasText: name })
+  await row.getByTestId('folder-row-menu').click()
+  await screen.getByTestId('folder-delete').click()
+  await screen.getByTestId('confirm').click()
+  await expect(row).toHaveCount(0, { timeout: 30_000 })
 })

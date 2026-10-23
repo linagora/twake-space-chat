@@ -1,4 +1,5 @@
 import { type DeletedChats } from '@/domain/deletedChats'
+import { type Folder } from '@/domain/folders'
 import { type Result } from '@/domain/result'
 import { type SavedMessage } from '@/domain/savedMessages'
 import { type ThreadFollow, type ThreadPref } from '@/domain/threadFollow'
@@ -37,4 +38,10 @@ export interface AccountPrefs {
     roomId: string,
     beforeTs: number
   ): Promise<Result<RoomRequestError>>
+  /**
+   * The folders of the user in their order, with their kinds of chats,
+   * exclusions, emoji and colour (D348); the chats picked one by one are tags.
+   */
+  fetchFolders(): Promise<readonly Folder[]>
+  saveFolders(folders: readonly Folder[]): Promise<Result<RoomRequestError>>
 }
