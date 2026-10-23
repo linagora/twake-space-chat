@@ -7,6 +7,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { type Contact } from '@/domain/contact'
+import { useDense } from '@/ds/Density/Density'
 import { Highlight } from '@/ds/Highlight/Highlight'
 import { ListRowButton } from '@/ds/ListRow/ListRow'
 import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
@@ -26,7 +27,7 @@ export function ContactRow({
   query,
   start,
   end,
-  isDetailed = false,
+  isDetailed: isDetailedAsked = false,
   ...button
 }: {
   contact: Contact
@@ -34,9 +35,13 @@ export function ContactRow({
   /** Before the avatar: the checkbox of a person picked. */
   start?: ReactNode
   end?: ReactNode
-  /** Large avatar, then the Matrix id and the e-mail on their own lines. */
+  /** The Matrix id and the e-mail on their own lines (one line in Compact). */
   isDetailed?: boolean
 } & ListItemButtonProps & { 'data-testid'?: string }): ReactElement {
+  // The sizes of the room list, Comfortable or Compact (D328); Compact
+  // keeps one line under the name, as a conversation of the list
+  const isDense = useDense()
+  const isDetailed = isDetailedAsked && !isDense
   const presence = usePresenceText(contact.userId)
   const isOnline = usePresence(contact.userId)?.isOnline === true
   const secondary = contact.emails[0] ?? contact.userId
@@ -47,7 +52,7 @@ export function ContactRow({
         <PersonAvatar
           name={contact.displayName}
           mxcUrl={contact.avatarUrl}
-          size={isDetailed ? 56 : roomAvatarSize(0, false)}
+          size={roomAvatarSize(0, isDense)}
         />
         <ListItemText
           // The name as in the room list; under it, in the secondary colour
@@ -70,10 +75,13 @@ export function ContactRow({
             secondary: {
               noWrap: true,
               variant: 'caption',
-              // « Online » in blue, as the « Contact list » of Library Twake
+              // « Online » in blue, as the « Contact list » of Library Twake;
+              // the id and the e-mail stay grey, whoever is online
               sx: {
                 fontWeight: 500,
-                ...(isOnline && { color: 'primary.main' })
+                ...(isOnline &&
+                  presence &&
+                  !isDetailed && { color: 'primary.main' })
               },
               // A long address cut by its ellipsis shows whole on hover
               title: presence || isDetailed ? undefined : secondary

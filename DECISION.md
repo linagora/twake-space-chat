@@ -5967,3 +5967,23 @@ Twake Drive's picker offers a shared drive as its shortcut, a `.url` file
 - Whenever one is left out, even beside files that go up, the conversation
   says « Shortcuts can't be sent as files; use « Send a link » » (D200).
 - The card of a Drive file waits for its mockup.
+
+## Dxxx. The rows of people follow the Compact density, grey details, « Next » at its own width (asked by Clément and Bob, 2026-10-23; updates D328, D321, D250)
+
+- Source: Clément, 2026-10-23: the « Add people » step stayed large in
+  Compact; the sizes must follow the personalisation, in shared components.
+  Bob, 2026-10-23: the details of some people were blue; « Next » took the
+  whole width.
+- `ui/ContactRow`, the one row of a person (Contacts tab, Create page,
+  `PeopleSelect` of « Add people », Add members, Assign roles), reads
+  `useDense` (D328): the avatar of the room list (48 px, 32 px in Compact,
+  `roomAvatarSize`), and in Compact one line under the name, as a
+  conversation of the list (the last activity, else the e-mail or the id);
+  the Matrix id and the e-mail on their own lines only in Comfortable. The
+  56 px avatar of D321 goes. `ds/ListRows` drops the line between rows in
+  Compact, as the room list. The members and the roles of a room take the
+  same avatar sizes.
+- The blue of « Online » colours the presence only: the id and the e-mail
+  of someone online stay grey.
+- `ds/PillButton` (« Next », « Create »): the contained button at its own
+  width (160 px at least), on the right of the foot of the pane.

@@ -12,22 +12,25 @@ import {
 
 import { useDense } from '@/ds/Density/Density'
 
-/** A list of `ListItem`s, a line across between two of them. */
+/** A list of `ListItem`s, a line across between two of them (none in Compact, as the room list). */
 export function ListRows(props: ListProps): ReactElement {
+  const isDense = useDense()
   return (
     <List
       dense
       {...props}
       sx={{
-        '& > li + li::before': {
-          content: '""',
-          position: 'absolute',
-          top: 0,
-          left: 16,
-          right: 16,
-          borderTop: 1,
-          borderColor: 'divider'
-        }
+        ...(!isDense && {
+          '& > li + li::before': {
+            content: '""',
+            position: 'absolute',
+            top: 0,
+            left: 16,
+            right: 16,
+            borderTop: 1,
+            borderColor: 'divider'
+          }
+        })
       }}
     />
   )
