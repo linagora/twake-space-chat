@@ -86,7 +86,14 @@ export class MatrixPins {
         .filter(
           (event): event is MatrixEvent => event !== null && !event.isRedacted()
         )
-        .map(event => toMessage(event, room, userId, null)),
+        .map(event => {
+          // A reply in a thread opens in the window of its thread
+          const threadId = event.threadRootId
+          return {
+            ...toMessage(event, room, userId, null),
+            ...(threadId && threadId !== event.getId() ? { threadId } : {})
+          }
+        }),
       canChange:
         state?.maySendStateEvent(EventType.RoomPinnedEvents, userId) ?? false
     }

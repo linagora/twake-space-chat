@@ -14,6 +14,7 @@ import { firstPreviewLine } from '@/ds/InlineMarkdown/parseInlineMarkdown'
 import { PanelSurface, PanelTitle } from '@/ds/PanelCard/PanelCard'
 
 import { useChatApp } from './chatAppContext'
+import { pinnedLink } from './pinnedLink'
 import { pinsQuery } from './queries'
 import { useI18n } from './useI18n'
 
@@ -40,7 +41,7 @@ export function PinnedMessages({
             <ListItemButton
               disableGutters
               onClick={() => {
-                setSearchParams({ event: message.id })
+                setSearchParams(pinnedLink(message))
                 app.tracking.trackUiAction({
                   name: 'pinned_message_opened',
                   roomId,

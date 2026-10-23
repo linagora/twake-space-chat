@@ -33,6 +33,8 @@ export interface PollResponse {
 
 export const MIN_POLL_ANSWERS = 2
 export const MAX_POLL_ANSWERS = 20
+/** Characters of the question and of each answer (D344). */
+export const MAX_POLL_TEXT_LENGTH = 150
 
 /**
  * The votes of a poll: the last response of each person sent before the
@@ -82,7 +84,11 @@ export function pressAnswer(
     : [...own, answerId].slice(-poll.maxSelections)
 }
 
-/** The question and the answers of a new poll, trimmed; null when not valid. */
+/**
+ * The question and the answers of a new poll, trimmed; null when not valid:
+ * no question, fewer than two answers or more than 20, or a text longer
+ * than `MAX_POLL_TEXT_LENGTH`.
+ */
 export function readNewPoll(
   question: string,
   answers: readonly string[]
@@ -90,7 +96,10 @@ export function readNewPoll(
   const trimmed = answers.map(answer => answer.trim()).filter(Boolean)
   return question.trim() === '' ||
     trimmed.length < MIN_POLL_ANSWERS ||
-    trimmed.length > MAX_POLL_ANSWERS
+    trimmed.length > MAX_POLL_ANSWERS ||
+    [question.trim(), ...trimmed].some(
+      text => text.length > MAX_POLL_TEXT_LENGTH
+    )
     ? null
     : { question: question.trim(), answers: trimmed }
 }

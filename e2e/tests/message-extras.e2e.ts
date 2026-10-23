@@ -148,6 +148,48 @@ test('several messages stay pinned: the banner goes through them, every one show
   await expect(banner).toContainText(`second ${stamp}`)
 })
 
+test('a reply pinned in its thread shows its pin there, and the banner opens the thread at it', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Thread pin ${stamp}`
+  const roomId = await createRoom(name, `root ${stamp}`)
+  const rootId = await bobSays(roomId, `asking ${stamp}`)
+  await bobSays(roomId, `the answer ${stamp}`, rootId)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await screen
+    .getByTestId('message')
+    .filter({ hasText: `asking ${stamp}` })
+    .getByTestId('thread-card')
+    .click()
+  const thread = screen.getByTestId('thread-panel')
+  const reply = thread
+    .getByTestId('message')
+    .filter({ hasText: `the answer ${stamp}` })
+  await expect(reply).toBeVisible({ timeout: 30_000 })
+  await reply.getByTestId('message-hover').hover()
+  await reply.getByTestId('message-more').click()
+  await screen.getByTestId('message-pin').click()
+  await expect(reply.getByTestId('message-pin-mark')).toBeVisible()
+  const banner = screen.getByTestId('pinned-banner')
+  await expect(banner).toContainText(`the answer ${stamp}`)
+
+  // Closed, the thread opens again from the banner, at the reply
+  await thread.getByLabel('Close').click()
+  await expect(thread).toHaveCount(0)
+  await banner.click()
+  await expect(reply).toHaveAttribute('data-highlighted', 'true', {
+    timeout: 30_000
+  })
+  await expect(reply).toBeInViewport()
+
+  await reply.getByTestId('message-hover').hover()
+  await reply.getByTestId('message-more').click()
+  await screen.getByTestId('message-pin').click()
+  await expect(banner).toHaveCount(0)
+  await expect(reply.getByTestId('message-pin-mark')).toHaveCount(0)
+})
+
 test('a click on the pinned banner scrolls to a message far back, each time', async fixtures => {
   const { browser, screen } = fixtures
   const stamp = String(Date.now())

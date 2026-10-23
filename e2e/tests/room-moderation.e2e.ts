@@ -1,5 +1,5 @@
 // Moderating the members of a room as the Flutter Twake Chat: read-only
-// members and the roles from the permissions.
+// members, the roles from the permissions, and ownership from « Edit ».
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -332,4 +332,70 @@ test('with the bans switch of the well-known, an owner bans a member after a con
   await expect(banned).toHaveCount(0, { timeout: 30_000 })
 
   await browser.unroute('http://127.0.0.1:8008/.well-known/matrix/client')
+})
+
+test('the owner of a room below v12 hands it over from « Edit » (D95, D346)', async fixtures => {
+  const { screen } = fixtures
+  const name = `Transfer ${String(Date.now())}`
+  await createRoom(name, 'Hello', [], { roomVersion: '10' })
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+  await openRoomEdit(fixtures)
+
+  await screen.getByTestId('edit-ownership').click()
+  const dialog = screen.getByTestId('ownership-dialog')
+  await expect(dialog).toContainText('Transfer ownership')
+  await dialog
+    .getByTestId('ownership-option')
+    .filter({ hasText: '@bob:localhost' })
+    .click()
+  await dialog.getByTestId('ownership-next').click()
+  await expect(screen.getByRole('dialog')).toContainText(
+    'You become a moderator'
+  )
+  await screen.getByTestId('confirm').click()
+
+  // Alice is a moderator now: nothing left to hand over
+  await expect(screen.getByTestId('edit-ownership')).toHaveCount(0, {
+    timeout: 30_000
+  })
+  await screen.getByTestId('edit-room-back').click()
+  const panel = screen.getByTestId('info-panel')
+  await expect(
+    panel.getByTestId('member').filter({ hasText: '@bob:localhost' })
+  ).toContainText('Owner', { timeout: 30_000 })
+  await expect(
+    panel.getByTestId('member').filter({ hasText: '@alice:localhost' })
+  ).toContainText('Moderator', { timeout: 30_000 })
+})
+
+test('the creator of a room v12 adds an owner from « Edit », as ownership cannot move there (D346)', async fixtures => {
+  const { screen } = fixtures
+  const name = `Add owner ${String(Date.now())}`
+  await createRoom(name, 'Hello', [], { roomVersion: '12' })
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+  await openRoomEdit(fixtures)
+
+  const row = screen.getByTestId('edit-ownership')
+  await expect(row).toContainText('Add an owner')
+  await expect(row).toContainText('cannot be handed over')
+  await row.click()
+  const dialog = screen.getByTestId('ownership-dialog')
+  await dialog
+    .getByTestId('ownership-option')
+    .filter({ hasText: '@bob:localhost' })
+    .click()
+  await dialog.getByTestId('ownership-next').click()
+  await expect(screen.getByRole('dialog')).toContainText(
+    'you keep the upper hand'
+  )
+  await screen.getByTestId('confirm').click()
+
+  await screen.getByTestId('edit-assign-roles').click()
+  await expect(
+    screen.getByTestId('permission-row').filter({ hasText: '@bob:localhost' })
+  ).toContainText('Admin', { timeout: 30_000 })
 })

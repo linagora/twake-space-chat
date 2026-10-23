@@ -14,7 +14,12 @@ import {
   Typography
 } from '@linagora/twake-mui'
 
-import { MAX_POLL_ANSWERS, MIN_POLL_ANSWERS, readNewPoll } from '@/domain/poll'
+import {
+  MAX_POLL_ANSWERS,
+  MAX_POLL_TEXT_LENGTH,
+  MIN_POLL_ANSWERS,
+  readNewPoll
+} from '@/domain/poll'
 import { DialogHeader } from '@/ds/DialogHeader/DialogHeader'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { Stack } from '@/ds/Stack/Stack'
@@ -29,6 +34,13 @@ import { useI18n } from './useI18n'
 interface AnswerField {
   key: number
   text: string
+}
+
+/** « 132/150 » under a field close to the cap (D344); nothing before. */
+function lengthHint(text: string): string | undefined {
+  return text.length >= MAX_POLL_TEXT_LENGTH - 20
+    ? `${String(text.length)}/${String(MAX_POLL_TEXT_LENGTH)}`
+    : undefined
 }
 
 /**
@@ -100,8 +112,13 @@ export function PollDialog({
             size="small"
             placeholder={t('poll.questionPlaceholder')}
             value={question}
+            helperText={lengthHint(question)}
             slotProps={{
-              htmlInput: { id: questionId, 'data-testid': 'poll-question' }
+              htmlInput: {
+                id: questionId,
+                maxLength: MAX_POLL_TEXT_LENGTH,
+                'data-testid': 'poll-question'
+              }
             }}
             onChange={event => {
               setQuestion(event.target.value)
@@ -117,8 +134,10 @@ export function PollDialog({
                     size="small"
                     placeholder={t('poll.answer', { index: index + 1 })}
                     value={answer.text}
+                    helperText={lengthHint(answer.text)}
                     slotProps={{
                       htmlInput: {
+                        maxLength: MAX_POLL_TEXT_LENGTH,
                         'aria-label': t('poll.answer', { index: index + 1 }),
                         'data-testid': 'poll-answer-field'
                       }

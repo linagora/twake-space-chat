@@ -6008,6 +6008,38 @@ had a larger search).
   densities and both themes.
 - Its action icons are outlined, as the bell and the pen of Chats: share and
   add a contact no longer use the filled icons (asked by Bob, 2026-10-23).
+## D344. Poll texts stop at 150 characters (asked by Bob, 2026-10-23; updates D54)
+
+- The question and each answer of a new poll take 150 characters at most:
+  the fields stop there (a paste is cut), a counter « 132/150 » shows under
+  a field from 130 characters, and `readNewPoll` refuses a longer text.
+- A poll of another client with longer answers stays readable: each answer
+  shows three lines at most, cut by an ellipsis; its whole text stays the
+  name of the button and shows on hover. Feedback: answers of Lorem Ipsum
+  paragraphs grew into huge rounded blobs.
+
+## D345. A pinned reply opens in its thread (asked by Bob, 2026-10-23; updates D3)
+
+A message pinned from a thread shows in the pinned banner and list of the room like any other. A click on it opens the window of its thread (`?thread=` and `?event=`), scrolled to the reply and highlighted, each time; the conversation of the room stays where it is. A pinned message of the room still scrolls the room to it.
+## D346. Ownership from « Edit »: transfer below room v12, add an owner from v12 (asked by Bob and Clément, 2026-10-23; updates D95, D248)
+
+« How do I transfer ownership of a group or channel? I couldn't find it »
+(Bob): the action of D95 lived in the « … » menu of a member, which is gone
+and stays gone. Clément: « faut peut-être qu'on le mette dans Modifier ».
+
+- The « Edit » page of a group, channel or space shows, under
+  « Administration », one ownership row for its owner, never for a direct
+  conversation (`ownershipAction`).
+- Below room v12, for the sole owner: « Transfer ownership », as D95 (one
+  `m.room.power_levels` event, the member to 100, the owner to 50).
+- From room v12 (MSC4289), where a creator stays owner for good and nothing
+  can be handed over: « Add an owner », with that reason under it. It sets
+  the member to 100 as « Admin » of the permissions does; the creator stays
+  owner (`canAddOwner`: an owner of a v12 room not managed by Twake Space).
+- The row opens the one people picker (`PeopleSelect`, single choice) over
+  the joined members, the owners greyed, then a confirmation: red for a
+  transfer, primary for an added owner.
+
 
 
 
