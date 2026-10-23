@@ -6018,6 +6018,6 @@ had a larger search).
   name of the button and shows on hover. Feedback: answers of Lorem Ipsum
   paragraphs grew into huge rounded blobs.
 
-## Dxxx. A pinned reply opens in its thread (asked by Bob, 2026-10-23; updates D3)
+## D345. A pinned reply opens in its thread (asked by Bob, 2026-10-23; updates D3)
 
 A message pinned from a thread shows in the pinned banner and list of the room like any other. A click on it opens the window of its thread (`?thread=` and `?event=`), scrolled to the reply and highlighted, each time; the conversation of the room stays where it is. A pinned message of the room still scrolls the room to it.
