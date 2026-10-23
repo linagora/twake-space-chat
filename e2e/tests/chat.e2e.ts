@@ -719,7 +719,7 @@ test('a user sends a video and sees it play in place, with its length', async fi
   })
   await expect(preview.getByTestId('video-duration')).toHaveText('0:01')
   // It waits for the user, loaded but paused, its sound on for the play
-  // button: being in view never starts it (D366, reverses D227)
+  // button: being in view never starts it (Dxxx, reverses D227)
   await expect
     .poll(() =>
       browser.evaluate(() => {
