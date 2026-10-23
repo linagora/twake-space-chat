@@ -123,6 +123,9 @@ test('the assistant of alice comes into her encrypted conversation with bob only
   await expect(row.getByTestId('room-assistant')).toBeVisible({
     timeout: 30_000
   })
+  // As small as the other marks of the row (key, pin, muted)
+  const mark = await row.getByTestId('room-assistant').boundingBox()
+  expect(mark?.width).toBe(12)
   await expect(row.getByTestId('room-name')).toContainText('bob')
   await expect(row.getByTestId('room-name')).not.toContainText('bot_stranger')
   // Opened again after a reload: the same name, the same mark

@@ -25,7 +25,8 @@ export function AssistantMark({
         display: 'inline-flex',
         flexShrink: 0,
         alignSelf: 'center',
-        color: 'primary.main'
+        // Grey, as the other marks beside a name (key, pin, muted)
+        color: 'action.active'
       }}
     >
       <Icon icon={Assistant} size={size} aria-hidden />
