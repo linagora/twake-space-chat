@@ -12,6 +12,8 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
+const PHOTO = new URL('../fixtures/photo.png', import.meta.url).pathname
+
 const cors = {
   'access-control-allow-origin': '*',
   'access-control-allow-headers': 'authorization, content-type',
@@ -37,10 +39,28 @@ test('a user reads what a linked page is under its message, without opening it',
       json: {
         'og:title': 'Twake Workplace',
         'og:description': 'The open source workplace.',
-        'og:site_name': 'Example'
+        'og:site_name': 'Example',
+        'og:image': 'mxc://localhost/twake-preview',
+        'og:image:width': 1200,
+        'og:image:height': 600
       }
     })
   })
+  // The picture the homeserver keeps of the page: whole, not cut square
+  const pictures: string[] = []
+  await browser.route(
+    '**/media/thumbnail/localhost/twake-preview?**',
+    route => {
+      if (route.request.method === 'OPTIONS')
+        return route.fulfill({ status: 204, headers: cors })
+      pictures.push(new URL(route.request.url).searchParams.get('method') ?? '')
+      return route.fulfill({
+        status: 200,
+        headers: cors,
+        path: PHOTO
+      })
+    }
+  )
   await signIn(fixtures)
   await openRoom(fixtures, name)
 
@@ -52,6 +72,8 @@ test('a user reads what a linked page is under its message, without opening it',
   await expect(message.getByTestId('link-preview-description')).toHaveText(
     'The open source workplace.'
   )
+  await expect(message.getByTestId('link-preview-image')).toBeVisible()
+  expect(pictures[0]).toBe('scale')
   // The links of the info show it from the same request
   await showRoomInfo(fixtures)
   await screen.getByTestId('info-tab-links').click()

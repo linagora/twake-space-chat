@@ -1,19 +1,22 @@
 import {
   type ChatRepository,
   type LinkPreview,
-  type MediaContent
+  type MediaContent,
+  type MediaMethod
 } from '@/application/ports/ChatRepository'
 
 export type FetchMedia = (
   mxcUrl: string,
-  size: number
+  size: number,
+  method?: MediaMethod
 ) => Promise<MediaContent | null>
 
 /** A picture of the server (avatar, thumbnail); not a user action. */
 export function makeFetchMedia(deps: {
   chatRepository: Pick<ChatRepository, 'fetchMedia'>
 }): FetchMedia {
-  return (mxcUrl, size) => deps.chatRepository.fetchMedia(mxcUrl, size)
+  return (mxcUrl, size, method) =>
+    deps.chatRepository.fetchMedia(mxcUrl, size, method)
 }
 
 export type FetchLinkPreview = (

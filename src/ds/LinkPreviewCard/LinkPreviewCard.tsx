@@ -12,16 +12,23 @@ export interface LinkPreviewCardProps {
   siteName: string | null
   /** The picture of the page, as a URL an <img> can show. */
   imageSrc: string | null
+  /** Its size, when the page says it: the room is kept before it loads. */
+  imageWidth?: number | null
+  imageHeight?: number | null
 }
 
 const WIDTH = 320
+/** A tall or square picture is cut to this height, as Slack and Telegram. */
+const IMAGE_MAX_HEIGHT = 200
 
 export function LinkPreviewCard({
   href,
   title,
   description,
   siteName,
-  imageSrc
+  imageSrc,
+  imageWidth,
+  imageHeight
 }: LinkPreviewCardProps): ReactElement {
   // The host, always: the page may say nothing of itself
   const host = (() => {
@@ -51,10 +58,17 @@ export function LinkPreviewCard({
           src={imageSrc}
           // Decorative: the title says what the page is
           alt=""
+          data-testid="link-preview-image"
           sx={{
             display: 'block',
             width: '100%',
-            aspectRatio: '1.91 / 1',
+            // Its own shape (Open Graph's 1.91:1 when unsaid), never taller
+            // than IMAGE_MAX_HEIGHT
+            aspectRatio:
+              imageWidth && imageHeight
+                ? `${String(imageWidth)} / ${String(imageHeight)}`
+                : '1.91 / 1',
+            maxHeight: IMAGE_MAX_HEIGHT,
             objectFit: 'cover',
             backgroundColor: 'action.hover'
           }}
