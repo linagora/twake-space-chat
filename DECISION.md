@@ -5980,3 +5980,7 @@ Twake Drive's picker offers a shared drive as its shortcut, a `.url` file
 ## D341. The message keeps the frame of its video while it plays elsewhere (asked by Bob, 2026-10-23; updates D300)
 
 When the video of a message becomes the compact, expanded or full-screen player, its place in the message shows the frame it left on (drawn once on a canvas, never a second `<video>`), not an empty box. Back in the message, the video covers it again.
+
+## Dxxx. A pinned reply opens in its thread (asked by Bob, 2026-10-23; updates D3)
+
+A message pinned from a thread shows in the pinned banner and list of the room like any other. A click on it opens the window of its thread (`?thread=` and `?event=`), scrolled to the reply and highlighted, each time; the conversation of the room stays where it is. A pinned message of the room still scrolls the room to it.
