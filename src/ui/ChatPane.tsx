@@ -7,6 +7,7 @@ import { Alert, Button, Typography } from '@linagora/twake-mui'
 
 import {
   assistantConsentStatus,
+  canInviteAssistant,
   peopleOf,
   presentRequest
 } from '@/domain/assistantConsent'
@@ -427,8 +428,21 @@ export function ChatPane({
     permissions !== undefined &&
     isRoomOwner(permissions) &&
     !roomMembers.some(member => member.userId === myBot.userId)
-  const canInviteAssistant =
+  const canAskForAssistant =
     mayAskForAssistant && (ownRequest === 'none' || ownRequest === 'refused')
+  // A group or channel in the clear takes it straight in, warned all the
+  // same (D367): the same rule as the info (D27)
+  const invitesAssistantDirectly =
+    myBot !== null &&
+    listedRoom !== undefined &&
+    app.assistant.inviteMyAssistant !== null &&
+    permissions !== undefined &&
+    canInviteAssistant({
+      isOwner: isRoomOwner(permissions),
+      isEncrypted: listedRoom.isEncrypted === true,
+      isDirect,
+      hasAssistant: roomMembers.some(member => member.userId === myBot.userId)
+    })
   const isAssistantPending = mayAskForAssistant && ownRequest === 'pending'
   const [isAssistantPrivacyOpen, setIsAssistantPrivacyOpen] = useState(false)
   // An assistant someone brought in reads along: its mark beside the name
@@ -497,9 +511,9 @@ export function ChatPane({
       }
       actions={
         <>
-          {/* Invited by choice, after a warning (D128): the sparkle of the
-              mockup */}
-          {canInviteAssistant ? (
+          {/* Invited by choice, after a warning (D128, D367): the sparkle of
+              the mockup */}
+          {canAskForAssistant || invitesAssistantDirectly ? (
             <IconAction
               label={t('chat.inviteAssistant')}
               data-testid="header-invite-assistant"
@@ -582,7 +596,7 @@ export function ChatPane({
     consent: assistantConsent,
     members: roomMembers,
     myBotId: myBot?.userId ?? null,
-    ...(canInviteAssistant
+    ...(canAskForAssistant
       ? {
           onInviteOwn: () => {
             app.tracking.trackUiAction({
@@ -614,6 +628,7 @@ export function ChatPane({
       {isAssistantPrivacyOpen ? (
         <AssistantPrivacyDialog
           roomId={roomId}
+          invitesDirectly={invitesAssistantDirectly}
           onClose={() => {
             setIsAssistantPrivacyOpen(false)
           }}

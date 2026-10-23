@@ -47,10 +47,13 @@ test('the assistant of alice comes into her encrypted conversation with bob only
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
-  // Never in a channel in the clear, and no star in any header
+  // In a channel in the clear of its owner, invited from the header as from
+  // the info (D367); no star in any header
   await fixtures.app.open(`/rooms/${encodeURIComponent(channel)}`)
   await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
-  await expect(screen.getByTestId('header-invite-assistant')).toHaveCount(0)
+  await expect(screen.getByTestId('header-invite-assistant')).toBeVisible({
+    timeout: 30_000
+  })
   await expect(screen.getByTestId('header-favourite')).toHaveCount(0)
 
   await fixtures.app.open(`/rooms/${encodeURIComponent(secret)}`)
@@ -124,6 +127,9 @@ test('the assistant of alice comes into her encrypted conversation with bob only
   await expect(row.getByTestId('room-assistant')).toBeVisible({
     timeout: 30_000
   })
+  // As small as the other marks of the row (key, pin, muted)
+  const mark = await row.getByTestId('room-assistant').boundingBox()
+  expect(mark?.width).toBe(12)
   await expect(row.getByTestId('room-name')).toContainText('bob')
   await expect(row.getByTestId('room-name')).not.toContainText('bot_stranger')
   // Opened again after a reload: the same name, the same mark

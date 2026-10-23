@@ -3,7 +3,7 @@ import { useState, type ReactElement } from 'react'
 import { useSearchParams } from 'react-router'
 
 import {
-  Ai,
+  Assistant,
   Bell,
   Check,
   Comment,
@@ -33,6 +33,7 @@ import {
   useTheme
 } from '@linagora/twake-mui'
 
+import { canInviteAssistant } from '@/domain/assistantConsent'
 import { type NotificationLevel } from '@/domain/notifications'
 import { roomLink } from '@/domain/permalink'
 import { isRoomOwner } from '@/domain/roomManagement'
@@ -184,19 +185,19 @@ export function InfoPanel({
       : app.contacts.addContact !== null)
   const composeMail = useComposeMail()
   const [blockProblem, setBlockProblem] = useState<string | null>(null)
-  // The owner of the room invites their assistant (D27); once in, no entry.
-  // Never in an encrypted channel: there it reads one message on request
-  // (D74); an encrypted direct conversation invites it from its header (D128)
-  // A direct conversation, even in the clear, asks the other person (D203)
-  const canInviteAssistant =
+  // The owner of a group in the clear invites their assistant (D27, D367),
+  // as from the header; elsewhere the header asks first (D128, D203)
+  const canInvite =
     myBot !== null &&
     listedRoom !== undefined &&
-    listedRoom.isEncrypted !== true &&
-    !isDirect &&
     app.assistant.inviteMyAssistant !== null &&
     permissions !== undefined &&
-    isRoomOwner(permissions) &&
-    !members.some(member => member.userId === myBot.userId)
+    canInviteAssistant({
+      isOwner: isRoomOwner(permissions),
+      isEncrypted: listedRoom.isEncrypted === true,
+      isDirect,
+      hasAssistant: members.some(member => member.userId === myBot.userId)
+    })
   const inviteAssistant = useMutation({
     mutationFn: async () => {
       const result = await app.assistant.inviteMyAssistant?.(roomId, 'pointer')
@@ -700,7 +701,7 @@ export function InfoPanel({
             />
           </MenuItem>
         ) : null}
-        {canInviteAssistant ? (
+        {canInvite ? (
           <MenuItem
             data-testid="invite-assistant"
             disabled={inviteAssistant.isPending}
@@ -710,7 +711,7 @@ export function InfoPanel({
             }}
           >
             <ListItemIcon>
-              <Icon icon={Ai} />
+              <Icon icon={Assistant} />
             </ListItemIcon>
             <ListItemText primary={t('assistant.invite')} />
           </MenuItem>

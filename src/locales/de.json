@@ -257,6 +257,7 @@
     "assistantPrivacy": {
       "title": "Ihren Assistenten zu dieser Unterhaltung hinzufügen?",
       "reads": "Diese Unterhaltung ist Ende-zu-Ende-verschlüsselt. Ihr Assistent würde Mitglied: Er läse die Nachrichten, die nach seinem Beitritt gesendet werden, um nur Ihnen Aktionen vorzuschlagen, etwa ein Meeting. Er schreibt hier nie.",
+      "readsClear": "Ihr Assistent würde Mitglied: Er läse die Nachrichten, die nach seinem Beitritt gesendet werden, um nur Ihnen Aktionen vorzuschlagen, etwa ein Meeting. Er schreibt hier nie.",
       "visible": "Die anderen Mitglieder sehen ihn unter den Mitgliedern, und jeder von Ihnen kann ihn jederzeit entfernen.",
       "consent": "Die anderen Mitglieder entscheiden zuerst: Der Assistent tritt erst bei, wenn jedes zustimmt, und nie, wenn eines ablehnt.",
       "alternative": "Ohne ihn sendet „%{action}“ im Menü einer Nachricht nur diese Nachricht an Ihren Assistenten.",

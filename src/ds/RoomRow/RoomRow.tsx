@@ -376,6 +376,7 @@ export function RoomRow({
           {assistantLabel ? (
             <AssistantMark
               label={assistantLabel}
+              size={STATUS_ICON_SIZE}
               data-testid="room-assistant"
             />
           ) : null}

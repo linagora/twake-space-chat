@@ -257,6 +257,10 @@ test('the owner of a room invites their assistant; a guest cannot', async fixtur
   skipUnlessAssistant(bot)
   if (!bot) return
   const ownRoom = await createRoom(`Assistant room ${String(Date.now())}`, 'hi')
+  const headerRoom = await createRoom(
+    `Assistant header ${String(Date.now())}`,
+    'hi'
+  )
   const guestRoom = await bobInvitesAlice(`Guest room ${String(Date.now())}`)
   const secretRoom = await createRoom(
     `Secret room ${String(Date.now())}`,
@@ -277,9 +281,25 @@ test('the owner of a room invites their assistant; a guest cannot', async fixtur
     screen.getByTestId('member').filter({ hasText: 'alice — assistant' })
   ).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByTestId('invite-assistant')).toHaveCount(0)
+  await expect(screen.getByTestId('header-invite-assistant')).toHaveCount(0)
+
+  // From the header of a group too, after the same warning (D367)
+  await fixtures.app.open(`/rooms/${encodeURIComponent(headerRoom)}`)
+  await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
+  await screen.getByTestId('header-invite-assistant').click({ timeout: 30_000 })
+  await expectNoAxeViolations(fixtures.browser)
+  await screen.getByTestId('assistant-privacy-invite').click()
+  await expect(screen.getByTestId('header-invite-assistant')).toHaveCount(0, {
+    timeout: 30_000
+  })
+  await showRoomInfo(fixtures)
+  await expect(
+    screen.getByTestId('member').filter({ hasText: 'alice — assistant' })
+  ).toBeVisible({ timeout: 30_000 })
 
   await fixtures.app.open(`/rooms/${encodeURIComponent(guestRoom)}`)
   await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('header-invite-assistant')).toHaveCount(0)
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('info-panel')).toContainText('Guest room')
   await screen.getByTestId('info-more').click()

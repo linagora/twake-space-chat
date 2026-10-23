@@ -257,6 +257,7 @@
     "assistantPrivacy": {
       "title": "¿Añadir a tu asistente a esta conversación?",
       "reads": "Esta conversación está cifrada de extremo a extremo. Tu asistente pasaría a ser miembro: leería los mensajes enviados tras su llegada para proponerte solo a ti acciones, como una reunión. Nunca escribe aquí.",
+      "readsClear": "Tu asistente pasaría a ser miembro: leería los mensajes enviados tras su llegada para proponerte solo a ti acciones, como una reunión. Nunca escribe aquí.",
       "visible": "Los demás miembros lo ven entre los miembros, y cualquiera de vosotros puede quitarlo en todo momento.",
       "consent": "Los demás miembros deciden primero: el asistente solo entra cuando cada uno acepta, y nunca si uno se niega.",
       "alternative": "Sin él, « %{action} » en el menú de un mensaje envía solo ese mensaje a tu asistente.",

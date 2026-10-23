@@ -257,6 +257,7 @@
     "assistantPrivacy": {
       "title": "Ajouter votre assistant à cette conversation ?",
       "reads": "Cette conversation est chiffrée de bout en bout. Votre assistant en deviendrait membre : il lirait les messages envoyés après son arrivée, pour vous proposer à vous seul des actions, comme une réunion. Il n'écrit jamais ici.",
+      "readsClear": "Votre assistant deviendrait membre de cette conversation : il lirait les messages envoyés après son arrivée, pour vous proposer à vous seul des actions, comme une réunion. Il n'écrit jamais ici.",
       "visible": "Les autres membres le voient parmi les membres, et chacun de vous peut le retirer à tout moment.",
       "consent": "Les autres membres décident d'abord : l'assistant n'entre qu'après l'accord de chacun, et jamais si l'un refuse.",
       "alternative": "Sans lui, « %{action} » dans le menu d'un message envoie ce seul message à votre assistant.",
