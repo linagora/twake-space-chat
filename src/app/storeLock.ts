@@ -49,7 +49,7 @@ function holdLock(
  * accounts of one homeserver run side by side, while a build of before
  * multi-account, which holds it alone and exclusive, stays out (and a steal
  * takes it from that build). Then the one of the account, exclusive: one
- * owner per keys store (docs/multi-account-plan.md, D368).
+ * owner per keys store (docs/multi-account-plan.md, D373).
  */
 export async function holdStoreLock(
   account: LockedAccount,

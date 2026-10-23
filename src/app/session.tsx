@@ -84,7 +84,7 @@ const SIGN_IN_USER_KEY = 'twake-chat.sign-in-user'
 /** What names an account: its user id, on its homeserver. */
 type AccountOf = Pick<MatrixCredentials, 'homeserverUrl' | 'userId'>
 
-/** Accounts at most in one browser (D368). */
+/** Accounts at most in one browser (D373). */
 export const MAX_ACCOUNTS = 5
 
 // The Matrix sessions outlive the tabs, sealed in IndexedDB (D72)
@@ -108,7 +108,7 @@ type SessionState =
   | { status: 'signed-out'; error: string | null }
   | {
       status: 'ready'
-      /** In the order they were added (D368). */
+      /** In the order they were added (D373). */
       accounts: ReadyAccount[]
       /** The account on screen. */
       activeUserId: string
@@ -129,7 +129,7 @@ interface SessionApi {
   switchAccount: (userId: string, path?: string) => void
   /** The notice of an account the server signed out was read. */
   dismissEnded: () => void
-  /** Where an account of a server name or a user id signs in (D368). */
+  /** Where an account of a server name or a user id signs in (D373). */
   discoverLogin: (input: string) => Promise<LoginChoices>
   /**
    * Adds an account through the SSO of its homeserver, in a popup: call it
@@ -197,7 +197,7 @@ function restart(): void {
 }
 
 /**
- * Whether the Twake SSO of the page is this account (D368): its workplace
+ * Whether the Twake SSO of the page is this account (D373): its workplace
  * (Drive, Mail, scribe, platform bar) never serves another one. The SSO
  * names the user by its `sub` or the part of its e-mail before the @, as
  * the localpart of the Matrix id. Signed out at the SSO, the first account
@@ -347,7 +347,7 @@ async function startAccount(
     })
     // The session another tab started, when one runs
     await storePersistentSession(sessionVault, started)
-    // Its device, kept per account from now on (D368)
+    // Its device, kept per account from now on (D373)
     saveDeviceId(localStorage, started)
     workerAccounts.set(started.userId, started)
     if (!isListeningToWorker) {
@@ -600,14 +600,14 @@ function bootstrap(config: AppConfig): Promise<SessionState> {
       sessionVault,
       config.homeserverUrl
     )
-    // In Twake Space, the account of the configured homeserver alone (D368)
+    // In Twake Space, the account of the configured homeserver alone (D373)
     const candidates = isEmbedded()
       ? stored.accounts
           .filter(account => account.homeserverUrl === config.homeserverUrl)
           .slice(0, 1)
       : stored.accounts
     const valid = await validOthers(candidates, '')
-    // A notification opened with the tabs closed names its account (D368)
+    // A notification opened with the tabs closed names its account (D373)
     const named = url.searchParams.get('account')
     if (named !== null) {
       url.searchParams.delete('account')

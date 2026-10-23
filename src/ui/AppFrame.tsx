@@ -108,7 +108,7 @@ export function FramedShell(
     useMatch('/contacts') !== null ||
     useMatch('/rooms/:roomId/contacts') !== null
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
-  // The badge counts every account of the browser (D368)
+  // The badge counts every account of the browser (D373)
   const accountsUnread = useAccountsUnread()
   const unread = computeTotalUnread(entries.map(entry => entry.unread))
   for (const [other, waiting] of accountsUnread) {
@@ -240,7 +240,7 @@ export function FramedShell(
           </Typography>
         </MenuItem>
         <Divider />
-        {/* The accounts of the browser, and a way to add one (D368) */}
+        {/* The accounts of the browser, and a way to add one (D373) */}
         <AccountMenuItems
           onClose={() => {
             setAccountMenu(null)

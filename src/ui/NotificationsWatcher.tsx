@@ -50,7 +50,7 @@ function setFavicon(href: string): void {
 /**
  * Notifications of the browser for what arrives elsewhere, the count of
  * unread rooms in the title of the tab, and a dot on its icon. For an account
- * not on screen (D368), `onOpenRoom` puts it on screen at the room clicked,
+ * not on screen (D373), `onOpenRoom` puts it on screen at the room clicked,
  * and the title stays the one of the account on screen.
  */
 export function NotificationsWatcher({
@@ -126,7 +126,7 @@ export function NotificationsWatcher({
     return stop
   }, [app, lang, t, isBackground])
 
-  // The same total as the Chat badge (D182), with the other accounts (D368)
+  // The same total as the Chat badge (D182), with the other accounts (D373)
   let { unreadCount } = computeTotalUnread(
     (rooms ?? []).map(entry => entry.unread)
   )

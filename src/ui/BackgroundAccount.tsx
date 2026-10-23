@@ -9,7 +9,7 @@ import { IncomingCallBanner } from './calls/IncomingCallBanner'
 import { useChatApp } from './chatAppContext'
 
 /**
- * An account of the browser not on screen (D368): it keeps syncing, joins
+ * An account of the browser not on screen (D373): it keeps syncing, joins
  * the rooms it is invited to, notifies and rings. A click on its notification
  * or its ring puts it on screen at the room.
  */

@@ -457,7 +457,7 @@ encrypted or not by the choice of whoever starts it (D-c), whatever the room.
   answers, and forgets it at sign-out.
 - Two tabs of one browser share the device and its IndexedDB keys store; two
   Rust crypto instances on one store corrupt it. A Web Lock per homeserver
-  (and per account, D368) gives the session to one tab. Another tab says so
+  (and per account, D373) gives the session to one tab. Another tab says so
   and offers « Use it here », which steals the lock; the tab that lost it
   reloads and says the same, as Element does with its « open in another window » screen.
 
@@ -5941,7 +5941,7 @@ Feedback: « New group chat » makes a room that the list then shows under
   (fr « Groupes à rejoindre », in place of the mixed « Channels à
   rejoindre »).
 - The rooms of a space stay its channels (« Channels of the space »); its
-  button « New channel » became « New group chat » (Dxxx below).
+  button « New channel » became « New group chat » (D368 below).
 
 ## D338. An upgraded room leads back to the history of the old one (asked by Clément, 2026-10-23, Quentin's issue #462; completes D223)
 
@@ -6488,7 +6488,55 @@ autoplay setting.
   other items, not the blue square `Ai`.
 - Feedback: Bob could not find how to add his assistant to a group.
 
-## D368. Several Matrix accounts at once, any homeserver (asked by Clément, 2026-10-23; updates D19, D124; reverses « Not in v1 » of the implementation plan)
+## D368. Settings spacing: left-rooms rows, one language label, room order a section (2026-10-23)
+
+- The rows of the left rooms (D76) have 8 px above and below, so the buttons of two rows no longer touch; the buttons stay the twake-mui ones (`outlined`, `small`, no `sx`).
+- The Language field has no floating label: the section title names it (`aria-label` keeps the accessible name).
+- « Liste des discussions » is a section of its own, 16 px under the previous one, as the other sections of the Appearance page.
+
+## D369. Media shimmer and one video shape (2026-10-23)
+
+- An image, a video and the picture of a link preview show a wave skeleton
+  (`Skeleton`, `animation="wave"`) until the media itself is loaded (`load`,
+  `loadeddata`), not only until its URL is known. The global
+  `prefers-reduced-motion` rule of the theme stills it.
+- A video whose sender gave no dimensions takes a 16:9 box, not a square: a
+  square box made Chrome draw its floating audio-like control pill, a wide one
+  its usual bar with the timeline above the buttons.
+- Feedback: Clément saw a flat grey box while media loaded, and two videos
+  with two different players.
+
+## D370. « Send an e-mail » in the e-mail row, room under the right pane (2026-10-23)
+
+- The « E-mail » row of a profile and of a contact card has a text button
+  « Send an e-mail » (`profile.sendEmail`, already translated) beside the
+  copy icon. It goes through `useComposeMail`, as the « … » item does: the
+  composer of Twake Mail in a dialog when Chat is signed in to the Twake
+  SSO, a tab of Twake Mail or `mailto:<address>` otherwise (D65).
+- The end of the right pane's scroll keeps 16 px of room under its last row
+  (`ChatShell`, every view of that pane); `DetailPage` takes it off its
+  minimum height so a short page does not scroll.
+- Feedback: Clément, 2026-10-23.
+
+## D371. The composer: a chip keeps the line height, the code card has room (2026-10-23)
+
+Asked by Clément. Inline code in the composer no longer makes its line 6 px
+taller (the zero-size backticks kept the 24 px line height of the field, which
+raised the text out of its centre while the code was on). The code card has
+8 px around it and 16 px before its text, as the code of a sent message.
+
+## D372. The thread window keeps the send button free (2026-10-23)
+
+- The floating thread windows, open or folded, sit above the room's
+  composer, measured as it grows (`--composer-clearance`, 88 px until it is
+  found), so they no longer cover its send button; the folded tab is a rounded card there, not
+  flush with the edge. On a phone the windows stay full width and flush.
+- The subtitle of a pane header (the thread's first message) takes
+  `theme.vars.palette.text.secondary`, the grey of the secondary line of a
+  room row.
+- Feedback: the window hid the send button; its subtitle was too white.
+
+## D373. Several Matrix accounts at once, any homeserver (asked by Clément, 2026-10-23; updates D19, D124; reverses « Not in v1 » of the implementation plan)
 
 - Twake Chat holds up to 5 Matrix accounts at once, on one homeserver or
   several, each signed in by the login its homeserver offers (`/login`

@@ -190,7 +190,7 @@ test('a keys store the server does not know is abandoned: a new device signs in'
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await published
-  // One device id per account (D368)
+  // One device id per account (D373)
   const deviceKey = 'twake-chat.matrix.device-id:@alice:localhost'
   const readDeviceId = (): Promise<string | null> =>
     browser.evaluate((key: string) => localStorage.getItem(key), deviceKey)

@@ -2,7 +2,7 @@
 
 **Status (2026-10-23)**: phases 1 to 6 are implemented (PR of
 `feat/multi-account-keys`, then `feat/multi-account-sessions`), with the
-e2e `e2e/tests/multi-account.e2e.ts`; DECISION.md D368 says what was
+e2e `e2e/tests/multi-account.e2e.ts`; DECISION.md D373 says what was
 built. Phase 7 (native OAuth 2.0) is left. Differences from the text below:
 one PR for phases 2 to 6; a push or notification opened with the tabs closed
 names its account with `?account=`, read once at start; a ring answered

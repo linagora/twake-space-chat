@@ -63,7 +63,7 @@ self.addEventListener('push', event => {
         // cannot play a file (D240)
         silent: false,
         renotify: isCall,
-        // The account it is for, when the pusher named it (D368)
+        // The account it is for, when the pusher named it (D373)
         data: { roomId, userId: notification.user_id, until: display.until }
       })
     })
@@ -83,7 +83,7 @@ self.addEventListener('notificationclick', event => {
     listWindows().then(windows => {
       const target = self.windowToOpen(windows)
       if (!target) {
-        // `account` puts that account on screen as the page starts (D368)
+        // `account` puts that account on screen as the page starts (D373)
         const account = userId ? `?account=${encodeURIComponent(userId)}` : ''
         return self.clients.openWindow(
           roomId ? `/rooms/${encodeURIComponent(roomId)}${account}` : '/'

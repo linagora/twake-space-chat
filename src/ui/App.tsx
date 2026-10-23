@@ -73,7 +73,7 @@ export function App({ config }: { config: AppConfig }): ReactElement | null {
   if (!value) return null
   return (
     <>
-      {/* The other accounts keep syncing and notifying (D368) */}
+      {/* The other accounts keep syncing and notifying (D373) */}
       {values
         .filter(each => each !== value)
         .map(each => (

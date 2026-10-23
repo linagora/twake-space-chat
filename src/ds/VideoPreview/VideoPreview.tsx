@@ -50,6 +50,8 @@ export function VideoPreview({
   // The frame shown when the player left the message, kept in its place
   const poster = useRef<HTMLCanvasElement>(null)
   const [size, setSize] = useState<Size>('inline')
+  // The shimmer stays until the browser has the first frame
+  const [isReady, setIsReady] = useState(false)
   // Where closing the compact, expanded or full player goes back to
   const [previous, setPrevious] = useState<Size>('inline')
   const goTo = (next: Size): void => {
@@ -285,6 +287,9 @@ export function VideoPreview({
               playsInline
               controls
               preload="metadata"
+              onLoadedData={() => {
+                setIsReady(true)
+              }}
               onError={onError}
               aria-label={label}
               sx={{
@@ -330,8 +335,16 @@ export function VideoPreview({
               </Box>
             ) : null}
           </Box>
-        ) : (
-          <Skeleton variant="rectangular" width="100%" height="100%" />
+        ) : null}
+        {isReady ? null : (
+          <Skeleton
+            variant="rectangular"
+            animation="wave"
+            width="100%"
+            height="100%"
+            data-testid="video-shimmer"
+            sx={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
+          />
         )}
       </Box>
       {durationLabel ? (

@@ -28,7 +28,7 @@ const DEFAULT_PREFERENCES: NotificationPreferences = {
  */
 export class BrowserNotifier implements Notifier {
   readonly #storage: Storage
-  /** The account whose notifications this one shows and opens (D368). */
+  /** The account whose notifications this one shows and opens (D373). */
   readonly #userId: string | null
   #audio: AudioContext | null = null
   #message: HTMLAudioElement | null = null

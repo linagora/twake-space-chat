@@ -34,7 +34,7 @@ export interface WireOptions {
   /** The stack of the workplace (Drive, scribe, Mail); null without it. */
   workplace: WorkplaceStack | null
   /**
-   * An account of the configured homeserver (D368): `ANALYTICS_URL`, the GIF
+   * An account of the configured homeserver (D373): `ANALYTICS_URL`, the GIF
    * proxy and the public pages of the deployment serve it. An account of
    * another homeserver never sends them its token; its own ToM serves it.
    */
@@ -43,7 +43,7 @@ export interface WireOptions {
   isLastAccount: () => boolean
   /**
    * Leaves the call of another account of this browser: one call per
-   * device (D131, D368). Called before the media of a call connects.
+   * device (D131, D373). Called before the media of a call connects.
    */
   leaveOtherCalls: () => Promise<void>
 }

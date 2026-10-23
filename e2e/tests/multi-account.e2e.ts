@@ -1,4 +1,4 @@
-// Several Matrix accounts at once (D368): alice adds a second account by
+// Several Matrix accounts at once (D373): alice adds a second account by
 // password, from the account menu; one is on screen, the other keeps
 // syncing and counts what waits in it.
 import { afterEach, test } from '@e2e-dev/web'
@@ -46,7 +46,7 @@ test('alice adds a second account, switches between them, and each keeps its own
   const aliceRoom = await createRoom(aliceRoomName, 'Started')
   // The well-known of the stack names localhost; alice signed in on
   // 127.0.0.1: both accounts on the very same homeserver URL, as in a
-  // deployment, so that they share its lock (D368)
+  // deployment, so that they share its lock (D373)
   await fixtures.browser.route(
     `${HOMESERVER}/.well-known/matrix/client`,
     route =>

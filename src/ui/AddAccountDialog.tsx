@@ -19,7 +19,7 @@ import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
 
 /**
- * Adds another Matrix account (D368): a server name or a user id, then the
+ * Adds another Matrix account (D373): a server name or a user id, then the
  * ways its homeserver offers to sign in (its `/login`): the providers of its
  * SSO, in a popup, and a password form when it has one.
  */

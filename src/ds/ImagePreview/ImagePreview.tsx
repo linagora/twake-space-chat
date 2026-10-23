@@ -1,7 +1,7 @@
 // Local design system: an image inside a message, at its size shrunk to fit,
 // with its place kept while it loads so that the timeline does not jump.
 // Candidate for twake-ui.
-import { type ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
 
 import { Box, ButtonBase, Skeleton, Tooltip } from '@linagora/twake-mui'
 
@@ -27,6 +27,7 @@ export function ImagePreview({
   onClick,
   isFlush = false
 }: ImagePreviewProps): ReactElement {
+  const [isLoaded, setIsLoaded] = useState(false)
   return (
     <Tooltip title={label} describeChild>
       <ButtonBase
@@ -35,6 +36,7 @@ export function ImagePreview({
         onClick={onClick}
         sx={{
           display: 'block',
+          position: 'relative',
           width,
           maxWidth: '100%',
           aspectRatio: `${String(width)} / ${String(height)}`,
@@ -48,6 +50,9 @@ export function ImagePreview({
             component="img"
             src={src}
             alt={alt}
+            onLoad={() => {
+              setIsLoaded(true)
+            }}
             sx={{
               display: 'block',
               width: '100%',
@@ -55,8 +60,15 @@ export function ImagePreview({
               objectFit: 'cover'
             }}
           />
-        ) : (
-          <Skeleton variant="rectangular" width="100%" height="100%" />
+        ) : null}
+        {isLoaded ? null : (
+          <Skeleton
+            variant="rectangular"
+            animation="wave"
+            width="100%"
+            height="100%"
+            sx={{ position: 'absolute', inset: 0 }}
+          />
         )}
       </ButtonBase>
     </Tooltip>

@@ -114,7 +114,7 @@ export function SettingsScreen(): ReactElement {
       icon: <Icon icon={Account} />,
       content: <ProfileSettings />
     },
-    // Every Matrix account of the browser (D368)
+    // Every Matrix account of the browser (D373)
     {
       id: 'accounts',
       label: t('accounts.title'),

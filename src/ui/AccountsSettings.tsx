@@ -89,7 +89,7 @@ function useSwitchAccount(): (userId: string) => void {
 }
 
 /**
- * The accounts in the account menu of the app bar (D368): each with what
+ * The accounts in the account menu of the app bar (D373): each with what
  * waits in it; a click puts it on screen. « Add an account » after them:
  * the menu closes, and `onAdd` opens the dialog.
  */
@@ -177,7 +177,7 @@ export function SignOutAllItem({
 }
 
 /**
- * The Accounts section of the settings (D368): every account of the
+ * The Accounts section of the settings (D373): every account of the
  * browser, the one on screen marked; open another, add one, sign out. With
  * the bar of the Twake platform, which has its own menu, the way to them.
  */

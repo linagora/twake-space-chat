@@ -95,7 +95,7 @@ export function useIsRinging(): boolean {
  * during another call is a banner, never a dialog over the call. In « Do
  * not disturb », nothing: the room still says a call goes on.
  */
-// The call answered from the ring of an account not on screen (D368): the
+// The call answered from the ring of an account not on screen (D373): the
 // banner of that account, once on screen, answers it
 let pendingAnswer: string | null = null
 
@@ -109,7 +109,7 @@ export function IncomingCallBanner({
    */
   isEmbedded?: boolean
   /**
-   * For an account not on screen (D368): puts it on screen at the room,
+   * For an account not on screen (D373): puts it on screen at the room,
    * whose ring then answers there.
    */
   onAnswer?: (roomId: string) => void

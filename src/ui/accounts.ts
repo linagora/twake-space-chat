@@ -5,7 +5,7 @@ import { computeTotalUnread, isUnread } from '@/domain/readState'
 
 import { roomListQuery } from './queries'
 
-/** The accounts of the browser (D368), the one on screen first named. */
+/** The accounts of the browser (D373), the one on screen first named. */
 export function useAccounts(): {
   accounts: readonly ReadyAccount[]
   activeUserId: string | null

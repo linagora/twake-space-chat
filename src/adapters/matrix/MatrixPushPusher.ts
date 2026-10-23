@@ -13,7 +13,7 @@ import {
  * secret in `data`. Format `full`, so that Sygnal passes the sender, the
  * room name and the content (an encrypted room carries ciphertext only).
  * Pushers of other browsers stay: each one has its own push key. The
- * accounts of one browser share its push key (D368): `append` keeps the
+ * accounts of one browser share its push key (D373): `append` keeps the
  * pusher of each, and the push names its account for the click.
  */
 export class MatrixPushPusher implements PushPusher {
@@ -44,7 +44,7 @@ export class MatrixPushPusher implements PushPusher {
         assistant_body: content.assistantBody,
         // The worker shows the text of a message in the clear, or not (D70)
         show_text: content.showText,
-        // The account the push is for: its click opens that account (D368)
+        // The account the push is for: its click opens that account (D373)
         user_id: this.#client.getUserId()
       }
     }
