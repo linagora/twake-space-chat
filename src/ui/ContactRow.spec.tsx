@@ -18,7 +18,7 @@ import { ContactRow } from './ContactRow'
 import { ChatAppProvider } from './chatAppContext'
 
 const app = createChatApp({
-  ...chatPorts(new InMemoryChatRepository()),
+  ...chatPorts(new InMemoryChatRepository({})),
   roomManagement: new InMemoryRoomManagement(),
   encryption: new InMemoryEncryption({ validKey: 'k' }),
   verification: new InMemoryEncryption({ validKey: 'k' }),
