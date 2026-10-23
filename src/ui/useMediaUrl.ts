@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
+import { type MediaMethod } from '@/application/ports/ChatRepository'
 import { blobSafeMimeType } from '@/domain/attachment'
 
 import { useChatApp } from './chatAppContext'
@@ -11,18 +12,19 @@ import { useChatApp } from './chatAppContext'
  */
 export function useMediaUrl(
   mxcUrl: string | null,
-  size: number
+  size: number,
+  method: MediaMethod = 'crop'
 ): string | null {
   const { app, accountKey } = useChatApp()
   const { data } = useQuery({
-    queryKey: ['media', accountKey, mxcUrl, size],
+    queryKey: ['media', accountKey, mxcUrl, size, method],
     enabled: mxcUrl !== null,
     // A picture does not change: fetched once per page
     staleTime: Infinity,
     gcTime: Infinity,
     queryFn: async () => {
       const media = mxcUrl
-        ? await app.attachments.fetchMedia(mxcUrl, size)
+        ? await app.attachments.fetchMedia(mxcUrl, size, method)
         : null
       return media
         ? URL.createObjectURL(
