@@ -108,9 +108,12 @@ export interface MessageVersion {
   sentAt: number
 }
 
+/** A pinned message; `threadId`: the root of the thread it answers in. */
+export type PinnedMessage = Message & { threadId?: string }
+
 /** The messages pinned in a room, the most recently pinned first. */
 export interface RoomPins {
-  messages: readonly Message[]
+  messages: readonly PinnedMessage[]
   /** The user may pin and unpin (power level of `m.room.pinned_events`). */
   canChange: boolean
 }

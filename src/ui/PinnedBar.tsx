@@ -5,12 +5,14 @@ import { useSearchParams } from 'react-router'
 import { Icon, List as ListIcon, Pin } from '@linagora/twake-icons'
 import { ListItemIcon, ListItemText, Menu, MenuItem } from '@linagora/twake-mui'
 
+import { type PinnedMessage } from '@/domain/message'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { InlineMarkdown } from '@/ds/InlineMarkdown/InlineMarkdown'
 import { firstPreviewLine } from '@/ds/InlineMarkdown/parseInlineMarkdown'
 import { PinnedBanner } from '@/ds/PinnedBanner/PinnedBanner'
 
 import { useChatApp } from './chatAppContext'
+import { pinnedLink } from './pinnedLink'
 import { pinsQuery } from './queries'
 import { useI18n } from './useI18n'
 
@@ -31,8 +33,8 @@ export function PinnedBar({ roomId }: { roomId: string }): ReactElement | null {
   const index = pinIndex % Math.max(pinned.length, 1)
   const shown = pinned[index]
   if (!shown) return null
-  const show = (messageId: string): void => {
-    setSearchParams({ event: messageId })
+  const show = (message: PinnedMessage): void => {
+    setSearchParams(pinnedLink(message))
     app.tracking.trackUiAction({
       name: 'pinned_message_opened',
       roomId,
@@ -55,7 +57,7 @@ export function PinnedBar({ roomId }: { roomId: string }): ReactElement | null {
           )
         }
         onClick={() => {
-          show(shown.id)
+          show(shown)
           setPinIndex(next => next + 1)
         }}
         action={
@@ -84,7 +86,7 @@ export function PinnedBar({ roomId }: { roomId: string }): ReactElement | null {
             data-testid="pinned-list-item"
             onClick={() => {
               setListAnchor(null)
-              show(message.id)
+              show(message)
             }}
           >
             <ListItemIcon>
