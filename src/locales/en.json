@@ -1126,10 +1126,12 @@
   },
   "page": {
     "title": "Public page",
+    "help": "Anyone with this link can read the posts of this channel on the web, without an account.",
     "copyLink": "Copy the link",
     "noPublicPage": "Only a broadcast open to anyone has a public web page.",
     "cover": "Change the cover image",
     "color": "Colour of the page",
+    "colorN": "Colour %{n}",
     "requests": "Requests to follow",
     "approve": "Approve",
     "refuse": "Refuse"

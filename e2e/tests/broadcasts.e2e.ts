@@ -105,6 +105,25 @@ test(
       `${PAGES}/b/${slug}`,
       { timeout: 30_000 }
     )
+    // A line says what the page is (Dxxx); its colour is a dot of the
+    // palette, saved as the hex it always was
+    await expect(screen.getByTestId('page-help')).toBeVisible()
+    const dot = screen.getByTestId('page-color-3')
+    await dot.click()
+    await expect(dot).toHaveAttribute('aria-checked', 'true')
+    await expect
+      .poll(
+        async () =>
+          (
+            (await matrix(
+              'GET',
+              `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/state/app.twake.chat.page_style/`,
+              await login('alice')
+            )) as { accent_color?: string }
+          ).accent_color,
+        { timeout: 30_000 }
+      )
+      .toBe('#9E83E8')
     await screen.getByTestId('info-more').click()
     await expect(screen.getByTestId('info-public-link')).toBeVisible()
 

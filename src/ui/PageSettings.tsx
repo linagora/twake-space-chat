@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState, type ReactElement } from 'react'
 
-import { Alert, Button, List, TextField, Typography } from '@linagora/twake-mui'
+import { Alert, Button, List, Typography } from '@linagora/twake-mui'
 
 import type { Room } from '@/domain/room'
 import { publicPagePath } from '@/domain/roomManagement'
+import { ColorDots } from '@/ds/ColorDots/ColorDots'
 import { InviteRow } from '@/ds/InviteRow/InviteRow'
 import { SectionTitle } from '@/ds/SectionTitle/SectionTitle'
 import { Stack } from '@/ds/Stack/Stack'
@@ -72,7 +73,7 @@ function PageSettingsView({
     enabled: permissions?.canInvite === true
   })
   const [color, setColor] = useState<string | null>(null)
-  const shownColor = color ?? style?.accentColor ?? '#2b6cb0'
+  const shownColor = color ?? style?.accentColor ?? undefined
   const report = (result: { ok: boolean; error?: string }): void => {
     setProblem(
       result.ok
@@ -110,6 +111,15 @@ function PageSettingsView({
     <Stack data-testid="page-settings">
       <SectionTitle>{t('page.title')}</SectionTitle>
       <Stack paddingX={2} paddingY={1} gap={1.5}>
+        {link ? (
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            data-testid="page-help"
+          >
+            {t('page.help')}
+          </Typography>
+        ) : null}
         {link ? (
           <Stack direction="row" align="center" gap={1}>
             <Stack grow>
@@ -173,19 +183,19 @@ function PageSettingsView({
             >
               {t('page.cover')}
             </Button>
-            <TextField
-              size="small"
-              type="color"
+            <Typography variant="body2" color="text.secondary">
+              {t('page.color')}
+            </Typography>
+            <ColorDots
               label={t('page.color')}
               value={shownColor}
-              slotProps={{ htmlInput: { 'data-testid': 'page-color' } }}
-              onChange={event => {
-                setColor(event.target.value)
-              }}
-              onBlur={() => {
-                if (color === null || color === style?.accentColor) return
+              labelFor={index => t('page.colorN', { n: index })}
+              data-testid="page-color"
+              onChange={picked => {
+                if (picked === undefined || picked === shownColor) return
+                setColor(picked)
                 void app.pages
-                  .savePageStyle(roomId, { accentColor: color }, 'pointer')
+                  .savePageStyle(roomId, { accentColor: picked }, 'pointer')
                   .then(result => {
                     report(result)
                     return result

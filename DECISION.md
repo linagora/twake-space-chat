@@ -5992,3 +5992,19 @@ recording) left it with its title and the caption field.
 - A video the browser cannot read (no picture) shows its name and size
   beside a camera icon.
 - The title stays on one line; a long file name ends with « … ».
+
+## Dxxx. The « Public page » block says what it is; its colour is a dot of the palette (asked by Bob and Clément, 2026-10-23; updates D178)
+
+Bob, in the info of a new Broadcast: « What's that? Do we need that? ».
+Clément keeps the block where it is, with an explanation.
+
+- One line under the title, while the page has a link: « Anyone with this
+  link can read the posts of this channel on the web, without an account »
+  (D112, D178; visitors may also react and report, D122).
+- « Colour of the page » is no longer the native colour input (a raw bar
+  of the browser): it is a row of dots, the Drive palette of twake-mui
+  (`COLORS`), through `ds/ColorDots`, the radio group of the folder
+  colours. A click saves at once. The value stays the hex of
+  `accent_color` in `app.twake.chat.page_style`; a colour picked before,
+  outside the palette, is kept and shows no dot ticked. No dot takes the
+  colour away: the stored format has no way to clear it.

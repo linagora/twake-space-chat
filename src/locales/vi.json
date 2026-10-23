@@ -1126,10 +1126,12 @@
   },
   "page": {
     "title": "Trang công khai",
+    "help": "Bất kỳ ai có liên kết này đều có thể đọc các bài đăng của kênh này trên web mà không cần tài khoản.",
     "copyLink": "Sao chép liên kết",
     "noPublicPage": "Chỉ kênh phát mở cho mọi người mới có trang web công khai.",
     "cover": "Đổi ảnh bìa",
     "color": "Màu của trang",
+    "colorN": "Màu %{n}",
     "requests": "Yêu cầu theo dõi",
     "approve": "Duyệt",
     "refuse": "Từ chối"
