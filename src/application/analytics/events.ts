@@ -164,6 +164,7 @@ export type UiActionEvent =
         | 'notifications'
         | 'appearance'
         | 'archive'
+        | 'folders'
         | 'assistant'
         | 'analytics'
         | 'security'
@@ -334,6 +335,8 @@ export type AnalyticsEvent =
       input: InputMethod
     }
   | { name: 'room_folder_failed'; roomId: string; errorCode: string }
+  | { name: 'folders_saved'; count: number; input: InputMethod }
+  | { name: 'folders_failed'; errorCode: string }
   | {
       name: 'room_created'
       kind: NewRoomKind

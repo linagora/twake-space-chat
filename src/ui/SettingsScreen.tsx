@@ -7,6 +7,7 @@ import {
   Archive,
   Assistant,
   Bell,
+  Folder,
   Icon,
   InfoOutlined,
   Lock,
@@ -41,6 +42,7 @@ import {
 } from './AssistantSuggestionsSetting'
 import { BackToList } from './BackToList'
 import { DeviceVerificationDialog } from './DeviceVerificationDialog'
+import { FolderSettings } from './FolderSettings'
 import {
   MyAssistantSetting,
   useHasMyAssistantAction
@@ -61,6 +63,7 @@ type SectionId =
   | 'notifications'
   | 'appearance'
   | 'archive'
+  | 'folders'
   | 'assistant'
   | 'analytics'
   | 'security'
@@ -118,6 +121,12 @@ export function SettingsScreen(): ReactElement {
       label: t('settings.appearance'),
       icon: <Icon icon={Palette} />,
       content: <AppearanceSettings label={t('settings.appearance')} />
+    },
+    {
+      id: 'folders',
+      label: t('folders.title'),
+      icon: <Icon icon={Folder} />,
+      content: <FolderSettings />
     },
     {
       id: 'archive',

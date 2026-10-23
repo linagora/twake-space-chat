@@ -1,3 +1,4 @@
+import { isInFolder, type Folder } from './folders'
 import { isUnread, type UnreadCount } from './readState'
 import { type Room } from './room'
 import { parentSpaceOf } from './spaceTree'
@@ -26,7 +27,9 @@ export function isInView<T extends Viewable>(
   entry: T,
   view: RoomListView,
   selectedId: string | null,
-  all: readonly T[]
+  all: readonly T[],
+  /** The folders of the user, with their kinds and exclusions (Dxxx). */
+  folders: readonly Folder[] = []
 ): boolean {
   switch (view) {
     case 'all':
@@ -52,7 +55,16 @@ export function isInView<T extends Viewable>(
         !entry.room.isSpace &&
         (entry.room.isPage === true || entry.room.kind === 'broadcast')
       )
-    default:
-      return entry.folders?.includes(view.slice(FOLDER_VIEW.length)) ?? false
+    default: {
+      const name = view.slice(FOLDER_VIEW.length)
+      return isInFolder(
+        entry,
+        folders.find(folder => folder.name === name) ?? {
+          name,
+          include: [],
+          exclude: []
+        }
+      )
+    }
   }
 }

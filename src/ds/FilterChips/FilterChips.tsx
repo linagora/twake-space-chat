@@ -18,6 +18,8 @@ import { rem } from '@/ds/rem'
 export interface FilterChipOption<T extends string> {
   value: T
   label: string
+  /** A dot of this colour before the label (a folder, Dxxx). */
+  color?: string
   /** The press of the right button or the menu key on the chip. */
   onContextMenu?: (anchor: HTMLElement) => void
 }
@@ -66,7 +68,6 @@ export function FilterChips<T extends string>({
   options,
   value,
   onChange,
-  create,
   'data-testid': testId
 }: {
   /** Names the group for screen readers. */
@@ -74,8 +75,6 @@ export function FilterChips<T extends string>({
   options: readonly FilterChipOption<T>[]
   value: T
   onChange: (value: T) => void
-  /** A round chip, icon only, left of the first one (« new folder »). */
-  create?: { label: string; icon: ReactElement; onClick: () => void }
   'data-testid'?: string
 }): ReactElement {
   const palette = useTheme().vars.palette
@@ -99,30 +98,27 @@ export function FilterChips<T extends string>({
         flexShrink: 0
       }}
     >
-      {create ? (
-        <Chip
-          icon={create.icon}
-          aria-label={create.label}
-          clickable
-          variant="outlined"
-          sx={{
-            height,
-            width: height,
-            flexShrink: 0,
-            '&&': { borderRadius: '50%' },
-            color: 'primary.main',
-            borderColor: 'divider',
-            '& .MuiChip-label': { display: 'none' },
-            '& .MuiChip-icon': { m: 0, color: 'inherit' }
-          }}
-          data-testid={`${testId ?? 'filter'}-create`}
-          onClick={create.onClick}
-        />
-      ) : null}
       {options.map(option => (
         <Chip
           key={option.value}
           label={option.label}
+          // The colour is a dot, never the text: several of the Drive
+          // palette fall under AA as text in one scheme or the other
+          icon={
+            option.color ? (
+              <Box
+                component="span"
+                aria-hidden
+                sx={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: '50%',
+                  backgroundColor: option.color,
+                  '&&': { ml: 1.25, mr: -0.75 }
+                }}
+              />
+            ) : undefined
+          }
           clickable
           variant={option.value === value ? 'filled' : 'outlined'}
           aria-pressed={option.value === value}

@@ -13,7 +13,7 @@ import {
 } from 'react'
 import { useLocation, useMatch, useNavigate } from 'react-router'
 
-import { Bell, FolderAdd, Icon, Plus, Trash } from '@linagora/twake-icons'
+import { Bell, Folder, Icon, Plus, Trash } from '@linagora/twake-icons'
 import {
   Alert,
   Collapse,
@@ -79,6 +79,7 @@ import { matchesRoom, roomLabel } from './rankRooms'
 import { roomBadgeKind } from './roomBadgeKind'
 import { describeLastMessage, describeTime, excerptAround } from './roomRowText'
 import { readStringList, writeStringList } from './storedList'
+import { useFolders } from './useFolders'
 import { useI18n } from './useI18n'
 import { useMyAssistantRoomId } from './useMyBot'
 
@@ -178,10 +179,8 @@ export function RoomList(): ReactElement {
     'twake-chat.folded-sections'
   )
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
-  // The folders of the user, one chip each (D238)
-  const folders = [
-    ...new Set(entries.flatMap(entry => entry.folders ?? []))
-  ].sort((a, b) => a.localeCompare(b))
+  // The folders of the user, one chip each, in their order (D238, Dxxx)
+  const { folders, remove: removeFolder } = useFolders()
   const [folderToDelete, setFolderToDelete] = useState<string>()
   const [isFolderDeleted, setIsFolderDeleted] = useState(false)
   const [isFolderCreated, setIsFolderCreated] = useState(
@@ -211,7 +210,7 @@ export function RoomList(): ReactElement {
 
   const shownView: RoomListView =
     view.startsWith(FOLDER_VIEW) &&
-    !folders.includes(view.slice(FOLDER_VIEW.length))
+    !folders.some(folder => folder.name === view.slice(FOLDER_VIEW.length))
       ? 'all'
       : view
   const needle = normalizeForSearch(filter.trim())
@@ -333,7 +332,7 @@ export function RoomList(): ReactElement {
     entry =>
       matches(entry) &&
       entry.room.id !== assistantRoomId &&
-      isInView(entry, shownView, selectedId, entries)
+      isInView(entry, shownView, selectedId, entries, folders)
   )
   // Favourites on top, low priority at the bottom; the rest by kind, each
   // channel and sub-space under its space (D2b). A favourite that lives in
@@ -893,22 +892,14 @@ export function RoomList(): ReactElement {
       <FilterChips
         label={t('rooms.views')}
         data-testid="room-view"
-        create={{
-          label: t('folders.new'),
-          icon: <Icon icon={FolderAdd} size={16} />,
-          onClick: () => {
-            void navigate('/folders/new', {
-              state: { from: pathname + search }
-            })
-          }
-        }}
         options={[
           ...VIEWS.map(([value, label]) => ({ value, label: t(label) })),
-          ...folders.map(folder => ({
-            value: `${FOLDER_VIEW}${folder}` as RoomListView,
-            label: folder,
+          ...folders.map(({ name, emoji, color }) => ({
+            value: `${FOLDER_VIEW}${name}` as RoomListView,
+            label: emoji ? `${emoji} ${name}` : name,
+            color,
             onContextMenu: (anchor: HTMLElement) => {
-              setFolderMenu({ folder, anchor })
+              setFolderMenu({ folder: name, anchor })
             }
           }))
         ]}
@@ -943,6 +934,15 @@ export function RoomList(): ReactElement {
             }}
           />
           <MenuAction
+            icon={<Icon icon={Folder} size={16} />}
+            label={t('folders.editAll')}
+            data-testid="folder-settings"
+            onClick={() => {
+              void navigate('/settings/folders')
+              setFolderMenu(undefined)
+            }}
+          />
+          <MenuAction
             icon={<Icon icon={Trash} size={16} />}
             label={t('folders.delete')}
             isDestructive
@@ -963,18 +963,8 @@ export function RoomList(): ReactElement {
           setFolderToDelete(undefined)
         }}
         onConfirm={() => {
-          const folder = folderToDelete
-          if (folder === undefined) return
-          for (const entry of entries) {
-            if (entry.folders?.includes(folder)) {
-              void app.rooms.setRoomFolder(
-                entry.room.id,
-                folder,
-                false,
-                'pointer'
-              )
-            }
-          }
+          if (folderToDelete === undefined) return
+          void removeFolder(folderToDelete)
           setIsFolderDeleted(true)
         }}
       />
