@@ -6487,3 +6487,15 @@ autoplay setting.
   the same outlined assistant icon of `@linagora/twake-icons`, grey as the
   other items, not the blue square `Ai`.
 - Feedback: Bob could not find how to add his assistant to a group.
+
+## Dxxx — « Send an e-mail » in the e-mail row, room under the right pane (2026-10-23)
+
+- The « E-mail » row of a profile and of a contact card has a text button
+  « Send an e-mail » (`profile.sendEmail`, already translated) beside the
+  copy icon. It goes through `useComposeMail`, as the « … » item does: the
+  composer of Twake Mail in a dialog when Chat is signed in to the Twake
+  SSO, a tab of Twake Mail or `mailto:<address>` otherwise (D65).
+- The end of the right pane's scroll keeps 16 px of room under its last row
+  (`ChatShell`, every view of that pane); `DetailPage` takes it off its
+  minimum height so a short page does not scroll.
+- Feedback: Clément, 2026-10-23.

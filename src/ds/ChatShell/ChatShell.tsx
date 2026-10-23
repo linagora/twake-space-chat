@@ -331,6 +331,8 @@ export function ChatShell({
               // Scrolls down only: what arrives from the side, or a title
               // read by screen readers, never adds a bar across
               overflowX: 'hidden',
+              // Room under the last row at the end of the scroll
+              pb: 2,
               width: PANE_WIDTH,
               ...card,
               ...(overlayBelow > 0 && {
