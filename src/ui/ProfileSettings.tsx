@@ -6,6 +6,7 @@ import { Button, Link, Typography } from '@linagora/twake-mui'
 import { HeroPhoto, PhotoButton } from '@/ds/HeroPhoto/HeroPhoto'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
+import { HeroName } from '@/ds/PanelHero/PanelHero'
 import { ProfileCard, ProfileRow } from '@/ds/ProfileCard/ProfileCard'
 import { Stack } from '@/ds/Stack/Stack'
 
@@ -67,9 +68,7 @@ export function ProfileSettings(): ReactElement {
               setIsPhotoLarge(false)
             }}
           >
-            <Typography variant="h4" component="p" color="inherit">
-              {profile.name}
-            </Typography>
+            <HeroName name={profile.name} component="p" color="inherit" />
           </HeroPhoto>
         </Stack>
       ) : null}

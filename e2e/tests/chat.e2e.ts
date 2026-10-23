@@ -124,6 +124,22 @@ test('what shows up now and then arrives with a short motion', async fixtures =>
   expect(await arrival('[data-testid="info-panel"]')).toBe('0.2s')
   await screen.getByTestId('info-back').click()
 
+  // The arrow takes the place of the mic at the first letter: barely a motion
+  await screen.getByTestId('composer-input').fill('x')
+  await expect(screen.getByTestId('composer-round-icon')).toBeVisible()
+  expect(await arrival('[data-testid="composer-round-icon"]')).toBe('0.1s')
+  await screen.getByTestId('composer-input').fill('')
+  // The mic comes back the same way
+  await expect(screen.getByTestId('composer-voice')).toBeVisible()
+  expect(
+    await browser.evaluate(() => {
+      const icon = document.querySelector(
+        '[data-testid="composer-voice"] [data-testid="composer-round-icon"]'
+      )
+      return icon ? getComputedStyle(icon).animationDuration : 'none'
+    })
+  ).toBe('0.1s')
+
   // The banner of a reply, used all day: barely a motion
   const message = screen
     .getByTestId('message')
@@ -165,6 +181,14 @@ test('what shows up now and then arrives with a short motion', async fixtures =>
     }
   })
   expect(layout).toEqual({ isInside: true, isUnderTab: true, isRounded: true })
+
+  // The bar of ticked messages pushes the conversation down: it arrives
+  await message.getByTestId('message-hover').hover()
+  await message.getByTestId('message-more').click()
+  await screen.getByTestId('message-select').click()
+  await expect(screen.getByTestId('message-selection-bar')).toBeVisible()
+  expect(await arrival('[data-testid="message-selection-bar"]')).toBe('0.15s')
+  await screen.getByTestId('bulk-cancel').click()
 
   // What is used all day does not move: a message, a row of the list
   expect(await arrival('[data-testid="message"]')).toBe('none')
