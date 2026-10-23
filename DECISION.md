@@ -5941,7 +5941,7 @@ Feedback: « New group chat » makes a room that the list then shows under
   (fr « Groupes à rejoindre », in place of the mixed « Channels à
   rejoindre »).
 - The rooms of a space stay its channels (« Channels of the space »); its
-  button « New channel » became « New group chat » (Dxxx below).
+  button « New channel » became « New group chat » (D368 below).
 
 ## D338. An upgraded room leads back to the history of the old one (asked by Clément, 2026-10-23, Quentin's issue #462; completes D223)
 
@@ -6487,3 +6487,33 @@ autoplay setting.
   the same outlined assistant icon of `@linagora/twake-icons`, grey as the
   other items, not the blue square `Ai`.
 - Feedback: Bob could not find how to add his assistant to a group.
+
+## D368. Settings spacing: left-rooms rows, one language label, room order a section (2026-10-23)
+
+- The rows of the left rooms (D76) have 8 px above and below, so the buttons of two rows no longer touch; the buttons stay the twake-mui ones (`outlined`, `small`, no `sx`).
+- The Language field has no floating label: the section title names it (`aria-label` keeps the accessible name).
+- « Liste des discussions » is a section of its own, 16 px under the previous one, as the other sections of the Appearance page.
+
+## D369. Media shimmer and one video shape (2026-10-23)
+
+- An image, a video and the picture of a link preview show a wave skeleton
+  (`Skeleton`, `animation="wave"`) until the media itself is loaded (`load`,
+  `loadeddata`), not only until its URL is known. The global
+  `prefers-reduced-motion` rule of the theme stills it.
+- A video whose sender gave no dimensions takes a 16:9 box, not a square: a
+  square box made Chrome draw its floating audio-like control pill, a wide one
+  its usual bar with the timeline above the buttons.
+- Feedback: Clément saw a flat grey box while media loaded, and two videos
+  with two different players.
+
+## D370. « Send an e-mail » in the e-mail row, room under the right pane (2026-10-23)
+
+- The « E-mail » row of a profile and of a contact card has a text button
+  « Send an e-mail » (`profile.sendEmail`, already translated) beside the
+  copy icon. It goes through `useComposeMail`, as the « … » item does: the
+  composer of Twake Mail in a dialog when Chat is signed in to the Twake
+  SSO, a tab of Twake Mail or `mailto:<address>` otherwise (D65).
+- The end of the right pane's scroll keeps 16 px of room under its last row
+  (`ChatShell`, every view of that pane); `DetailPage` takes it off its
+  minimum height so a short page does not scroll.
+- Feedback: Clément, 2026-10-23.

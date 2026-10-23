@@ -3,7 +3,14 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
-import { bobSays, createRoom } from './rooms'
+import {
+  alicePins,
+  aliceSays,
+  bobReacts,
+  bobSays,
+  bobSaysUndecryptable,
+  createRoom
+} from './rooms'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -72,4 +79,103 @@ test('a message never moves (the scroll bar keeps its place) when hovered or rig
   await expect(screen.getByTestId('message-forward')).toBeVisible()
   expect(await browser.evaluate(places)).toEqual(before)
   await browser.keyboard.press('Escape')
+})
+
+test('a bubble keeps its box when hovered, with many reactions and a short text', async fixtures => {
+  const { browser, screen } = fixtures
+  const name = `Bubble ${String(Date.now())}`
+  const roomId = await createRoom(name, 'First')
+  const short = await bobSays(roomId, 'Hi')
+  const wide = await bobSays(roomId, 'A message with many reactions')
+  for (const key of [
+    '😀',
+    '😮',
+    '👍',
+    '❤️',
+    '🎉',
+    '🔥',
+    '👀',
+    '🙏',
+    '😂',
+    '💯'
+  ])
+    await bobReacts(roomId, wide, key)
+  await bobReacts(roomId, short, '👍')
+  // Her own message, long enough to wrap, on the right
+  const own = await aliceSays(roomId, 'Own '.repeat(80))
+  await bobReacts(roomId, own, '👍')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const message = screen
+    .getByTestId('message-hover')
+    .filter({ hasText: 'many reactions' })
+  await expect(message).toBeVisible({ timeout: 30_000 })
+  const ownMessage = screen
+    .getByTestId('message-hover')
+    .filter({ hasText: 'Own Own' })
+  await browser.mouse.move(0, 0)
+  const boxes = (): string[] =>
+    [...document.querySelectorAll('[data-testid="message-bubble"]')].map(
+      bubble => {
+        const box = bubble.getBoundingClientRect()
+        return `${String(Math.round(box.left))},${String(Math.round(box.top))},${String(Math.round(box.width))}x${String(Math.round(box.height))}`
+      }
+    )
+  // Wide, narrow and in between: the bubble is capped by the pane
+  for (const width of [1280, 900, 800, 700, 560]) {
+    await browser.setViewport({ width, height: 720 })
+    await browser.mouse.move(0, 0)
+    const before = await browser.evaluate(boxes)
+    for (const hovered of [message, ownMessage]) {
+      await hovered.hover()
+      await expect(hovered.getByTestId('message-more')).toBeVisible()
+      expect(await browser.evaluate(boxes), `${String(width)} px`).toEqual(
+        before
+      )
+    }
+  }
+})
+
+test('an undecryptable pinned message with many reactions keeps its bubble and its reactions when hovered', async fixtures => {
+  const { browser, screen } = fixtures
+  const name = `Unreadable ${String(Date.now())}`
+  const roomId = await createRoom(name, 'First')
+  const locked = await bobSaysUndecryptable(roomId)
+  for (const key of [
+    '😀',
+    '😮',
+    '👍',
+    '❤️',
+    '🎉',
+    '🔥',
+    '👀',
+    '🙏',
+    '😂',
+    '💯'
+  ])
+    await bobReacts(roomId, locked, key)
+  await alicePins(roomId, [locked])
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const message = screen
+    .getByTestId('message-hover')
+    .filter({ has: screen.getByTestId('undecryptable') })
+  await expect(message).toBeVisible({ timeout: 30_000 })
+  const boxes = (): string[] =>
+    [
+      ...document.querySelectorAll(
+        '[data-testid="message-bubble"], [data-testid="reactions"]'
+      )
+    ].map(element => {
+      const box = element.getBoundingClientRect()
+      return `${String(Math.round(box.left))},${String(Math.round(box.top))},${String(Math.round(box.width))}x${String(Math.round(box.height))}`
+    })
+  for (const width of [1280, 900, 800, 700, 560]) {
+    await browser.setViewport({ width, height: 720 })
+    await browser.mouse.move(0, 0)
+    const before = await browser.evaluate(boxes)
+    await message.hover()
+    await expect(message.getByTestId('message-more')).toBeVisible()
+    expect(await browser.evaluate(boxes), `${String(width)} px`).toEqual(before)
+  }
 })
