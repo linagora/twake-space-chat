@@ -17,9 +17,10 @@ import { visuallyHidden } from '../visuallyHidden'
 /**
  * The height of every pane header, border included: the room, its info, a
  * profile, a thread side by side end on the same line, whatever they hold
- * (a subtitle, a button, a larger text). Compact is that of an icon button.
+ * (a subtitle, a button, a larger text), and the top of the left column
+ * beside them (`SidebarHeader`). Compact is that of an icon button.
  */
-const PANE_HEADER_HEIGHT = { comfortable: 56, compact: 48 } as const
+export const PANE_HEADER_HEIGHT = { comfortable: 56, compact: 48 } as const
 
 export interface PaneHeaderProps {
   title: string
@@ -56,11 +57,6 @@ export interface PaneHeaderProps {
    */
   onTitleClick?: () => void
   titleActionLabel?: string
-  /**
-   * The title of a tab of the left column (Contacts, Activity, Settings):
-   * drawn as the « Chats » of the room list, 22 px, no line under it.
-   */
-  isSidebar?: boolean
 }
 
 export function PaneHeader({
@@ -76,8 +72,7 @@ export function PaneHeader({
   isTitleHidden = false,
   isFloating = false,
   onTitleClick,
-  titleActionLabel,
-  isSidebar = false
+  titleActionLabel
 }: PaneHeaderProps): ReactElement {
   const heading = useRef<HTMLHeadingElement>(null)
   const actionId = useId()
@@ -97,14 +92,12 @@ export function PaneHeader({
         flexShrink: 0,
         ...(isTitleHidden
           ? { justifyContent: 'flex-end', pt: 1 }
-          : isSidebar
-            ? { py: isDense ? 0.75 : 1.5 }
-            : {
-                height: PANE_HEADER_HEIGHT[isDense ? 'compact' : 'comfortable'],
-                backgroundColor: 'background.paper',
-                borderBottom: 1,
-                borderColor: 'divider'
-              })
+          : {
+              height: PANE_HEADER_HEIGHT[isDense ? 'compact' : 'comfortable'],
+              backgroundColor: 'background.paper',
+              borderBottom: 1,
+              borderColor: 'divider'
+            })
       }}
     >
       {navigation}
@@ -133,7 +126,7 @@ export function PaneHeader({
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
             {titleMark}
             <Typography
-              variant={isSidebar ? 'h4' : 'h5'}
+              variant="h5"
               component={level === 1 ? 'h1' : 'h2'}
               noWrap
               ref={heading}
