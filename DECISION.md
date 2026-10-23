@@ -5976,3 +5976,19 @@ Twake Drive's picker offers a shared drive as its shortcut, a `.url` file
   wide in its centre (`ds/MainColumn`). Feedback: « ça devrait prendre
   toute la page, pas juste en colonne au milieu ».
 - The settings keep their 610 px blocks (D304).
+
+## Dxxx. A bare domain is a link (asked by Bob, 2026-10-23; updates D175)
+
+A message « facebook.com » showed as plain text, without link or preview.
+
+- An address without `http(s)://` or `www.` is a link when its ending is a
+  known one (facebook.com, linagora.com/path, bbc.co.uk), as in Slack and
+  WhatsApp, and opens as `https://`. D175 kept them as text so that
+  « file.txt » or « e.g » would not become links: they still do not.
+- The endings are a short list in the code, not the public suffix list
+  (41 kB gzipped). Those that are also file extensions (md, sh, py, rs, pl,
+  so, zip, mov) stay out, so that README.md or run.sh is no link; a domain
+  after « @ » or « / », a version number and a word inside a code span stay
+  text.
+- Its https address is the one previewed under the message and listed in
+  the Links tab (D211 still: no preview in an encrypted room).

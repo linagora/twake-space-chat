@@ -59,6 +59,40 @@ test('a user reads what a linked page is under its message, without opening it',
   expect(asked).toEqual([page])
 })
 
+test('a bare domain is a link, previewed and listed as its https address', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Bare domain ${String(Date.now())}`
+  await createRoom(name, 'Read example.org/twake')
+  await browser.addInitScript('delete window.SharedWorker')
+  const asked: string[] = []
+  await browser.route('**/preview_url?**', route => {
+    if (route.request.method === 'OPTIONS')
+      return route.fulfill({ status: 204, headers: cors })
+    asked.push(new URL(route.request.url).searchParams.get('url') ?? '')
+    return route.fulfill({
+      status: 200,
+      headers: cors,
+      json: { 'og:title': 'Twake Workplace' }
+    })
+  })
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  const message = screen
+    .getByTestId('message')
+    .filter({ hasText: 'example.org/twake' })
+  await expect(
+    message.getByRole('link', { name: 'example.org/twake' })
+  ).toHaveAttribute('href', 'https://example.org/twake')
+  await expect(message.getByTestId('link-preview-title')).toHaveText(
+    'Twake Workplace'
+  )
+  await showRoomInfo(fixtures)
+  await screen.getByTestId('info-tab-links').click()
+  await expect(screen.getByTestId('link-row')).toContainText('Twake Workplace')
+  expect(asked).toEqual(['https://example.org/twake'])
+})
+
 test('a link of an encrypted room is never asked of the homeserver', async fixtures => {
   const { screen, browser } = fixtures
   const name = `Link secret ${String(Date.now())}`
