@@ -46,10 +46,13 @@ test('the assistant of alice comes into her encrypted conversation with bob only
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
-  // Never in a channel in the clear, and no star in any header
+  // In a channel in the clear of its owner, invited from the header as from
+  // the info (Dxxx); no star in any header
   await fixtures.app.open(`/rooms/${encodeURIComponent(channel)}`)
   await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
-  await expect(screen.getByTestId('header-invite-assistant')).toHaveCount(0)
+  await expect(screen.getByTestId('header-invite-assistant')).toBeVisible({
+    timeout: 30_000
+  })
   await expect(screen.getByTestId('header-favourite')).toHaveCount(0)
 
   await fixtures.app.open(`/rooms/${encodeURIComponent(secret)}`)

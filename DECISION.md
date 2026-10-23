@@ -6176,3 +6176,20 @@ doesn't work; can we move color picker to the edit mode ».
 - Folders keep their 60 characters. A longer name from another client
   stays as it is: rows and headers cut it on one line.
 - Feedback: a group named with a Lorem Ipsum paragraph filled its info.
+## Dxxx. The assistant is invited from the header of a group too (asked by Bob and Clément, 2026-10-23; updates D128, D107)
+
+- The ✦ « Invite the assistant » button of the header of a conversation
+  shows in a group or channel too, under the rule of the « … » of the info
+  (D27): the user owns the room, it is in the clear, they have an assistant
+  and it is not a member yet. One rule for both (`canInviteAssistant` of
+  `domain/assistantConsent.ts`).
+- A press opens the warning of D128 (what it reads, who sees it, how it
+  leaves, « Ask my assistant » as the way without it), without the line on
+  the others' agreement; « Invite my assistant » brings it in at once
+  (`inviteMyAssistant`), no one asked.
+- A direct conversation, in the clear or not, and an encrypted room keep
+  the request and the agreement of the others (D128, D132, D203).
+- The mark of an assistant beside a name, in the room list and the header,
+  is grey as the other marks of the row (key, pin, muted); in the row it is
+  12 px as they are.
+- Feedback: Bob could not find how to add his assistant to a group.
