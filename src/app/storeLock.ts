@@ -45,12 +45,11 @@ function holdLock(
  * `release`, or until another owner steals it: then `onLost`, and the store
  * must not be used any more. Null when another owner holds it.
  *
- * Two locks, taken in this order: the one of the homeserver, which builds
- * before multi-account hold alone, and the one of the account, which the
- * next ones will hold alone so that two accounts of one homeserver run
- * side by side (docs/multi-account-plan.md, Phase 1). While builds of both
- * kinds may run at once, holding both keeps each of them out of the other's
- * store.
+ * Two locks, taken in this order. The one of the homeserver, shared: the
+ * accounts of one homeserver run side by side, while a build of before
+ * multi-account, which holds it alone and exclusive, stays out (and a steal
+ * takes it from that build). Then the one of the account, exclusive: one
+ * owner per keys store (docs/multi-account-plan.md, D368).
  */
 export async function holdStoreLock(
   account: LockedAccount,
@@ -63,17 +62,25 @@ export async function holdStoreLock(
   const lose = (): void => {
     if (isLost) return
     isLost = true
-    // A thief that takes one lock only (a later build): the other one goes
-    // too, or it would stay held by an owner that stopped
+    // A thief that takes one lock only: the other one goes too, or it
+    // would stay held by an owner that stopped
     ofServer?.release()
     ofAccount?.release()
     onLost()
   }
+  const serverLock = `twake-chat:${account.homeserverUrl}`
+  const { steal = false, ...waiting } = options
   ofServer = await holdLock(
-    `twake-chat:${account.homeserverUrl}`,
-    options,
+    serverLock,
+    { ...(steal ? { ifAvailable: true } : waiting), mode: 'shared' },
     lose
   )
+  if (!ofServer && steal) {
+    // A build of before holds it exclusive: taken from it, then shared
+    const taken = await holdLock(serverLock, { steal: true }, () => undefined)
+    taken?.release()
+    ofServer = await holdLock(serverLock, { mode: 'shared' }, lose)
+  }
   if (!ofServer) return null
   ofAccount = await holdLock(`twake-chat:${account.userId}`, options, lose)
   if (!ofAccount) {

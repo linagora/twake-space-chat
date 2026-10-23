@@ -6533,10 +6533,11 @@ autoplay setting.
   with `append: true` (else the server deletes the others'), and names its
   account (`user_id` in `default_payload`) for the click.
 - The shared worker runs one client per account (rpc targets
-  `<port> <user id>`). The lock of the keys store (D19) is two Web Locks,
-  `twake-chat:<homeserver>` then `twake-chat:<user id>`, taken and stolen
-  together (D124): a build of before holds the first alone, and a later one
-  may hold the second alone; holding both keeps each out of the other's
-  store during a rollout. A thief of one gives the other back.
+  `<port> <user id>`). The lock of the keys store (D19) is two Web Locks:
+  `twake-chat:<homeserver>`, shared, then `twake-chat:<user id>`,
+  exclusive. The accounts of one homeserver share the first; a build of
+  before holds it alone and exclusive, so the two kinds never open one store
+  at once during a rollout, and a steal (D124) takes it from that build. A
+  thief of one gives the other back.
 - Inside Twake Space, the frame shows the account of the configured
   homeserver alone (D39).
