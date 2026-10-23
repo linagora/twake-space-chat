@@ -52,7 +52,7 @@ const renderRow = (compact: boolean): void => {
 }
 
 describe('ContactRow', () => {
-  // Every personalisation choice applies to every row (Dxxx)
+  // Every personalisation choice applies to every row (D349)
   it('shows the id and the e-mail in Comfortable, one line in Compact', () => {
     renderRow(false)
     expect(screen.getByText('@bob:localhost')).toBeTruthy()

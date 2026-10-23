@@ -6098,7 +6098,7 @@ folders ».
 
 
 
-## Dxxx. Every personalisation choice applies to every screen and component (asked by Clément and Bob, 2026-10-23; updates D328, D321, D250)
+## D349. Every personalisation choice applies to every screen and component (asked by Clément and Bob, 2026-10-23; updates D328, D321, D250)
 
 - Source: Clément, 2026-10-23: the « Add people » step and the Contacts page
   stayed large in Compact; « every personalisation choice applies to every

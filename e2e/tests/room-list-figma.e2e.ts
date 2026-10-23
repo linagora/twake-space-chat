@@ -139,7 +139,7 @@ test('a user creates an encrypted group: add people, then create a group', async
   )
 })
 
-test('in Compact the people of « Add people » shrink as the room list (Dxxx)', async fixtures => {
+test('in Compact the people of « Add people » shrink as the room list (D349)', async fixtures => {
   const { screen } = fixtures
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
