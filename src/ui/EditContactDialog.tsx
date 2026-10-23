@@ -10,9 +10,12 @@ import {
   TextField
 } from '@linagora/twake-mui'
 
+import { MAX_NAME_LENGTH } from '@/domain/text'
+
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
+import { lengthHint } from './lengthHint'
 import { addressBookQuery } from './queries'
 import { useI18n } from './useI18n'
 
@@ -76,7 +79,13 @@ export function EditContactDialog({
           margin="normal"
           label={t('create.name')}
           value={value}
-          slotProps={{ htmlInput: { 'data-testid': 'edit-contact-name' } }}
+          helperText={lengthHint(value, MAX_NAME_LENGTH)}
+          slotProps={{
+            htmlInput: {
+              maxLength: MAX_NAME_LENGTH,
+              'data-testid': 'edit-contact-name'
+            }
+          }}
           onChange={event => {
             setValue(event.target.value)
           }}

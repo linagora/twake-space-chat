@@ -11,6 +11,7 @@ import {
   type SentInvitation
 } from '@/domain/contact'
 import { type Result } from '@/domain/result'
+import { isNameTooLong } from '@/domain/text'
 
 import { tracked } from './tracked'
 
@@ -91,10 +92,13 @@ export function makeFetchPerson(deps: { directory: Directory }): FetchPerson {
   return userId => deps.directory.fetchContact(userId)
 }
 
+/** `name_too_long`: past `MAX_NAME_LENGTH` (D351). */
+export type ContactNameError = SaveContactError | 'name_too_long'
+
 export type AddContact = (
   person: { userId: string; displayName: string },
   input: InputMethod
-) => Promise<Result<SaveContactError>>
+) => Promise<Result<ContactNameError>>
 
 /** Adds a person to the address book of the user. */
 export function makeAddContact(deps: {
@@ -107,7 +111,10 @@ export function makeAddContact(deps: {
     tracked(
       analytics,
       { name: 'contact_added', input },
-      () => directory.saveContact(person),
+      async (): Promise<Result<ContactNameError>> =>
+        isNameTooLong(person.displayName)
+          ? { ok: false, error: 'name_too_long' }
+          : directory.saveContact(person),
       errorCode => ({ name: 'contact_add_failed', errorCode })
     )
 }
@@ -116,7 +123,7 @@ export type UpdateContact = (
   contactId: string,
   person: { userId: string; displayName: string },
   input: InputMethod
-) => Promise<Result<SaveContactError>>
+) => Promise<Result<ContactNameError>>
 
 /** Renames a person of the address book of the user (the only field ToM keeps). */
 export function makeUpdateContact(deps: {
@@ -129,7 +136,10 @@ export function makeUpdateContact(deps: {
     tracked(
       analytics,
       { name: 'contact_updated', input },
-      () => directory.updateContact(contactId, person),
+      async (): Promise<Result<ContactNameError>> =>
+        isNameTooLong(person.displayName)
+          ? { ok: false, error: 'name_too_long' }
+          : directory.updateContact(contactId, person),
       errorCode => ({ name: 'contact_update_failed', errorCode })
     )
 }

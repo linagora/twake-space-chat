@@ -1,4 +1,11 @@
-import { MAX_STATUS_LENGTH, nonBlank, normalizeStatus, stripBidi } from './text'
+import {
+  MAX_NAME_LENGTH,
+  MAX_STATUS_LENGTH,
+  isNameTooLong,
+  nonBlank,
+  normalizeStatus,
+  stripBidi
+} from './text'
 
 describe('nonBlank', () => {
   it('trims the text', () => {
@@ -26,5 +33,12 @@ describe('normalizeStatus', () => {
     )
     expect(normalizeStatus('   ')).toBe(null)
     expect(normalizeStatus(null)).toBe(null)
+  })
+})
+
+describe('isNameTooLong', () => {
+  it('accepts 100 characters once trimmed and refuses 101', () => {
+    expect(isNameTooLong(` ${'x'.repeat(MAX_NAME_LENGTH)} `)).toBe(false)
+    expect(isNameTooLong('x'.repeat(MAX_NAME_LENGTH + 1))).toBe(true)
   })
 })

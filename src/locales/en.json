@@ -1096,6 +1096,7 @@
     "empty_file": "The file is empty.",
     "empty_message": "The message is empty.",
     "empty_name": "A name is needed.",
+    "name_too_long": "A name takes 100 characters at most.",
     "room_not_found": "This conversation is no longer available.",
     "room_not_ready": "The conversation is still loading, try again in a moment.",
     "forbidden": "You are not allowed to do this here.",

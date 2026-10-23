@@ -21,7 +21,7 @@ import {
   type RoomPermissions,
   type SpaceChild
 } from '@/domain/roomManagement'
-import { nonBlank } from '@/domain/text'
+import { isNameTooLong, nonBlank } from '@/domain/text'
 
 import { tracked } from './tracked'
 
@@ -32,6 +32,8 @@ interface Deps {
 
 export type CreateRoomError =
   | 'empty_name'
+  /** Longer than `MAX_NAME_LENGTH` (D351). */
+  | 'name_too_long'
   /** The address of an open Broadcast (D90): letters, digits and dashes. */
   | 'invalid_address'
   | RoomManagementError
@@ -61,6 +63,7 @@ export function makeCreateRoom({
       async (): Promise<CreateRoomResult<CreateRoomError>> => {
         const name = nonBlank(room.name)
         if (name === null) return { ok: false, error: 'empty_name' }
+        if (isNameTooLong(name)) return { ok: false, error: 'name_too_long' }
         const page = room.kind === 'page' ? room.page : undefined
         if (page?.access === 'open' && !isValidSlug(page.slug)) {
           return { ok: false, error: 'invalid_address' }
@@ -567,7 +570,8 @@ export function makeFetchPermissions({
   return roomId => roomManagement.fetchPermissions(roomId)
 }
 
-export type SaveRoomSettingsError = 'empty_name' | RoomManagementError
+export type SaveRoomSettingsError =
+  'empty_name' | 'name_too_long' | RoomManagementError
 
 export type SaveRoomSettings = (
   roomId: string,
@@ -595,8 +599,9 @@ export function makeSaveRoomSettings({
           })
         }
         const name = nonBlank(settings.name)
-        return name === null
-          ? { ok: false, error: 'empty_name' }
+        if (name === null) return { ok: false, error: 'empty_name' }
+        return isNameTooLong(name)
+          ? { ok: false, error: 'name_too_long' }
           : roomManagement.saveRoomSettings(roomId, { name })
       },
       errorCode => ({ name: 'room_settings_save_failed', roomId, errorCode })

@@ -10,6 +10,7 @@ import {
   TextField
 } from '@linagora/twake-mui'
 
+import { MAX_NAME_LENGTH } from '@/domain/text'
 import { PicturePicker } from '@/ds/PicturePicker/PicturePicker'
 import { Stack } from '@/ds/Stack/Stack'
 
@@ -17,6 +18,7 @@ import { useOwnProfile } from './AppFrame'
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
+import { lengthHint } from './lengthHint'
 import { chatKeys, refreshAccount } from './queries'
 import { useI18n } from './useI18n'
 import { useMediaUrl } from './useMediaUrl'
@@ -141,8 +143,12 @@ export function EditOwnProfileDialog({
             margin="normal"
             label={t('create.name')}
             value={name}
+            helperText={lengthHint(name, MAX_NAME_LENGTH)}
             slotProps={{
-              htmlInput: { 'data-testid': 'edit-own-profile-name' }
+              htmlInput: {
+                maxLength: MAX_NAME_LENGTH,
+                'data-testid': 'edit-own-profile-name'
+              }
             }}
             onChange={event => {
               setName(event.target.value)
