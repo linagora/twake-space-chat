@@ -146,10 +146,16 @@ export function FolderPage({
       ...(emoji ? { emoji } : {}),
       ...(color ? { color } : {}),
       include,
-      // Of a kind it takes in, and unticked
-      exclude: entries
-        .filter(entry => !picked.has(entry.room.id) && isOfKind(entry))
-        .map(entry => entry.room.id)
+      // Of a kind it takes in, and unticked; those not listed here (hidden,
+      // the assistant) stay excluded
+      exclude: [
+        ...(current?.exclude ?? []).filter(
+          id => !entries.some(entry => entry.room.id === id)
+        ),
+        ...entries
+          .filter(entry => !picked.has(entry.room.id) && isOfKind(entry))
+          .map(entry => entry.room.id)
+      ]
     }
     const results = await Promise.all([
       ...changes.map(([id, folder, isIn]) =>
