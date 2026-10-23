@@ -6272,3 +6272,20 @@ direct room « Message / Video / Search / More ».
   need to show the role in DMs ». The role (read only, D353) shows only for
   a member of a group, channel or space: not in a direct room, nor where
   there is no room (Contacts).
+## D356. The notices of a conversation share one bar (asked by Clément, 2026-10-23; updates D132, D186, D193)
+
+- Under the header of a conversation, the notices take one bar,
+  `ds/BannerStack`, in place of a band each: the most urgent shows, « 1/3 »
+  and ‹ › (« Previous notice », « Next notice ») page through the others.
+  Each keeps its own buttons (Remove, Invite mine, Add to contacts) and its
+  close « x »; closed, it gives its place to the next. All take the neutral
+  grey of the banner of Library Twake and one height, 48 px (40 px
+  compact, D261).
+- Order: a failure (removing an assistant), then the assistant that reads
+  the conversation, then the refusal of yours, then « Add to contacts ».
+- Not in that bar: the pinned message, the ongoing call and the search
+  (state of the room, below it); the replaced room (in place of the
+  composer); the identity changes and the requests of an assistant (in the
+  timeline); the security of the device (above the whole screen).
+- Feedback: three bands stacked above the pinned message in a direct
+  message (refused assistant, assistant at work, add to contacts).
