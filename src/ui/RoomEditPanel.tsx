@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactElement } from 'react'
 
 import {
   AssignAdmin,
+  Exchange,
   Icon,
   Next,
   Pen,
@@ -12,6 +13,7 @@ import {
 import { Alert, Button, TextField, Typography } from '@linagora/twake-mui'
 
 import { type RoomInfo } from '@/domain/message'
+import { ownershipAction } from '@/domain/roomManagement'
 import { CornerBadge } from '@/ds/CornerBadge/CornerBadge'
 import { DetailHero, DetailPage } from '@/ds/DetailPage/DetailPage'
 import { GroupLabel } from '@/ds/GroupLabel/GroupLabel'
@@ -23,6 +25,7 @@ import { Stack } from '@/ds/Stack/Stack'
 import { ToggleRow } from '@/ds/ToggleRow/ToggleRow'
 
 import { useGifsSection } from './RoomGifsSection'
+import { RoomOwnershipDialog } from './RoomOwnershipDialog'
 import { RoomPermissions } from './RoomPermissions'
 import { usePublicPageSection } from './RoomPublicPageSection'
 import { useScribeSection } from './RoomScribeSection'
@@ -75,6 +78,7 @@ export function RoomEditPanel({
   const [isSaving, setIsSaving] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const [isAssigning, setIsAssigning] = useState(false)
+  const [isOwnershipOpen, setIsOwnershipOpen] = useState(false)
   const current = useMediaUrl(info.avatarUrl, 192)
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, info.roomId)
@@ -161,6 +165,7 @@ export function RoomEditPanel({
       )
     } else onClose()
   }
+  const ownership = permissions ? ownershipAction(permissions) : null
   const sections = [
     ...(suggestionsSection ? [suggestionsSection] : []),
     // A space has no composer: its GIFs mean nothing
@@ -314,7 +319,38 @@ export function RoomEditPanel({
                       setIsAssigning(true)
                     }}
                   />
+                  {/* Hand the room over below v12 (D95), add an owner from v12 (Dxxx) */}
+                  {ownership ? (
+                    <PanelAction
+                      data-testid="edit-ownership"
+                      icon={<Icon icon={Exchange} />}
+                      label={t(
+                        ownership === 'transfer'
+                          ? 'members.transferOwnership'
+                          : 'members.addOwner'
+                      )}
+                      hint={
+                        ownership === 'addOwner'
+                          ? t('members.addOwnerHelp')
+                          : undefined
+                      }
+                      trailing={<Icon icon={Next} />}
+                      onClick={() => {
+                        setIsOwnershipOpen(true)
+                      }}
+                    />
+                  ) : null}
                 </PanelSurface>
+                {ownership && isOwnershipOpen ? (
+                  <RoomOwnershipDialog
+                    roomId={info.roomId}
+                    action={ownership}
+                    permissions={permissions}
+                    onClose={() => {
+                      setIsOwnershipOpen(false)
+                    }}
+                  />
+                ) : null}
               </div>
             ) : null}
             <div>

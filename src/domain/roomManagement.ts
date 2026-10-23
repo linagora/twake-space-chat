@@ -127,6 +127,11 @@ export interface RoomPermissions {
    * the creators cannot be demoted, and for the sole owner.
    */
   canTransferOwnership: boolean
+  /**
+   * Make a member an owner beside the creators (Dxxx): from room v12, where
+   * ownership cannot be handed over, for an owner of the room.
+   */
+  canAddOwner: boolean
 }
 
 /** The owner of a room: may invite, at the top power level. */
@@ -209,6 +214,29 @@ export function canSetReadOnly(
     !member.isCreator &&
     member.powerLevel < permissions.ownPowerLevel
   )
+}
+
+/**
+ * What « Edit » offers its owner about ownership (Dxxx): hand the room over
+ * below v12 (D95), add an owner from v12, where the creators stay owners.
+ */
+export function ownershipAction(
+  permissions: RoomPermissions
+): 'transfer' | 'addOwner' | null {
+  if (permissions.canTransferOwnership) return 'transfer'
+  return permissions.canAddOwner ? 'addOwner' : null
+}
+
+/** The member may receive that action: joined, someone else, not yet an owner. */
+export function canTakeOwnership(
+  member: RoomMemberDetail,
+  permissions: RoomPermissions,
+  isSelf: boolean
+): boolean {
+  return ownershipAction(permissions) === 'transfer'
+    ? canTransferTo(member, permissions, isSelf)
+    : canChangeRole(member, permissions, isSelf) &&
+        levelOfRole('admin') > member.powerLevel
 }
 
 /** The user may hand the room over to this member: someone else, joined. */
@@ -309,7 +337,8 @@ export const NO_PERMISSIONS: RoomPermissions = {
   canAddChildren: false,
   ownPowerLevel: 0,
   isManagedBySpace: false,
-  canTransferOwnership: false
+  canTransferOwnership: false,
+  canAddOwner: false
 }
 
 /** A room listed in a space, joined or not (the space hierarchy). */

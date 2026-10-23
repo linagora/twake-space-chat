@@ -3,12 +3,14 @@ import {
   canChangeRole,
   canManageMember,
   canSetReadOnly,
+  canTakeOwnership,
   computeRole,
   givenRoles,
   permissionRoleOf,
   isRoomOwner,
   isValidSlug,
   NO_PERMISSIONS,
+  ownershipAction,
   suggestSlug,
   parseMatrixUserId,
   publicPagePath,
@@ -50,7 +52,8 @@ describe('isRoomOwner', () => {
     canAddChildren: true,
     ownPowerLevel: 100,
     isManagedBySpace: false,
-    canTransferOwnership: false
+    canTransferOwnership: false,
+    canAddOwner: false
   }
 
   it('is the member at the top level who may invite', () => {
@@ -252,5 +255,51 @@ describe('the roles of the Permissions view', () => {
       'member',
       'readOnly'
     ])
+  })
+})
+
+describe('ownershipAction (D95, Dxxx)', () => {
+  const owner = { ...NO_PERMISSIONS, canSetLevels: true, ownPowerLevel: 100 }
+  const below12 = { ...owner, canTransferOwnership: true }
+  // A creator of a room v12 sits above every level
+  const v12 = { ...owner, ownPowerLevel: Infinity, canAddOwner: true }
+  const member = (
+    powerLevel: number,
+    more: Partial<RoomMemberDetail> = {}
+  ): RoomMemberDetail => ({
+    userId: '@bob:t',
+    name: 'Bob',
+    avatarUrl: null,
+    powerLevel,
+    role: computeRole(powerLevel),
+    isInvited: false,
+    isBot: false,
+    isReadOnly: false,
+    isCreator: false,
+    ...more
+  })
+
+  it('hands the room over below v12, adds an owner from v12, else nothing', () => {
+    expect(ownershipAction(below12)).toBe('transfer')
+    expect(ownershipAction(v12)).toBe('addOwner')
+    expect(ownershipAction(owner)).toBe(null)
+    expect(ownershipAction(NO_PERMISSIONS)).toBe(null)
+  })
+
+  it('hands it to another joined member', () => {
+    expect(canTakeOwnership(member(50), below12, false)).toBe(true)
+    expect(canTakeOwnership(member(50), below12, true)).toBe(false)
+    expect(
+      canTakeOwnership(member(0, { isInvited: true }), below12, false)
+    ).toBe(false)
+  })
+
+  it('adds as owner a member who is not one yet', () => {
+    expect(canTakeOwnership(member(50), v12, false)).toBe(true)
+    expect(canTakeOwnership(member(100), v12, false)).toBe(false)
+    expect(
+      canTakeOwnership(member(Infinity, { isCreator: true }), v12, false)
+    ).toBe(false)
+    expect(canTakeOwnership(member(0), v12, true)).toBe(false)
   })
 })

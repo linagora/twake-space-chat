@@ -513,7 +513,9 @@
     "transferConfirm": "Transfer",
     "makeOwnerTitle": "Make %{name} an owner?",
     "makeOwnerText": "%{name} will be able to manage this room and its members. As its creator, you keep the upper hand and can change their role back.",
-    "makeOwnerTextShared": "%{name} will have the same rights as you in this room. You cannot take this back yourself: only %{name} could."
+    "makeOwnerTextShared": "%{name} will have the same rights as you in this room. You cannot take this back yourself: only %{name} could.",
+    "addOwner": "Add an owner",
+    "addOwnerHelp": "In this room its creator stays owner for good: ownership cannot be handed over, only shared."
   },
   "settings": {
     "appearance": "Personalization",
