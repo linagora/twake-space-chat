@@ -5942,3 +5942,15 @@ Feedback: « New group chat » makes a room that the list then shows under
   rejoindre »).
 - The rooms of a space stay its channels (« New channel », « Channels of
   the space »).
+
+## Dxxx. A Drive shortcut is never sent as a file (asked by Quentin, 2026-10-23, issue #245; refs D200)
+
+Twake Drive's picker offers a shared drive as its shortcut, a `.url` file
+(linagora/twake-drive#4297), which Chat downloaded and sent as a file.
+
+- The entries of the picker that are shortcuts (type
+  `application/internet-shortcut`, or a name ending in `.url`; the picker
+  sends no `class`) are left out of the files: never downloaded, never sent.
+- Whenever one is left out, even beside files that go up, the conversation
+  says « Shortcuts can't be sent as files; use « Send a link » » (D200).
+- The card of a Drive file waits for its mockup.
