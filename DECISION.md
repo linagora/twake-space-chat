@@ -6312,7 +6312,7 @@ direct room « Message / Video / Search / More ».
 - Rooms made before stay. Each can go with « Leave » in its info; no cleanup
   runs from the app.
 
-## Dxxx. The name given to a contact in mentions, reactions, typing and the lists of people (asked by Bob, 2026-10-23; completes D302)
+## D358. The name given to a contact in mentions, reactions, typing and the lists of people (asked by Bob, 2026-10-23; completes D302)
 
 Bob: « I renamed you, but I still see your default names in autocomplete ».
 
