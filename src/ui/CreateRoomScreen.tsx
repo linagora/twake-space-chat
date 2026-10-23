@@ -1,5 +1,5 @@
 import { useMutation, useQueries, useQuery } from '@tanstack/react-query'
-import { Fragment, useEffect, useState, type ReactElement } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactElement } from 'react'
 import {
   useLocation,
   useNavigate,
@@ -137,6 +137,9 @@ export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
   const [allowsReactions, setAllowsReactions] = useState(true)
   const isPage = kind === 'page'
   const [problem, setProblem] = useState<string | null>(null)
+  // Said under the name, never in the bubble of the browser (noValidate)
+  const [isNameMissing, setIsNameMissing] = useState(false)
+  const nameInput = useRef<HTMLInputElement>(null)
   // A new group: its people first, then its details (D187). Where the link
   // already says what it is for (a space, a name typed), only the details
   const [picked, setPicked] = useState<PickedPeople>(new Map())
@@ -229,6 +232,7 @@ export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
     },
     onMutate: () => {
       setProblem(null)
+      setIsNameMissing(false)
     },
     onSuccess: result => {
       if (!result) return
@@ -237,6 +241,9 @@ export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
         void navigate(`${prefix}/rooms/${encodeURIComponent(result.roomId)}`, {
           replace: true
         })
+      } else if (result.error === 'empty_name') {
+        setIsNameMissing(true)
+        nameInput.current?.focus()
       } else setProblem(describe(result.error))
     }
   })
@@ -291,6 +298,7 @@ export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
         <Stack
           grow
           component="form"
+          noValidate
           onSubmit={event => {
             event.preventDefault()
             create.mutate()
@@ -319,7 +327,13 @@ export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
                       )}
                       value={name}
                       required
-                      helperText={lengthHint(name, MAX_NAME_LENGTH)}
+                      error={isNameMissing}
+                      helperText={
+                        isNameMissing
+                          ? t('create.nameRequired')
+                          : lengthHint(name, MAX_NAME_LENGTH)
+                      }
+                      inputRef={nameInput}
                       slotProps={{
                         htmlInput: {
                           maxLength: MAX_NAME_LENGTH,

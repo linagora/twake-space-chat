@@ -34,6 +34,8 @@ export interface StackProps {
   onNearEnd?: () => void
   /** With `component="form"`. */
   onSubmit?: ComponentProps<'form'>['onSubmit']
+  /** With `component="form"`: the app says what is missing, not the browser. */
+  noValidate?: boolean
   children?: ReactNode
   'data-testid'?: string
 }
@@ -66,6 +68,7 @@ export function Stack({
   component = 'div',
   onNearEnd,
   onSubmit,
+  noValidate,
   children,
   'data-testid': testId
 }: StackProps): ReactElement {
@@ -74,6 +77,7 @@ export function Stack({
       component={component}
       data-testid={testId}
       onSubmit={onSubmit}
+      noValidate={noValidate}
       onScroll={
         onNearEnd
           ? (event: UIEvent<HTMLDivElement>) => {

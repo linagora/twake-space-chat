@@ -429,7 +429,7 @@
     "person": "Persona (nombre o @id:servidor)",
     "name": "Nombre",
     "topic": "Descripción",
-    "public": "Público: cualquiera en el servidor lo encuentra en Spotchat y puede unirse",
+    "public": "Cualquier persona de este servidor puede encontrarlo y unirse.",
     "inSpace": "En el espacio",
     "noSpace": "Ninguno",
     "submit": "Crear",
