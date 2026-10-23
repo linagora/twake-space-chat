@@ -10,6 +10,7 @@ import {
   Copy,
   Dots,
   Download,
+  File,
   Flag,
   History,
   Icon,
@@ -32,6 +33,7 @@ import {
   computeWaveform,
   isGif,
   isPlayableAudio,
+  isViewablePdf,
   MAX_WAVEFORM_VALUE
 } from '@/domain/attachment'
 import { fitPreview, formatDuration } from '@/domain/format'
@@ -67,6 +69,7 @@ import { PersonAvatar } from './PersonAvatar'
 import { PollMessage } from './PollMessage'
 import { QuestionAnswers } from './QuestionAnswers'
 import { RoomImageViewer } from './RoomImageViewer'
+import { RoomPdfViewer } from './RoomPdfViewer'
 import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
 import { downloadAttachment } from './downloadAttachment'
@@ -467,6 +470,9 @@ function MessageItemView({
   const attachment = isHiddenGif ? null : message.attachment
   const preview = useAttachmentPreview(roomId, message.id, attachment)
   const [isViewerOpen, setIsViewerOpen] = useState(false)
+  // A PDF opens in the viewer where the browser shows one, else downloads
+  const isPdf =
+    attachment !== null && isViewablePdf(attachment, navigator.pdfViewerEnabled)
   // A video the browser cannot decode shows as the file to download
   const [isVideoBroken, setIsVideoBroken] = useState(false)
   const isAutoplay = useAutoplay()
@@ -822,21 +828,42 @@ function MessageItemView({
         />
       ) : attachment ? (
         <Tooltip
-          title={t('chat.download', { name: attachment.name })}
+          title={t(isPdf ? 'chat.openImage' : 'chat.download', {
+            name: attachment.name
+          })}
           describeChild
         >
           <Chip
-            icon={<Icon icon={Download} size={14} />}
+            icon={<Icon icon={isPdf ? File : Download} size={14} />}
             label={
               attachment.size === null
                 ? attachment.name
                 : `${attachment.name} · ${formatFileSize(attachment.size, lang)}`
             }
             onClick={() => {
-              void download()
+              if (!isPdf) {
+                void download()
+                return
+              }
+              setIsViewerOpen(true)
+              app.tracking.trackUiAction({
+                name: 'attachment_viewed',
+                roomId,
+                input: 'pointer'
+              })
             }}
           />
         </Tooltip>
+      ) : null}
+      {attachment && isPdf && isViewerOpen ? (
+        <RoomPdfViewer
+          roomId={roomId}
+          messageId={message.id}
+          attachment={attachment}
+          onClose={() => {
+            setIsViewerOpen(false)
+          }}
+        />
       ) : null}
       {attachment && preview && isViewerOpen ? (
         <RoomImageViewer

@@ -1,5 +1,6 @@
 // Local design system: the image of a message shown large, over the screen,
-// with the way to download it. Candidate for twake-ui.
+// with the way to download it; a PDF too, in the viewer of the browser.
+// Candidate for twake-ui.
 import { useEffect, useId, useState, type ReactElement } from 'react'
 
 import { Cross, Download, Icon, Next, Previous } from '@linagora/twake-icons'
@@ -11,6 +12,8 @@ export interface ImageViewerProps {
   /** Null while it loads, or when it cannot be shown. */
   src: string | null
   alt: string
+  /** A PDF, shown by the browser in a frame, not an image. */
+  isDocument?: boolean
   /** The name of the file. */
   title: string
   downloadLabel: string
@@ -33,6 +36,7 @@ export interface ImageViewerProps {
 export function ImageViewer({
   src,
   alt,
+  isDocument = false,
   title,
   downloadLabel,
   closeLabel,
@@ -125,7 +129,16 @@ export function ImageViewer({
             boxSizing: 'border-box'
           }}
         >
-          {src ? (
+          {src && isDocument ? (
+            // No sandbox: the browser shows no PDF in a sandboxed frame
+            <Box
+              component="iframe"
+              src={src}
+              title={alt}
+              data-testid="pdf-viewer-frame"
+              sx={{ width: '100%', height: '100%', border: 0 }}
+            />
+          ) : src ? (
             <Box
               component="img"
               src={src}

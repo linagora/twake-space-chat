@@ -70,6 +70,22 @@ export function isPlayableAudio(attachment: Attachment): boolean {
   )
 }
 
+/**
+ * A PDF the browser shows itself: opened in the viewer, not
+ * downloaded. `canShowPdf` is `navigator.pdfViewerEnabled`, false on phones.
+ */
+export function isViewablePdf(
+  attachment: Attachment,
+  canShowPdf: boolean
+): boolean {
+  return (
+    canShowPdf &&
+    attachment.kind === 'file' &&
+    (baseType(attachment.mimeType) === 'application/pdf' ||
+      attachment.name.toLowerCase().endsWith('.pdf'))
+  )
+}
+
 /** An image or a video shown in the timeline, not as a file to download. */
 export function isPreviewable(attachment: Attachment): boolean {
   return (
