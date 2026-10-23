@@ -227,6 +227,8 @@
     "searchOlder": "Älterer Treffer",
     "searchNewer": "Neuerer Treffer",
     "searchClose": "Suche schließen",
+    "noticePrevious": "Vorheriger Hinweis",
+    "noticeNext": "Nächster Hinweis",
     "cannotPost": "Nur Moderatoren können in diesem Raum schreiben.",
     "cannotPostAlone": "Sie können diese Unterhaltung lesen, aber nicht darin schreiben.",
     "startThread": "Thread starten",
@@ -592,7 +594,6 @@
     "offline": "Offline",
     "lastSeen": "Zuletzt online %{when}",
     "open": "Profil von %{name} anzeigen",
-    "message": "Nachricht senden",
     "sendEmail": "E-Mail senden",
     "mention": "Erwähnen",
     "email": "E-Mail",
@@ -1240,6 +1241,13 @@
       "group": "Chats mit mehreren Personen",
       "broadcast": "Broadcasts und Kanäle, in denen nur Moderatoren posten",
       "bot": "Chats mit Assistenten und Bots"
+    },
+    "rule": {
+      "unread": "Chats mit ungelesenen Nachrichten",
+      "broadcasts": "Broadcasts und Kanäle, in denen nur Moderatoren posten",
+      "directs": "Chats mit einer Person",
+      "spaces": "Spaces und die Chats darin",
+      "favourites": "Als Favorit markierte Chats"
     },
     "color": "Ordnerfarbe",
     "colorHelp": "Neben dem Ordnernamen in der Chatliste angezeigt.",

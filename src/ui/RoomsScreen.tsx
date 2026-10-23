@@ -137,6 +137,22 @@ function RoomScreen({
   useEffect(() => {
     setInfoPanel('closed')
   }, [id])
+  // `?search=1` (the Search tile of a person) opens the info of the room on
+  // its search, in place of the profile
+  const [searchParams, setSearchParams] = useSearchParams()
+  const isSearchAsked = searchParams.get('search') !== null
+  useEffect(() => {
+    if (!isSearchAsked) return
+    setInfoPanel('search')
+    setSearchParams(
+      params => {
+        params.delete('search')
+        params.delete('user')
+        return params
+      },
+      { replace: true }
+    )
+  }, [isSearchAsked, setSearchParams])
   const labels = useShellLabels()
   // `/rooms/:id/new/...`: Create takes the main view, the room list beside
   // it; back returns to the room (D326)
@@ -155,7 +171,6 @@ function RoomScreen({
   } | null>(null)
   const isListFolded =
     foldChoice?.isInCall === isInCall ? foldChoice.isFolded : isInCall
-  const [searchParams, setSearchParams] = useSearchParams()
   const threadId = searchParams.get('thread')
   const profileId = searchParams.get('user')
   // With `?thread=`, the message is in the window of the thread, not here
@@ -428,7 +443,7 @@ function CreateHubRoute(): ReactElement {
  */
 function FolderRoute(): ReactElement {
   const { app, accountKey } = useChatApp()
-  const { name } = useParams()
+  const { name, builtin } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
   const assistantRoomId = useMyAssistantRoomId()
@@ -436,6 +451,10 @@ function FolderRoute(): ReactElement {
   const created = useRef<string | null>(null)
   const { data: entries } = useQuery(roomListQuery(app, accountKey))
   const { folders, isRead } = useFolders()
+  // A built-in by its kind (D354); one hidden or unknown is no page
+  const builtinFolder = folders.find(
+    folder => folder.builtin !== undefined && folder.builtin === builtin
+  )?.builtin
   return (
     <FramedShell
       labels={useShellLabels()}
@@ -445,14 +464,15 @@ function FolderRoute(): ReactElement {
       main={
         <MainColumn>
           {/* The chats already in the folder are ticked once both are read */}
-          {entries && isRead ? (
+          {entries && isRead && (builtin === undefined || builtinFolder) ? (
             <FolderPage
-              key={name ?? ''}
+              key={builtin ?? name ?? ''}
               entries={entries.filter(
                 entry => entry.room.id !== assistantRoomId
               )}
               folders={folders}
               editing={name}
+              builtin={builtinFolder}
               onCreated={folder => {
                 created.current = folder
               }}
@@ -574,6 +594,7 @@ export function RoomsScreen(): ReactElement {
           <Route path="/new" element={<CreateHubRoute />} />
           <Route path="/folders/new" element={<FolderRoute />} />
           <Route path="/folders/edit/:name" element={<FolderRoute />} />
+          <Route path="/folders/builtin/:builtin" element={<FolderRoute />} />
           <Route path="/new/:kind" element={<CreateRoute />} />
           <Route
             path="/embed/new/:kind"

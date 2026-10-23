@@ -227,6 +227,8 @@
     "searchOlder": "Risultato precedente",
     "searchNewer": "Risultato più recente",
     "searchClose": "Chiudi la ricerca",
+    "noticePrevious": "Avviso precedente",
+    "noticeNext": "Avviso successivo",
     "cannotPost": "Solo i moderatori possono scrivere in questa stanza.",
     "cannotPostAlone": "Puoi leggere questa conversazione ma non scriverci.",
     "startThread": "Avvia un thread",
@@ -592,7 +594,6 @@
     "offline": "Offline",
     "lastSeen": "Ultimo accesso %{when}",
     "open": "Vedi il profilo di %{name}",
-    "message": "Invia un messaggio",
     "sendEmail": "Invia un'e-mail",
     "mention": "Menziona",
     "email": "E-mail",
@@ -1240,6 +1241,13 @@
       "group": "Chat con più persone",
       "broadcast": "Broadcast e canali dove pubblicano solo i moderatori",
       "bot": "Chat con assistenti e bot"
+    },
+    "rule": {
+      "unread": "Chat con messaggi non letti",
+      "broadcasts": "Trasmissioni e canali in cui pubblicano solo i moderatori",
+      "directs": "Chat con una persona",
+      "spaces": "Spazi e le chat al loro interno",
+      "favourites": "Chat contrassegnate come preferite"
     },
     "color": "Colore della cartella",
     "colorHelp": "Mostrato accanto al nome della cartella nell’elenco delle chat.",
