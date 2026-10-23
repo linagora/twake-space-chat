@@ -1502,6 +1502,8 @@ test('a user opens the profile of an author, mentions them and writes to them', 
   await expect(screen.getByTestId('profile-email')).toBeVisible()
   await expect(screen.getByTestId('profile-mention')).toHaveCount(0)
   await fixtures.browser.keyboard.press('Escape')
+  // The e-mail row has its own « Send an e-mail » button, beside the copy
+  await expect(screen.getByTestId('profile-email-send')).toBeVisible()
   // There, Search opens the search of that room in place of the profile
   await screen.getByTestId('profile-search').click()
   await expect(screen.getByTestId('profile-panel')).toHaveCount(0)

@@ -6505,3 +6505,15 @@ autoplay setting.
   its usual bar with the timeline above the buttons.
 - Feedback: Clément saw a flat grey box while media loaded, and two videos
   with two different players.
+
+## D370. « Send an e-mail » in the e-mail row, room under the right pane (2026-10-23)
+
+- The « E-mail » row of a profile and of a contact card has a text button
+  « Send an e-mail » (`profile.sendEmail`, already translated) beside the
+  copy icon. It goes through `useComposeMail`, as the « … » item does: the
+  composer of Twake Mail in a dialog when Chat is signed in to the Twake
+  SSO, a tab of Twake Mail or `mailto:<address>` otherwise (D65).
+- The end of the right pane's scroll keeps 16 px of room under its last row
+  (`ChatShell`, every view of that pane); `DetailPage` takes it off its
+  minimum height so a short page does not scroll.
+- Feedback: Clément, 2026-10-23.
