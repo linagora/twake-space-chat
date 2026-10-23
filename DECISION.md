@@ -6342,7 +6342,7 @@ Bob: « I renamed you, but I still see your default names in autocomplete ».
 - Not yet: the system notifications and the sender names of the Media, Links
   and Files tabs.
 
-## Dxxx. The channels of a space are rows, as « Chats in common » (asked by Bob, 2026-10-23; updates D353)
+## D359. The channels of a space are rows, as « Chats in common » (asked by Bob, 2026-10-23; updates D353)
 
 Bob, in the feedback room: the channels in « Space info » were text with an
 « Open » button, no avatar; « It should be the same type of block as the
