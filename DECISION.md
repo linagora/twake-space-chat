@@ -6458,7 +6458,7 @@ screen; the button should name what it creates.
   `name:server`. It saves an id nobody holds yet; the toast says so on
   opening.
 
-## Dxxx. A video in the timeline plays only when the user starts it (asked by Bob, 2026-10-23; reverses the autoplay of D227)
+## D366. A video in the timeline plays only when the user starts it (asked by Bob, 2026-10-23; reverses the autoplay of D227)
 
 Bob heard the sound of an mp4 start by itself while he scrolled. The video of
 a message started on its own whenever it came into view (D227, muted on the

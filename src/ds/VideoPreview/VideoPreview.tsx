@@ -100,7 +100,7 @@ export function VideoPreview({
     else box.current?.focus()
   }, [size])
   const isInline = size === 'inline'
-  // Played only by the user (Dxxx): paused when it leaves the screen, never
+  // Played only by the user (D366): paused when it leaves the screen, never
   // started when it comes back, so scrolling never plays it, nor its sound
   useEffect(() => {
     const el = video.current
