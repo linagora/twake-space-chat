@@ -22,6 +22,14 @@ test('a .mov with a caption is sent as a video and shown in the player', async f
   await openRoom(fixtures, name)
 
   await screen.getByTestId('composer-file').setInputFiles(MOV)
+  // The dialog shows a frame of it before it goes
+  const frame = screen
+    .getByTestId('attachment-dialog')
+    .getByTestId('attachment-video')
+  await expect(frame).toBeVisible()
+  await expect
+    .poll(() => frame.evaluate(video => (video as HTMLVideoElement).videoWidth))
+    .toBeGreaterThan(0)
   await screen
     .getByTestId('attachment-dialog')
     .getByTestId('composer-send')
