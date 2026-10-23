@@ -5992,6 +5992,22 @@ recording) left it with its title and the caption field.
 - A video the browser cannot read (no picture) shows its name and size
   beside a camera icon.
 - The title stays on one line; a long file name ends with « … ».
+## D343. The top of the left column is the same in every tab (asked by Clément, 2026-10-23)
+
+Going from Contacts to Chat, the title, the buttons and the search moved:
+each tab drew its own top (the room list ignored the compact view, Activity
+had a larger search).
+
+- One component, `ds/SidebarHeader`, draws the title (22 px), the actions
+  (small icon buttons, or a small text button) and the search (small size)
+  of Chats, Contacts, Activity, Settings and a folder page.
+- The title row is 56 px high, 48 px in the compact view, whatever it holds:
+  the height of the header of the room beside it. The search follows 4 px
+  under it, 16 px from the sides.
+- Switching tabs keeps the title and the search at the same pixels, in both
+  densities and both themes.
+- Its action icons are outlined, as the bell and the pen of Chats: share and
+  add a contact no longer use the filled icons (asked by Bob, 2026-10-23).
 
 ## Dxxx. The « Public page » block says what it is; its colour is a dot of the palette (asked by Bob and Clément, 2026-10-23; updates D178)
 
