@@ -153,13 +153,14 @@ const DOWNLOAD_TIMEOUT_MS = 5 * 60_000
 export async function fetchAuthenticatedMedia(
   client: MatrixClient,
   mxcUrl: string,
-  size?: number
+  size?: number,
+  method: 'crop' | 'scale' = 'crop'
 ): Promise<Response | null> {
   const url = client.mxcUrlToHttp(
     mxcUrl,
     size,
     size,
-    size === undefined ? undefined : 'crop',
+    size === undefined ? undefined : method,
     false,
     true,
     true

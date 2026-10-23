@@ -79,7 +79,7 @@ export function SpaceLanding({
                   )
                 }}
               >
-                {t('space.newChannel')}
+                {t('create.new.group')}
               </Button>
             ) : null}
             <IconAction

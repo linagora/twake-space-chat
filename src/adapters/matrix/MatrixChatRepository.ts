@@ -19,6 +19,7 @@ import {
   type AttachmentContentResult,
   type LinkPreview,
   type MediaContent,
+  type MediaMethod,
   type SyncState,
   type SaveReadReceiptsError,
   type RoomRequestError
@@ -223,9 +224,18 @@ export class MatrixChatRepository implements ChatRepository {
     return this.#pins.savePinned(roomId, messageIds, isPinned)
   }
 
-  async fetchMedia(mxcUrl: string, size: number): Promise<MediaContent | null> {
+  async fetchMedia(
+    mxcUrl: string,
+    size: number,
+    method: MediaMethod = 'crop'
+  ): Promise<MediaContent | null> {
     try {
-      const response = await fetchAuthenticatedMedia(this.#client, mxcUrl, size)
+      const response = await fetchAuthenticatedMedia(
+        this.#client,
+        mxcUrl,
+        size,
+        method
+      )
       if (!response?.ok) return null
       return {
         data: new Uint8Array(await response.arrayBuffer()),

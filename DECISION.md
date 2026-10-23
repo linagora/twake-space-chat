@@ -5940,8 +5940,8 @@ Feedback: « New group chat » makes a room that the list then shows under
 - The section of the search for the public rooms is « Groups you can join »
   (fr « Groupes à rejoindre », in place of the mixed « Channels à
   rejoindre »).
-- The rooms of a space stay its channels (« New channel », « Channels of
-  the space »).
+- The rooms of a space stay its channels (« Channels of the space »); its
+  button « New channel » became « New group chat » (Dxxx below).
 
 ## D338. An upgraded room leads back to the history of the old one (asked by Clément, 2026-10-23, Quentin's issue #462; completes D223)
 
@@ -6380,6 +6380,49 @@ a colour of the room in Chat, where every room looks the same.
   page shows them. Lighter colours need ToM to draw dark text on them first.
   The folders keep the whole palette (`ColorDots` takes a `palette`).
 - A colour picked before outside these dots is kept and shows no dot ticked.
+## D361. The fields of a form in a centred column of 680 px (asked by Swann, decided by Clément, 2026-10-23; updates D340)
+
+- Feedback (Swann): on a large screen « New broadcast » ran its fields and
+  its button across the whole main view, and the eye travelled from one edge
+  to the other. A column of 600 to 700 px, centred.
+- Decision (Clément): the page keeps the whole width of the main view
+  (D340): its header, its background and its lists (contacts A to Z, the
+  people of a new group or a direct message, the chats of a folder). Only
+  the fields of a form (picture, name, description, switches, choices) and
+  its buttons go in a centred column of 680 px at most (the value Swann
+  confirmed), `ds/FormColumn`;
+  « Create » ends at the right edge of that column.
+- Where: every create form of the main view (group « Create a group »,
+  feed, space, broadcast, voice) and the « New folder » / « Edit folder »
+  page (fields and Cancel / Save). Below 680 px nothing changes.
+## D362. The picture of a linked page, whole and at its shape (asked by Bob, 2026-10-23; updates D336)
+
+- Feedback: « can we have also image in preview: title, description,
+  image », showing Telegram's card of a GitHub link.
+- The card already showed `og:image` (the copy Synapse keeps, `mxc://`), but
+  asked a 640×640 crop: a wide picture (GitHub, news sites: 1.91:1) came
+  cut to its middle square, then cut again to the card.
+- Now the picture is asked whole (`scale`), on top of the card, at the shape
+  the page gives (`og:image:width`/`height`, 1.91:1 when unsaid), never
+  taller than 200 px (cover), as Slack and Telegram. The room is kept before
+  it loads.
+- The Links tab keeps its small square picture beside each link.
+- The missing picture could not be reproduced on dev (Synapse answers the
+  picture and its thumbnail): a page whose picture Synapse could not fetch
+  still shows title and description alone.
+- An encrypted room still asks nothing of the homeserver (D211).
+
+## D363. The button of a space that creates a group says « New group chat » (asked by Bob, 2026-10-23; updates D337, D170)
+
+Feedback: « New channel » on the card of a space opens the group creation
+screen; the button should name what it creates.
+
+- The button of the space card (`ui/SpaceLanding`) reads « New group chat »
+  (fr « Nouveau groupe »), the label of the Create page (`create.new.group`);
+  the key `space.newChannel` is gone.
+- « Channels of the space » keeps its name: it lists every room of the
+  space, broadcasts and voice rooms too. The broadcast and feed entries are
+  unchanged.
 ## Dxxx. A PDF opens in the viewer (asked by Bob, 2026-10-23; updates D334)
 
 - Feedback: « It would be nice to be able to view PDFs ». A PDF was a chip
