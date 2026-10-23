@@ -262,7 +262,7 @@ export function ContactsList(): ReactElement {
                 contact={contact}
                 query={query}
                 // The row being opened alone: a server that never answers
-                // must not hold the whole list (Dxxx)
+                // must not hold the whole list (D365)
                 disabled={open.isPending && open.variables === contact}
                 onClick={() => {
                   open.mutate(contact)

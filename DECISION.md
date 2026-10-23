@@ -6438,7 +6438,7 @@ screen; the button should name what it creates.
   frame; a download keeps its opaque type.
 - No first-page picture in the bubble; the Files tab still downloads.
 
-## Dxxx. A contact nobody answers to never holds the Contacts list (asked by Bob, 2026-10-23)
+## D365. A contact nobody answers to never holds the Contacts list (asked by Bob, 2026-10-23)
 
 - Feedback: « I broke the contacts section — created a user with a wrong
   matrix id and everything froze ». The id was `@twake:ssdsd.com`: right by
