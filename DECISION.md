@@ -6219,3 +6219,19 @@ selector in the common groups block ».
   select under its cards (there since the profile's first version): roles
   change in « Assign roles » and « Permissions » of Edit (D236). The profile
   shows the role read only.
+
+## Dxxx. The channels of a space are rows, as « Chats in common » (asked by Bob, 2026-10-23; updates D353)
+
+Bob, in the feedback room: the channels in « Space info » were text with an
+« Open » button, no avatar; « It should be the same type of block as the
+list of common chats. Same styles: avatar and name. Clickable. Can be opened
+without a button ».
+
+- The channels of a space are a titled card « Channels of the space » with
+  the block of « Chats in common » (`ui/ChatRows`): the room avatar (from the
+  hierarchy of the space, `SpaceChild.avatarUrl`), its name on one line, the
+  whole row opens the channel. No « Open » or « Join » button: a channel the
+  user is not in is joined, then opened, by its row. The member count is no
+  longer shown, as « Chats in common » shows none.
+- A space with no channel shows no card.
+- The Space landing card lists no channels: nothing changes there.

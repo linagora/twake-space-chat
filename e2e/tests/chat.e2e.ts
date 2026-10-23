@@ -1339,7 +1339,8 @@ test('a new user creates a space and a channel, invites a contact found through 
   await screen.getByTestId('create-name').fill(`Space ${stamp}`)
   await screen.getByTestId('create-submit').click()
   await showRoomInfo(fixtures)
-  await expect(screen.getByTestId('space-channels')).toBeVisible({
+  // No channel yet: the space shows no « Channels » card
+  await expect(screen.getByTestId('info-panel')).toBeVisible({
     timeout: 30_000
   })
 

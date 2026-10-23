@@ -543,9 +543,7 @@
     "invite": "Invitar a personas",
     "channels": "Canales del espacio",
     "markRead": "Marcar todo como leído",
-    "newChannel": "Nuevo canal",
-    "open": "Abrir",
-    "join": "Unirse"
+    "newChannel": "Nuevo canal"
   },
   "session": {
     "otherTabTitle": "Abierto en otra pestaña",

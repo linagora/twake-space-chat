@@ -543,9 +543,7 @@
     "invite": "Personen einladen",
     "channels": "Kanäle des Bereichs",
     "markRead": "Alles als gelesen markieren",
-    "newChannel": "Neuer Kanal",
-    "open": "Öffnen",
-    "join": "Beitreten"
+    "newChannel": "Neuer Kanal"
   },
   "session": {
     "otherTabTitle": "In einem anderen Tab geöffnet",

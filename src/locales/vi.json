@@ -543,9 +543,7 @@
     "invite": "Mời mọi người",
     "channels": "Các kênh của không gian",
     "markRead": "Đánh dấu tất cả đã đọc",
-    "newChannel": "Kênh mới",
-    "open": "Mở",
-    "join": "Tham gia"
+    "newChannel": "Kênh mới"
   },
   "session": {
     "otherTabTitle": "Đang mở ở thẻ khác",
