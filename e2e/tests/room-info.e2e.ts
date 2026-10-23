@@ -228,7 +228,7 @@ test('the contact info lists the chats in common and shares the contact (worksho
   )
 })
 
-test('a name of a thousand characters from another client is cut, and the profile has no role select (Dxxx)', async fixtures => {
+test('a name of a thousand characters from another client is cut, and the profile has no role select (D353)', async fixtures => {
   const { screen, app } = fixtures
   const stamp = String(Date.now())
   // Longer than the 100 characters the app takes (D351): an older room

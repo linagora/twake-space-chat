@@ -95,7 +95,7 @@ export function PanelAction({
     >
       {icon}
       {/* One line, cut by an ellipsis, whole on hover: a name from another
-          client can be a paragraph (Dxxx) */}
+          client can be a paragraph (D353) */}
       <Box sx={{ flex: 1, minWidth: 0, textAlign: 'start' }}>
         <Box component="span" title={label} sx={oneLine}>
           {label}

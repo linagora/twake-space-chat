@@ -34,7 +34,7 @@ export function PanelHero({
 /**
  * The name under the avatar or on the picture: three lines at most, cut by
  * an ellipsis, whole on hover. A name from another client can be a paragraph
- * (Dxxx); a word with no space breaks anywhere.
+ * (D353); a word with no space breaks anywhere.
  */
 export function HeroName({
   name,

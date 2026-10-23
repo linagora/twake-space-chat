@@ -427,7 +427,7 @@ export function ProfilePanel({
           userId={userId}
           person={person}
           extraSections={
-            // Read only: roles change in « Assign roles » (Dxxx)
+            // Read only: roles change in « Assign roles » (D353)
             member
               ? [
                   {

@@ -6197,7 +6197,7 @@ four places that popped in or swapped at once; the rest of D34 stands.
   with each room, they would move at every switch), the exit of the yes/no
   answers (nothing waits for an exit), the card of a space (opened as
   often as a room).
-## Dxxx. Long names from other clients are cut; no role select in a profile (asked by Bob, 2026-10-23; complements D351, updates D236)
+## D353. Long names from other clients are cut; no role select in a profile (asked by Bob, 2026-10-23; complements D351, updates D236)
 
 Bob: a group named with a whole Lorem Ipsum paragraph (made by another client,
 before the 100-character limit of D351) filled « Chats in common » on twelve
