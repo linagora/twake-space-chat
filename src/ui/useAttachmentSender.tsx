@@ -361,11 +361,22 @@ export function useAttachmentSender(
             ? t('chat.sendFilesTitle', { smart_count: staged.length })
             : t('chat.sendFileTitle', { name: first.file.name })
         }
-        imageSrcs={staged.flatMap(item =>
-          item.previewUrl && item.file.type.startsWith('image/')
-            ? [item.previewUrl]
+        previews={staged.flatMap(({ file, previewUrl }) => {
+          // An SVG shows in an <img>, where no script runs
+          const kind = file.type.startsWith('image/')
+            ? 'image'
+            : computeAttachmentKind(inferMimeType(file.name, file.type))
+          return previewUrl && (kind === 'image' || kind === 'video')
+            ? [
+                {
+                  src: previewUrl,
+                  kind,
+                  name: file.name,
+                  sizeLabel: formatFileSize(file.size, lang)
+                }
+              ]
             : []
-        )}
+        })}
         placeholder={t('chat.caption')}
         attachLabel={t('chat.attach')}
         closeLabel={t('common.close')}
