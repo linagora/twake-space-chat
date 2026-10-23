@@ -118,7 +118,7 @@ function renamePills(
   parseLink: RichTextProps['parseLink'],
   personName: RichTextProps['personName']
 ): string {
-  if (!parseLink || !personName) return html
+  if (!parseLink || !personName || !html.includes('<a')) return html
   // A template parses without running or loading anything
   const template = document.createElement('template')
   template.innerHTML = html

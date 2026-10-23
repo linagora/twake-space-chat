@@ -409,6 +409,18 @@ test('a contact renamed from the info of a direct room keeps that name there', a
     )
     await input.press('Enter')
     await expect(input).toHaveText(`${renamed} `)
+    const stamp = String(Date.now())
+    await input.pressSequentially(`look ${stamp}`)
+    await screen.getByTestId('composer-send').click()
+    // The pill opens the one profile of a person, in the side pane (?user=),
+    // under the name given (Bob, 2026-10-23)
+    const sent = screen.getByTestId('message').filter({ hasText: stamp })
+    await sent.getByRole('link', { name: renamed }).first().click()
+    const profile = screen.getByTestId('profile-panel')
+    await expect(profile.getByRole('heading', { name: renamed })).toBeVisible({
+      timeout: 30_000
+    })
+    await expect(profile.getByTestId('profile-edit')).toBeVisible()
   } finally {
     await bobInAliceAddressBook()
   }

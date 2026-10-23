@@ -552,7 +552,14 @@ export function createChatApp(deps: {
         messages: renameSenders(pins.messages, names)
       })),
       setPinned: makeSetPinned({ chatRepository, analytics }),
-      fetchSavedMessages: makeFetchSavedMessages({ accountPrefs }),
+      fetchSavedMessages: named(
+        makeFetchSavedMessages({ accountPrefs }),
+        (saved, names) =>
+          saved.map(entry => ({
+            ...entry,
+            message: entry.message && renameMessage(entry.message, names)
+          }))
+      ),
       setSaved: makeSetSaved({ accountPrefs, analytics }),
       fetchMessageVersions: makeFetchMessageVersions({
         timelines,

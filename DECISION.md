@@ -6237,5 +6237,12 @@ Bob: « I renamed you, but I still see your default names in autocomplete ».
   person (`RichText personName`); the text of the event is not rewritten.
 - Picking a person after « @ » writes the name the user sees (their contact
   name) into the message, as before with the Matrix name.
+- Bob saw two profiles of one person: opened from a group (a mention, an
+  author: `ProfilePanel`, `?user=`) it showed the Matrix name, the info of
+  the direct room the contact name. Both are
+  the « Contact info » template (D188) and every entry point already opens
+  `?user=`; the names now match. The tiles (« Send a message », « Mention »
+  outside a direct room, D197) and « Remove » (a manager, D236) differ by
+  design: aligning them is left to Bob and Clément.
 - Not yet: the system notifications and the sender names of the Media, Links
   and Files tabs.
