@@ -6487,3 +6487,10 @@ autoplay setting.
   the same outlined assistant icon of `@linagora/twake-icons`, grey as the
   other items, not the blue square `Ai`.
 - Feedback: Bob could not find how to add his assistant to a group.
+
+## Dxxx — The composer: a chip keeps the line height, the code card has room (2026-10-23)
+
+Asked by Clément. Inline code in the composer no longer makes its line 6 px
+taller (the zero-size backticks kept the 24 px line height of the field, which
+raised the text out of its centre while the code was on). The code card has
+8 px around it and 16 px before its text, as the code of a sent message.
