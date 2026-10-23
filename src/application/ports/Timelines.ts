@@ -10,7 +10,8 @@ import { type ThreadResolution } from '@/domain/thread'
 
 import {
   type FetchOlderMessagesError,
-  type RoomRequestError
+  type RoomRequestError,
+  type TypingPerson
 } from './ChatRepository'
 
 /** The messages of rooms and threads, and what hangs on them: who typed, who read, which version, which bot commands. */
@@ -22,8 +23,8 @@ export interface Timelines {
   /** Loads older messages into the main timeline; they come with `subscribe`. */
   saveOlderMessages(roomId: string): Promise<Result<FetchOlderMessagesError>>
   fetchRoomInfo(roomId: string): Promise<RoomInfo | null>
-  /** The names of the others typing in the room now. */
-  fetchTypingNames(roomId: string): Promise<readonly string[]>
+  /** The others typing in the room now. */
+  fetchTypingPeople(roomId: string): Promise<readonly TypingPerson[]>
   /**
    * Tells the others the user is typing, for `timeoutMs`, or stopped. Best
    * effort: a failure only loses the notice.

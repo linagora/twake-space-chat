@@ -74,6 +74,8 @@ export interface QuotedMessage {
   messageId: string
   /** Null when the quoted message is not loaded (older history). */
   senderName: string | null
+  /** Absent with `senderName` null. */
+  senderId?: string
   text: string
 }
 
@@ -96,6 +98,7 @@ export function bareEmoji(emoji: string): string {
 }
 
 export interface ReactionSender {
+  userId?: string
   name: string
   /** `mxc://` URI of their avatar. */
   avatarUrl: string | null

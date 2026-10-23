@@ -6312,6 +6312,51 @@ direct room « Message / Video / Search / More ».
 - Rooms made before stay. Each can go with « Leave » in its info; no cleanup
   runs from the app.
 
+## D358. The name given to a contact in mentions, reactions, typing and the lists of people (asked by Bob, 2026-10-23; completes D302)
+
+Bob: « I renamed you, but I still see your default names in autocomplete ».
+
+- The names of D302 now also show in the « @ » suggestions, the members and
+  the profile, the call tiles, « Seen by », the reactions, « is typing » (room
+  and list), the quote of a reply, the last reply of a thread, pinned and
+  searched messages, the Activity and the identity lines. `ChatApp` applies
+  them where those use cases answer (`contactNames.ts`: `renamePeople`,
+  `renameMessage`, `renameEntries`); the reactions, the quote, the room
+  preview and the typing people now carry the user id this needs.
+- A search of people (« @ », Add members) finds the person by the name the
+  user gave, by their Matrix name (`matrixName`) and by their user id.
+- A mention pill in a received message shows the name the reader gave that
+  person (`RichText personName`); the text of the event is not rewritten.
+- Picking a person after « @ » (or « Mention » on a profile) lists them under
+  the contact name but writes their Matrix name into the message
+  (`mentionText`): a private name never reaches the other members; each
+  reader's pill shows their own name for that person (coordinator,
+  2026-10-23).
+- Bob saw two profiles of one person: opened from a group (a mention, an
+  author: `ProfilePanel`, `?user=`) it showed the Matrix name, the info of
+  the direct room the contact name. Both are
+  the « Contact info » template (D188) and every entry point already opens
+  `?user=`; the names now match. The tiles (« Send a message », « Mention »
+  outside a direct room, D197) and « Remove » (a manager, D236) differ by
+  design: aligning them is left to Bob and Clément.
+- Not yet: the system notifications and the sender names of the Media, Links
+  and Files tabs.
+
+## D359. The channels of a space are rows, as « Chats in common » (asked by Bob, 2026-10-23; updates D353)
+
+Bob, in the feedback room: the channels in « Space info » were text with an
+« Open » button, no avatar; « It should be the same type of block as the
+list of common chats. Same styles: avatar and name. Clickable. Can be opened
+without a button ».
+
+- The channels of a space are a titled card « Channels of the space » with
+  the block of « Chats in common » (`ui/ChatRows`): the room avatar (from the
+  hierarchy of the space, `SpaceChild.avatarUrl`), its name on one line, the
+  whole row opens the channel. No « Open » or « Join » button: a channel the
+  user is not in is joined, then opened, by its row. The member count is no
+  longer shown, as « Chats in common » shows none.
+- A space with no channel shows no card.
+- The Space landing card lists no channels: nothing changes there.
 ## Dxxx. The colour in « Edit » is the colour of the public page, alone (asked by Bob, clarified by Clément, 2026-10-23; updates D350)
 
 Bob, on the « Edit » of a channel: « This screen mixes two types of
