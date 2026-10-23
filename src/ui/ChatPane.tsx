@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactElement } from 'react'
-import { useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 
 import { Assistant, Icon, Magnifier } from '@linagora/twake-icons'
 import { Alert, Button, Typography } from '@linagora/twake-mui'
@@ -177,6 +177,9 @@ export function ChatPane({
   )
   // An upgraded room is read-only: the new one takes over
   const replacedBy = view?.info.replacedBy ?? null
+  // A room created by an upgrade links back to the history of the old one
+  const predecessor = view?.info.predecessor ?? null
+  const navigate = useNavigate()
   // A space is no conversation: its channels are (D170). Inside Twake Space
   // the page still shows it while the space has no General room (D129)
   const isLanding = listedRoom?.isSpace === true && !isEmbedded
@@ -764,6 +767,31 @@ export function ChatPane({
                     }}
                   >
                     {t('chat.older')}
+                  </Button>
+                </Stack>
+              ) : null}
+              {view && !view.hasOlderMessages && predecessor && !isLanding ? (
+                // An upgraded room: its history goes on in the old one, which
+                // opens at its end, the tombstone; one the user is not in
+                // offers to join (#462)
+                <Stack
+                  direction="row"
+                  align="center"
+                  justify="center"
+                  gap={1}
+                  paddingY={1}
+                  data-testid="room-predecessor"
+                >
+                  <Typography variant="body2" color="text.secondary">
+                    {t('chat.continuesOlder')}
+                  </Typography>
+                  <Button
+                    size="small"
+                    onClick={() => {
+                      void navigate(`/rooms/${encodeURIComponent(predecessor)}`)
+                    }}
+                  >
+                    {t('chat.openPredecessor')}
                   </Button>
                 </Stack>
               ) : null}

@@ -709,6 +709,34 @@ describe('readRoomInfo', () => {
     expect(readRoomInfo(room, 'all').replacedBy).toBe(null)
   })
 
+  it('reads the room an upgraded one continues (#462)', () => {
+    const room = makeRoom()
+    const create = (content: Record<string, unknown>): MatrixEvent =>
+      new MatrixEvent({
+        type: 'm.room.create',
+        state_key: '',
+        sender: ME,
+        event_id: '$create',
+        room_id: ROOM_ID,
+        content
+      })
+    const state = room.getLiveTimeline().getState(EventTimeline.FORWARDS)
+
+    state?.setStateEvents([create({ room_version: '10' })])
+    expect(readRoomInfo(room, 'all').predecessor).toBe(null)
+
+    state?.setStateEvents([
+      create({
+        room_version: '10',
+        predecessor: { room_id: '!old:twake.app', event_id: '$tomb' }
+      })
+    ])
+    expect(readRoomInfo(room, 'all').predecessor).toBe('!old:twake.app')
+
+    state?.setStateEvents([create({ predecessor: { room_id: 'garbage' } })])
+    expect(readRoomInfo(room, 'all').predecessor).toBe(null)
+  })
+
   it('shows the picture of the other person in a room without a name or picture', () => {
     const room = makeRoom()
     const state = (

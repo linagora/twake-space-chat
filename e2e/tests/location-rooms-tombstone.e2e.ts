@@ -101,4 +101,13 @@ test('an upgraded room gives its composer to a button to the new room', async fi
   await expect(
     screen.getByTestId('room-row').filter({ hasText: name })
   ).toHaveCount(1)
+
+  // The new room leads back to the history of the old one (#462)
+  const predecessor = screen.getByTestId('room-predecessor')
+  await expect(predecessor).toContainText('This chat continues an older one.')
+  await predecessor.getByRole('button', { name: 'See older messages' }).click()
+  await expect(screen.getByTestId('timeline')).toContainText(
+    `Old root ${stamp}`
+  )
+  await expect(screen.getByTestId('room-replaced')).toBeVisible()
 })

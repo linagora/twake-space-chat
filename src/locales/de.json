@@ -164,6 +164,8 @@
     "roomReplaced": "Dieser Raum wurde ersetzt.",
     "openReplacement": "Neuen Raum öffnen",
     "replacementFailed": "Der neue Raum konnte nicht geöffnet werden.",
+    "continuesOlder": "Dieser Chat setzt einen älteren fort.",
+    "openPredecessor": "Ältere Nachrichten ansehen",
     "dropToSend": "Zum Senden ablegen",
     "sendingFile": "Datei wird gesendet…",
     "tooLarge": "%{name} ist größer, als der Server annimmt.",
