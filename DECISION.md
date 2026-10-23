@@ -5880,6 +5880,8 @@ backticks around the text.
   empty block with the caret in it, never two visible backticks; typing
   fills it (Clément, 2026-10-22: « le code inline affiche toujours les
   backticks », « bloc orange comme sur slack »).
+- A sent message draws its inline code as the same orange block; a code
+  block keeps the grey of D35 (Clément, 2026-10-23).
 
 ## D333. A pick clears the people search; « Add to contacts » shows a toast (asked by Quentin, 2026-10-22; updates D187, D186)
 

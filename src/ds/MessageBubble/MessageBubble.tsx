@@ -559,11 +559,19 @@ export function MessageBubble({
                       overflowWrap: 'normal',
                       tabSize: 4
                     },
-                    '& code': { px: 0.5, py: '1px' },
+                    // Inline code an orange block, as in Slack and the composer
+                    '& code': {
+                      px: 0.5,
+                      py: '1px',
+                      color: palette.warning.main,
+                      backgroundColor: theme.alpha(palette.warning.main, 0.12),
+                      borderColor: theme.alpha(palette.warning.main, 0.4)
+                    },
                     '& pre code': {
                       p: 0,
                       border: 0,
                       fontSize: 'inherit',
+                      color: 'inherit',
                       backgroundColor: 'transparent'
                     },
                     '& ul, & ol': { my: 0.5, pl: 3 },

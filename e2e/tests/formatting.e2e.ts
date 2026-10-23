@@ -114,7 +114,11 @@ test('inline code shows as a chip in the field, without its backticks, as in Sla
         document.querySelector(`[data-testid="composer-input"] ${selector}`) ??
           document.body
       )
-    return [style('code').fontFamily, style('[data-tick]').fontSize]
+    return [
+      style('code').fontFamily,
+      style('[data-tick]').fontSize,
+      style('code').color
+    ]
   })
   expect(styles[0]).toContain('monospace')
   expect(styles[1]).toBe('0px')
@@ -123,4 +127,16 @@ test('inline code shows as a chip in the field, without its backticks, as in Sla
   await expect
     .poll(async () => (await bobReadsLastContent(roomId)).formatted_body)
     .toBe('run <code>npm test</code> then')
+  // Sent, the code keeps the orange of the composer, as in Slack
+  await expect(
+    screen.getByTestId('message-bubble').getByRole('code')
+  ).toHaveText('npm test')
+  const sent = await fixtures.browser.evaluate(
+    () =>
+      getComputedStyle(
+        document.querySelector('[data-testid="message-bubble"] code') ??
+          document.body
+      ).color
+  )
+  expect(sent).toBe(styles[2])
 })
