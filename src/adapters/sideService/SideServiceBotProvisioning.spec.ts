@@ -1,14 +1,15 @@
+import { OpenIdFetch } from '@/adapters/OpenIdFetch'
 import { answer } from '@/test/http'
 
-import { TomBotProvisioning } from './TomBotProvisioning'
+import { SideServiceBotProvisioning } from './SideServiceBotProvisioning'
 
 const BOT = {
   userId: '@bot_alice:localhost',
-  deviceId: 'HERMES',
+  deviceId: 'DEVICE',
   masterKey: 'key'
 }
-const MY_BOT_URL = 'https://tom/_twake/v1/bots/me'
-const HOME_URL = 'https://tom/_twake/v1/bots/me/home'
+const MY_BOT_URL = 'https://side/assistants/me'
+const HOME_URL = `${MY_BOT_URL}/home`
 const ROOM_ID = '!dm:localhost'
 const TIMING = { requestTimeoutMs: 50, retryDelayMs: 10, maxAttempts: 4 }
 
@@ -21,16 +22,25 @@ function hang(_url: unknown, init?: RequestInit): Promise<Response> {
   })
 }
 
-function provisioning(): TomBotProvisioning {
-  return new TomBotProvisioning('https://tom', () => 'Bearer t', TIMING)
+const openId = (): OpenIdFetch =>
+  new OpenIdFetch(() =>
+    Promise.resolve({
+      access_token: 'openid',
+      expires_in: 3600,
+      matrix_server_name: 'localhost'
+    })
+  )
+
+function provisioning(): SideServiceBotProvisioning {
+  return new SideServiceBotProvisioning('https://side', openId(), TIMING)
 }
 
 /** With the waits of the app: the tests that use it run a fake clock. */
-function provisioningOfTheApp(): TomBotProvisioning {
-  return new TomBotProvisioning('https://tom', () => 'Bearer t')
+function provisioningOfTheApp(): SideServiceBotProvisioning {
+  return new SideServiceBotProvisioning('https://side', openId())
 }
 
-describe('TomBotProvisioning', () => {
+describe('SideServiceBotProvisioning', () => {
   const realFetch = global.fetch
   let fetchMock: jest.Mock
 
@@ -50,9 +60,13 @@ describe('TomBotProvisioning', () => {
       await expect(provisioning().fetchMyBot()).resolves.toEqual(BOT)
       const [[url, init]] = fetchMock.mock.calls as [[string, RequestInit]]
       expect([init.method, url]).toEqual(['GET', MY_BOT_URL])
+      expect(init.headers).toEqual({
+        authorization: 'Bearer openid',
+        'x-matrix-server-name': 'localhost'
+      })
     })
 
-    it('tries again while ToM answers 503, until the bot is ready', async () => {
+    it('tries again while the harness answers 503, until the bot is ready', async () => {
       fetchMock
         .mockResolvedValueOnce(answer(503))
         .mockResolvedValueOnce(answer(503))
@@ -61,63 +75,66 @@ describe('TomBotProvisioning', () => {
       expect(fetchMock).toHaveBeenCalledTimes(3)
     })
 
-    it('creates the assistant with a POST that carries the timezone of the browser', async () => {
+    it('creates the assistant with a PUT that carries the timezone of the browser', async () => {
       fetchMock.mockResolvedValueOnce(answer(200, BOT))
       await expect(provisioning().ensureMyBot()).resolves.toEqual(BOT)
       const [[url, init]] = fetchMock.mock.calls as [
         [string, { method: string; body: string }]
       ]
       expect([init.method, url, JSON.parse(init.body)]).toEqual([
-        'POST',
+        'PUT',
         MY_BOT_URL,
         { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }
       ])
     })
 
-    it('asks ToM once: the bot it gave comes back without a request', async () => {
+    it('asks the harness once: the bot it gave comes back without a request', async () => {
       fetchMock.mockImplementation(() => Promise.resolve(answer(200, BOT)))
-      const tom = provisioning()
+      const harness = provisioning()
 
       // Two screens at once, then another one later
-      const atOnce = await Promise.all([tom.fetchMyBot(), tom.fetchMyBot()])
-      const later = await tom.fetchMyBot()
+      const atOnce = await Promise.all([
+        harness.fetchMyBot(),
+        harness.fetchMyBot()
+      ])
+      const later = await harness.fetchMyBot()
 
       expect([...atOnce, later]).toEqual([BOT, BOT, BOT])
       expect(fetchMock).toHaveBeenCalledTimes(1)
     })
 
-    it('asks ToM again once the bot it gave is forgotten', async () => {
-      const rotated = { ...BOT, deviceId: 'HERMES2', masterKey: 'key2' }
+    it('asks the harness again once the bot it gave is forgotten', async () => {
+      const rotated = { ...BOT, deviceId: 'DEVICE2', masterKey: 'key2' }
       fetchMock
         .mockResolvedValueOnce(answer(200, BOT))
         .mockResolvedValueOnce(answer(200, rotated))
-      const tom = provisioning()
+      const harness = provisioning()
 
-      await expect(tom.fetchMyBot()).resolves.toEqual(BOT)
-      tom.forgetMyBot()
+      await expect(harness.fetchMyBot()).resolves.toEqual(BOT)
+      harness.forgetMyBot()
 
-      await expect(tom.fetchMyBot()).resolves.toEqual(rotated)
+      await expect(harness.fetchMyBot()).resolves.toEqual(rotated)
       expect(fetchMock).toHaveBeenCalledTimes(2)
     })
 
-    it('asks again later when ToM gave no bot', async () => {
+    it('asks again later when the harness gave no bot', async () => {
       fetchMock
         .mockResolvedValueOnce(answer(422))
         .mockResolvedValueOnce(answer(200, BOT))
-      const tom = provisioning()
+      const harness = provisioning()
 
-      await expect(tom.fetchMyBot()).resolves.toBeNull()
-      await expect(tom.fetchMyBot()).resolves.toEqual(BOT)
+      await expect(harness.fetchMyBot()).resolves.toBeNull()
+      await expect(harness.fetchMyBot()).resolves.toEqual(BOT)
     })
 
-    it('tries a 503 again a moment later, as ToM sends no Retry-After', async () => {
+    it('tries a 503 again after 5 s when it has no Retry-After', async () => {
       jest.useFakeTimers()
       fetchMock
         .mockResolvedValueOnce(answer(503))
         .mockResolvedValueOnce(answer(200, BOT))
 
       const asking = provisioningOfTheApp().fetchMyBot()
-      await jest.advanceTimersByTimeAsync(2_000)
+      await jest.advanceTimersByTimeAsync(4_000)
       expect(fetchMock).toHaveBeenCalledTimes(1)
       await jest.advanceTimersByTimeAsync(1_000)
 
@@ -140,7 +157,22 @@ describe('TomBotProvisioning', () => {
       await expect(asking).resolves.toEqual(BOT)
     })
 
-    it('gives null after its last try while ToM answers 503', async () => {
+    it('waits as long as the Retry-After of a 429 asks', async () => {
+      jest.useFakeTimers()
+      fetchMock
+        .mockResolvedValueOnce(answer(429, {}, { 'retry-after': '4' }))
+        .mockResolvedValueOnce(answer(200, BOT))
+
+      const asking = provisioningOfTheApp().fetchMyBot()
+      await jest.advanceTimersByTimeAsync(3_999)
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+      await jest.advanceTimersByTimeAsync(1)
+
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+      await expect(asking).resolves.toEqual(BOT)
+    })
+
+    it('gives null after its last try while the answer is 503', async () => {
       fetchMock.mockImplementation(() => Promise.resolve(answer(503)))
       await expect(provisioning().fetchMyBot()).resolves.toBeNull()
       expect(fetchMock).toHaveBeenCalledTimes(TIMING.maxAttempts)
@@ -152,9 +184,9 @@ describe('TomBotProvisioning', () => {
       expect(fetchMock).toHaveBeenCalledTimes(2)
     })
 
-    it('does not try again when ToM refuses (422)', async () => {
+    it('does not try again when the harness refuses (422)', async () => {
       fetchMock.mockImplementation(() =>
-        Promise.resolve(answer(422, { errcode: 'M_UNPROCESSABLE' }))
+        Promise.resolve(answer(422, { error: 'owner not on the homeserver' }))
       )
       await expect(provisioning().fetchMyBot()).resolves.toBeNull()
       expect(fetchMock).toHaveBeenCalledTimes(1)
@@ -167,13 +199,13 @@ describe('TomBotProvisioning', () => {
       expect(fetchMock).toHaveBeenCalledTimes(2)
     })
 
-    it('says at once that the user has no assistant yet (404 M_BOT_NOT_FOUND)', async () => {
-      fetchMock.mockResolvedValue(answer(404, { errcode: 'M_BOT_NOT_FOUND' }))
+    it('says at once that the user has no assistant yet (404 no assistant)', async () => {
+      fetchMock.mockResolvedValue(answer(404, { error: 'no assistant' }))
       await expect(provisioning().fetchMyBot()).resolves.toBe('not_activated')
       expect(fetchMock).toHaveBeenCalledTimes(1)
     })
 
-    it('gives null at once when ToM has no assistants (404)', async () => {
+    it('gives null at once on another 404', async () => {
       fetchMock.mockResolvedValue(answer(404))
       await expect(provisioning().fetchMyBot()).resolves.toBeNull()
       expect(fetchMock).toHaveBeenCalledTimes(1)
@@ -187,61 +219,79 @@ describe('TomBotProvisioning', () => {
   })
 
   describe('the home room of the assistant', () => {
-    it('gives ToM a room once: never again after its 204', async () => {
+    it('gives the harness a room once: never again after its 204', async () => {
       fetchMock.mockImplementation(() => Promise.resolve(answer(204)))
-      const tom = provisioning()
+      const harness = provisioning()
 
-      await tom.saveHomeRoom(ROOM_ID)
-      await tom.saveHomeRoom(ROOM_ID)
+      await harness.saveHomeRoom(ROOM_ID)
+      await harness.saveHomeRoom(ROOM_ID)
 
       expect(fetchMock).toHaveBeenCalledTimes(1)
-      const [[url, init]] = fetchMock.mock.calls as [[string, { body: string }]]
-      expect(url).toBe(HOME_URL)
-      expect(JSON.parse(init.body)).toEqual({ room_id: ROOM_ID })
+      const [[url, init]] = fetchMock.mock.calls as [
+        [string, { body: string; method: string }]
+      ]
+      expect([init.method, url]).toEqual(['PUT', HOME_URL])
+      expect(JSON.parse(init.body)).toEqual({ roomId: ROOM_ID })
     })
 
-    it('tries again while ToM answers 503 for the room, then never again', async () => {
+    it('tries again while the assistant has not joined the room, then never again', async () => {
       fetchMock
-        .mockResolvedValueOnce(answer(503))
+        .mockResolvedValueOnce(answer(409, { error: 'not a member' }))
         .mockResolvedValueOnce(answer(204))
-      const tom = provisioning()
+      const harness = provisioning()
 
-      await tom.saveHomeRoom(ROOM_ID)
+      await harness.saveHomeRoom(ROOM_ID)
       expect(fetchMock).toHaveBeenCalledTimes(2)
-      await tom.saveHomeRoom(ROOM_ID)
+      await harness.saveHomeRoom(ROOM_ID)
 
       expect(fetchMock).toHaveBeenCalledTimes(2)
     })
 
-    it('does not try again when ToM refuses the room (422)', async () => {
-      fetchMock.mockImplementation(() => Promise.resolve(answer(422)))
+    it('gives up on a room that is not a direct room, and tries it again later', async () => {
+      fetchMock
+        .mockResolvedValueOnce(answer(409, { error: 'not a direct room' }))
+        .mockResolvedValueOnce(answer(204))
+      const harness = provisioning()
+
+      await harness.saveHomeRoom(ROOM_ID)
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+      await harness.saveHomeRoom(ROOM_ID)
+
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+    })
+
+    it('does not try again when the user has no assistant (404)', async () => {
+      fetchMock.mockImplementation(() =>
+        Promise.resolve(answer(404, { error: 'no assistant' }))
+      )
       await provisioning().saveHomeRoom(ROOM_ID)
       expect(fetchMock).toHaveBeenCalledTimes(1)
     })
   })
 
   it('says the bot waits for its recovery, and waits for it once asked', async () => {
-    const recovery = answer(422, { errcode: 'M_BOT_RECOVERY_NEEDED' })
-    const tom = provisioning()
+    const recovery = answer(409, { error: 'recovery_needed' })
+    const harness = provisioning()
     fetchMock.mockResolvedValueOnce(recovery.clone())
-    await expect(tom.fetchMyBot()).resolves.toBe('recovery_needed')
+    await expect(harness.fetchMyBot()).resolves.toBe('recovery_needed')
 
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 202 }))
-    await expect(tom.saveRecovery()).resolves.toBe(true)
+    await expect(harness.saveRecovery()).resolves.toBe(true)
     expect(fetchMock).toHaveBeenLastCalledWith(
-      'https://tom/_twake/v1/bots/me/recover',
-      expect.anything()
+      `${MY_BOT_URL}/recover`,
+      expect.objectContaining({ method: 'POST' })
     )
 
     fetchMock
       .mockResolvedValueOnce(recovery.clone())
       .mockResolvedValueOnce(answer(200, BOT))
-    await expect(tom.fetchMyBot()).resolves.toEqual(BOT)
+    await expect(harness.fetchMyBot()).resolves.toEqual(BOT)
   })
 
-  it('gives null on another 422, and false when ToM refuses the recovery', async () => {
-    fetchMock.mockResolvedValueOnce(answer(422, { errcode: 'M_UNPROCESSABLE' }))
+  it('gives null on another 409, and false when the harness refuses the recovery', async () => {
+    fetchMock.mockResolvedValueOnce(answer(409, { error: 'not a member' }))
     await expect(provisioning().fetchMyBot()).resolves.toBeNull()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
     fetchMock.mockResolvedValueOnce(answer(404))
     await expect(provisioning().saveRecovery()).resolves.toBe(false)
   })
