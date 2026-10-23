@@ -14,6 +14,13 @@ import { useDense } from '@/ds/Density/Density'
 
 import { visuallyHidden } from '../visuallyHidden'
 
+/**
+ * The height of every pane header, border included: the room, its info, a
+ * profile, a thread side by side end on the same line, whatever they hold
+ * (a subtitle, a button, a larger text). Compact is that of an icon button.
+ */
+const PANE_HEADER_HEIGHT = { comfortable: 56, compact: 48 } as const
+
 export interface PaneHeaderProps {
   title: string
   subtitle?: string
@@ -93,7 +100,7 @@ export function PaneHeader({
           : isSidebar
             ? { py: isDense ? 0.75 : 1.5 }
             : {
-                minHeight: isDense ? 44 : 56,
+                height: PANE_HEADER_HEIGHT[isDense ? 'compact' : 'comfortable'],
                 backgroundColor: 'background.paper',
                 borderBottom: 1,
                 borderColor: 'divider'
