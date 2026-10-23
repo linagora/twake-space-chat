@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
 
@@ -38,5 +38,73 @@ describe('VideoPreview', () => {
     expect(screen.getByTestId('video-box').dataset.size).toBe('inline')
     expect(document.querySelector('video')).toBe(video)
     expect(isShown(poster)).toBe(false)
+  })
+
+  it('never plays on its own: scrolling back into view does not start it, nor its sound', () => {
+    let notify: (visible: boolean) => void = () => undefined
+    const original = globalThis.IntersectionObserver
+    class FakeObserver implements IntersectionObserver {
+      readonly root = null
+      readonly rootMargin = '0px'
+      readonly thresholds = [0]
+      constructor(callback: IntersectionObserverCallback) {
+        notify = visible => {
+          callback(
+            [{ isIntersecting: visible } as IntersectionObserverEntry],
+            this
+          )
+        }
+      }
+      observe(): void {
+        // the test says when it is in view
+      }
+      unobserve(): void {
+        // nothing observed for real
+      }
+      disconnect(): void {
+        // nothing observed for real
+      }
+      takeRecords(): IntersectionObserverEntry[] {
+        return []
+      }
+    }
+    globalThis.IntersectionObserver = FakeObserver
+    const play = jest
+      .spyOn(HTMLMediaElement.prototype, 'play')
+      .mockResolvedValue(undefined)
+    const pause = jest
+      .spyOn(HTMLMediaElement.prototype, 'pause')
+      .mockImplementation(() => undefined)
+    try {
+      renderWithTheme(
+        <VideoPreview
+          src="blob:clip"
+          width={320}
+          height={180}
+          label="Song.mp4"
+          durationLabel="4:45"
+          labels={{
+            compact: 'Compact',
+            expand: 'Expand',
+            fullscreen: 'Full screen',
+            back: 'Back'
+          }}
+        />
+      )
+      act(() => {
+        notify(true)
+        notify(false)
+        notify(true)
+      })
+      expect(play).not.toHaveBeenCalled()
+      expect(pause).toHaveBeenCalledTimes(1)
+      const video = document.querySelector('video')
+      expect(video?.autoplay).toBe(false)
+      expect(video?.loop).toBe(false)
+    } finally {
+      play.mockRestore()
+      pause.mockRestore()
+      globalThis.IntersectionObserver = original
+    }
   })
 })
