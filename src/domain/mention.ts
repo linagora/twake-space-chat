@@ -12,21 +12,19 @@ export interface Mention {
 
 /**
  * The members the user may mean by `@query`, best first: a word of the name
- * or the user id that starts with the query, then one that contains it. The
- * user is not offered to themselves.
+ * (the one the user gave the person, or the Matrix one) or the user id that
+ * starts with the query, then one that contains it. The user is not offered
+ * to themselves.
  */
-export function matchMembers<T extends { userId: string; name: string }>(
-  members: readonly T[],
-  query: string,
-  ownUserId: string,
-  limit = 6
-): T[] {
+export function matchMembers<
+  T extends { userId: string; name: string; matrixName?: string }
+>(members: readonly T[], query: string, ownUserId: string, limit = 6): T[] {
   const wanted = normalizeForSearch(query)
   const scored = members
     .filter(member => member.userId !== ownUserId)
     .map(member => {
       const words = normalizeForSearch(
-        `${member.name} ${member.userId.slice(1)}`
+        `${member.name} ${member.matrixName ?? ''} ${member.userId.slice(1)}`
       ).split(/[\s:._-]+/)
       const score = words.some(word => word.startsWith(wanted))
         ? 0
@@ -45,6 +43,15 @@ export function matchMembers<T extends { userId: string; name: string }>(
     .slice(0, limit)
     .map(entry => entry.member)
 }
+
+/**
+ * What a mention writes in the message: the Matrix name, never the name the
+ * user gave the person, which stays private (D302).
+ */
+export const mentionText = (member: {
+  name: string
+  matrixName?: string
+}): string => member.matrixName ?? member.name
 
 /**
  * The mentions picked while writing that the text still holds: one erased

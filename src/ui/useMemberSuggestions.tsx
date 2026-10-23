@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { matchMembers } from '@/domain/mention'
+import { matchMembers, mentionText } from '@/domain/mention'
 import { type ComposerSuggestion } from '@/ds/Composer/Composer'
 
 import { PersonAvatar } from './PersonAvatar'
@@ -22,6 +22,8 @@ export function useMemberSuggestions(
     ).map(member => ({
       id: member.userId,
       label: member.name,
+      // The other members never read the user's private name for them
+      insert: `${mentionText(member)} `,
       detail: member.userId,
       avatar: (
         <PersonAvatar name={member.name} mxcUrl={member.avatarUrl} size={28} />

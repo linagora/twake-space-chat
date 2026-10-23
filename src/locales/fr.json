@@ -545,9 +545,7 @@
     "invite": "Inviter des personnes",
     "channels": "Canaux de l’espace",
     "markRead": "Tout marquer comme lu",
-    "newChannel": "Nouveau canal",
-    "open": "Ouvrir",
-    "join": "Rejoindre"
+    "newChannel": "Nouveau canal"
   },
   "session": {
     "otherTabTitle": "Ouvert dans un autre onglet",
@@ -1128,9 +1126,6 @@
     "forgetText": "Le salon est retiré définitivement de vos archives."
   },
   "page": {
-    "title": "Page publique",
-    "help": "Toute personne qui a le lien public, sous la description, peut lire les messages de ce canal sur le web, sans compte.",
-    "cover": "Changer l'image de couverture",
     "color": "Couleur de la page",
     "colorN": "Couleur %{n}",
     "requests": "Demandes d'abonnement",

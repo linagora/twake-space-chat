@@ -71,7 +71,7 @@ import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
 import { downloadAttachment } from './downloadAttachment'
 import { formatAge, formatFileSize, formatTime } from './format'
-import { roomListQuery } from './queries'
+import { contactNamesQuery, roomListQuery } from './queries'
 import { readRecentEmojis, rememberEmoji } from './recentEmojis'
 import { useAttachmentPreview } from './useAttachmentPreview'
 import { useAutoplay } from './useAutoplay'
@@ -420,6 +420,7 @@ function MessageItemView({
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   const { data: rooms } = useQuery(roomListQuery(app, accountKey))
+  const { data: contactNames } = useQuery(contactNamesQuery(app, accountKey))
   const listedRoom = rooms?.find(entry => entry.room.id === roomId)?.room
   const isEncryptedRoom = listedRoom?.isEncrypted === true
   // A link by alias opens a room of the list; an unknown one stays a link
@@ -518,6 +519,7 @@ function MessageItemView({
               highlight={highlight}
               onWebLinkClick={href => openCallInTwakeSpace(href, app.meetUrl)}
               parseLink={parseLink}
+              personName={userId => contactNames?.get(userId)}
               phone={{
                 callLabel: number => t('chat.phoneCall', { number }),
                 copyLabel: t('chat.phoneCopy'),
