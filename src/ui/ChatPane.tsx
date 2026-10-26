@@ -934,6 +934,7 @@ export function ChatPane({
                   onOpenProfile={onOpenProfile}
                   selection={messageActions.selection}
                   openQuestion={openQuestion}
+                  lines={isLanding ? [] : view?.lines}
                 />
               </VisitorReactionsProvider>
               {isEncryptedRoom ? (

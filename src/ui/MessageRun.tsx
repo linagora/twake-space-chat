@@ -8,11 +8,13 @@ import {
   startsGroup,
   type Message
 } from '@/domain/message'
+import { type RoomLine } from '@/domain/roomLine'
 import { DayDivider, NewMessagesDivider } from '@/ds/Divider/Divider'
 
 import { ImageAlbum } from './ImageAlbum'
 import { MessageItem } from './MessageItem'
 import { useGifsOff } from './RoomGifsSection'
+import { RoomLineItem } from './RoomLineItem'
 import { formatDay } from './format'
 import { useI18n } from './useI18n'
 import { type useMessageActions } from './useMessageActions'
@@ -32,7 +34,8 @@ export function MessageRun({
   focusEventId,
   firstNewId = null,
   selection,
-  openQuestion = null
+  openQuestion = null,
+  lines = []
 }: {
   roomId: string
   messages: readonly Message[]
@@ -48,6 +51,8 @@ export function MessageRun({
   selection?: ReturnType<typeof useMessageActions>['selection']
   /** The yes/no question that buttons answer, under its message. */
   openQuestion?: OpenQuestion | null
+  /** Created, added, left, renamed: each above the first message after it. */
+  lines?: readonly RoomLine[]
 }): ReactElement {
   const { t, lang } = useI18n()
   // Read once here, not by each message
@@ -56,37 +61,60 @@ export function MessageRun({
     ? messages.map(message => [message])
     : groupAlbums(messages, firstNewId, gifsOff)
   let index = 0
+  let lineIndex = 0
+  const linesBefore = (at: number): ReactElement[] => {
+    const due: ReactElement[] = []
+    for (let line = lines[lineIndex]; line && line.at <= at;) {
+      due.push(<RoomLineItem key={line.id} line={line} />)
+      line = lines[++lineIndex]
+    }
+    return due
+  }
   return (
     <>
       {runs.map(run => {
         const start = index
         index += run.length
-        return run.length > 1 ? (
+        const above = linesBefore(run[0]?.sentAt ?? 0)
+        return (
           <Fragment key={run[0]?.id}>
-            {startsDay(messages, start) && run[0] ? (
-              <DayDivider label={formatDay(run[0].sentAt, Date.now(), lang)} />
-            ) : null}
-            {run[0]?.id === firstNewId ? (
-              <NewMessagesDivider label={t('chat.newMessages')} />
-            ) : null}
-            <ImageAlbum
-              roomId={roomId}
-              messages={run}
-              isFirstOfGroup={
-                run[0]?.id === firstNewId || startsGroup(messages, start)
-              }
-              focusEventId={focusEventId}
-              actionsFor={actionsFor}
-              onOpenProfile={onOpenProfile}
-              onOpenThread={onOpenThread}
-            />
+            {above}
+            {renderRun(run, start)}
           </Fragment>
-        ) : (
-          run.map(message => renderOne(message, start))
         )
       })}
+      {linesBefore(Infinity)}
     </>
   )
+
+  function renderRun(
+    run: Message[],
+    start: number
+  ): ReactElement | ReactElement[] {
+    return run.length > 1 ? (
+      <Fragment key={run[0]?.id}>
+        {startsDay(messages, start) && run[0] ? (
+          <DayDivider label={formatDay(run[0].sentAt, Date.now(), lang)} />
+        ) : null}
+        {run[0]?.id === firstNewId ? (
+          <NewMessagesDivider label={t('chat.newMessages')} />
+        ) : null}
+        <ImageAlbum
+          roomId={roomId}
+          messages={run}
+          isFirstOfGroup={
+            run[0]?.id === firstNewId || startsGroup(messages, start)
+          }
+          focusEventId={focusEventId}
+          actionsFor={actionsFor}
+          onOpenProfile={onOpenProfile}
+          onOpenThread={onOpenThread}
+        />
+      </Fragment>
+    ) : (
+      run.map(message => renderOne(message, start))
+    )
+  }
 
   function renderOne(message: Message, index: number): ReactElement {
     return (

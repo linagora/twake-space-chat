@@ -21,6 +21,7 @@ import {
   type RoomInfo
 } from '@/domain/message'
 import { type Result } from '@/domain/result'
+import { type RoomEvent } from '@/domain/roomLine'
 import { type ThreadResolution } from '@/domain/thread'
 
 import { type MatrixAccountPrefs } from './MatrixAccountPrefs'
@@ -37,6 +38,7 @@ import {
   readThreadMessages,
   readVersionText
 } from './readMessages'
+import { readRoomEvents } from './readRoomEvents'
 import {
   directPeerGuess,
   directUserByRoom,
@@ -91,6 +93,11 @@ export class MatrixTimelines implements Timelines {
         this.#prefs.isIgnored(id)
       ).filter(message => !this.#prefs.isIgnored(message.senderId))
     )
+  }
+
+  fetchRoomEvents(roomId: string): Promise<readonly RoomEvent[]> {
+    const room = this.#client.getRoom(roomId)
+    return Promise.resolve(room ? readRoomEvents(room) : [])
   }
 
   fetchHasOlderMessages(roomId: string): Promise<boolean> {

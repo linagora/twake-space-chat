@@ -1335,5 +1335,17 @@
     "editLast": "Изменить последнее сообщение (пустое поле сообщения)",
     "escape": "Закрыть окно или выйти из выбора",
     "modKey": "Ctrl или ⌘"
+  },
+  "roomLine": {
+    "created": "%{actor} создал(а) беседу",
+    "added": "%{actor} добавил(а) %{target}",
+    "invited": "%{actor} пригласил(а) %{target}",
+    "joined": "%{target} присоединился(ась)",
+    "left": "%{target} вышел(а)",
+    "removed": "%{actor} удалил(а) %{target}",
+    "renamed": "%{actor} переименовал(а) беседу в %{name}",
+    "changes": "Изменений: %{count}",
+    "showMore": "Показать больше",
+    "showLess": "Показать меньше"
   }
 }

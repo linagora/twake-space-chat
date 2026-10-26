@@ -1335,5 +1335,17 @@
     "editLast": "Edit your last message (empty message box)",
     "escape": "Close a window or leave the selection",
     "modKey": "Ctrl or ⌘"
+  },
+  "roomLine": {
+    "created": "%{actor} created the conversation",
+    "added": "%{actor} added %{target}",
+    "invited": "%{actor} invited %{target}",
+    "joined": "%{target} joined",
+    "left": "%{target} left",
+    "removed": "%{actor} removed %{target}",
+    "renamed": "%{actor} renamed the conversation to %{name}",
+    "changes": "%{count} changes",
+    "showMore": "Show more",
+    "showLess": "Show less"
   }
 }

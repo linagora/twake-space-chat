@@ -1335,5 +1335,17 @@
     "editLast": "Letzte Nachricht bearbeiten (leeres Nachrichtenfeld)",
     "escape": "Fenster schließen oder Auswahl beenden",
     "modKey": "Strg oder ⌘"
+  },
+  "roomLine": {
+    "created": "%{actor} hat die Unterhaltung erstellt",
+    "added": "%{actor} hat %{target} hinzugefügt",
+    "invited": "%{actor} hat %{target} eingeladen",
+    "joined": "%{target} ist beigetreten",
+    "left": "%{target} hat die Unterhaltung verlassen",
+    "removed": "%{actor} hat %{target} entfernt",
+    "renamed": "%{actor} hat die Unterhaltung in %{name} umbenannt",
+    "changes": "%{count} Änderungen",
+    "showMore": "Mehr anzeigen",
+    "showLess": "Weniger anzeigen"
   }
 }

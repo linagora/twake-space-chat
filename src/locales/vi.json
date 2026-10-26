@@ -1335,5 +1335,17 @@
     "editLast": "Sửa tin nhắn cuối của bạn (ô tin nhắn trống)",
     "escape": "Đóng cửa sổ hoặc thoát chế độ chọn",
     "modKey": "Ctrl hoặc ⌘"
+  },
+  "roomLine": {
+    "created": "%{actor} đã tạo cuộc trò chuyện",
+    "added": "%{actor} đã thêm %{target}",
+    "invited": "%{actor} đã mời %{target}",
+    "joined": "%{target} đã tham gia",
+    "left": "%{target} đã rời đi",
+    "removed": "%{actor} đã xóa %{target}",
+    "renamed": "%{actor} đã đổi tên cuộc trò chuyện thành %{name}",
+    "changes": "%{count} thay đổi",
+    "showMore": "Xem thêm",
+    "showLess": "Thu gọn"
   }
 }

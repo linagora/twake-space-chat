@@ -359,6 +359,10 @@
       "name": "👤 avatar"
     }
   },
+  "RoomLine": {
+    "status": "no-figma",
+    "note": "Chat only: the grey line of who created, added or left (UX-1)"
+  },
   "Notice": {
     "status": "no-figma",
     "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"

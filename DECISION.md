@@ -6652,3 +6652,26 @@ Wherever people are picked (Create page, « Add people » of a new group, « Add
   and « About » (name and version). The quick search holds a button to the
   shortcuts. The bar of the Twake platform (D64) is untouched.
   Events `help_menu_opened` and `shortcuts_opened`.
+## D380. Lines for who created, added, joined or left (decided by Clément, 2026-10-26; QA audit UX-1)
+
+The conversation shows small grey centred lines among the messages: « alice
+created the conversation » above the first message, « alice added Bob »,
+« Bob joined », « Bob left », « alice removed Bob », « alice renamed the
+conversation to X ». They are no messages: `Timelines.fetchRoomEvents` reads
+them from the state events of the main timeline already loaded, and
+`toRoomLines` (`src/domain/roomLine.ts`) folds them into `ChatView.lines`.
+
+- An invitation accepted at once (invite then join of the same person, nothing
+  in between) is one line « alice added Bob ». The creator's own join and the
+  first name of the room are part of the creation: no line.
+- A run of three lines or more with no message in between folds into one
+  « N changes » line with a Show more / Show less button: the bridge of Space
+  rewrites members in bursts (D101).
+- No line for the listener of the suggestions (D102), the bots (D27) or the
+  bridge of Space (`@twakespace`), so a conversation does not open on
+  « alice invited the listener ».
+- They never count as unread and never are the preview of the room row (D101:
+  the list follows the last message), because they are not messages. The
+  history hidden by Delete chat (D186) hides them too. Threads show messages
+  only.
+- Names, not « you »: the same sentence reads right in every language.
