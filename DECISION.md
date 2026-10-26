@@ -6590,6 +6590,68 @@ raised the text out of its centre while the code was on). The code card has
 - Inside Twake Space, the frame shows the account of the configured
   homeserver alone (D39).
 
+## D374. Error notices stay until closed; Delete chat explains itself and can be undone (decided by Clément, 2026-10-26; QA audit A10Y-7, UX-3; updates D186)
+
+- A snackbar that shows an error, or carries a button, never hides on a
+  timer (WCAG 2.2.1): the failure of leaving or deleting from a row, of the
+  selection bar, of the header menu, of the report or the copy of a link,
+  the notices of the messages (which can hold a link to copy by hand) and
+  the notice of Contacts that offers « Delete contact ». Plain information
+  notices keep their timing.
+- The dialog of Delete chat says the user stays a member, that the chat
+  comes back at the next message, and points to Leave to stop receiving it.
+- After Delete chat, a « Chat deleted » notice with Undo, at the root of the
+  screens (`DeletedChatNotice`). It has no timer: it stays until closed or
+  until the user opens a room. Undo removes the entry of the room from
+  `app.twake.chat.deleted_chats` (`ChatApp.rooms.undeleteChat`, event
+  `chat_delete_undone`): the room and its history come back.
+- A chat that came back (it has a `before_ts` and newer messages) shows one
+  line at the top of its timeline: « You deleted the earlier messages on
+  <date> ».
+## D375. Filters show they scroll; calm call buttons; searches announce their count (decided by Clément, 2026-10-26; QA audit UX-8, UX-10, A10Y-6)
+
+- A row of filter chips that overflows fades at the edge that hides chips and
+  shows an arrow button there (« More filters », « Previous filters »,
+  `ds/FilterChips`); the chosen chip is scrolled into view. Nothing shows
+  when all chips fit.
+- Before a call nobody is in, the notice about encryption is an info notice
+  (not red) and the buttons read « Start a call » and « Start encrypted »;
+  joining a call going on is unchanged.
+- The room list search, the people search and the Activity search and chips
+  say their result in a polite status (« N conversations found », « N people
+  found », the items shown, or the empty text).
+## D376. People you talk to in every picker, directory search in Contacts (decided by Clément, 2026-10-26; QA audit UX-2, A10Y-8, A10Y-3)
+
+Wherever people are picked (Create page, « Add people » of a new group, « Add members »), a section « People you talk to » is shown before any search: the other person of each direct room, most recent first, never a bot or the assistant (`BOT_ID_PATTERN`), nor someone who left. The Contacts tab searches the address book and then the directory, as the Create page does (`useContactChoices`; from 2 letters, D147; without ToM the address book alone). In the people picker, the cross of a picked person is announced « Remove <name> », and picking or removing a person returns the focus to the search field.
+## D377. Settings and Create name the tab, devices read plainly, an empty room name is explained (decided by Clément, 2026-10-26; QA audit UX-6, A10Y-9, A10Y-11, A10Y-5)
+
+- The title of the tab names the section of the settings (Personalization, Security and devices…) and the Create page (« Create », « New group chat »…), after the unread count, as it already does for Activity and rooms.
+- A device without a name reads « Unnamed device »; its id stays under it, small and grey, for support. The label « No encryption » becomes « Can't read encrypted messages », and one line above the list says to sign out the devices not recognised.
+- The theme choices are named « Theme », not by the page; the name field of the profile has `autoComplete="name"`.
+- Done in the edit page of a room stays enabled: with an empty name it says « Give it a name. » under the field and focuses it, as the Create form does (D326 pattern).
+
+## D378. Messages read aloud, keyboard position kept (decided by Clément, 2026-10-26; QA audit A10Y-2, A10Y-3, A10Y-4, A10Y-10)
+
+- A message's accessible name is author, text, time, read state and the
+  message it answers (`messageLabel`).
+- The « … » menu has a name and opens on its first action; the emoji picker
+  of a message opens in its search field. The hover layout is unchanged.
+- Initials of avatars are `aria-hidden`.
+- Closing a thread window focuses its root message; deleting a message
+  focuses the next one, else the previous.
+## D379. Create describes each kind; Help opens a menu (decided by Clément, 2026-10-26; QA audit UX-4, UX-5)
+
+- Each entry of the Create page (D187) has a line under its title: a group
+  chat (everyone in it writes), a feed (only the creator and the moderators
+  post, D109), a Space (people and several channels), a broadcast (posts for
+  followers, with an optional public web page, D90, D178).
+- The Help button of the local app bar opens a menu: « Keyboard shortcuts »
+  (a dialog listing only the keys the app handles: Ctrl or ⌘ K, F6 and
+  Shift F6, Enter, Shift Enter, ↑ in an empty composer, Esc), « Contact
+  support » (the direct room of `support_contact`, D12; disabled without one)
+  and « About » (name and version). The quick search holds a button to the
+  shortcuts. The bar of the Twake platform (D64) is untouched.
+  Events `help_menu_opened` and `shortcuts_opened`.
 ## Dxxx. Lines for who created, added, joined or left (decided by Clément, 2026-10-26; QA audit UX-1)
 
 The conversation shows small grey centred lines among the messages: « alice

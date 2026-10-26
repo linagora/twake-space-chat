@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  useIsFetching,
+  useMutation,
+  useQuery,
+  useQueryClient
+} from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
@@ -17,6 +22,7 @@ import { parseInvitationTarget, type Contact } from '@/domain/contact'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ListRows } from '@/ds/ListRow/ListRow'
+import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { SidebarHeader } from '@/ds/SidebarHeader/SidebarHeader'
 import { Stack } from '@/ds/Stack/Stack'
 import { PersonAddOutlined, ShareOutlined } from '@/ds/icons'
@@ -27,15 +33,8 @@ import { InviteDialog } from './InviteDialog'
 import { NewContactDialog } from './NewContactDialog'
 import { useChatApp } from './chatAppContext'
 import { addressBookQuery, sentInvitationsQuery } from './queries'
+import { contactSearchKey, useContactChoices } from './useContactChoices'
 import { useI18n } from './useI18n'
-
-const matches = (contact: Contact, needle: string): boolean =>
-  [contact.displayName, contact.userId, ...contact.emails]
-    .join(' ')
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .includes(needle)
 
 /**
  * The contacts of the user, as in the Flutter Twake Chat: the address book
@@ -45,7 +44,7 @@ const matches = (contact: Contact, needle: string): boolean =>
  */
 export function ContactsList(): ReactElement {
   const { t } = useI18n()
-  const { app, accountKey, userId } = useChatApp()
+  const { app, accountKey } = useChatApp()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [query, setQuery] = useState('')
@@ -91,6 +90,8 @@ export function ContactsList(): ReactElement {
       void queryClient.invalidateQueries({
         queryKey: addressBookQuery(app, accountKey).queryKey
       })
+      // The directory answers held for a search may name the contact too
+      void queryClient.invalidateQueries({ queryKey: ['contacts', accountKey] })
     },
     onError: () => {
       setNotice({ severity: 'error', text: t('contacts.openFailed') })
@@ -123,10 +124,11 @@ export function ContactsList(): ReactElement {
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
-  // Never the user: a conversation with oneself does not open
-  const shown = contacts.filter(
-    contact => contact.userId !== userId && matches(contact, needle)
-  )
+  // The address book, then the directory from 2 letters, as the Create page
+  const shown = useContactChoices(query)
+  // « No match » only once the directory answered, as `ContactSections`
+  const isSearching =
+    useIsFetching({ queryKey: contactSearchKey(accountKey, query.trim()) }) > 0
   const canInvite =
     invitation !== null &&
     app.contacts.inviteContact !== null &&
@@ -196,7 +198,10 @@ export function ContactsList(): ReactElement {
       <Snackbar
         open={notice !== null}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-        autoHideDuration={6000}
+        // An error, or a notice with a button, stays until closed (WCAG 2.2.1)
+        autoHideDuration={
+          notice?.severity === 'error' || notice?.contactId ? null : 6000
+        }
         onClose={() => {
           setNotice(null)
         }}
@@ -227,6 +232,16 @@ export function ContactsList(): ReactElement {
         </Alert>
       </Snackbar>
       <Stack grow scroll>
+        {/* The count of a search, said when it changes (WCAG 4.1.3) */}
+        <LiveStatus
+          text={
+            query.trim() === '' || (isPending && app.contacts.fetchAddressBook)
+              ? ''
+              : shown.length === 0
+                ? t('contacts.noMatch')
+                : t('contacts.found', { smart_count: shown.length })
+          }
+        />
         {canInvite ? (
           <List dense>
             <ListItem disablePadding>
@@ -244,8 +259,9 @@ export function ContactsList(): ReactElement {
             </ListItem>
           </List>
         ) : null}
-        {isPending && app.contacts.fetchAddressBook ? null : shown.length ===
-            0 && !canInvite ? (
+        {(isPending && app.contacts.fetchAddressBook) ||
+        (isSearching && shown.length === 0) ? null : shown.length === 0 &&
+          !canInvite ? (
           <Stack padding={3} textAlign="center">
             <Typography variant="body2" color="text.secondary">
               {contacts.length === 0 && query.trim() === ''

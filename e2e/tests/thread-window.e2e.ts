@@ -43,6 +43,13 @@ test('a thread opens in a window that folds down and closes', async fixtures => 
 
   await threadWindow.getByRole('button', { name: 'Close' }).click()
   await expect(screen.getByTestId('thread-panel')).toHaveCount(0)
+  // The keyboard is back on the root of the thread in the conversation
+  await expect(
+    screen
+      .getByTestId('message')
+      .filter({ hasText: `Window root ${stamp}` })
+      .first()
+  ).toBeFocused()
 })
 
 test('the thread window stays open while the user moves to another room', async fixtures => {

@@ -134,7 +134,7 @@ export function ChatPane({
   mentionInsertion: { id: number; suggestion: ComposerSuggestion } | null
 }): ReactElement {
   const assistant = useIsMyAssistant()
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { app, accountKey, userId: ownUserId } = useChatApp()
   // In a call, on a large screen: the call first, the conversation in a
   // column on its right (D8)
@@ -799,6 +799,24 @@ export function ChatPane({
                   >
                     {t('chat.older')}
                   </Button>
+                </Stack>
+              ) : null}
+              {view?.deletedBefore !== undefined &&
+              view.messages.length > 0 &&
+              !isLanding ? (
+                // A chat that came back after Delete chat (D186)
+                <Stack align="center" paddingY={1}>
+                  <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    data-testid="chat-deleted-before"
+                  >
+                    {t('chat.deletedBefore', {
+                      date: new Intl.DateTimeFormat(lang, {
+                        dateStyle: 'long'
+                      }).format(view.deletedBefore)
+                    })}
+                  </Typography>
                 </Stack>
               ) : null}
               {view && !view.hasOlderMessages && predecessor && !isLanding ? (

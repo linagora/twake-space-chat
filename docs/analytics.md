@@ -119,6 +119,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `personalize_dialog_closed` | The dialog of the first visit of the web app, which asks for the layout, the order of the room list and the theme, is closed | `action`: `done`, `more_options` (opens the Personalization settings), `input` |
 | `theme_changed` | A theme is chosen | `mode`: `light`, `dark`, `system`, `input` |
 | `help_opened` | The help page of the deployment (`support_url`), from About | `input` |
+| `help_menu_opened` | The Help button of the app bar is opened (D379) | `input` |
+| `shortcuts_opened` | The list of keyboard shortcuts is opened (D379) | `source`: `help_menu`, `quick_search`; `input` |
 | `account_added` | Another Matrix account joins the browser, from the account menu or the Accounts settings (D373); sent by the account on screen when it was added | `method`: `sso`, `password`; `input` |
 | `account_switched` | Another account of the browser is put on screen (D373) | `input` |
 | `account_signed_out` | The account on screen is signed out (`this`), or every account (`all`), from the account menu or the settings (D373) | `scope`, `input` |
@@ -247,6 +249,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_notifications_changed` | The notification level of a room | `roomId`, `level`: `all`, `mentions`, `none`, `input` |
 | `chat_deleted` | A conversation deleted for the user alone (D186) | `roomId`, `input` |
 | `chat_delete_failed` | | `roomId`, `errorCode` |
+| `chat_delete_undone` | The deletion of a conversation undone from its notice (D186) | `roomId`, `input` |
+| `chat_delete_undo_failed` | | `roomId`, `errorCode` |
 | `room_notifications_succeeded` | | `roomId` |
 | `room_notifications_failed` | | `roomId`, `errorCode` |
 | `notification_settings_changed` | The account-wide levels | `directMessages`: `all`, `mentions`, `groups`: `all`, `mentions`, `mentionsOfMe`: boolean, `invitations`: boolean, `memberEvents`: boolean, `notices`: boolean, `input` |

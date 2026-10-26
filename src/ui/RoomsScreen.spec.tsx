@@ -88,6 +88,7 @@ jest.mock('./chatAppContext', () => ({
     app: {
       tracking: { trackUiAction: jest.fn() },
       contacts: {},
+      settings: {},
       profile: {},
       notifications: {
         saveCallRingRule: mockSaveCallRingRule,
@@ -109,7 +110,8 @@ jest.mock('@/ds/IconAction/IconAction', () => ({ IconAction: () => null }))
 jest.mock('@tanstack/react-query', () => ({
   queryOptions: (options: unknown) => options,
   useQuery: () => ({ data: undefined }),
-  useQueries: () => []
+  useQueries: () => [],
+  useMutation: () => ({ reset: () => undefined, mutate: () => undefined })
 }))
 jest.mock('./PersonAvatar', () => ({ PersonAvatar: () => null }))
 jest.mock('./StatusDialog', () => ({ StatusDialog: () => null }))

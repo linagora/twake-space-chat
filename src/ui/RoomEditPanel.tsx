@@ -74,6 +74,8 @@ export function RoomEditPanel({
   const avatarInput = useRef<HTMLInputElement>(null)
   const queryClient = useQueryClient()
   const [name, setName] = useState(info.name)
+  const [isNameMissing, setIsNameMissing] = useState(false)
+  const nameInput = useRef<HTMLInputElement>(null)
   const [topic, setTopic] = useState(info.description ?? '')
   const [picture, setPicture] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
@@ -111,6 +113,12 @@ export function RoomEditPanel({
   }
 
   const save = async (): Promise<void> => {
+    // An empty name is said, never a silent disabled button (RGAA 11.10)
+    if (name.trim() === '') {
+      setIsNameMissing(true)
+      nameInput.current?.focus()
+      return
+    }
     setIsSaving(true)
     setProblem(null)
     const results = []
@@ -197,7 +205,7 @@ export function RoomEditPanel({
             <Button
               size="small"
               data-testid="edit-room-save"
-              disabled={isSaving || name.trim() === ''}
+              disabled={isSaving}
               onClick={() => {
                 void save()
               }}
@@ -242,7 +250,14 @@ export function RoomEditPanel({
                 fullWidth
                 label={t('create.name')}
                 value={name}
-                helperText={lengthHint(name, MAX_NAME_LENGTH)}
+                required
+                error={isNameMissing && name.trim() === ''}
+                helperText={
+                  isNameMissing && name.trim() === ''
+                    ? t('create.nameRequired')
+                    : lengthHint(name, MAX_NAME_LENGTH)
+                }
+                inputRef={nameInput}
                 slotProps={{
                   htmlInput: {
                     maxLength: MAX_NAME_LENGTH,
@@ -274,7 +289,14 @@ export function RoomEditPanel({
               fullWidth
               label={t('create.name')}
               value={name}
-              helperText={lengthHint(name, MAX_NAME_LENGTH)}
+              required
+              error={isNameMissing && name.trim() === ''}
+              helperText={
+                isNameMissing && name.trim() === ''
+                  ? t('create.nameRequired')
+                  : lengthHint(name, MAX_NAME_LENGTH)
+              }
+              inputRef={nameInput}
               slotProps={{
                 htmlInput: {
                   maxLength: MAX_NAME_LENGTH,

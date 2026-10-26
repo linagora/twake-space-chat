@@ -21,6 +21,7 @@ import { MessageToolbarMenu } from '@/ds/MessageToolbar/MessageToolbar'
 import { VolumeOff } from '@/ds/icons'
 
 import { ConfirmDialog } from './ConfirmDialog'
+import { announceDeletedChat } from './DeletedChatNotice'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { useI18n } from './useI18n'
@@ -181,8 +182,10 @@ export function RoomRowMenu({
         onConfirm={() => {
           setIsLeaving(false)
           void app.rooms.deleteChat(entry.room.id, 'pointer').then(result => {
-            if (result.ok) onLeft()
-            else setFailure(result.error)
+            if (result.ok) {
+              announceDeletedChat(entry.room.id)
+              onLeft()
+            } else setFailure(result.error)
             return result
           })
         }}
@@ -212,7 +215,7 @@ export function RoomRowMenu({
       />
       <Snackbar
         open={failure !== null}
-        autoHideDuration={6000}
+        // An error stays until closed (WCAG 2.2.1)
         onClose={() => {
           setFailure(null)
         }}

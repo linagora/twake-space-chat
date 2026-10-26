@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 
+import { BOT_ID_PATTERN } from '@/domain/botCommand'
 import { type Contact } from '@/domain/contact'
 import { normalizeForSearch } from '@/domain/search'
 
 import { useChatApp } from './chatAppContext'
-import { addressBookQuery } from './queries'
+import { addressBookQuery, roomListQuery } from './queries'
 
 /** The directory search of `text`, which the list waits for (D187). */
 export const contactSearchKey = (
@@ -36,4 +37,38 @@ export function useContactChoices(query: string): Contact[] {
   }
   // Never the user
   return shown.filter(contact => contact.userId !== userId)
+}
+
+/**
+ * « People you talk to » (UX-2): the other person of each direct room, most
+ * recent first. Never a bot or the assistant, nor someone who left.
+ */
+export function useRecentPeople(): Contact[] {
+  const { app, accountKey, userId } = useChatApp()
+  const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
+  const seen = new Set<string>()
+  const people: Contact[] = []
+  for (const { room } of entries) {
+    const id = room.directUserId
+    if (
+      room.kind !== 'direct' ||
+      !id ||
+      id === userId ||
+      room.isPeerGone === true ||
+      BOT_ID_PATTERN.test(id) ||
+      seen.has(id)
+    )
+      continue
+    seen.add(id)
+    people.push({
+      userId: id,
+      displayName: room.name,
+      firstName: null,
+      lastName: null,
+      emails: [],
+      phones: [],
+      avatarUrl: room.avatarUrl ?? null
+    })
+  }
+  return people
 }

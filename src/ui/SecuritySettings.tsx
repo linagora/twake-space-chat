@@ -131,7 +131,7 @@ export function SecuritySettings(): ReactElement {
     }
   })
 
-  const label = (device: Device): string => device.name ?? device.id
+  const label = (device: Device): string => device.name ?? t('devices.unnamed')
   // The dialog of the verification takes over once the request is sent
   const askVerification = async (deviceId: string | null): Promise<void> => {
     const result = await app.encryption.verification.request(
@@ -174,6 +174,7 @@ export function SecuritySettings(): ReactElement {
         label={t('settings.privateReceipts')}
       />
       <SettingHelper>{t('settings.privateReceiptsHelp')}</SettingHelper>
+      <SettingHelper>{t('devices.help')}</SettingHelper>
       <List data-testid="device-list">
         {devices.map(device => (
           <ListItem
@@ -276,14 +277,12 @@ export function SecuritySettings(): ReactElement {
                 </Stack>
               }
               secondary={
+                // The id stays for support, small and grey under the name
                 device.lastSeenAt
-                  ? t('devices.lastSeen', {
+                  ? `${t('devices.lastSeen', {
                       when: formatAge(device.lastSeenAt, Date.now(), lang)
-                    })
-                  : // Never the id twice: the first line shows it without a name
-                    label(device) === device.id
-                    ? undefined
-                    : device.id
+                    })} · ${device.id}`
+                  : device.id
               }
             />
           </ListItem>

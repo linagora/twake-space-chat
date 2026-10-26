@@ -10,7 +10,9 @@
     "close": "Đóng",
     "send": "Gửi",
     "you": "Bạn",
-    "back": "Quay lại"
+    "back": "Quay lại",
+    "moreFilters": "Thêm bộ lọc",
+    "previousFilters": "Bộ lọc trước"
   },
   "login": {
     "title": "Chào mừng đến với Twake Chat",
@@ -88,6 +90,7 @@
     "viewBroadcasts": "Kênh phát",
     "emptyView": "Không có gì ở đây.",
     "emptySearch": "Không tìm thấy cuộc trò chuyện nào.",
+    "found": "Tìm thấy %{smart_count} cuộc trò chuyện",
     "draft": "Bản nháp: %{text}",
     "orderChoice": {
       "sections": "Nhóm theo loại, có tiêu đề",
@@ -151,6 +154,7 @@
     "editing": "Đang chỉnh sửa tin nhắn",
     "edited": "(đã chỉnh sửa)",
     "quoteUnavailable": "Tin nhắn chưa được tải",
+    "quotedMessage": "Trả lời %{name}: %{text}",
     "deleteTitle": "Xóa tin nhắn này?",
     "deleteText": "Tin nhắn sẽ bị xóa đối với mọi người trong cuộc trò chuyện.",
     "actionFailed": "Thao tác không thành công. %{reason}",
@@ -280,7 +284,8 @@
     },
     "banned": "Bạn đã bị cấm khỏi phòng này.",
     "bannedBy": "%{name} đã cấm bạn khỏi phòng này.",
-    "bannedReason": "Lý do: %{reason}"
+    "bannedReason": "Lý do: %{reason}",
+    "deletedBefore": "Bạn đã xóa các tin nhắn trước đó vào %{date}"
   },
   "info": {
     "title": {
@@ -466,7 +471,14 @@
     "publicGroupHelp": "Bất kỳ ai trên máy chủ này đều có thể tìm thấy và tham gia nhóm.",
     "publicShort": "Công khai",
     "selectedCount": "Người dùng đã chọn: %{count}",
-    "deselectAll": "Bỏ chọn tất cả"
+    "deselectAll": "Bỏ chọn tất cả",
+    "removePicked": "Bỏ %{name}",
+    "desc": {
+      "group": "Mọi thành viên đều có thể viết.",
+      "feed": "Chỉ bạn và người kiểm duyệt đăng bài.",
+      "space": "Tập hợp mọi người và nhiều kênh.",
+      "page": "Bài đăng cho người theo dõi, kèm trang web công khai tùy chọn."
+    }
   },
   "people": {
     "none": "Không tìm thấy ai"
@@ -642,7 +654,9 @@
     "resetConfirmText": "Tin nhắn mã hóa chỉ đọc được bằng khóa cũ sẽ bị mất. Các thiết bị khác của bạn và những người đã xác minh bạn sẽ phải xác minh lại.",
     "resetDone": "Danh tính của bạn đã được đặt lại. Khóa khôi phục mới được tài khoản Twake lưu giữ.",
     "resetKeepKey": "Danh tính của bạn đã được đặt lại. Hãy cất giữ khóa khôi phục này ở nơi an toàn: %{key}",
-    "noEncryption": "Không mã hóa",
+    "noEncryption": "Không thể đọc tin nhắn được mã hóa",
+    "unnamed": "Thiết bị chưa đặt tên",
+    "help": "Đăng xuất các thiết bị bạn không nhận ra.",
     "rename": "Đổi tên %{name}",
     "renameTitle": "Đổi tên thiết bị này",
     "name": "Tên",
@@ -706,6 +720,7 @@
       "saved": "Chưa lưu gì."
     },
     "noMatch": "Không có kết quả.",
+    "found": "Hiển thị %{smart_count} mục",
     "action": {
       "mention": "đã nhắc đến bạn",
       "reaction": "đã thả %{emoji} vào tin nhắn của bạn",
@@ -839,7 +854,7 @@
     "joinTitle": "Tham gia cuộc gọi",
     "followsChoice": "Cuộc gọi giữ nguyên như người bắt đầu đã chọn: mã hóa hoặc không.",
     "encryptedHint": "Mã hóa cuộc gọi sẽ tắt bản ghi lời, phụ đề và ghi âm: chỉ những người trong cuộc gọi mới thấy và nghe được.",
-    "encrypt": "Mã hóa cuộc gọi",
+    "encrypt": "Bắt đầu có mã hóa",
     "ongoing": "Cuộc gọi đang diễn ra, %{smart_count} người",
     "controls": "Điều khiển cuộc gọi"
   },
@@ -1018,6 +1033,7 @@
     "search": "Tìm liên hệ",
     "none": "Chưa có liên hệ.",
     "noMatch": "Không có liên hệ phù hợp.",
+    "found": "Tìm thấy %{smart_count} người",
     "pick": "Chọn một liên hệ để nhắn tin.",
     "invite": "Mời %{contact}",
     "invited": "Đã gửi lời mời.",
@@ -1045,7 +1061,8 @@
     "idInvalid": "Nhập ID dạng @ten:maychu.",
     "save": "Thêm",
     "addFailed": "Không thể thêm liên hệ.",
-    "added": "Đã thêm liên hệ."
+    "added": "Đã thêm liên hệ.",
+    "talkedTo": "Những người bạn trò chuyện"
   },
   "gif": {
     "title": "GIF",
@@ -1156,7 +1173,7 @@
     "unblock": "Bỏ chặn",
     "block": "Chặn",
     "deleteTitle": "Xóa cuộc trò chuyện này?",
-    "deleteText": "Cuộc trò chuyện biến mất khỏi danh sách của bạn; các thành viên khác vẫn giữ nó.",
+    "deleteText": "Cuộc trò chuyện biến mất khỏi danh sách và lịch sử bị ẩn với bạn; các thành viên khác vẫn giữ nó. Bạn vẫn là thành viên nên nó sẽ quay lại khi có tin nhắn mới. Để không nhận nữa, hãy rời cuộc trò chuyện.",
     "addToContacts": "Thêm %{name} vào danh bạ",
     "unavailable": "Người dùng này không còn khả dụng.",
     "disabled": "Tin nhắn và tương tác đã bị tắt.",
@@ -1165,7 +1182,9 @@
     "congratsMembers": "Lên đến 200.000 thành viên",
     "congratsHistory": "Lịch sử trò chuyện được lưu giữ",
     "congratsEncrypted": "Tin nhắn mã hóa đầu cuối",
-    "congratsAdmins": "Quản trị viên với các quyền khác nhau"
+    "congratsAdmins": "Quản trị viên với các quyền khác nhau",
+    "deleted": "Đã xóa cuộc trò chuyện",
+    "undoDelete": "Hoàn tác"
   },
   "permissions": {
     "title": "Permissions",
@@ -1305,6 +1324,17 @@
       "generic": "Đăng nhập thất bại. Hãy thử lại.",
       "insecure_homeserver": "Máy chủ này không dùng HTTPS: mật khẩu sẽ gửi đi không mã hóa."
     }
+  },
+  "help": {
+    "shortcuts": "Phím tắt",
+    "search": "Tìm cuộc trò chuyện và tin nhắn",
+    "regionNext": "Chuyển đến vùng tiếp theo của màn hình",
+    "regionPrevious": "Quay lại vùng trước",
+    "send": "Gửi tin nhắn",
+    "newline": "Xuống dòng trong tin nhắn",
+    "editLast": "Sửa tin nhắn cuối của bạn (ô tin nhắn trống)",
+    "escape": "Đóng cửa sổ hoặc thoát chế độ chọn",
+    "modKey": "Ctrl hoặc ⌘"
   },
   "roomLine": {
     "created": "%{actor} đã tạo cuộc trò chuyện",

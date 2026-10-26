@@ -120,7 +120,7 @@ function CommonSettingsLink(): ReactElement | null {
   )
 }
 
-export function AppearanceSettings({ label }: { label: string }): ReactElement {
+export function AppearanceSettings(): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
@@ -145,7 +145,7 @@ export function AppearanceSettings({ label }: { label: string }): ReactElement {
           </SettingHelper>
         )}
         <ProfileChoices
-          label={label}
+          label={t('personalize.theme')}
           value={themeMode.mode}
           disabled={themeMode.shared}
           choices={THEME_MODES.map(choice => ({

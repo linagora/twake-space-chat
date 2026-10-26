@@ -20,6 +20,8 @@ export interface ChatView {
   lines: readonly RoomLine[]
   /** There is more history to load above the first message. */
   hasOlderMessages: boolean
+  /** When the user deleted the earlier messages, which stay hidden (D186). */
+  deletedBefore?: number
 }
 
 /** What the Chat screen shows for a room: its info panel and its messages. */
@@ -88,7 +90,8 @@ export function makeFetchChatView(deps: {
             deleted,
             roomId
           ),
-          hasOlderMessages
+          hasOlderMessages,
+          ...(deleted[roomId] && { deletedBefore: deleted[roomId].before_ts })
         }
       : null
   }

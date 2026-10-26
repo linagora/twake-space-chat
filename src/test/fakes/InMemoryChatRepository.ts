@@ -263,6 +263,14 @@ export class InMemoryChatRepository
     return Promise.resolve({ ok: true })
   }
 
+  removeDeletedChat(roomId: string): Promise<Result<RoomRequestError>> {
+    this.deletedChats = Object.fromEntries(
+      Object.entries(this.deletedChats).filter(([id]) => id !== roomId)
+    )
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
   savedRefs: SavedRef[] = []
 
   fetchSavedMessages(): Promise<readonly SavedMessage[]> {
