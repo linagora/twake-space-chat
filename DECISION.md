@@ -6608,7 +6608,7 @@ raised the text out of its centre while the code was on). The code card has
 - A chat that came back (it has a `before_ts` and newer messages) shows one
   line at the top of its timeline: « You deleted the earlier messages on
   <date> ».
-## Dxxx. Settings and Create name the tab, devices read plainly, an empty room name is explained (decided by Clément, 2026-10-26; QA audit UX-6, A10Y-9, A10Y-11, A10Y-5)
+## D375. Settings and Create name the tab, devices read plainly, an empty room name is explained (decided by Clément, 2026-10-26; QA audit UX-6, A10Y-9, A10Y-11, A10Y-5)
 
 - The title of the tab names the section of the settings (Personalization, Security and devices…) and the Create page (« Create », « New group chat »…), after the unread count, as it already does for Activity and rooms.
 - A device without a name reads « Unnamed device »; its id stays under it, small and grey, for support. The label « No encryption » becomes « Can't read encrypted messages », and one line above the list says to sign out the devices not recognised.

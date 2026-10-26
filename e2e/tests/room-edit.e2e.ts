@@ -41,7 +41,7 @@ async function showsPicture(
   return false
 }
 
-test('Done with an empty name says why and focuses the name (Dxxx, A10Y-5)', async fixtures => {
+test('Done with an empty name says why and focuses the name (D375, A10Y-5)', async fixtures => {
   const { screen } = fixtures
   const name = `Edit empty ${String(Date.now())}`
   await createRoomAlone(name, 'Before the change')
