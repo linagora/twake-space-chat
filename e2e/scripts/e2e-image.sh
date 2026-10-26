@@ -28,7 +28,7 @@ docker run -d --name "$NAME" --read-only --tmpfs /tmp --cap-drop ALL \
   -e SSO_URL=https://sso.twake.test \
   -e SSO_CLIENT_ID=twake-chat \
   -e 'CSP_FRAME_SRC=http://dex.localhost:5556 http://localhost:8008' \
-  -e CSP_CONNECT_SRC="http://127.0.0.1:3001 http://127.0.0.1:9 ws://127.0.0.1:7880 http://127.0.0.1:7880 http://127.0.0.1:8071" \
+  -e CSP_CONNECT_SRC="http://127.0.0.1:3001 http://127.0.0.1:9 ws://127.0.0.1:7880 http://127.0.0.1:7880 http://127.0.0.1:8071 http://127.0.0.1:3003" \
   "$IMAGE" >/dev/null
 trap 'docker rm -f "$NAME" >/dev/null 2>&1 || true' EXIT
 

@@ -1,5 +1,6 @@
-import { execFileSync } from 'node:child_process'
+import { execFile } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { promisify } from 'node:util'
 
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
@@ -16,20 +17,20 @@ import {
   login,
   registerStranger
 } from './rooms'
+import {
+  acceptHomeRoom,
+  myAssistant,
+  SIDE_SERVICE_CORS as CORS
+} from './sideService'
 
-// The assistant of the user (DECISION.md D27, D98), read and created by the
-// real ToM of the stack (`GET` and `POST /_twake/v1/bots/me`, the module
-// `bots` of ToM-Server): the account @bot_alice, its Hermes profile under
-// .data/hermes/profiles, its keys published by Hermes once it serves the new
-// profile (it reads the profiles every 30 s, no restart). Without the
-// assistants (no OPENROUTER_API_KEY: ToM answers 404) the tests skip.
+// The assistant of the user (DECISION.md D27, D98), provisioned by the
+// harness through the side service (`/assistants/me`, announced by the
+// well-known of the stack). The stack has neither: the tests answer in their
+// place.
+// Those that need a real assistant skip until it has one (STACK_HAS_HARNESS);
+// their helpers still talk to the former ToM bots of the stack (#676).
+const STACK_HAS_HARNESS = false
 const TOM = 'http://127.0.0.1:3001'
-// What the tests that answer in place of ToM allow the page
-const CORS = {
-  'access-control-allow-origin': '*',
-  'access-control-allow-headers': 'authorization, content-type',
-  'access-control-allow-methods': 'GET, POST'
-}
 
 type Fixtures = Parameters<Parameters<typeof test>[1]>[0]
 
@@ -60,7 +61,7 @@ function skipUnlessAssistant(bot: unknown): void {
   hasAssistant = Boolean(bot)
   test.skip(
     !hasAssistant,
-    'No assistants on the stack (OPENROUTER_API_KEY unset)'
+    'No real assistant on the stack: it has no twake-harness yet'
   )
 }
 
@@ -92,6 +93,7 @@ async function askTom(
  * keys of the bot. Null when ToM has no assistants (404).
  */
 async function myBot(): Promise<MyBot | null> {
+  if (!STACK_HAS_HARNESS) return null
   const token = await login('alice')
   let answer = await askTom(token)
   if (answer.status === 404) return null
@@ -105,58 +107,6 @@ async function myBot(): Promise<MyBot | null> {
     answer = await askTom(token)
   }
   return answer.bot
-}
-
-/** The Hermes profile of the assistant of bob, as the ToM container sees it. */
-const BOB_PROFILE = '/data/hermes/profiles/bot_bob'
-
-/** Runs a shell command in the ToM container, which shares the profiles. */
-function inTom(command: string): void {
-  execFileSync('docker', [
-    'compose',
-    '-f',
-    fileURLToPath(new URL('../docker/docker-compose.yaml', import.meta.url)),
-    'exec',
-    '-T',
-    'tom',
-    'sh',
-    '-c',
-    command
-  ])
-}
-
-/**
- * Takes the assistant of bob away: ToM reads none (404 `M_BOT_NOT_FOUND`),
- * as after /delete. With the Hermes agent of the stack, a bot exists once
- * ToM wrote the `.env` of its profile: it is moved aside.
- */
-function deleteAssistantOfBob(): void {
-  inTom(
-    `if [ -f ${BOB_PROFILE}/.env ]; then mv -f ${BOB_PROFILE}/.env ${BOB_PROFILE}/.env.deleted; fi`
-  )
-}
-
-/**
- * Gives back, as ToM creates it, the assistant a former run took away: on
- * the stack, a bot made a second time never gets ready (the new login of
- * ToM stops the agent of the former one, and its device keys are gone). On
- * a fresh stack bob has none yet, and ToM creates it.
- */
-function restoreAssistantOfBob(): void {
-  inTom(
-    `if [ -f ${BOB_PROFILE}/.env.deleted ]; then mv -f ${BOB_PROFILE}/.env.deleted ${BOB_PROFILE}/.env; fi`
-  )
-}
-
-/** What ToM reads of the assistant of a user, without ever creating it. */
-async function readAssistant(token: string): Promise<string | undefined> {
-  const response = await fetch(`${TOM}/_twake/v1/bots/me`, {
-    headers: { authorization: `Bearer ${token}` }
-  })
-  const body = (await response.json().catch(() => ({}))) as {
-    errcode?: string
-  }
-  return body.errcode
 }
 
 test('a user opens the encrypted conversation with their assistant, verified by Twake', async fixtures => {
@@ -318,25 +268,26 @@ test('the owner of a room invites their assistant; a guest cannot', async fixtur
   await expect(screen.getByTestId('invite-assistant')).toHaveCount(0)
 })
 
-test('the assistant shows up once ToM has it ready, with no reload', async fixtures => {
+test('the assistant shows up once the harness has it ready, with no reload', async fixtures => {
   const { screen, browser } = fixtures
-  // ToM, answered here: 503 while Hermes does not serve the bot yet
-  // (without Retry-After, as ToM), then the bot. The app asks again by
-  // itself, and never again once it has the bot, whatever the sync brings
+  // The harness, answered here: 503 not_ready while the agent does not serve
+  // the bot yet, then the bot. The app asks again by itself, and never again
+  // once it has the bot, whatever the sync brings
   const name = `Asked once ${String(Date.now())}`
   const roomId = await createRoom(name, 'Before the assistant')
   let asked = 0
-  await browser.route(`${TOM}/_twake/v1/bots/me`, route => {
+  await acceptHomeRoom(fixtures)
+  await browser.route(myAssistant(), route => {
     if (route.request.method !== 'GET')
       return route.fulfill({ status: 204, headers: CORS })
     asked += 1
     const ready = asked > 1
     return route.fulfill({
       status: ready ? 200 : 503,
-      headers: CORS,
+      headers: ready ? CORS : { ...CORS, 'retry-after': '1' },
       json: ready
         ? { userId: '@bob:localhost', deviceId: 'BOB', masterKey: 'none' }
-        : { errcode: 'M_SERVICE_UNAVAILABLE' }
+        : { errcode: 'M_UNKNOWN', error: 'not_ready' }
     })
   })
   await signIn(fixtures)
@@ -358,16 +309,16 @@ test('the assistant shows up once ToM has it ready, with no reload', async fixtu
 
 test('an assistant whose identity the agent lost is recovered from the settings', async fixtures => {
   const { screen, browser } = fixtures
-  // ToM, answered here: 422 M_BOT_RECOVERY_NEEDED until the recovery is
+  // The harness, answered here: 409 recovery_needed until the recovery is
   // asked, then the bot once the agent has its identity back
   let recovered = false
-  await browser.route(`${TOM}/_twake/v1/bots/me/recover`, route => {
+  await browser.route(myAssistant('/recover'), route => {
     if (route.request.method !== 'POST')
       return route.fulfill({ status: 204, headers: CORS })
     recovered = true
     return route.fulfill({ status: 202, headers: CORS })
   })
-  await browser.route(`${TOM}/_twake/v1/bots/me`, route => {
+  await browser.route(myAssistant(), route => {
     if (route.request.method !== 'GET')
       return route.fulfill({ status: 204, headers: CORS })
     return route.fulfill(
@@ -382,9 +333,9 @@ test('an assistant whose identity the agent lost is recovered from the settings'
             }
           }
         : {
-            status: 422,
+            status: 409,
             headers: CORS,
-            json: { errcode: 'M_BOT_RECOVERY_NEEDED' }
+            json: { errcode: 'M_BOT_RECOVERY_NEEDED', error: 'recovery_needed' }
           }
     )
   })
@@ -403,25 +354,53 @@ test('an assistant whose identity the agent lost is recovered from the settings'
 
 test('a user without an assistant activates it from the settings, and again once it is deleted', async fixtures => {
   const { screen, browser } = fixtures
-  const token = await login('bob')
-  deleteAssistantOfBob()
-  // ToM tells bob has none only when it runs the assistants
-  skipUnlessAssistant((await readAssistant(token)) === 'M_BOT_NOT_FOUND')
-  if (!hasAssistant) return
-  // The real ToM, but for the first creation, which fails
+  // A test skipped before this one must not switch the axe check off
+  hasAssistant = true
+  // The harness, answered here: bob has none, the first activation fails, the
+  // second gives an assistant with a real identity, which Chat checks before
+  // it trusts its device (D212), until it is deleted
+  const { stdout } = await promisify(execFile)(
+    process.execPath,
+    [fileURLToPath(new URL('assistant-identity.mjs', import.meta.url))],
+    { env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '' } }
+  )
+  // The SDK writes its own lines first: the answer is the last one
+  const bot = JSON.parse(stdout.trim().split('\n').at(-1) ?? '') as {
+    userId: string
+    deviceId: string
+    masterKey: string
+  }
+  let isActivated = false
   let creations = 0
-  await browser.route(`${TOM}/_twake/v1/bots/me`, route => {
-    if (route.request.method !== 'POST') return route.continue()
-    creations += 1
-    if (creations === 1) {
-      return route.fulfill({
-        status: 500,
-        headers: CORS,
-        json: { errcode: 'M_UNKNOWN' }
-      })
+  await acceptHomeRoom(fixtures)
+  await browser.route(myAssistant(), route => {
+    const { method } = route.request
+    if (method === 'PUT') {
+      creations += 1
+      // The side service answers a failure of the harness with a 502, which
+      // the app tries once more
+      if (creations <= 2) {
+        return route.fulfill({
+          status: 502,
+          headers: CORS,
+          json: { errcode: 'M_UNKNOWN', error: 'assistant creation failed' }
+        })
+      }
+      isActivated = true
+    } else if (method !== 'GET') {
+      return route.fulfill({ status: 204, headers: CORS })
     }
-    restoreAssistantOfBob()
-    return route.continue()
+    return isActivated
+      ? route.fulfill({
+          status: 200,
+          headers: CORS,
+          json: bot
+        })
+      : route.fulfill({
+          status: 404,
+          headers: CORS,
+          json: { errcode: 'M_BOT_NOT_FOUND', error: 'no assistant' }
+        })
   })
   await signIn(fixtures, 'bob')
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
@@ -436,7 +415,6 @@ test('a user without an assistant activates it from the settings, and again once
   await expect(activate).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByTestId('my-assistant-open')).toHaveCount(0)
   expect(creations).toBe(0)
-  expect(await readAssistant(token)).toBe('M_BOT_NOT_FOUND')
 
   // A failure says so, with a retry, and the action stays
   await activate.click()
@@ -448,8 +426,9 @@ test('a user without an assistant activates it from the settings, and again once
   await expect(activate).toBeVisible()
   await expectNoAxeViolations(browser)
 
-  // Tried again: ToM creates the assistant, shown as being activated, then
-  // its room opens. The indicator may be short: it is caught as it shows
+  // Tried again: the harness creates the assistant, shown as being
+  // activated, then its room opens. The indicator may be short: it is caught
+  // as it shows
   await browser.evaluate(() => {
     const observer = new MutationObserver(() => {
       const shown = document.querySelector(
@@ -464,20 +443,20 @@ test('a user without an assistant activates it from the settings, and again once
   })
   await failure.getByRole('button', { name: 'Retry' }).click()
   await expect(screen.getByTestId('timeline')).toBeVisible({
-    timeout: READY_WAIT_MS
+    timeout: 30_000
   })
   expect(
     await browser.evaluate(() => document.body.dataset.activating ?? '')
   ).toContain('Activating my assistant')
-  await expect(screen.getByTestId('assistant-room')).toContainText(
-    'bob — assistant',
-    { timeout: 30_000 }
-  )
+  await expect(screen.getByTestId('assistant-room')).toBeVisible({
+    timeout: 30_000
+  })
   await expect(screen.getByTestId('my-assistant-activate')).toHaveCount(0)
   await expect(failure).toHaveCount(0)
+  expect(creations).toBe(3)
 
   // Deleted: the next load offers to activate it again
-  deleteAssistantOfBob()
+  isActivated = false
   await fixtures.app.open('/')
   await openAssistantSettings(fixtures)
   await expect(
@@ -488,13 +467,14 @@ test('a user without an assistant activates it from the settings, and again once
 
 test('an assistant deleted in its room gives way to its activation, with no reload', async fixtures => {
   const { screen, browser } = fixtures
-  // ToM, answered here: the assistant is a new user in a direct room of
-  // alice. On /delete the harness has it leave its rooms, then erases it:
-  // ToM still gives it once after the leave, then has none
+  // The harness, answered here: the assistant is a new user in a direct room
+  // of alice. On /delete it has the assistant leave its rooms, then erases
+  // it: it still gives it once after the leave, then has none
   const { roomId, strangerId, stranger } = await aliceDirectRoomWithStranger()
+  await acceptHomeRoom(fixtures)
   let hasLeft = false
   let askedSinceLeft = 0
-  await browser.route(`${TOM}/_twake/v1/bots/me`, route => {
+  await browser.route(myAssistant(), route => {
     if (route.request.method !== 'GET')
       return route.fulfill({ status: 204, headers: CORS })
     if (hasLeft) askedSinceLeft += 1
@@ -503,7 +483,7 @@ test('an assistant deleted in its room gives way to its activation, with no relo
         ? {
             status: 404,
             headers: CORS,
-            json: { errcode: 'M_BOT_NOT_FOUND' }
+            json: { errcode: 'M_BOT_NOT_FOUND', error: 'no assistant' }
           }
         : {
             status: 200,
@@ -528,13 +508,13 @@ test('an assistant deleted in its room gives way to its activation, with no relo
   await expect(screen.getByTestId('assistant-room')).toHaveCount(0)
 })
 
-test('« My assistant » opens no room with an assistant ToM no longer has, and offers its activation', async fixtures => {
+test('« My assistant » opens no room with an assistant the harness no longer has, and offers its activation', async fixtures => {
   const { screen, browser } = fixtures
-  // ToM, answered here: an assistant alice has no room with, deleted once
-  // the room list shows it
+  // The harness, answered here: an assistant alice has no room with, deleted
+  // once the room list shows it
   const { strangerId } = await registerStranger()
   let isDeleted = false
-  await browser.route(`${TOM}/_twake/v1/bots/me`, route => {
+  await browser.route(myAssistant(), route => {
     if (route.request.method !== 'GET')
       return route.fulfill({ status: 204, headers: CORS })
     return route.fulfill(
@@ -542,7 +522,7 @@ test('« My assistant » opens no room with an assistant ToM no longer has, and 
         ? {
             status: 404,
             headers: CORS,
-            json: { errcode: 'M_BOT_NOT_FOUND' }
+            json: { errcode: 'M_BOT_NOT_FOUND', error: 'no assistant' }
           }
         : {
             status: 200,

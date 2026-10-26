@@ -1,11 +1,21 @@
+import { OpenIdFetch } from '@/adapters/OpenIdFetch'
 import { answer } from '@/test/http'
 
-import { TomAssistantSuggestions } from './TomAssistantSuggestions'
+import { SideServiceAssistantSuggestions } from './SideServiceAssistantSuggestions'
 
-describe('TomAssistantSuggestions', () => {
+describe('SideServiceAssistantSuggestions', () => {
   const realFetch = global.fetch
   let fetchMock: jest.Mock
-  const store = new TomAssistantSuggestions('https://tom', () => 'Bearer t')
+  const store = new SideServiceAssistantSuggestions(
+    'https://side',
+    new OpenIdFetch(() =>
+      Promise.resolve({
+        access_token: 'openid',
+        expires_in: 3600,
+        matrix_server_name: 'localhost'
+      })
+    )
+  )
 
   beforeEach(() => {
     fetchMock = jest.fn()
@@ -21,12 +31,12 @@ describe('TomAssistantSuggestions', () => {
 
     expect(await store.fetch()).toBe(false)
     expect(fetchMock).toHaveBeenCalledWith(
-      'https://tom/_twake/v1/bots/me/suggestions',
+      'https://side/assistants/me/suggestions',
       expect.anything()
     )
   })
 
-  it('knows nothing without suggestions, or on an answer it cannot read', async () => {
+  it('knows nothing on an error, or on an answer it cannot read', async () => {
     fetchMock.mockResolvedValueOnce(answer(404))
     expect(await store.fetch()).toBeNull()
     fetchMock.mockResolvedValueOnce(answer(200, { enabled: 'no' }))

@@ -4,6 +4,7 @@ import { expect } from 'e2e'
 import { expectNoAxeViolations } from './a11y'
 import { signIn } from './flows'
 import { aliceDirectRoomWithStranger } from './rooms'
+import { answerAsAssistant } from './sideService'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -13,17 +14,11 @@ test('the first opening of the assistant shows what it does, and sends a first r
   const { screen, browser } = fixtures
   // A new user plays the assistant of alice: its conversation is new, empty
   const { roomId, strangerId } = await aliceDirectRoomWithStranger()
-  await browser.route('http://127.0.0.1:3001/_twake/v1/bots/me', route =>
-    route.fulfill({
-      status: 200,
-      headers: {
-        'access-control-allow-origin': '*',
-        'access-control-allow-headers': 'authorization, content-type',
-        'access-control-allow-methods': 'GET, POST'
-      },
-      json: { userId: strangerId, deviceId: 'ASSISTANT', masterKey: 'none' }
-    })
-  )
+  await answerAsAssistant(fixtures, {
+    userId: strangerId,
+    deviceId: 'ASSISTANT',
+    masterKey: 'none'
+  })
   await signIn(fixtures)
   await expect(screen.getByTestId('device-unlocked')).toBeAttached({
     timeout: 60_000

@@ -20,6 +20,12 @@ export interface TwakeServices {
    * a call beyond the media; null without it.
    */
   meet: MeetService | null
+  /**
+   * `app.twake.chat.assistants`: the base URL of the side service (before
+   * `/assistants`), which relays the assistant of the user to the harness;
+   * null without it, and then no assistant feature shows.
+   */
+  assistantsUrl: string | null
   /** `app.twake.chat`. */
   invitationsEnabled: boolean
   /** The user may change their Matrix profile (name, avatar) from the app. */
