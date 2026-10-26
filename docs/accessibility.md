@@ -44,7 +44,10 @@ audit by an independent auditor gives the compliance rate the law asks for.
 - A new message of someone else is announced in a hidden status (« bob:
   hello »); the timeline (`role="log"`) is silent, so that a page of older
   messages is not read whole. « is typing », « Link copied », the count of
-  a search and a file going out are polite statuses (`ds/LiveStatus`);
+  a search and a file going out are polite statuses (`ds/LiveStatus`); so
+  is what a search or a filter finds: « 3 conversations found » in the room
+  list, « 2 people found » in Contacts, the items shown or « Nothing
+  matches » in Activity (said only once a search or a chip is set);
   errors use `role="alert"`, and the error of a field is linked to it.
 - Every control reached by the keyboard shows a ring of 2 px in the primary
   colour (`focusVisible` of the theme); a button that waits keeps the focus

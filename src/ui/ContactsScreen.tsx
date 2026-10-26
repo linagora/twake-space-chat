@@ -17,6 +17,7 @@ import { parseInvitationTarget, type Contact } from '@/domain/contact'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ListRows } from '@/ds/ListRow/ListRow'
+import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { SidebarHeader } from '@/ds/SidebarHeader/SidebarHeader'
 import { Stack } from '@/ds/Stack/Stack'
 import { PersonAddOutlined, ShareOutlined } from '@/ds/icons'
@@ -230,6 +231,16 @@ export function ContactsList(): ReactElement {
         </Alert>
       </Snackbar>
       <Stack grow scroll>
+        {/* The count of a search, said when it changes (WCAG 4.1.3) */}
+        <LiveStatus
+          text={
+            query.trim() === '' || (isPending && app.contacts.fetchAddressBook)
+              ? ''
+              : shown.length === 0
+                ? t('contacts.noMatch')
+                : t('contacts.found', { smart_count: shown.length })
+          }
+        />
         {canInvite ? (
           <List dense>
             <ListItem disablePadding>
