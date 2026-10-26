@@ -73,7 +73,7 @@ test('« Assign roles » picks members, then a role whose rights are the room th
 
   // Library Twake button: a real button with its icon and label
   await expect(
-    screen.getByRole('button', { name: 'Add owners/moderators' })
+    screen.getByRole('button', { name: 'Add Admins/moderators' })
   ).toBeVisible()
   await screen.getByTestId('permissions-add').click()
   const dialog = screen.getByTestId('assign-roles')
@@ -264,12 +264,12 @@ test('« Admin » asks first, and says what it does in the room', async fixtures
   const dialog = screen.getByRole('dialog')
   await expect(dialog).toContainText('you keep the upper hand')
   await dialog.getByRole('button', { name: 'Close' }).click()
-  await expect(bob).not.toContainText('Owner')
+  await expect(bob).not.toContainText('Admin')
 
   await bob.getByTestId('role-select').click()
   await screen.getByTestId('role-admin').click()
   await screen.getByTestId('confirm').click()
-  await expect(bob).toContainText('Owner', { timeout: 30_000 })
+  await expect(bob).toContainText('Admin', { timeout: 30_000 })
 })
 
 test('without the bans switch of the well-known, the members hold no ban and no banned section (D252)', async fixtures => {
@@ -397,5 +397,5 @@ test('the creator of a room v12 adds an owner from « Edit », as ownership cann
   await screen.getByTestId('edit-assign-roles').click()
   await expect(
     screen.getByTestId('permission-row').filter({ hasText: '@bob:localhost' })
-  ).toContainText('Owner', { timeout: 30_000 })
+  ).toContainText('Admin', { timeout: 30_000 })
 })
