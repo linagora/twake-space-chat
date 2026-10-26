@@ -19,6 +19,17 @@ describe('reportCspBlock', () => {
     ).rejects.toThrow('homeserver_blocked')
   })
 
+  it('waits for a violation reported after the failure', async () => {
+    await expect(
+      reportCspBlock(() => {
+        setTimeout(() => {
+          violate('connect-src')
+        }, 20)
+        return Promise.reject(new Error('homeserver_not_found'))
+      })
+    ).rejects.toThrow('homeserver_blocked')
+  })
+
   it('keeps the error without a violation of connect-src', async () => {
     await expect(
       reportCspBlock(() => {

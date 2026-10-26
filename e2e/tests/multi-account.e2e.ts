@@ -164,15 +164,15 @@ test('adding an account says when no server answers, and refuses one already the
 
 test('adding an account says when the policy of the page blocks the server', async fixtures => {
   const { screen } = fixtures
-  // A deployment allows only its own servers (D210): here, any https
-  // origin is out
+  // A deployment allows only its own servers (D210): here 127.0.0.1 and
+  // Dex, so the same Synapse named localhost is out
   await fixtures.browser.route(/^http:\/\/127\.0\.0\.1:3100\//, async route => {
     if (!(route.request.headers.accept ?? '').includes('text/html')) {
       await route.fallback()
       return
     }
     const page = await fetch(route.request.url)
-    const policy = `<meta http-equiv="Content-Security-Policy" content="connect-src 'self' http: ws: blob: data:">`
+    const policy = `<meta http-equiv="Content-Security-Policy" content="connect-src 'self' http://127.0.0.1:* ws://127.0.0.1:* http://dex.localhost:* blob: data:">`
     await route.fulfill({
       status: page.status,
       contentType: 'text/html',
@@ -192,10 +192,15 @@ test('adding an account says when the policy of the page blocks the server', asy
 
   await openAccountMenu(fixtures)
   await screen.getByTestId('add-account').click()
-  await screen.getByTestId('add-account-server').fill('@carol:blocked.invalid')
+  await screen.getByTestId('add-account-server').fill('http://localhost:8008')
   await screen.getByTestId('add-account-continue').click()
   await expect(screen.getByTestId('add-account-error')).toHaveText(
     'This installation of Twake Chat does not allow this server.',
     { timeout: 30_000 }
   )
+  // Those blocked requests are the point of the test, not a bug of the image
+  // that the check after each test looks for
+  await fixtures.browser.evaluate(() => {
+    ;(window as unknown as { __cspViolations?: string[] }).__cspViolations = []
+  })
 })
