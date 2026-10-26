@@ -1302,6 +1302,7 @@
     "onScreen": "Đang hiển thị",
     "switch": "Mở",
     "ended": "Máy chủ đã đăng xuất %{name}. Hãy thêm lại để sử dụng.",
+    "addAgain": "Thêm lại",
     "dialogTitle": "Thêm tài khoản",
     "server": "Máy chủ hoặc Matrix ID",
     "serverHelp": "Ví dụ matrix.org hoặc @alice:matrix.org",
@@ -1327,7 +1328,9 @@
       "rate_limited": "Quá nhiều lần thử. Hãy thử lại sau giây lát.",
       "generic": "Đăng nhập thất bại. Hãy thử lại.",
       "insecure_homeserver": "Máy chủ này không dùng HTTPS: mật khẩu sẽ gửi đi không mã hóa.",
-      "homeserver_blocked": "Bản cài đặt Twake Chat này không cho phép máy chủ này."
+      "homeserver_blocked": "Bản cài đặt Twake Chat này không cho phép máy chủ này.",
+      "account_mismatch": "Máy chủ này trả về một tài khoản của máy chủ khác.",
+      "sign_in_hijacked": "Lần đăng nhập này trả về tài khoản Twake của bạn, không phải tài khoản của máy chủ này: đã bị dừng. Đừng thêm máy chủ này."
     }
   },
   "help": {

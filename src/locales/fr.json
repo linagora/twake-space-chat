@@ -1302,6 +1302,7 @@
     "onScreen": "À l'écran",
     "switch": "Ouvrir",
     "ended": "%{name} a été déconnecté par son serveur. Ajoutez-le de nouveau pour l'utiliser.",
+    "addAgain": "Le rajouter",
     "dialogTitle": "Ajouter un compte",
     "server": "Serveur ou identifiant Matrix",
     "serverHelp": "Par exemple matrix.org ou @alice:matrix.org",
@@ -1327,7 +1328,9 @@
       "rate_limited": "Trop de tentatives. Réessayez dans un instant.",
       "generic": "La connexion a échoué. Réessayez.",
       "insecure_homeserver": "Ce serveur n'est pas joint en HTTPS : le mot de passe passerait en clair.",
-      "homeserver_blocked": "Cette installation de Twake Chat n'autorise pas ce serveur."
+      "homeserver_blocked": "Cette installation de Twake Chat n'autorise pas ce serveur.",
+      "account_mismatch": "Ce serveur a répondu avec un compte d'un autre serveur.",
+      "sign_in_hijacked": "Cette connexion est revenue avec votre compte Twake, pas un compte de ce serveur : elle a été arrêtée. N'ajoutez pas ce serveur."
     }
   },
   "help": {

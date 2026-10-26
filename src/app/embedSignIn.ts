@@ -100,6 +100,9 @@ export async function signInInPopup(
 ): Promise<URL> {
   const popup = window.open('', 'twake-chat-sign-in', POPUP_FEATURES)
   if (!popup) throw new Error('popup_blocked')
+  // The pages of the SSO, maybe of a server the user just typed, never
+  // reach this tab: the callback comes back over the channel
+  popup.opener = null
   const state = STATE_PREFIX + crypto.randomUUID()
   // ponytail: a popup closed by the user leaves its channel open until the
   // page goes; `popup.closed` lies once the popup lost its opener

@@ -1,4 +1,4 @@
-import { useMemo, type ReactElement } from 'react'
+import { useMemo, useState, type ReactElement } from 'react'
 import { BrowserRouter } from 'react-router'
 
 import { Button } from '@linagora/twake-mui'
@@ -9,6 +9,7 @@ import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import { PaneSnackbar } from '@/ds/PaneSnackbar/PaneSnackbar'
 import { SplashLoader } from '@/ds/SplashLoader/SplashLoader'
 
+import { AddAccountDialog } from './AddAccountDialog'
 import { BackgroundAccount } from './BackgroundAccount'
 import { ErrorReportingConsent } from './ErrorReportingConsent'
 import { LiveUpdates } from './LiveUpdates'
@@ -24,6 +25,8 @@ export function App({ config }: { config: AppConfig }): ReactElement | null {
   const { state, takeOver, dismissEnded } = useSession()
   const { t } = useI18n()
   const ready = state.status === 'ready' ? state : null
+  // The account of the notice « Add it again », while its dialog is open
+  const [addAgain, setAddAgain] = useState<string | null>(null)
   const { supportUrl, twakeMailUrl, publicPagesUrl, assistantCreatorId } =
     config
   // One value per account while nothing changed: a new one wakes every
@@ -88,6 +91,19 @@ export function App({ config }: { config: AppConfig }): ReactElement | null {
         autoHideDuration={10_000}
         message={t('accounts.ended', { name: ready?.endedUserId ?? '' })}
         onClose={dismissEnded}
+        action={
+          <Button
+            color="inherit"
+            size="small"
+            onClick={() => {
+              setAddAgain(ready?.endedUserId ?? null)
+              dismissEnded()
+            }}
+            data-testid="account-add-again"
+          >
+            {t('accounts.addAgain')}
+          </Button>
+        }
         data-testid="account-ended"
       />
       {/* Another account on screen starts its screens again, at the path
@@ -100,6 +116,15 @@ export function App({ config }: { config: AppConfig }): ReactElement | null {
         <BrowserRouter>
           <RoomsScreen />
         </BrowserRouter>
+        {/* Its user id is there, so the sign-in reuses its device */}
+        {addAgain ? (
+          <AddAccountDialog
+            initialServer={addAgain}
+            onClose={() => {
+              setAddAgain(null)
+            }}
+          />
+        ) : null}
       </ChatAppProvider>
     </>
   )

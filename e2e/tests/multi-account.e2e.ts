@@ -5,8 +5,13 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { signIn, type Fixtures } from './flows'
-import { bobSays, createRoom, secondAccountWithRoom } from './rooms'
+import { aliceLoginToken, signIn, type Fixtures } from './flows'
+import {
+  bobSays,
+  createRoom,
+  endAllSessions,
+  secondAccountWithRoom
+} from './rooms'
 
 const HOMESERVER = 'http://127.0.0.1:8008'
 
@@ -203,4 +208,97 @@ test('adding an account says when the policy of the page blocks the server', asy
   await fixtures.browser.evaluate(() => {
     ;(window as unknown as { __cspViolations?: string[] }).__cspViolations = []
   })
+})
+
+test('a server whose SSO sends the sign-in on to the SSO of the deployment never gets the token of alice', async fixtures => {
+  const { screen } = fixtures
+  // A server of an attacker, on this machine: its SSO bounces the popup to
+  // the SSO of the deployment, with the way back it was given, state too.
+  // The identity provider of the stack keeps no session: the token of alice
+  // comes from a whole SSO first, as one with a session would give it
+  const token = await aliceLoginToken(fixtures)
+  const evil = 'http://127.0.0.1:8449'
+  const logins: string[] = []
+  const cors = {
+    'access-control-allow-origin': '*',
+    'access-control-allow-headers': '*'
+  }
+  await fixtures.browser.route(/^http:\/\/127\.0\.0\.1:8449\//, async route => {
+    const url = new URL(route.request.url)
+    if (url.pathname.endsWith('/login/sso/redirect')) {
+      const back = new URL(url.searchParams.get('redirectUrl') ?? '')
+      back.searchParams.set('loginToken', token)
+      await route.fulfill({ status: 302, headers: { location: back.href } })
+      return
+    }
+    if (url.pathname.endsWith('/versions')) {
+      await route.fulfill({
+        status: 200,
+        headers: cors,
+        json: { versions: ['v1.11'] }
+      })
+      return
+    }
+    if (url.pathname.endsWith('/login')) {
+      if (route.request.method === 'POST') logins.push(url.pathname)
+      await route.fulfill({
+        status: 200,
+        headers: cors,
+        json: { flows: [{ type: 'm.login.sso' }, { type: 'm.login.token' }] }
+      })
+      return
+    }
+    await route.fulfill({ status: 404, headers: cors, json: {} })
+  })
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-row').first()).toBeVisible({
+    timeout: 30_000
+  })
+
+  await openAccountMenu(fixtures)
+  await screen.getByTestId('add-account').click()
+  await screen.getByTestId('add-account-server').fill(evil)
+  await screen.getByTestId('add-account-continue').click()
+  await screen.getByTestId('add-account-sso').click({ timeout: 30_000 })
+
+  await expect(screen.getByTestId('add-account-error')).toHaveText(
+    'This sign-in came back with your Twake account, not one of this server: it was stopped. Do not add this server.',
+    { timeout: 60_000 }
+  )
+  // The token of alice never went to that server
+  expect(logins).toEqual([])
+})
+
+test('an account the server signed out is said, and « Add it again » opens the dialog on its user id', async fixtures => {
+  const { screen } = fixtures
+  const second = await secondAccountWithRoom(`Ended account ${Date.now()}`)
+  await fixtures.browser.route(
+    `${HOMESERVER}/.well-known/matrix/client`,
+    route =>
+      route.fulfill({
+        status: 200,
+        headers: { 'access-control-allow-origin': '*' },
+        json: { 'm.homeserver': { base_url: HOMESERVER } }
+      })
+  )
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-row').first()).toBeVisible({
+    timeout: 30_000
+  })
+  await addAccount(fixtures, HOMESERVER, second.username)
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: 'Ended account' })
+  ).toBeVisible({ timeout: 60_000 })
+
+  // The server ends the session of the second account; alice stays
+  await endAllSessions(second.username)
+  await expect(screen.getByTestId('account-ended')).toContainText(
+    second.userId,
+    { timeout: 60_000 }
+  )
+  await screen.getByTestId('account-add-again').click()
+  await expect(screen.getByTestId('add-account-dialog')).toBeVisible()
+  await expect(screen.getByTestId('add-account-server')).toHaveValue(
+    second.userId
+  )
 })

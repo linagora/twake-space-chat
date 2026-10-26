@@ -25,6 +25,11 @@ async function call(
   return json
 }
 
+/** The server ends every session of a user, as an admin or a password change does. */
+export async function endAllSessions(user: string): Promise<void> {
+  await call('POST', '/_matrix/client/v3/logout/all', await login(user), {})
+}
+
 export async function login(user: string): Promise<string> {
   const json = await call('POST', '/_matrix/client/v3/login', null, {
     type: 'm.login.password',

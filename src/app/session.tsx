@@ -14,10 +14,13 @@ import { clearRoomListCache } from '@/adapters/browser/StorageRoomListCache'
 import { WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
 import {
   discoverLogin,
+  sameHomeserver,
+  servesUser,
   type LoginChoices
 } from '@/adapters/matrix/discoverHomeserver'
 import {
   buildSsoLoginUrl,
+  claimLoginToken,
   forgetDeviceId,
   loginWithPassword,
   loginWithToken,
@@ -44,6 +47,7 @@ import { REKEY_MESSAGE } from '@/adapters/matrix/storeKey'
 import { discoverTwakeServices } from '@/adapters/tom/discoverTwakeServices'
 import { clearDrafts } from '@/ui/drafts'
 
+import { ownsWorkplaceBy, pickEmbeddedAccount } from './accountRules'
 import { type AppConfig } from './config'
 import { type ChatApp } from './createChatApp'
 import { reportCspBlock } from './cspBlocked'
@@ -76,6 +80,9 @@ const RETURN_TO_KEY = 'twake-chat.return-to'
 // Set at sign-out: the page must not sign back in by itself
 const NO_AUTO_SIGN_IN_KEY = 'twake-chat.no-auto-sign-in'
 const CALLBACK_PATH = '/callback'
+// The SSO of an added account comes back there, never on a path the
+// Synapse of the deployment trusts without asking (docs/deploy.md)
+const ADD_ACCOUNT_CALLBACK_PATH = '/accounts/callback'
 // Set when the server ended the session: the sign-in screen says why
 const SESSION_ENDED_KEY = 'twake-chat.session-ended'
 // The account a sign-in through the redirect is for, when the app knows it:
@@ -201,27 +208,37 @@ function restart(): void {
  * Whether the Twake SSO of the page is this account (D373): its workplace
  * (Drive, Mail, scribe, platform bar) never serves another one. The SSO
  * names the user by its `sub` or the part of its e-mail before the @, as
- * the localpart of the Matrix id. Signed out at the SSO, the first account
- * of the configured homeserver has it, as before multi-account (it signs in
- * at the SSO when Drive asks).
+ * the localpart of the Matrix id; when it names another one, the only
+ * account of the configured homeserver keeps the workplace all the same (the
+ * real identity provider may name its users otherwise). Signed out at the
+ * SSO, the first account of the configured homeserver has it, as before
+ * multi-account (it signs in at the SSO when Drive asks). `anywhere` are the
+ * accounts of the browser, those not started yet too.
  */
 function ownsWorkplace(
   config: AppConfig,
   credentials: MatrixCredentials,
-  others: readonly AccountOf[]
+  before: readonly AccountOf[],
+  anywhere: readonly AccountOf[]
 ): boolean {
-  if (credentials.homeserverUrl !== config.homeserverUrl) return false
+  if (!sameHomeserver(credentials.homeserverUrl, config.homeserverUrl))
+    return false
   const sso = twakeSsoOf(config)
-  const localpart = localpartOf(credentials.userId)
   const names = sso?.isAuthenticated()
-    ? [sso.getSubject(), sso.getEmail()?.split('@')[0]].filter(Boolean)
+    ? [sso.getSubject(), sso.getEmail()?.split('@')[0]].filter(
+        (name): name is string => Boolean(name)
+      )
     : []
-  // Signed in at the SSO as someone else: not this account
-  if (names.length > 0) return names.includes(localpart)
-  const ofServer = others.filter(
-    other => other.homeserverUrl === config.homeserverUrl
-  )
-  return ofServer.length === 0
+  const ofServer = (list: readonly AccountOf[]): number =>
+    list.filter(
+      other =>
+        other.userId !== credentials.userId &&
+        sameHomeserver(other.homeserverUrl, config.homeserverUrl)
+    ).length
+  return ownsWorkplaceBy(names, localpartOf(credentials.userId), {
+    before: ofServer(before),
+    anywhere: ofServer(anywhere)
+  })
 }
 
 function localpartOf(userId: string): string {
@@ -267,22 +284,28 @@ function dropAccount(userId: string, reason: 'ended' | 'signed-out'): void {
   })
 }
 
-// The accounts on the page, as the last render saw them
-let pageAccounts: readonly ReadyAccount[] = []
-
 /** Signs in again through the SSO, when the account is of the configured homeserver. */
 function signInAgain(config: AppConfig, credentials: MatrixCredentials): void {
   if (isEmbedded()) window.location.reload()
-  else if (credentials.homeserverUrl === config.homeserverUrl) {
+  else if (sameHomeserver(credentials.homeserverUrl, config.homeserverUrl)) {
     redirectToSso(config, credentials.userId)
   } else restart()
+}
+
+/**
+ * Whether another account stays on the page. Read from `stops`, which is
+ * current: the state of a render is late, and two accounts ending in one
+ * flush would each look like one of two.
+ */
+function othersStay(userId: string): boolean {
+  return [...stops.keys()].some(other => other !== userId)
 }
 
 /** The session of an account ended, here or in another tab, or another owner took it. */
 async function onSessionEvent(
   config: AppConfig,
   credentials: MatrixCredentials,
-  event: SharedSessionEvent
+  event: Exclude<SharedSessionEvent, 'started'>
 ): Promise<void> {
   if (event === 'taken-over') {
     // The keys store is another tab's now: this one says so
@@ -291,13 +314,14 @@ async function onSessionEvent(
   }
   // The sign-out of the user already forgot it and chose what shows next
   if (leaving.has(credentials.userId)) return
-  const isLast = pageAccounts.length <= 1
+  // Already gone from the page: the worker may tell twice
+  if (!stops.has(credentials.userId)) return
   switch (event) {
     case 'soft':
       // Soft logout: the device and its keys stay; signing in again resumes
       // (in Twake Space, silently on the reload)
       await forgetAccount(credentials, true)
-      if (!isLast) {
+      if (othersStay(credentials.userId)) {
         dropAccount(credentials.userId, 'ended')
         return
       }
@@ -305,7 +329,7 @@ async function onSessionEvent(
       return
     case 'hard':
       await forgetAccount(credentials, false)
-      if (!isLast) {
+      if (othersStay(credentials.userId)) {
         dropAccount(credentials.userId, 'ended')
         return
       }
@@ -315,7 +339,7 @@ async function onSessionEvent(
       return
     case 'signed-out':
       await forgetAccount(credentials, false)
-      if (!isLast) {
+      if (othersStay(credentials.userId)) {
         dropAccount(credentials.userId, 'signed-out')
         return
       }
@@ -326,12 +350,64 @@ async function onSessionEvent(
 
 let isListeningToWorker = false
 const workerAccounts = new Map<string, MatrixCredentials>()
+// The accounts this page is starting
+const starting = new Set<string>()
+
+/**
+ * An account started in another tab (the worker tells): this page runs it
+ * too, in the background, so that it notifies, rings and shows in the
+ * switcher. Not the one on screen, and not in Twake Space (one account).
+ */
+async function joinStartedElsewhere(
+  config: AppConfig,
+  userId: string
+): Promise<void> {
+  if (
+    isEmbedded() ||
+    stops.size === 0 ||
+    stops.size >= MAX_ACCOUNTS ||
+    stops.has(userId) ||
+    starting.has(userId) ||
+    leaving.has(userId)
+  ) {
+    return
+  }
+  const live = (await connectSharedSession()?.control.running())?.find(
+    each => each.userId === userId
+  )
+  if (!live) return
+  const before = [...workerAccounts.values()].filter(each =>
+    stops.has(each.userId)
+  )
+  const account = await startAccount(config, live, before).catch(() => null)
+  if (account === null || account === 'other-tab') return
+  setSessionState?.(state => {
+    const ready = readyState(state)
+    if (!ready || ready.accounts.some(each => each.userId === userId)) {
+      return state
+    }
+    return { ...ready, accounts: [...ready.accounts, account] }
+  })
+}
 
 /**
  * Starts the session of an account and wires its app. `others` are the
  * accounts before it, to tell which one gets the services of the deployment.
  */
 async function startAccount(
+  config: AppConfig,
+  credentials: MatrixCredentials,
+  others: readonly AccountOf[]
+): Promise<ReadyAccount | 'other-tab'> {
+  starting.add(credentials.userId)
+  try {
+    return await startAccountNow(config, credentials, others)
+  } finally {
+    starting.delete(credentials.userId)
+  }
+}
+
+async function startAccountNow(
   config: AppConfig,
   credentials: MatrixCredentials,
   others: readonly AccountOf[]
@@ -354,6 +430,10 @@ async function startAccount(
     if (!isListeningToWorker) {
       isListeningToWorker = true
       shared.control.subscribeEvents((userId, event) => {
+        if (event === 'started') {
+          void joinStartedElsewhere(config, userId)
+          return
+        }
         const account = workerAccounts.get(userId)
         if (account) void onSessionEvent(config, account, event)
       })
@@ -377,8 +457,15 @@ async function startAccount(
   }
   // The configured homeserver is the one of the deployment: its services
   // serve its accounts; its workplace, the account of its SSO alone
-  const isDeployment = started.homeserverUrl === config.homeserverUrl
-  const hasWorkplace = ownsWorkplace(config, started, others)
+  const isDeployment = sameHomeserver(
+    started.homeserverUrl,
+    config.homeserverUrl
+  )
+  const stored = (await readPersistentSessions(sessionVault)).accounts
+  const hasWorkplace = ownsWorkplace(config, started, others, [
+    ...others,
+    ...stored
+  ])
   const localpart = localpartOf(started.userId)
   // One token of the stack for Drive, the scribe and Twake Mail
   const sso = hasWorkplace ? twakeSsoOf(config) : null
@@ -389,8 +476,17 @@ async function startAccount(
   const { app, stop } = wireChatApp(config, started, matrix, services, {
     workplace,
     isDeployment,
+    // Of the browser: the other tabs' accounts run in the shared worker.
     // Its stop leaves the map before it runs (signOut, signOutAll)
-    isLastAccount: () => stops.size === 0,
+    isLastAccount: async () => {
+      const running = await connectSharedSession()?.control.running()
+      if (!running) return stops.size === 0
+      return !running.some(
+        other =>
+          other.userId !== started.userId &&
+          sameHomeserver(other.homeserverUrl, config.homeserverUrl)
+      )
+    },
     leaveOtherCalls: async () => {
       for (const [userId, other] of apps) {
         const controls = other.calls.callControls
@@ -457,12 +553,16 @@ async function startAccounts(
 ): Promise<SessionState> {
   // The platform bar needs the Twake SSO, which leaves the page once
   if (
-    accounts.some(account => account.homeserverUrl === config.homeserverUrl) &&
+    accounts.some(account =>
+      sameHomeserver(account.homeserverUrl, config.homeserverUrl)
+    ) &&
     (await signInTwakeSso(config))
   ) {
     return { status: 'loading', homeserverUrl: config.homeserverUrl }
   }
-  const ready: ReadyAccount[] = []
+  let ready: ReadyAccount[] = []
+  // An account that could not start: said like one the server signed out
+  let failed: string | null = null
   for (const [index, credentials] of accounts.entries()) {
     const result = await startOwnedAccount(
       config,
@@ -475,8 +575,11 @@ async function startAccounts(
       return { status: 'loading', homeserverUrl: config.homeserverUrl }
     }
     if (result) ready.push(result)
+    else failed = credentials.userId
   }
   sessionStorage.removeItem(TAKE_OVER_KEY)
+  // One that ended while the others started is gone from `stops` already
+  ready = ready.filter(account => stops.has(account.userId))
   const [first] = ready
   if (!first) return { status: 'signed-out', error: null }
   return {
@@ -485,7 +588,7 @@ async function startAccounts(
     activeUserId: ready.some(account => account.userId === active)
       ? (active ?? first.userId)
       : first.userId,
-    endedUserId: null
+    endedUserId: failed
   }
 }
 
@@ -603,9 +706,11 @@ function bootstrap(config: AppConfig): Promise<SessionState> {
     )
     // In Twake Space, the account of the configured homeserver alone (D373)
     const candidates = isEmbedded()
-      ? stored.accounts
-          .filter(account => account.homeserverUrl === config.homeserverUrl)
-          .slice(0, 1)
+      ? pickEmbeddedAccount(
+          stored.accounts,
+          stored.active,
+          config.homeserverUrl
+        )
       : stored.accounts
     const valid = await validOthers(candidates, '')
     // A notification opened with the tabs closed names its account (D373)
@@ -619,8 +724,9 @@ function bootstrap(config: AppConfig): Promise<SessionState> {
     }
     // The account the page signs back in, when its device is known
     const lastUserId =
-      candidates.find(account => account.homeserverUrl === config.homeserverUrl)
-        ?.userId ?? null
+      candidates.find(account =>
+        sameHomeserver(account.homeserverUrl, config.homeserverUrl)
+      )?.userId ?? null
     // In Twake Space, the frame signs in without leaving its page (D39)
     if (isEmbedded()) {
       if (sessionStorage.getItem(SESSION_ENDED_KEY) !== null) {
@@ -669,9 +775,41 @@ async function addAccount(
   credentials: MatrixCredentials,
   current: readonly ReadyAccount[]
 ): Promise<ReadyAccount> {
-  if (current.some(account => account.userId === credentials.userId)) {
+  const refuse = async (reason: string): Promise<never> => {
     await signOutCredentials(credentials).catch(() => undefined)
-    throw new Error('account_already_added')
+    throw new Error(reason)
+  }
+  if (current.some(account => account.userId === credentials.userId)) {
+    return refuse('account_already_added')
+  }
+  // The server answers the user id: one of another server is refused (the
+  // deployment is trusted, and its server name may serve no well-known)
+  if (
+    !sameHomeserver(credentials.homeserverUrl, config.homeserverUrl) &&
+    !(await servesUser(credentials.homeserverUrl, credentials.userId))
+  ) {
+    return refuse('account_mismatch')
+  }
+  const { accounts: stored } = await readPersistentSessions(sessionVault)
+  if (
+    stored.filter(account => account.userId !== credentials.userId).length >=
+    MAX_ACCOUNTS
+  ) {
+    return refuse('too_many_accounts')
+  }
+  // Running in another tab: this tab joins that session, and the device of
+  // this sign-in goes (one device per account in the browser)
+  const running = (await connectSharedSession()?.control.running()) ?? []
+  const live = running.find(other => other.userId === credentials.userId)
+  if (live) {
+    await signOutCredentials(credentials).catch(() => undefined)
+    if (live.homeserverUrl !== credentials.homeserverUrl) {
+      throw new Error('account_mismatch')
+    }
+    const joined = await startAccount(config, live, current)
+    if (joined === 'other-tab') throw new Error('keys_store_unavailable')
+    await saveActiveSession(sessionVault, joined.userId)
+    return joined
   }
   // Kept only once started: an account that cannot start leaves no
   // session, and its new device goes
@@ -702,10 +840,6 @@ export function SessionProvider({
     status: 'loading',
     homeserverUrl: config.homeserverUrl
   })
-
-  useEffect(() => {
-    pageAccounts = readyState(state)?.accounts ?? []
-  }, [state])
 
   useEffect(() => {
     setSessionState = setState
@@ -847,12 +981,22 @@ export function SessionProvider({
         const callback = await signInInPopup(ssoState =>
           buildSsoLoginUrl(
             choices.homeserverUrl,
-            `${window.location.origin}/embed/callback?state=${ssoState}`,
+            `${window.location.origin}${ADD_ACCOUNT_CALLBACK_PATH}?state=${ssoState}`,
             idpId ?? undefined
           )
         )
         const loginToken = readLoginToken(callback)
         if (!loginToken) throw new Error('sign-in-rejected')
+        // The state of the popup went to that server, which may have sent
+        // it on to the SSO of the deployment: a token the deployment issued
+        // is the main account's, never handed to another server
+        if (!sameHomeserver(choices.homeserverUrl, config.homeserverUrl)) {
+          const ours = await claimLoginToken(config.homeserverUrl, loginToken)
+          if (ours) {
+            await signOutCredentials(ours).catch(() => undefined)
+            throw new Error('sign_in_hijacked')
+          }
+        }
         const credentials = await loginWithToken(
           choices.homeserverUrl,
           loginToken,

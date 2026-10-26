@@ -40,8 +40,11 @@ export interface WireOptions {
    * another homeserver never sends them its token; its own ToM serves it.
    */
   isDeployment: boolean
-  /** Whether this account is the last of the browser, at its sign-out. */
-  isLastAccount: () => boolean
+  /**
+   * Whether this account is the last of the deployment in the browser, at
+   * its sign-out: the push subscription of the browser serves them all.
+   */
+  isLastAccount: () => Promise<boolean>
   /**
    * Leaves the call of another account of this browser: one call per
    * device (D131, D373). Called before the media of a call connects.
@@ -167,13 +170,16 @@ export function wireChatApp(
         ? 'both'
         : 'analytics'
       : 'errors',
-    webPush: config.webPush
-      ? {
-          config: config.webPush,
-          subscriber: pushSubscriber,
-          pusher: matrix.pushPusher
-        }
-      : undefined,
+    // The push gateway is the deployment's: another homeserver given the
+    // subscription could push any text in the name of the app
+    webPush:
+      config.webPush && isDeployment
+        ? {
+            config: config.webPush,
+            subscriber: pushSubscriber,
+            pusher: matrix.pushPusher
+          }
+        : undefined,
     assistantQuestions: matrix.assistantQuestions,
     calls: matrix.calls,
     callMedia: oneCallPerDevice(lazyCallMedia(), leaveOtherCalls),
@@ -199,7 +205,7 @@ export function wireChatApp(
     await app.calls.callControls?.leave('pointer')
     // Synapse drops the pusher with the device; the browser stops receiving
     // with the last account
-    if (isLastAccount()) {
+    if (isDeployment && (await isLastAccount())) {
       await pushSubscriber.unsubscribe().catch(() => undefined)
     }
     await matrix.session.signOut()

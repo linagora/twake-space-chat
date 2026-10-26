@@ -1302,6 +1302,7 @@
     "onScreen": "En pantalla",
     "switch": "Abrir",
     "ended": "Su servidor cerró la sesión de %{name}. Añádala de nuevo para usarla.",
+    "addAgain": "Añadirla de nuevo",
     "dialogTitle": "Añadir una cuenta",
     "server": "Servidor o ID de Matrix",
     "serverHelp": "Por ejemplo matrix.org o @alice:matrix.org",
@@ -1327,7 +1328,9 @@
       "rate_limited": "Demasiados intentos. Inténtelo de nuevo en un momento.",
       "generic": "El inicio de sesión falló. Inténtelo de nuevo.",
       "insecure_homeserver": "Este servidor no se alcanza por HTTPS: la contraseña viajaría en claro.",
-      "homeserver_blocked": "Esta instalación de Twake Chat no permite este servidor."
+      "homeserver_blocked": "Esta instalación de Twake Chat no permite este servidor.",
+      "account_mismatch": "Este servidor respondió con una cuenta de otro servidor.",
+      "sign_in_hijacked": "Este inicio de sesión volvió con tu cuenta de Twake, no con una de este servidor: se ha detenido. No añadas este servidor."
     }
   },
   "help": {
