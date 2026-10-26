@@ -6883,7 +6883,7 @@ serves them (D112).
 - **No reports from the page**: it is read only, a post is reported from
   Twake Chat (the other half of D122; Quentin, 2026-10-23).
 
-## Dxxx. Toasts are centred in the main pane, at the size of twake-mui (asked by Clément, 2026-10-26; Notion feedback 2026-10-23 #1; updates D273)
+## D393. Toasts are centred in the main pane, at the size of twake-mui (asked by Clément, 2026-10-26; Notion feedback 2026-10-23 #1; updates D273)
 
 - Tester: « Contact added. » showed centred on the whole window, over the
   composer. Clément: « centrer dans le panneau et faire une taille normale
