@@ -186,16 +186,16 @@ point) are in `DECISION.md`: read it first.
   its `m.room.create` (`Room.isPage`), listed with the discussions, under
   their filter « Broadcasts » with the channels where only moderators post
   (D109). An open one has an address `#slug`. A room has a public web
-  page, served by ToM, only when its history is `world_readable`, it is not
-  encrypted AND its owner turned it on (state `app.twake.chat.public_page`,
-  `{ enabled: true }`, `Room.hasPublicPage`, `setChannelPublicPage`, D178;
-  an open Broadcast is created with it on)
-  (D112, module `public-pages`: `/b/<slug>` or `/b/<room id>`, server-side
-  HTML, read only, `PUBLIC_PAGES_URL`); `usePublicLink` gives its link to
-  the empty broadcast channel, the info and the settings of a Broadcast.
-  ToM escapes every text and serves only the media the page shows.
-  Visitors react and report there without an account (D122); the app adds
-  their counts to the reaction chips (`TomVisitorReactions`).
+  page, served by twake-chat-side-service (D398), only when its history is
+  `world_readable`, anyone may join it, it is not encrypted AND its owner
+  turned it on (state `app.twake.chat.public_page`, `{ enabled: true }`,
+  `Room.hasPublicPage`, `setChannelPublicPage`, D178, D388; an open
+  Broadcast is created with it on). The switch also lists the room in the
+  room directory, and takes it out when turned off (D388). The page is
+  `/b/<slug>` or `/b/<room id>` of `PUBLIC_PAGES_URL`, server-side HTML,
+  read only: visitors neither react nor report; `usePublicLink` gives its
+  link to the empty broadcast channel, the info and the settings of a
+  Broadcast. The e2e stack still serves the pages with ToM.
 - **Voice, polls, status** (DECISION.md D54): a voice message is `m.audio`
   with MSC3245 and its waveform (`adapters/matrix/matrixAttachments.ts`);
   polls are MSC3381, read under both names, sent under the unstable ones
