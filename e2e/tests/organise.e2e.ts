@@ -222,7 +222,7 @@ test('a word closed with a space matches whole, and the chips filter the message
   })
   await fixtures.app.open('/')
 
-  // Part of a word finds it; the word closed by a space does not (Dxxx)
+  // Part of a word finds it; the word closed by a space does not (D392)
   await screen.getByTestId('room-list-search').fill(word)
   await expect(screen.getByTestId('message-row')).toContainText(name, {
     timeout: 10_000

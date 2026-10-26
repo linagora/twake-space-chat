@@ -211,7 +211,7 @@ export function RoomList(): ReactElement {
     ? view
     : 'all'
   const needle = normalizeForSearch(filter.trim())
-  // A word closed with a space matches that whole word only (Dxxx)
+  // A word closed with a space matches that whole word only (D392)
   const isWhole = isClosedQuery(filter)
   // The people of the directory a search finds, under the rooms (D147)
   const contactQuery = filter.trim()

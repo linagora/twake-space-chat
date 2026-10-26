@@ -8,7 +8,7 @@ export function normalizeForSearch(text: string): string {
     .toLowerCase()
 }
 
-/** A query the user closed with a space: its last word is a whole word (Dxxx). */
+/** A query the user closed with a space: its last word is a whole word (D392). */
 export const isClosedQuery = (query: string): boolean => /\s$/.test(query)
 
 /**
