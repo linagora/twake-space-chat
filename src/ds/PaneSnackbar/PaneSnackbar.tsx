@@ -43,7 +43,11 @@ export function PaneSnackbar(props: SnackbarProps): ReactElement {
       anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
       {...props}
       // The twake-mui snackbar is centred by `left: 50%` and a translation
-      sx={centre === null ? undefined : { left: centre }}
+      sx={
+        centre === null
+          ? undefined
+          : { [theme.breakpoints.up('sm')]: { left: centre } }
+      }
     />
   )
 }

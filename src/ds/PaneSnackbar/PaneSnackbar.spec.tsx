@@ -20,8 +20,13 @@ describe('PaneSnackbar', () => {
     main.getBoundingClientRect = () => ({ left: 364, width: 600 }) as DOMRect
     document.body.append(main)
     renderWithTheme(<PaneSnackbar open message="Contact added." />)
-    const root = screen.getByText('Contact added.').closest('.MuiSnackbar-root')
-    expect(getComputedStyle(root ?? document.body).left).toBe('664px')
+    screen.getByText('Contact added.')
+    // jsdom matches no media query: read the rule itself
+    const css = [...document.styleSheets]
+      .flatMap(sheet => [...sheet.cssRules])
+      .map(rule => rule.cssText)
+      .join('')
+    expect(css).toContain('left: 664px')
     main.remove()
   })
 })
