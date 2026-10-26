@@ -786,7 +786,9 @@ and the « calls started from the header buttons of Twake Space » of D8.
 - The restyle of the room list, the header, the bubbles and the composer
   (colours of the theme, D23, then D245) applies as well.
 
-## D30. Calls: Chat's UI on Meet's backend, ToM as the MatrixRTC token service (decided by Clément, 2026-10-06; completes D25)
+## D30. Calls: Chat's UI on Meet's backend, ToM as the MatrixRTC token service (decided by Clément, 2026-10-06; completes D25; updated by D387, 2026-10-22)
+
+> The token service moves from ToM to twake-chat-side-service (D387).
 
 Framing and plan: `docs/research/meet-dans-chat.md`. Option C: Chat keeps
 MatrixRTC and its own call UI; ToM serves `POST /sfu/get` (MSC4195) and,
@@ -3168,7 +3170,11 @@ encryption. The PlantUML diagram stays under it, and stays the reference.
   script is not in the repository, as it needs the kit of the skill.
 - The captions of its steps are in French.
 
-## D160. Meet gives the token of a call to applications only, under its own scope (review of Quentin, applied on Clément's order, 2026-10-12; completes D30)
+## D160. Meet gives the token of a call to applications only, under its own scope (review of Quentin, applied on Clément's order, 2026-10-12; completes D30; updated by D387, 2026-10-22)
+
+> Since D387 the caller is twake-chat-side-service, not ToM: its
+> application, not `tom`, holds the scope and owns the rooms; the fork stays
+> linto-ai/meet, and the token lives 6 h.
 
 The route ToM calls on Meet for the LiveKit token of a call
 (`rooms/{id}/livekit-token/`, F1 of D30) was open to anyone holding
@@ -3476,7 +3482,10 @@ Found by the automated QA (label `ai-driven-qa`), each checked in the code.
 - **Inside Twake Space, the bubble of someone else has a line** (#373,
   completes D158): it is the paper of the page, as its tiles and cards.
 
-## D179. Calls need Meet: ToM signs no token (decided by Clément, 2026-10-13; question 22 of the review of ToM-Server#6; withdraws D-d of D30)
+## D179. Calls need Meet: ToM signs no token (decided by Clément, 2026-10-13; question 22 of the review of ToM-Server#6; withdraws D-d of D30; updated by D387, 2026-10-22)
+
+> Since D387 twake-chat-side-service, not ToM, serves `/sfu/get`; it
+> signs no token either.
 
 Without Meet there is no call. An outage of Meet is temporary and people
 find another way to call; the fallback cost more than it gave: ToM held
@@ -6792,3 +6801,25 @@ their code.
   503 or a 429 again after its `Retry-After`, a 502 once.
 - **The master key Chat checks (D212, D292) is the one the harness
   gives**, no longer one ToM attests; the rule of D212 does not change.
+
+## D387. The call tokens come from twake-chat-side-service (decided by Quentin, 2026-10-22; updates D30, D160, D179)
+
+linagora/ToM-Server#6 is closed without its call token service: ToM keeps
+none of it.
+
+- **The token service is
+  [twake-chat-side-service](https://github.com/linagora/twake-chat-side-service/tree/509807008dea7c499f8ea2391506a6b4613a4d73)**
+  (first named twake-chat-visio-side-service), a dedicated application
+  service, no longer ToM (D30, D179). The contract
+  does not change: `POST /sfu/get` with the OpenID token and the identity
+  `@user:server:device`. `livekit_base_url` in the well-known (D25) names
+  that service; Chat still reads `livekit_service_url` of the spec first.
+- **Meet stays the fork `linto-ai/meet`** (linto-ai/meet#6, proposed
+  upstream as suitenumerique/meet#1796): it mints the LiveKit token for the
+  rooms the application created (`rooms/{id}/livekit-token/`, scope
+  `rooms:livekit_token`), as in D160. The application is now the one of
+  twake-chat-side-service, in place of `tom`, and its rooms are the
+  ones it makes. The token lives 6 h (Quentin, 2026-10-23).
+- **No matrix-js-sdk 45 for now**: its token request moves to the contract
+  of MSC4195 as merged (`member_id`), so Chat stays on `/sfu/get` until a
+  later decision moves it.
