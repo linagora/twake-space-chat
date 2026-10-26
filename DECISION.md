@@ -6639,7 +6639,7 @@ Wherever people are picked (Create page, « Add people » of a new group, « Add
 - Initials of avatars are `aria-hidden`.
 - Closing a thread window focuses its root message; deleting a message
   focuses the next one, else the previous.
-## Dxxx. Create describes each kind; Help opens a menu (decided by Clément, 2026-10-26; QA audit UX-4, UX-5)
+## D379. Create describes each kind; Help opens a menu (decided by Clément, 2026-10-26; QA audit UX-4, UX-5)
 
 - Each entry of the Create page (D187) has a line under its title: a group
   chat (everyone in it writes), a feed (only the creator and the moderators
