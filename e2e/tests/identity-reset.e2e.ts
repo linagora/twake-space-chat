@@ -196,3 +196,29 @@ test('after the reset, the next device unlocks with the key ToM keeps', async fi
   })
   await expect(screen.getByTestId('security-banner')).toHaveCount(0)
 })
+
+test('a reset that is not confirmed leaves the devices verified (#687)', async fixtures => {
+  const { screen, browser } = fixtures
+  // No popup: the proof of identity fails, after the crypto made the keys
+  await browser.addInitScript('window.open = () => null')
+  await signIn(fixtures)
+  await expect(screen.getByTestId('device-unlocked')).toBeAttached({
+    timeout: 90_000
+  })
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-security').click()
+  await screen.getByTestId('identity-reset').click()
+  await screen
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Reset' })
+    .click()
+  await expect(screen.getByTestId('settings-security')).toContainText(
+    'Your identity was not confirmed',
+    { timeout: 60_000 }
+  )
+  await expect(screen.getByTestId('security-banner')).toHaveCount(0)
+  // This device: the account holds the old devices of earlier runs
+  const mine = screen.getByTestId('device').filter({ hasText: 'This device' })
+  await expect(mine).toContainText('Verified')
+  await expect(mine).not.toContainText('Not verified')
+})
