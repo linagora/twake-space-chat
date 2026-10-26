@@ -19,10 +19,13 @@ export interface BotCommand {
   isLastArgumentVariadic: boolean
 }
 
-/** A bot is a member that announces commands, or whose id says so. */
+/**
+ * A bot is a member that announces commands, or whose id says so; `hermes_`
+ * is the id of the demo bot of the e2e stack, also in the unit specs.
+ */
 export const BOT_ID_PATTERN = /^@(bot_|hermes_)/
 
-/** The assistant of a user, as ToM provisions it (D98). */
+/** The assistant of a user, named after them (D27). */
 export const ASSISTANT_ID_PATTERN = /^@bot_/
 
 /** The « /query » just before the caret, at the very start of the text. */
@@ -76,10 +79,10 @@ export function findLocalCommand(text: string): LocalCommand | null {
 
 /**
  * The text as it goes out. Matrix clients keep « / » for their own commands,
- * so bots listen to « ! » (Hermes does): a text that starts with a known
- * command of a bot goes out with « ! », and names the command (MSC4332) so the
- * bot needs no parsing. `/me` and `/shrug` are those of the client, as is
- * a `LocalCommand`, run before; any other « /word » is a mistake, not sent.
+ * so bots listen to « ! »: a text that starts with a known command of a bot
+ * goes out with « ! », and names the command (MSC4332) so the bot needs no
+ * parsing. `/me` and `/shrug` are those of the client, as is a
+ * `LocalCommand`, run before; any other « /word » is a mistake, not sent.
  * « // » sends the text with one « / ».
  */
 export function prepareCommandText(

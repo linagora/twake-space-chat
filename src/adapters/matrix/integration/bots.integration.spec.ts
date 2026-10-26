@@ -19,11 +19,11 @@ async function botIsThere(): Promise<boolean> {
 }
 
 /**
- * The round trip of a bot (DECISION.md D27): invited by a user, Hermes joins,
+ * The round trip of a bot (DECISION.md D27): invited by a user, the demo bot joins,
  * announces its commands (through e2e/scripts/hermes-commands.mjs), the
  * composer offers them, and « !help » gets an answer from the bot.
  */
-describe('a Hermes bot on the real stack', () => {
+describe('the demo bot on the real stack', () => {
   let alice: ChatUser
   let roomId: string
   let hasBot = false

@@ -2,6 +2,7 @@ import { type test } from '@e2e-dev/web'
 import { credentials, expect } from 'e2e'
 
 import { findRoomId } from './rooms'
+import { answerAsAssistant } from './sideService'
 
 export type Fixtures = Parameters<Parameters<typeof test>[1]>[0]
 
@@ -110,17 +111,11 @@ export async function openRoom(
     .click({ timeout: 30_000 })
 }
 
-/** Bob plays the assistant of alice: ToM, answered here, says so (D27). */
-export async function bobIsTheAssistant({ browser }: Fixtures): Promise<void> {
-  await browser.route('http://127.0.0.1:3001/_twake/v1/bots/me', route =>
-    route.fulfill({
-      status: 200,
-      headers: {
-        'access-control-allow-origin': '*',
-        'access-control-allow-headers': 'authorization, content-type',
-        'access-control-allow-methods': 'POST'
-      },
-      json: { userId: '@bob:localhost', deviceId: 'BOB', masterKey: 'none' }
-    })
-  )
+/** Bob plays the assistant of alice: the harness, answered here, says so. */
+export async function bobIsTheAssistant(fixtures: Fixtures): Promise<void> {
+  await answerAsAssistant(fixtures, {
+    userId: '@bob:localhost',
+    deviceId: 'BOB',
+    masterKey: 'none'
+  })
 }
