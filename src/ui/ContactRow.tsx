@@ -12,6 +12,7 @@ import { Highlight } from '@/ds/Highlight/Highlight'
 import { ListRowButton } from '@/ds/ListRow/ListRow'
 import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { Stack } from '@/ds/Stack/Stack'
+import { capitalisedName } from '@/ds/capitalisedName'
 import { rem } from '@/ds/rem'
 
 import { PersonAvatar } from './PersonAvatar'
@@ -65,6 +66,7 @@ export function ContactRow({
           }
           slotProps={{
             primary: {
+              className: capitalisedName(contact.displayName),
               noWrap: true,
               sx: {
                 fontSize: rem(14),

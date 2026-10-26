@@ -59,7 +59,7 @@ import { CallView } from './calls/CallView'
 import { useIsInCall } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
-import { draftKey } from './drafts'
+import { draftKey, keepUnsentAsDraft } from './drafts'
 import { describeTyping, formatShortDate } from './format'
 import {
   archiveQuery,
@@ -279,6 +279,17 @@ export function ChatPane({
     ) : undefined
 
   const lastId = messages.at(-1)?.id ?? ''
+  const messagesRef = useRef(messages)
+  messagesRef.current = messages
+  useEffect(() => {
+    const keep = (): void => {
+      keepUnsentAsDraft(roomId, messagesRef.current)
+    }
+    window.addEventListener('pagehide', keep)
+    return () => {
+      window.removeEventListener('pagehide', keep)
+    }
+  }, [roomId])
   // What a screen reader says: a new last message of someone else, never
   // the room as it opens nor a page of older ones (they come before it)
   const [announcement, setAnnouncement] = useState('')
