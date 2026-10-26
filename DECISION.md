@@ -6732,7 +6732,7 @@ homeserver. On va ouvrir »).
   (D64), so no other page needs to be framed (Quentin, same day).
 - The message of D381 stays for a deployment that narrows the policy.
 
-## D386. The attachment dialog shows a tile for every file, and its caption is centred (Notion feedback 2026-10-23; updates D342)
+## Dxxx. The attachment dialog shows a tile for every file, and its caption is centred (Notion feedback 2026-10-23; updates D342)
 
 « Send 3 files » showed two tiles: the third file, not an image or a video,
 had none. The placeholder « Add caption » sat lower than the icons beside it.
