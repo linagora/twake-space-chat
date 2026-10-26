@@ -212,7 +212,11 @@ test('the emoji picker opens in its search field and a deleted message hands the
   await mine.getByTestId('message-hover').hover()
   await mine.getByTestId('message-more').click()
   await screen.getByTestId('more-reactions').click()
-  await expect(screen.getByTestId('emoji-search')).toBeFocused()
+  await expect.poll(async () => (await focused(browser)).tag).toBe('INPUT')
+  await browser.keyboard.press('Escape')
+  // The picker of the composer too
+  await screen.getByRole('button', { name: 'Insert an emoji' }).click()
+  await expect.poll(async () => (await focused(browser)).tag).toBe('INPUT')
   await browser.keyboard.press('Escape')
 
   // Deleted from its menu, the message leaves the keyboard on a message

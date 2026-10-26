@@ -664,6 +664,14 @@ export function Composer({
                   onClose={() => {
                     setEmojiAnchor(null)
                   }}
+                  slotProps={{
+                    transition: {
+                      // The search field has the keyboard once it has entered
+                      onEntered: (element: HTMLElement) => {
+                        element.querySelector('input')?.focus()
+                      }
+                    }
+                  }}
                 >
                   {emoji.picker(insertEmoji, () => {
                     setEmojiAnchor(null)
