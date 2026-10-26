@@ -11,6 +11,7 @@ afterEach(async ({ browser }) => {
 })
 
 const PHOTO = new URL('../fixtures/photo.png', import.meta.url).pathname
+const NOTES = new URL('../fixtures/notes.txt', import.meta.url).pathname
 
 test('the text typed before attaching a photo becomes its caption, in one message', async fixtures => {
   const { screen } = fixtures
@@ -211,4 +212,40 @@ test('the caption field of the dialog adds a file, sends with its button and clo
   await expect(screen.getByTestId('timeline')).toContainText(caption, {
     timeout: 30_000
   })
+})
+
+test('a file that is not a picture has a tile with its name and size, and the caption is centred', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Caption tiles ${stamp}`, 'Show me')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Caption tiles ${stamp}`)
+
+  await screen.getByTestId('composer-file').setInputFiles([PHOTO, NOTES])
+
+  const dialog = screen.getByTestId('attachment-dialog')
+  await expect(dialog).toContainText('2')
+  await expect(dialog.getByTestId('attachment-image')).toHaveCount(1)
+  const tile = dialog.getByTestId('attachment-file')
+  await expect(tile).toHaveCount(1)
+  await expect(tile).toContainText('notes.txt')
+  await expect(tile).toContainText('22 bytes')
+
+  // The placeholder is centred in the field
+  const centre = await browser.evaluate(() => {
+    const field = document.querySelector(
+      '[data-testid="attachment-dialog"] [data-testid="composer-input"]'
+    )
+    if (!field) return null
+    const placeholder = getComputedStyle(field, '::before')
+    const box = field.getBoundingClientRect()
+    return {
+      top: Number.parseFloat(placeholder.top),
+      bottom: Number.parseFloat(placeholder.bottom),
+      height: box.height,
+      display: placeholder.display,
+      alignItems: placeholder.alignItems
+    }
+  })
+  expect(centre).toMatchObject({ display: 'flex', alignItems: 'center' })
 })
