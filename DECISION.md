@@ -4292,7 +4292,7 @@ tab, would run next to the worker, the session and the keys.
   as an inline image, in an album, in the viewer or in the Media tab;
   `isPreviewable` refuses it too.
 
-## Dxxx — SVG shown as a picture, drawn as a PNG (2026-10-23; updates D213)
+## D389. SVG shown as a picture, drawn as a PNG (2026-10-23; updates D213)
 
 Clément: an `.svg` shown only as a download chip. It is now an `image`
 (`computeAttachmentKind`, `isPreviewable`): the timeline, the viewer and the
