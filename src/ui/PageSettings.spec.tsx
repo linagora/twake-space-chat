@@ -34,6 +34,7 @@ function setup(canEditSettings: boolean): { rooms: InMemoryRoomManagement } {
             id: ROOM,
             isPage: true,
             isWorldReadable: true,
+            isOpenToAll: true,
             hasPublicPage: true
           })
         ]

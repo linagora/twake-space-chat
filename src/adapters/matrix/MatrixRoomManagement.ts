@@ -693,13 +693,23 @@ export class MatrixRoomManagement implements RoomManagement {
     roomId: string,
     enabled: boolean
   ): Promise<Result<RoomManagementError>> {
+    const visibility = enabled ? Visibility.Public : Visibility.Private
+    // The page and the room directory go together (D388). Turned on, the room
+    // is listed first; turned off, the page goes first: a failure halfway
+    // never leaves a page on a room out of the directory
     return attempt(async () => {
+      if (enabled) {
+        await this.#client.setRoomDirectoryVisibility(roomId, visibility)
+      }
       await this.#client.sendStateEvent(
         roomId,
         PUBLIC_PAGE_STATE_TYPE as never,
         { enabled } as never,
         ''
       )
+      if (!enabled) {
+        await this.#client.setRoomDirectoryVisibility(roomId, visibility)
+      }
     })
   }
 

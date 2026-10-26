@@ -207,6 +207,7 @@ describe('the public page of a room (D112)', () => {
     postPowerLevel: 50,
     parentSpaceIds: [],
     isWorldReadable: true,
+    isOpenToAll: true,
     hasPublicPage: true
   }
 
@@ -231,6 +232,11 @@ describe('the public page of a room (D112)', () => {
     expect(publicPagePath({ ...room, kind: 'direct' })).toBeNull()
     expect(publicPagePath({ ...room, isEncrypted: true })).toBeNull()
     expect(publicPagePath({ ...room, isSpace: true })).toBeNull()
+  })
+
+  it('is none for a room on invitation, even one anyone may read (D388)', () => {
+    expect(publicPagePath({ ...room, isOpenToAll: false })).toBeNull()
+    expect(publicPagePath({ ...room, isOpenToAll: undefined })).toBeNull()
   })
 })
 

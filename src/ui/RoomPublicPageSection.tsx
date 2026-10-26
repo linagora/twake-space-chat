@@ -14,9 +14,9 @@ import { useI18n } from './useI18n'
 /**
  * The section of the info of a channel that says whether it has a public web
  * page, and lets its owner turn that on or off (D178). Null for a room the
- * page cannot show: a direct chat, an encrypted room, a space, or one whose
- * history only its members read. The switch shows the wanted state until the
- * room list brings it back.
+ * page cannot show: a direct chat, a room on invitation, an encrypted room, a
+ * space, or one whose history only its members read. The switch shows the
+ * wanted state until the room list brings it back.
  */
 export function usePublicPageSection(roomId: string): PanelSection | null {
   const { t } = useI18n()
