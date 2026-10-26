@@ -2,7 +2,8 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { signIn } from './flows'
+import { openRoom, showRoomInfo, signIn } from './flows'
+import { bobMentionsAlice, bobSays, createRoom } from './rooms'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -148,4 +149,87 @@ test('browser notifications are on by default: the first click asks the permissi
       })
     }
   }
+})
+
+test('a message elsewhere is notified with its author and room, opens it on a click, and « Mentions only » keeps quiet', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  const here = `Here ${stamp}`
+  const elsewhere = `Elsewhere ${stamp}`
+  const hereId = await createRoom(here, 'Hello')
+  const elsewhereId = await createRoom(elsewhere, 'Hello')
+  // No push worker, so `new Notification` is used: a recorder in its place
+  await browser.addInitScript(() => {
+    const shown: { title: string; body?: string; onclick?: () => void }[] = []
+    Object.assign(window, { e2eShown: shown })
+    class Recorded {
+      static readonly permission = 'granted'
+      static requestPermission = (): Promise<string> =>
+        Promise.resolve('granted')
+      onclick?: () => void
+      constructor(
+        readonly title: string,
+        options: NotificationOptions = {}
+      ) {
+        shown.push(Object.assign(this, { body: options.body }))
+      }
+      close(): void {
+        // Nothing to close
+      }
+    }
+    Object.defineProperty(window, 'Notification', { value: Recorded })
+    ServiceWorkerContainer.prototype.getRegistration = () =>
+      Promise.resolve(undefined)
+  })
+  type Shown = { title: string; body?: string; onclick?: () => void }
+  const shownWith = (text: string): Promise<string[]> =>
+    browser.evaluate(
+      t =>
+        (window as unknown as { e2eShown: Shown[] }).e2eShown
+          .filter(n => (n.body ?? '').includes(t))
+          .map(n => n.title),
+      text
+    )
+  await signIn(fixtures)
+  await openRoom(fixtures, here)
+
+  await bobSays(elsewhereId, `news ${stamp}`)
+  await expect
+    .poll(() => shownWith(`news ${stamp}`), { timeout: 30_000 })
+    .toEqual([`bob · ${elsewhere}`])
+
+  // The room on screen is not notified
+  await bobSays(hereId, `on screen ${stamp}`)
+  await expect(
+    screen.getByTestId('message').filter({ hasText: `on screen ${stamp}` })
+  ).toBeVisible({ timeout: 30_000 })
+  expect(await shownWith(`on screen ${stamp}`)).toEqual([])
+
+  // The click opens the room of the notification
+  await browser.evaluate(t => {
+    const shown = (window as unknown as { e2eShown: Shown[] }).e2eShown
+    shown.find(n => (n.body ?? '').includes(t))?.onclick?.()
+  }, `news ${stamp}`)
+  await expect(screen.getByTestId('timeline').first()).toContainText(
+    `news ${stamp}`,
+    { timeout: 30_000 }
+  )
+
+  // « Mentions only »: a plain message arrives without a notification, a
+  // mention with one
+  await showRoomInfo(fixtures)
+  await screen.getByTestId('info-more').click()
+  await screen.getByTestId('level-mentions').click()
+  await openRoom(fixtures, here)
+  await bobSays(elsewhereId, `chatter ${stamp}`)
+  const row = screen.getByTestId('room-row').filter({ hasText: elsewhere })
+  await expect(row.getByTestId('room-preview')).toContainText(
+    `chatter ${stamp}`,
+    { timeout: 30_000 }
+  )
+  await bobMentionsAlice(elsewhereId, `alice, look ${stamp}`)
+  await expect
+    .poll(() => shownWith(`alice, look ${stamp}`), { timeout: 30_000 })
+    .toHaveLength(1)
+  expect(await shownWith(`chatter ${stamp}`)).toEqual([])
 })
