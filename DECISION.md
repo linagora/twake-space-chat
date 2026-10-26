@@ -6607,6 +6607,8 @@ raised the text out of its centre while the code was on). The code card has
 
 ## D373. Several Matrix accounts at once, any homeserver (asked by Clément, 2026-10-23; updates D19, D124; reverses « Not in v1 » of the implementation plan)
 
+Updated by D395: an added server never gets a token of the deployment.
+
 - Twake Chat holds up to 5 Matrix accounts at once, on one homeserver or
   several, each signed in by the login its homeserver offers (`/login`
   flows of the spec: SSO with the providers of the server, password when
@@ -6932,7 +6934,7 @@ had none. The placeholder « Add caption » sat lower than the icons beside it.
 
 « Fold to the corner » no longer moves the `<video>` of the message into a fixed box: it hands the video (source, time, playing) to one player mounted above the screens (`ds/VideoPreview/MiniPlayer`, in `FramedShell`), which carries on from the same second. The message shows its normal tile again, paused. The player stays across scrolling, rooms and threads until its close button is pressed; a second folded video replaces it. Above the composer, at the bottom right, as before.
 
-## Dxxx. An added server never gets a token of the deployment (asked by Clément, 2026-10-26; security audit of D373)
+## D395. An added server never gets a token of the deployment (asked by Clément, 2026-10-26; security audit of D373)
 
 The audit of multi-account
 (`docs/research/security-audit-multi-account-2026-10-26.md`) found that a
