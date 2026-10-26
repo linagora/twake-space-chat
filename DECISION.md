@@ -6882,7 +6882,7 @@ serves them (D112).
   D122): the chip « N visitors » of Chat and `TomVisitorReactions` go.
 - **No reports from the page**: it is read only, a post is reported from
   Twake Chat (the other half of D122; Quentin, 2026-10-23).
-## Dxxx. The attachment dialog shows a tile for every file, and its caption is centred (Notion feedback 2026-10-23; updates D342)
+## D390. The attachment dialog shows a tile for every file, and its caption is centred (Notion feedback 2026-10-23; updates D342)
 
 « Send 3 files » showed two tiles: the third file, not an image or a video,
 had none. The placeholder « Add caption » sat lower than the icons beside it.
