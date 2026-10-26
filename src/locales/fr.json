@@ -1191,6 +1191,7 @@
     "admins": "Admins du groupe (%{count})",
     "owner": "Propriétaire",
     "admin": "Admin",
+    "makeAdminTitle": "Nommer %{name} admin ?",
     "moderator": "Modérateur",
     "member": "Membre",
     "readOnly": "Lecture seule",

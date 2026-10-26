@@ -1191,6 +1191,7 @@
     "admins": "Admins of the group (%{count})",
     "owner": "Owner",
     "admin": "Admin",
+    "makeAdminTitle": "Сделать %{name} админом?",
     "moderator": "Moderator",
     "member": "Member",
     "readOnly": "Read only",

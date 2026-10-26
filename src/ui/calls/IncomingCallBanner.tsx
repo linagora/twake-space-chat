@@ -252,7 +252,7 @@ export function IncomingCallBanner({
         const result = await controls.join(
           roomId,
           joinChoice(true),
-          true,
+          ringingRoom?.kind === 'direct',
           'pointer'
         )
         if (result.ok) {

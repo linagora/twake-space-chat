@@ -1191,6 +1191,7 @@
     "admins": "Admins of the group (%{count})",
     "owner": "Owner",
     "admin": "Admin",
+    "makeAdminTitle": "Đặt %{name} làm quản trị viên?",
     "moderator": "Moderator",
     "member": "Member",
     "readOnly": "Read only",
