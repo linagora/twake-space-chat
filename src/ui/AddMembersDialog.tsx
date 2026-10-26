@@ -20,7 +20,7 @@ import { PeopleSelect, type PickedPeople } from './PeopleSelect'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { membersQuery } from './queries'
-import { useContactChoices } from './useContactChoices'
+import { useContactChoices, useRecentPeople } from './useContactChoices'
 import { useI18n } from './useI18n'
 
 /**
@@ -96,6 +96,9 @@ export function AddMembersDialog({
     }
   }
   const candidates = people.filter(person => !memberIds.has(person.userId))
+  const recent = useRecentPeople().filter(
+    person => !memberIds.has(person.userId)
+  )
 
   const invite = async (): Promise<void> => {
     setIsInviting(true)
@@ -142,6 +145,7 @@ export function AddMembersDialog({
       <DialogContent dividers>
         <PeopleSelect
           people={candidates}
+          recent={recent}
           query={query}
           onQueryChange={setQuery}
           picked={checked}

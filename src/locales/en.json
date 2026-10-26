@@ -466,7 +466,8 @@
     "publicGroupHelp": "Anyone on this server can find and join the group.",
     "publicShort": "Public",
     "selectedCount": "Selected users: %{count}",
-    "deselectAll": "Deselect all"
+    "deselectAll": "Deselect all",
+    "removePicked": "Remove %{name}"
   },
   "people": {
     "none": "Nobody found"
@@ -1045,7 +1046,8 @@
     "idInvalid": "Enter an ID like @name:server.",
     "save": "Add",
     "addFailed": "The contact could not be added.",
-    "added": "Contact added."
+    "added": "Contact added.",
+    "talkedTo": "People you talk to"
   },
   "gif": {
     "title": "GIFs",

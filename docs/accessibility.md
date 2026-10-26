@@ -58,6 +58,7 @@ audit by an independent auditor gives the compliance rate the law asks for.
   closes on Escape (WCAG 1.4.13). A button drawn as an icon is
   `ds/IconAction`, never an `IconButton` with a native `title`.
 - Dialogs keep the focus inside and give it back on closing (MUI).
+- In the people picker, the cross of a picked person is named « Remove <name> »; picking or removing a person puts the focus back in the search field.
 - Seven languages; the page language follows the browser.
 
 ## Known gaps

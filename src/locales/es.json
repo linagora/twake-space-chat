@@ -466,7 +466,8 @@
     "publicGroupHelp": "Cualquier persona de este servidor puede encontrar el grupo y unirse.",
     "publicShort": "Público",
     "selectedCount": "Usuarios seleccionados: %{count}",
-    "deselectAll": "Deseleccionar todo"
+    "deselectAll": "Deseleccionar todo",
+    "removePicked": "Quitar a %{name}"
   },
   "people": {
     "none": "Nadie encontrado"
@@ -1045,7 +1046,8 @@
     "idInvalid": "Introduce un ID como @nombre:servidor.",
     "save": "Añadir",
     "addFailed": "No se pudo añadir el contacto.",
-    "added": "Contacto añadido."
+    "added": "Contacto añadido.",
+    "talkedTo": "Personas con las que hablas"
   },
   "gif": {
     "title": "GIF",

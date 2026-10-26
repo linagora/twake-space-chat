@@ -27,15 +27,8 @@ import { InviteDialog } from './InviteDialog'
 import { NewContactDialog } from './NewContactDialog'
 import { useChatApp } from './chatAppContext'
 import { addressBookQuery, sentInvitationsQuery } from './queries'
+import { useContactChoices } from './useContactChoices'
 import { useI18n } from './useI18n'
-
-const matches = (contact: Contact, needle: string): boolean =>
-  [contact.displayName, contact.userId, ...contact.emails]
-    .join(' ')
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .includes(needle)
 
 /**
  * The contacts of the user, as in the Flutter Twake Chat: the address book
@@ -45,7 +38,7 @@ const matches = (contact: Contact, needle: string): boolean =>
  */
 export function ContactsList(): ReactElement {
   const { t } = useI18n()
-  const { app, accountKey, userId } = useChatApp()
+  const { app, accountKey } = useChatApp()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [query, setQuery] = useState('')
@@ -123,10 +116,8 @@ export function ContactsList(): ReactElement {
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
-  // Never the user: a conversation with oneself does not open
-  const shown = contacts.filter(
-    contact => contact.userId !== userId && matches(contact, needle)
-  )
+  // The address book, then the directory from 2 letters, as the Create page
+  const shown = useContactChoices(query)
   const canInvite =
     invitation !== null &&
     app.contacts.inviteContact !== null &&
