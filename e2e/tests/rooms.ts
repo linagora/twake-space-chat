@@ -1657,33 +1657,6 @@ export async function bobEdits(
   })
 }
 
-/** Bob answers a message, quoting it (`m.in_reply_to`). */
-export async function bobReplies(
-  roomId: string,
-  eventId: string,
-  text: string
-): Promise<string> {
-  return bobSends(roomId, 'm.room.message', {
-    msgtype: 'm.text',
-    body: text,
-    'm.relates_to': { 'm.in_reply_to': { event_id: eventId } }
-  })
-}
-
-/** Bob deletes his message. */
-export async function bobRedacts(
-  roomId: string,
-  eventId: string
-): Promise<void> {
-  sequence += 1
-  await call(
-    'PUT',
-    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/redact/${encodeURIComponent(eventId)}/e2e${String(Date.now())}${String(sequence)}`,
-    await login('bob'),
-    {}
-  )
-}
-
 /**
  * How many room keys of the room the key backup of alice holds: what a new
  * device of hers downloads to read the history.

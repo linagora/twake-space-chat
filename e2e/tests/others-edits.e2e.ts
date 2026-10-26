@@ -6,7 +6,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
-import { bobEdits, bobRedacts, bobReplies, bobSays, createRoom } from './rooms'
+import { bobEdits, bobDeletes, bobReplies, bobSays, createRoom } from './rooms'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -45,7 +45,7 @@ test('the edit, the reply and the deletion of someone else show at once, in the 
   })
 
   // The deletion: a notice in its place, the text nowhere on the page
-  await bobRedacts(roomId, eventId)
+  await bobDeletes(roomId, eventId)
   await expect(screen.getByTestId('notice-deleted')).toContainText(
     'Message deleted',
     { timeout: 30_000 }
