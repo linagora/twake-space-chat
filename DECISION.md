@@ -6932,15 +6932,21 @@ had none. The placeholder « Add caption » sat lower than the icons beside it.
 
 « Fold to the corner » no longer moves the `<video>` of the message into a fixed box: it hands the video (source, time, playing) to one player mounted above the screens (`ds/VideoPreview/MiniPlayer`, in `FramedShell`), which carries on from the same second. The message shows its normal tile again, paused. The player stays across scrolling, rooms and threads until its close button is pressed; a second folded video replaces it. Above the composer, at the bottom right, as before.
 
-## Dxxx. The assistant never writes first; all the assistants of dev were removed (asked by Clément, 2026-10-26; updates D153)
+## Dxxx. The assistant never writes first, its card stays above the messages; all the assistants of dev were removed (asked by Clément, 2026-10-26; updates D153)
 
 The greeting the harness sent as the owner first opened the room of their
 assistant was its first message: the room was no longer empty, so the card of
 D153 (« Your assistant is ready » and its five first requests) never showed.
-The harness no longer greets the owner, whether ToM provisions the assistant or
-the owner creates it (twake-harness, `feat/no-owner-greeting`): the room stays
-empty until the owner writes, and the card shows. The commands of MSC4332 are
-state, not a message: they stay.
+The harness is to greet the owner no
+more, whether the assistant is provisioned or created (twake-harness, branch
+`feat/no-owner-greeting`, not opened yet: its tests wait on the greeting). The
+commands of MSC4332 are state, not a message: they stay.
+
+The card no longer goes with the first message, in the room of the assistant
+of the user only (`assistant.isRoom`, never another bot): it stays at the top
+of the conversation, its messages under it (`EmptyConversation isInline`),
+so its first requests remain a press away. Every other empty card still goes
+with the first message.
 
 On the same day, the 14 live assistants of the dev platform were deleted by the
 harness's own deletion (`assistants.remove`, as `/delete`): each `@bot_…` left

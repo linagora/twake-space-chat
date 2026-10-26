@@ -17,10 +17,13 @@ const PROMPTS = ['agenda', 'mails', 'files', 'tasks', 'access'] as const
  */
 export function AssistantOnboarding({
   roomId,
-  onClick
+  onClick,
+  isInline = false
 }: {
   roomId: string
   onClick: () => void
+  /** Above the messages of a conversation that has some. */
+  isInline?: boolean
 }): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
@@ -39,6 +42,7 @@ export function AssistantOnboarding({
       hint={t('assistant.onboarding.hint')}
       description={t('assistant.onboarding.description')}
       onClick={onClick}
+      isInline={isInline}
       action={
         <PromptButtons
           label={t('assistant.onboarding.promptsLabel')}

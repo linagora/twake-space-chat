@@ -10,7 +10,7 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-test('the first opening of the assistant shows what it does, and sends a first request', async fixtures => {
+test('the assistant shows what it does, sends a first request, and keeps its card above the messages', async fixtures => {
   const { screen, browser } = fixtures
   // A new user plays the assistant of alice: its conversation is new, empty
   const { roomId, strangerId } = await aliceDirectRoomWithStranger()
@@ -40,5 +40,8 @@ test('the first opening of the assistant shows what it does, and sends a first r
     'What can you access?',
     { timeout: 30_000 }
   )
-  await expect(card).toHaveCount(0)
+  // The card stays at the top, the message under it
+  await expect(card).toBeVisible()
+  await expect(prompts.getByRole('button')).toHaveCount(5)
+  await expectNoAxeViolations(browser)
 })
