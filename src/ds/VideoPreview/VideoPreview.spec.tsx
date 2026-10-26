@@ -3,6 +3,7 @@ import { act, fireEvent, screen } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
 
+import { MiniPlayer } from './MiniPlayer'
 import { VideoPreview } from './VideoPreview'
 
 const isShown = (el: HTMLElement): boolean =>
@@ -29,15 +30,42 @@ describe('VideoPreview', () => {
     const poster = screen.getByTestId('video-poster')
     expect(isShown(poster)).toBe(false)
 
-    fireEvent.click(screen.getByTestId('video-compact'))
-    expect(isShown(poster)).toBe(true)
     fireEvent.click(screen.getByTestId('video-expand'))
-    fireEvent.click(screen.getByTestId('video-back'))
+    expect(isShown(poster)).toBe(true)
     fireEvent.click(screen.getByTestId('video-back'))
 
     expect(screen.getByTestId('video-box').dataset.size).toBe('inline')
     expect(document.querySelector('video')).toBe(video)
     expect(isShown(poster)).toBe(false)
+  })
+
+  it('hands the video to the corner player, which outlives the message', () => {
+    const { unmount } = renderWithTheme(
+      <>
+        <MiniPlayer />
+        <VideoPreview
+          src="blob:clip"
+          width={320}
+          height={180}
+          label="Video clip.mp4"
+          durationLabel="0:13"
+          labels={{
+            compact: 'Compact',
+            expand: 'Expand',
+            fullscreen: 'Full screen',
+            back: 'Back'
+          }}
+        />
+      </>
+    )
+    fireEvent.click(screen.getByTestId('video-compact'))
+    expect(screen.getByTestId('video-mini')).toBeTruthy()
+    expect(screen.getByTestId('video-box').dataset.size).toBe('inline')
+    unmount()
+    renderWithTheme(<MiniPlayer />)
+    expect(screen.getByTestId('video-mini')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('video-back'))
+    expect(screen.queryByTestId('video-mini')).toBeNull()
   })
 
   it('shimmers until the first frame is there', () => {

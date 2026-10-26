@@ -33,6 +33,7 @@ import { AppBar } from '@/ds/AppBar/AppBar'
 import { BottomNav } from '@/ds/BottomNav/BottomNav'
 import { ChatShell, type ChatShellProps } from '@/ds/ChatShell/ChatShell'
 import { Stack } from '@/ds/Stack/Stack'
+import { MiniPlayer } from '@/ds/VideoPreview/MiniPlayer'
 
 import { AccountMenuItems, SignOutAllItem } from './AccountsSettings'
 import { AddAccountDialog } from './AddAccountDialog'
@@ -156,6 +157,8 @@ export function FramedShell(
       <FeedbackButton />
       {/* The first visit asks how the app should look (D261) */}
       <PersonalizeDialog />
+      {/* The corner player of a video outlives its message and room (D386) */}
+      <MiniPlayer />
       <ChatShell
         {...props}
         banner={

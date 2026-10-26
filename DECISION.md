@@ -6731,3 +6731,7 @@ homeserver. On va ouvrir »).
   which only Twake Space may frame. The bar of the platform is in Chat
   (D64), so no other page needs to be framed (Quentin, same day).
 - The message of D381 stays for a deployment that narrows the policy.
+
+## D386. The folded video stays in the corner while the chat scrolls or changes (Notion feedback 2026-10-23, #3; updates D300, D341)
+
+« Fold to the corner » no longer moves the `<video>` of the message into a fixed box: it hands the video (source, time, playing) to one player mounted above the screens (`ds/VideoPreview/MiniPlayer`, in `FramedShell`), which carries on from the same second. The message shows its normal tile again, paused. The player stays across scrolling, rooms and threads until its close button is pressed; a second folded video replaces it. Above the composer, at the bottom right, as before.
