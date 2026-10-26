@@ -199,7 +199,14 @@ describe('readMessages', () => {
           origin_server_ts: 1,
           content: {},
           unsigned: {
-            redacted_because: { type: 'm.room.redaction', sender: PIERRE }
+            redacted_because: {
+              event_id: '$redaction',
+              type: 'm.room.redaction',
+              sender: PIERRE,
+              content: {},
+              origin_server_ts: 1,
+              unsigned: {}
+            }
           }
         }),
         new MatrixEvent({
@@ -312,7 +319,14 @@ describe('readMessages', () => {
           EventType.RoomMessage,
           {},
           {
-            redacted_because: { type: 'm.room.redaction', sender: PIERRE }
+            redacted_because: {
+              event_id: '$redaction',
+              type: 'm.room.redaction',
+              sender: PIERRE,
+              content: {},
+              origin_server_ts: 1,
+              unsigned: {}
+            }
           }
         ),
         event('$poll', 'org.matrix.msc3381.poll.start', { body: 'Lunch?' }),
