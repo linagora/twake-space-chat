@@ -40,7 +40,9 @@ describe('ContactsList', () => {
     fireEvent.change(screen.getByTestId('contacts-search'), {
       target: { value: 'zz' }
     })
-    expect(await screen.findByText('No contact matches.')).toBeTruthy()
+    // Shown, and said in the live region (A10Y-6)
+    expect(await screen.findAllByText('No contact matches.')).toHaveLength(2)
     expect(screen.queryByText('No contacts yet.')).toBeNull()
+    expect(screen.getByRole('status').textContent).toBe('No contact matches.')
   })
 })

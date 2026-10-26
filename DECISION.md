@@ -6589,3 +6589,16 @@ raised the text out of its centre while the code was on). The code card has
   thief of one gives the other back.
 - Inside Twake Space, the frame shows the account of the configured
   homeserver alone (D39).
+
+## Dxxx. Filters show they scroll; calm call buttons; searches announce their count (decided by Clément, 2026-10-26; QA audit UX-8, UX-10, A10Y-6)
+
+- A row of filter chips that overflows fades at the edge that hides chips and
+  shows an arrow button there (« More filters », « Previous filters »,
+  `ds/FilterChips`); the chosen chip is scrolled into view. Nothing shows
+  when all chips fit.
+- Before a call nobody is in, the notice about encryption is an info notice
+  (not red) and the buttons read « Start a call » and « Start encrypted »;
+  joining a call going on is unchanged.
+- The room list search, the people search and the Activity search and chips
+  say their result in a polite status (« N conversations found », « N people
+  found », the items shown, or the empty text).

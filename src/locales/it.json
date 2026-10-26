@@ -10,7 +10,9 @@
     "close": "Chiudi",
     "send": "Invia",
     "you": "Tu",
-    "back": "Indietro"
+    "back": "Indietro",
+    "moreFilters": "Altri filtri",
+    "previousFilters": "Filtri precedenti"
   },
   "login": {
     "title": "Benvenuto in Twake Chat",
@@ -88,6 +90,7 @@
     "viewBroadcasts": "Diffusione",
     "emptyView": "Qui non c'è niente.",
     "emptySearch": "Nessuna conversazione trovata.",
+    "found": "%{smart_count} conversazione trovata |||| %{smart_count} conversazioni trovate",
     "draft": "Bozza: %{text}",
     "orderChoice": {
       "sections": "Raggruppa per tipo, con titoli",
@@ -706,6 +709,7 @@
       "saved": "Niente di salvato."
     },
     "noMatch": "Nessun risultato.",
+    "found": "%{smart_count} elemento mostrato |||| %{smart_count} elementi mostrati",
     "action": {
       "mention": "ti ha menzionato",
       "reaction": "ha reagito con %{emoji} al tuo messaggio",
@@ -839,7 +843,7 @@
     "joinTitle": "Partecipa alla chiamata",
     "followsChoice": "La chiamata resta come l’ha scelta chi l’ha avviata: cifrata o no.",
     "encryptedHint": "Cifrare la chiamata disattiva trascrizione, sottotitoli e registrazione: solo le persone della chiamata la vedono e la sentono.",
-    "encrypt": "Cifra la chiamata",
+    "encrypt": "Avvia cifrata",
     "ongoing": "Chiamata in corso, %{smart_count} persona |||| Chiamata in corso, %{smart_count} persone",
     "controls": "Comandi della chiamata"
   },
@@ -1018,6 +1022,7 @@
     "search": "Cerca un contatto",
     "none": "Ancora nessun contatto.",
     "noMatch": "Nessun contatto corrisponde.",
+    "found": "%{smart_count} persona trovata |||| %{smart_count} persone trovate",
     "pick": "Scegli un contatto per scrivergli.",
     "invite": "Invita %{contact}",
     "invited": "Invito inviato.",
