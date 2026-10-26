@@ -55,6 +55,7 @@ export function accountErrorKey(error: unknown): string {
     'homeserver_not_found',
     'homeserver_invalid',
     'insecure_homeserver',
+    'homeserver_blocked',
     'no_supported_login',
     'account_already_added',
     'too_many_accounts',

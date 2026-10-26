@@ -1191,6 +1191,7 @@
     "admins": "Admins du groupe (%{count})",
     "owner": "Propriétaire",
     "admin": "Admin",
+    "makeAdminTitle": "Nommer %{name} admin ?",
     "moderator": "Modérateur",
     "member": "Membre",
     "readOnly": "Lecture seule",
@@ -1322,7 +1323,8 @@
       "M_USER_DEACTIVATED": "Ce compte est désactivé.",
       "rate_limited": "Trop de tentatives. Réessayez dans un instant.",
       "generic": "La connexion a échoué. Réessayez.",
-      "insecure_homeserver": "Ce serveur n'est pas joint en HTTPS : le mot de passe passerait en clair."
+      "insecure_homeserver": "Ce serveur n'est pas joint en HTTPS : le mot de passe passerait en clair.",
+      "homeserver_blocked": "Cette installation de Twake Chat n'autorise pas ce serveur."
     }
   },
   "help": {

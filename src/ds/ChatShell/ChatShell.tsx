@@ -159,7 +159,14 @@ export function ChatShell({
 
   return (
     <Box
-      sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}
+      sx={{
+        height: '100%',
+        boxSizing: 'border-box',
+        // Under the consent bar while it is up (ConsentBar)
+        paddingBottom: 'var(--consent-bar-space, 0px)',
+        display: 'flex',
+        flexDirection: 'column'
+      }}
       onKeyDown={(event: KeyboardEvent) => {
         if (event.key !== 'F6') return
         event.preventDefault()

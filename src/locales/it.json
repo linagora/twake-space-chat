@@ -1191,6 +1191,7 @@
     "admins": "Admins of the group (%{count})",
     "owner": "Owner",
     "admin": "Admin",
+    "makeAdminTitle": "Rendere %{name} admin?",
     "moderator": "Moderator",
     "member": "Member",
     "readOnly": "Read only",
@@ -1322,7 +1323,8 @@
       "M_USER_DEACTIVATED": "Questo account è disattivato.",
       "rate_limited": "Troppi tentativi. Riprova tra poco.",
       "generic": "L'accesso non è riuscito. Riprova.",
-      "insecure_homeserver": "Questo server non è raggiunto via HTTPS: la password viaggerebbe in chiaro."
+      "insecure_homeserver": "Questo server non è raggiunto via HTTPS: la password viaggerebbe in chiaro.",
+      "homeserver_blocked": "Questa installazione di Twake Chat non consente questo server."
     }
   },
   "help": {

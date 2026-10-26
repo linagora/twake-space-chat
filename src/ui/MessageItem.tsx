@@ -46,6 +46,7 @@ import { AudioPlayer } from '@/ds/AudioPlayer/AudioPlayer'
 import { AvatarStack } from '@/ds/AvatarStack/AvatarStack'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
+import { toPlainText } from '@/ds/InlineMarkdown/parseInlineMarkdown'
 import { MessageBubble } from '@/ds/MessageBubble/MessageBubble'
 import {
   MessageToolbar,
@@ -521,7 +522,14 @@ function MessageItemView({
     quote: replyTo
       ? t('chat.quotedMessage', {
           name: replyTo.senderName ?? '',
-          text: shortQuote(replyTo.text || t('chat.quoteUnavailable'))
+          text: shortQuote(
+            replyTo.text ||
+              t(
+                replyTo.isDeleted
+                  ? 'chat.notice.deleted'
+                  : 'chat.quoteUnavailable'
+              )
+          )
         })
       : null
   })
@@ -603,7 +611,13 @@ function MessageItemView({
         replyTo
           ? {
               author: replyTo.senderName ?? '',
-              text: replyTo.text || t('chat.quoteUnavailable'),
+              text:
+                replyTo.text ||
+                t(
+                  replyTo.isDeleted
+                    ? 'chat.notice.deleted'
+                    : 'chat.quoteUnavailable'
+                ),
               // Goes to the message answered, loading older history if needed
               onClick: () => {
                 setSearchParams(params => {
@@ -920,8 +934,9 @@ function MessageItemView({
         <ThreadCard
           data-testid="thread-card"
           title={
-            (message.isCallThreadRoot ? shown.text : thread.title) ||
-            t('chat.thread')
+            (message.isCallThreadRoot
+              ? shown.text
+              : toPlainText(thread.title)) || t('chat.thread')
           }
           countLabel={t('chat.messageCount', {
             smart_count: thread.replyCount

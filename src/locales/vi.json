@@ -1191,6 +1191,7 @@
     "admins": "Admins of the group (%{count})",
     "owner": "Owner",
     "admin": "Admin",
+    "makeAdminTitle": "Đặt %{name} làm quản trị viên?",
     "moderator": "Moderator",
     "member": "Member",
     "readOnly": "Read only",
@@ -1322,7 +1323,8 @@
       "M_USER_DEACTIVATED": "Tài khoản này đã bị vô hiệu hóa.",
       "rate_limited": "Quá nhiều lần thử. Hãy thử lại sau giây lát.",
       "generic": "Đăng nhập thất bại. Hãy thử lại.",
-      "insecure_homeserver": "Máy chủ này không dùng HTTPS: mật khẩu sẽ gửi đi không mã hóa."
+      "insecure_homeserver": "Máy chủ này không dùng HTTPS: mật khẩu sẽ gửi đi không mã hóa.",
+      "homeserver_blocked": "Bản cài đặt Twake Chat này không cho phép máy chủ này."
     }
   },
   "help": {

@@ -56,6 +56,16 @@ describe('buildActivity', () => {
     ])
   })
 
+  it("drops a followed thread whose last reply is the user's own", () => {
+    const own = { ...thread('$own', 5, true), lastOwnReplyAt: 5 }
+    const activity = buildActivity(
+      [],
+      [{ roomId: '!a', roomName: 'A', thread: own }]
+    )
+
+    expect(activity.threads).toEqual([])
+  })
+
   it('puts the newest reactions first', () => {
     const reaction = (key: string, reactedAt: number): ActivityReaction => ({
       roomId: '!a',
