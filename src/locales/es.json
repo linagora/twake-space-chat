@@ -472,7 +472,13 @@
     "publicShort": "Público",
     "selectedCount": "Usuarios seleccionados: %{count}",
     "deselectAll": "Deseleccionar todo",
-    "removePicked": "Quitar a %{name}"
+    "removePicked": "Quitar a %{name}",
+    "desc": {
+      "group": "Todos sus miembros pueden escribir.",
+      "feed": "Solo usted y los moderadores publican.",
+      "space": "Reúne a personas y varios canales.",
+      "page": "Publicaciones para seguidores, con una página web pública opcional."
+    }
   },
   "people": {
     "none": "Nadie encontrado"
@@ -1318,5 +1324,16 @@
       "generic": "El inicio de sesión falló. Inténtelo de nuevo.",
       "insecure_homeserver": "Este servidor no se alcanza por HTTPS: la contraseña viajaría en claro."
     }
+  },
+  "help": {
+    "shortcuts": "Atajos de teclado",
+    "search": "Buscar conversaciones y mensajes",
+    "regionNext": "Ir a la siguiente zona de la pantalla",
+    "regionPrevious": "Ir a la zona anterior",
+    "send": "Enviar el mensaje",
+    "newline": "Nueva línea en el mensaje",
+    "editLast": "Editar su último mensaje (cuadro de mensaje vacío)",
+    "escape": "Cerrar una ventana o salir de la selección",
+    "modKey": "Ctrl o ⌘"
   }
 }

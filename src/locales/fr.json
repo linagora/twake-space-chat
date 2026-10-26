@@ -472,7 +472,13 @@
     "publicShort": "Public",
     "selectedCount": "Utilisateurs sélectionnés : %{count}",
     "deselectAll": "Tout désélectionner",
-    "removePicked": "Retirer %{name}"
+    "removePicked": "Retirer %{name}",
+    "desc": {
+      "group": "Tous ses membres peuvent écrire.",
+      "feed": "Seuls vous et les modérateurs publient.",
+      "space": "Réunit des personnes et plusieurs salons.",
+      "page": "Publications pour des abonnés, avec une page web publique facultative."
+    }
   },
   "people": {
     "none": "Personne trouvé"
@@ -1318,5 +1324,16 @@
       "generic": "La connexion a échoué. Réessayez.",
       "insecure_homeserver": "Ce serveur n'est pas joint en HTTPS : le mot de passe passerait en clair."
     }
+  },
+  "help": {
+    "shortcuts": "Raccourcis clavier",
+    "search": "Rechercher des conversations et des messages",
+    "regionNext": "Aller à la zone suivante de l'écran",
+    "regionPrevious": "Aller à la zone précédente",
+    "send": "Envoyer le message",
+    "newline": "Nouvelle ligne dans le message",
+    "editLast": "Modifier votre dernier message (zone de message vide)",
+    "escape": "Fermer une fenêtre ou quitter la sélection",
+    "modKey": "Ctrl ou ⌘"
   }
 }

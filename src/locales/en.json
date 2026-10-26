@@ -472,7 +472,13 @@
     "publicShort": "Public",
     "selectedCount": "Selected users: %{count}",
     "deselectAll": "Deselect all",
-    "removePicked": "Remove %{name}"
+    "removePicked": "Remove %{name}",
+    "desc": {
+      "group": "Everyone in it can write.",
+      "feed": "Only you and the moderators post.",
+      "space": "Brings people and several channels together.",
+      "page": "Posts for followers, with an optional public web page."
+    }
   },
   "people": {
     "none": "Nobody found"
@@ -1318,5 +1324,16 @@
       "generic": "The sign-in failed. Try again.",
       "insecure_homeserver": "This server is not reached through HTTPS: its password would go in the clear."
     }
+  },
+  "help": {
+    "shortcuts": "Keyboard shortcuts",
+    "search": "Search conversations and messages",
+    "regionNext": "Move to the next area of the screen",
+    "regionPrevious": "Move to the previous area",
+    "send": "Send the message",
+    "newline": "New line in the message",
+    "editLast": "Edit your last message (empty message box)",
+    "escape": "Close a window or leave the selection",
+    "modKey": "Ctrl or ⌘"
   }
 }

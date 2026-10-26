@@ -472,7 +472,13 @@
     "publicShort": "Công khai",
     "selectedCount": "Người dùng đã chọn: %{count}",
     "deselectAll": "Bỏ chọn tất cả",
-    "removePicked": "Bỏ %{name}"
+    "removePicked": "Bỏ %{name}",
+    "desc": {
+      "group": "Mọi thành viên đều có thể viết.",
+      "feed": "Chỉ bạn và người kiểm duyệt đăng bài.",
+      "space": "Tập hợp mọi người và nhiều kênh.",
+      "page": "Bài đăng cho người theo dõi, kèm trang web công khai tùy chọn."
+    }
   },
   "people": {
     "none": "Không tìm thấy ai"
@@ -1318,5 +1324,16 @@
       "generic": "Đăng nhập thất bại. Hãy thử lại.",
       "insecure_homeserver": "Máy chủ này không dùng HTTPS: mật khẩu sẽ gửi đi không mã hóa."
     }
+  },
+  "help": {
+    "shortcuts": "Phím tắt",
+    "search": "Tìm cuộc trò chuyện và tin nhắn",
+    "regionNext": "Chuyển đến vùng tiếp theo của màn hình",
+    "regionPrevious": "Quay lại vùng trước",
+    "send": "Gửi tin nhắn",
+    "newline": "Xuống dòng trong tin nhắn",
+    "editLast": "Sửa tin nhắn cuối của bạn (ô tin nhắn trống)",
+    "escape": "Đóng cửa sổ hoặc thoát chế độ chọn",
+    "modKey": "Ctrl hoặc ⌘"
   }
 }

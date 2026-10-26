@@ -200,6 +200,12 @@ export type UiActionEvent =
   | { name: 'contact_shared'; method: 'share' | 'copy'; input: InputMethod }
   | { name: 'message_copied'; roomId: string; input: InputMethod }
   | { name: 'help_opened'; input: InputMethod }
+  | { name: 'help_menu_opened'; input: InputMethod }
+  | {
+      name: 'shortcuts_opened'
+      source: 'help_menu' | 'quick_search'
+      input: InputMethod
+    }
   | { name: 'account_added'; method: 'sso' | 'password'; input: InputMethod }
   | { name: 'account_switched'; input: InputMethod }
   | {
