@@ -1604,6 +1604,13 @@ test('a user searches a conversation with filters', async fixtures => {
     .poll(async () => (await fixtures.browser.url()).includes('event='))
     .toBe(true)
 
+  // New words: the list of the former ones goes at once (#694)
+  await panel.getByTestId('room-search').fill('COFFEEE')
+  await expect(panel.getByTestId('search-results')).toHaveCount(0)
+  await panel.getByTestId('room-search').fill('COFFEE')
+  await panel.getByTestId('room-search').press('Enter')
+  await expect(panel.getByTestId('search-results')).toBeVisible()
+
   // The advanced search is hidden for now
   await expect(panel.getByTestId('search-advanced')).toHaveCount(0)
   // No match: the empty state, and the message found before is not highlighted

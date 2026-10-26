@@ -189,6 +189,11 @@ test('a built-in filter is a folder: moved, renamed, deleted, added back; All st
       .getByTestId('folder-row-open')
       .click()
     await expect(screen.getByTestId('folder-rule')).toBeVisible()
+    // A built-in folder is edited, not created (#697)
+    await expect(
+      screen.getByRole('heading', { name: 'Edit folder' })
+    ).toBeVisible()
+    await expect(screen.getByTestId('folder-save')).toHaveText('Save')
     await expect(screen.getByTestId('folder-types')).toHaveCount(0)
     await screen.getByTestId('folder-name').fill('Stars')
     await screen.getByTestId('folder-save').click()
