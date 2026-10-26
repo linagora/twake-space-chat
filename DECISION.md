@@ -6932,15 +6932,14 @@ had none. The placeholder « Add caption » sat lower than the icons beside it.
 
 « Fold to the corner » no longer moves the `<video>` of the message into a fixed box: it hands the video (source, time, playing) to one player mounted above the screens (`ds/VideoPreview/MiniPlayer`, in `FramedShell`), which carries on from the same second. The message shows its normal tile again, paused. The player stays across scrolling, rooms and threads until its close button is pressed; a second folded video replaces it. Above the composer, at the bottom right, as before.
 
-## Dxxx. The assistant never writes first, its card stays above the messages; all the assistants of dev were removed (asked by Clément, 2026-10-26; updates D153)
+## Dxxx. The card of the assistant stays above its messages; all the assistants of dev were removed (asked by Clément, 2026-10-26; updates D153)
 
-The greeting the harness sent as the owner first opened the room of their
-assistant was its first message: the room was no longer empty, so the card of
-D153 (« Your assistant is ready » and its five first requests) never showed.
-The harness is to greet the owner no
-more, whether the assistant is provisioned or created (twake-harness, branch
-`feat/no-owner-greeting`, not opened yet: its tests wait on the greeting). The
-commands of MSC4332 are state, not a message: they stay.
+The harness greets the owner as they first open the room of their assistant:
+that first message ended the empty room, so the card of D153 (« Your
+assistant is ready » and its five first requests) never showed. Clément also
+asked that the assistant never write first; that change belongs to the harness
+(branch `feat/no-owner-greeting` of twake-harness, not opened: its tests wait
+on the greeting) and is not done. Until then the greeting still goes out.
 
 The card no longer goes with the first message, in the room of the assistant
 of the user only (`assistant.isRoom`, never another bot): it stays at the top
