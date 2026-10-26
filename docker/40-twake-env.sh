@@ -30,7 +30,7 @@ dsn_origin() {
   origin "$(printf '%s' "$1" | sed -E 's#^(https?://)[^@/]*@#\1#')"
 }
 
-# connect-src: every https/wss origin (DNNN, reverses the closed list of
+# connect-src: every https/wss origin (D385, reverses the closed list of
 # D210): an account may be on any homeserver (D373), and each homeserver
 # names its own services (ToM, LiveKit, Meet). The tokens still go only to
 # https services (isServiceUrl, D210). The homeserver, analytics,

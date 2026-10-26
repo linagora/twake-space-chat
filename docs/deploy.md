@@ -49,7 +49,7 @@ Content-Security-Policy. All are optional.
 | `SENTRY_FEEDBACK_ENABLED` | off | `true` shows the « Feedback » button (form with screenshot) in the standalone shell, never on `/embed/`. The button is draggable and snaps to the left or right edge; each browser keeps its own position (`localStorage`), and the menu key or `Shift+F10` moves it without a pointer. Needs `SENTRY_DSN` and a Sentry 24.4.2 or later |
 | `ASSISTANT_CREATOR_USER_ID` | none | Matrix id of the creator of the platform (`@name:server`). The newest yes/no question it marks in a room (`app.twake.assistant.question`) gets « Oui » / « Non » buttons, as those of the assistant of the user (ToM's `bots/me`) do. Without it, only the questions of the assistant get buttons |
 | `CSP_FRAME_SRC` | none | Inside Twake Space (D39): the origins the hidden frame of the sign-in goes through besides the homeserver and `SSO_URL`, space separated: the identity provider Synapse sends the user to, and the `public_baseurl` of Synapse when it differs from `HOMESERVER_URL` |
-| `CSP_CONNECT_SRC` | none | `http:` origins the browser may call besides the homeserver, analytics and proxy, space separated (dev); every `https:`/`wss:` origin is already allowed (DNNN) |
+| `CSP_CONNECT_SRC` | none | `http:` origins the browser may call besides the homeserver, analytics and proxy, space separated (dev); every `https:`/`wss:` origin is already allowed (D385) |
 
 ### `config.json`
 
@@ -73,7 +73,7 @@ environment, then `config.json`, then the defaults above.
   provider, so that the CSP of `/embed/` lets the hidden frame reach it.
 - **CORS**: Synapse allows any origin by default.
 - **Content-Security-Policy**: `connect-src` allows every `https:` and
-  `wss:` origin, since an account may be on any homeserver (DNNN), plus the
+  `wss:` origin, since an account may be on any homeserver (D385), plus the
   `http:` origins of the homeserver, `ANALYTICS_URL`, `TWAKE_PROXY_URL` and
   `CSP_CONNECT_SRC` (dev). Only `/embed/` may be framed, by Twake Space.
   The app also ignores a service of the well-known, or `ANALYTICS_URL`,

@@ -6715,3 +6715,19 @@ them from the state events of the main timeline already loaded, and
   per space with unread messages (what `reportBadges` carried, which is still
   sent) and a `favourite` entry per Matrix space, 1 when its `m.favourite`
   tag is set, else 0. It is sent again when a count or a tag changes.
+
+## D385. The CSP lets the page reach any https homeserver (decided by Quentin, asked by Clément, 2026-10-26; reverses the closed connect-src of D210; follows D373, D381)
+
+An account may be on any homeserver (D373), so a list of homeservers fixed by
+the deployment does not hold (Quentin: « On va pas avoir une liste en dur de
+homeserver. On va ouvrir »).
+
+- `docker/40-twake-env.sh`: `connect-src` is `'self' https: wss:`, plus the
+  `http:` origins of the homeserver, `ANALYTICS_URL`, `TWAKE_PROXY_URL`,
+  Sentry and `CSP_CONNECT_SRC` (dev). The entrypoint no longer reads the
+  well-known at start.
+- Tokens still go only to `https:` services (`isServiceUrl`, D210).
+- Framing is unchanged: `frame-ancestors 'none'` everywhere but `/embed/`,
+  which only Twake Space may frame. The bar of the platform is in Chat
+  (D64), so no other page needs to be framed (Quentin, same day).
+- The message of D381 stays for a deployment that narrows the policy.
