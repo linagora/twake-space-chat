@@ -99,7 +99,7 @@ test('the Create page and its button follow twake-mui: primary light icons of 48
   await signIn(fixtures)
   await screen.getByTestId('create-room').click()
   await expect(screen.getByTestId('create-hub')).toBeVisible()
-  // Each kind says what it is (D375)
+  // Each kind says what it is (Dxxx)
   await expect(screen.getByTestId('create-feed')).toContainText(
     'Only you and the moderators post.'
   )
