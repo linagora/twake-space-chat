@@ -16,6 +16,7 @@ import {
   readRoomState,
   registerStranger
 } from './rooms'
+import { answerAsAssistant } from './sideService'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
@@ -27,19 +28,13 @@ const REQUEST = 'app.twake.chat.assistant_request'
 
 test('the assistant of alice comes into her encrypted conversation with bob only once he accepts', async fixtures => {
   const { screen, browser } = fixtures
-  // A new user plays the assistant of alice: ToM, answered here, says so
+  // A new user plays the assistant of alice: the harness, answered here, says so
   const { strangerId, stranger } = await registerStranger('bot_stranger')
-  await browser.route('http://127.0.0.1:3001/_twake/v1/bots/me', route =>
-    route.fulfill({
-      status: 200,
-      headers: {
-        'access-control-allow-origin': '*',
-        'access-control-allow-headers': 'authorization, content-type',
-        'access-control-allow-methods': 'GET, POST'
-      },
-      json: { userId: strangerId, deviceId: 'ASSISTANT', masterKey: 'none' }
-    })
-  )
+  await answerAsAssistant(fixtures, {
+    userId: strangerId,
+    deviceId: 'ASSISTANT',
+    masterKey: 'none'
+  })
   const stamp = String(Date.now())
   const secret = await createDirectRoom('hi')
   const channel = await createRoom(`Channel ${stamp}`, 'hi')
@@ -182,21 +177,11 @@ test('in an encrypted channel, the assistant of alice comes in only once every o
   const { screen, browser } = fixtures
   const assistant = await registerStranger()
   const carol = await registerStranger()
-  await browser.route('http://127.0.0.1:3001/_twake/v1/bots/me', route =>
-    route.fulfill({
-      status: 200,
-      headers: {
-        'access-control-allow-origin': '*',
-        'access-control-allow-headers': 'authorization, content-type',
-        'access-control-allow-methods': 'GET, POST'
-      },
-      json: {
-        userId: assistant.strangerId,
-        deviceId: 'ASSISTANT',
-        masterKey: 'none'
-      }
-    })
-  )
+  await answerAsAssistant(fixtures, {
+    userId: assistant.strangerId,
+    deviceId: 'ASSISTANT',
+    masterKey: 'none'
+  })
   const channel = await createEncryptedChannel(
     `Secret channel ${String(Date.now())}`,
     { userId: carol.strangerId, token: carol.stranger }
@@ -295,17 +280,11 @@ test('where only the assistant of bob reads, a band offers alice to invite hers 
   const { screen, browser } = fixtures
   const ofAlice = await registerStranger('bot_ofalice')
   const ofBob = await registerStranger('bot_ofbob')
-  await browser.route('http://127.0.0.1:3001/_twake/v1/bots/me', route =>
-    route.fulfill({
-      status: 200,
-      headers: {
-        'access-control-allow-origin': '*',
-        'access-control-allow-headers': 'authorization, content-type',
-        'access-control-allow-methods': 'GET, POST'
-      },
-      json: { userId: ofAlice.strangerId, deviceId: 'A', masterKey: 'none' }
-    })
-  )
+  await answerAsAssistant(fixtures, {
+    userId: ofAlice.strangerId,
+    deviceId: 'A',
+    masterKey: 'none'
+  })
   const secret = await createDirectRoom('hi')
   // Bob asked, alice let it in: it reads, hers is not there
   await putRoomState(await login('bob'), secret, REQUEST, '@bob:localhost', {
@@ -365,17 +344,11 @@ test('a request to bring an assistant in is unread on the row of bob until he an
 test('the notices of a conversation share one bar, the most urgent first, paged by arrows (D356)', async fixtures => {
   const { screen, browser } = fixtures
   const ofAlice = await registerStranger('bot_ofalice')
-  await browser.route('http://127.0.0.1:3001/_twake/v1/bots/me', route =>
-    route.fulfill({
-      status: 200,
-      headers: {
-        'access-control-allow-origin': '*',
-        'access-control-allow-headers': 'authorization, content-type',
-        'access-control-allow-methods': 'GET, POST'
-      },
-      json: { userId: ofAlice.strangerId, deviceId: 'A', masterKey: 'none' }
-    })
-  )
+  await answerAsAssistant(fixtures, {
+    userId: ofAlice.strangerId,
+    deviceId: 'A',
+    masterKey: 'none'
+  })
   // Someone outside her contacts refuses her assistant: two notices
   const { roomId, strangerId, stranger } = await aliceDirectRoomWithStranger()
   await putRoomState(

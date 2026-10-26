@@ -1,12 +1,5 @@
 import { type GifFile, type GifPage } from '@/domain/gif'
 
-/** The answer of `POST /_matrix/client/v3/user/{userId}/openid/request_token`. */
-export interface OpenIdToken {
-  access_token: string
-  expires_in: number
-  matrix_server_name: string
-}
-
 /**
  * GIFs, served by twake-common-proxy which calls Klipy (DECISION.md D63): the
  * browser never calls Klipy. Absent when the app has no proxy.

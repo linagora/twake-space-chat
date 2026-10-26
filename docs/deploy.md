@@ -47,7 +47,7 @@ Content-Security-Policy. All are optional.
 | `SENTRY_DSN` | none | DSN of the Sentry project of Chat (`twake-chat`, ADR 011 of Twake Space, D40). Without it, no Sentry. Errors are reported only once the user has accepted the consent bar, which is shown for a DSN even without an analytics endpoint. Its origin (without the public key) is added to `connect-src` |
 | `SENTRY_ENVIRONMENT` | `production` | Environment tag of the Sentry events |
 | `SENTRY_FEEDBACK_ENABLED` | off | `true` shows the « Feedback » button (form with screenshot) in the standalone shell, never on `/embed/`. The button is draggable and snaps to the left or right edge; each browser keeps its own position (`localStorage`), and the menu key or `Shift+F10` moves it without a pointer. Needs `SENTRY_DSN` and a Sentry 24.4.2 or later |
-| `ASSISTANT_CREATOR_USER_ID` | none | Matrix id of the creator of the platform (`@name:server`). The newest yes/no question it marks in a room (`app.twake.assistant.question`) gets « Oui » / « Non » buttons, as those of the assistant of the user (ToM's `bots/me`) do. Without it, only the questions of the assistant get buttons |
+| `ASSISTANT_CREATOR_USER_ID` | none | Matrix id of the creator of the platform (`@name:server`). The newest yes/no question it marks in a room (`app.twake.assistant.question`) gets « Oui » / « Non » buttons, as those of the assistant of the user (served by twake-harness) do. Without it, only the questions of the assistant get buttons |
 | `CSP_FRAME_SRC` | none | Inside Twake Space (D39): the origins the hidden frame of the sign-in goes through besides the homeserver and `SSO_URL`, space separated: the identity provider Synapse sends the user to, and the `public_baseurl` of Synapse when it differs from `HOMESERVER_URL` |
 | `CSP_CONNECT_SRC` | none | `http:` origins the browser may call besides the homeserver, analytics and proxy, space separated (dev); every `https:`/`wss:` origin is already allowed (D385) |
 
@@ -99,8 +99,13 @@ request blocked by the CSP fails the test that made it.
   tab signs in again through the SSO.
 - No recovery words flow beyond ToM (D14).
 - Bots (D27): the image offers the commands bots announce in a room; the
-  bots themselves (Hermes profiles) run elsewhere, with a Matrix account on
-  the homeserver, and announce their commands (MSC4332) through a publisher
-  like `e2e/scripts/hermes-commands.mjs`. No bot creation flow yet.
+  bots themselves run elsewhere, with a Matrix account on the homeserver,
+  and announce their commands (MSC4332). The assistant of each user is
+  provisioned by twake-harness, through twake-chat-side-service, which
+  relays to it: Chat calls the side service with a Matrix OpenID token at
+  `app.twake.chat.assistants.base_url` of the `/.well-known/matrix/client` of
+  the homeserver; without that key, no assistant feature shows. The side
+  service and its configuration:
+  [its deploy notes](https://github.com/linagora/twake-chat-side-service/blob/cfd3e61f45af1fa42a691c64c8ffe2fcf81d213a/docs/deploy.md#assistants).
 
 The calls on a Kubernetes dev environment (ToM for the calls, LiveKit, Meet): `docs/deploy-calls.md`.

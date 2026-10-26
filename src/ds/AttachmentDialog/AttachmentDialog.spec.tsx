@@ -48,4 +48,32 @@ describe('AttachmentDialog', () => {
       'Screen Recording.mov1.8 KB'
     )
   })
+
+  it('shows a tile with the name and size of any other file', () => {
+    renderWithTheme(
+      <AttachmentDialog
+        title="Send 2 files"
+        previews={[
+          video,
+          {
+            src: 'notes.txt',
+            kind: 'file',
+            name: 'notes.txt',
+            sizeLabel: '22 B'
+          }
+        ]}
+        placeholder="Add caption"
+        attachLabel="Attach"
+        sendLabel="Send"
+        closeLabel="Close"
+        onSend={jest.fn()}
+        onAttach={jest.fn()}
+        onCancel={jest.fn()}
+      />
+    )
+
+    expect(screen.getByTestId('attachment-file').textContent).toBe(
+      'notes.txt22 B'
+    )
+  })
 })

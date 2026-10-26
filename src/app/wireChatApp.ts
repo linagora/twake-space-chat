@@ -1,3 +1,4 @@
+import { OpenIdFetch } from '@/adapters/OpenIdFetch'
 import { HttpAnalytics } from '@/adapters/analytics/HttpAnalytics'
 import { TwakeScribe } from '@/adapters/assistant/TwakeScribe'
 import { BrowserNotifier } from '@/adapters/browser/BrowserNotifier'
@@ -12,8 +13,8 @@ import { type MatrixCredentials } from '@/adapters/matrix/matrixLogin'
 import { MeetActions } from '@/adapters/meet/MeetActions'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { TwakeProxyGifs } from '@/adapters/proxy/TwakeProxyGifs'
-import { TomAssistantSuggestions } from '@/adapters/tom/TomAssistantSuggestions'
-import { TomBotProvisioning } from '@/adapters/tom/TomBotProvisioning'
+import { SideServiceAssistantSuggestions } from '@/adapters/sideService/SideServiceAssistantSuggestions'
+import { SideServiceBotProvisioning } from '@/adapters/sideService/SideServiceBotProvisioning'
 import { TomContactsVisibility } from '@/adapters/tom/TomContactsVisibility'
 import { TomDirectory } from '@/adapters/tom/TomDirectory'
 import { TomRecoveryVault } from '@/adapters/tom/TomRecoveryVault'
@@ -82,6 +83,13 @@ export function wireChatApp(
   const analyticsUrl =
     (isDeployment ? config.analyticsUrl : null) ??
     (tomUrl ? `${tomUrl}/_twake/v1/analytics` : null)
+  // An OpenID token, never the access token: the side service is another
+  // service. Its instance is its own, never shared with the GIF proxy: a
+  // token of the side service goes nowhere else
+  const assistantsUrl = services.assistantsUrl
+  const sideServiceOpenId = new OpenIdFetch(() =>
+    matrix.session.getOpenIdToken()
+  )
   const pushSubscriber = new BrowserPushSubscriber()
   const app = createChatApp({
     chatRepository: matrix.chatRepository,
@@ -105,12 +113,12 @@ export function wireChatApp(
     directory: tomUrl
       ? new TomDirectory(tomUrl, getAuthorizationHeader)
       : undefined,
-    botProvisioning: tomUrl
-      ? new TomBotProvisioning(tomUrl, getAuthorizationHeader)
+    botProvisioning: assistantsUrl
+      ? new SideServiceBotProvisioning(assistantsUrl, sideServiceOpenId)
       : undefined,
     suggestionsUserId: services.suggestionsUserId,
-    assistantSuggestions: tomUrl
-      ? new TomAssistantSuggestions(tomUrl, getAuthorizationHeader)
+    assistantSuggestions: assistantsUrl
+      ? new SideServiceAssistantSuggestions(assistantsUrl, sideServiceOpenId)
       : undefined,
     // An OpenID token, never the access token: the proxy is another service
     gifs:
