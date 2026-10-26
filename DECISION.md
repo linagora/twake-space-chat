@@ -6688,3 +6688,11 @@ them from the state events of the main timeline already loaded, and
   the fetch failed: on a failure, the check waits 250 ms for it.
 - The policy itself is unchanged. Whether it should let the page reach any
   homeserver, as Element Web does, is a question put to Quentin, still open.
+## D382. An unsent text comes back as the draft after a reload (decided by Clément, 2026-10-26; issue #685)
+
+- A message left « Not sent » lives only in the memory of the client: a reload
+  loses it. When the page is left, the text of the failed messages of the open
+  room is put in the draft of that room (D16, tab storage), unless the user
+  already wrote another draft there.
+- It is never sent again by itself: the user sends or drops the draft.
+- Only text: a failed upload is not kept.
