@@ -23,12 +23,27 @@ const app = createChatApp({
   analytics: new InMemoryAnalytics()
 })
 
+const ann = {
+  userId: '@ann:x',
+  displayName: 'Ann',
+  firstName: null,
+  lastName: null,
+  emails: [],
+  phones: [],
+  avatarUrl: null
+}
+
 const renderSections = (query: string, client = new QueryClient()): void => {
   renderWithTheme(
     <I18nProvider lang="en">
       <QueryClientProvider client={client}>
         <ChatAppProvider value={{ app, accountKey: 'a', userId: '@me:x' }}>
-          <ContactSections contacts={[]} query={query} rowProps={() => ({})} />
+          <ContactSections
+            contacts={[]}
+            recent={[ann]}
+            query={query}
+            rowProps={() => ({})}
+          />
         </ChatAppProvider>
       </QueryClientProvider>
     </I18nProvider>
@@ -53,5 +68,15 @@ describe('ContactSections', () => {
 
     renderSections('zz')
     expect(screen.getByText('No contact matches.')).toBeTruthy()
+  })
+
+  it('offers « People you talk to » before any search only', () => {
+    renderSections('')
+    expect(screen.getByText('People you talk to')).toBeTruthy()
+    expect(screen.getByText('Ann')).toBeTruthy()
+    document.body.innerHTML = ''
+
+    renderSections('a')
+    expect(screen.queryByText('People you talk to')).toBeNull()
   })
 })
