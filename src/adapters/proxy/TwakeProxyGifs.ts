@@ -1,11 +1,11 @@
+import { OpenIdFetch } from '@/adapters/OpenIdFetch'
 import { REQUEST_TIMEOUT_MS, retryAfterMs, wait } from '@/adapters/http'
-import { type Gifs, type OpenIdToken } from '@/application/ports/Gifs'
+import { type Gifs } from '@/application/ports/Gifs'
+import { type OpenIdToken } from '@/application/ports/OpenId'
 import { type Gif, type GifPage } from '@/domain/gif'
 import { isRecord } from '@/domain/json'
 
 const PAGE_SIZE = 24
-// A new token a minute before the homeserver says this one expires
-const TOKEN_MARGIN_MS = 60_000
 // The proxy does not expose Retry-After to the browser (CORS): a short wait
 const RETRY_AFTER_MS = 2_000
 const MAX_RETRY_AFTER_MS = 10_000
@@ -19,12 +19,11 @@ const MAX_RETRY_AFTER_MS = 10_000
  */
 export class TwakeProxyGifs implements Gifs {
   readonly #baseUrl: string
-  readonly #requestOpenIdToken: () => Promise<OpenIdToken>
-  #token: { promise: Promise<OpenIdToken>; expiresAt: number } | null = null
+  readonly #openId: OpenIdFetch
 
   constructor(baseUrl: string, requestOpenIdToken: () => Promise<OpenIdToken>) {
     this.#baseUrl = baseUrl.replace(/\/+$/, '')
-    this.#requestOpenIdToken = requestOpenIdToken
+    this.#openId = new OpenIdFetch(requestOpenIdToken)
   }
 
   async searchPlaceholder(): Promise<string | null> {
@@ -80,47 +79,14 @@ export class TwakeProxyGifs implements Gifs {
     }
   }
 
-  /** The token, asked once and kept until it is about to expire. */
-  #openIdToken(): Promise<OpenIdToken> {
-    if (this.#token && Date.now() < this.#token.expiresAt)
-      return this.#token.promise
-    const entry = {
-      promise: this.#requestOpenIdToken(),
-      expiresAt: Number.POSITIVE_INFINITY
-    }
-    this.#token = entry
-    entry.promise = entry.promise
-      .then(token => {
-        entry.expiresAt = Date.now() + token.expires_in * 1000 - TOKEN_MARGIN_MS
-        return token
-      })
-      .catch((error: unknown) => {
-        if (this.#token === entry) this.#token = null
-        throw error
-      })
-    return entry.promise
-  }
-
   /**
    * The JSON body, null on any failure (the picker says to try later; the
-   * session is never touched). Tried a second time on a 401, with a new
-   * token, and on a 429, after a wait.
+   * session is never touched). Tried a second time on a 429, after a wait.
    */
   async #get(path: string): Promise<unknown> {
     for (const isRetry of [false, true]) {
       try {
-        const token = await this.#openIdToken()
-        const response = await fetch(`${this.#baseUrl}${path}`, {
-          headers: {
-            authorization: `Bearer ${token.access_token}`,
-            'x-matrix-server-name': token.matrix_server_name
-          },
-          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
-        })
-        if (!isRetry && response.status === 401) {
-          this.#token = null
-          continue
-        }
+        const response = await this.#openId.fetch(`${this.#baseUrl}${path}`)
         if (!isRetry && response.status === 429) {
           await wait(
             Math.min(

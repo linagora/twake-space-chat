@@ -4,10 +4,51 @@ import {
   blobSafeMimeType,
   isPlayableAudio,
   isPreviewable,
+  isSvg,
+  svgCanvasSize,
   type Attachment
 } from '@/domain/attachment'
 
 import { useChatApp } from './chatAppContext'
+
+const SVG_TIMEOUT_MS = 5000
+
+/**
+ * A PNG URL drawn from an SVG. The SVG only ever lives in an <img>, where no
+ * script runs, and its blob URL is revoked at once: what the page keeps (and
+ * what « open image in a new tab » reaches) is a raster, never the SVG.
+ */
+async function svgToPngUrl(data: Uint8Array): Promise<string | null> {
+  const svgUrl = URL.createObjectURL(
+    new Blob([new Uint8Array(data)], { type: 'image/svg+xml' })
+  )
+  try {
+    const image = new Image()
+    image.src = svgUrl
+    // A file that never loads falls back to the file chip (null)
+    await Promise.race([
+      image.decode(),
+      new Promise<never>((_resolve, reject) =>
+        setTimeout(() => {
+          reject(new Error('svg timeout'))
+        }, SVG_TIMEOUT_MS)
+      )
+    ])
+    const size = svgCanvasSize(image.naturalWidth, image.naturalHeight)
+    const canvas = document.createElement('canvas')
+    canvas.width = size.width
+    canvas.height = size.height
+    canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height)
+    const png = await new Promise<Blob | null>(resolve => {
+      canvas.toBlob(resolve, 'image/png')
+    })
+    return png ? URL.createObjectURL(png) : null
+  } catch {
+    return null
+  } finally {
+    URL.revokeObjectURL(svgUrl)
+  }
+}
 
 /**
  * The image of a message as a URL an <img> can show, decrypted in an
@@ -41,6 +82,9 @@ export function useAttachmentPreview(
         roomId,
         messageId
       )
+      if (result.ok && attachment && isSvg(attachment.mimeType)) {
+        return svgToPngUrl(result.data)
+      }
       return result.ok
         ? URL.createObjectURL(
             new Blob([new Uint8Array(result.data)], {

@@ -1,4 +1,4 @@
-import { type OpenIdToken } from '@/application/ports/Gifs'
+import { type OpenIdToken } from '@/application/ports/OpenId'
 import { answer } from '@/test/http'
 
 import { parseGifPage, TwakeProxyGifs } from './TwakeProxyGifs'

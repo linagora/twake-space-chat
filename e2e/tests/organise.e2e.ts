@@ -210,6 +210,36 @@ test('the room list search finds a message and opens it with its words marked', 
   await expect(found.getByTestId('highlight')).toHaveText(word)
 })
 
+test('a word closed with a space matches whole, and the chips filter the messages found', async fixtures => {
+  const { screen } = fixtures
+  const name = `Whole word ${String(Date.now())}`
+  const word = `okapicode${String(Date.now())}`
+  await createRoom(name, `the ${word}s live here`)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await expect(screen.getByTestId('timeline')).toContainText(word, {
+    timeout: 30_000
+  })
+  await fixtures.app.open('/')
+
+  // Part of a word finds it; the word closed by a space does not (D392)
+  await screen.getByTestId('room-list-search').fill(word)
+  await expect(screen.getByTestId('message-row')).toContainText(name, {
+    timeout: 10_000
+  })
+  await screen.getByTestId('room-list-search').fill(`${word} `)
+  await expect(screen.getByTestId('message-row')).toHaveCount(0, {
+    timeout: 10_000
+  })
+  // A chip that cannot hold the room hides its messages too
+  await screen.getByTestId('room-list-search').fill(word)
+  await expect(screen.getByTestId('message-row')).toBeVisible({
+    timeout: 10_000
+  })
+  await screen.getByTestId('room-view-directs').click()
+  await expect(screen.getByTestId('message-row')).toHaveCount(0)
+})
+
 test('the search of the room list groups its results in titled sections', async fixtures => {
   const { screen } = fixtures
   const name = `Sectioned ${String(Date.now())}`

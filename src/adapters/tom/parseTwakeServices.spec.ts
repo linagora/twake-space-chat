@@ -32,6 +32,7 @@ describe('parseTwakeServices', () => {
       federatedIdentityServiceUrls: ['https://fed.twake.app'],
       liveKitUrl: 'https://meet.twake.app',
       meet: null,
+      assistantsUrl: null,
       invitationsEnabled: true,
       profileUpdatesAllowed: false,
       bansEnabled: false,
@@ -62,7 +63,10 @@ describe('parseTwakeServices', () => {
       'org.matrix.msc4143.rtc_foci': [
         { livekit_base_url: 'http://meet.evil.org', type: 'livekit' }
       ],
-      'app.twake.chat': { meet: { base_url: 'http://meet.evil.org' } }
+      'app.twake.chat': {
+        meet: { base_url: 'http://meet.evil.org' },
+        assistants: { base_url: 'http://side.evil.org' }
+      }
     })
     expect(services.tomServerUrl).toBe(null)
     expect(services.identityServerUrl).toBe('http://127.0.0.1:3001')
@@ -71,6 +75,7 @@ describe('parseTwakeServices', () => {
     ])
     expect(services.liveKitUrl).toBe(null)
     expect(services.meet).toBe(null)
+    expect(services.assistantsUrl).toBe(null)
   })
 
   it('reads Meet and what it is switched on for (D30)', () => {
@@ -92,6 +97,17 @@ describe('parseTwakeServices', () => {
     ).toBe(null)
   })
 
+  it('reads the base URL of the assistants, without trailing slash', () => {
+    expect(
+      parseTwakeServices({
+        'app.twake.chat': { assistants: { base_url: 'https://side.a.org/' } }
+      }).assistantsUrl
+    ).toBe('https://side.a.org')
+    expect(
+      parseTwakeServices({ 'app.twake.chat': { assistants: {} } }).assistantsUrl
+    ).toBe(null)
+  })
+
   it('has no ToM, no calls and no federation for a plain homeserver', () => {
     expect(
       parseTwakeServices({ 'm.homeserver': { base_url: 'https://m.org' } })
@@ -102,6 +118,7 @@ describe('parseTwakeServices', () => {
       federatedIdentityServiceUrls: [],
       liveKitUrl: null,
       meet: null,
+      assistantsUrl: null,
       invitationsEnabled: false,
       profileUpdatesAllowed: true,
       bansEnabled: false,

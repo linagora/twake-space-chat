@@ -1,10 +1,10 @@
 // Local design system: files about to be sent, shown before they go, with a
 // caption to write under them in the round field of the room composer.
 // A video shows its first frame, or its name and size when the browser
-// cannot read it. Candidate for twake-ui.
+// cannot read it; any other file shows a tile with its name and size. Candidate for twake-ui.
 import { useId, useState, type ReactElement } from 'react'
 
-import { Cross, Icon } from '@linagora/twake-icons'
+import { Cross, File, Icon } from '@linagora/twake-icons'
 import {
   Box,
   Dialog,
@@ -25,8 +25,8 @@ import { PlayArrow, Videocam } from '../icons'
 /** An image or a video about to be sent, from an object URL of the file. */
 export interface AttachmentPreview {
   src: string
-  kind: 'image' | 'video'
-  /** Shown in place of a video the browser cannot read. */
+  kind: 'image' | 'video' | 'file'
+  /** Shown in place of a video the browser cannot read, and for any file. */
   name: string
   /** « 2.4 MB ». */
   sizeLabel: string
@@ -100,8 +100,12 @@ export function AttachmentDialog({
               mb: 2
             }}
           >
-            {previews.map(preview => (
-              <Preview key={preview.src} preview={preview} isThumbnail />
+            {previews.map((preview, index) => (
+              <Preview
+                key={`${String(index)}-${preview.src}`}
+                preview={preview}
+                isThumbnail
+              />
             ))}
           </Box>
         ) : previews[0] ? (
@@ -143,7 +147,7 @@ function Preview({
         objectFit: 'contain',
         mx: 'auto'
       } as const)
-  if (isUnreadable) {
+  if (isUnreadable || preview.kind === 'file') {
     return (
       <Box
         data-testid="attachment-file"
@@ -166,11 +170,15 @@ function Preview({
             : {})
         }}
       >
-        <Box
-          component={Videocam}
-          aria-hidden
-          sx={{ flex: 'none', width: 24, fill: 'currentColor' }}
-        />
+        {preview.kind === 'file' ? (
+          <Icon icon={File} size={24} />
+        ) : (
+          <Box
+            component={Videocam}
+            aria-hidden
+            sx={{ flex: 'none', width: 24, fill: 'currentColor' }}
+          />
+        )}
         <Box sx={{ minWidth: 0, maxWidth: '100%' }}>
           <Typography variant="body2" noWrap>
             {preview.name}

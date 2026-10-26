@@ -110,3 +110,43 @@ test('the row menu mutes and pins, the cross closes the selection', async fixtur
   await screen.getByTestId('bulk-done').click()
   await expect(screen.getByTestId('room-selection-bar')).toHaveCount(0)
 })
+
+test('the bar offers Unmute once every ticked room is muted, Mute otherwise', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const first = `Mute A ${stamp}`
+  const second = `Mute B ${stamp}`
+  await createRoom(first, 'A')
+  await createRoom(second, 'B')
+  await signIn(fixtures)
+  const rowOf = (name: string) =>
+    screen.getByTestId('room-row').filter({ hasText: name })
+  await expect(rowOf(first)).toBeVisible({ timeout: 30_000 })
+  await expect(rowOf(second)).toBeVisible()
+
+  const select = async (names: string[]): Promise<void> => {
+    await screen.getByRole('button', { name: `Options of ${names[0]}` }).click()
+    await screen.getByTestId('select-rooms').click()
+    for (const name of names.slice(1)) await rowOf(name).click()
+  }
+  // None muted: Mute, and it mutes them
+  await select([first, second])
+  await expect(screen.getByTestId('bulk-mute')).toHaveText('Mute')
+  await screen.getByTestId('bulk-mute').click()
+  await expect(screen.getByTestId('room-selection-bar')).toHaveCount(0)
+
+  // Both muted: Unmute
+  await select([first, second])
+  await expect(screen.getByTestId('bulk-mute')).toHaveText('Unmute', {
+    timeout: 15_000
+  })
+  await screen.getByTestId('bulk-done').click()
+
+  // Unmute one: the pair is mixed, so Mute
+  await screen.getByRole('button', { name: `Options of ${first}` }).click()
+  await screen.getByTestId('toggle-mute').click()
+  await select([first, second])
+  await expect(screen.getByTestId('bulk-mute')).toHaveText('Mute', {
+    timeout: 15_000
+  })
+})

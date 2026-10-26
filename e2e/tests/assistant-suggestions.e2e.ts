@@ -1,27 +1,22 @@
 // The user turns the suggestions of the assistant off in the Settings
-// (DECISION.md D139): ToM, answered here, turns them at the harness.
+// (DECISION.md D139): the harness, answered here as the side service relays
+// it, holds the switch.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { signIn } from './flows'
+import { myAssistant, SIDE_SERVICE_CORS as CORS } from './sideService'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-const TOM = 'http://127.0.0.1:3001'
-const CORS = {
-  'access-control-allow-origin': '*',
-  'access-control-allow-headers': 'authorization, content-type',
-  'access-control-allow-methods': 'GET, PUT'
-}
-
 test('a user turns the suggestions of the assistant off, then on', async fixtures => {
   const { screen, browser } = fixtures
   let enabled = true
   const sent: unknown[] = []
-  await browser.route(`${TOM}/_twake/v1/bots/me/suggestions`, route => {
+  await browser.route(myAssistant('/suggestions'), route => {
     const { method } = route.request
     if (method === 'PUT') {
       const body = JSON.parse(route.request.postData ?? '{}') as {
@@ -36,7 +31,7 @@ test('a user turns the suggestions of the assistant off, then on', async fixture
   })
   await signIn(fixtures)
   await screen.getByTestId('open-settings').click()
-  // The section shows once ToM has answered
+  // The section shows once the harness has answered
   await expect(screen.getByTestId('open-assistant')).toBeVisible({
     timeout: 30_000
   })
@@ -53,13 +48,13 @@ test('a user turns the suggestions of the assistant off, then on', async fixture
   await expect.poll(() => sent).toEqual([{ enabled: false }, { enabled: true }])
 })
 
-test('the settings offer no switch where ToM makes no suggestions', async fixtures => {
+test('the settings offer no switch where the harness cannot answer', async fixtures => {
   const { screen, browser } = fixtures
-  await browser.route(`${TOM}/_twake/v1/bots/me/suggestions`, route =>
+  await browser.route(myAssistant('/suggestions'), route =>
     route.fulfill({
-      status: 404,
+      status: 502,
       headers: CORS,
-      json: { errcode: 'M_NOT_FOUND' }
+      json: { errcode: 'M_UNKNOWN', error: 'The assistants failed' }
     })
   )
   await signIn(fixtures)
