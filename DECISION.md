@@ -7002,7 +7002,7 @@ Fixes of the engineering review of the multi-account audit
   provider may name its users differently. With several accounts the names
   must match.
 
-## Dxxx. A release tag never moves `latest` (decided by Claude for Clément, 2026-10-26)
+## D397. A release tag never moves `latest` (decided by Claude for Clément, 2026-10-26)
 
 `docker/metadata-action` adds `latest` to every semver tag by default. On
 2026-10-26 the tag `v0.1.3`, on a commit older than main, pushed `latest`
