@@ -6589,3 +6589,11 @@ raised the text out of its centre while the code was on). The code card has
   thief of one gives the other back.
 - Inside Twake Space, the frame shows the account of the configured
   homeserver alone (D39).
+
+## Dxxx. Settings and Create name the tab, devices read plainly, an empty room name is explained (decided by Clément, 2026-10-26; QA audit UX-6, A10Y-9, A10Y-11, A10Y-5)
+
+- The title of the tab names the section of the settings (Personalization, Security and devices…) and the Create page (« Create », « New group chat »…), after the unread count, as it already does for Activity and rooms.
+- A device without a name reads « Unnamed device »; its id stays under it, small and grey, for support. The label « No encryption » becomes « Can't read encrypted messages », and one line above the list says to sign out the devices not recognised.
+- The theme choices are named « Theme », not by the page; the name field of the profile has `autoComplete="name"`.
+- Done in the edit page of a room stays enabled: with an empty name it says « Give it a name. » under the field and focuses it, as the Create form does (D326 pattern).
+

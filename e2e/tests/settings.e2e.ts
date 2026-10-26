@@ -260,6 +260,35 @@ test('a user finds the help of the deployment in About', async fixtures => {
   )
 })
 
+test('the tab is titled by the settings section and the Create page (Dxxx, A10Y-9, A10Y-11, UX-6)', async fixtures => {
+  const { screen, browser } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await expect
+    .poll(() => browser.evaluate(() => document.title))
+    .toMatch(/^Personalization · /)
+  // The theme choices are named « Theme », not by the page
+  await expect(
+    screen.getByTestId('settings-appearance').getByRole('radiogroup', {
+      name: 'Theme'
+    })
+  ).toBeVisible()
+
+  await screen.getByTestId('open-security').click()
+  // What to do with a device, and its id small under its name
+  await expect(
+    screen.getByText(/Sign out the devices you do not recognise/)
+  ).toBeVisible()
+
+  const origin = await browser.evaluate(() => location.origin)
+  await browser.goto(`${origin}/new`)
+  await expect
+    .poll(() => browser.evaluate(() => document.title))
+    .toMatch(/^Create · /)
+})
+
 test('every settings page has its title and bold section headings', async fixtures => {
   const { screen } = fixtures
   await signIn(fixtures)
