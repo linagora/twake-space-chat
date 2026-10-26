@@ -920,7 +920,7 @@ export function ChatPane({
                       ...(isDirect ? [] : [t('header.congratsAdmins')])
                     ]}
                     // A direct chat in the clear says so, and offers to
-                    // encrypt it before the first message (Dxxx, D203)
+                    // encrypt it before the first message (D397, D203)
                     {...(isDirect &&
                       listedRoom.isEncrypted !== true && {
                         description: t('header.congratsClear'),

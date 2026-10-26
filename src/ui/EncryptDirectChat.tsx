@@ -12,7 +12,7 @@ import { useI18n } from './useI18n'
 
 /**
  * Under the empty card of a direct chat in the clear: encrypt it before the
- * first message, for good, as the switch of its info does (Dxxx, D203).
+ * first message, for good, as the switch of its info does (D397, D203).
  */
 export function EncryptDirectChat({
   roomId

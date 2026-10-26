@@ -1,7 +1,7 @@
 // Local design system: a conversation without any message yet, as the
 // Twake Matrix Figma draws it (« Congratulations on your new chat! », node
 // 43856:44718): a translucent card, the mascot, a title, a hint, what the
-// conversation offers ticked. The card itself is no button (Dxxx).
+// conversation offers ticked. The card itself is no button (D397).
 // Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 

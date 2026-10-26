@@ -1,5 +1,5 @@
 // A new direct chat says whether it is encrypted, and one in the clear is
-// encrypted from its empty card, for good (Dxxx, D203). The card itself is
+// encrypted from its empty card, for good (D397, D203). The card itself is
 // no button.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
