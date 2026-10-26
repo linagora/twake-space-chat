@@ -14,31 +14,26 @@ import {
   lastContentAs,
   strangerAsks
 } from './rooms'
+import { answerAsAssistant } from './sideService'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-/** Alice's assistant: ToM, answered here, says so; its direct room. */
-async function withAssistant({ browser }: Fixtures): Promise<{
+/** Alice's assistant: the harness, answered here, says so; its direct room. */
+async function withAssistant(fixtures: Fixtures): Promise<{
   roomId: string
   stranger: string
 }> {
   const { roomId, strangerId, stranger } = await aliceDirectRoomWithStranger()
-  await browser.route('http://127.0.0.1:3001/_twake/v1/bots/me', route =>
-    route.fulfill({
-      status: 200,
-      headers: {
-        'access-control-allow-origin': '*',
-        'access-control-allow-headers': 'authorization, content-type',
-        'access-control-allow-methods': 'GET, POST'
-      },
-      json: { userId: strangerId, deviceId: 'A', masterKey: 'none' }
-    })
-  )
+  await answerAsAssistant(fixtures, {
+    userId: strangerId,
+    deviceId: 'A',
+    masterKey: 'none'
+  })
   // The client in the page, as where there is no shared worker (D19): the
   // routes of the page do not see the requests of a shared worker
-  await browser.addInitScript('delete window.SharedWorker')
+  await fixtures.browser.addInitScript('delete window.SharedWorker')
   return { roomId, stranger }
 }
 

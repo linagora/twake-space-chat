@@ -18,7 +18,7 @@ import { tracked } from './tracked'
 
 export type FetchMyBot = () => Promise<MyBotAnswer>
 
-/** The assistant of the user, as ToM provisioned it (D27); null without. */
+/** The assistant of the user, as the harness provisioned it (D27). */
 export function makeFetchMyBot(deps: {
   botProvisioning: BotProvisioning
 }): FetchMyBot {
@@ -26,8 +26,8 @@ export function makeFetchMyBot(deps: {
 }
 
 /**
- * What ToM answers now, the answer it gave before forgotten: the assistant
- * may have new keys, or be deleted, since.
+ * What the harness answers now, the answer it gave before forgotten: the
+ * assistant may have new keys, or be deleted, since.
  */
 function fetchMyBotAfresh(
   botProvisioning: BotProvisioning
@@ -42,11 +42,11 @@ export type FetchMyBotAgain = () => Promise<MyBotAnswer>
 const ASK_AGAIN_WAITS_MS = [1000, 2000, 4000, 8000]
 
 /**
- * What ToM answers for the assistant once it left its room, as it does when
- * its owner deletes it (/delete). The harness has it leave every room before
- * it erases it: ToM may still give it, or fail, for a moment, so it is asked
- * again a few times. Past that, its answer stands: the user left the room,
- * and the assistant is still theirs.
+ * What the harness answers for the assistant once it left its room, as it
+ * does when its owner deletes it (/delete). The harness has it leave every
+ * room before it erases it: it may still give it, or fail, for a moment, so
+ * it is asked again a few times. Past that, its answer stands: the user left
+ * the room, and the assistant is still theirs.
  */
 export function makeFetchMyBotAgain(deps: {
   botProvisioning: BotProvisioning
@@ -59,7 +59,7 @@ export function makeFetchMyBotAgain(deps: {
   return async () => {
     let answer = await fetchMyBotAfresh(botProvisioning)
     for (const ms of ASK_AGAIN_WAITS_MS) {
-      // `not_activated` or `recovery_needed`: ToM is done with it
+      // `not_activated` or `recovery_needed`: the harness is done with it
       if (typeof answer === 'string') return answer
       await wait(ms)
       answer = await fetchMyBotAfresh(botProvisioning)
@@ -71,9 +71,9 @@ export function makeFetchMyBotAgain(deps: {
 export type RecoverMyAssistant = () => Promise<boolean>
 
 /**
- * Asks ToM for the identity of the assistant back, after the agent lost it
- * (`recovery_needed`): the assistant comes back on a new device, with the
- * identity the user already trusts.
+ * Asks the harness for the identity of the assistant back, after the agent
+ * lost it (`recovery_needed`): the assistant comes back on a new device, with
+ * the identity the user already trusts.
  */
 export function makeRecoverMyAssistant(deps: {
   botProvisioning: BotProvisioning
@@ -104,23 +104,23 @@ export function makeFetchMyAssistantRoomId(deps: {
 }
 
 /**
- * - `no_assistant`: ToM gave none.
+ * - `no_assistant`: the harness gave none.
  * - `bot_identity_mismatch`: the bot publishes another identity than the
- *   one ToM attests: nothing is opened with it.
+ *   one the harness gives: nothing is opened with it.
  */
 export type OpenMyAssistantError =
   'no_assistant' | 'bot_identity_mismatch' | RoomManagementError
 
 export type OpenMyAssistant = (
   input: InputMethod,
-  /** The assistant ToM has just given: it is not asked for again. */
+  /** The assistant the harness has just given: it is not asked for again. */
   bot?: MyBot
 ) => Promise<CreateRoomResult<OpenMyAssistantError>>
 
 /**
  * The encrypted direct room with the assistant of the user: the existing
  * one, or a new one. The device of the bot is marked verified on the word
- * of ToM first (« verified by Twake », D27).
+ * of the harness first (« verified by Twake », D27).
  */
 export function makeOpenMyAssistant(deps: {
   botProvisioning: BotProvisioning
@@ -138,9 +138,9 @@ export function makeOpenMyAssistant(deps: {
     )
 
   /**
-   * The assistant ToM gives. Asked again before a new room is made with it:
-   * the one it gave may have been deleted since (/delete), and a room with
-   * it would stay empty.
+   * The assistant the harness gives. Asked again before a new room is made
+   * with it: the one it gave may have been deleted since (/delete), and a
+   * room with it would stay empty.
    */
   async function botToOpen(): Promise<MyBot | null> {
     const bot = botOf(await botProvisioning.fetchMyBot())
@@ -157,8 +157,8 @@ export function makeOpenMyAssistant(deps: {
     const bot = given ?? (await botToOpen())
     if (!bot) return { ok: false, error: 'no_assistant' }
     // The room first: the keys of the bot are only tracked once it is a
-    // member. A bot that is not who ToM says is left at once
-    // Encrypted from its creation: its device is trusted on ToM's word (D98)
+    // member. A bot that is not who the harness says is left at once
+    // Encrypted from its creation: its device is trusted on that word (D98)
     const room = await roomManagement.saveDirectRoom(bot.userId, {
       isEncrypted: true
     })
@@ -171,7 +171,7 @@ export function makeOpenMyAssistant(deps: {
     if (trusted.ok) {
       // Its home channel from the first opening: where it delivers what it
       // does on its own, instead of asking the user to type /sethome. Not
-      // waited for: ToM records it only once the bot has joined the room
+      // waited for: the harness records it only once the bot has joined
       void botProvisioning.saveHomeRoom(room.roomId)
       return room
     }
@@ -187,9 +187,9 @@ export function makeOpenMyAssistant(deps: {
 }
 
 /**
- * - `no_assistant`: ToM could not create it.
- * - `recovery_needed`: ToM has it already, and its identity waits for its
- *   owner to ask for it back.
+ * - `no_assistant`: the harness could not create it.
+ * - `recovery_needed`: the harness has it already, and its identity waits for
+ *   its owner to ask for it back.
  */
 export type ActivateMyAssistantError = 'recovery_needed' | OpenMyAssistantError
 
@@ -198,8 +198,8 @@ export type ActivateMyAssistant = (
 ) => Promise<CreateRoomResult<ActivateMyAssistantError>>
 
 /**
- * Has ToM create the assistant of the user, on their request only (D98),
- * then opens its room as `openMyAssistant` does.
+ * Has the harness create the assistant of the user, on their request only
+ * (D98), then opens its room as `openMyAssistant` does.
  */
 export function makeActivateMyAssistant(deps: {
   botProvisioning: BotProvisioning
@@ -230,15 +230,15 @@ export function makeActivateMyAssistant(deps: {
 
 export type WatchMyAssistantKeys = (
   botUserId: string,
-  /** Called after each pass: what ToM gives may have changed. */
+  /** Called after each pass: what the harness gives may have changed. */
   onChange: () => void
 ) => () => void
 
 /**
  * Trusts the assistant again when its keys change (a new device, a new
- * identity): ToM is asked again, and only the device and the identity it
- * attests are trusted (D27). One pass at a time; changes during a pass make
- * one more. Returns the unsubscribe function.
+ * identity): the harness is asked again, and only the device and the identity
+ * it attests are trusted (D27). One pass at a time; changes during a pass
+ * make one more. Returns the unsubscribe function.
  */
 export function makeWatchMyAssistantKeys(deps: {
   botProvisioning: BotProvisioning
@@ -254,16 +254,16 @@ export function makeWatchMyAssistantKeys(deps: {
 
   async function trustAgain(): Promise<void> {
     const bot = botOf(await fetchMyBotAfresh(botProvisioning))
-    // ToM may still give the former device (or none): the next change of the
-    // keys tries again
+    // The harness may still give the former device (or none): the next change
+    // of the keys tries again
     if (!bot) return
     const trusted = await encryption.saveTrustedDevice(
       bot.userId,
       bot.deviceId,
       bot.masterKey
     )
-    // The identity the bot publishes is the one ToM attests: its change is
-    // approved on the same word. Never on a mismatch, which stays shown
+    // The identity the bot publishes is the one the harness gives: its change
+    // is approved on the same word. Never on a mismatch, which stays shown
     if (
       trusted.ok &&
       (await encryption.fetchIdentityNeedsApproval(bot.userId))
@@ -273,8 +273,8 @@ export function makeWatchMyAssistantKeys(deps: {
   }
 
   return (botUserId, onChange) => {
-    // ponytail: one watch per tab, so N tabs ask ToM N times at each change;
-    // move it to the shared worker if that ever shows
+    // ponytail: one watch per tab, so N tabs ask the harness N times at each
+    // change; move it to the shared worker if that ever shows
     let isRunning = false
     let isAgain = false
     const run = async (): Promise<void> => {

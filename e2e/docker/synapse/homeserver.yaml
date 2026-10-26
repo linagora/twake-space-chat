@@ -112,6 +112,10 @@ extra_well_known_client_content:
         recording: true
         subtitles: true
         transcription: true
+    # The side service in front of the assistants: nothing listens here, the
+    # tests that need an assistant answer in its place (tests/sideService.ts)
+    assistants:
+      base_url: http://127.0.0.1:3003
   # The MatrixRTC focus (MSC4143): the token service of ToM, which hands out
   # the LiveKit URL and a token (MSC4195, `/sfu/get` appended), minted by
   # Meet when it is there (D30)

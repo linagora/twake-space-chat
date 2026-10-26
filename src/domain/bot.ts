@@ -1,24 +1,24 @@
 /**
  * The assistant of the user (DECISION.md D27): one bot per user, a Matrix
- * account provisioned by ToM, which only its owner invokes.
+ * account provisioned by the harness, which only its owner invokes.
  */
 export interface MyBot {
   userId: string
-  /** The device of the bot on the shared agent, attested by ToM. */
+  /** The device of the bot on the shared agent, attested by the harness. */
   deviceId: string
-  /** The master cross-signing key the bot publishes, as ToM knows it. */
+  /** The master cross-signing key of the bot, as the harness knows it. */
   masterKey: string
 }
 
 /**
- * What ToM answers for the assistant: the bot, `not_activated` while the
- * user has none (never created, or deleted) and may create it,
+ * What the harness answers for the assistant: the bot, `not_activated` while
+ * the user has none (never created, or deleted) and may create it,
  * `recovery_needed` while its identity waits for its owner to ask for it
  * back (the agent lost it), or null without one.
  */
 export type MyBotAnswer = MyBot | 'not_activated' | 'recovery_needed' | null
 
-/** The bot of an answer of ToM, null while it waits to be created or recovered. */
+/** The bot of an answer, null while it waits to be created or recovered. */
 export function botOf(answer: MyBotAnswer): MyBot | null {
   return typeof answer === 'string' ? null : answer
 }
@@ -30,9 +30,9 @@ export function botIdOf(userId: string): string {
 }
 
 /**
- * Whether a bot belongs to the user: the one ToM gave them, or, without
- * ToM, the one named after them. The commands of a bot are offered to its
- * owner only, those of the creator to everyone (`offersCommandsOf`).
+ * Whether a bot belongs to the user: the one the harness gave them, or,
+ * without it, the one named after them. The commands of a bot are offered to
+ * its owner only, those of the creator to everyone (`offersCommandsOf`).
  */
 export function ownsBot(
   ownUserId: string,
