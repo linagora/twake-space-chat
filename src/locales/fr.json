@@ -281,7 +281,8 @@
     },
     "banned": "Vous avez été banni de ce salon.",
     "bannedBy": "%{name} vous a banni de ce salon.",
-    "bannedReason": "Motif : %{reason}"
+    "bannedReason": "Motif : %{reason}",
+    "deletedBefore": "Vous avez supprimé les messages précédents le %{date}"
   },
   "info": {
     "title": {
@@ -1157,7 +1158,7 @@
     "unblock": "Débloquer",
     "block": "Bloquer",
     "deleteTitle": "Supprimer cette conversation ?",
-    "deleteText": "Elle disparaît de votre liste ; les autres membres la gardent.",
+    "deleteText": "Elle disparaît de votre liste et son historique est masqué pour vous ; les autres membres la gardent. Vous en restez membre : elle revient au prochain message. Pour ne plus la recevoir, quittez la discussion.",
     "addToContacts": "Ajouter %{name} aux contacts",
     "unavailable": "Cet utilisateur n'est plus disponible.",
     "disabled": "Les messages et les interactions sont désactivés.",
@@ -1166,7 +1167,9 @@
     "congratsMembers": "Jusqu’à 200 000 membres",
     "congratsHistory": "Historique conservé",
     "congratsEncrypted": "Messages chiffrés de bout en bout",
-    "congratsAdmins": "Des admins aux droits différents"
+    "congratsAdmins": "Des admins aux droits différents",
+    "deleted": "Discussion supprimée",
+    "undoDelete": "Annuler"
   },
   "permissions": {
     "title": "Autorisations",

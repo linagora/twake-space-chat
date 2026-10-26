@@ -488,9 +488,8 @@ export function useMessageActions(
         <Snackbar
           open={notice !== null}
           message={notice}
-          // Time to read it, paused under the pointer, closed at will (WCAG
-          // 2.2.1)
-          autoHideDuration={10_000}
+          // Closed at will: it may hold an error or a link to copy by hand
+          // (WCAG 2.2.1)
           action={
             <IconAction
               size="small"
