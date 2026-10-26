@@ -1,4 +1,4 @@
-// The corner player of a video (D300, Dxxx): mounted once above the screens,
+// The corner player of a video (D300, D394): mounted once above the screens,
 // so it outlives the message that handed it the video and the room it was in.
 import { useRef, useSyncExternalStore, type ReactElement } from 'react'
 

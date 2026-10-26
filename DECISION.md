@@ -6928,6 +6928,6 @@ had none. The placeholder « Add caption » sat lower than the icons beside it.
   message must pass the chip). The people of the directory stay under « All »
   and « Direct »; the public rooms under « All » only.
 
-## Dxxx. The folded video stays in the corner while the chat scrolls or changes (Notion feedback 2026-10-23, #3; updates D300, D341)
+## D394. The folded video stays in the corner while the chat scrolls or changes (Notion feedback 2026-10-23, #3; updates D300, D341)
 
 « Fold to the corner » no longer moves the `<video>` of the message into a fixed box: it hands the video (source, time, playing) to one player mounted above the screens (`ds/VideoPreview/MiniPlayer`, in `FramedShell`), which carries on from the same second. The message shows its normal tile again, paused. The player stays across scrolling, rooms and threads until its close button is pressed; a second folded video replaces it. Above the composer, at the bottom right, as before.

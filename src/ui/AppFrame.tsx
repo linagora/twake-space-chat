@@ -157,7 +157,7 @@ export function FramedShell(
       <FeedbackButton />
       {/* The first visit asks how the app should look (D261) */}
       <PersonalizeDialog />
-      {/* The corner player of a video outlives its message and room (Dxxx) */}
+      {/* The corner player of a video outlives its message and room (D394) */}
       <MiniPlayer />
       <ChatShell
         {...props}
