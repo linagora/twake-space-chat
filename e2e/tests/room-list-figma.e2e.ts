@@ -207,6 +207,10 @@ test('a search finds an invited room, joined at once, and a search without a mat
   )
   await search.fill(name)
   await expect(invite).toBeVisible()
+  // The count is said in a status (A10Y-6)
+  await expect(
+    screen.getByRole('status').filter({ hasText: '1 conversation found' })
+  ).toHaveCount(1)
   // The joined room is what the search found
   await expect(screen.getByTestId('room-list')).not.toContainText(
     'No conversation found.'

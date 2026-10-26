@@ -10,7 +10,9 @@
     "close": "Schließen",
     "send": "Senden",
     "you": "Sie",
-    "back": "Zurück"
+    "back": "Zurück",
+    "moreFilters": "Weitere Filter",
+    "previousFilters": "Vorherige Filter"
   },
   "login": {
     "title": "Willkommen bei Twake Chat",
@@ -88,6 +90,7 @@
     "viewBroadcasts": "Broadcast",
     "emptyView": "Hier ist nichts.",
     "emptySearch": "Keine Unterhaltung gefunden.",
+    "found": "%{smart_count} Unterhaltung gefunden |||| %{smart_count} Unterhaltungen gefunden",
     "draft": "Entwurf: %{text}",
     "orderChoice": {
       "sections": "Nach Art gruppieren, mit Überschriften",
@@ -280,7 +283,8 @@
     },
     "banned": "Sie wurden aus diesem Raum gesperrt.",
     "bannedBy": "%{name} hat Sie aus diesem Raum gesperrt.",
-    "bannedReason": "Grund: %{reason}"
+    "bannedReason": "Grund: %{reason}",
+    "deletedBefore": "Sie haben die früheren Nachrichten am %{date} gelöscht"
   },
   "info": {
     "title": {
@@ -706,6 +710,7 @@
       "saved": "Noch nichts gespeichert."
     },
     "noMatch": "Keine Treffer.",
+    "found": "%{smart_count} Eintrag angezeigt |||| %{smart_count} Einträge angezeigt",
     "action": {
       "mention": "hat dich erwähnt",
       "reaction": "hat mit %{emoji} auf deine Nachricht reagiert",
@@ -839,7 +844,7 @@
     "joinTitle": "Dem Anruf beitreten",
     "followsChoice": "Der Anruf bleibt so, wie die Person ihn gestartet hat: verschlüsselt oder nicht.",
     "encryptedHint": "Die Verschlüsselung schaltet Transkription, Untertitel und Aufnahme ab: Nur die Personen im Anruf sehen und hören ihn.",
-    "encrypt": "Anruf verschlüsseln",
+    "encrypt": "Verschlüsselt starten",
     "ongoing": "Ein Anruf läuft, %{smart_count} Person |||| Ein Anruf läuft, %{smart_count} Personen",
     "controls": "Anrufsteuerung"
   },
@@ -1018,6 +1023,7 @@
     "search": "Kontakt suchen",
     "none": "Noch keine Kontakte.",
     "noMatch": "Kein Kontakt passt.",
+    "found": "%{smart_count} Person gefunden |||| %{smart_count} Personen gefunden",
     "pick": "Wählen Sie einen Kontakt, um ihm zu schreiben.",
     "invite": "%{contact} einladen",
     "invited": "Einladung gesendet.",
@@ -1156,7 +1162,7 @@
     "unblock": "Entsperren",
     "block": "Blockieren",
     "deleteTitle": "Diesen Chat löschen?",
-    "deleteText": "Er verschwindet aus Ihrer Liste; die anderen Mitglieder behalten ihn.",
+    "deleteText": "Er verschwindet aus Ihrer Liste und sein Verlauf wird für Sie ausgeblendet; die anderen Mitglieder behalten ihn. Sie bleiben Mitglied, der Chat kommt mit der nächsten Nachricht zurück. Um ihn nicht mehr zu erhalten, verlassen Sie den Chat.",
     "addToContacts": "%{name} zu Kontakten hinzufügen",
     "unavailable": "Dieser Nutzer ist nicht mehr verfügbar.",
     "disabled": "Nachrichten und Interaktionen sind deaktiviert.",
@@ -1165,7 +1171,9 @@
     "congratsMembers": "Bis zu 200.000 Mitglieder",
     "congratsHistory": "Dauerhafter Chatverlauf",
     "congratsEncrypted": "Ende-zu-Ende-verschlüsselte Nachrichten",
-    "congratsAdmins": "Admins mit unterschiedlichen Rechten"
+    "congratsAdmins": "Admins mit unterschiedlichen Rechten",
+    "deleted": "Chat gelöscht",
+    "undoDelete": "Rückgängig"
   },
   "permissions": {
     "title": "Permissions",

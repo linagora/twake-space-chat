@@ -222,6 +222,26 @@ export function makeSaveAutoplay(deps: {
     )
 }
 
+export type UndeleteChat = (
+  roomId: string,
+  input: InputMethod
+) => Promise<Result<RoomRequestError>>
+
+/** Undoes `deleteChat`: the history and the room come back (D186). */
+export function makeUndeleteChat(deps: {
+  accountPrefs: Pick<AccountPrefs, 'removeDeletedChat'>
+  analytics: Analytics
+}): UndeleteChat {
+  const { accountPrefs, analytics } = deps
+  return (roomId, input) =>
+    tracked(
+      analytics,
+      { name: 'chat_delete_undone', roomId, input },
+      () => accountPrefs.removeDeletedChat(roomId),
+      errorCode => ({ name: 'chat_delete_undo_failed', roomId, errorCode })
+    )
+}
+
 export type DeleteChat = (
   roomId: string,
   input: InputMethod

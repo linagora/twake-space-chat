@@ -10,7 +10,9 @@
     "close": "Close",
     "send": "Send",
     "you": "You",
-    "back": "Back"
+    "back": "Back",
+    "moreFilters": "More filters",
+    "previousFilters": "Previous filters"
   },
   "login": {
     "title": "Welcome to Twake Chat",
@@ -88,6 +90,7 @@
     "viewBroadcasts": "Broadcast",
     "emptyView": "Nothing here.",
     "emptySearch": "No conversation found.",
+    "found": "%{smart_count} conversation found |||| %{smart_count} conversations found",
     "draft": "Draft: %{text}",
     "orderChoice": {
       "sections": "Group by kind, under titles",
@@ -280,7 +283,8 @@
     },
     "banned": "You were banned from this room.",
     "bannedBy": "%{name} banned you from this room.",
-    "bannedReason": "Reason: %{reason}"
+    "bannedReason": "Reason: %{reason}",
+    "deletedBefore": "You deleted the earlier messages on %{date}"
   },
   "info": {
     "title": {
@@ -706,6 +710,7 @@
       "saved": "Nothing saved yet."
     },
     "noMatch": "Nothing matches.",
+    "found": "%{smart_count} item shown |||| %{smart_count} items shown",
     "action": {
       "mention": "mentioned you",
       "reaction": "reacted %{emoji} to your message",
@@ -839,7 +844,7 @@
     "joinTitle": "Join the call",
     "followsChoice": "The call stays as whoever started it chose: encrypted or not.",
     "encryptedHint": "Encrypting the call turns off transcription, captions and recording: only the people of the call see and hear it.",
-    "encrypt": "Encrypt the call",
+    "encrypt": "Start encrypted",
     "ongoing": "A call is going on, %{smart_count} person in it |||| A call is going on, %{smart_count} people in it",
     "controls": "Call controls"
   },
@@ -1018,6 +1023,7 @@
     "search": "Search a contact",
     "none": "No contacts yet.",
     "noMatch": "No contact matches.",
+    "found": "%{smart_count} person found |||| %{smart_count} people found",
     "pick": "Pick a contact to write to them.",
     "invite": "Invite %{contact}",
     "invited": "Invitation sent.",
@@ -1156,7 +1162,7 @@
     "unblock": "Unblock",
     "block": "Block",
     "deleteTitle": "Delete this chat?",
-    "deleteText": "It disappears from your list; the other members keep it.",
+    "deleteText": "It disappears from your list and its history is hidden for you; the other members keep it. You stay a member, so it comes back at the next message. To stop receiving it, leave the chat instead.",
     "addToContacts": "Add %{name} to contacts",
     "unavailable": "This user is no longer available.",
     "disabled": "Messaging and interactions are disabled.",
@@ -1165,7 +1171,9 @@
     "congratsMembers": "Up to 200,000 members",
     "congratsHistory": "Persistent chat history",
     "congratsEncrypted": "End-to-end encrypted messages",
-    "congratsAdmins": "Admins with different rights"
+    "congratsAdmins": "Admins with different rights",
+    "deleted": "Chat deleted",
+    "undoDelete": "Undo"
   },
   "permissions": {
     "title": "Permissions",
