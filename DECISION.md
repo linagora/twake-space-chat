@@ -6608,7 +6608,7 @@ raised the text out of its centre while the code was on). The code card has
 - A chat that came back (it has a `before_ts` and newer messages) shows one
   line at the top of its timeline: « You deleted the earlier messages on
   <date> ».
-## Dxxx. Filters show they scroll; calm call buttons; searches announce their count (decided by Clément, 2026-10-26; QA audit UX-8, UX-10, A10Y-6)
+## D375. Filters show they scroll; calm call buttons; searches announce their count (decided by Clément, 2026-10-26; QA audit UX-8, UX-10, A10Y-6)
 
 - A row of filter chips that overflows fades at the edge that hides chips and
   shows an arrow button there (« More filters », « Previous filters »,
