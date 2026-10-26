@@ -6676,6 +6676,18 @@ them from the state events of the main timeline already loaded, and
   only.
 - Names, not « you »: the same sentence reads right in every language.
 
+## D381. Adding an account names a server the installation does not allow (decided by Claude for Clément, 2026-10-26; follows D373 and D210)
+
+- The policy of the page (D210) lets it reach only the servers of its
+  deployment. A blocked request fails like a server that does not answer,
+  so adding `@someone:matrix.org` read « No Matrix server answers at this
+  address ».
+- Discovery now watches the violation reports of the page while it runs
+  (`app/cspBlocked.ts`) and then says « This installation of Twake Chat does
+  not allow this server ». Chromium reports a violation about 20 ms after
+  the fetch failed: on a failure, the check waits 250 ms for it.
+- The policy itself is unchanged. Whether it should let the page reach any
+  homeserver, as Element Web does, is a question put to Quentin, still open.
 ## Dxxx. An unsent text comes back as the draft after a reload (decided by Clément, 2026-10-26; issue #685)
 
 - A message left « Not sent » lives only in the memory of the client: a reload

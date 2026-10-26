@@ -1322,7 +1322,8 @@
       "M_USER_DEACTIVATED": "This account is deactivated.",
       "rate_limited": "Too many attempts. Try again in a moment.",
       "generic": "The sign-in failed. Try again.",
-      "insecure_homeserver": "This server is not reached through HTTPS: its password would go in the clear."
+      "insecure_homeserver": "This server is not reached through HTTPS: its password would go in the clear.",
+      "homeserver_blocked": "This installation of Twake Chat does not allow this server."
     }
   },
   "help": {
