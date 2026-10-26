@@ -44,7 +44,15 @@ export function buildActivity(
   threads: readonly ActivityThread[],
   reactions: readonly ActivityReaction[] = []
 ): Activity {
-  const followed = threads.filter(entry => entry.thread.isParticipating)
+  const followed = threads.filter(
+    entry =>
+      entry.thread.isParticipating &&
+      // Own last reply: nothing new to tell
+      !(
+        entry.thread.lastReply &&
+        (entry.thread.lastOwnReplyAt ?? 0) >= entry.thread.lastReply.sentAt
+      )
+  )
   return {
     mentions: [...mentions]
       .sort((a, b) => b.message.sentAt - a.message.sentAt)

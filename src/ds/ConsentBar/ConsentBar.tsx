@@ -1,6 +1,6 @@
 // Local design system: a question that waits for an answer at the bottom of
 // the screen without hiding it (consent to analytics). Candidate for twake-ui.
-import { type ReactElement, type ReactNode } from 'react'
+import { type ReactElement, type ReactNode, useEffect, useRef } from 'react'
 
 import { Box, Paper, Typography } from '@linagora/twake-mui'
 
@@ -16,8 +16,30 @@ export function ConsentBar({
   /** The answers, as buttons. */
   actions: ReactNode
 }): ReactElement {
+  // The frame keeps this room free under its content (`--consent-bar-space`,
+  // read by ChatShell): the bar hides neither the composer nor the controls
+  const node = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const element = node.current
+    if (!element) return
+    const root = document.documentElement
+    const measure = (): void => {
+      root.style.setProperty(
+        '--consent-bar-space',
+        `${String(element.offsetHeight + 32)}px`
+      )
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => {
+      observer.disconnect()
+      root.style.removeProperty('--consent-bar-space')
+    }
+  }, [])
   return (
     <Paper
+      ref={node}
       role="region"
       aria-label={title}
       data-testid="consent-bar"

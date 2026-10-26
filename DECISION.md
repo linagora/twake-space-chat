@@ -6675,3 +6675,15 @@ them from the state events of the main timeline already loaded, and
   history hidden by Delete chat (D186) hides them too. Threads show messages
   only.
 - Names, not « you »: the same sentence reads right in every language.
+
+## Dxxx. One word for level 100, a consent bar that hides nothing, capitals for names only (issues #689, #690, #696, 2026-10-26; updates D209)
+
+- Power level 100 is « Owner » on every screen: the members list, the
+  Permissions menu, the confirmations and « Add owners/moderators ». « Admin »
+  stays only in the plain sense of the administrators of the server.
+- The consent bar of analytics stays at the bottom of the screen, but the
+  frame (`ChatShell`) keeps that room free under its content while it is up
+  (`--consent-bar-space`): the composer and the last controls stay reachable,
+  on a phone too.
+- The capital of D209 is set on names only (class `capitalised-name`, from
+  `ds/capitalisedName`): never on a Matrix id, a file name or an e-mail.
