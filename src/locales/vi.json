@@ -10,7 +10,9 @@
     "close": "Đóng",
     "send": "Gửi",
     "you": "Bạn",
-    "back": "Quay lại"
+    "back": "Quay lại",
+    "moreFilters": "Thêm bộ lọc",
+    "previousFilters": "Bộ lọc trước"
   },
   "login": {
     "title": "Chào mừng đến với Twake Chat",
@@ -88,6 +90,7 @@
     "viewBroadcasts": "Kênh phát",
     "emptyView": "Không có gì ở đây.",
     "emptySearch": "Không tìm thấy cuộc trò chuyện nào.",
+    "found": "Tìm thấy %{smart_count} cuộc trò chuyện",
     "draft": "Bản nháp: %{text}",
     "orderChoice": {
       "sections": "Nhóm theo loại, có tiêu đề",
@@ -467,7 +470,8 @@
     "publicGroupHelp": "Bất kỳ ai trên máy chủ này đều có thể tìm thấy và tham gia nhóm.",
     "publicShort": "Công khai",
     "selectedCount": "Người dùng đã chọn: %{count}",
-    "deselectAll": "Bỏ chọn tất cả"
+    "deselectAll": "Bỏ chọn tất cả",
+    "removePicked": "Bỏ %{name}"
   },
   "people": {
     "none": "Không tìm thấy ai"
@@ -709,6 +713,7 @@
       "saved": "Chưa lưu gì."
     },
     "noMatch": "Không có kết quả.",
+    "found": "Hiển thị %{smart_count} mục",
     "action": {
       "mention": "đã nhắc đến bạn",
       "reaction": "đã thả %{emoji} vào tin nhắn của bạn",
@@ -842,7 +847,7 @@
     "joinTitle": "Tham gia cuộc gọi",
     "followsChoice": "Cuộc gọi giữ nguyên như người bắt đầu đã chọn: mã hóa hoặc không.",
     "encryptedHint": "Mã hóa cuộc gọi sẽ tắt bản ghi lời, phụ đề và ghi âm: chỉ những người trong cuộc gọi mới thấy và nghe được.",
-    "encrypt": "Mã hóa cuộc gọi",
+    "encrypt": "Bắt đầu có mã hóa",
     "ongoing": "Cuộc gọi đang diễn ra, %{smart_count} người",
     "controls": "Điều khiển cuộc gọi"
   },
@@ -1021,6 +1026,7 @@
     "search": "Tìm liên hệ",
     "none": "Chưa có liên hệ.",
     "noMatch": "Không có liên hệ phù hợp.",
+    "found": "Tìm thấy %{smart_count} người",
     "pick": "Chọn một liên hệ để nhắn tin.",
     "invite": "Mời %{contact}",
     "invited": "Đã gửi lời mời.",
@@ -1048,7 +1054,8 @@
     "idInvalid": "Nhập ID dạng @ten:maychu.",
     "save": "Thêm",
     "addFailed": "Không thể thêm liên hệ.",
-    "added": "Đã thêm liên hệ."
+    "added": "Đã thêm liên hệ.",
+    "talkedTo": "Những người bạn trò chuyện"
   },
   "gif": {
     "title": "GIF",

@@ -10,7 +10,9 @@
     "close": "Fermer",
     "send": "Envoyer",
     "you": "Vous",
-    "back": "Retour"
+    "back": "Retour",
+    "moreFilters": "Plus de filtres",
+    "previousFilters": "Filtres précédents"
   },
   "login": {
     "title": "Bienvenue sur Twake Chat",
@@ -88,6 +90,7 @@
     "viewBroadcasts": "Diffusion",
     "emptyView": "Rien ici.",
     "emptySearch": "Aucune conversation trouvée.",
+    "found": "%{smart_count} conversation trouvée |||| %{smart_count} conversations trouvées",
     "draft": "Brouillon : %{text}",
     "orderChoice": {
       "sections": "Regrouper par type, sous des titres",
@@ -467,7 +470,8 @@
     "publicGroupHelp": "Toute personne de ce serveur peut trouver et rejoindre le groupe.",
     "publicShort": "Public",
     "selectedCount": "Utilisateurs sélectionnés : %{count}",
-    "deselectAll": "Tout désélectionner"
+    "deselectAll": "Tout désélectionner",
+    "removePicked": "Retirer %{name}"
   },
   "people": {
     "none": "Personne trouvé"
@@ -709,6 +713,7 @@
       "saved": "Rien d'enregistré."
     },
     "noMatch": "Aucun résultat.",
+    "found": "%{smart_count} élément affiché |||| %{smart_count} éléments affichés",
     "action": {
       "mention": "vous a mentionné",
       "reaction": "a réagi %{emoji} à votre message",
@@ -842,7 +847,7 @@
     "joinTitle": "Rejoindre l’appel",
     "followsChoice": "L’appel reste tel que l’a choisi la personne qui l’a lancé : chiffré ou non.",
     "encryptedHint": "Chiffrer l’appel coupe la transcription, les sous-titres et l’enregistrement : seules les personnes de l’appel le voient et l’entendent.",
-    "encrypt": "Chiffrer l’appel",
+    "encrypt": "Démarrer en chiffré",
     "ongoing": "Appel en cours, %{smart_count} personne |||| Appel en cours, %{smart_count} personnes",
     "controls": "Commandes de l'appel"
   },
@@ -1021,6 +1026,7 @@
     "search": "Rechercher un contact",
     "none": "Pas encore de contact.",
     "noMatch": "Aucun contact ne correspond.",
+    "found": "%{smart_count} personne trouvée |||| %{smart_count} personnes trouvées",
     "pick": "Choisissez un contact pour lui écrire.",
     "invite": "Inviter %{contact}",
     "invited": "Invitation envoyée.",
@@ -1048,7 +1054,8 @@
     "idInvalid": "Saisissez un identifiant comme @nom:serveur.",
     "save": "Ajouter",
     "addFailed": "Le contact n’a pas pu être ajouté.",
-    "added": "Contact ajouté."
+    "added": "Contact ajouté.",
+    "talkedTo": "Vos interlocuteurs"
   },
   "gif": {
     "title": "GIF",

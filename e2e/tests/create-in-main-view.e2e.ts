@@ -180,3 +180,31 @@ test('in the dark theme, the icons of the Create page are not pale blue discs', 
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('theme-system').click()
 })
+
+test('people you already talk to are offered before any search, and the cross of a picked person is named (UX-2, A10Y-8, A10Y-3, D376)', async fixtures => {
+  const { screen } = fixtures
+  await signIn(fixtures)
+  // A direct chat with the first contact makes that person someone talked to
+  await screen.getByTestId('create-room').click()
+  await expect(screen.getByTestId('create-contact').first()).toBeVisible({
+    timeout: 30_000
+  })
+  await screen.getByTestId('create-contact').first().click()
+  await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
+
+  await screen.getByTestId('create-room').click()
+  await screen.getByTestId('create-group').click()
+  await expect(
+    screen.getByRole('heading', { name: 'People you talk to' })
+  ).toBeVisible({ timeout: 30_000 })
+  await screen.getByTestId('create-people-option').first().click()
+  await expect(screen.getByTestId('create-people-picked')).toHaveCount(1)
+  // Picking a person leaves the search ready for the next name (A10Y-3)
+  await expect(screen.getByTestId('create-people-search')).toBeFocused()
+  await screen
+    .getByTestId('create-people-picked')
+    .getByRole('button', { name: /^Remove / })
+    .click()
+  await expect(screen.getByTestId('create-people-picked')).toHaveCount(0)
+  await expect(screen.getByTestId('create-people-search')).toBeFocused()
+})

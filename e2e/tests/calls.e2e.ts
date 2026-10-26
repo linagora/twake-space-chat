@@ -112,6 +112,7 @@ async function aliceJoins(
   await start.click()
   // A call going on: no choice of encryption, its starter made it
   await expect(screen.getByTestId('call-encrypt')).toHaveCount(0)
+  await expect(screen.getByTestId('join-call')).toHaveText('Join the call')
   await screen.getByTestId('join-call').click()
   await expect(screen.getByTestId('call-tile')).toHaveCount(tiles, {
     timeout: 30_000
@@ -264,9 +265,8 @@ describe('calls', { serial: true }, () => {
           .toBe(true)
         // The others are never flipped (D309: only the own camera is)
         await expect(
-          browser
-            .locator('[data-testid="call-tile"]', { hasText: 'bob' })
-            .locator('video')
+          // One selector: the runner has no chained locator
+          browser.locator('[data-testid="call-tile"]:has-text("bob") video')
         ).toHaveAttribute('data-mirrored', 'false')
         await expect
           .poll(() => soundFlows(browser), { timeout: 30_000 })
@@ -560,12 +560,15 @@ describe('calls', { serial: true }, () => {
       await screen.getByRole('button', { name: 'Close' }).click()
       await expect(screen.getByTestId('join-call')).toHaveCount(0)
       await startCall(fixtures)
-      // Whoever starts the call chooses: here, in the clear. A red notice
-      // says what « Encrypt the call » would take away
+      // Whoever starts the call chooses: here, in the clear. A calm notice
+      // says what « Start encrypted » would take away
       await expect(screen.getByTestId('call-encrypted-warning')).toContainText(
         'transcription'
       )
-      await expect(screen.getByTestId('call-encrypt')).toBeVisible()
+      await expect(screen.getByTestId('call-encrypt')).toHaveText(
+        'Start encrypted'
+      )
+      await expect(screen.getByTestId('join-call')).toHaveText('Start a call')
       await screen.getByTestId('join-call').click()
 
       await expect(screen.getByTestId('call-stage')).toHaveAttribute(
