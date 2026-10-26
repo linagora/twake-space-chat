@@ -77,6 +77,8 @@ export interface QuotedMessage {
   /** Absent with `senderName` null. */
   senderId?: string
   text: string
+  /** The quoted message was deleted: the text is empty. */
+  isDeleted?: true
 }
 
 export interface Reaction {

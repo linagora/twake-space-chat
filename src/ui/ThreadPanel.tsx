@@ -15,6 +15,7 @@ import {
 import { type ThreadPref } from '@/domain/threadFollow'
 import { FloatingWindow } from '@/ds/FloatingWindow/FloatingWindow'
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { toPlainText } from '@/ds/InlineMarkdown/parseInlineMarkdown'
 import {
   MessageToolbarMenu,
   type MessageToolbarMenuItem
@@ -169,7 +170,7 @@ export function ThreadPanel({
               <ResolvedMark label={t('chat.threadResolved')} />
             ) : undefined
           }
-          subtitle={messages?.[0]?.text}
+          subtitle={messages?.[0] ? toPlainText(messages[0].text) : undefined}
           actions={
             <>
               {/* Resolve, follow and mute: rarer, in the menu */}
