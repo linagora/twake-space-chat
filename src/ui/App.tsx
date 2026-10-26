@@ -1,11 +1,12 @@
 import { useMemo, type ReactElement } from 'react'
 import { BrowserRouter } from 'react-router'
 
-import { Button, Snackbar } from '@linagora/twake-mui'
+import { Button } from '@linagora/twake-mui'
 
 import { type AppConfig } from '@/app/config'
 import { useSession } from '@/app/session'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
+import { PaneSnackbar } from '@/ds/PaneSnackbar/PaneSnackbar'
 import { SplashLoader } from '@/ds/SplashLoader/SplashLoader'
 
 import { BackgroundAccount } from './BackgroundAccount'
@@ -82,7 +83,7 @@ export function App({ config }: { config: AppConfig }): ReactElement | null {
           </ChatAppProvider>
         ))}
       {/* An account the server signed out while others stay */}
-      <Snackbar
+      <PaneSnackbar
         open={Boolean(ready?.endedUserId)}
         autoHideDuration={10_000}
         message={t('accounts.ended', { name: ready?.endedUserId ?? '' })}

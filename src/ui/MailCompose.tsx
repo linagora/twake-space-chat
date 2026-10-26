@@ -5,11 +5,12 @@ import {
   type ReactElement
 } from 'react'
 
-import { Button, Snackbar } from '@linagora/twake-mui'
+import { Button } from '@linagora/twake-mui'
 
 import { isEmbedded } from '@/app/embedSignIn'
 import { type MailComposeOutcome } from '@/application/ports/MailComposer'
 import { IntentDialog } from '@/ds/IntentDialog/IntentDialog'
+import { PaneSnackbar } from '@/ds/PaneSnackbar/PaneSnackbar'
 
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
@@ -150,7 +151,7 @@ export function MailComposeHost(): ReactElement | null {
         }}
         onContainer={setContainer}
       />
-      <Snackbar
+      <PaneSnackbar
         open={outcomeKey !== null}
         message={outcomeKey === null ? '' : t(outcomeKey)}
         autoHideDuration={5000}
@@ -159,7 +160,7 @@ export function MailComposeHost(): ReactElement | null {
           setOutcome(null)
         }}
       />
-      <Snackbar
+      <PaneSnackbar
         open={fallbackTo !== null}
         message={t('profile.mailUnavailable')}
         data-testid="mail-compose-fallback"

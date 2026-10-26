@@ -11,13 +11,14 @@ import {
   Sound,
   Trash
 } from '@linagora/twake-icons'
-import { Alert, Snackbar, useTheme } from '@linagora/twake-mui'
+import { Alert, useTheme } from '@linagora/twake-mui'
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { isUnread, type RoomTag } from '@/domain/readState'
 import { type Result } from '@/domain/result'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { MessageToolbarMenu } from '@/ds/MessageToolbar/MessageToolbar'
+import { PaneSnackbar } from '@/ds/PaneSnackbar/PaneSnackbar'
 import { VolumeOff } from '@/ds/icons'
 
 import { ConfirmDialog } from './ConfirmDialog'
@@ -213,7 +214,7 @@ export function RoomRowMenu({
           })
         }}
       />
-      <Snackbar
+      <PaneSnackbar
         open={failure !== null}
         // An error stays until closed (WCAG 2.2.1)
         onClose={() => {
@@ -228,7 +229,7 @@ export function RoomRowMenu({
         >
           {t('chat.actionFailed', { reason: describeError(t, failure) })}
         </Alert>
-      </Snackbar>
+      </PaneSnackbar>
     </>
   )
 }

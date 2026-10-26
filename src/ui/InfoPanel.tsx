@@ -23,7 +23,6 @@ import {
   Alert,
   Menu,
   MenuItem,
-  Snackbar,
   ListItemIcon,
   ListItemText,
   Tab,
@@ -49,6 +48,7 @@ import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { Loading } from '@/ds/Loading/Loading'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
+import { PaneSnackbar } from '@/ds/PaneSnackbar/PaneSnackbar'
 import { ClampedText, PanelCard, PanelSurface } from '@/ds/PanelCard/PanelCard'
 import { HeroName } from '@/ds/PanelHero/PanelHero'
 import { PanelTile, PanelTiles } from '@/ds/PanelTile/PanelTile'
@@ -771,7 +771,7 @@ export function InfoPanel({
           }}
         />
       ) : null}
-      <Snackbar
+      <PaneSnackbar
         open={notice !== null}
         message={notice}
         data-testid="room-report-notice"

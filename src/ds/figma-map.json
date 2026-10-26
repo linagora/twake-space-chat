@@ -317,6 +317,10 @@
     "status": "no-figma",
     "note": "Layout helper: a page of the main view, its whole width"
   },
+  "PaneSnackbar": {
+    "status": "no-figma",
+    "note": "twake-mui Snackbar (Figma Snackbar) placed in the main pane; look untouched"
+  },
   "MediaGrid": {
     "status": "mapped",
     "figma": {
