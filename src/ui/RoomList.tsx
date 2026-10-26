@@ -34,7 +34,7 @@ import {
   type RoomListView
 } from '@/domain/roomListView'
 import { type PublicRoom, type SpaceChild } from '@/domain/roomManagement'
-import { normalizeForSearch } from '@/domain/search'
+import { isClosedQuery, normalizeForSearch } from '@/domain/search'
 import {
   arrangeRooms,
   parentSpaceOf,
@@ -211,8 +211,12 @@ export function RoomList(): ReactElement {
     ? view
     : 'all'
   const needle = normalizeForSearch(filter.trim())
+  // A word closed with a space matches that whole word only (D392)
+  const isWhole = isClosedQuery(filter)
   // The people of the directory a search finds, under the rooms (D147)
   const contactQuery = filter.trim()
+  // The messages keep the trailing space: it closes the last word
+  const messageQuery = filter.trimStart()
   const { data: contacts = [] } = useQuery({
     queryKey: ['contacts', accountKey, contactQuery],
     enabled: app.contacts.searchContacts !== null && contactQuery.length >= 2,
@@ -223,12 +227,12 @@ export function RoomList(): ReactElement {
   const [messageTerm, setMessageTerm] = useState('')
   useEffect(() => {
     const timer = setTimeout(() => {
-      setMessageTerm(contactQuery.length >= 2 ? contactQuery : '')
+      setMessageTerm(contactQuery.length >= 2 ? messageQuery : '')
     }, MESSAGE_SEARCH_DELAY_MS)
     return () => {
       clearTimeout(timer)
     }
-  }, [contactQuery])
+  }, [contactQuery, messageQuery])
   const { data: foundMessages = [] } = useQuery({
     queryKey: ['roomListMessages', accountKey, messageTerm],
     enabled: messageTerm !== '',
@@ -276,7 +280,8 @@ export function RoomList(): ReactElement {
       void navigate(`/rooms/${encodeURIComponent(roomId)}`)
     }
   })
-  const matches = (entry: RoomListEntry): boolean => matchesRoom(entry, needle)
+  const matches = (entry: RoomListEntry): boolean =>
+    matchesRoom(entry, needle, isWhole)
   const spaceIds = entries
     .filter(entry => entry.room.isSpace)
     .map(entry => entry.room.id)
@@ -706,36 +711,39 @@ export function RoomList(): ReactElement {
   // The messages come before the people of the directory (D238)
   const contactSection = {
     title: t('rooms.global'),
-    rows: contacts.map(contact => (
-      <RoomRow
-        key={contact.userId}
-        data-testid="contact-row"
-        name={contact.displayName}
-        query={filter}
-        preview={contact.userId}
-        isDense={isDense}
-        avatar={
-          <PersonAvatar
-            name={contact.displayName}
-            mxcUrl={contact.avatarUrl}
-            size={roomAvatarSize(0, isDense)}
-          />
-        }
-        unreadCount={0}
-        hasMention={false}
-        unreadLabel=""
-        isSelected={false}
-        onOpen={() => {
-          openContact.mutate(contact.userId)
-        }}
-      />
-    ))
+    rows: (shownView === 'all' || shownView === 'directs' ? contacts : []).map(
+      contact => (
+        <RoomRow
+          key={contact.userId}
+          data-testid="contact-row"
+          name={contact.displayName}
+          query={filter}
+          preview={contact.userId}
+          isDense={isDense}
+          avatar={
+            <PersonAvatar
+              name={contact.displayName}
+              mxcUrl={contact.avatarUrl}
+              size={roomAvatarSize(0, isDense)}
+            />
+          }
+          unreadCount={0}
+          hasMention={false}
+          unreadLabel=""
+          isSelected={false}
+          onOpen={() => {
+            openContact.mutate(contact.userId)
+          }}
+        />
+      )
+    )
   }
   // Only in the rooms still joined; a stale answer is not shown for new letters
   const entryOf = new Map(entries.map(entry => [entry.room.id, entry]))
   const messageRows = foundMessages.flatMap(message => {
     const entry = entryOf.get(message.roomId)
-    if (!entry || messageTerm !== contactQuery) return []
+    if (!entry || messageTerm !== messageQuery) return []
+    if (!isInView(entry, shownView, selectedId, entries, folders)) return []
     return [
       <RoomRow
         key={message.messageId}
@@ -777,8 +785,9 @@ export function RoomList(): ReactElement {
   })
   sections.push({ title: t('switcher.messages'), rows: messageRows })
   sections.push(contactSection)
+  // Only under « All » and « Direct » (contacts), « All » (public rooms)
   const directory =
-    filter.trim() === ''
+    filter.trim() === '' || shownView !== 'all'
       ? []
       : publicRooms.filter(room => !joinedIds.has(room.roomId))
   sections.push({
@@ -810,7 +819,7 @@ export function RoomList(): ReactElement {
   })
   const isEmpty =
     visible.length === 0 &&
-    contacts.length === 0 &&
+    contactSection.rows.length === 0 &&
     messageRows.length === 0 &&
     directory.length === 0
   // A search or a chip that finds nothing says so, never « No conversation yet »
@@ -993,6 +1002,12 @@ export function RoomList(): ReactElement {
       {selected ? (
         <RoomSelectionBar
           roomIds={[...selected]}
+          allMuted={
+            selected.size > 0 &&
+            entries
+              .filter(entry => selected.has(entry.room.id))
+              .every(entry => entry.notificationLevel === 'none')
+          }
           canLeave={entries.every(
             entry =>
               !selected.has(entry.room.id) || entry.room.kind !== 'direct'

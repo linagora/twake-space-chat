@@ -23,12 +23,15 @@ type BulkAction = 'mark_read' | 'mute' | 'favourite' | 'leave'
 export function RoomSelectionBar({
   roomIds,
   canLeave,
+  allMuted,
   onDone,
   onLeft
 }: {
   roomIds: readonly string[]
   /** False when a direct message is ticked: it is never left (D109). */
   canLeave: boolean
+  /** Every ticked room is muted: the button unmutes them. */
+  allMuted: boolean
   /** The mode ends: after an action, or Done, or Escape. */
   onDone: () => void
   /** Rooms the user left, so that the screen can move off one that is open. */
@@ -120,11 +123,15 @@ export function RoomSelectionBar({
             data-testid="bulk-mute"
             onClick={() => {
               run('mute', id =>
-                app.rooms.setNotificationLevel(id, 'none', 'pointer')
+                app.rooms.setNotificationLevel(
+                  id,
+                  allMuted ? 'all' : 'none',
+                  'pointer'
+                )
               )
             }}
           >
-            {t('rooms.bulkMute')}
+            {allMuted ? t('rooms.unmute') : t('rooms.bulkMute')}
           </Button>
           <Button
             size="small"

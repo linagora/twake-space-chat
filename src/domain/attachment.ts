@@ -89,7 +89,6 @@ export function isViewablePdf(
 /** An image or a video shown in the timeline, not as a file to download. */
 export function isPreviewable(attachment: Attachment): boolean {
   return (
-    !isSvg(attachment.mimeType) &&
     (attachment.kind === 'image' || attachment.kind === 'video') &&
     (attachment.size === null ||
       attachment.size <=
@@ -130,8 +129,6 @@ export function isGif(attachment: { mimeType: string }): boolean {
 }
 
 export function computeAttachmentKind(mimeType: string): AttachmentKind {
-  // A script can hide in an SVG: it shows as a file, never as an image
-  if (isSvg(mimeType)) return 'file'
   if (mimeType.startsWith('image/')) return 'image'
   if (mimeType.startsWith('video/')) return 'video'
   if (mimeType.startsWith('audio/')) return 'audio'
@@ -166,7 +163,8 @@ function baseType(mimeType: string): string {
   return (mimeType.split(';')[0] ?? '').trim().toLowerCase()
 }
 
-function isSvg(mimeType: string): boolean {
+/** A script can hide in an SVG: its preview is a PNG drawn from it (D-svg). */
+export function isSvg(mimeType: string): boolean {
   return baseType(mimeType) === 'image/svg+xml'
 }
 
@@ -202,4 +200,25 @@ const BLOB_SAFE_TYPES = new Set([
 export function blobSafeMimeType(mimeType: string): string {
   const base = baseType(mimeType)
   return BLOB_SAFE_TYPES.has(base) ? base : 'application/octet-stream'
+}
+
+const SVG_MIN_SIDE = 512
+const SVG_MAX_SIDE = 4096
+
+/**
+ * The canvas an SVG is drawn on: its long side at least 512 px and at most
+ * 4096, whatever size the file declares (a huge one must not crash the tab).
+ */
+export function svgCanvasSize(
+  width: number,
+  height: number
+): { width: number; height: number } {
+  const w = width > 0 ? width : SVG_MIN_SIDE
+  const h = height > 0 ? height : SVG_MIN_SIDE
+  const long = Math.max(w, h)
+  const scale = Math.min(SVG_MAX_SIDE, Math.max(SVG_MIN_SIDE, long)) / long
+  return {
+    width: Math.max(1, Math.round(w * scale)),
+    height: Math.max(1, Math.round(h * scale))
+  }
 }

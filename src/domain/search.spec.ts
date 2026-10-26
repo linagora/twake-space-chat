@@ -6,7 +6,8 @@ import {
   toIndexedMessage,
   matchesFilter,
   type IndexedMessage,
-  type SearchFilter
+  type SearchFilter,
+  holdsWord
 } from './search'
 
 const entry: IndexedMessage = {
@@ -67,5 +68,14 @@ describe('toIndexedMessage', () => {
   it('recognises the temporary id of a local echo', () => {
     expect(isLocalEchoId('~!a:t:txn1')).toBe(true)
     expect(isLocalEchoId('$1')).toBe(false)
+  })
+})
+
+describe('a query closed with a space', () => {
+  it('matches the last word whole only', () => {
+    expect(holdsWord('anna', 'ann', false)).toBe(true)
+    expect(holdsWord('anna', 'ann', true)).toBe(false)
+    expect(holdsWord('hi ann, ok', 'ann', true)).toBe(true)
+    expect(holdsWord('éloïse', 'eloise', true)).toBe(false)
   })
 })

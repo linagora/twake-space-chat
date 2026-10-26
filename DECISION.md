@@ -4292,6 +4292,19 @@ tab, would run next to the worker, the session and the keys.
   as an inline image, in an album, in the viewer or in the Media tab;
   `isPreviewable` refuses it too.
 
+## D389. SVG shown as a picture, drawn as a PNG (2026-10-23; updates D213)
+
+Clément: an `.svg` shown only as a download chip. It is now an `image`
+(`computeAttachmentKind`, `isPreviewable`): the timeline, the viewer and the
+Media tab show it. A script can hide in an SVG, so the SVG is never what the
+page keeps: `useAttachmentPreview` decrypts the file as any other, loads it
+in an `<img>` from a blob URL (no script runs there), draws it on a canvas,
+revokes that URL at once and keeps a PNG blob (at least 512 px on its long
+side). « Open image in a new tab » thus reaches a PNG, never an SVG of our
+origin. The download is unchanged (`blobSafeMimeType`: octet-stream). The
+SVG is never inline, in an `<object>`, an `<iframe>` or `innerHTML`.
+PDF: already opened in the viewer by the browser (#655); see the CSP below.
+
 ## D216. A later member cannot downgrade a call, nor bring the suggestions into an encrypted room (asked by Clément, 2026-10-16; updates D102, D203)
 
 Security audit of 2026-10-16 (low findings):
@@ -6883,3 +6896,34 @@ serves them (D112).
   Material one, a size gap to take to twake-ui if it matters).
 - The rules of D374 stay: `role="status"`, a close button, and errors or
   toasts with an action stay until closed.
+
+## D390. The attachment dialog shows a tile for every file, and its caption is centred (Notion feedback 2026-10-23; updates D342)
+
+« Send 3 files » showed two tiles: the third file, not an image or a video,
+had none. The placeholder « Add caption » sat lower than the icons beside it.
+
+- Every file of the dialog has a tile: an image or a video its picture, any
+  other file (`kind: 'file'`) a file icon with its name and size, the tile
+  of a video the browser cannot read (D342). The title counts the tiles.
+- The title stays on one line, a long name ends with « … » (D342).
+- The placeholder of the field is centred in it, in the dialog and in the
+  composer of the room.
+## D391. « Download » in the message menu; the selection bar mutes or unmutes (Notion feedback 2026-10-23, 2026-10-26; follows D234)
+
+- A message with a file or media shows « Download » in the first section of its
+  « … » menu, after Forward (`message-download`, the same menu in a thread).
+  It saves the file as the viewer and the file chip do.
+- The multi-select bar of the room list says « Unmute » (level `all`, as the
+  menu of a row) when every ticked room is muted, « Mute » (level `none`)
+  otherwise.
+## D392. A word closed with a space matches whole; the chips filter the search results (Notion feedback 2026-10-23, #4 and #5; updates D228, D21)
+
+- A search ending with a space matches its last word as a whole word, not
+  inside a longer one (« ann » finds « Anna », « ann » followed by a space
+  does not). Case and accents are still ignored. The rule is in
+  `holdsWord` / `isClosedQuery` (`domain/search.ts`) and in `findMatches`
+  (the highlight); the room list, its messages and the search of a room all
+  share it. The message search is given the text with its trailing space.
+- In the room list, the chips filter the messages found too (the room of the
+  message must pass the chip). The people of the directory stay under « All »
+  and « Direct »; the public rooms under « All » only.

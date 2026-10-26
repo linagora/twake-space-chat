@@ -333,7 +333,12 @@ export function MarkdownField({
           content: 'attr(data-placeholder)',
           color: 'text.secondary',
           pointerEvents: 'none',
-          position: 'absolute'
+          position: 'absolute',
+          // Centred in the field, whatever its padding
+          top: 0,
+          bottom: 0,
+          display: 'flex',
+          alignItems: 'center'
         },
         '&[aria-disabled]': { color: 'text.disabled', cursor: 'default' },
         // Without a line height of zero too, the 24 px of the field would
