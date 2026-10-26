@@ -1305,5 +1305,17 @@
       "generic": "The sign-in failed. Try again.",
       "insecure_homeserver": "This server is not reached through HTTPS: its password would go in the clear."
     }
+  },
+  "roomLine": {
+    "created": "%{actor} created the conversation",
+    "added": "%{actor} added %{target}",
+    "invited": "%{actor} invited %{target}",
+    "joined": "%{target} joined",
+    "left": "%{target} left",
+    "removed": "%{actor} removed %{target}",
+    "renamed": "%{actor} renamed the conversation to %{name}",
+    "changes": "%{count} changes",
+    "showMore": "Show more",
+    "showLess": "Show less"
   }
 }

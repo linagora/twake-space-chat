@@ -1305,5 +1305,17 @@
       "generic": "Не удалось войти. Попробуйте снова.",
       "insecure_homeserver": "Этот сервер доступен не по HTTPS: пароль ушёл бы открытым текстом."
     }
+  },
+  "roomLine": {
+    "created": "%{actor} создал(а) беседу",
+    "added": "%{actor} добавил(а) %{target}",
+    "invited": "%{actor} пригласил(а) %{target}",
+    "joined": "%{target} присоединился(ась)",
+    "left": "%{target} вышел(а)",
+    "removed": "%{actor} удалил(а) %{target}",
+    "renamed": "%{actor} переименовал(а) беседу в %{name}",
+    "changes": "Изменений: %{count}",
+    "showMore": "Показать больше",
+    "showLess": "Показать меньше"
   }
 }

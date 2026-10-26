@@ -1305,5 +1305,17 @@
       "generic": "El inicio de sesión falló. Inténtelo de nuevo.",
       "insecure_homeserver": "Este servidor no se alcanza por HTTPS: la contraseña viajaría en claro."
     }
+  },
+  "roomLine": {
+    "created": "%{actor} creó la conversación",
+    "added": "%{actor} añadió a %{target}",
+    "invited": "%{actor} invitó a %{target}",
+    "joined": "%{target} se unió",
+    "left": "%{target} salió",
+    "removed": "%{actor} eliminó a %{target}",
+    "renamed": "%{actor} cambió el nombre de la conversación a %{name}",
+    "changes": "%{count} cambios",
+    "showMore": "Mostrar más",
+    "showLess": "Mostrar menos"
   }
 }

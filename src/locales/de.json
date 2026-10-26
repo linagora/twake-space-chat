@@ -1305,5 +1305,17 @@
       "generic": "Die Anmeldung ist fehlgeschlagen. Versuchen Sie es erneut.",
       "insecure_homeserver": "Dieser Server ist nicht über HTTPS erreichbar: das Passwort ginge im Klartext."
     }
+  },
+  "roomLine": {
+    "created": "%{actor} hat die Unterhaltung erstellt",
+    "added": "%{actor} hat %{target} hinzugefügt",
+    "invited": "%{actor} hat %{target} eingeladen",
+    "joined": "%{target} ist beigetreten",
+    "left": "%{target} hat die Unterhaltung verlassen",
+    "removed": "%{actor} hat %{target} entfernt",
+    "renamed": "%{actor} hat die Unterhaltung in %{name} umbenannt",
+    "changes": "%{count} Änderungen",
+    "showMore": "Mehr anzeigen",
+    "showLess": "Weniger anzeigen"
   }
 }

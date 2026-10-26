@@ -1305,5 +1305,17 @@
       "generic": "La connexion a échoué. Réessayez.",
       "insecure_homeserver": "Ce serveur n'est pas joint en HTTPS : le mot de passe passerait en clair."
     }
+  },
+  "roomLine": {
+    "created": "%{actor} a créé la conversation",
+    "added": "%{actor} a ajouté %{target}",
+    "invited": "%{actor} a invité %{target}",
+    "joined": "%{target} a rejoint la conversation",
+    "left": "%{target} a quitté la conversation",
+    "removed": "%{actor} a retiré %{target}",
+    "renamed": "%{actor} a renommé la conversation en %{name}",
+    "changes": "%{count} changements",
+    "showMore": "Afficher plus",
+    "showLess": "Afficher moins"
   }
 }

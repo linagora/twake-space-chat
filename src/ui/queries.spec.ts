@@ -20,6 +20,7 @@ const view = (messages: Message[], hasOlderMessages = true): ChatView => ({
     notificationLevel: 'all'
   },
   messages,
+  lines: [],
   hasOlderMessages
 })
 

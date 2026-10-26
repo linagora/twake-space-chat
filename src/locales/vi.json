@@ -1305,5 +1305,17 @@
       "generic": "Đăng nhập thất bại. Hãy thử lại.",
       "insecure_homeserver": "Máy chủ này không dùng HTTPS: mật khẩu sẽ gửi đi không mã hóa."
     }
+  },
+  "roomLine": {
+    "created": "%{actor} đã tạo cuộc trò chuyện",
+    "added": "%{actor} đã thêm %{target}",
+    "invited": "%{actor} đã mời %{target}",
+    "joined": "%{target} đã tham gia",
+    "left": "%{target} đã rời đi",
+    "removed": "%{actor} đã xóa %{target}",
+    "renamed": "%{actor} đã đổi tên cuộc trò chuyện thành %{name}",
+    "changes": "%{count} thay đổi",
+    "showMore": "Xem thêm",
+    "showLess": "Thu gọn"
   }
 }

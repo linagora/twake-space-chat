@@ -52,6 +52,7 @@ import {
 } from '@/domain/readState'
 import { type Result } from '@/domain/result'
 import { type Room } from '@/domain/room'
+import { type RoomEvent } from '@/domain/roomLine'
 import {
   type SavedMessage,
   type SavedRef,
@@ -321,6 +322,12 @@ export class InMemoryChatRepository
     messageId: string
   ): Promise<readonly MessageReader[]> {
     return Promise.resolve(this.readers.get(messageId) ?? [])
+  }
+
+  roomEvents: Record<string, readonly RoomEvent[]> = {}
+
+  fetchRoomEvents(roomId: string): Promise<readonly RoomEvent[]> {
+    return Promise.resolve(this.roomEvents[roomId] ?? [])
   }
 
   fetchHasOlderMessages(roomId: string): Promise<boolean> {

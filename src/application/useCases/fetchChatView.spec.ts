@@ -34,6 +34,7 @@ describe('fetchChatView', () => {
     expect(view).toEqual({
       info: INFO,
       messages: [MESSAGE],
+      lines: [],
       hasOlderMessages: false
     })
   })
