@@ -1,9 +1,10 @@
 // Local design system: a video inside a message, played in place, at its
 // size shrunk to fit, with its place kept while it loads. It can also be a
-// small floating player (compact), a larger one over a dimmed page
-// (expanded) or the whole screen: the same <video> in all four, only its box
-// changes, so the position and the play state are kept. Candidate for
-// twake-ui.
+// small floating player (compact, handed to the MiniPlayer above the screens
+// so that it stays while the chat scrolls or changes), a larger one over a
+// dimmed page (expanded) or the whole screen: the same <video> in the three
+// of the message, only its box changes, so the position and the play state
+// are kept. Candidate for twake-ui.
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 
 import { Cross, Icon } from '@linagora/twake-icons'
@@ -11,8 +12,9 @@ import { Box, Button, Skeleton, Typography } from '@linagora/twake-mui'
 
 import { IconAction } from '../IconAction/IconAction'
 import { Fullscreen, OpenInFull, PictureInPicture } from '../icons'
+import { setMiniVideo } from './MiniPlayer'
 
-type Size = 'inline' | 'compact' | 'expanded' | 'full'
+type Size = 'inline' | 'expanded' | 'full'
 
 export interface VideoPreviewProps {
   /** Null while loading. */
@@ -56,9 +58,25 @@ export function VideoPreview({
   const [previous, setPrevious] = useState<Size>('inline')
   const goTo = (next: Size): void => {
     if (size === 'inline') drawPoster(video.current, poster.current)
-    if (next === 'inline' || next === 'compact') setPrevious('inline')
-    else setPrevious(size)
+    setPrevious(size)
     setSize(next)
+  }
+  // The video goes on in the corner, from where it was; the message shows it again
+  const fold = (): void => {
+    const el = video.current
+    if (!el || !src) return
+    if (size === 'inline') drawPoster(el, poster.current)
+    setMiniVideo({
+      src,
+      label,
+      ratio: width / height,
+      time: el.currentTime,
+      playing: !el.paused,
+      closeLabel: labels.back
+    })
+    el.pause()
+    setSize('inline')
+    setPrevious('inline')
   }
   const goBack = (): void => {
     setSize(previous)
@@ -138,19 +156,15 @@ export function VideoPreview({
       }}
       data-testid="video-player-bar"
     >
-      {size !== 'compact' ? (
-        <IconAction
-          label={labels.compact}
-          color="inherit"
-          size="small"
-          data-testid="video-compact"
-          onClick={() => {
-            goTo('compact')
-          }}
-        >
-          <Icon icon={PictureInPicture} />
-        </IconAction>
-      ) : null}
+      <IconAction
+        label={labels.compact}
+        color="inherit"
+        size="small"
+        data-testid="video-compact"
+        onClick={fold}
+      >
+        <Icon icon={PictureInPicture} />
+      </IconAction>
       {size !== 'expanded' ? (
         <IconAction
           label={labels.expand}
@@ -195,6 +209,8 @@ export function VideoPreview({
       data-testid="video-preview"
       sx={{
         width,
+        // A tiny video still holds its four buttons, inside the bubble
+        minWidth: 160,
         maxWidth: '100%',
         mt: 0.5,
         borderRadius: 2,
@@ -251,17 +267,6 @@ export function VideoPreview({
               outline: 'none',
               bgcolor: 'common.black',
               '&:hover > [data-testid="video-player-bar"]': { opacity: 1 },
-              ...(size === 'compact' && {
-                // Above the composer, at the bottom right of the page
-                inset: 'auto 16px 96px auto',
-                width: 'min(320px, calc(100vw - 32px))',
-                height: 'auto',
-                aspectRatio: String(ratio),
-                zIndex: theme => theme.zIndex.drawer,
-                borderRadius: 2,
-                overflow: 'hidden',
-                boxShadow: 8
-              }),
               ...(size === 'expanded' && {
                 inset: 0,
                 m: 'auto',

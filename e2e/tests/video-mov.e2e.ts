@@ -47,3 +47,57 @@ test('a .mov with a caption is sent as a video and shown in the player', async f
       info: { mimetype: 'video/quicktime' }
     })
 })
+
+test('a video folded to the corner stays when the chat changes, until closed', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Corner ${stamp}`
+  const other = `Corner other ${stamp}`
+  await createRoom(name, 'Corner clip')
+  await createRoom(other, 'Elsewhere')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await screen.getByTestId('composer-file').setInputFiles(MOV)
+  await screen
+    .getByTestId('attachment-dialog')
+    .getByTestId('composer-send')
+    .click()
+  await expect(screen.getByTestId('video-preview')).toBeVisible({
+    timeout: 30_000
+  })
+
+  // Played in the message, then folded: the clip is one second long, so the
+  // corner one loops to still be playing after the switch
+  await fixtures.browser.evaluate(() => {
+    const v = document.querySelector('video') as HTMLVideoElement
+    v.muted = true
+    return v.play()
+  })
+  await screen.getByTestId('video-preview').hover()
+  await screen.getByTestId('video-compact').click()
+  await expect(screen.getByTestId('video-mini')).toBeVisible()
+  await fixtures.browser.evaluate(() => {
+    const v = document.querySelector(
+      '[data-testid="video-mini"] video'
+    ) as HTMLVideoElement
+    v.loop = true
+    v.muted = true
+  })
+
+  const mini = (): Promise<{ t: number; paused: boolean }> =>
+    fixtures.browser.evaluate(() => {
+      const v = document.querySelector(
+        '[data-testid="video-mini"] video'
+      ) as HTMLVideoElement
+      return { t: v.currentTime, paused: v.paused }
+    })
+  await openRoom(fixtures, other)
+  await expect(screen.getByTestId('video-mini')).toBeVisible()
+  // Still playing after the switch: the time moves on and it is not paused
+  const before = await mini()
+  await expect.poll(async () => (await mini()).t).toBeGreaterThan(before.t)
+  expect((await mini()).paused).toBe(false)
+
+  await screen.getByTestId('video-back').click()
+  await expect(screen.getByTestId('video-mini')).toBeHidden()
+})
