@@ -1386,6 +1386,20 @@ export async function putRoomState(
   )
 }
 
+/** Alice sets or clears the `m.favourite` tag of a room (a pinned space). */
+export async function aliceTagsFavourite(
+  roomId: string,
+  isFavourite: boolean
+): Promise<void> {
+  const alice = await login('alice')
+  await call(
+    isFavourite ? 'PUT' : 'DELETE',
+    `/_matrix/client/v3/user/${encodeURIComponent('@alice:localhost')}/rooms/${encodeURIComponent(roomId)}/tags/m.favourite`,
+    alice,
+    isFavourite ? { order: 0.5 } : undefined
+  )
+}
+
 /** The content of a state event of a room, as alice reads it; null for none. */
 export async function readRoomState(
   roomId: string,

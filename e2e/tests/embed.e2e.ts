@@ -9,6 +9,7 @@ import {
   bobSays,
   createRoom,
   login,
+  aliceTagsFavourite,
   putInSpace,
   putRoomState
 } from './rooms'
@@ -812,4 +813,59 @@ test('in Twake Space, an empty conversation shows the empty state of Space (D149
   await expect(empty).not.toContainText(
     'Only the owner and moderators post in it'
   )
+})
+
+test('the room route makes a conversation in the space with ?create= (#674)', async fixtures => {
+  const { app, browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const generalId = await createRoom(`General ${stamp}`, `general ${stamp}`)
+  const spaceId = await putInSpace(`Create space ${stamp}`, generalId)
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await app.open(`/embed/rooms/${encodeURIComponent(spaceId)}?create=group`)
+  // The space is the parent, as with ?parent= on /embed/new/group
+  await expect(screen.getByTestId('create-parent')).toHaveValue(spaceId, {
+    timeout: 30_000
+  })
+  await screen.getByLabel('Group name').fill(`Made ${stamp}`)
+  await screen.getByTestId('create-submit').click()
+  await expect(browser).toHaveURL(/\/embed\/rooms\/(?!.*create)/, {
+    timeout: 30_000
+  })
+})
+
+test('the frame reports the favourite spaces as metadata (#675)', async fixtures => {
+  const { app, browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const generalId = await createRoom(`General ${stamp}`, `fav ${stamp}`)
+  const spaceId = await putInSpace(`Fav space ${stamp}`, generalId)
+  await browser.route(`**${SPACE_PAGE}`, route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: spacePage(spaceId)
+    })
+  )
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await app.open(SPACE_PAGE)
+
+  const favourite = (): Promise<number | undefined> =>
+    browser.evaluate((id: string) => {
+      const sent = (
+        window as unknown as {
+          metadata: { resourceId: string; name: string; value: number }[][]
+        }
+      ).metadata
+      return sent
+        .at(-1)
+        ?.find(entry => entry.resourceId === id && entry.name === 'favourite')
+        ?.value
+    }, spaceId)
+  await expect.poll(favourite, { timeout: 30_000 }).toBe(0)
+  await aliceTagsFavourite(spaceId, true)
+  await expect.poll(favourite, { timeout: 30_000 }).toBe(1)
+  await aliceTagsFavourite(spaceId, false)
+  await expect.poll(favourite, { timeout: 30_000 }).toBe(0)
 })

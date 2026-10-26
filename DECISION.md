@@ -6704,3 +6704,14 @@ them from the state events of the main timeline already loaded, and
   on a phone too.
 - The capital of D209 is set on names only (class `capitalised-name`, from
   `ds/capitalisedName`): never on a Matrix id, a file name or an e-mail.
+## D384. Twake Space creates a conversation and reads the favourite spaces (decided, 2026-10-26; completes D39 and D66)
+
+- `/embed/rooms/<space>?create=<kind>` shows the Create page of that kind in
+  place, with the space as parent, as `?call=start` opens the call screen.
+  Twake Space reaches only paths under the room route it frames, so
+  `/embed/new/:kind` stays for links of ours. Back, after Create or Cancel,
+  drops `?create=`.
+- The frame reports its metadata through `reportMetadata`: a `badge` entry
+  per space with unread messages (what `reportBadges` carried, which is still
+  sent) and a `favourite` entry per Matrix space, 1 when its `m.favourite`
+  tag is set, else 0. It is sent again when a count or a tag changes.
