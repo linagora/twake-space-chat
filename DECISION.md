@@ -6630,7 +6630,7 @@ Wherever people are picked (Create page, « Add people » of a new group, « Add
 - The theme choices are named « Theme », not by the page; the name field of the profile has `autoComplete="name"`.
 - Done in the edit page of a room stays enabled: with an empty name it says « Give it a name. » under the field and focuses it, as the Create form does (D326 pattern).
 
-## Dxxx. Messages read aloud, keyboard position kept (decided by Clément, 2026-10-26; QA audit A10Y-2, A10Y-3, A10Y-4, A10Y-10)
+## D378. Messages read aloud, keyboard position kept (decided by Clément, 2026-10-26; QA audit A10Y-2, A10Y-3, A10Y-4, A10Y-10)
 
 - A message's accessible name is author, text, time, read state and the
   message it answers (`messageLabel`).
