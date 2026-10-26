@@ -15,12 +15,29 @@ import {
 /** Bob in Alice's address book at ToM (the stack lists no organisation). */
 async function bobInAliceAddressBook(): Promise<void> {
   const token = await login('alice')
+  const headers = {
+    authorization: `Bearer ${token}`,
+    'content-type': 'application/json'
+  }
+  // A name given to Bob by an earlier test (POST keeps what exists): back to
+  // « bob », or the next calls test sees « Robert » ring
+  const book = (await (
+    await fetch('http://127.0.0.1:3001/_twake/addressbook', { headers })
+  ).json()) as {
+    contacts?: { id: string; mxid: string; display_name: string }[]
+  }
+  for (const entry of book.contacts ?? []) {
+    if (entry.mxid === '@bob:localhost' && entry.display_name !== 'bob') {
+      await fetch(`http://127.0.0.1:3001/_twake/addressbook/${entry.id}`, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify({ mxid: entry.mxid, display_name: 'bob' })
+      })
+    }
+  }
   await fetch('http://127.0.0.1:3001/_twake/addressbook', {
     method: 'POST',
-    headers: {
-      authorization: `Bearer ${token}`,
-      'content-type': 'application/json'
-    },
+    headers,
     body: JSON.stringify({
       // Alice too, as an organisation lists its own member: never shown
       contacts: [
