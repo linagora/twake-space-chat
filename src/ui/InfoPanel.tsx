@@ -152,6 +152,7 @@ export function InfoPanel({
   const [isEditing, setIsEditing] = useState(false)
   const [isPhotoLarge, setIsPhotoLarge] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  const [isFailure, setIsFailure] = useState(false)
   const myBot = useMyBot()
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, roomId)
@@ -672,6 +673,7 @@ export function InfoPanel({
               input: 'pointer'
             })
             void copy(roomLink(window.location.origin, roomId)).then(done => {
+              setIsFailure(!done)
               setNotice(done ? t('info.linkCopied') : t('info.linkRefused'))
               return done
             })
@@ -756,6 +758,7 @@ export function InfoPanel({
             void app.rooms
               .reportRoom(roomId, reason, 'pointer')
               .then(result => {
+                setIsFailure(!result.ok)
                 setNotice(
                   result.ok
                     ? t('info.reported')
@@ -772,8 +775,8 @@ export function InfoPanel({
         open={notice !== null}
         message={notice}
         data-testid="room-report-notice"
-        // Time to read it, closed at will (WCAG 2.2.1)
-        autoHideDuration={10_000}
+        // Time to read it, closed at will; an error stays (WCAG 2.2.1)
+        autoHideDuration={isFailure ? null : 10_000}
         onClose={() => {
           setNotice(null)
         }}

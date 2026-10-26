@@ -6590,6 +6590,24 @@ raised the text out of its centre while the code was on). The code card has
 - Inside Twake Space, the frame shows the account of the configured
   homeserver alone (D39).
 
+## D374. Error notices stay until closed; Delete chat explains itself and can be undone (decided by Clément, 2026-10-26; QA audit A10Y-7, UX-3; updates D186)
+
+- A snackbar that shows an error, or carries a button, never hides on a
+  timer (WCAG 2.2.1): the failure of leaving or deleting from a row, of the
+  selection bar, of the header menu, of the report or the copy of a link,
+  the notices of the messages (which can hold a link to copy by hand) and
+  the notice of Contacts that offers « Delete contact ». Plain information
+  notices keep their timing.
+- The dialog of Delete chat says the user stays a member, that the chat
+  comes back at the next message, and points to Leave to stop receiving it.
+- After Delete chat, a « Chat deleted » notice with Undo, at the root of the
+  screens (`DeletedChatNotice`). It has no timer: it stays until closed or
+  until the user opens a room. Undo removes the entry of the room from
+  `app.twake.chat.deleted_chats` (`ChatApp.rooms.undeleteChat`, event
+  `chat_delete_undone`): the room and its history come back.
+- A chat that came back (it has a `before_ts` and newer messages) shows one
+  line at the top of its timeline: « You deleted the earlier messages on
+  <date> ».
 ## Dxxx. Create describes each kind; Help opens a menu (decided by Clément, 2026-10-26; QA audit UX-4, UX-5)
 
 - Each entry of the Create page (D187) has a line under its title: a group

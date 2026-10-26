@@ -329,10 +329,25 @@ export class MatrixAccountPrefs implements AccountPrefs {
     roomId: string,
     beforeTs: number
   ): Promise<Result<RoomRequestError>> {
-    const next = {
+    return this.#writeDeletedChats({
       ...(await this.fetchDeletedChats()),
       [roomId]: { before_ts: beforeTs }
-    }
+    })
+  }
+
+  async removeDeletedChat(roomId: string): Promise<Result<RoomRequestError>> {
+    return this.#writeDeletedChats(
+      Object.fromEntries(
+        Object.entries(await this.fetchDeletedChats()).filter(
+          ([id]) => id !== roomId
+        )
+      )
+    )
+  }
+
+  async #writeDeletedChats(
+    next: DeletedChats
+  ): Promise<Result<RoomRequestError>> {
     try {
       await this.#client.setAccountData(
         DELETED_CHATS_TYPE as never,

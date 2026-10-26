@@ -92,5 +92,6 @@ describe('fetchChatView', () => {
     const view = await makeFetchChatView({ ...chatPorts(chatRepository) })('!a')
 
     expect(view?.messages.map(message => message.id)).toEqual(['$new'])
+    expect(view?.deletedBefore).toBe(20)
   })
 })

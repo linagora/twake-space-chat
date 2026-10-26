@@ -249,6 +249,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_notifications_changed` | The notification level of a room | `roomId`, `level`: `all`, `mentions`, `none`, `input` |
 | `chat_deleted` | A conversation deleted for the user alone (D186) | `roomId`, `input` |
 | `chat_delete_failed` | | `roomId`, `errorCode` |
+| `chat_delete_undone` | The deletion of a conversation undone from its notice (D186) | `roomId`, `input` |
+| `chat_delete_undo_failed` | | `roomId`, `errorCode` |
 | `room_notifications_succeeded` | | `roomId` |
 | `room_notifications_failed` | | `roomId`, `errorCode` |
 | `notification_settings_changed` | The account-wide levels | `directMessages`: `all`, `mentions`, `groups`: `all`, `mentions`, `mentionsOfMe`: boolean, `invitations`: boolean, `memberEvents`: boolean, `notices`: boolean, `input` |

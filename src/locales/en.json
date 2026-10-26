@@ -280,7 +280,8 @@
     },
     "banned": "You were banned from this room.",
     "bannedBy": "%{name} banned you from this room.",
-    "bannedReason": "Reason: %{reason}"
+    "bannedReason": "Reason: %{reason}",
+    "deletedBefore": "You deleted the earlier messages on %{date}"
   },
   "info": {
     "title": {
@@ -1162,7 +1163,7 @@
     "unblock": "Unblock",
     "block": "Block",
     "deleteTitle": "Delete this chat?",
-    "deleteText": "It disappears from your list; the other members keep it.",
+    "deleteText": "It disappears from your list and its history is hidden for you; the other members keep it. You stay a member, so it comes back at the next message. To stop receiving it, leave the chat instead.",
     "addToContacts": "Add %{name} to contacts",
     "unavailable": "This user is no longer available.",
     "disabled": "Messaging and interactions are disabled.",
@@ -1171,7 +1172,9 @@
     "congratsMembers": "Up to 200,000 members",
     "congratsHistory": "Persistent chat history",
     "congratsEncrypted": "End-to-end encrypted messages",
-    "congratsAdmins": "Admins with different rights"
+    "congratsAdmins": "Admins with different rights",
+    "deleted": "Chat deleted",
+    "undoDelete": "Undo"
   },
   "permissions": {
     "title": "Permissions",

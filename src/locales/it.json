@@ -280,7 +280,8 @@
     },
     "banned": "Sei stato bandito da questa stanza.",
     "bannedBy": "%{name} ti ha bandito da questa stanza.",
-    "bannedReason": "Motivo: %{reason}"
+    "bannedReason": "Motivo: %{reason}",
+    "deletedBefore": "Hai eliminato i messaggi precedenti il %{date}"
   },
   "info": {
     "title": {
@@ -1162,7 +1163,7 @@
     "unblock": "Sblocca",
     "block": "Blocca",
     "deleteTitle": "Eliminare questa chat?",
-    "deleteText": "Scompare dal tuo elenco; gli altri membri la conservano.",
+    "deleteText": "Scompare dal tuo elenco e la sua cronologia viene nascosta per te; gli altri membri la conservano. Resti un membro, quindi torna al prossimo messaggio. Per non riceverla più, esci dalla chat.",
     "addToContacts": "Aggiungi %{name} ai contatti",
     "unavailable": "Questo utente non è più disponibile.",
     "disabled": "Messaggi e interazioni sono disattivati.",
@@ -1171,7 +1172,9 @@
     "congratsMembers": "Fino a 200.000 membri",
     "congratsHistory": "Cronologia della chat persistente",
     "congratsEncrypted": "Messaggi crittografati end-to-end",
-    "congratsAdmins": "Amministratori con diritti diversi"
+    "congratsAdmins": "Amministratori con diritti diversi",
+    "deleted": "Chat eliminata",
+    "undoDelete": "Annulla"
   },
   "permissions": {
     "title": "Permissions",
