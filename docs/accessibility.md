@@ -37,14 +37,17 @@ audit by an independent auditor gives the compliance rate the law asks for.
   skips the room list to the messages (WCAG 2.4.1).
 - The conversation is one tab stop; the arrows, Home and End move from
   message to message; the actions of a message are one stop, arrows inside.
-- Opening a view moves the focus to its title; the tab title names the view.
+- Opening a view moves the focus to its title; the tab title names the view (a room, Activity, a section of the settings, Create).
   A conversation opened with a mouse puts it in its message field instead,
   as Slack does; opened with the keyboard, or on a touch screen, it stays on
   the title.
 - A new message of someone else is announced in a hidden status (« bob:
   hello »); the timeline (`role="log"`) is silent, so that a page of older
   messages is not read whole. « is typing », « Link copied », the count of
-  a search and a file going out are polite statuses (`ds/LiveStatus`);
+  a search and a file going out are polite statuses (`ds/LiveStatus`); so
+  is what a search or a filter finds: « 3 conversations found » in the room
+  list, « 2 people found » in Contacts, the items shown or « Nothing
+  matches » in Activity (said only once a search or a chip is set);
   errors use `role="alert"`, and the error of a field is linked to it.
 - Every control reached by the keyboard shows a ring of 2 px in the primary
   colour (`focusVisible` of the theme); a button that waits keeps the focus
@@ -65,6 +68,7 @@ audit by an independent auditor gives the compliance rate the law asks for.
 - Closing a thread window puts the focus back on the thread root in the
   conversation; deleting a message puts it on the next one (else the previous).
 - Dialogs keep the focus inside and give it back on closing (MUI).
+- In the people picker, the cross of a picked person is named « Remove <name> »; picking or removing a person puts the focus back in the search field.
 - Seven languages; the page language follows the browser.
 
 ## Known gaps
@@ -87,3 +91,7 @@ audit by an independent auditor gives the compliance rate the law asks for.
 Report a barrier to the Twake team (address to give with the deployment).
 The service then answers within the time the law sets, or the user may go to
 the Défenseur des droits.
+- A save button is never disabled for a missing field: it stays enabled, says
+  what is missing under the field (`helperText`, « Give it a name. ») and
+  focuses it (edit page of a room, Create form). The name of a person has
+  `autoComplete="name"`; a radio group is named by its own label, not by the page.

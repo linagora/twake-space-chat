@@ -6608,6 +6608,28 @@ raised the text out of its centre while the code was on). The code card has
 - A chat that came back (it has a `before_ts` and newer messages) shows one
   line at the top of its timeline: « You deleted the earlier messages on
   <date> ».
+## D375. Filters show they scroll; calm call buttons; searches announce their count (decided by Clément, 2026-10-26; QA audit UX-8, UX-10, A10Y-6)
+
+- A row of filter chips that overflows fades at the edge that hides chips and
+  shows an arrow button there (« More filters », « Previous filters »,
+  `ds/FilterChips`); the chosen chip is scrolled into view. Nothing shows
+  when all chips fit.
+- Before a call nobody is in, the notice about encryption is an info notice
+  (not red) and the buttons read « Start a call » and « Start encrypted »;
+  joining a call going on is unchanged.
+- The room list search, the people search and the Activity search and chips
+  say their result in a polite status (« N conversations found », « N people
+  found », the items shown, or the empty text).
+## D376. People you talk to in every picker, directory search in Contacts (decided by Clément, 2026-10-26; QA audit UX-2, A10Y-8, A10Y-3)
+
+Wherever people are picked (Create page, « Add people » of a new group, « Add members »), a section « People you talk to » is shown before any search: the other person of each direct room, most recent first, never a bot or the assistant (`BOT_ID_PATTERN`), nor someone who left. The Contacts tab searches the address book and then the directory, as the Create page does (`useContactChoices`; from 2 letters, D147; without ToM the address book alone). In the people picker, the cross of a picked person is announced « Remove <name> », and picking or removing a person returns the focus to the search field.
+## D377. Settings and Create name the tab, devices read plainly, an empty room name is explained (decided by Clément, 2026-10-26; QA audit UX-6, A10Y-9, A10Y-11, A10Y-5)
+
+- The title of the tab names the section of the settings (Personalization, Security and devices…) and the Create page (« Create », « New group chat »…), after the unread count, as it already does for Activity and rooms.
+- A device without a name reads « Unnamed device »; its id stays under it, small and grey, for support. The label « No encryption » becomes « Can't read encrypted messages », and one line above the list says to sign out the devices not recognised.
+- The theme choices are named « Theme », not by the page; the name field of the profile has `autoComplete="name"`.
+- Done in the edit page of a room stays enabled: with an empty name it says « Give it a name. » under the field and focuses it, as the Create form does (D326 pattern).
+
 ## Dxxx. Messages read aloud, keyboard position kept (decided by Clément, 2026-10-26; QA audit A10Y-2, A10Y-3, A10Y-4, A10Y-10)
 
 - A message's accessible name is author, text, time, read state and the
