@@ -14,7 +14,6 @@ import {
 
 import { Box, useTheme } from '@linagora/twake-mui'
 
-import { useDense } from '@/ds/Density/Density'
 import { rem } from '@/ds/rem'
 
 /** What the composer reads and moves in a field: a textarea, or this one. */
@@ -186,7 +185,6 @@ export function MarkdownField({
   testId: string
 }): ReactElement {
   const theme = useTheme()
-  const isDense = useDense()
   const ref = useRef<HTMLDivElement>(null)
   const composing = useRef(false)
   const onSelectRef = useRef(onSelect)
@@ -328,7 +326,7 @@ export function MarkdownField({
         overflowY: 'auto',
         cursor: 'text',
         px: 1,
-        maxHeight: `calc(${String(maxRows)} * 1lh + 12px)`,
+        maxHeight: `calc(${String(maxRows)} * 1lh + 16px)`,
         '&[data-empty]::before': {
           content: 'attr(data-placeholder)',
           color: 'text.secondary',
@@ -361,15 +359,14 @@ export function MarkdownField({
           // A space of no width gives the empty block the height of a line
           '&:empty::before': { content: '"\\200b"' }
         },
-        // One line is as tall as the buttons, which stay at the bottom;
         // « Input typing bar »: 17 px medium on 24 px
         typography: 'body1',
         fontSize: rem(17),
         fontWeight: 500,
         lineHeight: rem(24),
-        // Compact (D328): 4 px less above and below
-        py: isDense ? '2px' : '6px',
-        minHeight: isDense ? 28 : 36,
+        // As tall as the icons beside it (40 px): one line sits on their middle
+        py: '8px',
+        minHeight: 40,
         ...(isHidden && { display: 'none' })
       }}
     />
