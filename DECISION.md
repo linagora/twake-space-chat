@@ -6608,7 +6608,7 @@ raised the text out of its centre while the code was on). The code card has
 - A chat that came back (it has a `before_ts` and newer messages) shows one
   line at the top of its timeline: « You deleted the earlier messages on
   <date> ».
-## Dxxx. Create describes each kind; Help opens a menu (decided by Clément, 2026-10-26; QA audit UX-4, UX-5)
+## D375. Create describes each kind; Help opens a menu (decided by Clément, 2026-10-26; QA audit UX-4, UX-5)
 
 - Each entry of the Create page (D187) has a line under its title: a group
   chat (everyone in it writes), a feed (only the creator and the moderators

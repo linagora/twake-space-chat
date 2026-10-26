@@ -32,7 +32,7 @@ test('the app bar and the bottom bar frame the chat, their buttons wired or disa
 
   // Nothing behind them yet: shown, disabled
   await expect(rail.getByRole('button', { name: 'Contacts' })).toBeEnabled()
-  // Help opens a menu (Dxxx): the shortcuts, support (disabled without a
+  // Help opens a menu (D375): the shortcuts, support (disabled without a
   // contact in the well-known) and About
   await screen.getByTestId('app-bar-help').click()
   await expect(screen.getByTestId('help-contact-support')).toBeVisible()

@@ -7,7 +7,7 @@ import { Stack } from '@/ds/Stack/Stack'
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { useI18n } from './useI18n'
 
-/** The keys the app really handles (Dxxx): F6 and Shift+F6 in ChatShell, Ctrl or ⌘ K in QuickSwitcher, Enter in the Composer. */
+/** The keys the app really handles (D375): F6 and Shift+F6 in ChatShell, Ctrl or ⌘ K in QuickSwitcher, Enter in the Composer. */
 export function ShortcutsDialog({
   onClose
 }: {
