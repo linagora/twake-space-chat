@@ -12,8 +12,8 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { ContactsList } from './ContactsScreen'
-import { contactSearchKey } from './useContactChoices'
 import { ChatAppProvider } from './chatAppContext'
+import { contactSearchKey } from './useContactChoices'
 
 jest.mock('react-router', () => ({ useNavigate: () => () => undefined }))
 jest.mock('./AppFrame', () => ({ FramedShell: () => null }))
