@@ -6731,3 +6731,15 @@ homeserver. On va ouvrir »).
   which only Twake Space may frame. The bar of the platform is in Chat
   (D64), so no other page needs to be framed (Quentin, same day).
 - The message of D381 stays for a deployment that narrows the policy.
+
+## D386. The attachment dialog shows a tile for every file, and its caption is centred (Notion feedback 2026-10-23; updates D342)
+
+« Send 3 files » showed two tiles: the third file, not an image or a video,
+had none. The placeholder « Add caption » sat lower than the icons beside it.
+
+- Every file of the dialog has a tile: an image or a video its picture, any
+  other file (`kind: 'file'`) a file icon with its name and size, the tile
+  of a video the browser cannot read (D342). The title counts the tiles.
+- The title stays on one line, a long name ends with « … » (D342).
+- The placeholder of the field is centred in it, in the dialog and in the
+  composer of the room.
