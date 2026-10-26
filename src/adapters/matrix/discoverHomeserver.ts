@@ -124,7 +124,8 @@ export async function discoverLogin(input: string): Promise<LoginChoices> {
   }
 }
 
-function sameUrl(a: string, b: string): boolean {
+/** Two spellings of one homeserver URL: a well-known may end it with a slash. */
+export function sameHomeserver(a: string, b: string): boolean {
   return a.replace(/\/+$/, '') === b.replace(/\/+$/, '')
 }
 
@@ -149,7 +150,7 @@ export async function servesUser(
     return true
   }
   try {
-    return sameUrl(await findHomeserver(server), homeserverUrl)
+    return sameHomeserver(await findHomeserver(server), homeserverUrl)
   } catch {
     return false
   }

@@ -14,6 +14,7 @@ import { clearRoomListCache } from '@/adapters/browser/StorageRoomListCache'
 import { WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
 import {
   discoverLogin,
+  sameHomeserver,
   servesUser,
   type LoginChoices
 } from '@/adapters/matrix/discoverHomeserver'
@@ -215,7 +216,8 @@ function ownsWorkplace(
   credentials: MatrixCredentials,
   others: readonly AccountOf[]
 ): boolean {
-  if (credentials.homeserverUrl !== config.homeserverUrl) return false
+  if (!sameHomeserver(credentials.homeserverUrl, config.homeserverUrl))
+    return false
   const sso = twakeSsoOf(config)
   const localpart = localpartOf(credentials.userId)
   const names = sso?.isAuthenticated()
@@ -223,8 +225,8 @@ function ownsWorkplace(
     : []
   // Signed in at the SSO as someone else: not this account
   if (names.length > 0) return names.includes(localpart)
-  const ofServer = others.filter(
-    other => other.homeserverUrl === config.homeserverUrl
+  const ofServer = others.filter(other =>
+    sameHomeserver(other.homeserverUrl, config.homeserverUrl)
   )
   return ofServer.length === 0
 }
@@ -278,7 +280,7 @@ let pageAccounts: readonly ReadyAccount[] = []
 /** Signs in again through the SSO, when the account is of the configured homeserver. */
 function signInAgain(config: AppConfig, credentials: MatrixCredentials): void {
   if (isEmbedded()) window.location.reload()
-  else if (credentials.homeserverUrl === config.homeserverUrl) {
+  else if (sameHomeserver(credentials.homeserverUrl, config.homeserverUrl)) {
     redirectToSso(config, credentials.userId)
   } else restart()
 }
@@ -382,7 +384,10 @@ async function startAccount(
   }
   // The configured homeserver is the one of the deployment: its services
   // serve its accounts; its workplace, the account of its SSO alone
-  const isDeployment = started.homeserverUrl === config.homeserverUrl
+  const isDeployment = sameHomeserver(
+    started.homeserverUrl,
+    config.homeserverUrl
+  )
   const hasWorkplace = ownsWorkplace(config, started, others)
   const localpart = localpartOf(started.userId)
   // One token of the stack for Drive, the scribe and Twake Mail
@@ -402,7 +407,7 @@ async function startAccount(
       return !running.some(
         other =>
           other.userId !== started.userId &&
-          other.homeserverUrl === config.homeserverUrl
+          sameHomeserver(other.homeserverUrl, config.homeserverUrl)
       )
     },
     leaveOtherCalls: async () => {
@@ -471,7 +476,9 @@ async function startAccounts(
 ): Promise<SessionState> {
   // The platform bar needs the Twake SSO, which leaves the page once
   if (
-    accounts.some(account => account.homeserverUrl === config.homeserverUrl) &&
+    accounts.some(account =>
+      sameHomeserver(account.homeserverUrl, config.homeserverUrl)
+    ) &&
     (await signInTwakeSso(config))
   ) {
     return { status: 'loading', homeserverUrl: config.homeserverUrl }
@@ -618,7 +625,9 @@ function bootstrap(config: AppConfig): Promise<SessionState> {
     // In Twake Space, the account of the configured homeserver alone (D373)
     const candidates = isEmbedded()
       ? stored.accounts
-          .filter(account => account.homeserverUrl === config.homeserverUrl)
+          .filter(account =>
+            sameHomeserver(account.homeserverUrl, config.homeserverUrl)
+          )
           .slice(0, 1)
       : stored.accounts
     const valid = await validOthers(candidates, '')
@@ -633,8 +642,9 @@ function bootstrap(config: AppConfig): Promise<SessionState> {
     }
     // The account the page signs back in, when its device is known
     const lastUserId =
-      candidates.find(account => account.homeserverUrl === config.homeserverUrl)
-        ?.userId ?? null
+      candidates.find(account =>
+        sameHomeserver(account.homeserverUrl, config.homeserverUrl)
+      )?.userId ?? null
     // In Twake Space, the frame signs in without leaving its page (D39)
     if (isEmbedded()) {
       if (sessionStorage.getItem(SESSION_ENDED_KEY) !== null) {
@@ -690,8 +700,12 @@ async function addAccount(
   if (current.some(account => account.userId === credentials.userId)) {
     return refuse('account_already_added')
   }
-  // The server answers the user id: one of another server is refused
-  if (!(await servesUser(credentials.homeserverUrl, credentials.userId))) {
+  // The server answers the user id: one of another server is refused (the
+  // deployment is trusted, and its server name may serve no well-known)
+  if (
+    !sameHomeserver(credentials.homeserverUrl, config.homeserverUrl) &&
+    !(await servesUser(credentials.homeserverUrl, credentials.userId))
+  ) {
     return refuse('account_mismatch')
   }
   const { accounts: stored } = await readPersistentSessions(sessionVault)
@@ -898,7 +912,7 @@ export function SessionProvider({
         // The state of the popup went to that server, which may have sent
         // it on to the SSO of the deployment: a token the deployment issued
         // is the main account's, never handed to another server
-        if (choices.homeserverUrl !== config.homeserverUrl) {
+        if (!sameHomeserver(choices.homeserverUrl, config.homeserverUrl)) {
           const ours = await claimLoginToken(config.homeserverUrl, loginToken)
           if (ours) {
             await signOutCredentials(ours).catch(() => undefined)

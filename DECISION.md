@@ -6949,10 +6949,12 @@ issued it.
 - An added account comes back on `/accounts/callback`, outside the
   whitelist of Synapse (`docs/deploy.md`): a bounce there shows the
   confirmation page of Synapse.
-- The user id a server answers must be one of its own: its server part is
-  the host of the homeserver, or its well-known points there
-  (`servesUser`, `account_mismatch`); the shared worker refuses the same
-  user id on another homeserver.
+- The user id an added server answers must be one of its own: its server
+  part is the host of the homeserver, or its well-known points there
+  (`servesUser`, `account_mismatch`); the deployment is trusted (its server
+  name may serve no well-known, as on dev). The shared worker refuses the
+  same user id on another homeserver. Homeserver URLs compare without
+  their final slash (`sameHomeserver`): a well-known may add one.
 - An account already running in another tab joins that session, and the
   device just made goes.
 - The popup has no `opener`; the web push subscription goes to the
