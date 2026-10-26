@@ -1,17 +1,11 @@
 // Local design system: a conversation without any message yet, as the
 // Twake Matrix Figma draws it (« Congratulations on your new chat! », node
 // 43856:44718): a translucent card, the mascot, a title, a hint, what the
-// conversation offers ticked. A press puts the caret in the message field.
+// conversation offers ticked. The card itself is no button (Dxxx).
 // Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
-import {
-  Box,
-  ButtonBase,
-  type Theme,
-  Typography,
-  useTheme
-} from '@linagora/twake-mui'
+import { Box, type Theme, Typography, useTheme } from '@linagora/twake-mui'
 
 import { Arriving } from '../Arriving/Arriving'
 
@@ -42,7 +36,6 @@ export function EmptyConversation({
   hint,
   description,
   points,
-  onClick,
   action
 }: {
   /** « No message yet ». */
@@ -53,12 +46,7 @@ export function EmptyConversation({
   description?: string
   /** What the conversation offers, a tick before each, under the title. */
   points?: readonly string[]
-  /** Without it, and without `action`, the card is no button. */
-  onClick?: () => void
-  /**
-   * A button under the title. The card then is no button itself: a button
-   * may not hold another.
-   */
+  /** A button under the title. */
   action?: ReactNode
 }): ReactElement {
   const theme = useTheme()
@@ -136,23 +124,10 @@ export function EmptyConversation({
         p: 3
       }}
     >
-      {action || !onClick ? (
-        <Box data-testid="empty-conversation" sx={CARD_SX}>
-          {content}
-          {action ?? null}
-        </Box>
-      ) : (
-        <ButtonBase
-          data-testid="empty-conversation"
-          onClick={onClick}
-          sx={{
-            ...CARD_SX,
-            '&.Mui-focusVisible': { outline: 2, outlineColor: 'primary.main' }
-          }}
-        >
-          {content}
-        </ButtonBase>
-      )}
+      <Box data-testid="empty-conversation" sx={CARD_SX}>
+        {content}
+        {action ?? null}
+      </Box>
     </Box>
   )
 }

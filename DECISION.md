@@ -6931,3 +6931,9 @@ had none. The placeholder « Add caption » sat lower than the icons beside it.
 ## D394. The folded video stays in the corner while the chat scrolls or changes (Notion feedback 2026-10-23, #3; updates D300, D341)
 
 « Fold to the corner » no longer moves the `<video>` of the message into a fixed box: it hands the video (source, time, playing) to one player mounted above the screens (`ds/VideoPreview/MiniPlayer`, in `FramedShell`), which carries on from the same second. The message shows its normal tile again, paused. The player stays across scrolling, rooms and threads until its close button is pressed; a second folded video replaces it. Above the composer, at the bottom right, as before.
+
+## Dxxx. A new direct chat says whether it is encrypted and offers to encrypt it; the empty card is no button (asked by Clément, 2026-10-26; updates D203, D299, D208)
+
+- Clément: a click on a person opens the direct chat at once, with nothing saying whether it is encrypted. Three places were weighed: a choice before the room is made (a step on every click on a person, from six places: Contacts, Create, profile, room list), a band (it stays after the first message, beside the notice bar) and the empty card. The empty card wins: it shows only while the chat has no message, which is when the choice matters.
+- The card of an empty direct chat in the clear says « This conversation is not encrypted. » and, for whoever may send `m.room.encryption` (same rule as D299), shows « Encrypt this chat » with the helper text of the switch of the info (for good; the assistant stops reading). A press encrypts at once; the card then ticks « End-to-end encrypted messages ». The switch of the info stays (D299); the chat still starts in the clear (D203).
+- The empty card is never a button: a press on it no longer puts the caret in the composer, just below it. Only its own buttons react (Broadcast, assistant, encryption).
