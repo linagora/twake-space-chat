@@ -6607,6 +6607,8 @@ raised the text out of its centre while the code was on). The code card has
 
 ## D373. Several Matrix accounts at once, any homeserver (asked by Clément, 2026-10-23; updates D19, D124; reverses « Not in v1 » of the implementation plan)
 
+Updated by D396: lifecycle fixes after the review.
+
 Updated by D395: an added server never gets a token of the deployment.
 
 - Twake Chat holds up to 5 Matrix accounts at once, on one homeserver or
@@ -6968,7 +6970,7 @@ the same way, behind its own confirmation page; OIDC-native Matrix
 (MSC3861), whose tokens name their issuer, closes it.
 
 
-## Dxxx. Multi-account lifecycle (asked by Clément, 2026-10-26; follows D373, D395)
+## D396. Multi-account lifecycle (asked by Clément, 2026-10-26; follows D373, D395)
 
 Fixes of the engineering review of the multi-account audit
 (`docs/research/security-audit-multi-account-2026-10-26.md`).
