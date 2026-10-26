@@ -183,6 +183,7 @@ import {
   makeFetchAutoplay,
   makeSaveAutoplay,
   makeDeleteChat,
+  makeUndeleteChat,
   makeSetNotificationLevel,
   makeSetRoomTag,
   makeSetRoomFolder,
@@ -497,7 +498,8 @@ export function createChatApp(deps: {
         roomList,
         analytics,
         markRoomAsRead
-      })
+      }),
+      undeleteChat: makeUndeleteChat({ accountPrefs, analytics })
     },
     members: {
       inviteMember: makeInviteMember(manage),

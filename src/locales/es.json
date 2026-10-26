@@ -283,7 +283,8 @@
     },
     "banned": "Te han expulsado de esta sala.",
     "bannedBy": "%{name} te ha expulsado de esta sala.",
-    "bannedReason": "Motivo: %{reason}"
+    "bannedReason": "Motivo: %{reason}",
+    "deletedBefore": "Eliminaste los mensajes anteriores el %{date}"
   },
   "info": {
     "title": {
@@ -1161,7 +1162,7 @@
     "unblock": "Desbloquear",
     "block": "Bloquear",
     "deleteTitle": "¿Eliminar este chat?",
-    "deleteText": "Desaparece de tu lista; los demás miembros lo conservan.",
+    "deleteText": "Desaparece de tu lista y su historial se oculta para ti; los demás miembros lo conservan. Sigues siendo miembro, así que vuelve con el próximo mensaje. Para dejar de recibirlo, sal del chat.",
     "addToContacts": "Añadir a %{name} a contactos",
     "unavailable": "Este usuario ya no está disponible.",
     "disabled": "Los mensajes y las interacciones están desactivados.",
@@ -1170,7 +1171,9 @@
     "congratsMembers": "Hasta 200.000 miembros",
     "congratsHistory": "Historial de chat persistente",
     "congratsEncrypted": "Mensajes cifrados de extremo a extremo",
-    "congratsAdmins": "Administradores con distintos permisos"
+    "congratsAdmins": "Administradores con distintos permisos",
+    "deleted": "Chat eliminado",
+    "undoDelete": "Deshacer"
   },
   "permissions": {
     "title": "Permissions",

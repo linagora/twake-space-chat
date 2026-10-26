@@ -19,6 +19,7 @@ import { MenuAction } from '@/ds/MenuAction/MenuAction'
 import { MoreVert } from '@/ds/icons'
 
 import { ConfirmDialog } from './ConfirmDialog'
+import { announceDeletedChat } from './DeletedChatNotice'
 import { JumpToDate } from './JumpToDate'
 import { ReasonDialog } from './ReasonDialog'
 import { useChatApp } from './chatAppContext'
@@ -62,10 +63,12 @@ export function RoomHeaderMenu({
     'report' | 'block' | 'delete' | 'leave' | null
   >(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [isFailure, setIsFailure] = useState(false)
   const close = (): void => {
     setIsOpen(false)
   }
   const fail = (error: string | undefined): void => {
+    setIsFailure(true)
     setNotice(t('chat.actionFailed', { reason: describeError(t, error) }))
   }
 
@@ -180,8 +183,10 @@ export function RoomHeaderMenu({
             void app.rooms
               .reportRoom(roomId, reason, 'pointer')
               .then(result => {
-                if (result.ok) setNotice(t('info.reported'))
-                else fail(result.error)
+                if (result.ok) {
+                  setIsFailure(false)
+                  setNotice(t('info.reported'))
+                } else fail(result.error)
                 return result
               })
           }}
@@ -215,8 +220,10 @@ export function RoomHeaderMenu({
         }}
         onConfirm={() => {
           void app.rooms.deleteChat(roomId, 'pointer').then(result => {
-            if (result.ok) void navigate('/')
-            else fail(result.error)
+            if (result.ok) {
+              announceDeletedChat(roomId)
+              void navigate('/')
+            } else fail(result.error)
             return result
           })
         }}
@@ -241,7 +248,8 @@ export function RoomHeaderMenu({
         open={notice !== null}
         message={notice}
         data-testid="header-notice"
-        autoHideDuration={10_000}
+        // An error stays until closed (WCAG 2.2.1)
+        autoHideDuration={isFailure ? null : 10_000}
         onClose={() => {
           setNotice(null)
         }}
