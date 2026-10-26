@@ -1,4 +1,4 @@
-import { createClient, type LoginResponse } from 'matrix-js-sdk'
+import { createClient, MatrixError, type LoginResponse } from 'matrix-js-sdk'
 
 /**
  * Where the device id of an account lives: it is public, unlike the access
@@ -155,6 +155,26 @@ export async function loginWithToken(
     ...deviceFields(options)
   })
   return credentialsOf(homeserverUrl, response)
+}
+
+/**
+ * The session of `loginToken` at `homeserverUrl`, or null when that server
+ * did not issue it (403). A login token does not say which server issued
+ * it: the add-account flow asks the deployment before handing a token to
+ * another server, so that a bounce through its SSO never gives that server
+ * the main account (docs/research/security-audit-multi-account-2026-10-26.md).
+ * Any other answer throws: the caller must not hand the token on.
+ */
+export async function claimLoginToken(
+  homeserverUrl: string,
+  loginToken: string
+): Promise<MatrixCredentials | null> {
+  try {
+    return await loginWithToken(homeserverUrl, loginToken)
+  } catch (error) {
+    if (error instanceof MatrixError && error.httpStatus === 403) return null
+    throw error
+  }
 }
 
 /**

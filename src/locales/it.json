@@ -1325,7 +1325,9 @@
       "rate_limited": "Troppi tentativi. Riprova tra poco.",
       "generic": "L'accesso non è riuscito. Riprova.",
       "insecure_homeserver": "Questo server non è raggiunto via HTTPS: la password viaggerebbe in chiaro.",
-      "homeserver_blocked": "Questa installazione di Twake Chat non consente questo server."
+      "homeserver_blocked": "Questa installazione di Twake Chat non consente questo server.",
+      "account_mismatch": "Questo server ha risposto con un account di un altro server.",
+      "sign_in_hijacked": "Questo accesso è tornato con il tuo account Twake, non con uno di questo server: è stato fermato. Non aggiungere questo server."
     }
   },
   "help": {

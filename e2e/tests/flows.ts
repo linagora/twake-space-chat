@@ -119,3 +119,25 @@ export async function bobIsTheAssistant(fixtures: Fixtures): Promise<void> {
     masterKey: 'none'
   })
 }
+
+/**
+ * A login token of alice from the whole SSO of Synapse, in the page: the
+ * identity provider of the stack (Dex) keeps no session, so a frame can
+ * never sign in silently there. The tests below hand this token over as an
+ * identity provider with a session would, through the SSO of Synapse.
+ */
+export async function aliceLoginToken({
+  browser,
+  screen
+}: Fixtures): Promise<string> {
+  const account = credentials.user('alice')
+  const back = `${process.env.E2E_APP_URL ?? 'http://127.0.0.1:3100'}/embed/callback?state=e2e`
+  await browser.goto(
+    `http://127.0.0.1:8008/_matrix/client/v3/login/sso/redirect/oidc-twake?redirectUrl=${encodeURIComponent(back)}`
+  )
+  await screen.getByLabel('Email Address').fill(account.username)
+  await screen.getByLabel('Password').fill(account.password)
+  await screen.getByRole('button', { name: 'Login' }).click()
+  await browser.waitForURL(/loginToken=/, { timeout: 30_000 })
+  return new URL(await browser.url()).searchParams.get('loginToken') ?? ''
+}

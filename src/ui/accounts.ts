@@ -58,6 +58,8 @@ export function accountErrorKey(error: unknown): string {
     'homeserver_blocked',
     'no_supported_login',
     'account_already_added',
+    'account_mismatch',
+    'sign_in_hijacked',
     'too_many_accounts',
     'popup_blocked',
     'M_FORBIDDEN',

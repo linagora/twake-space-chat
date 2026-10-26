@@ -1325,7 +1325,9 @@
       "rate_limited": "Zu viele Versuche. Versuchen Sie es gleich noch einmal.",
       "generic": "Die Anmeldung ist fehlgeschlagen. Versuchen Sie es erneut.",
       "insecure_homeserver": "Dieser Server ist nicht über HTTPS erreichbar: das Passwort ginge im Klartext.",
-      "homeserver_blocked": "Diese Twake-Chat-Installation lässt diesen Server nicht zu."
+      "homeserver_blocked": "Diese Twake-Chat-Installation lässt diesen Server nicht zu.",
+      "account_mismatch": "Dieser Server hat mit einem Konto eines anderen Servers geantwortet.",
+      "sign_in_hijacked": "Diese Anmeldung kam mit Ihrem Twake-Konto zurück, nicht mit einem Konto dieses Servers: Sie wurde gestoppt. Fügen Sie diesen Server nicht hinzu."
     }
   },
   "help": {

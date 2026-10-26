@@ -1325,7 +1325,9 @@
       "rate_limited": "Too many attempts. Try again in a moment.",
       "generic": "The sign-in failed. Try again.",
       "insecure_homeserver": "This server is not reached through HTTPS: its password would go in the clear.",
-      "homeserver_blocked": "This installation of Twake Chat does not allow this server."
+      "homeserver_blocked": "This installation of Twake Chat does not allow this server.",
+      "account_mismatch": "This server answered with an account of another server.",
+      "sign_in_hijacked": "This sign-in came back with your Twake account, not one of this server: it was stopped. Do not add this server."
     }
   },
   "help": {

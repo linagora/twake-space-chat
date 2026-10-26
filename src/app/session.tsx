@@ -14,10 +14,12 @@ import { clearRoomListCache } from '@/adapters/browser/StorageRoomListCache'
 import { WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
 import {
   discoverLogin,
+  servesUser,
   type LoginChoices
 } from '@/adapters/matrix/discoverHomeserver'
 import {
   buildSsoLoginUrl,
+  claimLoginToken,
   forgetDeviceId,
   loginWithPassword,
   loginWithToken,
@@ -76,6 +78,9 @@ const RETURN_TO_KEY = 'twake-chat.return-to'
 // Set at sign-out: the page must not sign back in by itself
 const NO_AUTO_SIGN_IN_KEY = 'twake-chat.no-auto-sign-in'
 const CALLBACK_PATH = '/callback'
+// The SSO of an added account comes back there, never on a path the
+// Synapse of the deployment trusts without asking (docs/deploy.md)
+const ADD_ACCOUNT_CALLBACK_PATH = '/accounts/callback'
 // Set when the server ended the session: the sign-in screen says why
 const SESSION_ENDED_KEY = 'twake-chat.session-ended'
 // The account a sign-in through the redirect is for, when the app knows it:
@@ -389,8 +394,17 @@ async function startAccount(
   const { app, stop } = wireChatApp(config, started, matrix, services, {
     workplace,
     isDeployment,
+    // Of the browser: the other tabs' accounts run in the shared worker.
     // Its stop leaves the map before it runs (signOut, signOutAll)
-    isLastAccount: () => stops.size === 0,
+    isLastAccount: async () => {
+      const running = await connectSharedSession()?.control.running()
+      if (!running) return stops.size === 0
+      return !running.some(
+        other =>
+          other.userId !== started.userId &&
+          other.homeserverUrl === config.homeserverUrl
+      )
+    },
     leaveOtherCalls: async () => {
       for (const [userId, other] of apps) {
         const controls = other.calls.callControls
@@ -669,9 +683,37 @@ async function addAccount(
   credentials: MatrixCredentials,
   current: readonly ReadyAccount[]
 ): Promise<ReadyAccount> {
-  if (current.some(account => account.userId === credentials.userId)) {
+  const refuse = async (reason: string): Promise<never> => {
     await signOutCredentials(credentials).catch(() => undefined)
-    throw new Error('account_already_added')
+    throw new Error(reason)
+  }
+  if (current.some(account => account.userId === credentials.userId)) {
+    return refuse('account_already_added')
+  }
+  // The server answers the user id: one of another server is refused
+  if (!(await servesUser(credentials.homeserverUrl, credentials.userId))) {
+    return refuse('account_mismatch')
+  }
+  const { accounts: stored } = await readPersistentSessions(sessionVault)
+  if (
+    stored.filter(account => account.userId !== credentials.userId).length >=
+    MAX_ACCOUNTS
+  ) {
+    return refuse('too_many_accounts')
+  }
+  // Running in another tab: this tab joins that session, and the device of
+  // this sign-in goes (one device per account in the browser)
+  const running = (await connectSharedSession()?.control.running()) ?? []
+  const live = running.find(other => other.userId === credentials.userId)
+  if (live) {
+    await signOutCredentials(credentials).catch(() => undefined)
+    if (live.homeserverUrl !== credentials.homeserverUrl) {
+      throw new Error('account_mismatch')
+    }
+    const joined = await startAccount(config, live, current)
+    if (joined === 'other-tab') throw new Error('keys_store_unavailable')
+    await saveActiveSession(sessionVault, joined.userId)
+    return joined
   }
   // Kept only once started: an account that cannot start leaves no
   // session, and its new device goes
@@ -847,12 +889,22 @@ export function SessionProvider({
         const callback = await signInInPopup(ssoState =>
           buildSsoLoginUrl(
             choices.homeserverUrl,
-            `${window.location.origin}/embed/callback?state=${ssoState}`,
+            `${window.location.origin}${ADD_ACCOUNT_CALLBACK_PATH}?state=${ssoState}`,
             idpId ?? undefined
           )
         )
         const loginToken = readLoginToken(callback)
         if (!loginToken) throw new Error('sign-in-rejected')
+        // The state of the popup went to that server, which may have sent
+        // it on to the SSO of the deployment: a token the deployment issued
+        // is the main account's, never handed to another server
+        if (choices.homeserverUrl !== config.homeserverUrl) {
+          const ours = await claimLoginToken(config.homeserverUrl, loginToken)
+          if (ours) {
+            await signOutCredentials(ours).catch(() => undefined)
+            throw new Error('sign_in_hijacked')
+          }
+        }
         const credentials = await loginWithToken(
           choices.homeserverUrl,
           loginToken,

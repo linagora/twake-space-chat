@@ -6931,3 +6931,35 @@ had none. The placeholder « Add caption » sat lower than the icons beside it.
 ## D394. The folded video stays in the corner while the chat scrolls or changes (Notion feedback 2026-10-23, #3; updates D300, D341)
 
 « Fold to the corner » no longer moves the `<video>` of the message into a fixed box: it hands the video (source, time, playing) to one player mounted above the screens (`ds/VideoPreview/MiniPlayer`, in `FramedShell`), which carries on from the same second. The message shows its normal tile again, paused. The player stays across scrolling, rooms and threads until its close button is pressed; a second folded video replaces it. Above the composer, at the bottom right, as before.
+
+## Dxxx. An added server never gets a token of the deployment (asked by Clément, 2026-10-26; security audit of D373)
+
+The audit of multi-account
+(`docs/research/security-audit-multi-account-2026-10-26.md`) found that a
+server added from the menu could steal the main account: its SSO page sends
+the popup on to the SSO of the deployment, with the way back and the
+`state` it was given; Synapse, the Chat host in its whitelist, answers at
+once with a login token of the main account, and the page handed that
+token to the added server. A Matrix login token does not say which server
+issued it.
+
+- The page asks the deployment first (`claimLoginToken`): a token it takes
+  is the main account's; its new device is signed out and the dialog says
+  so (`sign_in_hijacked`). Any answer but 403 stops the sign-in.
+- An added account comes back on `/accounts/callback`, outside the
+  whitelist of Synapse (`docs/deploy.md`): a bounce there shows the
+  confirmation page of Synapse.
+- The user id a server answers must be one of its own: its server part is
+  the host of the homeserver, or its well-known points there
+  (`servesUser`, `account_mismatch`); the shared worker refuses the same
+  user id on another homeserver.
+- An account already running in another tab joins that session, and the
+  device just made goes.
+- The popup has no `opener`; the web push subscription goes to the
+  accounts of the deployment only, and is dropped with the last of them in
+  the whole browser; discovery gives up after 10 s.
+
+Left: the SSO of another added server (not the deployment) can be bounced
+the same way, behind its own confirmation page; OIDC-native Matrix
+(MSC3861), whose tokens name their issuer, closes it.
+

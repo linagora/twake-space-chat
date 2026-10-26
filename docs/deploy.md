@@ -62,11 +62,16 @@ environment, then `config.json`, then the defaults above.
 
 ## What the homeserver must accept
 
-- **SSO redirect**: Synapse sends the user back to `https://<chat host>/callback`.
-  Without that host in `sso.client_whitelist`, Synapse shows a « Continue to
-  your account » page first; it still works, except inside Twake Space
-  (D39): that page cannot be framed, so the silent sign-in fails and the
-  user signs in through a popup every time.
+- **SSO redirect**: Synapse sends the user back to `https://<chat host>/callback`
+  (and `/embed/callback` inside Twake Space). List those two URLs in
+  `sso.client_whitelist`, never the host alone: an account added from the
+  menu comes back on `/accounts/callback`, where Synapse must show its
+  « Continue to your account » page, or a server added by the user could
+  bounce its sign-in to this SSO and get a login token of the main account
+  without the user seeing it (`docs/research/security-audit-multi-account-2026-10-26.md`).
+  Without them, Synapse shows that page first; it still works, except
+  inside Twake Space (D39): that page cannot be framed, so the silent
+  sign-in fails and the user signs in through a popup every time.
 - **Inside Twake Space** (D39): Twake Space, Chat, Synapse and the identity
   provider on one registrable domain (ADR 010), so that the cookie of the
   identity provider reaches the hidden frame; `SSO_URL` set to that

@@ -39,9 +39,14 @@ function parse(input: string): { server: string; user: string | null } {
   return { server: text.replace(/\/+$/, ''), user: null }
 }
 
+// A server that never answers must not hold the dialog for ever
+const REQUEST_TIMEOUT_MS = 10_000
+
 async function answersVersions(baseUrl: string): Promise<boolean> {
   try {
-    const response = await fetch(`${baseUrl}/_matrix/client/versions`)
+    const response = await fetch(`${baseUrl}/_matrix/client/versions`, {
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+    })
     if (!response.ok) return false
     const body = (await response.json()) as { versions?: unknown }
     return Array.isArray(body.versions)
@@ -84,9 +89,19 @@ export async function discoverLogin(input: string): Promise<LoginChoices> {
   if (protocol !== 'https:' && !LOOPBACK.has(hostname)) {
     fail('insecure_homeserver')
   }
-  const { flows } = await createClient({ baseUrl: homeserverUrl })
-    .loginFlows()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const { flows } = await Promise.race([
+    createClient({ baseUrl: homeserverUrl }).loginFlows(),
+    new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => {
+        reject(new Error('timeout'))
+      }, REQUEST_TIMEOUT_MS)
+    })
+  ])
     .catch(() => fail('homeserver_invalid'))
+    .finally(() => {
+      clearTimeout(timer)
+    })
   const ssoFlow = flows.find(flow => flow.type === 'm.login.sso')
   const sso =
     ssoFlow && 'identity_providers' in ssoFlow
@@ -106,5 +121,36 @@ export async function discoverLogin(input: string): Promise<LoginChoices> {
     user,
     sso,
     hasPassword
+  }
+}
+
+function sameUrl(a: string, b: string): boolean {
+  return a.replace(/\/+$/, '') === b.replace(/\/+$/, '')
+}
+
+/**
+ * Whether `userId` is an account of `homeserverUrl`: its server name is
+ * that server, or its well-known points there. A homeserver answers the
+ * user id of a sign-in itself; one that names an account of another server
+ * would take its place in this browser.
+ */
+export async function servesUser(
+  homeserverUrl: string,
+  userId: string
+): Promise<boolean> {
+  const server = userId.slice(userId.indexOf(':') + 1)
+  if (!userId.startsWith('@') || server === '' || !userId.includes(':')) {
+    return false
+  }
+  const { host, hostname } = new URL(homeserverUrl)
+  if (host === server) return true
+  // A stack on this machine names its server as it likes
+  if (LOOPBACK.has(hostname) && LOOPBACK.has(server.split(':')[0] ?? '')) {
+    return true
+  }
+  try {
+    return sameUrl(await findHomeserver(server), homeserverUrl)
+  } catch {
+    return false
   }
 }
