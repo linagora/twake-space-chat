@@ -89,6 +89,8 @@ export function ContactsList(): ReactElement {
       void queryClient.invalidateQueries({
         queryKey: addressBookQuery(app, accountKey).queryKey
       })
+      // The directory answers held for a search may name the contact too
+      void queryClient.invalidateQueries({ queryKey: ['contacts', accountKey] })
     },
     onError: () => {
       setNotice({ severity: 'error', text: t('contacts.openFailed') })
