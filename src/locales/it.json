@@ -1300,6 +1300,7 @@
     "onScreen": "Sullo schermo",
     "switch": "Apri",
     "ended": "Il server ha disconnesso %{name}. Aggiungilo di nuovo per usarlo.",
+    "addAgain": "Aggiungilo di nuovo",
     "dialogTitle": "Aggiungi un account",
     "server": "Server o ID Matrix",
     "serverHelp": "Ad esempio matrix.org o @alice:matrix.org",

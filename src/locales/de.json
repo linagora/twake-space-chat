@@ -1300,6 +1300,7 @@
     "onScreen": "Angezeigt",
     "switch": "Öffnen",
     "ended": "%{name} wurde von seinem Server abgemeldet. Fügen Sie es erneut hinzu, um es zu nutzen.",
+    "addAgain": "Erneut hinzufügen",
     "dialogTitle": "Konto hinzufügen",
     "server": "Server oder Matrix-ID",
     "serverHelp": "Zum Beispiel matrix.org oder @alice:matrix.org",

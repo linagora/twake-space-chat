@@ -48,7 +48,7 @@ function AnswerButtons({
   question: OpenQuestion
 }): ReactElement {
   const { t, lang } = useI18n()
-  const { app } = useChatApp()
+  const { app, userId } = useChatApp()
   const [answering, setAnswering] = useState<Answering>({ step: 'idle' })
 
   const send = async (answer: YesOrNo): Promise<void> => {
@@ -56,8 +56,10 @@ function AnswerButtons({
     const text = answerWord(answer, findPreferredLanguage(lang))
     // One answer from all the tabs: another one sent it, the timeline closes
     // the question
-    const result = await answerOnce(question, () =>
-      app.messages.sendMessage(roomId, text, { input: 'pointer' })
+    const result = await answerOnce(
+      question,
+      () => app.messages.sendMessage(roomId, text, { input: 'pointer' }),
+      userId
     )
     if (!result.ok && result.error !== 'already_answered') {
       setAnswering({
@@ -78,8 +80,10 @@ function AnswerButtons({
       return
     }
     setAnswering({ step: 'sending' })
-    const result = await answerOnce(question, () =>
-      app.messages.retryMessage(roomId, unsentId, 'pointer')
+    const result = await answerOnce(
+      question,
+      () => app.messages.retryMessage(roomId, unsentId, 'pointer'),
+      userId
     )
     if (result.ok || result.error === 'already_answered') return
     setAnswering(

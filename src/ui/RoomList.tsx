@@ -121,8 +121,11 @@ type FoldableSection = 'spaces' | 'channels' | 'directs' | 'low_priority'
  * sections.
  */
 function useFolded(
-  key: 'twake-chat.folded-spaces' | 'twake-chat.folded-sections'
+  name: 'twake-chat.folded-spaces' | 'twake-chat.folded-sections',
+  userId: string
 ): [ReadonlySet<string>, (id: string) => void] {
+  // Per account: two accounts do not share a room list
+  const key = `${name}:${userId}`
   const [folded, setFolded] = useState<ReadonlySet<string>>(
     () => new Set(readStringList(localStorage, key))
   )
@@ -169,9 +172,13 @@ export function RoomList(): ReactElement {
   const startCreating = (kind: CreateKind, parent?: string): void => {
     void navigate(createPath(kind, pathname, { parent }))
   }
-  const [folded, toggleFolded] = useFolded('twake-chat.folded-spaces')
+  const [folded, toggleFolded] = useFolded(
+    'twake-chat.folded-spaces',
+    accountKey
+  )
   const [foldedSections, toggleFoldedSection] = useFolded(
-    'twake-chat.folded-sections'
+    'twake-chat.folded-sections',
+    accountKey
   )
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
   // « All », then the folders, built-in or not, one chip each, in their

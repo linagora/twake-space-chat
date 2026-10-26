@@ -15,8 +15,11 @@ import {
 import { connectRpc } from './rpc'
 import { holdStoreLock } from './storeLock'
 
-/** Sent to the tabs: the session ended, or another owner took the keys. */
-export type SharedSessionEvent = SessionEnd | 'taken-over'
+/**
+ * Sent to the tabs: the session ended, another owner took the keys, or an
+ * account started (the tabs that run the page add it).
+ */
+export type SharedSessionEvent = SessionEnd | 'taken-over' | 'started'
 
 /**
  * The rpc target of a port of an account: the name of the port, a space,
@@ -141,6 +144,7 @@ async function startRunning(
   })
   const started = { credentials, services }
   running.set(userId, started)
+  broadcast(userId, 'started')
   return started
 }
 

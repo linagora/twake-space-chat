@@ -6967,3 +6967,35 @@ Left: the SSO of another added server (not the deployment) can be bounced
 the same way, behind its own confirmation page; OIDC-native Matrix
 (MSC3861), whose tokens name their issuer, closes it.
 
+
+## Dxxx. Multi-account lifecycle (asked by Clément, 2026-10-26; follows D373, D395)
+
+Fixes of the engineering review of the multi-account audit
+(`docs/research/security-audit-multi-account-2026-10-26.md`).
+
+- Whether another account stays is read from `stops` (the accounts of the
+  page at this moment), not from the state of the last render: two accounts
+  ending in one flush no longer leave a dead one on screen, and the last one
+  restarts the page. An account that ended while the others started is not
+  put on screen.
+- `isSessionValid` forgets a session on a 401 only; a 429, a 5xx or a lost
+  network keeps it and the account starts.
+- The worker sends `started` when it runs an account: the other tabs that run
+  the page start it in the background (notifications, rings, switcher). Not
+  in Twake Space, which serves one account.
+- The notice of an account the server ended (or that could not start) has an
+  « Add it again » button: the add-account dialog opens on its user id, so
+  the sign-in reuses the device (the soft logout keeps it).
+- The login screen needs no change: the accounts of other homeservers stay
+  stored, start with the page, and start again after a sign-in at the
+  deployment (`validOthers`).
+- Twake Space serves the active account when it is of the configured
+  homeserver, else the first (`pickEmbeddedAccount`).
+- The declined calls, the folded spaces and sections and the answered
+  questions are kept per account. The old shared keys are not read again.
+  Drafts stay in the `sessionStorage` of their tab, which no other tab sees.
+- `ownsWorkplace`: when the Twake SSO names the user otherwise than the
+  Matrix localpart, the only account of the configured homeserver in the
+  browser still owns the workplace (as before D373), since the real identity
+  provider may name its users differently. With several accounts the names
+  must match.

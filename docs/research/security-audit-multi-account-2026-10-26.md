@@ -29,14 +29,14 @@ and only `claimLoginToken` stops a bounce to the deployment.
 | # | Severity | Finding | Status |
 |---|---|---|---|
 | 1 | Major | An account added again from a second tab made a second device; the vault and the device id disagreed and the first device's keys were orphaned. | Fixed: it joins the session running in the worker |
-| 2 | Major | `pageAccounts` is refreshed by an effect: two accounts ending in one render leave a dead account on screen. | Lifecycle work |
-| 3 | Major | `isSessionValid` is `response.ok`: a 429 or 502 at load forgets the account. | Lifecycle work |
-| 4 | Major | No account list across tabs: an account added in another tab neither notifies nor rings here. | Lifecycle work |
-| 5 | Major | `ownsWorkplace` needs the `sub` or e-mail localpart of the Twake SSO to equal the Matrix localpart. | To check against the real identity provider |
-| 6 | Major | A soft logout of a secondary account forgets it and shows only « Add it again ». | Lifecycle work |
-| 7 | Major | A secondary account that fails to start vanishes without a notice. | Lifecycle work |
-| 8 | Major | The login screen offers the configured homeserver only. | Lifecycle work |
+| 2 | Major | `pageAccounts` is refreshed by an effect: two accounts ending in one render leave a dead account on screen. | Fixed: read from the live accounts of the page |
+| 3 | Major | `isSessionValid` is `response.ok`: a 429 or 502 at load forgets the account. | Fixed: a 401 only |
+| 4 | Major | No account list across tabs: an account added in another tab neither notifies nor rings here. | Fixed: the worker sends `started` |
+| 5 | Major | `ownsWorkplace` needs the `sub` or e-mail localpart of the Twake SSO to equal the Matrix localpart. | Fixed: lenient for the only account of the server; the real identity provider is still to check |
+| 6 | Major | A soft logout of a secondary account forgets it and shows only « Add it again ». | Fixed: « Add it again » opens the dialog on the user id |
+| 7 | Major | A secondary account that fails to start vanishes without a notice. | Fixed: said like an ended account |
+| 8 | Major | The login screen offers the configured homeserver only. | Checked: the stored accounts start again after a sign-in at the deployment, no change |
 | 9 | Minor | `isLastAccount` counted the accounts of the tab: one tab signing out unsubscribed the push of the others. | Fixed: counts the deployment accounts of the worker |
-| 10–12 | Minor | Twake Space takes the first account, not the active one; per-account keys of phase 5 not done; drafts cleared in one tab only. | Lifecycle work |
+| 10–12 | Minor | Twake Space takes the first account, not the active one; per-account keys of phase 5 not done; drafts cleared in one tab only. | Fixed: the active account, per-account keys; drafts stay in the `sessionStorage` of their tab |
 | 13 | Minor | D381 only fires for `http://` servers since D385. | Kept: a decision of 2026-10-26 |
 | 14 | Minor | No unit test for `session.tsx`, `matrixWorker.ts`, `sharedSession.ts`. | Tests come with each fix |
