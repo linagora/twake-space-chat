@@ -48,11 +48,11 @@
 ## ✦ How it works
 
 <p align="center">
-  <img src="docs/architecture.gif" alt="Animated walk through the architecture of Twake Chat: the browser talks to ToM, LiveKit, Meet and Synapse, and a message travels end-to-end encrypted to the Hermes assistant and back" width="760" />
+  <img src="docs/architecture.gif" alt="Animated walk through the architecture of Twake Chat: the browser talks to ToM, LiveKit, Meet and Synapse, and a message travels end-to-end encrypted to the assistant and back" width="760" />
 </p>
 
 <p align="center">
-  <img src="docs/architecture.svg" alt="Architecture of Twake Chat: the React client, Synapse, ToM, LiveKit, Meet and the Hermes assistant" width="760" />
+  <img src="docs/architecture.svg" alt="Architecture of Twake Chat: the React client, Synapse, ToM, LiveKit, Meet and the assistant (twake-harness)" width="760" />
 </p>
 
 <sub>Source: [`docs/architecture.puml`](docs/architecture.puml) (PlantUML).</sub>
@@ -62,7 +62,7 @@
 3. **Sync** — Sliding Sync streams rooms; unread counts are computed by the client (main timeline + threads you take part in).
 4. **Unlock** — after sign-in, the recovery key comes from ToM and unlocks history on the new device.
 5. **Calls** — media connects first through LiveKit, then you are announced in the call.
-6. **Assistant** — Chat reads the assistant from ToM (`GET /_twake/v1/bots/me`), and « Activate my assistant » asks ToM for it (`POST`). ToM creates the bot account on Synapse, writes its Hermes profile (owner only) and returns its master key: Chat opens an encrypted direct room and trusts the bot on the word of ToM. Hermes then listens to `!commands` there and answers with the LLM.
+6. **Assistant**: the assistants are served by twake-harness, through twake-chat-side-service, which Chat calls with a Matrix OpenID token at `assistants.base_url` of the well-known. Chat reads the assistant (`GET /assistants/me`), and « Activate my assistant » creates it (`PUT`). The harness returns the master key of the bot: Chat opens an encrypted direct room and trusts the bot on the word of the harness. The assistant then listens to `!commands` there and answers.
 
 Architecture: `src/ui` → `src/application` → `src/domain`, with every protocol behind `src/adapters`. Product decisions live in [`DECISION.md`](DECISION.md).
 
@@ -112,7 +112,7 @@ Turned into `/.env.js` and the Content-Security-Policy at start. All optional.
 | `ANALYTICS_URL`    | ToM `/_twake/v1/analytics`                      | Where events go (`POST {url}/events`)                                   |
 | `TWAKE_SPACE_URL`  | —                                               | Link back to Twake Space; its origin may frame `/embed/` (D39)          |
 | `PUSH_GATEWAY_URL` | `https://push.twake.app/_matrix/push/v1/notify` | Sygnal gateway for notifications with the tab closed                    |
-| `CSP_CONNECT_SRC`  | —                                               | Origins added to those of the well-known of the homeserver (read at start), e.g. LiveKit |
+| `CSP_CONNECT_SRC`  | —                                               | `http:` origins the browser may call (dev); every `https:`/`wss:` origin is allowed (D385) |
 
 ### Local runtime
 
@@ -146,7 +146,7 @@ npm run lint && npm run format:check && npm run typecheck && npm test
 | `npm run budget`            | Bundle size budgets                                 |
 | `cd e2e && npx e2e run`     | End-to-end suite, axe included                      |
 
-The e2e stack (Synapse, Dex, ToM, Meet, LiveKit, optional Hermes bot):
+The e2e stack (Synapse, Dex, ToM, Meet, LiveKit, optional demo bot; the assistants are answered by the tests, the stack has no harness):
 
 ```bash
 e2e/scripts/start.sh    # starts and seeds the demo data

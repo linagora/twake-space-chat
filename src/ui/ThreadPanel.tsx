@@ -15,6 +15,7 @@ import {
 import { type ThreadPref } from '@/domain/threadFollow'
 import { FloatingWindow } from '@/ds/FloatingWindow/FloatingWindow'
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { toPlainText } from '@/ds/InlineMarkdown/parseInlineMarkdown'
 import {
   MessageToolbarMenu,
   type MessageToolbarMenuItem
@@ -25,6 +26,7 @@ import { VolumeOff } from '@/ds/icons'
 
 import { ThreadConversation } from './ThreadConversation'
 import { useChatApp } from './chatAppContext'
+import { focusMessage } from './focusMessage'
 import { chatKeys, LOCAL_READ } from './queries'
 import { useI18n } from './useI18n'
 
@@ -168,7 +170,7 @@ export function ThreadPanel({
               <ResolvedMark label={t('chat.threadResolved')} />
             ) : undefined
           }
-          subtitle={messages?.[0]?.text}
+          subtitle={messages?.[0] ? toPlainText(messages[0].text) : undefined}
           actions={
             <>
               {/* Resolve, follow and mute: rarer, in the menu */}
@@ -204,7 +206,16 @@ export function ThreadPanel({
               >
                 <Icon icon={isMinimized ? Up : Dash} />
               </IconAction>
-              <IconAction label={t('common.close')} onClick={onClose}>
+              <IconAction
+                label={t('common.close')}
+                onClick={() => {
+                  onClose()
+                  // Back on the root of the thread in the conversation
+                  setTimeout(() => {
+                    focusMessage(threadId)
+                  })
+                }}
+              >
                 <Icon icon={Cross} />
               </IconAction>
             </>

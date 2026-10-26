@@ -27,8 +27,10 @@ export function DetailPage({
       data-testid={testId}
       sx={{
         // In a scroller, at least its height: the paper at the end fills
-        // what a short list leaves (D261)
-        ...(isInScroller ? { minHeight: '100%' } : { flex: 1, minHeight: 0 }),
+        // what a short list leaves (D261); less the bottom padding of the pane
+        ...(isInScroller
+          ? { minHeight: 'calc(100% - 16px)' }
+          : { flex: 1, minHeight: 0 }),
         display: 'flex',
         flexDirection: 'column',
         // Arrives from the side it opens from (D34)

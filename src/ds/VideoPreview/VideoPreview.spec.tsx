@@ -40,6 +40,27 @@ describe('VideoPreview', () => {
     expect(isShown(poster)).toBe(false)
   })
 
+  it('shimmers until the first frame is there', () => {
+    renderWithTheme(
+      <VideoPreview
+        src="blob:clip"
+        width={320}
+        height={180}
+        label="Video clip.mp4"
+        durationLabel="0:13"
+        labels={{
+          compact: 'Compact',
+          expand: 'Expand',
+          fullscreen: 'Full screen',
+          back: 'Back'
+        }}
+      />
+    )
+    expect(screen.getByTestId('video-shimmer')).toBeTruthy()
+    fireEvent.loadedData(screen.getByLabelText('Video clip.mp4'))
+    expect(screen.queryByTestId('video-shimmer')).toBeNull()
+  })
+
   it('never plays on its own: scrolling back into view does not start it, nor its sound', () => {
     let notify: (visible: boolean) => void = () => undefined
     const original = globalThis.IntersectionObserver

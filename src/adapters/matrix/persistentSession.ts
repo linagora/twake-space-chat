@@ -16,9 +16,22 @@ interface Sealed {
 }
 
 const KEY_ID = 'key'
+const ACCOUNTS_ID = 'accounts'
 
-function sessionId(homeserverUrl: string): string {
+function sessionId(userId: string): string {
+  return `session:${userId}`
+}
+
+// Before multi-account, one session per homeserver
+function legacySessionId(homeserverUrl: string): string {
   return `session:${homeserverUrl}`
+}
+
+/** The accounts of this browser, in the order they were added. */
+interface AccountList {
+  userIds: string[]
+  /** The account on screen; the first one when it is gone. */
+  active: string | null
 }
 
 function isCredentials(value: unknown): value is MatrixCredentials {
@@ -37,6 +50,16 @@ function isSealed(value: unknown): value is Sealed {
 
 function isKey(value: unknown): value is CryptoKey {
   return typeof value === 'object' && value !== null && 'algorithm' in value
+}
+
+function isAccountList(value: unknown): value is AccountList {
+  if (typeof value !== 'object' || value === null) return false
+  const record = value as Record<string, unknown>
+  return (
+    Array.isArray(record.userIds) &&
+    record.userIds.every(userId => typeof userId === 'string') &&
+    (record.active === null || typeof record.active === 'string')
+  )
 }
 
 /**
@@ -61,10 +84,53 @@ async function keyOf(
   return key
 }
 
+async function readList(vault: SessionVault): Promise<AccountList> {
+  const list = await vault.get(ACCOUNTS_ID)
+  return isAccountList(list) ? list : { userIds: [], active: null }
+}
+
+// ponytail: read, change, write; two tabs adding an account in the same
+// instant keep one, the other is added again at its next sign-in
+async function changeList(
+  vault: SessionVault,
+  change: (list: AccountList) => AccountList
+): Promise<void> {
+  const next = change(await readList(vault))
+  await vault.set(ACCOUNTS_ID, {
+    userIds: next.userIds,
+    active:
+      next.active !== null && next.userIds.includes(next.active)
+        ? next.active
+        : (next.userIds[0] ?? null)
+  })
+}
+
+async function unseal(
+  vault: SessionVault,
+  key: CryptoKey,
+  id: string
+): Promise<MatrixCredentials | null> {
+  try {
+    const sealed = await vault.get(id)
+    if (!isSealed(sealed)) return null
+    const plain = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: sealed.iv },
+      key,
+      sealed.data
+    )
+    const value: unknown = JSON.parse(new TextDecoder().decode(plain))
+    return isCredentials(value) ? value : null
+  } catch {
+    // Another key sealed it: sign in again
+    return null
+  }
+}
+
 /**
- * The Matrix session of this browser, kept when its tabs close (DECISION.md
- * D72): sealed with the key of the browser, checked with `whoami` before use,
- * removed at sign-out.
+ * The Matrix sessions of this browser, one per account, kept when its tabs
+ * close (DECISION.md D72): sealed with the key of the browser, checked with
+ * `whoami` before use, removed at sign-out. A new account is added after the
+ * others; the first one becomes the active one.
  */
 export async function storePersistentSession(
   vault: SessionVault,
@@ -79,41 +145,82 @@ export async function storePersistentSession(
       key,
       new TextEncoder().encode(JSON.stringify(credentials))
     )
-    await vault.set(sessionId(credentials.homeserverUrl), { iv, data })
+    await vault.set(sessionId(credentials.userId), { iv, data })
+    await changeList(vault, list => ({
+      ...list,
+      userIds: list.userIds.includes(credentials.userId)
+        ? list.userIds
+        : [...list.userIds, credentials.userId]
+    }))
   } catch {
     // No storage (private window, a frame denied it): the session lives as
     // long as the page, and the next one signs in again
   }
 }
 
-export async function readPersistentSession(
+export interface PersistentSessions {
+  accounts: MatrixCredentials[]
+  active: string | null
+}
+
+/**
+ * Every session of this browser, and the account on screen. The session of
+ * `legacyHomeserverUrl`, kept before multi-account, joins the list.
+ */
+export async function readPersistentSessions(
   vault: SessionVault,
-  homeserverUrl: string
-): Promise<MatrixCredentials | null> {
+  legacyHomeserverUrl?: string
+): Promise<PersistentSessions> {
   try {
     const key = await keyOf(vault, false)
-    const sealed = await vault.get(sessionId(homeserverUrl))
-    if (!key || !isSealed(sealed)) return null
-    const plain = await crypto.subtle.decrypt(
-      { name: 'AES-GCM', iv: sealed.iv },
-      key,
-      sealed.data
-    )
-    const value: unknown = JSON.parse(new TextDecoder().decode(plain))
-    return isCredentials(value) && value.homeserverUrl === homeserverUrl
-      ? value
-      : null
+    if (!key) return { accounts: [], active: null }
+    if (legacyHomeserverUrl !== undefined) {
+      const legacy = await unseal(
+        vault,
+        key,
+        legacySessionId(legacyHomeserverUrl)
+      )
+      if (legacy?.homeserverUrl === legacyHomeserverUrl) {
+        await storePersistentSession(vault, legacy)
+      }
+      await vault.delete(legacySessionId(legacyHomeserverUrl))
+    }
+    const list = await readList(vault)
+    const accounts: MatrixCredentials[] = []
+    for (const userId of list.userIds) {
+      const credentials = await unseal(vault, key, sessionId(userId))
+      if (credentials?.userId === userId) accounts.push(credentials)
+    }
+    const active = accounts.some(account => account.userId === list.active)
+      ? list.active
+      : (accounts[0]?.userId ?? null)
+    return { accounts, active }
   } catch {
-    // Another key sealed it, or the storage is gone: sign in again
-    return null
+    // The storage is gone: sign in again
+    return { accounts: [], active: null }
   }
 }
 
+/** The account the next page opens on. */
+export async function saveActiveSession(
+  vault: SessionVault,
+  userId: string
+): Promise<void> {
+  await changeList(vault, list => ({ ...list, active: userId })).catch(
+    () => undefined
+  )
+}
+
+/** Forgets the session of one account; the others stay. */
 export async function forgetPersistentSession(
   vault: SessionVault,
-  homeserverUrl: string
+  userId: string
 ): Promise<void> {
-  await vault.delete(sessionId(homeserverUrl)).catch(() => undefined)
+  await vault.delete(sessionId(userId)).catch(() => undefined)
+  await changeList(vault, list => ({
+    ...list,
+    userIds: list.userIds.filter(other => other !== userId)
+  })).catch(() => undefined)
 }
 
 /** The key of the crypto store of a device, wrapped by the key of the browser. */

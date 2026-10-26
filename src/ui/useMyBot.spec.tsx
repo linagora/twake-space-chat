@@ -10,8 +10,9 @@ import {
 } from '@testing-library/react'
 import { type ReactElement, type ReactNode } from 'react'
 
+import { OpenIdFetch } from '@/adapters/OpenIdFetch'
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
-import { TomBotProvisioning } from '@/adapters/tom/TomBotProvisioning'
+import { SideServiceBotProvisioning } from '@/adapters/sideService/SideServiceBotProvisioning'
 import { createChatApp } from '@/app/createChatApp'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
@@ -30,16 +31,16 @@ import {
 
 const BOT = {
   userId: '@bot_alice:localhost',
-  deviceId: 'HERMES',
+  deviceId: 'DEVICE',
   masterKey: 'key'
 }
-const MY_BOT_URL = 'https://tom/_twake/v1/bots/me'
+const MY_BOT_URL = 'https://side/assistants/me'
 /** The direct room InMemoryRoomManagement makes with the bot. */
 const ROOM_OF_THE_BOT = `!dm-${BOT.userId}`
 /** Past the time LiveUpdates merges a burst of changes in. */
 const AFTER_BURST_MS = 200
 
-/** What ToM answers, as much of a `Response` as the app reads (jsdom has none). */
+/** As much of a `Response` as the app reads (jsdom has none). */
 interface Answer {
   status: number
   ok: boolean
@@ -55,6 +56,15 @@ function answer(status: number, body: unknown): Answer {
     json: () => Promise.resolve(body)
   }
 }
+
+const openId = (): OpenIdFetch =>
+  new OpenIdFetch(() =>
+    Promise.resolve({
+      access_token: 'openid',
+      expires_in: 3600,
+      matrix_server_name: 'localhost'
+    })
+  )
 
 /** A burst of the sync: `chatRepository` changed, the screens refetch. */
 function syncOf(chatRepository: InMemoryChatRepository): Promise<void> {
@@ -89,7 +99,7 @@ function renderRoom(): {
     encryption: new InMemoryEncryption({ validKey: 'k' }),
     verification: new InMemoryEncryption({ validKey: 'k' }),
     analytics: new InMemoryAnalytics(),
-    botProvisioning: new TomBotProvisioning('https://tom', () => 'Bearer t')
+    botProvisioning: new SideServiceBotProvisioning('https://side', openId())
   })
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } }
@@ -124,7 +134,7 @@ function shownAuthors(): (string | null)[] {
 }
 
 /**
- * The hooks of a screen, in the app with ToM and in-memory Matrix. With
+ * The hooks of a screen, in the app with the harness and in-memory Matrix. With
  * `chatRepository`, the live updates refresh them at its changes, as the
  * sync does.
  */
@@ -144,7 +154,7 @@ function renderWithApp<T>(
     encryption: new InMemoryEncryption({ validKey: 'k' }),
     verification: new InMemoryEncryption({ validKey: 'k' }),
     analytics: new InMemoryAnalytics(),
-    botProvisioning: new TomBotProvisioning('https://tom', () => 'Bearer t')
+    botProvisioning: new SideServiceBotProvisioning('https://side', openId())
   })
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } }
@@ -180,11 +190,11 @@ describe('useIsMyAssistant', () => {
     global.fetch = realFetch
   })
 
-  function askedToM(): number {
+  function askedTheHarness(): number {
     return fetchMock.mock.calls.filter(([url]) => url === MY_BOT_URL).length
   }
 
-  it('asks ToM for the assistant once, whatever the renders and the sync', async () => {
+  it('asks the harness for the assistant once, whatever the renders and the sync', async () => {
     fetchMock.mockImplementation(() => Promise.resolve(answer(200, BOT)))
     const { showMessages, sync } = renderRoom()
     await waitFor(() => {
@@ -198,16 +208,16 @@ describe('useIsMyAssistant', () => {
     await sync()
 
     expect(shownAuthors()).toEqual(['assistant', 'assistant', 'assistant'])
-    expect(askedToM()).toBe(1)
+    expect(askedTheHarness()).toBe(1)
   })
 
-  it('does not ask ToM again after it refused (422), whatever the renders and the sync', async () => {
+  it('does not ask the harness again after it refused (422), whatever the renders and the sync', async () => {
     fetchMock.mockImplementation(() =>
-      Promise.resolve(answer(422, { errcode: 'M_UNPROCESSABLE' }))
+      Promise.resolve(answer(422, { error: 'owner not on the homeserver' }))
     )
     const { showMessages, sync } = renderRoom()
     await waitFor(() => {
-      expect(askedToM()).toBe(1)
+      expect(askedTheHarness()).toBe(1)
     })
 
     showMessages(3)
@@ -216,7 +226,7 @@ describe('useIsMyAssistant', () => {
     await sync()
 
     expect(shownAuthors()).toEqual(['person', 'person', 'person'])
-    expect(askedToM()).toBe(1)
+    expect(askedTheHarness()).toBe(1)
   })
 })
 
@@ -234,39 +244,39 @@ describe('the activation of the assistant', () => {
   })
 
   /**
-   * ToM, answering its reads with `reads` and its creations with `creations`
-   * in turn, the last one again and again.
+   * The harness, answering its reads with `reads` and its creations with
+   * `creations` in turn, the last one again and again.
    */
-  function tomAnswering(reads: Answer[], creations: Answer[] = []): void {
+  function harnessAnswering(reads: Answer[], creations: Answer[] = []): void {
     fetchMock.mockImplementation((url: string, init: RequestInit) => {
       // The home room of the bot
       if (url !== MY_BOT_URL) return Promise.resolve(answer(204, null))
-      const answers = init.method === 'POST' ? creations : reads
+      const answers = init.method === 'PUT' ? creations : reads
       return Promise.resolve(answers.length > 1 ? answers.shift() : answers[0])
     })
   }
 
   /** The requests of the app for the assistant, in order. */
-  function askedToM(): (string | undefined)[] {
+  function askedTheHarness(): (string | undefined)[] {
     return (fetchMock.mock.calls as [string, RequestInit][])
       .filter(([url]) => url === MY_BOT_URL)
       .map(([, init]) => init.method)
   }
 
   it('reads the assistant of a user who has none, and never creates it', async () => {
-    tomAnswering([answer(404, { errcode: 'M_BOT_NOT_FOUND' })])
+    harnessAnswering([answer(404, { error: 'no assistant' })])
 
     const { result } = renderWithApp(() => useMyBotAnswer())
 
     await waitFor(() => {
       expect(result.current).toBe('not_activated')
     })
-    expect(askedToM()).toEqual(['GET'])
+    expect(askedTheHarness()).toEqual(['GET'])
   })
 
   it('creates the assistant on request, opens its room, and has it from then on', async () => {
-    tomAnswering(
-      [answer(404, { errcode: 'M_BOT_NOT_FOUND' })],
+    harnessAnswering(
+      [answer(404, { error: 'no assistant' })],
       [answer(200, BOT)]
     )
     const onOpened = jest.fn()
@@ -286,13 +296,13 @@ describe('the activation of the assistant', () => {
       expect(result.current.answer).toEqual(BOT)
     })
     expect(onOpened).toHaveBeenCalledWith(ROOM_OF_THE_BOT)
-    // The bot ToM created comes back without another request
-    expect(askedToM()).toEqual(['GET', 'POST'])
+    // The bot the harness created comes back without another request
+    expect(askedTheHarness()).toEqual(['GET', 'PUT'])
   })
 
   it('still offers the activation after a failure, which the user tries again', async () => {
-    tomAnswering(
-      [answer(404, { errcode: 'M_BOT_NOT_FOUND' })],
+    harnessAnswering(
+      [answer(404, { error: 'no assistant' })],
       [answer(500, {}), answer(200, BOT)]
     )
     const onOpened = jest.fn()
@@ -322,10 +332,10 @@ describe('the activation of the assistant', () => {
     expect(onOpened).toHaveBeenCalledWith(ROOM_OF_THE_BOT)
   })
 
-  it('offers the recovery instead when ToM has the assistant already, its identity lost', async () => {
-    const recovery = answer(422, { errcode: 'M_BOT_RECOVERY_NEEDED' })
-    tomAnswering(
-      [answer(404, { errcode: 'M_BOT_NOT_FOUND' }), recovery],
+  it('offers the recovery instead when the harness has the assistant already, its identity lost', async () => {
+    const recovery = answer(409, { error: 'recovery_needed' })
+    harnessAnswering(
+      [answer(404, { error: 'no assistant' }), recovery],
       [recovery]
     )
     const { result } = renderWithApp(() => ({
@@ -345,8 +355,8 @@ describe('the activation of the assistant', () => {
     })
   })
 
-  it('opens the room of the assistant ToM still has', async () => {
-    tomAnswering([answer(200, BOT)])
+  it('opens the room of the assistant the harness still has', async () => {
+    harnessAnswering([answer(200, BOT)])
     const onOpened = jest.fn()
     const { result } = renderWithApp(() => ({
       answer: useMyBotAnswer(),
@@ -367,12 +377,9 @@ describe('the activation of the assistant', () => {
     expect(result.current.roomId).toBe(ROOM_OF_THE_BOT)
   })
 
-  it('offers the activation instead of a room with an assistant ToM no longer has', async () => {
-    // ToM gave the bot before its owner deleted it (/delete)
-    tomAnswering([
-      answer(200, BOT),
-      answer(404, { errcode: 'M_BOT_NOT_FOUND' })
-    ])
+  it('offers the activation instead of a room with an assistant the harness no longer has', async () => {
+    // The harness gave the bot before its owner deleted it (/delete)
+    harnessAnswering([answer(200, BOT), answer(404, { error: 'no assistant' })])
     const roomManagement = new InMemoryRoomManagement()
     const onOpened = jest.fn()
     const { result } = renderWithApp(
@@ -398,12 +405,9 @@ describe('the activation of the assistant', () => {
   })
 
   it('offers the activation again once the assistant left its room, with no reload', async () => {
-    // ToM gives the bot until its owner deletes it (/delete): the bot
-    // leaves its room, then ToM has none
-    tomAnswering([
-      answer(200, BOT),
-      answer(404, { errcode: 'M_BOT_NOT_FOUND' })
-    ])
+    // The harness gives the bot until its owner deletes it (/delete): the bot
+    // leaves its room, then the harness has none
+    harnessAnswering([answer(200, BOT), answer(404, { error: 'no assistant' })])
     const chatRepository = new InMemoryChatRepository({})
     const roomManagement = new InMemoryRoomManagement()
     roomManagement.directWith.push(BOT.userId)
@@ -421,6 +425,6 @@ describe('the activation of the assistant', () => {
     await waitFor(() => {
       expect(result.current.answer).toBe('not_activated')
     })
-    expect(askedToM()).toEqual(['GET', 'GET'])
+    expect(askedTheHarness()).toEqual(['GET', 'GET'])
   })
 })

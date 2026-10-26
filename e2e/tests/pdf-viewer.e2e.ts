@@ -43,6 +43,11 @@ test('a user reads a PDF sent in a room without downloading it', async fixtures 
   const viewer = screen.getByTestId('image-viewer')
   await expect(viewer).toContainText('report.pdf')
   await expect(viewer.getByTestId('pdf-viewer-frame')).toBeVisible()
+  // The viewer's own header names and downloads it: no browser toolbar (#698)
+  await expect(viewer.getByTestId('pdf-viewer-frame')).toHaveAttribute(
+    'src',
+    /#toolbar=0$/
+  )
   await expect(viewer.getByTestId('image-viewer-download')).toBeVisible()
   await viewer.getByRole('button', { name: 'Close' }).click()
   await expect(viewer).toHaveCount(0)

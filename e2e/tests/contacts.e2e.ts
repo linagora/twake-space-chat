@@ -15,12 +15,29 @@ import {
 /** Bob in Alice's address book at ToM (the stack lists no organisation). */
 async function bobInAliceAddressBook(): Promise<void> {
   const token = await login('alice')
+  const headers = {
+    authorization: `Bearer ${token}`,
+    'content-type': 'application/json'
+  }
+  // A name given to Bob by an earlier test (POST keeps what exists): back to
+  // « bob », or the next calls test sees « Robert » ring
+  const book = (await (
+    await fetch('http://127.0.0.1:3001/_twake/addressbook', { headers })
+  ).json()) as {
+    contacts?: { id: string; mxid: string; display_name: string }[]
+  }
+  for (const entry of book.contacts ?? []) {
+    if (entry.mxid === '@bob:localhost' && entry.display_name !== 'bob') {
+      await fetch(`http://127.0.0.1:3001/_twake/addressbook/${entry.id}`, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify({ mxid: entry.mxid, display_name: 'bob' })
+      })
+    }
+  }
   await fetch('http://127.0.0.1:3001/_twake/addressbook', {
     method: 'POST',
-    headers: {
-      authorization: `Bearer ${token}`,
-      'content-type': 'application/json'
-    },
+    headers,
     body: JSON.stringify({
       // Alice too, as an organisation lists its own member: never shown
       contacts: [
@@ -122,7 +139,28 @@ test('a user adds a person to the contacts from their profile, then removes them
   await fixtures.browser.keyboard.press('Escape')
 })
 
-test('the invitations a user sent are listed with their status', async fixtures => {
+const MAILPIT = 'http://127.0.0.1:8025'
+
+/** The texts of the mails Mailpit caught for `address`. */
+async function mailsTo(address: string): Promise<string[]> {
+  const found = (await (
+    await fetch(
+      `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${address}"`)}`
+    )
+  ).json()) as { messages: { ID: string }[] }
+  return Promise.all(
+    found.messages.map(
+      async ({ ID }) =>
+        (
+          (await (await fetch(`${MAILPIT}/api/v1/message/${ID}`)).json()) as {
+            Text: string
+          }
+        ).Text
+    )
+  )
+}
+
+test('the invitations a user sent are listed with their status, and the e-mail arrives', async fixtures => {
   const { screen } = fixtures
   const address = `friend${String(Date.now())}@example.com`
   await signIn(fixtures)
@@ -134,6 +172,14 @@ test('the invitations a user sent are listed with their status', async fixtures 
   const row = screen.getByTestId('sent-invitation').filter({ hasText: address })
   await expect(row).toBeVisible({ timeout: 30_000 })
   await expect(row).toContainText('Pending')
+
+  // ToM sent it: one mail, from alice, with the link to sign up
+  await expect
+    .poll(async () => (await mailsTo(address)).length, { timeout: 30_000 })
+    .toBe(1)
+  const [text] = await mailsTo(address)
+  expect(text).toMatch(/alice has invited you/)
+  expect(text).toMatch(/invitation_token=[\w-]+/)
 })
 
 test('the search of the room list finds contacts too, and writes to them', async fixtures => {

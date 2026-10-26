@@ -59,7 +59,7 @@ import { CallView } from './calls/CallView'
 import { useIsInCall } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
-import { draftKey } from './drafts'
+import { draftKey, keepUnsentAsDraft } from './drafts'
 import { describeTyping, formatShortDate } from './format'
 import {
   archiveQuery,
@@ -134,7 +134,7 @@ export function ChatPane({
   mentionInsertion: { id: number; suggestion: ComposerSuggestion } | null
 }): ReactElement {
   const assistant = useIsMyAssistant()
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { app, accountKey, userId: ownUserId } = useChatApp()
   // In a call, on a large screen: the call first, the conversation in a
   // column on its right (D8)
@@ -279,6 +279,17 @@ export function ChatPane({
     ) : undefined
 
   const lastId = messages.at(-1)?.id ?? ''
+  const messagesRef = useRef(messages)
+  messagesRef.current = messages
+  useEffect(() => {
+    const keep = (): void => {
+      keepUnsentAsDraft(roomId, messagesRef.current)
+    }
+    window.addEventListener('pagehide', keep)
+    return () => {
+      window.removeEventListener('pagehide', keep)
+    }
+  }, [roomId])
   // What a screen reader says: a new last message of someone else, never
   // the room as it opens nor a page of older ones (they come before it)
   const [announcement, setAnnouncement] = useState('')
@@ -801,6 +812,24 @@ export function ChatPane({
                   </Button>
                 </Stack>
               ) : null}
+              {view?.deletedBefore !== undefined &&
+              view.messages.length > 0 &&
+              !isLanding ? (
+                // A chat that came back after Delete chat (D186)
+                <Stack align="center" paddingY={1}>
+                  <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    data-testid="chat-deleted-before"
+                  >
+                    {t('chat.deletedBefore', {
+                      date: new Intl.DateTimeFormat(lang, {
+                        dateStyle: 'long'
+                      }).format(view.deletedBefore)
+                    })}
+                  </Typography>
+                </Stack>
+              ) : null}
               {view && !view.hasOlderMessages && predecessor && !isLanding ? (
                 // An upgraded room: its history goes on in the old one, which
                 // opens at its end, the tombstone; one the user is not in
@@ -916,6 +945,7 @@ export function ChatPane({
                   onOpenProfile={onOpenProfile}
                   selection={messageActions.selection}
                   openQuestion={openQuestion}
+                  lines={isLanding ? [] : view?.lines}
                 />
               </VisitorReactionsProvider>
               {isEncryptedRoom ? (

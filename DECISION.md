@@ -457,9 +457,9 @@ encrypted or not by the choice of whoever starts it (D-c), whatever the room.
   answers, and forgets it at sign-out.
 - Two tabs of one browser share the device and its IndexedDB keys store; two
   Rust crypto instances on one store corrupt it. A Web Lock per homeserver
-  gives the session to one tab. Another tab says so and offers « Use it
-  here », which steals the lock; the tab that lost it reloads and says the
-  same, as Element does with its « open in another window » screen.
+  (and per account, D373) gives the session to one tab. Another tab says so
+  and offers « Use it here », which steals the lock; the tab that lost it
+  reloads and says the same, as Element does with its « open in another window » screen.
 
 ### Every tab shares one client (decided by Clément, 2026-10-07)
 
@@ -657,16 +657,19 @@ Twake app passes.
   threw « Illegal invocation » in a timer: nothing was ever sent, silently.
   A unit test now calls it as the browser does.
 
-## D27. Bots: Matrix accounts, commands announced in the room (decided, 2026-10-06; updated by D98)
+## D27. Bots: Matrix accounts, commands announced in the room (decided, 2026-10-06; updated by D98, and by D386, 2026-10-23)
+
+> The assistants are accounts of the application service twake-harness,
+> which runs them, and Chat reaches them through twake-chat-side-service
+> (D386); the bullets below that say otherwise are marked.
 
 Asked by Clément: bots managed « like Telegram », via `/` in the composer,
 with Hermes as the agent behind them (`docs/research/bots-matrix.md`).
 
-- **A bot is a Matrix account** on the same homeserver, nothing else: no
-  application service, no second server. Hermes (v0.21.1, read in its source)
-  has a native Matrix adapter: it joins when invited by an allowed user,
-  records direct rooms in `m.direct`, answers in threads, and listens to
-  `!command` because Matrix clients keep `/` for themselves.
+- **A bot is a Matrix account** on the same homeserver; since D386, an
+  account of the application service twake-harness, which runs it.
+  Withdrawn by D386: « nothing else: no application service, no second
+  server », and the agent this bullet named behind the bots.
 - **Chat recognises a bot** by the commands it announces in the room
   (MSC4332, `org.matrix.msc4332.commands` state event, state key the bot's
   id; `m.bot.commands` once stable) or by its id (`@bot_*`, `@hermes_*`).
@@ -692,7 +695,8 @@ Decided with Clément (2026-10-06):
 
 - **One bot per user, nobody « creates » one.** A shared Hermes agent runs on
   the Twake infrastructure, Linagora pays its model, its keys are generated
-  there. Each user has their own bot (`@bot_<localpart>`), which only its
+  there (withdrawn by D386: twake-harness runs the assistants). Each user
+  has their own bot (`@bot_<localpart>`), which only its
   owner can invoke; there is nothing to list, since everyone has exactly one.
 - **No BotFather: ToM provisions.** `POST /_twake/v1/bots/me`, with the
   Matrix token of the user, creates the account of the bot if needed, gives
@@ -708,12 +712,14 @@ masterKey }`; idempotent. The « My assistant » action of Chat calls it and
   most; a 502 once more, any other answer never. « My assistant » shows up
   once ToM answers. Chat asks once per page: the bot ToM gave is kept, and
   the sync never asks again (2026-10-07: refetched at each sync, the page
-  asked ToM about once a second).
+  asked ToM about once a second). Withdrawn by D386: Chat asks twake-harness
+  through twake-chat-side-service, and no profile is written anywhere.
 - **Direct rooms with a bot are encrypted.** No human can compare emojis
   with a bot: ToM attests its identity (the master key above), and Chat
   marks the bot verified, « verified by Twake ». ToM already keeps the
   recovery key (D14): same trust, nothing new. Hermes runs with E2EE on and
-  a persistent store per profile.
+  a persistent store per profile. Since D386, twake-harness gives the master
+  key and runs the assistants with their encryption state.
 - **Only the owner of the room and of the bot invites it** to a channel;
   the commands of a bot are offered to its owner only; the bot ignores the
   commands of others.
@@ -725,7 +731,9 @@ masterKey }`; idempotent. The « My assistant » action of Chat calls it and
   profile holds the owner's id, so Hermes never asks to type `/sethome`.
   Once per room and per page (2026-10-07): after the 204 of ToM the room is
   not sent again; its 503 (the bot has not joined yet) is tried again as for
-  `bots/me`. The room opens without waiting for it.
+  `bots/me`. The room opens without waiting for it. Withdrawn by D386: the
+  room goes to twake-harness through the side service
+  (`/assistants/me/home`), and no profile holds it.
 
 ## D28. Verification by QR code: this device shows its code, or scans the other's (decided, 2026-10-06)
 
@@ -778,7 +786,9 @@ and the « calls started from the header buttons of Twake Space » of D8.
 - The restyle of the room list, the header, the bubbles and the composer
   (colours of the theme, D23, then D245) applies as well.
 
-## D30. Calls: Chat's UI on Meet's backend, ToM as the MatrixRTC token service (decided by Clément, 2026-10-06; completes D25)
+## D30. Calls: Chat's UI on Meet's backend, ToM as the MatrixRTC token service (decided by Clément, 2026-10-06; completes D25; updated by D387, 2026-10-22)
+
+> The token service moves from ToM to twake-chat-side-service (D387).
 
 Framing and plan: `docs/research/meet-dans-chat.md`. Option C: Chat keeps
 MatrixRTC and its own call UI; ToM serves `POST /sfu/get` (MSC4195) and,
@@ -1804,7 +1814,9 @@ the call (`GET`/`POST /_twake/v1/user_info/{id}/visibility`, `visibility` of
 - Events: `contacts_visibility_changed` (`visibility`) and
   `contacts_visibility_failed`.
 
-## D79. The search of contacts leaves the assistants out (decided by Clément, 2026-10-08; completes D27)
+## D79. The search of contacts leaves the assistants out (decided by Clément, 2026-10-08; completes D27; updated by D386, 2026-10-23)
+
+> Since D386 the assistants come from twake-harness, not from ToM.
 
 ToM's `/lookup/match` also answers the assistants it provisions
 (`@bot_bob` for « bob »). The client drops every id that names a bot
@@ -1949,7 +1961,9 @@ the images one by one.
   clients without it would show its fallback text instead of the images;
   separate `m.image` events stay readable everywhere.
 
-## D90. Broadcasts: pages people follow, with a public web page (decided by Clément, 2026-10-08)
+## D90. Broadcasts: pages people follow, with a public web page (decided by Clément, 2026-10-08; updated by D388, 2026-10-23)
+
+> Since D388 the public pages come from a read-only service of their own.
 
 Asked by Clément, from the review of the product team: Discussions keep the
 channels, the direct messages and the spaces; a separate entity of the rail,
@@ -2116,7 +2130,10 @@ with two fields, text and address, in place of writing `[selection](url)`.
 - No new event: the Link button still sends `text_formatted`
   (`format: link`), when the dialog opens.
 
-## D98. The assistant is created on the user's request (decided, 2026-10-08; updates D27)
+## D98. The assistant is created on the user's request (decided, 2026-10-08; updates D27; updated by D386, 2026-10-23)
+
+> Since D386 Chat reads and creates the assistant on twake-harness, through
+> twake-chat-side-service (`GET` / `PUT /assistants/me`), not on ToM.
 
 Opening Chat created the assistant of every user (the `POST` of D27): an
 account, a profile on the agent and its model, for people who never use
@@ -2380,7 +2397,10 @@ of Twake Space): `/embed/overlay.html`, the frame Twake Space names
   link dialog sends it to the composer while Twake Space still holds the
   frame inert).
 
-## D112. The public link of a channel, served by ToM (decided by Clément, 2026-10-08; updates D90)
+## D112. The public link of a channel, served by ToM (decided by Clément, 2026-10-08; updates D90; updated by D388, 2026-10-23)
+
+> Since D388 ToM no longer serves the pages: a read-only service of their
+> own does, and carries `PUBLIC_PAGES_URL`.
 
 > Which rooms have a page is changed by D178 (opt-in per room).
 
@@ -2476,7 +2496,10 @@ creator invites it, whatever the client.
   rings and floats its dialog (D110).
 - Analytics: none.
 
-## D115. A public channel has a public page (decided by Clément, 2026-10-08; updates D112)
+## D115. A public channel has a public page (decided by Clément, 2026-10-08; updates D112; updated by D388, 2026-10-23)
+
+> Since D388 a room with a public page is also published in the room
+> directory.
 
 Asked by Clément: his public broadcast channel « Test » had no « Copy the
 public link ». A public channel (`public_chat`: anyone may join) keeps its
@@ -2544,7 +2567,11 @@ Notifications and Search. It only closed the info to reach the composer, which
 the back arrow of the info already does. The tiles are now Notifications and
 Search, in Chat as inside Twake Space (D103).
 
-## D122. Visitors of a public page react and report without an account (asked by Clément, 2026-10-08; completes D112, D115)
+## D122. Visitors of a public page react and report without an account (asked by Clément, 2026-10-08; completes D112, D115; reversed by D388, 2026-10-23)
+
+> Reversed by D388: visitors without an account neither react nor report;
+> a page shows the Matrix reactions and opens the room in Chat, where posts
+> are reported.
 
 Asked by Clément: the visitors of a public page report a post and react with
 emojis, without an account; the page shows the picture of the channel as Chat
@@ -2806,7 +2833,10 @@ The quote above a reply is a button: it opens the room on that message
 (`?event=`), as a link or a pinned message does, loading older history when
 needed, and highlights it. Analytics: `quoted_message_opened`.
 
-## D139. Each user turns the suggestions of the assistant off in the Settings (asked by Clément, 2026-10-09; completes D74)
+## D139. Each user turns the suggestions of the assistant off in the Settings (asked by Clément, 2026-10-09; completes D74; updated by D386, 2026-10-23)
+
+> Since D386 the switch goes to twake-harness, through
+> twake-chat-side-service (`/assistants/me/suggestions`), not through ToM.
 
 D74 promised that the user can turn the analysis off for their messages;
 only the harness offered it (`/v1/suggestions/settings`), with a token Chat
@@ -3135,7 +3165,10 @@ ADR 010 of Twake Space sets how an app fills the tab Space gives it.
 - The backdrop stays the default of MUI: its colour is an open question of
   the ADR.
 
-## D159. The README shows the architecture as an animation, above its diagram (asked by Clément, 2026-10-11)
+## D159. The README shows the architecture as an animation, above its diagram (asked by Clément, 2026-10-11; updated by D386, 2026-10-23)
+
+> Since D386 the agent the animation shows is gone: the assistants run on
+> twake-harness.
 
 « How it works » of the README opens with `docs/architecture.gif`: a bench
 where each service is a machine with its name (the browser and its four
@@ -3149,7 +3182,11 @@ encryption. The PlantUML diagram stays under it, and stays the reference.
   script is not in the repository, as it needs the kit of the skill.
 - The captions of its steps are in French.
 
-## D160. Meet gives the token of a call to applications only, under its own scope (review of Quentin, applied on Clément's order, 2026-10-12; completes D30)
+## D160. Meet gives the token of a call to applications only, under its own scope (review of Quentin, applied on Clément's order, 2026-10-12; completes D30; updated by D387, 2026-10-22)
+
+> Since D387 the caller is twake-chat-side-service, not ToM: its
+> application, not `tom`, holds the scope and owns the rooms; the fork stays
+> linto-ai/meet, and the token lives 6 h.
 
 The route ToM calls on Meet for the LiveKit token of a call
 (`rooms/{id}/livekit-token/`, F1 of D30) was open to anyone holding
@@ -3340,7 +3377,11 @@ Issue #248 asked for the thread in the right side panel, as the mockup
 window, because the thread took too much room in the panel. The window
 folds, stays open while the user moves to another room, and closes.
 
-## D178. The public web page of a room is an explicit opt-in (decided by Clément, 2026-10-14; question 26 of the review of ToM-Server#6; replaces the rule of D112 and D115 on which rooms have a page)
+## D178. The public web page of a room is an explicit opt-in (decided by Clément, 2026-10-14; question 26 of the review of ToM-Server#6; replaces the rule of D112 and D115 on which rooms have a page; updated by D388, 2026-10-23)
+
+> Since D388 a page also needs a room open to all (join rule `public`), the
+> room is in the room directory while its page is on, and the service of the
+> pages, not ToM, lists it in its sitemap.
 
 A room has a public web page, and ToM lists it in its sitemap, only when all
 three hold: its history is `world_readable`, it is not encrypted, and it
@@ -3457,7 +3498,10 @@ Found by the automated QA (label `ai-driven-qa`), each checked in the code.
 - **Inside Twake Space, the bubble of someone else has a line** (#373,
   completes D158): it is the paper of the page, as its tiles and cards.
 
-## D179. Calls need Meet: ToM signs no token (decided by Clément, 2026-10-13; question 22 of the review of ToM-Server#6; withdraws D-d of D30)
+## D179. Calls need Meet: ToM signs no token (decided by Clément, 2026-10-13; question 22 of the review of ToM-Server#6; withdraws D-d of D30; updated by D387, 2026-10-22)
+
+> Since D387 twake-chat-side-service, not ToM, serves `/sfu/get`; it
+> signs no token either.
 
 Without Meet there is no call. An outage of Meet is temporary and people
 find another way to call; the fallback cost more than it gave: ToM held
@@ -4167,7 +4211,10 @@ well-known (in dev `livekit.prod.twake-b2b.lin-infra.net`). `CSP_CONNECT_SRC`
 now adds its origins to those of the well-known instead of replacing them, so
 the Helm values only name that host.
 
-## D212. The assistant's device is trusted only when signed by the key ToM attests (asked by Clément, 2026-10-16; updates D98, D151; security audit finding 5)
+## D212. The assistant's device is trusted only when signed by the key ToM attests (asked by Clément, 2026-10-16; updates D98, D151; security audit finding 5; updated by D386, 2026-10-23)
+
+> Since D386 the master key comes from twake-harness, not from ToM; the
+> rule does not change.
 
 `saveTrustedDevice` used to mark the device of the bot verified as soon as
 the master key it publishes was the one ToM attests and the device was
@@ -5470,7 +5517,10 @@ The mockup (« create new contact ») has First name, Last name and Username. To
   with the local one. « Message » on a person also reuses the room of an
   `is_direct` invitation that `m.direct` lacks, instead of making a second one.
 
-## D292. A changed identity is a line in the conversation, pinned again as it shows (asked by Clément, 2026-10-21; replaces the banner of D284, updates D75)
+## D292. A changed identity is a line in the conversation, pinned again as it shows (asked by Clément, 2026-10-21; replaces the banner of D284, updates D75; updated by D386, 2026-10-23)
+
+> Since D386 `watchMyAssistantKeys` trusts what twake-harness gives, not
+> what ToM attests.
 
 - The banner above the composer asked the user to accept something that never
   blocked them: matrix-js-sdk sends to a user whose identity changed unless
@@ -5954,7 +6004,7 @@ Feedback: « New group chat » makes a room that the list then shows under
   (fr « Groupes à rejoindre », in place of the mixed « Channels à
   rejoindre »).
 - The rooms of a space stay its channels (« Channels of the space »); its
-  button « New channel » became « New group chat » (Dxxx below).
+  button « New channel » became « New group chat » (D368 below).
 
 ## D338. An upgraded room leads back to the history of the old one (asked by Clément, 2026-10-23, Quentin's issue #462; completes D223)
 
@@ -6144,7 +6194,11 @@ folders ».
 - `ds/PillButton` (« Next », « Create »): the contained button at its own
   width (160 px at least), on the right of the foot of the pane.
 
-## D350. The public link sits under the description; the cover and colour of the public page move to « Edit », the colour a dot of the palette (asked by Bob and Clément, 2026-10-23; updates D178)
+## D350. The public link sits under the description; the cover and colour of the public page move to « Edit », the colour a dot of the palette (asked by Bob and Clément, 2026-10-23; updates D178; updated by D388, 2026-10-23)
+
+> Since D388 the service of the pages, not ToM, draws the page from
+> `page_style`; a read-only page shows no pressed reactions, and visitors
+> no longer react.
 
 Bob, in the info of a new Broadcast: « What's that? Do we need that? »,
 then « can we have public link next to description », then « color picker
@@ -6285,6 +6339,7 @@ direct room « Message / Video / Search / More ».
   need to show the role in DMs ». The role (read only, D353) shows only for
   a member of a group, channel or space: not in a direct room, nor where
   there is no room (Contacts).
+
 ## D356. The notices of a conversation share one bar (asked by Clément, 2026-10-23; updates D132, D186, D193)
 
 - Under the header of a conversation, the notices take one bar,
@@ -6302,6 +6357,7 @@ direct room « Message / Video / Search / More ».
   timeline); the security of the device (above the whole screen).
 - Feedback: three bands stacked above the pinned message in a direct
   message (refused assistant, assistant at work, add to contacts).
+
 ## D357. One room with the assistant; chats in common without stray conversations (asked by Bob, 2026-10-23; updates D291)
 
 - Feedback: the contact info of Bob's assistant listed eight « Assistant de
@@ -6500,3 +6556,329 @@ autoplay setting.
   the same outlined assistant icon of `@linagora/twake-icons`, grey as the
   other items, not the blue square `Ai`.
 - Feedback: Bob could not find how to add his assistant to a group.
+
+## D368. Settings spacing: left-rooms rows, one language label, room order a section (2026-10-23)
+
+- The rows of the left rooms (D76) have 8 px above and below, so the buttons of two rows no longer touch; the buttons stay the twake-mui ones (`outlined`, `small`, no `sx`).
+- The Language field has no floating label: the section title names it (`aria-label` keeps the accessible name).
+- « Liste des discussions » is a section of its own, 16 px under the previous one, as the other sections of the Appearance page.
+
+## D369. Media shimmer and one video shape (2026-10-23)
+
+- An image, a video and the picture of a link preview show a wave skeleton
+  (`Skeleton`, `animation="wave"`) until the media itself is loaded (`load`,
+  `loadeddata`), not only until its URL is known. The global
+  `prefers-reduced-motion` rule of the theme stills it.
+- A video whose sender gave no dimensions takes a 16:9 box, not a square: a
+  square box made Chrome draw its floating audio-like control pill, a wide one
+  its usual bar with the timeline above the buttons.
+- Feedback: Clément saw a flat grey box while media loaded, and two videos
+  with two different players.
+
+## D370. « Send an e-mail » in the e-mail row, room under the right pane (2026-10-23)
+
+- The « E-mail » row of a profile and of a contact card has a text button
+  « Send an e-mail » (`profile.sendEmail`, already translated) beside the
+  copy icon. It goes through `useComposeMail`, as the « … » item does: the
+  composer of Twake Mail in a dialog when Chat is signed in to the Twake
+  SSO, a tab of Twake Mail or `mailto:<address>` otherwise (D65).
+- The end of the right pane's scroll keeps 16 px of room under its last row
+  (`ChatShell`, every view of that pane); `DetailPage` takes it off its
+  minimum height so a short page does not scroll.
+- Feedback: Clément, 2026-10-23.
+
+## D371. The composer: a chip keeps the line height, the code card has room (2026-10-23)
+
+Asked by Clément. Inline code in the composer no longer makes its line 6 px
+taller (the zero-size backticks kept the 24 px line height of the field, which
+raised the text out of its centre while the code was on). The code card has
+8 px around it and 16 px before its text, as the code of a sent message.
+
+## D372. The thread window keeps the send button free (2026-10-23)
+
+- The floating thread windows, open or folded, sit above the room's
+  composer, measured as it grows (`--composer-clearance`, 88 px until it is
+  found), so they no longer cover its send button; the folded tab is a rounded card there, not
+  flush with the edge. On a phone the windows stay full width and flush.
+- The subtitle of a pane header (the thread's first message) takes
+  `theme.vars.palette.text.secondary`, the grey of the secondary line of a
+  room row.
+- Feedback: the window hid the send button; its subtitle was too white.
+
+## D373. Several Matrix accounts at once, any homeserver (asked by Clément, 2026-10-23; updates D19, D124; reverses « Not in v1 » of the implementation plan)
+
+- Twake Chat holds up to 5 Matrix accounts at once, on one homeserver or
+  several, each signed in by the login its homeserver offers (`/login`
+  flows of the spec: SSO with the providers of the server, password when
+  offered; the OAuth 2.0 API of spec v1.15 last). The plan, in phases, is
+  `docs/multi-account-plan.md`.
+- An account is its user id: every store, lock and key of an account
+  derives from it. No account is privileged: each gets the Twake services
+  its own homeserver declares in its well-known (ToM, LiveKit, Meet). The
+  first signed in is the default one; the page reopens on the account last
+  on screen.
+- The services of the deployment (Twake SSO, workplace bar, Drive, Mail,
+  scribe, `ANALYTICS_URL`, GIF proxy, public pages) go to the first account
+  of the configured homeserver alone; another account never sends them its
+  token, and its analytics go to its own ToM, or nowhere.
+- One account on screen at a time: the account menu of the app bar lists
+  them with what waits in each, and « Add an account »; the settings have
+  an « Accounts » section (open, add, sign out of this one, of all), the way
+  to them under the bar of the platform. The others keep syncing, joining
+  their invitations, notifying and ringing; a click on their notification or
+  ring puts that account on screen at the room. The Chat badge, the title
+  and the icon of the tab count every account. No account in the URL; a
+  notification opened with the tabs closed adds `?account=`, read once.
+- Adding an account: a server name, an address or a user id; the
+  well-known, `/versions`, then the flows of `/login`. SSO in a popup, one
+  button per provider of the server (the `state` checked as D217 asks); the
+  password form when the server offers it. An account already there is
+  refused, and the device its sign-in just made is signed out again. A
+  second account on the IdP of the first: the IdP signs the first in again,
+  so the dialog points to the password.
+- One call per device across accounts (D131): the media of a call
+  connects only once the call of another account is left.
+- Storage: one sealed session per account (`session:<user id>`) and the list
+  of accounts with the one on screen (`accounts`) in `twake-chat-session`;
+  one device id per account (`twake-chat.matrix.device-id:<user id>`); room
+  list cache and drafts per account. The session and the device id kept per
+  homeserver before are read once and moved; the account of a homeserver
+  signed in last (`twake-chat.matrix.last-account:<homeserver>`) keeps its
+  device when the sealed sessions are evicted. Signing out of one account
+  forgets its own; the browser push subscription goes with the last one.
+- Push: the accounts of a browser share its push key, so the pusher is set
+  with `append: true` (else the server deletes the others'), and names its
+  account (`user_id` in `default_payload`) for the click.
+- The shared worker runs one client per account (rpc targets
+  `<port> <user id>`). The lock of the keys store (D19) is two Web Locks:
+  `twake-chat:<homeserver>`, shared, then `twake-chat:<user id>`,
+  exclusive. The accounts of one homeserver share the first; a build of
+  before holds it alone and exclusive, so the two kinds never open one store
+  at once during a rollout, and a steal (D124) takes it from that build. A
+  thief of one gives the other back.
+- Inside Twake Space, the frame shows the account of the configured
+  homeserver alone (D39).
+
+## D374. Error notices stay until closed; Delete chat explains itself and can be undone (decided by Clément, 2026-10-26; QA audit A10Y-7, UX-3; updates D186)
+
+- A snackbar that shows an error, or carries a button, never hides on a
+  timer (WCAG 2.2.1): the failure of leaving or deleting from a row, of the
+  selection bar, of the header menu, of the report or the copy of a link,
+  the notices of the messages (which can hold a link to copy by hand) and
+  the notice of Contacts that offers « Delete contact ». Plain information
+  notices keep their timing.
+- The dialog of Delete chat says the user stays a member, that the chat
+  comes back at the next message, and points to Leave to stop receiving it.
+- After Delete chat, a « Chat deleted » notice with Undo, at the root of the
+  screens (`DeletedChatNotice`). It has no timer: it stays until closed or
+  until the user opens a room. Undo removes the entry of the room from
+  `app.twake.chat.deleted_chats` (`ChatApp.rooms.undeleteChat`, event
+  `chat_delete_undone`): the room and its history come back.
+- A chat that came back (it has a `before_ts` and newer messages) shows one
+  line at the top of its timeline: « You deleted the earlier messages on
+  <date> ».
+## D375. Filters show they scroll; calm call buttons; searches announce their count (decided by Clément, 2026-10-26; QA audit UX-8, UX-10, A10Y-6)
+
+- A row of filter chips that overflows fades at the edge that hides chips and
+  shows an arrow button there (« More filters », « Previous filters »,
+  `ds/FilterChips`); the chosen chip is scrolled into view. Nothing shows
+  when all chips fit.
+- Before a call nobody is in, the notice about encryption is an info notice
+  (not red) and the buttons read « Start a call » and « Start encrypted »;
+  joining a call going on is unchanged.
+- The room list search, the people search and the Activity search and chips
+  say their result in a polite status (« N conversations found », « N people
+  found », the items shown, or the empty text).
+## D376. People you talk to in every picker, directory search in Contacts (decided by Clément, 2026-10-26; QA audit UX-2, A10Y-8, A10Y-3)
+
+Wherever people are picked (Create page, « Add people » of a new group, « Add members »), a section « People you talk to » is shown before any search: the other person of each direct room, most recent first, never a bot or the assistant (`BOT_ID_PATTERN`), nor someone who left. The Contacts tab searches the address book and then the directory, as the Create page does (`useContactChoices`; from 2 letters, D147; without ToM the address book alone). In the people picker, the cross of a picked person is announced « Remove <name> », and picking or removing a person returns the focus to the search field.
+## D377. Settings and Create name the tab, devices read plainly, an empty room name is explained (decided by Clément, 2026-10-26; QA audit UX-6, A10Y-9, A10Y-11, A10Y-5)
+
+- The title of the tab names the section of the settings (Personalization, Security and devices…) and the Create page (« Create », « New group chat »…), after the unread count, as it already does for Activity and rooms.
+- A device without a name reads « Unnamed device »; its id stays under it, small and grey, for support. The label « No encryption » becomes « Can't read encrypted messages », and one line above the list says to sign out the devices not recognised.
+- The theme choices are named « Theme », not by the page; the name field of the profile has `autoComplete="name"`.
+- Done in the edit page of a room stays enabled: with an empty name it says « Give it a name. » under the field and focuses it, as the Create form does (D326 pattern).
+
+## D378. Messages read aloud, keyboard position kept (decided by Clément, 2026-10-26; QA audit A10Y-2, A10Y-3, A10Y-4, A10Y-10)
+
+- A message's accessible name is author, text, time, read state and the
+  message it answers (`messageLabel`).
+- The « … » menu has a name and opens on its first action; the emoji picker
+  of a message opens in its search field. The hover layout is unchanged.
+- Initials of avatars are `aria-hidden`.
+- Closing a thread window focuses its root message; deleting a message
+  focuses the next one, else the previous.
+## D379. Create describes each kind; Help opens a menu (decided by Clément, 2026-10-26; QA audit UX-4, UX-5)
+
+- Each entry of the Create page (D187) has a line under its title: a group
+  chat (everyone in it writes), a feed (only the creator and the moderators
+  post, D109), a Space (people and several channels), a broadcast (posts for
+  followers, with an optional public web page, D90, D178).
+- The Help button of the local app bar opens a menu: « Keyboard shortcuts »
+  (a dialog listing only the keys the app handles: Ctrl or ⌘ K, F6 and
+  Shift F6, Enter, Shift Enter, ↑ in an empty composer, Esc), « Contact
+  support » (the direct room of `support_contact`, D12; disabled without one)
+  and « About » (name and version). The quick search holds a button to the
+  shortcuts. The bar of the Twake platform (D64) is untouched.
+  Events `help_menu_opened` and `shortcuts_opened`.
+## D380. Lines for who created, added, joined or left (decided by Clément, 2026-10-26; QA audit UX-1)
+
+The conversation shows small grey centred lines among the messages: « alice
+created the conversation » above the first message, « alice added Bob »,
+« Bob joined », « Bob left », « alice removed Bob », « alice renamed the
+conversation to X ». They are no messages: `Timelines.fetchRoomEvents` reads
+them from the state events of the main timeline already loaded, and
+`toRoomLines` (`src/domain/roomLine.ts`) folds them into `ChatView.lines`.
+
+- An invitation accepted at once (invite then join of the same person, nothing
+  in between) is one line « alice added Bob ». The creator's own join and the
+  first name of the room are part of the creation: no line.
+- A run of three lines or more with no message in between folds into one
+  « N changes » line with a Show more / Show less button: the bridge of Space
+  rewrites members in bursts (D101).
+- No line for the listener of the suggestions (D102), the bots (D27) or the
+  bridge of Space (`@twakespace`), so a conversation does not open on
+  « alice invited the listener ».
+- They never count as unread and never are the preview of the room row (D101:
+  the list follows the last message), because they are not messages. The
+  history hidden by Delete chat (D186) hides them too. Threads show messages
+  only.
+- Names, not « you »: the same sentence reads right in every language.
+
+## D381. Adding an account names a server the installation does not allow (decided by Claude for Clément, 2026-10-26; follows D373 and D210)
+
+- The policy of the page (D210) lets it reach only the servers of its
+  deployment. A blocked request fails like a server that does not answer,
+  so adding `@someone:matrix.org` read « No Matrix server answers at this
+  address ».
+- Discovery now watches the violation reports of the page while it runs
+  (`app/cspBlocked.ts`) and then says « This installation of Twake Chat does
+  not allow this server ». Chromium reports a violation about 20 ms after
+  the fetch failed: on a failure, the check waits 250 ms for it.
+- The policy itself is unchanged. Whether it should let the page reach any
+  homeserver, as Element Web does, is a question put to Quentin, still open.
+## D382. An unsent text comes back as the draft after a reload (decided by Clément, 2026-10-26; issue #685)
+
+- A message left « Not sent » lives only in the memory of the client: a reload
+  loses it. When the page is left, the text of the failed messages of the open
+  room is put in the draft of that room (D16, tab storage), unless the user
+  already wrote another draft there.
+- It is never sent again by itself: the user sends or drops the draft.
+- Only text: a failed upload is not kept.
+## D383. A consent bar that hides nothing, capitals for names only (issues #690, #696, 2026-10-26; updates D209)
+
+- The consent bar of analytics stays at the bottom of the screen, but the
+  frame (`ChatShell`) keeps that room free under its content while it is up
+  (`--consent-bar-space`): the composer and the last controls stay reachable,
+  on a phone too.
+- The capital of D209 is set on names only (class `capitalised-name`, from
+  `ds/capitalisedName`): never on a Matrix id, a file name or an e-mail.
+## D384. Twake Space creates a conversation and reads the favourite spaces (decided, 2026-10-26; completes D39 and D66)
+
+- `/embed/rooms/<space>?create=<kind>` shows the Create page of that kind in
+  place, with the space as parent, as `?call=start` opens the call screen.
+  Twake Space reaches only paths under the room route it frames, so
+  `/embed/new/:kind` stays for links of ours. Back, after Create or Cancel,
+  drops `?create=`.
+- The frame reports its metadata through `reportMetadata`: a `badge` entry
+  per space with unread messages (what `reportBadges` carried, which is still
+  sent) and a `favourite` entry per Matrix space, 1 when its `m.favourite`
+  tag is set, else 0. It is sent again when a count or a tag changes.
+
+## D385. The CSP lets the page reach any https homeserver (decided by Quentin, asked by Clément, 2026-10-26; reverses the closed connect-src of D210; follows D373, D381)
+
+An account may be on any homeserver (D373), so a list of homeservers fixed by
+the deployment does not hold (Quentin: « On va pas avoir une liste en dur de
+homeserver. On va ouvrir »).
+
+- `docker/40-twake-env.sh`: `connect-src` is `'self' https: wss:`, plus the
+  `http:` origins of the homeserver, `ANALYTICS_URL`, `TWAKE_PROXY_URL`,
+  Sentry and `CSP_CONNECT_SRC` (dev). The entrypoint no longer reads the
+  well-known at start.
+- Tokens still go only to `https:` services (`isServiceUrl`, D210).
+- Framing is unchanged: `frame-ancestors 'none'` everywhere but `/embed/`,
+  which only Twake Space may frame. The bar of the platform is in Chat
+  (D64), so no other page needs to be framed (Quentin, same day).
+- The message of D381 stays for a deployment that narrows the policy.
+
+## D386. The assistants are served by twake-harness, through twake-chat-side-service (decided by Quentin, 2026-10-23 and 2026-10-24; updates D27, D79, D98, D139, D159, D212, D292)
+
+linagora/ToM-Server#6 is closed without its assistants: ToM keeps none of
+their code.
+
+- **The assistants belong to twake-harness**, an application service of
+  the homeserver: it owns their accounts, devices and cross-signing
+  identities, and twake-harness runs them. « No application service, no
+  second server » of D27 is withdrawn.
+- **Chat calls twake-chat-side-service, which relays to the harness**
+  (2026-10-24): `GET` and `PUT /assistants/me` in place of `GET` and
+  `POST /_twake/v1/bots/me` (D98), with `/home`, `/recover` and
+  `/suggestions` (D139) under the same path. The owner is always the user
+  of the token. The side service calls the provisioning API of the harness
+  inside the cluster, through APISIX, with a token of its own OIDC client;
+  Chat never calls the harness. The contract:
+  [Assistants](https://github.com/linagora/twake-chat-side-service/blob/cfd3e61f45af1fa42a691c64c8ffe2fcf81d213a/docs/deploy.md#assistants)
+  in the deploy notes of the side service, in progress in
+  linagora/twake-chat-side-service#5, and #651 for Chat.
+- **The token is a Matrix OpenID token with `X-Matrix-Server-Name`**, both
+  required (401 `M_MISSING_TOKEN` without them), as for twake-common-proxy
+  (D63) and `/sfu/get` (D387). The URL of the side service is `base_url` of
+  `assistants` in the `app.twake.chat` object of the well-known; without
+  it, no assistant feature shows.
+- **The answers are those of the harness**: `{ userId, deviceId,
+  masterKey }`, `409 recovery_needed`, `404 no assistant`; a refusal keeps
+  the `error` of the harness and gains a Matrix `errcode`. A 503 with
+  `Retry-After` says the assistant is not ready or the harness did not
+  answer in time, a 429 with `Retry-After` that the user went past the
+  limit; an answer outside the API of the harness is a 502. Chat tries a
+  503 or a 429 again after its `Retry-After`, a 502 once.
+- **The master key Chat checks (D212, D292) is the one the harness
+  gives**, no longer one ToM attests; the rule of D212 does not change.
+
+## D387. The call tokens come from twake-chat-side-service (decided by Quentin, 2026-10-22; updates D30, D160, D179)
+
+linagora/ToM-Server#6 is closed without its call token service: ToM keeps
+none of it.
+
+- **The token service is
+  [twake-chat-side-service](https://github.com/linagora/twake-chat-side-service/tree/509807008dea7c499f8ea2391506a6b4613a4d73)**
+  (first named twake-chat-visio-side-service), a dedicated application
+  service, no longer ToM (D30, D179). The contract
+  does not change: `POST /sfu/get` with the OpenID token and the identity
+  `@user:server:device`. `livekit_base_url` in the well-known (D25) names
+  that service; Chat still reads `livekit_service_url` of the spec first.
+- **Meet stays the fork `linto-ai/meet`** (linto-ai/meet#6, proposed
+  upstream as suitenumerique/meet#1796): it mints the LiveKit token for the
+  rooms the application created (`rooms/{id}/livekit-token/`, scope
+  `rooms:livekit_token`), as in D160. The application is now the one of
+  twake-chat-side-service, in place of `tom`, and its rooms are the
+  ones it makes. The token lives 6 h (Quentin, 2026-10-23).
+- **No matrix-js-sdk 45 for now**: its token request moves to the contract
+  of MSC4195 as merged (`member_id`), so Chat stays on `/sfu/get` until a
+  later decision moves it.
+
+## D388. Read-only public pages from a service of their own, rooms in the directory (decided by Quentin and Clément, 2026-10-23; updates D90, D112, D115, D122, D178, D350)
+
+linagora/ToM-Server#6 is closed without its public pages: ToM no longer
+serves them (D112).
+
+- **A read-only web service of its own serves the pages**, with no link to
+  ToM: the pages, the sitemap and `/robots.txt`, under `PUBLIC_PAGES_URL`,
+  drawn from `page_style` (D350). (proposed) It authenticates no visitor
+  and keeps no table; it reads the rooms as a plain Matrix user through
+  the client API, without the admin API and without joining, so Synapse
+  applies `history_visibility` itself.
+- **Only a room open to all has a public page** (join rule `public`), on top
+  of the gate of D178; a room on invitation has none (Quentin, 2026-10-23).
+- **The page and the directory go together**: the switch « Public web
+  page » of D178 publishes the room in the room directory (`/publicRooms`)
+  as it turns the page on, and takes it out as it turns the page off
+  (Quentin, 2026-10-23). As intended, such a room also shows in « Browse
+  public groups » (D206). (proposed) The service finds its rooms in the
+  directory.
+- **Only the reactions of members**: a page shows the Matrix reactions of
+  its posts, and a « React in Twake Chat » button that opens the room in
+  Chat. Visitors without an account do not react (reverses that half of
+  D122): the chip « N visitors » of Chat and `TomVisitorReactions` go.
+- **No reports from the page**: it is read only, a post is reported from
+  Twake Chat (the other half of D122; Quentin, 2026-10-23).

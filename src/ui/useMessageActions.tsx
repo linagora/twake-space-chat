@@ -30,6 +30,7 @@ import { MessageDialogs, type MessageDialog } from './MessageDialogs'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { readDraft, saveDraft } from './drafts'
+import { neighbourOfMessage } from './focusMessage'
 import { pickedMentions } from './pickedMentions'
 import { chatKeys, permissionsQuery, pinsQuery, savedQuery } from './queries'
 import { useI18n } from './useI18n'
@@ -402,11 +403,14 @@ export function useMessageActions(
     const target = deleting
     setDeleting(null)
     if (target) {
+      // The keyboard goes to the next message, not back to the top of the page
+      const neighbour = neighbourOfMessage(target.id)
       reportFailure(
         await app.messages.deleteMessage(roomId, target.id, 'pointer', {
           own: target.isOwn
         })
       )
+      neighbour?.focus()
     }
   }
 
@@ -484,9 +488,8 @@ export function useMessageActions(
         <Snackbar
           open={notice !== null}
           message={notice}
-          // Time to read it, paused under the pointer, closed at will (WCAG
-          // 2.2.1)
-          autoHideDuration={10_000}
+          // Closed at will: it may hold an error or a link to copy by hand
+          // (WCAG 2.2.1)
           action={
             <IconAction
               size="small"

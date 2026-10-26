@@ -143,8 +143,9 @@ export function CallButton({
 /**
  * Before a call, as two buttons: « Join the call » in the clear, with what
  * Meet does (recording, captions, transcription), or « Encrypt the call »
- * end to end, whose cost the red notice states. Joining a call going on
- * follows the choice of whoever started it. The microphone is asked for once
+ * end to end, whose cost the notice states. Nobody in the call yet, the
+ * buttons read « Start a call » and « Start encrypted » (QA audit UX-10).
+ * Joining a call going on follows the choice of whoever started it. The microphone is asked for once
  * the call shows, not here.
  */
 function PreCallDialog({
@@ -197,7 +198,7 @@ function PreCallDialog({
           {isOngoing ? (
             <Typography variant="body2">{t('call.followsChoice')}</Typography>
           ) : (
-            <Alert severity="error" data-testid="call-encrypted-warning">
+            <Alert severity="info" data-testid="call-encrypted-warning">
               {t('call.encryptedHint')}
             </Alert>
           )}
@@ -230,7 +231,7 @@ function PreCallDialog({
             join(false)
           }}
         >
-          {t('call.joinTitle')}
+          {isOngoing ? t('call.joinTitle') : t('call.start')}
         </Button>
       </DialogActions>
     </Dialog>

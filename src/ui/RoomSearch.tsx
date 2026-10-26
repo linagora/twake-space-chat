@@ -126,6 +126,9 @@ export function RoomSearch({
           value={query}
           onChange={event => {
             setQuery(event.target.value)
+            // The result of the former text is no longer the answer
+            setResult(null)
+            setRoomSearchMatches(accountKey, roomId, null)
           }}
           // Replaces the handler of SearchBar, which spreads its props after
           // it: the page must not be submitted

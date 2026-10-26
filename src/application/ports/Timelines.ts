@@ -6,6 +6,7 @@ import {
   type RoomInfo
 } from '@/domain/message'
 import { type Result } from '@/domain/result'
+import { type RoomEvent } from '@/domain/roomLine'
 import { type ThreadResolution } from '@/domain/thread'
 
 import {
@@ -18,6 +19,8 @@ import {
 export interface Timelines {
   /** The messages of the main timeline, oldest first. */
   fetchRoomMessages(roomId: string): Promise<readonly Message[]>
+  /** Who created, added, renamed or left the room, oldest first (UX-1). */
+  fetchRoomEvents(roomId: string): Promise<readonly RoomEvent[]>
   /** The server still holds messages older than the oldest one served. */
   fetchHasOlderMessages(roomId: string): Promise<boolean>
   /** Loads older messages into the main timeline; they come with `subscribe`. */

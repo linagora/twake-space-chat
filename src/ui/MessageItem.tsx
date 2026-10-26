@@ -46,6 +46,7 @@ import { AudioPlayer } from '@/ds/AudioPlayer/AudioPlayer'
 import { AvatarStack } from '@/ds/AvatarStack/AvatarStack'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
+import { toPlainText } from '@/ds/InlineMarkdown/parseInlineMarkdown'
 import { MessageBubble } from '@/ds/MessageBubble/MessageBubble'
 import {
   MessageToolbar,
@@ -74,6 +75,7 @@ import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
 import { downloadAttachment } from './downloadAttachment'
 import { formatAge, formatFileSize, formatTime } from './format'
+import { messageLabel, shortQuote } from './messageLabel'
 import { contactNamesQuery, roomListQuery } from './queries'
 import { readRecentEmojis, rememberEmoji } from './recentEmojis'
 import { useAttachmentPreview } from './useAttachmentPreview'
@@ -350,6 +352,7 @@ export function MessageToolbarFor({
         <Icon icon={Dots} size={16} />
       </IconAction>
       <MessageToolbarMenu
+        label={t('chat.actions')}
         anchor={moreAnchor}
         point={point}
         header={
@@ -368,6 +371,14 @@ export function MessageToolbarFor({
         transformOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         onClose={() => {
           setMenuAnchor(null)
+        }}
+        slotProps={{
+          transition: {
+            // The search field has the keyboard once the popover has entered
+            onEntered: (element: HTMLElement) => {
+              element.querySelector('input')?.focus()
+            }
+          }
         }}
       >
         <EmojiPickerPanel
@@ -488,9 +499,45 @@ function MessageItemView({
     }
   }
 
+  const time = formatTime(message.sentAt, lang, display.clock)
+  const label = messageLabel({
+    author: message.senderName,
+    body: message.undecryptable
+      ? t('chat.undecryptable')
+      : message.notice
+        ? t(`chat.notice.${message.notice}`)
+        : [
+            ...(attachment && attachment.name !== shown.text
+              ? [attachment.name]
+              : []),
+            shown.text
+          ]
+            .filter(Boolean)
+            .join(', '),
+    time,
+    status:
+      message.isOwn && message.sendStatus === 'sent'
+        ? t(message.isReadByOthers ? 'chat.read' : 'chat.sent')
+        : null,
+    quote: replyTo
+      ? t('chat.quotedMessage', {
+          name: replyTo.senderName ?? '',
+          text: shortQuote(
+            replyTo.text ||
+              t(
+                replyTo.isDeleted
+                  ? 'chat.notice.deleted'
+                  : 'chat.quoteUnavailable'
+              )
+          )
+        })
+      : null
+  })
+
   return (
     <MessageBubble
       data-testid="message"
+      label={label}
       isOwn={message.isOwn}
       isFirstOfGroup={isFirstOfGroup}
       isHideAuthor={listedRoom?.kind === 'direct'}
@@ -564,7 +611,13 @@ function MessageItemView({
         replyTo
           ? {
               author: replyTo.senderName ?? '',
-              text: replyTo.text || t('chat.quoteUnavailable'),
+              text:
+                replyTo.text ||
+                t(
+                  replyTo.isDeleted
+                    ? 'chat.notice.deleted'
+                    : 'chat.quoteUnavailable'
+                ),
               // Goes to the message answered, loading older history if needed
               onClick: () => {
                 setSearchParams(params => {
@@ -668,7 +721,7 @@ function MessageItemView({
           />
         ) : null
       }
-      time={formatTime(message.sentAt, lang, display.clock)}
+      time={time}
       isDense={display.density === 'compact'}
       isAllLeft={display.bubbleAlign === 'left'}
       jumboEmoji={
@@ -795,7 +848,7 @@ function MessageItemView({
         !isVideoBroken ? (
         <VideoPreview
           src={preview ?? null}
-          {...fitPreview(attachment.dimensions, PREVIEW_SIDE)}
+          {...fitPreview(attachment.dimensions, PREVIEW_SIDE, 16 / 9)}
           label={t('chat.video', { name: attachment.name })}
           onError={() => {
             setIsVideoBroken(true)
@@ -881,8 +934,9 @@ function MessageItemView({
         <ThreadCard
           data-testid="thread-card"
           title={
-            (message.isCallThreadRoot ? shown.text : thread.title) ||
-            t('chat.thread')
+            (message.isCallThreadRoot
+              ? shown.text
+              : toPlainText(thread.title)) || t('chat.thread')
           }
           countLabel={t('chat.messageCount', {
             smart_count: thread.replyCount

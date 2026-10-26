@@ -1502,6 +1502,8 @@ test('a user opens the profile of an author, mentions them and writes to them', 
   await expect(screen.getByTestId('profile-email')).toBeVisible()
   await expect(screen.getByTestId('profile-mention')).toHaveCount(0)
   await fixtures.browser.keyboard.press('Escape')
+  // The e-mail row has its own « Send an e-mail » button, beside the copy
+  await expect(screen.getByTestId('profile-email-send')).toBeVisible()
   // There, Search opens the search of that room in place of the profile
   await screen.getByTestId('profile-search').click()
   await expect(screen.getByTestId('profile-panel')).toHaveCount(0)
@@ -1601,6 +1603,13 @@ test('a user searches a conversation with filters', async fixtures => {
   await expect
     .poll(async () => (await fixtures.browser.url()).includes('event='))
     .toBe(true)
+
+  // New words: the list of the former ones goes at once (#694)
+  await panel.getByTestId('room-search').fill('COFFEEE')
+  await expect(panel.getByTestId('search-results')).toHaveCount(0)
+  await panel.getByTestId('room-search').fill('COFFEE')
+  await panel.getByTestId('room-search').press('Enter')
+  await expect(panel.getByTestId('search-results')).toBeVisible()
 
   // The advanced search is hidden for now
   await expect(panel.getByTestId('search-advanced')).toHaveCount(0)
@@ -2086,9 +2095,7 @@ test('a reload keeps the session of the tab, without signing in again', async fi
 function browserDeviceId(browser: Browser): Promise<string> {
   return browser.evaluate(
     () =>
-      localStorage.getItem(
-        'twake-chat.matrix.device-id:http://127.0.0.1:8008'
-      ) ?? ''
+      localStorage.getItem('twake-chat.matrix.device-id:@alice:localhost') ?? ''
   )
 }
 

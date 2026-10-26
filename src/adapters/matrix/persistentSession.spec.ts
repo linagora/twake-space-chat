@@ -3,7 +3,8 @@ import {
   forgetPersistentSession,
   forgetStoreKey,
   readStoreKey,
-  readPersistentSession,
+  readPersistentSessions,
+  saveActiveSession,
   storePersistentSession,
   type SessionVault
 } from './persistentSession'
@@ -31,23 +32,73 @@ const SESSION = {
   accessToken: 'syt_secret_token'
 }
 
+const BOB = {
+  homeserverUrl: 'https://matrix.example.org',
+  userId: '@bob:example.org',
+  deviceId: 'BOBDEV',
+  accessToken: 'syt_bob'
+}
+
 describe('the persistent session', () => {
-  it('comes back once the tabs closed, for its homeserver only', async () => {
+  it('comes back once the tabs closed', async () => {
     const vault = makeVault()
     await storePersistentSession(vault, SESSION)
 
-    expect(await readPersistentSession(vault, SESSION.homeserverUrl)).toEqual(
-      SESSION
+    expect(await readPersistentSessions(vault)).toEqual({
+      accounts: [SESSION],
+      active: SESSION.userId
+    })
+  })
+
+  it('keeps one session per account, in the order they came, and the one on screen', async () => {
+    const vault = makeVault()
+    const otherOfSameServer = { ...SESSION, userId: '@b:linagora.com' }
+    await storePersistentSession(vault, SESSION)
+    await storePersistentSession(vault, BOB)
+    await storePersistentSession(vault, otherOfSameServer)
+    await saveActiveSession(vault, BOB.userId)
+
+    expect(await readPersistentSessions(vault)).toEqual({
+      accounts: [SESSION, BOB, otherOfSameServer],
+      active: BOB.userId
+    })
+  })
+
+  it('forgets one account, the others stay, and the first takes the screen', async () => {
+    const vault = makeVault()
+    await storePersistentSession(vault, SESSION)
+    await storePersistentSession(vault, BOB)
+    await saveActiveSession(vault, BOB.userId)
+    await forgetPersistentSession(vault, BOB.userId)
+
+    expect(await readPersistentSessions(vault)).toEqual({
+      accounts: [SESSION],
+      active: SESSION.userId
+    })
+  })
+
+  it('takes in the session kept per homeserver before multi-account', async () => {
+    const vault = makeVault()
+    await storePersistentSession(vault, SESSION)
+    // As an older build kept it
+    vault.items.set(
+      `session:${SESSION.homeserverUrl}`,
+      vault.items.get(`session:${SESSION.userId}`)
     )
-    expect(
-      await readPersistentSession(vault, 'https://other.example.com')
-    ).toBe(null)
+    vault.items.delete(`session:${SESSION.userId}`)
+    vault.items.delete('accounts')
+
+    expect(await readPersistentSessions(vault, SESSION.homeserverUrl)).toEqual({
+      accounts: [SESSION],
+      active: SESSION.userId
+    })
+    expect(vault.items.has(`session:${SESSION.homeserverUrl}`)).toBe(false)
   })
 
   it('is sealed: the token is nowhere in clear, the key cannot leave', async () => {
     const vault = makeVault()
     await storePersistentSession(vault, SESSION)
-    const sealed = vault.items.get(`session:${SESSION.homeserverUrl}`) as {
+    const sealed = vault.items.get(`session:${SESSION.userId}`) as {
       data: ArrayBuffer
     }
 
@@ -62,20 +113,17 @@ describe('the persistent session', () => {
     await expect(
       storePersistentSession(vault, SESSION)
     ).resolves.toBeUndefined()
-    expect(await readPersistentSession(vault, SESSION.homeserverUrl)).toBe(null)
+    expect((await readPersistentSessions(vault)).accounts).toEqual([])
   })
 
-  it('is gone once forgotten, and unreadable under another key', async () => {
+  it('is unreadable under another key', async () => {
     const vault = makeVault()
-    await storePersistentSession(vault, SESSION)
-    await forgetPersistentSession(vault, SESSION.homeserverUrl)
-    expect(await readPersistentSession(vault, SESSION.homeserverUrl)).toBe(null)
-
     await storePersistentSession(vault, SESSION)
     const other = makeVault()
     await storePersistentSession(other, SESSION)
     vault.items.set('key', other.items.get('key'))
-    expect(await readPersistentSession(vault, SESSION.homeserverUrl)).toBe(null)
+
+    expect((await readPersistentSessions(vault)).accounts).toEqual([])
   })
 
   describe('the key of the crypto store', () => {

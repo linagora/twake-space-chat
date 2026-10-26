@@ -558,8 +558,12 @@ export async function bobSays(
 }
 
 /** Alice writes in the room; the id of her message. */
-export async function aliceSays(roomId: string, text: string): Promise<string> {
-  return send(await login('alice'), roomId, text)
+export async function aliceSays(
+  roomId: string,
+  text: string,
+  threadId?: string
+): Promise<string> {
+  return send(await login('alice'), roomId, text, threadId)
 }
 
 /** The stranger of `createRoomWithStranger` reacts to a message. */
@@ -603,6 +607,17 @@ export async function bobOpensCallThread(
   })
 }
 
+/** Bob sends a megolm event no device holds the session of: it stays undecryptable. */
+export async function bobSaysUndecryptable(roomId: string): Promise<string> {
+  return bobSends(roomId, 'm.room.encrypted', {
+    algorithm: 'm.megolm.v1.aes-sha2',
+    ciphertext: 'AwgAEnA',
+    device_id: 'NOSUCHDEVICE',
+    sender_key: 'nosuchsenderkey',
+    session_id: 'nosuchsession'
+  })
+}
+
 /** Bob reacts to a message with `key`. */
 export async function bobReacts(
   roomId: string,
@@ -611,6 +626,33 @@ export async function bobReacts(
 ): Promise<void> {
   await bobSends(roomId, 'm.reaction', {
     'm.relates_to': { rel_type: 'm.annotation', event_id: eventId, key }
+  })
+}
+
+/** Bob deletes (redacts) one of his messages. */
+export async function bobDeletes(
+  roomId: string,
+  eventId: string
+): Promise<void> {
+  sequence += 1
+  await call(
+    'PUT',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/redact/${encodeURIComponent(eventId)}/e2e${String(Date.now())}${String(sequence)}`,
+    await login('bob'),
+    {}
+  )
+}
+
+/** Bob answers a message of the room; the id of his answer. */
+export async function bobReplies(
+  roomId: string,
+  eventId: string,
+  text: string
+): Promise<string> {
+  return bobSends(roomId, 'm.room.message', {
+    msgtype: 'm.text',
+    body: text,
+    'm.relates_to': { 'm.in_reply_to': { event_id: eventId } }
   })
 }
 
@@ -1240,6 +1282,55 @@ export async function aliceReceiptTypes(roomId: string): Promise<string[]> {
   return [...types]
 }
 
+/**
+ * The thread of alice's read receipt (public or private) on the event, as
+ * the server keeps it: `main` for the main timeline, `null` for none.
+ */
+export async function aliceThreadReceipt(
+  roomId: string,
+  eventId: string
+): Promise<string | null> {
+  const filter = JSON.stringify({
+    room: {
+      rooms: [roomId],
+      timeline: { limit: 1 },
+      state: { types: [] },
+      ephemeral: { types: ['m.receipt'] }
+    },
+    presence: { types: [] },
+    account_data: { types: [] }
+  })
+  const json = await call(
+    'GET',
+    `/_matrix/client/v3/sync?filter=${encodeURIComponent(filter)}`,
+    await login('alice')
+  )
+  const room = (
+    json.rooms as {
+      join?: Record<
+        string,
+        {
+          ephemeral?: {
+            events?: {
+              content?: Record<
+                string,
+                Record<string, Record<string, { thread_id?: string }>>
+              >
+            }[]
+          }
+        }
+      >
+    }
+  ).join?.[roomId]
+  for (const event of room?.ephemeral?.events ?? []) {
+    for (const byType of Object.values(event.content?.[eventId] ?? {})) {
+      const receipt = byType['@alice:localhost']
+      if (receipt?.thread_id) return receipt.thread_id
+    }
+  }
+  return null
+}
+
 /** Bob shares a place in the room, as Element does (`m.location`, MSC3488). */
 export async function bobSharesLocation(
   roomId: string,
@@ -1292,6 +1383,20 @@ export async function putRoomState(
     `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/state/${type}/${encodeURIComponent(stateKey)}`,
     token,
     content
+  )
+}
+
+/** Alice sets or clears the `m.favourite` tag of a room (a pinned space). */
+export async function aliceTagsFavourite(
+  roomId: string,
+  isFavourite: boolean
+): Promise<void> {
+  const alice = await login('alice')
+  await call(
+    isFavourite ? 'PUT' : 'DELETE',
+    `/_matrix/client/v3/user/${encodeURIComponent('@alice:localhost')}/rooms/${encodeURIComponent(roomId)}/tags/m.favourite`,
+    alice,
+    isFavourite ? { order: 0.5 } : undefined
   )
 }
 
@@ -1501,4 +1606,85 @@ export async function resetAliceBuiltinFolders(): Promise<void> {
         typeof folder !== 'object' || folder === null || !('builtin' in folder)
     )
   })
+}
+
+/**
+ * A second account for alice to add (D373), with a room of its own and a
+ * friend in it who writes there: the friend's token answers `friendSays`.
+ */
+export async function secondAccountWithRoom(name: string): Promise<{
+  username: string
+  userId: string
+  roomId: string
+  friendSays: (text: string) => Promise<string>
+}> {
+  const { strangerId: userId, stranger: token } =
+    await registerStranger('second')
+  const { strangerId: friendId, stranger: friend } =
+    await registerStranger('friend')
+  const roomId = (
+    await call('POST', '/_matrix/client/v3/createRoom', token, {
+      name,
+      invite: [friendId]
+    })
+  ).room_id as string
+  await call(
+    'POST',
+    `/_matrix/client/v3/join/${encodeURIComponent(roomId)}`,
+    friend,
+    {}
+  )
+  await send(token, roomId, 'Hello from the second account')
+  return {
+    username: userId.slice(1).split(':')[0] ?? '',
+    userId,
+    roomId,
+    friendSays: text => send(friend, roomId, text)
+  }
+}
+
+/** Bob corrects his message, as Matrix clients do (`m.replace`). */
+export async function bobEdits(
+  roomId: string,
+  eventId: string,
+  text: string
+): Promise<string> {
+  return bobSends(roomId, 'm.room.message', {
+    msgtype: 'm.text',
+    body: `* ${text}`,
+    'm.new_content': { msgtype: 'm.text', body: text },
+    'm.relates_to': { rel_type: 'm.replace', event_id: eventId }
+  })
+}
+
+/**
+ * How many room keys of the room the key backup of alice holds: what a new
+ * device of hers downloads to read the history.
+ */
+export async function aliceBackedUpSessions(roomId: string): Promise<number> {
+  const alice = await login('alice')
+  const version = await call(
+    'GET',
+    '/_matrix/client/v3/room_keys/version',
+    alice
+  ).catch(() => null)
+  if (!version) return 0
+  const keys = (await call(
+    'GET',
+    `/_matrix/client/v3/room_keys/keys/${encodeURIComponent(roomId)}?version=${String(version.version)}`,
+    alice
+  )) as { sessions?: Record<string, unknown> }
+  return Object.keys(keys.sessions ?? {}).length
+}
+
+/** Bob's device has published its keys: the others can share theirs with it. */
+export async function bobDeviceHasKeys(deviceId: string): Promise<boolean> {
+  const alice = await login('alice')
+  const { device_keys: keys } = (await call(
+    'POST',
+    '/_matrix/client/v3/keys/query',
+    alice,
+    { device_keys: { '@bob:localhost': [] } }
+  )) as { device_keys: Record<string, Record<string, unknown>> }
+  return keys['@bob:localhost']?.[deviceId] !== undefined
 }

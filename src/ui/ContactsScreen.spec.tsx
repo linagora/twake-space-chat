@@ -13,6 +13,7 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { ContactsList } from './ContactsScreen'
 import { ChatAppProvider } from './chatAppContext'
+import { contactSearchKey } from './useContactChoices'
 
 jest.mock('react-router', () => ({ useNavigate: () => () => undefined }))
 jest.mock('./AppFrame', () => ({ FramedShell: () => null }))
@@ -40,7 +41,32 @@ describe('ContactsList', () => {
     fireEvent.change(screen.getByTestId('contacts-search'), {
       target: { value: 'zz' }
     })
-    expect(await screen.findByText('No contact matches.')).toBeTruthy()
+    // Shown, and said in the live region (A10Y-6)
+    expect(await screen.findAllByText('No contact matches.')).toHaveLength(2)
     expect(screen.queryByText('No contacts yet.')).toBeNull()
+    expect(screen.getByRole('status').textContent).toBe('No contact matches.')
+  })
+
+  it('says nobody matches only once the directory answered', async () => {
+    const client = new QueryClient()
+    void client.query({
+      queryKey: contactSearchKey('a', 'zz'),
+      queryFn: () => new Promise(() => undefined)
+    })
+    renderWithTheme(
+      <I18nProvider lang="en">
+        <QueryClientProvider client={client}>
+          <ChatAppProvider value={{ app, accountKey: 'a', userId: '@me:x' }}>
+            <ContactsList />
+          </ChatAppProvider>
+        </QueryClientProvider>
+      </I18nProvider>
+    )
+    expect(await screen.findByText('No contacts yet.')).toBeTruthy()
+    fireEvent.change(screen.getByTestId('contacts-search'), {
+      target: { value: 'zz' }
+    })
+    await new Promise(resolve => setTimeout(resolve, 50))
+    expect(screen.queryByText('No contact matches.')).toBeNull()
   })
 })

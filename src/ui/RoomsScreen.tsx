@@ -35,6 +35,7 @@ import { ChatPane } from './ChatPane'
 import { ContactsList, ContactsScreen } from './ContactsScreen'
 import { CreatePage } from './CreatePage'
 import { CreateRoomScreen, CreateRoomView } from './CreateRoomScreen'
+import { DeletedChatNotice } from './DeletedChatNotice'
 import { DeviceVerificationDialog } from './DeviceVerificationDialog'
 import { EmbedBadges } from './EmbedBadges'
 import { EmbedHistory } from './EmbedHistory'
@@ -416,6 +417,25 @@ function ActivityRoute(): ReactElement {
   )
 }
 
+/**
+ * The room Twake Space frames. `?create=<kind>` makes a conversation in that
+ * space instead, the way `?call=start` starts a call: Twake Space only
+ * reaches paths under the room route (D39).
+ */
+function EmbedRoomRoute({
+  onThread
+}: {
+  onThread: (thread: OpenThread) => void
+}): ReactElement {
+  const { roomId } = useParams()
+  const [searchParams] = useSearchParams()
+  const kind = searchParams.get('create')
+  const labels = useShellLabels()
+  if (kind !== null && roomId !== undefined)
+    return <CreateRoomScreen labels={labels} kind={kind} parentId={roomId} />
+  return <RoomScreen isEmbedded onThread={onThread} />
+}
+
 function CreateRoute(): ReactElement {
   return <CreateRoomScreen labels={useShellLabels()} />
 }
@@ -572,6 +592,7 @@ export function RoomsScreen(): ReactElement {
         </>
       )}
       <PageViews />
+      <DeletedChatNotice />
       <AnalyticsConsentBar />
       {embedEntry !== null && !isPathEmbedded ? (
         <StayInFrame back={lastEmbedPath.current} />
@@ -587,7 +608,7 @@ export function RoomsScreen(): ReactElement {
               <>
                 <EmbedHistory />
                 <EmbedBadges />
-                <RoomScreen isEmbedded onThread={openThread} />
+                <EmbedRoomRoute onThread={openThread} />
               </>
             }
           />

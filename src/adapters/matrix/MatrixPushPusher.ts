@@ -12,7 +12,9 @@ import {
  * the p256dh key, and the gateway (Sygnal) gets the endpoint and the auth
  * secret in `data`. Format `full`, so that Sygnal passes the sender, the
  * room name and the content (an encrypted room carries ciphertext only).
- * Pushers of other browsers stay: each one has its own push key.
+ * Pushers of other browsers stay: each one has its own push key. The
+ * accounts of one browser share its push key (D373): `append` keeps the
+ * pusher of each, and the push names its account for the click.
  */
 export class MatrixPushPusher implements PushPusher {
   readonly #client: MatrixClient
@@ -41,7 +43,9 @@ export class MatrixPushPusher implements PushPusher {
         call_body: content.callBody,
         assistant_body: content.assistantBody,
         // The worker shows the text of a message in the clear, or not (D70)
-        show_text: content.showText
+        show_text: content.showText,
+        // The account the push is for: its click opens that account (D373)
+        user_id: this.#client.getUserId()
       }
     }
     await this.#client.setPusher({
@@ -51,7 +55,10 @@ export class MatrixPushPusher implements PushPusher {
       app_display_name: 'Twake Chat',
       device_display_name: 'Twake Chat (web)',
       lang: content.lang,
-      data
+      data,
+      // Without it, the server deletes the pushers of the other accounts
+      // with this push key (spec: POST /pushers/set)
+      append: true
     })
   }
 

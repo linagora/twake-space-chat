@@ -10,7 +10,9 @@
     "close": "Chiudi",
     "send": "Invia",
     "you": "Tu",
-    "back": "Indietro"
+    "back": "Indietro",
+    "moreFilters": "Altri filtri",
+    "previousFilters": "Filtri precedenti"
   },
   "login": {
     "title": "Benvenuto in Twake Chat",
@@ -88,6 +90,7 @@
     "viewBroadcasts": "Diffusione",
     "emptyView": "Qui non c'è niente.",
     "emptySearch": "Nessuna conversazione trovata.",
+    "found": "%{smart_count} conversazione trovata |||| %{smart_count} conversazioni trovate",
     "draft": "Bozza: %{text}",
     "orderChoice": {
       "sections": "Raggruppa per tipo, con titoli",
@@ -151,6 +154,7 @@
     "editing": "Modifica del messaggio",
     "edited": "(modificato)",
     "quoteUnavailable": "Messaggio non caricato",
+    "quotedMessage": "In risposta a %{name}: %{text}",
     "deleteTitle": "Eliminare questo messaggio?",
     "deleteText": "Verrà rimosso per tutti nella conversazione.",
     "actionFailed": "L'azione non è riuscita. %{reason}",
@@ -280,7 +284,8 @@
     },
     "banned": "Sei stato bandito da questa stanza.",
     "bannedBy": "%{name} ti ha bandito da questa stanza.",
-    "bannedReason": "Motivo: %{reason}"
+    "bannedReason": "Motivo: %{reason}",
+    "deletedBefore": "Hai eliminato i messaggi precedenti il %{date}"
   },
   "info": {
     "title": {
@@ -466,7 +471,14 @@
     "publicGroupHelp": "Chiunque su questo server può trovare il gruppo e unirsi.",
     "publicShort": "Pubblico",
     "selectedCount": "Utenti selezionati: %{count}",
-    "deselectAll": "Deseleziona tutto"
+    "deselectAll": "Deseleziona tutto",
+    "removePicked": "Rimuovi %{name}",
+    "desc": {
+      "group": "Tutti i membri possono scrivere.",
+      "feed": "Solo tu e i moderatori pubblicate.",
+      "space": "Riunisce persone e più canali.",
+      "page": "Post per i follower, con una pagina web pubblica facoltativa."
+    }
   },
   "people": {
     "none": "Nessuno trovato"
@@ -642,7 +654,9 @@
     "resetConfirmText": "I messaggi cifrati leggibili solo con le vecchie chiavi andranno persi. Gli altri dispositivi e le persone che ti hanno verificato dovranno verificarti di nuovo.",
     "resetDone": "La tua identità è stata reimpostata. Il tuo account Twake conserva la nuova chiave di recupero.",
     "resetKeepKey": "La tua identità è stata reimpostata. Conserva questa chiave di recupero in un luogo sicuro: %{key}",
-    "noEncryption": "Senza cifratura",
+    "noEncryption": "Non può leggere i messaggi cifrati",
+    "unnamed": "Dispositivo senza nome",
+    "help": "Disconnetti i dispositivi che non riconosci.",
     "rename": "Rinomina %{name}",
     "renameTitle": "Rinomina questo dispositivo",
     "name": "Nome",
@@ -706,6 +720,7 @@
       "saved": "Niente di salvato."
     },
     "noMatch": "Nessun risultato.",
+    "found": "%{smart_count} elemento mostrato |||| %{smart_count} elementi mostrati",
     "action": {
       "mention": "ti ha menzionato",
       "reaction": "ha reagito con %{emoji} al tuo messaggio",
@@ -839,7 +854,7 @@
     "joinTitle": "Partecipa alla chiamata",
     "followsChoice": "La chiamata resta come l’ha scelta chi l’ha avviata: cifrata o no.",
     "encryptedHint": "Cifrare la chiamata disattiva trascrizione, sottotitoli e registrazione: solo le persone della chiamata la vedono e la sentono.",
-    "encrypt": "Cifra la chiamata",
+    "encrypt": "Avvia cifrata",
     "ongoing": "Chiamata in corso, %{smart_count} persona |||| Chiamata in corso, %{smart_count} persone",
     "controls": "Comandi della chiamata"
   },
@@ -1018,6 +1033,7 @@
     "search": "Cerca un contatto",
     "none": "Ancora nessun contatto.",
     "noMatch": "Nessun contatto corrisponde.",
+    "found": "%{smart_count} persona trovata |||| %{smart_count} persone trovate",
     "pick": "Scegli un contatto per scrivergli.",
     "invite": "Invita %{contact}",
     "invited": "Invito inviato.",
@@ -1045,7 +1061,8 @@
     "idInvalid": "Inserisci un ID come @nome:server.",
     "save": "Aggiungi",
     "addFailed": "Impossibile aggiungere il contatto.",
-    "added": "Contatto aggiunto."
+    "added": "Contatto aggiunto.",
+    "talkedTo": "Persone con cui parli"
   },
   "gif": {
     "title": "GIF",
@@ -1156,7 +1173,7 @@
     "unblock": "Sblocca",
     "block": "Blocca",
     "deleteTitle": "Eliminare questa chat?",
-    "deleteText": "Scompare dal tuo elenco; gli altri membri la conservano.",
+    "deleteText": "Scompare dal tuo elenco e la sua cronologia viene nascosta per te; gli altri membri la conservano. Resti un membro, quindi torna al prossimo messaggio. Per non riceverla più, esci dalla chat.",
     "addToContacts": "Aggiungi %{name} ai contatti",
     "unavailable": "Questo utente non è più disponibile.",
     "disabled": "Messaggi e interazioni sono disattivati.",
@@ -1165,13 +1182,16 @@
     "congratsMembers": "Fino a 200.000 membri",
     "congratsHistory": "Cronologia della chat persistente",
     "congratsEncrypted": "Messaggi crittografati end-to-end",
-    "congratsAdmins": "Amministratori con diritti diversi"
+    "congratsAdmins": "Amministratori con diritti diversi",
+    "deleted": "Chat eliminata",
+    "undoDelete": "Annulla"
   },
   "permissions": {
     "title": "Permissions",
     "admins": "Admins of the group (%{count})",
     "owner": "Owner",
     "admin": "Admin",
+    "makeAdminTitle": "Rendere %{name} admin?",
     "moderator": "Moderator",
     "member": "Member",
     "readOnly": "Read only",
@@ -1270,5 +1290,64 @@
     "back": "Indietro",
     "next": "Avanti",
     "preview": "Anteprima"
+  },
+  "accounts": {
+    "title": "Account",
+    "add": "Aggiungi un account",
+    "signOutThis": "Esci da questo account",
+    "signOutAll": "Esci da tutti gli account",
+    "onScreen": "Sullo schermo",
+    "switch": "Apri",
+    "ended": "Il server ha disconnesso %{name}. Aggiungilo di nuovo per usarlo.",
+    "dialogTitle": "Aggiungi un account",
+    "server": "Server o ID Matrix",
+    "serverHelp": "Ad esempio matrix.org o @alice:matrix.org",
+    "continue": "Continua",
+    "signInWith": "Accedi con %{name}",
+    "signInSso": "Accedi dalla pagina del server",
+    "on": "Account su %{server}",
+    "onVia": "Account su %{server}, servito da %{host}",
+    "or": "oppure",
+    "user": "Nome utente",
+    "password": "Password",
+    "signIn": "Accedi",
+    "sameIdp": "Se la pagina ti fa accedere con un account già aggiunto, esci prima da lì o usa la password.",
+    "errors": {
+      "homeserver_not_found": "Nessun server Matrix risponde a questo indirizzo.",
+      "homeserver_invalid": "Questo indirizzo porta a qualcosa che non è un server Matrix.",
+      "no_supported_login": "Questo server non offre alcun accesso supportato da Twake Chat.",
+      "account_already_added": "Questo account è già aggiunto.",
+      "too_many_accounts": "Puoi aggiungere fino a %{max} account.",
+      "popup_blocked": "Il browser ha bloccato la finestra di accesso. Consenti i pop-up e riprova.",
+      "M_FORBIDDEN": "Nome utente o password errati.",
+      "M_USER_DEACTIVATED": "Questo account è disattivato.",
+      "rate_limited": "Troppi tentativi. Riprova tra poco.",
+      "generic": "L'accesso non è riuscito. Riprova.",
+      "insecure_homeserver": "Questo server non è raggiunto via HTTPS: la password viaggerebbe in chiaro.",
+      "homeserver_blocked": "Questa installazione di Twake Chat non consente questo server."
+    }
+  },
+  "help": {
+    "shortcuts": "Scorciatoie da tastiera",
+    "search": "Cerca conversazioni e messaggi",
+    "regionNext": "Vai all'area successiva dello schermo",
+    "regionPrevious": "Vai all'area precedente",
+    "send": "Invia il messaggio",
+    "newline": "Nuova riga nel messaggio",
+    "editLast": "Modifica il tuo ultimo messaggio (casella messaggio vuota)",
+    "escape": "Chiudi una finestra o esci dalla selezione",
+    "modKey": "Ctrl o ⌘"
+  },
+  "roomLine": {
+    "created": "%{actor} ha creato la conversazione",
+    "added": "%{actor} ha aggiunto %{target}",
+    "invited": "%{actor} ha invitato %{target}",
+    "joined": "%{target} è entrato",
+    "left": "%{target} è uscito",
+    "removed": "%{actor} ha rimosso %{target}",
+    "renamed": "%{actor} ha rinominato la conversazione in %{name}",
+    "changes": "%{count} modifiche",
+    "showMore": "Mostra di più",
+    "showLess": "Mostra meno"
   }
 }

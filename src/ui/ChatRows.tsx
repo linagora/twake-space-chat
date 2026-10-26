@@ -7,6 +7,7 @@ import { GroupLabel } from '@/ds/GroupLabel/GroupLabel'
 import { ListRowButton, ListRows } from '@/ds/ListRow/ListRow'
 import { PanelSurface } from '@/ds/PanelCard/PanelCard'
 import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
+import { capitalisedName } from '@/ds/capitalisedName'
 import { rem } from '@/ds/rem'
 
 import { PersonAvatar } from './PersonAvatar'
@@ -58,6 +59,7 @@ export function ChatRows({
                   primary={row.name}
                   slotProps={{
                     primary: {
+                      className: capitalisedName(row.name),
                       noWrap: true,
                       title: row.name,
                       sx: {

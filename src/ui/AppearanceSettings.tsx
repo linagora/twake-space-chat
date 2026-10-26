@@ -8,8 +8,7 @@ import {
   ListItemIcon,
   MenuItem,
   Switch,
-  TextField,
-  Typography
+  TextField
 } from '@linagora/twake-mui'
 
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '@/app/languages'
@@ -121,7 +120,7 @@ function CommonSettingsLink(): ReactElement | null {
   )
 }
 
-export function AppearanceSettings({ label }: { label: string }): ReactElement {
+export function AppearanceSettings(): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
@@ -146,7 +145,7 @@ export function AppearanceSettings({ label }: { label: string }): ReactElement {
           </SettingHelper>
         )}
         <ProfileChoices
-          label={label}
+          label={t('personalize.theme')}
           value={themeMode.mode}
           disabled={themeMode.shared}
           choices={THEME_MODES.map(choice => ({
@@ -178,10 +177,15 @@ export function AppearanceSettings({ label }: { label: string }): ReactElement {
           <TextField
             select
             size={size}
-            label={t('display.language')}
             value={display.language}
             disabled={Boolean(sharedLanguage)}
-            slotProps={{ htmlInput: { 'data-testid': 'language' } }}
+            slotProps={{
+              htmlInput: { 'data-testid': 'language' },
+              // The section title is the label: no second one in the field
+              select: {
+                SelectDisplayProps: { 'aria-label': t('display.language') }
+              }
+            }}
             onChange={event => {
               const value = event.target.value
               const language =
@@ -239,10 +243,26 @@ export function AppearanceSettings({ label }: { label: string }): ReactElement {
             })
           }}
         />
-        {/* The room list: by kind under titles, or by last activity */}
-        <Typography variant="subtitle2" component="h3">
-          {t('personalize.order')}
-        </Typography>
+        {/* Animated images: the first frame only, until opened */}
+        <FormControlLabel
+          control={
+            <Switch
+              size={size}
+              checked={isAutoplay}
+              disabled={saveAutoplay.isPending}
+              slotProps={{
+                input: { 'data-testid': 'toggle-autoplay' } as object
+              }}
+              onChange={(_event, checked) => {
+                saveAutoplay.mutate(checked)
+              }}
+            />
+          }
+          label={t('display.autoplay')}
+        />
+      </SettingsSection>
+      {/* The room list: by kind under titles, or by last activity */}
+      <SettingsSection title={t('personalize.order')}>
         <OptionCards
           label={t('personalize.order')}
           value={display.roomOrder}
@@ -267,23 +287,6 @@ export function AppearanceSettings({ label }: { label: string }): ReactElement {
               input: 'pointer'
             })
           }}
-        />
-        {/* Animated images: the first frame only, until opened */}
-        <FormControlLabel
-          control={
-            <Switch
-              size={size}
-              checked={isAutoplay}
-              disabled={saveAutoplay.isPending}
-              slotProps={{
-                input: { 'data-testid': 'toggle-autoplay' } as object
-              }}
-              onChange={(_event, checked) => {
-                saveAutoplay.mutate(checked)
-              }}
-            />
-          }
-          label={t('display.autoplay')}
         />
       </SettingsSection>
       {/* Chosen with the theme: not while the common settings decide (D261) */}

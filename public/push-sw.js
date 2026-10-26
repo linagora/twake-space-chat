@@ -63,7 +63,8 @@ self.addEventListener('push', event => {
         // cannot play a file (D240)
         silent: false,
         renotify: isCall,
-        data: { roomId, until: display.until }
+        // The account it is for, when the pusher named it (D373)
+        data: { roomId, userId: notification.user_id, until: display.until }
       })
     })
   )
@@ -75,17 +76,21 @@ self.addEventListener('push', event => {
 
 self.addEventListener('notificationclick', event => {
   event.notification.close()
-  const roomId = (event.notification.data || {}).roomId || ''
+  const data = event.notification.data || {}
+  const roomId = data.roomId || ''
+  const userId = data.userId || ''
   event.waitUntil(
     listWindows().then(windows => {
       const target = self.windowToOpen(windows)
       if (!target) {
+        // `account` puts that account on screen as the page starts (D373)
+        const account = userId ? `?account=${encodeURIComponent(userId)}` : ''
         return self.clients.openWindow(
-          roomId ? `/rooms/${encodeURIComponent(roomId)}` : '/'
+          roomId ? `/rooms/${encodeURIComponent(roomId)}${account}` : '/'
         )
       }
       // The tab opens the room itself: no reload, the session stays
-      if (roomId) target.postMessage({ type: OPEN_ROOM, roomId })
+      if (roomId) target.postMessage({ type: OPEN_ROOM, roomId, userId })
       return target.focus()
     })
   )

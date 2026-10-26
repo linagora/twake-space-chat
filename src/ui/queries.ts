@@ -166,7 +166,8 @@ export function keepUnchangedMessages(
   if (
     sameMessages &&
     info === before.info &&
-    after.hasOlderMessages === before.hasOlderMessages
+    after.hasOlderMessages === before.hasOlderMessages &&
+    after.deletedBefore === before.deletedBefore
   ) {
     return before
   }

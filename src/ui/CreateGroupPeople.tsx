@@ -5,7 +5,7 @@ import { PillButton } from '@/ds/PillButton/PillButton'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { PeopleSelect, type PickedPeople } from './PeopleSelect'
-import { useContactChoices } from './useContactChoices'
+import { useContactChoices, useRecentPeople } from './useContactChoices'
 import { useI18n } from './useI18n'
 
 export type { PickedPeople }
@@ -31,6 +31,7 @@ export function CreateGroupPeople({
   const { t } = useI18n()
   const [query, setQuery] = useState('')
   const choices = useContactChoices(query)
+  const recent = useRecentPeople()
 
   return (
     <Stack grow data-testid="create-group-people">
@@ -44,6 +45,7 @@ export function CreateGroupPeople({
         <PeopleSelect
           leading={back}
           people={choices}
+          recent={recent}
           query={query}
           onQueryChange={setQuery}
           picked={picked}

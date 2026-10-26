@@ -96,6 +96,13 @@ point) are in `DECISION.md`: read it first.
   public groups », under the search of the room list, lists the public
   directory not joined yet (`PublicRoomsDialog`, D202).
 - **Invitations** (D248): every invitation, direct, group or space, is joined at once (`acceptInvites`, run by `LiveUpdates`), never from an ignored person; the room list has no « Invitations » section, no Join / Decline. A room joined from an invitation starts with its history unread (`ownReadEventId`). Banning a member asks for no reason.
+- **Accounts** (DECISION.md D373): up to 5 Matrix accounts at once, on
+  any homeserver, keyed by their user id (`ReadyAccount` of
+  `src/app/session.tsx`). One on screen (`ChatAppProvider`), the others in
+  `ui/BackgroundAccount` (sync, invitations, notifications, rings). A new
+  one signs in by the `/login` of its server (`discoverHomeserver`: SSO in a
+  popup, password). Only the first account of the configured homeserver
+  gets the services of the deployment (`isDeployment` of `wireChatApp`).
 - **Sign-in**: the Matrix session comes from the SSO of Synapse (Synapse
   delegates to the Twake identity provider): `buildSsoLoginUrl`, then
   `loginWithToken` on the `loginToken` of the callback. The session is
@@ -121,23 +128,26 @@ point) are in `DECISION.md`: read it first.
 - **Bots** (DECISION.md D27): a bot is a Matrix account that announces its
   commands in the room (`org.matrix.msc4332.commands`, read by
   `adapters/matrix/botCommands.ts`) or whose id starts with `@bot_` /
-  `@hermes_`. The composer offers them after « / » and sends a known one as
-  `!command` with the MSC4332 content; `/me` and `/shrug` are those of the
+  `@hermes_` (the demo bot of the e2e stack). The composer offers them after
+  « / » and sends a known one as `!command` with the MSC4332 content; `/me` and `/shrug` are those of the
   client, any other `/word` is refused and `//` sends one « / »
   (`prepareCommandText`). `/discardsession` runs on the device and sends
   nothing (`findLocalCommand`): the next message to the room goes out with a
   new encryption session, as the assistant asks when it no longer accepts
   the keys of a message. Rooms created by the app let any
-  member write that state. Each user has one assistant, provisioned by ToM
-  (`TomBotProvisioning`) on their request only (D98, from Settings › Assistant, `ui/MyAssistantSetting`; the room list has no assistant button, its room is pinned at the top): the page reads it
-  (`GET /_twake/v1/bots/me`, 404 `M_BOT_NOT_FOUND` while there is none) and
-  « Activate my assistant » creates it (`POST`, with the timezone of the
-  browser, which ToM writes in the profile of the bot). « My assistant » opens
-  the encrypted direct room with it, its device marked verified on the word
-  of ToM (`Encryption.saveTrustedDevice`, only if the key ToM attests signed the
-  device, D212). When its devices or identity
-  change, `watchMyAssistantKeys` (in `LiveUpdates`) asks ToM again and
-  trusts, and approves, only what ToM attests. The owner of a room invites
+  member write that state. Each user has one assistant, provisioned by
+  twake-harness through twake-chat-side-service, which relays to it
+  (`SideServiceBotProvisioning`, called with a Matrix OpenID token and its
+  `x-matrix-server-name` at `assistants.base_url` of the well-known,
+  `app.twake.chat` object; without it, no assistant feature shows) on their request only (D98, from Settings › Assistant, `ui/MyAssistantSetting`; the room list has no assistant button, its room is pinned at the top): the page reads it
+  (`GET /assistants/me`, 404 `no assistant` while there is none) and
+  « Activate my assistant » creates it (`PUT`, with the timezone of the
+  browser). A 503 or a 429 is tried again after its Retry-After. « My assistant » opens the encrypted direct room with it,
+  its device marked verified on the word of the harness
+  (`Encryption.saveTrustedDevice`, only if the key the harness attests signed
+  the device, D212). When its devices or identity
+  change, `watchMyAssistantKeys` (in `LiveUpdates`) asks the harness again and
+  trusts, and approves, only what the harness attests. The owner of a room invites
   it (where only another member's assistant reads, a band offers it, D193); the commands of a bot are offered to its owner only, and those of the
   creator of the platform (`ASSISTANT_CREATOR_USER_ID`) to everyone (D151,
   `offersCommandsOf`).
@@ -147,7 +157,7 @@ point) are in `DECISION.md`: read it first.
   quote marked with its author and room (`makeAskAssistant`), never as words
   of the owner.
   When the assistant leaves its room (/delete), `fetchMyBotAgain` (in
-  `LiveUpdates`) asks ToM again, for 15 s at most, and « My assistant » asks
+  `LiveUpdates`) asks the harness again, for 15 s at most, and « My assistant » asks
   it again before it makes a new room (D152).
   A yes/no question of the assistant, or of the creator of the
   platform (`ASSISTANT_CREATOR_USER_ID`), marked in its content
@@ -166,8 +176,8 @@ point) are in `DECISION.md`: read it first.
   `invite-listener.mjs` for the older ones); its membership is the per-channel switch
   (`ui/RoomSuggestionsSection`), never offered for a direct or encrypted room.
   Each user turns the suggestions off for themselves in the Settings (D139,
-  `ui/AssistantSuggestionsSetting`): ToM `bots/me/suggestions`, which asks
-  the harness as its provisioner.
+  `ui/AssistantSuggestionsSetting`): `GET` / `PUT` on
+  `/assistants/me/suggestions` of the side service.
 - **Broadcasts** (DECISION.md D90): a room typed `app.twake.chat.page` in
   its `m.room.create` (`Room.isPage`), listed with the discussions, under
   their filter « Broadcasts » with the channels where only moderators post
@@ -258,32 +268,28 @@ anonymous pulls from Docker Hub hit its rate limit (429) on the runners. An
 image added to the stack is found by it; a new base of a build goes in its
 list.
 
-With `OPENROUTER_API_KEY` in `e2e/.env`, the stack also runs a bot: a Hermes
-profile on `@hermes_demo:localhost` (`e2e/docker/docker-compose.yaml`,
-profile `bots`; its `.env` written by `e2e/scripts/hermes-env.mjs`) and
-`e2e/scripts/hermes-commands.mjs`, which announces its commands in every room
-it joins (MSC4332; Hermes does not). `e2e/scripts/hermes-identity.mjs`
-gives the bot an identity, signs its device and writes
-`e2e/.data/hermes/bot.json`, what ToM answers to `bots/me`: the « / » test
-serves it in place of ToM. The assistant itself (`e2e/tests/assistant.e2e.ts`)
-goes through the real ToM of the stack, built from the clone `../ToM-Server`
-(branch `feat/bots`, D27): it provisions `@bot_alice`, and Hermes serves the
-profiles ToM writes (`gateway.multiplex_profiles`) within 30 s, without a
-restart; until then `bots/me` answers 503 and the client tries again. The
-page reads the assistant with `GET bots/me` (D98), which ToM-Server PR 13
-adds: until it is merged, point `TOM_SRC` at a clone of that branch, or the
-assistant stays hidden. `@bot_bob` is activated from the room list, then
-taken away by moving the `.env` of its profile aside, which ToM reads as no
-bot (as after /delete). The next run puts it back as ToM creates the bot:
-made a second time, a bot never gets ready on the stack (the new login of
-ToM stops the agent of the former one, and its device keys are gone).
-Without the key the bot tests skip.
+The well-known of the stack names a side service (`assistants.base_url`,
+`http://127.0.0.1:3003`, `e2e/docker/synapse/homeserver.yaml`) that does not
+exist: the tests that need an assistant answer its routes in its place
+(`e2e/tests/sideService.ts`, `/assistants/me`). The tests that need a real
+assistant (`e2e/tests/assistant.e2e.ts`, `STACK_HAS_HARNESS`) skip until the
+stack runs a harness and the side service.
+
+With `OPENROUTER_API_KEY` in `e2e/.env`, the stack still runs a demo bot,
+left from before the harness: a profile on `@hermes_demo:localhost`
+(`e2e/docker/docker-compose.yaml`, profile `bots`; its `.env` written by
+`e2e/scripts/hermes-env.mjs`) and `e2e/scripts/hermes-commands.mjs`, which
+announces its commands in every room it joins (MSC4332).
+`e2e/scripts/hermes-identity.mjs` gives the bot an identity, signs its
+device and writes `e2e/.data/hermes/bot.json`: the « / » test serves it as
+the assistant. Without the key the bot tests skip.
 
 ## Encryption
 
-The Matrix client runs in a shared worker, one for every tab
-(`src/app/matrixWorker.ts`, DECISION.md D19): the tabs call its ports through
-`src/app/rpc.ts`. A port method answers a promise, or is a `subscribe…`
+The Matrix clients run in a shared worker, one for every tab
+(`src/app/matrixWorker.ts`, DECISION.md D19), one client per account
+(D373): the tabs call its ports through `src/app/rpc.ts`, a target per port
+and account (`accountTarget`). A port method answers a promise, or is a `subscribe…`
 answering its unsubscribe; nothing in `adapters/matrix/` may touch
 `window` or `document`. Without a shared worker the page runs the client.
 

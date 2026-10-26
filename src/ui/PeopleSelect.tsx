@@ -1,5 +1,6 @@
-import { type ReactElement, type ReactNode } from 'react'
+import { useRef, type ReactElement, type ReactNode } from 'react'
 
+import { Cross, Icon } from '@linagora/twake-icons'
 import { Button, Chip, Typography } from '@linagora/twake-mui'
 
 import { type Contact } from '@/domain/contact'
@@ -32,6 +33,7 @@ export type PickedPeople = ReadonlyMap<
  */
 export function PeopleSelect({
   people,
+  recent,
   query,
   onQueryChange,
   picked,
@@ -44,6 +46,8 @@ export function PeopleSelect({
   leading
 }: {
   people: readonly Contact[]
+  /** « People you talk to », shown before any search. */
+  recent?: readonly Contact[]
   query: string
   onQueryChange: (query: string) => void
   picked: PickedPeople
@@ -59,6 +63,7 @@ export function PeopleSelect({
   leading?: ReactNode
 }): ReactElement {
   const { t } = useI18n()
+  const searchRef = useRef<HTMLInputElement>(null)
   const typed = allowTypedId ? parseMatrixUserId(query.trim()) : null
   const shown =
     typed && !people.some(person => person.userId === typed)
@@ -83,6 +88,8 @@ export function PeopleSelect({
     if (picked.has(userId)) next.delete(userId)
     else next.set(userId, person)
     onChange(next)
+    // Ready for the next name, from a row as from the cross of a chip
+    searchRef.current?.focus()
   }
 
   return (
@@ -105,7 +112,10 @@ export function PeopleSelect({
               }}
               componentsProps={{
                 inputBase: {
-                  inputProps: { 'data-testid': `${idPrefix}-search` }
+                  inputProps: {
+                    'data-testid': `${idPrefix}-search`,
+                    ref: searchRef
+                  }
                 }
               }}
             />
@@ -126,6 +136,14 @@ export function PeopleSelect({
                   />
                 }
                 data-testid={`${idPrefix}-picked`}
+                deleteIcon={
+                  <span
+                    role="button"
+                    aria-label={t('create.removePicked', { name: person.name })}
+                  >
+                    <Icon icon={Cross} size={16} />
+                  </span>
+                }
                 onDelete={() => {
                   toggle(userId, person)
                 }}
@@ -163,6 +181,7 @@ export function PeopleSelect({
       </Stack>
       <ContactSections
         contacts={shown}
+        recent={recent}
         query={query}
         rowProps={contact => ({
           'data-testid': `${idPrefix}-option`,

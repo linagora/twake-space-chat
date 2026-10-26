@@ -10,7 +10,9 @@
     "close": "Close",
     "send": "Send",
     "you": "You",
-    "back": "Back"
+    "back": "Back",
+    "moreFilters": "More filters",
+    "previousFilters": "Previous filters"
   },
   "login": {
     "title": "Welcome to Twake Chat",
@@ -88,6 +90,7 @@
     "viewBroadcasts": "Broadcast",
     "emptyView": "Nothing here.",
     "emptySearch": "No conversation found.",
+    "found": "%{smart_count} conversation found |||| %{smart_count} conversations found",
     "draft": "Draft: %{text}",
     "orderChoice": {
       "sections": "Group by kind, under titles",
@@ -151,6 +154,7 @@
     "editing": "Editing your message",
     "edited": "(edited)",
     "quoteUnavailable": "Message not loaded",
+    "quotedMessage": "In reply to %{name}: %{text}",
     "deleteTitle": "Delete this message?",
     "deleteText": "It will be removed for everyone in the conversation.",
     "actionFailed": "The action failed. %{reason}",
@@ -280,7 +284,8 @@
     },
     "banned": "You were banned from this room.",
     "bannedBy": "%{name} banned you from this room.",
-    "bannedReason": "Reason: %{reason}"
+    "bannedReason": "Reason: %{reason}",
+    "deletedBefore": "You deleted the earlier messages on %{date}"
   },
   "info": {
     "title": {
@@ -466,7 +471,14 @@
     "publicGroupHelp": "Anyone on this server can find and join the group.",
     "publicShort": "Public",
     "selectedCount": "Selected users: %{count}",
-    "deselectAll": "Deselect all"
+    "deselectAll": "Deselect all",
+    "removePicked": "Remove %{name}",
+    "desc": {
+      "group": "Everyone in it can write.",
+      "feed": "Only you and the moderators post.",
+      "space": "Brings people and several channels together.",
+      "page": "Posts for followers, with an optional public web page."
+    }
   },
   "people": {
     "none": "Nobody found"
@@ -642,7 +654,9 @@
     "resetConfirmText": "Encrypted messages that only your old keys can read will be lost. Your other devices and the people who verified you will have to verify you again.",
     "resetDone": "Your identity was reset. The new recovery key is kept by your Twake account.",
     "resetKeepKey": "Your identity was reset. Keep this recovery key somewhere safe: %{key}",
-    "noEncryption": "No encryption",
+    "noEncryption": "Can't read encrypted messages",
+    "unnamed": "Unnamed device",
+    "help": "Sign out the devices you do not recognise.",
     "rename": "Rename %{name}",
     "renameTitle": "Rename this device",
     "name": "Name",
@@ -706,6 +720,7 @@
       "saved": "Nothing saved yet."
     },
     "noMatch": "Nothing matches.",
+    "found": "%{smart_count} item shown |||| %{smart_count} items shown",
     "action": {
       "mention": "mentioned you",
       "reaction": "reacted %{emoji} to your message",
@@ -839,7 +854,7 @@
     "joinTitle": "Join the call",
     "followsChoice": "The call stays as whoever started it chose: encrypted or not.",
     "encryptedHint": "Encrypting the call turns off transcription, captions and recording: only the people of the call see and hear it.",
-    "encrypt": "Encrypt the call",
+    "encrypt": "Start encrypted",
     "ongoing": "A call is going on, %{smart_count} person in it |||| A call is going on, %{smart_count} people in it",
     "controls": "Call controls"
   },
@@ -1018,6 +1033,7 @@
     "search": "Search a contact",
     "none": "No contacts yet.",
     "noMatch": "No contact matches.",
+    "found": "%{smart_count} person found |||| %{smart_count} people found",
     "pick": "Pick a contact to write to them.",
     "invite": "Invite %{contact}",
     "invited": "Invitation sent.",
@@ -1045,7 +1061,8 @@
     "idInvalid": "Enter an ID like @name:server.",
     "save": "Add",
     "addFailed": "The contact could not be added.",
-    "added": "Contact added."
+    "added": "Contact added.",
+    "talkedTo": "People you talk to"
   },
   "gif": {
     "title": "GIFs",
@@ -1156,7 +1173,7 @@
     "unblock": "Unblock",
     "block": "Block",
     "deleteTitle": "Delete this chat?",
-    "deleteText": "It disappears from your list; the other members keep it.",
+    "deleteText": "It disappears from your list and its history is hidden for you; the other members keep it. You stay a member, so it comes back at the next message. To stop receiving it, leave the chat instead.",
     "addToContacts": "Add %{name} to contacts",
     "unavailable": "This user is no longer available.",
     "disabled": "Messaging and interactions are disabled.",
@@ -1165,13 +1182,16 @@
     "congratsMembers": "Up to 200,000 members",
     "congratsHistory": "Persistent chat history",
     "congratsEncrypted": "End-to-end encrypted messages",
-    "congratsAdmins": "Admins with different rights"
+    "congratsAdmins": "Admins with different rights",
+    "deleted": "Chat deleted",
+    "undoDelete": "Undo"
   },
   "permissions": {
     "title": "Permissions",
     "admins": "Admins of the group (%{count})",
     "owner": "Owner",
     "admin": "Admin",
+    "makeAdminTitle": "Make %{name} an admin?",
     "moderator": "Moderator",
     "member": "Member",
     "readOnly": "Read only",
@@ -1270,5 +1290,64 @@
     "back": "Back",
     "next": "Next",
     "preview": "Preview"
+  },
+  "accounts": {
+    "title": "Accounts",
+    "add": "Add an account",
+    "signOutThis": "Sign out of this account",
+    "signOutAll": "Sign out of all accounts",
+    "onScreen": "On screen",
+    "switch": "Open",
+    "ended": "%{name} was signed out by its server. Add it again to use it.",
+    "dialogTitle": "Add an account",
+    "server": "Server or Matrix ID",
+    "serverHelp": "For example matrix.org or @alice:matrix.org",
+    "continue": "Continue",
+    "signInWith": "Sign in with %{name}",
+    "signInSso": "Sign in on the page of the server",
+    "on": "Account on %{server}",
+    "onVia": "Account on %{server}, served by %{host}",
+    "or": "or",
+    "user": "Username",
+    "password": "Password",
+    "signIn": "Sign in",
+    "sameIdp": "If the page signs you in as an account already added, sign out there first, or use the password.",
+    "errors": {
+      "homeserver_not_found": "No Matrix server answers at this address.",
+      "homeserver_invalid": "This address leads to something that is not a Matrix server.",
+      "no_supported_login": "This server offers no sign-in that Twake Chat supports.",
+      "account_already_added": "This account is already added.",
+      "too_many_accounts": "You can add up to %{max} accounts.",
+      "popup_blocked": "The browser blocked the sign-in window. Allow pop-ups and try again.",
+      "M_FORBIDDEN": "Wrong username or password.",
+      "M_USER_DEACTIVATED": "This account is deactivated.",
+      "rate_limited": "Too many attempts. Try again in a moment.",
+      "generic": "The sign-in failed. Try again.",
+      "insecure_homeserver": "This server is not reached through HTTPS: its password would go in the clear.",
+      "homeserver_blocked": "This installation of Twake Chat does not allow this server."
+    }
+  },
+  "help": {
+    "shortcuts": "Keyboard shortcuts",
+    "search": "Search conversations and messages",
+    "regionNext": "Move to the next area of the screen",
+    "regionPrevious": "Move to the previous area",
+    "send": "Send the message",
+    "newline": "New line in the message",
+    "editLast": "Edit your last message (empty message box)",
+    "escape": "Close a window or leave the selection",
+    "modKey": "Ctrl or ⌘"
+  },
+  "roomLine": {
+    "created": "%{actor} created the conversation",
+    "added": "%{actor} added %{target}",
+    "invited": "%{actor} invited %{target}",
+    "joined": "%{target} joined",
+    "left": "%{target} left",
+    "removed": "%{actor} removed %{target}",
+    "renamed": "%{actor} renamed the conversation to %{name}",
+    "changes": "%{count} changes",
+    "showMore": "Show more",
+    "showLess": "Show less"
   }
 }

@@ -47,9 +47,9 @@ Content-Security-Policy. All are optional.
 | `SENTRY_DSN` | none | DSN of the Sentry project of Chat (`twake-chat`, ADR 011 of Twake Space, D40). Without it, no Sentry. Errors are reported only once the user has accepted the consent bar, which is shown for a DSN even without an analytics endpoint. Its origin (without the public key) is added to `connect-src` |
 | `SENTRY_ENVIRONMENT` | `production` | Environment tag of the Sentry events |
 | `SENTRY_FEEDBACK_ENABLED` | off | `true` shows the « Feedback » button (form with screenshot) in the standalone shell, never on `/embed/`. The button is draggable and snaps to the left or right edge; each browser keeps its own position (`localStorage`), and the menu key or `Shift+F10` moves it without a pointer. Needs `SENTRY_DSN` and a Sentry 24.4.2 or later |
-| `ASSISTANT_CREATOR_USER_ID` | none | Matrix id of the creator of the platform (`@name:server`). The newest yes/no question it marks in a room (`app.twake.assistant.question`) gets « Oui » / « Non » buttons, as those of the assistant of the user (ToM's `bots/me`) do. Without it, only the questions of the assistant get buttons |
+| `ASSISTANT_CREATOR_USER_ID` | none | Matrix id of the creator of the platform (`@name:server`). The newest yes/no question it marks in a room (`app.twake.assistant.question`) gets « Oui » / « Non » buttons, as those of the assistant of the user (served by twake-harness) do. Without it, only the questions of the assistant get buttons |
 | `CSP_FRAME_SRC` | none | Inside Twake Space (D39): the origins the hidden frame of the sign-in goes through besides the homeserver and `SSO_URL`, space separated: the identity provider Synapse sends the user to, and the `public_baseurl` of Synapse when it differs from `HOMESERVER_URL` |
-| `CSP_CONNECT_SRC` | none | Origins the browser may call besides the homeserver and the analytics endpoint, space separated: ToM (also the token service of the calls, D30), LiveKit and Meet (`app.twake.chat.meet` of the well-known), as the well-known of the homeserver gives them. The entrypoint always reads `/.well-known/matrix/client` of the homeserver at start (3 tries, 5 s each) and allows every `https:` origin in it, with its `wss:` counterpart. Set, its origins are added to those of the well-known: needed when LiveKit runs on a host the well-known does not list. If the well-known cannot be read, the CSP stays closed and the log says so (D210); it is never open to every `https:`/`wss:` origin |
+| `CSP_CONNECT_SRC` | none | `http:` origins the browser may call besides the homeserver, analytics and proxy, space separated (dev); every `https:`/`wss:` origin is already allowed (D385) |
 
 ### `config.json`
 
@@ -72,14 +72,11 @@ environment, then `config.json`, then the defaults above.
   identity provider reaches the hidden frame; `SSO_URL` set to that
   provider, so that the CSP of `/embed/` lets the hidden frame reach it.
 - **CORS**: Synapse allows any origin by default.
-- **Content-Security-Policy**: `connect-src` allows the homeserver, the
-  analytics endpoint and the services of the well-known of the homeserver,
-  read by the entrypoint at start (every `https:` origin in it, plus its
-  `wss:` counterpart), plus the origins of `CSP_CONNECT_SRC` (e.g. the
-  LiveKit server the token service names, on a host the well-known does not
-  list). When the well-known cannot be read, only the
-  origins of the other variables are allowed and ToM, LiveKit and Meet are
-  blocked, with a warning in the log (D210). The app also ignores a service of the well-known, or `ANALYTICS_URL`,
+- **Content-Security-Policy**: `connect-src` allows every `https:` and
+  `wss:` origin, since an account may be on any homeserver (D385), plus the
+  `http:` origins of the homeserver, `ANALYTICS_URL`, `TWAKE_PROXY_URL` and
+  `CSP_CONNECT_SRC` (dev). Only `/embed/` may be framed, by Twake Space.
+  The app also ignores a service of the well-known, or `ANALYTICS_URL`,
   `TWAKE_PROXY_URL`, `TWAKE_DRIVE_URL`, `SSO_URL`, that is not `https:`
   (`http:` is kept on `localhost` and `127.0.0.1` for dev), so the access token
   never travels in the clear.
@@ -102,8 +99,13 @@ request blocked by the CSP fails the test that made it.
   tab signs in again through the SSO.
 - No recovery words flow beyond ToM (D14).
 - Bots (D27): the image offers the commands bots announce in a room; the
-  bots themselves (Hermes profiles) run elsewhere, with a Matrix account on
-  the homeserver, and announce their commands (MSC4332) through a publisher
-  like `e2e/scripts/hermes-commands.mjs`. No bot creation flow yet.
+  bots themselves run elsewhere, with a Matrix account on the homeserver,
+  and announce their commands (MSC4332). The assistant of each user is
+  provisioned by twake-harness, through twake-chat-side-service, which
+  relays to it: Chat calls the side service with a Matrix OpenID token at
+  `app.twake.chat.assistants.base_url` of the `/.well-known/matrix/client` of
+  the homeserver; without that key, no assistant feature shows. The side
+  service and its configuration:
+  [its deploy notes](https://github.com/linagora/twake-chat-side-service/blob/cfd3e61f45af1fa42a691c64c8ffe2fcf81d213a/docs/deploy.md#assistants).
 
 The calls on a Kubernetes dev environment (ToM for the calls, LiveKit, Meet): `docs/deploy-calls.md`.

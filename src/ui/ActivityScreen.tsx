@@ -19,7 +19,9 @@ import { useDense } from '@/ds/Density/Density'
 import { FilterChips } from '@/ds/FilterChips/FilterChips'
 import { HoverActionItem } from '@/ds/HoverActionItem/HoverActionItem'
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { toPlainText } from '@/ds/InlineMarkdown/parseInlineMarkdown'
 import { ListRowButton } from '@/ds/ListRow/ListRow'
+import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { ResolvedMark } from '@/ds/ResolvedMark/ResolvedMark'
 import { roomAvatarSize, UnreadBadge } from '@/ds/RoomRow/RoomRow'
 import { SidebarHeader } from '@/ds/SidebarHeader/SidebarHeader'
@@ -168,6 +170,10 @@ export function ActivityScreen(): ReactElement {
         }}
       />
       <FilterChips
+        scrollLabels={{
+          more: t('common.moreFilters'),
+          back: t('common.previousFilters')
+        }}
         label={t('activity.filters')}
         data-testid="activity-filter"
         value={filter}
@@ -185,6 +191,18 @@ export function ActivityScreen(): ReactElement {
         }}
       />
       <Stack grow scroll paddingY={1} gap={2}>
+        {/* What a search or a chip leaves, said when it changes (WCAG 4.1.3) */}
+        <LiveStatus
+          text={
+            query.trim() === '' && filter === 'all'
+              ? ''
+              : shown.length === 0
+                ? query.trim()
+                  ? t('activity.noMatch')
+                  : t(`activity.empty.${filter}`)
+                : t('activity.found', { smart_count: shown.length })
+          }
+        />
         {shown.length === 0 ? (
           <Stack padding={2} data-testid="activity-empty">
             <Typography variant="body2" color="text.secondary">
@@ -284,7 +302,7 @@ export function ActivityScreen(): ReactElement {
                       time={formatTime(item.at, lang, clock)}
                       room={
                         item.threadTitle
-                          ? `${item.threadTitle} · ${item.roomName}`
+                          ? `${toPlainText(item.threadTitle)} · ${item.roomName}`
                           : item.roomName
                       }
                       quote={

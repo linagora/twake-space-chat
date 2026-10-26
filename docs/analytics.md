@@ -105,7 +105,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `shared_tab_opened` | A tab of the info panel is chosen | `roomId`, `tab`: `members`, `media`, `links`, `files`, `input` |
 | `phone_number_used` | A phone number of a received message is called (tel: link) or copied from its menu | `roomId`, `action`: `call`, `copy`, `input` |
 | `shared_media_opened` | A picture (in the viewer) or a video (its message) of the Media tab of the info is opened | `roomId`, `input` |
-| `settings_opened` | The settings screen (from the rail) or one of its sections | `what`: `screen`, `account`, `notifications`, `appearance`, `archive`, `folders`, `assistant`, `analytics`, `security`, `about`, `input` |
+| `settings_opened` | The settings screen (from the rail) or one of its sections | `what`: `screen`, `account`, `accounts`, `notifications`, `appearance`, `archive`, `folders`, `assistant`, `analytics`, `security`, `about`, `input` |
 | `display_setting_changed` | A display setting of this device: the clock, the reduced view | `setting`: `clock`, `density`, `room_order` (the order of the room list), `text_size` (`small`, `normal`, `large`), `bubble_align` (`own-right`, `left`), `language`, `do_not_disturb` (no window for an incoming call), `wallpaper` (`default`, `none`), `grayscale` (the app in shades of grey), `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `recent`, `sections`, a language code, a wallpaper, `true`, `false`), `input` |
 | `drive_picker_opened` | The Twake Drive button of the composer (the first time in a page, it goes through the Twake SSO) | `roomId`, `input` |
 | `drive_files_picked` | Files picked in Twake Drive, sent as attachments or as public links (D200) | `roomId`, `count`: number, `as`: `attachment` or `link`, `input` |
@@ -119,6 +119,11 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `personalize_dialog_closed` | The dialog of the first visit of the web app, which asks for the layout, the order of the room list and the theme, is closed | `action`: `done`, `more_options` (opens the Personalization settings), `input` |
 | `theme_changed` | A theme is chosen | `mode`: `light`, `dark`, `system`, `input` |
 | `help_opened` | The help page of the deployment (`support_url`), from About | `input` |
+| `help_menu_opened` | The Help button of the app bar is opened (D379) | `input` |
+| `shortcuts_opened` | The list of keyboard shortcuts is opened (D379) | `source`: `help_menu`, `quick_search`; `input` |
+| `account_added` | Another Matrix account joins the browser, from the account menu or the Accounts settings (D373); sent by the account on screen when it was added | `method`: `sso`, `password`; `input` |
+| `account_switched` | Another account of the browser is put on screen (D373) | `input` |
+| `account_signed_out` | The account on screen is signed out (`this`), or every account (`all`), from the account menu or the settings (D373) | `scope`, `input` |
 | `support_opened` | The direct room with the support contact of the well-known (`support_contact`, D12) is opened, from About | `input` |
 | `support_open_failed` | | `errorCode` |
 | `user_id_copied` | The Matrix id of the user is copied, from the profile of the settings | `input` |
@@ -244,6 +249,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_notifications_changed` | The notification level of a room | `roomId`, `level`: `all`, `mentions`, `none`, `input` |
 | `chat_deleted` | A conversation deleted for the user alone (D186) | `roomId`, `input` |
 | `chat_delete_failed` | | `roomId`, `errorCode` |
+| `chat_delete_undone` | The deletion of a conversation undone from its notice (D186) | `roomId`, `input` |
+| `chat_delete_undo_failed` | | `roomId`, `errorCode` |
 | `room_notifications_succeeded` | | `roomId` |
 | `room_notifications_failed` | | `roomId`, `errorCode` |
 | `notification_settings_changed` | The account-wide levels | `directMessages`: `all`, `mentions`, `groups`: `all`, `mentions`, `mentionsOfMe`: boolean, `invitations`: boolean, `memberEvents`: boolean, `notices`: boolean, `input` |

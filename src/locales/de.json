@@ -10,7 +10,9 @@
     "close": "Schließen",
     "send": "Senden",
     "you": "Sie",
-    "back": "Zurück"
+    "back": "Zurück",
+    "moreFilters": "Weitere Filter",
+    "previousFilters": "Vorherige Filter"
   },
   "login": {
     "title": "Willkommen bei Twake Chat",
@@ -88,6 +90,7 @@
     "viewBroadcasts": "Broadcast",
     "emptyView": "Hier ist nichts.",
     "emptySearch": "Keine Unterhaltung gefunden.",
+    "found": "%{smart_count} Unterhaltung gefunden |||| %{smart_count} Unterhaltungen gefunden",
     "draft": "Entwurf: %{text}",
     "orderChoice": {
       "sections": "Nach Art gruppieren, mit Überschriften",
@@ -151,6 +154,7 @@
     "editing": "Nachricht bearbeiten",
     "edited": "(bearbeitet)",
     "quoteUnavailable": "Nachricht nicht geladen",
+    "quotedMessage": "Antwort auf %{name}: %{text}",
     "deleteTitle": "Diese Nachricht löschen?",
     "deleteText": "Sie wird für alle in der Unterhaltung entfernt.",
     "actionFailed": "Die Aktion ist fehlgeschlagen. %{reason}",
@@ -280,7 +284,8 @@
     },
     "banned": "Sie wurden aus diesem Raum gesperrt.",
     "bannedBy": "%{name} hat Sie aus diesem Raum gesperrt.",
-    "bannedReason": "Grund: %{reason}"
+    "bannedReason": "Grund: %{reason}",
+    "deletedBefore": "Sie haben die früheren Nachrichten am %{date} gelöscht"
   },
   "info": {
     "title": {
@@ -466,7 +471,14 @@
     "publicGroupHelp": "Alle auf diesem Server können die Gruppe finden und beitreten.",
     "publicShort": "Öffentlich",
     "selectedCount": "Ausgewählte Nutzer: %{count}",
-    "deselectAll": "Alle abwählen"
+    "deselectAll": "Alle abwählen",
+    "removePicked": "%{name} entfernen",
+    "desc": {
+      "group": "Alle Mitglieder können schreiben.",
+      "feed": "Nur Sie und die Moderatoren veröffentlichen.",
+      "space": "Bringt Personen und mehrere Kanäle zusammen.",
+      "page": "Beiträge für Follower, mit optionaler öffentlicher Webseite."
+    }
   },
   "people": {
     "none": "Niemand gefunden"
@@ -642,7 +654,9 @@
     "resetConfirmText": "Verschlüsselte Nachrichten, die nur Ihre alten Schlüssel lesen können, gehen verloren. Ihre anderen Geräte und die Personen, die Sie verifiziert haben, müssen Sie erneut verifizieren.",
     "resetDone": "Ihre Identität wurde zurückgesetzt. Der neue Wiederherstellungsschlüssel wird von Ihrem Twake-Konto aufbewahrt.",
     "resetKeepKey": "Ihre Identität wurde zurückgesetzt. Bewahren Sie diesen Wiederherstellungsschlüssel sicher auf: %{key}",
-    "noEncryption": "Ohne Verschlüsselung",
+    "noEncryption": "Kann verschlüsselte Nachrichten nicht lesen",
+    "unnamed": "Unbenanntes Gerät",
+    "help": "Melden Sie die Geräte ab, die Sie nicht kennen.",
     "rename": "%{name} umbenennen",
     "renameTitle": "Dieses Gerät umbenennen",
     "name": "Name",
@@ -706,6 +720,7 @@
       "saved": "Noch nichts gespeichert."
     },
     "noMatch": "Keine Treffer.",
+    "found": "%{smart_count} Eintrag angezeigt |||| %{smart_count} Einträge angezeigt",
     "action": {
       "mention": "hat dich erwähnt",
       "reaction": "hat mit %{emoji} auf deine Nachricht reagiert",
@@ -839,7 +854,7 @@
     "joinTitle": "Dem Anruf beitreten",
     "followsChoice": "Der Anruf bleibt so, wie die Person ihn gestartet hat: verschlüsselt oder nicht.",
     "encryptedHint": "Die Verschlüsselung schaltet Transkription, Untertitel und Aufnahme ab: Nur die Personen im Anruf sehen und hören ihn.",
-    "encrypt": "Anruf verschlüsseln",
+    "encrypt": "Verschlüsselt starten",
     "ongoing": "Ein Anruf läuft, %{smart_count} Person |||| Ein Anruf läuft, %{smart_count} Personen",
     "controls": "Anrufsteuerung"
   },
@@ -1018,6 +1033,7 @@
     "search": "Kontakt suchen",
     "none": "Noch keine Kontakte.",
     "noMatch": "Kein Kontakt passt.",
+    "found": "%{smart_count} Person gefunden |||| %{smart_count} Personen gefunden",
     "pick": "Wählen Sie einen Kontakt, um ihm zu schreiben.",
     "invite": "%{contact} einladen",
     "invited": "Einladung gesendet.",
@@ -1045,7 +1061,8 @@
     "idInvalid": "Gib eine ID wie @name:server ein.",
     "save": "Hinzufügen",
     "addFailed": "Der Kontakt konnte nicht hinzugefügt werden.",
-    "added": "Kontakt hinzugefügt."
+    "added": "Kontakt hinzugefügt.",
+    "talkedTo": "Personen, mit denen Sie schreiben"
   },
   "gif": {
     "title": "GIFs",
@@ -1156,7 +1173,7 @@
     "unblock": "Entsperren",
     "block": "Blockieren",
     "deleteTitle": "Diesen Chat löschen?",
-    "deleteText": "Er verschwindet aus Ihrer Liste; die anderen Mitglieder behalten ihn.",
+    "deleteText": "Er verschwindet aus Ihrer Liste und sein Verlauf wird für Sie ausgeblendet; die anderen Mitglieder behalten ihn. Sie bleiben Mitglied, der Chat kommt mit der nächsten Nachricht zurück. Um ihn nicht mehr zu erhalten, verlassen Sie den Chat.",
     "addToContacts": "%{name} zu Kontakten hinzufügen",
     "unavailable": "Dieser Nutzer ist nicht mehr verfügbar.",
     "disabled": "Nachrichten und Interaktionen sind deaktiviert.",
@@ -1165,13 +1182,16 @@
     "congratsMembers": "Bis zu 200.000 Mitglieder",
     "congratsHistory": "Dauerhafter Chatverlauf",
     "congratsEncrypted": "Ende-zu-Ende-verschlüsselte Nachrichten",
-    "congratsAdmins": "Admins mit unterschiedlichen Rechten"
+    "congratsAdmins": "Admins mit unterschiedlichen Rechten",
+    "deleted": "Chat gelöscht",
+    "undoDelete": "Rückgängig"
   },
   "permissions": {
     "title": "Permissions",
     "admins": "Admins of the group (%{count})",
     "owner": "Owner",
     "admin": "Admin",
+    "makeAdminTitle": "%{name} zum Admin machen?",
     "moderator": "Moderator",
     "member": "Member",
     "readOnly": "Read only",
@@ -1270,5 +1290,64 @@
     "back": "Zurück",
     "next": "Weiter",
     "preview": "Vorschau"
+  },
+  "accounts": {
+    "title": "Konten",
+    "add": "Konto hinzufügen",
+    "signOutThis": "Von diesem Konto abmelden",
+    "signOutAll": "Von allen Konten abmelden",
+    "onScreen": "Angezeigt",
+    "switch": "Öffnen",
+    "ended": "%{name} wurde von seinem Server abgemeldet. Fügen Sie es erneut hinzu, um es zu nutzen.",
+    "dialogTitle": "Konto hinzufügen",
+    "server": "Server oder Matrix-ID",
+    "serverHelp": "Zum Beispiel matrix.org oder @alice:matrix.org",
+    "continue": "Weiter",
+    "signInWith": "Mit %{name} anmelden",
+    "signInSso": "Auf der Seite des Servers anmelden",
+    "on": "Konto auf %{server}",
+    "onVia": "Konto auf %{server}, bereitgestellt von %{host}",
+    "or": "oder",
+    "user": "Benutzername",
+    "password": "Passwort",
+    "signIn": "Anmelden",
+    "sameIdp": "Wenn die Seite Sie mit einem bereits hinzugefügten Konto anmeldet, melden Sie sich dort zuerst ab oder nutzen Sie das Passwort.",
+    "errors": {
+      "homeserver_not_found": "Unter dieser Adresse antwortet kein Matrix-Server.",
+      "homeserver_invalid": "Diese Adresse führt zu etwas, das kein Matrix-Server ist.",
+      "no_supported_login": "Dieser Server bietet keine Anmeldung, die Twake Chat unterstützt.",
+      "account_already_added": "Dieses Konto ist bereits hinzugefügt.",
+      "too_many_accounts": "Sie können bis zu %{max} Konten hinzufügen.",
+      "popup_blocked": "Der Browser hat das Anmeldefenster blockiert. Erlauben Sie Pop-ups und versuchen Sie es erneut.",
+      "M_FORBIDDEN": "Falscher Benutzername oder falsches Passwort.",
+      "M_USER_DEACTIVATED": "Dieses Konto ist deaktiviert.",
+      "rate_limited": "Zu viele Versuche. Versuchen Sie es gleich noch einmal.",
+      "generic": "Die Anmeldung ist fehlgeschlagen. Versuchen Sie es erneut.",
+      "insecure_homeserver": "Dieser Server ist nicht über HTTPS erreichbar: das Passwort ginge im Klartext.",
+      "homeserver_blocked": "Diese Twake-Chat-Installation lässt diesen Server nicht zu."
+    }
+  },
+  "help": {
+    "shortcuts": "Tastenkürzel",
+    "search": "Unterhaltungen und Nachrichten durchsuchen",
+    "regionNext": "Zum nächsten Bereich des Bildschirms wechseln",
+    "regionPrevious": "Zum vorherigen Bereich wechseln",
+    "send": "Nachricht senden",
+    "newline": "Neue Zeile in der Nachricht",
+    "editLast": "Letzte Nachricht bearbeiten (leeres Nachrichtenfeld)",
+    "escape": "Fenster schließen oder Auswahl beenden",
+    "modKey": "Strg oder ⌘"
+  },
+  "roomLine": {
+    "created": "%{actor} hat die Unterhaltung erstellt",
+    "added": "%{actor} hat %{target} hinzugefügt",
+    "invited": "%{actor} hat %{target} eingeladen",
+    "joined": "%{target} ist beigetreten",
+    "left": "%{target} hat die Unterhaltung verlassen",
+    "removed": "%{actor} hat %{target} entfernt",
+    "renamed": "%{actor} hat die Unterhaltung in %{name} umbenannt",
+    "changes": "%{count} Änderungen",
+    "showMore": "Mehr anzeigen",
+    "showLess": "Weniger anzeigen"
   }
 }

@@ -15,14 +15,16 @@ export function formatDuration(milliseconds: number): string {
  * The size an image takes in the timeline: its own, shrunk to fit the box,
  * never enlarged. A square box when the sender gave no dimensions. A very
  * thin image keeps a quarter of the box on its short side, cropped to fill
- * it, rather than a sliver of a few pixels.
+ * it, rather than a sliver of a few pixels. `emptyRatio` (width over height)
+ * replaces the square when no dimensions are given, e.g. 16 / 9 for a video.
  */
 export function fitPreview(
   dimensions: Attachment['dimensions'],
-  maxSide: number
+  maxSide: number,
+  emptyRatio = 1
 ): { width: number; height: number } {
   if (!dimensions || dimensions.width <= 0 || dimensions.height <= 0) {
-    return { width: maxSide, height: maxSide }
+    return { width: maxSide, height: Math.round(maxSide / emptyRatio) }
   }
   const scale = Math.min(
     1,

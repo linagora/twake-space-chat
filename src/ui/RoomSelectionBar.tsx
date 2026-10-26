@@ -164,7 +164,7 @@ export function RoomSelectionBar({
       />
       <Snackbar
         open={failure !== null}
-        autoHideDuration={6000}
+        // An error stays until closed (WCAG 2.2.1)
         onClose={() => {
           setFailure(null)
         }}

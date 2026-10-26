@@ -47,8 +47,8 @@ export const ACCESSIBLE_THEME: Partial<ThemeOptions> = {
         // on the root, filter makes no containing block for fixed elements
         'html[data-grayscale]': { filter: 'grayscale(1)' },
         // Names start with a capital letter wherever a list or a message
-        // shows them, whatever their owner typed (design review, D209)
-        '.MuiListItemText-primary::first-letter': {
+        // shows them (class `capitalised-name`, never ids or files), whatever their owner typed (design review, D209)
+        '.capitalised-name::first-letter': {
           textTransform: 'uppercase'
         },
         '@media (prefers-reduced-motion: reduce)': {

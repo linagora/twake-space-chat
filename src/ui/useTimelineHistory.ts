@@ -216,6 +216,30 @@ export function useTimelineHistory({
     setSearchParams(target ? { event: target.id } : {}, { replace: true })
   }, [focusDate, view, loadOlder.isPending, loadOlder.mutate, setSearchParams])
 
+  // A wheel or touch at the very top, or on a list that does not scroll,
+  // fires no scroll event: ask for the next page here
+  const canLoadOlder = Boolean(view?.hasOlderMessages) && !loadOlder.isPending
+  useEffect(() => {
+    const element = scroller.current
+    if (!element || !canLoadOlder) return
+    const atTop = (): void => {
+      if (element.scrollTop <= 0) loadOlder.mutate()
+    }
+    const onKey = (event: KeyboardEvent): void => {
+      if (SCROLL_KEYS.has(event.key)) atTop()
+    }
+    // Nothing to scroll: the first page does not fill the timeline
+    if (element.scrollHeight <= element.clientHeight) loadOlder.mutate()
+    element.addEventListener('wheel', atTop, { passive: true })
+    element.addEventListener('touchmove', atTop, { passive: true })
+    window.addEventListener('keydown', onKey)
+    return () => {
+      element.removeEventListener('wheel', atTop)
+      element.removeEventListener('touchmove', atTop)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [scroller, canLoadOlder, loadOlder.mutate])
+
   return {
     loadOlder,
     stickToBottom,

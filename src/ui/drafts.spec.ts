@@ -1,4 +1,11 @@
-import { clearDrafts, draftKey, readDraft, saveDraft } from './drafts'
+import {
+  clearDrafts,
+  draftKey,
+  keepUnsentAsDraft,
+  readDraft,
+  saveDraft,
+  setDraftAccount
+} from './drafts'
 
 /** The items are own properties, as in a browser `Storage`. */
 class FakeStorage {
@@ -24,6 +31,10 @@ describe('drafts', () => {
     })
   })
 
+  beforeEach(() => {
+    setDraftAccount('@alice:example.org')
+  })
+
   it('keeps a draft per conversation, a thread apart from its room', () => {
     saveDraft(draftKey('!a'), 'Hello')
     saveDraft(draftKey('!a', '$t'), 'In the thread')
@@ -33,13 +44,34 @@ describe('drafts', () => {
     expect(readDraft(draftKey('!b'))).toBe('')
   })
 
-  it('forgets a draft emptied, and every draft at sign-out', () => {
+  it('keeps a draft per account in a room two accounts share', () => {
+    saveDraft(draftKey('!shared'), 'From Alice')
+    setDraftAccount('@bob:example.com')
+    saveDraft(draftKey('!shared'), 'From Bob')
+
+    expect(readDraft(draftKey('!shared'))).toBe('From Bob')
+    setDraftAccount('@alice:example.org')
+    expect(readDraft(draftKey('!shared'))).toBe('From Alice')
+  })
+
+  it('forgets a draft emptied, and the drafts of an account at its sign-out', () => {
     saveDraft(draftKey('!a'), '   ')
     expect(readDraft(draftKey('!a'))).toBe('')
 
     saveDraft(draftKey('!c'), 'Later')
-    clearDrafts(store)
+    clearDrafts(store, '@alice:example.org')
     expect(readDraft(draftKey('!c'))).toBe('')
     expect(readDraft(draftKey('!a', '$t'))).toBe('')
+    setDraftAccount('@bob:example.com')
+    expect(readDraft(draftKey('!shared'))).toBe('From Bob')
+  })
+
+  it('puts the text of unsent messages back as a draft, never over one', () => {
+    const failed = { text: 'left', attachment: null, sendStatus: 'failed' }
+    const sent = { text: 'ok', attachment: null, sendStatus: 'sent' }
+    keepUnsentAsDraft('!u', [sent, failed])
+    expect(readDraft(draftKey('!u'))).toBe('left')
+    keepUnsentAsDraft('!u', [{ ...failed, text: 'other' }])
+    expect(readDraft(draftKey('!u'))).toBe('left')
   })
 })

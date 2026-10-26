@@ -41,6 +41,23 @@ async function showsPicture(
   return false
 }
 
+test('Done with an empty name says why and focuses the name (D377, A10Y-5)', async fixtures => {
+  const { screen } = fixtures
+  const name = `Edit empty ${String(Date.now())}`
+  await createRoomAlone(name, 'Before the change')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+  await screen.getByTestId('info-edit').click()
+
+  await screen.getByTestId('edit-room-name').fill('')
+  await expect(screen.getByTestId('edit-room-save')).toBeEnabled()
+  await screen.getByTestId('edit-room-save').click()
+  await expect(screen.getByText('Give it a name.')).toBeVisible()
+  await expect(screen.getByTestId('edit-room-name')).toBeFocused()
+  await expect(screen.getByTestId('edit-room')).toBeVisible()
+})
+
 test('the owner of a room changes its picture, name and description from its info', async fixtures => {
   const { screen, browser } = fixtures
   const stamp = String(Date.now())

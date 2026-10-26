@@ -10,6 +10,17 @@ const PREFIX = 'twake-chat.draft:'
  */
 const listeners = new Set<() => void>()
 let version = 0
+// The account on screen: a room two accounts share keeps a draft for each
+let account = ''
+
+/** The account whose drafts the screens read and write. */
+export function setDraftAccount(userId: string): void {
+  account = userId
+}
+
+function itemKey(key: string): string {
+  return `${PREFIX}${account}|${key}`
+}
 
 function storage(): Storage | null {
   try {
@@ -24,17 +35,17 @@ export function draftKey(roomId: string, threadId?: string | null): string {
 }
 
 export function readDraft(key: string): string {
-  return storage()?.getItem(PREFIX + key) ?? ''
+  return storage()?.getItem(itemKey(key)) ?? ''
 }
 
 /** An empty or blank text forgets the draft. */
 export function saveDraft(key: string, text: string): void {
   const store = storage()
   if (!store) return
-  const before = store.getItem(PREFIX + key) ?? ''
+  const before = store.getItem(itemKey(key)) ?? ''
   try {
-    if (text.trim() === '') store.removeItem(PREFIX + key)
-    else store.setItem(PREFIX + key, text)
+    if (text.trim() === '') store.removeItem(itemKey(key))
+    else store.setItem(itemKey(key), text)
   } catch {
     // A full storage only loses the draft
   }
@@ -47,10 +58,13 @@ export function saveDraft(key: string, text: string): void {
   }
 }
 
-/** Forgets every draft: at sign-out. */
-export function clearDrafts(store: Pick<Storage, 'removeItem'>): void {
+/** Forgets every draft of an account: at its sign-out. */
+export function clearDrafts(
+  store: Pick<Storage, 'removeItem'>,
+  userId: string
+): void {
   Object.keys(store)
-    .filter(key => key.startsWith(PREFIX))
+    .filter(key => key.startsWith(`${PREFIX}${userId}|`))
     .forEach(key => {
       store.removeItem(key)
     })
@@ -67,4 +81,22 @@ export function useDraftsVersion(): number {
     },
     () => version
   )
+}
+
+/**
+ * A reload drops the messages « Not sent » (they live in the memory of the
+ * client, #685): their text goes back to the draft of the room, unless the
+ * user already wrote another.
+ */
+export function keepUnsentAsDraft(
+  roomId: string,
+  messages: readonly { text: string; attachment: unknown; sendStatus: string }[]
+): void {
+  const key = draftKey(roomId)
+  if (readDraft(key).trim() !== '') return
+  const text = messages
+    .filter(m => m.sendStatus === 'failed' && !m.attachment && m.text.trim())
+    .map(m => m.text)
+    .join('\n')
+  if (text) saveDraft(key, text)
 }

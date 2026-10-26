@@ -28,6 +28,58 @@ describe('MessageToolbarMenu', () => {
     })
   })
 
+  it('puts the keyboard on the first action of its toolbar, and names the menu', async () => {
+    const anchor = document.createElement('button')
+    document.body.append(anchor)
+    renderWithTheme(
+      <MessageToolbarMenu
+        anchor={anchor}
+        label="Message actions"
+        header={
+          <div role="toolbar" aria-label="Quick">
+            <button tabIndex={0}>Reply</button>
+            <button tabIndex={-1}>Forward</button>
+          </div>
+        }
+        onClose={jest.fn()}
+        items={[{ label: 'Copy', icon: null, onClick: jest.fn() }]}
+      />
+    )
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: 'Reply' })
+      )
+    })
+    expect(screen.getByRole('menu', { name: 'Message actions' })).toBeTruthy()
+  })
+
+  it('puts the keyboard on the first action of its toolbar, and names the menu', async () => {
+    const anchor = document.createElement('button')
+    document.body.append(anchor)
+    renderWithTheme(
+      <MessageToolbarMenu
+        anchor={anchor}
+        label="Message actions"
+        header={
+          <div role="toolbar" aria-label="Quick">
+            <button tabIndex={0}>Reply</button>
+            <button tabIndex={-1}>Forward</button>
+          </div>
+        }
+        onClose={jest.fn()}
+        items={[{ label: 'Copy', icon: null, onClick: jest.fn() }]}
+      />
+    )
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: 'Reply' })
+      )
+    })
+    expect(screen.getByRole('menu', { name: 'Message actions' })).toBeTruthy()
+  })
+
   it('opens the readers with arrow right and a press on one opens it', async () => {
     const anchor = document.createElement('button')
     document.body.append(anchor)

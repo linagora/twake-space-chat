@@ -159,7 +159,14 @@ export function ChatShell({
 
   return (
     <Box
-      sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}
+      sx={{
+        height: '100%',
+        boxSizing: 'border-box',
+        // Under the consent bar while it is up (ConsentBar)
+        paddingBottom: 'var(--consent-bar-space, 0px)',
+        display: 'flex',
+        flexDirection: 'column'
+      }}
       onKeyDown={(event: KeyboardEvent) => {
         if (event.key !== 'F6') return
         event.preventDefault()
@@ -331,6 +338,8 @@ export function ChatShell({
               // Scrolls down only: what arrives from the side, or a title
               // read by screen readers, never adds a bar across
               overflowX: 'hidden',
+              // Room under the last row at the end of the scroll
+              pb: 2,
               width: PANE_WIDTH,
               ...card,
               ...(overlayBelow > 0 && {

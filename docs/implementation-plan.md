@@ -37,10 +37,11 @@ Rooms, direct messages, Spaces, Channels (discussion and broadcast), Threads,
 end-to-end encryption, calls, search, responsive layout, and the embedding in
 Twake Space (D1).
 
-**Not in v1**, so that nobody assumes it: multi-account, stickers and custom
+**Not in v1**, so that nobody assumes it: stickers and custom
 emoji packs, the online state of presence, location sharing, bridges UI,
 widgets, the recovery words on ToM (D11). Polls, voice messages and the
-status came into v1 on 2026-10-07 (D54, phase 10).
+status came into v1 on 2026-10-07 (D54, phase 10); multi-account on
+2026-10-23, in phases (`docs/multi-account-plan.md`).
 
 ## 3. Definition of done, for every item
 

@@ -22,7 +22,7 @@ import { Campaign, Space } from '@/ds/icons'
 import { ContactSections } from './ContactSections'
 import { useChatApp } from './chatAppContext'
 import { createBase, createPath, type CreateKind } from './createPath'
-import { useContactChoices } from './useContactChoices'
+import { useContactChoices, useRecentPeople } from './useContactChoices'
 import { useI18n } from './useI18n'
 
 /** What the page creates, its round primary icon as in the Figma (D187). */
@@ -48,6 +48,7 @@ export function CreatePage(): ReactElement {
   const [query, setQuery] = useState('')
   const needle = normalizeForSearch(query.trim())
   const shown = useContactChoices(query)
+  const recent = useRecentPeople()
   const open = useMutation({
     mutationFn: async (userId: string) => {
       const result = await app.rooms.startDirectChat(userId, 'pointer')
@@ -107,7 +108,10 @@ export function CreatePage(): ReactElement {
                   <TintedIcon>
                     <Icon icon={icon} size={18} />
                   </TintedIcon>
-                  <ListItemText primary={t(`create.new.${kind}`)} />
+                  <ListItemText
+                    primary={t(`create.new.${kind}`)}
+                    secondary={t(`create.desc.${kind}`)}
+                  />
                 </ListItemButton>
               </ListItem>
             ))}
@@ -120,6 +124,7 @@ export function CreatePage(): ReactElement {
         ) : null}
         <ContactSections
           contacts={shown}
+          recent={recent}
           query={query}
           rowProps={contact => ({
             'data-testid': 'create-contact',

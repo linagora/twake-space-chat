@@ -32,7 +32,18 @@ test('the app bar and the bottom bar frame the chat, their buttons wired or disa
 
   // Nothing behind them yet: shown, disabled
   await expect(rail.getByRole('button', { name: 'Contacts' })).toBeEnabled()
-  await expect(screen.getByTestId('app-bar-help')).toBeDisabled()
+  // Help opens a menu (D379): the shortcuts, support (disabled without a
+  // contact in the well-known) and About
+  await screen.getByTestId('app-bar-help').click()
+  await expect(screen.getByTestId('help-contact-support')).toBeVisible()
+  await screen.getByTestId('help-shortcuts').click()
+  await expect(screen.getByTestId('shortcuts-list')).toContainText('F6')
+  await expectNoAxeViolations(fixtures.browser)
+  await fixtures.browser.keyboard.press('Escape')
+  await screen.getByTestId('app-bar-help').click()
+  await screen.getByTestId('help-about').click()
+  await expect(screen.getByTestId('about-version')).toContainText('Version')
+  await fixtures.browser.keyboard.press('Escape')
   await expect(screen.getByTestId('app-bar-apps')).toBeDisabled()
 
   // Settings opens the settings screen (D32), Chat comes back

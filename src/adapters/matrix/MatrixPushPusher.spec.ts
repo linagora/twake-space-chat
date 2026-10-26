@@ -3,10 +3,13 @@ import { type MatrixClient } from 'matrix-js-sdk'
 import { MatrixPushPusher } from './MatrixPushPusher'
 
 describe('MatrixPushPusher', () => {
-  it('sets a full-format pusher, so that the gateway gets the sender, the room and the choice of the device', async () => {
+  it('sets a full-format pusher, so that the gateway gets the sender, the room, the choice of the device and the account', async () => {
     const setPusher = jest.fn().mockResolvedValue({})
-    // Only setPusher is used
-    const client = { setPusher } as Partial<MatrixClient> as MatrixClient
+    // Only setPusher and getUserId are used
+    const client = {
+      setPusher,
+      getUserId: () => '@alice:example.org'
+    } as Partial<MatrixClient> as MatrixClient
 
     await new MatrixPushPusher(client).save(
       { endpoint: 'https://push.test/e', p256dh: 'key', auth: 'secret' },
@@ -26,9 +29,12 @@ describe('MatrixPushPusher', () => {
       {
         app_id: string
         pushkey: string
+        append: boolean
         data: { format: string; default_payload: unknown }
       }
     ]
+    // The other accounts of the browser share the push key: theirs stay
+    expect(pusher.append).toBe(true)
     expect(pusher.app_id).toBe('app')
     expect(pusher.pushkey).toBe('key')
     expect(pusher.data.format).toBe('full')
@@ -39,7 +45,8 @@ describe('MatrixPushPusher', () => {
       encrypted_body: 'Vous avez un message chiffré',
       call_body: 'vous appelle',
       assistant_body: 'demande son assistant',
-      show_text: false
+      show_text: false,
+      user_id: '@alice:example.org'
     })
   })
 })

@@ -499,6 +499,11 @@ export class MatrixEncryption implements Encryption {
     // from before the proof, and put back once the server has the new one
     // (the bundle is untyped by the SDK: the JSON of the Rust crypto)
     const kept: { secrets: object | null } = { secrets: null }
+    // The old identity, before the crypto makes the new one: put back if the
+    // proof fails, or every device would read « Not verified » until a reload
+    const before =
+      ((await crypto.exportSecretsBundle?.().catch(() => null)) as
+        object | null | undefined) ?? null
     try {
       if (storageKeyId) await this.#saveDefaultStorageKey(null)
       await crypto.bootstrapCrossSigning({
@@ -519,6 +524,9 @@ export class MatrixEncryption implements Encryption {
       if (storageKeyId) {
         await this.#saveDefaultStorageKey(storageKeyId).catch(() => undefined)
       }
+      if (before) await crypto.importSecretsBundle?.(before).catch(() => null)
+      if (userId)
+        await crypto.getUserDeviceInfo([userId], true).catch(() => null)
       return { ok: false, error: proof.failure() }
     }
     const created = await this.#createRecovery({ hasCrossSigning: true })

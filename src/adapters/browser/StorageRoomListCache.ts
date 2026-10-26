@@ -35,11 +35,10 @@ export class StorageRoomListCache implements RoomListCache {
   }
 }
 
-/** Forgets the room lists of every account: at sign-out. */
-export function clearRoomListCaches(storage: Storage): void {
-  Object.keys(storage)
-    .filter(key => key.startsWith(PREFIX))
-    .forEach(key => {
-      storage.removeItem(key)
-    })
+/** Forgets the room list of an account: at its sign-out. */
+export function clearRoomListCache(
+  storage: Pick<Storage, 'removeItem'>,
+  accountKey: string
+): void {
+  storage.removeItem(PREFIX + accountKey)
 }
