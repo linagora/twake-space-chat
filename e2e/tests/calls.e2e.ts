@@ -265,9 +265,8 @@ describe('calls', { serial: true }, () => {
           .toBe(true)
         // The others are never flipped (D309: only the own camera is)
         await expect(
-          browser
-            .locator('[data-testid="call-tile"]', { hasText: 'bob' })
-            .locator('video')
+          // One selector: the runner has no chained locator
+          browser.locator('[data-testid="call-tile"]:has-text("bob") video')
         ).toHaveAttribute('data-mirrored', 'false')
         await expect
           .poll(() => soundFlows(browser), { timeout: 30_000 })
