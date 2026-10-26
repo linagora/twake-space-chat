@@ -74,7 +74,7 @@ test('a user deletes a chat for themselves: it leaves the list and its history, 
     screen.getByRole('dialog', { name: 'Delete this chat?' })
   ).toContainText('You stay a member')
   await screen.getByTestId('confirm').click()
-  // A notice with Undo, no timer (Dxxx)
+  // A notice with Undo, no timer (D374)
   await expect(screen.getByTestId('chat-deleted-notice')).toContainText(
     'Chat deleted'
   )
@@ -103,7 +103,7 @@ test('a user deletes a chat for themselves: it leaves the list and its history, 
   )
 })
 
-test('Undo on the Chat deleted notice brings the chat and its history back (Dxxx)', async fixtures => {
+test('Undo on the Chat deleted notice brings the chat and its history back (D374)', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   const name = `Undo ${stamp}`

@@ -6590,7 +6590,7 @@ raised the text out of its centre while the code was on). The code card has
 - Inside Twake Space, the frame shows the account of the configured
   homeserver alone (D39).
 
-## Dxxx. Error notices stay until closed; Delete chat explains itself and can be undone (decided by Clément, 2026-10-26; QA audit A10Y-7, UX-3; updates D186)
+## D374. Error notices stay until closed; Delete chat explains itself and can be undone (decided by Clément, 2026-10-26; QA audit A10Y-7, UX-3; updates D186)
 
 - A snackbar that shows an error, or carries a button, never hides on a
   timer (WCAG 2.2.1): the failure of leaving or deleting from a row, of the
