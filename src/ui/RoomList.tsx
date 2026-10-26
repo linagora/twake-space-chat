@@ -20,7 +20,6 @@ import {
   List,
   ListSkeleton,
   Menu,
-  Snackbar,
   Typography
 } from '@linagora/twake-mui'
 
@@ -46,6 +45,7 @@ import { FilterChips } from '@/ds/FilterChips/FilterChips'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { MenuAction } from '@/ds/MenuAction/MenuAction'
+import { PaneSnackbar } from '@/ds/PaneSnackbar/PaneSnackbar'
 import {
   RoomRow,
   roomAvatarSize,
@@ -972,7 +972,7 @@ export function RoomList(): ReactElement {
           setIsFolderDeleted(true)
         }}
       />
-      <Snackbar
+      <PaneSnackbar
         open={isFolderCreated}
         autoHideDuration={4000}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
@@ -981,7 +981,7 @@ export function RoomList(): ReactElement {
           setIsFolderCreated(false)
         }}
       />
-      <Snackbar
+      <PaneSnackbar
         open={isFolderDeleted}
         autoHideDuration={4000}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}

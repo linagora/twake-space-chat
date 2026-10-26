@@ -18,7 +18,6 @@ import {
   ListItemText,
   Menu,
   MenuItem,
-  Snackbar,
   Typography
 } from '@linagora/twake-mui'
 
@@ -29,6 +28,7 @@ import { HeroPhoto, PhotoButton } from '@/ds/HeroPhoto/HeroPhoto'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { BotBadge } from '@/ds/MessageBubble/MessageBubble'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
+import { PaneSnackbar } from '@/ds/PaneSnackbar/PaneSnackbar'
 import { PanelAction } from '@/ds/PanelCard/PanelCard'
 import { HeroName, PanelHero } from '@/ds/PanelHero/PanelHero'
 import { PanelTile, PanelTiles } from '@/ds/PanelTile/PanelTile'
@@ -535,7 +535,7 @@ export function ProfilePanel({
           />
         </>
       ) : null}
-      <Snackbar
+      <PaneSnackbar
         open={isContactAdded}
         autoHideDuration={4000}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}

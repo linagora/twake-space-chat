@@ -8,8 +8,7 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  DialogContentText,
-  Snackbar
+  DialogContentText
 } from '@linagora/twake-mui'
 
 import { isEmbedded } from '@/app/embedSignIn'
@@ -23,6 +22,7 @@ import {
   type ComposerSuggestion
 } from '@/ds/Composer/Composer'
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { PaneSnackbar } from '@/ds/PaneSnackbar/PaneSnackbar'
 
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -485,7 +485,7 @@ export function useMessageActions(
           }}
           onDone={setNotice}
         />
-        <Snackbar
+        <PaneSnackbar
           open={notice !== null}
           message={notice}
           // Closed at will: it may hold an error or a link to copy by hand

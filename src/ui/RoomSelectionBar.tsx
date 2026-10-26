@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 
 import { Cross, Icon } from '@linagora/twake-icons'
-import { Alert, Button, Snackbar } from '@linagora/twake-mui'
+import { Alert, Button } from '@linagora/twake-mui'
 
 import { type Result } from '@/domain/result'
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { PaneSnackbar } from '@/ds/PaneSnackbar/PaneSnackbar'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { ConfirmDialog } from './ConfirmDialog'
@@ -162,7 +163,7 @@ export function RoomSelectionBar({
           run('leave', id => app.rooms.leaveRoom(id, 'pointer'))
         }}
       />
-      <Snackbar
+      <PaneSnackbar
         open={failure !== null}
         // An error stays until closed (WCAG 2.2.1)
         onClose={() => {
@@ -177,7 +178,7 @@ export function RoomSelectionBar({
         >
           {t('chat.actionFailed', { reason: describeError(t, failure) })}
         </Alert>
-      </Snackbar>
+      </PaneSnackbar>
     </>
   )
 }
