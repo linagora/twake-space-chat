@@ -466,7 +466,13 @@
     "publicGroupHelp": "Alle auf diesem Server können die Gruppe finden und beitreten.",
     "publicShort": "Öffentlich",
     "selectedCount": "Ausgewählte Nutzer: %{count}",
-    "deselectAll": "Alle abwählen"
+    "deselectAll": "Alle abwählen",
+    "desc": {
+      "group": "Alle Mitglieder können schreiben.",
+      "feed": "Nur Sie und die Moderatoren veröffentlichen.",
+      "space": "Bringt Personen und mehrere Kanäle zusammen.",
+      "page": "Beiträge für Follower, mit optionaler öffentlicher Webseite."
+    }
   },
   "people": {
     "none": "Niemand gefunden"
@@ -1305,5 +1311,16 @@
       "generic": "Die Anmeldung ist fehlgeschlagen. Versuchen Sie es erneut.",
       "insecure_homeserver": "Dieser Server ist nicht über HTTPS erreichbar: das Passwort ginge im Klartext."
     }
+  },
+  "help": {
+    "shortcuts": "Tastenkürzel",
+    "search": "Unterhaltungen und Nachrichten durchsuchen",
+    "regionNext": "Zum nächsten Bereich des Bildschirms wechseln",
+    "regionPrevious": "Zum vorherigen Bereich wechseln",
+    "send": "Nachricht senden",
+    "newline": "Neue Zeile in der Nachricht",
+    "editLast": "Letzte Nachricht bearbeiten (leeres Nachrichtenfeld)",
+    "escape": "Fenster schließen oder Auswahl beenden",
+    "modKey": "Strg oder ⌘"
   }
 }

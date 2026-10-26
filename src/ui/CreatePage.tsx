@@ -107,7 +107,10 @@ export function CreatePage(): ReactElement {
                   <TintedIcon>
                     <Icon icon={icon} size={18} />
                   </TintedIcon>
-                  <ListItemText primary={t(`create.new.${kind}`)} />
+                  <ListItemText
+                    primary={t(`create.new.${kind}`)}
+                    secondary={t(`create.desc.${kind}`)}
+                  />
                 </ListItemButton>
               </ListItem>
             ))}

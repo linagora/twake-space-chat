@@ -466,7 +466,13 @@
     "publicGroupHelp": "Chiunque su questo server può trovare il gruppo e unirsi.",
     "publicShort": "Pubblico",
     "selectedCount": "Utenti selezionati: %{count}",
-    "deselectAll": "Deseleziona tutto"
+    "deselectAll": "Deseleziona tutto",
+    "desc": {
+      "group": "Tutti i membri possono scrivere.",
+      "feed": "Solo tu e i moderatori pubblicate.",
+      "space": "Riunisce persone e più canali.",
+      "page": "Post per i follower, con una pagina web pubblica facoltativa."
+    }
   },
   "people": {
     "none": "Nessuno trovato"
@@ -1305,5 +1311,16 @@
       "generic": "L'accesso non è riuscito. Riprova.",
       "insecure_homeserver": "Questo server non è raggiunto via HTTPS: la password viaggerebbe in chiaro."
     }
+  },
+  "help": {
+    "shortcuts": "Scorciatoie da tastiera",
+    "search": "Cerca conversazioni e messaggi",
+    "regionNext": "Vai all'area successiva dello schermo",
+    "regionPrevious": "Vai all'area precedente",
+    "send": "Invia il messaggio",
+    "newline": "Nuova riga nel messaggio",
+    "editLast": "Modifica il tuo ultimo messaggio (casella messaggio vuota)",
+    "escape": "Chiudi una finestra o esci dalla selezione",
+    "modKey": "Ctrl o ⌘"
   }
 }

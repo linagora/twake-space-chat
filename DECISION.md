@@ -6589,3 +6589,17 @@ raised the text out of its centre while the code was on). The code card has
   thief of one gives the other back.
 - Inside Twake Space, the frame shows the account of the configured
   homeserver alone (D39).
+
+## Dxxx. Create describes each kind; Help opens a menu (decided by Clément, 2026-10-26; QA audit UX-4, UX-5)
+
+- Each entry of the Create page (D187) has a line under its title: a group
+  chat (everyone in it writes), a feed (only the creator and the moderators
+  post, D109), a Space (people and several channels), a broadcast (posts for
+  followers, with an optional public web page, D90, D178).
+- The Help button of the local app bar opens a menu: « Keyboard shortcuts »
+  (a dialog listing only the keys the app handles: Ctrl or ⌘ K, F6 and
+  Shift F6, Enter, Shift Enter, ↑ in an empty composer, Esc), « Contact
+  support » (the direct room of `support_contact`, D12; disabled without one)
+  and « About » (name and version). The quick search holds a button to the
+  shortcuts. The bar of the Twake platform (D64) is untouched.
+  Events `help_menu_opened` and `shortcuts_opened`.
