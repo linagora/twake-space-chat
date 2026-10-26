@@ -37,7 +37,7 @@ describe('AssistantOnboarding', () => {
           userId: '@alice:localhost'
         }}
       >
-        <AssistantOnboarding roomId={ROOM} onClick={() => undefined} />
+        <AssistantOnboarding roomId={ROOM} />
       </ChatAppProvider>
     )
 

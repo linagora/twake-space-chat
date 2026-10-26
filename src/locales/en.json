@@ -1183,6 +1183,8 @@
     "congratsMembers": "Up to 200,000 members",
     "congratsHistory": "Persistent chat history",
     "congratsEncrypted": "End-to-end encrypted messages",
+    "congratsEncrypt": "Encrypt this chat",
+    "congratsClear": "This conversation is not encrypted.",
     "congratsAdmins": "Admins with different rights",
     "deleted": "Chat deleted",
     "undoDelete": "Undo"

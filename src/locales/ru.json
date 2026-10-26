@@ -1183,6 +1183,8 @@
     "congratsMembers": "До 200 000 участников",
     "congratsHistory": "Сохраняемая история чата",
     "congratsEncrypted": "Сквозное шифрование сообщений",
+    "congratsEncrypt": "Зашифровать этот чат",
+    "congratsClear": "Этот разговор не зашифрован.",
     "congratsAdmins": "Администраторы с разными правами",
     "deleted": "Чат удалён",
     "undoDelete": "Отменить"

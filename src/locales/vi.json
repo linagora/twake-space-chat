@@ -1183,6 +1183,8 @@
     "congratsMembers": "Lên đến 200.000 thành viên",
     "congratsHistory": "Lịch sử trò chuyện được lưu giữ",
     "congratsEncrypted": "Tin nhắn mã hóa đầu cuối",
+    "congratsEncrypt": "Mã hóa cuộc trò chuyện này",
+    "congratsClear": "Cuộc trò chuyện này không được mã hóa.",
     "congratsAdmins": "Quản trị viên với các quyền khác nhau",
     "deleted": "Đã xóa cuộc trò chuyện",
     "undoDelete": "Hoàn tác"

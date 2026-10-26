@@ -7001,3 +7001,9 @@ Fixes of the engineering review of the multi-account audit
   browser still owns the workplace (as before D373), since the real identity
   provider may name its users differently. With several accounts the names
   must match.
+
+## D397. A new direct chat says whether it is encrypted and offers to encrypt it; the empty card is no button (asked by Clément, 2026-10-26; updates D203, D299, D208)
+
+- Clément: a click on a person opens the direct chat at once, with nothing saying whether it is encrypted. Three places were weighed: a choice before the room is made (a step on every click on a person, from six places: Contacts, Create, profile, room list), a band (it stays after the first message, beside the notice bar) and the empty card. The empty card wins: it shows only while the chat has no message, which is when the choice matters.
+- The card of an empty direct chat in the clear says « This conversation is not encrypted. » and, for whoever may send `m.room.encryption` (same rule as D299), shows « Encrypt this chat » with the helper text of the switch of the info (for good; the assistant stops reading). A press encrypts at once; the card then ticks « End-to-end encrypted messages ». The switch of the info stays (D299); the chat still starts in the clear (D203).
+- The empty card is never a button: a press on it no longer puts the caret in the composer, just below it. Only its own buttons react (Broadcast, assistant, encryption).
