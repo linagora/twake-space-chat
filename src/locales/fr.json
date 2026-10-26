@@ -173,6 +173,7 @@
     "sendingFile": "Envoi du fichier…",
     "tooLarge": "%{name} dépasse la taille acceptée par le serveur.",
     "newMessages": "Nouveaux messages",
+    "downloadFile": "Télécharger",
     "copyMessage": "Copier le message",
     "messageCopied": "Message copié",
     "copyLink": "Copier le lien",

@@ -6731,3 +6731,12 @@ homeserver. On va ouvrir »).
   which only Twake Space may frame. The bar of the platform is in Chat
   (D64), so no other page needs to be framed (Quentin, same day).
 - The message of D381 stays for a deployment that narrows the policy.
+
+## Dxxx. « Download » in the message menu; the selection bar mutes or unmutes (Notion feedback 2026-10-23, 2026-10-26; follows D234)
+
+- A message with a file or media shows « Download » in the first section of its
+  « … » menu, after Forward (`message-download`, the same menu in a thread).
+  It saves the file as the viewer and the file chip do.
+- The multi-select bar of the room list says « Unmute » (level `all`, as the
+  menu of a row) when every ticked room is muted, « Mute » (level `none`)
+  otherwise.

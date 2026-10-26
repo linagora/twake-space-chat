@@ -29,6 +29,7 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { MessageDialogs, type MessageDialog } from './MessageDialogs'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
+import { downloadAttachment } from './downloadAttachment'
 import { readDraft, saveDraft } from './drafts'
 import { neighbourOfMessage } from './focusMessage'
 import { pickedMentions } from './pickedMentions'
@@ -44,6 +45,8 @@ export interface MessageActions {
   /** Absent for a message without text. */
   onCopy?: () => void
   onCopyLink: () => void
+  /** Only for a message with a file or media. */
+  onDownload?: () => void
   onReact: (key: string) => void
   /** A message of the user that failed to go out. */
   onRetry: () => void
@@ -245,6 +248,18 @@ export function useMessageActions(
         onCopyLink: () => {
           void copyLink(message.id)
         },
+        onDownload: message.attachment
+          ? () => {
+              if (message.attachment) {
+                void downloadAttachment(
+                  app,
+                  roomId,
+                  message.id,
+                  message.attachment
+                )
+              }
+            }
+          : undefined,
         onSelect: isSelectable(message)
           ? () => {
               setSelected(new Set([message.id]))

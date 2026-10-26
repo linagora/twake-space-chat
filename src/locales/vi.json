@@ -173,6 +173,7 @@
     "sendingFile": "Đang gửi tệp…",
     "tooLarge": "%{name} vượt quá kích thước máy chủ chấp nhận.",
     "newMessages": "Tin nhắn mới",
+    "downloadFile": "Tải xuống",
     "copyMessage": "Sao chép tin nhắn",
     "messageCopied": "Đã sao chép tin nhắn",
     "copyLink": "Sao chép liên kết",

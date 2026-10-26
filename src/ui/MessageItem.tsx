@@ -234,6 +234,12 @@ export function MessageToolbarFor({
         actions.pin?.onToggle
       ),
       ...item(t('chat.forward'), Share, 'message-forward', actions.onForward),
+      ...item(
+        t('chat.downloadFile'),
+        Download,
+        'message-download',
+        actions.onDownload
+      ),
       ...item(t('chat.select'), CheckCircle, 'message-select', actions.onSelect)
     ],
     [
