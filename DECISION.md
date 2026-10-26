@@ -6675,3 +6675,12 @@ them from the state events of the main timeline already loaded, and
   history hidden by Delete chat (D186) hides them too. Threads show messages
   only.
 - Names, not « you »: the same sentence reads right in every language.
+
+## Dxxx. An unsent text comes back as the draft after a reload (decided by Clément, 2026-10-26; issue #685)
+
+- A message left « Not sent » lives only in the memory of the client: a reload
+  loses it. When the page is left, the text of the failed messages of the open
+  room is put in the draft of that room (D16, tab storage), unless the user
+  already wrote another draft there.
+- It is never sent again by itself: the user sends or drops the draft.
+- Only text: a failed upload is not kept.
