@@ -6623,3 +6623,16 @@ raised the text out of its centre while the code was on). The code card has
 ## D376. People you talk to in every picker, directory search in Contacts (decided by Clément, 2026-10-26; QA audit UX-2, A10Y-8, A10Y-3)
 
 Wherever people are picked (Create page, « Add people » of a new group, « Add members »), a section « People you talk to » is shown before any search: the other person of each direct room, most recent first, never a bot or the assistant (`BOT_ID_PATTERN`), nor someone who left. The Contacts tab searches the address book and then the directory, as the Create page does (`useContactChoices`; from 2 letters, D147; without ToM the address book alone). In the people picker, the cross of a picked person is announced « Remove <name> », and picking or removing a person returns the focus to the search field.
+
+## D377. Adding an account names a server the installation does not allow (decided by Claude for Clément, 2026-10-26; follows D373 and D210)
+
+- The policy of the page (D210) lets it reach only the servers of its
+  deployment. A blocked request fails like a server that does not answer,
+  so adding `@someone:matrix.org` read « No Matrix server answers at this
+  address ».
+- Discovery now watches the violation reports of the page while it runs
+  (`app/cspBlocked.ts`) and then says « This installation of Twake Chat does
+  not allow this server ». Chromium reports a violation about 20 ms after
+  the fetch failed: on a failure, the check waits 250 ms for it.
+- The policy itself is unchanged. Whether it should let the page reach any
+  homeserver, as Element Web does, is a question put to Quentin, still open.
