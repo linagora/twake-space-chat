@@ -154,6 +154,7 @@
     "editing": "Editing your message",
     "edited": "(edited)",
     "quoteUnavailable": "Message not loaded",
+    "quotedMessage": "In reply to %{name}: %{text}",
     "deleteTitle": "Delete this message?",
     "deleteText": "It will be removed for everyone in the conversation.",
     "actionFailed": "The action failed. %{reason}",
