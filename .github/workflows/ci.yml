@@ -53,6 +53,9 @@ jobs:
           images: |
             ghcr.io/${{ github.repository_owner }}/twake-space-chat
             ${{ secrets.HARBOR_REGISTRY }}/${{ secrets.HARBOR_PROJECT }}/twake-space-chat
+          # latest follows main only: a tag of an older commit (a release
+          # for ng) must not take the dev instances back
+          flavor: latest=false
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
             type=semver,pattern={{version}}

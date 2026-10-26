@@ -7001,3 +7001,12 @@ Fixes of the engineering review of the multi-account audit
   browser still owns the workplace (as before D373), since the real identity
   provider may name its users differently. With several accounts the names
   must match.
+
+## Dxxx. A release tag never moves `latest` (decided by Claude for Clément, 2026-10-26)
+
+`docker/metadata-action` adds `latest` to every semver tag by default. On
+2026-10-26 the tag `v0.1.3`, on a commit older than main, pushed `latest`
+after main had: the dev instances, which run `latest`, restarted on code
+without D395. `flavor: latest=false` in `.github/workflows/ci.yml`: `latest`
+is the head of main alone; a release keeps its own `X.Y.Z` tag.
+
