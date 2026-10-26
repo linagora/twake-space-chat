@@ -228,6 +228,8 @@ export function useTimelineHistory({
     const onKey = (event: KeyboardEvent): void => {
       if (SCROLL_KEYS.has(event.key)) atTop()
     }
+    // Nothing to scroll: the first page does not fill the timeline
+    if (element.scrollHeight <= element.clientHeight) loadOlder.mutate()
     element.addEventListener('wheel', atTop, { passive: true })
     element.addEventListener('touchmove', atTop, { passive: true })
     window.addEventListener('keydown', onKey)
