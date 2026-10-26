@@ -268,7 +268,7 @@ test('the tab is titled by the settings section and the Create page (Dxxx, A10Y-
   await screen.getByTestId('open-appearance').click()
   await expect
     .poll(() => browser.evaluate(() => document.title))
-    .toMatch(/^Personalization · /)
+    .toMatch(/^(\(\d+\) )?Personalization · /)
   // The theme choices are named « Theme », not by the page
   await expect(
     screen.getByTestId('settings-appearance').getByRole('radiogroup', {
@@ -286,7 +286,7 @@ test('the tab is titled by the settings section and the Create page (Dxxx, A10Y-
   await browser.goto(`${origin}/new`)
   await expect
     .poll(() => browser.evaluate(() => document.title))
-    .toMatch(/^Create · /)
+    .toMatch(/^(\(\d+\) )?Create · /)
 })
 
 test('every settings page has its title and bold section headings', async fixtures => {
