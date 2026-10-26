@@ -6704,7 +6704,7 @@ them from the state events of the main timeline already loaded, and
   on a phone too.
 - The capital of D209 is set on names only (class `capitalised-name`, from
   `ds/capitalisedName`): never on a Matrix id, a file name or an e-mail.
-## Dxxx. Twake Space creates a conversation and reads the favourite spaces (decided, 2026-10-26; completes D39 and D66)
+## D384. Twake Space creates a conversation and reads the favourite spaces (decided, 2026-10-26; completes D39 and D66)
 
 - `/embed/rooms/<space>?create=<kind>` shows the Create page of that kind in
   place, with the space as parent, as `?call=start` opens the call screen.
