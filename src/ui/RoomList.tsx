@@ -889,6 +889,10 @@ export function RoomList(): ReactElement {
         }}
       />
       <FilterChips
+        scrollLabels={{
+          more: t('common.moreFilters'),
+          back: t('common.previousFilters')
+        }}
         label={t('rooms.views')}
         data-testid="room-view"
         options={[
@@ -1084,8 +1088,18 @@ export function RoomList(): ReactElement {
             </Fragment>
           )
         })}
-        {/* Said when a filter or a search leaves nothing (WCAG 4.1.3) */}
-        <LiveStatus text={!isSyncing && isEmpty ? emptyText : ''} />
+        {/* Said when a filter or a search leaves nothing, and the count of a search (WCAG 4.1.3) */}
+        <LiveStatus
+          text={
+            isSyncing
+              ? ''
+              : isEmpty
+                ? emptyText
+                : needle !== ''
+                  ? t('rooms.found', { smart_count: visible.length })
+                  : ''
+          }
+        />
         {!isSyncing && isEmpty ? (
           <Stack padding={2}>
             <Typography variant="body2" color="text.secondary">

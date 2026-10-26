@@ -10,7 +10,9 @@
     "close": "Close",
     "send": "Send",
     "you": "You",
-    "back": "Back"
+    "back": "Back",
+    "moreFilters": "More filters",
+    "previousFilters": "Previous filters"
   },
   "login": {
     "title": "Welcome to Twake Chat",
@@ -88,6 +90,7 @@
     "viewBroadcasts": "Broadcast",
     "emptyView": "Nothing here.",
     "emptySearch": "No conversation found.",
+    "found": "%{smart_count} conversation found |||| %{smart_count} conversations found",
     "draft": "Draft: %{text}",
     "orderChoice": {
       "sections": "Group by kind, under titles",
@@ -708,6 +711,7 @@
       "saved": "Nothing saved yet."
     },
     "noMatch": "Nothing matches.",
+    "found": "%{smart_count} item shown |||| %{smart_count} items shown",
     "action": {
       "mention": "mentioned you",
       "reaction": "reacted %{emoji} to your message",
@@ -841,7 +845,7 @@
     "joinTitle": "Join the call",
     "followsChoice": "The call stays as whoever started it chose: encrypted or not.",
     "encryptedHint": "Encrypting the call turns off transcription, captions and recording: only the people of the call see and hear it.",
-    "encrypt": "Encrypt the call",
+    "encrypt": "Start encrypted",
     "ongoing": "A call is going on, %{smart_count} person in it |||| A call is going on, %{smart_count} people in it",
     "controls": "Call controls"
   },
@@ -1020,6 +1024,7 @@
     "search": "Search a contact",
     "none": "No contacts yet.",
     "noMatch": "No contact matches.",
+    "found": "%{smart_count} person found |||| %{smart_count} people found",
     "pick": "Pick a contact to write to them.",
     "invite": "Invite %{contact}",
     "invited": "Invitation sent.",

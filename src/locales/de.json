@@ -10,7 +10,9 @@
     "close": "Schließen",
     "send": "Senden",
     "you": "Sie",
-    "back": "Zurück"
+    "back": "Zurück",
+    "moreFilters": "Weitere Filter",
+    "previousFilters": "Vorherige Filter"
   },
   "login": {
     "title": "Willkommen bei Twake Chat",
@@ -88,6 +90,7 @@
     "viewBroadcasts": "Broadcast",
     "emptyView": "Hier ist nichts.",
     "emptySearch": "Keine Unterhaltung gefunden.",
+    "found": "%{smart_count} Unterhaltung gefunden |||| %{smart_count} Unterhaltungen gefunden",
     "draft": "Entwurf: %{text}",
     "orderChoice": {
       "sections": "Nach Art gruppieren, mit Überschriften",
@@ -708,6 +711,7 @@
       "saved": "Noch nichts gespeichert."
     },
     "noMatch": "Keine Treffer.",
+    "found": "%{smart_count} Eintrag angezeigt |||| %{smart_count} Einträge angezeigt",
     "action": {
       "mention": "hat dich erwähnt",
       "reaction": "hat mit %{emoji} auf deine Nachricht reagiert",
@@ -841,7 +845,7 @@
     "joinTitle": "Dem Anruf beitreten",
     "followsChoice": "Der Anruf bleibt so, wie die Person ihn gestartet hat: verschlüsselt oder nicht.",
     "encryptedHint": "Die Verschlüsselung schaltet Transkription, Untertitel und Aufnahme ab: Nur die Personen im Anruf sehen und hören ihn.",
-    "encrypt": "Anruf verschlüsseln",
+    "encrypt": "Verschlüsselt starten",
     "ongoing": "Ein Anruf läuft, %{smart_count} Person |||| Ein Anruf läuft, %{smart_count} Personen",
     "controls": "Anrufsteuerung"
   },
@@ -1020,6 +1024,7 @@
     "search": "Kontakt suchen",
     "none": "Noch keine Kontakte.",
     "noMatch": "Kein Kontakt passt.",
+    "found": "%{smart_count} Person gefunden |||| %{smart_count} Personen gefunden",
     "pick": "Wählen Sie einen Kontakt, um ihm zu schreiben.",
     "invite": "%{contact} einladen",
     "invited": "Einladung gesendet.",
