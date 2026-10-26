@@ -187,6 +187,61 @@ describe('readMessages', () => {
     ])
   })
 
+  it('shows no reaction on a deleted message, and a reply to it quotes it as deleted', async () => {
+    const room = makeRoom()
+    await room.addLiveEvents(
+      [
+        new MatrixEvent({
+          event_id: '$gone',
+          room_id: ROOM_ID,
+          sender: PIERRE,
+          type: EventType.RoomMessage,
+          origin_server_ts: 1,
+          content: {},
+          unsigned: {
+            redacted_because: { type: 'm.room.redaction', sender: PIERRE }
+          }
+        }),
+        new MatrixEvent({
+          event_id: '$r',
+          room_id: ROOM_ID,
+          sender: ME,
+          type: EventType.Reaction,
+          origin_server_ts: 2,
+          content: {
+            'm.relates_to': {
+              rel_type: 'm.annotation',
+              event_id: '$gone',
+              key: '👍'
+            }
+          }
+        }),
+        new MatrixEvent({
+          event_id: '$a',
+          room_id: ROOM_ID,
+          sender: ME,
+          type: EventType.RoomMessage,
+          origin_server_ts: 3,
+          content: {
+            msgtype: 'm.text',
+            body: 'yes',
+            'm.relates_to': { 'm.in_reply_to': { event_id: '$gone' } }
+          }
+        })
+      ],
+      { addToState: false }
+    )
+
+    const [gone, answer] = readMessages(room, ME)
+
+    expect(gone?.reactions).toEqual([])
+    expect(answer?.replyTo).toMatchObject({
+      messageId: '$gone',
+      text: '',
+      isDeleted: true
+    })
+  })
+
   it('shows no thread card on a message that starts no thread', async () => {
     const room = makeRoom()
     await room.addLiveEvents([makeEvent('$1', PIERRE, 'hello')], {

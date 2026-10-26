@@ -1,4 +1,8 @@
-import { firstPreviewLine, parseInlineMarkdown } from './parseInlineMarkdown'
+import {
+  firstPreviewLine,
+  parseInlineMarkdown,
+  toPlainText
+} from '@/ds/InlineMarkdown/parseInlineMarkdown'
 
 describe('parseInlineMarkdown', () => {
   it('reads the marks of a bot command list', () => {
@@ -44,5 +48,11 @@ describe('firstPreviewLine', () => {
     expect(firstPreviewLine('```\nalpha\nbeta\n```')).toBe('alpha')
     expect(firstPreviewLine('```js\nlet a\n```')).toBe('let a')
     expect(firstPreviewLine('hello\nworld')).toBe('hello')
+  })
+})
+
+describe('toPlainText', () => {
+  it('takes the signs off, keeps the lines', () => {
+    expect(toPlainText('**_bolditalic_**\nsecond')).toBe('bolditalic\nsecond')
   })
 })

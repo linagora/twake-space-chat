@@ -24,6 +24,11 @@ describe('matchMembers', () => {
     expect(matchMembers(MEMBERS, 'MARTIN', '@me:t')[0]?.userId).toBe('@zoe:t')
   })
 
+  it('finds a member by a Matrix id typed whole, with or without « @ »', () => {
+    expect(matchMembers(MEMBERS, '@zoe:t', '@me:t')[0]?.userId).toBe('@zoe:t')
+    expect(matchMembers(MEMBERS, 'zoe:t', '@me:t')[0]?.userId).toBe('@zoe:t')
+  })
+
   it('never offers the user themselves, and offers everyone else for « @ »', () => {
     expect(matchMembers(MEMBERS, '', '@me:t')).toHaveLength(3)
     expect(matchMembers(MEMBERS, 'clem', '@me:t')).toEqual([])

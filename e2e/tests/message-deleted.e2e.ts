@@ -1,0 +1,71 @@
+// Small message fixes (#691, #692, #693, #699): the « @ » list takes a whole
+// Matrix id, a deleted message keeps no reaction and is quoted as deleted,
+// a thread with a formatted root is titled in plain text.
+import { afterEach, test } from '@e2e-dev/web'
+import { expect } from 'e2e'
+
+import { expectNoAxeViolations } from './a11y'
+import { openRoom, signIn } from './flows'
+import { bobDeletes, bobReacts, bobReplies, bobSays, createRoom } from './rooms'
+
+afterEach(async ({ browser }) => {
+  await expectNoAxeViolations(browser)
+})
+
+test('the « @ » list finds a person by a whole Matrix id', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Mention id ${stamp}`, 'Who checks the release?')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Mention id ${stamp}`)
+
+  await screen.getByTestId('composer-input').fill('@bob:loc')
+  await expect(screen.getByTestId('mention-suggestion')).toContainText('bob')
+})
+
+test('a deleted message keeps no reaction, and a reply to it quotes « Message deleted »', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Deleted ${stamp}`
+  const roomId = await createRoom(name, `Anchor ${stamp}`)
+  const eventId = await bobSays(roomId, `Soon gone ${stamp}`)
+  await bobReacts(roomId, eventId, '👍')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const message = screen
+    .getByTestId('message')
+    .filter({ hasText: `Soon gone ${stamp}` })
+  await expect(message.getByTestId('reaction')).toContainText('👍', {
+    timeout: 30_000
+  })
+
+  await bobDeletes(roomId, eventId)
+  await bobReplies(roomId, eventId, `Late answer ${stamp}`)
+  const answer = screen
+    .getByTestId('message')
+    .filter({ hasText: `Late answer ${stamp}` })
+  await expect(answer.getByTestId('message-quote')).toContainText(
+    'Message deleted',
+    { timeout: 30_000 }
+  )
+  await expect(screen.getByTestId('reaction')).toHaveCount(0)
+})
+
+test('a thread whose root is formatted is titled in plain text', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Plain title ${stamp}`
+  await createRoom(name, '**bold**', [`Reply ${stamp}`])
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await screen
+    .getByTestId('timeline')
+    .first()
+    .getByTestId('thread-card')
+    .click({ timeout: 30_000 })
+  const threadWindow = screen.getByRole('dialog', { name: 'Thread' })
+  await expect(threadWindow.getByTestId('pane-subtitle')).toHaveText('bold', {
+    timeout: 30_000
+  })
+})

@@ -143,6 +143,7 @@ function readQuote(event: MatrixEvent, room: Room): Message['replyTo'] {
   const senderId = quoted.getSender()
   return {
     messageId,
+    ...(quoted.isRedacted() ? { isDeleted: true } : {}),
     ...(senderId ? { senderId } : {}),
     senderName:
       quoted.sender?.name ?? (senderId ? displayNameOf(room, senderId) : null),
@@ -159,6 +160,7 @@ function readReactions(
   userId: string,
   isIgnored: (userId: string) => boolean
 ): Reaction[] {
+  if (event.isRedacted()) return []
   const annotations = room.relations
     .getChildEventsForEvent(
       event.getId() ?? '',
