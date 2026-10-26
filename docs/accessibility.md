@@ -37,7 +37,7 @@ audit by an independent auditor gives the compliance rate the law asks for.
   skips the room list to the messages (WCAG 2.4.1).
 - The conversation is one tab stop; the arrows, Home and End move from
   message to message; the actions of a message are one stop, arrows inside.
-- Opening a view moves the focus to its title; the tab title names the view.
+- Opening a view moves the focus to its title; the tab title names the view (a room, Activity, a section of the settings, Create).
   A conversation opened with a mouse puts it in its message field instead,
   as Slack does; opened with the keyboard, or on a touch screen, it stays on
   the title.
@@ -84,3 +84,7 @@ audit by an independent auditor gives the compliance rate the law asks for.
 Report a barrier to the Twake team (address to give with the deployment).
 The service then answers within the time the law sets, or the user may go to
 the Défenseur des droits.
+- A save button is never disabled for a missing field: it stays enabled, says
+  what is missing under the field (`helperText`, « Give it a name. ») and
+  focuses it (edit page of a room, Create form). The name of a person has
+  `autoComplete="name"`; a radio group is named by its own label, not by the page.
