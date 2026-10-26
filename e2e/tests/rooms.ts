@@ -1642,3 +1642,49 @@ export async function secondAccountWithRoom(name: string): Promise<{
     friendSays: text => send(friend, roomId, text)
   }
 }
+
+/** Bob corrects his message, as Matrix clients do (`m.replace`). */
+export async function bobEdits(
+  roomId: string,
+  eventId: string,
+  text: string
+): Promise<string> {
+  return bobSends(roomId, 'm.room.message', {
+    msgtype: 'm.text',
+    body: `* ${text}`,
+    'm.new_content': { msgtype: 'm.text', body: text },
+    'm.relates_to': { rel_type: 'm.replace', event_id: eventId }
+  })
+}
+
+/**
+ * How many room keys of the room the key backup of alice holds: what a new
+ * device of hers downloads to read the history.
+ */
+export async function aliceBackedUpSessions(roomId: string): Promise<number> {
+  const alice = await login('alice')
+  const version = await call(
+    'GET',
+    '/_matrix/client/v3/room_keys/version',
+    alice
+  ).catch(() => null)
+  if (!version) return 0
+  const keys = (await call(
+    'GET',
+    `/_matrix/client/v3/room_keys/keys/${encodeURIComponent(roomId)}?version=${String(version.version)}`,
+    alice
+  )) as { sessions?: Record<string, unknown> }
+  return Object.keys(keys.sessions ?? {}).length
+}
+
+/** Bob's device has published its keys: the others can share theirs with it. */
+export async function bobDeviceHasKeys(deviceId: string): Promise<boolean> {
+  const alice = await login('alice')
+  const { device_keys: keys } = (await call(
+    'POST',
+    '/_matrix/client/v3/keys/query',
+    alice,
+    { device_keys: { '@bob:localhost': [] } }
+  )) as { device_keys: Record<string, Record<string, unknown>> }
+  return keys['@bob:localhost']?.[deviceId] !== undefined
+}
