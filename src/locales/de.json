@@ -1323,7 +1323,8 @@
       "M_USER_DEACTIVATED": "Dieses Konto ist deaktiviert.",
       "rate_limited": "Zu viele Versuche. Versuchen Sie es gleich noch einmal.",
       "generic": "Die Anmeldung ist fehlgeschlagen. Versuchen Sie es erneut.",
-      "insecure_homeserver": "Dieser Server ist nicht über HTTPS erreichbar: das Passwort ginge im Klartext."
+      "insecure_homeserver": "Dieser Server ist nicht über HTTPS erreichbar: das Passwort ginge im Klartext.",
+      "homeserver_blocked": "Diese Twake-Chat-Installation lässt diesen Server nicht zu."
     }
   },
   "help": {

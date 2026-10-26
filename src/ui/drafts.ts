@@ -82,3 +82,21 @@ export function useDraftsVersion(): number {
     () => version
   )
 }
+
+/**
+ * A reload drops the messages « Not sent » (they live in the memory of the
+ * client, #685): their text goes back to the draft of the room, unless the
+ * user already wrote another.
+ */
+export function keepUnsentAsDraft(
+  roomId: string,
+  messages: readonly { text: string; attachment: unknown; sendStatus: string }[]
+): void {
+  const key = draftKey(roomId)
+  if (readDraft(key).trim() !== '') return
+  const text = messages
+    .filter(m => m.sendStatus === 'failed' && !m.attachment && m.text.trim())
+    .map(m => m.text)
+    .join('\n')
+  if (text) saveDraft(key, text)
+}
