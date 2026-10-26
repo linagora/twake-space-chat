@@ -260,7 +260,7 @@ test('a user finds the help of the deployment in About', async fixtures => {
   )
 })
 
-test('the tab is titled by the settings section and the Create page (Dxxx, A10Y-9, A10Y-11, UX-6)', async fixtures => {
+test('the tab is titled by the settings section and the Create page (D377, A10Y-9, A10Y-11, UX-6)', async fixtures => {
   const { screen, browser } = fixtures
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
