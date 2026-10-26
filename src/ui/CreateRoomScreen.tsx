@@ -108,7 +108,14 @@ function DirectPerson({
   )
 }
 
-export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
+export function CreateRoomView({
+  kind,
+  parentId = null
+}: {
+  kind: CreateKind
+  /** The space the room is made in when the link does not say (`?create=`) */
+  parentId?: string | null
+}): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const navigate = useNavigate()
@@ -128,7 +135,9 @@ export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
   const [topic, setTopic] = useState('')
   // Never public unless the user asks (D42)
   const [isPublic, setIsPublic] = useState(false)
-  const [parent, setParent] = useState(searchParams.get('parent') ?? NO_PARENT)
+  const [parent, setParent] = useState(
+    searchParams.get('parent') ?? parentId ?? NO_PARENT
+  )
   const [person, setPerson] = useState<PickedPerson | null>(null)
   // A Broadcast (D90): who follows it, its address, whether followers react
   const [access, setAccess] = useState<PageAccess>('open')
@@ -146,6 +155,7 @@ export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
   const [hasPeopleStep] = useState(
     kind === 'group' &&
       searchParams.get('parent') === null &&
+      parentId === null &&
       searchParams.get('name') === null
   )
   const [step, setStep] = useState<'people' | 'details'>(
@@ -171,7 +181,10 @@ export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
   const location = useLocation()
   // Back where the user was; to the list when the page opened here
   const goBack = (): void => {
-    if (location.key === 'default') {
+    if (searchParams.has('create')) {
+      // Made from the room route (`?create=`): back to the room itself
+      void navigate(location.pathname, { replace: true })
+    } else if (location.key === 'default') {
       void navigate(createBase(location.pathname) || prefix || '/')
     } else void navigate(-1)
   }
@@ -509,14 +522,21 @@ export function CreateRoomView({ kind }: { kind: CreateKind }): ReactElement {
  * alone.
  */
 export function CreateRoomScreen({
-  labels
+  labels,
+  kind: fixedKind,
+  parentId
 }: {
   labels: { start: string; main: string; end: string }
+  /** Set by the room route (`?create=`), else the one of the path. */
+  kind?: string
+  parentId?: string
 }): ReactElement {
-  const { kind = 'group' } = useParams()
+  const { kind = fixedKind ?? 'group' } = useParams()
   const isInEmbed = isEmbedded(useLocation().pathname)
   const shown = asCreateKind(kind)
-  const view = <CreateRoomView key={shown} kind={shown} />
+  const view = (
+    <CreateRoomView key={shown} kind={shown} parentId={parentId ?? null} />
+  )
   return isInEmbed ? (
     <ChatShell labels={labels} narrowPane="main" main={view} />
   ) : (

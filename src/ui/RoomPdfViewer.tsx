@@ -37,12 +37,13 @@ export function RoomPdfViewer({
       )
       // Typed PDF whatever the sender said: the browser's viewer shows it,
       // whose scripts never reach the page
+      // #toolbar=0: the viewer has its own header and download
       return result.ok
-        ? URL.createObjectURL(
+        ? `${URL.createObjectURL(
             new Blob([new Uint8Array(result.data)], {
               type: 'application/pdf'
             })
-          )
+          )}#toolbar=0`
         : null
     }
   })

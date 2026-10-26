@@ -19,6 +19,7 @@ import { useDense } from '@/ds/Density/Density'
 import { FilterChips } from '@/ds/FilterChips/FilterChips'
 import { HoverActionItem } from '@/ds/HoverActionItem/HoverActionItem'
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { toPlainText } from '@/ds/InlineMarkdown/parseInlineMarkdown'
 import { ListRowButton } from '@/ds/ListRow/ListRow'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { ResolvedMark } from '@/ds/ResolvedMark/ResolvedMark'
@@ -301,7 +302,7 @@ export function ActivityScreen(): ReactElement {
                       time={formatTime(item.at, lang, clock)}
                       room={
                         item.threadTitle
-                          ? `${item.threadTitle} · ${item.roomName}`
+                          ? `${toPlainText(item.threadTitle)} · ${item.roomName}`
                           : item.roomName
                       }
                       quote={

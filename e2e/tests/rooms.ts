@@ -558,8 +558,12 @@ export async function bobSays(
 }
 
 /** Alice writes in the room; the id of her message. */
-export async function aliceSays(roomId: string, text: string): Promise<string> {
-  return send(await login('alice'), roomId, text)
+export async function aliceSays(
+  roomId: string,
+  text: string,
+  threadId?: string
+): Promise<string> {
+  return send(await login('alice'), roomId, text, threadId)
 }
 
 /** The stranger of `createRoomWithStranger` reacts to a message. */
@@ -622,6 +626,33 @@ export async function bobReacts(
 ): Promise<void> {
   await bobSends(roomId, 'm.reaction', {
     'm.relates_to': { rel_type: 'm.annotation', event_id: eventId, key }
+  })
+}
+
+/** Bob deletes (redacts) one of his messages. */
+export async function bobDeletes(
+  roomId: string,
+  eventId: string
+): Promise<void> {
+  sequence += 1
+  await call(
+    'PUT',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/redact/${encodeURIComponent(eventId)}/e2e${String(Date.now())}${String(sequence)}`,
+    await login('bob'),
+    {}
+  )
+}
+
+/** Bob answers a message of the room; the id of his answer. */
+export async function bobReplies(
+  roomId: string,
+  eventId: string,
+  text: string
+): Promise<string> {
+  return bobSends(roomId, 'm.room.message', {
+    msgtype: 'm.text',
+    body: text,
+    'm.relates_to': { 'm.in_reply_to': { event_id: eventId } }
   })
 }
 
@@ -1251,6 +1282,55 @@ export async function aliceReceiptTypes(roomId: string): Promise<string[]> {
   return [...types]
 }
 
+/**
+ * The thread of alice's read receipt (public or private) on the event, as
+ * the server keeps it: `main` for the main timeline, `null` for none.
+ */
+export async function aliceThreadReceipt(
+  roomId: string,
+  eventId: string
+): Promise<string | null> {
+  const filter = JSON.stringify({
+    room: {
+      rooms: [roomId],
+      timeline: { limit: 1 },
+      state: { types: [] },
+      ephemeral: { types: ['m.receipt'] }
+    },
+    presence: { types: [] },
+    account_data: { types: [] }
+  })
+  const json = await call(
+    'GET',
+    `/_matrix/client/v3/sync?filter=${encodeURIComponent(filter)}`,
+    await login('alice')
+  )
+  const room = (
+    json.rooms as {
+      join?: Record<
+        string,
+        {
+          ephemeral?: {
+            events?: {
+              content?: Record<
+                string,
+                Record<string, Record<string, { thread_id?: string }>>
+              >
+            }[]
+          }
+        }
+      >
+    }
+  ).join?.[roomId]
+  for (const event of room?.ephemeral?.events ?? []) {
+    for (const byType of Object.values(event.content?.[eventId] ?? {})) {
+      const receipt = byType['@alice:localhost']
+      if (receipt?.thread_id) return receipt.thread_id
+    }
+  }
+  return null
+}
+
 /** Bob shares a place in the room, as Element does (`m.location`, MSC3488). */
 export async function bobSharesLocation(
   roomId: string,
@@ -1303,6 +1383,20 @@ export async function putRoomState(
     `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/state/${type}/${encodeURIComponent(stateKey)}`,
     token,
     content
+  )
+}
+
+/** Alice sets or clears the `m.favourite` tag of a room (a pinned space). */
+export async function aliceTagsFavourite(
+  roomId: string,
+  isFavourite: boolean
+): Promise<void> {
+  const alice = await login('alice')
+  await call(
+    isFavourite ? 'PUT' : 'DELETE',
+    `/_matrix/client/v3/user/${encodeURIComponent('@alice:localhost')}/rooms/${encodeURIComponent(roomId)}/tags/m.favourite`,
+    alice,
+    isFavourite ? { order: 0.5 } : undefined
   )
 }
 

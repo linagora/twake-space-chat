@@ -62,3 +62,10 @@ export function parseInlineMarkdown(text: string): InlineRun[] {
 export function firstPreviewLine(text: string): string {
   return text.split('\n').find(row => !row.startsWith('```')) ?? ''
 }
+
+/** The text of a message without its Markdown signs, its lines kept. */
+export function toPlainText(text: string): string {
+  return parseInlineMarkdown(text)
+    .map(run => run.text)
+    .join('')
+}

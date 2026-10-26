@@ -216,7 +216,11 @@ export function FolderPage({
     <Stack grow data-testid="folder-page">
       <SidebarHeader
         focusKey="folder"
-        title={editing === undefined ? t('folders.new') : t('folders.edit')}
+        title={
+          editing === undefined && !builtin
+            ? t('folders.new')
+            : t('folders.edit')
+        }
         navigation={
           <IconAction
             label={t('regions.back')}
@@ -439,7 +443,9 @@ export function FolderPage({
               void save()
             }}
           >
-            {editing === undefined ? t('folders.create') : t('folders.save')}
+            {editing === undefined && !builtin
+              ? t('folders.create')
+              : t('folders.save')}
           </Button>
         </Stack>
       </FormColumn>

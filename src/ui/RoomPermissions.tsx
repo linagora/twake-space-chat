@@ -287,7 +287,7 @@ export function RoomPermissions({
       ) : null}
       <ConfirmDialog
         open={promoting !== null}
-        title={t('members.makeOwnerTitle', { name: promoting?.name ?? '' })}
+        title={t('permissions.makeAdminTitle', { name: promoting?.name ?? '' })}
         text={t(
           members.find(member => member.isCreator && member.userId === userId)
             ? 'members.makeOwnerText'

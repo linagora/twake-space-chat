@@ -46,6 +46,7 @@ import { clearDrafts } from '@/ui/drafts'
 
 import { type AppConfig } from './config'
 import { type ChatApp } from './createChatApp'
+import { reportCspBlock } from './cspBlocked'
 import { deviceDisplayName } from './deviceName'
 import {
   isEmbedded,
@@ -837,7 +838,7 @@ export function SessionProvider({
       discoverLogin: async input => {
         if (accounts.length >= MAX_ACCOUNTS)
           throw new Error('too_many_accounts')
-        return discoverLogin(input)
+        return reportCspBlock(() => discoverLogin(input))
       },
       addAccountWithSso: async (choices, idpId) => {
         checkRoom(choices)

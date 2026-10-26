@@ -6675,3 +6675,43 @@ them from the state events of the main timeline already loaded, and
   history hidden by Delete chat (D186) hides them too. Threads show messages
   only.
 - Names, not « you »: the same sentence reads right in every language.
+
+## D381. Adding an account names a server the installation does not allow (decided by Claude for Clément, 2026-10-26; follows D373 and D210)
+
+- The policy of the page (D210) lets it reach only the servers of its
+  deployment. A blocked request fails like a server that does not answer,
+  so adding `@someone:matrix.org` read « No Matrix server answers at this
+  address ».
+- Discovery now watches the violation reports of the page while it runs
+  (`app/cspBlocked.ts`) and then says « This installation of Twake Chat does
+  not allow this server ». Chromium reports a violation about 20 ms after
+  the fetch failed: on a failure, the check waits 250 ms for it.
+- The policy itself is unchanged. Whether it should let the page reach any
+  homeserver, as Element Web does, is a question put to Quentin, still open.
+## D382. An unsent text comes back as the draft after a reload (decided by Clément, 2026-10-26; issue #685)
+
+- A message left « Not sent » lives only in the memory of the client: a reload
+  loses it. When the page is left, the text of the failed messages of the open
+  room is put in the draft of that room (D16, tab storage), unless the user
+  already wrote another draft there.
+- It is never sent again by itself: the user sends or drops the draft.
+- Only text: a failed upload is not kept.
+## D383. A consent bar that hides nothing, capitals for names only (issues #690, #696, 2026-10-26; updates D209)
+
+- The consent bar of analytics stays at the bottom of the screen, but the
+  frame (`ChatShell`) keeps that room free under its content while it is up
+  (`--consent-bar-space`): the composer and the last controls stay reachable,
+  on a phone too.
+- The capital of D209 is set on names only (class `capitalised-name`, from
+  `ds/capitalisedName`): never on a Matrix id, a file name or an e-mail.
+## D384. Twake Space creates a conversation and reads the favourite spaces (decided, 2026-10-26; completes D39 and D66)
+
+- `/embed/rooms/<space>?create=<kind>` shows the Create page of that kind in
+  place, with the space as parent, as `?call=start` opens the call screen.
+  Twake Space reaches only paths under the room route it frames, so
+  `/embed/new/:kind` stays for links of ours. Back, after Create or Cancel,
+  drops `?create=`.
+- The frame reports its metadata through `reportMetadata`: a `badge` entry
+  per space with unread messages (what `reportBadges` carried, which is still
+  sent) and a `favourite` entry per Matrix space, 1 when its `m.favourite`
+  tag is set, else 0. It is sent again when a count or a tag changes.

@@ -26,6 +26,7 @@ import { HoverRow, Reveal } from '@/ds/HoverRow/HoverRow'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { Stack } from '@/ds/Stack/Stack'
+import { capitalisedName } from '@/ds/capitalisedName'
 
 import { AddMembersDialog } from './AddMembersDialog'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -53,6 +54,7 @@ function MemberName({ member }: { member: RoomMemberDetail }): ReactElement {
       slotProps={{
         // Cut by an ellipsis, whole on hover
         primary: {
+          className: capitalisedName(member.name),
           variant: 'body1',
           color: 'text.primary',
           noWrap: true,
