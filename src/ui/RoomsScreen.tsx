@@ -35,6 +35,7 @@ import { ChatPane } from './ChatPane'
 import { ContactsList, ContactsScreen } from './ContactsScreen'
 import { CreatePage } from './CreatePage'
 import { CreateRoomScreen, CreateRoomView } from './CreateRoomScreen'
+import { DeletedChatNotice } from './DeletedChatNotice'
 import { DeviceVerificationDialog } from './DeviceVerificationDialog'
 import { EmbedBadges } from './EmbedBadges'
 import { EmbedHistory } from './EmbedHistory'
@@ -572,6 +573,7 @@ export function RoomsScreen(): ReactElement {
         </>
       )}
       <PageViews />
+      <DeletedChatNotice />
       <AnalyticsConsentBar />
       {embedEntry !== null && !isPathEmbedded ? (
         <StayInFrame back={lastEmbedPath.current} />

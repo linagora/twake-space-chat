@@ -280,7 +280,8 @@
     },
     "banned": "Bạn đã bị cấm khỏi phòng này.",
     "bannedBy": "%{name} đã cấm bạn khỏi phòng này.",
-    "bannedReason": "Lý do: %{reason}"
+    "bannedReason": "Lý do: %{reason}",
+    "deletedBefore": "Bạn đã xóa các tin nhắn trước đó vào %{date}"
   },
   "info": {
     "title": {
@@ -1156,7 +1157,7 @@
     "unblock": "Bỏ chặn",
     "block": "Chặn",
     "deleteTitle": "Xóa cuộc trò chuyện này?",
-    "deleteText": "Cuộc trò chuyện biến mất khỏi danh sách của bạn; các thành viên khác vẫn giữ nó.",
+    "deleteText": "Cuộc trò chuyện biến mất khỏi danh sách và lịch sử bị ẩn với bạn; các thành viên khác vẫn giữ nó. Bạn vẫn là thành viên nên nó sẽ quay lại khi có tin nhắn mới. Để không nhận nữa, hãy rời cuộc trò chuyện.",
     "addToContacts": "Thêm %{name} vào danh bạ",
     "unavailable": "Người dùng này không còn khả dụng.",
     "disabled": "Tin nhắn và tương tác đã bị tắt.",
@@ -1165,7 +1166,9 @@
     "congratsMembers": "Lên đến 200.000 thành viên",
     "congratsHistory": "Lịch sử trò chuyện được lưu giữ",
     "congratsEncrypted": "Tin nhắn mã hóa đầu cuối",
-    "congratsAdmins": "Quản trị viên với các quyền khác nhau"
+    "congratsAdmins": "Quản trị viên với các quyền khác nhau",
+    "deleted": "Đã xóa cuộc trò chuyện",
+    "undoDelete": "Hoàn tác"
   },
   "permissions": {
     "title": "Permissions",

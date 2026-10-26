@@ -72,8 +72,12 @@ test('a user deletes a chat for themselves: it leaves the list and its history, 
   await screen.getByTestId('menu-delete-chat').click()
   await expect(
     screen.getByRole('dialog', { name: 'Delete this chat?' })
-  ).toContainText('the other members keep it')
+  ).toContainText('You stay a member')
   await screen.getByTestId('confirm').click()
+  // A notice with Undo, no timer (Dxxx)
+  await expect(screen.getByTestId('chat-deleted-notice')).toContainText(
+    'Chat deleted'
+  )
 
   // Gone from the list, history hidden when the room is opened by its link
   const row = screen
@@ -93,6 +97,37 @@ test('a user deletes a chat for themselves: it leaves the list and its history, 
     timeout: 30_000
   })
   await expect(screen.getByTestId('timeline')).not.toContainText(`Old ${stamp}`)
+  // The top of the timeline says what was deleted
+  await expect(screen.getByTestId('chat-deleted-before')).toContainText(
+    'You deleted the earlier messages on'
+  )
+})
+
+test('Undo on the Chat deleted notice brings the chat and its history back (Dxxx)', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Undo ${stamp}`
+  await createRoom(name, `Old ${stamp}`)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await expect(screen.getByTestId('timeline')).toContainText(`Old ${stamp}`, {
+    timeout: 30_000
+  })
+  await screen.getByTestId('header-more').click()
+  await screen.getByTestId('menu-delete-chat').click()
+  await screen.getByTestId('confirm').click()
+  const row = screen
+    .getByTestId('room-row')
+    .filter({ has: screen.getByText(name, { exact: true }) })
+  await expect(row).toHaveCount(0, { timeout: 30_000 })
+
+  await screen.getByTestId('chat-deleted-undo').click()
+  await expect(row).toHaveCount(1, { timeout: 30_000 })
+  await expect(screen.getByTestId('chat-deleted-notice')).toHaveCount(0)
+  await row.click()
+  await expect(screen.getByTestId('timeline')).toContainText(`Old ${stamp}`, {
+    timeout: 30_000
+  })
 })
 
 test('a direct message with someone outside the contacts offers to add them', async fixtures => {

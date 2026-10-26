@@ -38,6 +38,8 @@ export interface AccountPrefs {
     roomId: string,
     beforeTs: number
   ): Promise<Result<RoomRequestError>>
+  /** Brings the history and the room back: the deletion is undone. */
+  removeDeletedChat(roomId: string): Promise<Result<RoomRequestError>>
   /**
    * The folders of the user in their order, with their kinds of chats,
    * exclusions, emoji and colour (D348); the chats picked one by one are tags.

@@ -634,6 +634,8 @@ export type AnalyticsEvent =
     }
   | { name: 'chat_deleted'; roomId: string; input: InputMethod }
   | { name: 'chat_delete_failed'; roomId: string; errorCode: string }
+  | { name: 'chat_delete_undone'; roomId: string; input: InputMethod }
+  | { name: 'chat_delete_undo_failed'; roomId: string; errorCode: string }
   | { name: 'room_notifications_succeeded'; roomId: string }
   | { name: 'room_notifications_failed'; roomId: string; errorCode: string }
   | {
