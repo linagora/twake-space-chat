@@ -6652,7 +6652,7 @@ Wherever people are picked (Create page, « Add people » of a new group, « Add
   and « About » (name and version). The quick search holds a button to the
   shortcuts. The bar of the Twake platform (D64) is untouched.
   Events `help_menu_opened` and `shortcuts_opened`.
-## Dxxx. Lines for who created, added, joined or left (decided by Clément, 2026-10-26; QA audit UX-1)
+## D380. Lines for who created, added, joined or left (decided by Clément, 2026-10-26; QA audit UX-1)
 
 The conversation shows small grey centred lines among the messages: « alice
 created the conversation » above the first message, « alice added Bob »,

@@ -1,5 +1,5 @@
 // Who created and added whom shows as small lines among the messages
-// (DECISION.md Dxxx, QA audit UX-1): alice creates a room and adds bob, who
+// (DECISION.md D380, QA audit UX-1): alice creates a room and adds bob, who
 // joins at once; alice reads « created » and one « added », never a join.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
