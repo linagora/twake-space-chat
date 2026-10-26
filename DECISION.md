@@ -1961,7 +1961,9 @@ the images one by one.
   clients without it would show its fallback text instead of the images;
   separate `m.image` events stay readable everywhere.
 
-## D90. Broadcasts: pages people follow, with a public web page (decided by Clément, 2026-10-08)
+## D90. Broadcasts: pages people follow, with a public web page (decided by Clément, 2026-10-08; updated by D388, 2026-10-23)
+
+> Since D388 the public pages come from a read-only service of their own.
 
 Asked by Clément, from the review of the product team: Discussions keep the
 channels, the direct messages and the spaces; a separate entity of the rail,
@@ -2395,7 +2397,10 @@ of Twake Space): `/embed/overlay.html`, the frame Twake Space names
   link dialog sends it to the composer while Twake Space still holds the
   frame inert).
 
-## D112. The public link of a channel, served by ToM (decided by Clément, 2026-10-08; updates D90)
+## D112. The public link of a channel, served by ToM (decided by Clément, 2026-10-08; updates D90; updated by D388, 2026-10-23)
+
+> Since D388 ToM no longer serves the pages: a read-only service of their
+> own does, and carries `PUBLIC_PAGES_URL`.
 
 > Which rooms have a page is changed by D178 (opt-in per room).
 
@@ -2491,7 +2496,10 @@ creator invites it, whatever the client.
   rings and floats its dialog (D110).
 - Analytics: none.
 
-## D115. A public channel has a public page (decided by Clément, 2026-10-08; updates D112)
+## D115. A public channel has a public page (decided by Clément, 2026-10-08; updates D112; updated by D388, 2026-10-23)
+
+> Since D388 a room with a public page is also published in the room
+> directory.
 
 Asked by Clément: his public broadcast channel « Test » had no « Copy the
 public link ». A public channel (`public_chat`: anyone may join) keeps its
@@ -2559,7 +2567,11 @@ Notifications and Search. It only closed the info to reach the composer, which
 the back arrow of the info already does. The tiles are now Notifications and
 Search, in Chat as inside Twake Space (D103).
 
-## D122. Visitors of a public page react and report without an account (asked by Clément, 2026-10-08; completes D112, D115)
+## D122. Visitors of a public page react and report without an account (asked by Clément, 2026-10-08; completes D112, D115; reversed by D388, 2026-10-23)
+
+> Reversed by D388: visitors without an account neither react nor report;
+> a page shows the Matrix reactions and opens the room in Chat, where posts
+> are reported.
 
 Asked by Clément: the visitors of a public page report a post and react with
 emojis, without an account; the page shows the picture of the channel as Chat
@@ -3365,7 +3377,11 @@ Issue #248 asked for the thread in the right side panel, as the mockup
 window, because the thread took too much room in the panel. The window
 folds, stays open while the user moves to another room, and closes.
 
-## D178. The public web page of a room is an explicit opt-in (decided by Clément, 2026-10-14; question 26 of the review of ToM-Server#6; replaces the rule of D112 and D115 on which rooms have a page)
+## D178. The public web page of a room is an explicit opt-in (decided by Clément, 2026-10-14; question 26 of the review of ToM-Server#6; replaces the rule of D112 and D115 on which rooms have a page; updated by D388, 2026-10-23)
+
+> Since D388 a page also needs a room open to all (join rule `public`), the
+> room is in the room directory while its page is on, and the service of the
+> pages, not ToM, lists it in its sitemap.
 
 A room has a public web page, and ToM lists it in its sitemap, only when all
 three hold: its history is `world_readable`, it is not encrypted, and it
@@ -6165,7 +6181,11 @@ folders ».
 - `ds/PillButton` (« Next », « Create »): the contained button at its own
   width (160 px at least), on the right of the foot of the pane.
 
-## D350. The public link sits under the description; the cover and colour of the public page move to « Edit », the colour a dot of the palette (asked by Bob and Clément, 2026-10-23; updates D178)
+## D350. The public link sits under the description; the cover and colour of the public page move to « Edit », the colour a dot of the palette (asked by Bob and Clément, 2026-10-23; updates D178; updated by D388, 2026-10-23)
+
+> Since D388 the service of the pages, not ToM, draws the page from
+> `page_style`; a read-only page shows no pressed reactions, and visitors
+> no longer react.
 
 Bob, in the info of a new Broadcast: « What's that? Do we need that? »,
 then « can we have public link next to description », then « color picker
@@ -6823,3 +6843,29 @@ none of it.
 - **No matrix-js-sdk 45 for now**: its token request moves to the contract
   of MSC4195 as merged (`member_id`), so Chat stays on `/sfu/get` until a
   later decision moves it.
+
+## D388. Read-only public pages from a service of their own, rooms in the directory (decided by Quentin and Clément, 2026-10-23; updates D90, D112, D115, D122, D178, D350)
+
+linagora/ToM-Server#6 is closed without its public pages: ToM no longer
+serves them (D112).
+
+- **A read-only web service of its own serves the pages**, with no link to
+  ToM: the pages, the sitemap and `/robots.txt`, under `PUBLIC_PAGES_URL`,
+  drawn from `page_style` (D350). (proposed) It authenticates no visitor
+  and keeps no table; it reads the rooms as a plain Matrix user through
+  the client API, without the admin API and without joining, so Synapse
+  applies `history_visibility` itself.
+- **Only a room open to all has a public page** (join rule `public`), on top
+  of the gate of D178; a room on invitation has none (Quentin, 2026-10-23).
+- **The page and the directory go together**: the switch « Public web
+  page » of D178 publishes the room in the room directory (`/publicRooms`)
+  as it turns the page on, and takes it out as it turns the page off
+  (Quentin, 2026-10-23). As intended, such a room also shows in « Browse
+  public groups » (D206). (proposed) The service finds its rooms in the
+  directory.
+- **Only the reactions of members**: a page shows the Matrix reactions of
+  its posts, and a « React in Twake Chat » button that opens the room in
+  Chat. Visitors without an account do not react (reverses that half of
+  D122): the chip « N visitors » of Chat and `TomVisitorReactions` go.
+- **No reports from the page**: it is read only, a post is reported from
+  Twake Chat (the other half of D122; Quentin, 2026-10-23).
