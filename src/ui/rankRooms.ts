@@ -1,6 +1,6 @@
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { isUnread } from '@/domain/readState'
-import { normalizeForSearch } from '@/domain/search'
+import { holdsWord, normalizeForSearch } from '@/domain/search'
 
 const SHOWN = 12
 
@@ -9,9 +9,16 @@ export function roomLabel(entry: RoomListEntry): string {
   return entry.room.name || entry.room.id
 }
 
-/** `needle` is already folded by `normalizeForSearch`. */
-export function matchesRoom(entry: RoomListEntry, needle: string): boolean {
-  return normalizeForSearch(roomLabel(entry)).includes(needle)
+/**
+ * `needle` is already folded by `normalizeForSearch`; `whole`: it is a whole
+ * word, the user closed it with a space.
+ */
+export function matchesRoom(
+  entry: RoomListEntry,
+  needle: string,
+  whole = false
+): boolean {
+  return holdsWord(normalizeForSearch(roomLabel(entry)), needle, whole)
 }
 
 /** The unread rooms first, then the most recent: what Slack offers. */
@@ -20,8 +27,9 @@ export function rankRooms(
   query: string
 ): RoomListEntry[] {
   const needle = normalizeForSearch(query.trim())
+  const whole = /\s$/.test(query)
   return entries
-    .filter(entry => matchesRoom(entry, needle))
+    .filter(entry => matchesRoom(entry, needle, whole))
     .toSorted(
       (a, b) =>
         Number(isUnread(b.unread)) - Number(isUnread(a.unread)) ||

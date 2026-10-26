@@ -8,6 +8,26 @@ export function normalizeForSearch(text: string): string {
     .toLowerCase()
 }
 
+/** A query the user closed with a space: its last word is a whole word (Dxxx). */
+export const isClosedQuery = (query: string): boolean => /\s$/.test(query)
+
+/**
+ * Whether the folded `haystack` holds the folded `word`; `whole`: only as a
+ * whole word, not inside a longer one (« ann » is not in « anna »).
+ */
+export function holdsWord(
+  haystack: string,
+  word: string,
+  whole: boolean
+): boolean {
+  if (!whole) return haystack.includes(word)
+  const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return new RegExp(
+    `(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`,
+    'u'
+  ).test(haystack)
+}
+
 /** What the local search index keeps of a message: never sent anywhere. */
 export interface IndexedMessage {
   roomId: string
@@ -75,5 +95,8 @@ export function matchesFilter(
   if (filter.hasFile && !entry.hasFile) return false
   const words = normalizeForSearch(filter.query).split(/\s+/).filter(Boolean)
   const haystack = normalizeForSearch(entry.text)
-  return words.every(word => haystack.includes(word))
+  const closed = isClosedQuery(filter.query)
+  return words.every((word, i) =>
+    holdsWord(haystack, word, closed && i === words.length - 1)
+  )
 }
