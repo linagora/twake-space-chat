@@ -4,7 +4,11 @@ import { isRecord } from '@/domain/json'
 import { type MatrixCredentials } from './matrixLogin'
 import { matrixRetryAfterMs } from './retryAfter'
 
-/** Whether the homeserver still accepts the token (it may have expired). */
+/**
+ * Whether the homeserver still accepts the token (it may have expired).
+ * Only a 401 says no: a 429, a 5xx or a lost network keeps the session, the
+ * sync will retry.
+ */
 export async function isSessionValid(
   credentials: MatrixCredentials
 ): Promise<boolean> {
@@ -16,9 +20,9 @@ export async function isSessionValid(
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
       }
     )
-    return response.ok
+    return response.status !== 401
   } catch {
-    // Offline: keep the session, the sync will retry
+    // Offline: keep the session
     return true
   }
 }

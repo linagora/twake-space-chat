@@ -24,15 +24,18 @@ import { useI18n } from './useI18n'
  * SSO, in a popup, and a password form when it has one.
  */
 export function AddAccountDialog({
-  onClose
+  onClose,
+  initialServer = ''
 }: {
   onClose: () => void
+  /** A server or user id to start from: an account signed out, added again. */
+  initialServer?: string
 }): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
   const session = useSession()
   const titleId = useId()
-  const [server, setServer] = useState('')
+  const [server, setServer] = useState(initialServer)
   const [choices, setChoices] = useState<LoginChoices | null>(null)
   const [user, setUser] = useState('')
   const [password, setPassword] = useState('')

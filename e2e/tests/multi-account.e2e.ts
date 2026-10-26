@@ -6,7 +6,12 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { aliceLoginToken, signIn, type Fixtures } from './flows'
-import { bobSays, createRoom, secondAccountWithRoom } from './rooms'
+import {
+  bobSays,
+  createRoom,
+  endAllSessions,
+  secondAccountWithRoom
+} from './rooms'
 
 const HOMESERVER = 'http://127.0.0.1:8008'
 
@@ -262,4 +267,38 @@ test('a server whose SSO sends the sign-in on to the SSO of the deployment never
   )
   // The token of alice never went to that server
   expect(logins).toEqual([])
+})
+
+test('an account the server signed out is said, and « Add it again » opens the dialog on its user id', async fixtures => {
+  const { screen } = fixtures
+  const second = await secondAccountWithRoom(`Ended account ${Date.now()}`)
+  await fixtures.browser.route(
+    `${HOMESERVER}/.well-known/matrix/client`,
+    route =>
+      route.fulfill({
+        status: 200,
+        headers: { 'access-control-allow-origin': '*' },
+        json: { 'm.homeserver': { base_url: HOMESERVER } }
+      })
+  )
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-row').first()).toBeVisible({
+    timeout: 30_000
+  })
+  await addAccount(fixtures, HOMESERVER, second.username)
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: 'Ended account' })
+  ).toBeVisible({ timeout: 60_000 })
+
+  // The server ends the session of the second account; alice stays
+  await endAllSessions(second.username)
+  await expect(screen.getByTestId('account-ended')).toContainText(
+    second.userId,
+    { timeout: 60_000 }
+  )
+  await screen.getByTestId('account-add-again').click()
+  await expect(screen.getByTestId('add-account-dialog')).toBeVisible()
+  await expect(screen.getByTestId('add-account-server')).toHaveValue(
+    second.userId
+  )
 })

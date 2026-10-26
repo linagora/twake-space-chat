@@ -1300,6 +1300,7 @@
     "onScreen": "En pantalla",
     "switch": "Abrir",
     "ended": "Su servidor cerró la sesión de %{name}. Añádala de nuevo para usarla.",
+    "addAgain": "Añadirla de nuevo",
     "dialogTitle": "Añadir una cuenta",
     "server": "Servidor o ID de Matrix",
     "serverHelp": "Por ejemplo matrix.org o @alice:matrix.org",

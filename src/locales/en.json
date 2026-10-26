@@ -1300,6 +1300,7 @@
     "onScreen": "On screen",
     "switch": "Open",
     "ended": "%{name} was signed out by its server. Add it again to use it.",
+    "addAgain": "Add it again",
     "dialogTitle": "Add an account",
     "server": "Server or Matrix ID",
     "serverHelp": "For example matrix.org or @alice:matrix.org",

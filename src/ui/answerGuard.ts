@@ -47,9 +47,11 @@ function pruneAnswered(now: number): void {
  */
 export async function answerOnce<R extends { ok: boolean }>(
   question: { questionId: string; closesAt: number },
-  send: () => Promise<R>
+  send: () => Promise<R>,
+  userId: string
 ): Promise<R | { ok: false; error: 'already_answered' }> {
-  const key = ANSWERED_KEY + question.questionId
+  // Per account: two accounts of one room each answer it
+  const key = `${ANSWERED_KEY}${userId}|${question.questionId}`
   const run = async (): Promise<
     R | { ok: false; error: 'already_answered' }
   > => {

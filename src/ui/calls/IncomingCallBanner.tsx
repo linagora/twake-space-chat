@@ -26,7 +26,9 @@ import {
   useFullPage
 } from './useCall'
 
-const DECLINED_KEY = 'twake-chat.declined-calls'
+// One list per account: a room two accounts share rings for each
+const declinedKey = (userId: string): string =>
+  `twake-chat.declined-calls:${userId}`
 
 const NO_CALLS: {
   ringing: readonly string[]
@@ -37,13 +39,13 @@ const NO_CALLS: {
  * The rooms whose ring the user declined, until the call ends: shared by the
  * tabs and the frames of Twake Space, which all stop ringing at once.
  */
-function readDeclined(): string[] {
-  return readStringList(localStorage, DECLINED_KEY)
+function readDeclined(userId: string): string[] {
+  return readStringList(localStorage, declinedKey(userId))
 }
 
 // Not kept when the storage is blocked: a reload rings again
-function saveDeclined(roomIds: readonly string[]): void {
-  writeStringList(localStorage, DECLINED_KEY, roomIds)
+function saveDeclined(userId: string, roomIds: readonly string[]): void {
+  writeStringList(localStorage, declinedKey(userId), roomIds)
 }
 
 /**
@@ -54,16 +56,20 @@ export function useIsRinging(): boolean {
   const { app, accountKey, userId } = useChatApp()
   const controls = app.calls.callControls
   useCallUpdates(controls)
-  const [declined, setDeclined] = useState<readonly string[]>(readDeclined)
+  const [declined, setDeclined] = useState<readonly string[]>(() =>
+    readDeclined(userId)
+  )
   useEffect(() => {
     const onStorage = (event: StorageEvent): void => {
-      if (event.key === DECLINED_KEY) setDeclined(readDeclined())
+      if (event.key === declinedKey(userId)) {
+        setDeclined(readDeclined(userId))
+      }
     }
     window.addEventListener('storage', onStorage)
     return () => {
       window.removeEventListener('storage', onStorage)
     }
-  }, [])
+  }, [userId])
   const { data: syncState = 'initial' } = useQuery(
     syncStateQuery(app, accountKey)
   )
@@ -119,17 +125,21 @@ export function IncomingCallBanner({
   const controls = app.calls.callControls
   const navigate = useNavigate()
   useCallUpdates(controls)
-  const [declined, setDeclined] = useState<readonly string[]>(readDeclined)
+  const [declined, setDeclined] = useState<readonly string[]>(() =>
+    readDeclined(userId)
+  )
   // Declined in another tab or frame
   useEffect(() => {
     const onStorage = (event: StorageEvent): void => {
-      if (event.key === DECLINED_KEY) setDeclined(readDeclined())
+      if (event.key === declinedKey(userId)) {
+        setDeclined(readDeclined(userId))
+      }
     }
     window.addEventListener('storage', onStorage)
     return () => {
       window.removeEventListener('storage', onStorage)
     }
-  }, [])
+  }, [userId])
   // Before the first sync no call is known yet: nothing is forgotten then
   const { data: syncState = 'initial' } = useQuery(
     syncStateQuery(app, accountKey)
@@ -159,7 +169,7 @@ export function IncomingCallBanner({
     stillOn.length !== declined.length
   ) {
     setDeclined(stillOn)
-    saveDeclined(stillOn)
+    saveDeclined(userId, stillOn)
   }
   // Answered: the ring stops at once, the call takes seconds to connect
   const [answering, setAnswering] = useState<string | null>(null)
@@ -237,7 +247,7 @@ export function IncomingCallBanner({
     }
     // The other tabs and frames go quiet first, or one of them takes the
     // ring over while this one connects (D108)
-    saveDeclined([...declined, roomId])
+    saveDeclined(userId, [...declined, roomId])
     if (!isEmbedded) void navigate(`/rooms/${encodeURIComponent(roomId)}`)
     setAnswering(roomId)
     setAnswerError(null)
@@ -246,7 +256,7 @@ export function IncomingCallBanner({
         // Ended before the click: answering would start a call of its own,
         // ringing everyone
         if ((await controls.fetchCall(roomId)).peopleCount === 0) {
-          setDeclined(readDeclined())
+          setDeclined(readDeclined(userId))
           return
         }
         const result = await controls.join(
@@ -257,10 +267,13 @@ export function IncomingCallBanner({
         )
         if (result.ok) {
           // Forgotten here too once the call stops ringing
-          setDeclined(readDeclined())
+          setDeclined(readDeclined(userId))
         } else {
           // The others ring again: the call was not answered
-          saveDeclined(readDeclined().filter(id => id !== roomId))
+          saveDeclined(
+            userId,
+            readDeclined(userId).filter(id => id !== roomId)
+          )
           setAnswerError(describeCallError(result.error, t))
         }
       } finally {
@@ -273,7 +286,7 @@ export function IncomingCallBanner({
     const next = [...declined, roomId]
     setAnswerError(null)
     setDeclined(next)
-    saveDeclined(next)
+    saveDeclined(userId, next)
   }
 
   // Already in a call: a banner above it, the call stays usable

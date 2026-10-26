@@ -1300,6 +1300,7 @@
     "onScreen": "На экране",
     "switch": "Открыть",
     "ended": "Сервер завершил сеанс %{name}. Добавьте учётную запись снова, чтобы пользоваться ею.",
+    "addAgain": "Добавить снова",
     "dialogTitle": "Добавить учётную запись",
     "server": "Сервер или Matrix ID",
     "serverHelp": "Например, matrix.org или @alice:matrix.org",

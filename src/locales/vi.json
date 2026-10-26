@@ -1300,6 +1300,7 @@
     "onScreen": "Đang hiển thị",
     "switch": "Mở",
     "ended": "Máy chủ đã đăng xuất %{name}. Hãy thêm lại để sử dụng.",
+    "addAgain": "Thêm lại",
     "dialogTitle": "Thêm tài khoản",
     "server": "Máy chủ hoặc Matrix ID",
     "serverHelp": "Ví dụ matrix.org hoặc @alice:matrix.org",
