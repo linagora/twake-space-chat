@@ -45,8 +45,6 @@ the owner of a room, commands offered to the owner of the bot only.
 - [ ] Deploy `harbor.linagora.com/twake-workplace/twake-chat-react:0.1.0-5a2f048`
       (`docs/deploy.md`): read-only root, `tmpfs` on `/tmp`, port 8080,
       `HOMESERVER_URL`, `TWAKE_SPACE_URL`.
-- [ ] Set `CSP_CONNECT_SRC` if LiveKit runs on a host the well-known does
-      not list; it adds to the well-known the entrypoint reads (D210).
 - [ ] Add the Chat host to `sso.client_whitelist` of Synapse, to skip the
       « Continue to your account » page.
 - [ ] Calls: a MatrixRTC token service (lk-jwt-service) next to LiveKit, in
