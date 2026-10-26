@@ -151,6 +151,7 @@
     "editing": "Editando tu mensaje",
     "edited": "(editado)",
     "quoteUnavailable": "Mensaje no cargado",
+    "quotedMessage": "En respuesta a %{name}: %{text}",
     "deleteTitle": "¿Eliminar este mensaje?",
     "deleteText": "Se eliminará para todos en la conversación.",
     "actionFailed": "La acción ha fallado. %{reason}",

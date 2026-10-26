@@ -6589,3 +6589,13 @@ raised the text out of its centre while the code was on). The code card has
   thief of one gives the other back.
 - Inside Twake Space, the frame shows the account of the configured
   homeserver alone (D39).
+
+## Dxxx. Messages read aloud, keyboard position kept (decided by Clément, 2026-10-26; QA audit A10Y-2, A10Y-3, A10Y-4, A10Y-10)
+
+- A message's accessible name is author, text, time, read state and the
+  message it answers (`messageLabel`).
+- The « … » menu has a name and opens on its first action; the emoji picker
+  of a message opens in its search field. The hover layout is unchanged.
+- Initials of avatars are `aria-hidden`.
+- Closing a thread window focuses its root message; deleting a message
+  focuses the next one, else the previous.

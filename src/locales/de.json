@@ -151,6 +151,7 @@
     "editing": "Nachricht bearbeiten",
     "edited": "(bearbeitet)",
     "quoteUnavailable": "Nachricht nicht geladen",
+    "quotedMessage": "Antwort auf %{name}: %{text}",
     "deleteTitle": "Diese Nachricht löschen?",
     "deleteText": "Sie wird für alle in der Unterhaltung entfernt.",
     "actionFailed": "Die Aktion ist fehlgeschlagen. %{reason}",

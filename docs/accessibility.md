@@ -57,6 +57,13 @@ audit by an independent auditor gives the compliance rate the law asks for.
   on keyboard focus; the tooltip stays while the pointer is over it and
   closes on Escape (WCAG 1.4.13). A button drawn as an icon is
   `ds/IconAction`, never an `IconButton` with a native `title`.
+- A message is read aloud with its author, its text (or file name, or
+  notice), time, read state and, for a reply, the message it answers.
+- The « … » menu is named and opens on its first action; the emoji picker
+  opens in its search field. Initials of avatars are hidden from screen
+  readers.
+- Closing a thread window puts the focus back on the thread root in the
+  conversation; deleting a message puts it on the next one (else the previous).
 - Dialogs keep the focus inside and give it back on closing (MUI).
 - Seven languages; the page language follows the browser.
 

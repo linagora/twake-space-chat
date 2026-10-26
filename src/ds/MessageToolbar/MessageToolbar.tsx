@@ -152,6 +152,7 @@ export interface MessageToolbarMenuItem {
  */
 export function MessageToolbarMenu({
   id,
+  label,
   anchor,
   header,
   items,
@@ -162,6 +163,8 @@ export function MessageToolbarMenu({
 }: {
   /** Of the list of items, for the `aria-controls` of its button. */
   id?: string
+  /** The name of the menu for screen readers. */
+  label?: string
   anchor: HTMLElement | null
   /** Opens at the pointer (right click) rather than at `anchor`. */
   point?: { top: number; left: number } | null
@@ -181,7 +184,7 @@ export function MessageToolbarMenu({
   } | null>(null)
   const list = (
     <>
-      <MenuList id={id} dense sx={{ p: 0 }}>
+      <MenuList id={id} aria-label={label} dense sx={{ p: 0 }}>
         {items.flatMap(item => [
           item.startsSection ? (
             <Divider
@@ -322,8 +325,12 @@ export function MessageToolbarMenu({
         },
         transition: {
           onEntering: (element: HTMLElement) => {
-            if (header !== undefined) return
-            element.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
+            // The first action: the toolbar at the head, else the first item
+            element
+              .querySelector<HTMLElement>(
+                '[role="toolbar"] [tabindex="0"], [role="menuitem"]'
+              )
+              ?.focus()
           }
         }
       }}
