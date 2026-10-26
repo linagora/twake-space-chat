@@ -102,7 +102,11 @@ point) are in `DECISION.md`: read it first.
   `ui/BackgroundAccount` (sync, invitations, notifications, rings). A new
   one signs in by the `/login` of its server (`discoverHomeserver`: SSO in a
   popup, password). Only the first account of the configured homeserver
-  gets the services of the deployment (`isDeployment` of `wireChatApp`).
+  gets the services of the deployment (`isDeployment` of `wireChatApp`), web push too).
+  The popup of a new account comes back on `/accounts/callback`; a login
+  token the deployment issued is never handed to another server
+  (`claimLoginToken`), and an account whose server part does not point at
+  its homeserver is refused (`servesUser`).
 - **Sign-in**: the Matrix session comes from the SSO of Synapse (Synapse
   delegates to the Twake identity provider): `buildSsoLoginUrl`, then
   `loginWithToken` on the `loginToken` of the callback. The session is

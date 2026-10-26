@@ -200,7 +200,13 @@ function serveTab(port: MessagePort): void {
       const { userId } = credentials
       // Two tabs signing in at once start one session
       const current = running.get(userId)
-      if (current) return current.credentials
+      if (current) {
+        // The same user id on another server is another account
+        if (current.credentials.homeserverUrl !== credentials.homeserverUrl) {
+          throw new Error('account_mismatch')
+        }
+        return current.credentials
+      }
       let start = starting.get(userId)
       if (!start) {
         start = startRunning(credentials, options).finally(() => {
