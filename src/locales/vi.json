@@ -470,7 +470,8 @@
     "publicGroupHelp": "Bất kỳ ai trên máy chủ này đều có thể tìm thấy và tham gia nhóm.",
     "publicShort": "Công khai",
     "selectedCount": "Người dùng đã chọn: %{count}",
-    "deselectAll": "Bỏ chọn tất cả"
+    "deselectAll": "Bỏ chọn tất cả",
+    "removePicked": "Bỏ %{name}"
   },
   "people": {
     "none": "Không tìm thấy ai"
@@ -1051,7 +1052,8 @@
     "idInvalid": "Nhập ID dạng @ten:maychu.",
     "save": "Thêm",
     "addFailed": "Không thể thêm liên hệ.",
-    "added": "Đã thêm liên hệ."
+    "added": "Đã thêm liên hệ.",
+    "talkedTo": "Những người bạn trò chuyện"
   },
   "gif": {
     "title": "GIF",

@@ -23,7 +23,8 @@ export function ContactSections({
   rowProps,
   start,
   end,
-  isDetailed
+  isDetailed,
+  recent = []
 }: {
   contacts: readonly Contact[]
   query: string
@@ -35,6 +36,8 @@ export function ContactSections({
   end?: (contact: Contact) => ReactNode
   /** Rows with the id and the e-mail under the name (the people picker). */
   isDetailed?: boolean
+  /** « People you talk to » (UX-2), over the letters; only before a search. */
+  recent?: readonly Contact[]
 }): ReactElement {
   const { t } = useI18n()
   const { accountKey } = useChatApp()
@@ -44,34 +47,40 @@ export function ContactSections({
   const isSearching =
     useIsFetching({ queryKey: contactSearchKey(accountKey, text) }) > 0
   const isNoMatch = text.length >= 2 && !isSearching && contacts.length === 0
+  const section = (
+    key: string,
+    title: string,
+    people: readonly Contact[]
+  ): ReactElement => (
+    <Box key={key}>
+      <Stack paddingX={2} paddingY={0.5}>
+        <Typography variant="subtitle2" component="h2" color="text.secondary">
+          {title}
+        </Typography>
+      </Stack>
+      <ListRows>
+        {people.map(contact => (
+          <ContactRow
+            key={contact.userId}
+            contact={contact}
+            query={query}
+            start={start?.(contact)}
+            end={end?.(contact)}
+            isDetailed={isDetailed}
+            {...rowProps(contact)}
+          />
+        ))}
+      </ListRows>
+    </Box>
+  )
   return (
     <>
-      {groupByInitial(contacts).map(({ letter, people }) => (
-        <Box key={letter}>
-          <Stack paddingX={2} paddingY={0.5}>
-            <Typography
-              variant="subtitle2"
-              component="h2"
-              color="text.secondary"
-            >
-              {letter}
-            </Typography>
-          </Stack>
-          <ListRows>
-            {people.map(contact => (
-              <ContactRow
-                key={contact.userId}
-                contact={contact}
-                query={query}
-                start={start?.(contact)}
-                end={end?.(contact)}
-                isDetailed={isDetailed}
-                {...rowProps(contact)}
-              />
-            ))}
-          </ListRows>
-        </Box>
-      ))}
+      {text === '' && recent.length > 0
+        ? section('recent', t('contacts.talkedTo'), recent)
+        : null}
+      {groupByInitial(contacts).map(({ letter, people }) =>
+        section(letter, letter, people)
+      )}
       {isNoMatch ? (
         <Stack padding={2}>
           <Typography variant="body2" color="text.secondary">
