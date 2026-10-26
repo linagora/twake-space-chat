@@ -6901,3 +6901,14 @@ had none. The placeholder « Add caption » sat lower than the icons beside it.
 - The multi-select bar of the room list says « Unmute » (level `all`, as the
   menu of a row) when every ticked room is muted, « Mute » (level `none`)
   otherwise.
+## D392. A word closed with a space matches whole; the chips filter the search results (Notion feedback 2026-10-23, #4 and #5; updates D228, D21)
+
+- A search ending with a space matches its last word as a whole word, not
+  inside a longer one (« ann » finds « Anna », « ann » followed by a space
+  does not). Case and accents are still ignored. The rule is in
+  `holdsWord` / `isClosedQuery` (`domain/search.ts`) and in `findMatches`
+  (the highlight); the room list, its messages and the search of a room all
+  share it. The message search is given the text with its trailing space.
+- In the room list, the chips filter the messages found too (the room of the
+  message must pass the chip). The people of the directory stay under « All »
+  and « Direct »; the public rooms under « All » only.

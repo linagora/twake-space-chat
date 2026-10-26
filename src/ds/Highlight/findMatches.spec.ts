@@ -23,3 +23,10 @@ describe('findMatches', () => {
     expect(findMatches('Quentin', '  ')).toEqual([])
   })
 })
+
+describe('findMatches with a closing space', () => {
+  it('marks a whole word only', () => {
+    expect(findMatches('Anna and Ann', 'ann ')).toEqual([[9, 12]])
+    expect(findMatches('Anna', 'ann')).toEqual([[0, 3]])
+  })
+})
