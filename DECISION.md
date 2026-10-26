@@ -6696,7 +6696,7 @@ them from the state events of the main timeline already loaded, and
   already wrote another draft there.
 - It is never sent again by itself: the user sends or drops the draft.
 - Only text: a failed upload is not kept.
-## Dxxx. A consent bar that hides nothing, capitals for names only (issues #690, #696, 2026-10-26; updates D209)
+## D383. A consent bar that hides nothing, capitals for names only (issues #690, #696, 2026-10-26; updates D209)
 
 - The consent bar of analytics stays at the bottom of the screen, but the
   frame (`ChatShell`) keeps that room free under its content while it is up
