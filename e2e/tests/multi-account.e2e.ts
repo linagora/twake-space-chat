@@ -161,3 +161,41 @@ test('adding an account says when no server answers, and refuses one already the
     { timeout: 30_000 }
   )
 })
+
+test('adding an account says when the policy of the page blocks the server', async fixtures => {
+  const { screen } = fixtures
+  // A deployment allows only its own servers (D210): here, any https
+  // origin is out
+  await fixtures.browser.route(/^http:\/\/127\.0\.0\.1:3100\//, async route => {
+    if (!(route.request.headers.accept ?? '').includes('text/html')) {
+      await route.fallback()
+      return
+    }
+    const page = await fetch(route.request.url)
+    const policy = `<meta http-equiv="Content-Security-Policy" content="connect-src 'self' http: ws: blob: data:">`
+    await route.fulfill({
+      status: page.status,
+      contentType: 'text/html',
+      body: (await page.text()).replace('<head>', `<head>${policy}`)
+    })
+  })
+  // The SSO comes back by a redirect, which no route sees: the page is
+  // loaded again under the policy
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-row').first()).toBeVisible({
+    timeout: 30_000
+  })
+  await fixtures.app.open('/')
+  await expect(screen.getByTestId('room-row').first()).toBeVisible({
+    timeout: 30_000
+  })
+
+  await openAccountMenu(fixtures)
+  await screen.getByTestId('add-account').click()
+  await screen.getByTestId('add-account-server').fill('@carol:blocked.invalid')
+  await screen.getByTestId('add-account-continue').click()
+  await expect(screen.getByTestId('add-account-error')).toHaveText(
+    'This installation of Twake Chat does not allow this server.',
+    { timeout: 30_000 }
+  )
+})
