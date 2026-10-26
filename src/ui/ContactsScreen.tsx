@@ -197,7 +197,10 @@ export function ContactsList(): ReactElement {
       <Snackbar
         open={notice !== null}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-        autoHideDuration={6000}
+        // An error, or a notice with a button, stays until closed (WCAG 2.2.1)
+        autoHideDuration={
+          notice?.severity === 'error' || notice?.contactId ? null : 6000
+        }
         onClose={() => {
           setNotice(null)
         }}
