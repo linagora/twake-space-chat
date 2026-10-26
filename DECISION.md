@@ -6882,6 +6882,21 @@ serves them (D112).
   D122): the chip « N visitors » of Chat and `TomVisitorReactions` go.
 - **No reports from the page**: it is read only, a post is reported from
   Twake Chat (the other half of D122; Quentin, 2026-10-23).
+
+## D393. Toasts are centred in the main pane, at the size of twake-mui (asked by Clément, 2026-10-26; Notion feedback 2026-10-23 #1; updates D273)
+
+- Tester: « Contact added. » showed centred on the whole window, over the
+  composer. Clément: « centrer dans le panneau et faire une taille normale
+  pour une notif comme sur le figma ».
+- Every toast is a `ds/PaneSnackbar`: the twake-mui Snackbar, bottom centre of
+  the main pane (`#conversation`, the column right of the room list), kept
+  there as panes open and close; on a phone the pane is the whole screen. Only
+  its place changes: no restyle (Figma « Library Twake », Snackbar: 8 px
+  radius, 16 px text, 56 px high, close button of 40 px; twake-mui draws the
+  Material one, a size gap to take to twake-ui if it matters).
+- The rules of D374 stay: `role="status"`, a close button, and errors or
+  toasts with an action stay until closed.
+
 ## D390. The attachment dialog shows a tile for every file, and its caption is centred (Notion feedback 2026-10-23; updates D342)
 
 « Send 3 files » showed two tiles: the third file, not an image or a video,

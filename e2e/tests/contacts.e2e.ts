@@ -376,14 +376,22 @@ test('a user adds a contact by hand and shares their invitation link', async fix
     )
     if (!el) return null
     const r = el.getBoundingClientRect()
+    const main = document
+      .getElementById('conversation')
+      ?.getBoundingClientRect()
+    if (!main) return null
     return {
-      offCentre: Math.abs(r.left + r.width / 2 - window.innerWidth / 2),
-      fromBottom: window.innerHeight - r.bottom
+      offCentre: Math.abs(r.left + r.width / 2 - (main.left + main.width / 2)),
+      offWindowCentre: Math.abs(r.left + r.width / 2 - window.innerWidth / 2),
+      fromBottom: window.innerHeight - r.bottom,
+      main: { left: main.left }
     }
   })
-  // A toast, not a line of the list column (D273): bottom centre of the window
+  // A toast, not a line of the list column (D273, D3xx): bottom centre of the
+  // main pane, not of the window
   expect(placed).not.toBeNull()
-  expect(placed?.offCentre).toBeLessThan(8)
+  expect(placed?.offCentre).toBeLessThan(2)
+  expect(placed?.offWindowCentre).toBeGreaterThan(50)
   expect(placed?.fromBottom).toBeLessThan(120)
   // Its close button dismisses it
   await added.getByLabel('Close').click()

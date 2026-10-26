@@ -14,7 +14,6 @@ import {
   ListItem,
   ListItemButton,
   ListItemText,
-  Snackbar,
   Typography
 } from '@linagora/twake-mui'
 
@@ -23,6 +22,7 @@ import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ListRows } from '@/ds/ListRow/ListRow'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
+import { PaneSnackbar } from '@/ds/PaneSnackbar/PaneSnackbar'
 import { SidebarHeader } from '@/ds/SidebarHeader/SidebarHeader'
 import { Stack } from '@/ds/Stack/Stack'
 import { PersonAddOutlined, ShareOutlined } from '@/ds/icons'
@@ -195,7 +195,7 @@ export function ContactsList(): ReactElement {
           }
         }}
       />
-      <Snackbar
+      <PaneSnackbar
         open={notice !== null}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
         // An error, or a notice with a button, stays until closed (WCAG 2.2.1)
@@ -230,7 +230,7 @@ export function ContactsList(): ReactElement {
         >
           {notice?.text}
         </Alert>
-      </Snackbar>
+      </PaneSnackbar>
       <Stack grow scroll>
         {/* The count of a search, said when it changes (WCAG 4.1.3) */}
         <LiveStatus

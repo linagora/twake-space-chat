@@ -1,7 +1,9 @@
 import { useEffect, useSyncExternalStore, type ReactElement } from 'react'
 import { useLocation } from 'react-router'
 
-import { Alert, Button, Snackbar } from '@linagora/twake-mui'
+import { Alert, Button } from '@linagora/twake-mui'
+
+import { PaneSnackbar } from '@/ds/PaneSnackbar/PaneSnackbar'
 
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
@@ -41,7 +43,7 @@ export function DeletedChatNotice(): ReactElement {
     if (pathname.startsWith('/rooms/')) setDeleted(null)
   }, [pathname])
   return (
-    <Snackbar
+    <PaneSnackbar
       open={roomId !== null}
       anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
       onClose={(_event, reason) => {
@@ -75,6 +77,6 @@ export function DeletedChatNotice(): ReactElement {
       >
         {t('header.deleted')}
       </Alert>
-    </Snackbar>
+    </PaneSnackbar>
   )
 }
