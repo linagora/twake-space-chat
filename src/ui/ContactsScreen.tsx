@@ -235,7 +235,9 @@ export function ContactsList(): ReactElement {
         {/* The count of a search, said when it changes (WCAG 4.1.3) */}
         <LiveStatus
           text={
-            query.trim() === '' || (isPending && app.contacts.fetchAddressBook)
+            query.trim() === '' ||
+            (isPending && app.contacts.fetchAddressBook) ||
+            (isSearching && shown.length === 0)
               ? ''
               : shown.length === 0
                 ? t('contacts.noMatch')

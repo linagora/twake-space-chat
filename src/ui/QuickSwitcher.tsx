@@ -11,6 +11,7 @@ import { RoomRow } from '@/ds/RoomRow/RoomRow'
 import { Spotlight, SpotlightSection } from '@/ds/Spotlight/Spotlight'
 import { Stack } from '@/ds/Stack/Stack'
 
+import { ShortcutsDialog } from './ShortcutsDialog'
 import { useChatApp } from './chatAppContext'
 import { createPath } from './createPath'
 import { useDisplayPreferences } from './displayPreferences'
@@ -48,6 +49,7 @@ export function QuickSwitcher(): ReactElement | null {
   const [active, setActive] = useState(0)
   const [hasJoinFailed, setHasJoinFailed] = useState(false)
   const [hasAsked, setHasAsked] = useState(false)
+  const [hasShortcuts, setHasShortcuts] = useState(false)
   const listId = useId()
   const field = useRef<HTMLInputElement>(null)
   // The letters typed go to the field as soon as it shows
@@ -106,7 +108,14 @@ export function QuickSwitcher(): ReactElement | null {
     }
   }, [app, isOpen])
 
-  if (!isOpen) return null
+  const shortcuts = hasShortcuts ? (
+    <ShortcutsDialog
+      onClose={() => {
+        setHasShortcuts(false)
+      }}
+    />
+  ) : null
+  if (!isOpen) return shortcuts
   const joined: Option[] = rankRooms(entries, query).map(entry => ({
     kind: 'joined',
     roomId: entry.room.id,
@@ -346,6 +355,22 @@ export function QuickSwitcher(): ReactElement | null {
           </SpotlightSection>
         )}
       </Box>
+      <Stack direction="row" paddingX={1.5} paddingY={1}>
+        <Button
+          data-testid="switcher-shortcuts"
+          onClick={() => {
+            app.tracking.trackUiAction({
+              name: 'shortcuts_opened',
+              source: 'quick_search',
+              input: 'pointer'
+            })
+            setIsOpen(false)
+            setHasShortcuts(true)
+          }}
+        >
+          {t('help.shortcuts')}
+        </Button>
+      </Stack>
     </Spotlight>
   )
 }

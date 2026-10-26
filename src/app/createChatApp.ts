@@ -527,7 +527,8 @@ export function createChatApp(deps: {
       fetchChatView: makeFetchChatView({
         timelines,
         accountPrefs,
-        contactNames: contactNames.read
+        contactNames: contactNames.read,
+        suggestionsUserId
       }),
       sendMessage: makeSendMessage({ messageSender, analytics }),
       editMessage: makeEditMessage({ messageSender, analytics }),

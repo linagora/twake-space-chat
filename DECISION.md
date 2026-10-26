@@ -6623,8 +6623,60 @@ raised the text out of its centre while the code was on). The code card has
 ## D376. People you talk to in every picker, directory search in Contacts (decided by Clément, 2026-10-26; QA audit UX-2, A10Y-8, A10Y-3)
 
 Wherever people are picked (Create page, « Add people » of a new group, « Add members »), a section « People you talk to » is shown before any search: the other person of each direct room, most recent first, never a bot or the assistant (`BOT_ID_PATTERN`), nor someone who left. The Contacts tab searches the address book and then the directory, as the Create page does (`useContactChoices`; from 2 letters, D147; without ToM the address book alone). In the people picker, the cross of a picked person is announced « Remove <name> », and picking or removing a person returns the focus to the search field.
+## D377. Settings and Create name the tab, devices read plainly, an empty room name is explained (decided by Clément, 2026-10-26; QA audit UX-6, A10Y-9, A10Y-11, A10Y-5)
 
-## D377. Adding an account names a server the installation does not allow (decided by Claude for Clément, 2026-10-26; follows D373 and D210)
+- The title of the tab names the section of the settings (Personalization, Security and devices…) and the Create page (« Create », « New group chat »…), after the unread count, as it already does for Activity and rooms.
+- A device without a name reads « Unnamed device »; its id stays under it, small and grey, for support. The label « No encryption » becomes « Can't read encrypted messages », and one line above the list says to sign out the devices not recognised.
+- The theme choices are named « Theme », not by the page; the name field of the profile has `autoComplete="name"`.
+- Done in the edit page of a room stays enabled: with an empty name it says « Give it a name. » under the field and focuses it, as the Create form does (D326 pattern).
+
+## D378. Messages read aloud, keyboard position kept (decided by Clément, 2026-10-26; QA audit A10Y-2, A10Y-3, A10Y-4, A10Y-10)
+
+- A message's accessible name is author, text, time, read state and the
+  message it answers (`messageLabel`).
+- The « … » menu has a name and opens on its first action; the emoji picker
+  of a message opens in its search field. The hover layout is unchanged.
+- Initials of avatars are `aria-hidden`.
+- Closing a thread window focuses its root message; deleting a message
+  focuses the next one, else the previous.
+## D379. Create describes each kind; Help opens a menu (decided by Clément, 2026-10-26; QA audit UX-4, UX-5)
+
+- Each entry of the Create page (D187) has a line under its title: a group
+  chat (everyone in it writes), a feed (only the creator and the moderators
+  post, D109), a Space (people and several channels), a broadcast (posts for
+  followers, with an optional public web page, D90, D178).
+- The Help button of the local app bar opens a menu: « Keyboard shortcuts »
+  (a dialog listing only the keys the app handles: Ctrl or ⌘ K, F6 and
+  Shift F6, Enter, Shift Enter, ↑ in an empty composer, Esc), « Contact
+  support » (the direct room of `support_contact`, D12; disabled without one)
+  and « About » (name and version). The quick search holds a button to the
+  shortcuts. The bar of the Twake platform (D64) is untouched.
+  Events `help_menu_opened` and `shortcuts_opened`.
+## D380. Lines for who created, added, joined or left (decided by Clément, 2026-10-26; QA audit UX-1)
+
+The conversation shows small grey centred lines among the messages: « alice
+created the conversation » above the first message, « alice added Bob »,
+« Bob joined », « Bob left », « alice removed Bob », « alice renamed the
+conversation to X ». They are no messages: `Timelines.fetchRoomEvents` reads
+them from the state events of the main timeline already loaded, and
+`toRoomLines` (`src/domain/roomLine.ts`) folds them into `ChatView.lines`.
+
+- An invitation accepted at once (invite then join of the same person, nothing
+  in between) is one line « alice added Bob ». The creator's own join and the
+  first name of the room are part of the creation: no line.
+- A run of three lines or more with no message in between folds into one
+  « N changes » line with a Show more / Show less button: the bridge of Space
+  rewrites members in bursts (D101).
+- No line for the listener of the suggestions (D102), the bots (D27) or the
+  bridge of Space (`@twakespace`), so a conversation does not open on
+  « alice invited the listener ».
+- They never count as unread and never are the preview of the room row (D101:
+  the list follows the last message), because they are not messages. The
+  history hidden by Delete chat (D186) hides them too. Threads show messages
+  only.
+- Names, not « you »: the same sentence reads right in every language.
+
+## D381. Adding an account names a server the installation does not allow (decided by Claude for Clément, 2026-10-26; follows D373 and D210)
 
 - The policy of the page (D210) lets it reach only the servers of its
   deployment. A blocked request fails like a server that does not answer,

@@ -98,7 +98,9 @@ test('a keyboard user reads, reacts and writes without the pointer', async fixtu
   await expect.poll(async () => (await focused(browser)).role).toBe('log')
   await browser.keyboard.press('ArrowUp')
   await expect.poll(async () => (await focused(browser)).role).toBe('article')
-  expect((await focused(browser)).label).toContain('bob')
+  // Read aloud with its text, not only the author and the time
+  const article = await focused(browser)
+  expect(article.label).toContain(`first message ${stamp}`)
 
   // Its actions are in the menu of its « … »: react from the toolbar at its
   // head, then leave the « … » in one Tab
@@ -109,12 +111,13 @@ test('a keyboard user reads, reacts and writes without the pointer', async fixtu
     6
   )
   await browser.keyboard.press('Enter')
-  await tabTo(
-    'the toolbar',
-    browser,
-    element => element.label === 'React with ❤️',
-    3
-  )
+  // The menu opens on its first action, and has a name
+  await expect(
+    screen.getByRole('menu', { name: 'Message actions' })
+  ).toBeVisible()
+  await expect
+    .poll(async () => (await focused(browser)).label)
+    .toBe('React with ❤️')
   await browser.keyboard.press('ArrowRight')
   expect((await focused(browser)).label).toBe('React with 👍')
   await browser.keyboard.press('ArrowLeft')
@@ -186,4 +189,41 @@ test('an icon button shows its name in a tooltip, on the keyboard as on hover, a
   await new Promise(resolve => setTimeout(resolve, 6000))
   await newButton.hover()
   await expect(tooltip).toHaveText('New conversation')
+})
+
+test('the emoji picker opens in its search field and a deleted message hands the keyboard to the next one', async fixtures => {
+  const { browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Focus ${stamp}`
+  await createRoom(name, `kept ${stamp}`, [])
+  await signIn(fixtures)
+  await screen
+    .getByTestId('room-row')
+    .filter({ hasText: name })
+    .click({ timeout: 30_000 })
+  await screen.getByTestId('composer-input').fill(`mine ${stamp}`)
+  await screen.getByTestId('composer-send').click()
+  const mine = screen
+    .getByTestId('message')
+    .filter({ hasText: `mine ${stamp}` })
+  await expect(mine).toBeVisible({ timeout: 30_000 })
+
+  // The picker of the reactions: the search field has the keyboard
+  await mine.getByTestId('message-hover').hover()
+  await mine.getByTestId('message-more').click()
+  await screen.getByTestId('more-reactions').click()
+  await expect.poll(async () => (await focused(browser)).tag).toBe('INPUT')
+  await browser.keyboard.press('Escape')
+  // The picker of the composer too
+  await screen.getByRole('button', { name: 'Insert an emoji' }).click()
+  await expect.poll(async () => (await focused(browser)).tag).toBe('INPUT')
+  await browser.keyboard.press('Escape')
+
+  // Deleted from its menu, the message leaves the keyboard on a message
+  await mine.getByTestId('message-hover').hover()
+  await mine.getByTestId('message-more').click()
+  await screen.getByTestId('message-delete').click()
+  await screen.getByTestId('confirm-delete').click()
+  await expect(screen.getByTestId('notice-deleted')).toBeVisible()
+  await expect.poll(async () => (await focused(browser)).role).toBe('article')
 })

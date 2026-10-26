@@ -2,6 +2,7 @@ import { type AccountPrefs } from '@/application/ports/AccountPrefs'
 import { type Timelines } from '@/application/ports/Timelines'
 import { withoutDeleted } from '@/domain/deletedChats'
 import { type Message, type RoomInfo } from '@/domain/message'
+import { toRoomLines, type RoomLine } from '@/domain/roomLine'
 
 import { renameSenders, type ContactNames } from './contactNames'
 
@@ -15,6 +16,8 @@ const MAX_EMPTY_PAGES = 10
 export interface ChatView {
   info: RoomInfo
   messages: readonly Message[]
+  /** Created, added, joined, left, renamed, among the messages (UX-1). */
+  lines: readonly RoomLine[]
   /** There is more history to load above the first message. */
   hasOlderMessages: boolean
   /** When the user deleted the earlier messages, which stay hidden (D186). */
@@ -30,22 +33,32 @@ export function makeFetchChatView(deps: {
     | 'fetchHasOlderMessages'
     | 'fetchRoomInfo'
     | 'fetchRoomMessages'
+    | 'fetchRoomEvents'
     | 'saveOlderMessages'
   >
   accountPrefs: Pick<AccountPrefs, 'fetchDeletedChats'>
   /** What the user calls their contacts (D238); none when absent. */
   contactNames?: () => Promise<ContactNames>
+  /** The listener of the suggestions (D102), none without one. */
+  suggestionsUserId?: string | null
 }): FetchChatView {
-  const { timelines, accountPrefs, contactNames } = deps
+  const {
+    timelines,
+    accountPrefs,
+    contactNames,
+    suggestionsUserId = null
+  } = deps
 
   return async roomId => {
-    const [info, firstAll, firstHasOlder, deleted, names] = await Promise.all([
-      timelines.fetchRoomInfo(roomId),
-      timelines.fetchRoomMessages(roomId),
-      timelines.fetchHasOlderMessages(roomId),
-      accountPrefs.fetchDeletedChats(),
-      contactNames?.() ?? new Map<string, string>()
-    ])
+    const [info, firstAll, firstHasOlder, deleted, names, events] =
+      await Promise.all([
+        timelines.fetchRoomInfo(roomId),
+        timelines.fetchRoomMessages(roomId),
+        timelines.fetchHasOlderMessages(roomId),
+        accountPrefs.fetchDeletedChats(),
+        contactNames?.() ?? new Map<string, string>(),
+        timelines.fetchRoomEvents(roomId)
+      ])
     let [all, hasOlder] = [firstAll, firstHasOlder]
     // A sync window of state events alone (members a space adds in bursts)
     // while the room list shows the last message, asked to the server (#583):
@@ -70,6 +83,13 @@ export function makeFetchChatView(deps: {
       ? {
           info: peerName ? { ...info, name: peerName } : info,
           messages,
+          lines: toRoomLines(
+            events,
+            messages.map(message => message.sentAt),
+            suggestionsUserId,
+            deleted,
+            roomId
+          ),
           hasOlderMessages,
           ...(deleted[roomId] && { deletedBefore: deleted[roomId].before_ts })
         }

@@ -147,6 +147,7 @@ export function EditOwnProfileDialog({
             slotProps={{
               htmlInput: {
                 maxLength: MAX_NAME_LENGTH,
+                autoComplete: 'name',
                 'data-testid': 'edit-own-profile-name'
               }
             }}

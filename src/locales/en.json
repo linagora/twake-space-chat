@@ -154,6 +154,7 @@
     "editing": "Editing your message",
     "edited": "(edited)",
     "quoteUnavailable": "Message not loaded",
+    "quotedMessage": "In reply to %{name}: %{text}",
     "deleteTitle": "Delete this message?",
     "deleteText": "It will be removed for everyone in the conversation.",
     "actionFailed": "The action failed. %{reason}",
@@ -471,7 +472,13 @@
     "publicShort": "Public",
     "selectedCount": "Selected users: %{count}",
     "deselectAll": "Deselect all",
-    "removePicked": "Remove %{name}"
+    "removePicked": "Remove %{name}",
+    "desc": {
+      "group": "Everyone in it can write.",
+      "feed": "Only you and the moderators post.",
+      "space": "Brings people and several channels together.",
+      "page": "Posts for followers, with an optional public web page."
+    }
   },
   "people": {
     "none": "Nobody found"
@@ -647,7 +654,9 @@
     "resetConfirmText": "Encrypted messages that only your old keys can read will be lost. Your other devices and the people who verified you will have to verify you again.",
     "resetDone": "Your identity was reset. The new recovery key is kept by your Twake account.",
     "resetKeepKey": "Your identity was reset. Keep this recovery key somewhere safe: %{key}",
-    "noEncryption": "No encryption",
+    "noEncryption": "Can't read encrypted messages",
+    "unnamed": "Unnamed device",
+    "help": "Sign out the devices you do not recognise.",
     "rename": "Rename %{name}",
     "renameTitle": "Rename this device",
     "name": "Name",
@@ -1316,5 +1325,28 @@
       "insecure_homeserver": "This server is not reached through HTTPS: its password would go in the clear.",
       "homeserver_blocked": "This installation of Twake Chat does not allow this server."
     }
+  },
+  "help": {
+    "shortcuts": "Keyboard shortcuts",
+    "search": "Search conversations and messages",
+    "regionNext": "Move to the next area of the screen",
+    "regionPrevious": "Move to the previous area",
+    "send": "Send the message",
+    "newline": "New line in the message",
+    "editLast": "Edit your last message (empty message box)",
+    "escape": "Close a window or leave the selection",
+    "modKey": "Ctrl or ⌘"
+  },
+  "roomLine": {
+    "created": "%{actor} created the conversation",
+    "added": "%{actor} added %{target}",
+    "invited": "%{actor} invited %{target}",
+    "joined": "%{target} joined",
+    "left": "%{target} left",
+    "removed": "%{actor} removed %{target}",
+    "renamed": "%{actor} renamed the conversation to %{name}",
+    "changes": "%{count} changes",
+    "showMore": "Show more",
+    "showLess": "Show less"
   }
 }

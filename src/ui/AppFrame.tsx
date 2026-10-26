@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useMatch, useNavigate, useSearchParams } from 'react-router'
 
@@ -14,6 +14,8 @@ import {
   Setting
 } from '@linagora/twake-icons'
 import {
+  Dialog,
+  DialogContent,
   Divider,
   ListItemIcon,
   Menu,
@@ -24,18 +26,22 @@ import {
 } from '@linagora/twake-mui'
 import { type Sdk } from '@linagora/twake-sdk'
 
+import { APP_VERSION } from '@/app/config'
 import { useSession } from '@/app/session'
 import { computeTotalUnread } from '@/domain/readState'
 import { AppBar } from '@/ds/AppBar/AppBar'
 import { BottomNav } from '@/ds/BottomNav/BottomNav'
 import { ChatShell, type ChatShellProps } from '@/ds/ChatShell/ChatShell'
+import { Stack } from '@/ds/Stack/Stack'
 
 import { AccountMenuItems, SignOutAllItem } from './AccountsSettings'
 import { AddAccountDialog } from './AddAccountDialog'
+import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { FeedbackButton } from './FeedbackButton'
 import { OfflineBanner } from './OfflineBanner'
 import { PersonAvatar } from './PersonAvatar'
 import { PersonalizeDialog } from './PersonalizeDialog'
+import { ShortcutsDialog } from './ShortcutsDialog'
 import { StatusDialog } from './StatusDialog'
 import { useAccountsUnread } from './accounts'
 import { useChatApp } from './chatAppContext'
@@ -117,6 +123,21 @@ export function FramedShell(
   const [accountMenu, setAccountMenu] = useState<HTMLElement | null>(null)
   const [isStatusOpen, setIsStatusOpen] = useState(false)
   const [isAddingAccount, setIsAddingAccount] = useState(false)
+  const [helpMenu, setHelpMenu] = useState<HTMLElement | null>(null)
+  const [isShortcutsOpen, setIsShortcutsOpen] = useState(false)
+  const [isAboutOpen, setIsAboutOpen] = useState(false)
+  // The direct room with the support contact of the well-known (D12)
+  const contactSupport = useMutation({
+    mutationFn: async () => {
+      const result = await app.settings.openSupport?.('pointer')
+      if (!result?.ok) throw new Error(result?.error ?? 'no_support')
+      return result.roomId
+    },
+    onSuccess: roomId => {
+      setHelpMenu(null)
+      void navigate(`/rooms/${encodeURIComponent(roomId)}`)
+    }
+  })
   const { name, mxcUrl } = useOwnProfile()
   const avatar = (size: number): ReactElement => (
     <PersonAvatar name={name} mxcUrl={mxcUrl} size={size} inButton />
@@ -157,6 +178,14 @@ export function FramedShell(
                 help: t('frame.help'),
                 apps: t('frame.apps'),
                 account: t('frame.account')
+              }}
+              onHelp={event => {
+                app.tracking.trackUiAction({
+                  name: 'help_menu_opened',
+                  input: 'pointer'
+                })
+                contactSupport.reset()
+                setHelpMenu(event.currentTarget)
               }}
               avatar={avatar(32)}
               isAccountOpen={accountMenu !== null}
@@ -222,6 +251,83 @@ export function FramedShell(
           />
         }
       />
+      <Menu
+        anchorEl={helpMenu}
+        open={helpMenu !== null}
+        onClose={() => {
+          setHelpMenu(null)
+        }}
+      >
+        <MenuItem
+          data-testid="help-shortcuts"
+          onClick={() => {
+            setHelpMenu(null)
+            app.tracking.trackUiAction({
+              name: 'shortcuts_opened',
+              source: 'help_menu',
+              input: 'pointer'
+            })
+            setIsShortcutsOpen(true)
+          }}
+        >
+          {t('help.shortcuts')}
+        </MenuItem>
+        {/* Shown disabled without a support contact in the well-known */}
+        <MenuItem
+          data-testid="help-contact-support"
+          disabled={!app.settings.openSupport || contactSupport.isPending}
+          onClick={() => {
+            contactSupport.mutate()
+          }}
+        >
+          {t('settings.contactSupport')}
+        </MenuItem>
+        {contactSupport.isError ? (
+          <Stack paddingX={2} paddingY={1}>
+            <Typography role="alert" variant="body2" color="error">
+              {t('settings.contactSupportFailed')}
+            </Typography>
+          </Stack>
+        ) : null}
+        <MenuItem
+          data-testid="help-about"
+          onClick={() => {
+            setHelpMenu(null)
+            setIsAboutOpen(true)
+          }}
+        >
+          {t('settings.about')}
+        </MenuItem>
+      </Menu>
+      {isShortcutsOpen ? (
+        <ShortcutsDialog
+          onClose={() => {
+            setIsShortcutsOpen(false)
+          }}
+        />
+      ) : null}
+      <Dialog
+        open={isAboutOpen}
+        size="small"
+        aria-labelledby="about-title"
+        onClose={() => {
+          setIsAboutOpen(false)
+        }}
+      >
+        <ClosableDialogTitle
+          id="about-title"
+          onClose={() => {
+            setIsAboutOpen(false)
+          }}
+        >
+          {t('app.name')}
+        </ClosableDialogTitle>
+        <DialogContent>
+          <Typography data-testid="about-version">
+            {t('rooms.version', { version: APP_VERSION })}
+          </Typography>
+        </DialogContent>
+      </Dialog>
       <Menu
         anchorEl={accountMenu}
         open={accountMenu !== null}

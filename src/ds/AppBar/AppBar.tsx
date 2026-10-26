@@ -19,7 +19,7 @@ import { IconAction } from '@/ds/IconAction/IconAction'
 
 export interface AppBarProps {
   labels: { help: string; apps: string; account: string }
-  onHelp?: () => void
+  onHelp?: (event: MouseEvent<HTMLElement>) => void
   onApps?: (event: MouseEvent<HTMLElement>) => void
   /** The picture of the user, in the account button. */
   avatar: ReactNode
@@ -78,6 +78,7 @@ export function AppBar({
         </Box>
         <IconAction
           label={labels.help}
+          aria-haspopup="menu"
           disabled={!onHelp}
           onClick={onHelp}
           data-testid="app-bar-help"

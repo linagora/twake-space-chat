@@ -154,6 +154,7 @@
     "editing": "Nachricht bearbeiten",
     "edited": "(bearbeitet)",
     "quoteUnavailable": "Nachricht nicht geladen",
+    "quotedMessage": "Antwort auf %{name}: %{text}",
     "deleteTitle": "Diese Nachricht löschen?",
     "deleteText": "Sie wird für alle in der Unterhaltung entfernt.",
     "actionFailed": "Die Aktion ist fehlgeschlagen. %{reason}",
@@ -471,7 +472,13 @@
     "publicShort": "Öffentlich",
     "selectedCount": "Ausgewählte Nutzer: %{count}",
     "deselectAll": "Alle abwählen",
-    "removePicked": "%{name} entfernen"
+    "removePicked": "%{name} entfernen",
+    "desc": {
+      "group": "Alle Mitglieder können schreiben.",
+      "feed": "Nur Sie und die Moderatoren veröffentlichen.",
+      "space": "Bringt Personen und mehrere Kanäle zusammen.",
+      "page": "Beiträge für Follower, mit optionaler öffentlicher Webseite."
+    }
   },
   "people": {
     "none": "Niemand gefunden"
@@ -647,7 +654,9 @@
     "resetConfirmText": "Verschlüsselte Nachrichten, die nur Ihre alten Schlüssel lesen können, gehen verloren. Ihre anderen Geräte und die Personen, die Sie verifiziert haben, müssen Sie erneut verifizieren.",
     "resetDone": "Ihre Identität wurde zurückgesetzt. Der neue Wiederherstellungsschlüssel wird von Ihrem Twake-Konto aufbewahrt.",
     "resetKeepKey": "Ihre Identität wurde zurückgesetzt. Bewahren Sie diesen Wiederherstellungsschlüssel sicher auf: %{key}",
-    "noEncryption": "Ohne Verschlüsselung",
+    "noEncryption": "Kann verschlüsselte Nachrichten nicht lesen",
+    "unnamed": "Unbenanntes Gerät",
+    "help": "Melden Sie die Geräte ab, die Sie nicht kennen.",
     "rename": "%{name} umbenennen",
     "renameTitle": "Dieses Gerät umbenennen",
     "name": "Name",
@@ -1316,5 +1325,28 @@
       "insecure_homeserver": "Dieser Server ist nicht über HTTPS erreichbar: das Passwort ginge im Klartext.",
       "homeserver_blocked": "Diese Twake-Chat-Installation lässt diesen Server nicht zu."
     }
+  },
+  "help": {
+    "shortcuts": "Tastenkürzel",
+    "search": "Unterhaltungen und Nachrichten durchsuchen",
+    "regionNext": "Zum nächsten Bereich des Bildschirms wechseln",
+    "regionPrevious": "Zum vorherigen Bereich wechseln",
+    "send": "Nachricht senden",
+    "newline": "Neue Zeile in der Nachricht",
+    "editLast": "Letzte Nachricht bearbeiten (leeres Nachrichtenfeld)",
+    "escape": "Fenster schließen oder Auswahl beenden",
+    "modKey": "Strg oder ⌘"
+  },
+  "roomLine": {
+    "created": "%{actor} hat die Unterhaltung erstellt",
+    "added": "%{actor} hat %{target} hinzugefügt",
+    "invited": "%{actor} hat %{target} eingeladen",
+    "joined": "%{target} ist beigetreten",
+    "left": "%{target} hat die Unterhaltung verlassen",
+    "removed": "%{actor} hat %{target} entfernt",
+    "renamed": "%{actor} hat die Unterhaltung in %{name} umbenannt",
+    "changes": "%{count} Änderungen",
+    "showMore": "Mehr anzeigen",
+    "showLess": "Weniger anzeigen"
   }
 }

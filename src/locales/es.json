@@ -154,6 +154,7 @@
     "editing": "Editando tu mensaje",
     "edited": "(editado)",
     "quoteUnavailable": "Mensaje no cargado",
+    "quotedMessage": "En respuesta a %{name}: %{text}",
     "deleteTitle": "¿Eliminar este mensaje?",
     "deleteText": "Se eliminará para todos en la conversación.",
     "actionFailed": "La acción ha fallado. %{reason}",
@@ -471,7 +472,13 @@
     "publicShort": "Público",
     "selectedCount": "Usuarios seleccionados: %{count}",
     "deselectAll": "Deseleccionar todo",
-    "removePicked": "Quitar a %{name}"
+    "removePicked": "Quitar a %{name}",
+    "desc": {
+      "group": "Todos sus miembros pueden escribir.",
+      "feed": "Solo usted y los moderadores publican.",
+      "space": "Reúne a personas y varios canales.",
+      "page": "Publicaciones para seguidores, con una página web pública opcional."
+    }
   },
   "people": {
     "none": "Nadie encontrado"
@@ -647,7 +654,9 @@
     "resetConfirmText": "Los mensajes cifrados que solo tus claves antiguas pueden leer se perderán. Tus otros dispositivos y las personas que te verificaron tendrán que verificarte de nuevo.",
     "resetDone": "Tu identidad se ha restablecido. Tu cuenta Twake guarda la nueva clave de recuperación.",
     "resetKeepKey": "Tu identidad se ha restablecido. Guarda esta clave de recuperación en un lugar seguro: %{key}",
-    "noEncryption": "Sin cifrado",
+    "noEncryption": "No puede leer mensajes cifrados",
+    "unnamed": "Dispositivo sin nombre",
+    "help": "Cierra la sesión de los dispositivos que no reconozcas.",
     "rename": "Renombrar %{name}",
     "renameTitle": "Renombrar este dispositivo",
     "name": "Nombre",
@@ -1316,5 +1325,28 @@
       "insecure_homeserver": "Este servidor no se alcanza por HTTPS: la contraseña viajaría en claro.",
       "homeserver_blocked": "Esta instalación de Twake Chat no permite este servidor."
     }
+  },
+  "help": {
+    "shortcuts": "Atajos de teclado",
+    "search": "Buscar conversaciones y mensajes",
+    "regionNext": "Ir a la siguiente zona de la pantalla",
+    "regionPrevious": "Ir a la zona anterior",
+    "send": "Enviar el mensaje",
+    "newline": "Nueva línea en el mensaje",
+    "editLast": "Editar su último mensaje (cuadro de mensaje vacío)",
+    "escape": "Cerrar una ventana o salir de la selección",
+    "modKey": "Ctrl o ⌘"
+  },
+  "roomLine": {
+    "created": "%{actor} creó la conversación",
+    "added": "%{actor} añadió a %{target}",
+    "invited": "%{actor} invitó a %{target}",
+    "joined": "%{target} se unió",
+    "left": "%{target} salió",
+    "removed": "%{actor} eliminó a %{target}",
+    "renamed": "%{actor} cambió el nombre de la conversación a %{name}",
+    "changes": "%{count} cambios",
+    "showMore": "Mostrar más",
+    "showLess": "Mostrar menos"
   }
 }

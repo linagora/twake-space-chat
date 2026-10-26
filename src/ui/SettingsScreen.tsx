@@ -131,7 +131,7 @@ export function SettingsScreen(): ReactElement {
       id: 'appearance',
       label: t('settings.appearance'),
       icon: <Icon icon={Palette} />,
-      content: <AppearanceSettings label={t('settings.appearance')} />
+      content: <AppearanceSettings />
     },
     {
       id: 'folders',

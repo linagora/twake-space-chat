@@ -30,7 +30,8 @@ export function NameAvatar({
           sx={{ '&::before': { content: JSON.stringify(initials) } }}
         />
       ) : (
-        initials
+        // Letters are decoration: the name is on the control around
+        <span aria-hidden>{initials}</span>
       )}
     </Avatar>
   )

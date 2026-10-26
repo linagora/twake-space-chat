@@ -7,6 +7,7 @@ import { computeTotalUnread, isUnread } from '@/domain/readState'
 import { useAccountsUnread } from './accounts'
 import { useChatApp } from './chatAppContext'
 import { roomListQuery } from './queries'
+import { routeTitle } from './routeTitle'
 import { useI18n } from './useI18n'
 
 const FAVICON_SIZE = 32
@@ -139,12 +140,11 @@ export function NotificationsWatcher({
   // The title names the view (RGAA 8.6), after the count of unread messages
   const openRoomId = /^\/rooms\/([^/]+)/.exec(location.pathname)?.[1]
   const view =
-    location.pathname === '/activity'
-      ? t('activity.title')
-      : openRoomId
-        ? rooms?.find(entry => entry.room.id === decodeURIComponent(openRoomId))
-            ?.room.name
-        : undefined
+    routeTitle(location.pathname, t) ??
+    (openRoomId
+      ? rooms?.find(entry => entry.room.id === decodeURIComponent(openRoomId))
+          ?.room.name
+      : undefined)
   useEffect(() => {
     if (isBackground) return
     const count = unreadCount > 0 ? `(${String(unreadCount)}) ` : ''
