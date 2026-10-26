@@ -6931,3 +6931,18 @@ had none. The placeholder « Add caption » sat lower than the icons beside it.
 ## D394. The folded video stays in the corner while the chat scrolls or changes (Notion feedback 2026-10-23, #3; updates D300, D341)
 
 « Fold to the corner » no longer moves the `<video>` of the message into a fixed box: it hands the video (source, time, playing) to one player mounted above the screens (`ds/VideoPreview/MiniPlayer`, in `FramedShell`), which carries on from the same second. The message shows its normal tile again, paused. The player stays across scrolling, rooms and threads until its close button is pressed; a second folded video replaces it. Above the composer, at the bottom right, as before.
+
+## Dxxx. The assistant never writes first; all the assistants of dev were removed (asked by Clément, 2026-10-26; updates D153)
+
+The greeting the harness sent as the owner first opened the room of their
+assistant was its first message: the room was no longer empty, so the card of
+D153 (« Your assistant is ready » and its five first requests) never showed.
+The harness no longer greets the owner, whether ToM provisions the assistant or
+the owner creates it (twake-harness, `feat/no-owner-greeting`): the room stays
+empty until the owner writes, and the card shows. The commands of MSC4332 are
+state, not a message: they stay.
+
+On the same day, the 14 live assistants of the dev platform were deleted by the
+harness's own deletion (`assistants.remove`, as `/delete`): each `@bot_…` left
+its rooms, its record was marked deleted, the Matrix accounts kept, since an
+identifier is never reused. Each user activates theirs again from Chat.
