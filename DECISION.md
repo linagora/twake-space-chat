@@ -6608,6 +6608,6 @@ raised the text out of its centre while the code was on). The code card has
 - A chat that came back (it has a `before_ts` and newer messages) shows one
   line at the top of its timeline: « You deleted the earlier messages on
   <date> ».
-## D375. People you talk to in every picker, directory search in Contacts (decided by Clément, 2026-10-26; QA audit UX-2, A10Y-8, A10Y-3)
+## Dxxx. People you talk to in every picker, directory search in Contacts (decided by Clément, 2026-10-26; QA audit UX-2, A10Y-8, A10Y-3)
 
 Wherever people are picked (Create page, « Add people » of a new group, « Add members »), a section « People you talk to » is shown before any search: the other person of each direct room, most recent first, never a bot or the assistant (`BOT_ID_PATTERN`), nor someone who left. The Contacts tab searches the address book and then the directory, as the Create page does (`useContactChoices`; from 2 letters, D147; without ToM the address book alone). In the people picker, the cross of a picked person is announced « Remove <name> », and picking or removing a person returns the focus to the search field.

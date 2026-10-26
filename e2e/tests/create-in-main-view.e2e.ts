@@ -181,7 +181,7 @@ test('in the dark theme, the icons of the Create page are not pale blue discs', 
   await screen.getByTestId('theme-system').click()
 })
 
-test('people you already talk to are offered before any search, and the cross of a picked person is named (UX-2, A10Y-8, A10Y-3, D375)', async fixtures => {
+test('people you already talk to are offered before any search, and the cross of a picked person is named (UX-2, A10Y-8, A10Y-3, Dxxx)', async fixtures => {
   const { screen } = fixtures
   await signIn(fixtures)
   // A direct chat with the first contact makes that person someone talked to
