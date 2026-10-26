@@ -2,7 +2,8 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { signIn } from './flows'
+import { openRoom, signIn } from './flows'
+import { bobRoomAliceJoined } from './rooms'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -159,4 +160,38 @@ test('nothing is sent before the user says yes; then batches of the catalogue on
   await expect(screen.getByTestId('toggle-analytics')).toBeChecked()
   await screen.getByTestId('toggle-analytics').click()
   await expect.poll(storedConsent, { timeout: 15_000 }).toBe(false)
+})
+
+test('the consent bar hides neither the composer nor its send button, on a desktop and a phone', async fixtures => {
+  const { browser, screen } = fixtures
+  const name = `Consent ${String(Date.now())}`
+  await bobRoomAliceJoined(name)
+  await forgetConsent()
+  await signIn(fixtures)
+  await expect(screen.getByTestId('consent-bar')).toBeVisible({
+    timeout: 30_000
+  })
+  await openRoom(fixtures, name)
+
+  for (const viewport of [
+    { width: 1280, height: 720 },
+    { width: 390, height: 844 }
+  ]) {
+    await browser.setViewport(viewport)
+    await expect(screen.getByTestId('consent-bar')).toBeVisible()
+    const composer = screen.getByTestId('composer-input')
+    await expect(composer).toBeVisible()
+    // The bar lies under the composer, never over it
+    const [bar, field] = await browser.evaluate(() =>
+      ['consent-bar', 'composer-input'].map(id => {
+        const box = document
+          .querySelector(`[data-testid="${id}"]`)
+          ?.getBoundingClientRect()
+        return box ? { top: box.top, bottom: box.bottom } : null
+      })
+    )
+    expect(field?.bottom ?? Infinity).toBeLessThanOrEqual(bar?.top ?? 0)
+    await composer.click()
+    await expect(composer).toBeFocused()
+  }
 })

@@ -26,11 +26,16 @@ export function matchMembers<
       const words = normalizeForSearch(
         `${member.name} ${member.matrixName ?? ''} ${member.userId.slice(1)}`
       ).split(/[\s:._-]+/)
-      const score = words.some(word => word.startsWith(wanted))
-        ? 0
-        : words.some(word => word.includes(wanted))
-          ? 1
-          : null
+      // A query holding « : » is a Matrix id, which the words cut apart
+      const id = member.userId.toLowerCase()
+      const score =
+        words.some(word => word.startsWith(wanted)) ||
+        id.startsWith(wanted) ||
+        id.slice(1).startsWith(wanted)
+          ? 0
+          : words.some(word => word.includes(wanted)) || id.includes(wanted)
+            ? 1
+            : null
       return { member, score }
     })
     .filter(

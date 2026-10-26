@@ -1,6 +1,7 @@
 import {
   clearDrafts,
   draftKey,
+  keepUnsentAsDraft,
   readDraft,
   saveDraft,
   setDraftAccount
@@ -63,5 +64,14 @@ describe('drafts', () => {
     expect(readDraft(draftKey('!a', '$t'))).toBe('')
     setDraftAccount('@bob:example.com')
     expect(readDraft(draftKey('!shared'))).toBe('From Bob')
+  })
+
+  it('puts the text of unsent messages back as a draft, never over one', () => {
+    const failed = { text: 'left', attachment: null, sendStatus: 'failed' }
+    const sent = { text: 'ok', attachment: null, sendStatus: 'sent' }
+    keepUnsentAsDraft('!u', [sent, failed])
+    expect(readDraft(draftKey('!u'))).toBe('left')
+    keepUnsentAsDraft('!u', [{ ...failed, text: 'other' }])
+    expect(readDraft(draftKey('!u'))).toBe('left')
   })
 })

@@ -3,7 +3,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
-import { createRoom } from './rooms'
+import { aliceSays, aliceThreadReceipt, bobSays, createRoom } from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
@@ -68,4 +68,65 @@ test('a user starts a thread on a message, and finds it under its room', async f
   await browser.keyboard.press('Escape')
   await message.getByTestId('thread-card').click()
   await expect(screen.getByTestId('thread-panel')).toContainText(reply)
+})
+
+test('a reply of someone else in my thread shows live, makes the room unread, and is read for good', async fixtures => {
+  const { screen, app } = fixtures
+  const stamp = String(Date.now())
+  const room = `Thread replies ${stamp}`
+  const elsewhere = `Elsewhere ${stamp}`
+  const root = `Trip plan ${stamp}`
+  const roomId = await createRoom(room, 'Hello')
+  // Alice takes part in the thread of `root`, not in the one of bob's notes
+  const rootId = await bobSays(roomId, root)
+  await aliceSays(roomId, `Dates? ${stamp}`, rootId)
+  const notesId = await bobSays(roomId, `Bob's notes ${stamp}`)
+  await bobSays(roomId, `note 1 ${stamp}`, notesId)
+  await createRoom(elsewhere, 'Hello')
+  await signIn(fixtures)
+  await openRoom(fixtures, room)
+  const card = screen
+    .getByTestId('timeline')
+    .first()
+    .getByTestId('message')
+    .filter({ hasText: root })
+    .getByTestId('thread-card')
+  const panel = screen.getByTestId('thread-panel')
+
+  // Live in the open window
+  await card.click({ timeout: 30_000 })
+  await bobSays(roomId, `Live ${stamp}`, rootId)
+  await expect(panel).toContainText(`Live ${stamp}`, { timeout: 30_000 })
+  await panel.getByRole('button', { name: 'Close' }).click()
+
+  // Only her thread counts: one, not two
+  await openRoom(fixtures, elsewhere)
+  await bobSays(roomId, `note 2 ${stamp}`, notesId)
+  const last = await bobSays(roomId, `Flights? ${stamp}`, rootId)
+  const row = screen.getByTestId('room-row').filter({ hasText: room })
+  await expect(row.getByTestId('unread-badge')).toHaveText('1', {
+    timeout: 30_000
+  })
+
+  // The card says which thread; reading it reads the room
+  await openRoom(fixtures, room)
+  await expect(card).toContainText('1 unread message', { timeout: 30_000 })
+  await card.click()
+  await expect(panel).toContainText(`Flights? ${stamp}`)
+  await panel.getByRole('button', { name: 'Close' }).click()
+  await expect(row.getByTestId('unread-badge')).toHaveCount(0)
+
+  // Read for good: the receipt of the thread is on the server, and a reload
+  // keeps the room read
+  await expect
+    .poll(() => aliceThreadReceipt(roomId, last), { timeout: 30_000 })
+    .toBe(rootId)
+  await openRoom(fixtures, elsewhere)
+  await app.open('/')
+  await expect(row.getByTestId('room-preview')).toContainText(stamp, {
+    timeout: 60_000
+  })
+  await expect(row.getByTestId('unread-badge')).toHaveCount(0, {
+    timeout: 30_000
+  })
 })
