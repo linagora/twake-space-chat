@@ -625,6 +625,33 @@ export async function bobReacts(
   })
 }
 
+/** Bob deletes (redacts) one of his messages. */
+export async function bobDeletes(
+  roomId: string,
+  eventId: string
+): Promise<void> {
+  sequence += 1
+  await call(
+    'PUT',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/redact/${encodeURIComponent(eventId)}/e2e${String(Date.now())}${String(sequence)}`,
+    await login('bob'),
+    {}
+  )
+}
+
+/** Bob answers a message of the room; the id of his answer. */
+export async function bobReplies(
+  roomId: string,
+  eventId: string,
+  text: string
+): Promise<string> {
+  return bobSends(roomId, 'm.room.message', {
+    msgtype: 'm.text',
+    body: text,
+    'm.relates_to': { 'm.in_reply_to': { event_id: eventId } }
+  })
+}
+
 /** Bob names alice in the room, as a mention (m.mentions). */
 export async function bobMentionsAlice(
   roomId: string,
