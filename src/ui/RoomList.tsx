@@ -993,6 +993,12 @@ export function RoomList(): ReactElement {
       {selected ? (
         <RoomSelectionBar
           roomIds={[...selected]}
+          allMuted={
+            selected.size > 0 &&
+            entries
+              .filter(entry => selected.has(entry.room.id))
+              .every(entry => entry.notificationLevel === 'none')
+          }
           canLeave={entries.every(
             entry =>
               !selected.has(entry.room.id) || entry.room.kind !== 'direct'

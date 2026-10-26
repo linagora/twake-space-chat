@@ -173,6 +173,7 @@
     "sendingFile": "Отправка файла…",
     "tooLarge": "%{name} больше, чем принимает сервер.",
     "newMessages": "Новые сообщения",
+    "downloadFile": "Скачать",
     "copyMessage": "Копировать сообщение",
     "messageCopied": "Сообщение скопировано",
     "copyLink": "Копировать ссылку",

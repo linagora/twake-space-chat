@@ -840,3 +840,34 @@ test('a message of emoji alone is drawn big, a text one is not (D226)', async fi
   expect(await size('hi 😀')).toBeLessThan(20)
   expect(await size('plain words')).toBeLessThan(20)
 })
+
+test('the « … » menu of a message with a file offers Download, a text message does not', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  const name = `Menu download ${stamp}`
+  await createRoom(name, `just words ${stamp}`)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  const words = screen.getByTestId('message').filter({ hasText: 'just words' })
+  await words.getByTestId('message-hover').hover()
+  await words.getByTestId('message-more').click()
+  await expect(screen.getByTestId('message-forward')).toBeVisible()
+  await expect(screen.getByTestId('message-download')).toHaveCount(0)
+  await browser.keyboard.press('Escape')
+
+  await screen
+    .getByTestId('composer-file')
+    .setInputFiles(new URL('../fixtures/photo.png', import.meta.url).pathname)
+  await screen
+    .getByTestId('attachment-dialog')
+    .getByTestId('composer-send')
+    .click()
+  await expect(screen.getByTestId('image-preview')).toBeVisible({
+    timeout: 30_000
+  })
+  const photo = screen.getByTestId('message').last()
+  await photo.getByTestId('message-hover').hover()
+  await photo.getByTestId('message-more').click()
+  await expect(screen.getByTestId('message-download')).toBeVisible()
+})

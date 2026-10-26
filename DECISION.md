@@ -6893,3 +6893,11 @@ had none. The placeholder « Add caption » sat lower than the icons beside it.
 - The title stays on one line, a long name ends with « … » (D342).
 - The placeholder of the field is centred in it, in the dialog and in the
   composer of the room.
+## D391. « Download » in the message menu; the selection bar mutes or unmutes (Notion feedback 2026-10-23, 2026-10-26; follows D234)
+
+- A message with a file or media shows « Download » in the first section of its
+  « … » menu, after Forward (`message-download`, the same menu in a thread).
+  It saves the file as the viewer and the file chip do.
+- The multi-select bar of the room list says « Unmute » (level `all`, as the
+  menu of a row) when every ticked room is muted, « Mute » (level `none`)
+  otherwise.
