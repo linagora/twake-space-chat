@@ -66,13 +66,37 @@ test('a video folded to the corner stays when the chat changes, until closed', a
     timeout: 30_000
   })
 
+  // Played in the message, then folded: the clip is one second long, so the
+  // corner one loops to still be playing after the switch
+  await fixtures.browser.evaluate(() => {
+    const v = document.querySelector('video') as HTMLVideoElement
+    v.muted = true
+    return v.play()
+  })
   await screen.getByTestId('video-preview').hover()
-  await screen.getByTestId('video-compact').focus()
-  await screen.getByTestId('video-compact').press('Enter')
+  await screen.getByTestId('video-compact').click()
   await expect(screen.getByTestId('video-mini')).toBeVisible()
+  await fixtures.browser.evaluate(() => {
+    const v = document.querySelector(
+      '[data-testid="video-mini"] video'
+    ) as HTMLVideoElement
+    v.loop = true
+    v.muted = true
+  })
 
+  const mini = (): Promise<{ t: number; paused: boolean }> =>
+    fixtures.browser.evaluate(() => {
+      const v = document.querySelector(
+        '[data-testid="video-mini"] video'
+      ) as HTMLVideoElement
+      return { t: v.currentTime, paused: v.paused }
+    })
   await openRoom(fixtures, other)
   await expect(screen.getByTestId('video-mini')).toBeVisible()
+  // Still playing after the switch: the time moves on and it is not paused
+  const before = await mini()
+  await expect.poll(async () => (await mini()).t).toBeGreaterThan(before.t)
+  expect((await mini()).paused).toBe(false)
 
   await screen.getByTestId('video-back').click()
   await expect(screen.getByTestId('video-mini')).toBeHidden()

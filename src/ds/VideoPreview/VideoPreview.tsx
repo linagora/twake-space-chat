@@ -209,6 +209,8 @@ export function VideoPreview({
       data-testid="video-preview"
       sx={{
         width,
+        // A tiny video still holds its four buttons, inside the bubble
+        minWidth: 160,
         maxWidth: '100%',
         mt: 0.5,
         borderRadius: 2,
