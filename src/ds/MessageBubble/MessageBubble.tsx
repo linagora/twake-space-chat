@@ -40,6 +40,8 @@ export interface MessageBubbleProps {
   /** The content is 1 to 3 emoji alone: drawn big, with no bubble colour. */
   jumboEmoji?: keyof typeof JUMBO_SIZES
   author: string
+  /** What a screen reader says of the message; absent: the author and the time. */
+  label?: string
   /** A picture of the author; initials when absent. */
   avatar?: ReactNode
   /** Plain text, or the rendered content (formatted text). */
@@ -170,6 +172,7 @@ export function MessageBubble({
   isAllLeft = false,
   jumboEmoji,
   author,
+  label,
   avatar,
   content,
   time,
@@ -244,7 +247,7 @@ export function MessageBubble({
       data-message
       role={selection ? 'checkbox' : 'article'}
       aria-checked={selection?.isChecked}
-      aria-label={`${author}, ${time}`}
+      aria-label={label ?? `${author}, ${time}`}
       tabIndex={-1}
       data-selected={selection?.isChecked ? true : undefined}
       // Capture: a link or a button inside ticks the message, nothing else

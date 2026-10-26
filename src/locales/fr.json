@@ -10,7 +10,9 @@
     "close": "Fermer",
     "send": "Envoyer",
     "you": "Vous",
-    "back": "Retour"
+    "back": "Retour",
+    "moreFilters": "Plus de filtres",
+    "previousFilters": "Filtres précédents"
   },
   "login": {
     "title": "Bienvenue sur Twake Chat",
@@ -88,6 +90,7 @@
     "viewBroadcasts": "Diffusion",
     "emptyView": "Rien ici.",
     "emptySearch": "Aucune conversation trouvée.",
+    "found": "%{smart_count} conversation trouvée |||| %{smart_count} conversations trouvées",
     "draft": "Brouillon : %{text}",
     "orderChoice": {
       "sections": "Regrouper par type, sous des titres",
@@ -151,6 +154,7 @@
     "editing": "Modification de votre message",
     "edited": "(modifié)",
     "quoteUnavailable": "Message non chargé",
+    "quotedMessage": "En réponse à %{name} : %{text}",
     "deleteTitle": "Supprimer ce message ?",
     "deleteText": "Il sera supprimé pour tous les membres de la conversation.",
     "actionFailed": "L'action a échoué. %{reason}",
@@ -468,6 +472,7 @@
     "publicShort": "Public",
     "selectedCount": "Utilisateurs sélectionnés : %{count}",
     "deselectAll": "Tout désélectionner",
+    "removePicked": "Retirer %{name}",
     "desc": {
       "group": "Tous ses membres peuvent écrire.",
       "feed": "Seuls vous et les modérateurs publient.",
@@ -649,7 +654,9 @@
     "resetConfirmText": "Les messages chiffrés que seules vos anciennes clés peuvent lire seront perdus. Vos autres appareils et les personnes qui vous ont vérifié devront vous vérifier à nouveau.",
     "resetDone": "Votre identité a été réinitialisée. La nouvelle clé de récupération est conservée par votre compte Twake.",
     "resetKeepKey": "Votre identité a été réinitialisée. Conservez cette clé de récupération en lieu sûr : %{key}",
-    "noEncryption": "Sans chiffrement",
+    "noEncryption": "Ne peut pas lire les messages chiffrés",
+    "unnamed": "Appareil sans nom",
+    "help": "Déconnectez les appareils que vous ne reconnaissez pas.",
     "rename": "Renommer %{name}",
     "renameTitle": "Renommer cet appareil",
     "name": "Nom",
@@ -713,6 +720,7 @@
       "saved": "Rien d'enregistré."
     },
     "noMatch": "Aucun résultat.",
+    "found": "%{smart_count} élément affiché |||| %{smart_count} éléments affichés",
     "action": {
       "mention": "vous a mentionné",
       "reaction": "a réagi %{emoji} à votre message",
@@ -846,7 +854,7 @@
     "joinTitle": "Rejoindre l’appel",
     "followsChoice": "L’appel reste tel que l’a choisi la personne qui l’a lancé : chiffré ou non.",
     "encryptedHint": "Chiffrer l’appel coupe la transcription, les sous-titres et l’enregistrement : seules les personnes de l’appel le voient et l’entendent.",
-    "encrypt": "Chiffrer l’appel",
+    "encrypt": "Démarrer en chiffré",
     "ongoing": "Appel en cours, %{smart_count} personne |||| Appel en cours, %{smart_count} personnes",
     "controls": "Commandes de l'appel"
   },
@@ -1025,6 +1033,7 @@
     "search": "Rechercher un contact",
     "none": "Pas encore de contact.",
     "noMatch": "Aucun contact ne correspond.",
+    "found": "%{smart_count} personne trouvée |||| %{smart_count} personnes trouvées",
     "pick": "Choisissez un contact pour lui écrire.",
     "invite": "Inviter %{contact}",
     "invited": "Invitation envoyée.",
@@ -1052,7 +1061,8 @@
     "idInvalid": "Saisissez un identifiant comme @nom:serveur.",
     "save": "Ajouter",
     "addFailed": "Le contact n’a pas pu être ajouté.",
-    "added": "Contact ajouté."
+    "added": "Contact ajouté.",
+    "talkedTo": "Vos interlocuteurs"
   },
   "gif": {
     "title": "GIF",

@@ -10,7 +10,9 @@
     "close": "Close",
     "send": "Send",
     "you": "You",
-    "back": "Back"
+    "back": "Back",
+    "moreFilters": "More filters",
+    "previousFilters": "Previous filters"
   },
   "login": {
     "title": "Welcome to Twake Chat",
@@ -88,6 +90,7 @@
     "viewBroadcasts": "Broadcast",
     "emptyView": "Nothing here.",
     "emptySearch": "No conversation found.",
+    "found": "%{smart_count} conversation found |||| %{smart_count} conversations found",
     "draft": "Draft: %{text}",
     "orderChoice": {
       "sections": "Group by kind, under titles",
@@ -151,6 +154,7 @@
     "editing": "Editing your message",
     "edited": "(edited)",
     "quoteUnavailable": "Message not loaded",
+    "quotedMessage": "In reply to %{name}: %{text}",
     "deleteTitle": "Delete this message?",
     "deleteText": "It will be removed for everyone in the conversation.",
     "actionFailed": "The action failed. %{reason}",
@@ -468,6 +472,7 @@
     "publicShort": "Public",
     "selectedCount": "Selected users: %{count}",
     "deselectAll": "Deselect all",
+    "removePicked": "Remove %{name}",
     "desc": {
       "group": "Everyone in it can write.",
       "feed": "Only you and the moderators post.",
@@ -649,7 +654,9 @@
     "resetConfirmText": "Encrypted messages that only your old keys can read will be lost. Your other devices and the people who verified you will have to verify you again.",
     "resetDone": "Your identity was reset. The new recovery key is kept by your Twake account.",
     "resetKeepKey": "Your identity was reset. Keep this recovery key somewhere safe: %{key}",
-    "noEncryption": "No encryption",
+    "noEncryption": "Can't read encrypted messages",
+    "unnamed": "Unnamed device",
+    "help": "Sign out the devices you do not recognise.",
     "rename": "Rename %{name}",
     "renameTitle": "Rename this device",
     "name": "Name",
@@ -713,6 +720,7 @@
       "saved": "Nothing saved yet."
     },
     "noMatch": "Nothing matches.",
+    "found": "%{smart_count} item shown |||| %{smart_count} items shown",
     "action": {
       "mention": "mentioned you",
       "reaction": "reacted %{emoji} to your message",
@@ -846,7 +854,7 @@
     "joinTitle": "Join the call",
     "followsChoice": "The call stays as whoever started it chose: encrypted or not.",
     "encryptedHint": "Encrypting the call turns off transcription, captions and recording: only the people of the call see and hear it.",
-    "encrypt": "Encrypt the call",
+    "encrypt": "Start encrypted",
     "ongoing": "A call is going on, %{smart_count} person in it |||| A call is going on, %{smart_count} people in it",
     "controls": "Call controls"
   },
@@ -1025,6 +1033,7 @@
     "search": "Search a contact",
     "none": "No contacts yet.",
     "noMatch": "No contact matches.",
+    "found": "%{smart_count} person found |||| %{smart_count} people found",
     "pick": "Pick a contact to write to them.",
     "invite": "Invite %{contact}",
     "invited": "Invitation sent.",
@@ -1052,7 +1061,8 @@
     "idInvalid": "Enter an ID like @name:server.",
     "save": "Add",
     "addFailed": "The contact could not be added.",
-    "added": "Contact added."
+    "added": "Contact added.",
+    "talkedTo": "People you talk to"
   },
   "gif": {
     "title": "GIFs",

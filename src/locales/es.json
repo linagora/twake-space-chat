@@ -10,7 +10,9 @@
     "close": "Cerrar",
     "send": "Enviar",
     "you": "Tú",
-    "back": "Atrás"
+    "back": "Atrás",
+    "moreFilters": "Más filtros",
+    "previousFilters": "Filtros anteriores"
   },
   "login": {
     "title": "Te damos la bienvenida a Twake Chat",
@@ -88,6 +90,7 @@
     "viewBroadcasts": "Difusión",
     "emptyView": "No hay nada aquí.",
     "emptySearch": "No se encontró ninguna conversación.",
+    "found": "%{smart_count} conversación encontrada |||| %{smart_count} conversaciones encontradas",
     "draft": "Borrador: %{text}",
     "orderChoice": {
       "sections": "Agrupar por tipo, con títulos",
@@ -151,6 +154,7 @@
     "editing": "Editando tu mensaje",
     "edited": "(editado)",
     "quoteUnavailable": "Mensaje no cargado",
+    "quotedMessage": "En respuesta a %{name}: %{text}",
     "deleteTitle": "¿Eliminar este mensaje?",
     "deleteText": "Se eliminará para todos en la conversación.",
     "actionFailed": "La acción ha fallado. %{reason}",
@@ -468,6 +472,7 @@
     "publicShort": "Público",
     "selectedCount": "Usuarios seleccionados: %{count}",
     "deselectAll": "Deseleccionar todo",
+    "removePicked": "Quitar a %{name}",
     "desc": {
       "group": "Todos sus miembros pueden escribir.",
       "feed": "Solo usted y los moderadores publican.",
@@ -649,7 +654,9 @@
     "resetConfirmText": "Los mensajes cifrados que solo tus claves antiguas pueden leer se perderán. Tus otros dispositivos y las personas que te verificaron tendrán que verificarte de nuevo.",
     "resetDone": "Tu identidad se ha restablecido. Tu cuenta Twake guarda la nueva clave de recuperación.",
     "resetKeepKey": "Tu identidad se ha restablecido. Guarda esta clave de recuperación en un lugar seguro: %{key}",
-    "noEncryption": "Sin cifrado",
+    "noEncryption": "No puede leer mensajes cifrados",
+    "unnamed": "Dispositivo sin nombre",
+    "help": "Cierra la sesión de los dispositivos que no reconozcas.",
     "rename": "Renombrar %{name}",
     "renameTitle": "Renombrar este dispositivo",
     "name": "Nombre",
@@ -713,6 +720,7 @@
       "saved": "Nada guardado."
     },
     "noMatch": "Sin resultados.",
+    "found": "%{smart_count} elemento mostrado |||| %{smart_count} elementos mostrados",
     "action": {
       "mention": "te mencionó",
       "reaction": "reaccionó con %{emoji} a tu mensaje",
@@ -846,7 +854,7 @@
     "joinTitle": "Unirse a la llamada",
     "followsChoice": "La llamada sigue como la eligió quien la inició: cifrada o no.",
     "encryptedHint": "Cifrar la llamada desactiva la transcripción, los subtítulos y la grabación: solo las personas de la llamada la ven y la oyen.",
-    "encrypt": "Cifrar la llamada",
+    "encrypt": "Iniciar cifrada",
     "ongoing": "Llamada en curso, %{smart_count} persona |||| Llamada en curso, %{smart_count} personas",
     "controls": "Controles de la llamada"
   },
@@ -1025,6 +1033,7 @@
     "search": "Buscar un contacto",
     "none": "Aún no hay contactos.",
     "noMatch": "Ningún contacto coincide.",
+    "found": "%{smart_count} persona encontrada |||| %{smart_count} personas encontradas",
     "pick": "Elige un contacto para escribirle.",
     "invite": "Invitar a %{contact}",
     "invited": "Invitación enviada.",
@@ -1052,7 +1061,8 @@
     "idInvalid": "Introduce un ID como @nombre:servidor.",
     "save": "Añadir",
     "addFailed": "No se pudo añadir el contacto.",
-    "added": "Contacto añadido."
+    "added": "Contacto añadido.",
+    "talkedTo": "Personas con las que hablas"
   },
   "gif": {
     "title": "GIF",

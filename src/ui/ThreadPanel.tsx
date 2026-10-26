@@ -25,6 +25,7 @@ import { VolumeOff } from '@/ds/icons'
 
 import { ThreadConversation } from './ThreadConversation'
 import { useChatApp } from './chatAppContext'
+import { focusMessage } from './focusMessage'
 import { chatKeys, LOCAL_READ } from './queries'
 import { useI18n } from './useI18n'
 
@@ -204,7 +205,16 @@ export function ThreadPanel({
               >
                 <Icon icon={isMinimized ? Up : Dash} />
               </IconAction>
-              <IconAction label={t('common.close')} onClick={onClose}>
+              <IconAction
+                label={t('common.close')}
+                onClick={() => {
+                  onClose()
+                  // Back on the root of the thread in the conversation
+                  setTimeout(() => {
+                    focusMessage(threadId)
+                  })
+                }}
+              >
                 <Icon icon={Cross} />
               </IconAction>
             </>
