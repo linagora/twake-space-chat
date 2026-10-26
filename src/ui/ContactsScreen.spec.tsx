@@ -12,6 +12,7 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { ContactsList } from './ContactsScreen'
+import { contactSearchKey } from './useContactChoices'
 import { ChatAppProvider } from './chatAppContext'
 
 jest.mock('react-router', () => ({ useNavigate: () => () => undefined }))
@@ -42,5 +43,28 @@ describe('ContactsList', () => {
     })
     expect(await screen.findByText('No contact matches.')).toBeTruthy()
     expect(screen.queryByText('No contacts yet.')).toBeNull()
+  })
+
+  it('says nobody matches only once the directory answered', async () => {
+    const client = new QueryClient()
+    void client.query({
+      queryKey: contactSearchKey('a', 'zz'),
+      queryFn: () => new Promise(() => undefined)
+    })
+    renderWithTheme(
+      <I18nProvider lang="en">
+        <QueryClientProvider client={client}>
+          <ChatAppProvider value={{ app, accountKey: 'a', userId: '@me:x' }}>
+            <ContactsList />
+          </ChatAppProvider>
+        </QueryClientProvider>
+      </I18nProvider>
+    )
+    expect(await screen.findByText('No contacts yet.')).toBeTruthy()
+    fireEvent.change(screen.getByTestId('contacts-search'), {
+      target: { value: 'zz' }
+    })
+    await new Promise(resolve => setTimeout(resolve, 50))
+    expect(screen.queryByText('No contact matches.')).toBeNull()
   })
 })

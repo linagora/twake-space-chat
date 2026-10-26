@@ -15,8 +15,8 @@ import {
 import { type ArchivedRoom } from '@/domain/roomArchive'
 import { useDense } from '@/ds/Density/Density'
 import { IconAction } from '@/ds/IconAction/IconAction'
-import { SettingHelper } from '@/ds/SettingsSection/SettingsSection'
 import { Stack } from '@/ds/Stack/Stack'
+import { SettingHelper } from '@/ds/SettingsSection/SettingsSection'
 
 import { ConfirmDialog } from './ConfirmDialog'
 import { useChatApp } from './chatAppContext'

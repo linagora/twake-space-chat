@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  useIsFetching,
+  useMutation,
+  useQuery,
+  useQueryClient
+} from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
@@ -27,7 +32,7 @@ import { InviteDialog } from './InviteDialog'
 import { NewContactDialog } from './NewContactDialog'
 import { useChatApp } from './chatAppContext'
 import { addressBookQuery, sentInvitationsQuery } from './queries'
-import { useContactChoices } from './useContactChoices'
+import { contactSearchKey, useContactChoices } from './useContactChoices'
 import { useI18n } from './useI18n'
 
 /**
@@ -118,6 +123,9 @@ export function ContactsList(): ReactElement {
     .toLowerCase()
   // The address book, then the directory from 2 letters, as the Create page
   const shown = useContactChoices(query)
+  // « No match » only once the directory answered, as `ContactSections`
+  const isSearching =
+    useIsFetching({ queryKey: contactSearchKey(accountKey, query.trim()) }) > 0
   const canInvite =
     invitation !== null &&
     app.contacts.inviteContact !== null &&
@@ -235,8 +243,9 @@ export function ContactsList(): ReactElement {
             </ListItem>
           </List>
         ) : null}
-        {isPending && app.contacts.fetchAddressBook ? null : shown.length ===
-            0 && !canInvite ? (
+        {(isPending && app.contacts.fetchAddressBook) ||
+        (isSearching && shown.length === 0) ? null : shown.length === 0 &&
+          !canInvite ? (
           <Stack padding={3} textAlign="center">
             <Typography variant="body2" color="text.secondary">
               {contacts.length === 0 && query.trim() === ''
