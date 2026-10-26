@@ -118,6 +118,8 @@ test('a direct encrypted chat never offers the switch, whatever its history', as
   await openRoom(fixtures, name)
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('info-panel')).toBeVisible()
-  await expect(screen.getByTestId('info-edit')).toHaveCount(0)
+  // Its one « Edit » opens the settings where the switch would be
+  await screen.getByTestId('info-edit').click()
+  await expect(screen.getByTestId('edit-room')).toBeVisible()
   await expect(screen.getByTestId('channel-public-page')).toHaveCount(0)
 })
