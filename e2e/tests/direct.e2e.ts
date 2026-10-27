@@ -137,3 +137,32 @@ test('a direct room shows no name or avatar above the other person, a group stil
   await expect(groupMessage).toBeVisible({ timeout: 30_000 })
   await expect(groupMessage.getByTestId('message-author').first()).toBeVisible()
 })
+
+test('a deleted direct chat reopens as a direct chat, with its person menu (#753)', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createDirectRoom(`Reopen me ${stamp}`)
+  await signIn(fixtures)
+  const row = screen.getByTestId('room-row').filter({ hasText: stamp })
+  await row.click({ timeout: 30_000 })
+  await expect(screen.getByTestId('composer-input')).toBeVisible()
+  const url = await fixtures.browser.url()
+
+  await row.hover()
+  await screen
+    .getByRole('listitem')
+    .filter({ hasText: stamp })
+    .getByTestId('room-row-menu')
+    .click()
+  await screen.getByTestId('row-delete-chat').click()
+  await screen.getByTestId('confirm').click()
+  await expect(row).toHaveCount(0, { timeout: 30_000 })
+
+  // Out of the list, the room still opens as a conversation with a person
+  await fixtures.app.open(new URL(url).pathname)
+  await expect(screen.getByTestId('composer-input')).toBeVisible({
+    timeout: 30_000
+  })
+  await screen.getByTestId('header-more').click()
+  await expect(screen.getByTestId('menu-block')).toBeVisible()
+})

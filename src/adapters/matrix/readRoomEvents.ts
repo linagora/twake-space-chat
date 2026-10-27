@@ -13,8 +13,9 @@ function memberKind(event: MatrixEvent): RoomEvent['kind'] | null {
   if (membership === 'invite') return 'invited'
   if (membership === 'join') return before === 'join' ? null : 'joined'
   if (membership !== 'leave') return null
-  // A refused or withdrawn invitation, or a lifted ban, is no leaving
-  if (before === 'invite' || before === 'ban') return null
+  // A refused invitation or a lifted ban is no leaving; an invitation
+  // withdrawn by someone else is a removal
+  if (before === 'ban' || (before === 'invite' && isSelf)) return null
   return isSelf ? 'left' : 'removed'
 }
 

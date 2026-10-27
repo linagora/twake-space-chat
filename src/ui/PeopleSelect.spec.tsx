@@ -55,4 +55,24 @@ describe('PeopleSelect', () => {
     expect(onChange).toHaveBeenCalledWith(new Map())
     expect(document.activeElement).toBe(screen.getByTestId('p-search'))
   })
+
+  it('says how many people a search finds', () => {
+    renderWithTheme(
+      <I18nProvider lang="en">
+        <QueryClientProvider client={new QueryClient()}>
+          <ChatAppProvider value={{ app, accountKey: 'a', userId: '@me:x' }}>
+            <PeopleSelect
+              people={[ann]}
+              query="an"
+              onQueryChange={() => undefined}
+              picked={new Map()}
+              onChange={() => undefined}
+              idPrefix="p"
+            />
+          </ChatAppProvider>
+        </QueryClientProvider>
+      </I18nProvider>
+    )
+    expect(screen.getByRole('status').textContent).toBe('1 person found')
+  })
 })

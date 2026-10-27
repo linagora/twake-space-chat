@@ -6,6 +6,7 @@ import { Button, Chip, Typography } from '@linagora/twake-mui'
 import { type Contact } from '@/domain/contact'
 import { parseMatrixUserId } from '@/domain/roomManagement'
 import { CheckCircle } from '@/ds/CheckCircle/CheckCircle'
+import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { SearchField } from '@/ds/SearchField/SearchField'
 import { Stack } from '@/ds/Stack/Stack'
 
@@ -179,6 +180,14 @@ export function PeopleSelect({
           </Stack>
         )}
       </Stack>
+      {/* What a search finds, said when it changes (WCAG 4.1.3) */}
+      <LiveStatus
+        text={
+          query.trim() === ''
+            ? ''
+            : t('create.peopleFound', { smart_count: shown.length })
+        }
+      />
       <ContactSections
         contacts={shown}
         recent={recent}

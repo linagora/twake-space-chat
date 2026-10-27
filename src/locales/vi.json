@@ -474,6 +474,7 @@
     "selectedCount": "Người dùng đã chọn: %{count}",
     "deselectAll": "Bỏ chọn tất cả",
     "removePicked": "Bỏ %{name}",
+    "peopleFound": "Tìm thấy %{smart_count} người",
     "desc": {
       "group": "Mọi thành viên đều có thể viết.",
       "feed": "Chỉ bạn và người kiểm duyệt đăng bài.",
@@ -1098,7 +1099,7 @@
   "profileSettings": {
     "title": "Hồ sơ",
     "copyId": "Sao chép Matrix ID",
-    "edit": "Chỉnh sửa trong cài đặt Twake",
+    "edit": "Cài đặt Twake",
     "delete": "Xóa tài khoản",
     "removePicture": "Gỡ ảnh",
     "readOnly": "Tên và ảnh của bạn lấy từ tài khoản Twake.",
