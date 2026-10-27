@@ -7157,3 +7157,14 @@ linagora/twake-user-activity, which records them in PostHog with their
 properties. This replaces the ToM endpoint of D26, never built: until now no
 event left the app. Consent stays the app's (D26), checked in the browser
 only, since the side service cannot read account data.
+
+## Dxxx. An expanded thread takes the middle column (asked by Clément, 2026-10-27; updates D3)
+
+The header of a thread window has an « Expand the thread » button. Expanded,
+the thread leaves its window and takes the middle column, in place of the
+conversation of its room: no window over the page, the room list and the side
+pane stay where they are. « Shrink the thread » puts it back in its window;
+there it folds and closes as before. One thread is expanded at a time.
+
+An expanded thread shows only in its own room: when the user opens another
+room, or leaves the rooms (Settings, Activity…), it goes back to its window.

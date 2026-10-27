@@ -203,6 +203,8 @@
     "unmuteThread": "Включить уведомления ветки",
     "minimizeThread": "Свернуть ветку",
     "restoreThread": "Развернуть ветку",
+    "expandThread": "Развернуть ветку на весь экран",
+    "shrinkThread": "Вернуть ветку в окно",
     "threadFollowFailed": "Не удалось изменить ветку.",
     "sent": "Отправлено",
     "read": "Прочитано",

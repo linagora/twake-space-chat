@@ -203,6 +203,8 @@
     "unmuteThread": "Réactiver le fil",
     "minimizeThread": "Réduire le fil",
     "restoreThread": "Rouvrir le fil",
+    "expandThread": "Agrandir le fil",
+    "shrinkThread": "Remettre le fil en fenêtre",
     "threadFollowFailed": "Le fil n’a pas pu être modifié.",
     "sent": "Envoyé",
     "read": "Lu",

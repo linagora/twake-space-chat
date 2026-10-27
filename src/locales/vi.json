@@ -203,6 +203,8 @@
     "unmuteThread": "Bật thông báo chuỗi",
     "minimizeThread": "Thu nhỏ chuỗi",
     "restoreThread": "Khôi phục chuỗi",
+    "expandThread": "Phóng to chuỗi",
+    "shrinkThread": "Thu chuỗi về cửa sổ",
     "threadFollowFailed": "Không thể thay đổi chuỗi.",
     "sent": "Đã gửi",
     "read": "Đã xem",

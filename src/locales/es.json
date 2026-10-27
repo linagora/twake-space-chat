@@ -203,6 +203,8 @@
     "unmuteThread": "Dejar de silenciar el hilo",
     "minimizeThread": "Minimizar el hilo",
     "restoreThread": "Restaurar el hilo",
+    "expandThread": "Ampliar el hilo",
+    "shrinkThread": "Reducir el hilo",
     "threadFollowFailed": "No se pudo modificar el hilo.",
     "sent": "Enviado",
     "read": "Leído",
