@@ -931,6 +931,26 @@ test('a user mentions someone picked from the « @ » list', async fixtures => {
   )
 })
 
+test('the « @ » list takes a full Matrix id, and a formatted message is named without its Markdown', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Mention id ${stamp}`, 'Who checks the release?')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Mention id ${stamp}`)
+  const input = screen.getByTestId('composer-input')
+
+  await input.fill('@@bob:localhost')
+  await expect(screen.getByTestId('mention-suggestion')).toContainText('bob')
+
+  await input.fill(`**bold ${stamp}** and \`code\``)
+  await screen.getByTestId('composer-send').click()
+  const sent = screen.getByTestId('message').filter({ hasText: stamp })
+  await expect(sent).toHaveAttribute(
+    'aria-label',
+    new RegExp(`, bold ${stamp} and code, `)
+  )
+})
+
 test('a user sends an image inside a thread', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())

@@ -118,6 +118,11 @@
     "broadcastExplainer": "Un canal de difusión comparte noticias con sus seguidores. Solo el propietario y los moderadores publican en él; los seguidores leen los mensajes.",
     "undecryptable": "Este mensaje aún no se puede leer en este dispositivo.",
     "undecryptableHelp": "Verifica este dispositivo con tu clave de recuperación para leerlo.",
+    "undecryptableHelpBeforeJoined": "Este mensaje se envió antes de que se uniera a este chat, así que no existe clave para él.",
+    "undecryptableHelpWithheld": "El remitente no compartió la clave de este mensaje con este dispositivo.",
+    "undecryptableHelpUntrusted": "No se puede confiar en el dispositivo del remitente, así que este mensaje sigue oculto.",
+    "undecryptableHelpHistorical": "Este mensaje se envió antes de que existiera este dispositivo y su copia de seguridad no contiene su clave.",
+    "undecryptableHelpNoKey": "Ninguna clave de este mensaje ha llegado a este dispositivo. Probablemente se envió antes de que pudiera recibirlo.",
     "gifHidden": "GIF oculto",
     "notice": {
       "deleted": "Mensaje eliminado",
