@@ -7157,3 +7157,19 @@ linagora/twake-user-activity, which records them in PostHog with their
 properties. This replaces the ToM endpoint of D26, never built: until now no
 event left the app. Consent stays the app's (D26), checked in the browser
 only, since the side service cannot read account data.
+
+## D405. Every creation flow ends with « Cancel » and « Create », compact, at the bottom right; the folder keeps its chats in its column (asked by Clément, 2026-10-27; updates D187, D361)
+
+Design feedback:
+
+- Each step of the creation flows (group « Add people » and details, feed,
+  space, broadcast, direct, « New folder ») shows a secondary « Cancel »
+  (outlined) right before the primary button (« Next », « Create »), both 160
+  px wide, grouped at the right of the column, never stretched. Both come
+  from the one `PillButton` of `ds/` (its `cancel` prop), no per-screen style.
+- « Cancel » does what the back arrow of the header does: one step back in a
+  group, else back where the user was (`goBack`). « New folder » closes the
+  page as before.
+- In « New folder » the list of chats sits in the same centred column of 680
+  px as the fields, no longer across the whole width (D361 kept the list
+  wide; this reverses that point).

@@ -27,6 +27,7 @@ import { ColorDots } from '@/ds/ColorDots/ColorDots'
 import { useDense } from '@/ds/Density/Density'
 import { FormColumn } from '@/ds/FormColumn/FormColumn'
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { PillButton } from '@/ds/PillButton/PillButton'
 import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { SearchField } from '@/ds/SearchField/SearchField'
 import {
@@ -232,8 +233,7 @@ export function FolderPage({
         }
       />
       <Stack grow scroll>
-        {/* The fields in a column of 680 px, the chats below the whole
-            width (D361) */}
+        {/* The fields and the chats in one column of 680 px (D405) */}
         <FormColumn>
           <Stack paddingX={2} paddingY={1} gap={2}>
             <Stack direction="row" align="center" gap={1}>
@@ -365,53 +365,54 @@ export function FolderPage({
               </SettingsSection>
             )}
           </Stack>
-        </FormColumn>
-        <List dense={isDense} data-testid="folder-rooms">
-          {(builtin ? [] : choices).map(entry => {
-            const isExcluded = !picked.has(entry.room.id) && isOfKind(entry)
-            return (
-              <ListItem key={entry.room.id} disablePadding divider>
-                <Stack
-                  component="label"
-                  direction="row"
-                  align="center"
-                  gap={1}
-                  paddingX={2}
-                  paddingY={1}
-                  grow
-                  data-testid="folder-room-option"
-                >
-                  <PersonAvatar
-                    name={entry.room.name}
-                    mxcUrl={entry.room.avatarUrl ?? null}
-                    size={roomAvatarSize(0, isDense)}
-                  />
-                  <Stack grow>
-                    <Typography variant="body1" noWrap>
-                      {entry.room.name}
-                    </Typography>
-                    {isExcluded ? (
-                      <Typography variant="caption" color="text.secondary">
-                        {t('folders.excluded')}
+          <List dense={isDense} data-testid="folder-rooms">
+            {(builtin ? [] : choices).map(entry => {
+              const isExcluded = !picked.has(entry.room.id) && isOfKind(entry)
+              return (
+                <ListItem key={entry.room.id} disablePadding divider>
+                  <Stack
+                    component="label"
+                    direction="row"
+                    align="center"
+                    gap={1}
+                    paddingX={2}
+                    paddingY={1}
+                    grow
+                    data-testid="folder-room-option"
+                  >
+                    <PersonAvatar
+                      name={entry.room.name}
+                      mxcUrl={entry.room.avatarUrl ?? null}
+                      size={roomAvatarSize(0, isDense)}
+                    />
+                    <Stack grow>
+                      <Typography variant="body1" noWrap>
+                        {entry.room.name}
                       </Typography>
-                    ) : null}
+                      {isExcluded ? (
+                        <Typography variant="caption" color="text.secondary">
+                          {t('folders.excluded')}
+                        </Typography>
+                      ) : null}
+                    </Stack>
+                    <Checkbox
+                      checked={picked.has(entry.room.id)}
+                      onChange={() => {
+                        setPicked(currentPicked => {
+                          const next = new Set(currentPicked)
+                          if (!next.delete(entry.room.id))
+                            next.add(entry.room.id)
+                          return next
+                        })
+                      }}
+                      slotProps={{ input: { 'aria-label': entry.room.name } }}
+                    />
                   </Stack>
-                  <Checkbox
-                    checked={picked.has(entry.room.id)}
-                    onChange={() => {
-                      setPicked(currentPicked => {
-                        const next = new Set(currentPicked)
-                        if (!next.delete(entry.room.id)) next.add(entry.room.id)
-                        return next
-                      })
-                    }}
-                    slotProps={{ input: { 'aria-label': entry.room.name } }}
-                  />
-                </Stack>
-              </ListItem>
-            )
-          })}
-        </List>
+                </ListItem>
+              )
+            })}
+          </List>
+        </FormColumn>
       </Stack>
       <FormColumn>
         {isFailed ? (
@@ -419,35 +420,28 @@ export function FolderPage({
             {t('folders.failed')}
           </Alert>
         ) : null}
-        <Stack direction="row" gap={1} padding={2}>
-          <Button
-            fullWidth
-            variant="outlined"
-            data-testid="folder-cancel"
-            onClick={onClose}
-          >
-            {t('common.cancel')}
-          </Button>
-          <Button
-            fullWidth
-            variant="contained"
-            data-testid="folder-save"
-            // A folder holds a chat picked, or a kind of chats (D348)
-            disabled={
-              isSaving ||
-              trimmed === '' ||
-              isTaken ||
-              (!builtin && picked.size === 0 && include.length === 0)
-            }
-            onClick={() => {
-              void save()
-            }}
-          >
-            {editing === undefined && !builtin
-              ? t('folders.create')
-              : t('folders.save')}
-          </Button>
-        </Stack>
+        <PillButton
+          data-testid="folder-save"
+          // A folder holds a chat picked, or a kind of chats (D348)
+          disabled={
+            isSaving ||
+            trimmed === '' ||
+            isTaken ||
+            (!builtin && picked.size === 0 && include.length === 0)
+          }
+          cancel={{
+            children: t('common.cancel'),
+            'data-testid': 'folder-cancel',
+            onClick: onClose
+          }}
+          onClick={() => {
+            void save()
+          }}
+        >
+          {editing === undefined && !builtin
+            ? t('folders.create')
+            : t('folders.save')}
+        </PillButton>
       </FormColumn>
     </Stack>
   )
