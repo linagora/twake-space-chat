@@ -360,7 +360,8 @@ test('a user saves a file of a room from its info, which says who sent it and wh
     month: '2-digit',
     year: '2-digit'
   }).format(Date.now())
-  await expect(file).toContainText('alice · 22 bytes')
+  // Her name, which another test may have changed (D239)
+  await expect(file).toContainText(/alice[^·]* · 22 bytes/i)
   // The date above a download button
   await expect(screen.getByTestId('shared-file-download')).toBeVisible()
   await expect(screen.getByTestId('shared-files')).toContainText(today)
