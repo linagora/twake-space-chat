@@ -194,7 +194,10 @@ export function chatsInCommon<
       if (!person) return false
       return !(
         members.length === 2 &&
-        (entry.lastMessage === null || entry.room.name === person.name)
+        (entry.lastMessage === null ||
+          // Shown with a capital either way (D209), named by a contact or not
+          entry.room.name.toLocaleLowerCase() ===
+            person.name.toLocaleLowerCase())
       )
     })
     .sort((a, b) => b.lastActivityAt - a.lastActivityAt)
