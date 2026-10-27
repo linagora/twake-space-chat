@@ -1,4 +1,8 @@
-import { isRoomMention, type Mention } from '@/domain/mention'
+import {
+  isEveryoneMention,
+  isRoomMention,
+  type Mention
+} from '@/domain/mention'
 import { roomPermalink, userPermalink } from '@/domain/permalink'
 
 import { escapeHtml, markdownToHtml } from './markdown'
@@ -19,20 +23,24 @@ export function buildTextContent(
   /** An action of the sender (`/me`). */
   isEmote = false
 ): Record<string, unknown> {
-  // A linked room notifies nobody
-  const people = mentions.filter(mention => !isRoomMention(mention))
+  // « @room » notifies everyone and stays text; a linked room notifies nobody
+  const isForEveryone = mentions.some(isEveryoneMention)
+  const linked = mentions.filter(mention => !isEveryoneMention(mention))
+  const people = linked.filter(mention => !isRoomMention(mention))
   const content: Record<string, unknown> = {
     msgtype: isEmote ? 'm.emote' : 'm.text',
     body: text,
-    'm.mentions':
-      people.length > 0
+    'm.mentions': {
+      ...(people.length > 0
         ? { user_ids: people.map(mention => mention.userId) }
-        : {}
+        : {}),
+      ...(isForEveryone ? { room: true } : {})
+    }
   }
   const markdown = markdownToHtml(text)
-  if (mentions.length === 0 && markdown === null) return content
+  if (linked.length === 0 && markdown === null) return content
   const formatted = markdown ?? escapeHtml(text).replace(/\n/g, '<br>')
-  if (mentions.length === 0) {
+  if (linked.length === 0) {
     return {
       ...content,
       format: 'org.matrix.custom.html',
@@ -41,7 +49,7 @@ export function buildTextContent(
   }
 
   const byName = new Map(
-    mentions.map(mention => [escapeHtml(mention.name), mention.userId])
+    linked.map(mention => [escapeHtml(mention.name), mention.userId])
   )
   // Longest names first, in one pass: « Jean Lepierre » is not linked as
   // « Jean » followed by text

@@ -47,4 +47,26 @@ describe('buildTextContent', () => {
         '<a href="https://matrix.to/#/!lobby%3At">#Lobby</a>'
     )
   })
+
+  it('notifies everyone for « @room », kept as text', () => {
+    const content = buildTextContent('@room hi Jean', [
+      { userId: '@room', name: '@room' },
+      { userId: '@jean:t', name: 'Jean' }
+    ])
+
+    expect(content['m.mentions']).toEqual({
+      user_ids: ['@jean:t'],
+      room: true
+    })
+    expect(content.formatted_body).toBe(
+      '@room hi <a href="https://matrix.to/#/%40jean%3At">Jean</a>'
+    )
+    expect(
+      buildTextContent('@room hi', [{ userId: '@room', name: '@room' }])
+    ).toEqual({
+      msgtype: 'm.text',
+      body: '@room hi',
+      'm.mentions': { room: true }
+    })
+  })
 })

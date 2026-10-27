@@ -861,6 +861,7 @@ export class MatrixRoomManagement implements RoomManagement {
         room.isSpaceRoom() &&
         state.maySendStateEvent(EventType.SpaceChild, userId),
       ownPowerLevel: level,
+      canMentionEveryone: state.mayTriggerNotifOfType('room', userId),
       isManagedBySpace,
       canTransferOwnership:
         !isManagedBySpace &&

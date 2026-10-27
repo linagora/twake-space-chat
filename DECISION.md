@@ -7088,3 +7088,15 @@ On the same day, the 14 live assistants of the dev platform were deleted by the
 harness's own deletion (`assistants.remove`, as `/delete`): each `@bot_…` left
 its rooms, its record was marked deleted, the Matrix accounts kept, since an
 identifier is never reused. Each user activates theirs again from Chat.
+
+## Dxxx. « @room » notifies everyone in a room (asked by Clément, 2026-10-27)
+
+Matrix has no `@all` or `@everyone`: its mention of the whole room is
+`@room`, sent as `m.mentions: { room: true }` (spec v1.7) and allowed from the
+level `notifications.room` of the power levels (50 unless the room says so).
+Chat already counted a received `@room` as a mention; it now sends one.
+
+The « @ » list offers « @room » first to whoever may notify the room
+(`RoomPermissions.canMentionEveryone`), once a word of it, « all » or
+« everyone » is typed; never for a bare « @ », where Enter would notify
+everyone by mistake. The text keeps « @room », never a link.
