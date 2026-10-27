@@ -91,7 +91,9 @@ export function parseTwakeServices(wellKnown: unknown): TwakeServices {
     ),
     liveKitUrl: readLiveKitUrl(doc['org.matrix.msc4143.rtc_foci']),
     meet: readMeet(app.meet),
-    assistantsUrl: readBaseUrl(app.assistants),
+    // The former key until every environment publishes the new one (D405)
+    sideServiceUrl:
+      readBaseUrl(app.side_service) ?? readBaseUrl(app.assistants),
     invitationsEnabled: app.enable_invitations === true,
     // Allowed unless the homeserver says no
     profileUpdatesAllowed: app.matrix_profile_updates_allowed !== false,
