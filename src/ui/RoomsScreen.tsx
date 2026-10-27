@@ -552,7 +552,7 @@ export function RoomsScreen(): ReactElement {
   }, [isPathEmbedded, location.pathname, location.search])
   const { app } = useChatApp()
   const navigate = useNavigate()
-  const [searchParams, setSearchParams] = useSearchParams()
+  const [, setSearchParams] = useSearchParams()
   // Above the routes: the window stays open while the user moves around the
   // app, to answer in the thread (D3). One window per thread, the newest on
   // the right, folded or not (D309)
@@ -655,13 +655,16 @@ export function RoomsScreen(): ReactElement {
             threadId={thread.threadId}
             onClose={() => {
               setThreads(open => open.filter(other => other !== thread))
-              if (searchParams.get('thread') === thread.threadId) {
-                setSearchParams(params => {
+              // Read from the address as it is now: a value of an earlier
+              // render would leave `?thread=`, and the same thread could not
+              // open again from it
+              setSearchParams(params => {
+                if (params.get('thread') === thread.threadId) {
                   params.delete('thread')
                   params.delete('event')
-                  return params
-                })
-              }
+                }
+                return params
+              })
             }}
             onOpenProfile={(userId, source) => {
               app.profile.trackProfileOpened(thread.roomId, source, 'pointer')
