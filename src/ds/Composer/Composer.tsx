@@ -510,9 +510,9 @@ export function Composer({
               alignItems: 'flex-end',
               gap: 0.5,
               // One line is as tall as the send button (48 px): the 40 px
-              // icons and the field sit 8 px from top and bottom, 4 px from
-              // the sides; flush in Compact (40 px)
-              p: isDense ? 0 : '8px 4px'
+              // icons and the field, as tall as them, sit 4 px from every
+              // edge; flush in Compact (40 px)
+              p: isDense ? 0 : '4px'
             }}
           >
             <AttachMenu

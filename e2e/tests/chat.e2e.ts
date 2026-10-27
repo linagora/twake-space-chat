@@ -293,11 +293,7 @@ test('the buttons of the message field keep the same distance to its edges', asy
     })
 
   const oneLine = await measure()
-  // The same on the left and the right, and above and below; the row keeps
-  // 8 px above and below the icons (#745)
-  const [left, ...vertical] = oneLine.gaps.slice(0, 5)
-  expect(oneLine.gaps[5]).toBe(left)
-  expect(vertical).toEqual([8, 8, 8, 8])
+  expect(oneLine.gaps).toEqual(oneLine.gaps.map(() => oneLine.gaps[0]))
   // The typing bar of the Feed of Twake Space (D167): a pill, 16 px around
   // it, 8 px before the round button (the microphone while empty, D181)
   const bar = await browser.evaluate(() => {
