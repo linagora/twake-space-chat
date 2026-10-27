@@ -108,7 +108,7 @@ const VIEWS = ['/rooms/:roomId', '/activity', '/']
 /**
  * Reports each screen shown (`$pageview`) and left (`page_left`, with its
  * visible time), every click on a control (`ui_clicked`, its static test id
- * only, Dxxx) and the session, once consent is given.
+ * only, D404) and the session, once consent is given.
  */
 export function PageViews(): null {
   const { app } = useChatApp()

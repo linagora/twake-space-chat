@@ -25,7 +25,7 @@ interface HttpAnalyticsConfig {
 
 /**
  * Sends the events to the side service, which publishes them to the user
- * activity bridge, and from there to PostHog (twake-react-app §12, Dxxx).
+ * activity bridge, and from there to PostHog (twake-react-app §12, D404).
  * Only a user who consented sends anything: the service cannot read the
  * account data. Batched: at most every few seconds, and at once with
  * `keepalive` when the page is hidden. A failure is logged and dropped: it

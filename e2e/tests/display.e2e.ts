@@ -46,6 +46,13 @@ test('a user picks a 24-hour clock and a compact layout', async fixtures => {
   await expect(
     screen.getByTestId('room-list').getByText('Groups', { exact: true })
   ).toBeVisible({ timeout: 30_000 })
+  // Compact keeps the badge of the kind, 14 px on the 32 px avatar
+  const roomBadge = screen
+    .getByTestId('room-row')
+    .filter({ hasText: name })
+    .getByTestId('room-kind-badge')
+  await expect(roomBadge).toBeVisible()
+  expect((await roomBadge.boundingBox())?.width).toBe(14)
   await openRoom(fixtures, name)
   // « bob, 14:32 »: two digits for the hour, no AM or PM
   await expect(

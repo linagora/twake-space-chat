@@ -229,7 +229,7 @@ Synapse (DECISION.md D4), not from this token.
 
 ## Analytics
 
-The app never talks to PostHog (twake-react-app §12, DECISION.md Dxxx):
+The app never talks to PostHog (twake-react-app §12, DECISION.md D404):
 `HttpAnalytics` sends the events of `src/application/analytics/events.ts` to
 `POST {side service}/analytics/events` in batches, with an OpenID token; the
 side service publishes them to twake-user-activity, which records them in

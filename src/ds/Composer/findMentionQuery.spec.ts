@@ -13,6 +13,14 @@ describe('findMentionQuery', () => {
     })
   })
 
+  it('keeps the « @ » of a Matrix id typed after the trigger', () => {
+    expect(findMentionQuery('@@bob:localhost', 15)).toEqual({
+      start: 0,
+      query: '@bob:localhost'
+    })
+    expect(findMentionQuery('@@@bob', 6)).toBe(null)
+  })
+
   it('ignores an e-mail address and a finished word', () => {
     expect(findMentionQuery('mail me@twake.app', 17)).toBe(null)
     expect(findMentionQuery('@pierre done', 12)).toBe(null)

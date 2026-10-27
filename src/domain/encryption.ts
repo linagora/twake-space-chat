@@ -2,11 +2,46 @@
  * Why a message cannot be read, in terms the user can act on:
  * - `missing_keys`: this device does not have the key; restoring the history
  *   with the recovery key usually brings it.
+ * - `historical`: sent before this device was created; only a backup could
+ *   hold its key.
+ * - `before_joined`: sent before the user joined the room; no key will come.
  * - `withheld`: the sender chose not to share the key with this device.
  * - `untrusted_sender`: the sender's device cannot be trusted.
  */
 export type UndecryptableReason =
-  'missing_keys' | 'withheld' | 'untrusted_sender' | 'unknown'
+  | 'missing_keys'
+  | 'historical'
+  | 'before_joined'
+  | 'withheld'
+  | 'untrusted_sender'
+  | 'unknown'
+
+/**
+ * The help under an unreadable message (`chat.undecryptableHelp…`). Verifying
+ * the device is advised only while it is not verified and a key may still
+ * come; otherwise the text says why none will.
+ */
+export function undecryptableHelpKey(
+  reason: UndecryptableReason,
+  isDeviceVerified: boolean
+): string {
+  switch (reason) {
+    case 'before_joined':
+      return 'chat.undecryptableHelpBeforeJoined'
+    case 'withheld':
+      return 'chat.undecryptableHelpWithheld'
+    case 'untrusted_sender':
+      return 'chat.undecryptableHelpUntrusted'
+    case 'historical':
+      return isDeviceVerified
+        ? 'chat.undecryptableHelpHistorical'
+        : 'chat.undecryptableHelp'
+    default:
+      return isDeviceVerified
+        ? 'chat.undecryptableHelpNoKey'
+        : 'chat.undecryptableHelp'
+  }
+}
 
 export interface DeviceSecurity {
   /** This device is verified: the keys of the account can be trusted on it. */

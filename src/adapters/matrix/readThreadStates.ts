@@ -24,9 +24,16 @@ function readThread(
   )
   const lastReadEventId = ownReadEventId(thread, userId)
   // As readMainState: what this device read counts, whatever the SDK kept
+  // A reply of the user reads what came before it, as in readMainState
   const readIndex = Math.max(
     thread.events.findIndex(event => event.getId() === lastReadEventId),
-    thread.events.findIndex(event => event.getId() === markedEventId)
+    thread.events.findIndex(event => event.getId() === markedEventId),
+    thread.events.findLastIndex(
+      event =>
+        event.getId() !== thread.id &&
+        event.getSender() === userId &&
+        isShownMessage(event)
+    )
   )
   // Without a receipt, or with one the thread does not hold, every reply by
   // someone else is unread

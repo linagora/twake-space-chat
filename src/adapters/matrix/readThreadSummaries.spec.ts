@@ -51,6 +51,30 @@ describe('readThreadSummaries', () => {
     })
   })
 
+  it('counts the replies held when the count of the root is stale, and reads what came before an own reply', () => {
+    const room = makeRoom()
+    const thread = room.createThread(
+      '$root',
+      makeEvent('$root', CLEMENT, 'question'),
+      [],
+      false
+    )
+    thread.addEvents(
+      [
+        makeEvent('$r1', CLEMENT, 'one', '$root', 10),
+        makeEvent('$r2', ME, 'mine', '$root', 20)
+      ],
+      false
+    )
+    // Sliding sync does not send the root again: its count stays at 1
+    jest.spyOn(thread, 'length', 'get').mockReturnValue(1)
+
+    expect(readThreadSummaries(room, ME)[0]).toMatchObject({
+      replyCount: 2,
+      unread: { unreadCount: 0, mentionCount: 0 }
+    })
+  })
+
   it('dates the last reply of the user that went out', () => {
     const room = makeRoom()
     const thread = room.createThread(

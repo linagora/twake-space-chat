@@ -5,6 +5,7 @@ import {
   type Room,
   type RoomMember
 } from 'matrix-js-sdk'
+import { DecryptionFailureCode } from 'matrix-js-sdk/lib/crypto-api'
 
 import { type RoomPreview } from '@/domain/roomPreview'
 
@@ -410,6 +411,39 @@ describe('readMessages', () => {
       ['$flutter', null, '', 'video', 'VID_20261022.mp4'],
       ['$nameless', null, '', 'image', 'image'],
       ['$nofile', 'unsupported', '', undefined, undefined]
+    ])
+  })
+
+  it('maps the decryption failure code to a reason', async () => {
+    const room = makeRoom()
+    const codes = {
+      $a: DecryptionFailureCode.MEGOLM_UNKNOWN_INBOUND_SESSION_ID,
+      $b: DecryptionFailureCode.HISTORICAL_MESSAGE_WORKING_BACKUP,
+      $c: DecryptionFailureCode.HISTORICAL_MESSAGE_USER_NOT_JOINED,
+      $d: DecryptionFailureCode.MEGOLM_KEY_WITHHELD
+    }
+    const events = Object.entries(codes).map(([id, code], index) => {
+      const event = new MatrixEvent({
+        event_id: id,
+        room_id: ROOM_ID,
+        sender: PIERRE,
+        type: EventType.RoomMessageEncrypted,
+        origin_server_ts: index + 1,
+        content: { algorithm: 'm.megolm.v1.aes-sha2', ciphertext: 'secret' }
+      })
+      jest.spyOn(event, 'isDecryptionFailure').mockReturnValue(true)
+      jest.spyOn(event, 'decryptionFailureReason', 'get').mockReturnValue(code)
+      return event
+    })
+    await room.addLiveEvents(events, { addToState: false })
+
+    expect(
+      readMessages(room, ME).map(message => [message.id, message.undecryptable])
+    ).toEqual([
+      ['$a', 'missing_keys'],
+      ['$b', 'historical'],
+      ['$c', 'before_joined'],
+      ['$d', 'withheld']
     ])
   })
 

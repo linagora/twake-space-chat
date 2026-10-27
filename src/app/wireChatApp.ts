@@ -88,7 +88,7 @@ export function wireChatApp(
     matrix.session.getOpenIdToken()
   )
   // The events go to the side service, which publishes them to the user
-  // activity bridge (Dxxx); ANALYTICS_URL overrides for the account of the
+  // activity bridge (D404); ANALYTICS_URL overrides for the account of the
   // deployment
   const analyticsUrl =
     (isDeployment ? config.analyticsUrl : null) ??

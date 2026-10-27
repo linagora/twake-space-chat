@@ -8,7 +8,7 @@ of the catalogue is missing here.
 
 ## Path of an event
 
-The app never talks to PostHog (Dxxx, replaces the ToM path of D26):
+The app never talks to PostHog (D404, replaces the ToM path of D26):
 
 ```
 Chat (browser) → twake-chat-side-service → RabbitMQ `user-activity`

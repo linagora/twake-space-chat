@@ -40,12 +40,12 @@ export type RoomKindBadge =
 const STATUS_ICON_SIZE = 12
 
 const KIND_ICONS = {
-  space: <Icon icon={Cube} size={14} />,
-  channel: <Icon icon={Peoples} size={14} />,
-  public: <Icon icon={Globe} size={14} />,
-  broadcast: <Icon icon={Campaign} size={14} />,
-  voice: <Icon icon={Mic} size={14} />
-} satisfies Record<RoomKindBadge, ReactElement>
+  space: Cube,
+  channel: Peoples,
+  public: Globe,
+  broadcast: Campaign,
+  voice: Mic
+} satisfies Record<RoomKindBadge, unknown>
 
 export interface RoomRowProps {
   name: string
@@ -268,6 +268,7 @@ export function RoomRow({
   // CSS variables: the colours follow the light or dark scheme
   const palette = theme.vars.palette
   const isUnread = unreadCount > 0 || hasMention
+  const hasLargeBadge = roomAvatarSize(depth, isDense) >= AVATAR_SIZE.top
   const firstLine = preview ? firstPreviewLine(preview) : ''
   // Whether lines show under the name; the height does not depend on it
   const hasDetails =
@@ -325,9 +326,10 @@ export function RoomRow({
         {avatar ?? (
           <NameAvatar size={roomAvatarSize(depth, isDense)} name={name} />
         )}
-        {kind && depth === 0 && !isDense ? (
-          // The kind, at a glance, in the bottom-right corner: 20 px on the
-          // avatar of 48 px, as the Figma list (Clément, 2026-10-20)
+        {kind ? (
+          // The kind, at a glance, in the bottom-right corner of every row:
+          // 20 px on the avatar of 48 px, as the Figma list (Clément,
+          // 2026-10-20); 14 px on the smaller ones (D191)
           <Box
             aria-hidden
             data-testid="room-kind-badge"
@@ -336,8 +338,8 @@ export function RoomRow({
               position: 'absolute',
               right: -2,
               bottom: -2,
-              width: 20,
-              height: 20,
+              width: hasLargeBadge ? 20 : 14,
+              height: hasLargeBadge ? 20 : 14,
               borderRadius: '50%',
               display: 'flex',
               alignItems: 'center',
@@ -347,7 +349,7 @@ export function RoomRow({
               boxShadow: `0 0 0 1px ${palette.divider}`
             }}
           >
-            {KIND_ICONS[kind]}
+            <Icon icon={KIND_ICONS[kind]} size={hasLargeBadge ? 14 : 9} />
           </Box>
         ) : null}
       </Box>

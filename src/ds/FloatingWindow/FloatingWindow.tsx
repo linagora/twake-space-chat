@@ -91,7 +91,6 @@ export function FloatingWindowStack({
         [theme.breakpoints.down('md')]: {
           left: 0,
           right: 0,
-          bottom: 0,
           maxWidth: 'none',
           flexDirection: 'column-reverse',
           alignItems: 'stretch',
@@ -159,7 +158,7 @@ export function FloatingWindow({
         // (D34); folding and closing stay instant
         ...arriving('translateY(16px)', 200, EASE_DRAWER),
         [narrow]: isMinimized
-          ? // On a phone the tab is flush with the bottom edge
+          ? // On a phone the tab is full width, above the composer
             {
               width: 'auto',
               borderRadius: '12px 12px 0 0',

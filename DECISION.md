@@ -7101,7 +7101,40 @@ The « @ » list offers « @room » first to whoever may notify the room
 « everyone » is typed; never for a bare « @ », where Enter would notify
 everyone by mistake. The text keeps « @room », never a link.
 
-## Dxxx. Analytics capture every click, page and visible time (decided by Clément, 2026-10-27)
+## D402. The badge of the kind on every room avatar (asked by Clément, 2026-10-27; updates D253)
+
+- The room list had dropped the badge of the kind (space, channel, public,
+  broadcast, voice) in the compact view and on the rooms under a space
+  (since 2026-10-14). It is back on every row that has a kind: 20 px with a
+  14 px icon on the 48 px avatar (D253), 14 px with a 9 px icon on the
+  smaller avatars of a room under a space or of the compact view (D191).
+  A direct conversation still has none.
+
+## D403. An unreadable message says why, by the failure code of the SDK and the state of the device (found by QA, 2026-10-27; updates D14)
+
+Every unreadable message said « Verify this device with your recovery key to
+read it », even on a verified device and when no key could ever come (#756).
+`readUndecryptableReason` now maps `event.decryptionFailureReason`
+(`DecryptionFailureCode`) to a domain reason, and `undecryptableHelpKey`
+picks the sentence from that reason and `isDeviceVerified`:
+
+- `HISTORICAL_MESSAGE_USER_NOT_JOINED` gives `before_joined`: « sent before
+  you joined this chat », for any device.
+- `HISTORICAL_MESSAGE_NO_KEY_BACKUP`, `…_BACKUP_UNCONFIGURED` and
+  `…_WORKING_BACKUP` give `historical`: unverified, the advice to verify (the
+  backup may restore it); verified, « sent before this device existed, and
+  your backup does not hold its key ».
+- `MEGOLM_KEY_WITHHELD*` gives `withheld` (« the sender did not share the
+  key ») and the sender-trust codes `untrusted_sender`, for any device.
+- Every other code, and an event still waiting for its key, gives
+  `missing_keys` or `unknown`: unverified, the advice to verify; verified,
+  « no key has reached this device, it was probably sent before it could
+  receive it ».
+
+The advice to verify never shows on a verified device. While the state of the
+device is unknown, the former advice shows.
+
+## D404. Analytics capture every click, page and visible time (decided by Clément, 2026-10-27)
 
 The team starts from zero data, so the app captures what helps improve the
 product, once the user consented (D26):

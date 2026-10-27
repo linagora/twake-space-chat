@@ -115,6 +115,15 @@ describe('readThreadStates', () => {
     expect(thread?.unreadCount).toBe(0)
   })
 
+  it('reads what came before a reply of the user', () => {
+    const room = setup()
+    addReplies(room, [ALICE, ME, ALICE])
+
+    const [thread] = readThreadStates(room, ME)
+
+    expect(thread?.unreadCount).toBe(1)
+  })
+
   it('counts a reply that names the user as a mention', () => {
     const room = setup()
     room.getThread('$root')?.addEvents(
