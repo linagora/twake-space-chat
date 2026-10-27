@@ -81,7 +81,11 @@ test('with a Sentry DSN and no analytics endpoint, the bar asks about error repo
       headers: { 'access-control-allow-origin': '*' },
       json: {
         ...wellKnown,
-        'app.twake.chat': { ...wellKnown['app.twake.chat'], assistants: null }
+        'app.twake.chat': {
+          ...wellKnown['app.twake.chat'],
+          side_service: null,
+          assistants: null
+        }
       }
     })
   )
