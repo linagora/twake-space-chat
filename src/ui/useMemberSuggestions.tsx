@@ -5,6 +5,7 @@ import { Icon, Peoples } from '@linagora/twake-icons'
 import {
   EVERYONE_MENTION,
   matchMembers,
+  mentionText,
   offersEveryone
 } from '@/domain/mention'
 import { type ComposerSuggestion } from '@/ds/Composer/Composer'
@@ -46,6 +47,8 @@ export function useMemberSuggestions(
     ).map(member => ({
       id: member.userId,
       label: member.name,
+      // The other members never read the user's private name for them (D302)
+      insert: `${mentionText(member)} `,
       detail: member.userId,
       avatar: (
         <PersonAvatar name={member.name} mxcUrl={member.avatarUrl} size={28} />
