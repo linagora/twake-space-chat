@@ -19,9 +19,11 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       contains(github.event.pull_request.labels.*.name, 'e2e')
-    runs-on: linagora
-    # The suite takes about 1 h 50 on the runner, with 2 workers (e2e.config.ts)
-    timeout-minutes: 150
+    # A runner of its own: the 2 GiB of `linagora` lose the job (runner
+    # lost communication) half way through the suite
+    runs-on: linagora-e2e
+    # The suite takes about 2 h 25 on that runner, with 2 workers (e2e.config.ts)
+    timeout-minutes: 210
     env:
       TOM_SRC: ${{ github.workspace }}/e2e/.deps/ToM-Server
       MEET_SRC: ${{ github.workspace }}/e2e/.deps/meet

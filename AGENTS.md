@@ -142,8 +142,9 @@ point) are in `DECISION.md`: read it first.
   member write that state. Each user has one assistant, provisioned by
   twake-harness through twake-chat-side-service, which relays to it
   (`SideServiceBotProvisioning`, called with a Matrix OpenID token and its
-  `x-matrix-server-name` at `assistants.base_url` of the well-known,
-  `app.twake.chat` object; without it, no assistant feature shows) on their request only (D98, from Settings › Assistant, `ui/MyAssistantSetting`; the room list has no assistant button, its room is pinned at the top): the page reads it
+  `x-matrix-server-name` at `side_service.base_url` of the well-known,
+  `app.twake.chat` object, or the former `assistants.base_url` (D405);
+  without it, no assistant feature shows) on their request only (D98, from Settings › Assistant, `ui/MyAssistantSetting`; the room list has no assistant button, its room is pinned at the top): the page reads it
   (`GET /assistants/me`, 404 `no assistant` while there is none) and
   « Activate my assistant » creates it (`PUT`, with the timezone of the
   browser). A 503 or a 429 is tried again after its Retry-After. « My assistant » opens the encrypted direct room with it,
@@ -275,7 +276,8 @@ anonymous pulls from Docker Hub hit its rate limit (429) on the runners. An
 image added to the stack is found by it; a new base of a build goes in its
 list.
 
-The well-known of the stack names a side service (`assistants.base_url`,
+The well-known of the stack names a side service (`side_service.base_url`,
+and the former `assistants.base_url` until D405 retires it,
 `http://127.0.0.1:3003`, `e2e/docker/synapse/homeserver.yaml`) that does not
 exist: the tests that need an assistant answer its routes in its place
 (`e2e/tests/sideService.ts`, `/assistants/me`). The tests that need a real
