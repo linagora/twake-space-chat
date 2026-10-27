@@ -474,6 +474,7 @@
     "selectedCount": "Ausgewählte Nutzer: %{count}",
     "deselectAll": "Alle abwählen",
     "removePicked": "%{name} entfernen",
+    "peopleFound": "%{smart_count} Person gefunden |||| %{smart_count} Personen gefunden",
     "desc": {
       "group": "Alle Mitglieder können schreiben.",
       "feed": "Nur Sie und die Moderatoren veröffentlichen.",

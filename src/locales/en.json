@@ -474,6 +474,7 @@
     "selectedCount": "Selected users: %{count}",
     "deselectAll": "Deselect all",
     "removePicked": "Remove %{name}",
+    "peopleFound": "%{smart_count} person found |||| %{smart_count} people found",
     "desc": {
       "group": "Everyone in it can write.",
       "feed": "Only you and the moderators post.",

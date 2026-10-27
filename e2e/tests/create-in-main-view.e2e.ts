@@ -211,4 +211,9 @@ test('people you already talk to are offered before any search, and the cross of
     .click()
   await expect(screen.getByTestId('create-people-picked')).toHaveCount(0)
   await expect(screen.getByTestId('create-people-search')).toBeFocused()
+  // A search says what it found (#729, WCAG 4.1.3)
+  await screen.getByTestId('create-people-search').fill('zzz-nobody')
+  await expect(
+    screen.getByRole('status').filter({ hasText: '0 people found' })
+  ).toHaveCount(1, { timeout: 30_000 })
 })

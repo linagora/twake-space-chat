@@ -811,9 +811,11 @@ test('the room route makes a conversation in the space with ?create= (#674)', as
   })
   await screen.getByLabel('Group name').fill(`Made ${stamp}`)
   await screen.getByTestId('create-submit').click()
-  await expect(browser).toHaveURL(/\/embed\/rooms\/(?!.*create)/, {
-    timeout: 30_000
-  })
+  // The frame goes back to the space it frames, not to the new group (#755)
+  await expect(browser).toHaveURL(
+    new RegExp(`/embed/rooms/${encodeURIComponent(spaceId)}$`),
+    { timeout: 30_000 }
+  )
 })
 
 test('the frame reports the favourite spaces as metadata (#675)', async fixtures => {

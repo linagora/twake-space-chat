@@ -474,6 +474,7 @@
     "selectedCount": "Người dùng đã chọn: %{count}",
     "deselectAll": "Bỏ chọn tất cả",
     "removePicked": "Bỏ %{name}",
+    "peopleFound": "Tìm thấy %{smart_count} người",
     "desc": {
       "group": "Mọi thành viên đều có thể viết.",
       "feed": "Chỉ bạn và người kiểm duyệt đăng bài.",
