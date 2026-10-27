@@ -3,6 +3,7 @@ import { type AddressInfo } from 'node:net'
 
 import {
   buildSsoLoginUrl,
+  claimLoginToken,
   deviceIdStorageKey,
   forgetDeviceId,
   loginWithPassword,
@@ -258,5 +259,57 @@ describe('the device id of an account', () => {
     expect(storage.getItem(deviceIdStorageKey(ALICE.homeserverUrl))).toBe(
       'ALICEDEV'
     )
+  })
+})
+
+describe('claimLoginToken', () => {
+  let server: Server
+  let url: string
+
+  beforeEach(async () => {
+    // Synapse: 403 for a token it did not issue
+    server = createServer((request, response) => {
+      let body = ''
+      request.on('data', (chunk: Buffer) => {
+        body += chunk.toString()
+      })
+      request.on('end', () => {
+        const { token } = JSON.parse(body) as { token: string }
+        response.setHeader('Content-Type', 'application/json')
+        response.statusCode =
+          token === 'ours' ? 200 : token === 'foreign' ? 403 : 500
+        response.end(
+          JSON.stringify(
+            token === 'ours'
+              ? {
+                  user_id: '@alice:twake.app',
+                  device_id: 'PROBE',
+                  access_token: 'syt_probe'
+                }
+              : { errcode: 'M_FORBIDDEN', error: 'Invalid login token' }
+          )
+        )
+      })
+    })
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+    url = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`
+  })
+
+  afterEach(async () => {
+    await new Promise(resolve => server.close(resolve))
+  })
+
+  it('gives the session when the server issued the token', async () => {
+    await expect(claimLoginToken(url, 'ours')).resolves.toMatchObject({
+      userId: '@alice:twake.app'
+    })
+  })
+
+  it('says null when the server did not issue it', async () => {
+    await expect(claimLoginToken(url, 'foreign')).resolves.toBeNull()
+  })
+
+  it('throws on any other answer, so that the token is not handed on', async () => {
+    await expect(claimLoginToken(url, 'broken')).rejects.toThrow()
   })
 })

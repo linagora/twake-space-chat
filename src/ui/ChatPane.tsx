@@ -43,6 +43,7 @@ import {
   useAddContactBanner,
   UnblockBar
 } from './DirectBanners'
+import { EncryptDirectChat } from './EncryptDirectChat'
 import { IdentityLines } from './IdentityLines'
 import { MessageRun } from './MessageRun'
 import { MessageSelectionBar } from './MessageSelectionBar'
@@ -245,11 +246,6 @@ export function ChatPane({
     callThreadId !== null && channelShownFor !== callThreadId
   const [threadProblem, setThreadProblem] = useState<string | null>(null)
   const openQuestion = useOpenQuestion(roomId, messages)
-  const focusComposer = (): void => {
-    document
-      .querySelector<HTMLElement>('[data-testid="composer-input"]')
-      ?.focus()
-  }
   // Under an empty broadcast channel, framed or not
   const broadcastActions =
     permissions?.canInvite || publicLink.link ? (
@@ -889,7 +885,6 @@ export function ChatPane({
                     }
                     title={t('chat.channelCreated', { name: listedRoom.name })}
                     description={t('chat.broadcastExplainer')}
-                    onClick={focusComposer}
                     action={broadcastActions}
                   />
                 )
@@ -898,7 +893,6 @@ export function ChatPane({
                 // messages under it (D153)
                 <AssistantOnboarding
                   roomId={roomId}
-                  onClick={focusComposer}
                   isInline={messages.length > 0}
                 />
               ) : view && messages.length === 0 ? (
@@ -927,7 +921,15 @@ export function ChatPane({
                         : []),
                       ...(isDirect ? [] : [t('header.congratsAdmins')])
                     ]}
-                    onClick={focusComposer}
+                    // A direct chat in the clear says so, and offers to
+                    // encrypt it before the first message (D397, D203)
+                    {...(isDirect &&
+                      listedRoom.isEncrypted !== true && {
+                        description: t('header.congratsClear'),
+                        ...(permissions?.canEncrypt && {
+                          action: <EncryptDirectChat roomId={roomId} />
+                        })
+                      })}
                   />
                 )
               ) : null}

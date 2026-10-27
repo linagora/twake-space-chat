@@ -336,12 +336,15 @@ function QuestionCard({
     setFailed(false)
     void (async () => {
       // As the buttons under the message answer
-      const result = await answerOnce(question, () =>
-        app.messages.sendMessage(
-          question.roomId,
-          answerWord(choice, findPreferredLanguage(lang)),
-          { input: 'pointer' }
-        )
+      const result = await answerOnce(
+        question,
+        () =>
+          app.messages.sendMessage(
+            question.roomId,
+            answerWord(choice, findPreferredLanguage(lang)),
+            { input: 'pointer' }
+          ),
+        userId
       )
       if (result.ok) {
         app.tracking.analytics.track({

@@ -1,6 +1,7 @@
 /** @jest-environment jsdom */
 import { answerOnce } from './answerGuard'
 
+const USER = '@a:hs.test'
 const QUESTION = { questionId: 'q1', closesAt: Date.now() + 60_000 }
 
 /** Web Locks as the browser gives them: one holder at a time per name. */
@@ -34,8 +35,8 @@ describe('answerOnce', () => {
     const send = jest.fn().mockResolvedValue({ ok: true })
 
     const [first, second] = await Promise.all([
-      answerOnce(QUESTION, send),
-      answerOnce(QUESTION, send)
+      answerOnce(QUESTION, send, USER),
+      answerOnce(QUESTION, send, USER)
     ])
 
     expect(send).toHaveBeenCalledTimes(1)
@@ -49,8 +50,8 @@ describe('answerOnce', () => {
       .mockResolvedValueOnce({ ok: false })
       .mockResolvedValueOnce({ ok: true })
 
-    expect((await answerOnce(QUESTION, send)).ok).toBe(false)
-    expect((await answerOnce(QUESTION, send)).ok).toBe(true)
+    expect((await answerOnce(QUESTION, send, USER)).ok).toBe(false)
+    expect((await answerOnce(QUESTION, send, USER)).ok).toBe(true)
     expect(send).toHaveBeenCalledTimes(2)
   })
 
@@ -60,9 +61,9 @@ describe('answerOnce', () => {
       .mockRejectedValueOnce(new Error('network'))
       .mockResolvedValueOnce({ ok: true })
 
-    await expect(answerOnce(QUESTION, send)).rejects.toThrow('network')
-    expect(localStorage.getItem('twake-chat.answered:q1')).toBeNull()
-    expect((await answerOnce(QUESTION, send)).ok).toBe(true)
+    await expect(answerOnce(QUESTION, send, USER)).rejects.toThrow('network')
+    expect(localStorage.getItem(`twake-chat.answered:${USER}|q1`)).toBeNull()
+    expect((await answerOnce(QUESTION, send, USER)).ok).toBe(true)
   })
 
   it('holds a short mark while the send goes, which expires', async () => {
@@ -75,28 +76,35 @@ describe('answerOnce', () => {
       LONG,
       () =>
         new Promise<{ ok: true }>(resolve => {
-          mark = localStorage.getItem('twake-chat.answered:q1')
+          mark = localStorage.getItem(`twake-chat.answered:${USER}|q1`)
           release = resolve
-        })
+        }),
+      USER
     )
 
     expect(Number(mark)).toBeLessThanOrEqual(Date.now() + 60_000)
     expect(Number(mark)).toBeLessThan(LONG.closesAt)
     // The tab died: a minute later the mark is stale and is pruned
-    localStorage.setItem('twake-chat.answered:q1', String(Date.now() - 1))
+    localStorage.setItem(
+      `twake-chat.answered:${USER}|q1`,
+      String(Date.now() - 1)
+    )
     const send = jest.fn().mockResolvedValue({ ok: true })
-    expect((await answerOnce(LONG, send)).ok).toBe(true)
+    expect((await answerOnce(LONG, send, USER)).ok).toBe(true)
     release({ ok: true })
     await pending
   })
 
   it('forgets the marks of questions that closed', async () => {
-    localStorage.setItem('twake-chat.answered:old', String(Date.now() - 1))
+    localStorage.setItem(
+      `twake-chat.answered:${USER}|old`,
+      String(Date.now() - 1)
+    )
 
-    await answerOnce(QUESTION, () => Promise.resolve({ ok: true }))
+    await answerOnce(QUESTION, () => Promise.resolve({ ok: true }), USER)
 
-    expect(localStorage.getItem('twake-chat.answered:old')).toBeNull()
-    expect(localStorage.getItem('twake-chat.answered:q1')).toBe(
+    expect(localStorage.getItem(`twake-chat.answered:${USER}|old`)).toBeNull()
+    expect(localStorage.getItem(`twake-chat.answered:${USER}|q1`)).toBe(
       String(QUESTION.closesAt)
     )
   })
@@ -105,9 +113,19 @@ describe('answerOnce', () => {
     Reflect.deleteProperty(navigator, 'locks')
     const send = jest.fn().mockResolvedValue({ ok: true })
 
-    await answerOnce(QUESTION, send)
-    await answerOnce(QUESTION, send)
+    await answerOnce(QUESTION, send, USER)
+    await answerOnce(QUESTION, send, USER)
 
     expect(send).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the marks of two accounts apart', async () => {
+    const send = jest.fn().mockResolvedValue({ ok: true })
+
+    await answerOnce(QUESTION, send, USER)
+    const other = await answerOnce(QUESTION, send, '@b:hs.test')
+
+    expect(other.ok).toBe(true)
+    expect(send).toHaveBeenCalledTimes(2)
   })
 })

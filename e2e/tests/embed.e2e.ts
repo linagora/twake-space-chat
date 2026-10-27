@@ -2,7 +2,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { credentials, expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { bobIsTheAssistant, openRoom, signIn } from './flows'
+import { aliceLoginToken, bobIsTheAssistant, openRoom, signIn } from './flows'
 import {
   aliceBroadcastBobJoined,
   bobRoomAliceJoined,
@@ -32,25 +32,6 @@ declare global {
   interface Window {
     secondTab?: Window | null
   }
-}
-
-/**
- * A login token of alice from the whole SSO of Synapse, in the page: the
- * identity provider of the stack (Dex) keeps no session, so a frame can
- * never sign in silently there. The tests below hand this token over as an
- * identity provider with a session would, through the SSO of Synapse.
- */
-async function aliceLoginToken({ browser, screen }: Fixtures): Promise<string> {
-  const account = credentials.user('alice')
-  const back = `${APP}/embed/callback?state=e2e`
-  await browser.goto(
-    `http://127.0.0.1:8008/_matrix/client/v3/login/sso/redirect/oidc-twake?redirectUrl=${encodeURIComponent(back)}`
-  )
-  await screen.getByLabel('Email Address').fill(account.username)
-  await screen.getByLabel('Password').fill(account.password)
-  await screen.getByRole('button', { name: 'Login' }).click()
-  await browser.waitForURL(/loginToken=/, { timeout: 30_000 })
-  return new URL(await browser.url()).searchParams.get('loginToken') ?? ''
 }
 
 /** Synapse sends the SSO back at once, with `token`, to the URL asked. */

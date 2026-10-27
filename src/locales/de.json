@@ -1183,6 +1183,8 @@
     "congratsMembers": "Bis zu 200.000 Mitglieder",
     "congratsHistory": "Dauerhafter Chatverlauf",
     "congratsEncrypted": "Ende-zu-Ende-verschlüsselte Nachrichten",
+    "congratsEncrypt": "Diesen Chat verschlüsseln",
+    "congratsClear": "Diese Unterhaltung ist nicht verschlüsselt.",
     "congratsAdmins": "Admins mit unterschiedlichen Rechten",
     "deleted": "Chat gelöscht",
     "undoDelete": "Rückgängig"
@@ -1300,6 +1302,7 @@
     "onScreen": "Angezeigt",
     "switch": "Öffnen",
     "ended": "%{name} wurde von seinem Server abgemeldet. Fügen Sie es erneut hinzu, um es zu nutzen.",
+    "addAgain": "Erneut hinzufügen",
     "dialogTitle": "Konto hinzufügen",
     "server": "Server oder Matrix-ID",
     "serverHelp": "Zum Beispiel matrix.org oder @alice:matrix.org",
@@ -1325,7 +1328,9 @@
       "rate_limited": "Zu viele Versuche. Versuchen Sie es gleich noch einmal.",
       "generic": "Die Anmeldung ist fehlgeschlagen. Versuchen Sie es erneut.",
       "insecure_homeserver": "Dieser Server ist nicht über HTTPS erreichbar: das Passwort ginge im Klartext.",
-      "homeserver_blocked": "Diese Twake-Chat-Installation lässt diesen Server nicht zu."
+      "homeserver_blocked": "Diese Twake-Chat-Installation lässt diesen Server nicht zu.",
+      "account_mismatch": "Dieser Server hat mit einem Konto eines anderen Servers geantwortet.",
+      "sign_in_hijacked": "Diese Anmeldung kam mit Ihrem Twake-Konto zurück, nicht mit einem Konto dieses Servers: Sie wurde gestoppt. Fügen Sie diesen Server nicht hinzu."
     }
   },
   "help": {

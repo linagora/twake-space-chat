@@ -39,7 +39,7 @@ Content-Security-Policy. All are optional.
 | `TWAKE_SPACE_URL` | none | Twake Space: the header links back to it (D15), and its origin may frame `/embed/` (D39); without it, Chat runs alone |
 | `TWAKE_DRIVE_URL` | none | The Twake workplace of the user, whose stack serves the API of Drive (token exchange, intents; the picker comes from its Drive app, `<first label>-drive.<domain>`). A template as Twake Calendar's: `{workplaceFqdn}` (the `workplaceFqdn` claim of the SSO), `{workplaceFqdn.localpart}` its first label, `{workplaceFqdn.domain}` the rest, `{localpart}` the e-mail before « @ ». Dev: `https://{workplaceFqdn.localpart}.dev.twake.lin-saas.com`, so that the CSP allows `https://*.dev.twake.lin-saas.com` (the first label becomes `*`) for the stack and the Drive app. With `SSO_URL` and `SSO_CLIENT_ID`, the composer gets a Drive button (D36) and the Scribe of Twake Assistant (D53), whose intent the same stack serves, and the app bar is the bar of the platform (D64), served by the same stack. The stack must allow the origin of Chat on its token exchange |
 | `TWAKE_PROXY_URL` | none | twake-common-proxy, which serves the GIFs of the composer (D63). Dev: `https://proxy.dev.twake.lin-saas.com`. Added to `connect-src` and `img-src` (the previews of the picker). The proxy must allow the origin of Chat (CORS); without it, no GIF button |
-| `PUBLIC_PAGES_URL` | none | The public base of ToM, which serves the public pages (D112, module `public-pages`): a public room (anyone may join or read it) shows and copies `<url>/b/<slug>` or `<url>/b/<room id>`. Without it, no link |
+| `PUBLIC_PAGES_URL` | none | The public base of twake-chat-side-service, which serves the public pages (D398): a room open to all whose page is turned on (D178, D388) shows and copies `<url>/b/<slug>` or `<url>/b/<room id>`. Without it, no link |
 | `TWAKE_MAIL_URL` | none | Twake Mail: « Send an e-mail » on a profile opens a new message to that person there (D65). With `TWAKE_DRIVE_URL` and the Twake SSO, in a dialog of Chat, through the cozy-stack intent `CREATE io.cozy.mails`; its origin is added to `frame-src`, and must be the one of the `mailng.embedded-app-url` flag of the stack, where the stack sends the intent. Otherwise, or inside Twake Space, or when Twake Mail does not show within 30 s, in a new tab (`/mailto/?uri=mailto:…`, ADR 0036 of tmail-flutter). Dev: `https://mail.dev.twake.lin-saas.com`. Without it, the button opens `mailto:`; it shows only when ToM knows the e-mail |
 | `SSO_URL` | none | Issuer of the Twake SSO (OIDC discovery), for Drive (D36) and the bar of the platform (D64). Chat asks it for `openid email profile workplaceFqdn`; standalone, the page goes there once per load, silently while the session of the identity provider lasts |
 | `SSO_CLIENT_ID` | none | The OIDC client of Chat on that SSO, public with PKCE (dev: `twake-chat-react`); its redirect URI is `https://<chat>/oidc/callback` |
@@ -62,11 +62,16 @@ environment, then `config.json`, then the defaults above.
 
 ## What the homeserver must accept
 
-- **SSO redirect**: Synapse sends the user back to `https://<chat host>/callback`.
-  Without that host in `sso.client_whitelist`, Synapse shows a « Continue to
-  your account » page first; it still works, except inside Twake Space
-  (D39): that page cannot be framed, so the silent sign-in fails and the
-  user signs in through a popup every time.
+- **SSO redirect**: Synapse sends the user back to `https://<chat host>/callback`
+  (and `/embed/callback` inside Twake Space). List those two URLs in
+  `sso.client_whitelist`, never the host alone: an account added from the
+  menu comes back on `/accounts/callback`, where Synapse must show its
+  « Continue to your account » page, or a server added by the user could
+  bounce its sign-in to this SSO and get a login token of the main account
+  without the user seeing it (`docs/research/security-audit-multi-account-2026-10-26.md`).
+  Without them, Synapse shows that page first; it still works, except
+  inside Twake Space (D39): that page cannot be framed, so the silent
+  sign-in fails and the user signs in through a popup every time.
 - **Inside Twake Space** (D39): Twake Space, Chat, Synapse and the identity
   provider on one registrable domain (ADR 010), so that the cookie of the
   identity provider reaches the hidden frame; `SSO_URL` set to that

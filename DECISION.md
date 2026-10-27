@@ -1961,9 +1961,10 @@ the images one by one.
   clients without it would show its fallback text instead of the images;
   separate `m.image` events stay readable everywhere.
 
-## D90. Broadcasts: pages people follow, with a public web page (decided by Clément, 2026-10-08; updated by D388, 2026-10-23)
+## D90. Broadcasts: pages people follow, with a public web page (decided by Clément, 2026-10-08; updated by D388, 2026-10-23, and D398, 2026-10-26)
 
-> Since D388 the public pages come from a read-only service of their own.
+> Since D388 the public pages are read only, and since D398 they come from
+> twake-chat-side-service.
 
 Asked by Clément, from the review of the product team: Discussions keep the
 channels, the direct messages and the spaces; a separate entity of the rail,
@@ -2397,10 +2398,10 @@ of Twake Space): `/embed/overlay.html`, the frame Twake Space names
   link dialog sends it to the composer while Twake Space still holds the
   frame inert).
 
-## D112. The public link of a channel, served by ToM (decided by Clément, 2026-10-08; updates D90; updated by D388, 2026-10-23)
+## D112. The public link of a channel, served by ToM (decided by Clément, 2026-10-08; updates D90; updated by D388, 2026-10-23, and D398, 2026-10-26)
 
-> Since D388 ToM no longer serves the pages: a read-only service of their
-> own does, and carries `PUBLIC_PAGES_URL`.
+> Since D388 ToM no longer serves the pages, and since D398
+> twake-chat-side-service does, under `PUBLIC_PAGES_URL`.
 
 > Which rooms have a page is changed by D178 (opt-in per room).
 
@@ -6607,6 +6608,10 @@ raised the text out of its centre while the code was on). The code card has
 
 ## D373. Several Matrix accounts at once, any homeserver (asked by Clément, 2026-10-23; updates D19, D124; reverses « Not in v1 » of the implementation plan)
 
+Updated by D396: lifecycle fixes after the review.
+
+Updated by D395: an added server never gets a token of the deployment.
+
 - Twake Chat holds up to 5 Matrix accounts at once, on one homeserver or
   several, each signed in by the login its homeserver offers (`/login`
   flows of the spec: SSO with the providers of the server, password when
@@ -6857,7 +6862,10 @@ none of it.
   of MSC4195 as merged (`member_id`), so Chat stays on `/sfu/get` until a
   later decision moves it.
 
-## D388. Read-only public pages from a service of their own, rooms in the directory (decided by Quentin and Clément, 2026-10-23; updates D90, D112, D115, D122, D178, D350)
+## D388. Read-only public pages from a service of their own, rooms in the directory (decided by Quentin and Clément, 2026-10-23; updates D90, D112, D115, D122, D178, D350; updated by D398, 2026-10-26)
+
+> Since D398 the pages are a module of twake-chat-side-service, not a
+> service of their own.
 
 linagora/ToM-Server#6 is closed without its public pages: ToM no longer
 serves them (D112).
@@ -6932,7 +6940,136 @@ had none. The placeholder « Add caption » sat lower than the icons beside it.
 
 « Fold to the corner » no longer moves the `<video>` of the message into a fixed box: it hands the video (source, time, playing) to one player mounted above the screens (`ds/VideoPreview/MiniPlayer`, in `FramedShell`), which carries on from the same second. The message shows its normal tile again, paused. The player stays across scrolling, rooms and threads until its close button is pressed; a second folded video replaces it. Above the composer, at the bottom right, as before.
 
-## Dxxx. The card of the assistant stays above its messages; all the assistants of dev were removed (asked by Clément, 2026-10-26; updates D153)
+## D395. An added server never gets a token of the deployment (asked by Clément, 2026-10-26; security audit of D373)
+
+The audit of multi-account
+(`docs/research/security-audit-multi-account-2026-10-26.md`) found that a
+server added from the menu could steal the main account: its SSO page sends
+the popup on to the SSO of the deployment, with the way back and the
+`state` it was given; Synapse, the Chat host in its whitelist, answers at
+once with a login token of the main account, and the page handed that
+token to the added server. A Matrix login token does not say which server
+issued it.
+
+- The page asks the deployment first (`claimLoginToken`): a token it takes
+  is the main account's; its new device is signed out and the dialog says
+  so (`sign_in_hijacked`). Any answer but 403 stops the sign-in.
+- An added account comes back on `/accounts/callback`, outside the
+  whitelist of Synapse (`docs/deploy.md`): a bounce there shows the
+  confirmation page of Synapse.
+- The user id an added server answers must be one of its own: its server
+  part is the host of the homeserver, or its well-known points there
+  (`servesUser`, `account_mismatch`); the deployment is trusted (its server
+  name may serve no well-known, as on dev). The shared worker refuses the
+  same user id on another homeserver. Homeserver URLs compare without
+  their final slash (`sameHomeserver`): a well-known may add one.
+- An account already running in another tab joins that session, and the
+  device just made goes.
+- The popup has no `opener`; the web push subscription goes to the
+  accounts of the deployment only, and is dropped with the last of them in
+  the whole browser; discovery gives up after 10 s.
+
+Left: the SSO of another added server (not the deployment) can be bounced
+the same way, behind its own confirmation page; OIDC-native Matrix
+(MSC3861), whose tokens name their issuer, closes it.
+
+
+## D396. Multi-account lifecycle (asked by Clément, 2026-10-26; follows D373, D395)
+
+Fixes of the engineering review of the multi-account audit
+(`docs/research/security-audit-multi-account-2026-10-26.md`).
+
+- Whether another account stays is read from `stops` (the accounts of the
+  page at this moment), not from the state of the last render: two accounts
+  ending in one flush no longer leave a dead one on screen, and the last one
+  restarts the page. An account that ended while the others started is not
+  put on screen.
+- `isSessionValid` forgets a session on a 401 only; a 429, a 5xx or a lost
+  network keeps it and the account starts.
+- The worker sends `started` when it runs an account: the other tabs that run
+  the page start it in the background (notifications, rings, switcher). Not
+  in Twake Space, which serves one account.
+- The notice of an account the server ended (or that could not start) has an
+  « Add it again » button: the add-account dialog opens on its user id, so
+  the sign-in reuses the device (the soft logout keeps it).
+- The login screen needs no change: the accounts of other homeservers stay
+  stored, start with the page, and start again after a sign-in at the
+  deployment (`validOthers`).
+- Twake Space serves the active account when it is of the configured
+  homeserver, else the first (`pickEmbeddedAccount`).
+- The declined calls, the folded spaces and sections and the answered
+  questions are kept per account. The old shared keys are not read again.
+  Drafts stay in the `sessionStorage` of their tab, which no other tab sees.
+- `ownsWorkplace`: when the Twake SSO names the user otherwise than the
+  Matrix localpart, the only account of the configured homeserver in the
+  browser still owns the workplace (as before D373), since the real identity
+  provider may name its users differently. With several accounts the names
+  must match.
+
+## D397. A new direct chat says whether it is encrypted and offers to encrypt it; the empty card is no button (asked by Clément, 2026-10-26; updates D203, D299, D208)
+
+- Clément: a click on a person opens the direct chat at once, with nothing saying whether it is encrypted. Three places were weighed: a choice before the room is made (a step on every click on a person, from six places: Contacts, Create, profile, room list), a band (it stays after the first message, beside the notice bar) and the empty card. The empty card wins: it shows only while the chat has no message, which is when the choice matters.
+- The card of an empty direct chat in the clear says « This conversation is not encrypted. » and, for whoever may send `m.room.encryption` (same rule as D299), shows « Encrypt this chat » with the helper text of the switch of the info (for good; the assistant stops reading). A press encrypts at once; the card then ticks « End-to-end encrypted messages ». The switch of the info stays (D299); the chat still starts in the clear (D203).
+- The empty card is never a button: a press on it no longer puts the caret in the composer, just below it. Only its own buttons react (Broadcast, assistant, encryption).
+
+## D398. The public pages are a module of twake-chat-side-service (decided by Quentin, 2026-10-26; updates D90, D112, D388)
+
+D388 gave the public pages a service of their own on 2026-10-23, when
+twake-chat-side-service served the call tokens alone. Since D386 it is the
+service of Twake Chat beside the homeserver, and the pages join it.
+
+- **twake-chat-side-service serves the pages**, the sitemap and
+  `/robots.txt`: same repository, image and deployment, still no table.
+  linagora/twake-chat-public-pages-side-service is archived and its issue
+  moves to the side service, linagora/twake-chat-side-service#7.
+- **The pages read the rooms as the account of the service**
+  (`sender_localpart` of its registration), never on behalf of a user. A
+  room is read only if it is in the directory and passes the gate of D178
+  and the join rule of D388, checked again on every read. The registration
+  declares no `rooms` namespace, so Synapse applies `history_visibility` to
+  that account as to any user who is not in the room: checked on Synapse
+  1.162 on 2026-10-26, 403 on every room that is not `world_readable`, and
+  the posts sent before a room became `world_readable` left out. It reads
+  through the client API (`/state`, `/messages`), without the admin API and
+  without joining the room. The `users` namespace of the registration is
+  `@.*`, so the code of the pages never passes `user_id`: it could act as
+  anyone. No visitor is authenticated.
+- **The side service serves the pages on its own host**, under `/b/<slug>`
+  or `/b/<room id>`: `PUBLIC_PAGES_URL` of Chat (D112) is its address, and
+  Chat builds the links as before. Its `/robots.txt` lets crawlers into
+  `/b/` (the media of a page, `/b/<slug>/media/<server>/<id>`, are under it)
+  and `/sitemap.xml`, keeps them out of the rest and ends with a `Sitemap:`
+  line (Quentin, 2026-10-26):
+
+  ```
+  User-agent: *
+  Allow: /b/
+  Allow: /sitemap.xml
+  Disallow: /
+  Sitemap: <PUBLIC_PAGES_URL>/sitemap.xml
+  ```
+- **« React in Twake Chat » opens the room in Chat**,
+  `<url of Chat>/rooms/<room id>` as the links of D157, never a matrix.to
+  link: matrix.to offers other Matrix clients and their servers. A visitor
+  with an account signs in and lands in the room, one without reaches the
+  sign-in of Twake. The side service is given the URL of Chat (Quentin,
+  2026-10-26). Chat offers to join a room opened this way that the user is
+  not in: « Try to join » of `ui/RoomUnavailable`.
+- (proposed) If crawlers slow the call tokens down, the same image runs a
+  second deployment that answers the pages alone.
+- The rest of D388 stands: only a room open to all, the page and the
+  directory go together, only the reactions of members, no reports from the
+  page.
+
+## D399. A release tag never moves `latest` (decided by Claude for Clément, 2026-10-26)
+
+`docker/metadata-action` adds `latest` to every semver tag by default. On
+2026-10-26 the tag `v0.1.3`, on a commit older than main, pushed `latest`
+after main had: the dev instances, which run `latest`, restarted on code
+without D395. `flavor: latest=false` in `.github/workflows/ci.yml`: `latest`
+is the head of main alone; a release keeps its own `X.Y.Z` tag.
+
+## D400. The card of the assistant stays above its messages; all the assistants of dev were removed (asked by Clément, 2026-10-26; updates D153)
 
 The harness greets the owner as they first open the room of their assistant:
 that first message ended the empty room, so the card of D153 (« Your

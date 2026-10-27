@@ -1,7 +1,7 @@
 import { createServer, type Server } from 'node:http'
 import { type AddressInfo } from 'node:net'
 
-import { discoverLogin } from './discoverHomeserver'
+import { discoverLogin, sameHomeserver, servesUser } from './discoverHomeserver'
 
 interface FakeServer {
   url: string
@@ -141,5 +141,45 @@ describe('discoverLogin', () => {
       'no_supported_login'
     )
     await homeserver.close()
+  })
+})
+
+describe('servesUser', () => {
+  it('takes an account named after the host of the homeserver', async () => {
+    await expect(
+      servesUser('https://matrix.example.org', '@alice:matrix.example.org')
+    ).resolves.toBe(true)
+  })
+
+  it('takes an account of a stack on this machine', async () => {
+    await expect(
+      servesUser('http://127.0.0.1:8008', '@alice:localhost')
+    ).resolves.toBe(true)
+  })
+
+  it('refuses an account of a server that does not point there', async () => {
+    await expect(
+      servesUser('https://evil.example.org', '@alice:127.0.0.1:9')
+    ).resolves.toBe(false)
+  })
+
+  it('refuses what is not a user id', async () => {
+    await expect(
+      servesUser('https://matrix.example.org', 'matrix.example.org')
+    ).resolves.toBe(false)
+  })
+})
+
+describe('sameHomeserver', () => {
+  it('ignores the slash a well-known puts at the end', () => {
+    expect(
+      sameHomeserver(
+        'https://matrix.example.org/',
+        'https://matrix.example.org'
+      )
+    ).toBe(true)
+    expect(
+      sameHomeserver('https://matrix.example.org', 'https://evil.example.org')
+    ).toBe(false)
   })
 })

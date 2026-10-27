@@ -1183,6 +1183,8 @@
     "congratsMembers": "Fino a 200.000 membri",
     "congratsHistory": "Cronologia della chat persistente",
     "congratsEncrypted": "Messaggi crittografati end-to-end",
+    "congratsEncrypt": "Cifra questa chat",
+    "congratsClear": "Questa conversazione non è cifrata.",
     "congratsAdmins": "Amministratori con diritti diversi",
     "deleted": "Chat eliminata",
     "undoDelete": "Annulla"
@@ -1300,6 +1302,7 @@
     "onScreen": "Sullo schermo",
     "switch": "Apri",
     "ended": "Il server ha disconnesso %{name}. Aggiungilo di nuovo per usarlo.",
+    "addAgain": "Aggiungilo di nuovo",
     "dialogTitle": "Aggiungi un account",
     "server": "Server o ID Matrix",
     "serverHelp": "Ad esempio matrix.org o @alice:matrix.org",
@@ -1325,7 +1328,9 @@
       "rate_limited": "Troppi tentativi. Riprova tra poco.",
       "generic": "L'accesso non è riuscito. Riprova.",
       "insecure_homeserver": "Questo server non è raggiunto via HTTPS: la password viaggerebbe in chiaro.",
-      "homeserver_blocked": "Questa installazione di Twake Chat non consente questo server."
+      "homeserver_blocked": "Questa installazione di Twake Chat non consente questo server.",
+      "account_mismatch": "Questo server ha risposto con un account di un altro server.",
+      "sign_in_hijacked": "Questo accesso è tornato con il tuo account Twake, non con uno di questo server: è stato fermato. Non aggiungere questo server."
     }
   },
   "help": {
