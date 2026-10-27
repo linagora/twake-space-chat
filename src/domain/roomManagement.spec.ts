@@ -61,6 +61,7 @@ describe('isRoomOwner', () => {
     canEncrypt: true,
     canAddChildren: true,
     ownPowerLevel: 100,
+    canMentionEveryone: true,
     isManagedBySpace: false,
     canTransferOwnership: false,
     canAddOwner: false

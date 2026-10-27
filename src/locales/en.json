@@ -166,6 +166,7 @@
     "typingTwo": "%{first} and %{second} are typing…",
     "typingMany": "Several people are typing…",
     "mentionSuggestions": "People to mention",
+    "mentionEveryone": "Notify everyone in the conversation",
     "roomSuggestions": "Rooms to link",
     "openInOpenStreetMap": "Open in OpenStreetMap",
     "roomReplaced": "This room has been replaced.",
@@ -478,6 +479,7 @@
     "selectedCount": "Selected users: %{count}",
     "deselectAll": "Deselect all",
     "removePicked": "Remove %{name}",
+    "peopleFound": "%{smart_count} person found |||| %{smart_count} people found",
     "desc": {
       "group": "Everyone in it can write.",
       "feed": "Only you and the moderators post.",
@@ -1102,7 +1104,7 @@
   "profileSettings": {
     "title": "Profile",
     "copyId": "Copy the Matrix id",
-    "edit": "Edit in the Twake settings",
+    "edit": "Twake Settings",
     "delete": "Delete the account",
     "removePicture": "Remove the picture",
     "readOnly": "Your name and picture come from your Twake account.",

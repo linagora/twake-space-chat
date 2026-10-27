@@ -191,7 +191,10 @@ export function ChatPane({
       !permissions ||
       canPost(listedRoom, permissions.ownPowerLevel))
   // Between two people, the header says the status of the other (D54)
-  const isDirect = listedRoom?.kind === 'direct'
+  // A chat the user deleted is out of the list: the info still says it
+  const isDirect = listedRoom
+    ? listedRoom.kind === 'direct'
+    : view?.info.directUserId !== undefined
   // An empty broadcast channel invites its followers (members not offered)
   const isBroadcast = listedRoom?.kind === 'broadcast'
   const publicLink = usePublicLink(roomId)
@@ -914,7 +917,7 @@ export function ChatPane({
                     // A direct chat in the clear says so, and offers to
                     // encrypt it before the first message (D397, D203)
                     {...(isDirect &&
-                      listedRoom.isEncrypted !== true && {
+                      listedRoom?.isEncrypted !== true && {
                         description: t('header.congratsClear'),
                         ...(permissions?.canEncrypt && {
                           action: <EncryptDirectChat roomId={roomId} />

@@ -1,4 +1,4 @@
-import { keepPresentMentions, matchMembers } from './mention'
+import { keepPresentMentions, matchMembers, offersEveryone } from './mention'
 
 const member = (
   userId: string,
@@ -43,5 +43,12 @@ describe('keepPresentMentions', () => {
     expect(
       keepPresentMentions('Pierre Leblanc, see this', [pierre, zoe, pierre])
     ).toEqual([pierre])
+  })
+})
+
+describe('offersEveryone', () => {
+  it('offers « @room » for a word of it, « all » or « everyone », never a bare « @ »', () => {
+    expect(['r', 'Ro', 'room', 'al', 'every'].every(offersEveryone)).toBe(true)
+    expect(['', 'rooms', 'bob'].some(offersEveryone)).toBe(false)
   })
 })

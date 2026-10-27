@@ -166,6 +166,7 @@
     "typingTwo": "%{first} y %{second} están escribiendo…",
     "typingMany": "Varias personas están escribiendo…",
     "mentionSuggestions": "Personas para mencionar",
+    "mentionEveryone": "Notificar a todos en la conversación",
     "roomSuggestions": "Salas para enlazar",
     "openInOpenStreetMap": "Abrir en OpenStreetMap",
     "roomReplaced": "Esta sala ha sido reemplazada.",
@@ -478,6 +479,7 @@
     "selectedCount": "Usuarios seleccionados: %{count}",
     "deselectAll": "Deseleccionar todo",
     "removePicked": "Quitar a %{name}",
+    "peopleFound": "%{smart_count} persona encontrada |||| %{smart_count} personas encontradas",
     "desc": {
       "group": "Todos sus miembros pueden escribir.",
       "feed": "Solo usted y los moderadores publican.",
@@ -1102,7 +1104,7 @@
   "profileSettings": {
     "title": "Perfil",
     "copyId": "Copiar el identificador Matrix",
-    "edit": "Editar en los ajustes de Twake",
+    "edit": "Ajustes de Twake",
     "delete": "Eliminar la cuenta",
     "removePicture": "Quitar la foto",
     "readOnly": "Tu nombre y tu foto vienen de tu cuenta Twake.",

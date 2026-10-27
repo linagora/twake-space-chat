@@ -131,11 +131,11 @@ test('the list shows every room most recent first, each space with its rooms, th
     return text.indexOf(first) < text.indexOf(then)
   }
   // The Figma list: no titles, the newest room first, the channel under
-  // its space, without the badge of its kind
+  // its space, with the badge of its kind
   await expect.poll(() => isFirst(room, space)).toBe(true)
   await expect.poll(() => isFirst(space, channel)).toBe(true)
   await expect(screen.getByRole('heading', { name: 'Spaces' })).toHaveCount(0)
-  await expect(row(channel).getByTestId('room-kind-badge')).toHaveCount(0)
+  await expect(row(channel).getByTestId('room-kind-badge')).toHaveCount(1)
 
   // By kind under titles is a setting of the appearance
   await screen.getByTestId('open-settings').click()

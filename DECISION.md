@@ -7089,7 +7089,28 @@ harness's own deletion (`assistants.remove`, as `/delete`): each `@bot_…` left
 its rooms, its record was marked deleted, the Matrix accounts kept, since an
 identifier is never reused. Each user activates theirs again from Chat.
 
-## Dxxx. An unreadable message says why, by the failure code of the SDK and the state of the device (found by QA, 2026-10-27; updates D14)
+## D401. « @room » notifies everyone in a room (asked by Clément, 2026-10-27)
+
+Matrix has no `@all` or `@everyone`: its mention of the whole room is
+`@room`, sent as `m.mentions: { room: true }` (spec v1.7) and allowed from the
+level `notifications.room` of the power levels (50 unless the room says so).
+Chat already counted a received `@room` as a mention; it now sends one.
+
+The « @ » list offers « @room » first to whoever may notify the room
+(`RoomPermissions.canMentionEveryone`), once a word of it, « all » or
+« everyone » is typed; never for a bare « @ », where Enter would notify
+everyone by mistake. The text keeps « @room », never a link.
+
+## D402. The badge of the kind on every room avatar (asked by Clément, 2026-10-27; updates D253)
+
+- The room list had dropped the badge of the kind (space, channel, public,
+  broadcast, voice) in the compact view and on the rooms under a space
+  (since 2026-10-14). It is back on every row that has a kind: 20 px with a
+  14 px icon on the 48 px avatar (D253), 14 px with a 9 px icon on the
+  smaller avatars of a room under a space or of the compact view (D191).
+  A direct conversation still has none.
+
+## D403. An unreadable message says why, by the failure code of the SDK and the state of the device (found by QA, 2026-10-27; updates D14)
 
 Every unreadable message said « Verify this device with your recovery key to
 read it », even on a verified device and when no key could ever come (#756).

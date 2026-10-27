@@ -166,6 +166,7 @@
     "typingTwo": "%{first} и %{second} печатают…",
     "typingMany": "Несколько человек печатают…",
     "mentionSuggestions": "Кого упомянуть",
+    "mentionEveryone": "Уведомить всех в беседе",
     "roomSuggestions": "Комнаты для ссылки",
     "openInOpenStreetMap": "Открыть в OpenStreetMap",
     "roomReplaced": "Эта комната была заменена.",
@@ -478,6 +479,7 @@
     "selectedCount": "Выбрано пользователей: %{count}",
     "deselectAll": "Снять выделение",
     "removePicked": "Убрать: %{name}",
+    "peopleFound": "Найден %{smart_count} человек |||| Найдено людей: %{smart_count}",
     "desc": {
       "group": "Писать могут все участники.",
       "feed": "Публикуете только вы и модераторы.",
@@ -1102,7 +1104,7 @@
   "profileSettings": {
     "title": "Профиль",
     "copyId": "Скопировать Matrix ID",
-    "edit": "Изменить в настройках Twake",
+    "edit": "Настройки Twake",
     "delete": "Удалить учётную запись",
     "removePicture": "Удалить фото",
     "readOnly": "Ваше имя и фото берутся из учётной записи Twake.",
