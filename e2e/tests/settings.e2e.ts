@@ -127,6 +127,39 @@ test('a user renames a device, and is offered to sign all the others out', async
   await expect(screen.getByRole('dialog')).toHaveCount(0)
 })
 
+test('on a phone, the buttons of a device never cover its name or chips', async fixtures => {
+  const { browser, screen } = fixtures
+  const deviceId = await newAliceDevice()
+  await browser.setViewport({ width: 390, height: 844 })
+  await signIn(fixtures)
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-security').click()
+  await expect(
+    screen.getByTestId('device').filter({ hasText: deviceId })
+  ).toBeVisible({ timeout: 30_000 })
+
+  // Each button of a row is clear of the name, the pen and the chips
+  const overlaps = await browser.evaluate(() =>
+    [...document.querySelectorAll('[data-testid="device"]')].flatMap(row => {
+      const boxes = (selector: string): DOMRect[] =>
+        [...row.querySelectorAll(selector)].map(el =>
+          el.getBoundingClientRect()
+        )
+      const labels = boxes('.MuiListItemText-primary > * > *')
+      return boxes('button.MuiButton-root').filter(button =>
+        labels.some(
+          label =>
+            button.left < label.right &&
+            label.left < button.right &&
+            button.top < label.bottom &&
+            label.top < button.bottom
+        )
+      ).length
+    })
+  )
+  expect(overlaps.every(count => count === 0)).toBe(true)
+})
+
 test('a device never seen shows its id once (#463)', async fixtures => {
   const { screen } = fixtures
   const deviceId = await newNamelessAliceDevice()

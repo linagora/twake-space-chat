@@ -1183,6 +1183,8 @@
     "congratsMembers": "Jusqu’à 200 000 membres",
     "congratsHistory": "Historique conservé",
     "congratsEncrypted": "Messages chiffrés de bout en bout",
+    "congratsEncrypt": "Chiffrer cette conversation",
+    "congratsClear": "Cette conversation n’est pas chiffrée.",
     "congratsAdmins": "Des admins aux droits différents",
     "deleted": "Discussion supprimée",
     "undoDelete": "Annuler"

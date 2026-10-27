@@ -1183,6 +1183,8 @@
     "congratsMembers": "Fino a 200.000 membri",
     "congratsHistory": "Cronologia della chat persistente",
     "congratsEncrypted": "Messaggi crittografati end-to-end",
+    "congratsEncrypt": "Cifra questa chat",
+    "congratsClear": "Questa conversazione non è cifrata.",
     "congratsAdmins": "Amministratori con diritti diversi",
     "deleted": "Chat eliminata",
     "undoDelete": "Annulla"
