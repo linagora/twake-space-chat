@@ -7060,3 +7060,11 @@ service of Twake Chat beside the homeserver, and the pages join it.
 - The rest of D388 stands: only a room open to all, the page and the
   directory go together, only the reactions of members, no reports from the
   page.
+
+## D399. A release tag never moves `latest` (decided by Claude for Clément, 2026-10-26)
+
+`docker/metadata-action` adds `latest` to every semver tag by default. On
+2026-10-26 the tag `v0.1.3`, on a commit older than main, pushed `latest`
+after main had: the dev instances, which run `latest`, restarted on code
+without D395. `flavor: latest=false` in `.github/workflows/ci.yml`: `latest`
+is the head of main alone; a release keeps its own `X.Y.Z` tag.
