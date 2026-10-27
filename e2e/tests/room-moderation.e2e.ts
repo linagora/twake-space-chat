@@ -78,7 +78,8 @@ test('« Assign roles » picks members, then a role whose rights are the room th
   await screen.getByTestId('permissions-add').click()
   const dialog = screen.getByTestId('assign-roles')
   // The members are listed at once, before anything is typed
-  const member = dialog.getByTestId('assign-option').first()
+  // Bob, the member whose role can change (the owner is listed, greyed)
+  const member = dialog.getByTestId('assign-option').filter({ hasText: /bob/i })
   await expect(member).toBeVisible({ timeout: 30_000 })
   // Those whose role cannot change are listed too, greyed with their role
   await expect(
