@@ -7101,7 +7101,7 @@ The « @ » list offers « @room » first to whoever may notify the room
 « everyone » is typed; never for a bare « @ », where Enter would notify
 everyone by mistake. The text keeps « @room », never a link.
 
-## D402. Analytics capture every click, page and visible time (decided by Clément, 2026-10-27)
+## Dxxx. Analytics capture every click, page and visible time (decided by Clément, 2026-10-27)
 
 The team starts from zero data, so the app captures what helps improve the
 product, once the user consented (D26):
@@ -7116,4 +7116,11 @@ product, once the user consented (D26):
 
 Never captured: the text, label, value or link of a control, any id of a
 room or user (a test id that does not look static is sent as `unknown`),
-what is typed. The transport is unchanged.
+what is typed.
+
+The events go to twake-chat-side-service (`POST /analytics/events`, OpenID
+token), which publishes them on the `user-activity` exchange for
+linagora/twake-user-activity, which records them in PostHog with their
+properties. This replaces the ToM endpoint of D26, never built: until now no
+event left the app. Consent stays the app's (D26), checked in the browser
+only, since the side service cannot read account data.

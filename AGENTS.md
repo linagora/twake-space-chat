@@ -229,13 +229,16 @@ Synapse (DECISION.md D4), not from this token.
 
 ## Analytics
 
-The app never talks to PostHog (twake-react-app §12, DECISION.md D26):
+The app never talks to PostHog (twake-react-app §12, DECISION.md Dxxx):
 `HttpAnalytics` sends the events of `src/application/analytics/events.ts` to
-`POST {ANALYTICS_URL}/events` in batches, with the token of the user, and the
-server publishes them. No `identify()`: the server knows the user by the
-session. The consent lives in the account data
-(`app.twake.chat.analytics_consent`), where the server reads it. Every event
-is documented in `docs/analytics.md` (a test fails when one is missing).
+`POST {side service}/analytics/events` in batches, with an OpenID token; the
+side service publishes them to twake-user-activity, which records them in
+PostHog. Every click on a control (its static test id), every screen and its
+visible time, and the session are captured too (`ui/analyticsCapture.ts`).
+No `identify()`: the server knows the user by the token. The consent lives in
+the account data (`app.twake.chat.analytics_consent`) and is checked by the
+app: nothing is kept before it. Every event is documented in
+`docs/analytics.md` (a test fails when one is missing).
 No file may import `posthog-js` (ESLint).
 
 ## Accessibility
