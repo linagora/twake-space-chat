@@ -410,7 +410,7 @@ test('↑ corrects the last message, its history shows both texts, and « Seen b
   await screen.getByTestId('message-versions-open').click()
   const versions = screen.getByTestId('message-versions')
   await expect(versions).toContainText('first take')
-  await expect(versions).toContainText('Second take')
+  await expect(versions).toContainText('second take')
   await browser.keyboard.press('Escape')
 
   // Bob reads it: « 1 Seen » opens a submenu that names him (Telegram flow)

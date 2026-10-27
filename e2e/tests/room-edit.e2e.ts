@@ -8,9 +8,8 @@ import { expect } from 'e2e'
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, showRoomInfo, signIn } from './flows'
 import {
-  aliceMarksDirectWithBob,
+  aliceDirectRoomWithStranger,
   bobRoomAliceJoined,
-  createRoom,
   createRoomAlone,
   readRoomState
 } from './rooms'
@@ -148,12 +147,12 @@ test('a member without the right to change a room sees no pen in its info', asyn
 })
 
 test('a direct message in the clear is encrypted from the switch of its info, for good, and is left from its card', async fixtures => {
-  const { screen, browser } = fixtures
-  const name = `Direct no leave ${String(Date.now())}`
-  const roomId = await createRoom(name, 'Hello Alice')
-  await aliceMarksDirectWithBob(roomId)
+  const { screen, browser, app } = fixtures
+  // Someone no test puts in the address book of alice
+  const { roomId, stranger: name } = await aliceDirectRoomWithStranger()
   await signIn(fixtures)
-  await openRoom(fixtures, name)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await app.open(`/rooms/${encodeURIComponent(roomId)}`)
   await showRoomInfo(fixtures)
 
   await expect(screen.getByTestId('info-encrypted')).toBeVisible({

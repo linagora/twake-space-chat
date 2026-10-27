@@ -55,7 +55,7 @@ test('the text of a deleted message is no longer in the live region', async fixt
   const roomId = await createRoom(name, `First ${stamp}`)
   await signIn(fixtures)
   await openRoom(fixtures, name)
-  const live = screen.getByRole('status').filter({ hasText: `bob: ` })
+  const live = screen.getByRole('status').filter({ hasText: /bob: /i })
 
   // A new message of bob is announced
   await bobSays(roomId, `Oops ${stamp}`)
