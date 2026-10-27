@@ -83,7 +83,7 @@ export function wireChatApp(
   // An OpenID token, never the access token: the side service is another
   // service. Its instance is its own, never shared with the GIF proxy: a
   // token of the side service goes nowhere else
-  const assistantsUrl = services.assistantsUrl
+  const sideServiceUrl = services.sideServiceUrl
   const sideServiceOpenId = new OpenIdFetch(() =>
     matrix.session.getOpenIdToken()
   )
@@ -92,7 +92,7 @@ export function wireChatApp(
   // deployment
   const analyticsUrl =
     (isDeployment ? config.analyticsUrl : null) ??
-    (assistantsUrl ? `${assistantsUrl}/analytics` : null)
+    (sideServiceUrl ? `${sideServiceUrl}/analytics` : null)
   const pushSubscriber = new BrowserPushSubscriber()
   const app = createChatApp({
     chatRepository: matrix.chatRepository,
@@ -116,12 +116,12 @@ export function wireChatApp(
     directory: tomUrl
       ? new TomDirectory(tomUrl, getAuthorizationHeader)
       : undefined,
-    botProvisioning: assistantsUrl
-      ? new SideServiceBotProvisioning(assistantsUrl, sideServiceOpenId)
+    botProvisioning: sideServiceUrl
+      ? new SideServiceBotProvisioning(sideServiceUrl, sideServiceOpenId)
       : undefined,
     suggestionsUserId: services.suggestionsUserId,
-    assistantSuggestions: assistantsUrl
-      ? new SideServiceAssistantSuggestions(assistantsUrl, sideServiceOpenId)
+    assistantSuggestions: sideServiceUrl
+      ? new SideServiceAssistantSuggestions(sideServiceUrl, sideServiceOpenId)
       : undefined,
     // An OpenID token, never the access token: the proxy is another service
     gifs:
