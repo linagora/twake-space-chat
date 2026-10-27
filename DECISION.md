@@ -7068,3 +7068,23 @@ service of Twake Chat beside the homeserver, and the pages join it.
 after main had: the dev instances, which run `latest`, restarted on code
 without D395. `flavor: latest=false` in `.github/workflows/ci.yml`: `latest`
 is the head of main alone; a release keeps its own `X.Y.Z` tag.
+
+## D400. The card of the assistant stays above its messages; all the assistants of dev were removed (asked by Clément, 2026-10-26; updates D153)
+
+The harness greets the owner as they first open the room of their assistant:
+that first message ended the empty room, so the card of D153 (« Your
+assistant is ready » and its five first requests) never showed. Clément also
+asked that the assistant never write first; that change belongs to the harness
+(branch `feat/no-owner-greeting` of twake-harness, not opened: its tests wait
+on the greeting) and is not done. Until then the greeting still goes out.
+
+The card no longer goes with the first message, in the room of the assistant
+of the user only (`assistant.isRoom`, never another bot): it stays at the top
+of the conversation, its messages under it (`EmptyConversation isInline`),
+so its first requests remain a press away. Every other empty card still goes
+with the first message.
+
+On the same day, the 14 live assistants of the dev platform were deleted by the
+harness's own deletion (`assistants.remove`, as `/delete`): each `@bot_…` left
+its rooms, its record was marked deleted, the Matrix accounts kept, since an
+identifier is never reused. Each user activates theirs again from Chat.

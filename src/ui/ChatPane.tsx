@@ -888,11 +888,13 @@ export function ChatPane({
                     action={broadcastActions}
                   />
                 )
-              ) : view &&
-                messages.length === 0 &&
-                !isEmbedded &&
-                assistant.isRoom(roomId) ? (
-                <AssistantOnboarding roomId={roomId} />
+              ) : view && !isEmbedded && assistant.isRoom(roomId) ? (
+                // The assistant of the user keeps its card at the top, its
+                // messages under it (D153)
+                <AssistantOnboarding
+                  roomId={roomId}
+                  isInline={messages.length > 0}
+                />
               ) : view && messages.length === 0 ? (
                 isEmbedded ? (
                   <EmptyState

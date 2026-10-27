@@ -16,9 +16,12 @@ const PROMPTS = ['agenda', 'mails', 'files', 'tasks', 'access'] as const
  * the harness asks, not this card.
  */
 export function AssistantOnboarding({
-  roomId
+  roomId,
+  isInline = false
 }: {
   roomId: string
+  /** Above the messages of a conversation that has some. */
+  isInline?: boolean
 }): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
@@ -36,6 +39,7 @@ export function AssistantOnboarding({
       title={t('assistant.onboarding.title')}
       hint={t('assistant.onboarding.hint')}
       description={t('assistant.onboarding.description')}
+      isInline={isInline}
       action={
         <PromptButtons
           label={t('assistant.onboarding.promptsLabel')}

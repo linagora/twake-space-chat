@@ -36,7 +36,8 @@ export function EmptyConversation({
   hint,
   description,
   points,
-  action
+  action,
+  isInline = false
 }: {
   /** « No message yet ». */
   title: string
@@ -48,6 +49,8 @@ export function EmptyConversation({
   points?: readonly string[]
   /** A button under the title. */
   action?: ReactNode
+  /** At the top of the conversation, above its messages, not over it. */
+  isInline?: boolean
 }): ReactElement {
   const theme = useTheme()
   const CARD_SX = emptyCardSx(theme, action !== undefined ? 'wide' : 'narrow')
@@ -112,17 +115,22 @@ export function EmptyConversation({
   )
   return (
     // Over the whole area of the closest positioned parent, centred both ways
-    // as EmptyState is (a card taller than the area scrolls)
+    // as EmptyState is (a card taller than the area scrolls); inline, in the
+    // flow of the messages, centred across
     <Box
-      sx={{
-        position: 'absolute',
-        inset: 0,
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        overflow: 'auto',
-        p: 3
-      }}
+      sx={
+        isInline
+          ? { display: 'flex', justifyContent: 'center', p: 3 }
+          : {
+              position: 'absolute',
+              inset: 0,
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
+              overflow: 'auto',
+              p: 3
+            }
+      }
     >
       <Box data-testid="empty-conversation" sx={CARD_SX}>
         {content}
