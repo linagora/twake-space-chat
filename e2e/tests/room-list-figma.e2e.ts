@@ -245,16 +245,24 @@ test('a « mentions only » room keeps its count in grey, and neither the Chat b
       /^\((\d+)\).*$/,
       '$1'
     )
-  const before = await chatCount()
-  await bobSays(roomId, `More ${stamp}`)
+  // alice is the account of both workers: another test may move the totals
+  // meanwhile. Counted, the room would raise them at each try
   await screen.getByTestId('room-view-all').click()
-  await expect(row.getByTestId('unread-badge')).toHaveText('1', {
-    timeout: 30_000
-  })
-  // The room is in the list but in no total; the title says what the badge says
-  expect(await chatCount()).toBe(before)
+  let kept = false
+  for (let message = 1; message <= 3 && !kept; message += 1) {
+    const before = await chatCount()
+    await bobSays(roomId, `More ${String(message)} ${stamp}`)
+    await expect(row.getByTestId('unread-badge')).toHaveText(String(message), {
+      timeout: 30_000
+    })
+    kept = (await chatCount()) === before
+  }
+  expect(kept).toBe(true)
+  // The title says what the badge says
   const title = await fixtures.browser.evaluate(() => document.title)
-  expect(title.startsWith('(') ? await titleCount() : '').toBe(before)
+  expect(title.startsWith('(') ? await titleCount() : '').toBe(
+    await chatCount()
+  )
 })
 
 test('the title of the tab counts the unread messages, as the Chat badge does (D182)', async fixtures => {
