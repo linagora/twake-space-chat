@@ -523,7 +523,7 @@ function MessageItemView({
             ...(attachment && attachment.name !== shown.text
               ? [attachment.name]
               : []),
-            shown.text
+            toPlainText(shown.text)
           ]
             .filter(Boolean)
             .join(', '),
@@ -536,7 +536,7 @@ function MessageItemView({
       ? t('chat.quotedMessage', {
           name: replyTo.senderName ?? '',
           text: shortQuote(
-            replyTo.text ||
+            toPlainText(replyTo.text) ||
               t(
                 replyTo.isDeleted
                   ? 'chat.notice.deleted'
