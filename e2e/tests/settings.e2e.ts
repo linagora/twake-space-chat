@@ -79,7 +79,10 @@ test('a user changes her display name from the profile Edit and sees it (D239)',
   await screen.getByTestId('open-settings').click()
   const title = screen.getByTestId('profile-name')
   await expect(title).toBeVisible()
-  const before = (await title.textContent()) ?? ''
+  // Her name from the SSO, even after an earlier run of this test was cut
+  // short between the two renames
+  const shown = (await title.textContent()) ?? ''
+  const before = /^Alice \d+$/.test(shown) ? 'alice' : shown
 
   const rename = async (name: string): Promise<void> => {
     await screen

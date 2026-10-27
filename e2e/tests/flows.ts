@@ -159,3 +159,15 @@ export function cssOf(
     [selector, property]
   )
 }
+
+/**
+ * Waits until the new device of the test is unlocked from the key at ToM:
+ * the notice that says so sits above the list meanwhile, 50 px tall, and
+ * moves what a test of the layout measures.
+ */
+export async function untilUnlocked({ screen }: Fixtures): Promise<void> {
+  await expect(screen.getByTestId('device-unlocked')).toBeAttached({
+    timeout: 60_000
+  })
+  await expect(screen.getByTestId('unlocking')).toHaveCount(0)
+}

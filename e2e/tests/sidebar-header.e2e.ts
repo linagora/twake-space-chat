@@ -2,7 +2,7 @@ import { test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { signIn } from './flows'
+import { signIn, untilUnlocked } from './flows'
 
 type Box = { x: number; y: number; width: number; height: number } | null
 
@@ -13,10 +13,7 @@ test('the title and the search keep their place between Contacts and Chat', asyn
   const { screen } = fixtures
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
-  // The notice of the device being unlocked, above the list, goes first
-  await expect(screen.getByTestId('unlocking')).toHaveCount(0, {
-    timeout: 60_000
-  })
+  await untilUnlocked(fixtures)
 
   const title = screen.getByTestId('sidebar-title')
   const search = screen.getByTestId('sidebar-search')
@@ -31,6 +28,7 @@ test('the title and the search keep their place between Contacts and Chat', asyn
   ]
   const compare = async (): Promise<void> => {
     await screen.getByTestId('nav-chat').click()
+    await expect(search).toBeVisible()
     await expect(title).toHaveText(/./)
     const chat = await boxes()
     await screen.getByTestId('nav-contacts').click()

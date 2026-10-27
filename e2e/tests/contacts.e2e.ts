@@ -2,7 +2,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, showRoomInfo, signIn } from './flows'
+import { openRoom, showRoomInfo, signIn, untilUnlocked } from './flows'
 import {
   bobRoomAliceJoined,
   bobSays,
@@ -142,7 +142,8 @@ test('the invitations a user sent are listed with their status, and the e-mail a
     .poll(async () => (await mailsTo(address)).length, { timeout: 30_000 })
     .toBe(1)
   const [text] = await mailsTo(address)
-  expect(text).toMatch(/alice has invited you/)
+  // Her display name, which the profile test may have changed (D239)
+  expect(text).toMatch(/alice[^\n]* has invited you/i)
   expect(text).toMatch(/invitation_token=[\w-]+/)
 })
 
@@ -173,6 +174,7 @@ test('the tabs of the left column share the title, rows and avatars of the room 
   await bobInAliceAddressBook()
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await untilUnlocked(fixtures)
   const measure = (row: string): Promise<number[]> =>
     browser.evaluate(selector => {
       const title = document.querySelector('h1')
