@@ -191,6 +191,14 @@ test('the contact info lists the chats in common and shares the contact (worksho
   // him, as a second room with an assistant was, never listed (D357)
   await createRoom('Bob', `Stray ${stamp}`)
   const roomId = await createDirectRoom('hi')
+  // A Web Share sheet, from the load: the app reads it as it draws the button
+  await browser.addInitScript(() => {
+    ;(window as unknown as { shared: unknown }).shared = null
+    navigator.share = (data?: ShareData): Promise<void> => {
+      ;(window as unknown as { shared: unknown }).shared = data
+      return Promise.resolve()
+    }
+  })
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await app.open(`/rooms/${encodeURIComponent(roomId)}`)
@@ -206,13 +214,6 @@ test('the contact info lists the chats in common and shares the contact (worksho
   ).toHaveCount(0)
 
   // The Web Share sheet gets the matrix.to link of the person
-  await browser.evaluate(() => {
-    ;(window as unknown as { shared: unknown }).shared = null
-    navigator.share = (data?: ShareData): Promise<void> => {
-      ;(window as unknown as { shared: unknown }).shared = data
-      return Promise.resolve()
-    }
-  })
   await panel.getByTestId('share-contact').click()
   await expect
     .poll(() =>
