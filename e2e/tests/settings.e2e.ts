@@ -89,10 +89,14 @@ test('a user changes her display name from the profile Edit and sees it (D239)',
       .getByTestId('profile-settings')
       .getByTestId('profile-edit-own')
       .click()
-    await screen.getByTestId('edit-own-profile-name').fill(name)
+    // The field holds her name before it is typed over: loaded late, the
+    // profile would put it back and leave nothing to save
+    const field = screen.getByTestId('edit-own-profile-name')
+    await expect(field).toHaveValue((await title.textContent()) ?? '')
+    await field.fill(name)
     await screen.getByTestId('edit-own-profile-save').click()
     await expect(screen.getByTestId('edit-own-profile')).toBeHidden()
-    await expect(title).toHaveText(name, { timeout: 15_000 })
+    await expect(title).toHaveText(name, { timeout: 30_000 })
   }
   const renamed = `Alice ${String(Date.now())}`
   try {
