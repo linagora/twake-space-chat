@@ -177,12 +177,65 @@ export function SecuritySettings(): ReactElement {
       <SettingHelper>{t('devices.help')}</SettingHelper>
       <List data-testid="device-list">
         {devices.map(device => (
-          <ListItem
-            key={device.id}
-            data-testid="device"
-            gutters="disabled"
-            secondaryAction={
-              device.isCurrent ? (
+          <ListItem key={device.id} data-testid="device" gutters="disabled">
+            {/* Not a secondaryAction: absolute, it covered the name on a phone */}
+            <Stack
+              direction="row"
+              wrap
+              grow
+              gap={1}
+              align="center"
+              justify="space-between"
+            >
+              <ListItemText
+                primary={
+                  <Stack direction="row" wrap gap={1} align="center">
+                    <span>{label(device)}</span>
+                    <IconAction
+                      size="small"
+                      label={t('devices.rename', { name: label(device) })}
+                      data-testid="device-rename"
+                      onClick={() => {
+                        setRenaming(device)
+                      }}
+                    >
+                      <Icon icon={Pen} />
+                    </IconAction>
+                    {device.isCurrent ? (
+                      <Chip size="small" label={t('devices.current')} />
+                    ) : null}
+                    {device.isBlocked ? (
+                      <Chip
+                        size="small"
+                        color="error"
+                        variant="outlined"
+                        label={t('devices.blocked')}
+                      />
+                    ) : null}
+                    <Chip
+                      size="small"
+                      color={device.isVerified ? 'success' : 'warning'}
+                      variant="outlined"
+                      label={
+                        device.isVerified
+                          ? t('devices.verified')
+                          : device.hasEncryption
+                            ? t('devices.unverified')
+                            : t('devices.noEncryption')
+                      }
+                    />
+                  </Stack>
+                }
+                secondary={
+                  // The id stays for support, small and grey under the name
+                  device.lastSeenAt
+                    ? `${t('devices.lastSeen', {
+                        when: formatAge(device.lastSeenAt, Date.now(), lang)
+                      })} · ${device.id}`
+                    : device.id
+                }
+              />
+              {device.isCurrent ? (
                 device.isVerified ? null : (
                   <Button
                     size="small"
@@ -234,57 +287,8 @@ export function SecuritySettings(): ReactElement {
                     {t('devices.signOut')}
                   </Button>
                 </Stack>
-              )
-            }
-          >
-            <ListItemText
-              primary={
-                <Stack direction="row" gap={1} align="center">
-                  <span>{label(device)}</span>
-                  <IconAction
-                    size="small"
-                    label={t('devices.rename', { name: label(device) })}
-                    data-testid="device-rename"
-                    onClick={() => {
-                      setRenaming(device)
-                    }}
-                  >
-                    <Icon icon={Pen} />
-                  </IconAction>
-                  {device.isCurrent ? (
-                    <Chip size="small" label={t('devices.current')} />
-                  ) : null}
-                  {device.isBlocked ? (
-                    <Chip
-                      size="small"
-                      color="error"
-                      variant="outlined"
-                      label={t('devices.blocked')}
-                    />
-                  ) : null}
-                  <Chip
-                    size="small"
-                    color={device.isVerified ? 'success' : 'warning'}
-                    variant="outlined"
-                    label={
-                      device.isVerified
-                        ? t('devices.verified')
-                        : device.hasEncryption
-                          ? t('devices.unverified')
-                          : t('devices.noEncryption')
-                    }
-                  />
-                </Stack>
-              }
-              secondary={
-                // The id stays for support, small and grey under the name
-                device.lastSeenAt
-                  ? `${t('devices.lastSeen', {
-                      when: formatAge(device.lastSeenAt, Date.now(), lang)
-                    })} · ${device.id}`
-                  : device.id
-              }
-            />
+              )}
+            </Stack>
           </ListItem>
         ))}
       </List>

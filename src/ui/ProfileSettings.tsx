@@ -72,7 +72,14 @@ export function ProfileSettings(): ReactElement {
           </HeroPhoto>
         </Stack>
       ) : null}
-      <Stack direction="row" gap={2} align="center" justify="space-between">
+      {/* Wraps: on a phone the button goes under the id, not over it */}
+      <Stack
+        direction="row"
+        wrap
+        gap={2}
+        align="center"
+        justify="space-between"
+      >
         <Stack direction="row" gap={2} align="center">
           {profile.mxcUrl ? (
             <PhotoButton
