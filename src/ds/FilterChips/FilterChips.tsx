@@ -145,25 +145,32 @@ export function FilterChips<T extends string>({
   }
   const arrow = (side: 'left' | 'right'): ReactElement | null =>
     scrollLabels && (side === 'left' ? hasLeft : hasRight) ? (
-      <IconAction
-        size="small"
-        label={side === 'left' ? scrollLabels.back : scrollLabels.more}
-        data-testid={`${testId ?? 'filter'}-${side === 'left' ? 'back' : 'more'}`}
-        onClick={() => {
-          scrollBy(side === 'left' ? -1 : 1)
-        }}
+      // IconAction wraps its button in a positioned box: the place is the
+      // box's, not the button's
+      <Box
         sx={{
           position: 'absolute',
           top: '50%',
           transform: 'translateY(-50%)',
-          [side]: 4,
-          width: 28,
-          height: 28,
-          backgroundColor: theme.vars.palette.background.paper
+          [side]: 4
         }}
       >
-        <Icon icon={side === 'left' ? ChevronLeft : ChevronRight} size={16} />
-      </IconAction>
+        <IconAction
+          size="small"
+          label={side === 'left' ? scrollLabels.back : scrollLabels.more}
+          data-testid={`${testId ?? 'filter'}-${side === 'left' ? 'back' : 'more'}`}
+          onClick={() => {
+            scrollBy(side === 'left' ? -1 : 1)
+          }}
+          sx={{
+            width: 28,
+            height: 28,
+            backgroundColor: theme.vars.palette.background.paper
+          }}
+        >
+          <Icon icon={side === 'left' ? ChevronLeft : ChevronRight} size={16} />
+        </IconAction>
+      </Box>
     ) : null
   return (
     <Box sx={{ position: 'relative', flexShrink: 0 }}>
