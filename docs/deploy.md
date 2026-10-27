@@ -35,7 +35,7 @@ Content-Security-Policy. All are optional.
 |---|---|---|
 | `HOMESERVER_URL` | `https://matrix.linagora.com` | Matrix homeserver. Its well-known gives ToM, the identity server and LiveKit |
 | `SSO_IDP_ID` | none | Identity provider of the SSO of Synapse; unset, its only one |
-| `ANALYTICS_URL` | ToM's `/_twake/v1/analytics` | Where the events go (`POST {url}/events`, `docs/analytics.md`); the server publishes them to PostHog (D26). Without it and without ToM, no analytics is sent (the bar is still shown with `SENTRY_DSN`, for the error reports) |
+| `ANALYTICS_URL` | `/analytics` of the side service of the well-known (D405) | Where the events go (`POST {url}/events`, `docs/analytics.md`); the side service publishes them to the user activity bridge (D404). Without it and without the side service, no analytics is sent (the bar is still shown with `SENTRY_DSN`, for the error reports) |
 | `TWAKE_SPACE_URL` | none | Twake Space: the header links back to it (D15), and its origin may frame `/embed/` (D39); without it, Chat runs alone |
 | `TWAKE_DRIVE_URL` | none | The Twake workplace of the user, whose stack serves the API of Drive (token exchange, intents; the picker comes from its Drive app, `<first label>-drive.<domain>`). A template as Twake Calendar's: `{workplaceFqdn}` (the `workplaceFqdn` claim of the SSO), `{workplaceFqdn.localpart}` its first label, `{workplaceFqdn.domain}` the rest, `{localpart}` the e-mail before « @ ». Dev: `https://{workplaceFqdn.localpart}.dev.twake.lin-saas.com`, so that the CSP allows `https://*.dev.twake.lin-saas.com` (the first label becomes `*`) for the stack and the Drive app. With `SSO_URL` and `SSO_CLIENT_ID`, the composer gets a Drive button (D36) and the Scribe of Twake Assistant (D53), whose intent the same stack serves, and the app bar is the bar of the platform (D64), served by the same stack. The stack must allow the origin of Chat on its token exchange |
 | `TWAKE_PROXY_URL` | none | twake-common-proxy, which serves the GIFs of the composer (D63). Dev: `https://proxy.dev.twake.lin-saas.com`. Added to `connect-src` and `img-src` (the previews of the picker). The proxy must allow the origin of Chat (CORS); without it, no GIF button |
@@ -108,9 +108,11 @@ request blocked by the CSP fails the test that made it.
   and announce their commands (MSC4332). The assistant of each user is
   provisioned by twake-harness, through twake-chat-side-service, which
   relays to it: Chat calls the side service with a Matrix OpenID token at
-  `app.twake.chat.assistants.base_url` of the `/.well-known/matrix/client` of
-  the homeserver; without that key, no assistant feature shows. The side
-  service and its configuration:
+  `app.twake.chat.side_service.base_url` of the `/.well-known/matrix/client`
+  of the homeserver, or at the former `app.twake.chat.assistants.base_url`
+  while an environment publishes only that one (D405); without either key,
+  no assistant feature shows and no analytics is sent. The side service and
+  its configuration:
   [its deploy notes](https://github.com/linagora/twake-chat-side-service/blob/cfd3e61f45af1fa42a691c64c8ffe2fcf81d213a/docs/deploy.md#assistants).
 
 The calls on a Kubernetes dev environment (ToM for the calls, LiveKit, Meet): `docs/deploy-calls.md`.

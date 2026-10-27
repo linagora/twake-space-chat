@@ -62,7 +62,7 @@
 3. **Sync** — Sliding Sync streams rooms; unread counts are computed by the client (main timeline + threads you take part in).
 4. **Unlock** — after sign-in, the recovery key comes from ToM and unlocks history on the new device.
 5. **Calls** — media connects first through LiveKit, then you are announced in the call.
-6. **Assistant**: the assistants are served by twake-harness, through twake-chat-side-service, which Chat calls with a Matrix OpenID token at `assistants.base_url` of the well-known. Chat reads the assistant (`GET /assistants/me`), and « Activate my assistant » creates it (`PUT`). The harness returns the master key of the bot: Chat opens an encrypted direct room and trusts the bot on the word of the harness. The assistant then listens to `!commands` there and answers.
+6. **Assistant**: the assistants are served by twake-harness, through twake-chat-side-service, which Chat calls with a Matrix OpenID token at `side_service.base_url` of the well-known (or the former `assistants.base_url`, D405). Chat reads the assistant (`GET /assistants/me`), and « Activate my assistant » creates it (`PUT`). The harness returns the master key of the bot: Chat opens an encrypted direct room and trusts the bot on the word of the harness. The assistant then listens to `!commands` there and answers.
 
 Architecture: `src/ui` → `src/application` → `src/domain`, with every protocol behind `src/adapters`. Product decisions live in [`DECISION.md`](DECISION.md).
 
@@ -109,7 +109,7 @@ Turned into `/.env.js` and the Content-Security-Policy at start. All optional.
 | ------------------ | ----------------------------------------------- | ----------------------------------------------------------------------- |
 | `HOMESERVER_URL`   | `https://matrix.linagora.com`                   | Matrix homeserver; its well-known gives ToM, identity server, LiveKit   |
 | `SSO_IDP_ID`       | `oidc-twake`                                    | Identity provider of the Synapse SSO                                    |
-| `ANALYTICS_URL`    | ToM `/_twake/v1/analytics`                      | Where events go (`POST {url}/events`)                                   |
+| `ANALYTICS_URL`    | side service `/analytics`                       | Where events go (`POST {url}/events`)                                   |
 | `TWAKE_SPACE_URL`  | —                                               | Link back to Twake Space; its origin may frame `/embed/` (D39)          |
 | `PUSH_GATEWAY_URL` | `https://push.twake.app/_matrix/push/v1/notify` | Sygnal gateway for notifications with the tab closed                    |
 | `CSP_CONNECT_SRC`  | —                                               | `http:` origins the browser may call (dev); every `https:`/`wss:` origin is allowed (D385) |
