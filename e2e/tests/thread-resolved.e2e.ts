@@ -5,7 +5,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
-import { createRoom } from './rooms'
+import { bobSays, createRoom } from './rooms'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -16,7 +16,9 @@ test('a user marks a thread resolved, sees the check, then reopens it', async fi
   const stamp = String(Date.now())
   const room = `Resolve ${stamp}`
   const root = `Fix the build ${stamp}`
-  await createRoom(room, root, [`Looking ${stamp}`])
+  const roomId = await createRoom(room, `Hello ${stamp}`)
+  const rootId = await bobSays(roomId, root)
+  await bobSays(roomId, `Looking ${stamp}`, rootId)
   await signIn(fixtures)
   await openRoom(fixtures, room)
 
@@ -38,6 +40,9 @@ test('a user marks a thread resolved, sees the check, then reopens it', async fi
   // The window of the thread sits over the right of the cards: closed, as a
   // user would, before opening the thread again from Activity
   await panel.getByRole('button', { name: 'Close' }).click()
+  // Activity shows a followed thread with news only, never the user's own
+  // last reply (#709): bob thanks
+  await bobSays(roomId, `Thanks ${stamp}`, rootId)
 
   await screen.getByTestId('nav-activity').click()
   const card = screen.getByTestId('activity-thread').filter({ hasText: root })
