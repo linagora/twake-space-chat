@@ -473,6 +473,7 @@
     "selectedCount": "Utenti selezionati: %{count}",
     "deselectAll": "Deseleziona tutto",
     "removePicked": "Rimuovi %{name}",
+    "peopleFound": "%{smart_count} persona trovata |||| %{smart_count} persone trovate",
     "desc": {
       "group": "Tutti i membri possono scrivere.",
       "feed": "Solo tu e i moderatori pubblicate.",
