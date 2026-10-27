@@ -231,3 +231,25 @@ test('a built-in filter is a folder: moved, renamed, deleted, added back; All st
     await resetAliceBuiltinFolders()
   }
 })
+
+test('« New folder » has the compact buttons of the other creation flows, its chats in the same column (Dxxx)', async fixtures => {
+  const { screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await fixtures.app.open('/settings/folders')
+  await screen.getByTestId('folder-new').click()
+  await expect(screen.getByTestId('folder-page')).toBeVisible()
+  const cancel = await screen.getByTestId('folder-cancel').boundingBox()
+  const save = await screen.getByTestId('folder-save').boundingBox()
+  const page = await screen.getByTestId('folder-page').boundingBox()
+  // Compact (160 px), side by side, not stretched across the container
+  expect(cancel?.width).toBe(160)
+  expect(save?.width).toBe(160)
+  expect((cancel?.x ?? 0) + (cancel?.width ?? 0)).toBeLessThan(save?.x ?? 0)
+  expect((save?.width ?? 0) * 3).toBeLessThan(page?.width ?? 0)
+  // The chats stay in the frame of the fields (680 px)
+  const list = await screen.getByTestId('folder-rooms').boundingBox()
+  expect(list?.width ?? 0).toBeLessThanOrEqual(680)
+  await screen.getByTestId('folder-cancel').click()
+  await expect(screen.getByTestId('folder-page')).toHaveCount(0)
+})

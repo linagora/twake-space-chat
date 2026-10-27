@@ -20,13 +20,15 @@ export function CreateGroupPeople({
   back,
   picked,
   onChange,
-  onNext
+  onNext,
+  onCancel
 }: {
   /** The back arrow, drawn before the search: this step has no header. */
   back: ReactNode
   picked: PickedPeople
   onChange: (picked: PickedPeople) => void
   onNext: () => void
+  onCancel: () => void
 }): ReactElement {
   const { t } = useI18n()
   const [query, setQuery] = useState('')
@@ -53,7 +55,15 @@ export function CreateGroupPeople({
           idPrefix="create-people"
         />
       </Stack>
-      <PillButton data-testid="create-group-next" onClick={onNext}>
+      <PillButton
+        data-testid="create-group-next"
+        onClick={onNext}
+        cancel={{
+          children: t('common.cancel'),
+          'data-testid': 'create-cancel-button',
+          onClick: onCancel
+        }}
+      >
         {t('create.next')}
       </PillButton>
     </Stack>

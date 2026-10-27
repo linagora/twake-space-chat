@@ -307,6 +307,7 @@ export function CreateRoomView({
           }
           picked={picked}
           onChange={setPicked}
+          onCancel={goBack}
           onNext={() => {
             setStep('details')
           }}
@@ -510,6 +511,17 @@ export function CreateRoomView({
                 create.isPending || (kind === 'direct' && person === null)
               }
               data-testid="create-submit"
+              cancel={{
+                children: t('common.cancel'),
+                'data-testid': 'create-cancel-button',
+                // The back arrow of the header: one step back, or out
+                onClick:
+                  hasPeopleStep && step === 'details'
+                    ? () => {
+                        setStep('people')
+                      }
+                    : goBack
+              }}
             >
               {t('create.submit')}
             </PillButton>

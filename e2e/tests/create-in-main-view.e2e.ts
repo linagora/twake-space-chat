@@ -217,3 +217,34 @@ test('people you already talk to are offered before any search, and the cross of
     screen.getByRole('status').filter({ hasText: '0 people found' })
   ).toHaveCount(1, { timeout: 30_000 })
 })
+
+test('every creation flow has « Cancel » right before « Create », same size, which leaves the flow (Dxxx)', async fixtures => {
+  const { screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  for (const kind of ['feed', 'space', 'page']) {
+    await screen.getByTestId('create-room').click()
+    await screen.getByTestId(`create-${kind}`).click()
+    await expect(screen.getByTestId('create-submit')).toBeVisible()
+    const cancel = await screen
+      .getByTestId('create-cancel-button')
+      .boundingBox()
+    const submit = await screen.getByTestId('create-submit').boundingBox()
+    expect((cancel?.x ?? 0) + (cancel?.width ?? 0)).toBeLessThan(submit?.x ?? 0)
+    expect(cancel?.height).toBe(submit?.height)
+    expect(cancel?.width).toBe(submit?.width)
+    await screen.getByTestId('create-cancel-button').click()
+    await expect(screen.getByTestId('create-submit')).toHaveCount(0)
+  }
+  // A group: « Next » has its « Cancel », then the second step goes back
+  await screen.getByTestId('create-room').click()
+  await screen.getByTestId('create-group').click()
+  await expect(screen.getByTestId('create-group-next')).toBeVisible()
+  await expect(screen.getByTestId('create-cancel-button')).toBeVisible()
+  await screen.getByTestId('create-group-next').click()
+  await expect(screen.getByTestId('create-submit')).toBeVisible()
+  await screen.getByTestId('create-cancel-button').click()
+  await expect(screen.getByTestId('create-group-next')).toBeVisible()
+  await screen.getByTestId('create-cancel-button').click()
+  await expect(screen.getByTestId('create-group-next')).toHaveCount(0)
+})

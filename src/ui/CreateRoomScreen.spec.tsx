@@ -58,4 +58,22 @@ describe('CreateRoomView', () => {
     )
     expect(screen.queryByRole('alert')).toBeNull()
   })
+
+  it('has a « Cancel » button before « Create » (Dxxx)', () => {
+    renderWithTheme(
+      <I18nProvider lang="en">
+        <QueryClientProvider client={new QueryClient()}>
+          <ChatAppProvider value={{ app, accountKey: 'a', userId: '@me:x' }}>
+            <CreateRoomView kind="feed" />
+          </ChatAppProvider>
+        </QueryClientProvider>
+      </I18nProvider>
+    )
+    const cancel = screen.getByTestId('create-cancel-button')
+    expect(cancel.textContent).toBe('Cancel')
+    expect(
+      cancel.compareDocumentPosition(screen.getByTestId('create-submit')) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+  })
 })
