@@ -7088,3 +7088,12 @@ On the same day, the 14 live assistants of the dev platform were deleted by the
 harness's own deletion (`assistants.remove`, as `/delete`): each `@bot_…` left
 its rooms, its record was marked deleted, the Matrix accounts kept, since an
 identifier is never reused. Each user activates theirs again from Chat.
+
+## D401. The badge of the kind on every room avatar (asked by Clément, 2026-10-27; updates D253)
+
+- The room list had dropped the badge of the kind (space, channel, public,
+  broadcast, voice) in the compact view and on the rooms under a space
+  (since 2026-10-14). It is back on every row that has a kind: 20 px with a
+  14 px icon on the 48 px avatar (D253), 14 px with a 9 px icon on the
+  smaller avatars of a room under a space or of the compact view (D191).
+  A direct conversation still has none.
