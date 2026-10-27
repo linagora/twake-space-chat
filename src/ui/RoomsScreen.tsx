@@ -227,8 +227,9 @@ function RoomScreen({
     if (threadId) openThreadWindow(threadId)
   }, [threadId])
   // An expanded thread takes the place of the conversation of its room only:
-  // in another room it goes back to its window
-  const isThreadShown = expandedThread?.thread.roomId === id
+  // in another room, or on Create, it goes back to its window
+  const isThreadShown =
+    expandedThread?.thread.roomId === id && createMatch === null
   const collapseThread = useEffectEvent(() => {
     expandedThread?.onCollapse()
   })
