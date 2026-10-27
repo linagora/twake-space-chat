@@ -931,6 +931,18 @@ test('a user mentions someone picked from the « @ » list', async fixtures => {
   )
 })
 
+test('the « @ » list takes a full Matrix id', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Mention id ${stamp}`, 'Who checks the release?')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Mention id ${stamp}`)
+  const input = screen.getByTestId('composer-input')
+
+  await input.fill('@@bob:localhost')
+  await expect(screen.getByTestId('mention-suggestion')).toContainText('bob')
+})
+
 test('a user sends an image inside a thread', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
