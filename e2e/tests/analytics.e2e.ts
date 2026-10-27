@@ -195,3 +195,71 @@ test('the consent bar hides neither the composer nor its send button, on a deskt
     await expect(composer).toBeFocused()
   }
 })
+
+test('after consent, a click and a route change are captured with a test id and a visible time', async fixtures => {
+  const { browser, screen } = fixtures
+  const batches: Batch[] = []
+  const name = `Capture ${String(Date.now())}`
+  await bobRoomAliceJoined(name)
+  await browser.route('**/.env.js', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/javascript',
+      body: [
+        `window.HOMESERVER_URL = '${HOMESERVER}'`,
+        `window.ANALYTICS_URL = '${ANALYTICS_URL}'`
+      ].join('\n')
+    })
+  )
+  const cors = {
+    'access-control-allow-origin': '*',
+    'access-control-allow-headers': 'authorization, content-type',
+    'access-control-allow-methods': 'POST'
+  }
+  await browser.route(`${ANALYTICS_URL}/**`, async route => {
+    if (route.request.method === 'POST' && route.request.postData) {
+      batches.push(JSON.parse(route.request.postData) as Batch)
+    }
+    await route.fulfill({ status: 202, headers: cors, json: {} })
+  })
+  await forgetConsent()
+
+  await signIn(fixtures)
+  await expect(screen.getByTestId('consent-bar')).toBeVisible({
+    timeout: 30_000
+  })
+  await screen.getByTestId('analytics-accept').click()
+  await expect(screen.getByTestId('consent-bar')).toHaveCount(0)
+  // A button of the sidebar: the route changes, the view of the list is left
+  await screen.getByTestId('nav-activity').click()
+
+  await expect
+    .poll(
+      () =>
+        batches
+          .flatMap(batch => batch.events)
+          .some(event => event.name === 'page_left'),
+      { timeout: 15_000 }
+    )
+    .toBe(true)
+  const events = batches.flatMap(batch => batch.events)
+  const click = events.find(
+    event =>
+      event.name === 'ui_clicked' &&
+      (event.properties as { target?: string }).target === 'nav-activity'
+  )
+  expect(click).toBeTruthy()
+  expect(Object.keys(click?.properties ?? {}).sort()).toEqual([
+    'input',
+    'role',
+    'target',
+    'view'
+  ])
+  const left = events.find(event => event.name === 'page_left')
+  expect(
+    (left?.properties as { durationMs: number }).durationMs
+  ).toBeGreaterThan(0)
+  expect(events.map(event => event.name)).toContain('session_started')
+  // Never the name of a room of the list
+  expect(JSON.stringify(batches)).not.toContain(name)
+})

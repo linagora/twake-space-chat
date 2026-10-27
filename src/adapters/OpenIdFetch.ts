@@ -24,11 +24,14 @@ export class OpenIdFetch {
     {
       method = 'GET',
       body,
-      timeoutMs = REQUEST_TIMEOUT_MS
+      timeoutMs = REQUEST_TIMEOUT_MS,
+      keepalive = false
     }: {
       method?: 'GET' | 'POST' | 'PUT'
       body?: unknown
       timeoutMs?: number
+      /** The page may close: the browser finishes the request alone (64 kB). */
+      keepalive?: boolean
     } = {}
   ): Promise<Response> {
     for (let attempt = 0; ; attempt += 1) {
@@ -43,6 +46,7 @@ export class OpenIdFetch {
           'x-matrix-server-name': token.matrix_server_name
         },
         body: body === undefined ? undefined : JSON.stringify(body),
+        keepalive,
         signal: AbortSignal.timeout(timeoutMs)
       })
       if (attempt > 0 || response.status !== 401) return response

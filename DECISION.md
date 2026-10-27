@@ -7133,3 +7133,27 @@ picks the sentence from that reason and `isDeviceVerified`:
 
 The advice to verify never shows on a verified device. While the state of the
 device is unknown, the former advice shows.
+
+## D404. Analytics capture every click, page and visible time (decided by Clément, 2026-10-27)
+
+The team starts from zero data, so the app captures what helps improve the
+product, once the user consented (D26):
+
+- every click or key activation on a button, link, tab, menu item, option,
+  switch, checkbox, radio, summary or text field: `ui_clicked` with the static
+  `data-testid` of the control (`unknown` without one), its role, the route
+  pattern and the input method;
+- every screen left: `page_left` with the visible time on it;
+- the session: `session_started` once per page load and `session_ended`
+  with the visible time, sent in the flush made when the page is hidden.
+
+Never captured: the text, label, value or link of a control, any id of a
+room or user (a test id that does not look static is sent as `unknown`),
+what is typed.
+
+The events go to twake-chat-side-service (`POST /analytics/events`, OpenID
+token), which publishes them on the `user-activity` exchange for
+linagora/twake-user-activity, which records them in PostHog with their
+properties. This replaces the ToM endpoint of D26, never built: until now no
+event left the app. Consent stays the app's (D26), checked in the browser
+only, since the side service cannot read account data.

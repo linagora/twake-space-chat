@@ -80,11 +80,6 @@ export function wireChatApp(
   const getAuthorizationHeader = (): string =>
     `Bearer ${credentials.accessToken}`
   const tomUrl = services.tomServerUrl
-  // The events go to ToM, which publishes them (D26); ANALYTICS_URL overrides
-  // for the account of the deployment
-  const analyticsUrl =
-    (isDeployment ? config.analyticsUrl : null) ??
-    (tomUrl ? `${tomUrl}/_twake/v1/analytics` : null)
   // An OpenID token, never the access token: the side service is another
   // service. Its instance is its own, never shared with the GIF proxy: a
   // token of the side service goes nowhere else
@@ -92,6 +87,12 @@ export function wireChatApp(
   const sideServiceOpenId = new OpenIdFetch(() =>
     matrix.session.getOpenIdToken()
   )
+  // The events go to the side service, which publishes them to the user
+  // activity bridge (D404); ANALYTICS_URL overrides for the account of the
+  // deployment
+  const analyticsUrl =
+    (isDeployment ? config.analyticsUrl : null) ??
+    (assistantsUrl ? `${assistantsUrl}/analytics` : null)
   const pushSubscriber = new BrowserPushSubscriber()
   const app = createChatApp({
     chatRepository: matrix.chatRepository,
@@ -109,7 +110,7 @@ export function wireChatApp(
           url: analyticsUrl,
           app: 'twake-chat',
           version: APP_VERSION,
-          getAccessToken: () => credentials.accessToken
+          openId: sideServiceOpenId
         })
       : new InMemoryAnalytics(),
     directory: tomUrl

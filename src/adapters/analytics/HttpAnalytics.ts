@@ -1,3 +1,4 @@
+import { type OpenIdFetch } from '@/adapters/OpenIdFetch'
 import { type AnalyticsEvent } from '@/application/analytics/events'
 import { type Analytics } from '@/application/ports/Analytics'
 
@@ -12,20 +13,21 @@ interface WireEvent {
 }
 
 interface HttpAnalyticsConfig {
-  /** `POST {url}/events`: ToM's `/_twake/v1/analytics`, or `ANALYTICS_URL`. */
+  /** `POST {url}/events`: `/analytics` of the side service, or `ANALYTICS_URL`. */
   url: string
   app: string
   version: string
-  /** The bearer of the request: the server knows the user by it. */
-  getAccessToken: () => string
+  /** A Matrix OpenID token, never the access token: the server knows the user by it. */
+  openId: Pick<OpenIdFetch, 'fetch'>
   /** How long events wait to be sent together. */
   flushMs?: number
 }
 
 /**
- * Sends the events to the server, which checks them against the catalogue,
- * drops those of a user who did not consent and publishes the rest
- * (twake-react-app §12). Batched: at most every few seconds, and at once with
+ * Sends the events to the side service, which publishes them to the user
+ * activity bridge, and from there to PostHog (twake-react-app §12, D404).
+ * Only a user who consented sends anything: the service cannot read the
+ * account data. Batched: at most every few seconds, and at once with
  * `keepalive` when the page is hidden. A failure is logged and dropped: it
  * never reaches the action it reports.
  */
@@ -79,20 +81,16 @@ export class HttpAnalytics implements Analytics {
     if (this.#queue.length === 0) return
     const events = this.#queue
     this.#queue = []
-    const { url, app, version, getAccessToken } = this.#config
-    // Called as a function: the native fetch throws « Illegal invocation » when
-    // called as a method of another object (it was, and nothing was ever sent)
-    fetch(`${url}/events`, {
-      method: 'POST',
-      keepalive: isLeaving,
-      headers: {
-        'content-type': 'application/json',
-        authorization: `Bearer ${getAccessToken()}`
-      },
-      body: JSON.stringify({ app, version, events })
-    }).catch((error: unknown) => {
-      console.warn('[analytics] the events could not be sent', error)
-    })
+    const { url, app, version, openId } = this.#config
+    openId
+      .fetch(`${url}/events`, {
+        method: 'POST',
+        keepalive: isLeaving,
+        body: { app, version, events }
+      })
+      .catch((error: unknown) => {
+        console.warn('[analytics] the events could not be sent', error)
+      })
   }
 
   #push(event: WireEvent): void {

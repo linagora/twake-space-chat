@@ -8,16 +8,20 @@ of the catalogue is missing here.
 
 ## Path of an event
 
-The app never talks to PostHog. It sends its events to **ToM**, the Twake
-server it already calls with the identity of the user, and ToM publishes them
-to the Twake PostHog instance, self-hosted in the EU.
+The app never talks to PostHog (D404, replaces the ToM path of D26):
 
-- **Endpoint**: `POST {t.server}/_twake/v1/analytics/events`, `t.server` from
-  the well-known of the homeserver. `ANALYTICS_URL` in `/.env.js` overrides
-  the base (`POST {ANALYTICS_URL}/events`). Without ToM and without
-  `ANALYTICS_URL`, nothing is asked and nothing leaves the browser.
-- **Authentication**: `Authorization: Bearer <Matrix access token>`, as for
-  every ToM call of the app (directory, recovery vault).
+```
+Chat (browser) → twake-chat-side-service → RabbitMQ `user-activity`
+  → twake-user-activity (bridge) → PostHog
+```
+
+- **Endpoint**: `POST {side service}/analytics/events`, the base of the side
+  service from the well-known of the homeserver (the one of the assistants).
+  `ANALYTICS_URL` in `/.env.js` overrides the base (`POST {ANALYTICS_URL}/events`).
+  Without either, nothing is asked and nothing leaves the browser.
+- **Authentication**: a Matrix OpenID token, never the access token:
+  `Authorization: Bearer <OpenID token>` and `x-matrix-server-name`, as for
+  every call of the app to the side service.
 - **Body**:
 
   ```json
@@ -36,20 +40,18 @@ to the Twake PostHog instance, self-hosted in the EU.
   and dropped: it never reaches the action it reports.
 - **Answer**: `202`, no body. The app does not retry.
 
-## What ToM must do (to build: not in ToM yet)
+## What the side service and the bridge do
 
-1. Check the Matrix token, as its other endpoints do.
-2. Derive the distinct id from the user: a pseudonym of the Matrix id (a keyed
-   hash, the key kept by ToM), never the id itself, a name or an address.
-3. Read the consent in the account data of the user,
-   `app.twake.chat.analytics_consent` (`{ "granted": true | false, "at": ISO 8601 }`),
-   and drop every event of a user without `granted: true`.
-4. Reject the whole batch when an event or a property is outside this page
-   (`400`): names, property names, types and allowed values below.
-5. Publish the rest to the Twake PostHog, in the EU only (never PostHog
-   Cloud), with `app` and `version` as properties.
-6. Accept the preflight (CORS) of the origin of Chat, with the
-   `authorization` and `content-type` headers.
+1. The side service checks the OpenID token, skips bots (`@bot_…`,
+   `@hermes_…`), finds the user's `mail` (and organization) in the LDAP, and
+   publishes one CloudEvent `com.twake.chat.user.active.v1` per event on the
+   `user-activity` exchange: `data.action` is the event name,
+   `data.properties` its properties plus `view` and `appVersion`. A bad event
+   is dropped alone; a too long string is cut to 200 characters.
+2. The bridge pseudonymizes the address (keyed hash) and sends the event to
+   PostHog with its properties; the address never leaves it.
+3. Consent is checked by the app only: nothing is kept nor sent before
+   `granted: true` (the side service cannot read the account data).
 
 ## Consent
 
@@ -91,6 +93,10 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | Event | When | Properties |
 |---|---|---|
 | `page_viewed` | A screen is shown (wire name of `page()`) | `view`: `/`, `/rooms/:roomId`, `/activity`, `*` |
+| `ui_clicked` | Any click or key activation on a button, link, tab, menu item, option, switch, checkbox, radio, summary or text field (autocapture). Sends the static test id only: never the text, label, value, link or an id | `target`: the `data-testid` or `unknown`, `role`: `button`, `link`, `menuitem`, `tab`, `option`, `switch`, `checkbox`, `radio`, `summary`, `textbox`, `view`, `input` |
+| `page_left` | A screen is left (route change) or the page is hidden: the visible time on it, a hidden tab not counted | `view`, `durationMs` |
+| `session_started` | Once per page load, after consent | — |
+| `session_ended` | The page is hidden: visible time since the last report | `activeMs` |
 | `room_opened` | A conversation is opened | `roomId`, `input` |
 | `more_rooms_requested` | The room list asks for its next rooms | — |
 | `voice_room_toggled` | The row of a voice room is pressed to join or leave its call (D61) | `roomId`, `isJoining`: boolean, `input` |
