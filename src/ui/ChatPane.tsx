@@ -204,11 +204,12 @@ export function ChatPane({
   })
   const queryClient = useQueryClient()
   const [isAddingFollowers, setIsAddingFollowers] = useState(false)
-  const peerId = isDirect
-    ? (roomMembers.find(
+  const peer = isDirect
+    ? roomMembers.find(
         member => member.userId !== ownUserId && !member.isInvited
-      )?.userId ?? null)
-    : null
+      )
+    : undefined
+  const peerId = peer?.userId ?? null
   // A blocked person: the composer gives way to « Unblock user » (D186)
   const { data: ignoredUsers = [] } = useQuery(
     ignoredUsersQuery(app, accountKey)
@@ -619,7 +620,8 @@ export function ChatPane({
       !assistant.isRoom(roomId) &&
       view !== null,
     userId: peerId ?? '',
-    name: view?.info.name ?? ''
+    // The person's own name, never the name a direct room may carry
+    name: peer?.matrixName ?? peer?.name ?? view?.info.name ?? ''
   })
 
   const header = (

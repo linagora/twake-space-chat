@@ -27,11 +27,17 @@ export function useContactChoices(query: string): Contact[] {
     queryFn: () => app.contacts.searchContacts?.(text, 'keyboard') ?? []
   })
   const needle = normalizeForSearch(text)
-  const shown = book.filter(contact =>
-    normalizeForSearch(
-      [contact.displayName, contact.userId, ...contact.emails].join(' ')
-    ).includes(needle)
-  )
+  const shown: Contact[] = []
+  // One row per person, even when the book holds them twice
+  for (const contact of book) {
+    if (
+      !shown.some(each => each.userId === contact.userId) &&
+      normalizeForSearch(
+        [contact.displayName, contact.userId, ...contact.emails].join(' ')
+      ).includes(needle)
+    )
+      shown.push(contact)
+  }
   for (const contact of found) {
     if (!shown.some(each => each.userId === contact.userId)) shown.push(contact)
   }
@@ -55,6 +61,8 @@ export function useRecentPeople(): Contact[] {
       !id ||
       id === userId ||
       room.isPeerGone === true ||
+      // A direct room with a name of its own does not give the person's
+      room.hasName === true ||
       BOT_ID_PATTERN.test(id) ||
       seen.has(id)
     )
