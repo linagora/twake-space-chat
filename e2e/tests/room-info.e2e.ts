@@ -5,7 +5,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, showRoomInfo, signIn } from './flows'
+import { cssOf, openRoom, showRoomInfo, signIn } from './flows'
 import { createDirectRoom, createRoom, createRoomAlone } from './rooms'
 
 afterEach(async ({ browser }) => {
@@ -252,11 +252,13 @@ test('a name of a thousand characters from another client is cut, and the profil
     .getByTestId('shared-chat')
     .filter({ hasText: `Long ${stamp}` })
   await expect(row).toBeVisible({ timeout: 30_000 })
-  await expect(
-    fixtures.browser
-      .locator(`[data-testid="shared-chat"] [title="${long}"]`)
-      .first()
-  ).toHaveCSS('text-overflow', 'ellipsis')
+  expect(
+    await cssOf(
+      fixtures,
+      `[data-testid="shared-chat"] [title="${long}"]`,
+      'text-overflow'
+    )
+  ).toBe('ellipsis')
   expect((await row.boundingBox())?.height ?? 0).toBeLessThan(64)
 
   // The name of the room info stops at three lines
@@ -266,7 +268,10 @@ test('a name of a thousand characters from another client is cut, and the profil
     .getByTestId('info-panel')
     .getByRole('heading', { level: 2 })
     .filter({ hasText: `Long ${stamp}` })
-  await expect(title).toHaveCSS('-webkit-line-clamp', '3')
+  await expect(title).toBeVisible()
+  expect(
+    await cssOf(fixtures, '[data-testid="info-panel"] h2', '-webkit-line-clamp')
+  ).toBe('3')
   const box = await title.boundingBox()
   expect(box?.height ?? 0).toBeLessThan(160)
 })

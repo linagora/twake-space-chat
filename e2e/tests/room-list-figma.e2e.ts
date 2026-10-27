@@ -5,7 +5,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, showRoomInfo, signIn } from './flows'
+import { cssOf, openRoom, showRoomInfo, signIn } from './flows'
 import {
   aliceSays,
   bobInvitesAlice,
@@ -111,10 +111,13 @@ test('a user creates an encrypted group: add people, then create a group', async
   const step = await screen.getByTestId('create-group-people').boundingBox()
   expect(next?.width ?? 0).toBeLessThan((step?.width ?? 0) / 2)
   // The id and the e-mail stay grey, even for someone online
-  const firstLine = fixtures.browser
-    .locator('[data-testid="create-people-option"] .MuiListItemText-secondary')
-    .first()
-  await expect(firstLine).not.toHaveCSS('color', 'rgb(10, 132, 255)')
+  expect(
+    await cssOf(
+      fixtures,
+      '[data-testid="create-people-option"] .MuiListItemText-secondary',
+      'color'
+    )
+  ).not.toBe('rgb(10, 132, 255)')
   await screen.getByTestId('create-group-next').click()
 
   // Step 2: encrypted and public exclude each other

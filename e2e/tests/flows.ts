@@ -141,3 +141,21 @@ export async function aliceLoginToken({
   await browser.waitForURL(/loginToken=/, { timeout: 30_000 })
   return new URL(await browser.url()).searchParams.get('loginToken') ?? ''
 }
+
+/**
+ * The computed `property` of the first element `selector` matches, '' when
+ * none does: the runner has no toHaveCSS.
+ */
+export function cssOf(
+  { browser }: Fixtures,
+  selector: string,
+  property: string
+): Promise<string> {
+  return browser.evaluate(
+    ([css, name]) => {
+      const element = document.querySelector(css)
+      return element ? getComputedStyle(element).getPropertyValue(name) : ''
+    },
+    [selector, property]
+  )
+}
