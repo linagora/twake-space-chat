@@ -7089,7 +7089,7 @@ harness's own deletion (`assistants.remove`, as `/delete`): each `@bot_…` left
 its rooms, its record was marked deleted, the Matrix accounts kept, since an
 identifier is never reused. Each user activates theirs again from Chat.
 
-## Dxxx. « @room » notifies everyone in a room (asked by Clément, 2026-10-27)
+## D401. « @room » notifies everyone in a room (asked by Clément, 2026-10-27)
 
 Matrix has no `@all` or `@everyone`: its mention of the whole room is
 `@room`, sent as `m.mentions: { room: true }` (spec v1.7) and allowed from the
