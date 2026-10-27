@@ -106,6 +106,10 @@ test('several thread windows stay open side by side, each folding on its own', a
       .filter({ hasText: root })
       .getByTestId('thread-card')
       .click({ timeout: 30_000 })
+    // Its window is open before the next room is
+    await expect(
+      screen.getByTestId('thread-panel').filter({ hasText: root })
+    ).toBeVisible({ timeout: 30_000 })
   }
   const windows = screen.getByTestId('thread-panel')
   await expect(windows).toHaveCount(2)
