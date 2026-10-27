@@ -906,6 +906,8 @@ export function ChatPane({
                 ) : (
                   <EmptyConversation
                     title={t('header.congrats')}
+                    // Under the link to the older room, never over it
+                    isInline={predecessor !== null}
                     // What the new conversation offers, as the Figma card;
                     // encryption only where the room has it
                     points={[
