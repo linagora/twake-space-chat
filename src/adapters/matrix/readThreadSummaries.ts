@@ -50,7 +50,14 @@ export function readThreadSummaries(
         return {
           threadId: thread.id,
           title: computeThreadTitle(readBody(thread.rootEvent)),
-          replyCount: thread.length,
+          // thread.length is the count of the last load of the root: sliding
+          // sync does not send the root again, so the replies held count too
+          replyCount: Math.max(
+            thread.length,
+            thread.events.filter(
+              event => event.getId() !== thread.id && isShownMessage(event)
+            ).length
+          ),
           lastReply: lastReply && {
             senderId: lastReply.getSender() ?? '',
             senderName: lastReply.sender?.name ?? lastReply.getSender() ?? '',
