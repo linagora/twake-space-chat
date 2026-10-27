@@ -82,10 +82,6 @@ import { usePublicLink } from './usePublicLink'
 import { usePresenceText, useStatus } from './useStatus'
 import { useTimelineHistory } from './useTimelineHistory'
 import { useVoiceMessage } from './useVoiceMessage'
-import {
-  useVisitorReactions,
-  VisitorReactionsProvider
-} from './visitorReactions'
 
 /** How long a room may take to arrive before it is called unknown. */
 // ponytail: a fixed wait; the sync state of the room if it proves flaky
@@ -229,12 +225,6 @@ export function ChatPane({
   const lastMarked = useRef<string>('')
 
   const messages = view?.messages ?? []
-  // The visitors of its public page react too (D122)
-  const visitorReactions = useVisitorReactions(
-    roomId,
-    messages.map(message => message.id),
-    publicLink.link !== null
-  )
   // In a call of a channel, its chat goes to a thread of its own (D105); the
   // channel stays a press away
   const callThreadId =
@@ -933,26 +923,24 @@ export function ChatPane({
                   />
                 )
               ) : null}
-              <VisitorReactionsProvider value={visitorReactions}>
-                <MessageRun
-                  roomId={roomId}
-                  // Of the messages of a space, its landing keeps the calls:
-                  // their thread is read from there (D170, D172)
-                  messages={
-                    isLanding
-                      ? messages.filter(message => message.isCallThreadRoot)
-                      : messages
-                  }
-                  actionsFor={messageActions.actionsFor}
-                  firstNewId={firstNewId}
-                  focusEventId={highlightedId}
-                  onOpenThread={onOpenThread}
-                  onOpenProfile={onOpenProfile}
-                  selection={messageActions.selection}
-                  openQuestion={openQuestion}
-                  lines={isLanding ? [] : view?.lines}
-                />
-              </VisitorReactionsProvider>
+              <MessageRun
+                roomId={roomId}
+                // Of the messages of a space, its landing keeps the calls:
+                // their thread is read from there (D170, D172)
+                messages={
+                  isLanding
+                    ? messages.filter(message => message.isCallThreadRoot)
+                    : messages
+                }
+                actionsFor={messageActions.actionsFor}
+                firstNewId={firstNewId}
+                focusEventId={highlightedId}
+                onOpenThread={onOpenThread}
+                onOpenProfile={onOpenProfile}
+                selection={messageActions.selection}
+                openQuestion={openQuestion}
+                lines={isLanding ? [] : view?.lines}
+              />
               {isEncryptedRoom ? (
                 <AssistantRequestCard
                   roomId={roomId}

@@ -403,24 +403,25 @@ export function isValidSlug(slug: string): boolean {
 }
 
 /**
- * The path of the public page of a room on ToM (DECISION.md D112): `/b/<slug>`
- * for a room with an address, `/b/<room id>` otherwise. Null when ToM serves
- * none: a private room whose history only its members read, an encrypted one
- * or a space.
- */
-/**
- * The switch of the public page applies to a room whose history anyone reads,
- * in the clear: never a direct chat, a space, or a room only joined (D178).
+ * The switch of the public page applies to a room whose history anyone reads
+ * and that anyone may join, in the clear: never a direct chat, a space, or a
+ * room on invitation (D178, D388).
  */
 export function canHavePublicPage(room: Room): boolean {
   return (
     room.isWorldReadable === true &&
+    room.isOpenToAll === true &&
     room.isEncrypted !== true &&
     !room.isSpace &&
     room.kind !== 'direct'
   )
 }
 
+/**
+ * The path of the public page of a room on twake-chat-side-service (D112,
+ * D398): `/b/<slug>` for a room with an address, `/b/<room id>` otherwise.
+ * Null when the room has none.
+ */
 export function publicPagePath(room: Room): string | null {
   if (room.hasPublicPage !== true || !canHavePublicPage(room)) return null
   const slug = room.alias?.slice(1, room.alias.indexOf(':'))

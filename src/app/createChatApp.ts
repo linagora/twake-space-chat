@@ -36,7 +36,6 @@ import { type SearchIndex } from '@/application/ports/SearchIndex'
 import { type Timelines } from '@/application/ports/Timelines'
 import { type UserSettings } from '@/application/ports/UserSettings'
 import { type Verification } from '@/application/ports/Verification'
-import { type VisitorReactions } from '@/application/ports/VisitorReactions'
 import {
   makeAnalyticsConsent,
   makeTrackPage,
@@ -250,7 +249,6 @@ import {
 } from '@/application/useCases/typing'
 import { makeUnlockDevice } from '@/application/useCases/unlockDevice'
 import { makeVerification } from '@/application/useCases/verification'
-import { makeFetchVisitorReactions } from '@/application/useCases/visitorReactions'
 import { makeSyncWebPush } from '@/application/useCases/webPush'
 import { type MeetFeatures } from '@/domain/twakeServices'
 import { type WebPushConfig } from '@/domain/webPush'
@@ -283,8 +281,6 @@ export function createChatApp(deps: {
   assistantSuggestions?: AssistantSuggestions
   /** Absent in tests: no card for the question of the assistant (D193). */
   assistantQuestions?: AssistantQuestions
-  /** Absent without `PUBLIC_PAGES_URL`: no reaction of visitors (D122). */
-  visitorReactions?: VisitorReactions
   commonSettingsUrl?: string | null
   /** Absent in tests: no head start on reload. */
   roomListCache?: RoomListCache
@@ -347,7 +343,6 @@ export function createChatApp(deps: {
     contactsVisibility,
     assistantSuggestions,
     assistantQuestions,
-    visitorReactions,
     commonSettingsUrl = null,
     roomListCache,
     consentStore,
@@ -520,8 +515,7 @@ export function createChatApp(deps: {
       fetchFollowRequests: makeFetchFollowRequests(manage),
       answerFollowRequest: makeAnswerFollowRequest(manage),
       fetchPageStyle: makeFetchPageStyle(manage),
-      savePageStyle: makeSavePageStyle(manage),
-      fetchVisitorReactions: makeFetchVisitorReactions({ visitorReactions })
+      savePageStyle: makeSavePageStyle(manage)
     },
     messages: {
       fetchChatView: makeFetchChatView({

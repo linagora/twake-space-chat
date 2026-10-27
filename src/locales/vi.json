@@ -149,7 +149,6 @@
     "moreReactions": "Thêm cảm xúc",
     "reaction": "%{emoji}: %{smart_count} lượt bày tỏ cảm xúc",
     "whoReacted": "Ai đã bày tỏ cảm xúc",
-    "visitors": "%{smart_count} khách",
     "replyingTo": "Đang trả lời %{name}",
     "editing": "Đang chỉnh sửa tin nhắn",
     "edited": "(đã chỉnh sửa)",

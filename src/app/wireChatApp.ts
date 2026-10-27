@@ -19,7 +19,6 @@ import { TomContactsVisibility } from '@/adapters/tom/TomContactsVisibility'
 import { TomDirectory } from '@/adapters/tom/TomDirectory'
 import { TomRecoveryVault } from '@/adapters/tom/TomRecoveryVault'
 import { TomUserSettings } from '@/adapters/tom/TomUserSettings'
-import { TomVisitorReactions } from '@/adapters/tom/TomVisitorReactions'
 import { type CallMedia } from '@/application/ports/CallMedia'
 import {
   commonSettingsUrlFor,
@@ -149,11 +148,6 @@ export function wireChatApp(
           getAuthorizationHeader
         )
       : undefined,
-    // The visitors of the public pages react without an account (D122)
-    visitorReactions:
-      isDeployment && config.publicPagesUrl
-        ? new TomVisitorReactions(config.publicPagesUrl)
-        : undefined,
     commonSettingsUrl: services.commonSettings
       ? commonSettingsUrlFor(services.commonSettings, credentials.userId)
       : null,

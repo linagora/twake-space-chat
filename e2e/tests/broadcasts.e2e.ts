@@ -146,7 +146,7 @@ test(
     await screen.getByTestId('info-more').click()
     await expect(screen.getByTestId('info-public-link')).toBeVisible()
 
-    const postId = await aliceSays(roomId, post)
+    await aliceSays(roomId, post)
     // The page is read at most once a minute: the post may wait for it
     await expect
       .poll(
@@ -168,30 +168,6 @@ test(
     await browser.goto(`${PAGES}/b/${slug}`)
     await expect(screen.getByRole('heading', { name, level: 1 })).toBeVisible()
     await expect(screen.getByText(post)).toBeVisible()
-
-    // A visitor without an account reacts and reports (D122): ToM answers
-    // with the page again; the report goes to the admins of Synapse
-    const form = (fields: Record<string, string>) =>
-      new URLSearchParams(fields).toString()
-    const react = await fetch(`${PAGES}/b/${slug}/react`, {
-      method: 'POST',
-      redirect: 'manual',
-      headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: form({ event_id: postId, key: '🎉' })
-    })
-    expect(react.status).toBe(303)
-    const report = await fetch(`${PAGES}/b/${slug}/report`, {
-      method: 'POST',
-      redirect: 'manual',
-      headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: form({ event_id: postId, reason: 'Spam' })
-    })
-    expect(report.status).toBe(303)
-    // Alice sees the reaction of the visitor under her post
-    await fixtures.app.open(`/rooms/${encodeURIComponent(roomId)}`)
-    await expect(
-      screen.getByTestId('reaction').filter({ hasText: '🎉' })
-    ).toContainText('1', { timeout: 60_000 })
 
     // A private room has no link; nor has a public channel that anyone may
     // join: its page is an opt-in of its owner, over a history anyone reads

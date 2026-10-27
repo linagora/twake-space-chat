@@ -757,3 +757,59 @@ describe('MatrixRoomManagement.saveDirectRoom', () => {
     expect(create).toHaveBeenCalled()
   })
 })
+
+describe('MatrixRoomManagement.saveRoomPublicPage (D388)', () => {
+  const switched = async (
+    enabled: boolean,
+    { directoryRefuses = false } = {}
+  ): Promise<{ result: unknown; calls: string[] }> => {
+    const fake = createClient({
+      baseUrl: 'https://matrix.twake.app',
+      userId: '@alice:t'
+    })
+    const calls: string[] = []
+    jest
+      .spyOn(fake, 'setRoomDirectoryVisibility')
+      .mockImplementation(async (_, visibility) => {
+        calls.push(`directory ${visibility}`)
+        if (directoryRefuses) {
+          throw new MatrixError({ errcode: 'M_FORBIDDEN' }, 403)
+        }
+        return Promise.resolve({})
+      })
+    jest
+      .spyOn(fake, 'sendStateEvent')
+      .mockImplementation(async (_, type, content) => {
+        calls.push(
+          `${type} ${String((content as { enabled: boolean }).enabled)}`
+        )
+        return Promise.resolve({ event_id: '$e' })
+      })
+    const result = await new MatrixRoomManagement(fake).saveRoomPublicPage(
+      '!r:t',
+      enabled
+    )
+    return { result, calls }
+  }
+
+  it('lists the room in the directory, then turns the page on', async () => {
+    await expect(switched(true)).resolves.toEqual({
+      result: { ok: true },
+      calls: ['directory public', 'app.twake.chat.public_page true']
+    })
+  })
+
+  it('turns the page off, then takes the room out of the directory', async () => {
+    await expect(switched(false)).resolves.toEqual({
+      result: { ok: true },
+      calls: ['app.twake.chat.public_page false', 'directory private']
+    })
+  })
+
+  it('leaves the page off when the directory refuses the room', async () => {
+    await expect(switched(true, { directoryRefuses: true })).resolves.toEqual({
+      result: { ok: false, error: 'forbidden' },
+      calls: ['directory public']
+    })
+  })
+})
