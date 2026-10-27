@@ -118,6 +118,11 @@
     "broadcastExplainer": "Un canal de diffusion sert à partager des informations avec ses abonnés. Seuls le propriétaire et les modérateurs y écrivent ; les abonnés lisent les messages.",
     "undecryptable": "Ce message n'est pas encore lisible sur cet appareil.",
     "undecryptableHelp": "Vérifiez cet appareil avec votre clé de récupération pour le lire.",
+    "undecryptableHelpBeforeJoined": "Ce message a été envoyé avant votre arrivée dans cette conversation : aucune clé n'existe pour lui.",
+    "undecryptableHelpWithheld": "L'expéditeur n'a pas partagé la clé de ce message avec cet appareil.",
+    "undecryptableHelpUntrusted": "L'appareil de l'expéditeur n'est pas fiable : ce message reste masqué.",
+    "undecryptableHelpHistorical": "Ce message a été envoyé avant l'existence de cet appareil et votre sauvegarde n'en contient pas la clé.",
+    "undecryptableHelpNoKey": "Aucune clé de ce message n'est arrivée sur cet appareil. Il a probablement été envoyé avant que cet appareil puisse le recevoir.",
     "gifHidden": "GIF masqué",
     "notice": {
       "deleted": "Message supprimé",

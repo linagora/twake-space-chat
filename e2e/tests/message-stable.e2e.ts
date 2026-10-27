@@ -179,3 +179,17 @@ test('an undecryptable pinned message with many reactions keeps its bubble and i
     expect(await browser.evaluate(boxes), `${String(width)} px`).toEqual(before)
   }
 })
+
+test('an undecryptable message gives a help line that fits the device', async fixtures => {
+  const { screen } = fixtures
+  const name = `Unreadable help ${String(Date.now())}`
+  const roomId = await createRoom(name, 'First')
+  await bobSaysUndecryptable(roomId)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  // Verify advice on an unverified device, "no key" on a verified one: never none
+  await expect(screen.getByTestId('undecryptable')).toContainText(
+    /Verify this device with your recovery key|No key for this message/,
+    { timeout: 30_000 }
+  )
+})

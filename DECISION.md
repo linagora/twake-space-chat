@@ -7088,3 +7088,27 @@ On the same day, the 14 live assistants of the dev platform were deleted by the
 harness's own deletion (`assistants.remove`, as `/delete`): each `@bot_…` left
 its rooms, its record was marked deleted, the Matrix accounts kept, since an
 identifier is never reused. Each user activates theirs again from Chat.
+
+## Dxxx. An unreadable message says why, by the failure code of the SDK and the state of the device (found by QA, 2026-10-27; updates D14)
+
+Every unreadable message said « Verify this device with your recovery key to
+read it », even on a verified device and when no key could ever come (#756).
+`readUndecryptableReason` now maps `event.decryptionFailureReason`
+(`DecryptionFailureCode`) to a domain reason, and `undecryptableHelpKey`
+picks the sentence from that reason and `isDeviceVerified`:
+
+- `HISTORICAL_MESSAGE_USER_NOT_JOINED` gives `before_joined`: « sent before
+  you joined this chat », for any device.
+- `HISTORICAL_MESSAGE_NO_KEY_BACKUP`, `…_BACKUP_UNCONFIGURED` and
+  `…_WORKING_BACKUP` give `historical`: unverified, the advice to verify (the
+  backup may restore it); verified, « sent before this device existed, and
+  your backup does not hold its key ».
+- `MEGOLM_KEY_WITHHELD*` gives `withheld` (« the sender did not share the
+  key ») and the sender-trust codes `untrusted_sender`, for any device.
+- Every other code, and an event still waiting for its key, gives
+  `missing_keys` or `unknown`: unverified, the advice to verify; verified,
+  « no key has reached this device, it was probably sent before it could
+  receive it ».
+
+The advice to verify never shows on a verified device. While the state of the
+device is unknown, the former advice shows.

@@ -118,6 +118,11 @@
     "broadcastExplainer": "Ein Broadcast-Kanal teilt Neuigkeiten mit seinen Followern. Nur der Eigentümer und die Moderatoren schreiben darin; die Follower lesen die Nachrichten.",
     "undecryptable": "Diese Nachricht kann auf diesem Gerät noch nicht gelesen werden.",
     "undecryptableHelp": "Verifizieren Sie dieses Gerät mit Ihrem Wiederherstellungsschlüssel, um sie zu lesen.",
+    "undecryptableHelpBeforeJoined": "Diese Nachricht wurde gesendet, bevor Sie diesem Chat beigetreten sind; für sie existiert kein Schlüssel.",
+    "undecryptableHelpWithheld": "Der Absender hat den Schlüssel dieser Nachricht nicht mit diesem Gerät geteilt.",
+    "undecryptableHelpUntrusted": "Dem Gerät des Absenders kann nicht vertraut werden; diese Nachricht bleibt verborgen.",
+    "undecryptableHelpHistorical": "Diese Nachricht wurde gesendet, bevor dieses Gerät existierte, und Ihre Sicherung enthält ihren Schlüssel nicht.",
+    "undecryptableHelpNoKey": "Kein Schlüssel für diese Nachricht ist auf diesem Gerät angekommen. Sie wurde wahrscheinlich gesendet, bevor dieses Gerät sie empfangen konnte.",
     "gifHidden": "GIF ausgeblendet",
     "notice": {
       "deleted": "Nachricht gelöscht",

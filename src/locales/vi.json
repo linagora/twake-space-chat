@@ -118,6 +118,11 @@
     "broadcastExplainer": "Kênh phát sóng chia sẻ thông tin với người theo dõi. Chỉ chủ sở hữu và người kiểm duyệt được đăng bài; người theo dõi đọc tin nhắn.",
     "undecryptable": "Chưa thể đọc tin nhắn này trên thiết bị này.",
     "undecryptableHelp": "Hãy xác minh thiết bị này bằng khóa khôi phục để đọc.",
+    "undecryptableHelpBeforeJoined": "Tin nhắn này được gửi trước khi bạn tham gia cuộc trò chuyện, nên không có khóa cho nó.",
+    "undecryptableHelpWithheld": "Người gửi không chia sẻ khóa của tin nhắn này với thiết bị này.",
+    "undecryptableHelpUntrusted": "Không thể tin cậy thiết bị của người gửi nên tin nhắn này bị ẩn.",
+    "undecryptableHelpHistorical": "Tin nhắn này được gửi trước khi thiết bị này tồn tại và bản sao lưu của bạn không có khóa của nó.",
+    "undecryptableHelpNoKey": "Chưa có khóa nào của tin nhắn này đến thiết bị này. Có thể nó được gửi trước khi thiết bị này nhận được.",
     "gifHidden": "GIF đã ẩn",
     "notice": {
       "deleted": "Tin nhắn đã bị xóa",

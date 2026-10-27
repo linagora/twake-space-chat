@@ -214,10 +214,13 @@ function readUndecryptableReason(
   switch (event.decryptionFailureReason) {
     case DecryptionFailureCode.MEGOLM_UNKNOWN_INBOUND_SESSION_ID:
     case DecryptionFailureCode.OLM_UNKNOWN_MESSAGE_INDEX:
+      return 'missing_keys'
     case DecryptionFailureCode.HISTORICAL_MESSAGE_NO_KEY_BACKUP:
     case DecryptionFailureCode.HISTORICAL_MESSAGE_BACKUP_UNCONFIGURED:
     case DecryptionFailureCode.HISTORICAL_MESSAGE_WORKING_BACKUP:
-      return 'missing_keys'
+      return 'historical'
+    case DecryptionFailureCode.HISTORICAL_MESSAGE_USER_NOT_JOINED:
+      return 'before_joined'
     case DecryptionFailureCode.MEGOLM_KEY_WITHHELD:
     case DecryptionFailureCode.MEGOLM_KEY_WITHHELD_FOR_UNVERIFIED_DEVICE:
       return 'withheld'

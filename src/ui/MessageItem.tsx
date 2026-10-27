@@ -36,6 +36,7 @@ import {
   isViewablePdf,
   MAX_WAVEFORM_VALUE
 } from '@/domain/attachment'
+import { undecryptableHelpKey } from '@/domain/encryption'
 import { fitPreview, formatDuration } from '@/domain/format'
 import { countJumboEmoji } from '@/domain/jumboEmoji'
 import { openStreetMapUrl } from '@/domain/location'
@@ -76,7 +77,11 @@ import { useDisplayPreferences } from './displayPreferences'
 import { downloadAttachment } from './downloadAttachment'
 import { formatAge, formatFileSize, formatTime } from './format'
 import { messageLabel, shortQuote } from './messageLabel'
-import { contactNamesQuery, roomListQuery } from './queries'
+import {
+  contactNamesQuery,
+  deviceSecurityQuery,
+  roomListQuery
+} from './queries'
 import { readRecentEmojis, rememberEmoji } from './recentEmojis'
 import { useAttachmentPreview } from './useAttachmentPreview'
 import { useAutoplay } from './useAutoplay'
@@ -438,6 +443,11 @@ function MessageItemView({
   const queryClient = useQueryClient()
   const { data: rooms } = useQuery(roomListQuery(app, accountKey))
   const { data: contactNames } = useQuery(contactNamesQuery(app, accountKey))
+  // Asked for an unreadable message only: the help depends on the device
+  const { data: security } = useQuery({
+    ...deviceSecurityQuery(app, accountKey),
+    enabled: message.undecryptable !== null
+  })
   const listedRoom = rooms?.find(entry => entry.room.id === roomId)?.room
   const isEncryptedRoom = listedRoom?.isEncrypted === true
   // A link by alias opens a room of the list; an unknown one stays a link
@@ -740,7 +750,12 @@ function MessageItemView({
       {message.undecryptable ? (
         <Notice
           title={t('chat.undecryptable')}
-          help={t('chat.undecryptableHelp')}
+          help={t(
+            undecryptableHelpKey(
+              message.undecryptable,
+              security?.isDeviceVerified === true
+            )
+          )}
           testId="undecryptable"
         />
       ) : null}
