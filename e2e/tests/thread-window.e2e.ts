@@ -214,3 +214,30 @@ test('the thread window, open or folded, leaves the send button of the room free
   await threadWindow.getByRole('button', { name: 'Restore the thread' }).click()
   await expect.poll(isUncovered).toBe(true)
 })
+
+test('on a phone, the folded thread tab leaves the composer and its send button free', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  const room = `Window phone ${stamp}`
+  await browser.setViewport({ width: 360, height: 732 })
+  await createRoom(room, `Window phone root ${stamp}`, [`Reply ${stamp}`])
+  await signIn(fixtures)
+  await openRoom(fixtures, room)
+  await screen
+    .getByTestId('timeline')
+    .first()
+    .getByTestId('thread-card')
+    .click({ timeout: 30_000 })
+  const threadWindow = screen.getByRole('dialog', { name: 'Thread' })
+  await threadWindow
+    .getByRole('button', { name: 'Minimize the thread' })
+    .click()
+  await expect(threadWindow).toHaveAttribute('data-minimized', 'true')
+
+  const composer = screen.getByTestId('composer').first()
+  await expect(composer).toBeVisible()
+  const tab = (await threadWindow.boundingBox())!
+  const field = (await composer.boundingBox())!
+  // The tab lies above the composer, never over it
+  expect(tab.y + tab.height).toBeLessThanOrEqual(field.y + 1)
+})

@@ -98,6 +98,17 @@ test('the app bar and the bottom bar frame the chat, their buttons wired or disa
   await expectNoAxeViolations(fixtures.browser)
 })
 
+test('on a phone, the arrow of the filters stays inside the screen', async fixtures => {
+  const { browser, screen } = fixtures
+  await browser.setViewport({ width: 360, height: 700 })
+  await signIn(fixtures)
+  const more = screen.getByTestId('room-view-more')
+  await expect(more).toBeVisible({ timeout: 30_000 })
+  const box = (await more.boundingBox())!
+  expect(box.x).toBeGreaterThanOrEqual(0)
+  expect(box.x + box.width).toBeLessThanOrEqual(360)
+})
+
 test('on a phone, the bottom bar shows with the room list only', async fixtures => {
   const { browser, screen } = fixtures
   const stamp = String(Date.now())
