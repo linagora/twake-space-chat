@@ -5,7 +5,7 @@ import { useNavigate, useSearchParams } from 'react-router'
 import {
   Assistant,
   CalendarToday,
-  CheckCircle,
+  Check,
   Comment,
   Copy,
   Dots,
@@ -244,7 +244,7 @@ export function MessageToolbarFor({
         'message-download',
         actions.onDownload
       ),
-      ...item(t('chat.select'), CheckCircle, 'message-select', actions.onSelect)
+      ...item(t('chat.select'), Check, 'message-select', actions.onSelect)
     ],
     [
       ...item(

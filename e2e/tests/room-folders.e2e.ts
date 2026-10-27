@@ -253,3 +253,34 @@ test('« New folder » has the compact buttons of the other creation flows, its 
   await screen.getByTestId('folder-cancel').click()
   await expect(screen.getByTestId('folder-page')).toHaveCount(0)
 })
+
+test('a long folder name ends in « … », its colour dot whole', async fixtures => {
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Long ${stamp}`, 'one')
+  await signIn(fixtures)
+  await fixtures.app.open('/settings/folders')
+  await screen.getByTestId('folder-new').click()
+  const name = `khjdfshdfjhsdjfhsdjhfskdjhfjshdfjhsdjfhsdjdkhfjsdk ${stamp}`
+  await screen.getByTestId('folder-name').fill(name)
+  await screen.getByTestId('folder-type-group').check()
+  await screen.getByTestId('folder-color-5').click()
+  await screen.getByTestId('folder-save').click()
+  await expect(
+    screen.getByTestId('folder-row').filter({ hasText: name })
+  ).toBeVisible({ timeout: 30_000 })
+
+  await fixtures.app.open('/')
+  const chip = screen.getByTestId(`room-view-folder:${name}`)
+  await expect(chip).toBeVisible({ timeout: 30_000 })
+  const box = await chip.boundingBox()
+  expect(box!.width).toBeLessThanOrEqual(240)
+  const dot = await browser.evaluate(testId => {
+    const icon = document
+      .querySelector(`[data-testid="${testId}"]`)
+      ?.querySelector('.MuiChip-icon')
+    const rect = icon?.getBoundingClientRect()
+    return rect ? { width: rect.width, height: rect.height } : null
+  }, `room-view-folder:${name}`)
+  expect(dot).toEqual({ width: 8, height: 8 })
+})

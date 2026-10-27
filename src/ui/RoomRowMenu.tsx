@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 
 import {
-  CheckSquare,
+  Check,
   Dots,
   Eye,
   EyeClosed,
@@ -151,7 +151,7 @@ export function RoomRowMenu({
           },
           {
             label: t('rooms.select'),
-            icon: <Icon icon={CheckSquare} size={16} />,
+            icon: <Icon icon={Check} size={16} />,
             'data-testid': 'select-rooms',
             onClick: onSelect
           },
