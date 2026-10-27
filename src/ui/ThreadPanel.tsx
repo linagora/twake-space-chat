@@ -33,7 +33,7 @@ import { useI18n } from './useI18n'
 /**
  * A thread in a window over the room (DECISION.md D3): it folds down to its
  * header, or closes. Expanded, it leaves the window for the middle column,
- * in place of the conversation (Dxxx).
+ * in place of the conversation (D406).
  */
 export function ThreadPanel({
   roomId,
