@@ -128,7 +128,7 @@ describe('renameSenders and renameEntries', () => {
   })
 
   it('names a direct room after the contact, unless it has a name of its own', () => {
-    const entry = (hasName: boolean) =>
+    const entry = (hasName: boolean): never =>
       ({
         room: { id: '!r', name: 'Plans', directUserId: '@a:x', hasName },
         lastMessage: null,
