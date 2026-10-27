@@ -7157,3 +7157,24 @@ linagora/twake-user-activity, which records them in PostHog with their
 properties. This replaces the ToM endpoint of D26, never built: until now no
 event left the app. Consent stays the app's (D26), checked in the browser
 only, since the side service cannot read account data.
+
+## Dxxx. A direct room's own name wins over the contact name; e2e green again (fix/e2e-green, 2026-10-27; updates D302, #745)
+
+The e2e suite was red on main (56 tests in CI). Most were tests left behind by
+later decisions or using what the e2e runner lacks; a few were app bugs:
+
+- A direct room with its own `m.room.name` keeps it: the name the user gave
+  the contact replaces only a name made of the members (`Room.hasName`,
+  `RoomInfo.hasName`). Direct rooms the app creates carry no name, so the
+  contact name of D302 still shows there.
+- « Add to contacts » of a direct room saves the person's Matrix name, never
+  the room's name; a person shows once in the pickers, whatever the address
+  book holds; a stray room named after the person is left out of the chats in
+  common whatever the case.
+- A mention writes the Matrix name again (D302), dropped by #772.
+- One line of the composer is 48 px again, as the send button: the 40 px
+  buttons and field 4 px from every edge (#745 had made it 56 px).
+- A right click on a phone number keeps its own menu; the greeting card of an
+  upgraded room sits under the link to the older one; the names of who
+  reacted each take their capital (D209); the loading screen's `main` carries
+  no `status` role (axe).
