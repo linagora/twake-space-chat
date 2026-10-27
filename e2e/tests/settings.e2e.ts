@@ -366,7 +366,9 @@ test('the settings blocks stay 610 px wide, rows hover, choices are cards', asyn
   // A wide window: the block keeps the width of the design
   const box = await page.getByTestId('directMessages-all').boundingBox()
   expect(box).not.toBeNull()
-  const card = page.locator('[role="radiogroup"]').first()
+  const card = fixtures.browser
+    .locator('[data-testid="settings-notifications"] [role="radiogroup"]')
+    .first()
   expect((await card.boundingBox())?.width).toBeLessThanOrEqual(610)
 
   // A choice is a row of a card with a check, not a radio button
@@ -375,9 +377,12 @@ test('the settings blocks stay 610 px wide, rows hover, choices are cards', asyn
 
   // The list of the settings: a hover state on its rows
   const row = screen.getByTestId('open-appearance')
-  const before = await row.evaluate(el => getComputedStyle(el).backgroundColor)
+  const background = () =>
+    fixtures.browser.evaluate(() => {
+      const el = document.querySelector('[data-testid="open-appearance"]')
+      return el ? getComputedStyle(el).backgroundColor : ''
+    })
+  const before = await background()
   await row.hover()
-  await expect
-    .poll(() => row.evaluate(el => getComputedStyle(el).backgroundColor))
-    .not.toBe(before)
+  await expect.poll(background).not.toBe(before)
 })

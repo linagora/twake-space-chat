@@ -181,7 +181,9 @@ test('a reply pinned in its thread shows its pin there, and the banner opens the
   await expect(reply).toHaveAttribute('data-highlighted', 'true', {
     timeout: 30_000
   })
-  await expect(reply).toBeInViewport()
+  const shown = await reply.boundingBox()
+  const height = await fixtures.browser.evaluate(() => window.innerHeight)
+  expect(shown !== null && shown.y >= 0 && shown.y < height).toBe(true)
 
   await reply.getByTestId('message-hover').hover()
   await reply.getByTestId('message-more').click()

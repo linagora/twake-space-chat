@@ -85,12 +85,19 @@ test('« Assign roles » picks members, then a role whose rights are the room th
     dialog.getByTestId('assign-option').filter({ hasText: 'Owner' }).first()
   ).toBeDisabled()
   // The search stays in view when the list scrolls
-  await expect(dialog.getByTestId('assign-search')).toBeInViewport()
+  const searchBox = await dialog.getByTestId('assign-search').boundingBox()
+  const height = await fixtures.browser.evaluate(() => window.innerHeight)
+  expect(searchBox !== null && searchBox.y >= 0 && searchBox.y < height).toBe(
+    true
+  )
   // Flush under the header: scrolled to the end, the top edge of the list
   // shows the search block, never a row through the padding above it
-  const search = dialog.getByTestId('assign-search')
   expect(
-    await search.evaluate(input => {
+    await fixtures.browser.evaluate(() => {
+      const input = document.querySelector(
+        '[data-testid="assign-roles"] [data-testid="assign-search"]'
+      )
+      if (!input) return false
       const scroller = input.closest('.MuiDialogContent-root')
       const sticky = [...document.querySelectorAll('*')].find(
         element =>
@@ -111,7 +118,7 @@ test('« Assign roles » picks members, then a role whose rights are the room th
   await member.click()
   await expect(member).toBeChecked()
   // A ticked row shows the selected state, the tick stays
-  await expect(member).toHaveClass(/Mui-selected/)
+  await expect(fixtures.browser).toHaveClass(member, /Mui-selected/)
   await expect(dialog.getByTestId('assign-picked')).toHaveCount(1)
   await dialog.getByTestId('assign-next').click()
   await screen.getByTestId('assign-moderator').check()

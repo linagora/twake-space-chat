@@ -150,6 +150,8 @@ export interface RoomInfo {
   name: string
   /** The other person of a direct room (`m.direct`); absent for any other. */
   directUserId?: string
+  /** The room has an `m.room.name` of its own, which a contact name never replaces. */
+  hasName?: boolean
   /** `mxc://` URI of the avatar. */
   avatarUrl: string | null
   memberCount: number

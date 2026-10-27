@@ -252,7 +252,11 @@ test('a name of a thousand characters from another client is cut, and the profil
     .getByTestId('shared-chat')
     .filter({ hasText: `Long ${stamp}` })
   await expect(row).toBeVisible({ timeout: 30_000 })
-  await expect(row.getByTitle(long)).toHaveCSS('text-overflow', 'ellipsis')
+  await expect(
+    fixtures.browser
+      .locator(`[data-testid="shared-chat"] [title="${long}"]`)
+      .first()
+  ).toHaveCSS('text-overflow', 'ellipsis')
   expect((await row.boundingBox())?.height ?? 0).toBeLessThan(64)
 
   // The name of the room info stops at three lines

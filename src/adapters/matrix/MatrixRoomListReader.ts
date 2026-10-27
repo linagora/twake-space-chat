@@ -160,6 +160,7 @@ export class MatrixRoomListReader implements RoomList {
               ...(isDirectRoom && peerOf(room, directUsers.get(roomId))
                 ? { directUserId: peerOf(room, directUsers.get(roomId)) }
                 : {}),
+              ...(isDirectRoom && snapshot.hasName ? { hasName: true } : {}),
               avatarUrl: room ? readRoomAvatar(room) : null,
               ...(replacedBy ? { replacedBy } : {}),
               ...(isDirectRoom &&

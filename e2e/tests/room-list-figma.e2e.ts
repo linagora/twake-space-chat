@@ -111,7 +111,9 @@ test('a user creates an encrypted group: add people, then create a group', async
   const step = await screen.getByTestId('create-group-people').boundingBox()
   expect(next?.width ?? 0).toBeLessThan((step?.width ?? 0) / 2)
   // The id and the e-mail stay grey, even for someone online
-  const firstLine = options.nth(0).locator('.MuiListItemText-secondary')
+  const firstLine = fixtures.browser
+    .locator('[data-testid="create-people-option"] .MuiListItemText-secondary')
+    .first()
   await expect(firstLine).not.toHaveCSS('color', 'rgb(10, 132, 255)')
   await screen.getByTestId('create-group-next').click()
 

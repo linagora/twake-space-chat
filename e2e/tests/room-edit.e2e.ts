@@ -168,7 +168,9 @@ test('a direct message in the clear is encrypted from the switch of its info, fo
     'protects messages from being read by others'
   )
   // A safe zone inside the card, as the other cards (14 px above and below)
-  const gap = await encrypted.evaluate(el => {
+  const gap = await browser.evaluate(() => {
+    const el = document.querySelector('[data-testid="info-encrypted"]')
+    if (!el) return 0
     const card = el.closest('.MuiBox-root')?.parentElement
     const row = el.closest('label')
     if (!card || !row) return 0

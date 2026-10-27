@@ -28,7 +28,14 @@ test('a .mov with a caption is sent as a video and shown in the player', async f
     .getByTestId('attachment-video')
   await expect(frame).toBeVisible()
   await expect
-    .poll(() => frame.evaluate(video => (video as HTMLVideoElement).videoWidth))
+    .poll(() =>
+      fixtures.browser.evaluate(
+        () =>
+          document.querySelector<HTMLVideoElement>(
+            '[data-testid="attachment-dialog"] video'
+          )?.videoWidth ?? 0
+      )
+    )
     .toBeGreaterThan(0)
   await screen
     .getByTestId('attachment-dialog')

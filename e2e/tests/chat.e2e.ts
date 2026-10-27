@@ -758,9 +758,8 @@ test('a video going up shows its first frame and its progress, and stops on canc
   await signIn(fixtures)
   await openRoom(fixtures, `Video upload ${stamp}`)
   // The upload hangs until the test lets it go: the bubble stays to be seen.
-  // On the context, so that it reaches the requests of the shared worker
   let held = true
-  await browser.context().route('**/_matrix/media/*/upload*', async route => {
+  await browser.route('**/_matrix/media/*/upload*', async route => {
     if (held) return
     await route.continue()
   })

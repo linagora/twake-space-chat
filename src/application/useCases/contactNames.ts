@@ -78,9 +78,11 @@ export const renameEntries = (
   names.size === 0
     ? entries
     : entries.map(entry => {
-        const name = entry.room.directUserId
-          ? names.get(entry.room.directUserId)
-          : undefined
+        // A direct room named by its own m.room.name keeps that name
+        const name =
+          entry.room.directUserId && !entry.room.hasName
+            ? names.get(entry.room.directUserId)
+            : undefined
         const { lastMessage, lastReaction } = entry
         return {
           ...entry,

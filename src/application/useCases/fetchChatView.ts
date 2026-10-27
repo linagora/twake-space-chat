@@ -78,7 +78,8 @@ export function makeFetchChatView(deps: {
     // loaded messages are hidden, what lies above them is too
     const messages = renameSenders(withoutDeleted(deleted, roomId, all), names)
     const hasOlderMessages = hasOlder && messages.length === all.length
-    const peerName = info?.directUserId && names.get(info.directUserId)
+    const peerName =
+      info?.directUserId && !info.hasName && names.get(info.directUserId)
     return info
       ? {
           info: peerName ? { ...info, name: peerName } : info,

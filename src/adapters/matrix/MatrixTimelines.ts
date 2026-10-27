@@ -141,7 +141,8 @@ export class MatrixTimelines implements Timelines {
               (room.getJoinedMemberCount() === 2 &&
               !liveState(room)?.getStateEvents('m.room.name', '')
                 ? directPeerGuess(room, this.#client.getUserId() ?? '')
-                : undefined)
+                : undefined),
+            room
           )
         : null
     )
@@ -309,6 +310,18 @@ export class MatrixTimelines implements Timelines {
   }
 }
 
-function withDirectUser(info: RoomInfo, userId: string | undefined): RoomInfo {
-  return userId ? { ...info, directUserId: userId } : info
+function withDirectUser(
+  info: RoomInfo,
+  userId: string | undefined,
+  room: ClientRoom
+): RoomInfo {
+  if (!userId) return info
+  const name: unknown = liveState(room)
+    ?.getStateEvents('m.room.name', '')
+    ?.getContent().name
+  return {
+    ...info,
+    directUserId: userId,
+    ...(typeof name === 'string' && name !== '' ? { hasName: true } : {})
+  }
 }

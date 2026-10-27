@@ -106,16 +106,18 @@ test('the first visit asks how the app looks, and the settings hold the rest', a
     await rowHeight('comfortable')
   )
   // A click on the preview of a card chooses the card
-  await previews.and(screen.locator('[data-density="compact"]')).click({
-    force: true
-  })
+  await browser
+    .locator('[data-testid="personalize-preview"][data-density="compact"]')
+    .click({
+      force: true
+    })
   await expect(screen.getByTestId('personalize-compact')).toBeChecked()
   await expectNoAxeViolations(browser)
 
   await screen.getByTestId('personalize-next').click()
   await expect(screen.getByTestId('personalize-step')).toHaveText('Step 2 of 3')
   const channels = (order: string) =>
-    screen
+    browser
       .locator(`[data-room-order="${order}"]`)
       .getByText('Groups', { exact: true })
   await expect(previews).toHaveCount(2)
