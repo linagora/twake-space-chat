@@ -6,6 +6,8 @@ import { useEffect, useRef, type ReactElement } from 'react'
 
 import { Box } from '@linagora/twake-mui'
 
+import { visuallyHidden } from '../visuallyHidden'
+
 export interface SplashLoaderProps {
   /** What a screen reader says; the screen shows no text, as Flutter's. */
   label: string
@@ -56,7 +58,6 @@ export function SplashLoader({
   return (
     <Box
       component="main"
-      role="status"
       aria-label={label}
       data-testid={testId}
       sx={{
@@ -68,6 +69,10 @@ export function SplashLoader({
         bgcolor: 'background.paper'
       }}
     >
+      {/* A main landmark takes no other role: the status is its own box */}
+      <Box role="status" aria-label={label} sx={visuallyHidden}>
+        {label}
+      </Box>
       <Box
         ref={box}
         aria-hidden
