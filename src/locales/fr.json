@@ -1097,7 +1097,7 @@
   "profileSettings": {
     "title": "Profil",
     "copyId": "Copier l'identifiant Matrix",
-    "edit": "Modifier le profil",
+    "edit": "Paramètres Twake",
     "delete": "Supprimer le compte",
     "removePicture": "Retirer la photo",
     "readOnly": "Votre nom et votre photo viennent de votre compte Twake.",
