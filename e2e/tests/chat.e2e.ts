@@ -876,13 +876,13 @@ test('a video goes expanded, full screen and back, keeping its position, and fol
   await expect(screen.getByTestId('video-poster')).toBeHidden()
 
   // Folded, the video goes on in the corner of the page (D394); the message
-  // keeps the frame it left on, not an empty box
+  // keeps its own player, paused where it was
   await box.hover()
   await screen.getByTestId('video-compact').click()
   const mini = screen.getByTestId('video-mini')
   await expect(mini).toBeVisible()
   await expect(box).toHaveAttribute('data-size', 'inline')
-  await expect(screen.getByTestId('video-poster')).toBeVisible()
+  await expectKept()
   const corner = await mini.boundingBox()
   expect(corner!.x + corner!.width).toBeGreaterThan(viewport.width - 40)
   await expectNoAxeViolations(browser)

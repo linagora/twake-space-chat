@@ -63,7 +63,8 @@ export function ReactionChips({
       {reactions.map(reaction => (
         <Tooltip
           key={reaction.key}
-          title={reaction.names ? <Names names={reaction.names} /> : ''}
+          // Text, as MUI gives a text title to its child for the screen readers
+          title={reaction.names?.join(', ') ?? ''}
           describeChild
         >
           <Chip
