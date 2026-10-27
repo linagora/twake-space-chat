@@ -333,9 +333,14 @@ export function MessageBubble({
         // A checkbox holds no control: links and buttons are off
         inert={selection ? true : undefined}
         // A right click on the message opens the menu of its « … » under the
-        // pointer (D171, D234); a selected text keeps the menu of the browser
+        // pointer (D171, D234); a selected text keeps the menu of the browser,
+        // a link with a menu of its own (a phone number) keeps that one
         onContextMenu={event => {
-          if (!(event.target instanceof Element) || getSelection()?.toString())
+          if (
+            event.defaultPrevented ||
+            !(event.target instanceof Element) ||
+            getSelection()?.toString()
+          )
             return
           const more = event.currentTarget.querySelector<HTMLElement>(
             '[data-message-toolbar] [aria-haspopup="menu"]'

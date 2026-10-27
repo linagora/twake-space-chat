@@ -146,9 +146,10 @@ test('a direct message with someone outside the contacts offers to add them', as
     'added to your contacts'
   )
 
-  // The trimmed menu (D231) no longer holds contacts: the banner did it
+  // The trimmed menu (D231) no longer holds contacts: the banner did it; a
+  // direct message is deleted from its row only (D317)
   await screen.getByTestId('header-more').click()
-  await expect(screen.getByTestId('menu-delete-chat')).toBeVisible()
+  await expect(screen.getByTestId('menu-view-contact')).toBeVisible()
   await expect(screen.getByTestId('menu-contact')).toHaveCount(0)
 })
 
