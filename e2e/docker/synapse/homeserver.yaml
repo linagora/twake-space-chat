@@ -112,8 +112,13 @@ extra_well_known_client_content:
         recording: true
         subtitles: true
         transcription: true
-    # The side service in front of the assistants: nothing listens here, the
-    # tests that need an assistant answer in its place (tests/sideService.ts)
+    # twake-chat-side-service, for the assistants and the analytics: nothing
+    # listens here, the tests that need it answer in its place
+    # (tests/sideService.ts)
+    side_service:
+      base_url: http://127.0.0.1:3003
+    # The former key, published until every environment has the new one
+    # (D405)
     assistants:
       base_url: http://127.0.0.1:3003
   # The MatrixRTC focus (MSC4143): the token service of ToM, which hands out
