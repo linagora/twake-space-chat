@@ -250,10 +250,14 @@ export function CreateRoomView({
     onSuccess: result => {
       if (!result) return
       if (result.ok) {
-        // The new room replaces this page in the history
-        void navigate(`${prefix}/rooms/${encodeURIComponent(result.roomId)}`, {
-          replace: true
-        })
+        // The new room replaces this page in the history; from `?create=` the
+        // frame keeps its one room (D144), so it goes back to it
+        void navigate(
+          searchParams.has('create')
+            ? location.pathname
+            : `${prefix}/rooms/${encodeURIComponent(result.roomId)}`,
+          { replace: true }
+        )
       } else if (result.error === 'empty_name') {
         setIsNameMissing(true)
         nameInput.current?.focus()
