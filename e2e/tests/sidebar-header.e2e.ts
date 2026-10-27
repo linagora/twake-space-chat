@@ -13,6 +13,10 @@ test('the title and the search keep their place between Contacts and Chat', asyn
   const { screen } = fixtures
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  // The notice of the device being unlocked, above the list, goes first
+  await expect(screen.getByTestId('unlocking')).toHaveCount(0, {
+    timeout: 60_000
+  })
 
   const title = screen.getByTestId('sidebar-title')
   const search = screen.getByTestId('sidebar-search')
