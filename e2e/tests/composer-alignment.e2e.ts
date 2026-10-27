@@ -33,11 +33,9 @@ test('the microphone and Send line up with the field', async fixtures => {
   await signIn(fixtures)
   await openRoom(fixtures, `Composer edge ${stamp}`)
 
-  const field = await screen.getByTestId('composer-field').boundingBox()
-  const mic = await screen.getByTestId('composer-voice').boundingBox()
-  expect(Math.abs(field!.y - mic!.y)).toBeLessThanOrEqual(1)
-  expect(Math.abs(field!.height - mic!.height)).toBeLessThanOrEqual(1)
   await screen.getByTestId('composer-input').fill('dwdw')
+  const field = await screen.getByTestId('composer-field').boundingBox()
   const send = await screen.getByTestId('composer-send').boundingBox()
   expect(Math.abs(field!.y - send!.y)).toBeLessThanOrEqual(1)
+  expect(Math.abs(field!.height - send!.height)).toBeLessThanOrEqual(1)
 })

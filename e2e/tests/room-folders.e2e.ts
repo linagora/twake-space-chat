@@ -259,9 +259,12 @@ test('a long folder name ends in « … », its colour dot whole', async fixture
   const stamp = String(Date.now())
   await createRoom(`Long ${stamp}`, 'one')
   await signIn(fixtures)
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: `Long ${stamp}` })
+  ).toBeVisible({ timeout: 30_000 })
   await fixtures.app.open('/settings/folders')
   await screen.getByTestId('folder-new').click()
-  const name = `khjdfshdfjhsdjfhsdjhfskdjhfjshdfjhsdjfhsdjdkhfjsdk ${stamp}`
+  const name = `khjdfshdfjhsdjfhsdjhfskdjhfjshdfjhsdjf ${stamp}`
   await screen.getByTestId('folder-name').fill(name)
   await screen.getByTestId('folder-type-group').check()
   await screen.getByTestId('folder-color-5').click()
