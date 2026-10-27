@@ -230,9 +230,8 @@ test('after consent, a click and a route change are captured with a test id and 
   })
   await screen.getByTestId('analytics-accept').click()
   await expect(screen.getByTestId('consent-bar')).toHaveCount(0)
-  await screen.getByTestId('room-list-search').click()
-  // The route changes: the view of the list is left
-  await openRoom(fixtures, name)
+  // A button of the sidebar: the route changes, the view of the list is left
+  await screen.getByTestId('nav-activity').click()
 
   await expect
     .poll(
@@ -247,7 +246,7 @@ test('after consent, a click and a route change are captured with a test id and 
   const click = events.find(
     event =>
       event.name === 'ui_clicked' &&
-      (event.properties as { target?: string }).target === 'room-list-search'
+      (event.properties as { target?: string }).target === 'nav-activity'
   )
   expect(click).toBeTruthy()
   expect(Object.keys(click?.properties ?? {}).sort()).toEqual([
@@ -261,6 +260,6 @@ test('after consent, a click and a route change are captured with a test id and 
     (left?.properties as { durationMs: number }).durationMs
   ).toBeGreaterThan(0)
   expect(events.map(event => event.name)).toContain('session_started')
-  // Never the name of the room opened
+  // Never the name of a room of the list
   expect(JSON.stringify(batches)).not.toContain(name)
 })

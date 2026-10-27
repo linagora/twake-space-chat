@@ -34,6 +34,18 @@ describe('resolveClickTarget', () => {
     document.body.innerHTML = '<div id="d" role="tab" data-testid="t"></div>'
     expect(resolveClickTarget(document.getElementById('d'))?.role).toBe('tab')
   })
+
+  it('reports a field as a textbox, never its value', () => {
+    document.body.innerHTML =
+      '<input id="i" data-testid="search" value="secret"><input id="c" type="checkbox" data-testid="c">'
+    expect(resolveClickTarget(document.getElementById('i'))).toEqual({
+      target: 'search',
+      role: 'textbox'
+    })
+    expect(resolveClickTarget(document.getElementById('c'))?.role).toBe(
+      'checkbox'
+    )
+  })
 })
 
 describe('inputOf', () => {

@@ -1,9 +1,10 @@
 import { type InputMethod } from '@/application/analytics/events'
 
 const INTERACTIVE =
-  'button, a, summary, input[type=checkbox], input[type=radio], ' +
+  'button, a, summary, input, textarea, [contenteditable=true], ' +
   '[role=button], [role=menuitem], [role=tab], [role=option], ' +
-  '[role=switch], [role=checkbox], [role=radio]'
+  '[role=switch], [role=checkbox], [role=radio], [role=textbox], ' +
+  '[role=searchbox], [role=combobox]'
 
 /** The roles reported: an enum, never an attribute copied from the page. */
 const ROLES = [
@@ -15,7 +16,8 @@ const ROLES = [
   'switch',
   'checkbox',
   'radio',
-  'summary'
+  'summary',
+  'textbox'
 ] as const
 export type ClickRole = (typeof ROLES)[number]
 
@@ -33,8 +35,18 @@ function roleOf(element: Element): ClickRole {
   const tag = element.tagName.toLowerCase()
   if (tag === 'a') return 'link'
   if (tag === 'summary') return 'summary'
-  if (tag === 'input') {
-    return element.getAttribute('type') === 'radio' ? 'radio' : 'checkbox'
+  const type = element.getAttribute('type')
+  if (tag === 'input' && (type === 'radio' || type === 'checkbox')) return type
+  // A field: where the user went to type, never what they typed
+  if (
+    tag === 'input' ||
+    tag === 'textarea' ||
+    element.getAttribute('contenteditable') === 'true' ||
+    ['textbox', 'searchbox', 'combobox'].includes(
+      element.getAttribute('role') ?? ''
+    )
+  ) {
+    return 'textbox'
   }
   return 'button'
 }

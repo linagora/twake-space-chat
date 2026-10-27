@@ -7107,7 +7107,7 @@ The team starts from zero data, so the app captures what helps improve the
 product, once the user consented (D26):
 
 - every click or key activation on a button, link, tab, menu item, option,
-  switch, checkbox, radio or summary: `ui_clicked` with the static
+  switch, checkbox, radio, summary or text field: `ui_clicked` with the static
   `data-testid` of the control (`unknown` without one), its role, the route
   pattern and the input method;
 - every screen left: `page_left` with the visible time on it;
