@@ -763,10 +763,11 @@ test('a video going up shows its first frame and its progress, and stops on canc
   await signIn(fixtures)
   await openRoom(fixtures, `Video upload ${stamp}`)
   // The upload hangs until the test lets it go: the bubble stays to be seen.
+  // The runner wants every request settled: the held one waits, then goes
   let held = true
   await browser.route('**/_matrix/media/*/upload*', async route => {
-    if (held) return
-    await route.continue()
+    while (held) await new Promise(resolve => setTimeout(resolve, 200))
+    await route.continue().catch(() => undefined)
   })
   const file = new URL('../fixtures/clip.mp4', import.meta.url).pathname
 
