@@ -295,6 +295,12 @@ test('without the bans switch of the well-known, the members hold no ban and no 
   await expect(bob.getByTestId('member-remove')).toBeVisible()
   await expect(bob.getByTestId('member-ban')).toHaveCount(0)
   await expect(panel.getByTestId('banned-members')).toHaveCount(0)
+  // ponytail: the hover card of twake-mui 16 has an unnamed close button,
+  // named from 18.3: closed before the check of the page
+  await fixtures.browser.keyboard.press('Escape')
+  await expect(screen.getByRole('button', { name: 'Copy email' })).toHaveCount(
+    0
+  )
 })
 
 test('with the bans switch of the well-known, an owner bans a member after a confirmation and lifts the ban (D252)', async fixtures => {
@@ -327,6 +333,11 @@ test('with the bans switch of the well-known, an owner bans a member after a con
   const bob = panel.getByTestId('member').filter({ hasText: '@bob:localhost' })
   await expect(bob).toBeVisible({ timeout: 30_000 })
   await bob.hover()
+  // The hover card of the person, over the row, closes first
+  await browser.keyboard.press('Escape')
+  await expect(screen.getByRole('button', { name: 'Copy email' })).toHaveCount(
+    0
+  )
   await bob.getByTestId('member-ban').click()
   // No reason asked
   await expect(screen.getByRole('textbox')).toHaveCount(0)
