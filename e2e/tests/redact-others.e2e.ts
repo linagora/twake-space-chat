@@ -29,7 +29,7 @@ test('an admin deletes a message of someone else, then two more in one go', asyn
   await message('Spam').getByTestId('message-more').click()
   await screen.getByTestId('message-delete').click()
   await expect(screen.getByRole('dialog')).toContainText('someone else')
-  await screen.getByTestId('reason').fill('Off topic')
+  // A plain confirmation, no reason asked (decision of 2026-10-20)
   await expectNoAxeViolations(fixtures.browser)
   await screen.getByTestId('confirm').click()
   await expect(message('Spam')).toHaveCount(0, { timeout: 30_000 })

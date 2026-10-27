@@ -60,7 +60,16 @@ test('a keyboard user reads, reacts and writes without the pointer', async fixtu
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
-  // From the top of the page, the first stop is the link past the list
+  // From the top of the page, the first stop is the link past the list. The
+  // new view puts the focus on its title (PaneHeader focusKey): the walk
+  // starts from the top of the page instead
+  await browser.evaluate(() => {
+    const top = document.createElement('a')
+    top.href = '#'
+    document.body.prepend(top)
+    top.focus()
+    top.remove()
+  })
   await tabTo(
     'the skip link',
     browser,

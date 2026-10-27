@@ -544,7 +544,7 @@ test('a search of a conversation shows the messages found one by one, from a bar
   await expect(screen.getByTestId('search-match-bar')).toHaveCount(0)
 })
 
-test('a new channel greets with the mascot, and a press on it puts the caret in the message field', async fixtures => {
+test('a new channel greets with the mascot and what the group offers', async fixtures => {
   const { screen } = fixtures
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
@@ -562,8 +562,8 @@ test('a new channel greets with the mascot, and a press on it puts the caret in 
   await expect(empty).toContainText('Persistent chat history')
   await expect(empty).toContainText('Admins with different rights')
   await expect(empty).not.toContainText('End-to-end encrypted messages')
-  await empty.click()
-  await expect(screen.getByTestId('composer-input')).toBeFocused()
+  // The card is no longer a button (D397): the field stays where it is
+  await expect(screen.getByTestId('composer-input')).toBeVisible()
 })
 
 test('the avatar and the « … » stand at the foot of the bubble, the menu above', async fixtures => {
