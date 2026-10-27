@@ -161,6 +161,7 @@
     "typingTwo": "%{first} y %{second} están escribiendo…",
     "typingMany": "Varias personas están escribiendo…",
     "mentionSuggestions": "Personas para mencionar",
+    "mentionEveryone": "Notificar a todos en la conversación",
     "roomSuggestions": "Salas para enlazar",
     "openInOpenStreetMap": "Abrir en OpenStreetMap",
     "roomReplaced": "Esta sala ha sido reemplazada.",

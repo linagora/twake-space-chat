@@ -161,6 +161,7 @@
     "typingTwo": "%{first} and %{second} are typing…",
     "typingMany": "Several people are typing…",
     "mentionSuggestions": "People to mention",
+    "mentionEveryone": "Notify everyone in the conversation",
     "roomSuggestions": "Rooms to link",
     "openInOpenStreetMap": "Open in OpenStreetMap",
     "roomReplaced": "This room has been replaced.",

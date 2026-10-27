@@ -127,3 +127,24 @@ export function roomMentionText(room: LinkableRoom): string {
 export function isRoomMention(mention: Mention): boolean {
   return mention.userId.startsWith('#') || mention.userId.startsWith('!')
 }
+
+/** The mention of everyone in the room (`m.mentions.room`, spec v1.7). */
+export const EVERYONE_MENTION: Mention = { userId: '@room', name: '@room' }
+
+/** The mention notifies everyone in the room rather than one person. */
+export function isEveryoneMention(mention: Mention): boolean {
+  return mention.userId === EVERYONE_MENTION.userId
+}
+
+/**
+ * « @room » is offered once the user types a word of it, or « all » or
+ * « everyone », the names other apps give it; never for a bare « @ », where
+ * Enter would notify everyone by mistake.
+ */
+export function offersEveryone(query: string): boolean {
+  const wanted = normalizeForSearch(query)
+  return (
+    wanted !== '' &&
+    ['room', 'all', 'everyone'].some(word => word.startsWith(wanted))
+  )
+}

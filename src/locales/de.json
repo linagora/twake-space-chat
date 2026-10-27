@@ -161,6 +161,7 @@
     "typingTwo": "%{first} und %{second} schreiben…",
     "typingMany": "Mehrere Personen schreiben…",
     "mentionSuggestions": "Personen zum Erwähnen",
+    "mentionEveryone": "Alle in der Unterhaltung benachrichtigen",
     "roomSuggestions": "Räume zum Verlinken",
     "openInOpenStreetMap": "In OpenStreetMap öffnen",
     "roomReplaced": "Dieser Raum wurde ersetzt.",

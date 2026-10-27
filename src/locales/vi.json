@@ -161,6 +161,7 @@
     "typingTwo": "%{first} và %{second} đang nhập…",
     "typingMany": "Nhiều người đang nhập…",
     "mentionSuggestions": "Người để nhắc đến",
+    "mentionEveryone": "Thông báo cho mọi người trong cuộc trò chuyện",
     "roomSuggestions": "Phòng để liên kết",
     "openInOpenStreetMap": "Mở trong OpenStreetMap",
     "roomReplaced": "Phòng này đã được thay thế.",

@@ -161,6 +161,7 @@
     "typingTwo": "%{first} и %{second} печатают…",
     "typingMany": "Несколько человек печатают…",
     "mentionSuggestions": "Кого упомянуть",
+    "mentionEveryone": "Уведомить всех в беседе",
     "roomSuggestions": "Комнаты для ссылки",
     "openInOpenStreetMap": "Открыть в OpenStreetMap",
     "roomReplaced": "Эта комната была заменена.",
