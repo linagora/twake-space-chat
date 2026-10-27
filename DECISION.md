@@ -7200,7 +7200,7 @@ key is.
   every one of them publishes `side_service`. Then the former key is
   retired: Chat stops reading it and the well-knowns stop publishing it.
 
-## Dxxx. A direct room's own name wins over the contact name; e2e green again (fix/e2e-green, 2026-10-27; updates D302, #745)
+## D406. A direct room's own name wins over the contact name; e2e green again (fix/e2e-green, 2026-10-27; updates D302, #745)
 
 The e2e suite was red on main (56 tests in CI). Most were tests left behind by
 later decisions or using what the e2e runner lacks; a few were app bugs:
@@ -7219,4 +7219,7 @@ later decisions or using what the e2e runner lacks; a few were app bugs:
 - A right click on a phone number keeps its own menu; the greeting card of an
   upgraded room sits under the link to the older one; the names of who
   reacted each take their capital (D209); the loading screen's `main` carries
-  no `status` role (axe).
+  no `status` role (axe); a thread window closed reads the address as it is
+  now, so the pinned banner opens the same thread again.
+- The e2e runner has no `toHaveCSS`, `toBeInViewport`, `getByTitle`,
+  `locator.evaluate` nor `browser.context()`: the tests use what it has.
