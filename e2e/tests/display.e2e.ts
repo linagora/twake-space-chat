@@ -108,9 +108,7 @@ test('the first visit asks how the app looks, and the settings hold the rest', a
   // A click on the preview of a card chooses the card
   await browser
     .locator('[data-testid="personalize-preview"][data-density="compact"]')
-    .click({
-      force: true
-    })
+    .click()
   await expect(screen.getByTestId('personalize-compact')).toBeChecked()
   await expectNoAxeViolations(browser)
 
