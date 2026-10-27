@@ -222,7 +222,7 @@ test('every creation flow has « Cancel » right before « Create », same size,
   const { screen } = fixtures
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
-  for (const kind of ['feed', 'space', 'broadcast']) {
+  for (const kind of ['feed', 'space', 'page']) {
     await screen.getByTestId('create-room').click()
     await screen.getByTestId(`create-${kind}`).click()
     await expect(screen.getByTestId('create-submit')).toBeVisible()
