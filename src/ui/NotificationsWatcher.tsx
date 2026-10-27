@@ -6,7 +6,7 @@ import { computeTotalUnread, isUnread } from '@/domain/readState'
 
 import { useAccountsUnread } from './accounts'
 import { useChatApp } from './chatAppContext'
-import { roomListQuery } from './queries'
+import { chatViewQuery, roomListQuery } from './queries'
 import { routeTitle } from './routeTitle'
 import { useI18n } from './useI18n'
 
@@ -70,6 +70,12 @@ export function NotificationsWatcher({
   const pathname = useRef(location.pathname)
   pathname.current = location.pathname
   const { data: rooms } = useQuery(roomListQuery(app, accountKey))
+  const openRoomId = /^\/rooms\/([^/]+)/.exec(location.pathname)?.[1]
+  // A chat deleted by the user is out of the list, not out of the tab title
+  const { data: openView } = useQuery({
+    ...chatViewQuery(app, accountKey, decodeURIComponent(openRoomId ?? '')),
+    enabled: openRoomId !== undefined
+  })
 
   useEffect(
     () =>
@@ -138,12 +144,11 @@ export function NotificationsWatcher({
     hasUnread ||= waiting.hasUnread
   }
   // The title names the view (RGAA 8.6), after the count of unread messages
-  const openRoomId = /^\/rooms\/([^/]+)/.exec(location.pathname)?.[1]
   const view =
     routeTitle(location.pathname, t) ??
     (openRoomId
-      ? rooms?.find(entry => entry.room.id === decodeURIComponent(openRoomId))
-          ?.room.name
+      ? (rooms?.find(entry => entry.room.id === decodeURIComponent(openRoomId))
+          ?.room.name ?? openView?.info.name)
       : undefined)
   useEffect(() => {
     if (isBackground) return

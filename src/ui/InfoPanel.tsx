@@ -158,7 +158,9 @@ export function InfoPanel({
     permissionsQuery(app, accountKey, roomId)
   )
   const { data: members = [] } = useQuery(membersQuery(app, accountKey, roomId))
-  const isDirect = listedRoom?.kind === 'direct'
+  const isDirect = listedRoom
+    ? listedRoom.kind === 'direct'
+    : view?.info.directUserId !== undefined
   // Between two people, the other one is the contact of the page
   const contact = isDirect
     ? members.find(member => member.userId !== ownUserId)
@@ -496,9 +498,9 @@ export function InfoPanel({
                     icon={<Icon icon={Key} />}
                     label={t('create.encrypted')}
                     help={t('info.encryptedDirectHelp')}
-                    checked={listedRoom.isEncrypted === true}
+                    checked={listedRoom?.isEncrypted === true}
                     disabled={
-                      listedRoom.isEncrypted === true || encryptRoom.isPending
+                      listedRoom?.isEncrypted === true || encryptRoom.isPending
                     }
                     data-testid="info-encrypted"
                     onChange={() => {
