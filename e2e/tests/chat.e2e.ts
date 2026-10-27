@@ -759,6 +759,11 @@ test('a video going up shows its first frame and its progress, and stops on canc
   const { screen, browser } = fixtures
   const stamp = String(Date.now())
   await createRoom(`Video upload ${stamp}`, 'Show me the clip')
+  // The page runs the client, as without a shared worker: the route of the
+  // page then holds its upload (the runner routes the page only)
+  await browser.addInitScript(() => {
+    Reflect.deleteProperty(window, 'SharedWorker')
+  })
   await signIn(fixtures)
   await openRoom(fixtures, `Video upload ${stamp}`)
   // The upload hangs until the test lets it go: the bubble stays to be seen.
