@@ -119,6 +119,8 @@ export interface RoomPermissions {
   /** Add rooms to it, when it is a space. */
   canAddChildren: boolean
   ownPowerLevel: number
+  /** Notify everyone with « @room » (`notifications.room`, 50 by default). */
+  canMentionEveryone: boolean
   /**
    * The Matrix space of a Twake Space space, or its General room: its
    * members follow those of Twake Space, never added or removed here.
@@ -338,6 +340,7 @@ export const NO_PERMISSIONS: RoomPermissions = {
   canEncrypt: false,
   canAddChildren: false,
   ownPowerLevel: 0,
+  canMentionEveryone: false,
   isManagedBySpace: false,
   canTransferOwnership: false,
   canAddOwner: false

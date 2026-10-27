@@ -1,32 +1,55 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { matchMembers, mentionText } from '@/domain/mention'
+import { Icon, Peoples } from '@linagora/twake-icons'
+
+import {
+  EVERYONE_MENTION,
+  matchMembers,
+  offersEveryone
+} from '@/domain/mention'
 import { type ComposerSuggestion } from '@/ds/Composer/Composer'
 
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
-import { membersQuery } from './queries'
+import { membersQuery, permissionsQuery } from './queries'
+import { useI18n } from './useI18n'
 
-/** The people the composer offers after « @ », in the room or its threads. */
+/**
+ * The people the composer offers after « @ », in the room or its threads,
+ * and « @room » to whoever the room lets notify everyone.
+ */
 export function useMemberSuggestions(
   roomId: string
 ): (query: string) => ComposerSuggestion[] {
+  const { t } = useI18n()
   const { app, accountKey, userId } = useChatApp()
   const { data: members = [] } = useQuery(membersQuery(app, accountKey, roomId))
+  const { data: permissions } = useQuery(
+    permissionsQuery(app, accountKey, roomId)
+  )
   // Someone invited is not in the room yet
-  return query =>
-    matchMembers(
+  return query => [
+    ...(permissions?.canMentionEveryone === true && offersEveryone(query)
+      ? [
+          {
+            id: EVERYONE_MENTION.userId,
+            label: EVERYONE_MENTION.name,
+            detail: t('chat.mentionEveryone'),
+            avatar: <Icon icon={Peoples} />
+          }
+        ]
+      : []),
+    ...matchMembers(
       members.filter(member => !member.isInvited),
       query,
       userId
     ).map(member => ({
       id: member.userId,
       label: member.name,
-      // The other members never read the user's private name for them
-      insert: `${mentionText(member)} `,
       detail: member.userId,
       avatar: (
         <PersonAvatar name={member.name} mxcUrl={member.avatarUrl} size={28} />
       )
     }))
+  ]
 }
