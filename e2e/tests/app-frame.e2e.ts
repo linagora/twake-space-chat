@@ -175,13 +175,14 @@ test('with a Twake platform, the bar of the platform frames the chat and logs ou
   await expect(screen.getByTestId('sign-in')).toBeVisible({ timeout: 30_000 })
 })
 
-// The bottom bar under the room list (D182): Contacts, Chat, Activity, Settings
+// The bottom bar under the room list (D182): Contacts, Chat, Settings; Activity
+// is the bell of the chat list (D318)
 test('the bottom bar moves between Contacts, Activity, Settings and Chat', async fixtures => {
   const { screen, browser } = fixtures
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   const bar = screen.getByRole('navigation', { name: 'Sections' })
-  await expect(bar.getByRole('button')).toHaveCount(4)
+  await expect(bar.getByRole('button')).toHaveCount(3)
   // The chips of Library Twake (D221): pills with a line around
   const chip = await browser.evaluate(() => {
     const all = document.querySelector('[data-testid="room-view-all"]')

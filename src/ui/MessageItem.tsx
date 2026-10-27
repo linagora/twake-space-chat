@@ -687,7 +687,7 @@ function MessageItemView({
                 emoji: reaction.key,
                 smart_count: reaction.count
               }),
-              names: reaction.senders.map(sender => sender.name).join(', '),
+              names: reaction.senders.map(sender => sender.name),
               avatars: reaction.senders.map((sender, index) => (
                 <PersonAvatar
                   key={index}

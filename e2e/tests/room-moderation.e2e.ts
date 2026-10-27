@@ -244,7 +244,7 @@ test('an empty room does not invite a read-only member to write', async fixtures
   await expect(
     screen.getByTestId('cannot-post').getByTestId('composer-input')
   ).toHaveAttribute(
-    'placeholder',
+    'aria-placeholder',
     'You can read this conversation but not post in it.'
   )
   const empty = screen.getByTestId('empty-conversation')

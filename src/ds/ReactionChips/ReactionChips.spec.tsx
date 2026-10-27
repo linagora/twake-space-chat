@@ -38,7 +38,7 @@ describe('ReactionChips', () => {
           count: 2,
           isOwn: false,
           label: key,
-          names: `Alice, Bob (${key})`
+          names: ['Alice', `Bob (${key})`]
         }))}
         onToggle={jest.fn()}
         moreLabel="Who reacted"

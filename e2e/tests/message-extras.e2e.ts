@@ -85,7 +85,7 @@ test('a user pins a message, finds it from the banner and the info panel, then u
   await expect(message.getByTestId('message-pin-mark')).toBeVisible()
   await screen.getByTestId('pinned-list').click()
   await expect(screen.getByTestId('pinned-list-item')).toContainText(
-    'Remember this'
+    'remember this'
   )
   await expectNoAxeViolations(browser)
   await browser.keyboard.press('Escape')
@@ -93,7 +93,7 @@ test('a user pins a message, finds it from the banner and the info panel, then u
   await expect(message).toHaveAttribute('data-highlighted', 'true')
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('pinned-messages')).toContainText(
-    'Remember this'
+    'remember this'
   )
   await screen.getByTestId('info-back').click()
 
@@ -409,7 +409,7 @@ test('↑ corrects the last message, its history shows both texts, and « Seen b
   await edited.getByTestId('message-more').click()
   await screen.getByTestId('message-versions-open').click()
   const versions = screen.getByTestId('message-versions')
-  await expect(versions).toContainText('First take')
+  await expect(versions).toContainText('first take')
   await expect(versions).toContainText('Second take')
   await browser.keyboard.press('Escape')
 
@@ -493,7 +493,7 @@ test('in a broadcast room, a member who may not post gets no message field', asy
   )
   // The server would refuse her message (403): she is told so instead
   const input = screen.getByTestId('cannot-post').getByTestId('composer-input')
-  await expect(input).toHaveAttribute('placeholder', /Only moderators/)
+  await expect(input).toHaveAttribute('aria-placeholder', /Only moderators/)
   await expect(input).toBeDisabled()
 })
 
@@ -812,7 +812,7 @@ test('the pinned banner and list show a formatted message as plain text', async 
   await expect(banner).toContainText('alpha beta gamma')
   await screen.getByTestId('pinned-list').click()
   await expect(screen.getByTestId('pinned-list-item')).toContainText(
-    'Alpha beta gamma'
+    'alpha beta gamma'
   )
 })
 

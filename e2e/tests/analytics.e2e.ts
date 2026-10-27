@@ -71,6 +71,20 @@ test('with a Sentry DSN and no analytics endpoint, the bar asks about error repo
       ].join('\n')
     })
   )
+  // No side service either: it would carry the analytics (D404)
+  const wellKnown = (await (
+    await fetch(`${HOMESERVER}/.well-known/matrix/client`)
+  ).json()) as Record<string, Record<string, unknown>>
+  await browser.route(`${HOMESERVER}/.well-known/matrix/client`, route =>
+    route.fulfill({
+      status: 200,
+      headers: { 'access-control-allow-origin': '*' },
+      json: {
+        ...wellKnown,
+        'app.twake.chat': { ...wellKnown['app.twake.chat'], assistants: null }
+      }
+    })
+  )
   await forgetConsent()
 
   await signIn(fixtures)
