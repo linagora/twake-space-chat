@@ -52,6 +52,9 @@ the owner of a room, commands offered to the owner of the bot only.
       one? (D25)
 - [x] Web push: built (D22). Left to check by hand: a real push on a
       closed tab against `push.twake.app`.
+- [ ] Once every environment publishes `app.twake.chat.side_service.base_url`,
+      remove the fallback on `assistants.base_url` from Chat and the former
+      key from the well-knowns (D405).
 
 ## Twake Space team
 
