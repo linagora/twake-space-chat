@@ -177,7 +177,8 @@ test('a direct message in the clear is encrypted from the switch of its info, fo
   })
   expect(gap).toBeGreaterThanOrEqual(14)
   await expectNoAxeViolations(browser)
-  await encrypted.check()
+  // On once the server has it: a click, the state is awaited below
+  await encrypted.click()
   await expect
     .poll(() => readRoomState(roomId, 'm.room.encryption', ''), {
       timeout: 30_000
