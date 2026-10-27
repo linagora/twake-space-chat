@@ -91,6 +91,10 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | Event | When | Properties |
 |---|---|---|
 | `page_viewed` | A screen is shown (wire name of `page()`) | `view`: `/`, `/rooms/:roomId`, `/activity`, `*` |
+| `ui_clicked` | Any click or key activation on a button, link, tab, menu item, option, switch, checkbox, radio or summary (autocapture). Sends the static test id only: never the text, label, value, link or an id | `target`: the `data-testid` or `unknown`, `role`: `button`, `link`, `menuitem`, `tab`, `option`, `switch`, `checkbox`, `radio`, `summary`, `view`, `input` |
+| `page_left` | A screen is left (route change) or the page is hidden: the visible time on it, a hidden tab not counted | `view`, `durationMs` |
+| `session_started` | Once per page load, after consent | — |
+| `session_ended` | The page is hidden: visible time since the last report | `activeMs` |
 | `room_opened` | A conversation is opened | `roomId`, `input` |
 | `more_rooms_requested` | The room list asks for its next rooms | — |
 | `voice_room_toggled` | The row of a voice room is pressed to join or leave its call (D61) | `roomId`, `isJoining`: boolean, `input` |

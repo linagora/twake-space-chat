@@ -26,6 +26,18 @@ export type InputMethod = 'pointer' | 'keyboard' | 'touch' | 'auto'
  * what is shown, not the data.
  */
 export type UiActionEvent =
+  | {
+      name: 'ui_clicked'
+      /** The static `data-testid` of the control, or `unknown`. */
+      target: string
+      role: string
+      /** A route pattern, never a URL with ids. */
+      view: string
+      input: InputMethod
+    }
+  | { name: 'page_left'; view: string; durationMs: number }
+  | { name: 'session_started' }
+  | { name: 'session_ended'; activeMs: number }
   | { name: 'page_link_copied'; roomId: string; input: InputMethod }
   | { name: 'room_link_copied'; roomId: string; input: InputMethod }
   | {

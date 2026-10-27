@@ -7100,3 +7100,20 @@ The « @ » list offers « @room » first to whoever may notify the room
 (`RoomPermissions.canMentionEveryone`), once a word of it, « all » or
 « everyone » is typed; never for a bare « @ », where Enter would notify
 everyone by mistake. The text keeps « @room », never a link.
+
+## D402. Analytics capture every click, page and visible time (decided by Clément, 2026-10-27)
+
+The team starts from zero data, so the app captures what helps improve the
+product, once the user consented (D26):
+
+- every click or key activation on a button, link, tab, menu item, option,
+  switch, checkbox, radio or summary: `ui_clicked` with the static
+  `data-testid` of the control (`unknown` without one), its role, the route
+  pattern and the input method;
+- every screen left: `page_left` with the visible time on it;
+- the session: `session_started` once per page load and `session_ended`
+  with the visible time, sent in the flush made when the page is hidden.
+
+Never captured: the text, label, value or link of a control, any id of a
+room or user (a test id that does not look static is sent as `unknown`),
+what is typed. The transport is unchanged.

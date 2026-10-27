@@ -1,0 +1,94 @@
+import { type InputMethod } from '@/application/analytics/events'
+
+const INTERACTIVE =
+  'button, a, summary, input[type=checkbox], input[type=radio], ' +
+  '[role=button], [role=menuitem], [role=tab], [role=option], ' +
+  '[role=switch], [role=checkbox], [role=radio]'
+
+/** The roles reported: an enum, never an attribute copied from the page. */
+const ROLES = [
+  'button',
+  'link',
+  'menuitem',
+  'tab',
+  'option',
+  'switch',
+  'checkbox',
+  'radio',
+  'summary'
+] as const
+export type ClickRole = (typeof ROLES)[number]
+
+/** A static test id only: an id of a room or user never looks like this. */
+const TEST_ID = /^[a-z][a-z0-9-]{0,63}$/
+
+export interface ClickTarget {
+  target: string
+  role: ClickRole
+}
+
+function roleOf(element: Element): ClickRole {
+  const given = element.getAttribute('role') as ClickRole | null
+  if (given && ROLES.includes(given)) return given
+  const tag = element.tagName.toLowerCase()
+  if (tag === 'a') return 'link'
+  if (tag === 'summary') return 'summary'
+  if (tag === 'input') {
+    return element.getAttribute('type') === 'radio' ? 'radio' : 'checkbox'
+  }
+  return 'button'
+}
+
+/**
+ * What was clicked: the nearest static `data-testid` and the role of the
+ * interactive element, never its text, label, value or link. Null when the
+ * click was not on an interactive element.
+ */
+export function resolveClickTarget(
+  from: EventTarget | null
+): ClickTarget | null {
+  if (!(from instanceof Element)) return null
+  const element = from.closest(INTERACTIVE)
+  if (!element) return null
+  const id = element.closest('[data-testid]')?.getAttribute('data-testid')
+  return {
+    target: id && TEST_ID.test(id) ? id : 'unknown',
+    role: roleOf(element)
+  }
+}
+
+/** A click with no pointer type came from the keyboard (Enter, Space). */
+export function inputOf(event: MouseEvent): InputMethod {
+  const { pointerType } = event as Partial<PointerEvent>
+  if (pointerType === 'touch') return 'touch'
+  return pointerType === '' || event.detail === 0 ? 'keyboard' : 'pointer'
+}
+
+/**
+ * Counts the milliseconds a page is visible: it stops while hidden.
+ * `take` returns the time since the last `take` and starts again.
+ */
+export function createVisibleClock(
+  now: () => number,
+  isVisible: boolean
+): { setVisible: (isVisible: boolean) => void; take: () => number } {
+  let total = 0
+  let since: number | null = isVisible ? now() : null
+  const settle = (): void => {
+    if (since === null) return
+    total += now() - since
+    since = now()
+  }
+  return {
+    setVisible: visible => {
+      settle()
+      since = visible ? now() : null
+    },
+    take: () => {
+      settle()
+      const taken = Math.round(total)
+      total = 0
+      return taken
+    }
+  }
+}

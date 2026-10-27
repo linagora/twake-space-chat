@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, type ReactElement } from 'react'
+import { useEffect, useRef, type ReactElement } from 'react'
 import { matchPath, useLocation } from 'react-router'
 
 import { Button } from '@linagora/twake-mui'
@@ -7,6 +7,11 @@ import { Button } from '@linagora/twake-mui'
 import { type ConsentScope } from '@/application/useCases/analyticsConsent'
 import { ConsentBar } from '@/ds/ConsentBar/ConsentBar'
 
+import {
+  createVisibleClock,
+  inputOf,
+  resolveClickTarget
+} from './analyticsCapture'
 import { useChatApp } from './chatAppContext'
 import { syncStateQuery } from './queries'
 import { useI18n } from './useI18n'
@@ -100,15 +105,82 @@ export function AnalyticsConsentBar(): ReactElement | null {
 /** The screens, as route patterns: an id never leaves the browser. */
 const VIEWS = ['/rooms/:roomId', '/activity', '/']
 
-/** Reports each screen shown (`$pageview`), once consent is given. */
+/**
+ * Reports each screen shown (`$pageview`) and left (`page_left`, with its
+ * visible time), every click on a control (`ui_clicked`, its static test id
+ * only, D402) and the session, once consent is given.
+ */
 export function PageViews(): null {
   const { app } = useChatApp()
   const { pathname } = useLocation()
+  const consent = useAnalyticsConsent()
+  const isGranted = consent?.choice === true
   const view =
     VIEWS.find(pattern => matchPath(pattern, pathname) !== null) ?? '*'
+  const current = useRef(view)
+  const isVisible = document.visibilityState !== 'hidden'
+  const viewClock = useRef(
+    createVisibleClock(() => performance.now(), isVisible)
+  )
+  const sessionClock = useRef(
+    createVisibleClock(() => performance.now(), isVisible)
+  )
+  const isStarted = useRef(false)
   // Another room is another view shown, under the same pattern
   useEffect(() => {
     app.tracking.trackPage(view)
+    const durationMs = viewClock.current.take()
+    if (durationMs > 0) {
+      app.tracking.trackUiAction({
+        name: 'page_left',
+        view: current.current,
+        durationMs
+      })
+    }
+    current.current = view
   }, [app, view, pathname])
+  useEffect(() => {
+    if (!isGranted || isStarted.current) return
+    isStarted.current = true
+    app.tracking.trackUiAction({ name: 'session_started' })
+  }, [app, isGranted])
+  useEffect(() => {
+    const onClick = (event: MouseEvent): void => {
+      const hit = resolveClickTarget(event.target)
+      if (!hit) return
+      app.tracking.trackUiAction({
+        name: 'ui_clicked',
+        ...hit,
+        view: current.current,
+        input: inputOf(event)
+      })
+    }
+    // Capture phase, so that it runs before the flush of HttpAnalytics made on
+    // the same event: what is reported on hide leaves with it
+    const onVisibility = (): void => {
+      const visible = document.visibilityState !== 'hidden'
+      viewClock.current.setVisible(visible)
+      sessionClock.current.setVisible(visible)
+      if (visible) return
+      const durationMs = viewClock.current.take()
+      if (durationMs > 0) {
+        app.tracking.trackUiAction({
+          name: 'page_left',
+          view: current.current,
+          durationMs
+        })
+      }
+      app.tracking.trackUiAction({
+        name: 'session_ended',
+        activeMs: sessionClock.current.take()
+      })
+    }
+    document.addEventListener('click', onClick, true)
+    document.addEventListener('visibilitychange', onVisibility, true)
+    return () => {
+      document.removeEventListener('click', onClick, true)
+      document.removeEventListener('visibilitychange', onVisibility, true)
+    }
+  }, [app])
   return null
 }
