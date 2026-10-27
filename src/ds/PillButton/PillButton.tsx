@@ -9,6 +9,9 @@ import { Button, type ButtonProps } from '@linagora/twake-mui'
 
 import { Stack } from '../Stack/Stack'
 
+// On a narrow phone two buttons of 160 px would not fit: they share the row
+const PAIR = { minWidth: { xs: 0, sm: 160 }, flex: { xs: 1, sm: 'none' } }
+
 export function PillButton({
   cancel,
   ...props
@@ -17,10 +20,12 @@ export function PillButton({
 }): ReactElement {
   return (
     <Stack padding={2} direction="row" gap={1} justify="end">
-      {cancel ? (
-        <Button variant="outlined" {...cancel} sx={{ minWidth: 160 }} />
-      ) : null}
-      <Button variant="contained" {...props} sx={{ minWidth: 160 }} />
+      {cancel ? <Button variant="outlined" {...cancel} sx={PAIR} /> : null}
+      <Button
+        variant="contained"
+        {...props}
+        sx={cancel ? PAIR : { minWidth: 160 }}
+      />
     </Stack>
   )
 }

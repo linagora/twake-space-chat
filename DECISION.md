@@ -7158,7 +7158,7 @@ properties. This replaces the ToM endpoint of D26, never built: until now no
 event left the app. Consent stays the app's (D26), checked in the browser
 only, since the side service cannot read account data.
 
-## D405. Every creation flow ends with « Cancel » and « Create », compact, at the bottom right; the folder keeps its chats in its column (asked by Clément, 2026-10-27; updates D187, D361)
+## Dxxx. Every creation flow ends with « Cancel » and « Create », compact, at the bottom right; the folder keeps its chats in its column (asked by Clément, 2026-10-27; updates D187, D361)
 
 Design feedback:
 

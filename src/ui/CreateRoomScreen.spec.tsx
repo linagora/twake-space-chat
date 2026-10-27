@@ -59,7 +59,7 @@ describe('CreateRoomView', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
-  it('has a « Cancel » button before « Create » (D405)', () => {
+  it('has a « Cancel » button before « Create » (Dxxx)', () => {
     renderWithTheme(
       <I18nProvider lang="en">
         <QueryClientProvider client={new QueryClient()}>

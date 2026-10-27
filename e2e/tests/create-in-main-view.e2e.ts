@@ -218,7 +218,7 @@ test('people you already talk to are offered before any search, and the cross of
   ).toHaveCount(1, { timeout: 30_000 })
 })
 
-test('every creation flow has « Cancel » right before « Create », same size, which leaves the flow (D405)', async fixtures => {
+test('every creation flow has « Cancel » right before « Create », same size, which leaves the flow (Dxxx)', async fixtures => {
   const { screen } = fixtures
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
