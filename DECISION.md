@@ -7584,3 +7584,12 @@ member offers it once a word of it is typed. A word of it, « all » or
 - In the Compact density a room row keeps the vertical padding of the
   comfortable one (4 px above and below, was 2 px); its avatar and height
   stay compact.
+
+## Dxxx. Tighter gaps under the folder chips, in Accounts and under the devices (asked by Clément, 2026-10-28)
+
+- **Under the folder chips** the first list of rooms has no top padding: the
+  gap under the chips is their own padding, as above them.
+- **Accounts.** A `Stack` drawn as a list keeps no indent of the browser even
+  without `padding`: the pictures of the accounts line up with the title.
+- **Devices.** « Sign out all other devices » sits right under the last
+  device, closer to it than to the public key below.
