@@ -211,7 +211,7 @@ describe('callControls with Meet behind the call (D30)', () => {
     })
   })
 
-  it('offers only the hand in an encrypted call: Meet cannot read its media (Dxxx)', async () => {
+  it('offers only the hand in an encrypted call: Meet cannot read its media (D430)', async () => {
     const { calls, controls } = setup('all')
     calls.encryptedRooms.add('!dm')
     await controls.join('!dm', CHOICE, true, 'pointer')
@@ -234,7 +234,7 @@ describe('callControls with Meet behind the call (D30)', () => {
     expect(controls.meet()?.canTranscribe).toBe(true)
   })
 
-  it('writes the encryption of the room in the membership, not a choice (Dxxx)', async () => {
+  it('writes the encryption of the room in the membership, not a choice (D430)', async () => {
     const { calls, controls } = setup()
     calls.encryptedRooms.add('!dm')
     await controls.join('!dm', CHOICE, true, 'pointer')

@@ -141,7 +141,7 @@ export function CallButton({
 
 /**
  * Before a call: one button, « Start a call » or « Join the call ». The room
- * decides the encryption of the call (Dxxx). The microphone is asked for once
+ * decides the encryption of the call (D430). The microphone is asked for once
  * the call shows, not here.
  */
 function PreCallDialog({

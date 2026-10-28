@@ -1,4 +1,4 @@
-// A call from an app Twake Chat does not support (Dxxx): the old `m.call.invite`
+// A call from an app Twake Chat does not support (D430): the old `m.call.invite`
 // of Element Web is a line in the timeline, with nothing to answer.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'

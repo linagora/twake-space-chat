@@ -16,7 +16,7 @@ import { type Translate } from '../useI18n'
 
 /**
  * How a call is joined: without microphone nor camera, asked for once the
- * call shows (CallView). The room decides the encryption (Dxxx).
+ * call shows (CallView). The room decides the encryption (D430).
  */
 export function joinChoice(): CallChoice {
   return {

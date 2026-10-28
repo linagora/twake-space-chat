@@ -129,7 +129,7 @@ point) are in `DECISION.md`: read it first.
   The token service is ToM, with Meet behind it (D30): `adapters/meet/`
   asks Meet what it does in a call beyond the media (recording, captions,
   transcription, raised hands), with the LiveKit token of the call. A call
-  is encrypted when its room is, never otherwise (Dxxx, reverses D-c); an
+  is encrypted when its room is, never otherwise (D430, reverses D-c); an
   encrypted call keeps only the raised hand of Meet.
   A voice room (D61) is typed in its `m.room.create` (`app.twake.chat.voice_room`,
   `Room.isVoice`): its row joins and leaves the call and shows who is in it;

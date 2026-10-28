@@ -209,7 +209,7 @@ export function makeCallControls(deps: {
     if (!focusUrl) return { ok: false, error: 'no_focus' }
     const server = await calls.fetchCallServer(roomId, focusUrl)
     if (!server.ok) return { ok: false, error: server.error }
-    // The room decides (Dxxx)
+    // The room decides (D430)
     const encrypted = await calls.fetchCallEncryption(roomId)
     // The keys first: the media is encrypted from its first frame
     stopKeys?.()

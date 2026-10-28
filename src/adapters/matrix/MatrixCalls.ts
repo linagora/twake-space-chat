@@ -298,7 +298,7 @@ export class MatrixCalls implements Calls {
   fetchCallEncryption(roomId: string): Promise<boolean> {
     const room = this.#client.getRoom(roomId)
     if (!room) return Promise.resolve(false)
-    // The room decides, as Element Call does (Dxxx). Only a call already
+    // The room decides, as Element Call does (D430). Only a call already
     // going on under the old rule keeps the flag its starter wrote
     return Promise.resolve(
       chooseCallEncryption(liveMemberEvents(room, Date.now())) ??

@@ -7543,7 +7543,7 @@ only by downloading the whole file: Chat sent no thumbnail.
   clears it on Synapse (checked on the stack), and the user is active where
   the page is visible, whatever another client said.
 
-## Dxxx. A call is encrypted when its room is (decided by Clément, 2026-10-28; reverses D30 D-c; follows D418)
+## D430. A call is encrypted when its room is (decided by Clément, 2026-10-28; reverses D30 D-c; follows D418)
 
 Element Call follows the room, so a call whose encryption was chosen apart
 from the room could not be decoded by the clients that join it. The rule is

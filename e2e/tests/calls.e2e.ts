@@ -488,7 +488,7 @@ describe('calls', { serial: true }, () => {
           .poll(() => soundFlows(browser), { timeout: 30_000 })
           .toBe(true)
 
-        // The media is end-to-end encrypted: Meet cannot read it (Dxxx), it
+        // The media is end-to-end encrypted: Meet cannot read it (D430), it
         // only marks the raised hands
         await expect(screen.getByTestId('call-stage')).toHaveAttribute(
           'data-encrypted',
