@@ -1,3 +1,9 @@
+import {
+  WELL_KNOWN_CHAT,
+  WELL_KNOWN_FEDERATED_IDENTITY,
+  WELL_KNOWN_RTC_FOCI,
+  WELL_KNOWN_TOM
+} from '@/domain/extensions'
 import { isRecord } from '@/domain/json'
 import { parseMatrixUserId } from '@/domain/roomManagement'
 import { isServiceUrl } from '@/domain/serviceUrl'
@@ -77,8 +83,8 @@ function readLiveKitUrl(value: unknown): string | null {
 export function parseTwakeServices(wellKnown: unknown): TwakeServices {
   const doc = isRecord(wellKnown) ? wellKnown : {}
   // `t.server` is not namespaced (`m.` is reserved): read after the new key
-  const tomServer = doc['app.twake.tom'] ?? doc['t.server']
-  const app = isRecord(doc['app.twake.chat']) ? doc['app.twake.chat'] : {}
+  const tomServer = doc[WELL_KNOWN_TOM] ?? doc['t.server']
+  const app = isRecord(doc[WELL_KNOWN_CHAT]) ? doc[WELL_KNOWN_CHAT] : {}
   const serverName: unknown = isRecord(tomServer)
     ? tomServer.server_name
     : undefined
@@ -88,10 +94,9 @@ export function parseTwakeServices(wellKnown: unknown): TwakeServices {
     tomServerName: typeof serverName === 'string' ? serverName : null,
     identityServerUrl: readBaseUrl(doc['m.identity_server']),
     federatedIdentityServiceUrls: readFederatedUrls(
-      doc['app.twake.federated_identity_services'] ??
-        doc['m.federated_identity_services']
+      doc[WELL_KNOWN_FEDERATED_IDENTITY] ?? doc['m.federated_identity_services']
     ),
-    liveKitUrl: readLiveKitUrl(doc['org.matrix.msc4143.rtc_foci']),
+    liveKitUrl: readLiveKitUrl(doc[WELL_KNOWN_RTC_FOCI]),
     meet: readMeet(app.meet),
     // The former key until every environment publishes the new one (D405)
     sideServiceUrl:

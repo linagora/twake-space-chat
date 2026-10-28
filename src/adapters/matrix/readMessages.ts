@@ -13,6 +13,11 @@ import {
 import { DecryptionFailureCode } from 'matrix-js-sdk/lib/crypto-api'
 
 import { type UndecryptableReason } from '@/domain/encryption'
+import {
+  BOT_COMMAND_KEY,
+  LOCATION_KEY,
+  TWAKE_KEY_PREFIX
+} from '@/domain/extensions'
 import { isRecord } from '@/domain/json'
 import { parseGeoUri, type Location } from '@/domain/location'
 import { type Message, type Reaction, type RoomInfo } from '@/domain/message'
@@ -96,11 +101,11 @@ export function toForwardedContent(
     'm.relates_to': _relation,
     'm.new_content': _replacement,
     'm.mentions': _mentions,
-    'org.matrix.msc4332.command': _command,
+    [BOT_COMMAND_KEY]: _command,
     ...kept
   } = content
   const rest = Object.fromEntries(
-    Object.entries(kept).filter(([key]) => !key.startsWith('app.twake.'))
+    Object.entries(kept).filter(([key]) => !key.startsWith(TWAKE_KEY_PREFIX))
   )
   const forwarded: Record<string, unknown> = { ...rest, 'm.mentions': {} }
   if (typeof rest.body === 'string' && _relation !== undefined) {
@@ -285,7 +290,7 @@ function readNotice(
 function readLocation(event: MatrixEvent): Location | null {
   const content = event.getContent()
   if (content.msgtype !== 'm.location') return null
-  const unstable: unknown = content['org.matrix.msc3488.location']
+  const unstable: unknown = content[LOCATION_KEY]
   return parseGeoUri(
     content.geo_uri ?? (isRecord(unstable) ? unstable.uri : undefined)
   )

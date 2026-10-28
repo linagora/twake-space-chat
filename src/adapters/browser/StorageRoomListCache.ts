@@ -1,11 +1,15 @@
 import { type RoomListCache } from '@/application/ports/RoomListCache'
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
+import { ROOM_LIST_CACHE_VERSION, STORAGE_KEYS } from '@/domain/extensions'
+import { isRecord } from '@/domain/json'
 
-const PREFIX = 'twake-chat.rooms:'
+const PREFIX = STORAGE_KEYS.rooms
 
 /**
  * The room list in the storage of the browser, one entry per account. Room
  * names only, never messages: what a reload shows before the first sync.
+ * Stored as `{ v, rooms }`: a list of another version, or the bare array of
+ * before the version, is ignored, so a field may change meaning.
  */
 export class StorageRoomListCache implements RoomListCache {
   readonly #storage: Storage
@@ -20,7 +24,10 @@ export class StorageRoomListCache implements RoomListCache {
     try {
       const raw = this.#storage.getItem(this.#key)
       const parsed: unknown = raw === null ? null : JSON.parse(raw)
-      return Array.isArray(parsed) ? (parsed as RoomListEntry[]) : null
+      if (!isRecord(parsed) || parsed.v !== ROOM_LIST_CACHE_VERSION) return null
+      return Array.isArray(parsed.rooms)
+        ? (parsed.rooms as RoomListEntry[])
+        : null
     } catch {
       return null
     }
@@ -28,7 +35,10 @@ export class StorageRoomListCache implements RoomListCache {
 
   write(entries: readonly RoomListEntry[]): void {
     try {
-      this.#storage.setItem(this.#key, JSON.stringify(entries))
+      this.#storage.setItem(
+        this.#key,
+        JSON.stringify({ v: ROOM_LIST_CACHE_VERSION, rooms: entries })
+      )
     } catch {
       // A full or blocked storage only loses the head start of the next reload
     }

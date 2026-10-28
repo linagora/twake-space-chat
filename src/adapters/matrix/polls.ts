@@ -1,5 +1,13 @@
 import { RelationType, type MatrixEvent, type Room } from 'matrix-js-sdk'
 
+import {
+  POLL_DISCLOSED,
+  POLL_END,
+  POLL_RESPONSE,
+  POLL_START,
+  POLL_TEXT,
+  POLL_UNDISCLOSED
+} from '@/domain/extensions'
 import { isRecord } from '@/domain/json'
 import { tallyPoll, type Poll, type PollAnswer } from '@/domain/poll'
 
@@ -8,10 +16,8 @@ import { liveState } from './liveState'
 // MSC3381 (DECISION.md D54): read under both names, sent under the unstable
 // ones, which Element reads. Raw content, not the extensible events of the
 // SDK: what other clients send varies, and the reading stays here.
-export const POLL_START = 'org.matrix.msc3381.poll.start'
-export const POLL_RESPONSE = 'org.matrix.msc3381.poll.response'
-export const POLL_END = 'org.matrix.msc3381.poll.end'
-const TEXT = 'org.matrix.msc1767.text'
+export { POLL_END, POLL_RESPONSE, POLL_START }
+const TEXT = POLL_TEXT
 export const START_TYPES = [POLL_START, 'm.poll.start']
 export const RESPONSE_TYPES = [POLL_RESPONSE, 'm.poll.response']
 const END_TYPES = [POLL_END, 'm.poll.end']
@@ -63,8 +69,7 @@ export function readPollStart(
     maxSelections:
       typeof start.max_selections === 'number' ? start.max_selections : 1,
     // Hidden only when the sender says so; an unknown kind shows the results
-    isDisclosed:
-      kind !== 'org.matrix.msc3381.poll.undisclosed' && kind !== 'm.undisclosed'
+    isDisclosed: kind !== POLL_UNDISCLOSED && kind !== 'm.undisclosed'
   }
 }
 
@@ -153,7 +158,7 @@ export function buildPollStart(
   return {
     [POLL_START]: {
       question: { [TEXT]: question, body: question, msgtype: 'm.text' },
-      kind: 'org.matrix.msc3381.poll.disclosed',
+      kind: POLL_DISCLOSED,
       max_selections: maxSelections,
       answers: answers.map(text => ({ id: makeId(), [TEXT]: text }))
     },

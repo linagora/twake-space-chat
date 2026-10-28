@@ -76,20 +76,14 @@ export interface Room {
   parentSpaceIds: readonly string[]
 }
 
-/** The `type` of the `m.room.create` of a voice room (D61). */
-export const VOICE_ROOM_TYPE = 'app.twake.chat.voice_room'
-
-/** The `type` of the `m.room.create` of a Broadcast (D90). */
-export const PAGE_ROOM_TYPE = 'app.twake.chat.page'
-
-/** The state event of a room that turns its GIFs off (D146). */
-export const GIFS_STATE_TYPE = 'app.twake.chat.gifs'
-
-/** The state event of an encrypted room that turns its Scribe on (D215). */
-export const SCRIBE_STATE_TYPE = 'app.twake.chat.scribe'
-
-/** The state event of a room that turns its public web page on (D178). */
-export const PUBLIC_PAGE_STATE_TYPE = 'app.twake.chat.public_page'
+// The custom types are declared in the registry; the room module keeps its names
+export {
+  GIFS_STATE_TYPE,
+  PAGE_ROOM_TYPE,
+  PUBLIC_PAGE_STATE_TYPE,
+  SCRIBE_STATE_TYPE,
+  VOICE_ROOM_TYPE
+} from './extensions'
 
 /**
  * Its owner turned its GIFs off (D146). Never a direct conversation: it has
