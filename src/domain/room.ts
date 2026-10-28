@@ -18,6 +18,11 @@ export interface Room {
   /** The other person of a direct room (`m.direct`); absent for any other. */
   directUserId?: string
   /**
+   * The room has an `m.room.name` of its own: the name of a contact does not
+   * replace it. Set on direct rooms only.
+   */
+  hasName?: boolean
+  /**
    * A voice room (DECISION.md D61): its call is always open, joined and left
    * from its row of the list. Absent from a list kept by an older session.
    */
@@ -189,7 +194,10 @@ export function chatsInCommon<
       if (!person) return false
       return !(
         members.length === 2 &&
-        (entry.lastMessage === null || entry.room.name === person.name)
+        (entry.lastMessage === null ||
+          // Shown with a capital either way (D209), named by a contact or not
+          entry.room.name.toLocaleLowerCase() ===
+            person.name.toLocaleLowerCase())
       )
     })
     .sort((a, b) => b.lastActivityAt - a.lastActivityAt)

@@ -126,4 +126,16 @@ describe('renameSenders and renameEntries', () => {
     expect(entry?.room.name).toBe('Team')
     expect(entry?.lastMessage?.senderName).toBe('Ann')
   })
+
+  it('names a direct room after the contact, unless it has a name of its own', () => {
+    const entry = (hasName: boolean): never =>
+      ({
+        room: { id: '!r', name: 'Plans', directUserId: '@a:x', hasName },
+        lastMessage: null,
+        lastReaction: null
+      }) as never
+    const [unnamed, named] = renameEntries([entry(false), entry(true)], names)
+    expect(unnamed?.room.name).toBe('Ann')
+    expect(named?.room.name).toBe('Plans')
+  })
 })

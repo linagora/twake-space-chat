@@ -141,3 +141,33 @@ export async function aliceLoginToken({
   await browser.waitForURL(/loginToken=/, { timeout: 30_000 })
   return new URL(await browser.url()).searchParams.get('loginToken') ?? ''
 }
+
+/**
+ * The computed `property` of the first element `selector` matches, '' when
+ * none does: the runner has no toHaveCSS.
+ */
+export function cssOf(
+  { browser }: Fixtures,
+  selector: string,
+  property: string
+): Promise<string> {
+  return browser.evaluate(
+    ([css, name]) => {
+      const element = document.querySelector(css)
+      return element ? getComputedStyle(element).getPropertyValue(name) : ''
+    },
+    [selector, property]
+  )
+}
+
+/**
+ * Waits until the new device of the test is unlocked from the key at ToM:
+ * the notice that says so sits above the list meanwhile, 50 px tall, and
+ * moves what a test of the layout measures.
+ */
+export async function untilUnlocked({ screen }: Fixtures): Promise<void> {
+  await expect(screen.getByTestId('device-unlocked')).toBeAttached({
+    timeout: 60_000
+  })
+  await expect(screen.getByTestId('unlocking')).toHaveCount(0)
+}

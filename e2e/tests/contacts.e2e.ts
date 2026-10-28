@@ -2,51 +2,15 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, showRoomInfo, signIn } from './flows'
+import { openRoom, showRoomInfo, signIn, untilUnlocked } from './flows'
 import {
   bobRoomAliceJoined,
   bobSays,
   bobShowsHisEmail,
   createDirectRoom,
-  createRoomWithStranger,
-  login
+  bobInAliceAddressBook,
+  createRoomWithStranger
 } from './rooms'
-
-/** Bob in Alice's address book at ToM (the stack lists no organisation). */
-async function bobInAliceAddressBook(): Promise<void> {
-  const token = await login('alice')
-  const headers = {
-    authorization: `Bearer ${token}`,
-    'content-type': 'application/json'
-  }
-  // A name given to Bob by an earlier test (POST keeps what exists): back to
-  // « bob », or the next calls test sees « Robert » ring
-  const book = (await (
-    await fetch('http://127.0.0.1:3001/_twake/addressbook', { headers })
-  ).json()) as {
-    contacts?: { id: string; mxid: string; display_name: string }[]
-  }
-  for (const entry of book.contacts ?? []) {
-    if (entry.mxid === '@bob:localhost' && entry.display_name !== 'bob') {
-      await fetch(`http://127.0.0.1:3001/_twake/addressbook/${entry.id}`, {
-        method: 'PUT',
-        headers,
-        body: JSON.stringify({ mxid: entry.mxid, display_name: 'bob' })
-      })
-    }
-  }
-  await fetch('http://127.0.0.1:3001/_twake/addressbook', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({
-      // Alice too, as an organisation lists its own member: never shown
-      contacts: [
-        { mxid: '@bob:localhost', display_name: 'bob' },
-        { mxid: '@alice:localhost', display_name: 'alice' }
-      ]
-    })
-  })
-}
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
@@ -178,7 +142,8 @@ test('the invitations a user sent are listed with their status, and the e-mail a
     .poll(async () => (await mailsTo(address)).length, { timeout: 30_000 })
     .toBe(1)
   const [text] = await mailsTo(address)
-  expect(text).toMatch(/alice has invited you/)
+  // Her display name, which the profile test may have changed (D239)
+  expect(text).toMatch(/alice[^\n]* has invited you/i)
   expect(text).toMatch(/invitation_token=[\w-]+/)
 })
 
@@ -209,6 +174,7 @@ test('the tabs of the left column share the title, rows and avatars of the room 
   await bobInAliceAddressBook()
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await untilUnlocked(fixtures)
   const measure = (row: string): Promise<number[]> =>
     browser.evaluate(selector => {
       const title = document.querySelector('h1')

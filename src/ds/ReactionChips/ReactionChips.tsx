@@ -3,7 +3,7 @@
 // they are alone, the count beyond; the user's own are highlighted and a
 // click toggles them. With several emojis, a « … » opens who gave what.
 // Candidate for twake-ui.
-import { useState, type ReactElement, type ReactNode } from 'react'
+import { Fragment, useState, type ReactElement, type ReactNode } from 'react'
 
 import {
   Box,
@@ -15,6 +15,7 @@ import {
   Tooltip
 } from '@linagora/twake-mui'
 
+import { capitalisedName } from '@/ds/capitalisedName'
 import { rem } from '@/ds/rem'
 
 export interface ReactionChip {
@@ -23,8 +24,8 @@ export interface ReactionChip {
   isOwn: boolean
   /** « React with 👍 (2) », « Remove your 👍 ». */
   label: string
-  /** Who gave it (« Pierre, Marie »): shown on hover and read after the label. */
-  names?: string
+  /** Who gave it (« Pierre », « Marie »): shown on hover and read after the label. */
+  names?: readonly string[]
   /** The faces of who gave it, in order: shown in place of the count up to three. */
   avatars?: readonly ReactNode[]
 }
@@ -60,7 +61,12 @@ export function ReactionChips({
       sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}
     >
       {reactions.map(reaction => (
-        <Tooltip key={reaction.key} title={reaction.names ?? ''} describeChild>
+        <Tooltip
+          key={reaction.key}
+          // Text, as MUI gives a text title to its child for the screen readers
+          title={reaction.names?.join(', ') ?? ''}
+          describeChild
+        >
           <Chip
             size="small"
             data-testid="reaction"
@@ -95,7 +101,7 @@ export function ReactionChips({
             }
             aria-label={
               reaction.names
-                ? `${reaction.label}: ${reaction.names}`
+                ? `${reaction.label}: ${reaction.names.join(', ')}`
                 : reaction.label
             }
             aria-pressed={reaction.isOwn}
@@ -138,7 +144,13 @@ export function ReactionChips({
                     {reaction.key}
                   </Box>
                   <ListItemText
-                    primary={reaction.names ?? String(reaction.count)}
+                    primary={
+                      reaction.names ? (
+                        <Names names={reaction.names} />
+                      ) : (
+                        String(reaction.count)
+                      )
+                    }
                     slotProps={{ primary: { variant: 'body2' } }}
                   />
                 </ListItem>
@@ -148,5 +160,25 @@ export function ReactionChips({
         </>
       ) : null}
     </Box>
+  )
+}
+
+/** The names, each with its capital (D209): `::first-letter` needs a box. */
+function Names({ names }: { names: readonly string[] }): ReactElement {
+  return (
+    <>
+      {names.map((name, index) => (
+        <Fragment key={index}>
+          {index > 0 && ', '}
+          <Box
+            component="span"
+            className={capitalisedName(name)}
+            sx={{ display: 'inline-block' }}
+          >
+            {name}
+          </Box>
+        </Fragment>
+      ))}
+    </>
   )
 }

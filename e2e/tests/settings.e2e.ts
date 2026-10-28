@@ -79,17 +79,24 @@ test('a user changes her display name from the profile Edit and sees it (D239)',
   await screen.getByTestId('open-settings').click()
   const title = screen.getByTestId('profile-name')
   await expect(title).toBeVisible()
-  const before = (await title.textContent()) ?? ''
+  // Her name from the SSO, even after an earlier run of this test was cut
+  // short between the two renames
+  const shown = (await title.textContent()) ?? ''
+  const before = /^Alice \d+$/.test(shown) ? 'alice' : shown
 
   const rename = async (name: string): Promise<void> => {
     await screen
       .getByTestId('profile-settings')
       .getByTestId('profile-edit-own')
       .click()
-    await screen.getByTestId('edit-own-profile-name').fill(name)
+    // The field holds her name before it is typed over: loaded late, the
+    // profile would put it back and leave nothing to save
+    const field = screen.getByTestId('edit-own-profile-name')
+    await expect(field).toHaveValue((await title.textContent()) ?? '')
+    await field.fill(name)
     await screen.getByTestId('edit-own-profile-save').click()
     await expect(screen.getByTestId('edit-own-profile')).toBeHidden()
-    await expect(title).toHaveText(name, { timeout: 15_000 })
+    await expect(title).toHaveText(name, { timeout: 30_000 })
   }
   const renamed = `Alice ${String(Date.now())}`
   try {
@@ -366,7 +373,9 @@ test('the settings blocks stay 610 px wide, rows hover, choices are cards', asyn
   // A wide window: the block keeps the width of the design
   const box = await page.getByTestId('directMessages-all').boundingBox()
   expect(box).not.toBeNull()
-  const card = page.locator('[role="radiogroup"]').first()
+  const card = fixtures.browser
+    .locator('[data-testid="settings-notifications"] [role="radiogroup"]')
+    .first()
   expect((await card.boundingBox())?.width).toBeLessThanOrEqual(610)
 
   // A choice is a row of a card with a check, not a radio button
@@ -375,9 +384,12 @@ test('the settings blocks stay 610 px wide, rows hover, choices are cards', asyn
 
   // The list of the settings: a hover state on its rows
   const row = screen.getByTestId('open-appearance')
-  const before = await row.evaluate(el => getComputedStyle(el).backgroundColor)
+  const background = () =>
+    fixtures.browser.evaluate(() => {
+      const el = document.querySelector('[data-testid="open-appearance"]')
+      return el ? getComputedStyle(el).backgroundColor : ''
+    })
+  const before = await background()
   await row.hover()
-  await expect
-    .poll(() => row.evaluate(el => getComputedStyle(el).backgroundColor))
-    .not.toBe(before)
+  await expect.poll(background).not.toBe(before)
 })

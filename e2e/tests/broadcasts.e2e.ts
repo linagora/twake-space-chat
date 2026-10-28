@@ -250,9 +250,11 @@ test(
     await expect(screen.getByTestId('page-style')).toHaveCount(0)
     await screen.getByTestId('edit-room-back').click()
     await request.getByTestId('invite-accept').click()
+    // Invited; joined at once when a test beside runs bob in the app, which
+    // joins every invitation
     await expect
       .poll(() => bobMembership(roomId), { timeout: 30_000 })
-      .toBe('invite')
+      .toMatch(/^(invite|join)$/)
     await expect(screen.getByTestId('follow-request')).toHaveCount(0, {
       timeout: 30_000
     })

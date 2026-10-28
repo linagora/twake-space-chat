@@ -130,7 +130,7 @@ describe('chatsInCommon (D357)', () => {
       [
         entry('!team:t', 'Team', 1),
         entry('!pair:t', 'Lunch', 3),
-        entry('!stray:t', 'Bob', 9),
+        entry('!stray:t', 'bob', 9),
         entry('!empty:t', 'Renamed', 9, 'discussion', null),
         entry('!dm:t', 'Bob', 9, 'direct'),
         entry('!other:t', 'Carol', 9),

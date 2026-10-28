@@ -232,7 +232,7 @@ test('a built-in filter is a folder: moved, renamed, deleted, added back; All st
   }
 })
 
-test('« New folder » has the compact buttons of the other creation flows, its chats in the same column (Dxxx)', async fixtures => {
+test('« New folder » has the compact buttons of the other creation flows, its chats in the same column (D407)', async fixtures => {
   const { screen } = fixtures
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })

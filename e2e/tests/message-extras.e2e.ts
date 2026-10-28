@@ -85,7 +85,7 @@ test('a user pins a message, finds it from the banner and the info panel, then u
   await expect(message.getByTestId('message-pin-mark')).toBeVisible()
   await screen.getByTestId('pinned-list').click()
   await expect(screen.getByTestId('pinned-list-item')).toContainText(
-    'Remember this'
+    'remember this'
   )
   await expectNoAxeViolations(browser)
   await browser.keyboard.press('Escape')
@@ -93,7 +93,7 @@ test('a user pins a message, finds it from the banner and the info panel, then u
   await expect(message).toHaveAttribute('data-highlighted', 'true')
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('pinned-messages')).toContainText(
-    'Remember this'
+    'remember this'
   )
   await screen.getByTestId('info-back').click()
 
@@ -181,7 +181,9 @@ test('a reply pinned in its thread shows its pin there, and the banner opens the
   await expect(reply).toHaveAttribute('data-highlighted', 'true', {
     timeout: 30_000
   })
-  await expect(reply).toBeInViewport()
+  const shown = await reply.boundingBox()
+  const height = await fixtures.browser.evaluate(() => window.innerHeight)
+  expect(shown !== null && shown.y >= 0 && shown.y < height).toBe(true)
 
   await reply.getByTestId('message-hover').hover()
   await reply.getByTestId('message-more').click()
@@ -407,8 +409,8 @@ test('↑ corrects the last message, its history shows both texts, and « Seen b
   await edited.getByTestId('message-more').click()
   await screen.getByTestId('message-versions-open').click()
   const versions = screen.getByTestId('message-versions')
-  await expect(versions).toContainText('First take')
-  await expect(versions).toContainText('Second take')
+  await expect(versions).toContainText('first take')
+  await expect(versions).toContainText('second take')
   await browser.keyboard.press('Escape')
 
   // Bob reads it: « 1 Seen » opens a submenu that names him (Telegram flow)
@@ -491,7 +493,7 @@ test('in a broadcast room, a member who may not post gets no message field', asy
   )
   // The server would refuse her message (403): she is told so instead
   const input = screen.getByTestId('cannot-post').getByTestId('composer-input')
-  await expect(input).toHaveAttribute('placeholder', /Only moderators/)
+  await expect(input).toHaveAttribute('aria-placeholder', /Only moderators/)
   await expect(input).toBeDisabled()
 })
 
@@ -542,7 +544,7 @@ test('a search of a conversation shows the messages found one by one, from a bar
   await expect(screen.getByTestId('search-match-bar')).toHaveCount(0)
 })
 
-test('a new channel greets with the mascot, and a press on it puts the caret in the message field', async fixtures => {
+test('a new channel greets with the mascot and what the group offers', async fixtures => {
   const { screen } = fixtures
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
@@ -560,8 +562,8 @@ test('a new channel greets with the mascot, and a press on it puts the caret in 
   await expect(empty).toContainText('Persistent chat history')
   await expect(empty).toContainText('Admins with different rights')
   await expect(empty).not.toContainText('End-to-end encrypted messages')
-  await empty.click()
-  await expect(screen.getByTestId('composer-input')).toBeFocused()
+  // The card is no longer a button (D397): the field stays where it is
+  await expect(screen.getByTestId('composer-input')).toBeVisible()
 })
 
 test('the avatar and the « … » stand at the foot of the bubble, the menu above', async fixtures => {
@@ -810,7 +812,7 @@ test('the pinned banner and list show a formatted message as plain text', async 
   await expect(banner).toContainText('alpha beta gamma')
   await screen.getByTestId('pinned-list').click()
   await expect(screen.getByTestId('pinned-list-item')).toContainText(
-    'Alpha beta gamma'
+    'alpha beta gamma'
   )
 })
 

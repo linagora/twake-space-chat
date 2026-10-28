@@ -2,7 +2,10 @@
 
 What the app must not exceed, and how it is measured. Every budget is a test
 that fails on a regression; the ceilings are the measures of the reference
-machine times 1.5, so that a slower CI passes and a real regression does not.
+machine times 1.5. The time budgets of the e2e suite (`perf.e2e.ts`,
+`perf-thread-send.e2e.ts`) are checked on a developer machine only: on the
+CI runner (`CI` set) the tests run and log their measures, without the
+ceilings, as that runner is 2 to 7 times slower (D409).
 
 Reference machine: Apple M5, 32 GB, Chromium of the e2e suite, the stack of
 `e2e/docker` on the same machine (Synapse, Postgres, ToM, LiveKit, dev

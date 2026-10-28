@@ -755,14 +755,19 @@ test('a video going up shows its first frame and its progress, and stops on canc
   const { screen, browser } = fixtures
   const stamp = String(Date.now())
   await createRoom(`Video upload ${stamp}`, 'Show me the clip')
+  // The page runs the client, as without a shared worker: the route of the
+  // page then holds its upload (the runner routes the page only)
+  await browser.addInitScript(() => {
+    Reflect.deleteProperty(window, 'SharedWorker')
+  })
   await signIn(fixtures)
   await openRoom(fixtures, `Video upload ${stamp}`)
   // The upload hangs until the test lets it go: the bubble stays to be seen.
-  // On the context, so that it reaches the requests of the shared worker
+  // The runner wants every request settled: the held one waits, then goes
   let held = true
-  await browser.context().route('**/_matrix/media/*/upload*', async route => {
-    if (held) return
-    await route.continue()
+  await browser.route('**/_matrix/media/*/upload*', async route => {
+    while (held) await new Promise(resolve => setTimeout(resolve, 200))
+    await route.continue().catch(() => undefined)
   })
   const file = new URL('../fixtures/clip.mp4', import.meta.url).pathname
 
@@ -805,7 +810,7 @@ test('a video going up shows its first frame and its progress, and stops on canc
   await expect(outgoing).toBeHidden()
 })
 
-test('a video switches from compact to expanded to full screen and back, keeping its position', async fixtures => {
+test('a video goes expanded, full screen and back, keeping its position, and folds into the corner', async fixtures => {
   const { screen, browser } = fixtures
   const stamp = String(Date.now())
   await createRoom(`Video sizes ${stamp}`, 'Show me the clip')
@@ -842,27 +847,15 @@ test('a video switches from compact to expanded to full screen and back, keeping
   }
 
   await box.hover()
-  await screen.getByTestId('video-compact').click()
-  await expect(box).toHaveAttribute('data-size', 'compact')
-  await expectKept()
-  // The message keeps the frame it left on, not an empty box
-  await expect(screen.getByTestId('video-poster')).toBeVisible()
-  const compact = await box.boundingBox()
-  const viewport = await browser.evaluate(() => ({
-    width: window.innerWidth,
-    height: window.innerHeight
-  }))
-  expect(compact).toBeTruthy()
-  // Bottom right of the page, over the composer's line
-  expect(compact!.x + compact!.width).toBeGreaterThan(viewport.width - 40)
-  expect(compact!.y + compact!.height).toBeLessThan(viewport.height - 60)
-
   await screen.getByTestId('video-expand').click()
   await expect(box).toHaveAttribute('data-size', 'expanded')
   await expect(screen.getByTestId('video-backdrop')).toBeVisible()
   await expectKept()
   const expanded = await box.boundingBox()
-  expect(expanded!.width).toBeGreaterThan(compact!.width)
+  const viewport = await browser.evaluate(() => ({
+    width: window.innerWidth,
+    height: window.innerHeight
+  }))
   expect(Math.abs(expanded!.width / expanded!.height - 64 / 48)).toBeLessThan(
     0.05
   )
@@ -874,15 +867,24 @@ test('a video switches from compact to expanded to full screen and back, keeping
     .poll(async () => (await box.boundingBox())!.width)
     .toBe(viewport.width)
 
-  // Closing the full screen returns to the expanded player, then to compact
+  // Closing the full screen returns to the expanded player, then to the message
   await screen.getByTestId('video-back').click()
   await expect(box).toHaveAttribute('data-size', 'expanded')
-  await screen.getByTestId('video-compact').click()
-  await expect(box).toHaveAttribute('data-size', 'compact')
   await screen.getByTestId('video-back').click()
   await expect(box).toHaveAttribute('data-size', 'inline')
   await expectKept()
   await expect(screen.getByTestId('video-poster')).toBeHidden()
+
+  // Folded, the video goes on in the corner of the page (D394); the message
+  // keeps its own player, paused where it was
+  await box.hover()
+  await screen.getByTestId('video-compact').click()
+  const mini = screen.getByTestId('video-mini')
+  await expect(mini).toBeVisible()
+  await expect(box).toHaveAttribute('data-size', 'inline')
+  await expectKept()
+  const corner = await mini.boundingBox()
+  expect(corner!.x + corner!.width).toBeGreaterThan(viewport.width - 40)
   await expectNoAxeViolations(browser)
 })
 
@@ -1587,7 +1589,7 @@ test('a user sees their devices, this one verified, and which can be verified', 
 
   // A client that published no keys cannot be verified: no false promise
   const script = list.getByTestId('device').filter({ hasText: deviceId })
-  await expect(script).toContainText('No encryption')
+  await expect(script).toContainText("Can't read encrypted messages")
   await expect(script.getByTestId('device-verify')).toHaveCount(0)
 })
 

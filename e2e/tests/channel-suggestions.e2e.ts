@@ -84,7 +84,9 @@ test('the assistant listens to a new space and a channel of it, and its switch r
   await showRoomInfo(fixtures)
   await openRoomEdit(fixtures)
 
-  // On by default: the listener is invited, and the section says so
+  // On by default: the listener is invited, and the section says so. Its row
+  // is checked, not « Invited »: a test beside that runs bob in the app
+  // joins every invitation at once
   await expect(screen.getByTestId('edit-room')).toContainText(
     'The Twake assistant reads the messages',
     { timeout: 30_000 }
@@ -92,7 +94,7 @@ test('the assistant listens to a new space and a channel of it, and its switch r
   await screen.getByTestId('edit-room-back').click()
   const panel = screen.getByTestId('info-panel')
   const bob = panel.getByTestId('member').filter({ hasText: LISTENER })
-  await expect(bob).toContainText('Invited', { timeout: 30_000 })
+  await expect(bob).toBeVisible({ timeout: 30_000 })
 
   // A channel of the space gets it too
   await screen.getByTestId('space-create-channel').click()
@@ -104,7 +106,7 @@ test('the assistant listens to a new space and a channel of it, and its switch r
   await showRoomInfo(fixtures)
   await expect(
     screen.getByTestId('member').filter({ hasText: LISTENER })
-  ).toContainText('Invited', { timeout: 30_000 })
+  ).toBeVisible({ timeout: 30_000 })
 
   // Off: the listener is removed
   await openRoomEdit(fixtures)
@@ -128,7 +130,7 @@ test('the assistant listens to a new space and a channel of it, and its switch r
   await screen.getByTestId('edit-room-back').click()
   await expect(
     screen.getByTestId('member').filter({ hasText: LISTENER })
-  ).toContainText('Invited', { timeout: 30_000 })
+  ).toBeVisible({ timeout: 30_000 })
 
   await browser.unroute(WELL_KNOWN)
 })
@@ -159,7 +161,7 @@ test('turning the GIFs off leaves the assistant suggestions on', async fixtures 
   await screen.getByTestId('edit-room-back').click()
   await expect(
     screen.getByTestId('member').filter({ hasText: LISTENER })
-  ).toContainText('Invited', { timeout: 30_000 })
+  ).toBeVisible({ timeout: 30_000 })
 
   await browser.unroute(WELL_KNOWN)
 })
@@ -220,7 +222,7 @@ test('a new group outside any space gets the listener too (D102)', async fixture
 
   await expect(
     screen.getByTestId('member').filter({ hasText: LISTENER })
-  ).toContainText('Invited', { timeout: 30_000 })
+  ).toBeVisible({ timeout: 30_000 })
   await openRoomEdit(fixtures)
   await expect(screen.getByTestId('channel-suggestions')).toBeChecked()
 

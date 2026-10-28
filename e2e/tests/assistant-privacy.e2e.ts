@@ -115,7 +115,7 @@ test('the assistant of alice comes into her encrypted conversation with bob only
   // The conversation keeps the name of bob, its mark says the assistant is in
   await expect(screen.getByTestId('header-assistant')).toBeVisible()
   const title = screen.getByTestId('pane-title-button')
-  await expect(title).toContainText('bob')
+  await expect(title).toContainText(/bob/i)
   await expect(title).not.toContainText('bot_stranger')
   // Its row in the list too, not that of another conversation
   const row = browser.locator(`[data-select-id="${secret}"]`)
@@ -125,14 +125,14 @@ test('the assistant of alice comes into her encrypted conversation with bob only
   // As small as the other marks of the row (key, pin, muted)
   const mark = await row.getByTestId('room-assistant').boundingBox()
   expect(mark?.width).toBe(12)
-  await expect(row.getByTestId('room-name')).toContainText('bob')
+  await expect(row.getByTestId('room-name')).toContainText(/bob/i)
   await expect(row.getByTestId('room-name')).not.toContainText('bot_stranger')
   // Opened again after a reload: the same name, the same mark
   await fixtures.app.open(`/rooms/${encodeURIComponent(secret)}`)
   await expect(screen.getByTestId('header-assistant')).toBeVisible({
     timeout: 30_000
   })
-  await expect(title).toContainText('bob')
+  await expect(title).toContainText(/bob/i)
   await expect(title).not.toContainText('bot_stranger')
   await expectNoAxeViolations(browser)
   await screen.getByTestId('assistant-remove').click()

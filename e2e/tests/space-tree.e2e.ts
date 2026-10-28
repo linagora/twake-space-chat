@@ -289,8 +289,9 @@ test('« Add members » of a channel offers the members of its space before any 
 
   await screen.getByTestId('invite-member').click({ timeout: 30_000 })
   // Bob is in the space, not in the channel: offered without a letter typed
+  // In « People you talk to » and in the list: the first is enough
   await expect(
-    screen.getByTestId('add-member-option').filter({ hasText: 'bob' })
+    screen.getByTestId('add-member-option').filter({ hasText: 'bob' }).first()
   ).toBeVisible({ timeout: 30_000 })
   // Alice is already in the channel
   await expect(

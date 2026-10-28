@@ -40,7 +40,8 @@ test('a device that nothing can unlock is led to the reset of the identity', asy
 
   await expect(screen.getByTestId('identity-reset')).toBeVisible()
   // A text button, not an outlined pill (Clément, 2026-10-23)
-  await expect(screen.getByTestId('identity-reset')).toHaveClass(
+  await expect(fixtures.browser).toHaveClass(
+    screen.getByTestId('identity-reset'),
     /MuiButton-text/
   )
 })

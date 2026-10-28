@@ -5,7 +5,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, showRoomInfo, signIn } from './flows'
+import { cssOf, openRoom, showRoomInfo, signIn } from './flows'
 import {
   aliceSays,
   bobInvitesAlice,
@@ -109,8 +109,13 @@ test('a user creates an encrypted group: add people, then create a group', async
   const step = await screen.getByTestId('create-group-people').boundingBox()
   expect(next?.width ?? 0).toBeLessThan((step?.width ?? 0) / 2)
   // The id and the e-mail stay grey, even for someone online
-  const firstLine = options.nth(0).locator('.MuiListItemText-secondary')
-  await expect(firstLine).not.toHaveCSS('color', 'rgb(10, 132, 255)')
+  expect(
+    await cssOf(
+      fixtures,
+      '[data-testid="create-people-option"] .MuiListItemText-secondary',
+      'color'
+    )
+  ).not.toBe('rgb(10, 132, 255)')
   await screen.getByTestId('create-group-next').click()
 
   // Step 2: encrypted and public exclude each other
@@ -238,16 +243,24 @@ test('a « mentions only » room keeps its count in grey, and neither the Chat b
       /^\((\d+)\).*$/,
       '$1'
     )
-  const before = await chatCount()
-  await bobSays(roomId, `More ${stamp}`)
+  // alice is the account of both workers: another test may move the totals
+  // meanwhile. Counted, the room would raise them at each try
   await screen.getByTestId('room-view-all').click()
-  await expect(row.getByTestId('unread-badge')).toHaveText('1', {
-    timeout: 30_000
-  })
-  // The room is in the list but in no total; the title says what the badge says
-  expect(await chatCount()).toBe(before)
+  let kept = false
+  for (let message = 1; message <= 3 && !kept; message += 1) {
+    const before = await chatCount()
+    await bobSays(roomId, `More ${String(message)} ${stamp}`)
+    await expect(row.getByTestId('unread-badge')).toHaveText(String(message), {
+      timeout: 30_000
+    })
+    kept = (await chatCount()) === before
+  }
+  expect(kept).toBe(true)
+  // The title says what the badge says
   const title = await fixtures.browser.evaluate(() => document.title)
-  expect(title.startsWith('(') ? await titleCount() : '').toBe(before)
+  expect(title.startsWith('(') ? await titleCount() : '').toBe(
+    await chatCount()
+  )
 })
 
 test('the title of the tab counts the unread messages, as the Chat badge does (D182)', async fixtures => {

@@ -140,13 +140,22 @@ test('several thread windows stay open side by side, each folding on its own', a
   await createRoom(second, `Windows two root ${stamp}`, [`Two ${stamp}`])
   await signIn(fixtures)
 
-  for (const room of [first, second]) {
+  for (const [room, root] of [
+    [first, `Windows one root ${stamp}`],
+    [second, `Windows two root ${stamp}`]
+  ] as const) {
     await openRoom(fixtures, room)
+    // The card under the root of this room: while the room loads, the first
+    // timeline on the page is the one of the window already open
     await screen
-      .getByTestId('timeline')
-      .first()
+      .getByTestId('message')
+      .filter({ hasText: root })
       .getByTestId('thread-card')
       .click({ timeout: 30_000 })
+    // Its window is open before the next room is
+    await expect(
+      screen.getByTestId('thread-panel').filter({ hasText: root })
+    ).toBeVisible({ timeout: 30_000 })
   }
   const windows = screen.getByTestId('thread-panel')
   await expect(windows).toHaveCount(2)

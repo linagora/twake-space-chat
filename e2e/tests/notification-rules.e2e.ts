@@ -81,6 +81,10 @@ test('the switches of notices and member events write their push rules', async f
 test('a request to bring an assistant in has a push rule: its state event matches no default rule', async fixtures => {
   const token = await aliceToken()
   await signIn(fixtures)
+  // The app past its loading screen, which the check of every test reads
+  await expect(fixtures.screen.getByTestId('room-list')).toBeVisible({
+    timeout: 30_000
+  })
 
   await expect
     .poll(

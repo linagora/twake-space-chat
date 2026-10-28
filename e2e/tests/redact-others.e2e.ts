@@ -29,7 +29,7 @@ test('an admin deletes a message of someone else, then two more in one go', asyn
   await message('Spam').getByTestId('message-more').click()
   await screen.getByTestId('message-delete').click()
   await expect(screen.getByRole('dialog')).toContainText('someone else')
-  await screen.getByTestId('reason').fill('Off topic')
+  // A plain confirmation, no reason asked (decision of 2026-10-20)
   await expectNoAxeViolations(fixtures.browser)
   await screen.getByTestId('confirm').click()
   await expect(message('Spam')).toHaveCount(0, { timeout: 30_000 })
@@ -55,7 +55,11 @@ test('the text of a deleted message is no longer in the live region', async fixt
   const roomId = await createRoom(name, `First ${stamp}`)
   await signIn(fixtures)
   await openRoom(fixtures, name)
-  const live = screen.getByRole('status').filter({ hasText: `bob: ` })
+  const live = screen.getByRole('status').filter({ hasText: /bob: /i })
+  // The room is loaded first: the message it opens on is never announced
+  await expect(
+    screen.getByTestId('message').filter({ hasText: `First ${stamp}` })
+  ).toBeVisible({ timeout: 30_000 })
 
   // A new message of bob is announced
   await bobSays(roomId, `Oops ${stamp}`)

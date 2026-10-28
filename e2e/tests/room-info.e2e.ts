@@ -5,7 +5,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, showRoomInfo, signIn } from './flows'
+import { cssOf, openRoom, showRoomInfo, signIn } from './flows'
 import { createDirectRoom, createRoom, createRoomAlone } from './rooms'
 
 afterEach(async ({ browser }) => {
@@ -191,6 +191,14 @@ test('the contact info lists the chats in common and shares the contact (worksho
   // him, as a second room with an assistant was, never listed (D357)
   await createRoom('Bob', `Stray ${stamp}`)
   const roomId = await createDirectRoom('hi')
+  // A Web Share sheet, from the load: the app reads it as it draws the button
+  await browser.addInitScript(() => {
+    ;(window as unknown as { shared: unknown }).shared = null
+    navigator.share = (data?: ShareData): Promise<void> => {
+      ;(window as unknown as { shared: unknown }).shared = data
+      return Promise.resolve()
+    }
+  })
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await app.open(`/rooms/${encodeURIComponent(roomId)}`)
@@ -206,13 +214,6 @@ test('the contact info lists the chats in common and shares the contact (worksho
   ).toHaveCount(0)
 
   // The Web Share sheet gets the matrix.to link of the person
-  await browser.evaluate(() => {
-    ;(window as unknown as { shared: unknown }).shared = null
-    navigator.share = (data?: ShareData): Promise<void> => {
-      ;(window as unknown as { shared: unknown }).shared = data
-      return Promise.resolve()
-    }
-  })
   await panel.getByTestId('share-contact').click()
   await expect
     .poll(() =>
@@ -252,7 +253,13 @@ test('a name of a thousand characters from another client is cut, and the profil
     .getByTestId('shared-chat')
     .filter({ hasText: `Long ${stamp}` })
   await expect(row).toBeVisible({ timeout: 30_000 })
-  await expect(row.getByTitle(long)).toHaveCSS('text-overflow', 'ellipsis')
+  expect(
+    await cssOf(
+      fixtures,
+      `[data-testid="shared-chat"] [title="${long}"]`,
+      'text-overflow'
+    )
+  ).toBe('ellipsis')
   expect((await row.boundingBox())?.height ?? 0).toBeLessThan(64)
 
   // The name of the room info stops at three lines
@@ -262,7 +269,10 @@ test('a name of a thousand characters from another client is cut, and the profil
     .getByTestId('info-panel')
     .getByRole('heading', { level: 2 })
     .filter({ hasText: `Long ${stamp}` })
-  await expect(title).toHaveCSS('-webkit-line-clamp', '3')
+  await expect(title).toBeVisible()
+  expect(
+    await cssOf(fixtures, '[data-testid="info-panel"] h2', '-webkit-line-clamp')
+  ).toBe('3')
   const box = await title.boundingBox()
   expect(box?.height ?? 0).toBeLessThan(160)
 })
@@ -350,7 +360,8 @@ test('a user saves a file of a room from its info, which says who sent it and wh
     month: '2-digit',
     year: '2-digit'
   }).format(Date.now())
-  await expect(file).toContainText('alice · 22 bytes')
+  // Her name, which another test may have changed (D239)
+  await expect(file).toContainText(/alice[^·]* · 22 bytes/i)
   // The date above a download button
   await expect(screen.getByTestId('shared-file-download')).toBeVisible()
   await expect(screen.getByTestId('shared-files')).toContainText(today)

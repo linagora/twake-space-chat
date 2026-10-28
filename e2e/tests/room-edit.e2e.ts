@@ -160,15 +160,16 @@ test('a direct message in the clear is encrypted from the switch of its info, fo
     timeout: 30_000
   })
   await expect(screen.getByTestId('delete-chat')).toHaveCount(0)
-  // No pen: the contact is not in the address book; the switch is on the card
-  await expect(screen.getByTestId('info-edit')).toHaveCount(0)
+  // The switch is on the card (D299); the pen edits the contact (#494)
   const encrypted = screen.getByTestId('info-encrypted')
   await expect(encrypted).not.toBeChecked()
   await expect(screen.getByTestId('info-panel')).toContainText(
     'protects messages from being read by others'
   )
   // A safe zone inside the card, as the other cards (14 px above and below)
-  const gap = await encrypted.evaluate(el => {
+  const gap = await browser.evaluate(() => {
+    const el = document.querySelector('[data-testid="info-encrypted"]')
+    if (!el) return 0
     const card = el.closest('.MuiBox-root')?.parentElement
     const row = el.closest('label')
     if (!card || !row) return 0
@@ -176,7 +177,8 @@ test('a direct message in the clear is encrypted from the switch of its info, fo
   })
   expect(gap).toBeGreaterThanOrEqual(14)
   await expectNoAxeViolations(browser)
-  await encrypted.check()
+  // On once the server has it: a click, the state is awaited below
+  await encrypted.click()
   await expect
     .poll(() => readRoomState(roomId, 'm.room.encryption', ''), {
       timeout: 30_000
@@ -186,10 +188,15 @@ test('a direct message in the clear is encrypted from the switch of its info, fo
   await expect(encrypted).toBeChecked({ timeout: 30_000 })
   await expect(encrypted).toBeDisabled()
   // Locked: only the switch fades; the texts keep their colour
-  await expect(screen.getByText('End-to-end encryption').first()).not.toHaveCSS(
-    'color',
-    'rgba(66, 66, 68, 0.32)'
-  )
+  await expect(screen.getByText('End-to-end encryption').first()).toBeVisible()
+  expect(
+    await browser.evaluate(() => {
+      const text = [...document.querySelectorAll('body *')].find(
+        element => element.textContent === 'End-to-end encryption'
+      )
+      return text ? getComputedStyle(text).color : ''
+    })
+  ).not.toBe('rgba(66, 66, 68, 0.32)')
 
   // Nor among the rooms selected in the list
   await screen.getByRole('button', { name: `Options of ${name}` }).click()

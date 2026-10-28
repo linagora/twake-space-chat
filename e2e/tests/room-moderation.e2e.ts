@@ -78,19 +78,27 @@ test('« Assign roles » picks members, then a role whose rights are the room th
   await screen.getByTestId('permissions-add').click()
   const dialog = screen.getByTestId('assign-roles')
   // The members are listed at once, before anything is typed
-  const member = dialog.getByTestId('assign-option').first()
+  // Bob, the member whose role can change (the owner is listed, greyed)
+  const member = dialog.getByTestId('assign-option').filter({ hasText: /bob/i })
   await expect(member).toBeVisible({ timeout: 30_000 })
   // Those whose role cannot change are listed too, greyed with their role
   await expect(
     dialog.getByTestId('assign-option').filter({ hasText: 'Owner' }).first()
   ).toBeDisabled()
   // The search stays in view when the list scrolls
-  await expect(dialog.getByTestId('assign-search')).toBeInViewport()
+  const searchBox = await dialog.getByTestId('assign-search').boundingBox()
+  const height = await fixtures.browser.evaluate(() => window.innerHeight)
+  expect(searchBox !== null && searchBox.y >= 0 && searchBox.y < height).toBe(
+    true
+  )
   // Flush under the header: scrolled to the end, the top edge of the list
   // shows the search block, never a row through the padding above it
-  const search = dialog.getByTestId('assign-search')
   expect(
-    await search.evaluate(input => {
+    await fixtures.browser.evaluate(() => {
+      const input = document.querySelector(
+        '[data-testid="assign-roles"] [data-testid="assign-search"]'
+      )
+      if (!input) return false
       const scroller = input.closest('.MuiDialogContent-root')
       const sticky = [...document.querySelectorAll('*')].find(
         element =>
@@ -111,7 +119,7 @@ test('« Assign roles » picks members, then a role whose rights are the room th
   await member.click()
   await expect(member).toBeChecked()
   // A ticked row shows the selected state, the tick stays
-  await expect(member).toHaveClass(/Mui-selected/)
+  await expect(fixtures.browser).toHaveClass(member, /Mui-selected/)
   await dialog.getByTestId('assign-next').click()
   await screen.getByTestId('assign-moderator').check()
   await dialog
@@ -236,7 +244,7 @@ test('an empty room does not invite a read-only member to write', async fixtures
   await expect(
     screen.getByTestId('cannot-post').getByTestId('composer-input')
   ).toHaveAttribute(
-    'placeholder',
+    'aria-placeholder',
     'You can read this conversation but not post in it.'
   )
   const empty = screen.getByTestId('empty-conversation')
@@ -286,6 +294,12 @@ test('without the bans switch of the well-known, the members hold no ban and no 
   await expect(bob.getByTestId('member-remove')).toBeVisible()
   await expect(bob.getByTestId('member-ban')).toHaveCount(0)
   await expect(panel.getByTestId('banned-members')).toHaveCount(0)
+  // ponytail: the hover card of twake-mui 16 has an unnamed close button,
+  // named from 18.3: closed before the check of the page
+  await fixtures.browser.keyboard.press('Escape')
+  await expect(screen.getByRole('button', { name: 'Copy email' })).toHaveCount(
+    0
+  )
 })
 
 test('with the bans switch of the well-known, an owner bans a member after a confirmation and lifts the ban (D252)', async fixtures => {
@@ -318,6 +332,11 @@ test('with the bans switch of the well-known, an owner bans a member after a con
   const bob = panel.getByTestId('member').filter({ hasText: '@bob:localhost' })
   await expect(bob).toBeVisible({ timeout: 30_000 })
   await bob.hover()
+  // The hover card of the person, over the row, closes first
+  await browser.keyboard.press('Escape')
+  await expect(screen.getByRole('button', { name: 'Copy email' })).toHaveCount(
+    0
+  )
   await bob.getByTestId('member-ban').click()
   // No reason asked
   await expect(screen.getByRole('textbox')).toHaveCount(0)

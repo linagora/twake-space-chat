@@ -5,7 +5,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { signIn } from './flows'
-import { bobMentionsAlice, createRoom } from './rooms'
+import { bobInAliceAddressBook, bobMentionsAlice, createRoom } from './rooms'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -20,6 +20,8 @@ for (const scheme of ['light', 'dark'] as const) {
     const stamp = String(Date.now())
     const roomId = await createRoom(`Aligned ${stamp}`, `Hello ${stamp}`)
     await bobMentionsAlice(roomId, `alice, look ${stamp}`)
+    // A row of Contacts to compare with, whatever ran before
+    await bobInAliceAddressBook()
     await signIn(fixtures)
 
     // The avatar, the name and the line under it of the first row of a kind
