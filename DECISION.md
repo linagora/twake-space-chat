@@ -7899,3 +7899,12 @@ composer and the voice recording bar. The microphone, the icon that looked
 too small, stays at 24 px. The icons of the round button are white in both
 themes (`common.white`): the contrast text of the dark theme of twake-mui is
 black.
+
+## Dxxx. Loading rooms shows skeleton shimmer, not a spinner (asked by Clément, 2026-10-28)
+
+A room that loads is drawn as grey placeholders with the wave of MUI
+`Skeleton`, never as a `CircularProgress`. The conversation and the thread
+use `ds/MessagesSkeleton` (bubbles, the others on the left, the user's on the
+right); the info panel of a room draws an avatar and two lines. The wave stops
+under `prefers-reduced-motion` (theme). Spinners of buttons, uploads and the
+device verification stay.

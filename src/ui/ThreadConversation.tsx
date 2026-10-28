@@ -5,7 +5,7 @@ import { useLocation, useSearchParams } from 'react-router'
 import { Typography } from '@linagora/twake-mui'
 
 import { DropZone } from '@/ds/DropZone/DropZone'
-import { Loading } from '@/ds/Loading/Loading'
+import { MessagesSkeleton } from '@/ds/MessagesSkeleton/MessagesSkeleton'
 import { Stack } from '@/ds/Stack/Stack'
 import { Timeline } from '@/ds/Timeline/Timeline'
 
@@ -130,7 +130,10 @@ export function ThreadConversation({
           atBottom={atBottom}
         >
           {messages === undefined ? (
-            <Loading label={t('common.loading')} />
+            <MessagesSkeleton
+              label={t('common.loading')}
+              data-testid="thread-loading"
+            />
           ) : null}
           {messages ? (
             <MessageRun
