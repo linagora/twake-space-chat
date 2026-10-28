@@ -128,12 +128,18 @@ test('several messages stay pinned: the banner goes through them, every one show
   await expect(row('second').getByTestId('message-pin-mark')).toBeVisible()
   await expect(row('third').getByTestId('message-pin-mark')).toHaveCount(0)
   const banner = screen.getByTestId('pinned-banner')
-  // The last pinned first, then each click shows the next
+  // The last pinned first; with several, a click opens them all, each in
+  // full, in the side pane (Dxxx); a click there shows the message
   await expect(banner).toContainText(`second ${stamp}`)
   await expect(banner).toContainText('Pinned message 1 of 2')
   await banner.click()
-  await expect(banner).toContainText(`first ${stamp}`)
-  await expect(banner).toContainText('Pinned message 2 of 2')
+  const items = screen.getByTestId('pinned-view-item')
+  await expect(items).toHaveCount(2, { timeout: 30_000 })
+  await items.filter({ hasText: `first ${stamp}` }).click()
+  await expect(row('first')).toHaveAttribute('data-highlighted', 'true')
+  await screen.getByTestId('pinned-view-back').click()
+  await expect(screen.getByTestId('pinned-messages')).toBeVisible()
+  await screen.getByTestId('info-back').click()
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('pinned-messages')).toContainText(
     new RegExp(`first ${stamp}`, 'i')

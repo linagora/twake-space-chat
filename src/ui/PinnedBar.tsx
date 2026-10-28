@@ -17,16 +17,20 @@ import { pinsQuery } from './queries'
 import { useI18n } from './useI18n'
 
 /**
- * The pinned messages of a room under its header, as the Flutter Twake
- * Chat: one at a time, each click on it shows the next; the list icon shows
- * them all. With a `threadId`, only the pins of that thread (D438).
+ * The pinned messages of a room under its header: one shown; a click goes
+ * to it, or, when several are pinned and `onShowAll` is given, opens them
+ * all in the side pane (Dxxx); without it, each click shows the next (as the
+ * Flutter Twake Chat). The list icon lists them all. With a `threadId`,
+ * only the pins of that thread (D438).
  */
 export function PinnedBar({
   roomId,
-  threadId
+  threadId,
+  onShowAll
 }: {
   roomId: string
   threadId?: string
+  onShowAll?: () => void
 }): ReactElement | null {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
@@ -65,6 +69,10 @@ export function PinnedBar({
           )
         }
         onClick={() => {
+          if (pinned.length > 1 && onShowAll) {
+            onShowAll()
+            return
+          }
           show(shown)
           setPinIndex(next => next + 1)
         }}
