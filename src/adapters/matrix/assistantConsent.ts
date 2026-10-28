@@ -4,24 +4,16 @@ import {
   type AssistantAnswer,
   type AssistantConsent
 } from '@/domain/assistantConsent'
+import {
+  ASSISTANT_CONSENT_TYPE,
+  ASSISTANT_REQUEST_TYPE,
+  type AssistantConsentContent
+} from '@/domain/extensions'
 import { isRecord } from '@/domain/json'
 
 import { liveState } from './liveState'
 
-/**
- * A request to bring an assistant in (D132), keyed by the user who asks,
- * the assistant in `assistant_id`: the homeserver accepts a key that is a
- * user id from that user only.
- */
-export const ASSISTANT_REQUEST_TYPE = 'app.twake.chat.assistant_request'
-/**
- * The answers of a member, keyed by that member: one per assistant in
- * `answers`, so that a yes to one assistant never takes back the yes to
- * another (D156). The fields of a single answer (`assistant_id`,
- * `accepted`, `ts`) are still written for the harness of before, and read
- * when `answers` is missing.
- */
-export const ASSISTANT_CONSENT_TYPE = 'app.twake.chat.assistant_consent'
+export { ASSISTANT_CONSENT_TYPE, ASSISTANT_REQUEST_TYPE }
 
 /** The requests still standing and the answers, with who sent them and when. */
 export function readAssistantConsent(room: Room): AssistantConsent {
@@ -107,7 +99,7 @@ export function buildAnswerContent(
   assistantId: string,
   accepted: boolean,
   now: number
-): Record<string, unknown> {
+): AssistantConsentContent {
   // Own keys only: `answers[key] = …` would read `__proto__` as the prototype
   const kept = Object.fromEntries(
     previous.map(

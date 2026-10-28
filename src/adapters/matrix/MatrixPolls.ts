@@ -27,15 +27,14 @@ export class MatrixPolls implements Polls {
 
   async #send(
     roomId: string,
-    type: string,
+    type: typeof POLL_START | typeof POLL_RESPONSE | typeof POLL_END,
     content: Record<string, unknown>
   ): Promise<Result<SavePollError>> {
     if (!this.#client.getRoom(roomId)) {
       return { ok: false, error: 'room_not_found' }
     }
     try {
-      // The SDK types the content of the events it knows only
-      await this.#client.sendEvent(roomId, type as never, content as never)
+      await this.#client.sendEvent(roomId, type, content)
       return { ok: true }
     } catch {
       return { ok: false, error: 'request_failed' }
@@ -69,7 +68,7 @@ export class MatrixPolls implements Polls {
     try {
       await this.#client.sendStateEvent(
         roomId,
-        EventType.RoomPowerLevels as never,
+        EventType.RoomPowerLevels,
         {
           ...content,
           events: {

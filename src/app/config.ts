@@ -1,4 +1,5 @@
 import { type ClientConfig, parseClientConfig } from '@/domain/clientConfig'
+import { DEFAULT_PUSH_APP_ID } from '@/domain/extensions'
 import { parseMatrixUserId } from '@/domain/roomManagement'
 import { isServiceUrl } from '@/domain/serviceUrl'
 import { type WebPushConfig } from '@/domain/webPush'
@@ -114,7 +115,6 @@ function readAssistantCreatorId(value: string | undefined): string | null {
 const DEFAULT_HOMESERVER_URL = 'https://matrix.linagora.com'
 // The Sygnal gateway of Twake, and the app it serves (as the Flutter web client)
 const DEFAULT_PUSH_GATEWAY_URL = 'https://push.twake.app/_matrix/push/v1/notify'
-const DEFAULT_PUSH_APP_ID = 'app.twake.web.chat'
 
 function readSentry(source: Window): SentryConfig | null {
   const dsn = readSentryDsn(source.SENTRY_DSN)

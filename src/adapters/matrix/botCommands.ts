@@ -13,6 +13,7 @@ import {
 } from 'matrix-js-sdk/lib/sliding-sync'
 
 import { BOT_ID_PATTERN, type BotCommand } from '@/domain/botCommand'
+import { BOT_COMMAND_KEY, BOT_COMMANDS_TYPE } from '@/domain/extensions'
 import { isRecord } from '@/domain/json'
 
 import { liveState } from './liveState'
@@ -22,12 +23,7 @@ import { liveState } from './liveState'
  * bot's user id, announcing the commands the bot answers. Unstable prefix
  * while the proposal is not merged; the stable name is read too.
  */
-export const BOT_COMMANDS_TYPES = [
-  'org.matrix.msc4332.commands',
-  'm.bot.commands'
-]
-/** The content key naming the command in a message sent for a bot. */
-const BOT_COMMAND_KEY = 'org.matrix.msc4332.command'
+export const BOT_COMMANDS_TYPES = [BOT_COMMANDS_TYPE, 'm.bot.commands']
 
 /** The first `m.text` body of an MSC1767 description. */
 function readDescription(description: unknown): string {

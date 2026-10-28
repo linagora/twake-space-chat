@@ -9,6 +9,15 @@ import {
 import { type AccountPrefs } from '@/application/ports/AccountPrefs'
 import { type RoomRequestError } from '@/application/ports/ChatRepository'
 import { readDeletedChats, type DeletedChats } from '@/domain/deletedChats'
+import {
+  AUTOPLAY_TYPE,
+  DELETED_CHATS_TYPE,
+  FOLDERS_TYPE,
+  PRIVATE_RECEIPTS_TYPE,
+  SAVED_MESSAGES_TYPE,
+  THREAD_PREFS_TYPE,
+  THREAD_RULE_PREFIX
+} from '@/domain/extensions'
 import { readFolders, writeFolders, type Folder } from '@/domain/folders'
 import { type Result } from '@/domain/result'
 import {
@@ -30,19 +39,6 @@ import { isShownMessage } from './isShownMessage'
 import { localEcho, sameJson } from './localEcho'
 import { toMessage } from './readMessages'
 import { readThreadStates } from './readThreadStates'
-
-/** Whether the receipts of the user are private (`enabled`, D55). */
-const PRIVATE_RECEIPTS_TYPE = 'app.twake.chat.private_receipts'
-/** Whether animated images play by themselves (`enabled`, D227). */
-const AUTOPLAY_TYPE = 'app.twake.chat.autoplay'
-/** The messages the user saved, ids only (`messages`, D59). */
-const SAVED_MESSAGES_TYPE = 'app.twake.chat.saved_messages'
-/** The chats the user deleted for themselves (`{ [roomId]: { before_ts } }`, D186). */
-const DELETED_CHATS_TYPE = 'app.twake.chat.deleted_chats'
-/** The folders of the user, in order: kinds, exclusions, emoji, colour (D348). */
-const FOLDERS_TYPE = 'app.twake.chat.folders'
-/** What the user chose for threads: follow, unfollow, mute (D60). */
-const THREAD_PREFS_TYPE = 'app.twake.chat.thread_prefs'
 
 /**
  * The ignored users as the account data holds them. Another client may have
@@ -114,7 +110,7 @@ export class MatrixAccountPrefs implements AccountPrefs {
 
   #savedRefs(): SavedRef[] {
     const synced = readSavedRefs(
-      this.#client.getAccountData(SAVED_MESSAGES_TYPE as never)?.getContent()
+      this.#client.getAccountData(SAVED_MESSAGES_TYPE)?.getContent()
     )
     const { value, isEchoed } = localEcho(this.#savedHere, synced, sameJson)
     if (isEchoed) this.#savedHere = undefined
@@ -126,7 +122,7 @@ export class MatrixAccountPrefs implements AccountPrefs {
 
   #prefEntries(): ThreadPrefEntry[] {
     const synced = readThreadPrefs(
-      this.#client.getAccountData(THREAD_PREFS_TYPE as never)?.getContent()
+      this.#client.getAccountData(THREAD_PREFS_TYPE)?.getContent()
     )
     const { value, isEchoed } = localEcho(this.#prefsHere, synced, sameJson)
     if (isEchoed) this.#prefsHere = undefined
@@ -170,7 +166,7 @@ export class MatrixAccountPrefs implements AccountPrefs {
     const entries = withThreadPref(this.#prefEntries(), roomId, threadId, pref)
     // The mute is a push rule of its own, so that the server and the other
     // clients stay silent too; the rule is the id of the thread root
-    const ruleId = `app.twake.chat.thread.${threadId}`
+    const ruleId = `${THREAD_RULE_PREFIX}${threadId}`
     try {
       await this.#client
         .deletePushRule('global', PushRuleKind.Override, ruleId)
@@ -202,10 +198,7 @@ export class MatrixAccountPrefs implements AccountPrefs {
           }
         )
       }
-      await this.#client.setAccountData(
-        THREAD_PREFS_TYPE as never,
-        { threads: entries } as never
-      )
+      await this.#client.setAccountData(THREAD_PREFS_TYPE, { threads: entries })
     } catch {
       return { ok: false, error: 'request_failed' }
     }
@@ -245,10 +238,7 @@ export class MatrixAccountPrefs implements AccountPrefs {
       Date.now()
     )
     try {
-      await this.#client.setAccountData(
-        SAVED_MESSAGES_TYPE as never,
-        { messages: refs } as never
-      )
+      await this.#client.setAccountData(SAVED_MESSAGES_TYPE, { messages: refs })
     } catch {
       return { ok: false, error: 'request_failed' }
     }
@@ -264,7 +254,7 @@ export class MatrixAccountPrefs implements AccountPrefs {
 
   isPrivateReceipts(): boolean {
     return (
-      this.#client.getAccountData(PRIVATE_RECEIPTS_TYPE as never)?.getContent()
+      this.#client.getAccountData(PRIVATE_RECEIPTS_TYPE)?.getContent()
         .enabled === true
     )
   }
@@ -273,10 +263,9 @@ export class MatrixAccountPrefs implements AccountPrefs {
     isPrivate: boolean
   ): Promise<Result<RoomRequestError>> {
     try {
-      await this.#client.setAccountData(
-        PRIVATE_RECEIPTS_TYPE as never,
-        { enabled: isPrivate } as never
-      )
+      await this.#client.setAccountData(PRIVATE_RECEIPTS_TYPE, {
+        enabled: isPrivate
+      })
     } catch {
       return { ok: false, error: 'request_failed' }
     }
@@ -288,7 +277,7 @@ export class MatrixAccountPrefs implements AccountPrefs {
 
   fetchAutoplay(): Promise<boolean | null> {
     const enabled: unknown = this.#client
-      .getAccountData(AUTOPLAY_TYPE as never)
+      .getAccountData(AUTOPLAY_TYPE)
       ?.getContent().enabled
     const synced = typeof enabled === 'boolean' ? enabled : null
     const { value, isEchoed } = localEcho<boolean | null>(
@@ -301,10 +290,7 @@ export class MatrixAccountPrefs implements AccountPrefs {
 
   async saveAutoplay(isAutoplay: boolean): Promise<Result<RoomRequestError>> {
     try {
-      await this.#client.setAccountData(
-        AUTOPLAY_TYPE as never,
-        { enabled: isAutoplay } as never
-      )
+      await this.#client.setAccountData(AUTOPLAY_TYPE, { enabled: isAutoplay })
     } catch {
       return { ok: false, error: 'request_failed' }
     }
@@ -318,7 +304,7 @@ export class MatrixAccountPrefs implements AccountPrefs {
 
   fetchDeletedChats(): Promise<DeletedChats> {
     const synced = readDeletedChats(
-      this.#client.getAccountData(DELETED_CHATS_TYPE as never)?.getContent()
+      this.#client.getAccountData(DELETED_CHATS_TYPE)?.getContent()
     )
     const { value, isEchoed } = localEcho(this.#deletedHere, synced, sameJson)
     if (isEchoed) this.#deletedHere = undefined
@@ -349,10 +335,7 @@ export class MatrixAccountPrefs implements AccountPrefs {
     next: DeletedChats
   ): Promise<Result<RoomRequestError>> {
     try {
-      await this.#client.setAccountData(
-        DELETED_CHATS_TYPE as never,
-        next as never
-      )
+      await this.#client.setAccountData(DELETED_CHATS_TYPE, next)
     } catch {
       return { ok: false, error: 'request_failed' }
     }
@@ -366,7 +349,7 @@ export class MatrixAccountPrefs implements AccountPrefs {
 
   fetchFolders(): Promise<readonly Folder[]> {
     const synced = readFolders(
-      this.#client.getAccountData(FOLDERS_TYPE as never)?.getContent()
+      this.#client.getAccountData(FOLDERS_TYPE)?.getContent()
     )
     const { value, isEchoed } = localEcho(this.#foldersHere, synced, sameJson)
     if (isEchoed) this.#foldersHere = undefined
@@ -378,7 +361,7 @@ export class MatrixAccountPrefs implements AccountPrefs {
   ): Promise<Result<RoomRequestError>> {
     const content = writeFolders(folders)
     try {
-      await this.#client.setAccountData(FOLDERS_TYPE as never, content as never)
+      await this.#client.setAccountData(FOLDERS_TYPE, content)
     } catch {
       return { ok: false, error: 'request_failed' }
     }

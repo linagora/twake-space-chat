@@ -1,8 +1,6 @@
-/**
- * Whether the call is encrypted, in the membership of a Twake client. Read
- * only, for a call started under the old rule (D30 D-c): no longer written.
- */
-export const ENCRYPTED_KEY = 'app.twake.encrypted'
+import { ENCRYPTED_KEY } from '@/domain/extensions'
+
+export { ENCRYPTED_KEY }
 
 /**
  * What the call decided: the flag of the oldest membership that carries one,

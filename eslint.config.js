@@ -122,6 +122,24 @@ const FORBIDDEN_SYNTAX = [
   }
 ]
 
+// A failure that vanishes leaves nothing to read in the field (issue 738):
+// use the error (report it, map it to a code with its cause) or say why it
+// is expected. The sites older than the rule are in eslint-suppressions.json,
+// which can only shrink.
+const SILENT_CATCH = [
+  {
+    selector: 'CatchClause[param=null]',
+    message:
+      'A catch without the error drops its cause: report it, or comment `expected: <why>` and disable the rule on that line.'
+  },
+  {
+    selector:
+      'CallExpression[callee.property.name="catch"] > ArrowFunctionExpression[params.length=0]',
+    message:
+      'A .catch() that ignores the error drops its cause: report it, or comment `expected: <why>` and disable the rule on that line.'
+  }
+]
+
 export default defineConfig(
   { ignores: ['dist/', 'coverage/', 'node_modules/', 'e2e/', '.claude/'] },
 
@@ -251,6 +269,13 @@ export default defineConfig(
           ]
         }
       ]
+    }
+  },
+  {
+    files: ['src/{adapters,app}/**/*.ts'],
+    ignores: ['**/*.spec.ts'],
+    rules: {
+      'no-restricted-syntax': ['error', ...FORBIDDEN_SYNTAX, ...SILENT_CATCH]
     }
   },
   {
