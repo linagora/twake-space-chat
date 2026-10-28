@@ -7251,3 +7251,9 @@ later decisions or using what the e2e runner lacks; a few were app bugs:
   now, so the pinned banner opens the same thread again.
 - The e2e runner has no `toHaveCSS`, `toBeInViewport`, `getByTitle`,
   `locator.evaluate` nor `browser.context()`: the tests use what it has.
+- The time budgets of `perf.e2e.ts` and `perf-thread-send.e2e.ts` are not
+  checked on the CI runner (`CI` set), which is 2 to 7 times slower than a
+  developer machine (6.6 s for a 3 s reload budget): the measures are still
+  logged there (approved by Clément, 2026-10-28).
+- The inline code chip of the composer has a line height of 1, so that the
+  monospace font of Linux no longer makes its line 2 px taller.
