@@ -126,7 +126,8 @@
     "gifHidden": "GIF oculto",
     "notice": {
       "deleted": "Mensaje eliminado",
-      "unsupported": "Este tipo de mensaje no se puede mostrar aquí."
+      "unsupported": "Este tipo de mensaje no se puede mostrar aquí.",
+      "legacyCall": "Llamada de una aplicación que Twake Chat no admite"
     },
     "thread": "Hilo",
     "messageCount": "%{smart_count} mensaje |||| %{smart_count} mensajes",
@@ -894,9 +895,6 @@
     "connecting": "Conectando…",
     "decline": "Rechazar",
     "joinTitle": "Unirse a la llamada",
-    "followsChoice": "La llamada sigue como la eligió quien la inició: cifrada o no.",
-    "encryptedHint": "Cifrar la llamada desactiva la transcripción, los subtítulos y la grabación: solo las personas de la llamada la ven y la oyen.",
-    "encrypt": "Iniciar cifrada",
     "ongoing": "Llamada en curso, %{smart_count} persona |||| Llamada en curso, %{smart_count} personas",
     "controls": "Controles de la llamada"
   },

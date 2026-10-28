@@ -209,9 +209,8 @@ export function makeCallControls(deps: {
     if (!focusUrl) return { ok: false, error: 'no_focus' }
     const server = await calls.fetchCallServer(roomId, focusUrl)
     if (!server.ok) return { ok: false, error: server.error }
-    // A call going on keeps the choice of whoever started it
-    const encrypted =
-      (await calls.fetchCallEncryption(roomId)) ?? choice.isEncrypted
+    // The room decides (Dxxx)
+    const encrypted = await calls.fetchCallEncryption(roomId)
     // The keys first: the media is encrypted from its first frame
     stopKeys?.()
     stopKeys = encrypted

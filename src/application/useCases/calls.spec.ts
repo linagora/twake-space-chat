@@ -13,8 +13,7 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 import { makeCallControls } from './calls'
 
 /** A call started in the clear, and one encrypted end to end. */
-const CLEAR = { ...DEFAULT_CALL_CHOICE, isEncrypted: false }
-const ENCRYPTED = { ...DEFAULT_CALL_CHOICE, isEncrypted: true }
+const CHOICE = DEFAULT_CALL_CHOICE
 
 const ownTile = (hasHandRaised: boolean): CallTile => ({
   id: '@me:t:A',
@@ -88,7 +87,7 @@ describe('callControls.join', () => {
     expect(result).toEqual({ ok: true })
     expect(callMedia.connected?.server.token).toBe('t-!dm')
     expect(calls.joined).toEqual([
-      { roomId: '!dm', isVideo: false, isRinging: true, isEncrypted: true }
+      { roomId: '!dm', isVideo: false, isRinging: true, isEncrypted: false }
     ])
     expect(controls.currentRoomId()).toBe('!dm')
     expect(analytics.events.map(event => event.name)).toEqual([
@@ -101,7 +100,7 @@ describe('callControls.join', () => {
     const { calls, controls } = setup()
     calls.focusUrl = null
 
-    expect(await controls.join('!team', CLEAR, false, 'pointer')).toEqual({
+    expect(await controls.join('!team', CHOICE, false, 'pointer')).toEqual({
       ok: false,
       error: 'no_focus'
     })
@@ -141,8 +140,8 @@ describe('callControls.join', () => {
   it('opens the thread of a call it starts in a channel, never of a direct one (D105)', async () => {
     const { calls, controls } = setup()
 
-    await controls.join('!dm', CLEAR, true, 'pointer', 'Meeting')
-    await controls.join('!team', CLEAR, false, 'pointer', 'Meeting')
+    await controls.join('!dm', CHOICE, true, 'pointer', 'Meeting')
+    await controls.join('!team', CHOICE, false, 'pointer', 'Meeting')
 
     expect(calls.threadRoots).toEqual([{ roomId: '!team', text: 'Meeting' }])
   })
@@ -151,7 +150,7 @@ describe('callControls.join', () => {
     const { calls, controls } = setup()
     calls.members.set('!team', [{ userId: '@bob:t', deviceId: 'B' }])
 
-    await controls.join('!team', CLEAR, false, 'pointer', 'Meeting')
+    await controls.join('!team', CHOICE, false, 'pointer', 'Meeting')
 
     expect(calls.threadRoots).toEqual([])
   })
@@ -160,11 +159,12 @@ describe('callControls.join', () => {
 describe('callControls in an encrypted room', () => {
   it('hands the media keys of MatrixRTC to the media before it connects', async () => {
     const { calls, callMedia, controls } = setup()
+    calls.encryptedRooms.add('!dm')
     calls.mediaKeys.set('!dm', [
       { key: new Uint8Array([1]), index: 0, participantId: '@bob:t:B' }
     ])
 
-    await controls.join('!dm', ENCRYPTED, true, 'pointer')
+    await controls.join('!dm', CHOICE, true, 'pointer')
 
     expect(callMedia.connected?.server.isEncrypted).toBe(true)
     expect(callMedia.keys).toEqual([{ index: 0, participantId: '@bob:t:B' }])
@@ -176,7 +176,7 @@ describe('callControls in an encrypted room', () => {
       { key: new Uint8Array([1]), index: 0, participantId: '@bob:t:B' }
     ])
 
-    await controls.join('!team', CLEAR, false, 'pointer')
+    await controls.join('!team', CHOICE, false, 'pointer')
 
     expect(callMedia.keys).toEqual([])
   })
@@ -186,7 +186,7 @@ describe('callControls with Meet behind the call (D30)', () => {
   it('offers nothing without Meet, nor outside a call', async () => {
     const { controls } = setup()
     expect(controls.meet()).toBe(null)
-    await controls.join('!team', CLEAR, false, 'pointer')
+    await controls.join('!team', CHOICE, false, 'pointer')
     expect(controls.meet()).toBe(null)
 
     const { controls: withMeet } = setup('all')
@@ -199,7 +199,7 @@ describe('callControls with Meet behind the call (D30)', () => {
 
   it('offers what Meet is switched on for, once in a call in the clear', async () => {
     const { controls } = setup('recording')
-    await controls.join('!team', CLEAR, false, 'pointer')
+    await controls.join('!team', CHOICE, false, 'pointer')
 
     expect(controls.meet()).toEqual({
       canRecord: true,
@@ -211,9 +211,10 @@ describe('callControls with Meet behind the call (D30)', () => {
     })
   })
 
-  it('offers only the hand in an encrypted call: Meet cannot read its media (D-c)', async () => {
-    const { controls } = setup('all')
-    await controls.join('!dm', ENCRYPTED, true, 'pointer')
+  it('offers only the hand in an encrypted call: Meet cannot read its media (Dxxx)', async () => {
+    const { calls, controls } = setup('all')
+    calls.encryptedRooms.add('!dm')
+    await controls.join('!dm', CHOICE, true, 'pointer')
 
     expect(controls.meet()).toMatchObject({
       canRecord: false,
@@ -223,18 +224,31 @@ describe('callControls with Meet behind the call (D30)', () => {
     })
   })
 
-  it('joins a call going on as whoever started it chose', async () => {
+  it('joins a call going on under the old rule as its starter chose', async () => {
     const { calls, callMedia, controls } = setup('all')
+    calls.encryptedRooms.add('!dm')
     calls.callEncryption.set('!dm', false)
-    await controls.join('!dm', ENCRYPTED, true, 'pointer')
+    await controls.join('!dm', CHOICE, true, 'pointer')
 
     expect(callMedia.connected?.server.isEncrypted).toBe(false)
     expect(controls.meet()?.canTranscribe).toBe(true)
   })
 
+  it('writes the encryption of the room in the membership, not a choice (Dxxx)', async () => {
+    const { calls, controls } = setup()
+    calls.encryptedRooms.add('!dm')
+    await controls.join('!dm', CHOICE, true, 'pointer')
+    await controls.join('!team', CHOICE, false, 'pointer')
+
+    expect(calls.joined.map(call => [call.roomId, call.isEncrypted])).toEqual([
+      ['!dm', true],
+      ['!team', false]
+    ])
+  })
+
   it('records with the token of the call, and stops when the server says it records', async () => {
     const { callMedia, meetingActions, controls, analytics } = setup('all')
-    await controls.join('!team', CLEAR, false, 'pointer')
+    await controls.join('!team', CHOICE, false, 'pointer')
 
     expect(await controls.toggleRecording('pointer')).toEqual({ ok: true })
     callMedia.recording = true
@@ -262,7 +276,7 @@ describe('callControls with Meet behind the call (D30)', () => {
 
   it('raises the hand, then lowers it once the server shows it raised', async () => {
     const { callMedia, meetingActions, controls } = setup('all')
-    await controls.join('!team', CLEAR, false, 'pointer')
+    await controls.join('!team', CHOICE, false, 'pointer')
     callMedia.tileList.push(ownTile(false))
 
     await controls.toggleHand('pointer')
@@ -277,7 +291,7 @@ describe('callControls with Meet behind the call (D30)', () => {
 
   it('remembers the captions and the transcription it turned on', async () => {
     const { meetingActions, controls } = setup('all')
-    await controls.join('!team', CLEAR, false, 'pointer')
+    await controls.join('!team', CHOICE, false, 'pointer')
 
     await controls.toggleSubtitles('pointer')
     await controls.toggleTranscription('pointer')
@@ -297,7 +311,7 @@ describe('callControls with Meet behind the call (D30)', () => {
 
   it('hides the captions and shows them again without asking Meet twice', async () => {
     const { meetingActions, controls } = setup('all')
-    await controls.join('!team', CLEAR, false, 'pointer')
+    await controls.join('!team', CHOICE, false, 'pointer')
 
     await controls.toggleSubtitles('pointer')
     await controls.toggleSubtitles('pointer')
@@ -310,7 +324,7 @@ describe('callControls with Meet behind the call (D30)', () => {
 
   it('says when the browser refused the microphone', async () => {
     const { callMedia, controls } = setup('all')
-    await controls.join('!team', CLEAR, false, 'pointer')
+    await controls.join('!team', CHOICE, false, 'pointer')
     callMedia.devicesRefused = true
 
     expect(await controls.toggle('microphone', true, 'pointer')).toBe(false)
@@ -322,7 +336,7 @@ describe('callControls with Meet behind the call (D30)', () => {
     controls.subscribeMembers(() => {
       changes += 1
     })
-    await controls.join('!team', CLEAR, false, 'pointer')
+    await controls.join('!team', CHOICE, false, 'pointer')
     const afterJoin = changes
     callMedia.notifyChange()
 
@@ -332,7 +346,7 @@ describe('callControls with Meet behind the call (D30)', () => {
 
   it('asks a new token of the call when Meet no longer takes the first', async () => {
     const { calls, meetingActions, controls } = setup('all')
-    await controls.join('!team', CLEAR, false, 'pointer')
+    await controls.join('!team', CHOICE, false, 'pointer')
     meetingActions.expiredToken = 't-!team'
     calls.serverToken = 't-new'
 
@@ -347,7 +361,7 @@ describe('callControls with Meet behind the call (D30)', () => {
 
   it('keeps its token when the new one is for another call of Meet', async () => {
     const { calls, meetingActions, controls, analytics } = setup('all')
-    await controls.join('!team', CLEAR, false, 'pointer')
+    await controls.join('!team', CHOICE, false, 'pointer')
     meetingActions.expiredToken = 't-!team'
     calls.serverToken = 't-other'
     meetingActions.otherCallTokens.add('t-other')
@@ -365,7 +379,7 @@ describe('callControls with Meet behind the call (D30)', () => {
 
   it('asks no token for what Meet refuses with a token it takes', async () => {
     const { calls, meetingActions, controls } = setup('all')
-    await controls.join('!team', CLEAR, false, 'pointer')
+    await controls.join('!team', CHOICE, false, 'pointer')
     calls.serverToken = 't-new'
     meetingActions.error = 'meet_forbidden'
 
@@ -376,7 +390,7 @@ describe('callControls with Meet behind the call (D30)', () => {
 
   it('reports what Meet refused', async () => {
     const { meetingActions, controls, analytics } = setup('all')
-    await controls.join('!team', CLEAR, false, 'pointer')
+    await controls.join('!team', CHOICE, false, 'pointer')
     meetingActions.error = 'meet_forbidden'
 
     expect(await controls.toggleRecording('pointer')).toEqual({
@@ -395,7 +409,7 @@ describe('callControls with Meet behind the call (D30)', () => {
 describe('callControls.leave and incoming calls', () => {
   it('leaves the call and its media', async () => {
     const { calls, callMedia, controls } = setup()
-    await controls.join('!team', CLEAR, false, 'pointer')
+    await controls.join('!team', CHOICE, false, 'pointer')
 
     await controls.leave('pointer')
 
@@ -415,7 +429,7 @@ describe('callControls.leave and incoming calls', () => {
   it('does not ring again for a call the user left while others stay, until it ends', async () => {
     const { calls, controls } = setup()
     calls.members.set('!dm', [{ userId: '@bob:t', deviceId: 'B' }])
-    await controls.join('!dm', CLEAR, true, 'pointer')
+    await controls.join('!dm', CHOICE, true, 'pointer')
     await controls.leave('pointer')
     calls.members.set('!dm', [{ userId: '@bob:t', deviceId: 'B' }])
 
@@ -430,7 +444,7 @@ describe('callControls.leave and incoming calls', () => {
 
   it('does not ring for the call the user started when a poll came before its members did (Bob, 2026-10-22)', async () => {
     const { calls, controls } = setup()
-    await controls.join('!dm', CLEAR, true, 'pointer')
+    await controls.join('!dm', CHOICE, true, 'pointer')
     // The poll runs before the membership events reached the room
     expect(await controls.fetchIncomingCalls('@me:t')).toEqual([])
     calls.members.set('!dm', [
@@ -445,7 +459,7 @@ describe('callControls.leave and incoming calls', () => {
 
   it('leaves a direct call once the other left it, a group call never (Bob, 2026-10-22)', async () => {
     const { calls, controls } = setup()
-    await controls.join('!dm', CLEAR, true, 'pointer')
+    await controls.join('!dm', CHOICE, true, 'pointer')
     // Alone, waiting for the other to answer: stays
     calls.members.set('!dm', [{ userId: '@me:t', deviceId: 'A' }])
     calls.notify()
@@ -464,7 +478,7 @@ describe('callControls.leave and incoming calls', () => {
     expect(controls.currentRoomId()).toBeNull()
     expect(calls.left).toEqual(['!dm'])
 
-    await controls.join('!team', CLEAR, false, 'pointer')
+    await controls.join('!team', CHOICE, false, 'pointer')
     calls.members.set('!team', [
       { userId: '@me:t', deviceId: 'A' },
       { userId: '@bob:t', deviceId: 'B' }
@@ -518,7 +532,7 @@ describe('callControls.leave and incoming calls', () => {
     calls.members.set('!dm', [{ userId: '@me:t', deviceId: 'D' }])
     calls.joinedElsewhere.add('!dm')
 
-    expect(await controls.join('!dm', CLEAR, true, 'pointer')).toEqual({
+    expect(await controls.join('!dm', CHOICE, true, 'pointer')).toEqual({
       ok: false,
       error: 'joined_elsewhere'
     })
@@ -528,7 +542,7 @@ describe('callControls.leave and incoming calls', () => {
   it('rings everyone of the room when starting its call', async () => {
     const { calls, controls } = setup()
 
-    await controls.join('!team', CLEAR, false, 'pointer')
+    await controls.join('!team', CHOICE, false, 'pointer')
 
     expect(calls.joined).toEqual([
       { roomId: '!team', isVideo: false, isRinging: true, isEncrypted: false }
@@ -541,7 +555,7 @@ describe('callControls.leave and incoming calls', () => {
       isVoice: true
     })
 
-    await controls.join('!lounge', CLEAR, false, 'pointer')
+    await controls.join('!lounge', CHOICE, false, 'pointer')
 
     expect(calls.joined).toEqual([
       {

@@ -126,7 +126,8 @@
     "gifHidden": "GIF đã ẩn",
     "notice": {
       "deleted": "Tin nhắn đã bị xóa",
-      "unsupported": "Không thể hiển thị loại tin nhắn này ở đây."
+      "unsupported": "Không thể hiển thị loại tin nhắn này ở đây.",
+      "legacyCall": "Cuộc gọi từ một ứng dụng mà Twake Chat không hỗ trợ"
     },
     "thread": "Chuỗi",
     "messageCount": "%{smart_count} tin nhắn",
@@ -894,9 +895,6 @@
     "connecting": "Đang kết nối…",
     "decline": "Từ chối",
     "joinTitle": "Tham gia cuộc gọi",
-    "followsChoice": "Cuộc gọi giữ nguyên như người bắt đầu đã chọn: mã hóa hoặc không.",
-    "encryptedHint": "Mã hóa cuộc gọi sẽ tắt bản ghi lời, phụ đề và ghi âm: chỉ những người trong cuộc gọi mới thấy và nghe được.",
-    "encrypt": "Bắt đầu có mã hóa",
     "ongoing": "Cuộc gọi đang diễn ra, %{smart_count} người",
     "controls": "Điều khiển cuộc gọi"
   },

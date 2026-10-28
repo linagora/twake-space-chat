@@ -66,7 +66,7 @@ export interface Message {
 export const describeEmote = (senderName: string, text: string): string =>
   `* ${senderName} ${text}`
 
-export type MessageNotice = 'deleted' | 'unsupported'
+export type MessageNotice = 'deleted' | 'unsupported' | 'legacyCall'
 
 export type SendStatus = 'sending' | 'sent' | 'failed'
 

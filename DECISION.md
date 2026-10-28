@@ -7542,3 +7542,30 @@ only by downloading the whole file: Chat sent no thumbnail.
 - The presence keep-alive of D54 stays as it is: a PUT without `status_msg`
   clears it on Synapse (checked on the stack), and the user is active where
   the page is visible, whatever another client said.
+
+## Dxxx. A call is encrypted when its room is (decided by Clément, 2026-10-28; reverses D30 D-c; follows D418)
+
+Element Call follows the room, so a call whose encryption was chosen apart
+from the room could not be decoded by the clients that join it. The rule is
+now the room's.
+
+- **Encryption.** An encrypted room: its call is always encrypted. A room in
+  the clear: never. The two buttons before the call are one, « Start a call »
+  or « Join the call ». The app no longer writes `app.twake.encrypted` in the
+  membership; it still reads it, so that a call already going on under the
+  old rule is joined with its own encryption. In an encrypted room, what Meet
+  does beyond the media (recording, captions, transcription) is therefore not
+  available: an encrypted call keeps only the raised hand.
+- **Legacy `m.call.invite`.** The old one-to-one call of Element Web is
+  dropped silently: the timeline shows a line « Call from an app Twake Chat
+  does not support », with no answer button, and it counts as nothing unread.
+- **Ring cap.** One value, 120 s (the 2 min of MSC4075), in
+  `MatrixCalls.ts` and in `public/push-display.js` (a service worker cannot
+  import it); the worker said 90 s.
+- **Call members.** Only the memberships of the `m.call` application with no
+  other `call_id` count as in the call; another RTC application in the room
+  does not.
+- **Ring push rule.** `app.twake.chat.call_ring` matches
+  `org.matrix.msc4075.rtc.notification`; a second rule,
+  `app.twake.chat.call_ring_legacy`, matches the older `call.notify`
+  (`notify_type`), which the app already reads.

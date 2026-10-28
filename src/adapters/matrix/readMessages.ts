@@ -45,7 +45,9 @@ import { readThreadSummaries } from './readThreadSummaries'
  * conversation stays readable. A poll is drawn (D54); not its answers (a
  * vote), one per answer.
  */
-const UNSUPPORTED_TYPES = new Set(['m.sticker'])
+const UNSUPPORTED_TYPES = new Set(['m.sticker', 'm.call.invite'])
+/** The call of Element Web before MatrixRTC: a line, no answer, no unread. */
+const LEGACY_CALL_INVITE = 'm.call.invite'
 
 function isUnsupportedMessage(event: MatrixEvent): boolean {
   return UNSUPPORTED_TYPES.has(event.getType()) && !event.isRedacted()
@@ -264,6 +266,7 @@ function readNotice(
 ): Message['notice'] {
   if (event.isRedacted()) return 'deleted'
   if (undecryptable) return null
+  if (event.getType() === LEGACY_CALL_INVITE) return 'legacyCall'
   // A poll is drawn, unless its content is not one (D54)
   if (isPollStart(event))
     return readPollStart(event.getContent()) ? null : 'unsupported'

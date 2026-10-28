@@ -112,9 +112,12 @@ describe('pushDisplay', () => {
       expect(
         pushDisplay(ring({ sender_ts: 1000, lifetime: 30_000 }), 31_000)
       ).toBeNull()
-      // A lifetime beyond 90 s is cut
+      // A lifetime beyond 2 min is cut
       expect(
-        pushDisplay(ring({ sender_ts: 0, lifetime: 600_000 }), 91_000)
+        pushDisplay(ring({ sender_ts: 0, lifetime: 600_000 }), 119_000)
+      ).not.toBeNull()
+      expect(
+        pushDisplay(ring({ sender_ts: 0, lifetime: 600_000 }), 121_000)
       ).toBeNull()
       expect(
         pushDisplay(

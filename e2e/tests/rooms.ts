@@ -568,6 +568,22 @@ export async function bobSays(
   return send(await login('bob'), roomId, text, threadId)
 }
 
+/** Bob sends the old VoIP invite of Element Web (`m.call.invite`). */
+export async function bobSendsLegacyCallInvite(roomId: string): Promise<void> {
+  sequence += 1
+  await call(
+    'PUT',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/send/m.call.invite/e2e${String(Date.now())}${String(sequence)}`,
+    await login('bob'),
+    {
+      call_id: `legacy${String(Date.now())}`,
+      lifetime: 60000,
+      version: '1',
+      offer: { type: 'offer', sdp: 'v=0' }
+    }
+  )
+}
+
 /** Alice writes in the room; the id of her message. */
 export async function aliceSays(
   roomId: string,

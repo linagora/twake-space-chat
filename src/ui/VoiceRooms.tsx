@@ -62,12 +62,7 @@ export function useToggleVoiceRoom(): {
     // The call shows in the room: the user lands in it
     void navigate(`/rooms/${encodeURIComponent(roomId)}`)
     void (async (): Promise<void> => {
-      const result = await controls.join(
-        roomId,
-        joinChoice(false),
-        false,
-        'pointer'
-      )
+      const result = await controls.join(roomId, joinChoice(), false, 'pointer')
       if (!result.ok) setError(result.error)
     })()
   }

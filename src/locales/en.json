@@ -126,7 +126,8 @@
     "gifHidden": "GIF hidden",
     "notice": {
       "deleted": "Message deleted",
-      "unsupported": "This kind of message cannot be shown here."
+      "unsupported": "This kind of message cannot be shown here.",
+      "legacyCall": "Call from an app Twake Chat does not support"
     },
     "thread": "Thread",
     "messageCount": "%{smart_count} message |||| %{smart_count} messages",
@@ -894,9 +895,6 @@
     "connecting": "Connecting…",
     "decline": "Decline",
     "joinTitle": "Join the call",
-    "followsChoice": "The call stays as whoever started it chose: encrypted or not.",
-    "encryptedHint": "Encrypting the call turns off transcription, captions and recording: only the people of the call see and hear it.",
-    "encrypt": "Start encrypted",
     "ongoing": "A call is going on, %{smart_count} person in it |||| A call is going on, %{smart_count} people in it",
     "controls": "Call controls"
   },
