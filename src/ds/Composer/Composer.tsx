@@ -412,6 +412,7 @@ export function Composer({
     >
       <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1 }}>
         <Box
+          data-testid="composer-field"
           sx={{
             position: 'relative',
             flex: 1,
@@ -510,9 +511,9 @@ export function Composer({
               alignItems: 'flex-end',
               gap: 0.5,
               // One line is as tall as the send button (48 px): the 40 px
-              // icons and the field sit 8 px from top and bottom, 4 px from
+              // icons, 3 px above and below, and the 1 px edge; 4 px from
               // the sides; flush in Compact (40 px)
-              p: isDense ? 0 : '8px 4px'
+              p: isDense ? 0 : '3px 4px'
             }}
           >
             <AttachMenu

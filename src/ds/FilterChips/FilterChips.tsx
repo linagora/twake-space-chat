@@ -209,6 +209,8 @@ export function FilterChips<T extends string>({
                   sx={{
                     width: 8,
                     height: 8,
+                    // A long name is cut, never its dot
+                    flexShrink: 0,
                     borderRadius: '50%',
                     backgroundColor: option.color,
                     '&&': { ml: 1.25, mr: -0.75 }
@@ -225,6 +227,8 @@ export function FilterChips<T extends string>({
             sx={{
               height,
               flexShrink: 0,
+              // A long folder name ends in « … » (the chip keeps its full name)
+              maxWidth: 240,
               // The theme rounds every chip by 12 px with two classes
               '&&': { borderRadius: '100px' },
               fontSize: rem(12),

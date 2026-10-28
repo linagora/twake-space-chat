@@ -32,7 +32,7 @@ describe('parseTwakeServices', () => {
       federatedIdentityServiceUrls: ['https://fed.twake.app'],
       liveKitUrl: 'https://meet.twake.app',
       meet: null,
-      assistantsUrl: null,
+      sideServiceUrl: null,
       invitationsEnabled: true,
       profileUpdatesAllowed: false,
       bansEnabled: false,
@@ -65,7 +65,7 @@ describe('parseTwakeServices', () => {
       ],
       'app.twake.chat': {
         meet: { base_url: 'http://meet.evil.org' },
-        assistants: { base_url: 'http://side.evil.org' }
+        side_service: { base_url: 'http://side.evil.org' }
       }
     })
     expect(services.tomServerUrl).toBe(null)
@@ -75,7 +75,7 @@ describe('parseTwakeServices', () => {
     ])
     expect(services.liveKitUrl).toBe(null)
     expect(services.meet).toBe(null)
-    expect(services.assistantsUrl).toBe(null)
+    expect(services.sideServiceUrl).toBe(null)
   })
 
   it('reads Meet and what it is switched on for (D30)', () => {
@@ -97,15 +97,44 @@ describe('parseTwakeServices', () => {
     ).toBe(null)
   })
 
-  it('reads the base URL of the assistants, without trailing slash', () => {
-    expect(
-      parseTwakeServices({
-        'app.twake.chat': { assistants: { base_url: 'https://side.a.org/' } }
-      }).assistantsUrl
-    ).toBe('https://side.a.org')
-    expect(
-      parseTwakeServices({ 'app.twake.chat': { assistants: {} } }).assistantsUrl
-    ).toBe(null)
+  describe('the base URL of the side service (D405)', () => {
+    const read = (app: unknown): string | null =>
+      parseTwakeServices({ 'app.twake.chat': app }).sideServiceUrl
+
+    it('reads side_service, without trailing slash', () => {
+      expect(read({ side_service: { base_url: 'https://side.a.org/' } })).toBe(
+        'https://side.a.org'
+      )
+    })
+
+    it('falls back on the former assistants key', () => {
+      expect(read({ assistants: { base_url: 'https://old.a.org/' } })).toBe(
+        'https://old.a.org'
+      )
+    })
+
+    it('takes side_service over assistants when both are there', () => {
+      expect(
+        read({
+          side_service: { base_url: 'https://side.a.org' },
+          assistants: { base_url: 'https://old.a.org' }
+        })
+      ).toBe('https://side.a.org')
+    })
+
+    it('falls back on assistants when side_service has no usable URL', () => {
+      expect(
+        read({
+          side_service: { base_url: 'http://side.evil.org' },
+          assistants: { base_url: 'https://old.a.org' }
+        })
+      ).toBe('https://old.a.org')
+    })
+
+    it('has none without either key', () => {
+      expect(read({})).toBe(null)
+      expect(read({ side_service: {}, assistants: {} })).toBe(null)
+    })
   })
 
   it('has no ToM, no calls and no federation for a plain homeserver', () => {
@@ -118,7 +147,7 @@ describe('parseTwakeServices', () => {
       federatedIdentityServiceUrls: [],
       liveKitUrl: null,
       meet: null,
-      assistantsUrl: null,
+      sideServiceUrl: null,
       invitationsEnabled: false,
       profileUpdatesAllowed: true,
       bansEnabled: false,

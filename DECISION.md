@@ -3707,7 +3707,8 @@ Found by the automated QA (label `ai-driven-qa`), on the QA environment of
   contact is no longer chosen in a menu. Known direct partners that are in
   neither the address book nor the directory are not listed.
 - **A new group, in two steps** (`/new/group`): « Add people » (search, the
-  picked people as chips, a checkbox list, « Next »; nobody picked is
+  a checkbox list with the count of the picked, « Next », no chips since
+  Dxxx; nobody picked is
   allowed), then « Create a group »: round picture (optional, set after the
   creation with `saveRoomAvatar`), name, the switches « End-to-end
   encryption » and « Public group », the description and « In the space »
@@ -6806,7 +6807,10 @@ homeserver. On va ouvrir »).
   (D64), so no other page needs to be framed (Quentin, same day).
 - The message of D381 stays for a deployment that narrows the policy.
 
-## D386. The assistants are served by twake-harness, through twake-chat-side-service (decided by Quentin, 2026-10-23 and 2026-10-24; updates D27, D79, D98, D139, D159, D212, D292)
+## D386. The assistants are served by twake-harness, through twake-chat-side-service (decided by Quentin, 2026-10-23 and 2026-10-24; updates D27, D79, D98, D139, D159, D212, D292; updated by D405, 2026-10-27)
+
+> Since D405 the well-known names the side service under `side_service`,
+> the former `assistants` read as a fallback until it is retired.
 
 linagora/ToM-Server#6 is closed without its assistants: ToM keeps none of
 their code.
@@ -7134,7 +7138,10 @@ picks the sentence from that reason and `isDeviceVerified`:
 The advice to verify never shows on a verified device. While the state of the
 device is unknown, the former advice shows.
 
-## D404. Analytics capture every click, page and visible time (decided by Clément, 2026-10-27)
+## D404. Analytics capture every click, page and visible time (decided by Clément, 2026-10-27; updated by D405, 2026-10-27)
+
+> Since D405 the side service the events go to is the one of
+> `side_service` in the well-known.
 
 The team starts from zero data, so the app captures what helps improve the
 product, once the user consented (D26):
@@ -7173,6 +7180,41 @@ Design feedback:
 - In « New folder » the list of chats sits in the same centred column of 680
   px as the fields, no longer across the whole width (D361 kept the list
   wide; this reverses that point).
+
+## D405. The well-known names the side service under `side_service` (decided by Quentin, 2026-10-27; updates D386, D404)
+
+`app.twake.chat.assistants.base_url` gives the address of
+twake-chat-side-service (D386), which now also receives the analytics
+(D404) and serves the public pages (D398): the name no longer says what the
+key is.
+
+- **The key is `app.twake.chat.side_service.base_url`**: the base address
+  of twake-chat-side-service, which serves the assistants (`/assistants`),
+  the analytics (`/analytics`) and the public pages. Chat reads it for the
+  assistants and the analytics; the links of the public pages still come
+  from `PUBLIC_PAGES_URL` (D398).
+- **Chat reads `side_service.base_url`, else `assistants.base_url`**: an
+  environment that publishes only the former key keeps its assistants and
+  its analytics. When both are there, `side_service` wins; a value that is
+  not a usable URL (D210) counts as absent.
+- **The environments publish both keys, with the same address**, until
+  every one of them publishes `side_service`. Then the former key is
+  retired: Chat stops reading it and the well-knowns stop publishing it.
+
+## Dxxx. Design fixes: link card opens its page, round button as tall as the field, folder chip cut, no chips of the picked people, a plain tick for « Select » (asked by Clément, 2026-10-27; updates D187, D237)
+
+- The card of a link preview is the link: a click opens the page in a new
+  tab, as the link in the message.
+- The microphone and Send of the composer are as tall as one line of the
+  field (48 px), top and bottom on its edges: the row inside the field has 3
+  px above and below its 40 px icons, not 8.
+- A folder chip is at most 240 px wide; a longer name ends in « … » and its
+  colour dot keeps its 8 px.
+- The people picker no longer repeats the picked people as chips under the
+  search: the ticks of the list and « Selected users: n » say who is picked,
+  « Deselect all » empties them (D187 had the chips).
+- « Select » in the menu of a room and of a message shows a plain tick
+  (`Check`), no longer a filled square or circle.
 
 ## D406. An expanded thread takes the middle column (asked by Clément, 2026-10-27; updates D3 and D309)
 

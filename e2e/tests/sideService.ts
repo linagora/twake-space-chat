@@ -2,8 +2,8 @@ import { type test } from '@e2e-dev/web'
 
 type Fixtures = Parameters<Parameters<typeof test>[1]>[0]
 
-// The base URL the well-known of the stack gives for the assistants
-// (docker/synapse/homeserver.yaml)
+// The base URL of the side service in the well-known of the stack
+// (side_service, D405; docker/synapse/homeserver.yaml)
 export const SIDE_SERVICE = 'http://127.0.0.1:3003'
 
 export const SIDE_SERVICE_CORS = {

@@ -80,7 +80,6 @@ test('a user creates an encrypted group: add people, then create a group', async
     .filter({ hasText: 'bob' })
   await expect(bob.first()).toBeVisible({ timeout: 30_000 })
   await bob.first().click()
-  await expect(screen.getByTestId('create-people-picked')).toBeVisible()
   await expect(bob.first()).toHaveAttribute('aria-checked', 'true')
   // The pick clears the search, ready for the next person (#570)
   await expect(screen.getByTestId('create-people-search')).toHaveValue('')
@@ -94,18 +93,17 @@ test('a user creates an encrypted group: add people, then create a group', async
     await option.click()
     picked += 1
   }
-  await expect(screen.getByTestId('create-people-picked')).toHaveCount(3)
-  // Back arrow and search share the header row; the count follows the chips
+  await expect(screen.getByTestId('create-people-count')).toContainText('3')
+  // Back arrow and search share the header row; no chips under it
   const back = await screen.getByTestId('create-cancel').boundingBox()
   const search = await screen.getByTestId('create-people-search').boundingBox()
   expect(Math.abs((back?.y ?? 0) - (search?.y ?? 99))).toBeLessThan(30)
-  await expect(screen.getByTestId('create-people-count')).toContainText('3')
-  // « Deselect all » empties the chips, then the people are picked again
-  await screen.getByTestId('create-people-deselect-all').click()
   await expect(screen.getByTestId('create-people-picked')).toHaveCount(0)
+  // « Deselect all » empties the count, then the people are picked again
+  await screen.getByTestId('create-people-deselect-all').click()
   await expect(screen.getByTestId('create-people-count')).toContainText('0')
   await options.nth(0).click()
-  await expect(screen.getByTestId('create-people-picked')).toHaveCount(1)
+  await expect(screen.getByTestId('create-people-count')).toContainText('1')
   // « Next » at its own width, not across the pane (Bob, 2026-10-23)
   const next = await screen.getByTestId('create-group-next').boundingBox()
   const step = await screen.getByTestId('create-group-people').boundingBox()

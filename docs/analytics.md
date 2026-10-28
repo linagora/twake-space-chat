@@ -16,7 +16,9 @@ Chat (browser) → twake-chat-side-service → RabbitMQ `user-activity`
 ```
 
 - **Endpoint**: `POST {side service}/analytics/events`, the base of the side
-  service from the well-known of the homeserver (the one of the assistants).
+  service from the well-known of the homeserver
+  (`app.twake.chat.side_service.base_url`, or the former
+  `assistants.base_url`, D405).
   `ANALYTICS_URL` in `/.env.js` overrides the base (`POST {ANALYTICS_URL}/events`).
   Without either, nothing is asked and nothing leaves the browser.
 - **Authentication**: a Matrix OpenID token, never the access token:
