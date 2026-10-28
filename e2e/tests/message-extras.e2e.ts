@@ -357,6 +357,12 @@ test('the hover of a message offers reply then the menu; a right click and the f
       return box ? Math.round(box.left) : -1
     })
   ).toBeGreaterThanOrEqual(290)
+
+  // A reaction of the menu opened by a right click closes it
+  await quick.getByRole('button').first().click()
+  await expect(screen.getByTestId('message-forward')).toHaveCount(0)
+  await expect(quick).toHaveCount(0)
+  await expectNoAxeViolations(browser)
 })
 
 test('a user reports a message of someone else', async fixtures => {
