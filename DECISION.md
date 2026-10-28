@@ -7593,3 +7593,16 @@ member offers it once a word of it is typed. A word of it, « all » or
   without `padding`: the pictures of the accounts line up with the title.
 - **Devices.** « Sign out all other devices » sits right under the last
   device, closer to it than to the public key below.
+
+## Dxxx. The decisions of the session lifecycle are a pure machine (decided by Clément, 2026-10-28)
+
+Issue #737. What happens when a session ends (taken over, soft, hard or
+signed out, the last account or not), when the user signs out, and what
+`bootstrap` does with no account to start, is decided in
+`src/app/sessionMachine.ts`: `transition(state, event)` returns the new state
+and the effects as data (reload, go home, redirect to the SSO, set or clear a
+`sessionStorage` flag, forget or drop an account). `session.tsx` runs them
+(`runEffects`). Zero behaviour change: the maps (`stops`, `apps`, `leaving`),
+`setSessionState` and the worker listener stay module-level for now, and
+`matrixWorker.ts` is untouched; both are the next steps of the issue. A flag of
+`sessionStorage` is only written through a named effect.
