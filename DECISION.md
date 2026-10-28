@@ -7270,6 +7270,9 @@ Run them locally before a merge (`npm run format:check && npm run typecheck
   « Sign out of all accounts » are red.
 - « New folder » in the folder settings draws its icon as the folders above
   it: same size and colour, no tinted circle.
+- A poll is never forwarded: no « Forward » on it, and the forward of the
+  selection is disabled while a poll is ticked (a copy would start its own
+  votes).
 - Each deploy of Chat on the dev cluster gets its tag by the changes since
   the last one: a breaking change bumps the major, a `feat` the minor,
   anything else the patch (`tag-chat-deploy.sh` of the skill harbor-publish).

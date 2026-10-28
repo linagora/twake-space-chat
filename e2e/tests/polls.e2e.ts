@@ -104,7 +104,7 @@ test('alice creates a poll of several answers and picks two', async fixtures => 
   await expect(answers.nth(2)).toHaveAttribute('aria-pressed', 'true')
 })
 
-test('a poll cannot be edited', async fixtures => {
+test('a poll cannot be edited nor forwarded', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   const name = `Poll edit ${stamp}`
@@ -119,6 +119,7 @@ test('a poll cannot be edited', async fixtures => {
   await mine.getByTestId('message-hover').hover()
   await mine.getByTestId('message-more').click()
   await expect(screen.getByTestId('message-edit')).toHaveCount(0)
+  await expect(screen.getByTestId('message-forward')).toHaveCount(0)
 })
 
 test('a channel of a space takes a poll too', async fixtures => {

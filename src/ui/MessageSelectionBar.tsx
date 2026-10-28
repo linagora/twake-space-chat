@@ -160,7 +160,8 @@ export function MessageSelectionBar({
         <Button
           size="small"
           color="inherit"
-          disabled={count === 0}
+          // A poll is never forwarded (Dxxx)
+          disabled={count === 0 || chosen.some(message => message.poll)}
           startIcon={<Icon icon={Share} size={16} />}
           data-testid="bulk-forward"
           onClick={() => {
