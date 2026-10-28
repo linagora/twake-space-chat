@@ -7591,3 +7591,12 @@ member offers it once a word of it is typed. A word of it, « all » or
   over the whole width: its background takes a light tint of the text colour
   (6 %), and its toolbar shows as on hover. The focus stays visible (WCAG
   2.4.7); a ticked message keeps its selection tint.
+
+## D434. Tighter gaps under the folder chips, in Accounts and under the devices (asked by Clément, 2026-10-28)
+
+- **Under the folder chips** the first list of rooms has no top padding: the
+  gap under the chips is their own padding, as above them.
+- **Accounts.** A `Stack` drawn as a list keeps no indent of the browser even
+  without `padding`: the pictures of the accounts line up with the title.
+- **Devices.** « Sign out all other devices » sits right under the last
+  device, closer to it than to the public key below.

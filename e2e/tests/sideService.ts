@@ -38,3 +38,50 @@ export async function answerAsAssistant(
     route.fulfill({ status: 200, headers: SIDE_SERVICE_CORS, json: bot })
   )
 }
+
+export interface MyBot {
+  userId: string
+  deviceId: string
+  masterKey: string
+}
+
+/**
+ * Asks the side service for the assistant of a user, as the app does: an
+ * OpenID token of the homeserver, then `PUT /assistants/me` (creates it if
+ * needed). The status says why there is no bot: 404 `no assistant`, 503 while
+ * the harness is not ready, 409 `recovery_needed`.
+ */
+export async function askMyAssistant(
+  homeserver: string,
+  userId: string,
+  accessToken: string
+): Promise<{ status: number; bot: MyBot | null }> {
+  const tokenResponse = await fetch(
+    `${homeserver}/_matrix/client/v3/user/${encodeURIComponent(userId)}/openid/request_token`,
+    {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${accessToken}`,
+        'content-type': 'application/json'
+      },
+      body: '{}'
+    }
+  )
+  const openId = (await tokenResponse.json()) as {
+    access_token: string
+    matrix_server_name: string
+  }
+  const response = await fetch(myAssistant(), {
+    method: 'PUT',
+    headers: {
+      authorization: `Bearer ${openId.access_token}`,
+      'content-type': 'application/json',
+      'x-matrix-server-name': openId.matrix_server_name
+    },
+    body: JSON.stringify({ timezone: 'UTC' })
+  })
+  return {
+    status: response.status,
+    bot: response.ok ? ((await response.json()) as MyBot) : null
+  }
+}

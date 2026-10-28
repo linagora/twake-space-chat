@@ -175,141 +175,144 @@ export function SecuritySettings(): ReactElement {
       />
       <SettingHelper>{t('settings.privateReceiptsHelp')}</SettingHelper>
       <SettingHelper>{t('devices.help')}</SettingHelper>
-      <List data-testid="device-list">
-        {devices.map(device => (
-          <ListItem key={device.id} data-testid="device" gutters="disabled">
-            {/* Not a secondaryAction: absolute, it covered the name on a phone */}
-            <Stack
-              direction="row"
-              wrap
-              grow
-              gap={1}
-              align="center"
-              justify="space-between"
-            >
-              <ListItemText
-                primary={
-                  <Stack direction="row" wrap gap={1} align="center">
-                    <span>{label(device)}</span>
-                    <IconAction
-                      size="small"
-                      label={t('devices.rename', { name: label(device) })}
-                      data-testid="device-rename"
-                      onClick={() => {
-                        setRenaming(device)
-                      }}
-                    >
-                      <Icon icon={Pen} />
-                    </IconAction>
-                    {device.isCurrent ? (
-                      <Chip size="small" label={t('devices.current')} />
-                    ) : null}
-                    {device.isBlocked ? (
+      {/* The button acts on the devices: it sits right under them */}
+      <Stack>
+        <List disablePadding data-testid="device-list">
+          {devices.map(device => (
+            <ListItem key={device.id} data-testid="device" gutters="disabled">
+              {/* Not a secondaryAction: absolute, it covered the name on a phone */}
+              <Stack
+                direction="row"
+                wrap
+                grow
+                gap={1}
+                align="center"
+                justify="space-between"
+              >
+                <ListItemText
+                  primary={
+                    <Stack direction="row" wrap gap={1} align="center">
+                      <span>{label(device)}</span>
+                      <IconAction
+                        size="small"
+                        label={t('devices.rename', { name: label(device) })}
+                        data-testid="device-rename"
+                        onClick={() => {
+                          setRenaming(device)
+                        }}
+                      >
+                        <Icon icon={Pen} />
+                      </IconAction>
+                      {device.isCurrent ? (
+                        <Chip size="small" label={t('devices.current')} />
+                      ) : null}
+                      {device.isBlocked ? (
+                        <Chip
+                          size="small"
+                          color="error"
+                          variant="outlined"
+                          label={t('devices.blocked')}
+                        />
+                      ) : null}
                       <Chip
                         size="small"
-                        color="error"
+                        color={device.isVerified ? 'success' : 'warning'}
                         variant="outlined"
-                        label={t('devices.blocked')}
+                        label={
+                          device.isVerified
+                            ? t('devices.verified')
+                            : device.hasEncryption
+                              ? t('devices.unverified')
+                              : t('devices.noEncryption')
+                        }
                       />
+                    </Stack>
+                  }
+                  secondary={
+                    // The id stays for support, small and grey under the name
+                    device.lastSeenAt
+                      ? `${t('devices.lastSeen', {
+                          when: formatAge(device.lastSeenAt, Date.now(), lang)
+                        })} · ${device.id}`
+                      : device.id
+                  }
+                />
+                {device.isCurrent ? (
+                  device.isVerified ? null : (
+                    <Button
+                      size="small"
+                      onClick={() => {
+                        void askVerification(null)
+                      }}
+                    >
+                      {t('security.useOtherDevice')}
+                    </Button>
+                  )
+                ) : (
+                  <Stack direction="row" gap={1}>
+                    {device.isVerified || !device.hasEncryption ? null : (
+                      <Button
+                        size="small"
+                        data-testid="device-verify"
+                        onClick={() => {
+                          void askVerification(device.id)
+                        }}
+                      >
+                        {t('devices.verify')}
+                      </Button>
+                    )}
+                    {device.hasEncryption ? (
+                      <Button
+                        size="small"
+                        data-testid="device-block"
+                        onClick={() => {
+                          setBlocking(device)
+                        }}
+                      >
+                        {device.isBlocked
+                          ? t('devices.unblock')
+                          : t('devices.block')}
+                      </Button>
                     ) : null}
-                    <Chip
-                      size="small"
-                      color={device.isVerified ? 'success' : 'warning'}
-                      variant="outlined"
-                      label={
-                        device.isVerified
-                          ? t('devices.verified')
-                          : device.hasEncryption
-                            ? t('devices.unverified')
-                            : t('devices.noEncryption')
-                      }
-                    />
-                  </Stack>
-                }
-                secondary={
-                  // The id stays for support, small and grey under the name
-                  device.lastSeenAt
-                    ? `${t('devices.lastSeen', {
-                        when: formatAge(device.lastSeenAt, Date.now(), lang)
-                      })} · ${device.id}`
-                    : device.id
-                }
-              />
-              {device.isCurrent ? (
-                device.isVerified ? null : (
-                  <Button
-                    size="small"
-                    onClick={() => {
-                      void askVerification(null)
-                    }}
-                  >
-                    {t('security.useOtherDevice')}
-                  </Button>
-                )
-              ) : (
-                <Stack direction="row" gap={1}>
-                  {device.isVerified || !device.hasEncryption ? null : (
                     <Button
                       size="small"
-                      data-testid="device-verify"
+                      color="error"
                       onClick={() => {
-                        void askVerification(device.id)
-                      }}
-                    >
-                      {t('devices.verify')}
-                    </Button>
-                  )}
-                  {device.hasEncryption ? (
-                    <Button
-                      size="small"
-                      data-testid="device-block"
-                      onClick={() => {
-                        setBlocking(device)
-                      }}
-                    >
-                      {device.isBlocked
-                        ? t('devices.unblock')
-                        : t('devices.block')}
-                    </Button>
-                  ) : null}
-                  <Button
-                    size="small"
-                    color="error"
-                    onClick={() => {
-                      setRemoving({
-                        ids: [device.id],
-                        title: t('devices.signOutTitle', {
-                          name: label(device)
+                        setRemoving({
+                          ids: [device.id],
+                          title: t('devices.signOutTitle', {
+                            name: label(device)
+                          })
                         })
-                      })
-                    }}
-                  >
-                    {t('devices.signOut')}
-                  </Button>
-                </Stack>
-              )}
-            </Stack>
-          </ListItem>
-        ))}
-      </List>
-      {others.length > 1 ? (
-        <Stack direction="row">
-          <Button
-            color="error"
-            data-testid="devices-sign-out-others"
-            onClick={() => {
-              setRemoving({
-                ids: others.map(device => device.id),
-                title: t('devices.signOutOthersTitle', {
-                  smart_count: others.length
+                      }}
+                    >
+                      {t('devices.signOut')}
+                    </Button>
+                  </Stack>
+                )}
+              </Stack>
+            </ListItem>
+          ))}
+        </List>
+        {others.length > 1 ? (
+          <Stack direction="row">
+            <Button
+              color="error"
+              data-testid="devices-sign-out-others"
+              onClick={() => {
+                setRemoving({
+                  ids: others.map(device => device.id),
+                  title: t('devices.signOutOthersTitle', {
+                    smart_count: others.length
+                  })
                 })
-              })
-            }}
-          >
-            {t('devices.signOutOthers')}
-          </Button>
-        </Stack>
-      ) : null}
+              }}
+            >
+              {t('devices.signOutOthers')}
+            </Button>
+          </Stack>
+        ) : null}
+      </Stack>
       <OwnDeviceKey />
       <IgnoredPeople onProblem={setProblem} />
       <RecoveryKeyRow onProblem={setProblem} />
