@@ -21,7 +21,6 @@ import {
   Pen,
   Pin,
   Reply,
-  Share,
   Task,
   Trash
 } from '@linagora/twake-icons'
@@ -63,7 +62,7 @@ import { Stack } from '@/ds/Stack/Stack'
 import { ThreadCard } from '@/ds/ThreadCard/ThreadCard'
 import { VideoPreview } from '@/ds/VideoPreview/VideoPreview'
 import { VoicePlayer } from '@/ds/VoicePlayer/VoicePlayer'
-import { DoneAll, ExpandMore } from '@/ds/icons'
+import { DoneAll, ExpandMore, Forward } from '@/ds/icons'
 
 import { EmojiPickerPanel } from './EmojiPickerPanel'
 import { LinkPreview } from './LinkPreview'
@@ -237,7 +236,7 @@ export function MessageToolbarFor({
         'message-pin',
         actions.pin?.onToggle
       ),
-      ...item(t('chat.forward'), Share, 'message-forward', actions.onForward),
+      ...item(t('chat.forward'), Forward, 'message-forward', actions.onForward),
       ...item(
         t('chat.downloadFile'),
         Download,

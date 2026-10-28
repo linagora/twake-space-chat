@@ -7696,3 +7696,10 @@ and the effects as data (reload, go home, redirect to the SSO, set or clear a
 `setSessionState` and the worker listener stay module-level for now, and
 `matrixWorker.ts` is untouched; both are the next steps of the issue. A flag of
 `sessionStorage` is only written through a named effect.
+
+## D444. Forward shows the « Forward2 » icon of the Figma library (decided by Clément, 2026-10-28)
+
+The Forward item of the message menu draws two arrows to the right, the
+« Forward2 » icon of the Library Twake (node 19036:5939), in place of `Share`
+of twake-icons, which has no forward icon. It lives in `src/ds/icons.tsx`
+until twake-icons has it. Asked in the feedback room.
