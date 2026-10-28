@@ -7696,3 +7696,18 @@ and the effects as data (reload, go home, redirect to the SSO, set or clear a
 `setSessionState` and the worker listener stay module-level for now, and
 `matrixWorker.ts` is untouched; both are the next steps of the issue. A flag of
 `sessionStorage` is only written through a named effect.
+
+## D443. One registry of query keys, and the sync refreshes only what follows it (decided by Clément, 2026-10-28)
+
+- **One registry** (issue 739, step 1). Every query key lives in `chatKeys`
+  (`src/ui/queries.ts`); the screens call `chatKeys.…`, no array literal as a
+  `queryKey`. The arrays are unchanged, so is the cache.
+- **Allowlist in place of the denylist.** `NOT_FROM_SYNC` is gone. `FOLLOWS_SYNC`
+  gives, for the first segment of each key, whether `refreshAccount` refetches
+  it at each sync. Its type is a record of every head of `chatKeys`: a new key
+  fails the typecheck until it chooses, and a spec pins the set refreshed
+  (the former one: all but `media`, `contacts`, `addressBook`,
+  `sentInvitations`, `person`, `ownProfileEditable`, `sharedSettings`,
+  `status`, `myBot`, `spaceChildren`).
+- **Not done yet** (steps 2 to 4): scopes emitted by the worker and a
+  `refreshOn` per key, in place of the boolean.

@@ -81,7 +81,12 @@ import {
 import { useDisplayPreferences } from './displayPreferences'
 import { draftKey, readDraft, useDraftsVersion } from './drafts'
 import { describeTyping } from './format'
-import { permissionsQuery, roomListQuery, syncStateQuery } from './queries'
+import {
+  chatKeys,
+  permissionsQuery,
+  roomListQuery,
+  syncStateQuery
+} from './queries'
 import { matchesRoom, roomLabel } from './rankRooms'
 import { roomBadgeKind } from './roomBadgeKind'
 import { describeLastMessage, describeTime, excerptAround } from './roomRowText'
@@ -227,7 +232,7 @@ export function RoomList(): ReactElement {
   // The messages keep the trailing space: it closes the last word
   const messageQuery = filter.trimStart()
   const { data: contacts = [] } = useQuery({
-    queryKey: ['contacts', accountKey, contactQuery],
+    queryKey: chatKeys.contacts(accountKey, contactQuery),
     enabled: app.contacts.searchContacts !== null && contactQuery.length >= 2,
     queryFn: () => app.contacts.searchContacts?.(contactQuery, 'keyboard') ?? []
   })
@@ -243,7 +248,7 @@ export function RoomList(): ReactElement {
     }
   }, [contactQuery, messageQuery])
   const { data: foundMessages = [] } = useQuery({
-    queryKey: ['roomListMessages', accountKey, messageTerm],
+    queryKey: chatKeys.roomListMessages(accountKey, messageTerm),
     enabled: messageTerm !== '',
     queryFn: () =>
       app.messages.searchAllMessages(
@@ -254,7 +259,7 @@ export function RoomList(): ReactElement {
   // The public directory of the homeserver: a space or channel made public
   // is found here, not only in Spotchat (D42)
   const { data: publicRooms = [] } = useQuery({
-    queryKey: ['publicRooms', accountKey, contactQuery],
+    queryKey: chatKeys.publicRooms(accountKey, contactQuery),
     enabled: contactQuery.length >= 2,
     queryFn: () => app.rooms.fetchPublicRooms(contactQuery)
   })
@@ -307,7 +312,7 @@ export function RoomList(): ReactElement {
   // not joined yet: shown under their space, a press joins them (D202)
   const spaceChildren = useQueries({
     queries: spaceIds.map(spaceId => ({
-      queryKey: ['spaceChildren', accountKey, spaceId],
+      queryKey: chatKeys.spaceChildren(accountKey, spaceId),
       queryFn: () => app.rooms.fetchSpaceChildren(spaceId),
       staleTime: SPACE_CHILDREN_STALE_MS
     }))

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { useChatApp } from './chatAppContext'
+import { chatKeys } from './queries'
 
 /**
  * Whether animated images play by themselves: the choice of the user, kept in
@@ -9,7 +10,7 @@ import { useChatApp } from './chatAppContext'
 export function useAutoplay(): boolean {
   const { app, accountKey } = useChatApp()
   const { data } = useQuery({
-    queryKey: ['autoplay', accountKey],
+    queryKey: chatKeys.autoplay(accountKey),
     queryFn: () => app.notifications.fetchAutoplay()
   })
   if (typeof data === 'boolean') return data

@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router'
 
 import { ChatRows } from './ChatRows'
 import { useChatApp } from './chatAppContext'
+import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
 
 /**
@@ -20,7 +21,7 @@ export function SpaceChannels({
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const { data: children = [] } = useQuery({
-    queryKey: ['spaceChildren', accountKey, spaceId],
+    queryKey: chatKeys.spaceChildren(accountKey, spaceId),
     queryFn: () => app.rooms.fetchSpaceChildren(spaceId)
   })
   if (children.length === 0) return null
@@ -45,7 +46,7 @@ export function SpaceChannels({
         void app.rooms.joinRoom(roomId, 'pointer').then(result => {
           if (result.ok) {
             void queryClient.invalidateQueries({
-              queryKey: ['spaceChildren', accountKey, spaceId]
+              queryKey: chatKeys.spaceChildren(accountKey, spaceId)
             })
             open(roomId)
           }
