@@ -7458,7 +7458,7 @@ rooms through the admin API of Synapse, past `history_visibility`.
   reads as no assistant, and the tests answer in its place.
 - Synapse is pinned (`v1.162.0`); it creates rooms of version 12.
 
-## Dxxx. Re-authentication for any server, a warning for a server without sliding sync, namespaced Twake keys read first (asked by Clément, 2026-10-28; follows D418)
+## D425. Re-authentication for any server, a warning for a server without sliding sync, namespaced Twake keys read first (asked by Clément, 2026-10-28; follows D418)
 
 Three alignments with the Matrix spec.
 
