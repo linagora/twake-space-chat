@@ -7312,3 +7312,15 @@ Run them locally before a merge (`npm run format:check && npm run typecheck
 - Each deploy of Chat on the dev cluster gets its tag by the changes since
   the last one: a breaking change bumps the major, a `feat` the minor,
   anything else the patch (`tag-chat-deploy.sh` of the skill harbor-publish).
+
+## D414. A poll is edited by its author until someone votes; a right click on an image of an album opens its menu (asked by Clément, 2026-10-28; updates D54, D89)
+
+D54 left editing a poll out. « Edit » in the menu of an own poll opens the
+dialog of a new poll, filled with it, and sends an MSC3381 edit: a poll
+start that replaces it (`m.replace`, `m.new_content`), as Element does. Only
+while the poll is open and nobody voted (`Poll.canEdit`): an edit gives the
+answers new ids, which a vote already cast would no longer match.
+
+The images of an album (D89) have no toolbar on their bubble, each its own
+« … »: a right click on an image opens the menu of that « … » under the
+pointer, as on any message (D171), reactions included.

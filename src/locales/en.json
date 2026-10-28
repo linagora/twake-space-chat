@@ -992,7 +992,9 @@
     "questionPlaceholder": "What should we prioritise next sprint?",
     "options": "Options",
     "multiple": "Allow multiple answers",
-    "severalAnswers": "Several answers allowed"
+    "severalAnswers": "Several answers allowed",
+    "editTitle": "Edit poll",
+    "save": "Save"
   },
   "status": {
     "set": "Set my status",

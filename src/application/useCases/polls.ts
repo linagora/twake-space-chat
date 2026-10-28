@@ -95,3 +95,39 @@ export function makeEndPoll(deps: {
       errorCode => ({ name: 'poll_end_failed', roomId, errorCode })
     )
 }
+
+export type EditPoll = (
+  roomId: string,
+  pollId: string,
+  question: string,
+  answers: readonly string[],
+  isMultiple: boolean,
+  input: InputMethod
+) => Promise<Result<CreatePollError>>
+
+/** As `makeCreatePoll`: never the question nor the answers. */
+export function makeEditPoll(deps: {
+  polls: Polls
+  analytics: Analytics
+}): EditPoll {
+  const { polls, analytics } = deps
+
+  return (roomId, pollId, question, answers, isMultiple, input) => {
+    const poll = readNewPoll(question, answers)
+    return tracked(
+      analytics,
+      { name: 'poll_edited', roomId, input },
+      async (): Promise<Result<CreatePollError>> =>
+        poll
+          ? polls.saveEdit(
+              roomId,
+              pollId,
+              poll.question,
+              poll.answers,
+              isMultiple ? poll.answers.length : 1
+            )
+          : { ok: false, error: 'invalid_poll' },
+      errorCode => ({ name: 'poll_edit_failed', roomId, errorCode })
+    )
+  }
+}

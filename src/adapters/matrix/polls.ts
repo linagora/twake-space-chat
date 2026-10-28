@@ -135,7 +135,10 @@ export function readPoll(
     canVote:
       endedAt === null &&
       liveState(room)?.maySendEvent(POLL_RESPONSE, userId) === true,
-    canEnd: endedAt === null && mayEnd(room, event, userId)
+    canEnd: endedAt === null && mayEnd(room, event, userId),
+    // As Element: its author, while nobody voted, since the ids change
+    canEdit:
+      endedAt === null && event.getSender() === userId && responses.length === 0
   }
 }
 
@@ -158,6 +161,22 @@ export function buildPollStart(
       question,
       ...answers.map((answer, index) => `${String(index + 1)}. ${answer}`)
     ].join('\n')
+  }
+}
+
+/** The edit of a poll start (MSC3381): sent as a poll start that replaces it. */
+export function buildPollEdit(
+  pollId: string,
+  question: string,
+  answers: readonly string[],
+  maxSelections = 1,
+  makeId: () => string = () => crypto.randomUUID()
+): Record<string, unknown> {
+  const content = buildPollStart(question, answers, maxSelections, makeId)
+  return {
+    ...content,
+    'm.new_content': content,
+    'm.relates_to': { rel_type: RelationType.Replace, event_id: pollId }
   }
 }
 

@@ -25,6 +25,7 @@ import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { PersonAvatar } from './PersonAvatar'
+import { PollDialog } from './PollDialog'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { useDisplayPreferences } from './displayPreferences'
@@ -35,13 +36,13 @@ import { useI18n } from './useI18n'
 
 /** What a message dialog is about; null: none open. */
 export type MessageDialog = {
-  kind: 'report' | 'forward' | 'versions'
+  kind: 'report' | 'forward' | 'versions' | 'poll'
   message: Message
 } | null
 
 /**
  * The dialogs a message opens from « More actions »: report it, forward it,
- * read its earlier versions, see who read it.
+ * read its earlier versions, see who read it, correct its poll.
  */
 export function MessageDialogs({
   roomId,
@@ -71,6 +72,15 @@ export function MessageDialogs({
       )
     case 'versions':
       return <VersionsDialog {...props} />
+    case 'poll':
+      return dialog.message.poll ? (
+        <PollDialog
+          roomId={roomId}
+          editing={{ pollId: dialog.message.id, poll: dialog.message.poll }}
+          onClose={onClose}
+          onFailed={onDone}
+        />
+      ) : null
   }
 }
 

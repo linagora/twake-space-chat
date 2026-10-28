@@ -223,6 +223,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `poll_vote_failed` | | `roomId`, `errorCode` |
 | `poll_ended` | A poll is ended, its results final | `roomId`, `input` |
 | `poll_end_failed` | | `roomId`, `errorCode` |
+| `poll_edited` | A poll nobody voted in is corrected by its author | `roomId`, `input` |
+| `poll_edit_failed` | | `roomId`, `errorCode` |
 | `gif_picker_opened` | The GIFs tab of the picker of the composer opens (D63, D276) | `roomId`, `input` |
 | `gif_sent` | A GIF is picked; then `attachment_sent` and its outcome, with `kind`: `image`; never what was searched | `roomId`, `input` |
 | `gif_download_failed` | The GIF picked could not be downloaded (`expired`, `download_failed`) | `roomId`, `errorCode` |

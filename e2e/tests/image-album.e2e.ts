@@ -54,6 +54,11 @@ test('three images picked at once go in one dialog and make one album', async fi
   // The first quick reaction, whichever the recent ones make it
   await screen.getByRole('toolbar').getByRole('button').first().click()
   await expect(tile.getByTestId('reaction')).toHaveCount(1)
+
+  // A right click on a tile opens that same menu
+  await browser.keyboard.press('Escape')
+  await tile.getByTestId('image-preview').click({ button: 'right' })
+  await expect(screen.getByTestId('message-delete')).toBeVisible()
 })
 
 test('two separate sends make two bubbles, not one album (#567)', async fixtures => {

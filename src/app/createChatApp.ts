@@ -165,6 +165,7 @@ import {
 } from '@/application/useCases/pages'
 import {
   makeCreatePoll,
+  makeEditPoll,
   makeEndPoll,
   makeVotePoll
 } from '@/application/useCases/polls'
@@ -591,6 +592,7 @@ export function createChatApp(deps: {
       createPoll: polls ? makeCreatePoll({ polls, analytics }) : null,
       votePoll: polls ? makeVotePoll({ polls, analytics }) : null,
       endPoll: polls ? makeEndPoll({ polls, analytics }) : null,
+      editPoll: polls ? makeEditPoll({ polls, analytics }) : null,
       sendGif: gifs ? makeSendGif({ gifs, sendAttachment, analytics }) : null
     },
     attachments: {
