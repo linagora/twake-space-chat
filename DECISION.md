@@ -7385,9 +7385,9 @@ hook of `.claude/settings.json` recalls the rule at each prompt. The audit
 of 2026-10-28 (`docs/research/matrix-spec-audit-2026-10-28.md`) lists where
 the app stands.
 
-## D416. Chat behaves as other Matrix clients expect (asked by Clément, 2026-10-28; follows D415)
+## D420. Chat behaves as other Matrix clients expect (asked by Clément, 2026-10-28; follows D418)
 
-Fixes from the audit of D415, so that Element, FluffyChat and the others
+Fixes from the audit of D418, so that Element, FluffyChat and the others
 read Chat right:
 
 - A mention is what the push rules highlight (`highlight` tweak), as every
