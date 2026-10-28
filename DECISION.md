@@ -7674,7 +7674,45 @@ member offers it once a word of it is typed. A word of it, « all » or
   exact versions.
 - Out of scope: the CI of `synapse-module/`.
 
-## D441. One contract suite per port, run on its fake and its adapter (decided by Clément, 2026-10-28)
+## D441. ChatPane keeps no product rule: a pure `conversationView` (approved by Clément for issue #741, 2026-10-28)
+
+- First slice of the progressive refactor of #741, with no change of
+  behaviour. The rules that `src/ui/ChatPane.tsx` computed inline (who may
+  post, landing, direct, the peer blocked or gone, the chat of a call split
+  into a thread, encrypted, asks for the assistant consent) are pure
+  functions of `src/domain/conversationView.ts`, each tested by a table.
+- Next slices, one per PR: `RoomList`, `MessageItem`, `InfoPanel`. No cap on
+  the size of a file in the build.
+
+## D442. The decisions of the session lifecycle are a pure machine (decided by Clément, 2026-10-28)
+
+Issue #737. What happens when a session ends (taken over, soft, hard or
+signed out, the last account or not), when the user signs out, and what
+`bootstrap` does with no account to start, is decided in
+`src/app/sessionMachine.ts`: `transition(state, event)` returns the new state
+and the effects as data (reload, go home, redirect to the SSO, set or clear a
+`sessionStorage` flag, forget or drop an account). `session.tsx` runs them
+(`runEffects`). Zero behaviour change: the maps (`stops`, `apps`, `leaving`),
+`setSessionState` and the worker listener stay module-level for now, and
+`matrixWorker.ts` is untouched; both are the next steps of the issue. A flag of
+`sessionStorage` is only written through a named effect.
+
+## D443. One registry of query keys, and the sync refreshes only what follows it (decided by Clément, 2026-10-28)
+
+- **One registry** (issue 739, step 1). Every query key lives in `chatKeys`
+  (`src/ui/queries.ts`); the screens call `chatKeys.…`, no array literal as a
+  `queryKey`. The arrays are unchanged, so is the cache.
+- **Allowlist in place of the denylist.** `NOT_FROM_SYNC` is gone. `FOLLOWS_SYNC`
+  gives, for the first segment of each key, whether `refreshAccount` refetches
+  it at each sync. Its type is a record of every head of `chatKeys`: a new key
+  fails the typecheck until it chooses, and a spec pins the set refreshed
+  (the former one: all but `media`, `contacts`, `addressBook`,
+  `sentInvitations`, `person`, `ownProfileEditable`, `sharedSettings`,
+  `status`, `myBot`, `spaceChildren`).
+- **Not done yet** (steps 2 to 4): scopes emitted by the worker and a
+  `refreshOn` per key, in place of the boolean.
+
+## D444. One contract suite per port, run on its fake and its adapter (decided by Clément, 2026-10-28)
 
 - **Why.** The unit tests run on hand-written fakes that nothing compared to
   the Matrix adapters (issue #740). A fake drifts one feature at a time.

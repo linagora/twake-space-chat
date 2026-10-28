@@ -4,6 +4,7 @@ import { type PresenceState } from '@/application/ports/Presence'
 
 import { useChatApp } from './chatAppContext'
 import { formatAge } from './format'
+import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
 
 /**
@@ -13,7 +14,7 @@ import { useI18n } from './useI18n'
 export function usePresence(userId: string | null): PresenceState | null {
   const { app, accountKey } = useChatApp()
   const { data } = useQuery({
-    queryKey: ['presence', accountKey, userId],
+    queryKey: chatKeys.presence(accountKey, userId),
     enabled: userId !== null && app.profile.fetchPresence !== null,
     queryFn: () =>
       userId === null ? null : (app.profile.fetchPresence?.(userId) ?? null)
@@ -42,7 +43,7 @@ export function useStatus(userId: string | null): string | null {
   const { app, accountKey } = useChatApp()
   const { data } = useQuery({
     // Not refetched by the sync (LiveUpdates): only when shown again
-    queryKey: ['status', accountKey, userId],
+    queryKey: chatKeys.status(accountKey, userId),
     enabled: userId !== null && app.profile.fetchStatus !== null,
     queryFn: () =>
       userId === null ? null : (app.profile.fetchStatus?.(userId) ?? null)

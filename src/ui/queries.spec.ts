@@ -4,7 +4,12 @@ import { type ChatView } from '@/application/useCases/fetchChatView'
 import { type Message } from '@/domain/message'
 import { aMessage } from '@/test/builders'
 
-import { chatKeys, keepUnchangedMessages, refreshAccount } from './queries'
+import {
+  chatKeys,
+  FOLLOWS_SYNC,
+  keepUnchangedMessages,
+  refreshAccount
+} from './queries'
 
 const message = (id: string, text = id): Message =>
   aMessage({ id, senderId: '@a:x', text })
@@ -74,5 +79,46 @@ describe('refreshAccount', () => {
       key => queryClient.getQueryState(key)?.isInvalidated
     )
     expect(stale).toEqual([chatKeys.rooms('a')])
+  })
+})
+
+describe('the registry of keys and the sync', () => {
+  // What the former denylist held: everything else was refreshed
+  const NOT_FROM_SYNC = [
+    'media',
+    'contacts',
+    'addressBook',
+    'sentInvitations',
+    'person',
+    'ownProfileEditable',
+    'sharedSettings',
+    'status',
+    'myBot',
+    'spaceChildren'
+  ]
+  const keys = Object.values(chatKeys).map(make =>
+    (make as (...args: string[]) => readonly unknown[])(
+      ...Array<string>(make.length).fill('x')
+    )
+  )
+  const heads = [...new Set(keys.map(key => String(key[0])))]
+
+  it('declares, for every head of a key, whether the sync refreshes it', () => {
+    expect(Object.keys(FOLLOWS_SYNC).sort()).toEqual([...heads].sort())
+  })
+
+  it('refreshes exactly what it refreshed before the allowlist', async () => {
+    const queryClient = new QueryClient()
+    for (const key of keys) queryClient.setQueryData([...key], 1)
+    await refreshAccount(queryClient, 'x')
+    const refreshed = heads.filter(head =>
+      queryClient
+        .getQueryCache()
+        .findAll({ queryKey: [head] })
+        .every(query => query.state.isInvalidated)
+    )
+    expect(refreshed.sort()).toEqual(
+      heads.filter(head => !NOT_FROM_SYNC.includes(head)).sort()
+    )
   })
 })

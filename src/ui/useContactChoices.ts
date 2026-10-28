@@ -5,13 +5,10 @@ import { type Contact } from '@/domain/contact'
 import { normalizeForSearch } from '@/domain/search'
 
 import { useChatApp } from './chatAppContext'
-import { addressBookQuery, roomListQuery } from './queries'
+import { chatKeys, addressBookQuery, roomListQuery } from './queries'
 
 /** The directory search of `text`, which the list waits for (D187). */
-export const contactSearchKey = (
-  accountKey: string,
-  text: string
-): readonly unknown[] => ['contacts', accountKey, text]
+export const contactSearchKey = chatKeys.contacts
 
 /**
  * The people a search of the Create flow offers (D187): the address book of
