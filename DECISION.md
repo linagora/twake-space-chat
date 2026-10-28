@@ -7422,6 +7422,17 @@ the state of the device is read again before the end of the unlock is
 shown, so the banner « This device is not verified » never shows the state
 read before it.
 
+
+## D421. « Assign roles » lists and counts Owners, Admins and Moderators only (asked by Clément, 2026-10-28; updates D236)
+
+« In this section, we do not display users with “member” or “read only”
+permissions. Display and count only Owners, Admins, and Moderators. »
+
+- The view of « Assign roles » and the count on its row in the settings of
+  the room show the joined Owners, Admins and Moderators (`hasStaffRole`).
+- A member or a read-only member gets a role through « Add » of that view.
+
+
 ## D422. A vote is encrypted where the user may post (asked by Clément, 2026-10-28; updates D54; follows D418)
 
 In an encrypted room a vote went out in the clear, always (D54): the server

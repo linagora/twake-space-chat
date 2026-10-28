@@ -4,7 +4,13 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, openRoomEdit, showRoomInfo, signIn } from './flows'
+import {
+  openRoom,
+  openRoomEdit,
+  showRoomInfo,
+  signIn,
+  type Fixtures
+} from './flows'
 import {
   bobBansAlice,
   bobKicksAlice,
@@ -16,6 +22,20 @@ import {
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
+
+/** Bob becomes moderator from « Add » of « Assign roles », already open. */
+async function makeBobModerator({ screen }: Fixtures): Promise<void> {
+  await screen.getByTestId('permissions-add').click()
+  const dialog = screen.getByTestId('assign-roles')
+  await dialog
+    .getByTestId('assign-option')
+    .filter({ hasText: /bob/i })
+    .click({ timeout: 30_000 })
+  await dialog.getByTestId('assign-next').click()
+  await screen.getByTestId('assign-moderator').check()
+  await dialog.getByTestId('assign-done').click()
+  await expect(dialog).toHaveCount(0, { timeout: 30_000 })
+}
 
 test('the members list holds no menu on a member, whatever the rights of the owner', async fixtures => {
   const { screen } = fixtures
@@ -50,16 +70,25 @@ test('the creator of a room v12 makes a member moderator from the permissions, n
   await expect(screen.getByTestId('member-make-moderator')).toHaveCount(0)
   await expect(screen.getByTestId('member-read-only')).toHaveCount(0)
 
-  await openRoomEdit(fixtures, { toPermissions: true })
+  // « Assign roles » lists and counts the Owners, Admins and Moderators
+  // only (D421): Bob, a member, is not there until he gets a role
+  await openRoomEdit(fixtures)
+  await expect(screen.getByTestId('edit-assign-roles')).toContainText('1', {
+    timeout: 30_000
+  })
+  await screen.getByTestId('edit-assign-roles').click()
   const bob = screen
     .getByTestId('permission-row')
     .filter({ hasText: '@bob:localhost' })
-  await bob.getByTestId('role-select').click()
-  await screen.getByTestId('role-moderator').click()
+  await expect(
+    screen.getByTestId('permission-row').filter({ hasText: '@alice:localhost' })
+  ).toBeVisible({ timeout: 30_000 })
+  await expect(bob).toHaveCount(0)
+  await makeBobModerator(fixtures)
   await expect(bob).toContainText('Moderator', { timeout: 30_000 })
   await bob.getByTestId('role-select').click()
   await screen.getByTestId('role-member').click()
-  await expect(bob).not.toContainText('Moderator', { timeout: 30_000 })
+  await expect(bob).toHaveCount(0, { timeout: 30_000 })
 })
 
 test('« Assign roles » picks members, then a role whose rights are the room thresholds', async fixtures => {
@@ -261,6 +290,7 @@ test('« Admin » asks first, and says what it does in the room', async fixtures
   await openRoom(fixtures, name)
   await showRoomInfo(fixtures)
   await openRoomEdit(fixtures, { toPermissions: true })
+  await makeBobModerator(fixtures)
 
   const bob = screen
     .getByTestId('permission-row')

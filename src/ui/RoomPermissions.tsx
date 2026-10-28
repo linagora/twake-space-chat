@@ -26,6 +26,7 @@ import { type Contact } from '@/domain/contact'
 import {
   canChangeRole,
   givenRoles,
+  hasStaffRole,
   levelOfRole,
   permissionRoleOf,
   ROLE_ACTIONS,
@@ -170,7 +171,9 @@ export function RoomPermissions({
   if (!permissions) return <Stack />
   const needle = query.trim().toLowerCase()
   const joined = members.filter(member => !member.isInvited)
-  const shown = joined.filter(
+  // Members and read only are given a role from « Add », never listed (D421)
+  const staff = joined.filter(hasStaffRole)
+  const shown = staff.filter(
     member =>
       needle === '' ||
       member.name.toLowerCase().includes(needle) ||
@@ -223,7 +226,7 @@ export function RoomPermissions({
         />
       </Stack>
       <GroupLabel isUppercase>
-        {t('permissions.admins', { count: joined.length })}
+        {t('permissions.admins', { count: staff.length })}
       </GroupLabel>
       {problem ? (
         <Alert severity="error" role="alert">
