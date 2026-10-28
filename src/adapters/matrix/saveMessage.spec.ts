@@ -243,7 +243,9 @@ describe('MatrixChatRepository message actions', () => {
     expect(homeserver.sent[0]?.body).toEqual({
       msgtype: 'm.text',
       body: '* fixed',
-      'm.new_content': { msgtype: 'm.text', body: 'fixed' },
+      // Nobody newly named: no server guesses mentions from the body
+      'm.mentions': {},
+      'm.new_content': { msgtype: 'm.text', body: 'fixed', 'm.mentions': {} },
       'm.relates_to': { rel_type: 'm.replace', event_id: '$m' }
     })
   })
