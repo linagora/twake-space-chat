@@ -1823,6 +1823,27 @@ test('a room opened during a slow first sync shimmers, never « unavailable »',
   await expect(screen.getByTestId('room-unavailable')).toHaveCount(0)
 })
 
+test('a conversation that never loads says so after 30 s and offers to retry', async fixtures => {
+  const { app, browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const roomId = await createRoom(`No sync ${stamp}`, `never here ${stamp}`)
+  await browser.addInitScript('delete window.SharedWorker')
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  // The sync of the next page load never answers
+  await browser.route(/simplified_msc3575\/sync/, () => undefined)
+  await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+
+  await expect(screen.getByTestId('chat-loading')).toBeVisible({
+    timeout: 30_000
+  })
+  const failed = screen.getByTestId('chat-loading-failed')
+  await expect(failed).toBeVisible({ timeout: 45_000 })
+  await expect(failed.getByRole('button', { name: 'Retry' })).toBeVisible()
+  await expect(screen.getByTestId('room-unavailable')).toHaveCount(0)
+})
+
 test('a user chooses what a room and the account tell them', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())

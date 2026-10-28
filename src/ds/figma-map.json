@@ -355,6 +355,11 @@
     },
     "note": "The quick reactions at its head are not in the library"
   },
+  "MessagesSkeleton": {
+    "status": "no-figma",
+    "note": "Chat only: the shimmer of a conversation that loads, absent from Library Twake"
+  },
+
   "NameAvatar": {
     "status": "mapped",
     "figma": {

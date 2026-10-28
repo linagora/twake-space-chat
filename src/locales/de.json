@@ -191,6 +191,7 @@
     "unavailable": "Diese Unterhaltung existiert nicht, oder Sie sind nicht Teil davon.",
     "tryJoin": "Beitreten versuchen",
     "joinFailed": "Beitritt nicht möglich: Bitten Sie ein Mitglied um eine Einladung.",
+    "loadingTooLong": "Die Unterhaltung lädt zu lange. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     "timeline": "Nachrichten. Die Pfeiltasten wechseln von Nachricht zu Nachricht.",
     "threadTimeline": "Antworten des Threads. Die Pfeiltasten wechseln von Nachricht zu Nachricht.",
     "threadResolved": "Gelöst",

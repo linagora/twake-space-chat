@@ -191,6 +191,7 @@
     "unavailable": "This conversation does not exist, or you are not in it.",
     "tryJoin": "Try to join",
     "joinFailed": "You cannot join it: ask someone in it to invite you.",
+    "loadingTooLong": "The conversation takes too long to load. Check your connection, then try again.",
     "timeline": "Messages. Arrows move from message to message.",
     "threadTimeline": "Replies of the thread. Arrows move from message to message.",
     "threadResolved": "Resolved",

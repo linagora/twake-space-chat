@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactElement } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 
 import { Assistant, Icon, Magnifier } from '@linagora/twake-icons'
-import { Alert, Button, ListSkeleton, Typography } from '@linagora/twake-mui'
+import { Alert, Button, Typography } from '@linagora/twake-mui'
 
 import {
   assistantConsentStatus,
@@ -24,6 +24,7 @@ import { EmptyConversation } from '@/ds/EmptyConversation/EmptyConversation'
 import { EmptyState } from '@/ds/EmptyState/EmptyState'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
+import { MessagesSkeleton } from '@/ds/MessagesSkeleton/MessagesSkeleton'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { SearchMatchBar } from '@/ds/SearchMatchBar/SearchMatchBar'
 import { Stack } from '@/ds/Stack/Stack'
@@ -89,6 +90,8 @@ import { useVoiceMessage } from './useVoiceMessage'
  * subscription.
  */
 const SETTLE_MS = 4000
+/** How long the conversation may load before it says something is wrong. */
+const LOADING_TIMEOUT_MS = 30_000
 
 export function ChatPane({
   roomId,
@@ -238,6 +241,21 @@ export function ChatPane({
   const lastMarked = useRef<string>('')
 
   const messages = view?.messages ?? []
+  // The room has not come yet, or its messages: no empty state meanwhile
+  const isWaiting =
+    isPending ||
+    (!view && !isSettled) ||
+    (messages.length === 0 && !isSyncReady && !isLanding)
+  const [hasTimedOut, setHasTimedOut] = useState(false)
+  useEffect(() => {
+    if (!isWaiting) return
+    const timer = setTimeout(() => {
+      setHasTimedOut(true)
+    }, LOADING_TIMEOUT_MS)
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [isWaiting])
   // In a call of a channel, its chat goes to a thread of its own (D105); the
   // channel stays a press away
   const callThreadId =
@@ -858,14 +876,31 @@ export function ChatPane({
               {view === null && isSettled ? (
                 <RoomUnavailable roomId={roomId} ban={archivedRoom?.ban} />
               ) : null}
-              {isPending || (!view && !isSettled) ? (
-                <div
-                  role="status"
-                  aria-label={t('common.loading')}
-                  data-testid="chat-loading"
+              {isWaiting && hasTimedOut ? (
+                <Stack
+                  padding={3}
+                  gap={1}
+                  align="center"
+                  textAlign="center"
+                  data-testid="chat-loading-failed"
                 >
-                  <ListSkeleton count={6} />
-                </div>
+                  <Typography role="alert" variant="body2">
+                    {t('chat.loadingTooLong')}
+                  </Typography>
+                  <Button
+                    size="small"
+                    onClick={() => {
+                      window.location.reload()
+                    }}
+                  >
+                    {t('common.retry')}
+                  </Button>
+                </Stack>
+              ) : isWaiting ? (
+                <MessagesSkeleton
+                  label={t('common.loading')}
+                  data-testid="chat-loading"
+                />
               ) : null}
               {isLanding && view ? (
                 <SpaceLanding
@@ -874,7 +909,7 @@ export function ChatPane({
                   onOpenInfo={onToggleInfo}
                 />
               ) : null}
-              {isLanding ? null : view &&
+              {isLanding || isWaiting ? null : view &&
                 messages.length === 0 &&
                 listedRoom &&
                 isBroadcast ? (
