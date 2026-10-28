@@ -7674,6 +7674,16 @@ member offers it once a word of it is typed. A word of it, « all » or
   exact versions.
 - Out of scope: the CI of `synapse-module/`.
 
+## D441. ChatPane keeps no product rule: a pure `conversationView` (approved by Clément for issue #741, 2026-10-28)
+
+- First slice of the progressive refactor of #741, with no change of
+  behaviour. The rules that `src/ui/ChatPane.tsx` computed inline (who may
+  post, landing, direct, the peer blocked or gone, the chat of a call split
+  into a thread, encrypted, asks for the assistant consent) are pure
+  functions of `src/domain/conversationView.ts`, each tested by a table.
+- Next slices, one per PR: `RoomList`, `MessageItem`, `InfoPanel`. No cap on
+  the size of a file in the build.
+
 ## Dxxx. The decisions of the session lifecycle are a pure machine (decided by Clément, 2026-10-28)
 
 Issue #737. What happens when a session ends (taken over, soft, hard or
