@@ -71,6 +71,20 @@ describe('Composer', () => {
     expect(onEditLast).toHaveBeenCalledTimes(1)
   })
 
+  it('leaves the Enter that ends a composition to it, and sends on the next', () => {
+    const onSend = jest.fn()
+    renderComposer({ onSend })
+    const input = screen.getByRole('textbox', { name: 'Message' })
+
+    typeInto(input, 'déjà')
+    fireEvent.keyDown(input, { key: 'Enter', isComposing: true })
+    expect(onSend).not.toHaveBeenCalled()
+
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(onSend).toHaveBeenCalledTimes(1)
+    expect(onSend).toHaveBeenCalledWith('déjà', [])
+  })
+
   it('makes a new line on Enter inside a code block instead of sending', () => {
     const onSend = jest.fn()
     renderComposer({ onSend })
