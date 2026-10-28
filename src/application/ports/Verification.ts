@@ -1,8 +1,11 @@
 import { type VerificationError } from '@/application/ports/Encryption'
-import { type DeviceVerification } from '@/domain/encryption'
+import { type DeviceVerification, type UserTrust } from '@/domain/encryption'
 import { type Result } from '@/domain/result'
 
-/** Verification of this device by another one of the user (QR code, emojis). */
+/**
+ * Verification of this device by another one of the user (QR code, emojis),
+ * or of a person by emojis.
+ */
 export interface Verification {
   /** The verification with another device in progress, if any. */
   fetchVerification(): Promise<DeviceVerification | null>
@@ -15,6 +18,13 @@ export interface Verification {
   saveVerificationRequest(
     deviceId: string | null
   ): Promise<Result<VerificationError>>
+  /** Asks that person, in the direct room `roomId`, to compare emojis. */
+  saveUserVerificationRequest(
+    userId: string,
+    roomId: string
+  ): Promise<Result<VerificationError>>
+  /** Whether that person is verified by cross-signing, and can be. */
+  fetchUserTrust(userId: string): Promise<UserTrust>
   saveVerificationAccept(): Promise<Result<VerificationError>>
   /** The user compared the emojis of both devices. */
   saveEmojiComparison(isSame: boolean): Promise<Result<VerificationError>>

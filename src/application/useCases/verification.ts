@@ -4,8 +4,9 @@ import {
 } from '@/application/analytics/events'
 import { type Analytics } from '@/application/ports/Analytics'
 import { type VerificationError } from '@/application/ports/Encryption'
+import { type RoomManagement } from '@/application/ports/RoomManagement'
 import { type Verification as VerificationPort } from '@/application/ports/Verification'
-import { type DeviceVerification } from '@/domain/encryption'
+import { type DeviceVerification, type UserTrust } from '@/domain/encryption'
 import { type Result } from '@/domain/result'
 
 import { tracked } from './tracked'
@@ -18,6 +19,12 @@ export interface Verification {
     deviceId: string | null,
     input: InputMethod
   ) => Promise<Result<VerificationError>>
+  /** Compare emojis with that person, in their direct room. */
+  requestPerson: (
+    userId: string,
+    input: InputMethod
+  ) => Promise<Result<VerificationError>>
+  fetchTrust: (userId: string) => Promise<UserTrust>
   accept: (input: InputMethod) => Promise<Result<VerificationError>>
   compare: (
     isSame: boolean,
@@ -44,9 +51,10 @@ export interface Verification {
  */
 export function makeVerification(deps: {
   verification: VerificationPort
+  roomManagement: Pick<RoomManagement, 'saveDirectRoom'>
   analytics: Analytics
 }): Verification {
-  const { verification, analytics } = deps
+  const { verification, roomManagement, analytics } = deps
   const failed = (errorCode: string): AnalyticsEvent => ({
     name: 'verification_failed',
     errorCode
@@ -66,6 +74,19 @@ export function makeVerification(deps: {
         () => verification.saveVerificationRequest(deviceId),
         failed
       ),
+    requestPerson: (userId, input) =>
+      tracked(
+        analytics,
+        { name: 'verification_requested', input, target: 'person' },
+        async () => {
+          const room = await roomManagement.saveDirectRoom(userId)
+          return room.ok
+            ? verification.saveUserVerificationRequest(userId, room.roomId)
+            : ({ ok: false, error: 'request_failed' } as const)
+        },
+        failed
+      ),
+    fetchTrust: userId => verification.fetchUserTrust(userId),
     accept: input =>
       tracked(
         analytics,

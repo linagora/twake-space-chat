@@ -12,16 +12,22 @@ import {
 
 import { type VerificationError } from '@/application/ports/Encryption'
 import { type Verification } from '@/application/ports/Verification'
-import { type DeviceVerification } from '@/domain/encryption'
+import { type DeviceVerification, type UserTrust } from '@/domain/encryption'
 import { type Result } from '@/domain/result'
 
 const SAS = 'm.sas.v1'
 const QR_SCAN = 'm.qr_code.scan.v1'
 const QR_SHOW = 'm.qr_code.show.v1'
 
+/** A person asks, and nothing was answered yet (not a request of the past). */
+function isAsking(request: VerificationRequest): boolean {
+  return !request.initiatedByMe && request.phase === VerificationPhase.Requested
+}
+
 /**
  * Interactive verification between two devices of the user: this device
- * shows a QR code the other scans, or both compare emojis (SAS). One at a
+ * shows a QR code the other scans, or both compare emojis (SAS). With a
+ * person, only the emojis. One at a
  * time: a second request while one runs is ignored, as other clients do.
  */
 export class MatrixVerification implements Verification {
@@ -47,7 +53,10 @@ export class MatrixVerification implements Verification {
     this.#client = client
     this.#onDone = onDone
     client.on(CryptoEvent.VerificationRequestReceived, request => {
-      if (request.isSelfVerification && !this.#isRunning())
+      if (
+        !this.#isRunning() &&
+        (request.isSelfVerification || isAsking(request))
+      )
         this.#follow(request)
     })
   }
@@ -97,7 +106,10 @@ export class MatrixVerification implements Verification {
       }
       if (request.phase === VerificationPhase.Done) {
         request.off(VerificationRequestEvent.Change, onChange)
-        void this.#onDone().finally(() => {
+        // Trusting a person fetches no secret
+        void (
+          request.isSelfVerification ? this.#onDone() : Promise.resolve()
+        ).finally(() => {
           this.#notify()
         })
       }
@@ -117,14 +129,16 @@ export class MatrixVerification implements Verification {
    * own; the user may ask for the emojis at any time.
    */
   async #offerQrCode(request: VerificationRequest): Promise<void> {
-    const code = request.otherPartySupportsMethod(QR_SCAN)
-      ? await request.generateQRCode().catch(() => undefined)
-      : undefined
+    const code =
+      request.isSelfVerification && request.otherPartySupportsMethod(QR_SCAN)
+        ? await request.generateQRCode().catch(() => undefined)
+        : undefined
     if (code) {
       this.#qrCode = new Uint8Array(code)
     } else if (
       request.initiatedByMe &&
-      !request.otherPartySupportsMethod(QR_SHOW)
+      (!request.isSelfVerification ||
+        !request.otherPartySupportsMethod(QR_SHOW))
     ) {
       await request.startVerification(SAS).catch(() => undefined)
     }
@@ -143,6 +157,14 @@ export class MatrixVerification implements Verification {
   }
 
   #currentVerification(): DeviceVerification | null {
+    const request = this.#request
+    const state = this.#phaseOf()
+    return request && state && !request.isSelfVerification
+      ? { ...state, peer: request.otherUserId }
+      : state
+  }
+
+  #phaseOf(): DeviceVerification | null {
     const request = this.#request
     if (!request) return null
     const idle = { emojis: [], qrCode: null } as const
@@ -174,7 +196,10 @@ export class MatrixVerification implements Verification {
         if (!this.#isReady) return { phase: 'waiting', ...idle }
         return this.#qrCode
           ? { phase: 'showing_qr', emojis: [], qrCode: this.#qrCode }
-          : { phase: 'choosing', ...idle }
+          : {
+              phase: request.isSelfVerification ? 'choosing' : 'waiting',
+              ...idle
+            }
       default: {
         if (this.#reciprocate) return { phase: 'qr_scanned', ...idle }
         const emojis = this.#sas?.sas.emoji ?? []
@@ -210,6 +235,45 @@ export class MatrixVerification implements Verification {
       return { ok: true }
     } catch {
       return { ok: false, error: 'request_failed' }
+    }
+  }
+
+  async saveUserVerificationRequest(
+    userId: string,
+    roomId: string
+  ): Promise<Result<VerificationError>> {
+    const crypto = this.#client.getCrypto()
+    if (!crypto || this.#isRunning())
+      return { ok: false, error: 'request_failed' }
+    try {
+      this.#follow(await crypto.requestVerificationDM(userId, roomId))
+      return { ok: true }
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+  }
+
+  async fetchUserTrust(userId: string): Promise<UserTrust> {
+    const crypto = this.#client.getCrypto()
+    if (!crypto) return 'unavailable'
+    try {
+      if (
+        (
+          await crypto.getUserVerificationStatus(userId)
+        ).isCrossSigningVerified()
+      ) {
+        return 'verified'
+      }
+      // Signing a person needs the user-signing key, which a device holds
+      // once it has the identity of the user; the person needs an identity
+      const keys = (await crypto.getCrossSigningStatus())
+        .privateKeysCachedLocally
+      return keys.userSigningKey &&
+        (await crypto.userHasCrossSigningKeys(userId, true))
+        ? 'unverified'
+        : 'unavailable'
+    } catch {
+      return 'unavailable'
     }
   }
 
