@@ -71,7 +71,7 @@ export function subscribeToIncoming(
             : readBody(event),
         isOwn: senderId === userId,
         isDirect: directRoomIds().has(room.roomId),
-        isMention: isMention(event, userId)
+        isMention: isMention(room, event, userId)
       })
     }
     if (event.isBeingDecrypted() || event.shouldAttemptDecryption()) {

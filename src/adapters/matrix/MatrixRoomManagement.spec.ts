@@ -157,6 +157,24 @@ describe('buildCreateRoomOptions (DECISION.md D17)', () => {
     expect(options.visibility).toBeUndefined()
   })
 
+  it('joins a space through the server of its id, or of the creator from room v12', () => {
+    const viaOf = (parentSpaceId: string): unknown =>
+      stateOf(
+        buildCreateRoomOptions(
+          { name: 'Dev', topic: '', kind: 'discussion', parentSpaceId },
+          'twake.app'
+        )
+      )[0]?.content
+
+    expect(viaOf('!space:other.org')).toMatchObject({
+      via: ['other.org', 'twake.app']
+    })
+    // A room id of v12 is opaque: no server in it
+    expect(viaOf('!Kx3vQ9fZ0aBcDeFgHiJkLmNoPqRsTuVwXyZ012345')).toMatchObject({
+      via: ['twake.app']
+    })
+  })
+
   it('makes a channel outside a space in the clear, by invitation only', () => {
     const options = buildCreateRoomOptions({
       name: 'Dev',
@@ -397,11 +415,15 @@ describe('MatrixRoomManagement.saveInviteAnswer', () => {
 })
 
 describe('MatrixRoomManagement.saveMemberInvite', () => {
-  const invite = (membership: string | undefined): Promise<unknown> => {
+  const invite = (
+    membership: string | undefined,
+    profile: Promise<unknown> = Promise.resolve({})
+  ): Promise<unknown> => {
     const fake = createClient({
       baseUrl: 'https://matrix.twake.app',
       userId: '@alice:t'
     })
+    jest.spyOn(fake, 'getProfileInfo').mockReturnValue(profile as never)
     jest
       .spyOn(fake, 'invite')
       .mockRejectedValue(new MatrixError({ errcode: 'M_FORBIDDEN' }, 403))
@@ -421,6 +443,15 @@ describe('MatrixRoomManagement.saveMemberInvite', () => {
       ok: false,
       error: 'forbidden'
     })
+  })
+
+  it('invites no one whose server cannot be reached: Synapse would wait minutes', async () => {
+    await expect(
+      invite(
+        undefined,
+        Promise.reject(new MatrixError({ errcode: 'M_UNKNOWN' }, 502))
+      )
+    ).resolves.toEqual({ ok: false, error: 'unknown_user' })
   })
 })
 

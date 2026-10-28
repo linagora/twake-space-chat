@@ -83,7 +83,9 @@ function stripHtmlReplyFallback(html: string): string {
 /**
  * The content of a message sent again elsewhere: the same text or file (an
  * encrypted file keeps its key), without what ties it to its room: no reply,
- * no edit, nobody mentioned again.
+ * no edit, nobody mentioned again, no command for a bot, and none of our own
+ * marks (`app.twake.*`: a call thread, a question, a batch) that would give
+ * the copy a role it never had.
  */
 export function toForwardedContent(
   content: Record<string, unknown>
@@ -92,8 +94,12 @@ export function toForwardedContent(
     'm.relates_to': _relation,
     'm.new_content': _replacement,
     'm.mentions': _mentions,
-    ...rest
+    'org.matrix.msc4332.command': _command,
+    ...kept
   } = content
+  const rest = Object.fromEntries(
+    Object.entries(kept).filter(([key]) => !key.startsWith('app.twake.'))
+  )
   const forwarded: Record<string, unknown> = { ...rest, 'm.mentions': {} }
   if (typeof rest.body === 'string' && _relation !== undefined) {
     forwarded.body = stripReplyFallback(rest.body)

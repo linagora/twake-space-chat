@@ -352,6 +352,7 @@ export class MatrixCalls implements Calls {
     await this.#client.sendEvent(roomId, EventType.RoomMessage, {
       msgtype: MsgType.Text,
       body: text,
+      'm.mentions': {},
       [CALL_THREAD_KEY]: {}
     } as never)
   }
