@@ -12,16 +12,22 @@ import { firstPreviewLine } from '@/ds/InlineMarkdown/parseInlineMarkdown'
 import { PinnedBanner } from '@/ds/PinnedBanner/PinnedBanner'
 
 import { useChatApp } from './chatAppContext'
-import { pinnedLink } from './pinnedLink'
+import { pinnedLink, pinsOfThread } from './pinnedLink'
 import { pinsQuery } from './queries'
 import { useI18n } from './useI18n'
 
 /**
  * The pinned messages of a room under its header, as the Flutter Twake
  * Chat: one at a time, each click on it shows the next; the list icon shows
- * them all.
+ * them all. With a `threadId`, only the pins of that thread (D433).
  */
-export function PinnedBar({ roomId }: { roomId: string }): ReactElement | null {
+export function PinnedBar({
+  roomId,
+  threadId
+}: {
+  roomId: string
+  threadId?: string
+}): ReactElement | null {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const [, setSearchParams] = useSearchParams()
@@ -29,7 +35,9 @@ export function PinnedBar({ roomId }: { roomId: string }): ReactElement | null {
   // Each click shows the next pinned message, from the last pinned
   const [pinIndex, setPinIndex] = useState(0)
   const [listAnchor, setListAnchor] = useState<HTMLElement | null>(null)
-  const pinned = pins?.messages ?? []
+  const pinned = threadId
+    ? pinsOfThread(pins?.messages ?? [], threadId)
+    : (pins?.messages ?? [])
   const index = pinIndex % Math.max(pinned.length, 1)
   const shown = pinned[index]
   if (!shown) return null

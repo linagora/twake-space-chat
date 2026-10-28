@@ -7584,3 +7584,11 @@ member offers it once a word of it is typed. A word of it, « all » or
 - In the Compact density a room row keeps the vertical padding of the
   comfortable one (4 px above and below, was 2 px); its avatar and height
   stay compact.
+
+## Dxxx. A pinned bar under an expanded thread (asked in #805, 2026-10-28)
+
+- A thread opened in the middle column (expanded, D406) shows the pinned
+  bar of rooms under its header, the same component (`PinnedBar`), for the
+  pins of that thread only: its replies and its root. Same click, list and
+  live update as in a room.
+- It is hidden while the thread has no pin, and in the folded window.
