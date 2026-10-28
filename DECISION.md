@@ -7578,3 +7578,9 @@ room, as Slack ends its list with its own: Enter still takes the first
 person. It shows only under at least one person: a room with no other
 member offers it once a word of it is typed. A word of it, « all » or
 « everyone » still puts it first (D401).
+
+## D432. A little more air between rooms in Compact (asked by Clément, 2026-10-28)
+
+- In the Compact density a room row keeps the vertical padding of the
+  comfortable one (4 px above and below, was 2 px); its avatar and height
+  stay compact.
