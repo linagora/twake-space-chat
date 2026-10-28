@@ -397,11 +397,15 @@ describe('MatrixRoomManagement.saveInviteAnswer', () => {
 })
 
 describe('MatrixRoomManagement.saveMemberInvite', () => {
-  const invite = (membership: string | undefined): Promise<unknown> => {
+  const invite = (
+    membership: string | undefined,
+    profile: Promise<unknown> = Promise.resolve({})
+  ): Promise<unknown> => {
     const fake = createClient({
       baseUrl: 'https://matrix.twake.app',
       userId: '@alice:t'
     })
+    jest.spyOn(fake, 'getProfileInfo').mockReturnValue(profile as never)
     jest
       .spyOn(fake, 'invite')
       .mockRejectedValue(new MatrixError({ errcode: 'M_FORBIDDEN' }, 403))
@@ -421,6 +425,15 @@ describe('MatrixRoomManagement.saveMemberInvite', () => {
       ok: false,
       error: 'forbidden'
     })
+  })
+
+  it('invites no one whose server cannot be reached: Synapse would wait minutes', async () => {
+    await expect(
+      invite(
+        undefined,
+        Promise.reject(new MatrixError({ errcode: 'M_UNKNOWN' }, 502))
+      )
+    ).resolves.toEqual({ ok: false, error: 'unknown_user' })
   })
 })
 

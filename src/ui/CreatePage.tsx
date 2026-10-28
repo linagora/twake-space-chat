@@ -78,6 +78,14 @@ export function CreatePage(): ReactElement {
           </IconAction>
         }
       />
+      {/* Under the header, where it is seen whatever the scroll */}
+      {open.isError ? (
+        <Alert severity="error" role="alert" data-testid="contact-open-error">
+          {open.error.message === 'unknown_user'
+            ? t('contacts.unknownUser', { id: open.variables })
+            : t('contacts.openFailed')}
+        </Alert>
+      ) : null}
       <Stack paddingX={2} paddingY={1}>
         <SearchField
           size="small"
@@ -117,18 +125,15 @@ export function CreatePage(): ReactElement {
             ))}
           </List>
         ) : null}
-        {open.isError ? (
-          <Alert severity="error" role="alert" data-testid="contact-open-error">
-            {t('contacts.openFailed')}
-          </Alert>
-        ) : null}
         <ContactSections
           contacts={shown}
           recent={recent}
           query={query}
           rowProps={contact => ({
             'data-testid': 'create-contact',
-            disabled: open.isPending,
+            // The row being opened alone: a server that never answers
+            // must not hold the whole list (D365)
+            disabled: open.isPending && open.variables === contact.userId,
             onClick: () => {
               open.mutate(contact.userId)
             }
