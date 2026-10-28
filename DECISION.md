@@ -7884,7 +7884,7 @@ going to it in the conversation, an arrow back to the room info. With one
 pin, the click still goes to it; inside a thread, the bar keeps its former
 behaviour.
 
-## Dxxx. The status presets show the colour of their presence (asked by Clément, 2026-10-28; updates D439)
+## D462. The status presets show the colour of their presence (asked by Clément, 2026-10-28; updates D439)
 
 Each preset of « My status » has a dot before its name: Available green
 (`success`), Away orange (`warning`), Do not disturb red (`error`), Offline
