@@ -22,11 +22,12 @@ export function RoundButton(props: IconActionProps): ReactElement {
         // Round, as the send button of the Feed: the theme rounds every
         // button by 12 px with two classes, which `&&` outweighs
         '&&': { borderRadius: '50%' },
-        color: palette.primary.contrastText,
+        // White in both themes: the contrast text of the dark theme is black
+        color: palette.common.white,
         backgroundColor: palette.primary.main,
         '&:hover': { backgroundColor: palette.primary.dark },
         '&.Mui-disabled': {
-          color: palette.primary.contrastText,
+          color: palette.common.white,
           backgroundColor: theme.alpha(palette.primary.main, 0.3)
         }
       }}

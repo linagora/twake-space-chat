@@ -701,7 +701,7 @@ export function Composer({
             data-testid="composer-send"
             onClick={send}
           >
-            {roundIcon(<Icon icon={Send} size={24} />)}
+            {roundIcon(<Icon icon={Send} />)}
           </RoundButton>
         )}
       </Box>

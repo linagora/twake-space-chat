@@ -7869,3 +7869,12 @@ before the bump, 888 kB after, measured by `scripts/check-budgets.mjs`);
 the main branch reached 891 kB and its build failed the 880 kB budget.
 The budget is 900 kB. To win it back: load later what twake-mui 18 pulls
 in at start (its markdown parser).
+
+## Dxxx. The Send icon is back to 16 px, the microphone stays at 24 px, both white (asked by Clément, 2026-10-28; updates D451)
+
+At 24 px the paper plane of Send almost touched the edge of its circle: it
+is back to the 16 px of the Library Twake (`send_16_noborder`), in the
+composer and the voice recording bar. The microphone, the icon that looked
+too small, stays at 24 px. The icons of the round button are white in both
+themes (`common.white`): the contrast text of the dark theme of twake-mui is
+black.
