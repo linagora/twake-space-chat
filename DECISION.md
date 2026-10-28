@@ -7891,7 +7891,7 @@ Each preset of « My status » has a dot before its name: Available green
 grey (`text.disabled`), the colours of the theme. twake-mui has no presence
 badge; `ProfileChoices` takes an optional `dot` per choice.
 
-## Dxxx. The Send icon is back to 16 px, the microphone stays at 24 px, both white (asked by Clément, 2026-10-28; updates D451)
+## D463. The Send icon is back to 16 px, the microphone stays at 24 px, both white (asked by Clément, 2026-10-28; updates D451)
 
 At 24 px the paper plane of Send almost touched the edge of its circle: it
 is back to the 16 px of the Library Twake (`send_16_noborder`), in the
