@@ -7810,3 +7810,11 @@ A « mentions only » room counts nothing in the totals but its row shows its
 messages in grey (D187). The conversation marked a room read only when its
 counted unread was above zero, so a muted room kept its grey count once
 opened. It now reads the count its row shows.
+
+## Dxxx. The answer of the user in a poll is white on blue (reported in the feedback room, asked by Clément, 2026-10-28; updates D413)
+
+The answer of the user was black text on the primary colour: hard to read.
+It is now white (`primary.contrastText`) on the primary colour, the whole
+answer filled so that the white never sits on the bubble; the share of its
+votes shows in `primary.dark`. The other answers keep the text of the page
+on a light tint.
