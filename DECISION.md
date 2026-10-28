@@ -7718,3 +7718,9 @@ The Forward item of the message menu draws two arrows to the right, the
 « Forward2 » icon of the Library Twake (node 19036:5939), in place of `Share`
 of twake-icons, which has no forward icon. It lives in `src/ds/icons.tsx`
 until twake-icons has it. Asked in the feedback room.
+
+## Dxxx. The placeholder of the composer stays on its line (decided by Clément, 2026-10-28)
+
+« Message » stays on the line of the « + » when the formatting toolbar or a
+reply opens above it: the text field is the box its placeholder is centred
+in, not the whole composer.
