@@ -52,7 +52,13 @@ describe('MatrixPolls', () => {
       users_default: 0
     })
 
-    await new MatrixPolls(client).saveStart('!r', 'Lunch?', ['a', 'b'], 1)
+    await new MatrixPolls(client).saveStart(
+      '!r',
+      'Lunch?',
+      ['a', 'b'],
+      1,
+      false
+    )
 
     expect(sent[0]).toEqual([
       '!r',
@@ -68,7 +74,13 @@ describe('MatrixPolls', () => {
   it('leaves the levels of a discussion alone', async () => {
     const { client, sent } = fakeClient({ events_default: 0, users_default: 0 })
 
-    await new MatrixPolls(client).saveStart('!r', 'Lunch?', ['a', 'b'], 1)
+    await new MatrixPolls(client).saveStart(
+      '!r',
+      'Lunch?',
+      ['a', 'b'],
+      1,
+      false
+    )
 
     expect(sent).toHaveLength(1)
   })

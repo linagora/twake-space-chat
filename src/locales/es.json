@@ -1026,6 +1026,9 @@
     "questionPlaceholder": "¿Qué priorizamos en el próximo sprint?",
     "options": "Opciones",
     "multiple": "Permitir varias respuestas",
+    "anonymous": "Votos anónimos",
+    "anonymousHelp": "Twake Chat no muestra quién votó. Otras apps de Matrix pueden hacerlo.",
+    "voters": "Han votado: %{names}",
     "severalAnswers": "Se permiten varias respuestas",
     "editTitle": "Editar la encuesta",
     "save": "Guardar"

@@ -1,6 +1,7 @@
 import { RelationType, type MatrixEvent, type Room } from 'matrix-js-sdk'
 
 import {
+  POLL_ANONYMOUS_KEY,
   POLL_DISCLOSED,
   POLL_END,
   POLL_RESPONSE,
@@ -42,7 +43,7 @@ export function isPollStart(event: MatrixEvent): boolean {
 
 type PollStart = Pick<
   Poll,
-  'question' | 'answers' | 'maxSelections' | 'isDisclosed'
+  'question' | 'answers' | 'maxSelections' | 'isDisclosed' | 'isAnonymous'
 >
 
 /** The question and answers of a poll start, null when it is not one. */
@@ -69,7 +70,9 @@ export function readPollStart(
     maxSelections:
       typeof start.max_selections === 'number' ? start.max_selections : 1,
     // Hidden only when the sender says so; an unknown kind shows the results
-    isDisclosed: kind !== POLL_UNDISCLOSED && kind !== 'm.undisclosed'
+    isDisclosed: kind !== POLL_UNDISCLOSED && kind !== 'm.undisclosed',
+    // Shown unless the author asked: a poll of another client shows them
+    isAnonymous: start[POLL_ANONYMOUS_KEY] === true
   }
 }
 
@@ -141,7 +144,9 @@ export function readPoll(
     canVote:
       endedAt === null &&
       liveState(room)?.maySendEvent(POLL_RESPONSE, userId) === true,
-    canEnd: endedAt === null && mayEnd(room, event, userId),
+    // Its author alone (Dxxx); the end a moderator sends from another
+    // client still counts, as MSC3381 allows
+    canEnd: endedAt === null && event.getSender() === userId,
     // As Element: its author, while nobody voted, since the ids change
     canEdit:
       endedAt === null && event.getSender() === userId && responses.length === 0
@@ -153,6 +158,7 @@ export function buildPollStart(
   question: string,
   answers: readonly string[],
   maxSelections = 1,
+  isAnonymous = false,
   makeId: () => string = () => crypto.randomUUID()
 ): Record<string, unknown> {
   return {
@@ -160,7 +166,8 @@ export function buildPollStart(
       question: { [TEXT]: question, body: question, msgtype: 'm.text' },
       kind: POLL_DISCLOSED,
       max_selections: maxSelections,
-      answers: answers.map(text => ({ id: makeId(), [TEXT]: text }))
+      answers: answers.map(text => ({ id: makeId(), [TEXT]: text })),
+      ...(isAnonymous && { [POLL_ANONYMOUS_KEY]: true })
     },
     // What a client without polls shows
     [TEXT]: [
@@ -176,9 +183,16 @@ export function buildPollEdit(
   question: string,
   answers: readonly string[],
   maxSelections = 1,
+  isAnonymous = false,
   makeId: () => string = () => crypto.randomUUID()
 ): Record<string, unknown> {
-  const content = buildPollStart(question, answers, maxSelections, makeId)
+  const content = buildPollStart(
+    question,
+    answers,
+    maxSelections,
+    isAnonymous,
+    makeId
+  )
   return {
     ...content,
     'm.new_content': content,

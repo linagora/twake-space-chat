@@ -27,7 +27,8 @@ async function createPoll(
   screen: Screen,
   question: string,
   answers: readonly string[],
-  isMultiple = false
+  isMultiple = false,
+  isAnonymous = false
 ): Promise<void> {
   // In the menu of the « + »
   await screen.getByTestId('composer-attach').click()
@@ -38,6 +39,7 @@ async function createPoll(
     await screen.getByTestId('poll-answer-field').nth(index).fill(answer)
   }
   if (isMultiple) await screen.getByTestId('poll-multiple').check()
+  if (isAnonymous) await screen.getByTestId('poll-anonymous').check()
   await screen.getByTestId('poll-submit').click()
 }
 
@@ -178,6 +180,47 @@ test('in a broadcast channel made before D54, a poll of a moderator lets everyon
   const { pollId, answerIds } = await bobReadsLastPoll(roomId)
   await bobVotes(roomId, pollId, answerIds[0] ?? '')
   await expect(poll.getByTestId('poll-summary')).toHaveText('1 vote')
+})
+
+test('a poll shows who voted unless anonymous; only its author ends it (Dxxx)', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Poll voters ${stamp}`
+  const open = `Open vote ${stamp}?`
+  const secret = `Secret vote ${stamp}?`
+  const theirs = `Bob asks ${stamp}?`
+  const roomId = await createRoom(name, 'Votes')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  // Who voted shows beside the votes of the answer
+  await createPoll(screen, open, ['Yes', 'No'])
+  const shown = screen.getByTestId('poll').filter({ hasText: open })
+  await expect(shown.getByTestId('poll-answer')).toHaveCount(2)
+  const first = await bobReadsLastPoll(roomId)
+  await bobVotes(roomId, first.pollId, first.answerIds[0] ?? '')
+  await expect(shown.getByTestId('poll-voters')).toHaveCount(1, {
+    timeout: 30_000
+  })
+
+  // Anonymous: the votes count, nobody shows
+  await createPoll(screen, secret, ['Yes', 'No'], false, true)
+  const hidden = screen.getByTestId('poll').filter({ hasText: secret })
+  await expect(hidden.getByTestId('poll-answer')).toHaveCount(2)
+  const second = await bobReadsLastPoll(roomId)
+  await bobVotes(roomId, second.pollId, second.answerIds[0] ?? '')
+  await expect(hidden.getByTestId('poll-summary')).toHaveText('1 vote', {
+    timeout: 30_000
+  })
+  await expect(hidden.getByTestId('poll-voters')).toHaveCount(0)
+
+  // The poll of bob: alice, owner of the room, may not end it
+  await bobStartsPoll(roomId, theirs, ['Monday', 'Friday'])
+  const others = screen.getByTestId('poll').filter({ hasText: theirs })
+  await expect(others.getByTestId('poll-answer')).toHaveCount(2, {
+    timeout: 30_000
+  })
+  await expect(others.getByTestId('poll-end')).toHaveCount(0)
 })
 
 test('in a broadcast channel made before D54, a member sees the poll of another but may not vote', async fixtures => {

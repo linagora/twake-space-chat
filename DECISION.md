@@ -7832,6 +7832,19 @@ answer filled so that the white never sits on the bubble; the share of its
 votes shows in `primary.dark`. The other answers keep the text of the page
 on a light tint.
 
+## D456. A poll shows who voted unless it is anonymous; only its author ends it (asked by Clément, 2026-10-28; updates D54, D413)
+
+- **Who voted.** Each answer shows the faces of who voted for it (three at
+  most, their names for screen readers) before its votes, as soon as the
+  results show: at once, or at the end of a poll that hides its results.
+- **Anonymous votes.** A switch of the poll form. The poll start then
+  carries `app.twake.chat.anonymous: true` beside `kind`, and Twake Chat
+  shows only the counts. Matrix hides nothing: the sender of a vote stays in
+  the room for every member, and another client may show it; the help of
+  the switch says so.
+- **Ending.** Only the author of a poll gets « End the poll ». An end a
+  moderator sends from another client still counts, as MSC3381 allows.
+
 ## Dxxx. The « new device » notice names the device and forgets the former device of this browser (reported in the feedback room, 2026-10-28; updates D14)
 
 - The notice showed « {name} »: its translations had `{name}` where the

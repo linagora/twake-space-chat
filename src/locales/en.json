@@ -1026,6 +1026,9 @@
     "questionPlaceholder": "What should we prioritise next sprint?",
     "options": "Options",
     "multiple": "Allow multiple answers",
+    "anonymous": "Anonymous votes",
+    "anonymousHelp": "Twake Chat does not show who voted. Other Matrix apps may.",
+    "voters": "Voted: %{names}",
     "severalAnswers": "Several answers allowed",
     "editTitle": "Edit poll",
     "save": "Save"

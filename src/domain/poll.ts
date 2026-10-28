@@ -6,16 +6,24 @@ export interface Poll {
   maxSelections: number
   /** Results shown as votes come; otherwise only once the poll ended. */
   isDisclosed: boolean
+  /**
+   * Twake Chat shows who voted for what unless the author asked otherwise
+   * (`POLL_ANONYMOUS_KEY`). Matrix hides nothing: the members' apps
+   * still receive the sender of each vote.
+   */
+  isAnonymous: boolean
   /** Epoch milliseconds; null while open. */
   endedAt: number | null
   /** Per answer id: the votes counted. */
   votes: Readonly<Record<string, number>>
+  /** Per answer id: who voted for it, in the order they voted. */
+  voters: Readonly<Record<string, readonly string[]>>
   totalVotes: number
   /** The answers the user chose last; empty when none. */
   ownAnswerIds: readonly string[]
   /** The user may send a response here (D54: who may post). */
   canVote: boolean
-  /** The author, or someone who may delete the messages of others. */
+  /** Its author alone, while it is open. */
   canEnd: boolean
   /** Its author, while it is open and nobody voted. */
   canEdit: boolean
@@ -48,7 +56,7 @@ export function tallyPoll(
   responses: readonly PollResponse[],
   endedAt: number | null,
   userId: string
-): Pick<Poll, 'votes' | 'totalVotes' | 'ownAnswerIds'> {
+): Pick<Poll, 'votes' | 'voters' | 'totalVotes' | 'ownAnswerIds'> {
   const known = new Set(poll.answers.map(answer => answer.id))
   const last = new Map<string, PollResponse>()
   for (const response of [...responses].sort((a, b) => a.sentAt - b.sentAt)) {
@@ -56,6 +64,7 @@ export function tallyPoll(
     last.set(response.senderId, response)
   }
   const votes: Record<string, number> = {}
+  const voters: Record<string, string[]> = {}
   let totalVotes = 0
   let ownAnswerIds: readonly string[] = []
   for (const [senderId, response] of last) {
@@ -64,10 +73,13 @@ export function tallyPoll(
       .slice(0, Math.max(1, poll.maxSelections))
     if (chosen.length === 0) continue
     totalVotes += 1
-    for (const id of chosen) votes[id] = (votes[id] ?? 0) + 1
+    for (const id of chosen) {
+      votes[id] = (votes[id] ?? 0) + 1
+      ;(voters[id] ??= []).push(senderId)
+    }
     if (senderId === userId) ownAnswerIds = chosen
   }
-  return { votes, totalVotes, ownAnswerIds }
+  return { votes, voters, totalVotes, ownAnswerIds }
 }
 
 /**

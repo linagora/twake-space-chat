@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 
 import { pressAnswer, type Poll } from '@/domain/poll'
@@ -5,8 +6,10 @@ import { type Result } from '@/domain/result'
 import { PollCard } from '@/ds/PollCard/PollCard'
 
 import { ConfirmDialog } from './ConfirmDialog'
+import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
+import { membersQuery } from './queries'
 import { useI18n } from './useI18n'
 
 /**
@@ -26,11 +29,26 @@ export function PollMessage({
   isSent: boolean
 }): ReactElement {
   const { t } = useI18n()
-  const { app } = useChatApp()
+  const { app, accountKey } = useChatApp()
   const [isEnding, setIsEnding] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const isEnded = poll.endedAt !== null
   const showsResults = poll.isDisclosed || isEnded
+  // Who voted, with the results, unless the author asked for anonymous votes
+  const showsVoters = showsResults && !poll.isAnonymous
+  const { data: members = [] } = useQuery({
+    ...membersQuery(app, accountKey, roomId),
+    enabled: showsVoters && poll.totalVotes > 0
+  })
+  const personOf = (
+    userId: string
+  ): { name: string; avatarUrl: string | null } => {
+    const member = members.find(entry => entry.userId === userId)
+    return {
+      name: member?.name ?? userId,
+      avatarUrl: member?.avatarUrl ?? null
+    }
+  }
   const report = (result: Result<string>): void => {
     setProblem(
       result.ok
@@ -52,6 +70,26 @@ export function PollMessage({
             votesLabel: showsResults
               ? t('poll.votes', { smart_count: votes })
               : null,
+            voters: showsVoters
+              ? {
+                  faces: (poll.voters[answer.id] ?? []).map(userId => {
+                    const person = personOf(userId)
+                    return (
+                      <PersonAvatar
+                        key={userId}
+                        name={person.name}
+                        mxcUrl={person.avatarUrl}
+                        size={18}
+                      />
+                    )
+                  }),
+                  label: t('poll.voters', {
+                    names: (poll.voters[answer.id] ?? [])
+                      .map(userId => personOf(userId).name)
+                      .join(', ')
+                  })
+                }
+              : undefined,
             share:
               showsResults && poll.totalVotes > 0 ? votes / poll.totalVotes : 0
           }
