@@ -7720,6 +7720,14 @@ of twake-icons, which has no forward icon. It lives in `src/ds/icons.tsx`
 until twake-icons has it. Asked in the feedback room.
 
 <<<<<<< HEAD
+## D449. « Go to a date » back in the room info, its search full width (asked by Clément, 2026-10-28; reverses part of the 2026-10-20 cleanup)
+
+- **« Go to a date »** is again in the « … » menu of the room info, as in
+  the « … » menu of the header.
+- **The search of the room info** takes the whole width of the panel beside
+  its back arrow.
+=======
+<<<<<<< HEAD
 ## D448. The placeholder of the composer stays on its line (decided by Clément, 2026-10-28)
 
 « Message » stays on the line of the « + » when the formatting toolbar or a
@@ -7783,4 +7791,5 @@ First slice of issue #743; behaviour unchanged.
   versioned `folders` / `deleted_chats` / `thread_prefs` contents, a
   `storage.ts` with a lint rule on `localStorage`, and a generated
   `docs/extensions.md`.
+>>>>>>> origin/main
 >>>>>>> origin/main
