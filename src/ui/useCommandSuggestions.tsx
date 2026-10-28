@@ -5,6 +5,7 @@ import { matchCommands, type BotCommand } from '@/domain/botCommand'
 import { type ComposerSuggestion } from '@/ds/Composer/Composer'
 
 import { useChatApp } from './chatAppContext'
+import { chatKeys } from './queries'
 import { useMyBot } from './useMyBot'
 
 /**
@@ -20,7 +21,7 @@ export function useCommandSuggestions(roomId: string): {
   const { app, accountKey, userId, assistantCreatorId = null } = useChatApp()
   const myBot = useMyBot()
   const { data: announced = [] } = useQuery({
-    queryKey: ['botCommands', accountKey, roomId],
+    queryKey: chatKeys.botCommands(accountKey, roomId),
     queryFn: () => app.messages.fetchBotCommands(roomId)
   })
   const commands = announced.filter(command =>

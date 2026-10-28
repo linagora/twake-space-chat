@@ -32,7 +32,7 @@ import { ContactRow } from './ContactRow'
 import { InviteDialog } from './InviteDialog'
 import { NewContactDialog } from './NewContactDialog'
 import { useChatApp } from './chatAppContext'
-import { addressBookQuery, sentInvitationsQuery } from './queries'
+import { chatKeys, addressBookQuery, sentInvitationsQuery } from './queries'
 import { contactSearchKey, useContactChoices } from './useContactChoices'
 import { useI18n } from './useI18n'
 
@@ -91,7 +91,9 @@ export function ContactsList(): ReactElement {
         queryKey: addressBookQuery(app, accountKey).queryKey
       })
       // The directory answers held for a search may name the contact too
-      void queryClient.invalidateQueries({ queryKey: ['contacts', accountKey] })
+      void queryClient.invalidateQueries({
+        queryKey: chatKeys.contactsAll(accountKey)
+      })
     },
     onError: () => {
       setNotice({ severity: 'error', text: t('contacts.openFailed') })
@@ -111,7 +113,7 @@ export function ContactsList(): ReactElement {
       setNotice({ severity: 'success', text: t('contacts.invited') })
       setQuery('')
       void queryClient.invalidateQueries({
-        queryKey: ['sentInvitations', accountKey]
+        queryKey: chatKeys.sentInvitations(accountKey)
       })
     },
     onError: () => {

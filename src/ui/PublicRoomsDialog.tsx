@@ -11,7 +11,7 @@ import { Spotlight } from '@/ds/Spotlight/Spotlight'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { useChatApp } from './chatAppContext'
-import { roomListQuery } from './queries'
+import { chatKeys, roomListQuery } from './queries'
 import { useI18n } from './useI18n'
 
 /**
@@ -35,7 +35,7 @@ export function PublicRoomsDialog({
   const [filter, setFilter] = useState('')
   const [active, setActive] = useState(0)
   const { data: rooms, isPending } = useQuery({
-    queryKey: ['allPublicRooms', accountKey],
+    queryKey: chatKeys.allPublicRooms(accountKey),
     queryFn: () => app.rooms.fetchAllPublicRooms()
   })
   const join = useMutation({

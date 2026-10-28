@@ -5,6 +5,7 @@ import { useColorScheme } from '@linagora/twake-mui'
 import { type SharedSettings } from '@/domain/twakeServices'
 
 import { useChatApp } from './chatAppContext'
+import { chatKeys } from './queries'
 import { useSharedOverride } from './useSharedOverride'
 
 export type ThemeMode = 'light' | 'dark' | 'system'
@@ -44,7 +45,7 @@ const SHARED_SETTINGS_REFRESH_MS = 60_000
 export function useSharedSettings(): SharedSettings | undefined {
   const { app, accountKey } = useChatApp()
   const { data } = useQuery({
-    queryKey: ['sharedSettings', accountKey],
+    queryKey: chatKeys.sharedSettings(accountKey),
     queryFn: () =>
       app.settings.fetchSharedSettings?.() ??
       Promise.resolve(NO_SHARED_SETTINGS),

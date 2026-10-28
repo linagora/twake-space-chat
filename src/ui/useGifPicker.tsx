@@ -10,6 +10,7 @@ import { GifPicker } from '@/ds/GifPicker/GifPicker'
 import { useGifsOff } from './RoomGifsSection'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
+import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
 
 const SEARCH_DELAY_MS = 300
@@ -50,7 +51,7 @@ export function useGifPicker(
   const isOff = useGifsOff(roomId)
 
   const { data: searchPlaceholder = null } = useQuery({
-    queryKey: ['gifsPlaceholder', accountKey],
+    queryKey: chatKeys.gifsPlaceholder(accountKey),
     enabled: gifs !== null,
     queryFn: async () => (await gifs?.searchPlaceholder()) ?? null,
     staleTime: Number.POSITIVE_INFINITY
@@ -69,7 +70,7 @@ export function useGifPicker(
 
   // eslint-disable-next-line @tanstack/query/exhaustive-deps -- The language is fixed for the session: no refetch when it changes
   const pages = useInfiniteQuery({
-    queryKey: ['gifs', accountKey, search],
+    queryKey: chatKeys.gifs(accountKey, search),
     enabled: isEnabled,
     // The grid keeps the last results while the next search loads
     placeholderData: keepPreviousData,

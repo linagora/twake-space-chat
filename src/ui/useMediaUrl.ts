@@ -4,6 +4,7 @@ import { type MediaMethod } from '@/application/ports/ChatRepository'
 import { blobSafeMimeType } from '@/domain/attachment'
 
 import { useChatApp } from './chatAppContext'
+import { chatKeys } from './queries'
 
 /**
  * A picture of the homeserver as a URL an <img> can show: the media is
@@ -17,7 +18,7 @@ export function useMediaUrl(
 ): string | null {
   const { app, accountKey } = useChatApp()
   const { data } = useQuery({
-    queryKey: ['media', accountKey, mxcUrl, size, method],
+    queryKey: chatKeys.mediaUrl(accountKey, mxcUrl, size, method),
     enabled: mxcUrl !== null,
     // A picture does not change: fetched once per page
     staleTime: Infinity,

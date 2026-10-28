@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactElement } from 'react'
 import { Typography } from '@linagora/twake-mui'
 
 import { useChatApp } from './chatAppContext'
+import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
 
 /**
@@ -23,7 +24,7 @@ export function IdentityLines({
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
-  const queryKey = ['identityWarnings', accountKey, roomId]
+  const queryKey = chatKeys.identityWarnings(accountKey, roomId)
   const { data: warnings = [] } = useQuery({
     queryKey,
     queryFn: () => app.encryption.fetchIdentityWarnings(roomId)
