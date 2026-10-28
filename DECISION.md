@@ -7357,6 +7357,72 @@ peu comme Spotchat ».
 - A press joins and opens; one on approval sends the request and says so; a
   failed join says so, as D206.
 
+## D417. A Matrix id nobody holds freezes neither the Create page nor an invitation (reported 2026-10-28; updates D365)
+
+D365 checked the profile before a new direct room from Contacts alone. The
+same contact still froze the app elsewhere: Synapse holds an invitation to
+a server that does not answer for more than two minutes (135 s measured on
+the e2e stack, `createRoom` or `invite`). So:
+
+- Every invitation (a new group's people, a member added) asks for the
+  profile first, as a direct room does: 404 or 5xx says « no account
+  answers », and nothing is sent.
+- The Create page disables only the row being opened, never the whole
+  list, and says « no account answers to … » under its header, above the
+  search, where it is seen whatever the scroll.
+
+## D418. Every technical choice follows the Matrix spec, client and server (asked by Clément, 2026-10-28)
+
+Chat, its Synapse module and config, ToM, twake-chat-side-service and
+twake-harness follow the
+Matrix spec (spec.matrix.org, latest stable version) or an MSC named here.
+Before adding an event type, state, account data, endpoint, receipt,
+relation or crypto flow, look for the spec or an MSC first and use it. A
+name of our own goes under `app.twake.*`. An unstable MSC name is read under
+both names and moved to the stable one once the MSC is merged. A deviation
+is a decision of its own, with its reason and its risk. A `UserPromptSubmit`
+hook of `.claude/settings.json` recalls the rule at each prompt. The audit
+of 2026-10-28 (`docs/research/matrix-spec-audit-2026-10-28.md`) lists where
+the app stands.
+
+## D419. Chat behaves as other Matrix clients expect (asked by Clément, 2026-10-28; follows D418)
+
+Fixes from the audit of D418, so that Element, FluffyChat and the others
+read Chat right:
+
+- A mention is what the push rules highlight (`highlight` tweak), as every
+  client reads it: `m.mentions`, `@room` only from whoever the power levels
+  allow, keywords and mentions from clients and bridges without
+  `m.mentions`. Before the rules come with the first sync, `m.mentions`
+  alone. A room set to nothing tells none (D22).
+- A reply mentions the author of the message it answers, never the sender:
+  that author is told. An edit carries `m.mentions`, empty at the top
+  (nobody newly named) and in `m.new_content`, so no server guesses
+  mentions from the body; a `/me` stays an emote once edited. An
+  attachment and the root of a call thread carry `m.mentions` too.
+- The receipt of the main timeline moves the read marker of the room
+  (`m.fully_read`), the « read up to here » of other clients.
+- `via` is no longer read from a room id, opaque from room v12: the server
+  of an alias or of an older id, then the server of the user.
+- The Twake well-known is read on the server name (the part of the user id
+  after « : »), as the spec serves it; when it names no Twake service there,
+  on the homeserver host, as before.
+- A forwarded message drops our own marks (`app.twake.*`) and the command
+  of a bot: a copy never opens a call thread nor asks a question again.
+
+Left for later: the encryption of a call follows its starter (D30 D-c), not
+the room as in Element Call; a legacy `m.call.invite` is still ignored.
+
+
+## D420. A reload never flashes the banner of the device (asked by Clément, 2026-10-28; updates D14)
+
+A verified device unlocks within a moment of each reload. « Unlocking your
+encrypted messages… » shows only once the unlock has run for 1.5 s, and
+the state of the device is read again before the end of the unlock is
+shown, so the banner « This device is not verified » never shows the state
+read before it.
+
+
 ## D421. « Assign roles » lists and counts Owners, Admins and Moderators only (asked by Clément, 2026-10-28; updates D236)
 
 « In this section, we do not display users with “member” or “read only”

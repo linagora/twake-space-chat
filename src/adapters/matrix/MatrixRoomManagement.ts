@@ -153,9 +153,15 @@ function creatorsOf(room: Room): Set<string> {
   )
 }
 
-/** The server part of a room id, for `via` when joining through a space. */
-function serverOf(id: string): string {
-  return id.slice(id.indexOf(':') + 1)
+/**
+ * The servers to join a room through (`via`): the one of the alias or of a
+ * room id before v12, then the server of the user. A room id of v12 has no
+ * server part: the spec makes room ids opaque.
+ */
+function viaFor(id: string, ownServer: string | null): string[] {
+  const colon = id.indexOf(':')
+  const named = colon === -1 ? null : id.slice(colon + 1)
+  return [...new Set([named, ownServer].filter(server => server !== null))]
 }
 
 function toError(error: unknown): RoomManagementError {
@@ -216,7 +222,11 @@ const CALL_MEMBER_TYPE = 'org.matrix.msc3401.call.member'
  * The options of `createRoom` for a new room (DECISION.md D17): a channel
  * and a space are in the clear unless the creator asks (D187).
  */
-export function buildCreateRoomOptions(room: NewRoom): ICreateRoomOpts {
+export function buildCreateRoomOptions(
+  room: NewRoom,
+  /** The server of the creator, a `via` of the space. */
+  ownServer: string | null = null
+): ICreateRoomOpts {
   // A Broadcast is never in a space (D90)
   const page = room.kind === 'page' ? room.page : undefined
   const parent = page ? null : room.parentSpaceId
@@ -298,7 +308,10 @@ export function buildCreateRoomOptions(room: NewRoom): ICreateRoomOpts {
             {
               type: EventType.SpaceParent,
               state_key: parent,
-              content: { via: [serverOf(parent)], canonical: true }
+              content: {
+                via: viaFor(parent, ownServer),
+                canonical: true
+              }
             }
           ]
         : []),
@@ -424,14 +437,14 @@ export class MatrixRoomManagement implements RoomManagement {
     }
     try {
       const { room_id: roomId } = await this.#client.createRoom(
-        buildCreateRoomOptions(room)
+        buildCreateRoomOptions(room, this.#client.getDomain())
       )
       if (parent) {
         try {
           await this.#client.sendStateEvent(
             parent,
             EventType.SpaceChild,
-            { via: [serverOf(roomId)] },
+            { via: viaFor(roomId, this.#client.getDomain()) },
             roomId
           )
         } catch (error) {
@@ -595,7 +608,9 @@ export class MatrixRoomManagement implements RoomManagement {
   async saveJoin(roomIdOrAlias: string): Promise<Result<RoomManagementError>> {
     const result = await attempt(() =>
       this.#client
-        .joinRoom(roomIdOrAlias, { viaServers: [serverOf(roomIdOrAlias)] })
+        .joinRoom(roomIdOrAlias, {
+          viaServers: viaFor(roomIdOrAlias, this.#client.getDomain())
+        })
         .catch((error: unknown) => {
           // Synapse answers 502 « Failed to make_join » for a room nobody is
           // left in: there is no one to join it through
@@ -619,10 +634,14 @@ export class MatrixRoomManagement implements RoomManagement {
     return result
   }
 
-  saveMemberInvite(
+  async saveMemberInvite(
     roomId: string,
     userId: string
   ): Promise<Result<RoomManagementError>> {
+    // An invitation waits minutes on a server that does not answer, as a
+    // new direct room does: the profile first
+    const unknown = await this.#findUnknownUser(userId)
+    if (unknown) return { ok: false, error: unknown }
     return attempt(() => this.#client.invite(roomId, userId)).then(result => {
       if (result.ok || result.error !== 'forbidden') return result
       // Synapse refuses both with 403: say which, as the user can act on it
@@ -918,7 +937,7 @@ export class MatrixRoomManagement implements RoomManagement {
   saveKnock(roomIdOrAlias: string): Promise<Result<RoomManagementError>> {
     return attempt(() =>
       this.#client.knockRoom(roomIdOrAlias, {
-        viaServers: [serverOf(roomIdOrAlias)]
+        viaServers: viaFor(roomIdOrAlias, this.#client.getDomain())
       })
     )
   }

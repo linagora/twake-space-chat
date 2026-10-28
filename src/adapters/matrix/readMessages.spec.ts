@@ -958,6 +958,18 @@ describe('toForwardedContent', () => {
     })
   })
 
+  it('drops the marks of our own and the command of a bot', () => {
+    expect(
+      toForwardedContent({
+        msgtype: 'm.text',
+        body: 'Call',
+        'app.twake.chat.call_thread': {},
+        'app.twake.assistant.question': { id: 'q1' },
+        'org.matrix.msc4332.command': { command: 'reset' }
+      })
+    ).toEqual({ msgtype: 'm.text', body: 'Call', 'm.mentions': {} })
+  })
+
   it('keeps the key of an encrypted file', () => {
     const file = { url: 'mxc://t/f', key: { k: 'secret' } }
 

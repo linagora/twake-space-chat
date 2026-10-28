@@ -1,4 +1,4 @@
-import { buildTextContent } from './mentionContent'
+import { buildTextContent, mentionRepliedAuthor } from './mentionContent'
 
 describe('buildTextContent', () => {
   it('sends a plain text with empty m.mentions, so no server guesses any', () => {
@@ -68,5 +68,27 @@ describe('buildTextContent', () => {
       body: '@room hi',
       'm.mentions': { room: true }
     })
+  })
+})
+
+describe('mentionRepliedAuthor', () => {
+  it('mentions the author of the answered message, once', () => {
+    const reply = buildTextContent('yes Jean', [
+      { userId: '@jean:t', name: 'Jean' }
+    ])
+
+    expect(
+      mentionRepliedAuthor(reply, '@alice:t', '@me:t')['m.mentions']
+    ).toEqual({ user_ids: ['@jean:t', '@alice:t'] })
+    expect(
+      mentionRepliedAuthor(reply, '@jean:t', '@me:t')['m.mentions']
+    ).toEqual({ user_ids: ['@jean:t'] })
+  })
+
+  it('never mentions the sender, nor an author not known', () => {
+    const reply = buildTextContent('yes', [])
+
+    expect(mentionRepliedAuthor(reply, '@me:t', '@me:t')).toBe(reply)
+    expect(mentionRepliedAuthor(reply, undefined, '@me:t')).toBe(reply)
   })
 })

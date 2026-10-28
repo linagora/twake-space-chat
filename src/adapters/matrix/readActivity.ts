@@ -48,7 +48,9 @@ export function readActivity(
   }))
   const mentions = shown.flatMap(({ room, events }) =>
     events
-      .filter(event => event.getSender() !== userId && isMention(event, userId))
+      .filter(
+        event => event.getSender() !== userId && isMention(room, event, userId)
+      )
       .map(event => ({
         roomId: room.roomId,
         roomName: room.name,
