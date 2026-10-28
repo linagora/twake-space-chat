@@ -1,0 +1,270 @@
+// One suite of behaviours for `RoomManagement`, run against the in-memory fake
+// (`npm test`) and against the Matrix adapter on Synapse (`npm run
+// test:integration`). A bug from a gap between the two adds a case here.
+import { type RoomManagement } from '@/application/ports/RoomManagement'
+import { type NewRoom } from '@/domain/roomManagement'
+
+export interface RoomManagementSubject {
+  /** The port of the user under test. */
+  port: RoomManagement
+  /** The user of the port. */
+  userId: string
+  /** A second account of the homeserver, which acts only through the hooks. */
+  otherUserId: string
+  /** A Matrix id that no account holds. */
+  unknownUserId: string
+  /** The second user accepts the invitation to the room. */
+  otherJoins(roomId: string): Promise<void>
+  /**
+   * Polls until `read` gives a value: the real client learns by its sync, the
+   * fake answers at once.
+   */
+  settle<T>(read: () => Promise<T | null | undefined | false>): Promise<T>
+}
+
+const GROUP: NewRoom = {
+  name: 'Contract',
+  topic: '',
+  kind: 'discussion',
+  parentSpaceId: null
+}
+
+export function describeRoomManagementContract(
+  make: () => Promise<RoomManagementSubject>
+): void {
+  let subject: RoomManagementSubject
+  let port: RoomManagement
+
+  beforeEach(async () => {
+    subject = await make()
+    port = subject.port
+  })
+
+  async function makeRoom(room: Partial<NewRoom> = {}): Promise<string> {
+    const created = await port.saveRoom({ ...GROUP, ...room })
+    if (!created.ok) throw new Error(created.error)
+    return created.roomId
+  }
+
+  /** A room with the second user in it. */
+  async function makeRoomWithOther(): Promise<string> {
+    const roomId = await makeRoom()
+    expect(await port.saveMemberInvite(roomId, subject.otherUserId)).toEqual({
+      ok: true
+    })
+    await subject.otherJoins(roomId)
+    await subject.settle(async () =>
+      (await port.fetchMembers(roomId)).find(
+        member => member.userId === subject.otherUserId && !member.isInvited
+      )
+    )
+    return roomId
+  }
+
+  const membersOf = async (roomId: string): Promise<string[]> =>
+    (await port.fetchMembers(roomId)).map(member => member.userId)
+
+  it('makes the creator an admin of the room', async () => {
+    const roomId = await makeRoom()
+
+    const members = await subject.settle(async () => {
+      const found = await port.fetchMembers(roomId)
+      return found.length > 0 ? found : null
+    })
+
+    expect(members).toEqual([
+      expect.objectContaining({
+        userId: subject.userId,
+        role: 'admin',
+        isInvited: false
+      })
+    ])
+  })
+
+  it('lists a channel among the rooms of its space, joined', async () => {
+    const spaceId = await makeRoom({ kind: 'space' })
+    const channelId = await makeRoom({ parentSpaceId: spaceId })
+
+    const children = await subject.settle(async () => {
+      const found = await port.fetchSpaceChildren(spaceId)
+      return found.length > 0 ? found : null
+    })
+
+    expect(children).toEqual([
+      expect.objectContaining({ roomId: channelId, isJoined: true })
+    ])
+  })
+
+  it('opens the existing direct room instead of a second one (#552)', async () => {
+    expect(await port.fetchDirectRoomId(subject.otherUserId)).toBeNull()
+
+    const first = await port.saveDirectRoom(subject.otherUserId)
+    if (!first.ok) throw new Error(first.error)
+    // The client learns its own m.direct through the sync
+    await subject.settle(
+      async () =>
+        (await port.fetchDirectRoomId(subject.otherUserId)) === first.roomId
+    )
+
+    expect(await port.saveDirectRoom(subject.otherUserId)).toEqual({
+      ok: true,
+      roomId: first.roomId
+    })
+  })
+
+  it('makes no direct room with an account nobody holds', async () => {
+    expect(await port.saveDirectRoom(subject.unknownUserId)).toEqual({
+      ok: false,
+      error: 'unknown_user'
+    })
+    expect(await port.fetchDirectRoomId(subject.unknownUserId)).toBeNull()
+  })
+
+  it('refuses to invite an account nobody holds', async () => {
+    const roomId = await makeRoom()
+
+    expect(await port.saveMemberInvite(roomId, subject.unknownUserId)).toEqual({
+      ok: false,
+      error: 'unknown_user'
+    })
+  })
+
+  it('lists an invitee as invited, and as a member once joined', async () => {
+    const roomId = await makeRoom()
+    await port.saveMemberInvite(roomId, subject.otherUserId)
+
+    const invited = await subject.settle(async () =>
+      (await port.fetchMembers(roomId)).find(
+        member => member.userId === subject.otherUserId
+      )
+    )
+    expect(invited.isInvited).toBe(true)
+
+    await subject.otherJoins(roomId)
+    const joined = await subject.settle(async () =>
+      (await port.fetchMembers(roomId)).find(
+        member => member.userId === subject.otherUserId && !member.isInvited
+      )
+    )
+    expect(joined.role).toBe('member')
+  })
+
+  it('says an invitee is already a member (e5d08e14)', async () => {
+    const roomId = await makeRoomWithOther()
+
+    expect(await port.saveMemberInvite(roomId, subject.otherUserId)).toEqual({
+      ok: false,
+      error: 'already_member'
+    })
+  })
+
+  it('bans a member, who leaves the list for the banned one, and says so on an invitation', async () => {
+    const roomId = await makeRoomWithOther()
+
+    expect(await port.saveMemberBan(roomId, subject.otherUserId)).toEqual({
+      ok: true
+    })
+    const banned = await subject.settle(async () => {
+      const found = await port.fetchBannedMembers(roomId)
+      return found.length > 0 ? found : null
+    })
+
+    expect(banned.map(member => member.userId)).toEqual([subject.otherUserId])
+    expect(await membersOf(roomId)).not.toContain(subject.otherUserId)
+    expect(await port.saveMemberInvite(roomId, subject.otherUserId)).toEqual({
+      ok: false,
+      error: 'banned'
+    })
+  })
+
+  it('unbans a member', async () => {
+    const roomId = await makeRoomWithOther()
+    await port.saveMemberBan(roomId, subject.otherUserId)
+    await subject.settle(
+      async () => (await port.fetchBannedMembers(roomId)).length > 0
+    )
+
+    expect(await port.saveMemberUnban(roomId, subject.otherUserId)).toEqual({
+      ok: true
+    })
+
+    await subject.settle(
+      async () => (await port.fetchBannedMembers(roomId)).length === 0
+    )
+  })
+
+  it('removes a member from the room', async () => {
+    const roomId = await makeRoomWithOther()
+
+    expect(await port.saveMemberRemoval(roomId, subject.otherUserId)).toEqual({
+      ok: true
+    })
+
+    await subject.settle(
+      async () => !(await membersOf(roomId)).includes(subject.otherUserId)
+    )
+  })
+
+  it('gives a member a level, the highest levels first', async () => {
+    const roomId = await makeRoomWithOther()
+
+    expect(await port.saveMemberLevel(roomId, subject.otherUserId, 50)).toEqual(
+      { ok: true }
+    )
+
+    const members = await subject.settle(async () => {
+      const found = await port.fetchMembers(roomId)
+      return found.find(member => member.userId === subject.otherUserId)
+        ?.role === 'moderator'
+        ? found
+        : null
+    })
+    expect(members.map(member => member.userId)).toEqual([
+      subject.userId,
+      subject.otherUserId
+    ])
+  })
+
+  it('keeps a left room in the archive until it is forgotten (889b9605)', async () => {
+    const roomId = await makeRoom()
+
+    expect(await port.saveLeave(roomId)).toEqual({ ok: true })
+    const archived = await subject.settle(async () =>
+      (await port.fetchArchive()).find(row => row.roomId === roomId)
+    )
+    expect(archived).toMatchObject({ name: 'Contract', isDirect: false })
+
+    expect(await port.saveForget(roomId)).toEqual({ ok: true })
+    expect((await port.fetchArchive()).some(row => row.roomId === roomId)).toBe(
+      false
+    )
+    // Forgotten elsewhere too: the second one does not fail
+    expect(await port.saveForget(roomId)).toEqual({ ok: true })
+  })
+
+  it('drops a room from the archive when the user joins it again', async () => {
+    const roomId = await makeRoom({ isPublic: true })
+    await port.saveLeave(roomId)
+    await subject.settle(async () =>
+      (await port.fetchArchive()).find(row => row.roomId === roomId)
+    )
+
+    expect(await port.saveJoin(roomId)).toEqual({ ok: true })
+
+    await subject.settle(
+      async () =>
+        !(await port.fetchArchive()).some(row => row.roomId === roomId)
+    )
+  })
+
+  it('turns the encryption of a room on, for good', async () => {
+    const roomId = await makeRoom()
+    expect(await port.fetchRoomEncryption(roomId)).toBe(false)
+
+    expect(await port.saveRoomEncryption(roomId)).toEqual({ ok: true })
+
+    await subject.settle(async () => port.fetchRoomEncryption(roomId))
+    const encrypted = await makeRoom({ isEncrypted: true })
+    await subject.settle(async () => port.fetchRoomEncryption(encrypted))
+  })
+}
