@@ -692,7 +692,7 @@ export function Composer({
             data-testid="composer-voice"
             onClick={voice.onClick}
           >
-            {roundIcon(<Icon icon={Mic} />)}
+            {roundIcon(<Icon icon={Mic} size={24} />)}
           </RoundButton>
         ) : (
           <RoundButton
@@ -701,7 +701,7 @@ export function Composer({
             data-testid="composer-send"
             onClick={send}
           >
-            {roundIcon(<Icon icon={Send} />)}
+            {roundIcon(<Icon icon={Send} size={24} />)}
           </RoundButton>
         )}
       </Box>

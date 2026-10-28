@@ -7803,3 +7803,10 @@ the list with the buttons of the title.
 >>>>>>> origin/main
 >>>>>>> origin/main
 >>>>>>> origin/main
+
+## D451. The icon of the round Send button is 24 px (asked by Clément, 2026-10-28)
+
+The microphone and the paper plane of the round blue button of the composer,
+and Send of the voice recording bar, are drawn at 24 px, as the emoji icon
+of the field, in place of the 16 px default of twake-icons, a dot in a
+48 px circle.
