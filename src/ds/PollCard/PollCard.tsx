@@ -85,10 +85,25 @@ export function PollCard({
               gap: 1,
               textTransform: 'none',
               textAlign: 'start',
-              // The text colour of the page, over the fill as beside it, and
-              // once the poll ended: its results stay readable
-              color: 'text.primary',
-              '&.Mui-disabled': { color: 'text.primary' }
+              // The answer of the user: white on the colour, the whole answer
+              // filled so that the white never sits on the bubble; the others
+              // in the text colour of the page. Once the poll ended too: its
+              // results stay readable
+              ...(answer.isOwn
+                ? {
+                    color: palette.primary.contrastText,
+                    backgroundColor: palette.primary.main,
+                    '&:hover': { backgroundColor: palette.primary.main },
+                    '&.Mui-disabled': {
+                      color: palette.primary.contrastText,
+                      backgroundColor: palette.primary.main,
+                      borderColor: palette.primary.main
+                    }
+                  }
+                : {
+                    color: 'text.primary',
+                    '&.Mui-disabled': { color: 'text.primary' }
+                  })
             }}
           >
             <Box
@@ -97,8 +112,9 @@ export function PollCard({
               sx={{
                 position: 'absolute',
                 inset: 0,
-                // The share of the votes fills the answer: the colour for the
-                // answer of the user, lighter for the others (D413); results
+                // The share of the votes fills the answer: a darker colour on
+                // the colour of the answer of the user, lighter for the others
+                // (D413); results
                 // hidden, the answer of the user is filled whole. Grows from
                 // its start to the new share after a vote (D34)
                 transform: `scaleX(${String(
@@ -107,7 +123,7 @@ export function PollCard({
                 transformOrigin: 'left',
                 transition: `transform 250ms ${EASE_OUT}`,
                 backgroundColor: answer.isOwn
-                  ? palette.primary.main
+                  ? palette.primary.dark
                   : `color-mix(in srgb, ${palette.primary.main} 20%, transparent)`
               }}
             />

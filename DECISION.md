@@ -7823,3 +7823,11 @@ The « ⋮ » of a folder chip held « Edit » (this folder) and « Edit folders
 (Settings › Folders): two edit buttons. It keeps « Edit folder », the page
 of that folder, and « Delete folder »; all the folders stay in Settings ›
 Folders.
+
+## D455. The answer of the user in a poll is white on blue (reported in the feedback room, asked by Clément, 2026-10-28; updates D413)
+
+The answer of the user was black text on the primary colour: hard to read.
+It is now white (`primary.contrastText`) on the primary colour, the whole
+answer filled so that the white never sits on the bubble; the share of its
+votes shows in `primary.dark`. The other answers keep the text of the page
+on a light tint.
