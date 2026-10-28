@@ -71,7 +71,7 @@ test('the creator of a room v12 makes a member moderator from the permissions, n
   await expect(screen.getByTestId('member-read-only')).toHaveCount(0)
 
   // « Assign roles » lists and counts the Owners, Admins and Moderators
-  // only (Dxxx): Bob, a member, is not there until he gets a role
+  // only (D421): Bob, a member, is not there until he gets a role
   await openRoomEdit(fixtures)
   await expect(screen.getByTestId('edit-assign-roles')).toContainText('1', {
     timeout: 30_000

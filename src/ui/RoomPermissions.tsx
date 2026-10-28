@@ -171,7 +171,7 @@ export function RoomPermissions({
   if (!permissions) return <Stack />
   const needle = query.trim().toLowerCase()
   const joined = members.filter(member => !member.isInvited)
-  // Members and read only are given a role from « Add », never listed (Dxxx)
+  // Members and read only are given a role from « Add », never listed (D421)
   const staff = joined.filter(hasStaffRole)
   const shown = staff.filter(
     member =>
