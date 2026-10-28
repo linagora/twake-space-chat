@@ -104,3 +104,39 @@ export function createVisibleClock(
     }
   }
 }
+
+/**
+ * The screens, as the route patterns of `RoomsScreen`: an id never leaves the
+ * browser. The most specific first; a room counts its tabs and panes as the room.
+ */
+const VIEWS = [
+  '/embed/rooms/:roomId',
+  '/embed/new/:kind',
+  '/rooms/:roomId',
+  '/new/:kind',
+  '/new',
+  '/folders/new',
+  '/folders/edit/:name',
+  '/folders/builtin/:builtin',
+  '/activity',
+  '/contacts',
+  '/settings/:section',
+  '/settings',
+  '/'
+]
+
+/** Whether a path is a pattern, segment by segment; a room also matches below. */
+function matches(pattern: string, pathname: string): boolean {
+  const want = pattern.split('/').filter(Boolean)
+  const got = pathname.split('/').filter(Boolean)
+  const isPrefix = pattern === '/rooms/:roomId'
+  if (isPrefix ? got.length < want.length : got.length !== want.length) {
+    return false
+  }
+  return want.every((part, i) => part.startsWith(':') || part === got[i])
+}
+
+/** The route pattern of a path, `*` for none. */
+export function viewOf(pathname: string): string {
+  return VIEWS.find(pattern => matches(pattern, pathname)) ?? '*'
+}

@@ -2,7 +2,8 @@
 import {
   createVisibleClock,
   inputOf,
-  resolveClickTarget
+  resolveClickTarget,
+  viewOf
 } from './analyticsCapture'
 
 describe('resolveClickTarget', () => {
@@ -82,5 +83,23 @@ describe('createVisibleClock', () => {
     const clock = createVisibleClock(() => t, false)
     t = 1000
     expect(clock.take()).toBe(0)
+  })
+})
+
+describe('viewOf', () => {
+  it.each([
+    ['/', '/'],
+    ['/rooms/!a:hs', '/rooms/:roomId'],
+    ['/rooms/!a:hs/contacts', '/rooms/:roomId'],
+    ['/embed/rooms/!a:hs', '/embed/rooms/:roomId'],
+    ['/settings', '/settings'],
+    ['/settings/privacy', '/settings/:section'],
+    ['/new', '/new'],
+    ['/new/space', '/new/:kind'],
+    ['/folders/edit/work', '/folders/edit/:name'],
+    ['/contacts', '/contacts'],
+    ['/nowhere', '*']
+  ])('reports %s as %s', (path, view) => {
+    expect(viewOf(path)).toBe(view)
   })
 })
