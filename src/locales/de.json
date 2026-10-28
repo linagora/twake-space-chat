@@ -484,6 +484,7 @@
     "publicGroupHelp": "Alle auf diesem Server können die Gruppe finden und beitreten.",
     "publicShort": "Öffentlich",
     "selectedCount": "Ausgewählte Nutzer: %{count}",
+    "selectAll": "Alle auswählen",
     "deselectAll": "Alle abwählen",
     "peopleFound": "%{smart_count} Person gefunden |||| %{smart_count} Personen gefunden",
     "desc": {

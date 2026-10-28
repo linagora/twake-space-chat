@@ -20,7 +20,8 @@ export type PickedPeople = ReadonlyMap<
 
 /**
  * The one picker of people (Flutter « Add people », D187): a search field,
- * the people picked as chips under it with their count and « Deselect all »,
+ * the people picked as chips under it with their count and « Deselect all »
+ * (« Select all » while none is picked),
  * then the people it is given A to Z, a checkbox before each row. The data source is the caller's: the
  * contacts for a new group or a direct chat, the members of a space or a
  * room for « Add members » and « Assign roles ». The caller filters
@@ -79,6 +80,8 @@ export function PeopleSelect({
           ...people
         ]
       : people
+  // « Select all » takes the people shown, never a locked one
+  const pickable = shown.filter(person => !locked?.has(person.userId))
   const toggle = (
     userId: string,
     person: { name: string; avatarUrl: string | null }
@@ -121,30 +124,55 @@ export function PeopleSelect({
           </Stack>
         </Stack>
         {isSingle ? null : (
+          // None picked: no count, « Select all » in its place (Clément, 2026-10-28)
           <Stack
             direction="row"
             align="center"
-            justify="space-between"
+            justify={picked.size === 0 ? 'end' : 'space-between'}
             paddingX={2}
             paddingY={0.5}
           >
-            <Typography
-              variant="body2"
-              color="text.secondary"
-              data-testid={`${idPrefix}-count`}
-            >
-              {t('create.selectedCount', { count: picked.size })}
-            </Typography>
-            <Button
-              size="small"
-              data-testid={`${idPrefix}-deselect-all`}
-              disabled={picked.size === 0}
-              onClick={() => {
-                onChange(new Map())
-              }}
-            >
-              {t('create.deselectAll')}
-            </Button>
+            {picked.size === 0 ? null : (
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                data-testid={`${idPrefix}-count`}
+              >
+                {t('create.selectedCount', { count: picked.size })}
+              </Typography>
+            )}
+            {picked.size === 0 ? (
+              <Button
+                size="small"
+                data-testid={`${idPrefix}-select-all`}
+                disabled={pickable.length === 0}
+                onClick={() => {
+                  onChange(
+                    new Map(
+                      pickable.map(person => [
+                        person.userId,
+                        {
+                          name: person.displayName,
+                          avatarUrl: person.avatarUrl
+                        }
+                      ])
+                    )
+                  )
+                }}
+              >
+                {t('create.selectAll')}
+              </Button>
+            ) : (
+              <Button
+                size="small"
+                data-testid={`${idPrefix}-deselect-all`}
+                onClick={() => {
+                  onChange(new Map())
+                }}
+              >
+                {t('create.deselectAll')}
+              </Button>
+            )}
           </Stack>
         )}
       </Stack>

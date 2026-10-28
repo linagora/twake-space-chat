@@ -1087,14 +1087,20 @@ export function RoomList(): ReactElement {
         }}
       >
         {assistantEntry ? (
-          <List data-testid="assistant-room">
+          <List disablePadding data-testid="assistant-room">
             {renderRow(assistantEntry, 0, undefined, undefined, true)}
           </List>
         ) : null}
         {isSyncing && entries.length === 0 ? <ListSkeleton count={8} /> : null}
         {sections.map(({ title, rows, fold }) => {
           if (rows.length === 0) return null
-          if (!title) return <List key="all">{rows}</List>
+          if (!title)
+            // Right under the chips: their own padding is the gap
+            return (
+              <List key="all" disablePadding>
+                {rows}
+              </List>
+            )
           if (!fold) {
             return (
               <Fragment key={title}>

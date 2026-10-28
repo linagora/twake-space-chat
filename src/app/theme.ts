@@ -148,6 +148,9 @@ export const ACCESSIBLE_THEME: Partial<ThemeOptions> = {
     // replaces its whole `root`, so the paddings of its sizes come along; to
     // fix in twake-mui, then remove
     MuiIconButton: {
+      // twake-mui sizes them `large`: a hover of 56 px that touched the
+      // edges of a bar. `medium` (48 px) leaves air (Clément, 2026-10-28)
+      defaultProps: { size: 'medium' },
       styleOverrides: {
         root: {
           variants: [
