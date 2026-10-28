@@ -10,6 +10,19 @@ MSC; a deviation is a decision).
 Previous audit cited: `docs/research/security-audit-2026-10-16.md` (SA#n).
 Its findings SA#1, #3, #8 are fixed in the code, SA#5 in part.
 
+## Scope
+
+Audited: the client (`src/`), `synapse-module/`, the Synapse config of the
+e2e stack, and ToM-Server `feat/twake-chat-calls`, which the e2e stack still
+runs for calls, bots and public pages. In production these moved out of ToM:
+call tokens and public pages to twake-chat-side-service (D387, D388), bots to
+twake-harness, an application service (D386). Those two were only glanced at:
+the side service reads rooms through the client API
+(`src/room-reader.ts`, `src/homeserver.ts`, with the unstable
+`io.element.msc4502` `is_joined`), and the harness registers as an
+appservice (`src/matrix/registration.ts`). Not audited: those two in
+depth, and the production Synapse config (cozy-apps values).
+
 ## Scorecard
 
 | Domain | Verdict | Main gap |
@@ -94,10 +107,11 @@ Its findings SA#1, #3, #8 are fixed in the code, SA#5 in part.
    a direct room so the user-signing key is used.
 3. **Votes in the clear.** Send them unencrypted only when the user cannot
    send `m.room.encrypted` (`MatrixPolls.ts:107`); update D54.
-4. **Public pages through the Synapse admin API** (ToM
+4. **Public pages through the Synapse admin API in the e2e stack** (ToM
    `public-pages/source.ts:18-61`). Bypasses `history_visibility`; only ToM
-   code guards it. D388 moves them to a plain user on the client API: switch
-   the e2e stack (`e2e/docker/tom/config.yaml:69`) and drop the ToM module.
+   code guards it. Production uses the side service on the client API
+   (D388): switch the e2e stack (`e2e/docker/tom/config.yaml:69`) so tests
+   cover what runs, and drop the ToM module.
 5. **Assistant identity changes** approved on the harness's word: have ToM
    attest the master key stored at provisioning.
 
@@ -136,9 +150,9 @@ Its findings SA#1, #3, #8 are fixed in the code, SA#5 in part.
 15. **Pin the Synapse image and set `default_room_version`.** The module reads
     a private attribute (`api._hs.config.room`) and the stack runs
     `synapse:latest`.
-16. **Bots by password login + admin token** (ToM `bots/service.ts:215`):
-    superseded by the harness appservice (D386); add it and the D113 module to
-    a production-like e2e profile.
+16. **Bots by password login + admin token in the e2e stack** (ToM
+    `bots/service.ts:215`): production uses the harness appservice (D386);
+    add it and the D113 module to the e2e stack.
 17. **Direct reads of Synapse tables** in ToM legacy metrics, user-info and
     cron: break silently on a schema change.
 

@@ -63,7 +63,8 @@ The product decisions (a space and its channels, Discord-like threads, entry
 point) are in `DECISION.md`: read it first.
 
 - **Matrix spec** (DECISION.md Dxxx): every technical choice, client and
-  server (`synapse-module/`, Synapse config, ToM, public pages), follows the
+  server (`synapse-module/`, Synapse config, ToM, twake-chat-side-service,
+  twake-harness), follows the
   Matrix spec or an MSC named in DECISION.md. Custom names go under
   `app.twake.*`; an unstable MSC name is read under both names and moved to
   the stable one once merged. A deviation is a Dnn with its reason and risk.
@@ -184,7 +185,7 @@ point) are in `DECISION.md`: read it first.
   The listener of the suggestions (D74, `suggestions_user_id` of the
   well-known, `ChatApp.rooms.channelSuggestions`) is invited to every room
   the app creates, in a space or not (D102), and by Synapse to every room
-  created in the clear by any client (`synapse-module/`, D115; with
+  created in the clear by any client (`synapse-module/`, D113; with
   `invite-listener.mjs` for the older ones); its membership is the per-channel switch
   (`ui/RoomSuggestionsSection`), never offered for a direct or encrypted room.
   Each user turns the suggestions off for themselves in the Settings (D139,

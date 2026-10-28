@@ -7310,7 +7310,8 @@ Run them locally before a merge (`npm run format:check && npm run typecheck
 
 ## Dxxx. Every technical choice follows the Matrix spec, client and server (asked by Clément, 2026-10-28)
 
-Chat, its Synapse module and config, ToM and the public pages follow the
+Chat, its Synapse module and config, ToM, twake-chat-side-service and
+twake-harness follow the
 Matrix spec (spec.matrix.org, latest stable version) or an MSC named here.
 Before adding an event type, state, account data, endpoint, receipt,
 relation or crypto flow, look for the spec or an MSC first and use it. A
