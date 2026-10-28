@@ -1,7 +1,8 @@
 name: CI
 
-# The checks run on every pull request; the image is built nightly from main,
-# by hand, or for a tag, never on each merge (DECISION.md D411)
+# A pull request runs the lint alone (DECISION.md D412); the other checks and
+# the image run nightly from main, by hand, or for a tag, never on each merge
+# (DECISION.md D411)
 on:
   pull_request:
   push:
@@ -35,11 +36,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
-      - run: npm run format:check
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
-      - run: npm run budget
+      - if: github.event_name != 'pull_request'
+        run: |
+          npm run format:check
+          npm run typecheck
+          npm test
+          npm run build
+          npm run budget
 
   image:
     # main or a tag only: a branch run by hand gets the checks, no image
