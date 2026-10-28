@@ -1,7 +1,6 @@
 import { useRef, type ReactElement, type ReactNode } from 'react'
 
-import { Cross, Icon } from '@linagora/twake-icons'
-import { Button, Chip, Typography } from '@linagora/twake-mui'
+import { Button, Typography } from '@linagora/twake-mui'
 
 import { type Contact } from '@/domain/contact'
 import { parseMatrixUserId } from '@/domain/roomManagement'
@@ -11,7 +10,6 @@ import { SearchField } from '@/ds/SearchField/SearchField'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { ContactSections } from './ContactSections'
-import { PersonAvatar } from './PersonAvatar'
 import { useI18n } from './useI18n'
 
 /** The people picked: user id to name and picture. */
@@ -55,7 +53,7 @@ export function PeopleSelect({
   onChange: (picked: PickedPeople) => void
   isSingle?: boolean
   allowTypedId?: boolean
-  /** Prefix of the test ids: `-search`, `-option`, `-picked`. */
+  /** Prefix of the test ids: `-search`, `-option`. */
   idPrefix: string
   placeholder?: string
   /** People shown greyed and not pickable: user id to the label at the end of the row. */
@@ -122,36 +120,6 @@ export function PeopleSelect({
             />
           </Stack>
         </Stack>
-        {picked.size > 0 ? (
-          <Stack direction="row" gap={1} paddingX={2} paddingY={0.5} wrap>
-            {[...picked].map(([userId, person]) => (
-              <Chip
-                key={userId}
-                variant="outlined"
-                label={person.name}
-                avatar={
-                  <PersonAvatar
-                    name={person.name}
-                    mxcUrl={person.avatarUrl}
-                    size={24}
-                  />
-                }
-                data-testid={`${idPrefix}-picked`}
-                deleteIcon={
-                  <span
-                    role="button"
-                    aria-label={t('create.removePicked', { name: person.name })}
-                  >
-                    <Icon icon={Cross} size={16} />
-                  </span>
-                }
-                onDelete={() => {
-                  toggle(userId, person)
-                }}
-              />
-            ))}
-          </Stack>
-        ) : null}
         {isSingle ? null : (
           <Stack
             direction="row"

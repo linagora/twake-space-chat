@@ -203,6 +203,8 @@
     "unmuteThread": "Riattiva il thread",
     "minimizeThread": "Riduci il thread",
     "restoreThread": "Ripristina il thread",
+    "expandThread": "Ingrandisci il thread",
+    "shrinkThread": "Rimpicciolisci il thread",
     "threadFollowFailed": "Non è stato possibile modificare il thread.",
     "sent": "Inviato",
     "read": "Letto",
@@ -478,7 +480,6 @@
     "publicShort": "Pubblico",
     "selectedCount": "Utenti selezionati: %{count}",
     "deselectAll": "Deseleziona tutto",
-    "removePicked": "Rimuovi %{name}",
     "peopleFound": "%{smart_count} persona trovata |||| %{smart_count} persone trovate",
     "desc": {
       "group": "Tutti i membri possono scrivere.",

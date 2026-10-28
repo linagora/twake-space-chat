@@ -120,7 +120,6 @@ test('« Assign roles » picks members, then a role whose rights are the room th
   await expect(member).toBeChecked()
   // A ticked row shows the selected state, the tick stays
   await expect(fixtures.browser).toHaveClass(member, /Mui-selected/)
-  await expect(dialog.getByTestId('assign-picked')).toHaveCount(1)
   await dialog.getByTestId('assign-next').click()
   await screen.getByTestId('assign-moderator').check()
   await dialog

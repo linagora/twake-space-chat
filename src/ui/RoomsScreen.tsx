@@ -87,6 +87,15 @@ const MAX_THREAD_WINDOWS = 3
 interface OpenThread {
   roomId: string
   threadId: string
+  /** In the middle column, in place of the conversation of its room. */
+  isExpanded?: boolean
+}
+
+/** The thread in the middle column, drawn by the screen that keeps it. */
+interface ExpandedThread {
+  thread: OpenThread
+  view: ReactElement
+  onCollapse: () => void
 }
 
 /**
@@ -115,10 +124,12 @@ function useShownRoomId(routeId: string, isEmbedded: boolean): string {
  */
 function RoomScreen({
   isEmbedded = false,
-  onThread
+  onThread,
+  expandedThread
 }: {
   isEmbedded?: boolean
   onThread: (thread: OpenThread) => void
+  expandedThread: ExpandedThread | null
 }): ReactElement {
   const { roomId = '' } = useParams()
   const frameId = useShownRoomId(decodeURIComponent(roomId), isEmbedded)
@@ -215,6 +226,16 @@ function RoomScreen({
   useEffect(() => {
     if (threadId) openThreadWindow(threadId)
   }, [threadId])
+  // An expanded thread takes the place of the conversation of its room only:
+  // in another room, or on Create, it goes back to its window
+  const isThreadShown =
+    expandedThread?.thread.roomId === id && createMatch === null
+  const collapseThread = useEffectEvent(() => {
+    expandedThread?.onCollapse()
+  })
+  useEffect(() => {
+    if (expandedThread && !isThreadShown) collapseThread()
+  }, [expandedThread, isThreadShown])
   // The room of a call comes and goes under the same address: what the
   // address points to in the room left (a profile, a message) goes (D195)
   const wasAwayFromFrame = useRef(isAwayFromFrame)
@@ -295,6 +316,8 @@ function RoomScreen({
               <CreatePage />
             )}
           </MainColumn>
+        ) : isThreadShown ? (
+          <MainColumn>{expandedThread.view}</MainColumn>
         ) : (
           <ChatPane
             key={id}
@@ -423,9 +446,11 @@ function ActivityRoute(): ReactElement {
  * reaches paths under the room route (D39).
  */
 function EmbedRoomRoute({
-  onThread
+  onThread,
+  expandedThread
 }: {
   onThread: (thread: OpenThread) => void
+  expandedThread: ExpandedThread | null
 }): ReactElement {
   const { roomId } = useParams()
   const [searchParams] = useSearchParams()
@@ -433,7 +458,13 @@ function EmbedRoomRoute({
   const labels = useShellLabels()
   if (kind !== null && roomId !== undefined)
     return <CreateRoomScreen labels={labels} kind={kind} parentId={roomId} />
-  return <RoomScreen isEmbedded onThread={onThread} />
+  return (
+    <RoomScreen
+      isEmbedded
+      onThread={onThread}
+      expandedThread={expandedThread}
+    />
+  )
 }
 
 function CreateRoute(): ReactElement {
@@ -569,6 +600,60 @@ export function RoomsScreen(): ReactElement {
           [thread, ...open].slice(0, MAX_THREAD_WINDOWS)
     )
   }, [])
+  const setExpanded = useCallback((thread: OpenThread | null): void => {
+    setThreads(open =>
+      open.map(other => ({ ...other, isExpanded: other === thread }))
+    )
+  }, [])
+  const renderThread = (thread: OpenThread): ReactElement => (
+    <ThreadPanel
+      key={`${thread.roomId}:${thread.threadId}`}
+      roomId={thread.roomId}
+      threadId={thread.threadId}
+      isExpanded={thread.isExpanded}
+      onToggleExpanded={() => {
+        setExpanded(thread.isExpanded ? null : thread)
+      }}
+      onClose={() => {
+        setThreads(open => open.filter(other => other !== thread))
+        // Read from the address as it is now: a value of an earlier render
+        // would leave `?thread=`, and the same thread could not open again
+        // from it
+        setSearchParams(params => {
+          if (params.get('thread') === thread.threadId) {
+            params.delete('thread')
+            params.delete('event')
+          }
+          return params
+        })
+      }}
+      onOpenProfile={(userId, source) => {
+        app.profile.trackProfileOpened(thread.roomId, source, 'pointer')
+        // The profile shows beside the room of the thread; in the frame,
+        // under the id Space framed, never that of its General (D144)
+        const room = encodeURIComponent(
+          isInEmbed ? frameRoomOf(lastEmbedPath.current) : thread.roomId
+        )
+        const query = new URLSearchParams({ user: userId }).toString()
+        void navigate(`${isInEmbed ? '/embed' : ''}/rooms/${room}?${query}`)
+      }}
+    />
+  )
+  const expandedOne = threads.find(thread => thread.isExpanded)
+  // Away from the rooms, nothing shows it: back to its window
+  const isRoomRoute = /^(\/embed)?\/rooms\//.test(location.pathname)
+  useEffect(() => {
+    if (expandedOne && !isRoomRoute) setExpanded(null)
+  }, [expandedOne, isRoomRoute, setExpanded])
+  const expandedThread: ExpandedThread | null = expandedOne
+    ? {
+        thread: expandedOne,
+        view: renderThread(expandedOne),
+        onCollapse: () => {
+          setExpanded(null)
+        }
+      }
+    : null
   // An account rule: written from the frame of Twake Space too, so that the
   // phone of whoever uses Chat only there rings (D106)
   useEffect(() => {
@@ -600,7 +685,12 @@ export function RoomsScreen(): ReactElement {
         <Routes>
           <Route
             path="/rooms/:roomId/*"
-            element={<RoomScreen onThread={openThread} />}
+            element={
+              <RoomScreen
+                onThread={openThread}
+                expandedThread={expandedThread}
+              />
+            }
           />
           <Route
             path="/embed/rooms/:roomId"
@@ -608,7 +698,10 @@ export function RoomsScreen(): ReactElement {
               <>
                 <EmbedHistory />
                 <EmbedBadges />
-                <EmbedRoomRoute onThread={openThread} />
+                <EmbedRoomRoute
+                  onThread={openThread}
+                  expandedThread={expandedThread}
+                />
               </>
             }
           />
@@ -648,38 +741,7 @@ export function RoomsScreen(): ReactElement {
         </Routes>
       )}
       <FloatingWindowStack>
-        {threads.map(thread => (
-          <ThreadPanel
-            key={`${thread.roomId}:${thread.threadId}`}
-            roomId={thread.roomId}
-            threadId={thread.threadId}
-            onClose={() => {
-              setThreads(open => open.filter(other => other !== thread))
-              // Read from the address as it is now: a value of an earlier
-              // render would leave `?thread=`, and the same thread could not
-              // open again from it
-              setSearchParams(params => {
-                if (params.get('thread') === thread.threadId) {
-                  params.delete('thread')
-                  params.delete('event')
-                }
-                return params
-              })
-            }}
-            onOpenProfile={(userId, source) => {
-              app.profile.trackProfileOpened(thread.roomId, source, 'pointer')
-              // The profile shows beside the room of the thread; in the frame,
-              // under the id Space framed, never that of its General (D144)
-              const room = encodeURIComponent(
-                isInEmbed ? frameRoomOf(lastEmbedPath.current) : thread.roomId
-              )
-              const query = new URLSearchParams({ user: userId }).toString()
-              void navigate(
-                `${isInEmbed ? '/embed' : ''}/rooms/${room}?${query}`
-              )
-            }}
-          />
-        ))}
+        {threads.filter(thread => !thread.isExpanded).map(renderThread)}
       </FloatingWindowStack>
     </>
   )

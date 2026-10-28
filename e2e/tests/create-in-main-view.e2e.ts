@@ -202,15 +202,11 @@ test('people you already talk to are offered before any search, and the cross of
     screen.getByRole('heading', { name: 'People you talk to' })
   ).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('create-people-option').first().click()
-  await expect(screen.getByTestId('create-people-picked')).toHaveCount(1)
-  // Picking a person leaves the search ready for the next name (A10Y-3)
+  await expect(screen.getByTestId('create-people-count')).toContainText('1')
+  // Picking a person leaves the search ready for the next name (A10Y-3),
+  // with no chip of the person under it
   await expect(screen.getByTestId('create-people-search')).toBeFocused()
-  await screen
-    .getByTestId('create-people-picked')
-    .getByRole('button', { name: /^Remove / })
-    .click()
   await expect(screen.getByTestId('create-people-picked')).toHaveCount(0)
-  await expect(screen.getByTestId('create-people-search')).toBeFocused()
   // A search says what it found (#729, WCAG 4.1.3)
   await screen.getByTestId('create-people-search').fill('zzz-nobody')
   await expect(
@@ -218,7 +214,7 @@ test('people you already talk to are offered before any search, and the cross of
   ).toHaveCount(1, { timeout: 30_000 })
 })
 
-test('every creation flow has « Cancel » right before « Create », same size, which leaves the flow (Dxxx)', async fixtures => {
+test('every creation flow has « Cancel » right before « Create », same size, which leaves the flow (D407)', async fixtures => {
   const { screen } = fixtures
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })

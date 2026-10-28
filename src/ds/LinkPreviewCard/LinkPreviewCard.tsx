@@ -43,9 +43,17 @@ export function LinkPreviewCard({
     }
   })()
   return (
+    // The whole card opens the page, as the link above it
     <Box
+      component="a"
+      href={href}
+      target="_blank"
+      rel="noreferrer noopener"
       data-testid="link-preview"
       sx={theme => ({
+        display: 'block',
+        color: 'inherit',
+        textDecoration: 'none',
         width: WIDTH,
         maxWidth: '100%',
         mt: 1,

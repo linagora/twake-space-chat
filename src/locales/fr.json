@@ -203,6 +203,8 @@
     "unmuteThread": "Réactiver le fil",
     "minimizeThread": "Réduire le fil",
     "restoreThread": "Rouvrir le fil",
+    "expandThread": "Agrandir le fil",
+    "shrinkThread": "Remettre le fil en fenêtre",
     "threadFollowFailed": "Le fil n’a pas pu être modifié.",
     "sent": "Envoyé",
     "read": "Lu",
@@ -478,7 +480,6 @@
     "publicShort": "Public",
     "selectedCount": "Utilisateurs sélectionnés : %{count}",
     "deselectAll": "Tout désélectionner",
-    "removePicked": "Retirer %{name}",
     "peopleFound": "%{smart_count} personne trouvée |||| %{smart_count} personnes trouvées",
     "desc": {
       "group": "Tous ses membres peuvent écrire.",

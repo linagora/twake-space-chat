@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type ReactElement } from 'react'
+import { useState, type ReactElement, type ReactNode } from 'react'
 
 import {
   Bell,
@@ -22,7 +22,7 @@ import {
 } from '@/ds/MessageToolbar/MessageToolbar'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { ResolvedMark } from '@/ds/ResolvedMark/ResolvedMark'
-import { VolumeOff } from '@/ds/icons'
+import { CloseFullscreen, OpenInFull, VolumeOff } from '@/ds/icons'
 
 import { ThreadConversation } from './ThreadConversation'
 import { useChatApp } from './chatAppContext'
@@ -32,16 +32,21 @@ import { useI18n } from './useI18n'
 
 /**
  * A thread in a window over the room (DECISION.md D3): it folds down to its
- * header, or closes.
+ * header, or closes. Expanded, it leaves the window for the middle column,
+ * in place of the conversation (D406).
  */
 export function ThreadPanel({
   roomId,
   threadId,
+  isExpanded = false,
+  onToggleExpanded,
   onClose,
   onOpenProfile
 }: {
   roomId: string
   threadId: string
+  isExpanded?: boolean
+  onToggleExpanded: () => void
   onClose: () => void
   onOpenProfile: (userId: string, source: 'author' | 'mention') => void
 }): ReactElement {
@@ -156,73 +161,88 @@ export function ThreadPanel({
     networkMode: LOCAL_READ
   })
 
-  return (
-    <FloatingWindow
-      label={t('chat.thread')}
-      isMinimized={isMinimized}
-      data-testid="thread-panel"
-      header={
-        <PaneHeader
-          focusKey={threadId}
-          title={t('chat.thread')}
-          titleMark={
-            isResolved ? (
-              <ResolvedMark label={t('chat.threadResolved')} />
-            ) : undefined
-          }
-          subtitle={messages?.[0] ? toPlainText(messages[0].text) : undefined}
-          actions={
-            <>
-              {/* Resolve, follow and mute: rarer, in the menu */}
-              {menuItems.length > 0 && !isMinimized ? (
-                <IconAction
-                  label={t('chat.moreActions')}
-                  aria-haspopup="menu"
-                  aria-expanded={menu !== null}
-                  data-testid="thread-menu"
-                  onClick={event => {
-                    setMenu(event.currentTarget)
-                  }}
-                >
-                  <Icon icon={Dots} />
-                </IconAction>
-              ) : null}
-              <IconAction
-                label={
-                  isMinimized
-                    ? t('chat.restoreThread')
-                    : t('chat.minimizeThread')
-                }
-                data-testid="thread-minimize"
-                onClick={() => {
-                  app.tracking.trackUiAction({
-                    name: 'thread_window_minimized',
-                    roomId,
-                    isMinimized: !isMinimized,
-                    input: 'pointer'
-                  })
-                  setIsMinimized(!isMinimized)
-                }}
-              >
-                <Icon icon={isMinimized ? Up : Dash} />
-              </IconAction>
-              <IconAction
-                label={t('common.close')}
-                onClick={() => {
-                  onClose()
-                  // Back on the root of the thread in the conversation
-                  setTimeout(() => {
-                    focusMessage(threadId)
-                  })
-                }}
-              >
-                <Icon icon={Cross} />
-              </IconAction>
-            </>
-          }
-        />
+  const header = (
+    <PaneHeader
+      focusKey={threadId}
+      title={t('chat.thread')}
+      titleMark={
+        isResolved ? (
+          <ResolvedMark label={t('chat.threadResolved')} />
+        ) : undefined
       }
-    >
+      subtitle={messages?.[0] ? toPlainText(messages[0].text) : undefined}
+      actions={
+        <>
+          {/* Resolve, follow and mute: rarer, in the menu */}
+          {menuItems.length > 0 && !isMinimized ? (
+            <IconAction
+              label={t('chat.moreActions')}
+              aria-haspopup="menu"
+              aria-expanded={menu !== null}
+              data-testid="thread-menu"
+              onClick={event => {
+                setMenu(event.currentTarget)
+              }}
+            >
+              <Icon icon={Dots} />
+            </IconAction>
+          ) : null}
+          {isMinimized ? null : (
+            <IconAction
+              label={
+                isExpanded ? t('chat.shrinkThread') : t('chat.expandThread')
+              }
+              data-testid="thread-expand"
+              onClick={() => {
+                app.tracking.trackUiAction({
+                  name: 'thread_window_expanded',
+                  roomId,
+                  isExpanded: !isExpanded,
+                  input: 'pointer'
+                })
+                onToggleExpanded()
+              }}
+            >
+              <Icon icon={isExpanded ? CloseFullscreen : OpenInFull} />
+            </IconAction>
+          )}
+          {isExpanded ? null : (
+            <IconAction
+              label={
+                isMinimized ? t('chat.restoreThread') : t('chat.minimizeThread')
+              }
+              data-testid="thread-minimize"
+              onClick={() => {
+                app.tracking.trackUiAction({
+                  name: 'thread_window_minimized',
+                  roomId,
+                  isMinimized: !isMinimized,
+                  input: 'pointer'
+                })
+                setIsMinimized(!isMinimized)
+              }}
+            >
+              <Icon icon={isMinimized ? Up : Dash} />
+            </IconAction>
+          )}
+          <IconAction
+            label={t('common.close')}
+            onClick={() => {
+              onClose()
+              // Back on the root of the thread in the conversation
+              setTimeout(() => {
+                focusMessage(threadId)
+              })
+            }}
+          >
+            <Icon icon={Cross} />
+          </IconAction>
+        </>
+      }
+    />
+  )
+  const body: ReactNode = (
+    <>
       <MessageToolbarMenu
         anchor={menu}
         items={menuItems}
@@ -237,6 +257,24 @@ export function ThreadPanel({
         onProblem={setProblem}
         onOpenProfile={onOpenProfile}
       />
+    </>
+  )
+  // In the middle column, in place of the conversation: the column frames it
+  if (isExpanded)
+    return (
+      <>
+        {header}
+        {body}
+      </>
+    )
+  return (
+    <FloatingWindow
+      label={t('chat.thread')}
+      isMinimized={isMinimized}
+      data-testid="thread-panel"
+      header={header}
+    >
+      {body}
     </FloatingWindow>
   )
 }

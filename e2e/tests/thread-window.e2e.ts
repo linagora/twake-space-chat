@@ -1,6 +1,7 @@
 // A thread opens in a window over the room (DECISION.md D3), not in the side
 // pane: it folds down to its header, comes back, and closes. Several stay
-// open side by side, each folding on its own.
+// open side by side, each folding on its own. Expanded, it takes the middle
+// column in place of the conversation.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -83,6 +84,51 @@ test('the thread window stays open while the user moves to another room', async 
 
   await threadWindow.getByRole('button', { name: 'Close' }).click()
   await expect(threadWindow).toHaveCount(0)
+})
+
+test('an expanded thread takes the middle column, then goes back to its window', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const room = `Window expand ${stamp}`
+  const other = `Window expand elsewhere ${stamp}`
+  const reply = `Expand reply ${stamp}`
+  const answer = `Expand answer ${stamp}`
+  await createRoom(room, `Window expand root ${stamp}`, [reply])
+  await createRoom(other, `Expand elsewhere root ${stamp}`)
+  await signIn(fixtures)
+  await openRoom(fixtures, room)
+  await screen
+    .getByTestId('timeline')
+    .first()
+    .getByTestId('thread-card')
+    .click({ timeout: 30_000 })
+  const threadWindow = screen.getByRole('dialog', { name: 'Thread' })
+  await expect(threadWindow).toContainText(reply, { timeout: 30_000 })
+
+  // In place of the conversation, no window over it
+  await threadWindow.getByRole('button', { name: 'Expand the thread' }).click()
+  await expect(threadWindow).toHaveCount(0)
+  const main = screen.getByRole('main')
+  await expect(main).toContainText(reply)
+  await expect(main.getByTestId('composer')).toHaveCount(1)
+  await expect(
+    main.getByRole('button', { name: 'Minimize the thread' })
+  ).toHaveCount(0)
+  await main.getByTestId('composer-input').fill(answer)
+  await main.getByTestId('composer-send').click()
+  await expect(main).toContainText(answer, { timeout: 30_000 })
+
+  // Back in its window, over the conversation of the room
+  await main.getByRole('button', { name: 'Shrink the thread' }).click()
+  await expect(threadWindow).toContainText(answer)
+  await expect(screen.getByTestId('composer')).toHaveCount(2)
+
+  // Expanded, then another room: the thread goes back to its window
+  await threadWindow.getByRole('button', { name: 'Expand the thread' }).click()
+  await expect(threadWindow).toHaveCount(0)
+  await openRoom(fixtures, other)
+  await expect(threadWindow).toContainText(answer)
+  await expect(screen.getByTestId('timeline').first()).not.toContainText(answer)
 })
 
 test('several thread windows stay open side by side, each folding on its own', async fixtures => {

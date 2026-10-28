@@ -3707,7 +3707,8 @@ Found by the automated QA (label `ai-driven-qa`), on the QA environment of
   contact is no longer chosen in a menu. Known direct partners that are in
   neither the address book nor the directory are not listed.
 - **A new group, in two steps** (`/new/group`): « Add people » (search, the
-  picked people as chips, a checkbox list, « Next »; nobody picked is
+  a checkbox list with the count of the picked, « Next », no chips since
+  D408; nobody picked is
   allowed), then « Create a group »: round picture (optional, set after the
   creation with `saveRoomAvatar`), name, the switches « End-to-end
   encryption » and « Public group », the description and « In the space »
@@ -7164,7 +7165,7 @@ properties. This replaces the ToM endpoint of D26, never built: until now no
 event left the app. Consent stays the app's (D26), checked in the browser
 only, since the side service cannot read account data.
 
-## Dxxx. Every creation flow ends with « Cancel » and « Create », compact, at the bottom right; the folder keeps its chats in its column (asked by Clément, 2026-10-27; updates D187, D361)
+## D407. Every creation flow ends with « Cancel » and « Create », compact, at the bottom right; the folder keeps its chats in its column (asked by Clément, 2026-10-27; updates D187, D361)
 
 Design feedback:
 
@@ -7200,7 +7201,33 @@ key is.
   every one of them publishes `side_service`. Then the former key is
   retired: Chat stops reading it and the well-knowns stop publishing it.
 
-## D406. A direct room's own name wins over the contact name; e2e green again (fix/e2e-green, 2026-10-27; updates D302, #745)
+## D408. Design fixes: link card opens its page, round button as tall as the field, folder chip cut, no chips of the picked people, a plain tick for « Select » (asked by Clément, 2026-10-27; updates D187, D237)
+
+- The card of a link preview is the link: a click opens the page in a new
+  tab, as the link in the message.
+- The microphone and Send of the composer are as tall as one line of the
+  field (48 px), top and bottom on its edges: the row inside the field has 3
+  px above and below its 40 px icons, not 8.
+- A folder chip is at most 240 px wide; a longer name ends in « … » and its
+  colour dot keeps its 8 px.
+- The people picker no longer repeats the picked people as chips under the
+  search: the ticks of the list and « Selected users: n » say who is picked,
+  « Deselect all » empties them (D187 had the chips).
+- « Select » in the menu of a room and of a message shows a plain tick
+  (`Check`), no longer a filled square or circle.
+
+## D406. An expanded thread takes the middle column (asked by Clément, 2026-10-27; updates D3 and D309)
+
+The header of a thread window has an « Expand the thread » button. Expanded,
+the thread leaves its window and takes the middle column, in place of the
+conversation of its room: no window over the page, the room list and the side
+pane stay where they are. « Shrink the thread » puts it back in its window;
+there it folds and closes as before. One thread is expanded at a time.
+
+An expanded thread shows only in its own room: when the user opens another
+room, opens Create, or leaves the rooms (Settings, Activity…), it goes back to its window.
+
+## D409. A direct room's own name wins over the contact name; e2e green again (fix/e2e-green, 2026-10-27; updates D302, #745)
 
 The e2e suite was red on main (56 tests in CI). Most were tests left behind by
 later decisions or using what the e2e runner lacks; a few were app bugs:
@@ -7214,8 +7241,9 @@ later decisions or using what the e2e runner lacks; a few were app bugs:
   book holds; a stray room named after the person is left out of the chats in
   common whatever the case.
 - A mention writes the Matrix name again (D302), dropped by #772.
-- One line of the composer is 48 px again, as the send button: the 40 px
-  buttons and field 4 px from every edge (#745 had made it 56 px).
+- One line of the composer is 48 px again, as the send button (#745 had
+  made it 56 px): 3 px above and below the 40 px buttons, and the 1 px edge
+  (D408).
 - A right click on a phone number keeps its own menu; the greeting card of an
   upgraded room sits under the link to the older one; the names of who
   reacted each take their capital (D209); the loading screen's `main` carries

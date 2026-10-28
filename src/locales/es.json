@@ -203,6 +203,8 @@
     "unmuteThread": "Dejar de silenciar el hilo",
     "minimizeThread": "Minimizar el hilo",
     "restoreThread": "Restaurar el hilo",
+    "expandThread": "Ampliar el hilo",
+    "shrinkThread": "Reducir el hilo",
     "threadFollowFailed": "No se pudo modificar el hilo.",
     "sent": "Enviado",
     "read": "Leído",
@@ -478,7 +480,6 @@
     "publicShort": "Público",
     "selectedCount": "Usuarios seleccionados: %{count}",
     "deselectAll": "Deseleccionar todo",
-    "removePicked": "Quitar a %{name}",
     "peopleFound": "%{smart_count} persona encontrada |||| %{smart_count} personas encontradas",
     "desc": {
       "group": "Todos sus miembros pueden escribir.",
