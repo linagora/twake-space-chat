@@ -1037,7 +1037,12 @@
     "placeholder": "Đang họp, đang nghỉ phép…",
     "save": "Lưu",
     "clear": "Xóa",
-    "failed": "Trạng thái chưa được lưu (%{reason})."
+    "failed": "Trạng thái chưa được lưu (%{reason}).",
+    "presets": "Trạng thái hiện diện",
+    "available": "Sẵn sàng",
+    "away": "Vắng mặt",
+    "dnd": "Không làm phiền",
+    "offline": "Ngoại tuyến"
   },
   "drive": {
     "title": "Twake Drive",

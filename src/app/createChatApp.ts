@@ -236,6 +236,7 @@ import { makeSendMessage } from '@/application/useCases/sendMessage'
 import {
   makeFetchPresence,
   makeFetchStatus,
+  makeSetPreset,
   makeSetStatus
 } from '@/application/useCases/status'
 import { makeOpenSupport } from '@/application/useCases/support'
@@ -855,6 +856,7 @@ export function createChatApp(deps: {
         ? (listener: StatusListener) => presence.subscribe(listener)
         : null,
       setStatus: presence ? makeSetStatus({ presence, analytics }) : null,
+      setPreset: presence ? makeSetPreset({ presence, analytics }) : null,
       /** The name and picture of the user (D239); null in tests. */
       fetchOwnProfile: ownProfile ? () => ownProfile.fetchProfile() : null,
       fetchOwnProfileEditable: ownProfile

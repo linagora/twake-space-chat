@@ -6,7 +6,7 @@ import {
   type SaveStatusError
 } from '@/application/ports/Presence'
 import { type Result } from '@/domain/result'
-import { normalizeStatus } from '@/domain/text'
+import { normalizeStatus, type StatusPreset } from '@/domain/text'
 
 import { tracked } from './tracked'
 
@@ -26,7 +26,8 @@ export function makeFetchPresence(deps: { presence: Presence }): FetchPresence {
 
 export type SetStatus = (
   text: string | null,
-  input: InputMethod
+  input: InputMethod,
+  preset?: StatusPreset
 ) => Promise<Result<SaveStatusError>>
 
 /** The user sets their status; blank or null clears it. Never tracks the text. */
@@ -36,13 +37,33 @@ export function makeSetStatus(deps: {
 }): SetStatus {
   const { presence, analytics } = deps
 
-  return (text, input) => {
+  return (text, input, preset) => {
     const status = normalizeStatus(text)
     return tracked(
       analytics,
-      { name: 'status_set', isCleared: status === null, input },
-      () => presence.saveStatus(status),
+      { name: 'status_set', isCleared: status === null, input, preset },
+      () => presence.saveStatus(status, preset),
       errorCode => ({ name: 'status_set_failed', errorCode })
     )
   }
+}
+
+export type SetPreset = (
+  preset: StatusPreset,
+  input: InputMethod
+) => Promise<Result<SaveStatusError>>
+
+/** The user picks a preset alone (the « Do not disturb » switch, Dxxx). */
+export function makeSetPreset(deps: {
+  presence: Presence
+  analytics: Analytics
+}): SetPreset {
+  const { presence, analytics } = deps
+  return (preset, input) =>
+    tracked(
+      analytics,
+      { name: 'status_preset_set', preset, input },
+      () => presence.savePreset(preset),
+      errorCode => ({ name: 'status_set_failed', errorCode })
+    )
 }

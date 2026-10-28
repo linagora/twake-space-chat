@@ -27,3 +27,15 @@ export const MAX_NAME_LENGTH = 100
 export function isNameTooLong(name: string): boolean {
   return name.trim().length > MAX_NAME_LENGTH
 }
+
+/** The four presets of the status picker (Dxxx): who the user says they are. */
+export const STATUS_PRESETS = ['available', 'away', 'dnd', 'offline'] as const
+export type StatusPreset = (typeof STATUS_PRESETS)[number]
+
+/** Matrix presence of a preset: « Away » and « Do not disturb » share one. */
+export function presenceOfPreset(
+  preset: StatusPreset
+): 'online' | 'unavailable' | 'offline' {
+  if (preset === 'available') return 'online'
+  return preset === 'offline' ? 'offline' : 'unavailable'
+}

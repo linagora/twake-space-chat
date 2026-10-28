@@ -7632,3 +7632,22 @@ member offers it once a word of it is typed. A word of it, « all » or
 - An icon button with no size is `medium` (48 px), not the `large` (56 px)
   of twake-mui: its round hover touched the edges of a bar. Set in the
   theme of the app; a button that names its size keeps it.
+
+## D439. Pick a status from four presets (decided by Clément, 2026-10-28)
+
+- Issue #323: « My status » offers four presets above the free text:
+  Available, Away, Do not disturb, Offline. The text stays optional
+  (D54).
+- Matrix presence: Available is `online`, Away and Do not disturb are
+  `unavailable`, Offline is `offline`; every PUT sends `status_msg` again
+  (Synapse clears it otherwise). `MatrixPresence` keeps the preset in
+  memory and the 30 s keep-alive sends it, so Away is not turned back to
+  online.
+- Do not disturb is the same choice as the existing device setting
+  (« Do not disturb: no window for incoming calls », `doNotDisturb` of the
+  display preferences): choosing the preset turns the setting on, choosing
+  another preset turns it off, and the switch sets the preset the same way.
+- The preset is kept on the device (`statusPreset`), not in the account:
+  after a reload the presence is back to online until the user picks again.
+  Only the Matrix presence is shared; the other clients see Away and Do not
+  disturb as the same `unavailable`.
