@@ -7370,3 +7370,17 @@ the e2e stack, `createRoom` or `invite`). So:
 - The Create page disables only the row being opened, never the whole
   list, and says « no account answers to … » under its header, above the
   search, where it is seen whatever the scroll.
+
+## D418. Every technical choice follows the Matrix spec, client and server (asked by Clément, 2026-10-28)
+
+Chat, its Synapse module and config, ToM, twake-chat-side-service and
+twake-harness follow the
+Matrix spec (spec.matrix.org, latest stable version) or an MSC named here.
+Before adding an event type, state, account data, endpoint, receipt,
+relation or crypto flow, look for the spec or an MSC first and use it. A
+name of our own goes under `app.twake.*`. An unstable MSC name is read under
+both names and moved to the stable one once the MSC is merged. A deviation
+is a decision of its own, with its reason and its risk. A `UserPromptSubmit`
+hook of `.claude/settings.json` recalls the rule at each prompt. The audit
+of 2026-10-28 (`docs/research/matrix-spec-audit-2026-10-28.md`) lists where
+the app stands.
