@@ -24,6 +24,7 @@ import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { ResolvedMark } from '@/ds/ResolvedMark/ResolvedMark'
 import { CloseFullscreen, OpenInFull, VolumeOff } from '@/ds/icons'
 
+import { PinnedBar } from './PinnedBar'
 import { ThreadConversation } from './ThreadConversation'
 import { useChatApp } from './chatAppContext'
 import { focusMessage } from './focusMessage'
@@ -266,6 +267,7 @@ export function ThreadPanel({
     return (
       <>
         {header}
+        <PinnedBar roomId={roomId} threadId={threadId} />
         {body}
       </>
     )

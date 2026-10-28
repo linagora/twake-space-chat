@@ -25,7 +25,9 @@ import { PersonalizePreview } from './PersonalizePreview'
 import { useChatApp } from './chatAppContext'
 import {
   saveDisplayPreferences,
+  saveStatusPreset,
   useDisplayPreferences,
+  useHighContrast,
   type BubbleAlign,
   type ClockFormat,
   type DisplayPreferences,
@@ -63,19 +65,22 @@ function PreferenceSwitch({
   preference,
   label
 }: {
-  setting: 'grayscale' | 'do_not_disturb'
-  preference: 'grayscale' | 'doNotDisturb'
+  setting: 'grayscale' | 'do_not_disturb' | 'high_contrast'
+  preference: 'grayscale' | 'doNotDisturb' | 'highContrast'
   label: string
 }): ReactElement {
   const { app } = useChatApp()
   const display = useDisplayPreferences()
   const size = useDense() ? 'small' : 'medium'
+  const highContrast = useHighContrast()
+  const checked =
+    preference === 'highContrast' ? highContrast : display[preference]
   return (
     <FormControlLabel
       control={
         <Switch
           size={size}
-          checked={display[preference]}
+          checked={checked}
           slotProps={{
             input: { 'data-testid': `toggle-${setting}` } as object
           }}
@@ -84,6 +89,16 @@ function PreferenceSwitch({
               [preference]: checked
             }
             saveDisplayPreferences(change)
+            if (preference === 'doNotDisturb') {
+              // The status follows: Do not disturb, or back to available
+              const preset = checked
+                ? 'dnd'
+                : display.statusPreset === 'dnd'
+                  ? 'available'
+                  : display.statusPreset
+              saveStatusPreset(preset)
+              void app.profile.setPreset?.(preset, 'pointer')
+            }
             app.tracking.trackUiAction({
               name: 'display_setting_changed',
               setting,
@@ -338,6 +353,11 @@ export function AppearanceSettings(): ReactElement {
         />
       </SettingsSection>
       <SettingsSection title={t('display.accessibility')}>
+        <PreferenceSwitch
+          setting="high_contrast"
+          preference="highContrast"
+          label={t('display.highContrast')}
+        />
         <PreferenceSwitch
           setting="grayscale"
           preference="grayscale"

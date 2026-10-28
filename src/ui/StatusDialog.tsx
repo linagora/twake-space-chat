@@ -10,14 +10,18 @@ import {
   Typography
 } from '@linagora/twake-mui'
 
+import { STATUS_PRESETS, type StatusPreset } from '@/domain/text'
+import { ProfileChoices } from '@/ds/ProfileCard/ProfileCard'
+
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
+import { saveStatusPreset, useDisplayPreferences } from './displayPreferences'
 import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
 import { useStatus } from './useStatus'
 
-/** The user writes their status, or clears it (D54). */
+/** The user picks a preset and writes their status, or clears it (D54, D439). */
 export function StatusDialog({
   onClose
 }: {
@@ -31,11 +35,14 @@ export function StatusDialog({
   const [text, setText] = useState<string | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const titleId = useId()
+  const display = useDisplayPreferences()
+  const [picked, setPicked] = useState<StatusPreset | null>(null)
+  const preset = picked ?? display.statusPreset
   const value = text ?? current ?? ''
 
   const save = useMutation({
     mutationFn: async (next: string | null) =>
-      app.profile.setStatus?.(next, 'pointer'),
+      app.profile.setStatus?.(next, 'pointer', preset),
     onSuccess: async result => {
       if (!result) return
       if (!result.ok) {
@@ -44,6 +51,8 @@ export function StatusDialog({
         )
         return
       }
+      // Do not disturb goes with the mode of the same name
+      saveStatusPreset(preset)
       await queryClient.invalidateQueries({
         queryKey: chatKeys.status(accountKey, userId)
       })
@@ -58,6 +67,19 @@ export function StatusDialog({
         {t('status.title')}
       </ClosableDialogTitle>
       <DialogContent>
+        <ProfileChoices
+          label={t('status.presets')}
+          value={preset}
+          choices={STATUS_PRESETS.map(choice => ({
+            value: choice,
+            label: t(`status.${choice}`),
+            testId: `status-preset-${choice}`
+          }))}
+          onChange={value => {
+            const next = STATUS_PRESETS.find(choice => choice === value)
+            if (next) setPicked(next)
+          }}
+        />
         <TextField
           fullWidth
           margin="normal"
