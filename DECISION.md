@@ -7712,7 +7712,7 @@ and the effects as data (reload, go home, redirect to the SSO, set or clear a
 - **Not done yet** (steps 2 to 4): scopes emitted by the worker and a
   `refreshOn` per key, in place of the boolean.
 
-## D433. The shared worker reports its failures, and no catch drops its cause (decided by Clément, 2026-10-28)
+## D444. The shared worker reports its failures, and no catch drops its cause (decided by Clément, 2026-10-28)
 
 - Issue #738. The worker catches `error` and `unhandledrejection` and the
   errors of the SDK logger (first text argument only, cut to 200 characters),
