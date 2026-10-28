@@ -7869,3 +7869,8 @@ before the bump, 888 kB after, measured by `scripts/check-budgets.mjs`);
 the main branch reached 891 kB and its build failed the 880 kB budget.
 The budget is 900 kB. To win it back: load later what twake-mui 18 pulls
 in at start (its markdown parser).
+
+## Dxxx. The answer of the user in a poll is white in the dark theme too (reported by Clément, 2026-10-28; updates D455)
+
+D455 drew it in `primary.contrastText`, black in the dark theme of
+twake-mui: black on blue again. It is now `common.white` in both themes.
