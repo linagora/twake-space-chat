@@ -7862,7 +7862,7 @@ list. The entry of the account data keeps `avatarUrl` (the mxc of the room,
 or of the person of a direct one) when the user leaves; the entries written
 before show the initials of the name.
 
-## Dxxx. The budget of the first page's JavaScript is 900 kB gzip (decided while deploying, 2026-10-28)
+## D459. The budget of the first page's JavaScript is 900 kB gzip (decided while deploying, 2026-10-28)
 
 twake-mui 18 adds 29 kB gzip to the JavaScript of the first page (859 kB
 before the bump, 888 kB after, measured by `scripts/check-budgets.mjs`);
