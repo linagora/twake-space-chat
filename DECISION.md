@@ -7585,7 +7585,14 @@ member offers it once a word of it is typed. A word of it, « all » or
   comfortable one (4 px above and below, was 2 px); its avatar and height
   stay compact.
 
-## Dxxx. Tighter gaps under the folder chips, in Accounts and under the devices (asked by Clément, 2026-10-28)
+## D433. A soft tint, not a blue frame, on the message reached by Tab (asked by Clément, 2026-10-28)
+
+- A message row focused by the keyboard no longer draws a 2 px blue outline
+  over the whole width: its background takes a light tint of the text colour
+  (6 %), and its toolbar shows as on hover. The focus stays visible (WCAG
+  2.4.7); a ticked message keeps its selection tint.
+
+## D434. Tighter gaps under the folder chips, in Accounts and under the devices (asked by Clément, 2026-10-28)
 
 - **Under the folder chips** the first list of rooms has no top padding: the
   gap under the chips is their own padding, as above them.
