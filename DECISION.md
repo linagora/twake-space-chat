@@ -7410,8 +7410,8 @@ read Chat right:
 - A forwarded message drops our own marks (`app.twake.*`) and the command
   of a bot: a copy never opens a call thread nor asks a question again.
 
-Left for later: the encryption of a call follows its starter (D30 D-c), not
-the room as in Element Call; a legacy `m.call.invite` is still ignored.
+Left for later then, done since: the encryption of a call follows the room
+and a legacy `m.call.invite` shows a line (D430).
 
 
 ## D420. A reload never flashes the banner of the device (asked by Clément, 2026-10-28; updates D14)
