@@ -415,6 +415,9 @@
     "unlocking": "Đang mở khóa tin nhắn được mã hóa…",
     "keepKey": "Không thể lưu khóa khôi phục cho bạn. Hãy cất giữ cẩn thận: nếu mất khóa, lịch sử được mã hóa sẽ mất cùng thiết bị này.",
     "keepKeyTitle": "Hãy giữ khóa khôi phục của bạn",
+    "newDevice": "Thiết bị mới đã đăng nhập: {name}. Có phải bạn không?",
+    "newDeviceYes": "Đúng",
+    "newDeviceNo": "Không, đăng xuất nó",
     "useOtherDevice": "Dùng thiết bị khác",
     "reset": "Đặt lại"
   },

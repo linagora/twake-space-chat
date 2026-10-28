@@ -415,6 +415,9 @@
     "unlocking": "Ihre verschlüsselten Nachrichten werden entsperrt…",
     "keepKey": "Ihr Wiederherstellungsschlüssel konnte nicht für Sie gespeichert werden. Bewahren Sie ihn sicher auf: Ohne ihn geht Ihr verschlüsselter Verlauf mit diesem Gerät verloren.",
     "keepKeyTitle": "Bewahren Sie Ihren Wiederherstellungsschlüssel auf",
+    "newDevice": "Neues Gerät angemeldet: {name}. Waren Sie das?",
+    "newDeviceYes": "Ja",
+    "newDeviceNo": "Nein, abmelden",
     "useOtherDevice": "Anderes Gerät verwenden",
     "reset": "Zurücksetzen"
   },

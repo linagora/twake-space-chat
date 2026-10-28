@@ -148,6 +148,10 @@ import {
   makeOpenRoom
 } from '@/application/useCases/navigation'
 import {
+  makeAnswerNewDevices,
+  makeWatchNewDevices
+} from '@/application/useCases/newDevices'
+import {
   makeFetchActivity,
   makeFetchNotificationDevice,
   makeSaveNotificationDevice,
@@ -757,6 +761,9 @@ export function createChatApp(deps: {
       removeDevice: makeRemoveDevice({ encryption, analytics }),
       renameDevice: makeRenameDevice({ encryption, analytics }),
       blockDevice: makeBlockDevice({ encryption, analytics }),
+      /** A device of the account this browser has not seen (D14). */
+      watchNewDevices: makeWatchNewDevices({ encryption }),
+      answerNewDevices: makeAnswerNewDevices({ analytics }),
       /** The public key of this device, to compare it with what another client shows. */
       fetchOwnDeviceKey: () => encryption.fetchOwnDeviceKey(),
       resetIdentity: makeResetIdentity({
