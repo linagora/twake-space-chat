@@ -7,27 +7,32 @@ import { type UIAuthCallback } from 'matrix-js-sdk/lib/interactive-auth'
  */
 export type OpenSsoFallback = (url: string) => Promise<void>
 
-/** The UIA session of a 401 that offers the SSO stage, null otherwise. */
-export function readSsoSession(error: unknown): string | null {
+/**
+ * The UIA session of a 401 and the stage to show on the fallback page: the
+ * SSO when a flow offers it, else the first stage of the first flow.
+ */
+export function readFallbackAuth(
+  error: unknown
+): { session: string; stage: string } | null {
   if (!(error instanceof MatrixError) || error.httpStatus !== 401) return null
   const { session, flows } = error.data as {
     session?: unknown
     flows?: unknown
   }
-  const offersSso =
-    Array.isArray(flows) &&
-    flows.some(
-      (flow: { stages?: unknown }) =>
-        Array.isArray(flow.stages) && flow.stages.includes('m.login.sso')
-    )
-  return typeof session === 'string' && offersSso ? session : null
+  if (typeof session !== 'string' || !Array.isArray(flows)) return null
+  const stages = flows.flatMap((flow: { stages?: unknown }) =>
+    Array.isArray(flow.stages) ? (flow.stages as unknown[]) : []
+  )
+  const stage = stages.includes('m.login.sso') ? 'm.login.sso' : stages[0]
+  return session && typeof stage === 'string' ? { session, stage } : null
 }
 
 /**
- * User-interactive auth through the SSO of Synapse (spec: fallback auth):
+ * User-interactive auth through the fallback page of the homeserver (spec:
+ * fallback auth; the SSO page when offered, any other first stage else):
  * the request is tried as is (a first cross-signing upload needs no proof,
- * MSC3967); when the server asks, the user signs in again on the fallback
- * page, then the request is replayed with the UIA session.
+ * MSC3967); when the server asks, the user proves who they are on the
+ * fallback page, then the request is replayed with the UIA session.
  */
 export function makeSsoReauthenticate(
   homeserverUrl: string,
@@ -38,10 +43,11 @@ export function makeSsoReauthenticate(
       await makeRequest(null)
       return
     } catch (error) {
-      const session = readSsoSession(error)
-      if (!session) throw error
+      const auth = readFallbackAuth(error)
+      if (!auth) throw error
+      const { session, stage } = auth
       await openSsoFallback(
-        `${homeserverUrl}/_matrix/client/v3/auth/m.login.sso/fallback/web?session=${encodeURIComponent(session)}`
+        `${homeserverUrl}/_matrix/client/v3/auth/${stage}/fallback/web?session=${encodeURIComponent(session)}`
       )
       await makeRequest({ session })
     }

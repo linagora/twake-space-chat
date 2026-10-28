@@ -1,6 +1,6 @@
 import { MatrixError } from 'matrix-js-sdk'
 
-import { makeSsoReauthenticate, readSsoSession } from './ssoReauthenticate'
+import { makeSsoReauthenticate, readFallbackAuth } from './ssoReauthenticate'
 
 const HOMESERVER = 'https://matrix.twake.app'
 
@@ -46,7 +46,25 @@ describe('makeSsoReauthenticate', () => {
     expect(calls).toEqual([null, { session: 'abc' }])
   })
 
-  it('gives up when the user closes the page, and on a server without SSO', async () => {
+  it('opens the fallback page of the first stage when there is no SSO', async () => {
+    const opened: string[] = []
+    const reauthenticate = makeSsoReauthenticate(HOMESERVER, url => {
+      opened.push(url)
+      return Promise.resolve()
+    })
+
+    await reauthenticate(auth =>
+      auth === null
+        ? Promise.reject(uiaError(['m.login.password']))
+        : Promise.resolve()
+    )
+
+    expect(opened).toEqual([
+      `${HOMESERVER}/_matrix/client/v3/auth/m.login.password/fallback/web?session=abc`
+    ])
+  })
+
+  it('gives up when the user closes the page, and on an error that is no UIA', async () => {
     const reauthenticate = makeSsoReauthenticate(HOMESERVER, () =>
       Promise.reject(new Error('closed'))
     )
@@ -54,6 +72,7 @@ describe('makeSsoReauthenticate', () => {
     await expect(
       reauthenticate(() => Promise.reject(uiaError(['m.login.sso'])))
     ).rejects.toThrow('closed')
-    expect(readSsoSession(uiaError(['m.login.password']))).toBe(null)
+    expect(readFallbackAuth(new MatrixError({}, 500))).toBe(null)
+    expect(readFallbackAuth(uiaError([]))).toBe(null)
   })
 })

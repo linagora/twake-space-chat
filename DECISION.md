@@ -7457,3 +7457,24 @@ rooms through the admin API of Synapse, past `history_visibility`.
 - Its assistants are not configured: they answer 404 there, which Chat
   reads as no assistant, and the tests answer in its place.
 - Synapse is pinned (`v1.162.0`); it creates rooms of version 12.
+
+## Dxxx. Re-authentication for any server, a warning for a server without sliding sync, namespaced Twake keys read first (asked by Clément, 2026-10-28; follows D418)
+
+Three alignments with the Matrix spec.
+
+- Re-authentication (resetting the encryption identity, deleting a device)
+  was written for the SSO stage only. It now opens the fallback page
+  `/_matrix/client/v3/auth/{stage}/fallback/web` of the SSO stage when a flow
+  offers it, else of the first stage the server offers (a password server),
+  then replays the request with the UIA session. The first attempt without
+  proof stays (MSC3967).
+- `discoverLogin` reads `/versions` and warns, never blocks, when the server
+  lacks `v1.11` (authenticated media) or `org.matrix.simplified_msc3575`
+  (`LoginChoices.warnings`, and a console warning): a newer Synapse may drop
+  the unstable flag once MSC4186 is in the spec.
+- The well-known is read at `app.twake.tom` before `t.server` (`m.` is
+  reserved, `t.server` is not namespaced) and at
+  `app.twake.federated_identity_services` before
+  `m.federated_identity_services`. The old keys are still read, and the
+  well-known still publishes them: Flutter must read the new keys before any
+  removal of the old ones.

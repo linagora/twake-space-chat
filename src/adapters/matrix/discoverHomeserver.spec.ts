@@ -32,7 +32,10 @@ async function startServer(
   }
 }
 
-const VERSIONS = { versions: ['v1.11'] }
+const VERSIONS = {
+  versions: ['v1.11', 'v1.12'],
+  unstable_features: { 'org.matrix.simplified_msc3575': true }
+}
 const SSO_AND_PASSWORD = {
   flows: [
     {
@@ -72,8 +75,24 @@ describe('discoverLogin', () => {
           { id: 'github', name: 'GitHub' }
         ]
       },
-      hasPassword: true
+      hasPassword: true,
+      warnings: []
     })
+  })
+
+  it('warns, without blocking, when the server lacks authenticated media or sliding sync', async () => {
+    const homeserver = await startServer(() => ({
+      '/_matrix/client/versions': { versions: ['v1.10'] },
+      '/_matrix/client/v3/login': SSO_AND_PASSWORD
+    }))
+
+    const choices = await discoverLogin(homeserver.url)
+    await homeserver.close()
+
+    expect(choices.warnings).toEqual([
+      'no_authenticated_media',
+      'no_sliding_sync'
+    ])
   })
 
   it('tries the server itself when it has no well-known', async () => {
