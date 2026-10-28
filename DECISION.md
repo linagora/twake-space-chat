@@ -7498,8 +7498,26 @@ device from an old one.
   notice stays until the device is noted or gone.
 - The answer is one analytics event, `new_device_answered`.
 
+## D427. A user verifies another one by comparing emojis (decided by Clément, 2026-10-28; follows D418)
 
-## D427. A room shimmers until the first sync, never « unavailable » (asked by Clément, 2026-10-28)
+Only the devices of the user could be verified; the identity of another person
+was pinned on first sight and the user-signing key was never used. As Element
+does, and as the Matrix spec has it (in-room `m.key.verification.request`,
+`m.sas.v1`), the profile of a person offers « Verify »:
+
+- The request goes in the direct room with that person (made if none). Both
+  compare emojis, the same dialog as for a device, with its own texts;
+  there is no QR code for a person. An incoming request from a person shows
+  the dialog too, to accept or decline.
+- « Verified » shows only when cross-signing says so
+  (`getUserVerificationStatus(...).isCrossSigningVerified()`), never from
+  the end of the dialog.
+- Signing a person needs the user-signing key: the action is hidden while
+  this device does not hold it, or while the person has no identity.
+- Analytics: `verification_requested` has the target `person`.
+
+
+## D428. A room shimmers until the first sync, never « unavailable » (asked by Clément, 2026-10-28)
 
 A room opened while the first sync still runs showed « This conversation
 does not exist, or you are not in it » and its offer to join, then its

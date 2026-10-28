@@ -1,5 +1,6 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
+import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 
 import { makeVerification } from './verification'
 
@@ -8,6 +9,7 @@ describe('verification', () => {
     const encryption = new InMemoryEncryption({ validKey: 'k' })
     const analytics = new InMemoryAnalytics()
     const verification = makeVerification({
+      roomManagement: new InMemoryRoomManagement(),
       verification: encryption,
       analytics
     })
@@ -37,6 +39,7 @@ describe('verification', () => {
     const encryption = new InMemoryEncryption({ validKey: 'k' })
     const analytics = new InMemoryAnalytics()
     const verification = makeVerification({
+      roomManagement: new InMemoryRoomManagement(),
       verification: encryption,
       analytics
     })
@@ -59,6 +62,7 @@ describe('verification', () => {
     const encryption = new InMemoryEncryption({ validKey: 'k' })
     const analytics = new InMemoryAnalytics()
     const verification = makeVerification({
+      roomManagement: new InMemoryRoomManagement(),
       verification: encryption,
       analytics
     })
@@ -78,6 +82,7 @@ describe('verification', () => {
     const encryption = new InMemoryEncryption({ validKey: 'k' })
     const analytics = new InMemoryAnalytics()
     const verification = makeVerification({
+      roomManagement: new InMemoryRoomManagement(),
       verification: encryption,
       analytics
     })
@@ -99,6 +104,7 @@ describe('verification', () => {
     const encryption = new InMemoryEncryption({ validKey: 'k' })
     encryption.verification = { phase: 'comparing', emojis: [], qrCode: null }
     const verification = makeVerification({
+      roomManagement: new InMemoryRoomManagement(),
       verification: encryption,
       analytics: new InMemoryAnalytics()
     })
@@ -114,6 +120,7 @@ describe('verification', () => {
   it('reports an action without a verification in progress', async () => {
     const analytics = new InMemoryAnalytics()
     const verification = makeVerification({
+      roomManagement: new InMemoryRoomManagement(),
       verification: new InMemoryEncryption({ validKey: 'k' }),
       analytics
     })
@@ -125,5 +132,46 @@ describe('verification', () => {
       name: 'verification_failed',
       errorCode: 'no_verification'
     })
+  })
+
+  it('asks a person in their direct room, and tells whether they are verified', async () => {
+    const encryption = new InMemoryEncryption({ validKey: 'k' })
+    const analytics = new InMemoryAnalytics()
+    const verification = makeVerification({
+      verification: encryption,
+      roomManagement: new InMemoryRoomManagement(),
+      analytics
+    })
+    encryption.userTrust.set('@bob:localhost', 'unavailable')
+
+    expect(await verification.fetchTrust('@bob:localhost')).toBe('unavailable')
+    expect(
+      await verification.requestPerson('@bob:localhost', 'pointer')
+    ).toEqual({ ok: true })
+
+    expect(encryption.personRequests).toEqual([
+      ['@bob:localhost', '!dm-@bob:localhost']
+    ])
+    expect((await verification.fetch())?.peer).toBe('@bob:localhost')
+    expect(analytics.events).toEqual([
+      { name: 'verification_requested', input: 'pointer', target: 'person' }
+    ])
+  })
+
+  it('fails without asking when the direct room cannot be made', async () => {
+    const encryption = new InMemoryEncryption({ validKey: 'k' })
+    const analytics = new InMemoryAnalytics()
+    const rooms = new InMemoryRoomManagement()
+    rooms.failWith('request_failed')
+    const verification = makeVerification({
+      verification: encryption,
+      roomManagement: rooms,
+      analytics
+    })
+
+    expect(
+      await verification.requestPerson('@bob:localhost', 'pointer')
+    ).toEqual({ ok: false, error: 'request_failed' })
+    expect(encryption.personRequests).toEqual([])
   })
 })

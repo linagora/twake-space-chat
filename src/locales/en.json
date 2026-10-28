@@ -611,7 +611,33 @@
     "scanNotOk": "No",
     "scan": "Scan the code of the other device",
     "cameraLabel": "Camera, pointed at the code of the other device",
-    "cameraError": "The camera is not available. Show your code or compare the emojis instead."
+    "cameraError": "The camera is not available. Show your code or compare the emojis instead.",
+    "person": {
+      "title": {
+        "incoming": "Verify a person",
+        "waiting": "Waiting for them",
+        "comparing": "Compare the emojis",
+        "done": "Person verified",
+        "cancelled": "Verification stopped",
+        "asking": "Waiting for them",
+        "showing_qr": "Waiting for them",
+        "choosing": "Waiting for them",
+        "qr_scanned": "Waiting for them",
+        "scanned": "Waiting for them"
+      },
+      "text": {
+        "incoming": "%{name} asks you to verify each other. Accept only if you know it is them.",
+        "comparing": "Check that %{name} sees the same emojis, in the same order, for example by phone.",
+        "done": "You trust %{name}: you will know if their identity changes.",
+        "cancelled": "Nothing was trusted. You can start again from their profile.",
+        "asking": "Waiting for them to accept the request.",
+        "showing_qr": "Waiting for them to accept the request.",
+        "choosing": "Waiting for them to accept the request.",
+        "qr_scanned": "Waiting for them to accept the request.",
+        "scanned": "Waiting for them to accept the request.",
+        "waiting": "Waiting for them to accept the request."
+      }
+    }
   },
   "profile": {
     "online": "Online",
@@ -641,7 +667,9 @@
     "removeContact": "Remove from contacts",
     "shareContact": "Share contact",
     "sharedChats": "Chats in common",
-    "username": "Username"
+    "username": "Username",
+    "verify": "Verify",
+    "verified": "Verified"
   },
   "devices": {
     "title": "Security and devices",

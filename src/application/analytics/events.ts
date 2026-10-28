@@ -601,7 +601,7 @@ export type AnalyticsEvent =
   | {
       name: 'verification_requested'
       input: InputMethod
-      target: 'this_device' | 'other_device'
+      target: 'this_device' | 'other_device' | 'person'
     }
   | { name: 'verification_accepted'; input: InputMethod }
   | { name: 'verification_compared'; input: InputMethod; isSame: boolean }

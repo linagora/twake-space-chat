@@ -611,7 +611,33 @@
     "scanNotOk": "Nein",
     "scan": "Code des anderen Geräts scannen",
     "cameraLabel": "Kamera, auf den Code des anderen Geräts gerichtet",
-    "cameraError": "Die Kamera ist nicht verfügbar. Zeigen Sie Ihren Code oder vergleichen Sie die Emojis."
+    "cameraError": "Die Kamera ist nicht verfügbar. Zeigen Sie Ihren Code oder vergleichen Sie die Emojis.",
+    "person": {
+      "title": {
+        "incoming": "Person verifizieren",
+        "waiting": "Warten auf die Person",
+        "comparing": "Emojis vergleichen",
+        "done": "Person verifiziert",
+        "cancelled": "Verifizierung beendet",
+        "asking": "Warten auf die Person",
+        "showing_qr": "Warten auf die Person",
+        "choosing": "Warten auf die Person",
+        "qr_scanned": "Warten auf die Person",
+        "scanned": "Warten auf die Person"
+      },
+      "text": {
+        "incoming": "%{name} möchte euch gegenseitig verifizieren. Nur annehmen, wenn du sicher bist, dass sie es ist.",
+        "waiting": "Warten, bis die Person die Anfrage annimmt.",
+        "comparing": "Prüfe, dass %{name} dieselben Emojis in derselben Reihenfolge sieht, zum Beispiel am Telefon.",
+        "done": "Du vertraust %{name}: Du erfährst, wenn sich die Identität ändert.",
+        "cancelled": "Nichts wurde als vertrauenswürdig markiert. Du kannst es im Profil erneut starten.",
+        "asking": "Warten, bis die Person die Anfrage annimmt.",
+        "showing_qr": "Warten, bis die Person die Anfrage annimmt.",
+        "choosing": "Warten, bis die Person die Anfrage annimmt.",
+        "qr_scanned": "Warten, bis die Person die Anfrage annimmt.",
+        "scanned": "Warten, bis die Person die Anfrage annimmt."
+      }
+    }
   },
   "profile": {
     "online": "Online",
@@ -641,7 +667,9 @@
     "removeContact": "Aus Kontakten entfernen",
     "shareContact": "Kontakt teilen",
     "sharedChats": "Gemeinsame Chats",
-    "username": "Benutzername"
+    "username": "Benutzername",
+    "verify": "Verifizieren",
+    "verified": "Verifiziert"
   },
   "devices": {
     "title": "Sicherheit und Geräte",

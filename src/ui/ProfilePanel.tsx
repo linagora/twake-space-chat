@@ -44,6 +44,7 @@ import { EditContactDialog } from './EditContactDialog'
 import { EditOwnProfileDialog } from './EditOwnProfileDialog'
 import { useComposeMail } from './MailCompose'
 import { PersonAvatar } from './PersonAvatar'
+import { VerifyAction } from './VerifyAction'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import {
@@ -498,6 +499,9 @@ export function ProfilePanel({
               }}
             />
           ) : null}
+          {isSelf ? null : (
+            <VerifyAction userId={userId} onFailed={setProblem} />
+          )}
           {isSelf ? null : <ShareContactAction userId={userId} name={name} />}
           {isSelf ? null : (
             <BlockAction

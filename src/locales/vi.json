@@ -611,7 +611,33 @@
     "scanNotOk": "Không",
     "scan": "Quét mã của thiết bị kia",
     "cameraLabel": "Máy ảnh, hướng vào mã của thiết bị kia",
-    "cameraError": "Máy ảnh không khả dụng. Hãy hiện mã của bạn hoặc so sánh các biểu tượng cảm xúc."
+    "cameraError": "Máy ảnh không khả dụng. Hãy hiện mã của bạn hoặc so sánh các biểu tượng cảm xúc.",
+    "person": {
+      "title": {
+        "incoming": "Xác minh một người",
+        "waiting": "Đang chờ người kia",
+        "comparing": "So sánh các emoji",
+        "done": "Đã xác minh người này",
+        "cancelled": "Đã dừng xác minh",
+        "asking": "Đang chờ người kia",
+        "showing_qr": "Đang chờ người kia",
+        "choosing": "Đang chờ người kia",
+        "qr_scanned": "Đang chờ người kia",
+        "scanned": "Đang chờ người kia"
+      },
+      "text": {
+        "incoming": "%{name} muốn xác minh lẫn nhau. Chỉ chấp nhận nếu bạn biết đó là họ.",
+        "waiting": "Đang chờ người kia chấp nhận yêu cầu.",
+        "comparing": "Kiểm tra rằng %{name} thấy cùng các emoji, theo cùng thứ tự, ví dụ qua điện thoại.",
+        "done": "Bạn tin %{name}: bạn sẽ biết nếu danh tính của họ thay đổi.",
+        "cancelled": "Không có gì được tin cậy. Bạn có thể bắt đầu lại từ hồ sơ của họ.",
+        "asking": "Đang chờ người kia chấp nhận yêu cầu.",
+        "showing_qr": "Đang chờ người kia chấp nhận yêu cầu.",
+        "choosing": "Đang chờ người kia chấp nhận yêu cầu.",
+        "qr_scanned": "Đang chờ người kia chấp nhận yêu cầu.",
+        "scanned": "Đang chờ người kia chấp nhận yêu cầu."
+      }
+    }
   },
   "profile": {
     "online": "Trực tuyến",
@@ -641,7 +667,9 @@
     "removeContact": "Xóa khỏi danh bạ",
     "shareContact": "Chia sẻ liên hệ",
     "sharedChats": "Cuộc trò chuyện chung",
-    "username": "Tên người dùng"
+    "username": "Tên người dùng",
+    "verify": "Xác minh",
+    "verified": "Đã xác minh"
   },
   "devices": {
     "title": "Bảo mật và thiết bị",

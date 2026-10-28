@@ -611,7 +611,33 @@
     "scanNotOk": "No",
     "scan": "Scansiona il codice dell’altro dispositivo",
     "cameraLabel": "Fotocamera, puntata sul codice dell’altro dispositivo",
-    "cameraError": "La fotocamera non è disponibile. Mostra il tuo codice o confronta le emoji."
+    "cameraError": "La fotocamera non è disponibile. Mostra il tuo codice o confronta le emoji.",
+    "person": {
+      "title": {
+        "incoming": "Verifica una persona",
+        "waiting": "In attesa della persona",
+        "comparing": "Confronta gli emoji",
+        "done": "Persona verificata",
+        "cancelled": "Verifica interrotta",
+        "asking": "In attesa della persona",
+        "showing_qr": "In attesa della persona",
+        "choosing": "In attesa della persona",
+        "qr_scanned": "In attesa della persona",
+        "scanned": "In attesa della persona"
+      },
+      "text": {
+        "incoming": "%{name} chiede di verificarvi a vicenda. Accetta solo se sai che è lei.",
+        "waiting": "In attesa che la persona accetti la richiesta.",
+        "comparing": "Controlla che %{name} veda gli stessi emoji, nello stesso ordine, per esempio per telefono.",
+        "done": "Ti fidi di %{name}: saprai se la sua identità cambia.",
+        "cancelled": "Non è stato considerato attendibile nulla. Puoi ricominciare dal suo profilo.",
+        "asking": "In attesa che la persona accetti la richiesta.",
+        "showing_qr": "In attesa che la persona accetti la richiesta.",
+        "choosing": "In attesa che la persona accetti la richiesta.",
+        "qr_scanned": "In attesa che la persona accetti la richiesta.",
+        "scanned": "In attesa che la persona accetti la richiesta."
+      }
+    }
   },
   "profile": {
     "online": "Online",
@@ -641,7 +667,9 @@
     "removeContact": "Rimuovi dai contatti",
     "shareContact": "Condividi contatto",
     "sharedChats": "Chat in comune",
-    "username": "Nome utente"
+    "username": "Nome utente",
+    "verify": "Verifica",
+    "verified": "Verificato"
   },
   "devices": {
     "title": "Sicurezza e dispositivi",

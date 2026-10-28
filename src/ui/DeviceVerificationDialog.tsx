@@ -74,7 +74,9 @@ export function DeviceVerificationDialog(): ReactElement | null {
   }, [app, accountKey, queryClient])
 
   if (!verification || isDismissed) return null
-  const { phase } = verification
+  const { phase, peer } = verification
+  // The texts about a person differ from those about a device of the user
+  const scope = peer ? 'verification.person' : 'verification'
   const isRunning = phase !== 'done' && phase !== 'cancelled'
   const close = (): void => {
     setIsDismissed(true)
@@ -93,7 +95,7 @@ export function DeviceVerificationDialog(): ReactElement | null {
       data-testid="verification-dialog"
     >
       <ClosableDialogTitle id="verification-title" onClose={close}>
-        {t(`verification.title.${phase}`)}
+        {t(`${scope}.title.${phase}`)}
       </ClosableDialogTitle>
       <DialogContent>
         <Stack gap={2}>
@@ -115,7 +117,7 @@ export function DeviceVerificationDialog(): ReactElement | null {
             </Arriving>
           ) : null}
           <DialogContentText>
-            {t(`verification.text.${phase}`)}
+            {t(`${scope}.text.${phase}`, { name: peer ?? '' })}
           </DialogContentText>
           {hasCameraFailed ? (
             <DialogContentText role="alert" data-testid="camera-error">

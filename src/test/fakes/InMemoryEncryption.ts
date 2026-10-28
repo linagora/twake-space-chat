@@ -13,7 +13,8 @@ import { type Verification } from '@/application/ports/Verification'
 import {
   type Device,
   type DeviceSecurity,
-  type DeviceVerification
+  type DeviceVerification,
+  type UserTrust
 } from '@/domain/encryption'
 import { type Result } from '@/domain/result'
 
@@ -131,6 +132,28 @@ export class InMemoryEncryption implements Encryption, Verification {
     this.verificationRequests.push(deviceId)
     this.verification = { phase: 'waiting', emojis: [], qrCode: null }
     return Promise.resolve({ ok: true })
+  }
+
+  /** Set by the tests: what the user may do with each person. */
+  readonly userTrust = new Map<string, UserTrust>()
+  readonly personRequests: [string, string][] = []
+
+  saveUserVerificationRequest(
+    userId: string,
+    roomId: string
+  ): Promise<Result<VerificationError>> {
+    this.personRequests.push([userId, roomId])
+    this.verification = {
+      phase: 'waiting',
+      peer: userId,
+      emojis: [],
+      qrCode: null
+    }
+    return Promise.resolve({ ok: true })
+  }
+
+  fetchUserTrust(userId: string): Promise<UserTrust> {
+    return Promise.resolve(this.userTrust.get(userId) ?? 'unverified')
   }
 
   saveVerificationAccept(): Promise<Result<VerificationError>> {
