@@ -7569,3 +7569,12 @@ now the room's.
   `org.matrix.msc4075.rtc.notification`; a second rule,
   `app.twake.chat.call_ring_legacy`, matches the older `call.notify`
   (`notify_type`), which the app already reads.
+
+## Dxxx. Tighter gaps under the folder chips, in Accounts and under the devices (asked by Clément, 2026-10-28)
+
+- **Under the folder chips** the first list of rooms has no top padding: the
+  gap under the chips is their own padding, as above them.
+- **Accounts.** A `Stack` drawn as a list keeps no indent of the browser even
+  without `padding`: the pictures of the accounts line up with the title.
+- **Devices.** « Sign out all other devices » sits right under the last
+  device, closer to it than to the public key below.
