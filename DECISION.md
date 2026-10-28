@@ -7824,7 +7824,7 @@ The « ⋮ » of a folder chip held « Edit » (this folder) and « Edit folders
 of that folder, and « Delete folder »; all the folders stay in Settings ›
 Folders.
 
-## Dxxx. The answer of the user in a poll is white on blue (reported in the feedback room, asked by Clément, 2026-10-28; updates D413)
+## D455. The answer of the user in a poll is white on blue (reported in the feedback room, asked by Clément, 2026-10-28; updates D413)
 
 The answer of the user was black text on the primary colour: hard to read.
 It is now white (`primary.contrastText`) on the primary colour, the whole
