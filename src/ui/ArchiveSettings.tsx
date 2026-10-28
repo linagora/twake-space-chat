@@ -19,6 +19,7 @@ import { SettingHelper } from '@/ds/SettingsSection/SettingsSection'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { ConfirmDialog } from './ConfirmDialog'
+import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { chatKeys } from './queries'
@@ -104,7 +105,7 @@ export function ArchiveSettings(): ReactElement {
             {t('archive.empty')}
           </Typography>
         ) : null}
-        {rooms.map(({ roomId, name }) => (
+        {rooms.map(({ roomId, name, avatarUrl }) => (
           <ListItem
             key={roomId}
             data-testid="archived-room"
@@ -135,7 +136,13 @@ export function ArchiveSettings(): ReactElement {
             }
           >
             {/* Taller than the buttons beside it, so two rows never touch */}
-            <Stack paddingY={1.5}>
+            <Stack direction="row" align="center" gap={1.5} paddingY={1.5}>
+              {/* Its picture when it was left, its initials before */}
+              <PersonAvatar
+                name={name || roomId}
+                mxcUrl={avatarUrl ?? null}
+                size={32}
+              />
               <ListItemText
                 primary={name || roomId}
                 slotProps={{ primary: { noWrap: true, title: name || roomId } }}

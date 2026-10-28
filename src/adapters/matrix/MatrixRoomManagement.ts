@@ -196,6 +196,7 @@ import { liveState } from './liveState'
 import { displayNameOf, roomLabel, toPerson } from './members'
 import { POLL_RESPONSE } from './polls'
 import { readPowerLevel } from './powerLevels'
+import { readRoomAvatar } from './readMessages'
 import {
   addDirectRoom,
   readDirectFromInvites,
@@ -369,7 +370,8 @@ export class MatrixRoomManagement implements RoomManagement {
       isDirect: Object.values(readDirectRooms(this.#client)).some(ids =>
         ids.includes(room.roomId)
       ),
-      leftAt: Date.now()
+      leftAt: Date.now(),
+      avatarUrl: readRoomAvatar(room)
     }
   }
 
