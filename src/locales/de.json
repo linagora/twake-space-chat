@@ -580,6 +580,7 @@
     "title": {
       "incoming": "Neues Gerät verifizieren",
       "waiting": "Warten auf das andere Gerät",
+      "asking": "Warten auf Ihre anderen Geräte",
       "comparing": "Emojis vergleichen",
       "done": "Gerät verifiziert",
       "cancelled": "Verifizierung abgebrochen",
@@ -591,6 +592,7 @@
     "text": {
       "incoming": "Eines Ihrer anderen Geräte möchte verifiziert werden. Tun Sie das nur, wenn Sie sich dort gerade angemeldet haben.",
       "waiting": "Öffnen Sie Twake Chat auf Ihrem anderen Gerät und nehmen Sie die Anfrage an.",
+      "asking": "Öffnen Sie Twake Chat auf einem anderen Gerät, auf dem Sie angemeldet sind, und nehmen Sie die Anfrage an. Keines zur Hand? Schließen Sie dieses Fenster und verwenden Sie Ihren Wiederherstellungsschlüssel.",
       "comparing": "Prüfen Sie, ob Ihr anderes Gerät dieselben Emojis in derselben Reihenfolge zeigt.",
       "done": "Ihre Geräte vertrauen einander: Der verschlüsselte Verlauf wird mit diesem Gerät geteilt.",
       "cancelled": "Es wurde nichts als vertrauenswürdig markiert. Sie können über das Sicherheitsbanner neu beginnen.",
@@ -992,7 +994,9 @@
     "questionPlaceholder": "Was hat im nächsten Sprint Vorrang?",
     "options": "Optionen",
     "multiple": "Mehrere Antworten erlauben",
-    "severalAnswers": "Mehrere Antworten möglich"
+    "severalAnswers": "Mehrere Antworten möglich",
+    "editTitle": "Umfrage bearbeiten",
+    "save": "Speichern"
   },
   "status": {
     "set": "Meinen Status festlegen",
@@ -1119,6 +1123,7 @@
     "unknown": "Etwas ist schiefgelaufen.",
     "unknown_user": "Kein Konto antwortet auf diese Matrix-ID.",
     "request_failed": "Der Server hat die Anfrage nicht angenommen.",
+    "no_other_device": "Keines Ihrer anderen Geräte kann dieses verifizieren: Verwenden Sie Ihren Wiederherstellungsschlüssel.",
     "too_large": "Es ist zu groß für den Server.",
     "empty_file": "Die Datei ist leer.",
     "empty_message": "Die Nachricht ist leer.",

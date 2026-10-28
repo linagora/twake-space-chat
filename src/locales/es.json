@@ -580,6 +580,7 @@
     "title": {
       "incoming": "Verificar un dispositivo nuevo",
       "waiting": "Esperando al otro dispositivo",
+      "asking": "Esperando a tus otros dispositivos",
       "comparing": "Compara los emojis",
       "done": "Dispositivo verificado",
       "cancelled": "Verificación detenida",
@@ -591,6 +592,7 @@
     "text": {
       "incoming": "Otro de tus dispositivos pide ser verificado. Hazlo solo si acabas de iniciar sesión en él.",
       "waiting": "Abre Twake Chat en tu otro dispositivo y acepta la solicitud.",
+      "asking": "Abre Twake Chat en otro dispositivo donde hayas iniciado sesión y acepta la solicitud. ¿No tienes ninguno a mano? Cierra esta ventana y usa tu clave de recuperación.",
       "comparing": "Comprueba que tu otro dispositivo muestra los mismos emojis, en el mismo orden.",
       "done": "Tus dispositivos confían entre sí: el historial cifrado se comparte con este dispositivo.",
       "cancelled": "No se ha confiado en nada. Puedes empezar de nuevo desde el aviso de seguridad.",
@@ -992,7 +994,9 @@
     "questionPlaceholder": "¿Qué priorizamos en el próximo sprint?",
     "options": "Opciones",
     "multiple": "Permitir varias respuestas",
-    "severalAnswers": "Se permiten varias respuestas"
+    "severalAnswers": "Se permiten varias respuestas",
+    "editTitle": "Editar la encuesta",
+    "save": "Guardar"
   },
   "status": {
     "set": "Definir mi estado",
@@ -1119,6 +1123,7 @@
     "unknown": "Algo salió mal.",
     "unknown_user": "Ninguna cuenta responde a este ID de Matrix.",
     "request_failed": "El servidor no aceptó la solicitud.",
+    "no_other_device": "Ninguno de tus otros dispositivos puede verificar este: usa tu clave de recuperación.",
     "too_large": "Es demasiado grande para el servidor.",
     "empty_file": "El archivo está vacío.",
     "empty_message": "El mensaje está vacío.",

@@ -7138,7 +7138,7 @@ picks the sentence from that reason and `isDeviceVerified`:
 The advice to verify never shows on a verified device. While the state of the
 device is unknown, the former advice shows.
 
-## D404. Analytics capture every click, page and visible time (decided by Clément, 2026-10-27; updated by D405, 2026-10-27)
+## D404. Analytics capture every click, page and visible time (decided by Clément, 2026-10-27; updated by D405, 2026-10-27; every screen named, asked by Clément, 2026-10-28)
 
 > Since D405 the side service the events go to is the one of
 > `side_service` in the well-known.
@@ -7151,6 +7151,11 @@ product, once the user consented (D26):
   `data-testid` of the control (`unknown` without one), its role, the route
   pattern and the input method;
 - every screen left: `page_left` with the visible time on it;
+- the screen is the route pattern of `RoomsScreen` (`viewOf`): the room
+  (its tabs and panes included), the embedded room, Activity, Contacts,
+  Settings and each section, Create and each kind, the folders; `*` only for
+  an unknown path (2026-10-28: until then only `/`, the room and Activity
+  were named);
 - the session: `session_started` once per page load and `session_ended`
   with the visible time, sent in the flush made when the page is hidden.
 
@@ -7307,6 +7312,64 @@ Run them locally before a merge (`npm run format:check && npm run typecheck
 - Each deploy of Chat on the dev cluster gets its tag by the changes since
   the last one: a breaking change bumps the major, a `feat` the minor,
   anything else the patch (`tag-chat-deploy.sh` of the skill harbor-publish).
+
+## D415. « Use another device » never waits for no one (reported by Clément, 2026-10-28)
+
+The SDK sends a request to « every other device » only to the devices the
+identity of the user signed; with none, it waits forever and nothing shows
+anywhere. So:
+
+- Before asking, the app checks that another device is signed. When none
+  is, the request is refused (`no_other_device`) and the dialog of the
+  recovery key stays open with the reason.
+- While no device has answered, the dialog says what to do when none is at
+  hand: close it and use the recovery key. A signed device may be long
+  gone, so the request can still go unanswered.
+- The dialog of a verification is mounted once, outside the routes: a
+  request from another device, or one started from the banner, shows on
+  every page (Create, Activity, Contacts, folders, embedded), not only on
+  the rooms and the Settings.
+
+## D414. A poll is edited by its author until someone votes; a right click on an image of an album opens its menu (asked by Clément, 2026-10-28; updates D54, D89)
+
+D54 left editing a poll out. « Edit » in the menu of an own poll opens the
+dialog of a new poll, filled with it, and sends an MSC3381 edit: a poll
+start that replaces it (`m.replace`, `m.new_content`), as Element does. Only
+while the poll is open and nobody voted (`Poll.canEdit`): an edit gives the
+answers new ids, which a vote already cast would no longer match.
+
+The images of an album (D89) have no toolbar on their bubble, each its own
+« … »: a right click on an image opens the menu of that « … » under the
+pointer, as on any message (D171), reactions included.
+
+## D416. A planet at the right of the search of the room list browses the public groups (asked by Clément, 2026-10-28; reverses the removal of D206 by D232)
+
+« À droite de la barre de recherche des messages tu vas me mettre une icône
+de planète pour parcourir les groupes publics, au clic ça ouvre une dialog un
+peu comme Spotchat ».
+
+- The planet (`Planet` of twake-icons, `IconAction` « Browse public
+  groups ») sits at the right of the search field of the room list
+  (`SidebarHeader.searchAction`).
+- It opens the directory of D206 (`fetchAllPublicRooms`) in the frame of
+  Spotchat (`ds/Spotlight`, with 🪐 in place of the cat): a big search
+  field, the groups not joined yet as options, ↑↓ and Enter, Esc closes.
+- A press joins and opens; one on approval sends the request and says so; a
+  failed join says so, as D206.
+
+## D417. A Matrix id nobody holds freezes neither the Create page nor an invitation (reported 2026-10-28; updates D365)
+
+D365 checked the profile before a new direct room from Contacts alone. The
+same contact still froze the app elsewhere: Synapse holds an invitation to
+a server that does not answer for more than two minutes (135 s measured on
+the e2e stack, `createRoom` or `invite`). So:
+
+- Every invitation (a new group's people, a member added) asks for the
+  profile first, as a direct room does: 404 or 5xx says « no account
+  answers », and nothing is sent.
+- The Create page disables only the row being opened, never the whole
+  list, and says « no account answers to … » under its header, above the
+  search, where it is seen whatever the scroll.
 
 ## D418. Every technical choice follows the Matrix spec, client and server (asked by Clément, 2026-10-28)
 

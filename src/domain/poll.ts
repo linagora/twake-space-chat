@@ -17,6 +17,8 @@ export interface Poll {
   canVote: boolean
   /** The author, or someone who may delete the messages of others. */
   canEnd: boolean
+  /** Its author, while it is open and nobody voted. */
+  canEdit: boolean
 }
 
 export interface PollAnswer {

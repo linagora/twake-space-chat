@@ -1,4 +1,5 @@
-// Polls (DECISION.md D54, MSC3381; never forwarded, D413): created in the composer, voted, ended;
+// Polls (DECISION.md D54, MSC3381): created in the composer, edited until a
+// vote (D414), voted, ended, never forwarded (D413);
 // in a room and in a space, which is also a channel.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
@@ -104,18 +105,32 @@ test('alice creates a poll of several answers and picks two', async fixtures => 
   await expect(answers.nth(2)).toHaveAttribute('aria-pressed', 'true')
 })
 
-test('a poll cannot be edited nor forwarded', async fixtures => {
+test('alice edits her poll until someone votes, never forwards it (D414)', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   const name = `Poll edit ${stamp}`
   const question = `Edit ${stamp}?`
-  await createRoom(name, 'Who is hungry')
+  const roomId = await createRoom(name, 'Who is hungry')
   await signIn(fixtures)
   await openRoom(fixtures, name)
 
   await createPoll(screen, question, ['Pizza', 'Sushi'])
   const mine = screen.getByTestId('message').filter({ hasText: question })
   await expect(mine.getByTestId('poll')).toBeVisible()
+  await mine.getByTestId('message-hover').hover()
+  await mine.getByTestId('message-more').click()
+  await screen.getByTestId('message-edit').click()
+  // The same form, filled with the poll
+  await expect(screen.getByTestId('poll-question')).toHaveValue(question)
+  await screen.getByTestId('poll-answer-field').nth(1).fill('Salad')
+  await screen.getByTestId('poll-submit').click()
+  const poll = mine.getByTestId('poll')
+  await expect(poll.getByTestId('poll-answer').nth(1)).toContainText('Salad')
+
+  // Once someone voted, the ids of the answers stay: no more edit
+  const { pollId, answerIds } = await bobReadsLastPoll(roomId)
+  await bobVotes(roomId, pollId, answerIds[0] ?? '')
+  await expect(poll.getByTestId('poll-summary')).toHaveText('1 vote')
   await mine.getByTestId('message-hover').hover()
   await mine.getByTestId('message-more').click()
   await expect(screen.getByTestId('message-edit')).toHaveCount(0)

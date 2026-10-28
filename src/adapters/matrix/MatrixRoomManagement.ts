@@ -634,10 +634,14 @@ export class MatrixRoomManagement implements RoomManagement {
     return result
   }
 
-  saveMemberInvite(
+  async saveMemberInvite(
     roomId: string,
     userId: string
   ): Promise<Result<RoomManagementError>> {
+    // An invitation waits minutes on a server that does not answer, as a
+    // new direct room does: the profile first
+    const unknown = await this.#findUnknownUser(userId)
+    if (unknown) return { ok: false, error: unknown }
     return attempt(() => this.#client.invite(roomId, userId)).then(result => {
       if (result.ok || result.error !== 'forbidden') return result
       // Synapse refuses both with 403: say which, as the user can act on it
