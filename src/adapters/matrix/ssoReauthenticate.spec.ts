@@ -55,13 +55,17 @@ describe('makeSsoReauthenticate', () => {
 
     await reauthenticate(auth =>
       auth === null
-        ? Promise.reject(uiaError(['m.login.password']))
+        ? Promise.reject(uiaError(['m.login.terms']))
         : Promise.resolve()
     )
 
     expect(opened).toEqual([
-      `${HOMESERVER}/_matrix/client/v3/auth/m.login.password/fallback/web?session=abc`
+      `${HOMESERVER}/_matrix/client/v3/auth/m.login.terms/fallback/web?session=abc`
     ])
+  })
+
+  it('opens no page for the password, which has none on Synapse', () => {
+    expect(readFallbackAuth(uiaError(['m.login.password']))).toBe(null)
   })
 
   it('gives up when the user closes the page, and on an error that is no UIA', async () => {

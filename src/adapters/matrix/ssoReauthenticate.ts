@@ -9,7 +9,7 @@ export type OpenSsoFallback = (url: string) => Promise<void>
 
 /**
  * The UIA session of a 401 and the stage to show on the fallback page: the
- * SSO when a flow offers it, else the first stage of the first flow.
+ * SSO when a flow offers it, else the first other stage but the password.
  */
 export function readFallbackAuth(
   error: unknown
@@ -23,7 +23,11 @@ export function readFallbackAuth(
   const stages = flows.flatMap((flow: { stages?: unknown }) =>
     Array.isArray(flow.stages) ? (flow.stages as unknown[]) : []
   )
-  const stage = stages.includes('m.login.sso') ? 'm.login.sso' : stages[0]
+  // ponytail: Synapse serves no fallback page for the password: that stage
+  // fails as before, until the app asks for the password itself
+  const stage = stages.includes('m.login.sso')
+    ? 'm.login.sso'
+    : stages.find(candidate => candidate !== 'm.login.password')
   return session && typeof stage === 'string' ? { session, stage } : null
 }
 

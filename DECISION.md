@@ -7465,9 +7465,11 @@ Three alignments with the Matrix spec.
 - Re-authentication (resetting the encryption identity, deleting a device)
   was written for the SSO stage only. It now opens the fallback page
   `/_matrix/client/v3/auth/{stage}/fallback/web` of the SSO stage when a flow
-  offers it, else of the first stage the server offers (a password server),
-  then replays the request with the UIA session. The first attempt without
-  proof stays (MSC3967).
+  offers it, else of the first other stage the server offers (terms,
+  captcha), then replays the request with the UIA session. The first attempt
+  without proof stays (MSC3967). The password has no fallback page on
+  Synapse: on a password server the request still fails, until the app asks
+  for the password itself.
 - `discoverLogin` reads `/versions` and warns, never blocks, when the server
   lacks `v1.11` (authenticated media) or `org.matrix.simplified_msc3575`
   (`LoginChoices.warnings`, and a console warning): a newer Synapse may drop
