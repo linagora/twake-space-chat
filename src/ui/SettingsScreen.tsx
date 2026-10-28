@@ -44,7 +44,6 @@ import {
   useAssistantSuggestions
 } from './AssistantSuggestionsSetting'
 import { BackToList } from './BackToList'
-import { DeviceVerificationDialog } from './DeviceVerificationDialog'
 import { FolderSettings } from './FolderSettings'
 import {
   MyAssistantSetting,
@@ -269,13 +268,7 @@ export function SettingsScreen(): ReactElement {
         end: t('regions.details')
       }}
       narrowPane={param === undefined ? 'start' : 'main'}
-      banner={
-        <>
-          <SecurityBanner />
-          {/* The verification of a device, asked from its section, shows here */}
-          <DeviceVerificationDialog />
-        </>
-      }
+      banner={<SecurityBanner />}
       start={
         <SettingsList
           title={t('rooms.settings')}

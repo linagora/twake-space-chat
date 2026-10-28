@@ -144,6 +144,7 @@ export function DeviceVerificationDialog(): ReactElement | null {
             />
           ) : null}
           {(phase === 'waiting' ||
+            phase === 'asking' ||
             phase === 'choosing' ||
             phase === 'scanned') &&
           !isScanning ? (

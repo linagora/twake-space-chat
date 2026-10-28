@@ -7307,3 +7307,20 @@ Run them locally before a merge (`npm run format:check && npm run typecheck
 - Each deploy of Chat on the dev cluster gets its tag by the changes since
   the last one: a breaking change bumps the major, a `feat` the minor,
   anything else the patch (`tag-chat-deploy.sh` of the skill harbor-publish).
+
+## Dxxx. « Use another device » never waits for no one (reported by Clément, 2026-10-28)
+
+The SDK sends a request to « every other device » only to the devices the
+identity of the user signed; with none, it waits forever and nothing shows
+anywhere. So:
+
+- Before asking, the app checks that another device is signed. When none
+  is, the request is refused (`no_other_device`) and the dialog of the
+  recovery key stays open with the reason.
+- While no device has answered, the dialog says what to do when none is at
+  hand: close it and use the recovery key. A signed device may be long
+  gone, so the request can still go unanswered.
+- The dialog of a verification is mounted once, outside the routes: a
+  request from another device, or one started from the banner, shows on
+  every page (Create, Activity, Contacts, folders, embedded), not only on
+  the rooms and the Settings.

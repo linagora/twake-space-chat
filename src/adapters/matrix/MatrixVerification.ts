@@ -35,6 +35,8 @@ export class MatrixVerification implements Verification {
   /** This device scanned the code of the other one, which confirms. */
   #hasScanned = false
   #isReady = false
+  /** Asked of every other device of the user, not of one. */
+  #isBroadcast = false
   readonly #onDone: () => Promise<void>
 
   constructor(
@@ -65,8 +67,9 @@ export class MatrixVerification implements Verification {
     })
   }
 
-  #follow(request: VerificationRequest): void {
+  #follow(request: VerificationRequest, isBroadcast = false): void {
     this.#request = request
+    this.#isBroadcast = isBroadcast
     this.#verifier = null
     this.#sas = null
     this.#reciprocate = null
@@ -159,7 +162,12 @@ export class MatrixVerification implements Verification {
         return { phase: 'cancelled', ...idle }
       case VerificationPhase.Requested:
         return {
-          phase: request.initiatedByMe ? 'waiting' : 'incoming',
+          phase: !request.initiatedByMe
+            ? 'incoming'
+            : // Asked of every other device: no one may ever answer
+              this.#isBroadcast
+              ? 'asking'
+              : 'waiting',
           ...idle
         }
       case VerificationPhase.Ready:
@@ -188,15 +196,33 @@ export class MatrixVerification implements Verification {
     const userId = this.#client.getUserId()
     if (!crypto || !userId) return { ok: false, error: 'request_failed' }
     try {
+      // The SDK asks only the devices the identity signed, and waits as
+      // well when there is none
+      if (!deviceId && !(await this.#hasOtherSignedDevice(userId))) {
+        return { ok: false, error: 'no_other_device' }
+      }
       this.#follow(
         deviceId
           ? await crypto.requestDeviceVerification(userId, deviceId)
-          : await crypto.requestOwnUserVerification()
+          : await crypto.requestOwnUserVerification(),
+        !deviceId
       )
       return { ok: true }
     } catch {
       return { ok: false, error: 'request_failed' }
     }
+  }
+
+  async #hasOtherSignedDevice(userId: string): Promise<boolean> {
+    const crypto = this.#client.getCrypto()
+    if (!crypto) return false
+    const devices = (await crypto.getUserDeviceInfo([userId], true)).get(userId)
+    for (const deviceId of devices?.keys() ?? []) {
+      if (deviceId === this.#client.getDeviceId()) continue
+      const status = await crypto.getDeviceVerificationStatus(userId, deviceId)
+      if (status?.signedByOwner) return true
+    }
+    return false
   }
 
   async saveVerificationAccept(): Promise<Result<VerificationError>> {

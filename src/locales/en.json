@@ -580,6 +580,7 @@
     "title": {
       "incoming": "Verify a new device",
       "waiting": "Waiting for the other device",
+      "asking": "Waiting for your other devices",
       "comparing": "Compare the emojis",
       "done": "Device verified",
       "cancelled": "Verification stopped",
@@ -591,6 +592,7 @@
     "text": {
       "incoming": "One of your other devices asks to be verified. Do it only if you just signed in there.",
       "waiting": "Open Twake Chat on your other device and accept the request.",
+      "asking": "Open Twake Chat on another device where you are signed in and accept the request. None at hand? Close this window and use your recovery key.",
       "comparing": "Check that your other device shows the same emojis, in the same order.",
       "done": "Your devices trust each other: the encrypted history is shared with this device.",
       "cancelled": "Nothing was trusted. You can start again from the security banner.",
@@ -1119,6 +1121,7 @@
     "unknown": "Something went wrong.",
     "unknown_user": "No account answers to this Matrix ID.",
     "request_failed": "The server did not accept the request.",
+    "no_other_device": "None of your other devices can verify this one: use your recovery key.",
     "too_large": "It is too large for the server.",
     "empty_file": "The file is empty.",
     "empty_message": "The message is empty.",

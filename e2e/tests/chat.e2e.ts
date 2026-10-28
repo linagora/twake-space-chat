@@ -2178,6 +2178,86 @@ function otherAliceDevice(deviceId: string): {
   }
 }
 
+/**
+ * A verified device of alice (tests/alice-verified-device.mjs), in a process
+ * of its own; resolves with the first line it prints that starts with
+ * `prefix`.
+ */
+function verifiedAliceDevice(): {
+  printed: (prefix: string) => Promise<string>
+  stop: () => void
+} {
+  const device = spawn(
+    process.execPath,
+    [fileURLToPath(new URL('alice-verified-device.mjs', import.meta.url))],
+    {
+      stdio: ['ignore', 'pipe', 'inherit'],
+      env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '' }
+    }
+  )
+  const lines: string[] = []
+  const waiting = new Map<string, (line: string) => void>()
+  createInterface({ input: device.stdout }).on('line', line => {
+    if (/^(READY|INCOMING|FAILED)/.test(line)) {
+      // eslint-disable-next-line no-console
+      console.log(`[verified device] ${line}`)
+    }
+    lines.push(line)
+    waiting.forEach((resolve, prefix) => {
+      if (line.startsWith(prefix)) resolve(line)
+    })
+  })
+  return {
+    printed: prefix =>
+      new Promise((resolve, reject) => {
+        const line = lines.find(each => each.startsWith(prefix))
+        if (line) {
+          resolve(line)
+          return
+        }
+        waiting.set(prefix, resolve)
+        device.on('exit', code => {
+          reject(
+            new Error(
+              `The verified device left with code ${String(code)}: ${lines.join(' | ')}`
+            )
+          )
+        })
+      }),
+    stop: () => {
+      device.kill('SIGTERM')
+    }
+  }
+}
+
+test('a new device that asks every other device reaches a verified one', async fixtures => {
+  const { screen, browser } = fixtures
+  const other = verifiedAliceDevice()
+  try {
+    await other.printed('READY')
+    // ToM keeps no key for this device: it stays unverified (the unlock
+    // asks ToM from the page, where the route sees it, not from the worker)
+    await browser.route('**/_twake/recoveryWords**', route =>
+      route.fulfill({ status: 500, body: '' })
+    )
+    await signIn(fixtures)
+    await screen
+      .getByTestId('security-banner')
+      .getByRole('button')
+      .click({ timeout: 60_000 })
+    await screen.getByTestId('verify-with-device').click()
+
+    // Waits for any device, and says what to do if none answers
+    await expect(screen.getByTestId('verification-dialog')).toContainText(
+      'recovery key',
+      { timeout: 30_000 }
+    )
+    await other.printed('INCOMING')
+  } finally {
+    other.stop()
+  }
+})
+
 test('a user verifies their other device by showing it a QR code', async fixtures => {
   const { screen, browser } = fixtures
   await signIn(fixtures)

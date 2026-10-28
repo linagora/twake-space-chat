@@ -15,6 +15,7 @@ import { Stack } from '@/ds/Stack/Stack'
 
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { useChatApp } from './chatAppContext'
+import { describeError } from './describeError'
 import { chatKeys, refreshAccount } from './queries'
 import { useI18n } from './useI18n'
 
@@ -54,6 +55,13 @@ export function VerifyDeviceDialog({
     }
   })
   const isBusy = verify.isPending
+  const askOtherDevice = async (): Promise<void> => {
+    setError(null)
+    const result = await app.encryption.verification.request(null, 'pointer')
+    // Stays open on a failure: the recovery key is the way left
+    if (result.ok) onClose()
+    else setError(describeError(t, result.error))
+  }
 
   return (
     <Dialog
@@ -107,8 +115,7 @@ export function VerifyDeviceDialog({
             variant="text"
             data-testid="verify-with-device"
             onClick={() => {
-              onClose()
-              void app.encryption.verification.request(null, 'pointer')
+              void askOtherDevice()
             }}
           >
             {t('security.useOtherDevice')}

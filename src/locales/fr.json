@@ -580,6 +580,7 @@
     "title": {
       "incoming": "Vérifier un nouvel appareil",
       "waiting": "En attente de l’autre appareil",
+      "asking": "En attente de vos autres appareils",
       "comparing": "Comparez les emojis",
       "done": "Appareil vérifié",
       "cancelled": "Vérification arrêtée",
@@ -591,6 +592,7 @@
     "text": {
       "incoming": "Un de vos autres appareils demande à être vérifié. Ne le faites que si vous venez de vous y connecter.",
       "waiting": "Ouvrez Twake Chat sur votre autre appareil et acceptez la demande.",
+      "asking": "Ouvrez Twake Chat sur un autre appareil où vous êtes connecté et acceptez la demande. Aucun sous la main ? Fermez cette fenêtre et utilisez votre clé de récupération.",
       "comparing": "Vérifiez que votre autre appareil affiche les mêmes emojis, dans le même ordre.",
       "done": "Vos appareils se font confiance : l’historique chiffré est partagé avec cet appareil.",
       "cancelled": "Aucune confiance n’a été accordée. Vous pouvez recommencer depuis le bandeau de sécurité.",
@@ -1119,6 +1121,7 @@
     "unknown": "Une erreur est survenue.",
     "unknown_user": "Aucun compte ne répond à cet identifiant Matrix.",
     "request_failed": "Le serveur n’a pas accepté la demande.",
+    "no_other_device": "Aucun de vos autres appareils ne peut vérifier celui-ci : utilisez votre clé de récupération.",
     "too_large": "C’est trop volumineux pour le serveur.",
     "empty_file": "Le fichier est vide.",
     "empty_message": "Le message est vide.",
