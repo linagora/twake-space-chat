@@ -13,7 +13,7 @@ import {
 import { Alert, Button, TextField, Typography } from '@linagora/twake-mui'
 
 import { type RoomInfo } from '@/domain/message'
-import { ownershipAction } from '@/domain/roomManagement'
+import { hasStaffRole, ownershipAction } from '@/domain/roomManagement'
 import { MAX_NAME_LENGTH } from '@/domain/text'
 import { CornerBadge } from '@/ds/CornerBadge/CornerBadge'
 import { DetailHero, DetailPage } from '@/ds/DetailPage/DetailPage'
@@ -36,7 +36,12 @@ import { useSuggestionsSection } from './RoomSuggestionsSection'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { lengthHint } from './lengthHint'
-import { addressBookQuery, permissionsQuery, refreshAccount } from './queries'
+import {
+  addressBookQuery,
+  membersQuery,
+  permissionsQuery,
+  refreshAccount
+} from './queries'
 import { useI18n } from './useI18n'
 import { useMediaUrl } from './useMediaUrl'
 
@@ -88,6 +93,13 @@ export function RoomEditPanel({
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, info.roomId)
   )
+  // Owners, Admins and Moderators only, as « Assign roles » lists them
+  const { data: members = [] } = useQuery(
+    membersQuery(app, accountKey, info.roomId)
+  )
+  const staffCount = members.filter(
+    member => !member.isInvited && hasStaffRole(member)
+  ).length
   const suggestionsSection = useSuggestionsSection(info.roomId)
   const gifsSection = useGifsSection(info.roomId)
   const scribeSection = useScribeSection(info.roomId)
@@ -347,7 +359,7 @@ export function RoomEditPanel({
                     trailing={
                       <>
                         <Typography variant="body2" color="text.secondary">
-                          {info.memberCount}
+                          {staffCount}
                         </Typography>
                         <Icon icon={Next} />
                       </>

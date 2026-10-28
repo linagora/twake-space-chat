@@ -7356,3 +7356,12 @@ peu comme Spotchat ».
   field, the groups not joined yet as options, ↑↓ and Enter, Esc closes.
 - A press joins and opens; one on approval sends the request and says so; a
   failed join says so, as D206.
+
+## Dxxx. « Assign roles » lists and counts Owners, Admins and Moderators only (asked by Clément, 2026-10-28; updates D236)
+
+« In this section, we do not display users with “member” or “read only”
+permissions. Display and count only Owners, Admins, and Moderators. »
+
+- The view of « Assign roles » and the count on its row in the settings of
+  the room show the joined Owners, Admins and Moderators (`hasStaffRole`).
+- A member or a read-only member gets a role through « Add » of that view.

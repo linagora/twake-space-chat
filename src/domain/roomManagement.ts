@@ -259,6 +259,11 @@ export function canTransferTo(
  */
 export type PermissionRole = MemberRole | 'readOnly'
 
+/** Owners, Admins and Moderators: those « Assign roles » lists and counts. */
+export function hasStaffRole(member: RoomMemberDetail): boolean {
+  return member.isCreator || member.role !== 'member'
+}
+
 export function permissionRoleOf(
   member: RoomMemberDetail,
   permissions: Pick<RoomPermissions, 'readOnlyLevel' | 'defaultLevel'>
