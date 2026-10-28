@@ -234,8 +234,10 @@ export function ChatShell({
           flex: 1,
           minHeight: 0,
           display: 'flex',
-          // The side pane arrives from a few pixels further right
-          overflowX: 'clip',
+          // The side pane arrives from a few pixels further right; down, a
+          // hidden absolute text at the foot of a long pane (LiveStatus)
+          // would make the whole page scroll
+          overflow: 'clip',
           backgroundColor: palette.background.default,
           position: 'relative',
           [wide]: { gap: 0.5 },
