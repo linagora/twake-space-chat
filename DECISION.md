@@ -7138,7 +7138,7 @@ picks the sentence from that reason and `isDeviceVerified`:
 The advice to verify never shows on a verified device. While the state of the
 device is unknown, the former advice shows.
 
-## D404. Analytics capture every click, page and visible time (decided by Clément, 2026-10-27; updated by D405, 2026-10-27)
+## D404. Analytics capture every click, page and visible time (decided by Clément, 2026-10-27; updated by D405, 2026-10-27; every screen named, asked by Clément, 2026-10-28)
 
 > Since D405 the side service the events go to is the one of
 > `side_service` in the well-known.
@@ -7151,6 +7151,11 @@ product, once the user consented (D26):
   `data-testid` of the control (`unknown` without one), its role, the route
   pattern and the input method;
 - every screen left: `page_left` with the visible time on it;
+- the screen is the route pattern of `RoomsScreen` (`viewOf`): the room
+  (its tabs and panes included), the embedded room, Activity, Contacts,
+  Settings and each section, Create and each kind, the folders; `*` only for
+  an unknown path (2026-10-28: until then only `/`, the room and Activity
+  were named);
 - the session: `session_started` once per page load and `session_ended`
   with the visible time, sent in the flush made when the page is hidden.
 

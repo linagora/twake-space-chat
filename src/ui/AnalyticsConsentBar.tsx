@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, type ReactElement } from 'react'
-import { matchPath, useLocation } from 'react-router'
+import { useLocation } from 'react-router'
 
 import { Button } from '@linagora/twake-mui'
 
@@ -10,6 +10,7 @@ import { ConsentBar } from '@/ds/ConsentBar/ConsentBar'
 import {
   createVisibleClock,
   inputOf,
+  viewOf,
   resolveClickTarget
 } from './analyticsCapture'
 import { useChatApp } from './chatAppContext'
@@ -102,9 +103,6 @@ export function AnalyticsConsentBar(): ReactElement | null {
   )
 }
 
-/** The screens, as route patterns: an id never leaves the browser. */
-const VIEWS = ['/rooms/:roomId', '/activity', '/']
-
 /**
  * Reports each screen shown (`$pageview`) and left (`page_left`, with its
  * visible time), every click on a control (`ui_clicked`, its static test id
@@ -115,8 +113,7 @@ export function PageViews(): null {
   const { pathname } = useLocation()
   const consent = useAnalyticsConsent()
   const isGranted = consent?.choice === true
-  const view =
-    VIEWS.find(pattern => matchPath(pattern, pathname) !== null) ?? '*'
+  const view = viewOf(pathname)
   const current = useRef(view)
   const isVisible = document.visibilityState !== 'hidden'
   const viewClock = useRef(
