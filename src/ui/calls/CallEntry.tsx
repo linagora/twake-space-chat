@@ -8,8 +8,7 @@ import {
   Button,
   Dialog,
   DialogActions,
-  DialogContent,
-  Typography
+  DialogContent
 } from '@linagora/twake-mui'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
@@ -141,11 +140,8 @@ export function CallButton({
 }
 
 /**
- * Before a call, as two buttons: « Join the call » in the clear, with what
- * Meet does (recording, captions, transcription), or « Encrypt the call »
- * end to end, whose cost the notice states. Nobody in the call yet, the
- * buttons read « Start a call » and « Start encrypted » (QA audit UX-10).
- * Joining a call going on follows the choice of whoever started it. The microphone is asked for once
+ * Before a call: one button, « Start a call » or « Join the call ». The room
+ * decides the encryption of the call (D430). The microphone is asked for once
  * the call shows, not here.
  */
 function PreCallDialog({
@@ -165,10 +161,10 @@ function PreCallDialog({
   const [error, setError] = useState<string | null>(null)
   const titleId = useId()
   const joinCall = useMutation({
-    mutationFn: async (isEncrypted: boolean) =>
+    mutationFn: async () =>
       app.calls.callControls?.join(
         roomId,
-        joinChoice(isEncrypted),
+        joinChoice(),
         isDirect,
         'pointer',
         // Opens the thread of a call it starts in a channel (D105)
@@ -184,9 +180,6 @@ function PreCallDialog({
     }
   })
   const isJoining = joinCall.isPending
-  const join = (isEncrypted: boolean): void => {
-    joinCall.mutate(isEncrypted)
-  }
 
   return (
     <Dialog open size="small" onClose={onClose} aria-labelledby={titleId}>
@@ -195,13 +188,6 @@ function PreCallDialog({
       </ClosableDialogTitle>
       <DialogContent>
         <Stack gap={1.5}>
-          {isOngoing ? (
-            <Typography variant="body2">{t('call.followsChoice')}</Typography>
-          ) : (
-            <Alert severity="info" data-testid="call-encrypted-warning">
-              {t('call.encryptedHint')}
-            </Alert>
-          )}
           {error ? (
             <Alert severity="error" role="alert" data-testid="call-error">
               {error}
@@ -210,25 +196,12 @@ function PreCallDialog({
         </Stack>
       </DialogContent>
       <DialogActions>
-        {isOngoing ? null : (
-          <Button
-            variant="outlined"
-            disabled={isJoining}
-            data-testid="call-encrypt"
-            onClick={() => {
-              join(true)
-            }}
-          >
-            {t('call.encrypt')}
-          </Button>
-        )}
         <Button
           variant="contained"
           disabled={isJoining}
           data-testid="join-call"
           onClick={() => {
-            // Joining a call going on follows its choice, whatever this says
-            join(false)
+            joinCall.mutate()
           }}
         >
           {isOngoing ? t('call.joinTitle') : t('call.start')}

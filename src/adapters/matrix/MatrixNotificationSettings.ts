@@ -162,28 +162,31 @@ export class MatrixNotificationSettings implements NotificationRules {
   async saveCallRingRule(): Promise<void> {
     const rules = this.pushRules() as
       { global?: { underride?: { rule_id: string }[] } } | undefined
-    if (rules?.global?.underride?.some(rule => rule.rule_id === CALL_RING_RULE))
-      return
-    await this.#client
-      .addPushRule('global', PushRuleKind.Underride, CALL_RING_RULE, {
-        actions: [
-          PushRuleActionName.Notify,
-          { set_tweak: TweakName.Sound, value: 'ring' }
-        ],
-        conditions: [
-          {
-            kind: ConditionKind.EventMatch,
-            key: 'type',
-            pattern: EventType.RTCNotification
-          },
-          {
-            kind: ConditionKind.EventMatch,
-            key: 'content.notification_type',
-            pattern: 'ring'
-          }
-        ]
-      })
-      .catch(() => undefined)
+    // The ring under its two names, one rule each: MSC4075 names its type
+    // and its field differently in the older one (`call.notify`)
+    for (const [ruleId, type, field] of [
+      [CALL_RING_RULE, EventType.RTCNotification, 'notification_type'],
+      [CALL_RING_LEGACY_RULE, EventType.CallNotify, 'notify_type']
+    ] as const) {
+      if (rules?.global?.underride?.some(rule => rule.rule_id === ruleId))
+        continue
+      await this.#client
+        .addPushRule('global', PushRuleKind.Underride, ruleId, {
+          actions: [
+            PushRuleActionName.Notify,
+            { set_tweak: TweakName.Sound, value: 'ring' }
+          ],
+          conditions: [
+            { kind: ConditionKind.EventMatch, key: 'type', pattern: type },
+            {
+              kind: ConditionKind.EventMatch,
+              key: `content.${field}`,
+              pattern: 'ring'
+            }
+          ]
+        })
+        .catch(() => undefined)
+    }
   }
 
   /**
@@ -223,6 +226,8 @@ export class MatrixNotificationSettings implements NotificationRules {
 
 /** The rule of the ring of a call, written by the app (D106). */
 const CALL_RING_RULE = 'app.twake.chat.call_ring'
+/** The same for the older name of the ring, `call.notify`. */
+const CALL_RING_LEGACY_RULE = 'app.twake.chat.call_ring_legacy'
 
 /** The rule of the request to bring an assistant in (D132). */
 const ASSISTANT_REQUEST_RULE = 'app.twake.chat.assistant_request'

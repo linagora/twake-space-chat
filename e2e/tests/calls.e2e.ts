@@ -55,7 +55,7 @@ async function aliceSignedIn(fixtures: Fixtures): Promise<void> {
 
 /**
  * Waits for the incoming call and declines it: the dialog is modal. The
- * rings of the earlier tests of the group may still last (90 s, and their
+ * rings of the earlier tests of the group may still last (2 min, and their
  * Bob left without a word): declined too, one after the other.
  */
 async function declineRing(
@@ -100,7 +100,7 @@ async function aliceJoins(
     })
   }
   await app.open(`/rooms/${encodeURIComponent(roomId)}`)
-  // The ring lasts 90 s and the dialog is modal: declined before joining
+  // The ring lasts 2 min and the dialog is modal: declined before joining
   // from the room, without a microphone
   await declineRing(screen, rings)
   const start = screen.getByTestId('start-call')
@@ -110,8 +110,6 @@ async function aliceJoins(
     { timeout: 30_000 }
   )
   await start.click()
-  // A call going on: no choice of encryption, its starter made it
-  await expect(screen.getByTestId('call-encrypt')).toHaveCount(0)
   await expect(screen.getByTestId('join-call')).toHaveText('Join the call')
   await screen.getByTestId('join-call').click()
   await expect(screen.getByTestId('call-tile')).toHaveCount(tiles, {
@@ -464,7 +462,7 @@ describe('calls', { serial: true }, () => {
   )
 
   test(
-    'a call started encrypted is held, and Meet offers only the hand',
+    'a call in an encrypted room is encrypted, and Meet offers only the hand',
     { timeout: 300_000 },
     async fixtures => {
       const { app, browser, screen } = fixtures
@@ -472,12 +470,7 @@ describe('calls', { serial: true }, () => {
       const roomId = await createRoom(`Private ${stamp}`, 'Just us', [], {
         encrypted: true
       })
-      const bob = await bobJoinsTheCall(
-        app.baseUrl ?? '',
-        roomId,
-        'bob',
-        'encrypted'
-      )
+      const bob = await bobJoinsTheCall(app.baseUrl ?? '', roomId)
       try {
         // No ring expected here: Alice's device may be newer than the ring,
         // which came encrypted for the devices of its time; a real direct
@@ -495,7 +488,7 @@ describe('calls', { serial: true }, () => {
           .poll(() => soundFlows(browser), { timeout: 30_000 })
           .toBe(true)
 
-        // The media is end-to-end encrypted: Meet cannot read it (D-c), it
+        // The media is end-to-end encrypted: Meet cannot read it (D430), it
         // only marks the raised hands
         await expect(screen.getByTestId('call-stage')).toHaveAttribute(
           'data-encrypted',
@@ -534,53 +527,6 @@ describe('calls', { serial: true }, () => {
       })
       // The header of a channel has its button too, left of the search (D315)
       await expect(screen.getByTestId('start-call')).toHaveCount(1)
-    }
-  )
-
-  test(
-    'a call started in the clear in an encrypted room offers the transcription',
-    { timeout: 300_000 },
-    async fixtures => {
-      const { app, screen } = fixtures
-      const stamp = String(Date.now())
-      const roomId = await createRoom(
-        `Clear call ${stamp}`,
-        'Transcribe us',
-        [],
-        {
-          encrypted: true
-        }
-      )
-      await aliceSignedIn(fixtures)
-      await app.open(`/rooms/${encodeURIComponent(roomId)}`)
-      // Rings of the earlier tests may still last: declined first
-      await declineRing(screen, false)
-      // The cross closes the dialog without a call
-      await startCall(fixtures)
-      await screen.getByRole('button', { name: 'Close' }).click()
-      await expect(screen.getByTestId('join-call')).toHaveCount(0)
-      await startCall(fixtures)
-      // Whoever starts the call chooses: here, in the clear. A calm notice
-      // says what « Start encrypted » would take away
-      await expect(screen.getByTestId('call-encrypted-warning')).toContainText(
-        'transcription'
-      )
-      await expect(screen.getByTestId('call-encrypt')).toHaveText(
-        'Start encrypted'
-      )
-      await expect(screen.getByTestId('join-call')).toHaveText('Start a call')
-      await screen.getByTestId('join-call').click()
-
-      await expect(screen.getByTestId('call-stage')).toHaveAttribute(
-        'data-encrypted',
-        'false',
-        { timeout: 30_000 }
-      )
-      await expect(screen.getByTestId('call-transcription')).toBeVisible()
-      await expect(screen.getByTestId('call-subtitles')).toBeVisible()
-
-      await screen.getByTestId('leave-call').click()
-      await expect(screen.getByTestId('call-stage')).toHaveCount(0)
     }
   )
 

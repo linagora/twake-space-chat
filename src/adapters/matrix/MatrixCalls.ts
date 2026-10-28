@@ -25,11 +25,11 @@ import {
 import { type CallError, type CallMember } from '@/domain/call'
 import { type Result } from '@/domain/result'
 
-import { chooseCallEncryption, ENCRYPTED_KEY } from './callEncryption'
+import { chooseCallEncryption, isRoomCallMembership } from './callEncryption'
 import { CALL_THREAD_KEY } from './callThread'
 import { liveState } from './liveState'
 
-/** A ring lasts at most this long, whatever the sender says (MSC4075). */
+/** A ring lasts at most this long, whatever the sender says (MSC4075); same cap in public/push-display.js. */
 const MAX_RING_MS = 120_000
 /** How far back the timeline of a room in a call is read for its ring. */
 const RING_SCAN = 20
@@ -91,12 +91,16 @@ function liveMemberEvents(
   const events = state?.getStateEvents(EventType.GroupCallMemberPrefix) ?? []
   return events.flatMap(event => {
     const content = event.getContent<{
+      application?: unknown
+      call_id?: unknown
       device_id?: unknown
       expires?: unknown
       created_ts?: unknown
     }>()
     const userId = event.getSender()
     if (typeof content.device_id !== 'string' || !userId) return []
+    // The call of the room only: not another RTC application or call
+    if (!isRoomCallMembership(content)) return []
     const createdAt =
       typeof content.created_ts === 'number'
         ? content.created_ts
@@ -283,25 +287,22 @@ export class MatrixCalls implements Calls {
       {
         callIntent: options.isVideo ? 'video' : 'audio',
         // An encrypted call: each device shares a media key with the others
-        // (to-device, encrypted), LiveKit sees only ciphertext (D25). The
-        // choice goes in the membership, for those who join after
+        // (to-device, encrypted), LiveKit sees only ciphertext (D25)
         manageMediaKeys: options.isEncrypted,
-        applicationData: { [ENCRYPTED_KEY]: options.isEncrypted },
         ...(options.isRinging ? { notificationType: 'ring' as const } : {})
       }
     )
     return Promise.resolve({ ok: true })
   }
 
-  fetchCallEncryption(roomId: string): Promise<boolean | null> {
+  fetchCallEncryption(roomId: string): Promise<boolean> {
     const room = this.#client.getRoom(roomId)
-    if (!room) return Promise.resolve(null)
-    const live = liveMemberEvents(room, Date.now())
-    if (live.length === 0) return Promise.resolve(null)
-    // What a Twake client wrote; a call another client started follows the
-    // room, as Element Call does
+    if (!room) return Promise.resolve(false)
+    // The room decides, as Element Call does (D430). Only a call already
+    // going on under the old rule keeps the flag its starter wrote
     return Promise.resolve(
-      chooseCallEncryption(live) ?? room.hasEncryptionStateEvent()
+      chooseCallEncryption(liveMemberEvents(room, Date.now())) ??
+        room.hasEncryptionStateEvent()
     )
   }
 

@@ -16,14 +16,13 @@ import { type Translate } from '../useI18n'
 
 /**
  * How a call is joined: without microphone nor camera, asked for once the
- * call shows (CallView); encrypted or not, unless the call going on decided.
+ * call shows (CallView). The room decides the encryption (D430).
  */
-export function joinChoice(isEncrypted: boolean): CallChoice {
+export function joinChoice(): CallChoice {
   return {
     ...DEFAULT_CALL_CHOICE,
     withMicrophone: false,
-    withCamera: false,
-    isEncrypted
+    withCamera: false
   }
 }
 

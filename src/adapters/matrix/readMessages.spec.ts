@@ -342,6 +342,7 @@ describe('readMessages', () => {
           }
         }),
         event('$sticker', 'm.sticker', { body: 'cat', url: 'mxc://x/y' }),
+        event('$invite', 'm.call.invite', { call_id: 'c', version: 1 }),
         event('$empty', EventType.RoomMessage, { msgtype: 'm.text' }),
         event('$vote', 'org.matrix.msc3381.poll.response', {}),
         makeEvent('$text', PIERRE, 'Lebanese it is!')
@@ -360,6 +361,7 @@ describe('readMessages', () => {
       ['$poll', 'unsupported', ''],
       ['$lunch', null, 'Lunch?'],
       ['$sticker', 'unsupported', ''],
+      ['$invite', 'legacyCall', ''],
       ['$empty', 'unsupported', ''],
       ['$text', null, 'Lebanese it is!']
     ])

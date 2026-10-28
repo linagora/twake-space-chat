@@ -7,7 +7,6 @@ const server = { url: 'wss://livekit.test', token: 'token', isEncrypted: false }
 const choice: CallChoice = {
   withCamera: false,
   withMicrophone: true,
-  isEncrypted: false,
   audioInputId: null,
   videoInputId: null
 }

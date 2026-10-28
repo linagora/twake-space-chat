@@ -126,7 +126,8 @@
     "gifHidden": "GIF ausgeblendet",
     "notice": {
       "deleted": "Nachricht gelöscht",
-      "unsupported": "Diese Art von Nachricht kann hier nicht angezeigt werden."
+      "unsupported": "Diese Art von Nachricht kann hier nicht angezeigt werden.",
+      "legacyCall": "Anruf einer App, die Twake Chat nicht unterstützt"
     },
     "thread": "Thread",
     "messageCount": "%{smart_count} Nachricht |||| %{smart_count} Nachrichten",
@@ -894,9 +895,6 @@
     "connecting": "Verbindung wird hergestellt…",
     "decline": "Ablehnen",
     "joinTitle": "Dem Anruf beitreten",
-    "followsChoice": "Der Anruf bleibt so, wie die Person ihn gestartet hat: verschlüsselt oder nicht.",
-    "encryptedHint": "Die Verschlüsselung schaltet Transkription, Untertitel und Aufnahme ab: Nur die Personen im Anruf sehen und hören ihn.",
-    "encrypt": "Verschlüsselt starten",
     "ongoing": "Ein Anruf läuft, %{smart_count} Person |||| Ein Anruf läuft, %{smart_count} Personen",
     "controls": "Anrufsteuerung"
   },

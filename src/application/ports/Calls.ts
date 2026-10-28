@@ -36,10 +36,10 @@ export interface Calls {
     options: { isVideo: boolean; isRinging: boolean; isEncrypted: boolean }
   ): Promise<Result<CallError>>
   /**
-   * Whether the call going on in the room is encrypted, as whoever started
-   * it chose (its members say it); null when no call goes on.
+   * Whether the call of the room is encrypted: when its room is (D430), or as
+   * the members of a call already going on say it (the old rule of D30).
    */
-  fetchCallEncryption(roomId: string): Promise<boolean | null>
+  fetchCallEncryption(roomId: string): Promise<boolean>
   saveLeave(roomId: string): Promise<void>
   /**
    * This device is in the call of the room: one tab or frame holds it, as

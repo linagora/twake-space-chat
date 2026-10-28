@@ -9,8 +9,8 @@
 const RING_TYPE = 'org.matrix.msc4075.rtc.notification'
 /** The request to bring an assistant in, a state event (D132). */
 const ASSISTANT_REQUEST_TYPE = 'app.twake.chat.assistant_request'
-/** A ring lasts its lifetime, never more than this. */
-const MAX_RING_MS = 90000
+/** A ring lasts its lifetime, never more than 2 min (MSC4075); same cap in MatrixCalls.ts. */
+const MAX_RING_MS = 120000
 
 function pushDisplay(n, now = Date.now()) {
   const sender = n.sender_display_name || n.sender

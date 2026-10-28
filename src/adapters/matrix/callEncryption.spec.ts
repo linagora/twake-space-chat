@@ -1,4 +1,8 @@
-import { chooseCallEncryption, ENCRYPTED_KEY } from './callEncryption'
+import {
+  chooseCallEncryption,
+  ENCRYPTED_KEY,
+  isRoomCallMembership
+} from './callEncryption'
 
 const member = (
   createdAt: number,
@@ -21,5 +25,23 @@ describe('chooseCallEncryption', () => {
   it('skips a membership with no flag, and is null without any', () => {
     expect(chooseCallEncryption([member(1), member(2, true)])).toBe(true)
     expect(chooseCallEncryption([member(1)])).toBeNull()
+  })
+})
+
+describe('isRoomCallMembership', () => {
+  it('counts the call of the room, in either form of the membership', () => {
+    expect(isRoomCallMembership({ application: 'm.call', call_id: '' })).toBe(
+      true
+    )
+    expect(isRoomCallMembership({})).toBe(true)
+  })
+
+  it('leaves out another RTC application, or another call of the room', () => {
+    expect(isRoomCallMembership({ application: 'org.example.game' })).toBe(
+      false
+    )
+    expect(isRoomCallMembership({ application: 'm.call', call_id: 'x' })).toBe(
+      false
+    )
   })
 })
