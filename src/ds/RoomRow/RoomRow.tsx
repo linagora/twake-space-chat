@@ -269,6 +269,9 @@ export function RoomRow({
   const palette = theme.vars.palette
   const isUnread = unreadCount > 0 || hasMention
   const hasLargeBadge = roomAvatarSize(depth, isDense) >= AVATAR_SIZE.top
+  // Compact: a 16 px badge and a 12 px glyph, up from 14 and 9
+  const badgeSize = hasLargeBadge ? 20 : isDense ? 16 : 14
+  const badgeIconSize = hasLargeBadge ? 14 : isDense ? 12 : 9
   const firstLine = preview ? firstPreviewLine(preview) : ''
   // Whether lines show under the name; the height does not depend on it
   const hasDetails =
@@ -330,7 +333,7 @@ export function RoomRow({
         {kind ? (
           // The kind, at a glance, in the bottom-right corner of every row:
           // 20 px on the avatar of 48 px, as the Figma list (Clément,
-          // 2026-10-20); 14 px on the smaller ones (D191)
+          // 2026-10-20); 14 px on the smaller ones (D191), 16 px in compact
           <Box
             aria-hidden
             data-testid="room-kind-badge"
@@ -339,8 +342,8 @@ export function RoomRow({
               position: 'absolute',
               right: -2,
               bottom: -2,
-              width: hasLargeBadge ? 20 : 14,
-              height: hasLargeBadge ? 20 : 14,
+              width: badgeSize,
+              height: badgeSize,
               borderRadius: '50%',
               display: 'flex',
               alignItems: 'center',
@@ -350,7 +353,7 @@ export function RoomRow({
               boxShadow: `0 0 0 1px ${palette.divider}`
             }}
           >
-            <Icon icon={KIND_ICONS[kind]} size={hasLargeBadge ? 14 : 9} />
+            <Icon icon={KIND_ICONS[kind]} size={badgeIconSize} />
           </Box>
         ) : null}
       </Box>

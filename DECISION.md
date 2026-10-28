@@ -7899,3 +7899,11 @@ composer and the voice recording bar. The microphone, the icon that looked
 too small, stays at 24 px. The icons of the round button are white in both
 themes (`common.white`): the contrast text of the dark theme of twake-mui is
 black.
+
+## D464. Compact: larger room-type glyph (asked by Clément, 2026-10-28; updates D191)
+
+In Compact the kind badge at the corner of a room avatar (channel, broadcast,
+space, voice) was 14 px with a 9 px glyph, hard to read. It is now 16 px with
+a 12 px glyph (`RoomRow`). The comfortable density keeps 20 px / 14 px on the
+avatar of 48 px and 14 px / 9 px on the smaller ones; the row height does not
+change.

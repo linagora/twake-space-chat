@@ -166,6 +166,10 @@ test('in Compact the people of « Add people » shrink as the room list (D349)',
   const compact = await rowHeight()
   expect(compact).toBeLessThan(comfortable)
   expect(compact).toBeGreaterThanOrEqual(24)
+  // The kind badge of a row grows in Compact: 16 px, its glyph 12 px
+  const badge = screen.getByTestId('room-kind-badge').first()
+  await expect(badge).toBeVisible({ timeout: 30_000 })
+  expect((await badge.boundingBox())?.width).toBe(16)
 
   // Back to the defaults for the tests that follow in this browser
   await screen.getByTestId('open-settings').click()
