@@ -7674,7 +7674,7 @@ member offers it once a word of it is typed. A word of it, « all » or
   exact versions.
 - Out of scope: the CI of `synapse-module/`.
 
-## Dxxx. One contract suite per port, run on its fake and its adapter (decided by Clément, 2026-10-28)
+## D441. One contract suite per port, run on its fake and its adapter (decided by Clément, 2026-10-28)
 
 - **Why.** The unit tests run on hand-written fakes that nothing compared to
   the Matrix adapters (issue #740). A fake drifts one feature at a time.
