@@ -1,5 +1,5 @@
-// The planet at the right of the search of the room list (D206, D416): the
-// spaces and channels of the public directory, joined with a press.
+// The planet inside the search of the room list, at its right (D206, D416,
+// Dxxx): the spaces and channels of the public directory, joined with a press.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -19,6 +19,16 @@ test('the public groups are browsed and one is joined', async fixtures => {
   await createPublicRoom(space, { isSpace: true })
   await createPublicRoom(channel)
   await signIn(fixtures)
+
+  // Inside the field, opposite the magnifier, not beside it (Swann)
+  const [planet, field] = await Promise.all([
+    screen.getByTestId('browse-public-rooms').boundingBox(),
+    browser.locator('[data-testid="sidebar-search"] form').boundingBox()
+  ])
+  expect(planet?.x ?? 0).toBeGreaterThan(field?.x ?? 0)
+  expect((planet?.x ?? 0) + (planet?.width ?? 0)).toBeLessThanOrEqual(
+    (field?.x ?? 0) + (field?.width ?? 0)
+  )
 
   await screen.getByTestId('browse-public-rooms').click()
   const dialog = screen.getByTestId('public-rooms-dialog')

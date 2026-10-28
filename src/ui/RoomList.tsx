@@ -914,14 +914,13 @@ export function RoomList(): ReactElement {
           // The public spaces and channels not joined yet (D206)
           <IconAction
             size="small"
-            color="primary"
             label={t('rooms.browsePublic.open')}
             data-testid="browse-public-rooms"
             onClick={() => {
               setIsBrowsingPublic(true)
             }}
           >
-            <Icon icon={Planet} size={20} />
+            <Icon icon={Planet} size={16} />
           </IconAction>
         }
       />
