@@ -7307,3 +7307,16 @@ Run them locally before a merge (`npm run format:check && npm run typecheck
 - Each deploy of Chat on the dev cluster gets its tag by the changes since
   the last one: a breaking change bumps the major, a `feat` the minor,
   anything else the patch (`tag-chat-deploy.sh` of the skill harbor-publish).
+
+## Dxxx. Every technical choice follows the Matrix spec, client and server (asked by Clément, 2026-10-28)
+
+Chat, its Synapse module and config, ToM and the public pages follow the
+Matrix spec (spec.matrix.org, latest stable version) or an MSC named here.
+Before adding an event type, state, account data, endpoint, receipt,
+relation or crypto flow, look for the spec or an MSC first and use it. A
+name of our own goes under `app.twake.*`. An unstable MSC name is read under
+both names and moved to the stable one once the MSC is merged. A deviation
+is a decision of its own, with its reason and its risk. A `UserPromptSubmit`
+hook of `.claude/settings.json` recalls the rule at each prompt. The audit
+of 2026-10-28 (`docs/research/matrix-spec-audit-2026-10-28.md`) lists where
+the app stands.

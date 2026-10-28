@@ -62,6 +62,13 @@ sends none (D94).
 The product decisions (a space and its channels, Discord-like threads, entry
 point) are in `DECISION.md`: read it first.
 
+- **Matrix spec** (DECISION.md Dxxx): every technical choice, client and
+  server (`synapse-module/`, Synapse config, ToM, public pages), follows the
+  Matrix spec or an MSC named in DECISION.md. Custom names go under
+  `app.twake.*`; an unstable MSC name is read under both names and moved to
+  the stable one once merged. A deviation is a Dnn with its reason and risk.
+  A `UserPromptSubmit` hook of `.claude/settings.json` recalls it; the state
+  of the app is in `docs/research/matrix-spec-audit-2026-10-28.md`.
 - **SDK**: `matrix-js-sdk` (Rust crypto). Protocol types stay in
   `src/adapters/matrix/`, the only folder that may import it (ESLint).
 - **Layers**: the screens call the use cases of `ChatApp`
