@@ -87,13 +87,14 @@ export class MatrixPolls implements Polls {
     roomId: string,
     question: string,
     answers: readonly string[],
-    maxSelections: number
+    maxSelections: number,
+    isAnonymous: boolean
   ): Promise<Result<SavePollError>> {
     await this.#openVotes(roomId)
     return this.#send(
       roomId,
       POLL_START,
-      buildPollStart(question, answers, maxSelections)
+      buildPollStart(question, answers, maxSelections, isAnonymous)
     )
   }
 
@@ -102,12 +103,13 @@ export class MatrixPolls implements Polls {
     pollId: string,
     question: string,
     answers: readonly string[],
-    maxSelections: number
+    maxSelections: number,
+    isAnonymous: boolean
   ): Promise<Result<SavePollError>> {
     return this.#send(
       roomId,
       POLL_START,
-      buildPollEdit(pollId, question, answers, maxSelections)
+      buildPollEdit(pollId, question, answers, maxSelections, isAnonymous)
     )
   }
 

@@ -130,6 +130,12 @@ export const POLL_DISCLOSED = 'org.matrix.msc3381.poll.disclosed'
 export const POLL_UNDISCLOSED = 'org.matrix.msc3381.poll.undisclosed'
 /** Polls (MSC3381), sent under the unstable names, read under both (D54). */
 export const POLL_TEXT = 'org.matrix.msc1767.text'
+/**
+ * Key of a poll start (beside `kind`): `true` when Twake Chat hides who voted
+ * (Dxxx). Other clients ignore it; the sender of a vote stays visible to
+ * the members.
+ */
+export const POLL_ANONYMOUS_KEY = 'app.twake.chat.anonymous'
 
 /** Key of a message content (MSC3245): a voice message (D54). */
 export const VOICE_KEY = 'org.matrix.msc3245.voice'

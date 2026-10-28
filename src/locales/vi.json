@@ -1026,6 +1026,9 @@
     "questionPlaceholder": "Sprint tới nên ưu tiên việc gì?",
     "options": "Lựa chọn",
     "multiple": "Cho phép nhiều câu trả lời",
+    "anonymous": "Bỏ phiếu ẩn danh",
+    "anonymousHelp": "Twake Chat không hiển thị ai đã bỏ phiếu. Các ứng dụng Matrix khác có thể hiển thị.",
+    "voters": "Đã bỏ phiếu: %{names}",
     "severalAnswers": "Được chọn nhiều câu trả lời",
     "editTitle": "Sửa cuộc thăm dò",
     "save": "Lưu"

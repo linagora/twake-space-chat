@@ -72,6 +72,9 @@ export function PollDialog({
   const [isMultiple, setIsMultiple] = useState(
     (editing?.poll.maxSelections ?? 1) > 1
   )
+  const [isAnonymous, setIsAnonymous] = useState(
+    editing?.poll.isAnonymous ?? false
+  )
   const texts = answers.map(answer => answer.text)
   const isValid = readNewPoll(question, texts) !== null
 
@@ -85,14 +88,14 @@ export function PollDialog({
             editing.pollId,
             question,
             texts,
-            isMultiple,
+            { isMultiple, isAnonymous },
             'pointer'
           )
         : app.messages.createPoll?.(
             roomId,
             question,
             texts,
-            isMultiple,
+            { isMultiple, isAnonymous },
             'pointer'
           ),
     onSuccess: result => {
@@ -210,6 +213,13 @@ export function PollDialog({
             checked={isMultiple}
             data-testid="poll-multiple"
             onChange={setIsMultiple}
+          />
+          <ToggleRow
+            label={t('poll.anonymous')}
+            help={t('poll.anonymousHelp')}
+            checked={isAnonymous}
+            data-testid="poll-anonymous"
+            onChange={setIsAnonymous}
           />
           {isValid ? null : (
             <Typography variant="caption" color="text.secondary">

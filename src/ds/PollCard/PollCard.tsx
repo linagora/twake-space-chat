@@ -1,7 +1,7 @@
 // Local design system: a poll inside a message (D54): its question, one
 // button per answer (pressed: the answer of the user), filled by its share
 // of the votes when the results show. Candidate for twake-ui.
-import { type ReactElement } from 'react'
+import { type ReactElement, type ReactNode } from 'react'
 
 import { Box, Button, Typography, useTheme } from '@linagora/twake-mui'
 
@@ -12,6 +12,11 @@ export interface PollCardAnswer {
   text: string
   /** « 3 votes »; null while the results are hidden. */
   votesLabel: string | null
+  /**
+   * Who voted for it, before its votes: their faces (the first three drawn)
+   * and their names for screen readers; absent: nobody shown.
+   */
+  voters?: { faces: readonly ReactNode[]; label: string }
   /** From 0 to 1: how much of the answer is filled. */
   share: number
   isOwn: boolean
@@ -147,10 +152,35 @@ export function PollCard({
             {answer.votesLabel ? (
               <Box
                 component="span"
-                data-testid="poll-votes"
-                sx={{ position: 'relative', flexShrink: 0 }}
+                sx={{
+                  position: 'relative',
+                  flexShrink: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 0.75
+                }}
               >
-                {answer.votesLabel}
+                {answer.voters && answer.voters.faces.length > 0 ? (
+                  <Box
+                    component="span"
+                    role="img"
+                    aria-label={answer.voters.label}
+                    data-testid="poll-voters"
+                    sx={{
+                      display: 'flex',
+                      // Each face over the next by a third, ringed by the
+                      // answer so that they part
+                      '& > *': {
+                        borderRadius: '50%',
+                        boxShadow: `0 0 0 1.5px ${palette.background.paper}`
+                      },
+                      '& > * + *': { ml: '-5px' }
+                    }}
+                  >
+                    {answer.voters.faces.slice(0, 3)}
+                  </Box>
+                ) : null}
+                <span data-testid="poll-votes">{answer.votesLabel}</span>
               </Box>
             ) : null}
           </Button>
