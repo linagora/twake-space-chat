@@ -7609,3 +7609,9 @@ member offers it once a word of it is typed. A word of it, « all » or
 - **People picker.** While nobody is picked, no « Selected users: 0 » and
   no greyed « Deselect all »: « Select all » takes the people shown, never
   a locked one. Once someone is picked, the count and « Deselect all ».
+
+## D436. Icon buttons hover in 48 px (asked by Clément, 2026-10-28)
+
+- An icon button with no size is `medium` (48 px), not the `large` (56 px)
+  of twake-mui: its round hover touched the edges of a bar. Set in the
+  theme of the app; a button that names its size keeps it.
