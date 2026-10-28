@@ -7832,7 +7832,7 @@ answer filled so that the white never sits on the bubble; the share of its
 votes shows in `primary.dark`. The other answers keep the text of the page
 on a light tint.
 
-## Dxxx. A poll shows who voted unless it is anonymous; only its author ends it (asked by Clément, 2026-10-28; updates D54, D413)
+## D456. A poll shows who voted unless it is anonymous; only its author ends it (asked by Clément, 2026-10-28; updates D54, D413)
 
 - **Who voted.** Each answer shows the faces of who voted for it (three at
   most, their names for screen readers) before its votes, as soon as the
