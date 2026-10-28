@@ -7585,7 +7585,7 @@ member offers it once a word of it is typed. A word of it, « all » or
   comfortable one (4 px above and below, was 2 px); its avatar and height
   stay compact.
 
-## Dxxx. A pinned bar under an expanded thread (asked in #805, 2026-10-28)
+## D433. A pinned bar under an expanded thread (asked in #805, 2026-10-28)
 
 - A thread opened in the middle column (expanded, D406) shows the pinned
   bar of rooms under its header, the same component (`PinnedBar`), for the
