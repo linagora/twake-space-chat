@@ -7585,7 +7585,7 @@ member offers it once a word of it is typed. A word of it, « all » or
   comfortable one (4 px above and below, was 2 px); its avatar and height
   stay compact.
 
-## Dxxx. A high-contrast mode, in Personalization or by the system (asked in #724, 2026-10-28)
+## D433. A high-contrast mode, in Personalization or by the system (asked in #724, 2026-10-28)
 
 - Settings › Personalization › Accessibility has a « High contrast » switch.
   Stored as `highContrast: true | false | null` in the display preferences;
