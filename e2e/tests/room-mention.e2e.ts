@@ -26,6 +26,8 @@ test('the owner of a room notifies everyone with « @room »', async fixtures =>
   await expect(
     screen.getByTestId('mention-suggestion').first()
   ).not.toContainText('@room')
+  await input.press('Enter')
+  await expect(input).not.toContainText('@room')
   // « @all » finds it, as in other apps
   await input.fill('@all')
   await expect(screen.getByTestId('mention-suggestion').first()).toContainText(
