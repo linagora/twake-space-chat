@@ -7226,3 +7226,13 @@ there it folds and closes as before. One thread is expanded at a time.
 
 An expanded thread shows only in its own room: when the user opens another
 room, opens Create, or leaves the rooms (Settings, Activity…), it goes back to its window.
+
+## D410. A bubble draws the same with or without the pointer (asked by Clément, 2026-10-28; updates D244)
+
+The shadow of a bubble passes 2 px under the edge of its message. The
+messages are drawn with `content-visibility: auto`, which clips what passes
+their edge, except while the message has the pointer or the focus: the
+shadow showed only on hover, as if the foot of the bubble grew. The clip
+edge of a message lies 8 px further out (`overflow-clip-margin`), so the
+bubble looks the same in both states. A test checks that no bubble shadow
+passes that edge.
