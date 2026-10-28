@@ -13,6 +13,7 @@ import {
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
+import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
 import { useStatus } from './useStatus'
 
@@ -44,7 +45,7 @@ export function StatusDialog({
         return
       }
       await queryClient.invalidateQueries({
-        queryKey: ['status', accountKey, userId]
+        queryKey: chatKeys.status(accountKey, userId)
       })
       onClose()
     }

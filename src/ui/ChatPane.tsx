@@ -360,7 +360,7 @@ export function ChatPane({
 
   const botCommands = useCommandSuggestions(roomId)
   const { data: typingNames = [] } = useQuery({
-    queryKey: ['typing', accountKey, roomId],
+    queryKey: chatKeys.typing(accountKey, roomId),
     queryFn: () => app.messages.fetchTypingNames(roomId)
   })
   const typingLabel = describeTyping(typingNames, t)

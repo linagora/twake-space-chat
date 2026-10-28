@@ -14,7 +14,7 @@ import {
   resolveClickTarget
 } from './analyticsCapture'
 import { useChatApp } from './chatAppContext'
-import { syncStateQuery } from './queries'
+import { chatKeys, syncStateQuery } from './queries'
 import { useI18n } from './useI18n'
 
 /** The texts of the choice, for what is configured (D40). */
@@ -45,7 +45,7 @@ export function useAnalyticsConsent(): {
   const consent = app.settings.analyticsConsent
   // The settings come with the first sync: read again once it answered
   const { data: syncState } = useQuery(syncStateQuery(app, accountKey))
-  const key = ['analytics-consent', accountKey, syncState]
+  const key = chatKeys.analyticsConsent(accountKey, syncState)
   const { data: choice } = useQuery({
     queryKey: key,
     enabled: consent !== null,

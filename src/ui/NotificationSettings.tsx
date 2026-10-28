@@ -15,6 +15,7 @@ import {
 } from '@/ds/SettingsSection/SettingsSection'
 
 import { useChatApp } from './chatAppContext'
+import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
 
 type Kind = 'directMessages' | 'groups'
@@ -33,7 +34,7 @@ export function NotificationSettings(): ReactElement {
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   const labelId = useId()
-  const queryKey = ['notificationSettings', accountKey]
+  const queryKey = chatKeys.notificationSettings(accountKey)
   const { data: settings } = useQuery({
     queryKey,
     queryFn: () => app.notifications.fetchNotificationSettings()
@@ -47,7 +48,7 @@ export function NotificationSettings(): ReactElement {
   const [device, setDevice] = useState(() =>
     app.notifications.fetchNotificationDevice()
   )
-  const webPushKey = ['webPush', accountKey]
+  const webPushKey = chatKeys.webPush(accountKey)
   const saveDevice = useMutation({
     mutationFn: async (preferences: NotificationPreferences) => {
       const saved = await app.notifications.saveNotificationDevice(

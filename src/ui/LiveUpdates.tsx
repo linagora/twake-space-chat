@@ -67,8 +67,11 @@ export function LiveUpdates(): null {
   useEffect(
     () =>
       app.profile.subscribeStatuses?.((userId, status, presence) => {
-        queryClient.setQueryData(['status', accountKey, userId], status)
-        queryClient.setQueryData(['presence', accountKey, userId], presence)
+        queryClient.setQueryData(chatKeys.status(accountKey, userId), status)
+        queryClient.setQueryData(
+          chatKeys.presence(accountKey, userId),
+          presence
+        )
       }),
     [app, accountKey, queryClient]
   )

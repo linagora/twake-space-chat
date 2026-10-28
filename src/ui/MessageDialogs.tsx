@@ -30,7 +30,7 @@ import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { useDisplayPreferences } from './displayPreferences'
 import { formatDay, formatTime } from './format'
-import { roomListQuery } from './queries'
+import { chatKeys, roomListQuery } from './queries'
 import { matchesRoom, roomLabel } from './rankRooms'
 import { useI18n } from './useI18n'
 
@@ -305,7 +305,7 @@ function VersionsDialog({
   const { clock } = useDisplayPreferences()
   const titleId = useId()
   const { data: versions } = useQuery({
-    queryKey: ['messageVersions', accountKey, roomId, message.id],
+    queryKey: chatKeys.messageVersions(accountKey, roomId, message.id),
     queryFn: () =>
       app.messages.fetchMessageVersions(roomId, message.id, 'pointer')
   })

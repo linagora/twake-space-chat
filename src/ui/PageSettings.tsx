@@ -46,7 +46,7 @@ function FollowRequests({ roomId }: { roomId: string }): ReactElement | null {
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, roomId)
   )
-  const requestsKey = ['followRequests', accountKey, roomId]
+  const requestsKey = chatKeys.followRequests(accountKey, roomId)
   const { data: requests = [] } = useQuery({
     queryKey: requestsKey,
     queryFn: () => app.pages.fetchFollowRequests(roomId),
@@ -157,7 +157,7 @@ function PageStyleView({ roomId }: { roomId: string }): ReactElement {
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   const [problem, setProblem] = useState<string | null>(null)
-  const styleKey = ['pageStyle', accountKey, roomId]
+  const styleKey = chatKeys.pageStyle(accountKey, roomId)
   const { data: style } = useQuery({
     queryKey: styleKey,
     queryFn: () => app.pages.fetchPageStyle(roomId)

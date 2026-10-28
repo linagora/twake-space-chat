@@ -56,13 +56,13 @@ export function ThreadPanel({
   const { app, accountKey } = useChatApp()
   const [problem, setProblem] = useState<string | null>(null)
   const queryClient = useQueryClient()
-  const resolutionKey = ['thread-resolution', accountKey, roomId, threadId]
+  const resolutionKey = chatKeys.threadResolution(accountKey, roomId, threadId)
   const { data: resolution } = useQuery({
     queryKey: resolutionKey,
     queryFn: () => app.threads.fetchThreadResolution(roomId, threadId)
   })
   const isResolved = resolution?.isResolved ?? false
-  const followKey = ['thread-follow', accountKey, roomId, threadId]
+  const followKey = chatKeys.threadFollow(accountKey, roomId, threadId)
   const { data: follow } = useQuery({
     queryKey: followKey,
     queryFn: () => app.threads.fetchThreadFollow(roomId, threadId)
@@ -89,7 +89,9 @@ export function ThreadPanel({
       void queryClient.invalidateQueries({
         queryKey: chatKeys.threads(accountKey, roomId)
       })
-      void queryClient.invalidateQueries({ queryKey: ['activity', accountKey] })
+      void queryClient.invalidateQueries({
+        queryKey: chatKeys.activity(accountKey)
+      })
     })()
   }
   const toggleResolved = (): void => {
@@ -156,7 +158,7 @@ export function ThreadPanel({
   ]
   // The same query as the conversation: its first message names the thread
   const { data: messages } = useQuery({
-    queryKey: ['thread', accountKey, roomId, threadId],
+    queryKey: chatKeys.thread(accountKey, roomId, threadId),
     queryFn: () => app.threads.fetchThreadMessages(roomId, threadId),
     networkMode: LOCAL_READ
   })

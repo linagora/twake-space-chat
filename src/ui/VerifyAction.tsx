@@ -7,6 +7,7 @@ import { PanelAction } from '@/ds/PanelCard/PanelCard'
 
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
+import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
 
 /**
@@ -24,7 +25,7 @@ export function VerifyAction({
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   const { data: trust } = useQuery({
-    queryKey: ['user-trust', accountKey, userId],
+    queryKey: chatKeys.userTrust(accountKey, userId),
     queryFn: () => app.encryption.verification.fetchTrust(userId)
   })
   // The signature of the person lands after the dialog is done
@@ -32,7 +33,7 @@ export function VerifyAction({
     () =>
       app.encryption.subscribeIdentityChange(userId, () => {
         void queryClient.invalidateQueries({
-          queryKey: ['user-trust', accountKey, userId]
+          queryKey: chatKeys.userTrust(accountKey, userId)
         })
       }),
     [app, accountKey, userId, queryClient]

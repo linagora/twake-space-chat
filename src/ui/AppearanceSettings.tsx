@@ -32,6 +32,7 @@ import {
   type TextSize,
   WALLPAPERS
 } from './displayPreferences'
+import { chatKeys } from './queries'
 import { useSharedLanguage } from './sharedLanguage'
 import { useAutoplay } from './useAutoplay'
 import { useI18n } from './useI18n'
@@ -129,7 +130,7 @@ export function AppearanceSettings(): ReactElement {
     mutationFn: (value: boolean) =>
       app.notifications.saveAutoplay(value, 'pointer'),
     onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ['autoplay', accountKey] })
+      queryClient.invalidateQueries({ queryKey: chatKeys.autoplay(accountKey) })
   })
   const themeMode = useThemeMode()
   const sharedLanguage = useSharedLanguage()

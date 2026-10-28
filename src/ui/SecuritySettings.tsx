@@ -58,10 +58,10 @@ export function SecuritySettings(): ReactElement {
   const [isReset, setIsReset] = useState(false)
 
   const { data: devices = [] } = useQuery({
-    queryKey: ['devices', accountKey],
+    queryKey: chatKeys.devices(accountKey),
     queryFn: () => app.encryption.fetchDevices()
   })
-  const receiptsKey = ['privateReceipts', accountKey]
+  const receiptsKey = chatKeys.privateReceipts(accountKey)
   const { data: isPrivate = false } = useQuery({
     queryKey: receiptsKey,
     queryFn: () => app.notifications.fetchPrivateReceipts()
@@ -424,7 +424,7 @@ function RecoveryKeyRow({
   const { isCopied, copy: copyText } = useCopy()
   // eslint-disable-next-line @tanstack/query/exhaustive-deps -- fetchRecoveryKey comes from app, which accountKey already names
   const { data: hasKey = false } = useQuery({
-    queryKey: ['recovery-key-kept', accountKey],
+    queryKey: chatKeys.recoveryKeyKept(accountKey),
     queryFn: async () =>
       fetchRecoveryKey ? (await fetchRecoveryKey()) !== null : false,
     enabled: fetchRecoveryKey !== null
@@ -600,7 +600,7 @@ function OwnDeviceKey(): ReactElement | null {
   // Refused clipboard: the key is on the screen to copy by hand
   const { isCopied, copy } = useCopy()
   const { data: key = null } = useQuery({
-    queryKey: ['own-device-key', accountKey],
+    queryKey: chatKeys.ownDeviceKey(accountKey),
     queryFn: () => app.encryption.fetchOwnDeviceKey(),
     staleTime: Infinity
   })
