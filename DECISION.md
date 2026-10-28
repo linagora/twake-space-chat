@@ -7287,7 +7287,28 @@ types, unit tests, build and size budgets run with the image: every night on
 Run them locally before a merge (`npm run format:check && npm run typecheck
 && npm test`).
 
-## Dxxx. A poll is edited by its author until someone votes; a right click on an image of an album opens its menu (asked by Clément, 2026-10-28; updates D54, D89)
+## D413. Poll answers fill with their votes; small fixes of the settings (asked by Clément, 2026-10-28; updates D54)
+
+- A poll answer is its own bar: its share of the votes fills it from the
+  start, in the primary colour for the answer of the user and a light tint
+  of it for the others, whatever their counts; the count stays on the right.
+  No bar under the answers any more. Results hidden, the answer of the user
+  is filled whole. Ended, the text stays readable.
+- An icon is never clipped by its box (the Copy icon touches its edges and
+  lost them at a fractional position).
+- The accounts of the settings line up with « Add an account » (a list of
+  `ds/Stack` has no indent of the browser); « Sign out of this account » and
+  « Sign out of all accounts » are red.
+- « New folder » in the folder settings draws its icon as the folders above
+  it: same size and colour, no tinted circle.
+- A poll is never forwarded: no « Forward » on it, and the forward of the
+  selection is disabled while a poll is ticked (a copy would start its own
+  votes).
+- Each deploy of Chat on the dev cluster gets its tag by the changes since
+  the last one: a breaking change bumps the major, a `feat` the minor,
+  anything else the patch (`tag-chat-deploy.sh` of the skill harbor-publish).
+
+## D414. A poll is edited by its author until someone votes; a right click on an image of an album opens its menu (asked by Clément, 2026-10-28; updates D54, D89)
 
 D54 left editing a poll out. « Edit » in the menu of an own poll opens the
 dialog of a new poll, filled with it, and sends an MSC3381 edit: a poll

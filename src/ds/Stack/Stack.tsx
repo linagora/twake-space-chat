@@ -97,6 +97,12 @@ export function Stack({
         display: 'flex',
         flexDirection: direction,
         gap,
+        // A list lines up with the rest: no bullets nor indent of the browser
+        ...((component === 'ul' || component === 'ol') && {
+          listStyle: 'none',
+          m: 0,
+          p: 0
+        }),
         p: padding,
         px: paddingX,
         py: paddingY,

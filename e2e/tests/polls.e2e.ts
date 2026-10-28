@@ -1,5 +1,5 @@
 // Polls (DECISION.md D54, MSC3381): created in the composer, edited until a
-// vote (Dxxx), voted, ended;
+// vote (D414), voted, ended, never forwarded (D413);
 // in a room and in a space, which is also a channel.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
@@ -105,7 +105,7 @@ test('alice creates a poll of several answers and picks two', async fixtures => 
   await expect(answers.nth(2)).toHaveAttribute('aria-pressed', 'true')
 })
 
-test('alice edits her poll until someone votes (Dxxx)', async fixtures => {
+test('alice edits her poll until someone votes, never forwards it (D414)', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   const name = `Poll edit ${stamp}`
@@ -134,6 +134,7 @@ test('alice edits her poll until someone votes (Dxxx)', async fixtures => {
   await mine.getByTestId('message-hover').hover()
   await mine.getByTestId('message-more').click()
   await expect(screen.getByTestId('message-edit')).toHaveCount(0)
+  await expect(screen.getByTestId('message-forward')).toHaveCount(0)
 })
 
 test('a channel of a space takes a poll too', async fixtures => {

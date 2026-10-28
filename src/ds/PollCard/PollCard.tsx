@@ -1,6 +1,6 @@
 // Local design system: a poll inside a message (D54): its question, one
-// button per answer (pressed: the answer of the user), the share of the
-// votes under each when the results show. Candidate for twake-ui.
+// button per answer (pressed: the answer of the user), filled by its share
+// of the votes when the results show. Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
 import { Box, Button, Typography, useTheme } from '@linagora/twake-mui'
@@ -12,7 +12,7 @@ export interface PollCardAnswer {
   text: string
   /** « 3 votes »; null while the results are hidden. */
   votesLabel: string | null
-  /** From 0 to 1: the bar under the answer. */
+  /** From 0 to 1: how much of the answer is filled. */
   share: number
   isOwn: boolean
 }
@@ -67,77 +67,77 @@ export function PollCard({
         sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}
       >
         {answers.map(answer => (
-          <Box key={answer.id}>
-            <Button
-              fullWidth
-              variant={answer.isOwn ? 'contained' : 'outlined'}
-              // The text colour of the page: the primary one fails AA over
-              // the hover background
-              color={answer.isOwn ? 'primary' : 'inherit'}
-              aria-pressed={answer.isOwn}
-              disabled={isVotingClosed}
-              data-testid="poll-answer"
-              onClick={() => {
-                onVote(answer.id)
-              }}
+          <Button
+            key={answer.id}
+            fullWidth
+            variant="outlined"
+            color={answer.isOwn ? 'primary' : 'inherit'}
+            aria-pressed={answer.isOwn}
+            disabled={isVotingClosed}
+            data-testid="poll-answer"
+            onClick={() => {
+              onVote(answer.id)
+            }}
+            sx={{
+              position: 'relative',
+              overflow: 'hidden',
+              justifyContent: 'space-between',
+              gap: 1,
+              textTransform: 'none',
+              textAlign: 'start',
+              // The text colour of the page, over the fill as beside it, and
+              // once the poll ended: its results stay readable
+              color: 'text.primary',
+              '&.Mui-disabled': { color: 'text.primary' }
+            }}
+          >
+            <Box
+              component="span"
+              aria-hidden
               sx={{
-                justifyContent: 'space-between',
-                gap: 1,
-                textTransform: 'none',
-                textAlign: 'start'
+                position: 'absolute',
+                inset: 0,
+                // The share of the votes fills the answer: the colour for the
+                // answer of the user, lighter for the others (D413); results
+                // hidden, the answer of the user is filled whole. Grows from
+                // its start to the new share after a vote (D34)
+                transform: `scaleX(${String(
+                  answer.votesLabel ? answer.share : answer.isOwn ? 1 : 0
+                )})`,
+                transformOrigin: 'left',
+                transition: `transform 250ms ${EASE_OUT}`,
+                backgroundColor: answer.isOwn
+                  ? palette.primary.main
+                  : `color-mix(in srgb, ${palette.primary.main} 20%, transparent)`
+              }}
+            />
+            <Box
+              component="span"
+              // A long answer of another client stays three lines, its
+              // whole text on hover (D344); the name of the button keeps it
+              title={answer.text.length > 100 ? answer.text : undefined}
+              sx={{
+                position: 'relative',
+                minWidth: 0,
+                overflowWrap: 'anywhere',
+                display: '-webkit-box',
+                WebkitLineClamp: 3,
+                WebkitBoxOrient: 'vertical',
+                overflow: 'hidden'
               }}
             >
-              <Box
-                component="span"
-                // A long answer of another client stays three lines, its
-                // whole text on hover (D344); the name of the button keeps it
-                title={answer.text.length > 100 ? answer.text : undefined}
-                sx={{
-                  minWidth: 0,
-                  overflowWrap: 'anywhere',
-                  display: '-webkit-box',
-                  WebkitLineClamp: 3,
-                  WebkitBoxOrient: 'vertical',
-                  overflow: 'hidden'
-                }}
-              >
-                {answer.text}
-              </Box>
-              {answer.votesLabel ? (
-                <Box
-                  component="span"
-                  data-testid="poll-votes"
-                  sx={{ flexShrink: 0 }}
-                >
-                  {answer.votesLabel}
-                </Box>
-              ) : null}
-            </Button>
+              {answer.text}
+            </Box>
             {answer.votesLabel ? (
               <Box
-                aria-hidden
-                sx={{
-                  mt: 0.5,
-                  height: 4,
-                  borderRadius: 2,
-                  backgroundColor: palette.action.hover
-                }}
+                component="span"
+                data-testid="poll-votes"
+                sx={{ position: 'relative', flexShrink: 0 }}
               >
-                <Box
-                  sx={{
-                    height: '100%',
-                    borderRadius: 2,
-                    // Grows from its start to the new share after a vote
-                    // (D34); a poll drawn with the room does not move
-                    transform: `scaleX(${String(answer.share)})`,
-                    transformOrigin: 'left',
-                    transition: `transform 250ms ${EASE_OUT}`,
-                    backgroundColor: palette.primary.main
-                  }}
-                />
+                {answer.votesLabel}
               </Box>
             ) : null}
-          </Box>
+          </Button>
         ))}
       </Box>
       <Typography
