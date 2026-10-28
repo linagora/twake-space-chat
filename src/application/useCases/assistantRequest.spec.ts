@@ -68,7 +68,8 @@ describe('removing the assistant (D132)', () => {
     expect(roomManagement.assistantAnswers).toEqual([
       { roomId: ROOM, assistantId: BOT, accepted: false }
     ])
-    expect(roomManagement.removed).toHaveLength(2)
+    // The first removal took the assistant out: the second finds no one
+    expect(roomManagement.removed).toHaveLength(1)
   })
 
   it('cancels a pending request without taking out a member that is not there', async () => {

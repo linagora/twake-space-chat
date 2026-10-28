@@ -6,6 +6,8 @@ import { type AttachmentUpload } from '@/domain/attachment'
 import { type Result } from '@/domain/result'
 import { type ArchivedRoom } from '@/domain/roomArchive'
 import {
+  ADMIN_LEVEL,
+  computeRole,
   NO_ACTION_LEVELS,
   NO_PERMISSIONS,
   type ActionLevels,
@@ -44,6 +46,50 @@ export class InMemoryRoomManagement implements RoomManagement {
   followRequests = new Map<string, FollowRequest[]>()
   readonly pageStyles = new Map<string, PageStyle>()
   #error: RoomManagementError | null = null
+  /** The accounts nobody holds: a direct room or an invitation is refused. */
+  readonly unknownUsers = new Set<string>()
+
+  constructor(private readonly userId = '@me:test') {}
+
+  #member(
+    userId: string,
+    powerLevel: number,
+    isInvited = false
+  ): RoomMemberDetail {
+    return {
+      userId,
+      name: userId,
+      avatarUrl: null,
+      powerLevel,
+      role: computeRole(powerLevel),
+      isInvited,
+      isBot: false,
+      isReadOnly: false,
+      isCreator: false
+    }
+  }
+
+  #setMembers(roomId: string, list: RoomMemberDetail[]): void {
+    this.members.set(
+      roomId,
+      [...list].sort((a, b) => b.powerLevel - a.powerLevel)
+    )
+  }
+
+  /** A member of the room, invited or not, keeping the order by level. */
+  #upsert(roomId: string, member: RoomMemberDetail): void {
+    this.#setMembers(roomId, [
+      ...(this.members.get(roomId) ?? []).filter(
+        other => other.userId !== member.userId
+      ),
+      member
+    ])
+  }
+
+  /** The invited user accepts: the other party of a test, never the user. */
+  memberJoins(roomId: string, userId: string): void {
+    this.#upsert(roomId, this.#member(userId, 0))
+  }
 
   /** Makes every following write fail with this error. */
   failWith(error: RoomManagementError): void {
@@ -59,10 +105,26 @@ export class InMemoryRoomManagement implements RoomManagement {
   saveRoom(room: NewRoom): Promise<CreateRoomResult<RoomManagementError>> {
     if (this.#error) return Promise.resolve({ ok: false, error: this.#error })
     this.created.push(room)
-    return Promise.resolve({
-      ok: true,
-      roomId: `!new${String(this.created.length)}`
-    })
+    const roomId = `!new${String(this.created.length)}`
+    this.#setMembers(roomId, [this.#member(this.userId, ADMIN_LEVEL)])
+    if (room.parentSpaceId) {
+      this.spaceChildren.set(room.parentSpaceId, [
+        ...(this.spaceChildren.get(room.parentSpaceId) ?? []),
+        {
+          roomId,
+          name: room.name,
+          topic: room.topic || null,
+          avatarUrl: null,
+          memberCount: 1,
+          isSpace: room.kind === 'space',
+          isJoined: true,
+          isJoinable: true
+        }
+      ])
+    }
+    if (room.isEncrypted) this.encryptedRooms.push(roomId)
+    this.#names.set(roomId, { name: room.name, isDirect: false })
+    return Promise.resolve({ ok: true, roomId })
   }
 
   fetchDirectRoomId(userId: string): Promise<string | null> {
@@ -72,12 +134,17 @@ export class InMemoryRoomManagement implements RoomManagement {
   }
 
   readonly encryptedDirects: string[] = []
+  readonly #names = new Map<string, { name: string; isDirect: boolean }>()
 
   saveDirectRoom(
     userId: string,
     options: { isEncrypted?: boolean } = {}
   ): Promise<CreateRoomResult<RoomManagementError>> {
     if (this.#error) return Promise.resolve({ ok: false, error: this.#error })
+    if (this.unknownUsers.has(userId))
+      return Promise.resolve({ ok: false, error: 'unknown_user' })
+    if (this.directWith.includes(userId))
+      return Promise.resolve({ ok: true, roomId: `!dm-${userId}` })
     this.directWith.push(userId)
     if (options.isEncrypted === true) this.encryptedDirects.push(userId)
     return Promise.resolve({ ok: true, roomId: `!dm-${userId}` })
@@ -104,11 +171,22 @@ export class InMemoryRoomManagement implements RoomManagement {
   }
 
   saveJoin(roomIdOrAlias: string): Promise<Result<RoomManagementError>> {
-    return this.#write(() => this.joined.push(roomIdOrAlias))
+    return this.#write(() => {
+      this.joined.push(roomIdOrAlias)
+      this.archive = this.archive.filter(row => row.roomId !== roomIdOrAlias)
+    })
   }
 
   saveLeave(roomId: string): Promise<Result<RoomManagementError>> {
-    return this.#write(() => this.left.push(roomId))
+    return this.#write(() => {
+      this.left.push(roomId)
+      const room = this.#names.get(roomId)
+      if (room)
+        this.archive = [
+          { roomId, ...room, leftAt: this.left.length },
+          ...this.archive.filter(row => row.roomId !== roomId)
+        ]
+    })
   }
 
   fetchArchive(): Promise<readonly ArchivedRoom[]> {
@@ -116,21 +194,44 @@ export class InMemoryRoomManagement implements RoomManagement {
   }
 
   saveForget(roomId: string): Promise<Result<RoomManagementError>> {
-    return this.#write(() => this.forgotten.push(roomId))
+    return this.#write(() => {
+      this.forgotten.push(roomId)
+      this.archive = this.archive.filter(row => row.roomId !== roomId)
+    })
   }
 
   saveMemberInvite(
     roomId: string,
     userId: string
   ): Promise<Result<RoomManagementError>> {
-    return this.#write(() => this.invited.push({ roomId, userId }))
+    if (this.unknownUsers.has(userId))
+      return Promise.resolve({ ok: false, error: 'unknown_user' })
+    const known = (this.members.get(roomId) ?? []).find(
+      member => member.userId === userId
+    )
+    const isBanned = (this.bannedMembers.get(roomId) ?? []).some(
+      member => member.userId === userId
+    )
+    if (isBanned) return Promise.resolve({ ok: false, error: 'banned' })
+    if (known && !known.isInvited)
+      return Promise.resolve({ ok: false, error: 'already_member' })
+    return this.#write(() => {
+      this.invited.push({ roomId, userId })
+      this.#upsert(roomId, this.#member(userId, 0, true))
+    })
   }
 
   saveMemberRemoval(
     roomId: string,
     userId: string
   ): Promise<Result<RoomManagementError>> {
-    return this.#write(() => this.removed.push({ roomId, userId }))
+    return this.#write(() => {
+      this.removed.push({ roomId, userId })
+      this.#setMembers(
+        roomId,
+        (this.members.get(roomId) ?? []).filter(m => m.userId !== userId)
+      )
+    })
   }
 
   readonly gifs: { roomId: string; enabled: boolean }[] = []
@@ -158,7 +259,10 @@ export class InMemoryRoomManagement implements RoomManagement {
   }
 
   saveRoomEncryption(roomId: string): Promise<Result<RoomManagementError>> {
-    return this.#write(() => this.encryptedRooms.push(roomId))
+    return this.#write(() => {
+      if (!this.encryptedRooms.includes(roomId))
+        this.encryptedRooms.push(roomId)
+    })
   }
 
   readonly publicPageSwitches: { roomId: string; enabled: boolean }[] = []
@@ -187,14 +291,33 @@ export class InMemoryRoomManagement implements RoomManagement {
     roomId: string,
     userId: string
   ): Promise<Result<RoomManagementError>> {
-    return this.#write(() => this.banned.push({ roomId, userId }))
+    return this.#write(() => {
+      this.banned.push({ roomId, userId })
+      const member = (this.members.get(roomId) ?? []).find(
+        other => other.userId === userId
+      )
+      this.#setMembers(
+        roomId,
+        (this.members.get(roomId) ?? []).filter(m => m.userId !== userId)
+      )
+      this.bannedMembers.set(roomId, [
+        ...(this.bannedMembers.get(roomId) ?? []),
+        { ...(member ?? this.#member(userId, 0)), isInvited: false }
+      ])
+    })
   }
 
   saveMemberUnban(
     roomId: string,
     userId: string
   ): Promise<Result<RoomManagementError>> {
-    return this.#write(() => this.unbanned.push({ roomId, userId }))
+    return this.#write(() => {
+      this.unbanned.push({ roomId, userId })
+      this.bannedMembers.set(
+        roomId,
+        (this.bannedMembers.get(roomId) ?? []).filter(m => m.userId !== userId)
+      )
+    })
   }
 
   fetchBannedMembers(roomId: string): Promise<readonly RoomMemberDetail[]> {
@@ -208,7 +331,18 @@ export class InMemoryRoomManagement implements RoomManagement {
     userId: string,
     powerLevel: number
   ): Promise<Result<RoomManagementError>> {
-    return this.#write(() => this.levels.push({ roomId, userId, powerLevel }))
+    return this.#write(() => {
+      this.levels.push({ roomId, userId, powerLevel })
+      const member = (this.members.get(roomId) ?? []).find(
+        other => other.userId === userId
+      )
+      if (member)
+        this.#upsert(roomId, {
+          ...member,
+          powerLevel,
+          role: computeRole(powerLevel)
+        })
+    })
   }
 
   readonly transfers: { roomId: string; userId: string }[] = []

@@ -7719,7 +7719,40 @@ The Forward item of the message menu draws two arrows to the right, the
 of twake-icons, which has no forward icon. It lives in `src/ds/icons.tsx`
 until twake-icons has it. Asked in the feedback room.
 
-## D446. One registry of the Matrix extensions and of the browser keys (decided by Clément, 2026-10-28)
+## D445. The shared worker reports its failures, and no catch drops its cause (decided by Clément, 2026-10-28)
+
+- Issue #738. The worker catches `error` and `unhandledrejection` and the
+  errors of the SDK logger (first text argument only, cut to 200 characters),
+  and sends them to the tab as plain errors (name, message) through
+  `SharedSessionTab.report`. The tab hands them to Sentry
+  (`reportDiagnostic`): consent and scrubbing apply, one Sentry instance.
+  While no tab is attached the worker keeps the newest 100.
+- ESLint forbids a `catch {}` without the error and a `.catch(() => ...)` that
+  ignores it in `src/adapters` and `src/app`. The sites older than the rule
+  are in `eslint-suppressions.json`, which can only shrink. A truly expected
+  site carries `expected: <why>` and an `eslint-disable-next-line`.
+- Left for follow-ups: the `failed()` helper and the replacement of the
+  suppressed sites, one adapter per PR; the health signal and Settings >
+  About.
+
+## D446. One contract suite per port, run on its fake and its adapter (decided by Clément, 2026-10-28)
+
+- **Why.** The unit tests run on hand-written fakes that nothing compared to
+  the Matrix adapters (issue #740). A fake drifts one feature at a time.
+- **How.** `src/application/ports/contracts/<Port>.contract.ts` exports
+  `describe<Port>Contract(make)`. It runs in `npm test` on the fake
+  (`src/test/fakes/<Fake>.contract.spec.ts`) and in `npm run test:integration`
+  on the adapter (`src/adapters/matrix/integration/*.contract.integration.spec.ts`).
+  The subject gives a second user (`otherJoins`) and `settle`, which polls the
+  sync in the real case and answers at once in the fake.
+- **Scope.** `RoomManagement` only for now, with the behaviours that broke
+  before (one direct room, unknown user, banned / already a member, archive,
+  roles), not every method. The other ports follow one at a time.
+- **Rule.** A bug from a gap between a fake and its adapter adds a case to the
+  contract; a case the fake fails is fixed in the fake, the adapter being the
+  truth. `InMemoryRoomManagement` now keeps members, bans and the archive.
+
+## D447. One registry of the Matrix extensions and of the browser keys (decided by Clément, 2026-10-28)
 
 First slice of issue #743; behaviour unchanged.
 
