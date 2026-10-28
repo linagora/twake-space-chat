@@ -6,7 +6,9 @@ One number per release, `MAJOR.MINOR.PATCH` (semantic versioning), kept in
 
 ## Making a release
 
-1. On `main`, green CI (lint, types, unit tests, build, size budgets).
+1. On `main`, green CI (lint, types, unit tests, build, size budgets): a
+   pull request runs the lint alone, so run `gh workflow run ci.yml --ref
+   main` first if the night has not.
 2. Bump the version: `npm version minor` (or `patch`, `major`). It commits
    `package.json` and tags `vX.Y.Z`.
 3. Push the tag: `git push origin main vX.Y.Z`. CI pushes the image

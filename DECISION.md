@@ -7247,3 +7247,11 @@ built on each merge to `main`: the `image` job of `ci.yml` runs every night
 (04:00 UTC) and by hand, and still for a `v*` tag. Lint, types, unit tests,
 build and budgets still run on every pull request. A fix needed on the dev
 cluster before the night: run `ci.yml` by hand on `main`, then roll out.
+
+## D412. A pull request runs the lint alone (asked by Clément, 2026-10-28; updates D411)
+
+The CI of a pull request runs `npm run lint` and nothing else. Formatting,
+types, unit tests, build and size budgets run with the image: every night on
+`main`, by hand (`gh workflow run ci.yml --ref <branch>`) and for a `v*` tag.
+Run them locally before a merge (`npm run format:check && npm run typecheck
+&& npm test`).
