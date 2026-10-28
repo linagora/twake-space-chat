@@ -413,7 +413,10 @@ async function startAccountNow(
   others: readonly AccountOf[]
 ): Promise<ReadyAccount | 'other-tab'> {
   const steal = sessionStorage.getItem(TAKE_OVER_KEY) !== null
-  const services = await discoverTwakeServices(credentials.homeserverUrl)
+  const services = await discoverTwakeServices(
+    credentials.homeserverUrl,
+    credentials.userId
+  )
   const shared = connectSharedSession()
   let matrix: MatrixServices
   let started = credentials

@@ -29,7 +29,7 @@ import {
   readAttachment,
   sendAttachment
 } from './matrixAttachments'
-import { buildTextContent } from './mentionContent'
+import { buildTextContent, mentionRepliedAuthor } from './mentionContent'
 import { toForwardedContent } from './readMessages'
 
 // How long a message sent just after a reload waits for its room to sync
@@ -165,7 +165,11 @@ export class MatrixMessageSender implements MessageSender {
       this.#client.sendMessage(
         roomId,
         {
-          ...buildTextContent(text, mentions, isEmote),
+          ...mentionRepliedAuthor(
+            buildTextContent(text, mentions, isEmote),
+            replyToId && this.#authorOf(roomId, replyToId),
+            this.#client.getUserId()
+          ),
           ...(command ? buildCommandContent(text, command) : {}),
           // No fallback quote in the body: removed from the spec in v1.13
           ...(replyToId
@@ -208,6 +212,10 @@ export class MatrixMessageSender implements MessageSender {
         }
       })
     })
+  }
+
+  #authorOf(roomId: string, eventId: string): string | undefined {
+    return this.#client.getRoom(roomId)?.findEventById(eventId)?.getSender()
   }
 
   /** A message of this session that the server refused or never got. */
@@ -268,13 +276,22 @@ export class MatrixMessageSender implements MessageSender {
         } as never)
       )
     }
-    // The correction is formatted as a new message is (Markdown)
-    const { 'm.mentions': _mentions, ...corrected } = buildTextContent(text, [])
+    // The correction is formatted as a new message is (Markdown), and stays
+    // an action of the sender (`/me`) when it was one
+    const corrected = buildTextContent(
+      text,
+      [],
+      original?.getContent().msgtype === MsgType.Emote
+    )
     return this.#send(roomId, async () =>
       this.#client.sendMessage(roomId, {
-        msgtype: MsgType.Text,
+        msgtype: corrected.msgtype as MsgType.Text,
         // What clients without edits show
         body: `* ${text}`,
+        // Mentions of an edit (spec v1.7): those of the new text, and at the
+        // top only the people it newly names, none here; without them,
+        // servers would guess mentions from the body again
+        'm.mentions': {},
         'm.new_content': corrected as { msgtype: MsgType.Text; body: string },
         'm.relates_to': {
           rel_type: RelationType.Replace,

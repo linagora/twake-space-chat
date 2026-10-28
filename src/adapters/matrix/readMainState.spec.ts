@@ -238,6 +238,69 @@ describe('readMainState', () => {
     })
   })
 
+  it('reads mentions from the push rules once the sync brought them', async () => {
+    const highlight = [
+      'notify',
+      { set_tweak: 'highlight' as const, value: true }
+    ]
+    const room = await makeRoom([
+      makeMessage('$1', ALICE, { 'm.mentions': { user_ids: [ME] } }),
+      // Alice may not notify the whole room (power levels by default)
+      makeMessage('$2', ALICE, { 'm.mentions': { room: true } }),
+      // A client or a bridge without m.mentions, naming the user
+      makeMessage('$3', ALICE, { body: 'ping me please' }),
+      makeMessage('$4', ALICE, { body: 'me again' })
+    ])
+    room.client.setPushRules({
+      global: {
+        override: [
+          {
+            rule_id: '.m.rule.is_user_mention',
+            default: true,
+            enabled: true,
+            conditions: [
+              {
+                kind: 'event_property_contains',
+                key: 'content.m\\.mentions.user_ids',
+                value: ME
+              }
+            ],
+            actions: highlight
+          },
+          {
+            rule_id: '.m.rule.is_room_mention',
+            default: true,
+            enabled: true,
+            conditions: [
+              {
+                kind: 'event_property_is',
+                key: 'content.m\\.mentions.room',
+                value: true
+              },
+              { kind: 'sender_notification_permission', key: 'room' }
+            ],
+            actions: highlight
+          }
+        ],
+        content: [
+          {
+            rule_id: '.m.rule.contains_user_name',
+            default: true,
+            enabled: true,
+            pattern: 'me',
+            actions: highlight
+          }
+        ]
+      }
+    } as never)
+
+    // $1, $3 and $4, never the @room of Alice
+    expect(readMainState(room, ME)).toMatchObject({
+      unreadCount: 4,
+      mentionCount: 3
+    })
+  })
+
   it('counts what this device just read, even when the SDK kept an older receipt', async () => {
     const room = await makeRoom([
       makeMessage('$1', ALICE),
