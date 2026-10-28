@@ -312,7 +312,7 @@ export function MessageBubble({
         // Containment clips what overflows: the message is fully visible
         // while it has the pointer or the focus. The shadow of the bubble
         // and the place of the hover pass its bottom edge: clipped further
-        // out, they look the same with or without the pointer (Dxxx)
+        // out, they look the same with or without the pointer (D410)
         overflowClipMargin: '8px',
         // A menu of the toolbar takes the focus out of the message: the
         // toolbar stays while it is open (its button is expanded)

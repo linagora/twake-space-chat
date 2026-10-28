@@ -7227,7 +7227,7 @@ there it folds and closes as before. One thread is expanded at a time.
 An expanded thread shows only in its own room: when the user opens another
 room, opens Create, or leaves the rooms (Settings, Activity…), it goes back to its window.
 
-## Dxxx. A bubble draws the same with or without the pointer (asked by Clément, 2026-10-28; updates D244)
+## D410. A bubble draws the same with or without the pointer (asked by Clément, 2026-10-28; updates D244)
 
 The shadow of a bubble passes 2 px under the edge of its message. The
 messages are drawn with `content-visibility: auto`, which clips what passes
