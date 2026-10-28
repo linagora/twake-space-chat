@@ -7584,3 +7584,10 @@ member offers it once a word of it is typed. A word of it, « all » or
 - In the Compact density a room row keeps the vertical padding of the
   comfortable one (4 px above and below, was 2 px); its avatar and height
   stay compact.
+
+## D433. A soft tint, not a blue frame, on the message reached by Tab (asked by Clément, 2026-10-28)
+
+- A message row focused by the keyboard no longer draws a 2 px blue outline
+  over the whole width: its background takes a light tint of the text colour
+  (6 %), and its toolbar shows as on hover. The focus stays visible (WCAG
+  2.4.7); a ticked message keeps its selection tint.
