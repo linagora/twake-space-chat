@@ -277,7 +277,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | Event | When | Properties |
 |---|---|---|
 | `status_set` | The user sets or clears their status (D54); never its text | `isCleared`: boolean, `input`, `preset` (`available`, `away`, `dnd`, `offline`) when picked |
-| `status_preset_set` | The user picks a preset alone, with the « Do not disturb » switch (D433) | `preset`, `input` |
+| `status_preset_set` | The user picks a preset alone, with the « Do not disturb » switch (D439) | `preset`, `input` |
 | `status_set_failed` | | `errorCode` |
 | `own_profile_saved` | The user saves their name or picture in the Matrix profile (D239); never their content | `hasName`: boolean, `picture`: `kept`, `changed`, `removed`, `input` |
 | `own_profile_save_failed` | | `errorCode` |

@@ -53,7 +53,7 @@ export type SetPreset = (
   input: InputMethod
 ) => Promise<Result<SaveStatusError>>
 
-/** The user picks a preset alone (the « Do not disturb » switch, Dxxx). */
+/** The user picks a preset alone (the « Do not disturb » switch, D439). */
 export function makeSetPreset(deps: {
   presence: Presence
   analytics: Analytics

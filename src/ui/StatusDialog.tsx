@@ -20,7 +20,7 @@ import { saveStatusPreset, useDisplayPreferences } from './displayPreferences'
 import { useI18n } from './useI18n'
 import { useStatus } from './useStatus'
 
-/** The user picks a preset and writes their status, or clears it (D54, Dxxx). */
+/** The user picks a preset and writes their status, or clears it (D54, D439). */
 export function StatusDialog({
   onClose
 }: {

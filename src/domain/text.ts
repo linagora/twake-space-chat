@@ -28,7 +28,7 @@ export function isNameTooLong(name: string): boolean {
   return name.trim().length > MAX_NAME_LENGTH
 }
 
-/** The four presets of the status picker (Dxxx): who the user says they are. */
+/** The four presets of the status picker (D439): who the user says they are. */
 export const STATUS_PRESETS = ['available', 'away', 'dnd', 'offline'] as const
 export type StatusPreset = (typeof STATUS_PRESETS)[number]
 

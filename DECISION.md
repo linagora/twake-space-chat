@@ -7585,24 +7585,7 @@ member offers it once a word of it is typed. A word of it, « all » or
   comfortable one (4 px above and below, was 2 px); its avatar and height
   stay compact.
 
-## D437. A high-contrast mode, in Personalization or by the system (asked in #724, 2026-10-28)
-
-- Settings › Personalization › Accessibility has a « High contrast » switch.
-  Stored as `highContrast: true | false | null` in the display preferences;
-  `null` (the default) follows the system (`prefers-contrast: more` or
-  `forced-colors: active`), a stored choice wins (`useHighContrast`).
-- The mode is `data-contrast="more"` on the root. Theme-level only: it
-  redefines the `--twake-palette-*` variables (text, secondary text, divider,
-  primary, error; light and dark, >= 7:1 for text, checked in
-  `src/app/theme.spec.ts`), draws the edges of fields, chips, switches and
-  bubbles, marks the current row / tab / section / pressed chip with a 2 px
-  ring, and shows a 3 px focus ring. No twake-mui component is overridden or
-  restyled in `ds/` (D245). The wallpaper is the plain paper in this mode.
-- Forced colours keep the current states with `Highlight` outlines. Below
-  400 px the pane title wraps instead of an ellipsis.
-- Not done: the square-mark logo of the app bar below 400 px (needs an asset).
-
-## D438. A soft tint, not a blue frame, on the message reached by Tab (asked by Clément, 2026-10-28)
+## D433. A soft tint, not a blue frame, on the message reached by Tab (asked by Clément, 2026-10-28)
 
 - A message row focused by the keyboard no longer draws a 2 px blue outline
   over the whole width: its background takes a light tint of the text colour
@@ -7632,6 +7615,23 @@ member offers it once a word of it is typed. A word of it, « all » or
 - An icon button with no size is `medium` (48 px), not the `large` (56 px)
   of twake-mui: its round hover touched the edges of a bar. Set in the
   theme of the app; a button that names its size keeps it.
+
+## D437. A high-contrast mode, in Personalization or by the system (asked in #724, 2026-10-28)
+
+- Settings › Personalization › Accessibility has a « High contrast » switch.
+  Stored as `highContrast: true | false | null` in the display preferences;
+  `null` (the default) follows the system (`prefers-contrast: more` or
+  `forced-colors: active`), a stored choice wins (`useHighContrast`).
+- The mode is `data-contrast="more"` on the root. Theme-level only: it
+  redefines the `--twake-palette-*` variables (text, secondary text, divider,
+  primary, error; light and dark, >= 7:1 for text, checked in
+  `src/app/theme.spec.ts`), draws the edges of fields, chips, switches and
+  bubbles, marks the current row / tab / section / pressed chip with a 2 px
+  ring, and shows a 3 px focus ring. No twake-mui component is overridden or
+  restyled in `ds/` (D245). The wallpaper is the plain paper in this mode.
+- Forced colours keep the current states with `Highlight` outlines. Below
+  400 px the pane title wraps instead of an ellipsis.
+- Not done: the square-mark logo of the app bar below 400 px (needs an asset).
 
 ## D439. Pick a status from four presets (decided by Clément, 2026-10-28)
 
