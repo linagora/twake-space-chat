@@ -34,7 +34,10 @@ export interface SidebarHeaderProps {
    * of a tab follow the header.
    */
   search?: Omit<ComponentProps<typeof SearchField>, 'size'>
-  /** At the right of the search field: one small `IconAction`. */
+  /**
+   * Inside the search field, at its right, opposite the magnifier: one small
+   * `IconAction` with an icon of 16 px, drawn in the colour of the magnifier.
+   */
   searchAction?: ReactNode
 }
 
@@ -93,14 +96,35 @@ export function SidebarHeader({
         {actions}
       </Box>
       {search ? (
-        <Box
-          data-testid="sidebar-search"
-          sx={{ px: 2, py: 0.5, display: 'flex', alignItems: 'center', gap: 1 }}
-        >
-          <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Box data-testid="sidebar-search" sx={{ px: 2, py: 0.5 }}>
+          {/* The action sits inside the field, at its right, not beside it
+              where it framed the list with the buttons of the title (Swann,
+              2026-10-28) */}
+          <Box
+            sx={{
+              position: 'relative',
+              ...(searchAction && { '& .MuiPaper-root': { pr: 5 } })
+            }}
+          >
             <SearchField {...search} size="small" />
+            {searchAction ? (
+              <Box
+                sx={{
+                  position: 'absolute',
+                  right: 4,
+                  top: 0,
+                  bottom: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  // The colour of the magnifier opposite
+                  color: 'text.secondary',
+                  '& .MuiIconButton-root': { color: 'inherit' }
+                }}
+              >
+                {searchAction}
+              </Box>
+            ) : null}
           </Box>
-          {searchAction}
         </Box>
       ) : null}
     </Box>

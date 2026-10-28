@@ -7776,3 +7776,10 @@ First slice of issue #743; behaviour unchanged.
   versioned `folders` / `deleted_chats` / `thread_prefs` contents, a
   `storage.ts` with a lint rule on `localStorage`, and a generated
   `docs/extensions.md`.
+
+## Dxxx. The planet of the public rooms sits inside the search field (asked by Swann, 2026-10-28; updates D206)
+
+The planet that opens the public spaces and channels moves inside the
+search field of the room list, at its right, opposite the magnifier, with
+its size (16 px) and colour (`text.secondary`). Beside the field, it framed
+the list with the buttons of the title.
