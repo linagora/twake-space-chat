@@ -580,6 +580,7 @@
     "title": {
       "incoming": "Xác minh thiết bị mới",
       "waiting": "Đang chờ thiết bị kia",
+      "asking": "Đang chờ các thiết bị khác của bạn",
       "comparing": "So sánh các emoji",
       "done": "Đã xác minh thiết bị",
       "cancelled": "Đã dừng xác minh",
@@ -591,6 +592,7 @@
     "text": {
       "incoming": "Một thiết bị khác của bạn yêu cầu được xác minh. Chỉ làm vậy nếu bạn vừa đăng nhập trên đó.",
       "waiting": "Mở Twake Chat trên thiết bị kia và chấp nhận yêu cầu.",
+      "asking": "Mở Twake Chat trên một thiết bị khác mà bạn đã đăng nhập và chấp nhận yêu cầu. Không có thiết bị nào bên cạnh? Đóng cửa sổ này và dùng khóa khôi phục của bạn.",
       "comparing": "Kiểm tra thiết bị kia hiển thị cùng các emoji, theo cùng thứ tự.",
       "done": "Các thiết bị của bạn tin cậy nhau: lịch sử mã hóa được chia sẻ với thiết bị này.",
       "cancelled": "Chưa có gì được tin cậy. Bạn có thể bắt đầu lại từ thanh cảnh báo bảo mật.",
@@ -1121,6 +1123,7 @@
     "unknown": "Đã xảy ra lỗi.",
     "unknown_user": "Không có tài khoản nào với Matrix ID này.",
     "request_failed": "Máy chủ không chấp nhận yêu cầu.",
+    "no_other_device": "Không thiết bị nào khác của bạn có thể xác minh thiết bị này: hãy dùng khóa khôi phục.",
     "too_large": "Nội dung quá lớn đối với máy chủ.",
     "empty_file": "Tệp trống.",
     "empty_message": "Tin nhắn trống.",

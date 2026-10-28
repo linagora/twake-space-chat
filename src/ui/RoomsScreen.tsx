@@ -288,13 +288,7 @@ function RoomScreen({
               setInfoPanel('closed')
             }
       }
-      banner={
-        <>
-          <SecurityBanner />
-          {/* Mounted even on a verified device: others may ask it to verify them */}
-          <DeviceVerificationDialog />
-        </>
-      }
+      banner={<SecurityBanner />}
       start={
         isEmbedded ? undefined : tab === 'contacts' ? (
           <ContactsList />
@@ -551,13 +545,7 @@ function NoRoomScreen(): ReactElement {
     <FramedShell
       labels={labels}
       narrowPane="start"
-      banner={
-        <>
-          <SecurityBanner />
-          {/* Mounted even on a verified device: others may ask it to verify them */}
-          <DeviceVerificationDialog />
-        </>
-      }
+      banner={<SecurityBanner />}
       start={<RoomList />}
       main={
         <CenteredState
@@ -679,6 +667,9 @@ export function RoomsScreen(): ReactElement {
       <PageViews />
       <DeletedChatNotice />
       <AnalyticsConsentBar />
+      {/* On every page, even on a verified device: others may ask it to
+          verify them, and the banner of any page may start one */}
+      <DeviceVerificationDialog />
       {embedEntry !== null && !isPathEmbedded ? (
         <StayInFrame back={lastEmbedPath.current} />
       ) : (
