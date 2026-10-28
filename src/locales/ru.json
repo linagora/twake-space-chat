@@ -1139,7 +1139,7 @@
   "profileSettings": {
     "title": "Профиль",
     "copyId": "Скопировать Matrix ID",
-    "edit": "Настройки Twake",
+    "editInTwake": "Изменить в настройках Twake",
     "delete": "Удалить учётную запись",
     "removePicture": "Удалить фото",
     "readOnly": "Ваше имя и фото берутся из учётной записи Twake.",

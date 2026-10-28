@@ -20,6 +20,9 @@ export type IconActionProps = Omit<IconButtonProps, 'title'> & {
   tooltip?: string
   /** A link drawn as an icon (the button renders an `a`). */
   href?: string
+  /** Where the link opens (`_blank` for another app). */
+  target?: string
+  rel?: string
   /** A red count on the corner (the mentions of the bell); none at 0. */
   badge?: { count: number; label: string }
 }

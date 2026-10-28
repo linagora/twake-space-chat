@@ -6,7 +6,7 @@ import {
   EVERYONE_MENTION,
   matchMembers,
   mentionText,
-  offersEveryone
+  withEveryone
 } from '@/domain/mention'
 import { type ComposerSuggestion } from '@/ds/Composer/Composer'
 
@@ -17,7 +17,8 @@ import { useI18n } from './useI18n'
 
 /**
  * The people the composer offers after « @ », in the room or its threads,
- * and « @room » to whoever the room lets notify everyone.
+ * and « @room » to whoever the room lets notify everyone: first once a word
+ * of it is typed, last after a bare « @ ».
  */
 export function useMemberSuggestions(
   roomId: string
@@ -28,19 +29,16 @@ export function useMemberSuggestions(
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, roomId)
   )
-  // Someone invited is not in the room yet
-  return query => [
-    ...(permissions?.canMentionEveryone === true && offersEveryone(query)
-      ? [
-          {
-            id: EVERYONE_MENTION.userId,
-            label: EVERYONE_MENTION.name,
-            detail: t('chat.mentionEveryone'),
-            avatar: <Icon icon={Peoples} />
-          }
-        ]
-      : []),
-    ...matchMembers(
+  const everyone: ComposerSuggestion = {
+    id: EVERYONE_MENTION.userId,
+    label: EVERYONE_MENTION.name,
+    detail: t('chat.mentionEveryone'),
+    avatar: <Icon icon={Peoples} />
+  }
+  const canMentionEveryone = permissions?.canMentionEveryone === true
+  return query => {
+    // Someone invited is not in the room yet
+    const people: ComposerSuggestion[] = matchMembers(
       members.filter(member => !member.isInvited),
       query,
       userId
@@ -54,5 +52,6 @@ export function useMemberSuggestions(
         <PersonAvatar name={member.name} mxcUrl={member.avatarUrl} size={28} />
       )
     }))
-  ]
+    return withEveryone(people, everyone, query, canMentionEveryone)
+  }
 }

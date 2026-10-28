@@ -2,9 +2,7 @@
 // (a list or a panel that loads). Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
-import { CircularProgress } from '@linagora/twake-mui'
-
-import { Stack } from '../Stack/Stack'
+import { Box, CircularProgress } from '@linagora/twake-mui'
 
 export function Loading({
   label,
@@ -16,8 +14,18 @@ export function Loading({
   padding?: number
 }): ReactElement {
   return (
-    <Stack align="center" padding={padding}>
+    <Box
+      // The indicator turns as a square box: its corners would pass the
+      // edge and flick a scrollbar on and off in a dialog (#806). The
+      // circle stays inside the box, so clipping them hides nothing
+      sx={{
+        display: 'flex',
+        justifyContent: 'center',
+        p: padding,
+        overflow: 'hidden'
+      }}
+    >
       <CircularProgress aria-label={label} />
-    </Stack>
+    </Box>
   )
 }
