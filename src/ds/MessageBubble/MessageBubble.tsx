@@ -279,10 +279,12 @@ export function MessageBubble({
           })
         }),
         position: 'relative',
+        // A soft tint, not a blue frame, marks the message reached by Tab
         '&:focus-visible': {
-          outline: 2,
-          outlineColor: 'primary.main',
-          outlineOffset: -2
+          outline: 'none',
+          ...(!selection?.isChecked && {
+            backgroundColor: theme.alpha(palette.text.primary, 0.06)
+          })
         },
         ...(isHighlighted && {
           backgroundColor: theme.alpha(palette.warning.main, 0.12),

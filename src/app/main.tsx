@@ -13,7 +13,7 @@ import {
 
 import { DensityProvider } from '@/ds/Density/Density'
 import { App } from '@/ui/App'
-import { useDisplayPreferences } from '@/ui/displayPreferences'
+import { useDisplayPreferences, useHighContrast } from '@/ui/displayPreferences'
 import { followSystemByDefault } from '@/ui/useThemeMode'
 
 import { loadConfig } from './config'
@@ -53,6 +53,7 @@ function Root(): ReactElement {
   // The language chosen in the settings, or the one of the browser
   const { language, wallpaper, grayscale, textSize, density } =
     useDisplayPreferences()
+  const highContrast = useHighContrast()
   const lang =
     language === 'auto' ? findPreferredLanguage(navigator.language) : language
   useEffect(() => {
@@ -61,12 +62,15 @@ function Root(): ReactElement {
   // The wallpaper and the greys of the settings (D261); none inside Space (D99)
   useEffect(() => {
     const root = document.documentElement.dataset
-    if (!isEmbedded()) root.wallpaper = wallpaper
+    // High contrast: the plain paper, whatever the wallpaper chosen (#724)
+    if (!isEmbedded()) root.wallpaper = highContrast ? 'none' : wallpaper
+    if (highContrast) root.contrast = 'more'
+    else delete root.contrast
     if (grayscale) root.grayscale = ''
     else delete root.grayscale
     // Read by the tests; the size itself is in the theme (TextScale)
     root.textSize = textSize
-  }, [wallpaper, grayscale, textSize])
+  }, [wallpaper, grayscale, textSize, highContrast])
   return (
     <TwakeMuiThemeProvider themeOptions={theme}>
       <TextScale size={textSize}>
