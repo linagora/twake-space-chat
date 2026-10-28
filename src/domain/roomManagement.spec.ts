@@ -7,6 +7,7 @@ import {
   computeRole,
   givenRoles,
   permissionRoleOf,
+  hasStaffRole,
   isRoomOwner,
   isValidSlug,
   NO_PERMISSIONS,
@@ -259,6 +260,14 @@ describe('the roles of the Permissions view', () => {
   it('shows a member below the level that posts as read only', () => {
     expect(permissionRoleOf(member(true), posting)).toBe('readOnly')
     expect(permissionRoleOf(member(false), posting)).toBe('member')
+  })
+
+  it('lists Owners, Admins and Moderators only in Assign roles', () => {
+    expect(hasStaffRole(member(false))).toBe(false)
+    expect(hasStaffRole(member(true))).toBe(false)
+    expect(hasStaffRole({ ...member(false), role: 'moderator' })).toBe(true)
+    expect(hasStaffRole({ ...member(false), role: 'admin' })).toBe(true)
+    expect(hasStaffRole({ ...member(false), isCreator: true })).toBe(true)
   })
 
   it('offers read only only where members post', () => {
