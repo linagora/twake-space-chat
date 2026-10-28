@@ -7441,3 +7441,19 @@ event of the room and as Element sends it, whenever the user may send an
 encrypted event. It stays in the clear only where the user may vote but not
 post, in a broadcast channel: the server checks the type of the event
 against the power levels, which an encrypted event hides.
+
+## D423. The e2e stack runs the side service, as production does (asked by Clément, 2026-10-28; follows D418)
+
+The stack of the end-to-end tests served the call tokens and the public
+pages from ToM, a copy production no longer runs (D387, D388): the tests
+checked another code than the one users meet, and the pages of ToM read the
+rooms through the admin API of Synapse, past `history_visibility`.
+
+- twake-chat-side-service runs in the stack (port 3003), built from a clone
+  of its `main` (`SIDE_SRC`; the nightly checks it out, as the QA
+  environment does), registered with Synapse as its application service,
+  with `is_joined` of MSC4502. The well-known names it as the focus of the
+  calls; the public pages are its own, ToM serves none.
+- Its assistants are not configured: they answer 404 there, which Chat
+  reads as no assistant, and the tests answer in its place.
+- Synapse is pinned (`v1.162.0`); it creates rooms of version 12.

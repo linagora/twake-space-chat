@@ -25,6 +25,7 @@ jobs:
     env:
       TOM_SRC: ${{ github.workspace }}/e2e/.deps/ToM-Server
       MEET_SRC: ${{ github.workspace }}/e2e/.deps/meet
+      SIDE_SRC: ${{ github.workspace }}/e2e/.deps/twake-chat-side-service
     steps:
       - uses: actions/checkout@v7
       - uses: actions/checkout@v7
@@ -39,6 +40,12 @@ jobs:
           repository: 9clg6/meet
           ref: feat/twake-chat-calls
           path: e2e/.deps/meet
+      # The call tokens and the public pages (D387, D388)
+      - uses: actions/checkout@v7
+        with:
+          repository: linagora/twake-chat-side-service
+          ref: main
+          path: e2e/.deps/twake-chat-side-service
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc

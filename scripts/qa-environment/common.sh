@@ -26,11 +26,14 @@ GATEWAY="${QA_PROJECT}-gateway-1"
 # « Record the call » needs linto-ai/meet#6 (start-recording with the LiveKit
 # token of the call), on the fork of its author until it is merged into linto
 QA_CACHE="${QA_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/twake-chat-qa}"
-export TOM_SRC="${TOM_SRC:-$QA_CACHE/ToM-Server}" MEET_SRC="${MEET_SRC:-$QA_CACHE/meet}"
+export TOM_SRC="${TOM_SRC:-$QA_CACHE/ToM-Server}" MEET_SRC="${MEET_SRC:-$QA_CACHE/meet}" \
+  SIDE_SRC="${SIDE_SRC:-$QA_CACHE/twake-chat-side-service}"
 TOM_REPO="${TOM_REPO:-https://github.com/linagora/ToM-Server.git}"
 TOM_REF="${TOM_REF:-feat/twake-chat-calls}"
 MEET_REPO="${MEET_REPO:-https://github.com/9clg6/meet.git}"
 MEET_REF="${MEET_REF:-feat/twake-chat-calls}"
+SIDE_REPO="${SIDE_REPO:-https://github.com/linagora/twake-chat-side-service.git}"
+SIDE_REF="${SIDE_REF:-main}"
 
 compose() {
   docker compose -f "$E2E_DIR/docker/docker-compose.yaml" \

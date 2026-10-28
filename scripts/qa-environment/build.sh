@@ -33,9 +33,10 @@ sync_clone() { # <dir> <repository> <ref>
   echo "    $(basename "$1"): $3 at $(git -C "$1" rev-parse --short HEAD)"
 }
 
-echo "==> Sources of ToM and Meet"
+echo "==> Sources of ToM, Meet and the side service"
 sync_clone "$TOM_SRC" "$TOM_REPO" "$TOM_REF"
 sync_clone "$MEET_SRC" "$MEET_REPO" "$MEET_REF"
+sync_clone "$SIDE_SRC" "$SIDE_REPO" "$SIDE_REF"
 
 # seed-encryption.mjs imports matrix-js-sdk from the node_modules of the app
 if [ ! -f "$REPO_DIR/node_modules/.package-lock.json" ] ||
@@ -48,10 +49,10 @@ echo "==> Images of the stack (from mirror.gcr.io where it has them)"
 "$E2E_DIR/scripts/pull-from-mirror.sh"
 docker pull -q mirror.gcr.io/alpine/socat >/dev/null
 # Left out by pull-from-mirror.sh, being on another registry; e2e/scripts/start.sh runs it too
-docker pull -q ghcr.io/element-hq/synapse:latest >/dev/null
+docker pull -q ghcr.io/element-hq/synapse:v1.162.0 >/dev/null
 
-echo "==> ToM and Meet"
-compose build tom meet
+echo "==> ToM, Meet and the side service"
+compose build tom meet side-service
 
 echo "==> The app ($APP_IMAGE)"
 docker build -t "$APP_IMAGE" "$REPO_DIR"

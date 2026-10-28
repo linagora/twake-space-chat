@@ -42,6 +42,13 @@ media_store_path: /data/media_store
 signing_key_path: /data/localhost.signing.key
 registration_shared_secret: e2e-registration-secret
 enable_registration: false
+# twake-chat-side-service (D387, D388): its registration, copied next to
+# this file by scripts/start.sh, and `is_joined` of MSC4502 it asks
+app_service_config_files:
+  - /data/side-service.yaml
+experimental_features:
+  msc4502_enabled: true
+
 # Anyone may publish a room in the directory, as Spotchat lists it (D42):
 # Synapse lets no one by default
 room_list_publication_rules:
@@ -112,21 +119,22 @@ extra_well_known_client_content:
         recording: true
         subtitles: true
         transcription: true
-    # twake-chat-side-service, for the assistants and the analytics: nothing
-    # listens here, the tests that need it answer in its place
-    # (tests/sideService.ts)
+    # twake-chat-side-service (service `side-service`): the call tokens and
+    # the public pages; no assistants nor analytics here, the tests that need
+    # them answer in its place (tests/sideService.ts)
     side_service:
       base_url: http://127.0.0.1:3003
     # The former key, published until every environment has the new one
     # (D405)
     assistants:
       base_url: http://127.0.0.1:3003
-  # The MatrixRTC focus (MSC4143): the token service of ToM, which hands out
-  # the LiveKit URL and a token (MSC4195, `/sfu/get` appended), minted by
-  # Meet when it is there (D30)
+  # The MatrixRTC focus (MSC4143): the token service of the side service
+  # (D387), which hands out the LiveKit URL and a token (`/sfu/get`
+  # appended), minted by Meet
   org.matrix.msc4143.rtc_foci:
     - type: livekit
-      livekit_service_url: http://127.0.0.1:3001/_twake/v1/video_call
+      livekit_service_url: http://127.0.0.1:3003
+      livekit_base_url: http://127.0.0.1:3003
 
 # MatrixRTC (phase 7): delayed events (MSC4140) remove the call membership of
 # a client that vanishes without leaving

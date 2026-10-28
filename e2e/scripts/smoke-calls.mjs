@@ -1,6 +1,6 @@
-// Checks the token service of the calls on the stack of docker/ (D30): the
-// well-known names ToM, ToM answers /sfu/get for a room of the user with a
-// token of Meet (its room is a UUID; ToM signs none, D179), and a room the
+// Checks the token service of the calls on the stack of docker/ (D30, D387):
+// the well-known names the side service, which answers /sfu/get for a room of
+// the user with a token of Meet (its room is a UUID, D179), and a room the
 // user is not in is refused. Usage: node scripts/smoke-calls.mjs [user] (default alice,
 // password `password`).
 const HOMESERVER = 'http://127.0.0.1:8008'

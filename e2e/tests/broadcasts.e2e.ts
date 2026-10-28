@@ -1,8 +1,8 @@
 // The Broadcasts (DECISION.md D90): pages people follow, with a public web
 // page when they are open to anyone; listed with the discussions, under
 // their filter « Broadcasts » (D109). The
-// public pages are served by ToM (D112), on port 3001 of the stack
-// (docker/docker-compose.yaml).
+// public pages are served by twake-chat-side-service (D388), on port 3003 of
+// the stack (docker/docker-compose.yaml).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -17,7 +17,7 @@ import {
 } from './rooms'
 
 const HOMESERVER = 'http://127.0.0.1:8008'
-const PAGES = 'http://127.0.0.1:3001'
+const PAGES = 'http://127.0.0.1:3003'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -157,8 +157,8 @@ test(
       .toBe(true)
     const html = await (await fetch(`${PAGES}/b/${slug}`)).text()
     // The colour picked in « Edit » is the accent of the page (D350)
-    expect(html.toUpperCase()).toContain('--ACCENT: #006BD8')
-    expect(html).toContain(`<link rel="canonical" href="${PAGES}/b/${slug}">`)
+    expect(html.toUpperCase()).toMatch(/--ACCENT: ?#006BD8/)
+    expect(html).toContain(`<link rel="canonical" href="${PAGES}/b/${slug}"`)
     expect(html).toContain('application/ld+json')
     expect(await (await fetch(`${PAGES}/sitemap.xml`)).text()).toContain(
       `${PAGES}/b/${slug}`
