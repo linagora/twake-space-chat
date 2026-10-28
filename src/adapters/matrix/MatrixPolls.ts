@@ -119,12 +119,20 @@ export class MatrixPolls implements Polls {
   ): Promise<Result<SavePollError>> {
     const content = buildPollResponse(pollId, answerIds)
     const room = this.#client.getRoom(roomId)
-    if (!room?.hasEncryptionStateEvent()) {
+    const userId = this.#client.getUserId()
+    // Encrypted as any event of an encrypted room (D422), when the user may
+    // send one
+    const mayEncrypt =
+      userId !== null &&
+      liveState(room)?.maySendEvent(EventType.RoomMessageEncrypted, userId) ===
+        true
+    if (!room?.hasEncryptionStateEvent() || mayEncrypt) {
       return this.#send(roomId, POLL_RESPONSE, content)
     }
-    // Unencrypted even here (D54): the server checks the type against the
-    // power levels, which an encrypted event hides. Only the id of the
-    // answer leaks, not the question nor the answers.
+    // In the clear where only votes are open (a broadcast, D54): the server
+    // checks the type against the power levels, which an encrypted event
+    // hides. Only the id of the answer leaks, not the question nor the
+    // answers.
     try {
       await this.#client.http.authedRequest(
         Method.Put,
