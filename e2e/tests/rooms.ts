@@ -34,7 +34,10 @@ export async function login(user: string): Promise<string> {
   const json = await call('POST', '/_matrix/client/v3/login', null, {
     type: 'm.login.password',
     identifier: { type: 'm.id.user', user },
-    password: 'password'
+    password: 'password',
+    // One device for every call: a new one each time would be announced to
+    // the browsers of the user as a new sign-in (D14 notice)
+    device_id: 'E2E_API'
   })
   return json.access_token as string
 }
