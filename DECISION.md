@@ -7697,7 +7697,7 @@ and the effects as data (reload, go home, redirect to the SSO, set or clear a
 `matrixWorker.ts` is untouched; both are the next steps of the issue. A flag of
 `sessionStorage` is only written through a named effect.
 
-## Dxxx. One registry of query keys, and the sync refreshes only what follows it (decided by Clément, 2026-10-28)
+## D443. One registry of query keys, and the sync refreshes only what follows it (decided by Clément, 2026-10-28)
 
 - **One registry** (issue 739, step 1). Every query key lives in `chatKeys`
   (`src/ui/queries.ts`); the screens call `chatKeys.…`, no array literal as a
