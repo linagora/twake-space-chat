@@ -9,3 +9,11 @@ export function pinnedLink(message: PinnedMessage): Record<string, string> {
     ? { thread: message.threadId, event: message.id }
     : { event: message.id }
 }
+
+/** The pins of one thread: its replies, and its root. */
+export function pinsOfThread(
+  pins: readonly PinnedMessage[],
+  threadId: string
+): PinnedMessage[] {
+  return pins.filter(pin => pin.threadId === threadId || pin.id === threadId)
+}

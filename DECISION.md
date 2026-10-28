@@ -7633,6 +7633,14 @@ member offers it once a word of it is typed. A word of it, « all » or
   400 px the pane title wraps instead of an ellipsis.
 - Not done: the square-mark logo of the app bar below 400 px (needs an asset).
 
+## D438. A pinned bar under an expanded thread (asked in #805, 2026-10-28)
+
+- A thread opened in the middle column (expanded, D406) shows the pinned
+  bar of rooms under its header, the same component (`PinnedBar`), for the
+  pins of that thread only: its replies and its root. Same click, list and
+  live update as in a room.
+- It is hidden while the thread has no pin, and in the folded window.
+
 ## D439. Pick a status from four presets (decided by Clément, 2026-10-28)
 
 - Issue #323: « My status » offers four presets above the free text:
