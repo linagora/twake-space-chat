@@ -822,7 +822,8 @@
       "none": "Không có"
     },
     "accessibility": "Trợ năng",
-    "grayscale": "Thang xám (mù màu)"
+    "grayscale": "Thang xám (mù màu)",
+    "highContrast": "Độ tương phản cao"
   },
   "frame": {
     "offline": "Bạn đang ngoại tuyến. Cuộc trò chuyện sẽ cập nhật khi có kết nối lại.",

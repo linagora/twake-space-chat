@@ -822,7 +822,8 @@
       "none": "Aucun"
     },
     "accessibility": "Accessibilité",
-    "grayscale": "Nuances de gris (daltonisme)"
+    "grayscale": "Nuances de gris (daltonisme)",
+    "highContrast": "Contraste élevé"
   },
   "frame": {
     "offline": "Vous êtes hors ligne. La conversation se mettra à jour au retour de la connexion.",

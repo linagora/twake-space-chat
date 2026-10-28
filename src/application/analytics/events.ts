@@ -203,6 +203,7 @@ export type UiActionEvent =
         | 'do_not_disturb'
         | 'wallpaper'
         | 'grayscale'
+        | 'high_contrast'
       value: string
       input: InputMethod
     }

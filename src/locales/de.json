@@ -822,7 +822,8 @@
       "none": "Keiner"
     },
     "accessibility": "Barrierefreiheit",
-    "grayscale": "Graustufen (Farbenblindheit)"
+    "grayscale": "Graustufen (Farbenblindheit)",
+    "highContrast": "Hoher Kontrast"
   },
   "frame": {
     "offline": "Sie sind offline. Der Chat wird aktualisiert, sobald die Verbindung wieder da ist.",

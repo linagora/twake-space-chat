@@ -7584,3 +7584,20 @@ member offers it once a word of it is typed. A word of it, « all » or
 - In the Compact density a room row keeps the vertical padding of the
   comfortable one (4 px above and below, was 2 px); its avatar and height
   stay compact.
+
+## Dxxx. A high-contrast mode, in Personalization or by the system (asked in #724, 2026-10-28)
+
+- Settings › Personalization › Accessibility has a « High contrast » switch.
+  Stored as `highContrast: true | false | null` in the display preferences;
+  `null` (the default) follows the system (`prefers-contrast: more` or
+  `forced-colors: active`), a stored choice wins (`useHighContrast`).
+- The mode is `data-contrast="more"` on the root. Theme-level only: it
+  redefines the `--twake-palette-*` variables (text, secondary text, divider,
+  primary, error; light and dark, >= 7:1 for text, checked in
+  `src/app/theme.spec.ts`), draws the edges of fields, chips, switches and
+  bubbles, marks the current row / tab / section / pressed chip with a 2 px
+  ring, and shows a 3 px focus ring. No twake-mui component is overridden or
+  restyled in `ds/` (D245). The wallpaper is the plain paper in this mode.
+- Forced colours keep the current states with `Highlight` outlines. Below
+  400 px the pane title wraps instead of an ellipsis.
+- Not done: the square-mark logo of the app bar below 400 px (needs an asset).

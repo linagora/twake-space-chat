@@ -822,7 +822,8 @@
       "none": "Nessuno"
     },
     "accessibility": "Accessibilità",
-    "grayscale": "Scala di grigi (daltonismo)"
+    "grayscale": "Scala di grigi (daltonismo)",
+    "highContrast": "Contrasto elevato"
   },
   "frame": {
     "offline": "Sei offline. La chat si aggiornerà al ritorno della connessione.",
