@@ -5,6 +5,7 @@ import { type LinkPreview as Preview } from '@/application/ports/ChatRepository'
 import { LinkPreviewCard } from '@/ds/LinkPreviewCard/LinkPreviewCard'
 
 import { useChatApp } from './chatAppContext'
+import { chatKeys } from './queries'
 import { useMediaUrl } from './useMediaUrl'
 
 /**
@@ -17,7 +18,7 @@ export function useLinkPreview(
 ): UseQueryResult<Preview | null> {
   const { app, accountKey } = useChatApp()
   return useQuery({
-    queryKey: ['link-preview', accountKey, roomId, href],
+    queryKey: chatKeys.linkPreview(accountKey, roomId, href),
     staleTime: Infinity,
     queryFn: () => app.attachments.fetchLinkPreview(roomId, href)
   })

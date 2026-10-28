@@ -78,6 +78,7 @@ import { downloadAttachment } from './downloadAttachment'
 import { formatAge, formatFileSize, formatTime } from './format'
 import { messageLabel, shortQuote } from './messageLabel'
 import {
+  chatKeys,
   contactNamesQuery,
   deviceSecurityQuery,
   roomListQuery
@@ -130,7 +131,7 @@ export function MessageToolbarFor({
   const [point, setPoint] = useState<{ top: number; left: number } | null>(null)
   // Who has read it, asked once the menu is open (D-seen)
   const { data: readers = [] } = useQuery({
-    queryKey: ['messageReaders', accountKey, roomId, messageId],
+    queryKey: chatKeys.messageReaders(accountKey, roomId, messageId),
     queryFn: () =>
       app.messages.fetchMessageReaders(roomId, messageId, 'pointer'),
     enabled: moreAnchor !== null || point !== null
@@ -303,6 +304,8 @@ export function MessageToolbarFor({
     (run: () => void): (() => void) =>
     () => {
       setMoreAnchor(null)
+      // A right click opened it at the pointer: that point keeps it open
+      setPoint(null)
       run()
     }
   // The quick reactions, then a chevron for the whole picker (mockup 4)
@@ -323,6 +326,7 @@ export function MessageToolbarFor({
       onClick: () => {
         setMenuAnchor(moreAnchor)
         setMoreAnchor(null)
+        setPoint(null)
       }
     }
   ]

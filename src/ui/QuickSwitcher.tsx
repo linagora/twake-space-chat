@@ -15,7 +15,7 @@ import { ShortcutsDialog } from './ShortcutsDialog'
 import { useChatApp } from './chatAppContext'
 import { createPath } from './createPath'
 import { useDisplayPreferences } from './displayPreferences'
-import { roomListQuery } from './queries'
+import { chatKeys, roomListQuery } from './queries'
 import { rankRooms, roomLabel } from './rankRooms'
 import { roomBadgeKind } from './roomBadgeKind'
 import { describeLastMessage, describeTime } from './roomRowText'
@@ -67,13 +67,13 @@ export function QuickSwitcher(): ReactElement | null {
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
   const { data: publicRooms = [], isFetching: isSearchingDirectory } = useQuery(
     {
-      queryKey: ['publicRooms', accountKey, term],
+      queryKey: chatKeys.publicRooms(accountKey, term),
       queryFn: () => app.rooms.fetchPublicRooms(term),
       enabled: isOpen && term !== ''
     }
   )
   const { data: foundMessages = [] } = useQuery({
-    queryKey: ['spotchatMessages', accountKey, term],
+    queryKey: chatKeys.spotchatMessages(accountKey, term),
     queryFn: () =>
       app.messages.searchAllMessages(
         term,

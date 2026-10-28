@@ -21,7 +21,7 @@ import { Stack } from '@/ds/Stack/Stack'
 
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { useChatApp } from './chatAppContext'
-import { refreshAccount } from './queries'
+import { chatKeys, refreshAccount } from './queries'
 import { useI18n } from './useI18n'
 
 /**
@@ -63,7 +63,7 @@ export function DeviceVerificationDialog(): ReactElement | null {
           // encrypted picture may be readable now
           void refreshAccount(queryClient, accountKey)
           void queryClient.invalidateQueries({
-            queryKey: ['media', accountKey]
+            queryKey: chatKeys.mediaAll(accountKey)
           })
         }
         return next

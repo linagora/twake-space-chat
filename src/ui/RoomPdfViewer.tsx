@@ -6,6 +6,7 @@ import { ImageViewer } from '@/ds/ImageViewer/ImageViewer'
 
 import { useChatApp } from './chatAppContext'
 import { downloadAttachment } from './downloadAttachment'
+import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
 
 /**
@@ -26,7 +27,7 @@ export function RoomPdfViewer({
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const { data } = useQuery({
-    queryKey: ['media', accountKey, 'pdf', roomId, messageId],
+    queryKey: chatKeys.mediaPdf(accountKey, roomId, messageId),
     staleTime: Infinity,
     // ponytail: the blob URL lives for the session, as the images'
     gcTime: Infinity,

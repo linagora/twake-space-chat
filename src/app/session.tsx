@@ -8,8 +8,6 @@ import {
   type ReactNode
 } from 'react'
 
-import { type Sdk } from '@linagora/twake-sdk'
-
 import { clearRoomListCache } from '@/adapters/browser/StorageRoomListCache'
 import { WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
 import {
@@ -61,6 +59,13 @@ import {
 import { type MatrixServices } from './matrixSession'
 import { type SharedSessionEvent } from './matrixWorker'
 import { toLocalPath } from './returnTo'
+import {
+  transition,
+  type ReadyAccount,
+  type SessionEffect,
+  type SessionFlag,
+  type SessionState
+} from './sessionMachine'
 import { connectSharedSession } from './sharedSession'
 import { openSsoFallbackWindow } from './ssoFallbackWindow'
 import { newSsoState, takeSsoState } from './ssoState'
@@ -98,31 +103,7 @@ export const MAX_ACCOUNTS = 5
 // The Matrix sessions outlive the tabs, sealed in IndexedDB (D72)
 const sessionVault = indexedDbSessionVault()
 
-/** A signed-in account, with the app that serves it. */
-export interface ReadyAccount {
-  app: ChatApp
-  userId: string
-  homeserverUrl: string
-  /** Keys the cache of the screens: one per account. */
-  accountKey: string
-  /** The Twake platform of the user, for its bar (D64); null without it. */
-  platform: Sdk | null
-}
-
-type SessionState =
-  | { status: 'loading'; homeserverUrl: string }
-  /** Another tab of this browser holds the session (its keys store). */
-  | { status: 'other-tab' }
-  | { status: 'signed-out'; error: string | null }
-  | {
-      status: 'ready'
-      /** In the order they were added (D373). */
-      accounts: ReadyAccount[]
-      /** The account on screen. */
-      activeUserId: string
-      /** An account the server signed out while others stay; null else. */
-      endedUserId: string | null
-    }
+export type { ReadyAccount } from './sessionMachine'
 
 interface SessionApi {
   state: SessionState
@@ -164,6 +145,9 @@ const leaving = new Set<string>()
 // The state of the page, changed by the end of a session too
 let setSessionState:
   ((update: (state: SessionState) => SessionState) => void) | null = null
+// The state last rendered: the machine takes it, the decisions of an end
+// do not read it. ponytail: module-level for now (issue #737, step 4)
+let pageState: SessionState = { status: 'loading', homeserverUrl: '' }
 
 // Set in the tab that asks another one to give the keys store up
 const TAKE_OVER_KEY = 'twake-chat.take-over'
@@ -262,26 +246,45 @@ function readyState(
   return state.status === 'ready' ? state : null
 }
 
-/** The account leaves the page; the last one sends the page back to the start. */
-function dropAccount(userId: string, reason: 'ended' | 'signed-out'): void {
-  stops.delete(userId)
-  apps.delete(userId)
-  // Its end, if any, came before: the account may come back later
-  leaving.delete(userId)
-  setSessionState?.(state => {
-    const ready = readyState(state)
-    if (!ready) return state
-    const accounts = ready.accounts.filter(account => account.userId !== userId)
-    const [first] = accounts
-    if (!first) return state
-    return {
-      ...ready,
-      accounts,
-      activeUserId:
-        ready.activeUserId === userId ? first.userId : ready.activeUserId,
-      endedUserId: reason === 'ended' ? userId : ready.endedUserId
+const FLAG_KEYS: Record<SessionFlag, string> = {
+  'session-ended': SESSION_ENDED_KEY,
+  'no-auto-sign-in': NO_AUTO_SIGN_IN_KEY
+}
+
+/** Runs the effects the machine asked for, in order. */
+async function runEffects(
+  config: AppConfig,
+  credentials: AccountOf,
+  effects: readonly SessionEffect[]
+): Promise<void> {
+  for (const effect of effects) {
+    switch (effect.kind) {
+      case 'reload':
+        window.location.reload()
+        break
+      case 'go-home':
+        window.location.assign('/')
+        break
+      case 'redirect-sso':
+        redirectToSso(config, effect.userId ?? undefined)
+        break
+      case 'silent-sign-in':
+        // Run by `bootstrap`, which goes on with the sign-in
+        break
+      case 'forget-account':
+        await forgetAccount(credentials, effect.keepDevice)
+        break
+      case 'drop-account':
+        dropAccount(credentials.userId, effect.reason)
+        break
+      case 'set-flag':
+        sessionStorage.setItem(FLAG_KEYS[effect.flag], '1')
+        break
+      case 'clear-flag':
+        sessionStorage.removeItem(FLAG_KEYS[effect.flag])
+        break
     }
-  })
+  }
 }
 
 /** Signs in again through the SSO, when the account is of the configured homeserver. */
@@ -290,6 +293,18 @@ function signInAgain(config: AppConfig, credentials: MatrixCredentials): void {
   else if (sameHomeserver(credentials.homeserverUrl, config.homeserverUrl)) {
     redirectToSso(config, credentials.userId)
   } else restart()
+}
+
+/** The account leaves the page; the last one sends the page back to the start. */
+function dropAccount(userId: string, reason: 'ended' | 'signed-out'): void {
+  stops.delete(userId)
+  apps.delete(userId)
+  // Its end, if any, came before: the account may come back later
+  leaving.delete(userId)
+  setSessionState?.(
+    state =>
+      transition(state, { type: 'account-dropped', userId, reason }).state
+  )
 }
 
 /**
@@ -305,47 +320,27 @@ function othersStay(userId: string): boolean {
 async function onSessionEvent(
   config: AppConfig,
   credentials: MatrixCredentials,
-  event: Exclude<SharedSessionEvent, 'started'>
+  reason: Exclude<SharedSessionEvent, 'started'>
 ): Promise<void> {
-  if (event === 'taken-over') {
-    // The keys store is another tab's now: this one says so
-    window.location.reload()
-    return
-  }
-  // The sign-out of the user already forgot it and chose what shows next
-  if (leaving.has(credentials.userId)) return
-  // Already gone from the page: the worker may tell twice
-  if (!stops.has(credentials.userId)) return
-  switch (event) {
-    case 'soft':
-      // Soft logout: the device and its keys stay; signing in again resumes
-      // (in Twake Space, silently on the reload)
-      await forgetAccount(credentials, true)
-      if (othersStay(credentials.userId)) {
-        dropAccount(credentials.userId, 'ended')
-        return
-      }
-      signInAgain(config, credentials)
-      return
-    case 'hard':
-      await forgetAccount(credentials, false)
-      if (othersStay(credentials.userId)) {
-        dropAccount(credentials.userId, 'ended')
-        return
-      }
-      sessionStorage.setItem(SESSION_ENDED_KEY, '1')
-      sessionStorage.setItem(NO_AUTO_SIGN_IN_KEY, '1')
-      restart()
-      return
-    case 'signed-out':
-      await forgetAccount(credentials, false)
-      if (othersStay(credentials.userId)) {
-        dropAccount(credentials.userId, 'signed-out')
-        return
-      }
-      sessionStorage.setItem(NO_AUTO_SIGN_IN_KEY, '1')
-      restart()
-  }
+  const { userId, homeserverUrl } = credentials
+  const ended = transition(pageState, {
+    type: 'session-ended',
+    reason,
+    isLeaving: leaving.has(userId),
+    isRunning: stops.has(userId)
+  })
+  await runEffects(config, credentials, ended.effects)
+  if (reason === 'taken-over' || ended.effects.length === 0) return
+  // Read after the forgetting: an account may have ended meanwhile
+  const forgotten = transition(pageState, {
+    type: 'account-forgotten',
+    reason,
+    othersStay: othersStay(userId),
+    isEmbedded: isEmbedded(),
+    isConfiguredServer: sameHomeserver(homeserverUrl, config.homeserverUrl),
+    userId
+  })
+  await runEffects(config, credentials, forgotten.effects)
 }
 
 let isListeningToWorker = false
@@ -730,15 +725,21 @@ function bootstrap(config: AppConfig): Promise<SessionState> {
       candidates.find(account =>
         sameHomeserver(account.homeserverUrl, config.homeserverUrl)
       )?.userId ?? null
-    // In Twake Space, the frame signs in without leaving its page (D39)
-    if (isEmbedded()) {
-      if (sessionStorage.getItem(SESSION_ENDED_KEY) !== null) {
-        sessionStorage.removeItem(SESSION_ENDED_KEY)
-        return { status: 'signed-out', error: 'session-ended' }
-      }
-      if (sessionStorage.getItem(NO_AUTO_SIGN_IN_KEY) !== null) {
-        return { status: 'signed-out', error: null }
-      }
+    const empty = transition(pageState, {
+      type: 'bootstrap-empty',
+      isEmbedded: isEmbedded(),
+      hasSessionEndedFlag: sessionStorage.getItem(SESSION_ENDED_KEY) !== null,
+      hasNoAutoSignInFlag: sessionStorage.getItem(NO_AUTO_SIGN_IN_KEY) !== null,
+      hasDevice:
+        readDeviceId(localStorage, {
+          homeserverUrl: config.homeserverUrl,
+          userId: lastUserId
+        }) !== null,
+      lastUserId,
+      homeserverUrl: config.homeserverUrl
+    })
+    await runEffects(config, { homeserverUrl: '', userId: '' }, empty.effects)
+    if (empty.effects.some(effect => effect.kind === 'silent-sign-in')) {
       const callback = await signInSilently(ssoLoginUrl(config)).catch(
         () => null
       )
@@ -748,22 +749,7 @@ function bootstrap(config: AppConfig): Promise<SessionState> {
       getTwakeSpace()?.notifyLoginRequired()
       return { status: 'signed-out', error: null }
     }
-    // A device from a previous sign-in: the SSO signs back in silently
-    if (
-      readDeviceId(localStorage, {
-        homeserverUrl: config.homeserverUrl,
-        userId: lastUserId
-      }) !== null &&
-      sessionStorage.getItem(NO_AUTO_SIGN_IN_KEY) === null
-    ) {
-      redirectToSso(config, lastUserId ?? undefined)
-      return { status: 'loading', homeserverUrl: config.homeserverUrl }
-    }
-    if (sessionStorage.getItem(SESSION_ENDED_KEY) !== null) {
-      sessionStorage.removeItem(SESSION_ENDED_KEY)
-      return { status: 'signed-out', error: 'session-ended' }
-    }
-    return { status: 'signed-out', error: null }
+    return empty.state
   })()
   return bootstrapPromise
 }
@@ -844,6 +830,7 @@ export function SessionProvider({
     homeserverUrl: config.homeserverUrl
   })
 
+  pageState = state
   useEffect(() => {
     setSessionState = setState
     let isCurrent = true
@@ -935,8 +922,15 @@ export function SessionProvider({
           if (next) await saveActiveSession(sessionVault, next.userId)
           return
         }
-        sessionStorage.setItem(NO_AUTO_SIGN_IN_KEY, '1')
-        restart()
+        await runEffects(
+          config,
+          active,
+          transition(state, {
+            type: 'user-signed-out',
+            isLast: true,
+            isEmbedded: isEmbedded()
+          }).effects
+        )
       },
       signOutAll: async () => {
         for (const account of accounts) {
@@ -951,8 +945,15 @@ export function SessionProvider({
           }
           await forgetAccount(account, false)
         }
-        sessionStorage.setItem(NO_AUTO_SIGN_IN_KEY, '1')
-        restart()
+        await runEffects(
+          config,
+          { homeserverUrl: '', userId: '' },
+          transition(state, {
+            type: 'user-signed-out',
+            isLast: true,
+            isEmbedded: isEmbedded()
+          }).effects
+        )
       },
       switchAccount: (userId, path = '/') => {
         if (!accounts.some(account => account.userId === userId)) return
