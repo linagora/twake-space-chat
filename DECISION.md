@@ -7870,6 +7870,11 @@ the main branch reached 891 kB and its build failed the 880 kB budget.
 The budget is 900 kB. To win it back: load later what twake-mui 18 pulls
 in at start (its markdown parser).
 
+## D460. The answer of the user in a poll is white in the dark theme too (reported by Clément, 2026-10-28; updates D455)
+
+D455 drew it in `primary.contrastText`, black in the dark theme of
+twake-mui: black on blue again. It is now `common.white` in both themes.
+
 ## Dxxx. With several pins, the pinned bar opens them all in the side pane (asked by Clément, 2026-10-28; updates D229)
 
 A click on « Pinned message 1 of 3 » went to that message and showed the

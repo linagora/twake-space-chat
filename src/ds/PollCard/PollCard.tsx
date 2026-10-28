@@ -90,17 +90,18 @@ export function PollCard({
               gap: 1,
               textTransform: 'none',
               textAlign: 'start',
-              // The answer of the user: white on the colour, the whole answer
-              // filled so that the white never sits on the bubble; the others
+              // The answer of the user: white on the colour, in both themes
+              // (the contrast text of the dark theme is black), the whole
+              // answer filled so that the white never sits on the bubble; the others
               // in the text colour of the page. Once the poll ended too: its
               // results stay readable
               ...(answer.isOwn
                 ? {
-                    color: palette.primary.contrastText,
+                    color: palette.common.white,
                     backgroundColor: palette.primary.main,
                     '&:hover': { backgroundColor: palette.primary.main },
                     '&.Mui-disabled': {
-                      color: palette.primary.contrastText,
+                      color: palette.common.white,
                       backgroundColor: palette.primary.main,
                       borderColor: palette.primary.main
                     }
