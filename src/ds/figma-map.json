@@ -257,6 +257,10 @@
     "status": "no-figma",
     "note": "Frame of the live preview of the personalization dialog"
   },
+  "InfoSkeleton": {
+    "status": "no-figma",
+    "note": "Chat only: the shimmer of the info of a room that loads, absent from Library Twake"
+  },
   "InlineMarkdown": {
     "status": "no-figma",
     "note": "Text of a room preview"

@@ -1812,9 +1812,14 @@ test('a room opened during a slow first sync shimmers, never « unavailable »',
   })
   await app.open(`/rooms/${encodeURIComponent(roomId)}`)
 
+  // The conversation loads as a shimmer of bubbles, not a spinner
   await expect(screen.getByTestId('chat-loading')).toBeVisible({
     timeout: 30_000
   })
+  await expect(screen.getByTestId('chat-loading')).toHaveAttribute(
+    'aria-label',
+    'Loading'
+  )
   await new Promise(resolve => setTimeout(resolve, 6_000))
   await expect(screen.getByTestId('room-unavailable')).toHaveCount(0)
   await expect(

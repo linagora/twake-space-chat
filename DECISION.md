@@ -7900,7 +7900,24 @@ too small, stays at 24 px. The icons of the round button are white in both
 themes (`common.white`): the contrast text of the dark theme of twake-mui is
 black.
 
-## Dxxx. Presence dot on the avatar, status · presence on the subtitle (Clément, 2026-10-28; updates D54)
+## D464. Compact: larger room-type glyph (asked by Clément, 2026-10-28; updates D191)
+
+In Compact the kind badge at the corner of a room avatar (channel, broadcast,
+space, voice) was 14 px with a 9 px glyph, hard to read. It is now 16 px with
+a 12 px glyph (`RoomRow`). The comfortable density keeps 20 px / 14 px on the
+avatar of 48 px and 14 px / 9 px on the smaller ones; the row height does not
+change.
+
+## D465. Loading rooms shows skeleton shimmer, not a spinner (asked by Clément, 2026-10-28)
+
+A room that loads is drawn as grey placeholders with the wave of MUI
+`Skeleton`, never as a `CircularProgress`. The conversation and the thread
+use `ds/MessagesSkeleton` (bubbles, the others on the left, the user's on the
+right); the info panel of a room draws an avatar and two lines. The wave stops
+under `prefers-reduced-motion` (theme). Spinners of buttons, uploads and the
+device verification stay.
+
+## D466. Presence dot on the avatar, status · presence on the subtitle (Clément, 2026-10-28; updates D54)
 
 Where a person is shown, the presence is a dot at the bottom right of the
 avatar (`ds/PresenceBadge`, 10 px, 12 above 40 px, 2 px ring in the paper
