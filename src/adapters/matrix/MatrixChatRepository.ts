@@ -27,7 +27,7 @@ import {
 import { type SearchIndex } from '@/application/ports/SearchIndex'
 import { type RoomPins } from '@/domain/message'
 import { type IncomingNotice } from '@/domain/notifications'
-import { type ReceiptTarget } from '@/domain/readState'
+import { MAIN_TIMELINE, type ReceiptTarget } from '@/domain/readState'
 import { type Result } from '@/domain/result'
 import { type ThreadSummary } from '@/domain/thread'
 
@@ -310,6 +310,14 @@ export class MatrixChatRepository implements ChatRepository {
             ? ReceiptType.ReadPrivate
             : ReceiptType.Read
         )
+        // The read marker of the room (m.fully_read), which other clients
+        // of the user show as « read up to here »; it has no thread
+        if (target.threadId === MAIN_TIMELINE) {
+          await this.#client.setRoomReadMarkersHttpRequest(
+            roomId,
+            event.getId() ?? target.eventId
+          )
+        }
         // Remembered here: the SDK may drop its local echo, and the server
         // may be slow to echo it (readMainState)
         const marks = this.#readMarks.get(roomId) ?? new Map<string, string>()
