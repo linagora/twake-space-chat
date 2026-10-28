@@ -7498,7 +7498,7 @@ device from an old one.
   notice stays until the device is noted or gone.
 - The answer is one analytics event, `new_device_answered`.
 
-## Dxxx. A user verifies another one by comparing emojis (decided by Clément, 2026-10-28; follows D418)
+## D427. A user verifies another one by comparing emojis (decided by Clément, 2026-10-28; follows D418)
 
 Only the devices of the user could be verified; the identity of another person
 was pinned on first sight and the user-signing key was never used. As Element
