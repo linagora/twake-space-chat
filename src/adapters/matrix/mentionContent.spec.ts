@@ -35,6 +35,49 @@ describe('buildTextContent', () => {
     expect(buildTextContent('*hi*', []).formatted_body).toBe('<em>hi</em>')
   })
 
+  it('never links a name inside the markup it generated', () => {
+    const pill = '<a href="https://matrix.to/#/%40a%3Ab">'
+    const formatted = (text: string, name: string): unknown =>
+      buildTextContent(text, [{ userId: '@a:b', name }]).formatted_body
+
+    expect(formatted('*em*', 'em')).toBe(`<em>${pill}em</a></em>`)
+    expect(formatted('- li', 'li')).toBe(`<ul><li>${pill}li</a></li></ul>`)
+    expect(formatted('> quote t', 't')).toBe(
+      `<blockquote>quote ${pill}t</a></blockquote>`
+    )
+    expect(formatted('Tom & m', 'm')).toBe(`Tom &amp; ${pill}m</a>`)
+    expect(formatted('a > t', 't')).toBe(`a &gt; ${pill}t</a>`)
+    expect(formatted('[doc](https://example.org/Marie) Marie', 'Marie')).toBe(
+      `<a href="https://example.org/Marie">doc</a> ${pill}Marie</a>`
+    )
+  })
+
+  it('links a name only as a whole word, outside code and typed links', () => {
+    const pill = '<a href="https://matrix.to/#/%40a%3Ab">'
+    const formatted = (text: string, name: string): unknown =>
+      buildTextContent(text, [{ userId: '@a:b', name }]).formatted_body
+
+    expect(formatted('Jeanne and Jean', 'Jean')).toBe(
+      `Jeanne and ${pill}Jean</a>`
+    )
+    expect(formatted('Élodiee, Élodie!', 'Élodie')).toBe(
+      `Élodiee, ${pill}Élodie</a>!`
+    )
+    expect(formatted('Jean P.Ok', 'Jean P.')).toBe(`${pill}Jean P.</a>Ok`)
+    expect(formatted('`Marie` Marie', 'Marie')).toBe(
+      `<code>Marie</code> ${pill}Marie</a>`
+    )
+    expect(formatted('[Marie](https://example.org) Marie', 'Marie')).toBe(
+      `<a href="https://example.org">Marie</a> ${pill}Marie</a>`
+    )
+    expect(formatted('Tom & Jerry, hi', 'Tom & Jerry')).toBe(
+      `${pill}Tom &amp; Jerry</a>, hi`
+    )
+    expect(formatted("O'Neil's mug", "O'Neil")).toBe(
+      `${pill}O&#39;Neil</a>&#39;s mug`
+    )
+  })
+
   it('links a room by its alias or id without notifying anybody', () => {
     const content = buildTextContent('see #general:t and #Lobby', [
       { userId: '#general:t', name: '#general:t' },
