@@ -7584,3 +7584,9 @@ member offers it once a word of it is typed. A word of it, « all » or
 - In the Compact density a room row keeps the vertical padding of the
   comfortable one (4 px above and below, was 2 px); its avatar and height
   stay compact.
+
+## Dxxx. Icon buttons hover in 48 px (asked by Clément, 2026-10-28)
+
+- An icon button with no size is `medium` (48 px), not the `large` (56 px)
+  of twake-mui: its round hover touched the edges of a bar. Set in the
+  theme of the app; a button that names its size keeps it.
