@@ -7874,3 +7874,12 @@ in at start (its markdown parser).
 
 D455 drew it in `primary.contrastText`, black in the dark theme of
 twake-mui: black on blue again. It is now `common.white` in both themes.
+
+## D461. With several pins, the pinned bar opens them all in the side pane (asked by Clément, 2026-10-28; updates D229)
+
+A click on « Pinned message 1 of 3 » went to that message and showed the
+next one. With several pins it now opens « All pinned messages » in the
+side pane: each message in full (author, day and time, whole text), a click
+going to it in the conversation, an arrow back to the room info. With one
+pin, the click still goes to it; inside a thread, the bar keeps its former
+behaviour.
