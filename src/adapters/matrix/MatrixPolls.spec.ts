@@ -5,13 +5,15 @@ import { MatrixPolls } from './MatrixPolls'
 /** A client with one room whose power levels are `levels`. */
 function fakeClient(
   levels: Record<string, unknown>,
-  { canChange = true, isEncrypted = false } = {}
+  { canChange = true, isEncrypted = false, mayEncrypt = true } = {}
 ): { client: MatrixClient; sent: unknown[][]; requests: unknown[][] } {
   const sent: unknown[][] = []
   const requests: unknown[][] = []
   const state = {
     getStateEvents: () => ({ getContent: () => levels }),
-    maySendStateEvent: () => canChange
+    maySendStateEvent: () => canChange,
+    maySendEvent: (type: string) =>
+      type === 'm.room.encrypted' ? mayEncrypt : true
   }
   const room = {
     getLiveTimeline: () => ({
@@ -71,8 +73,20 @@ describe('MatrixPolls', () => {
     expect(sent).toHaveLength(1)
   })
 
-  it('sends the vote in the clear in an encrypted room', async () => {
+  it('encrypts the vote in an encrypted room where the user may post', async () => {
     const { client, sent, requests } = fakeClient({}, { isEncrypted: true })
+
+    await new MatrixPolls(client).saveResponse('!r', '$poll', ['a'])
+
+    expect(requests).toHaveLength(0)
+    expect(sent[0]?.[1]).toBe('org.matrix.msc3381.poll.response')
+  })
+
+  it('sends the vote in the clear where only votes are open (a broadcast)', async () => {
+    const { client, sent, requests } = fakeClient(
+      {},
+      { isEncrypted: true, mayEncrypt: false }
+    )
 
     await new MatrixPolls(client).saveResponse('!r', '$poll', ['a'])
 

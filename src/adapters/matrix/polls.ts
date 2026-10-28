@@ -131,7 +131,8 @@ export function readPoll(
     ...start,
     endedAt,
     ...tallyPoll(start, responses, endedAt, userId),
-    // Votes go out unencrypted, so the level of the response decides (D54)
+    // The level of the response decides: a vote goes in the clear where only
+    // votes are open (D54), encrypted where the user may post (D422)
     canVote:
       endedAt === null &&
       liveState(room)?.maySendEvent(POLL_RESPONSE, userId) === true,

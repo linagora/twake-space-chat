@@ -7431,3 +7431,13 @@ permissions. Display and count only Owners, Admins, and Moderators. »
 - The view of « Assign roles » and the count on its row in the settings of
   the room show the joined Owners, Admins and Moderators (`hasStaffRole`).
 - A member or a read-only member gets a role through « Add » of that view.
+
+
+## D422. A vote is encrypted where the user may post (asked by Clément, 2026-10-28; updates D54; follows D418)
+
+In an encrypted room a vote went out in the clear, always (D54): the server
+saw who voted, when, and the id of the answer. It is now encrypted, as any
+event of the room and as Element sends it, whenever the user may send an
+encrypted event. It stays in the clear only where the user may vote but not
+post, in a broadcast channel: the server checks the type of the event
+against the power levels, which an encrypted event hides.
