@@ -7384,3 +7384,30 @@ is a decision of its own, with its reason and its risk. A `UserPromptSubmit`
 hook of `.claude/settings.json` recalls the rule at each prompt. The audit
 of 2026-10-28 (`docs/research/matrix-spec-audit-2026-10-28.md`) lists where
 the app stands.
+
+## D416. Chat behaves as other Matrix clients expect (asked by Clément, 2026-10-28; follows D415)
+
+Fixes from the audit of D415, so that Element, FluffyChat and the others
+read Chat right:
+
+- A mention is what the push rules highlight (`highlight` tweak), as every
+  client reads it: `m.mentions`, `@room` only from whoever the power levels
+  allow, keywords and mentions from clients and bridges without
+  `m.mentions`. Before the rules come with the first sync, `m.mentions`
+  alone. A room set to nothing tells none (D22).
+- A reply mentions the author of the message it answers, never the sender:
+  that author is told. An edit carries `m.mentions`, empty at the top
+  (nobody newly named) and in `m.new_content`, so no server guesses
+  mentions from the body; a `/me` stays an emote once edited. An
+  attachment and the root of a call thread carry `m.mentions` too.
+- The receipt of the main timeline moves the read marker of the room
+  (`m.fully_read`), the « read up to here » of other clients.
+- `via` is no longer read from a room id, opaque from room v12: the server
+  of an alias or of an older id, then the server of the user.
+- The Twake well-known is read on the server name (the part of the user id
+  after « : »), as the spec serves it, then on the homeserver host.
+- A forwarded message drops our own marks (`app.twake.*`) and the command
+  of a bot: a copy never opens a call thread nor asks a question again.
+
+Left for later: the encryption of a call follows its starter (D30 D-c), not
+the room as in Element Call; a legacy `m.call.invite` is still ignored.
