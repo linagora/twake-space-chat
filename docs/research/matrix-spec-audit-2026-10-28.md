@@ -4,7 +4,7 @@ How far Twake Chat and its backend follow the Matrix spec. Audited against
 **spec v1.19 (2026-07-08)** and the MSCs listed at the end, on `main` at
 `a205de76` and ToM-Server `feat/twake-chat-calls` at `611b4d8`. Code is the
 source of truth; DECISION.md gives the reason of each deliberate deviation.
-Rule from now on: DECISION.md D415 (every choice follows the spec or a named
+Rule from now on: DECISION.md D418 (every choice follows the spec or a named
 MSC; a deviation is a decision).
 
 Previous audit cited: `docs/research/security-audit-2026-10-16.md` (SA#n).

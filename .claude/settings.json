@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo 'MATRIX SPEC (DECISION.md D415): every technical choice, client and server (src/, synapse-module/, Synapse config, ToM, twake-chat-side-service, twake-harness), follows the Matrix spec (spec.matrix.org, latest stable version) or an MSC named in DECISION.md. Before adding an event type, state key, account data, endpoint, receipt, relation or crypto flow: look for the spec or an MSC first and use it; custom names go under app.twake.* (reverse DNS); unstable MSC names are read under both names and moved to the stable name once merged. A deviation is a decision (Dnn) with its reason and its risk. See docs/research/matrix-spec-audit-2026-10-28.md.'"
+            "command": "echo 'MATRIX SPEC (DECISION.md D418): every technical choice, client and server (src/, synapse-module/, Synapse config, ToM, twake-chat-side-service, twake-harness), follows the Matrix spec (spec.matrix.org, latest stable version) or an MSC named in DECISION.md. Before adding an event type, state key, account data, endpoint, receipt, relation or crypto flow: look for the spec or an MSC first and use it; custom names go under app.twake.* (reverse DNS); unstable MSC names are read under both names and moved to the stable name once merged. A deviation is a decision (Dnn) with its reason and its risk. See docs/research/matrix-spec-audit-2026-10-28.md.'"
           }
         ]
       }
