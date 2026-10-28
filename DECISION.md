@@ -7342,7 +7342,8 @@ The images of an album (D89) have no toolbar on their bubble, each its own
 « … »: a right click on an image opens the menu of that « … » under the
 pointer, as on any message (D171), reactions included.
 
-## Dxxx. A Matrix id nobody holds freezes neither the Create page nor an invitation (reported 2026-10-28; updates D365)
+<<<<<<< HEAD
+## D417. A Matrix id nobody holds freezes neither the Create page nor an invitation (reported 2026-10-28; updates D365)
 
 D365 checked the profile before a new direct room from Contacts alone. The
 same contact still froze the app elsewhere: Synapse holds an invitation to
@@ -7355,3 +7356,19 @@ the e2e stack, `createRoom` or `invite`). So:
 - The Create page disables only the row being opened, never the whole
   list, and says « no account answers to … » under its header, above the
   search, where it is seen whatever the scroll.
+=======
+## D416. A planet at the right of the search of the room list browses the public groups (asked by Clément, 2026-10-28; reverses the removal of D206 by D232)
+
+« À droite de la barre de recherche des messages tu vas me mettre une icône
+de planète pour parcourir les groupes publics, au clic ça ouvre une dialog un
+peu comme Spotchat ».
+
+- The planet (`Planet` of twake-icons, `IconAction` « Browse public
+  groups ») sits at the right of the search field of the room list
+  (`SidebarHeader.searchAction`).
+- It opens the directory of D206 (`fetchAllPublicRooms`) in the frame of
+  Spotchat (`ds/Spotlight`, with 🪐 in place of the cat): a big search
+  field, the groups not joined yet as options, ↑↓ and Enter, Esc closes.
+- A press joins and opens; one on approval sends the request and says so; a
+  failed join says so, as D206.
+>>>>>>> origin/main
