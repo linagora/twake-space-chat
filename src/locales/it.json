@@ -484,6 +484,7 @@
     "publicGroupHelp": "Chiunque su questo server può trovare il gruppo e unirsi.",
     "publicShort": "Pubblico",
     "selectedCount": "Utenti selezionati: %{count}",
+    "selectAll": "Seleziona tutto",
     "deselectAll": "Deseleziona tutto",
     "peopleFound": "%{smart_count} persona trovata |||| %{smart_count} persone trovate",
     "desc": {
@@ -822,7 +823,8 @@
       "none": "Nessuno"
     },
     "accessibility": "Accessibilità",
-    "grayscale": "Scala di grigi (daltonismo)"
+    "grayscale": "Scala di grigi (daltonismo)",
+    "highContrast": "Contrasto elevato"
   },
   "frame": {
     "offline": "Sei offline. La chat si aggiornerà al ritorno della connessione.",

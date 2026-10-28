@@ -363,13 +363,13 @@ export function MarkdownField({
           // A space of no width gives the empty block the height of a line
           '&:empty::before': { content: '"\\200b"' }
         },
-        // « Input typing bar »: 17 px medium on 24 px
+        // The text of a bubble, 15 px on 20 px: what is typed looks as it
+        // will be sent (Clément, 2026-10-28; was the 17 px medium of Figma)
         typography: 'body1',
-        fontSize: rem(17),
-        fontWeight: 500,
-        lineHeight: rem(24),
+        fontSize: rem(15),
+        lineHeight: rem(20),
         // As tall as the icons beside it (40 px): one line sits on their middle
-        py: '8px',
+        py: '10px',
         minHeight: 40,
         ...(isHidden && { display: 'none' })
       }}

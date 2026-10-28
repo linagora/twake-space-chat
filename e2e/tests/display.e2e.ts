@@ -427,3 +427,27 @@ test('a message sent while the browser is offline shows in the timeline at once'
     screen.getByTestId('message').filter({ hasText: 'sent while offline' })
   ).toBeVisible({ timeout: 5000 })
 })
+
+test('high contrast is switched on in the settings and kept', async fixtures => {
+  const { screen, browser } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+
+  const contrast = (): Promise<string> =>
+    browser.evaluate(() => document.documentElement.dataset.contrast ?? 'off')
+  await expect.poll(contrast).toBe('off')
+  await screen.getByTestId('toggle-high_contrast').click()
+  await expect(screen.getByTestId('toggle-high_contrast')).toBeChecked()
+  await expect.poll(contrast).toBe('more')
+  await expectNoAxeViolations(browser)
+
+  // The choice survives a reload
+  await browser.reload()
+  await expect.poll(contrast).toBe('more')
+
+  // Back to the default for the tests that follow in this browser
+  await screen.getByTestId('toggle-high_contrast').click()
+  await expect.poll(contrast).toBe('off')
+})
