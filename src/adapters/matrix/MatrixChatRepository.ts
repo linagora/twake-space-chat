@@ -313,10 +313,13 @@ export class MatrixChatRepository implements ChatRepository {
         // The read marker of the room (m.fully_read), which other clients
         // of the user show as « read up to here »; it has no thread
         if (target.threadId === MAIN_TIMELINE) {
-          await this.#client.setRoomReadMarkersHttpRequest(
-            roomId,
-            event.getId() ?? target.eventId
-          )
+          // The receipt went: a marker refused fails nothing
+          await this.#client
+            .setRoomReadMarkersHttpRequest(
+              roomId,
+              event.getId() ?? target.eventId
+            )
+            .catch(() => undefined)
         }
         // Remembered here: the SDK may drop its local echo, and the server
         // may be slow to echo it (readMainState)

@@ -7342,7 +7342,8 @@ read Chat right:
 - `via` is no longer read from a room id, opaque from room v12: the server
   of an alias or of an older id, then the server of the user.
 - The Twake well-known is read on the server name (the part of the user id
-  after « : »), as the spec serves it, then on the homeserver host.
+  after « : »), as the spec serves it; when it names no Twake service there,
+  on the homeserver host, as before.
 - A forwarded message drops our own marks (`app.twake.*`) and the command
   of a bot: a copy never opens a call thread nor asks a question again.
 

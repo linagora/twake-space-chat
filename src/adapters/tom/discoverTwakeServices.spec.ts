@@ -24,6 +24,25 @@ describe('discoverTwakeServices', () => {
     expect(fetched).toHaveBeenCalledTimes(1)
   })
 
+  it('reads the homeserver host when the server name names no Twake service', async () => {
+    const fetched = jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValueOnce(
+        Response.json({
+          'm.homeserver': { base_url: 'https://matrix.twake.app' }
+        })
+      )
+      .mockResolvedValueOnce(Response.json(wellKnown))
+
+    const services = await discoverTwakeServices(
+      'https://matrix.twake.app',
+      '@alice:twake.app'
+    )
+
+    expect(services.tomServerUrl).toBe('https://tom.twake.app')
+    expect(fetched).toHaveBeenCalledTimes(2)
+  })
+
   it('reads the homeserver host when the server name serves none', async () => {
     const fetched = jest
       .spyOn(global, 'fetch')
