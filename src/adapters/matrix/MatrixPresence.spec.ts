@@ -35,6 +35,34 @@ describe('MatrixPresence.saveStatus', () => {
   })
 })
 
+describe('MatrixPresence presets', () => {
+  it('puts the presence of the preset, and keeps the status', async () => {
+    const sent: unknown[] = []
+    // eslint-disable-next-line no-restricted-syntax -- a stub of the calls used
+    const client = {
+      getUserId: () => '@me:x',
+      getPresence: () => Promise.resolve({ status_msg: 'Lunch' }),
+      setPresence: (body: unknown) => {
+        sent.push(body)
+        return Promise.resolve()
+      }
+    } as unknown as MatrixClient
+    const presence = new MatrixPresence(client)
+
+    await presence.savePreset('dnd')
+    await presence.savePreset('offline')
+    await presence.saveStatus('Back', 'away')
+    await presence.saveStatus('Later')
+
+    expect(sent).toEqual([
+      { presence: 'unavailable', status_msg: 'Lunch' },
+      { presence: 'offline', status_msg: 'Lunch' },
+      { presence: 'unavailable', status_msg: 'Back' },
+      { presence: 'unavailable', status_msg: 'Later' }
+    ])
+  })
+})
+
 describe('MatrixPresence.subscribe', () => {
   afterEach(() => {
     jest.useRealTimers()

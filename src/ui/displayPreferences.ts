@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '@/app/languages'
+import { STATUS_PRESETS, type StatusPreset } from '@/domain/text'
 
 /** `auto`: as the language of the interface writes the time. */
 export type ClockFormat = 'auto' | '12h' | '24h'
@@ -27,6 +28,8 @@ export interface DisplayPreferences {
   language: 'auto' | SupportedLanguage
   /** Do not disturb: no dialog for an incoming call on this device. */
   doNotDisturb: boolean
+  /** The preset of the status picker; `dnd` goes with `doNotDisturb` (Dxxx). */
+  statusPreset: StatusPreset
   wallpaper: Wallpaper
   /** The whole app in shades of grey, for colour blindness. */
   grayscale: boolean
@@ -41,6 +44,7 @@ const DEFAULTS: DisplayPreferences = {
   bubbleAlign: 'own-right',
   language: 'auto',
   doNotDisturb: false,
+  statusPreset: 'available',
   wallpaper: 'default',
   grayscale: false
 }
@@ -75,6 +79,9 @@ export function readDisplayPreferences(): DisplayPreferences {
     language:
       SUPPORTED_LANGUAGES.find(lang => lang === value.language) ?? 'auto',
     doNotDisturb: value.doNotDisturb === true,
+    statusPreset:
+      STATUS_PRESETS.find(preset => preset === value.statusPreset) ??
+      'available',
     wallpaper:
       WALLPAPERS.find(choice => choice === value.wallpaper) ?? 'default',
     grayscale: value.grayscale === true
@@ -93,6 +100,14 @@ export function saveDisplayPreferences(
   }
   listeners.forEach(listener => {
     listener()
+  })
+}
+
+/** « Do not disturb » and the status preset are one choice (Dxxx). */
+export function saveStatusPreset(preset: StatusPreset): void {
+  saveDisplayPreferences({
+    statusPreset: preset,
+    doNotDisturb: preset === 'dnd'
   })
 }
 

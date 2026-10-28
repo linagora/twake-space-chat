@@ -25,6 +25,7 @@ import { PersonalizePreview } from './PersonalizePreview'
 import { useChatApp } from './chatAppContext'
 import {
   saveDisplayPreferences,
+  saveStatusPreset,
   useDisplayPreferences,
   type BubbleAlign,
   type ClockFormat,
@@ -83,6 +84,16 @@ function PreferenceSwitch({
               [preference]: checked
             }
             saveDisplayPreferences(change)
+            if (preference === 'doNotDisturb') {
+              // The status follows: Do not disturb, or back to available
+              const preset = checked
+                ? 'dnd'
+                : display.statusPreset === 'dnd'
+                  ? 'available'
+                  : display.statusPreset
+              saveStatusPreset(preset)
+              void app.profile.setPreset?.(preset, 'pointer')
+            }
             app.tracking.trackUiAction({
               name: 'display_setting_changed',
               setting,

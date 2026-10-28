@@ -1035,7 +1035,12 @@
     "placeholder": "In a meeting, on holiday…",
     "save": "Save",
     "clear": "Clear",
-    "failed": "The status was not saved (%{reason})."
+    "failed": "The status was not saved (%{reason}).",
+    "presets": "Availability",
+    "available": "Available",
+    "away": "Away",
+    "dnd": "Do not disturb",
+    "offline": "Offline"
   },
   "drive": {
     "title": "Twake Drive",

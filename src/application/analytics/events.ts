@@ -10,6 +10,7 @@ import {
   type PageAccess
 } from '@/domain/roomManagement'
 import { type ScribePrompt } from '@/domain/scribe'
+import { type StatusPreset } from '@/domain/text'
 import { type TextFormat } from '@/domain/textFormat'
 import { type ThreadPref } from '@/domain/threadFollow'
 
@@ -765,7 +766,13 @@ export type AnalyticsEvent =
     }
   | { name: 'thread_follow_failed'; roomId: string; errorCode: string }
   | { name: 'thread_reply_failed'; roomId: string; errorCode: string }
-  | { name: 'status_set'; isCleared: boolean; input: InputMethod }
+  | {
+      name: 'status_set'
+      isCleared: boolean
+      input: InputMethod
+      preset?: StatusPreset
+    }
+  | { name: 'status_preset_set'; preset: StatusPreset; input: InputMethod }
   | { name: 'status_set_failed'; errorCode: string }
   | {
       name: 'own_profile_saved'

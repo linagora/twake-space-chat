@@ -1035,7 +1035,12 @@
     "placeholder": "En una reunión, de vacaciones…",
     "save": "Guardar",
     "clear": "Borrar",
-    "failed": "El estado no se guardó (%{reason})."
+    "failed": "El estado no se guardó (%{reason}).",
+    "presets": "Disponibilidad",
+    "available": "Disponible",
+    "away": "Ausente",
+    "dnd": "No molestar",
+    "offline": "Sin conexión"
   },
   "drive": {
     "title": "Twake Drive",

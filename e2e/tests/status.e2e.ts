@@ -72,6 +72,29 @@ test('a user sets their status, then clears it', async fixtures => {
   expect(await bobReadsStatusOf('@alice:localhost')).toBe('')
 })
 
+test('a user picks a status preset, and Do not disturb follows it (D433)', async fixtures => {
+  const { screen } = fixtures
+  await signIn(fixtures)
+
+  await screen.getByTestId('app-bar-account').click({ timeout: 30_000 })
+  await screen.getByTestId('set-my-status').click()
+  await screen.getByTestId('status-preset-dnd').click()
+  await screen.getByTestId('status-save').click()
+  await expect(screen.getByTestId('status-field')).toHaveCount(0)
+
+  // The switch of the settings is on, and the dialog shows the preset
+  await screen.getByTestId('app-bar-account').click()
+  await screen.getByTestId('set-my-status').click()
+  await expect(screen.getByTestId('status-preset-dnd')).toBeChecked()
+  await screen.getByTestId('status-preset-away').click()
+  await screen.getByTestId('status-save').click()
+  await expect(screen.getByTestId('status-field')).toHaveCount(0)
+  await screen.getByTestId('app-bar-account').click()
+  await screen.getByTestId('set-my-status').click()
+  await expect(screen.getByTestId('status-preset-away')).toBeChecked()
+  await expect(screen.getByTestId('status-preset-dnd')).not.toBeChecked()
+})
+
 test('alice sees that bob is online in his profile', async fixtures => {
   const { screen } = fixtures
   const name = `Presence ${String(Date.now())}`
