@@ -326,7 +326,8 @@ re-authentication page of Synapse in the app (not written yet).
 
 Twake Space opens Chat by a link (D15): `/rooms/:roomId` with `?event=` (a
 message), `?thread=` (the thread opens in a window over the room, which stays open
-across navigation, D3) or
+across navigation, D3; its button expands it into the middle column, in place of the
+conversation, D406) or
 `?user=` (the side pane shows the profile in place of the room info). `TWAKE_SPACE_URL` (run time) is the
 origin that may frame `/embed/`; there is no arrow back to Space in the
 room list (Clément, 2026-10-07). The search of a room reads the local index (`SearchIndex`, D21),

@@ -203,6 +203,8 @@
     "unmuteThread": "Stummschaltung des Threads aufheben",
     "minimizeThread": "Thread minimieren",
     "restoreThread": "Thread wiederherstellen",
+    "expandThread": "Thread vergrößern",
+    "shrinkThread": "Thread verkleinern",
     "threadFollowFailed": "Der Thread konnte nicht geändert werden.",
     "sent": "Gesendet",
     "read": "Gelesen",

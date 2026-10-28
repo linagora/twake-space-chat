@@ -76,6 +76,13 @@ export type UiActionEvent =
       input: InputMethod
     }
   | {
+      name: 'thread_window_expanded'
+      roomId: string
+      /** The thread in place of the conversation; false: back to its window. */
+      isExpanded: boolean
+      input: InputMethod
+    }
+  | {
       name: 'phone_number_used'
       roomId: string
       action: 'call' | 'copy'

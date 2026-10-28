@@ -7215,3 +7215,14 @@ key is.
   « Deselect all » empties them (D187 had the chips).
 - « Select » in the menu of a room and of a message shows a plain tick
   (`Check`), no longer a filled square or circle.
+
+## D406. An expanded thread takes the middle column (asked by Clément, 2026-10-27; updates D3 and D309)
+
+The header of a thread window has an « Expand the thread » button. Expanded,
+the thread leaves its window and takes the middle column, in place of the
+conversation of its room: no window over the page, the room list and the side
+pane stay where they are. « Shrink the thread » puts it back in its window;
+there it folds and closes as before. One thread is expanded at a time.
+
+An expanded thread shows only in its own room: when the user opens another
+room, opens Create, or leaves the rooms (Settings, Activity…), it goes back to its window.
