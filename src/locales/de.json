@@ -1285,7 +1285,6 @@
     "deleted": "Ordner gelöscht",
     "created": "Ordner erstellt",
     "edit": "Ordner bearbeiten",
-    "editAll": "Ordner verwalten",
     "title": "Ordner",
     "intro": "Lege Ordner für verschiedene Gruppen von Chats an und wechsle schnell zwischen ihnen.",
     "count": "%{smart_count} Chat |||| %{smart_count} Chats",

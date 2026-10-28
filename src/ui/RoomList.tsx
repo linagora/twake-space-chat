@@ -13,7 +13,7 @@ import {
 } from 'react'
 import { useLocation, useMatch, useNavigate } from 'react-router'
 
-import { Bell, Folder, Icon, Planet, Plus, Trash } from '@linagora/twake-icons'
+import { Bell, Icon, Planet, Plus, Trash } from '@linagora/twake-icons'
 import {
   Alert,
   Collapse,
@@ -972,21 +972,12 @@ export function RoomList(): ReactElement {
         >
           <MenuAction
             icon={<Icon icon={EditSquare} size={16} />}
-            label={t('info.edit')}
+            label={t('folders.edit')}
             data-testid="folder-rename"
             onClick={() => {
               void navigate(folderEditPath(folderMenu.folder), {
                 state: { from: pathname + search }
               })
-              setFolderMenu(undefined)
-            }}
-          />
-          <MenuAction
-            icon={<Icon icon={Folder} size={16} />}
-            label={t('folders.editAll')}
-            data-testid="folder-settings"
-            onClick={() => {
-              void navigate('/settings/folders')
               setFolderMenu(undefined)
             }}
           />

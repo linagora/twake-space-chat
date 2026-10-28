@@ -1285,7 +1285,6 @@
     "deleted": "Cartella eliminata",
     "created": "Cartella creata",
     "edit": "Modifica cartella",
-    "editAll": "Modifica cartelle",
     "title": "Cartelle",
     "intro": "Crea cartelle per diversi gruppi di chat e passa rapidamente dall’una all’altra.",
     "count": "%{smart_count} chat |||| %{smart_count} chat",
