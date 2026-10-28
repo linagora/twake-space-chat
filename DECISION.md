@@ -7684,7 +7684,7 @@ member offers it once a word of it is typed. A word of it, « all » or
 - Next slices, one per PR: `RoomList`, `MessageItem`, `InfoPanel`. No cap on
   the size of a file in the build.
 
-## Dxxx. The decisions of the session lifecycle are a pure machine (decided by Clément, 2026-10-28)
+## D442. The decisions of the session lifecycle are a pure machine (decided by Clément, 2026-10-28)
 
 Issue #737. What happens when a session ends (taken over, soft, hard or
 signed out, the last account or not), when the user signs out, and what
