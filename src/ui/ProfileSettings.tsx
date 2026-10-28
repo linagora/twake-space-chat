@@ -1,7 +1,7 @@
 import { useState, type ReactElement } from 'react'
 
-import { Check, Copy, Icon } from '@linagora/twake-icons'
-import { Button, Link, Typography } from '@linagora/twake-mui'
+import { Check, Copy, Icon, Pen } from '@linagora/twake-icons'
+import { Link, Typography } from '@linagora/twake-mui'
 
 import { HeroPhoto, PhotoButton } from '@/ds/HeroPhoto/HeroPhoto'
 import { IconAction } from '@/ds/IconAction/IconAction'
@@ -72,7 +72,6 @@ export function ProfileSettings(): ReactElement {
           </HeroPhoto>
         </Stack>
       ) : null}
-      {/* Wraps: on a phone the button goes under the id, not over it */}
       <Stack
         direction="row"
         wrap
@@ -127,17 +126,17 @@ export function ProfileSettings(): ReactElement {
           </Stack>
         </Stack>
         {url ? (
-          <Button
-            component="a"
-            variant="outlined"
+          <IconAction
+            color="primary"
+            label={t('profileSettings.editInTwake')}
             href={url}
             target="_blank"
             rel="noreferrer noopener"
             data-testid="profile-edit"
             onClick={openCommonSettings}
           >
-            {t('profileSettings.edit')}
-          </Button>
+            <Icon icon={Pen} />
+          </IconAction>
         ) : null}
       </Stack>
       <LiveStatus text={isCopied ? t('info.copied') : ''} />
