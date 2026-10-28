@@ -610,7 +610,33 @@
     "scanNotOk": "No",
     "scan": "Escanear el código del otro dispositivo",
     "cameraLabel": "Cámara, apuntando al código del otro dispositivo",
-    "cameraError": "La cámara no está disponible. Muestre su código o compare los emojis."
+    "cameraError": "La cámara no está disponible. Muestre su código o compare los emojis.",
+    "person": {
+      "title": {
+        "incoming": "Verificar a una persona",
+        "waiting": "Esperando a la persona",
+        "comparing": "Compara los emojis",
+        "done": "Persona verificada",
+        "cancelled": "Verificación detenida",
+        "asking": "Esperando a la persona",
+        "showing_qr": "Esperando a la persona",
+        "choosing": "Esperando a la persona",
+        "qr_scanned": "Esperando a la persona",
+        "scanned": "Esperando a la persona"
+      },
+      "text": {
+        "incoming": "%{name} pide verificarse mutuamente. Acepta solo si sabes que es ella.",
+        "waiting": "Esperando a que la persona acepte la solicitud.",
+        "comparing": "Comprueba que %{name} ve los mismos emojis, en el mismo orden, por ejemplo por teléfono.",
+        "done": "Confías en %{name}: sabrás si cambia su identidad.",
+        "cancelled": "No se confió en nada. Puedes empezar de nuevo desde su perfil.",
+        "asking": "Esperando a que la persona acepte la solicitud.",
+        "showing_qr": "Esperando a que la persona acepte la solicitud.",
+        "choosing": "Esperando a que la persona acepte la solicitud.",
+        "qr_scanned": "Esperando a que la persona acepte la solicitud.",
+        "scanned": "Esperando a que la persona acepte la solicitud."
+      }
+    }
   },
   "profile": {
     "online": "En línea",
@@ -640,7 +666,9 @@
     "removeContact": "Quitar de contactos",
     "shareContact": "Compartir contacto",
     "sharedChats": "Chats en común",
-    "username": "Nombre de usuario"
+    "username": "Nombre de usuario",
+    "verify": "Verificar",
+    "verified": "Verificado"
   },
   "devices": {
     "title": "Seguridad y dispositivos",

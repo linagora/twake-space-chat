@@ -393,7 +393,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `recovery_setup_requested` | A recovery is set up | `input` |
 | `recovery_setup_succeeded` | | — |
 | `recovery_setup_failed` | | `errorCode` |
-| `verification_requested` | A verification with another device | `input`, `target`: `this_device`, `other_device` |
+| `verification_requested` | A verification with another device | `input`, `target`: `this_device`, `other_device`, `person` |
 | `verification_accepted` | | `input` |
 | `verification_compared` | The emojis are compared | `input`, `isSame`: boolean |
 | `verification_emojis_chosen` | Emojis chosen over the QR code | `input` |

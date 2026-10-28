@@ -2,6 +2,10 @@
 // keys travel through the key backup of the server), two people each in the
 // app (the keys travel to-device). Needs the encryption of alice and bob set
 // up by scripts/seed-encryption.mjs.
+import { spawn } from 'node:child_process'
+import { createInterface } from 'node:readline'
+import { fileURLToPath } from 'node:url'
+
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -136,5 +140,73 @@ test('two people write to each other in an encrypted group, each reads the other
     expect(JSON.stringify(content)).not.toContain(answer)
   } finally {
     bob.stop()
+  }
+})
+
+test('alice verifies bob by comparing emojis, then bob shows as verified', async fixtures => {
+  const { screen, browser, app } = fixtures
+  await signIn(fixtures)
+  // The device holds the keys of the identity, which signing a person needs
+  await expect(screen.getByTestId('device-unlocked')).toBeAttached({
+    timeout: 90_000
+  })
+  const roomId = await findRoomId('Child project 1')
+  await app.open(
+    `/rooms/${encodeURIComponent(roomId)}?user=${encodeURIComponent('@bob:localhost')}`
+  )
+  await expect(screen.getByTestId('profile-panel')).toBeVisible({
+    timeout: 30_000
+  })
+
+  // Bob in a process of his own: it accepts and prints his emojis
+  const bob = spawn(
+    process.execPath,
+    [fileURLToPath(new URL('bob-verifies.mjs', import.meta.url))],
+    {
+      stdio: ['pipe', 'pipe', 'inherit'],
+      env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '' }
+    }
+  )
+  const lines: string[] = []
+  const printed = async (prefix: string): Promise<string> => {
+    await expect
+      .poll(() => lines.some(line => line.startsWith(prefix)), {
+        timeout: 60_000
+      })
+      .toBe(true)
+    return lines.find(line => line.startsWith(prefix)) ?? ''
+  }
+  createInterface({ input: bob.stdout }).on('line', line => lines.push(line))
+  try {
+    await printed('READY')
+    await screen.getByTestId('profile-verify').click({ timeout: 30_000 })
+
+    await expect(screen.getByTestId('verification-emojis')).toBeVisible({
+      timeout: 60_000
+    })
+    const shown = await browser.evaluate(
+      () =>
+        document.querySelector('[data-testid="verification-emojis"]')
+          ?.textContent ?? ''
+    )
+    expect((await printed('SAS ')).slice('SAS '.length)).toBe(shown)
+
+    // Both sides say the emojis match
+    await screen.getByTestId('verification-same').click()
+    bob.stdin.write('CONFIRM\n')
+    await expect(screen.getByTestId('verification-dialog')).toContainText(
+      'Person verified',
+      { timeout: 60_000 }
+    )
+    await printed('DONE')
+
+    // Closed, the profile marks bob as verified
+    await screen.getByRole('button', { name: 'Close' }).click()
+    await expect(screen.getByTestId('profile-verify')).toContainText(
+      'Verified',
+      { timeout: 30_000 }
+    )
+  } finally {
+    bob.kill('SIGTERM')
   }
 })

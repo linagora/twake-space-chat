@@ -98,8 +98,16 @@ export interface VerificationEmoji {
   name: string
 }
 
+/**
+ * Whether the user can verify a person: `unavailable` when this device holds
+ * no user-signing key, or the person has no identity to verify.
+ */
+export type UserTrust = 'verified' | 'unverified' | 'unavailable'
+
 export interface DeviceVerification {
   phase: VerificationPhase
+  /** The person compared with, when it is not one of the user's devices. */
+  peer?: string
   /** Shown while comparing, empty otherwise. */
   emojis: readonly VerificationEmoji[]
   /** The code to show while `showing_qr`, null otherwise. */

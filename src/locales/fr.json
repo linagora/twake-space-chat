@@ -610,7 +610,33 @@
     "scanNotOk": "Non",
     "scan": "Scanner le code de l’autre appareil",
     "cameraLabel": "Caméra, pointée vers le code de l’autre appareil",
-    "cameraError": "La caméra n’est pas disponible. Montrez votre code ou comparez les emojis."
+    "cameraError": "La caméra n’est pas disponible. Montrez votre code ou comparez les emojis.",
+    "person": {
+      "title": {
+        "incoming": "Vérifier une personne",
+        "waiting": "En attente de la personne",
+        "comparing": "Comparez les émojis",
+        "done": "Personne vérifiée",
+        "cancelled": "Vérification arrêtée",
+        "asking": "En attente de la personne",
+        "showing_qr": "En attente de la personne",
+        "choosing": "En attente de la personne",
+        "qr_scanned": "En attente de la personne",
+        "scanned": "En attente de la personne"
+      },
+      "text": {
+        "incoming": "%{name} demande à vous vérifier mutuellement. Acceptez seulement si vous savez que c'est bien elle.",
+        "comparing": "Vérifiez que %{name} voit les mêmes émojis, dans le même ordre, par exemple par téléphone.",
+        "done": "Vous faites confiance à %{name} : vous saurez si son identité change.",
+        "cancelled": "Rien n'a été validé. Vous pouvez recommencer depuis son profil.",
+        "asking": "En attente que la personne accepte la demande.",
+        "showing_qr": "En attente que la personne accepte la demande.",
+        "choosing": "En attente que la personne accepte la demande.",
+        "qr_scanned": "En attente que la personne accepte la demande.",
+        "scanned": "En attente que la personne accepte la demande.",
+        "waiting": "En attente que la personne accepte la demande."
+      }
+    }
   },
   "profile": {
     "online": "En ligne",
@@ -640,7 +666,9 @@
     "removeContact": "Retirer des contacts",
     "shareContact": "Partager le contact",
     "sharedChats": "Discussions en commun",
-    "username": "Nom d'utilisateur"
+    "username": "Nom d'utilisateur",
+    "verify": "Vérifier",
+    "verified": "Vérifié"
   },
   "devices": {
     "title": "Sécurité et appareils",

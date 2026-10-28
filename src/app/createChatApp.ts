@@ -750,13 +750,19 @@ export function createChatApp(deps: {
         encryption
       }),
       approveIdentity: makeApproveIdentity({ encryption, analytics }),
+      subscribeIdentityChange: (userId: string, listener: () => void) =>
+        encryption.subscribeIdentityChange(userId, listener),
       fetchIdentityWarnings: named(
         makeFetchIdentityWarnings({ roomManagement, encryption }),
         renamePeople
       ),
       discardRoomSession: makeDiscardRoomSession({ encryption, analytics }),
       fetchDeviceSecurity: makeFetchDeviceSecurity({ encryption }),
-      verification: makeVerification({ verification, analytics }),
+      verification: makeVerification({
+        verification,
+        roomManagement,
+        analytics
+      }),
       fetchDevices: makeFetchDevices({ encryption }),
       removeDevice: makeRemoveDevice({ encryption, analytics }),
       renameDevice: makeRenameDevice({ encryption, analytics }),
