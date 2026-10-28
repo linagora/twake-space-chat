@@ -7907,3 +7907,12 @@ space, voice) was 14 px with a 9 px glyph, hard to read. It is now 16 px with
 a 12 px glyph (`RoomRow`). The comfortable density keeps 20 px / 14 px on the
 avatar of 48 px and 14 px / 9 px on the smaller ones; the row height does not
 change.
+
+## D465. Loading rooms shows skeleton shimmer, not a spinner (asked by Clément, 2026-10-28)
+
+A room that loads is drawn as grey placeholders with the wave of MUI
+`Skeleton`, never as a `CircularProgress`. The conversation and the thread
+use `ds/MessagesSkeleton` (bubbles, the others on the left, the user's on the
+right); the info panel of a room draws an avatar and two lines. The wave stops
+under `prefers-reduced-motion` (theme). Spinners of buttons, uploads and the
+device verification stay.

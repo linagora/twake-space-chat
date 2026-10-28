@@ -46,8 +46,8 @@ import {
 } from '@/ds/DetailPage/DetailPage'
 import { HeroPhoto, PhotoButton } from '@/ds/HeroPhoto/HeroPhoto'
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { InfoSkeleton } from '@/ds/InfoSkeleton/InfoSkeleton'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
-import { Loading } from '@/ds/Loading/Loading'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { PaneSnackbar } from '@/ds/PaneSnackbar/PaneSnackbar'
 import { ClampedText, PanelCard, PanelSurface } from '@/ds/PanelCard/PanelCard'
@@ -326,7 +326,10 @@ export function InfoPanel({
         {view === null ? (
           <CenteredState text={t('chat.unavailable')} />
         ) : (
-          <Loading label={t('common.loading')} />
+          <InfoSkeleton
+            label={t('common.loading')}
+            data-testid="info-loading"
+          />
         )}
       </DetailPage>
     )
