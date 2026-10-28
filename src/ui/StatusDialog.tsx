@@ -17,6 +17,7 @@ import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { saveStatusPreset, useDisplayPreferences } from './displayPreferences'
+import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
 import { useStatus } from './useStatus'
 
@@ -53,7 +54,7 @@ export function StatusDialog({
       // Do not disturb goes with the mode of the same name
       saveStatusPreset(preset)
       await queryClient.invalidateQueries({
-        queryKey: ['status', accountKey, userId]
+        queryKey: chatKeys.status(accountKey, userId)
       })
       onClose()
     }

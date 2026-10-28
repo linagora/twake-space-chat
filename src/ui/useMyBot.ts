@@ -8,9 +8,10 @@ import {
 import { botOf, type MyBot, type MyBotAnswer } from '@/domain/bot'
 
 import { useChatApp } from './chatAppContext'
+import { chatKeys } from './queries'
 
 /** The query of the assistant, refetched once its recovery is asked. */
-export const myBotKey = (accountKey: string): string[] => ['myBot', accountKey]
+export const myBotKey = chatKeys.myBot
 
 /** What ToM answers for the assistant of the user (D27). */
 export function useMyBotAnswer(): MyBotAnswer {
@@ -29,10 +30,7 @@ export function useMyBot(): MyBot | null {
 }
 
 /** The query of the direct room with the assistant, shared by the screens. */
-export const assistantRoomKey = (accountKey: string): string[] => [
-  'assistantRoom',
-  accountKey
-]
+export const assistantRoomKey = chatKeys.assistantRoom
 
 /**
  * Opens the direct room with the assistant of the user, then goes to

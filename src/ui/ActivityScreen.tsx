@@ -60,7 +60,7 @@ export function ActivityScreen(): ReactElement {
   const [filter, setFilter] = useState<FeedFilter>('all')
   const [query, setQuery] = useState('')
   const { data: activity } = useQuery({
-    queryKey: ['activity', accountKey],
+    queryKey: chatKeys.activity(accountKey),
     queryFn: () => app.notifications.fetchActivity()
   })
   const { data: saved = [] } = useQuery(savedQuery(app, accountKey))

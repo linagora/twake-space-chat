@@ -10,6 +10,7 @@ import {
 } from '@/domain/attachment'
 
 import { useChatApp } from './chatAppContext'
+import { chatKeys } from './queries'
 
 const SVG_TIMEOUT_MS = 5000
 
@@ -71,7 +72,7 @@ export function useAttachmentPreview(
   // eslint-disable-next-line @tanstack/query/exhaustive-deps -- The type of the file of a message never changes
   const { data, isError } = useQuery({
     // Under « media »: live updates do not refetch it (LiveUpdates)
-    queryKey: ['media', accountKey, 'attachment', roomId, messageId],
+    queryKey: chatKeys.mediaAttachment(accountKey, roomId, messageId),
     enabled: isImage,
     staleTime: Infinity,
     // ponytail: blob URLs are never revoked; fine for a session, revoke on

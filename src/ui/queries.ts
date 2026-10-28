@@ -49,28 +49,165 @@ export const chatKeys = {
   call: (accountKey: string, roomId: string) =>
     ['call', accountKey, 'room', roomId] as const,
   incomingCalls: (accountKey: string, isSynced: boolean) =>
-    ['call', accountKey, 'incoming', isSynced] as const
+    ['call', accountKey, 'incoming', isSynced] as const,
+  // The queries below were written inline in the screens (issue 739)
+  userTrust: (accountKey: string, userId: string) =>
+    ['user-trust', accountKey, userId] as const,
+  notificationSettings: (accountKey: string) =>
+    ['notificationSettings', accountKey] as const,
+  webPush: (accountKey: string) => ['webPush', accountKey] as const,
+  spaceChildren: (accountKey: string, spaceId: string) =>
+    ['spaceChildren', accountKey, spaceId] as const,
+  status: (accountKey: string, userId: string | null) =>
+    ['status', accountKey, userId] as const,
+  presence: (accountKey: string, userId: string | null) =>
+    ['presence', accountKey, userId] as const,
+  thread: (accountKey: string, roomId: string, threadId: string) =>
+    ['thread', accountKey, roomId, threadId] as const,
+  threadResolution: (accountKey: string, roomId: string, threadId: string) =>
+    ['thread-resolution', accountKey, roomId, threadId] as const,
+  threadFollow: (accountKey: string, roomId: string, threadId: string) =>
+    ['thread-follow', accountKey, roomId, threadId] as const,
+  contactsAll: (accountKey: string) => ['contacts', accountKey] as const,
+  contacts: (accountKey: string, text: string) =>
+    ['contacts', accountKey, text] as const,
+  roomListMessages: (accountKey: string, term: string) =>
+    ['roomListMessages', accountKey, term] as const,
+  publicRooms: (accountKey: string, term: string) =>
+    ['publicRooms', accountKey, term] as const,
+  allPublicRooms: (accountKey: string) =>
+    ['allPublicRooms', accountKey] as const,
+  spotchatMessages: (accountKey: string, term: string) =>
+    ['spotchatMessages', accountKey, term] as const,
+  autoplay: (accountKey: string) => ['autoplay', accountKey] as const,
+  typing: (accountKey: string, roomId: string) =>
+    ['typing', accountKey, roomId] as const,
+  messageReaders: (accountKey: string, roomId: string, messageId: string) =>
+    ['messageReaders', accountKey, roomId, messageId] as const,
+  messageVersions: (accountKey: string, roomId: string, messageId: string) =>
+    ['messageVersions', accountKey, roomId, messageId] as const,
+  identityWarnings: (accountKey: string, roomId: string) =>
+    ['identityWarnings', accountKey, roomId] as const,
+  linkPreview: (accountKey: string, roomId: string, href: string) =>
+    ['link-preview', accountKey, roomId, href] as const,
+  botCommands: (accountKey: string, roomId: string) =>
+    ['botCommands', accountKey, roomId] as const,
+  activity: (accountKey: string) => ['activity', accountKey] as const,
+  followRequests: (accountKey: string, roomId: string) =>
+    ['followRequests', accountKey, roomId] as const,
+  pageStyle: (accountKey: string, roomId: string) =>
+    ['pageStyle', accountKey, roomId] as const,
+  sharedSettings: (accountKey: string) =>
+    ['sharedSettings', accountKey] as const,
+  gifsPlaceholder: (accountKey: string) =>
+    ['gifsPlaceholder', accountKey] as const,
+  gifs: (accountKey: string, search: string) =>
+    ['gifs', accountKey, search] as const,
+  devices: (accountKey: string) => ['devices', accountKey] as const,
+  privateReceipts: (accountKey: string) =>
+    ['privateReceipts', accountKey] as const,
+  recoveryKeyKept: (accountKey: string) =>
+    ['recovery-key-kept', accountKey] as const,
+  ownDeviceKey: (accountKey: string) => ['own-device-key', accountKey] as const,
+  analyticsConsent: (accountKey: string, syncState: unknown) =>
+    ['analytics-consent', accountKey, syncState] as const,
+  // ToM's: the assistant, the address book, the invitations, the names
+  myBot: (accountKey: string) => ['myBot', accountKey] as const,
+  assistantRoom: (accountKey: string) => ['assistantRoom', accountKey] as const,
+  addressBook: (accountKey: string) => ['addressBook', accountKey] as const,
+  sentInvitations: (accountKey: string) =>
+    ['sentInvitations', accountKey] as const,
+  contactNames: (accountKey: string) => ['contactNames', accountKey] as const,
+  // Pictures and files: every media of the account, then one of them
+  mediaAll: (accountKey: string) => ['media', accountKey] as const,
+  mediaUrl: (
+    accountKey: string,
+    mxcUrl: string | null,
+    size: unknown,
+    method: unknown
+  ) => ['media', accountKey, mxcUrl, size, method] as const,
+  mediaPdf: (accountKey: string, roomId: string, messageId: string) =>
+    ['media', accountKey, 'pdf', roomId, messageId] as const,
+  mediaAttachment: (accountKey: string, roomId: string, messageId: string) =>
+    ['media', accountKey, 'attachment', roomId, messageId] as const
 }
 
-// The status (D54) is fetched each time a person is shown, not at each sync,
-// and the assistant (D27) once per page: each refetch would ask ToM again.
-// The address book and the invitations are ToM's too, read again by their
-// screens and after each change. The children of a space are a request to
-// the server (`/hierarchy`), one per space: at each sync they flooded it
-// until it refused the user's requests (429), a switch of the room info
-// among them; they keep their own stale time.
-const NOT_FROM_SYNC = [
-  'media',
-  'contacts',
-  'addressBook',
-  'sentInvitations',
-  'person',
-  'ownProfileEditable',
-  'sharedSettings',
-  'status',
-  'myBot',
-  'spaceChildren'
-]
+type ChatKeys = typeof chatKeys
+/** The first segment of every key of the registry */
+export type KeyHead = {
+  [K in keyof ChatKeys]: ReturnType<ChatKeys[K]>[0]
+}[keyof ChatKeys]
+
+/**
+ * Whether `refreshAccount` refetches the queries of a key at each sync. A
+ * new key must choose (the type fails without an entry). The ones that do
+ * not follow the sync: the status (D54) is fetched each time a person is
+ * shown, and the assistant (D27) once per page: each refetch would ask ToM
+ * again. The address book and the invitations are ToM's too, read again by
+ * their screens and after each change. The children of a space are a request
+ * to the server (`/hierarchy`), one per space: at each sync they flooded it
+ * until it refused the user's requests (429); they keep their own stale time.
+ */
+export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
+  rooms: true,
+  'chat-view': true,
+  shared: true,
+  security: true,
+  sync: true,
+  'space-badges': true,
+  threads: true,
+  permissions: true,
+  members: true,
+  person: false,
+  ownProfile: true,
+  ownProfileEditable: false,
+  pins: true,
+  contactsVisibility: true,
+  assistantSuggestions: true,
+  archive: true,
+  folders: true,
+  saved: true,
+  ignoredUsers: true,
+  call: true,
+  'user-trust': true,
+  notificationSettings: true,
+  webPush: true,
+  spaceChildren: false,
+  status: false,
+  presence: true,
+  thread: true,
+  'thread-resolution': true,
+  'thread-follow': true,
+  contacts: false,
+  roomListMessages: true,
+  publicRooms: true,
+  allPublicRooms: true,
+  spotchatMessages: true,
+  autoplay: true,
+  typing: true,
+  messageReaders: true,
+  messageVersions: true,
+  identityWarnings: true,
+  'link-preview': true,
+  botCommands: true,
+  activity: true,
+  followRequests: true,
+  pageStyle: true,
+  sharedSettings: false,
+  gifsPlaceholder: true,
+  gifs: true,
+  devices: true,
+  privateReceipts: true,
+  'recovery-key-kept': true,
+  'own-device-key': true,
+  'analytics-consent': true,
+  myBot: false,
+  assistantRoom: true,
+  addressBook: false,
+  sentInvitations: false,
+  contactNames: true,
+  media: false
+}
 
 /**
  * Refetches what the account shows. Pictures do not change with a message,
@@ -84,7 +221,9 @@ export function refreshAccount(
   return queryClient.invalidateQueries({
     predicate: query =>
       query.queryKey[1] === accountKey &&
-      !NOT_FROM_SYNC.includes(String(query.queryKey[0]))
+      (FOLLOWS_SYNC as Partial<Record<string, boolean>>)[
+        String(query.queryKey[0])
+      ] === true
   })
 }
 
@@ -235,7 +374,7 @@ export const callQuery = (app: ChatApp, accountKey: string, roomId: string) =>
 /** User id to the name the user gave that contact (D302). */
 export const contactNamesQuery = (app: ChatApp, accountKey: string) =>
   queryOptions({
-    queryKey: ['contactNames', accountKey],
+    queryKey: chatKeys.contactNames(accountKey),
     queryFn: () => app.contacts.fetchContactNames()
   })
 
@@ -265,7 +404,7 @@ export const bannedQuery = (app: ChatApp, accountKey: string, roomId: string) =>
 /** The address book at ToM; empty without ToM. */
 export const addressBookQuery = (app: ChatApp, accountKey: string) =>
   queryOptions({
-    queryKey: ['addressBook', accountKey],
+    queryKey: chatKeys.addressBook(accountKey),
     enabled: app.contacts.fetchAddressBook !== null,
     queryFn: () => app.contacts.fetchAddressBook?.() ?? Promise.resolve([])
   })
@@ -273,7 +412,7 @@ export const addressBookQuery = (app: ChatApp, accountKey: string) =>
 /** The invitations the user sent; empty without ToM. */
 export const sentInvitationsQuery = (app: ChatApp, accountKey: string) =>
   queryOptions({
-    queryKey: ['sentInvitations', accountKey],
+    queryKey: chatKeys.sentInvitations(accountKey),
     enabled: app.contacts.fetchSentInvitations !== null,
     queryFn: () => app.contacts.fetchSentInvitations?.() ?? Promise.resolve([])
   })

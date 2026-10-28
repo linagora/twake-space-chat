@@ -52,21 +52,36 @@ export function buildTextContent(
     linked.map(mention => [escapeHtml(mention.name), mention.userId])
   )
   // Longest names first, in one pass: « Jean Lepierre » is not linked as
-  // « Jean » followed by text
-  const pattern = new RegExp(
-    [...byName.keys()]
-      .sort((a, b) => b.length - a.length)
-      .map(escapeRegExp)
-      .join('|'),
-    'g'
-  )
-  // ponytail: names are linked in the HTML, code and links included
-  const html = formatted.replace(pattern, name => {
-    const userId = byName.get(name) ?? ''
-    const href = isRoomMention({ userId, name })
+  // « Jean » followed by text. A tag or a character reference is matched
+  // whole and kept: a name is only linked in the text, never glued to a word.
+  // ponytail: in text without spaces (Chinese, Japanese) a name glued to
+  // other letters is not linked; positions from the composer if it matters
+  const isWord = /[\p{L}\p{N}_]/u
+  const names = [...byName.keys()]
+    .sort((a, b) => b.length - a.length)
+    .map(name => {
+      const before = isWord.test(name.charAt(0)) ? '(?<![\\p{L}\\p{N}_])' : ''
+      const after = isWord.test(name.charAt(name.length - 1))
+        ? '(?![\\p{L}\\p{N}_])'
+        : ''
+      return before + escapeRegExp(name) + after
+    })
+    .join('|')
+  const pattern = new RegExp(`(<[^>]*>)|${names}|&[#\\w]+;`, 'gu')
+  // Not inside a link, nor in code: a link in a link is invalid HTML
+  let inside = 0
+  const html = formatted.replace(pattern, (match, tag?: string) => {
+    if (tag !== undefined) {
+      if (/^<(a|code|pre)[\s>]/.test(tag)) inside += 1
+      else if (/^<\/(a|code|pre)>/.test(tag)) inside -= 1
+      return tag
+    }
+    const userId = byName.get(match)
+    if (userId === undefined || inside > 0) return match
+    const href = isRoomMention({ userId, name: match })
       ? roomPermalink(userId)
       : userPermalink(userId)
-    return `<a href="${href}">${name}</a>`
+    return `<a href="${href}">${match}</a>`
   })
   return {
     ...content,
