@@ -299,6 +299,22 @@ describe('MatrixChatRepository', () => {
     expect(result).toEqual({ ok: false, error: 'event_not_found' })
   })
 
+  it('moves the read marker of the room with the receipt of its timeline', async () => {
+    const { client, repository, addRoom } = setup()
+    await addRoom(EventType.RoomMessage, null)
+    const receipt = jest.spyOn(client, 'sendReadReceipt').mockResolvedValue({})
+    const marker = jest
+      .spyOn(client, 'setRoomReadMarkersHttpRequest')
+      .mockResolvedValue({})
+
+    await repository.saveReadReceipts(ROOM_ID, [
+      { threadId: 'main', eventId: '$first' }
+    ])
+
+    expect(receipt).toHaveBeenCalledTimes(1)
+    expect(marker).toHaveBeenCalledWith(ROOM_ID, '$first')
+  })
+
   describe('fetchHasOlderMessages', () => {
     const withTimeline = async (
       type: EventType,
