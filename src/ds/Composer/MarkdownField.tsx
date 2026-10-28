@@ -346,6 +346,10 @@ export function MarkdownField({
           fontFamily:
             'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
           fontSize: '0.8em',
+          // Its own line box stays inside the 24 px of the line, whatever the
+          // metrics of the monospace font found (Liberation Mono on Linux
+          // made it 2 px taller)
+          lineHeight: 1,
           fontWeight: 400,
           // An orange block, as in Slack, seen even empty
           color: theme.vars.palette.warning.main,
