@@ -1,4 +1,4 @@
-import { RelationType, type MatrixEvent } from 'matrix-js-sdk'
+import { RelationType, type MatrixEvent, type Room } from 'matrix-js-sdk'
 
 import { isPollStart } from './polls'
 
@@ -30,8 +30,24 @@ export function isMessage(event: MatrixEvent): boolean {
   return isShownMessage(event) && isInMainTimeline(event)
 }
 
-/** The user is named in the message, or the whole room is (`@room`). */
-export function isMention(event: MatrixEvent, userId: string): boolean {
+/**
+ * The message highlights the user: the `highlight` tweak of the push rules
+ * (spec, push rules), as every Matrix client reads it. It covers the
+ * intentional mentions (`m.mentions`), `@room` from whoever the power levels
+ * allow, keywords and the mentions of clients and bridges without
+ * `m.mentions`; a room set to nothing tells none (D22).
+ */
+export function isMention(
+  room: Room,
+  event: MatrixEvent,
+  userId: string
+): boolean {
+  // The rules come with the first sync: until then, the intentional mentions
+  if (!room.client.pushRules) return mentionsUser(event, userId)
+  return room.client.getPushActionsForEvent(event)?.tweaks.highlight === true
+}
+
+function mentionsUser(event: MatrixEvent, userId: string): boolean {
   const mentions: unknown = event.getContent()['m.mentions']
   if (typeof mentions !== 'object' || mentions === null) return false
   const { user_ids: userIds, room } = mentions as {

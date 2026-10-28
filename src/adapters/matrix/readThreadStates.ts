@@ -64,7 +64,7 @@ function readThread(
     // m.mentions of the unread replies, as in the main timeline
     mentionCount: isMuted
       ? 0
-      : unreadReplies.filter(event => isMention(event, userId)).length,
+      : unreadReplies.filter(event => isMention(room, event, userId)).length,
     latestEventId: thread.events.at(-1)?.getId() ?? null,
     isParticipating: isFollowing,
     isMuted
