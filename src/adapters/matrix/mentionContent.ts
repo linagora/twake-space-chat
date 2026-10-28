@@ -74,3 +74,25 @@ export function buildTextContent(
     formatted_body: html
   }
 }
+
+/**
+ * A reply mentions the author of the message it answers (spec, rich
+ * replies), unless that is the sender: without it, clients that read
+ * `m.mentions` never tell that author.
+ */
+export function mentionRepliedAuthor(
+  content: Record<string, unknown>,
+  authorId: string | null | undefined,
+  ownUserId: string | null
+): Record<string, unknown> {
+  if (!authorId || authorId === ownUserId) return content
+  const mentions = (content['m.mentions'] ?? {}) as { user_ids?: string[] }
+  const userIds = mentions.user_ids ?? []
+  return {
+    ...content,
+    'm.mentions': {
+      ...mentions,
+      user_ids: userIds.includes(authorId) ? userIds : [...userIds, authorId]
+    }
+  }
+}

@@ -15,7 +15,7 @@ import {
 import { isRecord } from '@/domain/json'
 import { stripBidi } from '@/domain/text'
 
-import { buildTextContent } from './mentionContent'
+import { buildTextContent, mentionRepliedAuthor } from './mentionContent'
 import { readBody } from './readBody'
 
 const ATTACHMENT_TYPES = ['m.image', 'm.video', 'm.audio', 'm.file']
@@ -209,6 +209,8 @@ function buildContent(file: AttachmentUpload): Record<string, unknown> {
     : ({} as Record<string, unknown>)
   return {
     msgtype: `m.${computeAttachmentKind(file.mimeType)}`,
+    // Always there, so that no server guesses mentions from the name
+    'm.mentions': {},
     ...mentioned,
     ...text,
     ...(file.batch && { [BATCH_KEY]: file.batch }),
@@ -233,7 +235,12 @@ export async function sendAttachment(
   abortController?: AbortController
 ): Promise<void> {
   const content = {
-    ...buildContent(file),
+    ...mentionRepliedAuthor(
+      buildContent(file),
+      replyToId &&
+        client.getRoom(roomId)?.findEventById(replyToId)?.getSender(),
+      client.getUserId()
+    ),
     ...(replyToId
       ? { 'm.relates_to': { 'm.in_reply_to': { event_id: replyToId } } }
       : {})
