@@ -7342,21 +7342,6 @@ The images of an album (D89) have no toolbar on their bubble, each its own
 « … »: a right click on an image opens the menu of that « … » under the
 pointer, as on any message (D171), reactions included.
 
-<<<<<<< HEAD
-## D417. A Matrix id nobody holds freezes neither the Create page nor an invitation (reported 2026-10-28; updates D365)
-
-D365 checked the profile before a new direct room from Contacts alone. The
-same contact still froze the app elsewhere: Synapse holds an invitation to
-a server that does not answer for more than two minutes (135 s measured on
-the e2e stack, `createRoom` or `invite`). So:
-
-- Every invitation (a new group's people, a member added) asks for the
-  profile first, as a direct room does: 404 or 5xx says « no account
-  answers », and nothing is sent.
-- The Create page disables only the row being opened, never the whole
-  list, and says « no account answers to … » under its header, above the
-  search, where it is seen whatever the scroll.
-=======
 ## D416. A planet at the right of the search of the room list browses the public groups (asked by Clément, 2026-10-28; reverses the removal of D206 by D232)
 
 « À droite de la barre de recherche des messages tu vas me mettre une icône
@@ -7371,4 +7356,17 @@ peu comme Spotchat ».
   field, the groups not joined yet as options, ↑↓ and Enter, Esc closes.
 - A press joins and opens; one on approval sends the request and says so; a
   failed join says so, as D206.
->>>>>>> origin/main
+
+## D417. A Matrix id nobody holds freezes neither the Create page nor an invitation (reported 2026-10-28; updates D365)
+
+D365 checked the profile before a new direct room from Contacts alone. The
+same contact still froze the app elsewhere: Synapse holds an invitation to
+a server that does not answer for more than two minutes (135 s measured on
+the e2e stack, `createRoom` or `invite`). So:
+
+- Every invitation (a new group's people, a member added) asks for the
+  profile first, as a direct room does: 404 or 5xx says « no account
+  answers », and nothing is sent.
+- The Create page disables only the row being opened, never the whole
+  list, and says « no account answers to … » under its header, above the
+  search, where it is seen whatever the scroll.
