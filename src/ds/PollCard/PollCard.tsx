@@ -98,7 +98,7 @@ export function PollCard({
                 position: 'absolute',
                 inset: 0,
                 // The share of the votes fills the answer: the colour for the
-                // answer of the user, lighter for the others (Dxxx); results
+                // answer of the user, lighter for the others (D413); results
                 // hidden, the answer of the user is filled whole. Grows from
                 // its start to the new share after a vote (D34)
                 transform: `scaleX(${String(

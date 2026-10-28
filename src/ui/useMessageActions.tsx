@@ -266,7 +266,7 @@ export function useMessageActions(
               setAnchorId(message.id)
             }
           : undefined,
-        // A poll forwarded would be a copy with its own votes: never (Dxxx)
+        // A poll forwarded would be a copy with its own votes: never (D413)
         onForward:
           message.undecryptable || message.notice || message.poll
             ? undefined

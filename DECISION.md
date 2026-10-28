@@ -7256,7 +7256,7 @@ types, unit tests, build and size budgets run with the image: every night on
 Run them locally before a merge (`npm run format:check && npm run typecheck
 && npm test`).
 
-## Dxxx. Poll answers fill with their votes; small fixes of the settings (asked by Clément, 2026-10-28; updates D54)
+## D413. Poll answers fill with their votes; small fixes of the settings (asked by Clément, 2026-10-28; updates D54)
 
 - A poll answer is its own bar: its share of the votes fills it from the
   start, in the primary colour for the answer of the user and a light tint

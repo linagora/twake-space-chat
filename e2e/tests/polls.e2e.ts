@@ -1,4 +1,4 @@
-// Polls (DECISION.md D54, MSC3381): created in the composer, voted, ended;
+// Polls (DECISION.md D54, MSC3381; never forwarded, D413): created in the composer, voted, ended;
 // in a room and in a space, which is also a channel.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
