@@ -992,7 +992,9 @@
     "questionPlaceholder": "Was hat im nächsten Sprint Vorrang?",
     "options": "Optionen",
     "multiple": "Mehrere Antworten erlauben",
-    "severalAnswers": "Mehrere Antworten möglich"
+    "severalAnswers": "Mehrere Antworten möglich",
+    "editTitle": "Umfrage bearbeiten",
+    "save": "Speichern"
   },
   "status": {
     "set": "Meinen Status festlegen",

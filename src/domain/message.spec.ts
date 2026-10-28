@@ -100,7 +100,8 @@ describe('isEditable', () => {
       totalVotes: 0,
       ownAnswerIds: [],
       canVote: true,
-      canEnd: true
+      canEnd: true,
+      canEdit: true
     }
     expect(isEditable(makeMessage({ isOwn: true, poll }))).toBe(false)
   })

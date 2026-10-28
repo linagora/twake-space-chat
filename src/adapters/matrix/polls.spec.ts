@@ -1,4 +1,5 @@
 import {
+  buildPollEdit,
   buildPollEnd,
   buildPollResponse,
   buildPollStart,
@@ -91,5 +92,24 @@ describe('buildPollEnd', () => {
       'm.relates_to': { rel_type: 'm.reference', event_id: '$poll' },
       'org.matrix.msc3381.poll.end': {}
     })
+  })
+})
+
+describe('buildPollEdit', () => {
+  it('is a poll start replacing the poll, its new content the same', () => {
+    const edit = buildPollEdit(
+      '$poll',
+      'Dinner?',
+      ['Pizza', 'Sushi'],
+      1,
+      () => 'id'
+    )
+    expect(edit['m.relates_to']).toEqual({
+      rel_type: 'm.replace',
+      event_id: '$poll'
+    })
+    const newContent = edit['m.new_content'] as Record<string, unknown>
+    expect(readPollStart(newContent)?.question).toBe('Dinner?')
+    expect(readPollStart(edit)?.answers).toHaveLength(2)
   })
 })

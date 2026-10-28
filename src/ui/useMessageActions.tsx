@@ -206,12 +206,17 @@ export function useMessageActions(
             }
           : undefined,
         // Only a text, or the caption of a file, of the user can be corrected
-        onEdit: isEditable(message)
+        // A poll is corrected in its dialog, while nobody voted
+        onEdit: message.poll?.canEdit
           ? () => {
-              setReplyTo(null)
-              setEditing(message)
+              setMessageDialog({ kind: 'poll', message })
             }
-          : undefined,
+          : isEditable(message)
+            ? () => {
+                setReplyTo(null)
+                setEditing(message)
+              }
+            : undefined,
         onDelete:
           message.isOwn || canRedact
             ? () => {

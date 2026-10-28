@@ -61,6 +61,23 @@ export function AlbumTile({
     <Box
       id={anchorId}
       data-testid="album-tile"
+      // A right click on the image opens the menu of its « … » under the
+      // pointer, as on a message (D171): the album has no toolbar of its own
+      onContextMenu={event => {
+        if (event.defaultPrevented || getSelection()?.toString()) return
+        const more = event.currentTarget.querySelector<HTMLElement>(
+          '.album-tile-menu [aria-haspopup="menu"]'
+        )
+        if (!more) return
+        event.preventDefault()
+        more.dispatchEvent(
+          new MouseEvent('contextmenu', {
+            bubbles: true,
+            clientX: event.clientX,
+            clientY: event.clientY
+          })
+        )
+      }}
       sx={{
         position: 'relative',
         gridColumn: isWide ? 'span 2' : undefined,

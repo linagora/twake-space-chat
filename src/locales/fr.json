@@ -992,7 +992,9 @@
     "questionPlaceholder": "Que faire en priorité au prochain sprint ?",
     "options": "Options",
     "multiple": "Autoriser plusieurs réponses",
-    "severalAnswers": "Plusieurs réponses possibles"
+    "severalAnswers": "Plusieurs réponses possibles",
+    "editTitle": "Modifier le sondage",
+    "save": "Enregistrer"
   },
   "status": {
     "set": "Définir mon statut",
