@@ -417,7 +417,7 @@
     "unlocking": "Déverrouillage de vos messages chiffrés…",
     "keepKey": "Votre clé de récupération n'a pas pu être conservée pour vous. Gardez-la en lieu sûr : sans elle, votre historique chiffré est perdu avec cet appareil.",
     "keepKeyTitle": "Conservez votre clé de récupération",
-    "newDevice": "Nouvel appareil connecté : {name}. Est-ce vous ?",
+    "newDevice": "Nouvel appareil connecté : %{name}. Est-ce vous ?",
     "newDeviceYes": "Oui",
     "newDeviceNo": "Non, le déconnecter",
     "useOtherDevice": "Utiliser un autre appareil",
@@ -1059,7 +1059,7 @@
     "label": "Scribe",
     "options": "Options du Scribe",
     "failed": "Twake Assistant n'a pas pu réécrire le message. Réessayez.",
-    "outside": "Envoyé hors du chiffrement vers {host}",
+    "outside": "Envoyé hors du chiffrement vers %{host}",
     "outsideUnknown": "Envoyé hors du chiffrement",
     "option": {
       "correct-grammar": "Corriger",

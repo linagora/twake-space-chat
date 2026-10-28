@@ -34,7 +34,7 @@ function memoryStore(initial: string[] | null = null): SeenDevices & {
 const flush = (): Promise<void> => new Promise(resolve => setTimeout(resolve))
 
 describe('newDevices', () => {
-  it('only notes the devices on the first run, never this one', async () => {
+  it('only notes the devices on the first run, this one too', async () => {
     const encryption = new InMemoryEncryption({ validKey: 'k' })
     encryption.devices = [device('ME', true), device('OLD')]
     const store = memoryStore()
@@ -43,8 +43,27 @@ describe('newDevices', () => {
     makeWatchNewDevices({ encryption })('@a:x', store, d => seen.push(d))
     await flush()
 
-    expect(store.ids).toEqual(['OLD'])
+    expect(store.ids).toEqual(['ME', 'OLD'])
     expect(seen).toEqual([])
+  })
+
+  it('never announces the former device of this browser after it moved to a new one', async () => {
+    const encryption = new InMemoryEncryption({ validKey: 'k' })
+    encryption.devices = [device('ME', true), device('OLD')]
+    const store = memoryStore(['OLD'])
+    const seen: (readonly Device[])[] = []
+    const stop = makeWatchNewDevices({ encryption })('@a:x', store, d =>
+      seen.push(d)
+    )
+    await flush()
+    expect(store.ids).toEqual(['OLD', 'ME'])
+
+    // The app signed this browser in again as a new device (D282)
+    encryption.devices = [device('ME'), device('OLD'), device('ME2', true)]
+    encryption.changeIdentity('@a:x')
+    await flush()
+    expect(seen.at(-1)).toEqual([])
+    stop()
   })
 
   it('announces a device that appears, until it is answered', async () => {
@@ -70,7 +89,7 @@ describe('newDevices', () => {
       true,
       'pointer'
     )
-    expect(store.ids).toEqual(['OLD', 'NEW'])
+    expect(store.ids).toEqual(['OLD', 'ME', 'NEW'])
     expect(analytics.events).toContainEqual({
       name: 'new_device_answered',
       wasMe: true,

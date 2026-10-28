@@ -7844,3 +7844,13 @@ on a light tint.
   the switch says so.
 - **Ending.** Only the author of a poll gets « End the poll ». An end a
   moderator sends from another client still counts, as MSC3381 allows.
+
+## D457. The « new device » notice names the device and forgets the former device of this browser (reported in the feedback room, 2026-10-28; updates D14)
+
+- The notice showed « {name} »: its translations had `{name}` where the
+  i18n reads `%{name}` (so did `scribe.outside` with `{host}`). Fixed in
+  every language.
+- A user who had signed in nowhere else got it. This browser notes the
+  devices it has seen, never itself: once the app moved it to a new device
+  (D218, D282), its former device was announced as a stranger. The device
+  of this browser is now noted too.

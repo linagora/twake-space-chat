@@ -417,7 +417,7 @@
     "unlocking": "Sblocco dei tuoi messaggi cifrati…",
     "keepKey": "Non è stato possibile salvare la tua chiave di recupero. Conservala in un luogo sicuro: senza di essa, la cronologia cifrata va persa con questo dispositivo.",
     "keepKeyTitle": "Conserva la tua chiave di recupero",
-    "newDevice": "Nuovo dispositivo connesso: {name}. Eri tu?",
+    "newDevice": "Nuovo dispositivo connesso: %{name}. Eri tu?",
     "newDeviceYes": "Sì",
     "newDeviceNo": "No, disconnettilo",
     "useOtherDevice": "Usa un altro dispositivo",
@@ -1059,7 +1059,7 @@
     "label": "Scribe",
     "options": "Opzioni di Scribe",
     "failed": "Twake Assistant non è riuscito a riscrivere il messaggio. Riprova.",
-    "outside": "Inviato fuori dalla crittografia a {host}",
+    "outside": "Inviato fuori dalla crittografia a %{host}",
     "outsideUnknown": "Inviato fuori dalla crittografia",
     "option": {
       "correct-grammar": "Correggi",
