@@ -7236,3 +7236,14 @@ shadow showed only on hover, as if the foot of the bubble grew. The clip
 edge of a message lies 8 px further out (`overflow-clip-margin`), so the
 bubble looks the same in both states. A test checks that no bubble shadow
 passes that edge.
+
+## D411. End-to-end tests and the `latest` image run nightly or by hand, never on a pull request (asked by Clément, 2026-10-28)
+
+The e2e suite takes over two hours and held every pull request back, which
+does not fit shipping fast. It no longer runs on a pull request, labelled or
+not: `e2e.yml` runs every night on `main` (01:00 UTC) and by hand on any
+branch (`workflow_dispatch`). The image `twake-space-chat:latest` is no longer
+built on each merge to `main`: the `image` job of `ci.yml` runs every night
+(04:00 UTC) and by hand, and still for a `v*` tag. Lint, types, unit tests,
+build and budgets still run on every pull request. A fix needed on the dev
+cluster before the night: run `ci.yml` by hand on `main`, then roll out.
