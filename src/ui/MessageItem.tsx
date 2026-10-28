@@ -304,6 +304,8 @@ export function MessageToolbarFor({
     (run: () => void): (() => void) =>
     () => {
       setMoreAnchor(null)
+      // A right click opened it at the pointer: that point keeps it open
+      setPoint(null)
       run()
     }
   // The quick reactions, then a chevron for the whole picker (mockup 4)
@@ -324,6 +326,7 @@ export function MessageToolbarFor({
       onClick: () => {
         setMenuAnchor(moreAnchor)
         setMoreAnchor(null)
+        setPoint(null)
       }
     }
   ]

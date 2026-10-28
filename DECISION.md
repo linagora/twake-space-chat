@@ -7674,6 +7674,29 @@ member offers it once a word of it is typed. A word of it, « all » or
   exact versions.
 - Out of scope: the CI of `synapse-module/`.
 
+## D441. ChatPane keeps no product rule: a pure `conversationView` (approved by Clément for issue #741, 2026-10-28)
+
+- First slice of the progressive refactor of #741, with no change of
+  behaviour. The rules that `src/ui/ChatPane.tsx` computed inline (who may
+  post, landing, direct, the peer blocked or gone, the chat of a call split
+  into a thread, encrypted, asks for the assistant consent) are pure
+  functions of `src/domain/conversationView.ts`, each tested by a table.
+- Next slices, one per PR: `RoomList`, `MessageItem`, `InfoPanel`. No cap on
+  the size of a file in the build.
+
+## D442. The decisions of the session lifecycle are a pure machine (decided by Clément, 2026-10-28)
+
+Issue #737. What happens when a session ends (taken over, soft, hard or
+signed out, the last account or not), when the user signs out, and what
+`bootstrap` does with no account to start, is decided in
+`src/app/sessionMachine.ts`: `transition(state, event)` returns the new state
+and the effects as data (reload, go home, redirect to the SSO, set or clear a
+`sessionStorage` flag, forget or drop an account). `session.tsx` runs them
+(`runEffects`). Zero behaviour change: the maps (`stops`, `apps`, `leaving`),
+`setSessionState` and the worker listener stay module-level for now, and
+`matrixWorker.ts` is untouched; both are the next steps of the issue. A flag of
+`sessionStorage` is only written through a named effect.
+
 ## Dxxx. One registry of query keys, and the sync refreshes only what follows it (decided by Clément, 2026-10-28)
 
 - **One registry** (issue 739, step 1). Every query key lives in `chatKeys`
