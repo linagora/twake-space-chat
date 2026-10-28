@@ -373,5 +373,10 @@ start them first with `e2e/scripts/start.sh`, stop with `e2e/scripts/stop.sh`.
 npm run lint && npm run format:check && npm run typecheck && npm test
 ```
 
+A port with a contract suite (`src/application/ports/contracts/`, DECISION.md
+D446) runs it on its fake in `npm test` and on its adapter in
+`npm run test:integration`: a bug from a gap between the fake and the adapter
+adds a case there, and the fake follows the adapter.
+
 `docs/research/critiques-element.md` lists what users reproach Element with:
 read it before designing a feature it covers.

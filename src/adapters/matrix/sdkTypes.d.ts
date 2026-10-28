@@ -1,0 +1,50 @@
+import { type DeletedChats } from '@/domain/deletedChats'
+import {
+  type AnalyticsConsentContent,
+  type ArchiveContent,
+  type AssistantConsentContent,
+  type AssistantRequestContent,
+  type EnabledContent,
+  type FoldersContent,
+  type PageStyleContent,
+  type SavedMessagesContent,
+  type ThreadPrefsContent,
+  type ThreadResolvedContent
+} from '@/domain/extensions'
+
+/**
+ * The custom types of the app, in the maps of the SDK: a typed call needs no
+ * `as never`. The names are those of `@/domain/extensions` (the registry).
+ */
+declare module 'matrix-js-sdk/lib/@types/event' {
+  interface AccountDataEvents {
+    'app.twake.chat.private_receipts': EnabledContent
+    'app.twake.chat.autoplay': EnabledContent
+    'app.twake.chat.saved_messages': SavedMessagesContent
+    'app.twake.chat.deleted_chats': DeletedChats
+    'app.twake.chat.folders': FoldersContent
+    'app.twake.chat.thread_prefs': ThreadPrefsContent
+    'app.twake.chat.archived_rooms': ArchiveContent
+    'app.twake.chat.analytics_consent': AnalyticsConsentContent
+  }
+
+  interface StateEvents {
+    'app.twake.chat.gifs': EnabledContent
+    'app.twake.chat.scribe': EnabledContent
+    'app.twake.chat.public_page': EnabledContent
+    'app.twake.chat.page_style': PageStyleContent
+    'app.twake.chat.assistant_request': AssistantRequestContent
+    'app.twake.chat.assistant_consent': AssistantConsentContent
+    'app.twake.chat.thread_resolved': ThreadResolvedContent
+    // The SDK knows the membership under its stable name only. The content is
+    // raw: what other clients write varies (see callEncryption)
+    'org.matrix.msc3401.call.member': Record<string, unknown>
+  }
+
+  interface TimelineEvents {
+    // The polls, under the unstable names (D54): raw content, see polls.ts
+    'org.matrix.msc3381.poll.start': Record<string, unknown>
+    'org.matrix.msc3381.poll.response': Record<string, unknown>
+    'org.matrix.msc3381.poll.end': Record<string, unknown>
+  }
+}

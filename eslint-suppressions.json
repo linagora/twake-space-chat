@@ -1,4 +1,224 @@
 {
+  "src/adapters/browser/BrowserNotifier.ts": {
+    "no-restricted-syntax": {
+      "count": 7
+    }
+  },
+  "src/adapters/browser/StorageRoomListCache.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "src/adapters/drive/WorkplaceStack.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/adapters/indexeddb/IndexedDbSearchIndex.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/adapters/livekit/LiveKitCallMedia.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "src/adapters/mail/TwakeMailComposer.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/adapters/matrix/MatrixAccountPrefs.ts": {
+    "no-restricted-syntax": {
+      "count": 8
+    }
+  },
+  "src/adapters/matrix/MatrixCalls.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "src/adapters/matrix/MatrixChatRepository.ts": {
+    "no-restricted-syntax": {
+      "count": 6
+    }
+  },
+  "src/adapters/matrix/MatrixConsentStore.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/adapters/matrix/MatrixEncryption.ts": {
+    "no-restricted-syntax": {
+      "count": 24
+    }
+  },
+  "src/adapters/matrix/MatrixMessageSender.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "src/adapters/matrix/MatrixNotificationSettings.ts": {
+    "no-restricted-syntax": {
+      "count": 5
+    }
+  },
+  "src/adapters/matrix/MatrixOwnProfile.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "src/adapters/matrix/MatrixPins.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "src/adapters/matrix/MatrixPolls.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "src/adapters/matrix/MatrixPresence.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "src/adapters/matrix/MatrixRoomListReader.ts": {
+    "no-restricted-syntax": {
+      "count": 5
+    }
+  },
+  "src/adapters/matrix/MatrixRoomManagement.ts": {
+    "no-restricted-syntax": {
+      "count": 12
+    }
+  },
+  "src/adapters/matrix/MatrixTimelines.ts": {
+    "no-restricted-syntax": {
+      "count": 5
+    }
+  },
+  "src/adapters/matrix/MatrixVerification.ts": {
+    "no-restricted-syntax": {
+      "count": 12
+    }
+  },
+  "src/adapters/matrix/discoverHomeserver.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "src/adapters/matrix/feedSearchIndex.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "src/adapters/matrix/persistentSession.ts": {
+    "no-restricted-syntax": {
+      "count": 9
+    }
+  },
+  "src/adapters/matrix/readMessages.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/adapters/matrix/rekeyDevice.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "src/adapters/matrix/roomFlags.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/adapters/matrix/sessionStore.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/adapters/matrix/startMatrixChat.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "src/adapters/meet/MeetActions.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "src/adapters/proxy/TwakeProxyGifs.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "src/adapters/sideService/SideServiceAssistantSuggestions.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "src/adapters/sideService/SideServiceBotProvisioning.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "src/adapters/tom/TomContactsVisibility.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "src/adapters/tom/TomDirectory.ts": {
+    "no-restricted-syntax": {
+      "count": 8
+    }
+  },
+  "src/adapters/tom/TomRecoveryVault.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "src/adapters/tom/discoverTwakeServices.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/adapters/tom/parseTwakeServices.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/app/config.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "src/app/matrixSession.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "src/app/rpc.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/app/storeLock.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/app/twakeSso.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "src/app/wireChatApp.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
   "src/ds/Composer/Composer.tsx": {
     "react-hooks/exhaustive-deps": {
       "count": 4

@@ -1,5 +1,6 @@
 import { type Room } from 'matrix-js-sdk'
 
+import { THREAD_RESOLVED } from '@/domain/extensions'
 import { isRecord } from '@/domain/json'
 
 import { liveState } from './liveState'
@@ -9,7 +10,7 @@ import { liveState } from './liveState'
  * key is the id of the thread root. Element does not know the type and
  * ignores it.
  */
-export const THREAD_RESOLVED = 'app.twake.chat.thread_resolved'
+export { THREAD_RESOLVED }
 
 /** The content of one state event: resolved when `resolved` is true. */
 function isResolvedContent(content: unknown): boolean {

@@ -42,6 +42,12 @@ const renderComposer = (
 }
 
 describe('Composer', () => {
+  it('centres its placeholder on the text line, not on the toolbar above it', () => {
+    renderComposer()
+    const input = screen.getByRole('textbox', { name: 'Message' })
+    expect(getComputedStyle(input).position).toBe('relative')
+  })
+
   it('shows the microphone outside the field while empty, Send once there is text', () => {
     renderComposer({ voice: { label: 'Record', onClick: () => undefined } })
     expect(screen.getByRole('button', { name: 'Record' })).toBeTruthy()

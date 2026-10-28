@@ -23,6 +23,7 @@ import {
   type MediaKeyListener
 } from '@/application/ports/Calls'
 import { type CallError, type CallMember } from '@/domain/call'
+import { CALL_MEMBER_TYPE } from '@/domain/extensions'
 import { type Result } from '@/domain/result'
 
 import { chooseCallEncryption, isRoomCallMembership } from './callEncryption'
@@ -38,9 +39,6 @@ const RING_EVENT_TYPES: ReadonlySet<string> = new Set([
   EventType.RTCNotification,
   EventType.CallNotify
 ])
-/** The membership of a device in a call, a state event per device. */
-const CALL_MEMBER_TYPE: string = EventType.GroupCallMemberPrefix
-
 /** The ring of a call (MSC4075), as the one who starts the call sends it. */
 function readRing(event: MatrixEvent): { until: number } | null {
   if (!RING_EVENT_TYPES.has(event.getType())) return null
@@ -196,12 +194,7 @@ export class MatrixCalls implements Calls {
       for (const member of liveMemberEvents(room, now)) {
         if (member.userId !== userId || member.deviceId !== deviceId) continue
         await this.#client
-          .sendStateEvent(
-            room.roomId,
-            CALL_MEMBER_TYPE as never,
-            {} as never,
-            member.stateKey
-          )
+          .sendStateEvent(room.roomId, CALL_MEMBER_TYPE, {}, member.stateKey)
           .catch(() => undefined)
       }
     }

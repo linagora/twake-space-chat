@@ -4,10 +4,8 @@ import {
   type AssistantQuestion,
   type QuestionMeeting
 } from '@/domain/assistantQuestion'
+import { QUESTION_KEY } from '@/domain/extensions'
 import { isRecord, readText, readTexts } from '@/domain/json'
-
-/** Where the harness of the assistant marks a yes/no question. */
-const QUESTION_KEY = 'app.twake.assistant.question'
 
 /**
  * The optional meeting of a mark (`kind: 'meeting'`, D193): without

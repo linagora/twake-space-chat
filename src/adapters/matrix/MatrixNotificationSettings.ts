@@ -14,6 +14,11 @@ import {
   type NotificationLevel,
   type NotificationSettings
 } from '@/domain/notifications'
+import {
+  ASSISTANT_REQUEST_RULE,
+  CALL_RING_LEGACY_RULE,
+  CALL_RING_RULE
+} from '@/domain/extensions'
 import { type Result } from '@/domain/result'
 
 import { ASSISTANT_REQUEST_TYPE } from './assistantConsent'
@@ -223,11 +228,3 @@ export class MatrixNotificationSettings implements NotificationRules {
       .catch(() => undefined)
   }
 }
-
-/** The rule of the ring of a call, written by the app (D106). */
-const CALL_RING_RULE = 'app.twake.chat.call_ring'
-/** The same for the older name of the ring, `call.notify`. */
-const CALL_RING_LEGACY_RULE = 'app.twake.chat.call_ring_legacy'
-
-/** The rule of the request to bring an assistant in (D132). */
-const ASSISTANT_REQUEST_RULE = 'app.twake.chat.assistant_request'

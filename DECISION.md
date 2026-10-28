@@ -7719,9 +7719,77 @@ The Forward item of the message menu draws two arrows to the right, the
 of twake-icons, which has no forward icon. It lives in `src/ds/icons.tsx`
 until twake-icons has it. Asked in the feedback room.
 
-## Dxxx. « Go to a date » back in the room info, its search full width (asked by Clément, 2026-10-28; reverses part of the 2026-10-20 cleanup)
+<<<<<<< HEAD
+## D449. « Go to a date » back in the room info, its search full width (asked by Clément, 2026-10-28; reverses part of the 2026-10-20 cleanup)
 
 - **« Go to a date »** is again in the « … » menu of the room info, as in
   the « … » menu of the header.
 - **The search of the room info** takes the whole width of the panel beside
   its back arrow.
+=======
+<<<<<<< HEAD
+## D448. The placeholder of the composer stays on its line (decided by Clément, 2026-10-28)
+
+« Message » stays on the line of the « + » when the formatting toolbar or a
+reply opens above it: the text field is the box its placeholder is centred
+in, not the whole composer.
+=======
+## D445. The shared worker reports its failures, and no catch drops its cause (decided by Clément, 2026-10-28)
+
+- Issue #738. The worker catches `error` and `unhandledrejection` and the
+  errors of the SDK logger (first text argument only, cut to 200 characters),
+  and sends them to the tab as plain errors (name, message) through
+  `SharedSessionTab.report`. The tab hands them to Sentry
+  (`reportDiagnostic`): consent and scrubbing apply, one Sentry instance.
+  While no tab is attached the worker keeps the newest 100.
+- ESLint forbids a `catch {}` without the error and a `.catch(() => ...)` that
+  ignores it in `src/adapters` and `src/app`. The sites older than the rule
+  are in `eslint-suppressions.json`, which can only shrink. A truly expected
+  site carries `expected: <why>` and an `eslint-disable-next-line`.
+- Left for follow-ups: the `failed()` helper and the replacement of the
+  suppressed sites, one adapter per PR; the health signal and Settings >
+  About.
+
+## D446. One contract suite per port, run on its fake and its adapter (decided by Clément, 2026-10-28)
+
+- **Why.** The unit tests run on hand-written fakes that nothing compared to
+  the Matrix adapters (issue #740). A fake drifts one feature at a time.
+- **How.** `src/application/ports/contracts/<Port>.contract.ts` exports
+  `describe<Port>Contract(make)`. It runs in `npm test` on the fake
+  (`src/test/fakes/<Fake>.contract.spec.ts`) and in `npm run test:integration`
+  on the adapter (`src/adapters/matrix/integration/*.contract.integration.spec.ts`).
+  The subject gives a second user (`otherJoins`) and `settle`, which polls the
+  sync in the real case and answers at once in the fake.
+- **Scope.** `RoomManagement` only for now, with the behaviours that broke
+  before (one direct room, unknown user, banned / already a member, archive,
+  roles), not every method. The other ports follow one at a time.
+- **Rule.** A bug from a gap between a fake and its adapter adds a case to the
+  contract; a case the fake fails is fixed in the fake, the adapter being the
+  truth. `InMemoryRoomManagement` now keeps members, bans and the archive.
+
+## D447. One registry of the Matrix extensions and of the browser keys (decided by Clément, 2026-10-28)
+
+First slice of issue #743; behaviour unchanged.
+
+- **`src/domain/extensions.ts`** declares every custom Matrix type the app
+  writes or reads (account data, state, event types, content keys, push rule
+  ids, well-known keys) with one line each and who else reads it (ToM,
+  Hermes, `synapse-module/`), and the content type of the ones it writes. A
+  new `app.twake.*` or `org.matrix.msc*` name goes there, never as a local
+  constant; a test fails on a stray literal. The old places re-export the
+  names they used to define.
+- **`src/adapters/matrix/sdkTypes.d.ts`** adds these contents to
+  `AccountDataEvents`, `StateEvents` and `TimelineEvents` of matrix-js-sdk:
+  the calls need no `as never` (44 casts before, 9 after; those left are
+  message contents with extra keys, the pusher with a null kind, the power
+  levels and the room type of the directory search).
+- **Browser keys** (`twake-chat.*`) are listed in `STORAGE_KEYS`, and a test
+  fails on a key that is not. The room list cache is written as
+  `{ v, rooms }` (`ROOM_LIST_CACHE_VERSION`): an older or newer version, or
+  the bare array of before, is ignored and the list loads from the sync.
+- Left for the next slices of #743: the lint rule against `as never`, the
+  versioned `folders` / `deleted_chats` / `thread_prefs` contents, a
+  `storage.ts` with a lint rule on `localStorage`, and a generated
+  `docs/extensions.md`.
+>>>>>>> origin/main
+>>>>>>> origin/main

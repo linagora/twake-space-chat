@@ -1,3 +1,4 @@
+import { reportDiagnostic } from './errorReporting'
 import { type MatrixServices } from './matrixSession'
 import {
   accountTarget,
@@ -32,7 +33,13 @@ export function connectSharedSession(): SharedSession | null {
     { type: 'module', name: 'twake-chat' }
   )
   worker.port.start()
-  const tab: SharedSessionTab = { openSsoFallback: openSsoFallbackWindow }
+  const tab: SharedSessionTab = {
+    openSsoFallback: openSsoFallbackWindow,
+    report: (error, context) => {
+      reportDiagnostic(error, context)
+      return Promise.resolve()
+    }
+  }
   const rpc = connectRpc<Record<string, unknown>>(worker.port, target =>
     target === 'tab' ? tab : undefined
   )

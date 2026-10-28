@@ -1,4 +1,4 @@
-import { init, reactErrorHandler } from '@sentry/react'
+import { captureException, init, reactErrorHandler } from '@sentry/react'
 
 import {
   attachFeedback,
@@ -27,6 +27,8 @@ export interface StartedSentry {
   attach: (el: HTMLElement, labels: FeedbackLabels) => () => void
   /** Follows the theme of the app in the feedback form. */
   setColorScheme: (scheme: 'light' | 'dark' | 'system') => void
+  /** An error met out of the page (the shared worker), grouped by where. */
+  report: (error: Error, area: string, operation: string) => void
 }
 
 export interface ReactErrorHandlers {
@@ -66,6 +68,12 @@ export function startSentry(options: SentryOptions): StartedSentry {
       feedback ? attachFeedback(feedback, el, labels) : () => undefined,
     setColorScheme: scheme => {
       feedback?.setTheme(scheme)
+    },
+    report: (error, area, operation) => {
+      captureException(error, {
+        tags: { area, operation },
+        fingerprint: [area, operation, error.name]
+      })
     }
   }
 }
