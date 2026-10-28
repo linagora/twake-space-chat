@@ -36,6 +36,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      # A high or critical advisory of a shipped package blocks the merge
+      - run: npm audit --omit=dev --audit-level=high
+      - if: github.event_name == 'pull_request'
+        run: |
+          git fetch --depth=1 origin main
+          node scripts/check-suppressions.mjs
       - if: github.event_name != 'pull_request'
         run: |
           npm run format:check

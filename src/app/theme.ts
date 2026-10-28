@@ -1,5 +1,83 @@
 import { type ThemeOptions } from '@mui/material/styles'
 
+const V = '--twake-palette-'
+const HC_EDGE = `1px solid var(${V}divider)`
+// The state marks of the high-contrast mode: a 2 px inset ring in primary
+const HC_CURRENT = `inset 0 0 0 2px var(${V}primary-main)`
+
+/** The high-contrast palette (#724): measured in `theme.spec.ts`, >= 7:1. */
+export const HIGH_CONTRAST_LIGHT: Record<string, string> = {
+  'text-primary': '#1A1A1C',
+  'text-secondary': '#4A4A4F',
+  'text-icon': '#4A4A4F',
+  'action-active': '#4A4A4F',
+  'primary-main': '#0055B8',
+  'primary-dark': '#003F8A',
+  'primary-light': '#D2E9FF',
+  'error-main': '#B3001B',
+  divider: '#6B6B70',
+  'text-disabled': '#6B6B70'
+}
+export const HIGH_CONTRAST_DARK: Record<string, string> = {
+  'background-default': '#000000',
+  'background-paper': '#121212',
+  'text-primary': '#FFFFFF',
+  'text-secondary': '#D0D0D0',
+  'primary-main': '#7CC0FF',
+  'primary-contrastText': '#000000',
+  'error-main': '#FF8A95',
+  'error-contrastText': '#000000',
+  divider: '#9A9A9F'
+}
+const asVariables = (palette: Record<string, string>): Record<string, string> =>
+  Object.fromEntries(Object.entries(palette).map(([k, v]) => [V + k, v]))
+
+const HIGH_CONTRAST_STYLES = {
+  'html[data-contrast="more"]': asVariables(HIGH_CONTRAST_LIGHT),
+  'html[data-contrast="more"][data-theme="dark"]':
+    asVariables(HIGH_CONTRAST_DARK),
+  // Edges of the fields, the search and the chips
+  'html[data-contrast="more"] .MuiOutlinedInput-notchedOutline': {
+    border: HC_EDGE
+  },
+  'html[data-contrast="more"] .MuiChip-root': { border: HC_EDGE },
+  'html[data-contrast="more"] .MuiSwitch-track': {
+    opacity: 1,
+    backgroundColor: `var(${V}divider)`
+  },
+  'html[data-contrast="more"] .Mui-checked + .MuiSwitch-track': {
+    backgroundColor: `var(${V}primary-main)`
+  },
+  'html[data-contrast="more"] [data-testid="message-bubble"]': {
+    outline: HC_EDGE
+  },
+  // The current room, tab and section, the pressed chip
+  'html[data-contrast="more"] [aria-current="page"], html[data-contrast="more"] [aria-pressed="true"], html[data-contrast="more"] .Mui-selected':
+    { boxShadow: HC_CURRENT },
+  'html[data-contrast="more"] :focus-visible': {
+    outline: `3px solid var(${V}text-primary) !important`,
+    outlineOffset: '2px'
+  },
+  // The long title wraps in place of the ellipsis, at 400 px and less
+  '@media (max-width: 400px)': {
+    'html[data-contrast="more"] h1.MuiTypography-noWrap, html[data-contrast="more"] h2.MuiTypography-noWrap, html[data-contrast="more"] [data-testid="pane-subtitle"], html[data-contrast="more"] [data-testid="pane-title-button"]':
+      {
+        whiteSpace: 'normal',
+        overflowWrap: 'anywhere',
+        textOverflow: 'clip',
+        overflow: 'visible'
+      }
+  },
+  // The system colours keep the states
+  '@media (forced-colors: active)': {
+    '[aria-current="page"], [aria-pressed="true"], .Mui-selected': {
+      outline: '2px solid Highlight',
+      outlineOffset: '-2px'
+    },
+    '.MuiBadge-badge': { border: '1px solid CanvasText' }
+  }
+}
+
 /**
  * The colours, corners and sizes are those of twake-mui, as the Library Twake
  * draws them (DECISION.md D245, reverses D23): no palette here.
@@ -46,6 +124,7 @@ export const ACCESSIBLE_THEME: Partial<ThemeOptions> = {
         // The whole app in shades of grey, chosen in the settings (D261);
         // on the root, filter makes no containing block for fixed elements
         'html[data-grayscale]': { filter: 'grayscale(1)' },
+        ...HIGH_CONTRAST_STYLES,
         // Names start with a capital letter wherever a list or a message
         // shows them (class `capitalised-name`, never ids or files), whatever their owner typed (design review, D209)
         // An icon whose drawing touches its box (Copy) loses its edge at a
@@ -69,6 +148,9 @@ export const ACCESSIBLE_THEME: Partial<ThemeOptions> = {
     // replaces its whole `root`, so the paddings of its sizes come along; to
     // fix in twake-mui, then remove
     MuiIconButton: {
+      // twake-mui sizes them `large`: a hover of 56 px that touched the
+      // edges of a bar. `medium` (48 px) leaves air (Clément, 2026-10-28)
+      defaultProps: { size: 'medium' },
       styleOverrides: {
         root: {
           variants: [

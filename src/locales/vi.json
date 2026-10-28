@@ -484,6 +484,7 @@
     "publicGroupHelp": "Bất kỳ ai trên máy chủ này đều có thể tìm thấy và tham gia nhóm.",
     "publicShort": "Công khai",
     "selectedCount": "Người dùng đã chọn: %{count}",
+    "selectAll": "Chọn tất cả",
     "deselectAll": "Bỏ chọn tất cả",
     "peopleFound": "Tìm thấy %{smart_count} người",
     "desc": {
@@ -822,7 +823,8 @@
       "none": "Không có"
     },
     "accessibility": "Trợ năng",
-    "grayscale": "Thang xám (mù màu)"
+    "grayscale": "Thang xám (mù màu)",
+    "highContrast": "Độ tương phản cao"
   },
   "frame": {
     "offline": "Bạn đang ngoại tuyến. Cuộc trò chuyện sẽ cập nhật khi có kết nối lại.",
@@ -1035,7 +1037,12 @@
     "placeholder": "Đang họp, đang nghỉ phép…",
     "save": "Lưu",
     "clear": "Xóa",
-    "failed": "Trạng thái chưa được lưu (%{reason})."
+    "failed": "Trạng thái chưa được lưu (%{reason}).",
+    "presets": "Trạng thái hiện diện",
+    "available": "Sẵn sàng",
+    "away": "Vắng mặt",
+    "dnd": "Không làm phiền",
+    "offline": "Ngoại tuyến"
   },
   "drive": {
     "title": "Twake Drive",

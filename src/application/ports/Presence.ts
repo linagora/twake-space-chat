@@ -1,4 +1,5 @@
 import { type Result } from '@/domain/result'
+import { type StatusPreset } from '@/domain/text'
 
 export type SaveStatusError = 'request_failed'
 
@@ -30,6 +31,15 @@ export interface Presence {
    * someone listens and the tab is visible. Returns the unsubscribe.
    */
   subscribe(listener: StatusListener): () => void
-  /** The status of the user; null clears it. */
-  saveStatus(text: string | null): Promise<Result<SaveStatusError>>
+  /**
+   * The status of the user; null clears it. The preset, when given, is kept
+   * from now on (presence `online`, `unavailable` or `offline`), else the
+   * last one.
+   */
+  saveStatus(
+    text: string | null,
+    preset?: StatusPreset
+  ): Promise<Result<SaveStatusError>>
+  /** Only the preset of the user changes: the status text stays. */
+  savePreset(preset: StatusPreset): Promise<Result<SaveStatusError>>
 }
