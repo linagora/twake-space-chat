@@ -188,7 +188,11 @@ export function ChatPane({
   })
   const archivedRoom = archived?.find(entry => entry.roomId === roomId)
   const listed = rooms?.find(entry => entry.room.id === roomId)
-  const unread = listed?.unread.unreadCount ?? 0
+  // The count its row shows: a muted room counts nothing but shows its
+  // messages in grey, and opening it reads them too
+  const unread = listed
+    ? listed.unread.unreadCount || (listed.silentCount ?? 0)
+    : 0
   // A broadcast room: only those of the level it asks may post, the others
   // get no field the server would refuse (403)
   const listedRoom = listed?.room

@@ -1885,6 +1885,36 @@ test('a user chooses what a room and the account tell them', async fixtures => {
   })
 })
 
+test('opening a muted room reads its grey count', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const muted = `Hushed ${stamp}`
+  const other = `Elsewhere ${stamp}`
+  const mutedId = await createRoom(muted, `start ${stamp}`)
+  await createRoom(other, `other ${stamp}`)
+  await signIn(fixtures)
+  await openRoom(fixtures, muted)
+  await showRoomInfo(fixtures)
+  await screen.getByTestId('info-more').click()
+  await screen.getByTestId('level-mentions').click()
+  await fixtures.browser.keyboard.press('Escape')
+
+  // Away from it, two messages arrive: a grey count on its row
+  await openRoom(fixtures, other)
+  await bobSays(mutedId, `one ${stamp}`)
+  await bobSays(mutedId, `two ${stamp}`)
+  const row = screen.getByTestId('room-row').filter({ hasText: muted })
+  await expect(row.getByTestId('unread-badge')).toHaveText('2', {
+    timeout: 30_000
+  })
+
+  // Opened, it is read: the count goes
+  await openRoom(fixtures, muted)
+  await expect(row.getByTestId('unread-badge')).toHaveCount(0, {
+    timeout: 30_000
+  })
+})
+
 test('a user switches the notification sound of this device', async fixtures => {
   const { screen } = fixtures
   await signIn(fixtures)
