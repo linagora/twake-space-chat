@@ -92,7 +92,7 @@ depth, and the production Synapse config (cozy-apps values).
 | Sliding sync only, no `/v3/sync` fallback | D10, D12 | Needs a server with MSC4186. |
 | Delete chat in account data, not `/forget` | D186, D225 | Other clients of the same user still show the history. |
 | Assistant device trusted on the word of ToM / the harness | D212, D386 | Identity changes still approved on the harness's word alone (`useCases/assistant.ts:265-271`). |
-| Listener invited by a Synapse module to every room in the clear | D113 | Normal invite on the wire, but the creator did not ask; no `reason`. |
+| Listener invited by a Synapse module to every room in the clear | D113 | Normal invite on the wire, but the creator did not ask; an invite of `createRoom` carries no `reason` (spec). |
 | Token service on legacy `/sfu/get`, not MSC4195 `get_token` | D25, D387 | Fine today; MSC4195 merged 2026-10-21. |
 | No OAuth 2.0 API (spec 1.15) | D12, D395 | Works through the MAS compatibility layer only. |
 
