@@ -100,10 +100,11 @@ export function Stack({
         // A list lines up with the rest: no bullets nor indent of the browser
         ...((component === 'ul' || component === 'ol') && {
           listStyle: 'none',
-          m: 0,
-          p: 0
+          m: 0
         }),
-        p: padding,
+        // An undefined `p` would drop the 0 of a list and bring the indent back
+        p:
+          padding ?? (component === 'ul' || component === 'ol' ? 0 : undefined),
         px: paddingX,
         py: paddingY,
         ...(maxWidth && { width: '100%', maxWidth }),

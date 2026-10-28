@@ -19,6 +19,8 @@ import {
 } from './rooms'
 import {
   acceptHomeRoom,
+  askMyAssistant,
+  type MyBot,
   myAssistant,
   SIDE_SERVICE_CORS as CORS
 } from './sideService'
@@ -27,10 +29,10 @@ import {
 // harness through the side service (`/assistants/me`, announced by the
 // well-known of the stack). The stack has neither: the tests answer in their
 // place.
-// Those that need a real assistant skip until it has one (STACK_HAS_HARNESS);
-// their helpers still talk to the former ToM bots of the stack (#676).
+// Those that need a real assistant skip until the stack runs a harness
+// (STACK_HAS_HARNESS); they read the assistant from the side service.
 const STACK_HAS_HARNESS = false
-const TOM = 'http://127.0.0.1:3001'
+const HOMESERVER = 'http://127.0.0.1:8008'
 
 type Fixtures = Parameters<Parameters<typeof test>[1]>[0]
 
@@ -65,46 +67,26 @@ function skipUnlessAssistant(bot: unknown): void {
   )
 }
 
-interface MyBot {
-  userId: string
-  deviceId: string
-  masterKey: string
-}
-
-async function askTom(
-  token: string
-): Promise<{ status: number; bot: MyBot | null }> {
-  const response = await fetch(`${TOM}/_twake/v1/bots/me`, {
-    method: 'POST',
-    headers: {
-      authorization: `Bearer ${token}`,
-      'content-type': 'application/json'
-    }
-  })
-  return {
-    status: response.status,
-    bot: response.ok ? ((await response.json()) as MyBot) : null
-  }
-}
-
 /**
- * The assistant of alice, from ToM. A first call provisions it and answers
- * 503 until Hermes serves the new profile (within 30 s) and publishes the
- * keys of the bot. Null when ToM has no assistants (404).
+ * The assistant of alice, from the side service. A first call provisions it
+ * and answers 503 until the agent serves the new profile and publishes the
+ * keys of the bot. Null when the harness has none (404).
  */
 async function myBot(): Promise<MyBot | null> {
   if (!STACK_HAS_HARNESS) return null
   const token = await login('alice')
-  let answer = await askTom(token)
+  const ask = (): ReturnType<typeof askMyAssistant> =>
+    askMyAssistant(HOMESERVER, '@alice:localhost', token)
+  let answer = await ask()
   if (answer.status === 404) return null
   const deadline = Date.now() + READY_WAIT_MS
   while (!answer.bot) {
     if (Date.now() > deadline)
       throw new Error(
-        `ToM never answered the bot (last status ${String(answer.status)})`
+        `The side service never answered the bot (last status ${String(answer.status)})`
       )
     await new Promise(resolve => setTimeout(resolve, 5000))
-    answer = await askTom(token)
+    answer = await ask()
   }
   return answer.bot
 }
