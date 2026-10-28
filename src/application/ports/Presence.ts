@@ -6,6 +6,8 @@ export type SaveStatusError = 'request_failed'
 /** Whether a person is online, and when they were last active (absolute). */
 export interface PresenceState {
   isOnline: boolean
+  /** Presence `unavailable`: away, not offline. */
+  isAway: boolean
   lastActiveAt: number | null
 }
 

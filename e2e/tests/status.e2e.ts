@@ -44,6 +44,14 @@ test('the status of bob shows in his profile and in the direct room', async fixt
   await expect(screen.getByText(status, { exact: true }).first()).toBeVisible({
     timeout: 30_000
   })
+  // Status first, then the presence, on one line (2026-10-28)
+  const line = screen.getByRole('main').getByTestId('status-line')
+  await expect(line.getByTestId('status-line-status')).toHaveText(status)
+  await expect(line.getByTestId('status-line-presence')).toBeVisible()
+  // Bob is online or was: his avatar carries a dot, hidden from readers
+  await expect(
+    screen.getByRole('main').getByTestId('presence-dot').first()
+  ).toHaveAttribute('aria-hidden', 'true')
   // A direct message, never « 2 members »
   await expect(
     screen.getByRole('main').getByTestId('pane-header')

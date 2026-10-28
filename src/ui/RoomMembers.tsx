@@ -164,6 +164,7 @@ export function RoomMembers({
                 mxcUrl={member.avatarUrl}
                 size={roomAvatarSize(0, isDense)}
                 isAssistant={assistant.isUser(member.userId)}
+                presenceOf={member.userId}
               />
               <Stack grow>
                 <MemberName member={member} />
@@ -249,6 +250,7 @@ export function RoomMembers({
                     name={member.name}
                     mxcUrl={member.avatarUrl}
                     size={roomAvatarSize(0, isDense)}
+                    presenceOf={member.userId}
                   />
                   <Stack grow>
                     <MemberName member={member} />

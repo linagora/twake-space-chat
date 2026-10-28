@@ -431,12 +431,17 @@ export function RoomList(): ReactElement {
         isSelected={entry.room.id === selectedId}
         kind={isAssistant ? undefined : roomBadgeKind(entry.room)}
         avatar={
-          isAssistant || entry.room.avatarUrl ? (
+          isAssistant ||
+          entry.room.avatarUrl ||
+          (entry.room.kind === 'direct' && entry.room.directUserId) ? (
             <PersonAvatar
               name={roomLabel(entry)}
               mxcUrl={entry.room.avatarUrl ?? null}
               size={roomAvatarSize(depth, isDense)}
               isAssistant={isAssistant}
+              presenceOf={
+                entry.room.kind === 'direct' ? entry.room.directUserId : null
+              }
             />
           ) : undefined
         }

@@ -39,6 +39,7 @@ function toPresenceState(content: PresenceContent): PresenceState {
   return {
     isOnline:
       content.presence === 'online' || content.currently_active === true,
+    isAway: content.presence === 'unavailable',
     lastActiveAt:
       typeof content.last_active_ago === 'number'
         ? Date.now() - content.last_active_ago
@@ -50,6 +51,7 @@ function toPresenceState(content: PresenceContent): PresenceState {
 interface Seen {
   status: string | null
   isOnline: boolean
+  isAway: boolean
 }
 
 /**
@@ -99,10 +101,18 @@ export class MatrixPresence implements Presence {
         if (!content || !known) continue
         const state = toPresenceState(content)
         const status = toStatus(content)
-        if (status === known.status && state.isOnline === known.isOnline) {
+        if (
+          status === known.status &&
+          state.isOnline === known.isOnline &&
+          state.isAway === known.isAway
+        ) {
           continue
         }
-        this.#watched.set(userId, { status, isOnline: state.isOnline })
+        this.#watched.set(userId, {
+          status,
+          isOnline: state.isOnline,
+          isAway: state.isAway
+        })
         for (const listener of this.#listeners) {
           listener(userId, status, state)
         }
@@ -141,7 +151,8 @@ export class MatrixPresence implements Presence {
     this.#watched.delete(userId)
     this.#watched.set(userId, {
       status: content ? toStatus(content) : null,
-      isOnline: content ? toPresenceState(content).isOnline : false
+      isOnline: content ? toPresenceState(content).isOnline : false,
+      isAway: content ? toPresenceState(content).isAway : false
     })
     const [oldest] = this.#watched.keys()
     if (this.#watched.size > MAX_WATCHED && oldest !== undefined) {

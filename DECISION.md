@@ -7916,3 +7916,18 @@ use `ds/MessagesSkeleton` (bubbles, the others on the left, the user's on the
 right); the info panel of a room draws an avatar and two lines. The wave stops
 under `prefers-reduced-motion` (theme). Spinners of buttons, uploads and the
 device verification stay.
+
+## D466. Presence dot on the avatar, status · presence on the subtitle (Clément, 2026-10-28; updates D54)
+
+Where a person is shown, the presence is a dot at the bottom right of the
+avatar (`ds/PresenceBadge`, 10 px, 12 above 40 px, 2 px ring in the paper
+colour, `aria-hidden`): green online, amber away (Matrix presence
+`unavailable`, `PresenceState.isAway`), no dot offline. The subtitle of a
+direct message is `status · presence` (`ds/StatusLine`): the status cuts with
+an ellipsis first (whole text in a tip), the presence never; « is typing »
+replaces the line. The dot cross-fades in 150 ms, the typing swap fades in
+150 ms, nothing on first render or under reduced motion. The dot shows in the
+header, the room list (direct rooms), contacts, members, the info panel and
+the profile; Compact keeps the dot and drops the presence text of contact
+rows. Contact rows show no status: it would double the presence reads of a
+long list.

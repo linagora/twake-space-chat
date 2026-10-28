@@ -428,6 +428,7 @@ export function InfoPanel({
                   mxcUrl={info.avatarUrl}
                   size={112}
                   inButton
+                  presenceOf={contact?.userId}
                 />
               </PhotoButton>
             ) : (
@@ -436,6 +437,7 @@ export function InfoPanel({
                 mxcUrl={info.avatarUrl}
                 size={112}
                 isAssistant={assistant.isRoom(info.roomId)}
+                presenceOf={contact?.userId}
               />
             )}
             <Stack align="center" textAlign="center">
