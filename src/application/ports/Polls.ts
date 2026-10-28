@@ -9,7 +9,9 @@ export interface Polls {
     question: string,
     answers: readonly string[],
     /** 1, or as many as the answers when one may pick several. */
-    maxSelections: number
+    maxSelections: number,
+    /** Twake Chat hides who voted (Dxxx). */
+    isAnonymous: boolean
   ): Promise<Result<SavePollError>>
   /** Replaces the question and answers of a poll nobody voted in. */
   saveEdit(
@@ -17,7 +19,8 @@ export interface Polls {
     pollId: string,
     question: string,
     answers: readonly string[],
-    maxSelections: number
+    maxSelections: number,
+    isAnonymous: boolean
   ): Promise<Result<SavePollError>>
   saveResponse(
     roomId: string,

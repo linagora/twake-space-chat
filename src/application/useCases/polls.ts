@@ -12,12 +12,19 @@ import { tracked } from './tracked'
  */
 export type CreatePollError = 'invalid_poll' | SavePollError
 
+/** How a new poll is answered. */
+export interface PollOptions {
+  /** One may pick several answers, up to all of them. */
+  isMultiple: boolean
+  /** Twake Chat hides who voted (Dxxx). */
+  isAnonymous: boolean
+}
+
 export type CreatePoll = (
   roomId: string,
   question: string,
   answers: readonly string[],
-  /** One may pick several answers, up to all of them. */
-  isMultiple: boolean,
+  options: PollOptions,
   input: InputMethod
 ) => Promise<Result<CreatePollError>>
 
@@ -28,7 +35,7 @@ export function makeCreatePoll(deps: {
 }): CreatePoll {
   const { polls, analytics } = deps
 
-  return (roomId, question, answers, isMultiple, input) => {
+  return (roomId, question, answers, options, input) => {
     const poll = readNewPoll(question, answers)
     return tracked(
       analytics,
@@ -44,7 +51,8 @@ export function makeCreatePoll(deps: {
               roomId,
               poll.question,
               poll.answers,
-              isMultiple ? poll.answers.length : 1
+              options.isMultiple ? poll.answers.length : 1,
+              options.isAnonymous
             )
           : { ok: false, error: 'invalid_poll' },
       errorCode => ({ name: 'poll_create_failed', roomId, errorCode })
@@ -101,7 +109,7 @@ export type EditPoll = (
   pollId: string,
   question: string,
   answers: readonly string[],
-  isMultiple: boolean,
+  options: PollOptions,
   input: InputMethod
 ) => Promise<Result<CreatePollError>>
 
@@ -112,7 +120,7 @@ export function makeEditPoll(deps: {
 }): EditPoll {
   const { polls, analytics } = deps
 
-  return (roomId, pollId, question, answers, isMultiple, input) => {
+  return (roomId, pollId, question, answers, options, input) => {
     const poll = readNewPoll(question, answers)
     return tracked(
       analytics,
@@ -124,7 +132,8 @@ export function makeEditPoll(deps: {
               pollId,
               poll.question,
               poll.answers,
-              isMultiple ? poll.answers.length : 1
+              options.isMultiple ? poll.answers.length : 1,
+              options.isAnonymous
             )
           : { ok: false, error: 'invalid_poll' },
       errorCode => ({ name: 'poll_edit_failed', roomId, errorCode })

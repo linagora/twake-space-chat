@@ -1026,6 +1026,9 @@
     "questionPlaceholder": "Was hat im nächsten Sprint Vorrang?",
     "options": "Optionen",
     "multiple": "Mehrere Antworten erlauben",
+    "anonymous": "Anonyme Abstimmung",
+    "anonymousHelp": "Twake Chat zeigt nicht, wer abgestimmt hat. Andere Matrix-Apps können es.",
+    "voters": "Abgestimmt: %{names}",
     "severalAnswers": "Mehrere Antworten möglich",
     "editTitle": "Umfrage bearbeiten",
     "save": "Speichern"

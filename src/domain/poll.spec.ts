@@ -35,6 +35,7 @@ describe('tallyPoll', () => {
 
     expect(tally).toEqual({
       votes: { tea: 2 },
+      voters: { tea: ['@alice', '@bob'] },
       totalVotes: 2,
       ownAnswerIds: ['tea']
     })
@@ -54,6 +55,7 @@ describe('tallyPoll', () => {
 
     expect(tally).toEqual({
       votes: { coffee: 1 },
+      voters: { coffee: ['@bob'] },
       totalVotes: 1,
       ownAnswerIds: []
     })
@@ -62,7 +64,12 @@ describe('tallyPoll', () => {
   it('keeps only as many answers as the poll allows', () => {
     expect(
       tallyPoll(POLL, [vote('@bob', ['coffee', 'tea'], 1)], null, '@bob')
-    ).toEqual({ votes: { coffee: 1 }, totalVotes: 1, ownAnswerIds: ['coffee'] })
+    ).toEqual({
+      votes: { coffee: 1 },
+      voters: { coffee: ['@bob'] },
+      totalVotes: 1,
+      ownAnswerIds: ['coffee']
+    })
   })
 })
 

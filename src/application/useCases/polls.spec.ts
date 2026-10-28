@@ -33,12 +33,14 @@ describe('createPoll', () => {
       '!room',
       ' Lunch? ',
       ['Pizza', ' ', 'Sushi '],
-      true,
+      { isMultiple: true, isAnonymous: true },
       'keyboard'
     )
 
     expect(result).toEqual({ ok: true })
-    expect(polls.sent).toEqual([['!room', 'Lunch?', ['Pizza', 'Sushi'], 2]])
+    expect(polls.sent).toEqual([
+      ['!room', 'Lunch?', ['Pizza', 'Sushi'], 2, true]
+    ])
     expect(analytics.events).toEqual([
       {
         name: 'poll_created',
@@ -57,7 +59,7 @@ describe('createPoll', () => {
       '!room',
       'Lunch?',
       ['Pizza'],
-      false,
+      { isMultiple: false, isAnonymous: false },
       'pointer'
     )
 
@@ -100,13 +102,13 @@ describe('editPoll', () => {
       '$poll',
       ' Dinner? ',
       ['Pizza', 'Sushi '],
-      false,
+      { isMultiple: false, isAnonymous: false },
       'pointer'
     )
 
     expect(result).toEqual({ ok: true })
     expect(polls.sent).toEqual([
-      ['!room', '$poll', 'Dinner?', ['Pizza', 'Sushi'], 1]
+      ['!room', '$poll', 'Dinner?', ['Pizza', 'Sushi'], 1, false]
     ])
     expect(analytics.events).toEqual([
       { name: 'poll_edited', roomId: '!room', input: 'pointer' }

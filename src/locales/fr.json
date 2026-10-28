@@ -1026,6 +1026,9 @@
     "questionPlaceholder": "Que faire en priorité au prochain sprint ?",
     "options": "Options",
     "multiple": "Autoriser plusieurs réponses",
+    "anonymous": "Votes anonymes",
+    "anonymousHelp": "Twake Chat n’affiche pas qui a voté. D’autres applis Matrix le peuvent.",
+    "voters": "Ont voté : %{names}",
     "severalAnswers": "Plusieurs réponses possibles",
     "editTitle": "Modifier le sondage",
     "save": "Enregistrer"
