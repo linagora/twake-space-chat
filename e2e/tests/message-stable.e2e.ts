@@ -136,6 +136,46 @@ test('a bubble keeps its box when hovered, with many reactions and a short text'
   }
 })
 
+test('a bubble draws the same with or without the pointer: its shadow is never clipped', async fixtures => {
+  const { browser, screen } = fixtures
+  const name = `Clip ${String(Date.now())}`
+  const roomId = await createRoom(name, 'First')
+  await bobSays(roomId, 'Shadow under the bubble')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await expect(
+    screen.getByTestId('message-hover').filter({ hasText: 'Shadow under' })
+  ).toBeVisible({ timeout: 30_000 })
+  await browser.mouse.move(0, 0)
+  // Without the pointer, the containment of a message clips its paint at
+  // its edge plus its clip margin: the shadow of each bubble must fit in
+  const clipped = await browser.evaluate(() =>
+    [...document.querySelectorAll('[data-testid="message-hover"]')].flatMap(
+      hover => {
+        const row = hover.parentElement!
+        const bubble = hover.querySelector('[data-testid="message-bubble"]')
+        if (!bubble) return []
+        const style = getComputedStyle(bubble)
+        // « rgba(…) 0px 1px 1px 0px »: offset y, blur and spread
+        const [, y = 0, blur = 0, spread = 0] = (
+          style.boxShadow.match(/-?[\d.]+px/g) ?? []
+        ).map(parseFloat)
+        const margin =
+          getComputedStyle(row).contentVisibility === 'auto'
+            ? parseFloat(getComputedStyle(row).overflowClipMargin) || 0
+            : Infinity
+        const paintBottom =
+          bubble.getBoundingClientRect().bottom + y + blur + spread
+        const clipBottom = row.getBoundingClientRect().bottom + margin
+        return paintBottom > clipBottom + 0.5
+          ? [`${hover.textContent?.slice(0, 30) ?? ''}`]
+          : []
+      }
+    )
+  )
+  expect(clipped).toEqual([])
+})
+
 test('an undecryptable pinned message with many reactions keeps its bubble and its reactions when hovered', async fixtures => {
   const { browser, screen } = fixtures
   const name = `Unreadable ${String(Date.now())}`
