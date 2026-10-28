@@ -3,6 +3,7 @@ import {
   svgCanvasSize,
   computeAttachmentKind,
   computeWaveform,
+  thumbnailSize,
   inferMimeType,
   isPlayableAudio,
   isPreviewable,
@@ -147,5 +148,41 @@ describe('svgCanvasSize', () => {
     expect(svgCanvasSize(100000, 50000)).toEqual({ width: 4096, height: 2048 })
     expect(svgCanvasSize(10, 10)).toEqual({ width: 512, height: 512 })
     expect(svgCanvasSize(0, 0)).toEqual({ width: 512, height: 512 })
+  })
+})
+
+describe('thumbnailSize', () => {
+  const photo = { mimeType: 'image/jpeg', size: 500_000 }
+
+  it('fits a large image in 800x600, ratio kept', () => {
+    expect(thumbnailSize(photo, { width: 1600, height: 1200 })).toEqual({
+      width: 800,
+      height: 600
+    })
+    expect(thumbnailSize(photo, { width: 400, height: 1200 })).toEqual({
+      width: 200,
+      height: 600
+    })
+  })
+
+  it('skips a GIF and a small image, not a small video', () => {
+    expect(
+      thumbnailSize(
+        { mimeType: 'image/gif', size: 9e6 },
+        { width: 2000, height: 2000 }
+      )
+    ).toBeNull()
+    expect(
+      thumbnailSize(
+        { mimeType: 'image/png', size: 5000 },
+        { width: 100, height: 100 }
+      )
+    ).toBeNull()
+    expect(
+      thumbnailSize(
+        { mimeType: 'video/mp4', size: 5000 },
+        { width: 100, height: 100 }
+      )
+    ).toEqual({ width: 100, height: 100 })
   })
 })

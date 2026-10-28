@@ -234,9 +234,10 @@ export async function sendAttachment(
   /** Aborts the upload; the message is not sent. */
   abortController?: AbortController
 ): Promise<void> {
+  const base = buildContent(file)
   const content = {
     ...mentionRepliedAuthor(
-      buildContent(file),
+      base,
       replyToId &&
         client.getRoom(roomId)?.findEventById(replyToId)?.getSender(),
       client.getUserId()
@@ -251,33 +252,75 @@ export async function sendAttachment(
     onProgress?.(progress)
   }
 
-  if (isRoomEncrypted) {
-    const encrypted = WasmAttachment.encrypt(file.data)
-    const { content_uri: url } = await client.uploadContent(
-      new Blob([new Uint8Array(encrypted.encryptedData)]),
-      {
-        type: UNKNOWN_MIME_TYPE,
-        includeFilename: false,
-        progressHandler,
-        abortController
-      }
+  // The thumbnail goes up first, in the clear or encrypted like the file
+  let thumbnailInfo: Record<string, unknown> = {}
+  if (file.thumbnail) {
+    const thumbnail = await uploadBytes(
+      client,
+      file.thumbnail.data,
+      'image/jpeg',
+      'thumbnail.jpg',
+      isRoomEncrypted,
+      { abortController }
     )
-    if (encrypted.mediaEncryptionInfo === undefined) {
-      throw new Error('The attachment has no encryption info')
+    thumbnailInfo = {
+      thumbnail_info: {
+        mimetype: 'image/jpeg',
+        size: file.thumbnail.data.length,
+        w: file.thumbnail.width,
+        h: file.thumbnail.height
+      },
+      ...(thumbnail.url !== undefined && { thumbnail_url: thumbnail.url }),
+      ...(thumbnail.file !== undefined && { thumbnail_file: thumbnail.file })
     }
-    const mediaInfo: unknown = JSON.parse(encrypted.mediaEncryptionInfo)
-    await client.sendMessage(roomId, threadId, {
-      ...content,
-      file: { ...(isRecord(mediaInfo) ? mediaInfo : {}), url }
-    } as never)
-    return
   }
-
-  const { content_uri: url } = await client.uploadContent(
-    new Blob([new Uint8Array(file.data)]),
-    { type: file.mimeType, name: file.name, progressHandler, abortController }
+  const uploaded = await uploadBytes(
+    client,
+    file.data,
+    file.mimeType,
+    file.name,
+    isRoomEncrypted,
+    { progressHandler, abortController }
   )
-  await client.sendMessage(roomId, threadId, { ...content, url } as never)
+  await client.sendMessage(roomId, threadId, {
+    ...content,
+    info: { ...(base.info as object), ...thumbnailInfo },
+    ...uploaded
+  } as never)
+}
+
+/**
+ * Uploads bytes; the result is the `url` of the clear message, or the `file`
+ * (EncryptedFile) of an encrypted room, whose bytes are encrypted first.
+ */
+async function uploadBytes(
+  client: MatrixClient,
+  data: Uint8Array,
+  mimeType: string,
+  name: string,
+  isRoomEncrypted: boolean,
+  options: {
+    progressHandler?: (progress: UploadProgress) => void
+    abortController?: AbortController
+  }
+): Promise<{ url?: string; file?: Record<string, unknown> }> {
+  if (!isRoomEncrypted) {
+    const { content_uri: url } = await client.uploadContent(
+      new Blob([new Uint8Array(data)]),
+      { type: mimeType, name, ...options }
+    )
+    return { url }
+  }
+  const encrypted = WasmAttachment.encrypt(data)
+  const { content_uri: url } = await client.uploadContent(
+    new Blob([new Uint8Array(encrypted.encryptedData)]),
+    { type: UNKNOWN_MIME_TYPE, includeFilename: false, ...options }
+  )
+  if (encrypted.mediaEncryptionInfo === undefined) {
+    throw new Error('The attachment has no encryption info')
+  }
+  const mediaInfo: unknown = JSON.parse(encrypted.mediaEncryptionInfo)
+  return { file: { ...(isRecord(mediaInfo) ? mediaInfo : {}), url } }
 }
 
 /** The bytes of the file of a message, decrypted when it is encrypted. */

@@ -7528,3 +7528,17 @@ the others on the left with an avatar, the user's on the right. A room
 already known with no message yet shimmers too until the first sync, never
 « empty conversation » meanwhile. After 30 s of loading, the conversation
 says it takes too long and offers « Retry », which reloads the page.
+
+## D429. A large image or a video goes with a thumbnail (asked by Clément, 2026-10-28; follows D418)
+
+Other clients (Element, FluffyChat) previewed an image or a video of Chat
+only by downloading the whole file: Chat sent no thumbnail.
+
+- An image larger than 800×600 or than 100 KB, and a video, go with a JPEG
+  thumbnail of at most 800×600, the ratio kept, drawn in the page
+  (`info.thumbnail_info`, `thumbnail_url`; `thumbnail_file`, encrypted with
+  a key of its own, in an encrypted room). A GIF goes without one.
+- No blurhash: it would need a library.
+- The presence keep-alive of D54 stays as it is: a PUT without `status_msg`
+  clears it on Synapse (checked on the stack), and the user is active where
+  the page is visible, whatever another client said.
