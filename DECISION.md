@@ -7869,3 +7869,10 @@ before the bump, 888 kB after, measured by `scripts/check-budgets.mjs`);
 the main branch reached 891 kB and its build failed the 880 kB budget.
 The budget is 900 kB. To win it back: load later what twake-mui 18 pulls
 in at start (its markdown parser).
+
+## Dxxx. The status presets show the colour of their presence (asked by Clément, 2026-10-28; updates D439)
+
+Each preset of « My status » has a dot before its name: Available green
+(`success`), Away orange (`warning`), Do not disturb red (`error`), Offline
+grey (`text.disabled`), the colours of the theme. twake-mui has no presence
+badge; `ProfileChoices` takes an optional `dot` per choice.
