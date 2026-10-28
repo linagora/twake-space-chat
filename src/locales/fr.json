@@ -191,6 +191,7 @@
     "unavailable": "Cette conversation n’existe pas, ou vous n’en faites pas partie.",
     "tryJoin": "Essayer de la rejoindre",
     "joinFailed": "Impossible de la rejoindre : demandez à un membre de vous inviter.",
+    "loadingTooLong": "La conversation met trop de temps à charger. Vérifiez votre connexion, puis réessayez.",
     "timeline": "Messages. Les flèches passent d’un message à l’autre.",
     "threadTimeline": "Réponses du fil. Les flèches passent d’un message à l’autre.",
     "threadResolved": "Résolu",

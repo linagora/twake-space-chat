@@ -24,7 +24,7 @@ import { EmptyConversation } from '@/ds/EmptyConversation/EmptyConversation'
 import { EmptyState } from '@/ds/EmptyState/EmptyState'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
-import { Loading } from '@/ds/Loading/Loading'
+import { MessagesSkeleton } from '@/ds/MessagesSkeleton/MessagesSkeleton'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { SearchMatchBar } from '@/ds/SearchMatchBar/SearchMatchBar'
 import { Stack } from '@/ds/Stack/Stack'
@@ -69,7 +69,8 @@ import {
   ignoredUsersQuery,
   membersQuery,
   permissionsQuery,
-  roomListQuery
+  roomListQuery,
+  syncStateQuery
 } from './queries'
 import { setRoomSearchMatches, useRoomSearchMatches } from './roomSearchMatches'
 import { useCommandSuggestions } from './useCommandSuggestions'
@@ -83,9 +84,14 @@ import { usePresenceText, useStatus } from './useStatus'
 import { useTimelineHistory } from './useTimelineHistory'
 import { useVoiceMessage } from './useVoiceMessage'
 
-/** How long a room may take to arrive before it is called unknown. */
-// ponytail: a fixed wait; the sync state of the room if it proves flaky
+/**
+ * How long a room may take to arrive, once the first sync is done, before it
+ * is called unknown: one outside the first page of the list comes by its own
+ * subscription.
+ */
 const SETTLE_MS = 4000
+/** How long the conversation may load before it says something is wrong. */
+const LOADING_TIMEOUT_MS = 30_000
 
 export function ChatPane({
   roomId,
@@ -141,17 +147,23 @@ export function ChatPane({
   // the next press in the conversation
   const [pressedAfterId, setPressedAfterId] = useState<string | null>(null)
   const highlightedId = focusEventId === pressedAfterId ? null : focusEventId
+  const { data: view, isPending } = useQuery(
+    chatViewQuery(app, accountKey, roomId)
+  )
+  const { data: syncState = 'initial' } = useQuery(
+    syncStateQuery(app, accountKey)
+  )
+  // A slow first sync is no unknown room: the wait starts once it is done
+  const isSyncReady = syncState === 'ready'
   useEffect(() => {
+    if (!isSyncReady) return
     const timer = setTimeout(() => {
       setIsSettled(true)
     }, SETTLE_MS)
     return () => {
       clearTimeout(timer)
     }
-  }, [])
-  const { data: view, isPending } = useQuery(
-    chatViewQuery(app, accountKey, roomId)
-  )
+  }, [isSyncReady])
   const { data: rooms } = useQuery(roomListQuery(app, accountKey))
   // A room that is gone: the archive may say the user was banned from it. It
   // is written after the sync, so read again until it shows (a local read),
@@ -229,6 +241,21 @@ export function ChatPane({
   const lastMarked = useRef<string>('')
 
   const messages = view?.messages ?? []
+  // The room has not come yet, or its messages: no empty state meanwhile
+  const isWaiting =
+    isPending ||
+    (!view && !isSettled) ||
+    (messages.length === 0 && !isSyncReady && !isLanding)
+  const [hasTimedOut, setHasTimedOut] = useState(false)
+  useEffect(() => {
+    if (!isWaiting) return
+    const timer = setTimeout(() => {
+      setHasTimedOut(true)
+    }, LOADING_TIMEOUT_MS)
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [isWaiting])
   // In a call of a channel, its chat goes to a thread of its own (D105); the
   // channel stays a press away
   const callThreadId =
@@ -849,8 +876,31 @@ export function ChatPane({
               {view === null && isSettled ? (
                 <RoomUnavailable roomId={roomId} ban={archivedRoom?.ban} />
               ) : null}
-              {isPending || (view === undefined && !isSettled) ? (
-                <Loading label={t('common.loading')} />
+              {isWaiting && hasTimedOut ? (
+                <Stack
+                  padding={3}
+                  gap={1}
+                  align="center"
+                  textAlign="center"
+                  data-testid="chat-loading-failed"
+                >
+                  <Typography role="alert" variant="body2">
+                    {t('chat.loadingTooLong')}
+                  </Typography>
+                  <Button
+                    size="small"
+                    onClick={() => {
+                      window.location.reload()
+                    }}
+                  >
+                    {t('common.retry')}
+                  </Button>
+                </Stack>
+              ) : isWaiting ? (
+                <MessagesSkeleton
+                  label={t('common.loading')}
+                  data-testid="chat-loading"
+                />
               ) : null}
               {isLanding && view ? (
                 <SpaceLanding
@@ -859,7 +909,7 @@ export function ChatPane({
                   onOpenInfo={onToggleInfo}
                 />
               ) : null}
-              {isLanding ? null : view &&
+              {isLanding || isWaiting ? null : view &&
                 messages.length === 0 &&
                 listedRoom &&
                 isBroadcast ? (

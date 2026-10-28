@@ -191,6 +191,7 @@
     "unavailable": "Esta conversación no existe o no formas parte de ella.",
     "tryJoin": "Intentar unirse",
     "joinFailed": "No puedes unirte: pide a un miembro que te invite.",
+    "loadingTooLong": "La conversación tarda demasiado en cargar. Comprueba tu conexión e inténtalo de nuevo.",
     "timeline": "Mensajes. Las flechas pasan de un mensaje a otro.",
     "threadTimeline": "Respuestas del hilo. Las flechas pasan de un mensaje a otro.",
     "threadResolved": "Resuelto",

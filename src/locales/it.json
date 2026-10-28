@@ -191,6 +191,7 @@
     "unavailable": "Questa conversazione non esiste o non ne fai parte.",
     "tryJoin": "Prova a entrare",
     "joinFailed": "Non puoi entrare: chiedi a un membro di invitarti.",
+    "loadingTooLong": "La conversazione impiega troppo a caricarsi. Controlla la connessione e riprova.",
     "timeline": "Messaggi. Le frecce passano da un messaggio all’altro.",
     "threadTimeline": "Risposte del thread. Le frecce passano da un messaggio all’altro.",
     "threadResolved": "Risolto",

@@ -191,6 +191,7 @@
     "unavailable": "Cuộc trò chuyện này không tồn tại, hoặc bạn không tham gia.",
     "tryJoin": "Thử tham gia",
     "joinFailed": "Không thể tham gia: hãy nhờ một thành viên mời bạn.",
+    "loadingTooLong": "Cuộc trò chuyện tải quá lâu. Hãy kiểm tra kết nối rồi thử lại.",
     "timeline": "Tin nhắn. Phím mũi tên chuyển giữa các tin nhắn.",
     "threadTimeline": "Trả lời trong chủ đề. Phím mũi tên chuyển giữa các tin nhắn.",
     "threadResolved": "Đã giải quyết",

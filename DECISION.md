@@ -7515,3 +7515,16 @@ does, and as the Matrix spec has it (in-room `m.key.verification.request`,
 - Signing a person needs the user-signing key: the action is hidden while
   this device does not hold it, or while the person has no identity.
 - Analytics: `verification_requested` has the target `person`.
+
+
+## D428. A room shimmers until the first sync, never « unavailable » (asked by Clément, 2026-10-28)
+
+A room opened while the first sync still runs showed « This conversation
+does not exist, or you are not in it » and its offer to join, then its
+messages: the wait of 4 s ran from the opening, not from the sync. The wait
+now starts once the first sync is done, and until then the conversation
+shows a shimmer of bubbles (`ds/MessagesSkeleton`) in place of the spinner:
+the others on the left with an avatar, the user's on the right. A room
+already known with no message yet shimmers too until the first sync, never
+« empty conversation » meanwhile. After 30 s of loading, the conversation
+says it takes too long and offers « Retry », which reloads the page.
