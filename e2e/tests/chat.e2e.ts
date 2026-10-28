@@ -2046,9 +2046,11 @@ test('the theme of the common settings applies, and is changed there only', asyn
     .toBe('dark')
 
   await screen.getByTestId('open-settings').click()
-  // The profile heads the settings, with « Edit » to the common settings
+  // The profile heads the settings, with a pencil to the common settings
   await expect(
-    screen.getByTestId('profile-settings').getByTestId('profile-edit')
+    screen
+      .getByTestId('profile-settings')
+      .getByRole('link', { name: 'Edit in Twake settings' })
   ).toHaveAttribute('href', 'http://127.0.0.1:3000/settings/alice')
   await screen.getByTestId('open-appearance').click()
   await expect(screen.getByTestId('theme-shared')).toBeVisible()

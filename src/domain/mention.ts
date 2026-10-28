@@ -137,9 +137,9 @@ export function isEveryoneMention(mention: Mention): boolean {
 }
 
 /**
- * « @room » is offered once the user types a word of it, or « all » or
- * « everyone », the names other apps give it; never for a bare « @ », where
- * Enter would notify everyone by mistake.
+ * « @room » is offered first once the user types a word of it, or « all »
+ * or « everyone », the names other apps give it; never first for a bare
+ * « @ », where Enter would notify everyone by mistake.
  */
 export function offersEveryone(query: string): boolean {
   const wanted = normalizeForSearch(query)
@@ -147,4 +147,21 @@ export function offersEveryone(query: string): boolean {
     wanted !== '' &&
     ['room', 'all', 'everyone'].some(word => word.startsWith(wanted))
   )
+}
+
+/**
+ * « @room » among the people found: first when asked by name, last after a
+ * bare « @ » (as Slack does, Enter still takes a person), else not there.
+ */
+export function withEveryone<T>(
+  people: readonly T[],
+  everyone: T,
+  query: string,
+  canMentionEveryone: boolean
+): T[] {
+  if (!canMentionEveryone) return [...people]
+  if (offersEveryone(query)) return [everyone, ...people]
+  return query.trim() === '' && people.length > 0
+    ? [...people, everyone]
+    : [...people]
 }

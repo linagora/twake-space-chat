@@ -18,11 +18,14 @@ test('the owner of a room notifies everyone with « @room »', async fixtures =>
   await openRoom(fixtures, `Room mention ${stamp}`)
 
   const input = screen.getByTestId('composer-input')
-  // A bare « @ » never offers it: Enter would notify everyone by mistake
+  // A bare « @ » offers it last, as Slack does: Enter still takes a person
   await input.fill('@')
+  await expect(screen.getByTestId('mention-suggestion').last()).toContainText(
+    '@room'
+  )
   await expect(
-    screen.getByTestId('mention-suggestion').filter({ hasText: '@room' })
-  ).toHaveCount(0)
+    screen.getByTestId('mention-suggestion').first()
+  ).not.toContainText('@room')
   // « @all » finds it, as in other apps
   await input.fill('@all')
   await expect(screen.getByTestId('mention-suggestion').first()).toContainText(
