@@ -7342,7 +7342,7 @@ The images of an album (D89) have no toolbar on their bubble, each its own
 « … »: a right click on an image opens the menu of that « … » under the
 pointer, as on any message (D171), reactions included.
 
-## Dxxx. A planet at the right of the search of the room list browses the public groups (asked by Clément, 2026-10-28; reverses the removal of D206 by D232)
+## D416. A planet at the right of the search of the room list browses the public groups (asked by Clément, 2026-10-28; reverses the removal of D206 by D232)
 
 « À droite de la barre de recherche des messages tu vas me mettre une icône
 de planète pour parcourir les groupes publics, au clic ça ouvre une dialog un
