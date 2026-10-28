@@ -51,6 +51,24 @@ test('the device of this browser is listed by name, not by its id', async fixtur
   )
 })
 
+test('the security settings, taller than the window, scroll in their pane, never the page', async fixtures => {
+  const { screen, browser } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await browser.setViewport({ width: 1280, height: 480 })
+
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-security').click()
+  await expect(screen.getByTestId('device-list')).toBeVisible({
+    timeout: 30_000
+  })
+  // A hidden status at the foot of the pane once stretched the page below it
+  const overflow = await browser.evaluate(
+    () => document.documentElement.scrollHeight - window.innerHeight
+  )
+  expect(overflow).toBe(0)
+})
+
 test('a user sees their profile first in the settings, and copies their id', async fixtures => {
   const { screen } = fixtures
   await signIn(fixtures)
