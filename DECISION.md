@@ -7659,3 +7659,17 @@ member offers it once a word of it is typed. A word of it, « all » or
   after a reload the presence is back to online until the user picks again.
   Only the Matrix presence is shared; the other clients see Away and Do not
   disturb as the same `unavailable`.
+
+## D440. Pinned dependencies, Dependabot and an audit step (decided by Clément, 2026-10-28)
+
+- `.github/dependabot.yml` (built into GitHub): npm (root and `e2e/`), Docker
+  and GitHub Actions, weekly; minor and patch updates grouped in one PR,
+  security updates stay separate. `matrix-js-sdk` major and minor bumps are
+  ignored: it is patched (D87).
+- The CI runs `npm audit --omit=dev --audit-level=high`, without blocking
+  (`continue-on-error`) while an advisory has no fix.
+- The base images of the `Dockerfile` are pinned by digest, keeping the
+  `mirror.gcr.io` prefix.
+- `matrix-js-sdk` (patch-package depends on it), `e2e` and `@e2e-dev/web` are
+  exact versions.
+- Out of scope: the CI of `synapse-module/`.
