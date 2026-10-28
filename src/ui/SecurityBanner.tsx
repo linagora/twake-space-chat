@@ -13,6 +13,9 @@ import { deviceSecurityQuery, refreshAccount } from './queries'
 import { useI18n } from './useI18n'
 
 // One unlock per account and page: React StrictMode runs effects twice
+/** An unlock this fast, as on each reload of a verified device, shows nothing. */
+const UNLOCKING_DELAY_MS = 1500
+
 const unlocks = new Map<string, Promise<UnlockDeviceOutcome | null>>()
 
 /**
@@ -29,7 +32,18 @@ export function SecurityBanner(): ReactElement | null {
   const [isUnlocking, setIsUnlocking] = useState(
     app.encryption.unlockDevice !== null
   )
+  const [isUnlockingLong, setIsUnlockingLong] = useState(false)
   const { data: security } = useQuery(deviceSecurityQuery(app, accountKey))
+
+  useEffect(() => {
+    if (!isUnlocking) return
+    const timer = setTimeout(() => {
+      setIsUnlockingLong(true)
+    }, UNLOCKING_DELAY_MS)
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [isUnlocking])
 
   useEffect(() => {
     let isCurrent = true
@@ -43,11 +57,12 @@ export function SecurityBanner(): ReactElement | null {
         )
       }
       const result = await unlocks.get(accountKey)
+      // The messages can be read now: show them, and the state of the
+      // device read after the unlock, never the one read before it
+      await refreshAccount(queryClient, accountKey)
       if (!isCurrent) return
       setOutcome(result ?? null)
       setIsUnlocking(false)
-      // The messages can be read now: show them
-      await refreshAccount(queryClient, accountKey)
     }
     void run()
     return () => {
@@ -80,6 +95,7 @@ export function SecurityBanner(): ReactElement | null {
   }
   if (!security || security.isDeviceVerified) return null
   if (isUnlocking) {
+    if (!isUnlockingLong) return null
     return (
       <Alert severity="info" role="status" data-testid="unlocking">
         {t('security.unlocking')}

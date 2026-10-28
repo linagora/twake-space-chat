@@ -7412,3 +7412,12 @@ read Chat right:
 
 Left for later: the encryption of a call follows its starter (D30 D-c), not
 the room as in Element Call; a legacy `m.call.invite` is still ignored.
+
+
+## D420. A reload never flashes the banner of the device (asked by Clément, 2026-10-28; updates D14)
+
+A verified device unlocks within a moment of each reload. « Unlocking your
+encrypted messages… » shows only once the unlock has run for 1.5 s, and
+the state of the device is read again before the end of the unlock is
+shown, so the banner « This device is not verified » never shows the state
+read before it.
