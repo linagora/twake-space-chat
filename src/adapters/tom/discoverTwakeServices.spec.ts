@@ -18,7 +18,7 @@ describe('discoverTwakeServices', () => {
     )
 
     expect(services.tomServerUrl).toBe('https://tom.twake.app')
-    expect(String(fetched.mock.calls[0]?.[0])).toBe(
+    expect((fetched.mock.calls[0]?.[0] as URL).href).toBe(
       'https://twake.app/.well-known/matrix/client'
     )
     expect(fetched).toHaveBeenCalledTimes(1)
@@ -36,7 +36,7 @@ describe('discoverTwakeServices', () => {
     )
 
     expect(services.tomServerUrl).toBe('https://tom.twake.app')
-    expect(String(fetched.mock.calls[1]?.[0])).toBe(
+    expect((fetched.mock.calls[1]?.[0] as URL).href).toBe(
       'https://matrix.twake.app/.well-known/matrix/client'
     )
   })
