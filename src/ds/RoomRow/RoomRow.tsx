@@ -313,7 +313,8 @@ export function RoomRow({
         pl: 1 + depth * LEVEL_INDENT,
         // Room kept for the chevron of a space: time and badge end before it
         pr: expander && !selection ? 5 : 1,
-        py: isDense ? 0.25 : 0.5,
+        // Compact keeps a little air between two rooms (Clément, 2026-10-28)
+        py: 0.5,
         minHeight: isDense ? 36 : depth > 0 ? 36 : 48,
         alignItems: 'center',
         // The colours of NavItem of twake-mui: a grey pill, the name in

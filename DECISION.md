@@ -7102,8 +7102,9 @@ Chat already counted a received `@room` as a mention; it now sends one.
 
 The « @ » list offers « @room » first to whoever may notify the room
 (`RoomPermissions.canMentionEveryone`), once a word of it, « all » or
-« everyone » is typed; never for a bare « @ », where Enter would notify
-everyone by mistake. The text keeps « @room », never a link.
+« everyone » is typed; never first for a bare « @ », where Enter would
+notify everyone by mistake (D431 offers it last there). The text keeps
+« @room », never a link.
 
 ## D402. The badge of the kind on every room avatar (asked by Clément, 2026-10-27; updates D253)
 
@@ -7569,6 +7570,20 @@ now the room's.
   `org.matrix.msc4075.rtc.notification`; a second rule,
   `app.twake.chat.call_ring_legacy`, matches the older `call.notify`
   (`notify_type`), which the app already reads.
+
+## D431. A bare « @ » offers « @room » last (asked in #796, 2026-10-28; updates D401)
+
+After a bare « @ », the list ends with « @room » for whoever may notify the
+room, as Slack ends its list with its own: Enter still takes the first
+person. It shows only under at least one person: a room with no other
+member offers it once a word of it is typed. A word of it, « all » or
+« everyone » still puts it first (D401).
+
+## D432. A little more air between rooms in Compact (asked by Clément, 2026-10-28)
+
+- In the Compact density a room row keeps the vertical padding of the
+  comfortable one (4 px above and below, was 2 px); its avatar and height
+  stay compact.
 
 ## Dxxx. Tighter gaps under the folder chips, in Accounts and under the devices (asked by Clément, 2026-10-28)
 
