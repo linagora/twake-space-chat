@@ -13,7 +13,7 @@ import {
 } from 'react'
 import { useLocation, useMatch, useNavigate } from 'react-router'
 
-import { Bell, Folder, Icon, Plus, Trash } from '@linagora/twake-icons'
+import { Bell, Folder, Icon, Planet, Plus, Trash } from '@linagora/twake-icons'
 import {
   Alert,
   Collapse,
@@ -62,6 +62,7 @@ import { EASE_OUT } from '@/ds/motion'
 
 import { ConfirmDialog } from './ConfirmDialog'
 import { PersonAvatar } from './PersonAvatar'
+import { PublicRoomsDialog } from './PublicRoomsDialog'
 import { QuickSwitcher } from './QuickSwitcher'
 import { RoomRowMenu } from './RoomRowMenu'
 import { RoomSelectionBar } from './RoomSelectionBar'
@@ -150,6 +151,7 @@ export function RoomList(): ReactElement {
     ? decodeURIComponent(match.params.roomId)
     : null
   const [filter, setFilter] = useState('')
+  const [isBrowsingPublic, setIsBrowsingPublic] = useState(false)
   const location = useLocation()
   const backState = location.state as { folderCreated?: string } | null
   // Back from « Create folder »: its chip chosen, and said (D326)
@@ -903,7 +905,29 @@ export function RoomList(): ReactElement {
             setFilter('')
           }
         }}
+        searchAction={
+          // The public spaces and channels not joined yet (D206)
+          <IconAction
+            size="small"
+            color="primary"
+            label={t('rooms.browsePublic.open')}
+            data-testid="browse-public-rooms"
+            onClick={() => {
+              setIsBrowsingPublic(true)
+            }}
+          >
+            <Icon icon={Planet} size={20} />
+          </IconAction>
+        }
       />
+      {isBrowsingPublic ? (
+        <PublicRoomsDialog
+          joinedIds={new Set(entries.map(entry => entry.room.id))}
+          onClose={() => {
+            setIsBrowsingPublic(false)
+          }}
+        />
+      ) : null}
       <FilterChips
         scrollLabels={{
           more: t('common.moreFilters'),

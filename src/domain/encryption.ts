@@ -68,6 +68,7 @@ export function normalizeRecoveryKey(input: string): string | null {
  * Where an interactive verification between two devices of the user stands:
  * - `incoming`: another device asks to verify this one; the user accepts.
  * - `waiting`: the other device has to answer or start.
+ * - `asking`: every other device was asked; none answered yet.
  * - `showing_qr`: this device shows a QR code for the other one to scan; the
  *   user may compare emojis instead.
  * - `choosing`: both agreed, this device has no code to show: the other one
@@ -82,6 +83,7 @@ export function normalizeRecoveryKey(input: string): string | null {
 export type VerificationPhase =
   | 'incoming'
   | 'waiting'
+  | 'asking'
   | 'showing_qr'
   | 'choosing'
   | 'qr_scanned'

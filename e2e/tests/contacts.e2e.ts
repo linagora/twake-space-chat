@@ -481,6 +481,34 @@ test('a contact whose Matrix id nobody holds says so and can be deleted, the lis
   ).toHaveCount(0, { timeout: 30_000 })
 })
 
+test('the Create page says a Matrix id nobody holds at its top, its other rows never frozen', async fixtures => {
+  const { screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await screen.getByTestId('nav-contacts').click()
+  const nobody = `nobody-${String(Date.now())}`
+  await screen.getByTestId('contacts-add').click()
+  await screen.getByTestId('new-contact-id').fill(`@${nobody}:localhost`)
+  await screen.getByTestId('new-contact-first-name').fill('Nobody')
+  await screen.getByTestId('new-contact-save').click()
+  await expect(
+    screen.getByRole('status').filter({ hasText: /contact added/i })
+  ).toBeVisible({ timeout: 30_000 })
+
+  await screen.getByTestId('nav-chat').click()
+  await screen.getByTestId('create-room').click()
+  const hub = screen.getByTestId('create-hub')
+  await hub.getByTestId('create-search').fill(nobody)
+  await hub.getByTestId('create-contact').first().click()
+  const error = hub.getByTestId('contact-open-error')
+  await expect(error).toContainText(/no account answers/i, { timeout: 30_000 })
+  // Under the header, above the search
+  const errorBox = await error.boundingBox()
+  const searchBox = await hub.getByTestId('create-search').boundingBox()
+  expect(errorBox!.y).toBeLessThan(searchBox!.y)
+  await expect(hub.getByTestId('create-contact').first()).toBeEnabled()
+})
+
 // QA audit (2026-10-23): a highlighted id stays on one line, « no match »
 // waits for 2 letters and the answer of the directory, and the Contacts tab
 // searched says « no match », never « no contacts »

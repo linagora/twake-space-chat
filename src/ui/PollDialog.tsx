@@ -18,7 +18,8 @@ import {
   MAX_POLL_ANSWERS,
   MAX_POLL_TEXT_LENGTH,
   MIN_POLL_ANSWERS,
-  readNewPoll
+  readNewPoll,
+  type Poll as PollContent
 } from '@/domain/poll'
 import { DialogHeader } from '@/ds/DialogHeader/DialogHeader'
 import { IconAction } from '@/ds/IconAction/IconAction'
@@ -39,26 +40,38 @@ interface AnswerField {
 
 /**
  * A new poll (D54, Figma « New poll »): a question, 2 to 20 options, one to
- * pick or several.
+ * pick or several. With `editing`, the same form corrects a poll nobody
+ * voted in.
  */
 export function PollDialog({
   roomId,
+  editing,
   onClose,
   onFailed
 }: {
   roomId: string
+  editing?: { pollId: string; poll: PollContent }
   onClose: () => void
   /** What went wrong, in words, once the dialog is closed. */
   onFailed: (problem: string) => void
 }): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
-  const nextKey = useRef(MIN_POLL_ANSWERS)
-  const [question, setQuestion] = useState('')
-  const [answers, setAnswers] = useState<AnswerField[]>(() =>
-    Array.from({ length: MIN_POLL_ANSWERS }, (_, key) => ({ key, text: '' }))
+  const nextKey = useRef(
+    Math.max(MIN_POLL_ANSWERS, editing?.poll.answers.length ?? 0)
   )
-  const [isMultiple, setIsMultiple] = useState(false)
+  const [question, setQuestion] = useState(editing?.poll.question ?? '')
+  const [answers, setAnswers] = useState<AnswerField[]>(() =>
+    editing
+      ? editing.poll.answers.map((answer, key) => ({ key, text: answer.text }))
+      : Array.from({ length: MIN_POLL_ANSWERS }, (_, key) => ({
+          key,
+          text: ''
+        }))
+  )
+  const [isMultiple, setIsMultiple] = useState(
+    (editing?.poll.maxSelections ?? 1) > 1
+  )
   const texts = answers.map(answer => answer.text)
   const isValid = readNewPoll(question, texts) !== null
 
@@ -66,7 +79,22 @@ export function PollDialog({
   const questionId = useId()
   const send = useMutation({
     mutationFn: async () =>
-      app.messages.createPoll?.(roomId, question, texts, isMultiple, 'pointer'),
+      editing
+        ? app.messages.editPoll?.(
+            roomId,
+            editing.pollId,
+            question,
+            texts,
+            isMultiple,
+            'pointer'
+          )
+        : app.messages.createPoll?.(
+            roomId,
+            question,
+            texts,
+            isMultiple,
+            'pointer'
+          ),
     onSuccess: result => {
       if (!result) return
       onClose()
@@ -85,7 +113,7 @@ export function PollDialog({
     >
       <DialogHeader
         icon={<Icon icon={Poll} size={20} />}
-        title={t('poll.title')}
+        title={t(editing ? 'poll.editTitle' : 'poll.title')}
         titleId={titleId}
         subtitle={t('poll.subtitle')}
         closeLabel={t('common.close')}
@@ -199,7 +227,7 @@ export function PollDialog({
             send.mutate()
           }}
         >
-          {t('poll.submit')}
+          {t(editing ? 'poll.save' : 'poll.submit')}
         </Button>
       </DialogActions>
     </Dialog>

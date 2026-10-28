@@ -34,6 +34,8 @@ export interface SidebarHeaderProps {
    * of a tab follow the header.
    */
   search?: Omit<ComponentProps<typeof SearchField>, 'size'>
+  /** At the right of the search field: one small `IconAction`. */
+  searchAction?: ReactNode
 }
 
 export function SidebarHeader({
@@ -43,7 +45,8 @@ export function SidebarHeader({
   actions,
   level = 1,
   focusKey,
-  search
+  search,
+  searchAction
 }: SidebarHeaderProps): ReactElement {
   const heading = useRef<HTMLHeadingElement>(null)
   const isDense = useDense()
@@ -90,8 +93,14 @@ export function SidebarHeader({
         {actions}
       </Box>
       {search ? (
-        <Box data-testid="sidebar-search" sx={{ px: 2, py: 0.5 }}>
-          <SearchField {...search} size="small" />
+        <Box
+          data-testid="sidebar-search"
+          sx={{ px: 2, py: 0.5, display: 'flex', alignItems: 'center', gap: 1 }}
+        >
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <SearchField {...search} size="small" />
+          </Box>
+          {searchAction}
         </Box>
       ) : null}
     </Box>

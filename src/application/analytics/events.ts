@@ -790,6 +790,8 @@ export type AnalyticsEvent =
   | { name: 'poll_vote_failed'; roomId: string; errorCode: string }
   | { name: 'poll_ended'; roomId: string; input: InputMethod }
   | { name: 'poll_end_failed'; roomId: string; errorCode: string }
+  | { name: 'poll_edited'; roomId: string; input: InputMethod }
+  | { name: 'poll_edit_failed'; roomId: string; errorCode: string }
   // Never what was searched: it reaches Klipy through ToM, not us (D63)
   | { name: 'gif_sent'; roomId: string; input: InputMethod }
   | { name: 'gif_download_failed'; roomId: string; errorCode: string }

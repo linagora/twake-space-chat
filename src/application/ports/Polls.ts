@@ -11,6 +11,14 @@ export interface Polls {
     /** 1, or as many as the answers when one may pick several. */
     maxSelections: number
   ): Promise<Result<SavePollError>>
+  /** Replaces the question and answers of a poll nobody voted in. */
+  saveEdit(
+    roomId: string,
+    pollId: string,
+    question: string,
+    answers: readonly string[],
+    maxSelections: number
+  ): Promise<Result<SavePollError>>
   saveResponse(
     roomId: string,
     pollId: string,

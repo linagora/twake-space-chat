@@ -8,7 +8,9 @@ import { type Result } from '@/domain/result'
 export type VerifyDeviceError =
   'invalid_key' | 'backup_not_ready' | 'request_failed'
 /** `no_verification`: nothing in progress to act on. */
-export type VerificationError = 'no_verification' | 'request_failed'
+/** `no_other_device`: no other device of the user is signed to answer. */
+export type VerificationError =
+  'no_verification' | 'no_other_device' | 'request_failed'
 export type RestoreHistoryError = 'no_key_backup' | 'request_failed'
 /**
  * - `identity_mismatch`: the user publishes another master key than told.

@@ -37,6 +37,8 @@ describe('verification of a new device by another one, on a real Synapse', () =>
     ).toBe(false)
 
     await second.app.encryption.verification.request(null, 'pointer')
+    // Asked of every other device, until one answers
+    await phaseOf(second, 'asking')
     await phaseOf(first, 'incoming')
     await first.app.encryption.verification.accept('pointer')
     // The first device shows a code; the user prefers the emojis
@@ -59,6 +61,16 @@ describe('verification of a new device by another one, on a real Synapse', () =>
     expect(onSecond.emojis).toEqual(onFirst.emojis)
     expect(security.isDeviceVerified).toBe(true)
   }, 90_000)
+
+  it('waits for the one device it asks, with no word of the recovery key', async () => {
+    const deviceId = second.chat.client.getDeviceId()
+    if (!deviceId) throw new Error('no device id')
+
+    await first.app.encryption.verification.request(deviceId, 'pointer')
+
+    await phaseOf(first, 'waiting')
+    await first.app.encryption.verification.cancel('pointer')
+  }, 60_000)
 })
 
 describe('verification of a new device that scans the code of another one', () => {
@@ -151,4 +163,29 @@ describe('verification of a new device by scanning the code of another one', () 
 
     expect(security.isDeviceVerified).toBe(true)
   }, 90_000)
+})
+
+describe('verification of a new device when no other device can answer', () => {
+  let second: ChatUser
+
+  afterAll(() => {
+    second.chat.stop()
+  })
+
+  it('is refused at once rather than waiting for no one', async () => {
+    const first = await startUser(`alone${RUN}`)
+    const setUp = await first.app.encryption.setUpRecovery('pointer')
+    if (!setUp.ok) throw new Error(setUp.error)
+    // The only device the identity signed is gone
+    first.chat.stop()
+    await first.chat.client.logout(true)
+    second = await startUser(`alone${RUN}`, { isNewDevice: true })
+
+    const result = await second.app.encryption.verification.request(
+      null,
+      'pointer'
+    )
+
+    expect(result).toEqual({ ok: false, error: 'no_other_device' })
+  }, 120_000)
 })
