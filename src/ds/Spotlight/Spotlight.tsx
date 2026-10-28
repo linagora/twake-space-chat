@@ -22,6 +22,7 @@ import { SearchIcon } from '../icons'
 
 export function Spotlight({
   label,
+  emoji = '🐈',
   placeholder,
   value,
   onChange,
@@ -34,6 +35,8 @@ export function Spotlight({
 }: {
   /** The name of the dialog and of its field. */
   label: string
+  /** Before the title: the ginger cat of Spotchat by default. */
+  emoji?: string
   placeholder: string
   value: string
   onChange: (value: string) => void
@@ -79,7 +82,7 @@ export function Spotlight({
         sx={{ px: 2.5, pt: 2, display: 'flex', alignItems: 'center', gap: 1 }}
       >
         {/* The ginger cat of Apple: the mascot of Spotchat */}
-        <span aria-hidden>🐈</span>
+        <span aria-hidden>{emoji}</span>
         {label}
       </Typography>
       <Box
