@@ -17,7 +17,12 @@ export interface LoginChoices {
   sso: { identityProviders: IdentityProvider[] } | null
   /** `m.login.password` */
   hasPassword: boolean
+  /** Non-blocking: what `/versions` lacks, for the sign-in screen to show. */
+  warnings: VersionWarning[]
 }
+
+/** What a homeserver does not announce in `/versions`; the app still tries. */
+export type VersionWarning = 'no_authenticated_media' | 'no_sliding_sync'
 
 /** Why a homeserver cannot be signed in to. */
 export type DiscoveryError =
@@ -42,17 +47,47 @@ function parse(input: string): { server: string; user: string | null } {
 // A server that never answers must not hold the dialog for ever
 const REQUEST_TIMEOUT_MS = 10_000
 
-async function answersVersions(baseUrl: string): Promise<boolean> {
+interface Versions {
+  versions: string[]
+  unstable_features?: Record<string, unknown>
+}
+
+async function fetchVersions(baseUrl: string): Promise<Versions | null> {
   try {
     const response = await fetch(`${baseUrl}/_matrix/client/versions`, {
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
     })
-    if (!response.ok) return false
-    const body = (await response.json()) as { versions?: unknown }
-    return Array.isArray(body.versions)
+    if (!response.ok) return null
+    const body = (await response.json()) as Partial<Versions>
+    return Array.isArray(body.versions) ? (body as Versions) : null
   } catch {
-    return false
+    return null
   }
+}
+
+/** Whether `v1.11` (authenticated media) or later is among the versions. */
+function atLeast111(versions: string[]): boolean {
+  return versions.some(version => {
+    const [major = 0, minor = 0] = version.slice(1).split('.').map(Number)
+    return major > 1 || (major === 1 && minor >= 11)
+  })
+}
+
+/**
+ * Why the app may not work well on this server, as its `/versions` says.
+ * Only a warning: a newer Synapse may drop the unstable flag once MSC4186 is
+ * in the spec. Nothing when the server does not answer.
+ */
+async function findLacks(baseUrl: string): Promise<VersionWarning[]> {
+  const body = await fetchVersions(baseUrl)
+  if (!body) return []
+  const lacks: VersionWarning[] = []
+  if (!atLeast111(body.versions)) lacks.push('no_authenticated_media')
+  if (body.unstable_features?.['org.matrix.simplified_msc3575'] !== true) {
+    lacks.push('no_sliding_sync')
+  }
+  if (lacks.length > 0) console.warn('Homeserver lacks', lacks, baseUrl)
+  return lacks
 }
 
 /**
@@ -73,7 +108,7 @@ async function findHomeserver(server: string): Promise<string> {
     fail('homeserver_invalid')
   }
   const guess = server.includes('://') ? server : `https://${server}`
-  if (await answersVersions(guess)) return guess
+  if (await fetchVersions(guess)) return guess
   fail('homeserver_not_found')
 }
 
@@ -120,7 +155,8 @@ export async function discoverLogin(input: string): Promise<LoginChoices> {
     serverName: server.replace(/^https?:\/\//, ''),
     user,
     sso,
-    hasPassword
+    hasPassword,
+    warnings: await findLacks(homeserverUrl)
   }
 }
 

@@ -240,4 +240,21 @@ describe('parseTwakeServices', () => {
     expect(parseTwakeServices('nope').tomServerUrl).toBe(null)
     expect(parseTwakeServices(null).federatedIdentityServiceUrls).toEqual([])
   })
+
+  it('reads the namespaced keys before the former ones', () => {
+    const services = parseTwakeServices({
+      'app.twake.tom': { base_url: 'https://new.tom.app', server_name: 'new' },
+      't.server': { base_url: 'https://old.tom.app', server_name: 'old' },
+      'app.twake.federated_identity_services': {
+        base_urls: ['https://new.fed.app']
+      },
+      'm.federated_identity_services': { base_urls: ['https://old.fed.app'] }
+    })
+
+    expect(services.tomServerUrl).toBe('https://new.tom.app')
+    expect(services.tomServerName).toBe('new')
+    expect(services.federatedIdentityServiceUrls).toEqual([
+      'https://new.fed.app'
+    ])
+  })
 })

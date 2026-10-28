@@ -416,6 +416,9 @@
     "unlocking": "Déverrouillage de vos messages chiffrés…",
     "keepKey": "Votre clé de récupération n'a pas pu être conservée pour vous. Gardez-la en lieu sûr : sans elle, votre historique chiffré est perdu avec cet appareil.",
     "keepKeyTitle": "Conservez votre clé de récupération",
+    "newDevice": "Nouvel appareil connecté : {name}. Est-ce vous ?",
+    "newDeviceYes": "Oui",
+    "newDeviceNo": "Non, le déconnecter",
     "useOtherDevice": "Utiliser un autre appareil",
     "reset": "Réinitialiser"
   },

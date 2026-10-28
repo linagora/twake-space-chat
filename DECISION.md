@@ -7458,8 +7458,48 @@ rooms through the admin API of Synapse, past `history_visibility`.
   reads as no assistant, and the tests answer in its place.
 - Synapse is pinned (`v1.162.0`); it creates rooms of version 12.
 
+## D425. Re-authentication for any server, a warning for a server without sliding sync, namespaced Twake keys read first (asked by Clément, 2026-10-28; follows D418)
 
-## D424. A room shimmers until the first sync, never « unavailable » (asked by Clément, 2026-10-28)
+Three alignments with the Matrix spec.
+
+- Re-authentication (resetting the encryption identity, deleting a device)
+  was written for the SSO stage only. It now opens the fallback page
+  `/_matrix/client/v3/auth/{stage}/fallback/web` of the SSO stage when a flow
+  offers it, else of the first other stage the server offers (terms,
+  captcha), then replays the request with the UIA session. The first attempt
+  without proof stays (MSC3967). The password has no fallback page on
+  Synapse: on a password server the request still fails, until the app asks
+  for the password itself.
+- `discoverLogin` reads `/versions` and warns, never blocks, when the server
+  lacks `v1.11` (authenticated media) or `org.matrix.simplified_msc3575`
+  (`LoginChoices.warnings`, and a console warning): a newer Synapse may drop
+  the unstable flag once MSC4186 is in the spec.
+- The well-known is read at `app.twake.tom` before `t.server` (`m.` is
+  reserved, `t.server` is not namespaced) and at
+  `app.twake.federated_identity_services` before
+  `m.federated_identity_services`. The old keys are still read, and the
+  well-known still publishes them: Flutter must read the new keys before any
+  removal of the old ones.
+
+## D426. A new device of the account is announced on the others (decided by Clément, 2026-10-28; follows D14)
+
+The recovery key is kept by ToM (D14): any new sign-in fetches it and
+cross-signs itself, so every device of the user looks verified. A stolen
+session would go unnoticed, and the verification status cannot tell a new
+device from an old one.
+
+- Each browser notes, per account, the devices it has seen (`localStorage`).
+  The first run only notes what exists, so nothing is announced at the
+  start. This device is never counted.
+- When a device appears that was not noted, whether the tab was open or
+  closed, a notice says « New device signed in: <name>. Was it you? ».
+- « Yes » dismisses it and notes the device. « No, sign it out » opens the
+  Security settings, where the device is removed as any other (D87). The
+  notice stays until the device is noted or gone.
+- The answer is one analytics event, `new_device_answered`.
+
+
+## D427. A room shimmers until the first sync, never « unavailable » (asked by Clément, 2026-10-28)
 
 A room opened while the first sync still runs showed « This conversation
 does not exist, or you are not in it » and its offer to join, then its
