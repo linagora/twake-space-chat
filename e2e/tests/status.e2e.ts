@@ -72,7 +72,7 @@ test('a user sets their status, then clears it', async fixtures => {
   expect(await bobReadsStatusOf('@alice:localhost')).toBe('')
 })
 
-test('a user picks a status preset, and Do not disturb follows it (D433)', async fixtures => {
+test('a user picks a status preset, and Do not disturb follows it (D439)', async fixtures => {
   const { screen } = fixtures
   await signIn(fixtures)
 

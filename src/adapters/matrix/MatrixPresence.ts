@@ -67,7 +67,7 @@ export class MatrixPresence implements Presence {
   /** The people read where they are shown: the last shown last. */
   readonly #watched = new Map<string, Seen>()
   #abort: AbortController | null = null
-  // The preset of the user (Dxxx), kept from one PUT to the next
+  // The preset of the user (D439), kept from one PUT to the next
   // ponytail: in memory, back to available on reload; read it from the server if users see it
   #preset: StatusPreset = 'available'
 

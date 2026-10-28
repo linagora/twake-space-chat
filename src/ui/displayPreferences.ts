@@ -28,7 +28,7 @@ export interface DisplayPreferences {
   language: 'auto' | SupportedLanguage
   /** Do not disturb: no dialog for an incoming call on this device. */
   doNotDisturb: boolean
-  /** The preset of the status picker; `dnd` goes with `doNotDisturb` (Dxxx). */
+  /** The preset of the status picker; `dnd` goes with `doNotDisturb` (D439). */
   statusPreset: StatusPreset
   wallpaper: Wallpaper
   /** The whole app in shades of grey, for colour blindness. */
@@ -112,7 +112,7 @@ export function saveDisplayPreferences(
   })
 }
 
-/** « Do not disturb » and the status preset are one choice (Dxxx). */
+/** « Do not disturb » and the status preset are one choice (D439). */
 export function saveStatusPreset(preset: StatusPreset): void {
   saveDisplayPreferences({
     statusPreset: preset,
