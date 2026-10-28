@@ -7854,3 +7854,10 @@ on a light tint.
   devices it has seen, never itself: once the app moved it to a new device
   (D218, D282), its former device was announced as a stranger. The device
   of this browser is now noted too.
+
+## Dxxx. The archive shows the picture of each room (reported in the feedback room, 2026-10-28; updates D76)
+
+Settings › Archive shows each room left with its picture, as in the room
+list. The entry of the account data keeps `avatarUrl` (the mxc of the room,
+or of the person of a direct one) when the user leaves; the entries written
+before show the initials of the name.

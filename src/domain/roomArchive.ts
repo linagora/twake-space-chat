@@ -4,6 +4,8 @@ export interface ArchivedRoom {
   name: string
   isDirect: boolean
   leftAt: number
+  /** Its picture when it was left (mxc); absent from older entries. */
+  avatarUrl?: string | null
   /** The user was banned (not only removed): by whom and why, when known. */
   ban?: { by: string | null; reason: string | null }
 }

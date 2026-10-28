@@ -41,6 +41,15 @@ test('a left room is in the archive, is rejoined, left again, then forgotten', a
   await openArchive()
   await expect(archived).toBeVisible({ timeout: 30_000 })
 
+  // Each archived room shows its picture, or its initials (Dxxx)
+  expect(
+    await fixtures.browser.evaluate(() =>
+      [...document.querySelectorAll('[data-testid="archived-room"]')].every(
+        row => row.querySelector('.MuiAvatar-root') !== null
+      )
+    )
+  ).toBe(true)
+
   // The button keeps its own height beside the icon, and never touches the next row
   expect(
     (await archived.getByTestId('archive-rejoin').boundingBox())?.height

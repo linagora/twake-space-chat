@@ -560,6 +560,7 @@ describe('MatrixRoomManagement archive of a ban', () => {
     const room = {
       roomId: '!r:t',
       name: 'Public',
+      getMxcAvatarUrl: () => 'mxc://t/public',
       getMember: (id: string) =>
         id === '@bob:t' ? { events: { member } } : { name: 'Alice' }
     }
@@ -573,6 +574,8 @@ describe('MatrixRoomManagement archive of a ban', () => {
         rooms: [
           expect.objectContaining({
             roomId: '!r:t',
+            // Its picture, for the archive in the settings
+            avatarUrl: 'mxc://t/public',
             ban: { by: 'Alice', reason: 'Spam' }
           })
         ]
