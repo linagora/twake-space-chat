@@ -994,7 +994,9 @@
     "questionPlaceholder": "¿Qué priorizamos en el próximo sprint?",
     "options": "Opciones",
     "multiple": "Permitir varias respuestas",
-    "severalAnswers": "Se permiten varias respuestas"
+    "severalAnswers": "Se permiten varias respuestas",
+    "editTitle": "Editar la encuesta",
+    "save": "Guardar"
   },
   "status": {
     "set": "Definir mi estado",

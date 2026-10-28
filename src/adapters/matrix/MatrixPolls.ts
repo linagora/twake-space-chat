@@ -6,6 +6,7 @@ import { type Result } from '@/domain/result'
 
 import { liveState } from './liveState'
 import {
+  buildPollEdit,
   buildPollEnd,
   buildPollResponse,
   buildPollStart,
@@ -94,6 +95,20 @@ export class MatrixPolls implements Polls {
       roomId,
       POLL_START,
       buildPollStart(question, answers, maxSelections)
+    )
+  }
+
+  saveEdit(
+    roomId: string,
+    pollId: string,
+    question: string,
+    answers: readonly string[],
+    maxSelections: number
+  ): Promise<Result<SavePollError>> {
+    return this.#send(
+      roomId,
+      POLL_START,
+      buildPollEdit(pollId, question, answers, maxSelections)
     )
   }
 

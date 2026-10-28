@@ -474,18 +474,21 @@ export async function bobReadsLastPoll(
     `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/messages?dir=b&limit=20`,
     await login('bob')
   )
-  const poll = (
+  const starts = (
     page.chunk as {
       event_id: string
       type: string
       content: Record<string, { answers?: { id: string }[] } | undefined>
     }[]
-  ).find(event => event.type === 'org.matrix.msc3381.poll.start')
-  if (!poll) throw new Error(`No poll in ${roomId}`)
+  ).filter(event => event.type === 'org.matrix.msc3381.poll.start')
+  // The answers of its last edit, the id of the poll itself
+  const latest = starts[0]
+  const poll = starts.find(event => !('m.relates_to' in event.content))
+  if (!latest || !poll) throw new Error(`No poll in ${roomId}`)
   return {
     pollId: poll.event_id,
     answerIds: (
-      poll.content['org.matrix.msc3381.poll.start']?.answers ?? []
+      latest.content['org.matrix.msc3381.poll.start']?.answers ?? []
     ).map(answer => answer.id)
   }
 }

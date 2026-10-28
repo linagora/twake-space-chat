@@ -1,7 +1,12 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { type Polls } from '@/application/ports/Polls'
 
-import { makeCreatePoll, makeEndPoll, makeVotePoll } from './polls'
+import {
+  makeCreatePoll,
+  makeEditPoll,
+  makeEndPoll,
+  makeVotePoll
+} from './polls'
 
 /** Polls that keep what they are asked to send. */
 const makePolls = (): Polls & { sent: unknown[][] } => {
@@ -10,7 +15,13 @@ const makePolls = (): Polls & { sent: unknown[][] } => {
     sent.push(args)
     return Promise.resolve({ ok: true })
   }
-  return { sent, saveStart: keep, saveResponse: keep, saveEnd: keep }
+  return {
+    sent,
+    saveStart: keep,
+    saveEdit: keep,
+    saveResponse: keep,
+    saveEnd: keep
+  }
 }
 
 describe('createPoll', () => {
@@ -75,6 +86,30 @@ describe('votePoll and endPoll', () => {
     expect(analytics.events.map(event => event.name)).toEqual([
       'poll_voted',
       'poll_ended'
+    ])
+  })
+})
+
+describe('editPoll', () => {
+  it('replaces the poll with the trimmed one, and tracks no text', async () => {
+    const polls = makePolls()
+    const analytics = new InMemoryAnalytics()
+
+    const result = await makeEditPoll({ polls, analytics })(
+      '!room',
+      '$poll',
+      ' Dinner? ',
+      ['Pizza', 'Sushi '],
+      false,
+      'pointer'
+    )
+
+    expect(result).toEqual({ ok: true })
+    expect(polls.sent).toEqual([
+      ['!room', '$poll', 'Dinner?', ['Pizza', 'Sushi'], 1]
+    ])
+    expect(analytics.events).toEqual([
+      { name: 'poll_edited', roomId: '!room', input: 'pointer' }
     ])
   })
 })

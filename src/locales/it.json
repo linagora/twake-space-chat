@@ -994,7 +994,9 @@
     "questionPlaceholder": "Cosa mettiamo in priorità nel prossimo sprint?",
     "options": "Opzioni",
     "multiple": "Consenti più risposte",
-    "severalAnswers": "Più risposte consentite"
+    "severalAnswers": "Più risposte consentite",
+    "editTitle": "Modifica il sondaggio",
+    "save": "Salva"
   },
   "status": {
     "set": "Imposta il mio stato",

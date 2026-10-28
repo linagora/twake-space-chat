@@ -7138,7 +7138,7 @@ picks the sentence from that reason and `isDeviceVerified`:
 The advice to verify never shows on a verified device. While the state of the
 device is unknown, the former advice shows.
 
-## D404. Analytics capture every click, page and visible time (decided by Clément, 2026-10-27; updated by D405, 2026-10-27)
+## D404. Analytics capture every click, page and visible time (decided by Clément, 2026-10-27; updated by D405, 2026-10-27; every screen named, asked by Clément, 2026-10-28)
 
 > Since D405 the side service the events go to is the one of
 > `side_service` in the well-known.
@@ -7151,6 +7151,11 @@ product, once the user consented (D26):
   `data-testid` of the control (`unknown` without one), its role, the route
   pattern and the input method;
 - every screen left: `page_left` with the visible time on it;
+- the screen is the route pattern of `RoomsScreen` (`viewOf`): the room
+  (its tabs and panes included), the embedded room, Activity, Contacts,
+  Settings and each section, Create and each kind, the folders; `*` only for
+  an unknown path (2026-10-28: until then only `/`, the room and Activity
+  were named);
 - the session: `session_started` once per page load and `session_ended`
   with the visible time, sent in the flush made when the page is hidden.
 
@@ -7324,3 +7329,15 @@ anywhere. So:
   request from another device, or one started from the banner, shows on
   every page (Create, Activity, Contacts, folders, embedded), not only on
   the rooms and the Settings.
+
+## D414. A poll is edited by its author until someone votes; a right click on an image of an album opens its menu (asked by Clément, 2026-10-28; updates D54, D89)
+
+D54 left editing a poll out. « Edit » in the menu of an own poll opens the
+dialog of a new poll, filled with it, and sends an MSC3381 edit: a poll
+start that replaces it (`m.replace`, `m.new_content`), as Element does. Only
+while the poll is open and nobody voted (`Poll.canEdit`): an edit gives the
+answers new ids, which a vote already cast would no longer match.
+
+The images of an album (D89) have no toolbar on their bubble, each its own
+« … »: a right click on an image opens the menu of that « … » under the
+pointer, as on any message (D171), reactions included.
