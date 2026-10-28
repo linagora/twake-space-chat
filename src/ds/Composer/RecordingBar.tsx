@@ -69,7 +69,7 @@ export function RecordingBar({
           data-testid="voice-send"
           onClick={onSend}
         >
-          <Icon icon={Send} size={24} />
+          <Icon icon={Send} />
         </RoundButton>
       </Box>
     </Box>
