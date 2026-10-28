@@ -4,6 +4,7 @@ import type {
   ReactErrorHandlers,
   StartedSentry
 } from '@/adapters/sentry/SentryReporting'
+import { scrubUrl } from '@/adapters/sentry/scrub'
 
 import { APP_VERSION, type SentryConfig } from './config'
 
@@ -27,6 +28,7 @@ type SentryModule = typeof SentryReporting
 // Loaded after the configuration, and only with a DSN: the Sentry SDK stays
 // out of the initial JavaScript of the app (npm run budget)
 let feedback: FeedbackService | null = null
+let started: StartedSentry | null = null
 
 /**
  * Starts Sentry when there is a DSN. The handlers go to `createRoot`; null
@@ -47,8 +49,13 @@ export async function startErrorReporting(
       isConsented: () => isConsented
     })
     feedback = config.isFeedbackEnabled ? sentry : null
+    started = sentry
     return sentry.handlers
-  } catch {
+  } catch (error) {
+    console.warn(
+      'error reporting did not start',
+      error instanceof Error ? error.name : 'unknown'
+    )
     return null
   }
 }
@@ -62,8 +69,23 @@ export function getFeedbackService(): FeedbackService | null {
   return feedback
 }
 
+/**
+ * An error the shared worker met: Sentry applies the consent. The message
+ * is scrubbed of ids and cut; nothing else of the error leaves.
+ */
+export function reportDiagnostic(
+  error: unknown,
+  context: { area: string; operation: string }
+): void {
+  if (!started || !(error instanceof Error)) return
+  const plain = new Error(scrubUrl(error.message).slice(0, 200))
+  plain.name = error.name
+  started.report(plain, context.area, context.operation)
+}
+
 /** For tests: the state of a run of the app. */
 export function resetErrorReporting(): void {
   isConsented = false
   feedback = null
+  started = null
 }

@@ -7718,3 +7718,19 @@ The Forward item of the message menu draws two arrows to the right, the
 « Forward2 » icon of the Library Twake (node 19036:5939), in place of `Share`
 of twake-icons, which has no forward icon. It lives in `src/ds/icons.tsx`
 until twake-icons has it. Asked in the feedback room.
+
+## D445. The shared worker reports its failures, and no catch drops its cause (decided by Clément, 2026-10-28)
+
+- Issue #738. The worker catches `error` and `unhandledrejection` and the
+  errors of the SDK logger (first text argument only, cut to 200 characters),
+  and sends them to the tab as plain errors (name, message) through
+  `SharedSessionTab.report`. The tab hands them to Sentry
+  (`reportDiagnostic`): consent and scrubbing apply, one Sentry instance.
+  While no tab is attached the worker keeps the newest 100.
+- ESLint forbids a `catch {}` without the error and a `.catch(() => ...)` that
+  ignores it in `src/adapters` and `src/app`. The sites older than the rule
+  are in `eslint-suppressions.json`, which can only shrink. A truly expected
+  site carries `expected: <why>` and an `eslint-disable-next-line`.
+- Left for follow-ups: the `failed()` helper and the replacement of the
+  suppressed sites, one adapter per PR; the health signal and Settings >
+  About.
