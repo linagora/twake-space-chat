@@ -78,6 +78,10 @@ test('a user picks a status preset, and Do not disturb follows it (D439)', async
 
   await screen.getByTestId('app-bar-account').click({ timeout: 30_000 })
   await screen.getByTestId('set-my-status').click()
+  // Each preset shows its colour: green, orange, red, grey (Dxxx)
+  for (const dot of ['success', 'warning', 'error', 'disabled']) {
+    await expect(screen.getByTestId(`choice-dot-${dot}`)).toBeVisible()
+  }
   await screen.getByTestId('status-preset-dnd').click()
   await screen.getByTestId('status-save').click()
   await expect(screen.getByTestId('status-field')).toHaveCount(0)

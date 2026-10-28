@@ -11,7 +11,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { STATUS_PRESETS, type StatusPreset } from '@/domain/text'
-import { ProfileChoices } from '@/ds/ProfileCard/ProfileCard'
+import { ProfileChoices, type ChoiceDot } from '@/ds/ProfileCard/ProfileCard'
 
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { useChatApp } from './chatAppContext'
@@ -20,6 +20,14 @@ import { saveStatusPreset, useDisplayPreferences } from './displayPreferences'
 import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
 import { useStatus } from './useStatus'
+
+/** The colour of each presence: green, orange, red, grey (Dxxx). */
+const PRESET_DOTS: Record<StatusPreset, ChoiceDot> = {
+  available: 'success',
+  away: 'warning',
+  dnd: 'error',
+  offline: 'disabled'
+}
 
 /** The user picks a preset and writes their status, or clears it (D54, D439). */
 export function StatusDialog({
@@ -73,7 +81,8 @@ export function StatusDialog({
           choices={STATUS_PRESETS.map(choice => ({
             value: choice,
             label: t(`status.${choice}`),
-            testId: `status-preset-${choice}`
+            testId: `status-preset-${choice}`,
+            dot: PRESET_DOTS[choice]
           }))}
           onChange={value => {
             const next = STATUS_PRESETS.find(choice => choice === value)

@@ -7883,3 +7883,10 @@ side pane: each message in full (author, day and time, whole text), a click
 going to it in the conversation, an arrow back to the room info. With one
 pin, the click still goes to it; inside a thread, the bar keeps its former
 behaviour.
+
+## D462. The status presets show the colour of their presence (asked by Clément, 2026-10-28; updates D439)
+
+Each preset of « My status » has a dot before its name: Available green
+(`success`), Away orange (`warning`), Do not disturb red (`error`), Offline
+grey (`text.disabled`), the colours of the theme. twake-mui has no presence
+badge; `ProfileChoices` takes an optional `dot` per choice.
