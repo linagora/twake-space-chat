@@ -7584,3 +7584,19 @@ member offers it once a word of it is typed. A word of it, « all » or
 - In the Compact density a room row keeps the vertical padding of the
   comfortable one (4 px above and below, was 2 px); its avatar and height
   stay compact.
+
+## D433. The shared worker reports its failures, and no catch drops its cause (decided by Clément, 2026-10-28)
+
+- Issue #738. The worker catches `error` and `unhandledrejection` and the
+  errors of the SDK logger (first text argument only, cut to 200 characters),
+  and sends them to the tab as plain errors (name, message) through
+  `SharedSessionTab.report`. The tab hands them to Sentry
+  (`reportDiagnostic`): consent and scrubbing apply, one Sentry instance.
+  While no tab is attached the worker keeps the newest 100.
+- ESLint forbids a `catch {}` without the error and a `.catch(() => ...)` that
+  ignores it in `src/adapters` and `src/app`. The sites older than the rule
+  are in `eslint-suppressions.json`, which can only shrink. A truly expected
+  site carries `expected: <why>` and an `eslint-disable-next-line`.
+- Left for follow-ups: the `failed()` helper and the replacement of the
+  suppressed sites, one adapter per PR; the health signal and Settings >
+  About.
