@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '@/app/languages'
 import { STATUS_PRESETS, type StatusPreset } from '@/domain/text'
@@ -33,6 +33,8 @@ export interface DisplayPreferences {
   wallpaper: Wallpaper
   /** The whole app in shades of grey, for colour blindness. */
   grayscale: boolean
+  /** `null`: as the system (`prefers-contrast: more`, forced colours). */
+  highContrast: boolean | null
 }
 
 const KEY = 'twake-chat.display'
@@ -46,7 +48,8 @@ const DEFAULTS: DisplayPreferences = {
   doNotDisturb: false,
   statusPreset: 'available',
   wallpaper: 'default',
-  grayscale: false
+  grayscale: false,
+  highContrast: null
 }
 
 const listeners = new Set<() => void>()
@@ -84,7 +87,13 @@ export function readDisplayPreferences(): DisplayPreferences {
       'available',
     wallpaper:
       WALLPAPERS.find(choice => choice === value.wallpaper) ?? 'default',
-    grayscale: value.grayscale === true
+    grayscale: value.grayscale === true,
+    highContrast:
+      value.highContrast === true
+        ? true
+        : value.highContrast === false
+          ? false
+          : null
   }
   return cached
 }
@@ -122,4 +131,29 @@ export function useDisplayPreferences(): DisplayPreferences {
     readDisplayPreferences,
     () => DEFAULTS
   )
+}
+
+const SYSTEM_QUERIES = ['(prefers-contrast: more)', '(forced-colors: active)']
+const systemWantsContrast = (): boolean =>
+  SYSTEM_QUERIES.some(query => window.matchMedia(query).matches)
+
+/** The stored choice of high contrast, else what the system asks for. */
+export function useHighContrast(): boolean {
+  const { highContrast } = useDisplayPreferences()
+  const [system, setSystem] = useState(systemWantsContrast)
+  useEffect(() => {
+    const lists = SYSTEM_QUERIES.map(query => window.matchMedia(query))
+    const update = (): void => {
+      setSystem(systemWantsContrast())
+    }
+    lists.forEach(list => {
+      list.addEventListener('change', update)
+    })
+    return () => {
+      lists.forEach(list => {
+        list.removeEventListener('change', update)
+      })
+    }
+  }, [])
+  return highContrast ?? system
 }

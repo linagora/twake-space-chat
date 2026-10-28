@@ -484,6 +484,7 @@
     "publicGroupHelp": "Anyone on this server can find and join the group.",
     "publicShort": "Public",
     "selectedCount": "Selected users: %{count}",
+    "selectAll": "Select all",
     "deselectAll": "Deselect all",
     "peopleFound": "%{smart_count} person found |||| %{smart_count} people found",
     "desc": {
@@ -822,7 +823,8 @@
       "none": "None"
     },
     "accessibility": "Accessibility",
-    "grayscale": "Shades of grey (colour blindness)"
+    "grayscale": "Shades of grey (colour blindness)",
+    "highContrast": "High contrast"
   },
   "frame": {
     "offline": "You are offline. The chat will update when the connection is back.",
