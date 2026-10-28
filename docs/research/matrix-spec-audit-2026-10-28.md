@@ -156,10 +156,14 @@ depth, and the production Synapse config (cozy-apps values).
 17. **Direct reads of Synapse tables** in ToM legacy metrics, user-info and
     cron: break silently on a schema change.
 
-**Namespacing (ToM)**
+**Namespacing (backend)**
 
-18. Error codes `M_BOT_NOT_FOUND`, `M_BOT_RECOVERY_NEEDED`, `M_BAD_GATEWAY`,
-    `M_UNPROCESSABLE`: `M_` is reserved; use `APP_TWAKE_*`.
+18. Error codes `M_BOT_NOT_FOUND` and `M_BOT_RECOVERY_NEEDED`: `M_` is
+    reserved. Live in twake-chat-side-service (renamed `APP.TWAKE.*` in
+    linagora/twake-chat-side-service#10; clients read `error`, not these
+    codes); also in the bots module of ToM `feat/twake-chat-calls`, with
+    `M_BAD_GATEWAY` and `M_UNPROCESSABLE`, a copy that production does not
+    run (ToM `main` has none, D386).
 19. Well-known keys `m.federated_identity_services` (reserved `m.`) and
     `t.server` (not namespaced); endpoint `/_matrix/identity/v2/lookups` (not
     in the spec, under the spec prefix): move under `app.twake.*` / `/_twake/`
