@@ -120,35 +120,38 @@ export function RoomSearch({
             <Icon icon={Previous} />
           </IconAction>
         ) : null}
-        <SearchField
-          size="small"
-          placeholder={t('info.searchPlaceholder')}
-          value={query}
-          onChange={event => {
-            setQuery(event.target.value)
-            // The result of the former text is no longer the answer
-            setResult(null)
-            setRoomSearchMatches(accountKey, roomId, null)
-          }}
-          // Replaces the handler of SearchBar, which spreads its props after
-          // it: the page must not be submitted
-          onSubmit={event => {
-            event.preventDefault()
-            search.mutate()
-          }}
-          onClear={() => {
-            setQuery('')
-            setResult(null)
-            setRoomSearchMatches(accountKey, roomId, null)
-            hideFound()
-          }}
-          componentsProps={{
-            inputBase: {
-              autoFocus: true,
-              inputProps: { 'data-testid': 'room-search' }
-            }
-          }}
-        />
+        {/* The whole width beside the arrow */}
+        <Stack grow>
+          <SearchField
+            size="small"
+            placeholder={t('info.searchPlaceholder')}
+            value={query}
+            onChange={event => {
+              setQuery(event.target.value)
+              // The result of the former text is no longer the answer
+              setResult(null)
+              setRoomSearchMatches(accountKey, roomId, null)
+            }}
+            // Replaces the handler of SearchBar, which spreads its props after
+            // it: the page must not be submitted
+            onSubmit={event => {
+              event.preventDefault()
+              search.mutate()
+            }}
+            onClear={() => {
+              setQuery('')
+              setResult(null)
+              setRoomSearchMatches(accountKey, roomId, null)
+              hideFound()
+            }}
+            componentsProps={{
+              inputBase: {
+                autoFocus: true,
+                inputProps: { 'data-testid': 'room-search' }
+              }
+            }}
+          />
+        </Stack>
       </Stack>
       {/* The author, the date and the files: an advanced search, folded */}
       {SHOWS_ADVANCED ? (

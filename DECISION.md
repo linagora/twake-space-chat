@@ -7718,3 +7718,10 @@ The Forward item of the message menu draws two arrows to the right, the
 « Forward2 » icon of the Library Twake (node 19036:5939), in place of `Share`
 of twake-icons, which has no forward icon. It lives in `src/ds/icons.tsx`
 until twake-icons has it. Asked in the feedback room.
+
+## Dxxx. « Go to a date » back in the room info, its search full width (asked by Clément, 2026-10-28; reverses part of the 2026-10-20 cleanup)
+
+- **« Go to a date »** is again in the « … » menu of the room info, as in
+  the « … » menu of the header.
+- **The search of the room info** takes the whole width of the panel beside
+  its back arrow.

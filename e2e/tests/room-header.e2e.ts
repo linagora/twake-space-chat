@@ -5,7 +5,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, signIn } from './flows'
+import { openRoom, showRoomInfo, signIn } from './flows'
 import {
   aliceDirectRoomWithStranger,
   aliceIgnores,
@@ -328,4 +328,36 @@ test('the header menu goes to a date and to the beginning of the conversation (w
   await expect(
     screen.getByTestId('message').filter({ hasText: `first ${stamp}` })
   ).toHaveAttribute('data-highlighted', 'true')
+})
+
+test('the room info goes to a date too, and its search takes the whole width', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Info jump ${stamp}`
+  await createRoom(name, `first ${stamp}`)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await showRoomInfo(fixtures)
+
+  await screen.getByTestId('info-more').click()
+  await screen.getByTestId('jump-to-date').click()
+  await screen.getByTestId('jump-go').click()
+  await expect(
+    screen.getByTestId('message').filter({ hasText: `first ${stamp}` })
+  ).toHaveAttribute('data-highlighted', 'true')
+
+  await screen.getByTestId('header-search').click()
+  const panel = screen.getByTestId('info-panel')
+  const field = panel.getByTestId('room-search')
+  await expect(field).toBeFocused({ timeout: 30_000 })
+  // The field runs to the right edge of the panel, 16 px of padding aside
+  const [fieldBox, panelBox] = await Promise.all([
+    field.boundingBox(),
+    panel.boundingBox()
+  ])
+  expect(
+    (panelBox?.x ?? 0) +
+      (panelBox?.width ?? 0) -
+      ((fieldBox?.x ?? 0) + (fieldBox?.width ?? 0))
+  ).toBeLessThan(80)
 })
