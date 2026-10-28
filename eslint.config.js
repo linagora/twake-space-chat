@@ -3,6 +3,8 @@ import { defineConfig } from 'eslint/config'
 import cozyBasics from 'eslint-config-cozy-app/basics'
 import jest from 'eslint-plugin-jest'
 import jsxA11y from 'eslint-plugin-jsx-a11y-x'
+// eslint-disable-next-line import/no-extraneous-dependencies -- comes with eslint-config-cozy-app; an explicit devDependency fails npm's peer check on ESLint 10
+import reactHooks from 'eslint-plugin-react-hooks'
 import tseslint from 'typescript-eslint'
 
 // Hexagonal boundaries (twake-react-app §4): dependencies point inwards.
@@ -165,6 +167,17 @@ export default defineConfig(
       eqeqeq: ['error', 'always'],
       'no-console': ['error', { allow: ['info', 'warn', 'error'] }],
       'no-restricted-syntax': ['error', ...FORBIDDEN_SYNTAX]
+    }
+  },
+
+  {
+    // Hooks rules (#742). Today's exhaustive-deps violations are frozen in
+    // eslint-suppressions.json, which may only shrink (scripts/check-suppressions.mjs).
+    files: ['src/**/*.{ts,tsx}'],
+    plugins: { 'react-hooks': reactHooks },
+    rules: {
+      'react-hooks/rules-of-hooks': 'error',
+      'react-hooks/exhaustive-deps': 'error'
     }
   },
 
