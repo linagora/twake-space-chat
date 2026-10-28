@@ -7712,7 +7712,14 @@ and the effects as data (reload, go home, redirect to the SSO, set or clear a
 - **Not done yet** (steps 2 to 4): scopes emitted by the worker and a
   `refreshOn` per key, in place of the boolean.
 
-## D444. One contract suite per port, run on its fake and its adapter (decided by Clément, 2026-10-28)
+## D444. Forward shows the « Forward2 » icon of the Figma library (decided by Clément, 2026-10-28)
+
+The Forward item of the message menu draws two arrows to the right, the
+« Forward2 » icon of the Library Twake (node 19036:5939), in place of `Share`
+of twake-icons, which has no forward icon. It lives in `src/ds/icons.tsx`
+until twake-icons has it. Asked in the feedback room.
+
+## D445. One contract suite per port, run on its fake and its adapter (decided by Clément, 2026-10-28)
 
 - **Why.** The unit tests run on hand-written fakes that nothing compared to
   the Matrix adapters (issue #740). A fake drifts one feature at a time.

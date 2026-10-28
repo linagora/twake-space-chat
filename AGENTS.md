@@ -374,7 +374,7 @@ npm run lint && npm run format:check && npm run typecheck && npm test
 ```
 
 A port with a contract suite (`src/application/ports/contracts/`, DECISION.md
-D444) runs it on its fake in `npm test` and on its adapter in
+D445) runs it on its fake in `npm test` and on its adapter in
 `npm run test:integration`: a bug from a gap between the fake and the adapter
 adds a case there, and the fake follows the adapter.
 
