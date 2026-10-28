@@ -7584,3 +7584,12 @@ member offers it once a word of it is typed. A word of it, « all » or
 - In the Compact density a room row keeps the vertical padding of the
   comfortable one (4 px above and below, was 2 px); its avatar and height
   stay compact.
+
+## Dxxx. The composer types in the font of the bubbles; « Select all » when none is picked (asked by Clément, 2026-10-28)
+
+- **Composer.** The text typed is 15 px on 20 px, regular, as in a bubble
+  (was the 17 px medium of the « Input typing bar » of Figma): what is
+  typed looks as it will be sent.
+- **People picker.** While nobody is picked, no « Selected users: 0 » and
+  no greyed « Deselect all »: « Select all » takes the people shown, never
+  a locked one. Once someone is picked, the count and « Deselect all ».
