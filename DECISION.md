@@ -7817,7 +7817,7 @@ The sticky header of `DetailPage` (room info, Edit, Permissions) was at the
 z-index of the labels of the text fields and of the badges (1): coming later
 in the page, they crossed it when scrolled. It is now at 2.
 
-## Dxxx. The menu of a folder chip edits that folder only (asked by Clément, 2026-10-28)
+## D454. The menu of a folder chip edits that folder only (asked by Clément, 2026-10-28)
 
 The « ⋮ » of a folder chip held « Edit » (this folder) and « Edit folders »
 (Settings › Folders): two edit buttons. It keeps « Edit folder », the page
