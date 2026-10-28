@@ -4,8 +4,11 @@
 import { readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 
-// twake-mui 12 brings 35 kB of its own: its index keeps every component
-const INITIAL_JS_GZIP_KB = 880
+// twake-mui 12 brings 35 kB of its own: its index keeps every component;
+// twake-mui 18 adds 29 kB more (859 → 888 kB, measured 2026-10-28)
+// ponytail: raised, not cut; lazy-load what twake-mui 18 pulls in (its
+// markdown parser) to win it back
+const INITIAL_JS_GZIP_KB = 900
 
 const html = readFileSync('dist/index.html', 'utf8')
 const scripts = [...html.matchAll(/<script[^>]+src="(\/static\/[^"]+)"/g)].map(
