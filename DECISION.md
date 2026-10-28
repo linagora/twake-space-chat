@@ -7313,7 +7313,7 @@ Run them locally before a merge (`npm run format:check && npm run typecheck
   the last one: a breaking change bumps the major, a `feat` the minor,
   anything else the patch (`tag-chat-deploy.sh` of the skill harbor-publish).
 
-## Dxxx. « Use another device » never waits for no one (reported by Clément, 2026-10-28)
+## D415. « Use another device » never waits for no one (reported by Clément, 2026-10-28)
 
 The SDK sends a request to « every other device » only to the devices the
 identity of the user signed; with none, it waits forever and nothing shows
