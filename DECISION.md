@@ -7719,6 +7719,13 @@ The Forward item of the message menu draws two arrows to the right, the
 of twake-icons, which has no forward icon. It lives in `src/ds/icons.tsx`
 until twake-icons has it. Asked in the feedback room.
 
+<<<<<<< HEAD
+## D448. The placeholder of the composer stays on its line (decided by Clément, 2026-10-28)
+
+« Message » stays on the line of the « + » when the formatting toolbar or a
+reply opens above it: the text field is the box its placeholder is centred
+in, not the whole composer.
+=======
 ## D445. The shared worker reports its failures, and no catch drops its cause (decided by Clément, 2026-10-28)
 
 - Issue #738. The worker catches `error` and `unhandledrejection` and the
@@ -7776,3 +7783,4 @@ First slice of issue #743; behaviour unchanged.
   versioned `folders` / `deleted_chats` / `thread_prefs` contents, a
   `storage.ts` with a lint rule on `localStorage`, and a generated
   `docs/extensions.md`.
+>>>>>>> origin/main

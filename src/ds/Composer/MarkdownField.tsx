@@ -321,6 +321,9 @@ export function MarkdownField({
       onFocus={onFocus}
       sx={{
         outline: 'none',
+        // The placeholder is centred on this line, not on the whole field
+        // with its formatting toolbar or reply above
+        position: 'relative',
         whiteSpace: 'pre-wrap',
         overflowWrap: 'anywhere',
         overflowY: 'auto',
