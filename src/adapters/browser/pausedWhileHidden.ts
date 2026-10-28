@@ -18,7 +18,8 @@ export function pausedWhileHidden(
   return {
     fetchStatus: userId => presence.fetchStatus(userId),
     fetchPresence: userId => presence.fetchPresence(userId),
-    saveStatus: text => presence.saveStatus(text),
+    saveStatus: (text, preset) => presence.saveStatus(text, preset),
+    savePreset: preset => presence.savePreset(preset),
     subscribe: listener => {
       let unsubscribe: (() => void) | null = null
       const onVisibility = (): void => {

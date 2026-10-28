@@ -1037,7 +1037,12 @@
     "placeholder": "En réunion, en congé…",
     "save": "Enregistrer",
     "clear": "Effacer",
-    "failed": "Le statut n'a pas été enregistré (%{reason})."
+    "failed": "Le statut n'a pas été enregistré (%{reason}).",
+    "presets": "Disponibilité",
+    "available": "Disponible",
+    "away": "Absent",
+    "dnd": "Ne pas déranger",
+    "offline": "Hors-ligne"
   },
   "drive": {
     "title": "Twake Drive",

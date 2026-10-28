@@ -19,7 +19,7 @@ import { useI18n } from './useI18n'
 /**
  * The pinned messages of a room under its header, as the Flutter Twake
  * Chat: one at a time, each click on it shows the next; the list icon shows
- * them all. With a `threadId`, only the pins of that thread (D433).
+ * them all. With a `threadId`, only the pins of that thread (D438).
  */
 export function PinnedBar({
   roomId,

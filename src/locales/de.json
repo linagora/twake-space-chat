@@ -1037,7 +1037,12 @@
     "placeholder": "In einer Besprechung, im Urlaub…",
     "save": "Speichern",
     "clear": "Löschen",
-    "failed": "Der Status wurde nicht gespeichert (%{reason})."
+    "failed": "Der Status wurde nicht gespeichert (%{reason}).",
+    "presets": "Verfügbarkeit",
+    "available": "Verfügbar",
+    "away": "Abwesend",
+    "dnd": "Nicht stören",
+    "offline": "Offline"
   },
   "drive": {
     "title": "Twake Drive",

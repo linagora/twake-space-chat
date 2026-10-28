@@ -7585,32 +7585,7 @@ member offers it once a word of it is typed. A word of it, « all » or
   comfortable one (4 px above and below, was 2 px); its avatar and height
   stay compact.
 
-## D433. A pinned bar under an expanded thread (asked in #805, 2026-10-28)
-
-- A thread opened in the middle column (expanded, D406) shows the pinned
-  bar of rooms under its header, the same component (`PinnedBar`), for the
-  pins of that thread only: its replies and its root. Same click, list and
-  live update as in a room.
-- It is hidden while the thread has no pin, and in the folded window.
-
-## D437. A high-contrast mode, in Personalization or by the system (asked in #724, 2026-10-28)
-
-- Settings › Personalization › Accessibility has a « High contrast » switch.
-  Stored as `highContrast: true | false | null` in the display preferences;
-  `null` (the default) follows the system (`prefers-contrast: more` or
-  `forced-colors: active`), a stored choice wins (`useHighContrast`).
-- The mode is `data-contrast="more"` on the root. Theme-level only: it
-  redefines the `--twake-palette-*` variables (text, secondary text, divider,
-  primary, error; light and dark, >= 7:1 for text, checked in
-  `src/app/theme.spec.ts`), draws the edges of fields, chips, switches and
-  bubbles, marks the current row / tab / section / pressed chip with a 2 px
-  ring, and shows a 3 px focus ring. No twake-mui component is overridden or
-  restyled in `ds/` (D245). The wallpaper is the plain paper in this mode.
-- Forced colours keep the current states with `Highlight` outlines. Below
-  400 px the pane title wraps instead of an ellipsis.
-- Not done: the square-mark logo of the app bar below 400 px (needs an asset).
-
-## D438. A soft tint, not a blue frame, on the message reached by Tab (asked by Clément, 2026-10-28)
+## D433. A soft tint, not a blue frame, on the message reached by Tab (asked by Clément, 2026-10-28)
 
 - A message row focused by the keyboard no longer draws a 2 px blue outline
   over the whole width: its background takes a light tint of the text colour
@@ -7640,3 +7615,47 @@ member offers it once a word of it is typed. A word of it, « all » or
 - An icon button with no size is `medium` (48 px), not the `large` (56 px)
   of twake-mui: its round hover touched the edges of a bar. Set in the
   theme of the app; a button that names its size keeps it.
+
+## D437. A high-contrast mode, in Personalization or by the system (asked in #724, 2026-10-28)
+
+- Settings › Personalization › Accessibility has a « High contrast » switch.
+  Stored as `highContrast: true | false | null` in the display preferences;
+  `null` (the default) follows the system (`prefers-contrast: more` or
+  `forced-colors: active`), a stored choice wins (`useHighContrast`).
+- The mode is `data-contrast="more"` on the root. Theme-level only: it
+  redefines the `--twake-palette-*` variables (text, secondary text, divider,
+  primary, error; light and dark, >= 7:1 for text, checked in
+  `src/app/theme.spec.ts`), draws the edges of fields, chips, switches and
+  bubbles, marks the current row / tab / section / pressed chip with a 2 px
+  ring, and shows a 3 px focus ring. No twake-mui component is overridden or
+  restyled in `ds/` (D245). The wallpaper is the plain paper in this mode.
+- Forced colours keep the current states with `Highlight` outlines. Below
+  400 px the pane title wraps instead of an ellipsis.
+- Not done: the square-mark logo of the app bar below 400 px (needs an asset).
+
+## D438. A pinned bar under an expanded thread (asked in #805, 2026-10-28)
+
+- A thread opened in the middle column (expanded, D406) shows the pinned
+  bar of rooms under its header, the same component (`PinnedBar`), for the
+  pins of that thread only: its replies and its root. Same click, list and
+  live update as in a room.
+- It is hidden while the thread has no pin, and in the folded window.
+
+## D439. Pick a status from four presets (decided by Clément, 2026-10-28)
+
+- Issue #323: « My status » offers four presets above the free text:
+  Available, Away, Do not disturb, Offline. The text stays optional
+  (D54).
+- Matrix presence: Available is `online`, Away and Do not disturb are
+  `unavailable`, Offline is `offline`; every PUT sends `status_msg` again
+  (Synapse clears it otherwise). `MatrixPresence` keeps the preset in
+  memory and the 30 s keep-alive sends it, so Away is not turned back to
+  online.
+- Do not disturb is the same choice as the existing device setting
+  (« Do not disturb: no window for incoming calls », `doNotDisturb` of the
+  display preferences): choosing the preset turns the setting on, choosing
+  another preset turns it off, and the switch sets the preset the same way.
+- The preset is kept on the device (`statusPreset`), not in the account:
+  after a reload the presence is back to online until the user picks again.
+  Only the Matrix presence is shared; the other clients see Away and Do not
+  disturb as the same `unavailable`.

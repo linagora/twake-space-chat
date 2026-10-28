@@ -1037,7 +1037,12 @@
     "placeholder": "In riunione, in ferie…",
     "save": "Salva",
     "clear": "Cancella",
-    "failed": "Lo stato non è stato salvato (%{reason})."
+    "failed": "Lo stato non è stato salvato (%{reason}).",
+    "presets": "Disponibilità",
+    "available": "Disponibile",
+    "away": "Assente",
+    "dnd": "Non disturbare",
+    "offline": "Offline"
   },
   "drive": {
     "title": "Twake Drive",
