@@ -6,7 +6,9 @@ One number per release, `MAJOR.MINOR.PATCH` (semantic versioning), kept in
 
 ## Making a release
 
-1. On `main`, green CI (lint, types, unit tests, build, size budgets).
+1. On `main`, green CI (lint, types, unit tests, build, size budgets): a
+   pull request runs the lint alone, so run `gh workflow run ci.yml --ref
+   main` first if the night has not.
 2. Bump the version: `npm version minor` (or `patch`, `major`). It commits
    `package.json` and tags `vX.Y.Z`.
 3. Push the tag: `git push origin main vX.Y.Z`. CI pushes the image
@@ -18,10 +20,12 @@ One number per release, `MAJOR.MINOR.PATCH` (semantic versioning), kept in
    and must equal the one in `package.json`.
 4. Deploy the tag, not `latest`; `docs/deploy.md` lists the environment.
 
-The e2e suite runs on a pull request labelled `e2e`.
+The e2e suite runs every night on `main` (01:00 UTC), or by hand:
+`gh workflow run e2e.yml --ref <branch>`. It never runs on a pull request.
 
-Every push to `main` also publishes `twake-space-chat:latest` to both
-registries.
+`twake-space-chat:latest` is published to both registries every night from
+`main` (04:00 UTC), or by hand: `gh workflow run ci.yml --ref main`. A merge
+alone publishes nothing.
 
 ## What bumps what
 
