@@ -107,6 +107,8 @@ export interface AttachmentUpload {
   dimensions?: { width: number; height: number } | null
   /** Of a video or a voice message, in milliseconds. */
   duration?: number | null
+  /** A small JPEG of an image or a video, so that other clients need not load the whole file. */
+  thumbnail?: { data: Uint8Array; width: number; height: number } | null
   /** What the user wrote under the file; empty or absent: none. */
   caption?: string
   /** The people picked while writing the caption; only those it still names are notified. */
@@ -220,5 +222,36 @@ export function svgCanvasSize(
   return {
     width: Math.max(1, Math.round(w * scale)),
     height: Math.max(1, Math.round(h * scale))
+  }
+}
+
+const THUMBNAIL_MAX = { width: 800, height: 600 }
+const SMALL_IMAGE_BYTES = 100 * 1024
+
+/**
+ * The size of the JPEG thumbnail of an image or a video (at most 800x600, the
+ * ratio kept), or null when the file needs none: a GIF, or a small image.
+ */
+export function thumbnailSize(
+  media: { mimeType: string; size: number },
+  dimensions: { width: number; height: number }
+): { width: number; height: number } | null {
+  const { width, height } = dimensions
+  if (width <= 0 || height <= 0 || isGif(media)) return null
+  const scale = Math.min(
+    1,
+    THUMBNAIL_MAX.width / width,
+    THUMBNAIL_MAX.height / height
+  )
+  if (
+    media.mimeType.startsWith('image/') &&
+    scale === 1 &&
+    media.size < SMALL_IMAGE_BYTES
+  ) {
+    return null
+  }
+  return {
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale))
   }
 }

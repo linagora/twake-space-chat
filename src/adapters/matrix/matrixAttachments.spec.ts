@@ -176,3 +176,23 @@ describe('buildCaptionEdit', () => {
     ).toMatchObject({ file, body: 'C' })
   })
 })
+
+describe('sendAttachment thumbnail', () => {
+  it('uploads the thumbnail and describes it in the info', async () => {
+    const content = await sendInClear({
+      ...FILE,
+      thumbnail: { data: new Uint8Array([9, 9]), width: 800, height: 600 }
+    })
+
+    expect(content).toMatchObject({
+      info: {
+        thumbnail_url: 'mxc://a/b',
+        thumbnail_info: { mimetype: 'image/jpeg', size: 2, w: 800, h: 600 }
+      }
+    })
+  })
+
+  it('has no thumbnail fields without one', async () => {
+    expect(await sendInClear(FILE)).not.toHaveProperty('info.thumbnail_url')
+  })
+})
