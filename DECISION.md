@@ -7719,6 +7719,21 @@ The Forward item of the message menu draws two arrows to the right, the
 of twake-icons, which has no forward icon. It lives in `src/ds/icons.tsx`
 until twake-icons has it. Asked in the feedback room.
 
+<<<<<<< HEAD
+## D449. « Go to a date » back in the room info, its search full width (asked by Clément, 2026-10-28; reverses part of the 2026-10-20 cleanup)
+
+- **« Go to a date »** is again in the « … » menu of the room info, as in
+  the « … » menu of the header.
+- **The search of the room info** takes the whole width of the panel beside
+  its back arrow.
+=======
+<<<<<<< HEAD
+## D448. The placeholder of the composer stays on its line (decided by Clément, 2026-10-28)
+
+« Message » stays on the line of the « + » when the formatting toolbar or a
+reply opens above it: the text field is the box its placeholder is centred
+in, not the whole composer.
+=======
 ## D445. The shared worker reports its failures, and no catch drops its cause (decided by Clément, 2026-10-28)
 
 - Issue #738. The worker catches `error` and `unhandledrejection` and the
@@ -7776,10 +7791,15 @@ First slice of issue #743; behaviour unchanged.
   versioned `folders` / `deleted_chats` / `thread_prefs` contents, a
   `storage.ts` with a lint rule on `localStorage`, and a generated
   `docs/extensions.md`.
+<<<<<<< HEAD
 
-## Dxxx. The planet of the public rooms sits inside the search field (asked by Swann, 2026-10-28; updates D206)
+## D450. The planet of the public rooms sits inside the search field (asked by Swann, 2026-10-28; updates D206)
 
 The planet that opens the public spaces and channels moves inside the
 search field of the room list, at its right, opposite the magnifier, with
 its size (16 px) and colour (`text.secondary`). Beside the field, it framed
 the list with the buttons of the title.
+=======
+>>>>>>> origin/main
+>>>>>>> origin/main
+>>>>>>> origin/main
