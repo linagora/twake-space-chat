@@ -99,9 +99,10 @@ test('a user creates an encrypted group: add people, then create a group', async
   const search = await screen.getByTestId('create-people-search').boundingBox()
   expect(Math.abs((back?.y ?? 0) - (search?.y ?? 99))).toBeLessThan(30)
   await expect(screen.getByTestId('create-people-picked')).toHaveCount(0)
-  // « Deselect all » empties the count, then the people are picked again
+  // « Deselect all » empties the pick: no count then, « Select all » instead
   await screen.getByTestId('create-people-deselect-all').click()
-  await expect(screen.getByTestId('create-people-count')).toContainText('0')
+  await expect(screen.getByTestId('create-people-count')).toHaveCount(0)
+  await expect(screen.getByTestId('create-people-select-all')).toBeEnabled()
   await options.nth(0).click()
   await expect(screen.getByTestId('create-people-count')).toContainText('1')
   // « Next » at its own width, not across the pane (Bob, 2026-10-23)

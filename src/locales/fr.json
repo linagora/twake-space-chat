@@ -484,6 +484,7 @@
     "publicGroupHelp": "Toute personne de ce serveur peut trouver et rejoindre le groupe.",
     "publicShort": "Public",
     "selectedCount": "Utilisateurs sélectionnés : %{count}",
+    "selectAll": "Tout sélectionner",
     "deselectAll": "Tout désélectionner",
     "peopleFound": "%{smart_count} personne trouvée |||| %{smart_count} personnes trouvées",
     "desc": {
@@ -822,7 +823,8 @@
       "none": "Aucun"
     },
     "accessibility": "Accessibilité",
-    "grayscale": "Nuances de gris (daltonisme)"
+    "grayscale": "Nuances de gris (daltonisme)",
+    "highContrast": "Contraste élevé"
   },
   "frame": {
     "offline": "Vous êtes hors ligne. La conversation se mettra à jour au retour de la connexion.",
@@ -1035,7 +1037,12 @@
     "placeholder": "En réunion, en congé…",
     "save": "Enregistrer",
     "clear": "Effacer",
-    "failed": "Le statut n'a pas été enregistré (%{reason})."
+    "failed": "Le statut n'a pas été enregistré (%{reason}).",
+    "presets": "Disponibilité",
+    "available": "Disponible",
+    "away": "Absent",
+    "dnd": "Ne pas déranger",
+    "offline": "Hors-ligne"
   },
   "drive": {
     "title": "Twake Drive",

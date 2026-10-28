@@ -111,9 +111,9 @@ export function FramedShell(
   const openRoom = useMatch('/rooms/:roomId/*')?.params.roomId
   const isNarrow = useMediaQuery(useTheme().breakpoints.down('md'))
   const tabBase = openRoom && !isNarrow ? `/rooms/${openRoom}` : ''
-  const isContacts =
-    useMatch('/contacts') !== null ||
-    useMatch('/rooms/:roomId/contacts') !== null
+  const onContacts = useMatch('/contacts') !== null
+  const onRoomContacts = useMatch('/rooms/:roomId/contacts') !== null
+  const isContacts = onContacts || onRoomContacts
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
   // The badge counts every account of the browser (D373)
   const accountsUnread = useAccountsUnread()

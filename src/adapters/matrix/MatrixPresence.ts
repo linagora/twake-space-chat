@@ -8,6 +8,7 @@ import {
   type StatusListener
 } from '@/application/ports/Presence'
 import { type Result } from '@/domain/result'
+import { presenceOfPreset, type StatusPreset } from '@/domain/text'
 
 import { matrixRetryAfterMs } from './retryAfter'
 
@@ -66,6 +67,9 @@ export class MatrixPresence implements Presence {
   /** The people read where they are shown: the last shown last. */
   readonly #watched = new Map<string, Seen>()
   #abort: AbortController | null = null
+  // The preset of the user (D439), kept from one PUT to the next
+  // ponytail: in memory, back to available on reload; read it from the server if users see it
+  #preset: StatusPreset = 'available'
 
   // The page pauses it while hidden (`pausedWhileHidden`): it may run in the
   // shared worker of the tabs, which sees no page
@@ -115,7 +119,10 @@ export class MatrixPresence implements Presence {
     const content = await this.#read(userId)
     if (!content) return
     await this.#client
-      .setPresence({ presence: 'online', status_msg: toStatus(content) ?? '' })
+      .setPresence({
+        presence: presenceOfPreset(this.#preset),
+        status_msg: toStatus(content) ?? ''
+      })
       .catch(() => undefined)
   }
 
@@ -153,10 +160,29 @@ export class MatrixPresence implements Presence {
     return content ? toPresenceState(content) : null
   }
 
-  async saveStatus(text: string | null): Promise<Result<SaveStatusError>> {
+  async saveStatus(
+    text: string | null,
+    preset?: StatusPreset
+  ): Promise<Result<SaveStatusError>> {
+    if (preset) this.#preset = preset
+    return this.#put(text)
+  }
+
+  async savePreset(preset: StatusPreset): Promise<Result<SaveStatusError>> {
+    this.#preset = preset
+    const userId = this.#client.getUserId()
+    const content = userId === null ? null : await this.#read(userId)
+    // A PUT without status_msg clears it: send the one read
+    return this.#put(content ? toStatus(content) : null)
+  }
+
+  async #put(text: string | null): Promise<Result<SaveStatusError>> {
     const send = (): Promise<unknown> =>
-      // The user is here as they write it; an empty status_msg clears it
-      this.#client.setPresence({ presence: 'online', status_msg: text ?? '' })
+      // An empty status_msg clears it
+      this.#client.setPresence({
+        presence: presenceOfPreset(this.#preset),
+        status_msg: text ?? ''
+      })
     try {
       try {
         await send()

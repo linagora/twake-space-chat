@@ -484,6 +484,7 @@
     "publicGroupHelp": "Chiunque su questo server può trovare il gruppo e unirsi.",
     "publicShort": "Pubblico",
     "selectedCount": "Utenti selezionati: %{count}",
+    "selectAll": "Seleziona tutto",
     "deselectAll": "Deseleziona tutto",
     "peopleFound": "%{smart_count} persona trovata |||| %{smart_count} persone trovate",
     "desc": {
@@ -822,7 +823,8 @@
       "none": "Nessuno"
     },
     "accessibility": "Accessibilità",
-    "grayscale": "Scala di grigi (daltonismo)"
+    "grayscale": "Scala di grigi (daltonismo)",
+    "highContrast": "Contrasto elevato"
   },
   "frame": {
     "offline": "Sei offline. La chat si aggiornerà al ritorno della connessione.",
@@ -1035,7 +1037,12 @@
     "placeholder": "In riunione, in ferie…",
     "save": "Salva",
     "clear": "Cancella",
-    "failed": "Lo stato non è stato salvato (%{reason})."
+    "failed": "Lo stato non è stato salvato (%{reason}).",
+    "presets": "Disponibilità",
+    "available": "Disponibile",
+    "away": "Assente",
+    "dnd": "Non disturbare",
+    "offline": "Offline"
   },
   "drive": {
     "title": "Twake Drive",
