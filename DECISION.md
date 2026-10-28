@@ -7810,3 +7810,10 @@ A « mentions only » room counts nothing in the totals but its row shows its
 messages in grey (D187). The conversation marked a room read only when its
 counted unread was above zero, so a muted room kept its grey count once
 opened. It now reads the count its row shows.
+
+## Dxxx. The menu of a folder chip edits that folder only (asked by Clément, 2026-10-28)
+
+The « ⋮ » of a folder chip held « Edit » (this folder) and « Edit folders »
+(Settings › Folders): two edit buttons. It keeps « Edit folder », the page
+of that folder, and « Delete folder »; all the folders stay in Settings ›
+Folders.

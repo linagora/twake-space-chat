@@ -133,9 +133,13 @@ test('a folder takes in a kind of chats, new ones too, and keeps out the exclude
   await createRoom(later, 'three')
   await expect(rowOf(later)).toBeVisible({ timeout: 30_000 })
 
-  // The « ⋮ » of the chip leads to Settings › Folders, where it is deleted
+  // Its « ⋮ » edits this folder only, no « Edit folders » beside (Dxxx);
+  // Settings › Folders deletes it
   await chip.getByTestId('room-view-menu').click()
-  await screen.getByTestId('folder-settings').click()
+  await expect(screen.getByTestId('folder-rename')).toHaveText('Edit folder')
+  await expect(screen.getByTestId('folder-settings')).toHaveCount(0)
+  await fixtures.browser.keyboard.press('Escape')
+  await fixtures.app.open('/settings/folders')
   const row = screen.getByTestId('folder-row').filter({ hasText: name })
   await row.getByTestId('folder-row-menu').click()
   await screen.getByTestId('folder-delete').click()
