@@ -7593,3 +7593,13 @@ member offers it once a word of it is typed. A word of it, « all » or
   without `padding`: the pictures of the accounts line up with the title.
 - **Devices.** « Sign out all other devices » sits right under the last
   device, closer to it than to the public key below.
+
+## Dxxx. ChatPane keeps no product rule: a pure `conversationView` (approved by Clément for issue #741, 2026-10-28)
+
+- First slice of the progressive refactor of #741, with no change of
+  behaviour. The rules that `src/ui/ChatPane.tsx` computed inline (who may
+  post, landing, direct, the peer blocked or gone, the chat of a call split
+  into a thread, encrypted, asks for the assistant consent) are pure
+  functions of `src/domain/conversationView.ts`, each tested by a table.
+- Next slices, one per PR: `RoomList`, `MessageItem`, `InfoPanel`. No cap on
+  the size of a file in the build.

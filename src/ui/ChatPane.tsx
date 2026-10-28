@@ -12,8 +12,17 @@ import {
   presentRequest
 } from '@/domain/assistantConsent'
 import { findCallThread } from '@/domain/call'
+import {
+  asksForAssistantConsent,
+  isDirectRoom,
+  isEncryptedConversation,
+  isLandingRoom,
+  mayPostIn,
+  peerStateOf,
+  splitsCallChat
+} from '@/domain/conversationView'
 import { findFirstUnreadId } from '@/domain/message'
-import { canPost, offersScribe } from '@/domain/room'
+import { offersScribe } from '@/domain/room'
 import { isRoomOwner } from '@/domain/roomManagement'
 import { AssistantMark } from '@/ds/AssistantMark/AssistantMark'
 import { BannerStack } from '@/ds/BannerStack/BannerStack'
@@ -193,20 +202,18 @@ export function ChatPane({
   const navigate = useNavigate()
   // A space is no conversation: its channels are (D170). Inside Twake Space
   // the page still shows it while the space has no General room (D129)
-  const isLanding = listedRoom?.isSpace === true && !isEmbedded
-  const mayPost =
-    // Nothing to write in a room the user is not in (D166)
-    view !== null &&
-    !isLanding &&
-    replacedBy === null &&
-    (!listedRoom ||
-      !permissions ||
-      canPost(listedRoom, permissions.ownPowerLevel))
+  const isLanding = isLandingRoom(listedRoom, isEmbedded)
+  // Nothing to write in a room the user is not in (D166)
+  const mayPost = mayPostIn({
+    hasView: view !== null,
+    isLanding,
+    replacedBy,
+    room: listedRoom,
+    ownPowerLevel: permissions?.ownPowerLevel
+  })
   // Between two people, the header says the status of the other (D54)
   // A chat the user deleted is out of the list: the info still says it
-  const isDirect = listedRoom
-    ? listedRoom.kind === 'direct'
-    : view?.info.directUserId !== undefined
+  const isDirect = isDirectRoom(listedRoom, view?.info.directUserId)
   // An empty broadcast channel invites its followers (members not offered)
   const isBroadcast = listedRoom?.kind === 'broadcast'
   const publicLink = usePublicLink(roomId)
@@ -216,24 +223,17 @@ export function ChatPane({
   })
   const queryClient = useQueryClient()
   const [isAddingFollowers, setIsAddingFollowers] = useState(false)
-  const peer = isDirect
-    ? roomMembers.find(
-        member => member.userId !== ownUserId && !member.isInvited
-      )
-    : undefined
-  const peerId = peer?.userId ?? null
   // A blocked person: the composer gives way to « Unblock user » (D186)
   const { data: ignoredUsers = [] } = useQuery(
     ignoredUsersQuery(app, accountKey)
   )
-  const isPeerBlocked = peerId !== null && ignoredUsers.includes(peerId)
-  // Nobody else in a direct message: the other left, as Synapse makes a
-  // deactivated account do (D186)
-  const isPeerGone =
-    isDirect &&
-    hasMembers &&
-    roomMembers.some(member => member.userId === ownUserId) &&
-    !roomMembers.some(member => member.userId !== ownUserId)
+  const { peer, peerId, isPeerBlocked, isPeerGone } = peerStateOf({
+    isDirect,
+    members: roomMembers,
+    hasMembers,
+    ownUserId,
+    ignoredUsers
+  })
   const peerStatus = useStatus(peerId)
   const peerPresence = usePresenceText(peerId)
   const [problem, setProblem] = useState<string | null>(null)
@@ -258,10 +258,14 @@ export function ChatPane({
   }, [isWaiting])
   // In a call of a channel, its chat goes to a thread of its own (D105); the
   // channel stays a press away
-  const callThreadId =
-    isInCall && !isDirect && listedRoom?.isVoice !== true && mayPost
-      ? findCallThread(messages, Date.now())
-      : null
+  const callThreadId = splitsCallChat({
+    isInCall,
+    isDirect,
+    isVoice: listedRoom?.isVoice === true,
+    mayPost
+  })
+    ? findCallThread(messages, Date.now())
+    : null
   const [channelShownFor, setChannelShownFor] = useState<string | null>(null)
   const isCallThreadShown =
     callThreadId !== null && channelShownFor !== callThreadId
@@ -431,8 +435,7 @@ export function ChatPane({
   }
   // An encrypted room, direct or channel: its assistant comes on request
   // only, once everyone else accepted (D132, D142)
-  const isEncryptedRoom =
-    listedRoom?.isEncrypted === true && !listedRoom.isSpace
+  const isEncryptedRoom = isEncryptedConversation(listedRoom)
   // Its owner may ask to bring their assistant in, warned first; it comes
   // in once the other member accepted (D128, D132)
   const myBot = useMyBot()
@@ -449,7 +452,7 @@ export function ChatPane({
           peopleOf(roomMembers, assistantConsent)
         ).kind
   // A direct conversation in the clear asks the other person too (D203)
-  const asksForConsent = isEncryptedRoom || listedRoom?.kind === 'direct'
+  const asksForConsent = asksForAssistantConsent(listedRoom)
   const mayAskForAssistant =
     asksForConsent &&
     myBot !== null &&
@@ -902,7 +905,7 @@ export function ChatPane({
                   data-testid="chat-loading"
                 />
               ) : null}
-              {isLanding && view ? (
+              {isLanding && view && listedRoom ? (
                 <SpaceLanding
                   info={view.info}
                   isOpenToAll={listedRoom.isOpenToAll === true}
@@ -1040,7 +1043,7 @@ export function ChatPane({
             ) : null}
             {isPeerGone && view ? (
               <UnavailableNotice />
-            ) : isPeerBlocked && view ? (
+            ) : isPeerBlocked && peerId !== null && view ? (
               <UnblockBar userId={peerId} name={view.info.name} />
             ) : mayPost && voice.recorder ? (
               voice.recorder
