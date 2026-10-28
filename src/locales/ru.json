@@ -478,7 +478,6 @@
     "publicShort": "Публичная",
     "selectedCount": "Выбрано пользователей: %{count}",
     "deselectAll": "Снять выделение",
-    "removePicked": "Убрать: %{name}",
     "peopleFound": "Найден %{smart_count} человек |||| Найдено людей: %{smart_count}",
     "desc": {
       "group": "Писать могут все участники.",

@@ -3707,7 +3707,8 @@ Found by the automated QA (label `ai-driven-qa`), on the QA environment of
   contact is no longer chosen in a menu. Known direct partners that are in
   neither the address book nor the directory are not listed.
 - **A new group, in two steps** (`/new/group`): « Add people » (search, the
-  picked people as chips, a checkbox list, « Next »; nobody picked is
+  a checkbox list with the count of the picked, « Next », no chips since
+  Dxxx; nobody picked is
   allowed), then « Create a group »: round picture (optional, set after the
   creation with `saveRoomAvatar`), name, the switches « End-to-end
   encryption » and « Public group », the description and « In the space »
@@ -7199,3 +7200,18 @@ key is.
 - **The environments publish both keys, with the same address**, until
   every one of them publishes `side_service`. Then the former key is
   retired: Chat stops reading it and the well-knowns stop publishing it.
+
+## Dxxx. Design fixes: link card opens its page, round button as tall as the field, folder chip cut, no chips of the picked people, a plain tick for « Select » (asked by Clément, 2026-10-27; updates D187, D237)
+
+- The card of a link preview is the link: a click opens the page in a new
+  tab, as the link in the message.
+- The microphone and Send of the composer are as tall as one line of the
+  field (48 px), top and bottom on its edges: the row inside the field has 3
+  px above and below its 40 px icons, not 8.
+- A folder chip is at most 240 px wide; a longer name ends in « … » and its
+  colour dot keeps its 8 px.
+- The people picker no longer repeats the picked people as chips under the
+  search: the ticks of the list and « Selected users: n » say who is picked,
+  « Deselect all » empties them (D187 had the chips).
+- « Select » in the menu of a room and of a message shows a plain tick
+  (`Check`), no longer a filled square or circle.

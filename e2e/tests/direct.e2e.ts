@@ -33,7 +33,7 @@ test('a user picks a person, sees what they typed in bold, and starts the conver
   await bob.first().click()
 
   // Picking is not creating: the page waits for « Create »
-  await expect(screen.getByTestId('create-person-picked')).toHaveText(/bob/i)
+  await expect(bob.first()).toHaveAttribute('aria-checked', 'true')
   await expect(screen.getByTestId('create-submit')).toBeEnabled()
   await screen.getByTestId('create-submit').click()
   await expect(screen.getByTestId('create-person-search')).toHaveCount(0)

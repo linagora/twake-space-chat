@@ -24,3 +24,18 @@ test('the line typed sits on the middle of the composer buttons', async fixtures
   const middle = (box: { y: number; height: number }) => box.y + box.height / 2
   expect(Math.abs(middle(field!) - middle(attach!))).toBeLessThanOrEqual(1)
 })
+
+// The round button is as tall as one line of the field, top and bottom
+test('the microphone and Send line up with the field', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Composer edge ${stamp}`, 'Hello')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Composer edge ${stamp}`)
+
+  await screen.getByTestId('composer-input').fill('dwdw')
+  const field = await screen.getByTestId('composer-field').boundingBox()
+  const send = await screen.getByTestId('composer-send').boundingBox()
+  expect(Math.abs(field!.y - send!.y)).toBeLessThanOrEqual(1)
+  expect(Math.abs(field!.height - send!.height)).toBeLessThanOrEqual(1)
+})
