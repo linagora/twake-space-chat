@@ -1,16 +1,18 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { type Presence } from '@/application/ports/Presence'
-import { MAX_STATUS_LENGTH } from '@/domain/text'
+import { MAX_STATUS_LENGTH, type StatusPreset } from '@/domain/text'
 
-import { makeSetStatus } from './status'
+import { makeSetPreset, makeSetStatus } from './status'
 
 /** A presence that keeps what it is given, or fails. */
 const makePresence = (
   fails = false
-): Presence & { saved: (string | null)[] } => {
+): Presence & { saved: (string | null)[]; presets: StatusPreset[] } => {
   const saved: (string | null)[] = []
+  const presets: StatusPreset[] = []
   return {
     saved,
+    presets,
     fetchStatus: () => Promise.resolve(null),
     fetchPresence: () => Promise.resolve(null),
     subscribe: () => () => undefined,
@@ -19,6 +21,10 @@ const makePresence = (
       return Promise.resolve(
         fails ? { ok: false, error: 'request_failed' } : { ok: true }
       )
+    },
+    savePreset: preset => {
+      presets.push(preset)
+      return Promise.resolve({ ok: true })
     }
   }
 }
@@ -66,5 +72,33 @@ describe('setStatus', () => {
       name: 'status_set_failed',
       errorCode: 'request_failed'
     })
+  })
+})
+
+describe('setPreset', () => {
+  it('saves the preset alone, and tracks it', async () => {
+    const presence = makePresence()
+    const analytics = new InMemoryAnalytics()
+
+    await makeSetPreset({ presence, analytics })('dnd', 'pointer')
+
+    expect(presence.presets).toEqual(['dnd'])
+    expect(analytics.events).toEqual([
+      { name: 'status_preset_set', preset: 'dnd', input: 'pointer' }
+    ])
+  })
+
+  it('tells the preset with the status', async () => {
+    const analytics = new InMemoryAnalytics()
+
+    await makeSetStatus({ presence: makePresence(), analytics })(
+      'Back at 2',
+      'pointer',
+      'away'
+    )
+
+    expect(analytics.events).toEqual([
+      { name: 'status_set', isCleared: false, input: 'pointer', preset: 'away' }
+    ])
   })
 })
