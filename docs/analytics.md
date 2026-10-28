@@ -412,6 +412,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `device_block_changed` | A device of the user is blocked or unblocked: it gets no message keys from this browser | `isBlocked`: boolean, `input` |
 | `device_block_failed` | | `errorCode` |
 | `device_remove_failed` | | `errorCode` |
+| `new_device_answered` | The user answers « New device signed in. Was it you? »: yes, or no (then they sign it out) | `wasMe`: boolean, `input` |
 | `recovery_key_copied` | The recovery key ToM keeps is copied, after the warning | `input` |
 | `room_session_discarded` | « /discardsession »: the next message to the room goes out with a new encryption session | `roomId`, `input` |
 | `room_session_discard_failed` | | `roomId`, `errorCode` |

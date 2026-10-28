@@ -415,6 +415,9 @@
     "unlocking": "Desbloqueando tus mensajes cifrados…",
     "keepKey": "No se ha podido guardar tu clave de recuperación. Guárdala en un lugar seguro: sin ella, tu historial cifrado se pierde con este dispositivo.",
     "keepKeyTitle": "Guarda tu clave de recuperación",
+    "newDevice": "Nuevo dispositivo conectado: {name}. ¿Fuiste tú?",
+    "newDeviceYes": "Sí",
+    "newDeviceNo": "No, cerrar su sesión",
     "useOtherDevice": "Usar otro dispositivo",
     "reset": "Restablecer"
   },

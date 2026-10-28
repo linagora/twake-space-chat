@@ -618,6 +618,7 @@ export type AnalyticsEvent =
   | { name: 'device_block_changed'; isBlocked: boolean; input: InputMethod }
   | { name: 'device_block_failed'; errorCode: string }
   | { name: 'device_remove_failed'; errorCode: string }
+  | { name: 'new_device_answered'; wasMe: boolean; input: InputMethod }
   | { name: 'identity_reset_requested'; input: InputMethod }
   | { name: 'identity_reset_failed'; errorCode: string }
   | { name: 'identity_reset_succeeded'; keySaved: boolean }

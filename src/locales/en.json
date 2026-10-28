@@ -415,6 +415,9 @@
     "unlocking": "Unlocking your encrypted messages…",
     "keepKey": "Your recovery key could not be saved for you. Keep it somewhere safe: without it, your encrypted history is lost with this device.",
     "keepKeyTitle": "Keep your recovery key",
+    "newDevice": "New device signed in: {name}. Was it you?",
+    "newDeviceYes": "Yes",
+    "newDeviceNo": "No, sign it out",
     "useOtherDevice": "Use another device",
     "reset": "Reset"
   },

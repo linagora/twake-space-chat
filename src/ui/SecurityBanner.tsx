@@ -7,6 +7,7 @@ import { Alert, Button } from '@linagora/twake-mui'
 import { isEmbedded } from '@/app/embedSignIn'
 import { type UnlockDeviceOutcome } from '@/application/useCases/unlockDevice'
 
+import { NewDeviceNotice } from './NewDeviceNotice'
 import { VerifyDeviceDialog } from './VerifyDeviceDialog'
 import { useChatApp } from './chatAppContext'
 import { deviceSecurityQuery, refreshAccount } from './queries'
@@ -22,7 +23,16 @@ const unlocks = new Map<string, Promise<UnlockDeviceOutcome | null>>()
  * Unlocks the device with the key the vault keeps (DECISION.md D14), and
  * tells when this device still cannot read everything, and how to fix it.
  */
-export function SecurityBanner(): ReactElement | null {
+export function SecurityBanner(): ReactElement {
+  return (
+    <>
+      <DeviceBanner />
+      <NewDeviceNotice />
+    </>
+  )
+}
+
+function DeviceBanner(): ReactElement | null {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()

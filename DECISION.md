@@ -7480,3 +7480,20 @@ Three alignments with the Matrix spec.
   `m.federated_identity_services`. The old keys are still read, and the
   well-known still publishes them: Flutter must read the new keys before any
   removal of the old ones.
+
+## D426. A new device of the account is announced on the others (decided by Clément, 2026-10-28; follows D14)
+
+The recovery key is kept by ToM (D14): any new sign-in fetches it and
+cross-signs itself, so every device of the user looks verified. A stolen
+session would go unnoticed, and the verification status cannot tell a new
+device from an old one.
+
+- Each browser notes, per account, the devices it has seen (`localStorage`).
+  The first run only notes what exists, so nothing is announced at the
+  start. This device is never counted.
+- When a device appears that was not noted, whether the tab was open or
+  closed, a notice says « New device signed in: <name>. Was it you? ».
+- « Yes » dismisses it and notes the device. « No, sign it out » opens the
+  Security settings, where the device is removed as any other (D87). The
+  notice stays until the device is noted or gone.
+- The answer is one analytics event, `new_device_answered`.

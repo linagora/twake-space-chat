@@ -415,6 +415,9 @@
     "unlocking": "Sblocco dei tuoi messaggi cifrati…",
     "keepKey": "Non è stato possibile salvare la tua chiave di recupero. Conservala in un luogo sicuro: senza di essa, la cronologia cifrata va persa con questo dispositivo.",
     "keepKeyTitle": "Conserva la tua chiave di recupero",
+    "newDevice": "Nuovo dispositivo connesso: {name}. Eri tu?",
+    "newDeviceYes": "Sì",
+    "newDeviceNo": "No, disconnettilo",
     "useOtherDevice": "Usa un altro dispositivo",
     "reset": "Reimposta"
   },
