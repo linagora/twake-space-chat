@@ -210,7 +210,9 @@ point) are in `DECISION.md`: read it first.
   polls are MSC3381, read under both names, sent under the unstable ones
   (`adapters/matrix/polls.ts`); the status is the `status_msg` of presence,
   read where a person is shown and read again every 15 s while the tab is
-  visible, which also keeps the user online (`MatrixPresence`); never a
+  visible, which also keeps the user online (`MatrixPresence`); a person
+  shows a presence dot on the avatar (`ds/PresenceBadge`) and `status ·
+  presence` under the name of a direct message (`ds/StatusLine`, Dxxx); never a
   second `/sync`: it would take the to-device messages of the sliding sync; votes are sent in the clear in an
   encrypted room.
 - **GIFs** (DECISION.md D63): through twake-common-proxy (`TWAKE_PROXY_URL`,

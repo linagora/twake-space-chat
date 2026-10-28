@@ -24,7 +24,7 @@ export const PANE_HEADER_HEIGHT = { comfortable: 56, compact: 48 } as const
 
 export interface PaneHeaderProps {
   title: string
-  subtitle?: string
+  subtitle?: ReactNode
   /** A mark before the title (a resolved thread). */
   titleMark?: ReactNode
   /** A mark after the title (an assistant brought in). */

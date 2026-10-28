@@ -43,7 +43,9 @@ export function ContactRow({
   // keeps one line under the name, as a conversation of the list
   const isDense = useDense()
   const isDetailed = isDetailedAsked && !isDense
-  const presence = usePresenceText(contact.userId)
+  const presenceText = usePresenceText(contact.userId)
+  // Compact keeps the dot of the avatar and drops the text
+  const presence = isDense ? null : presenceText
   const isOnline = usePresence(contact.userId)?.isOnline === true
   const secondary = contact.emails[0] ?? contact.userId
   return (
@@ -54,6 +56,7 @@ export function ContactRow({
           name={contact.displayName}
           mxcUrl={contact.avatarUrl}
           size={roomAvatarSize(0, isDense)}
+          presenceOf={contact.userId}
         />
         <ListItemText
           // The name as in the room list; under it, in the secondary colour

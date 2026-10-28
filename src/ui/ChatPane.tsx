@@ -37,6 +37,7 @@ import { MessagesSkeleton } from '@/ds/MessagesSkeleton/MessagesSkeleton'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { SearchMatchBar } from '@/ds/SearchMatchBar/SearchMatchBar'
 import { Stack } from '@/ds/Stack/Stack'
+import { StatusLine } from '@/ds/StatusLine/StatusLine'
 import { Timeline } from '@/ds/Timeline/Timeline'
 import { SidePanel } from '@/ds/icons'
 
@@ -514,6 +515,7 @@ export function ChatPane({
             mxcUrl={view.info.avatarUrl}
             size={32}
             isAssistant={assistant.isRoom(roomId)}
+            presenceOf={isDirect ? peerId : null}
           />
         ) : null
       }
@@ -538,14 +540,18 @@ export function ChatPane({
       // « Pierre is typing… » in place of the members, as in the Flutter
       // client; a direct message never counts its two members
       subtitle={
-        view
-          ? (typingLabel ??
-            peerStatus ??
-            peerPresence ??
-            (isDirect
-              ? undefined
-              : t('info.members', { smart_count: view.info.memberCount })))
-          : undefined
+        view ? (
+          isDirect ? (
+            <StatusLine
+              typing={typingLabel}
+              status={peerStatus}
+              presence={peerPresence}
+            />
+          ) : (
+            (typingLabel ??
+            t('info.members', { smart_count: view.info.memberCount }))
+          )
+        ) : undefined
       }
       actions={
         <>

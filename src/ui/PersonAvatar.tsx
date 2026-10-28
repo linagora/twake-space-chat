@@ -2,8 +2,35 @@ import { type ReactElement } from 'react'
 
 import { AssistantAvatar } from '@/ds/AssistantAvatar/AssistantAvatar'
 import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
+import { PresenceBadge } from '@/ds/PresenceBadge/PresenceBadge'
 
 import { useMediaUrl } from './useMediaUrl'
+import { usePresence } from './useStatus'
+
+/** The avatar with the dot of the presence of that person (needs the app). */
+function WithPresence({
+  userId,
+  size,
+  children
+}: {
+  userId: string
+  size: number
+  children: ReactElement
+}): ReactElement {
+  const presence = usePresence(userId)
+  const state = !presence
+    ? null
+    : presence.isOnline
+      ? 'online'
+      : presence.isAway
+        ? 'away'
+        : 'offline'
+  return (
+    <PresenceBadge state={state} size={size}>
+      {children}
+    </PresenceBadge>
+  )
+}
 
 /** The picture of a person or a room, or its initials. */
 export function PersonAvatar({
@@ -11,7 +38,8 @@ export function PersonAvatar({
   mxcUrl,
   size,
   inButton = false,
-  isAssistant = false
+  isAssistant = false,
+  presenceOf
 }: {
   name: string
   mxcUrl: string | null
@@ -23,17 +51,25 @@ export function PersonAvatar({
    * on the blue of the AI button, wherever it shows (the list, the conversation, profiles).
    */
   isAssistant?: boolean
+  /** The person whose presence dot shows on the avatar. */
+  presenceOf?: string | null
 }): ReactElement {
   const src = useMediaUrl(isAssistant ? null : mxcUrl, size * 2)
-  if (isAssistant) {
-    return <AssistantAvatar size={size} />
-  }
-  return (
+  const avatar = isAssistant ? (
+    <AssistantAvatar size={size} />
+  ) : (
     <NameAvatar
       name={name}
       size={size}
       src={src ?? undefined}
       inButton={inButton}
     />
+  )
+  return presenceOf && !isAssistant ? (
+    <WithPresence userId={presenceOf} size={size}>
+      {avatar}
+    </WithPresence>
+  ) : (
+    avatar
   )
 }

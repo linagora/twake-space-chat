@@ -297,6 +297,7 @@ export function ProfilePanel({
                   mxcUrl={avatarUrl}
                   size={112}
                   inButton
+                  presenceOf={userId}
                 />
               </PhotoButton>
             ) : (
@@ -305,6 +306,7 @@ export function ProfilePanel({
                 mxcUrl={avatarUrl}
                 size={112}
                 isAssistant={assistant.isUser(userId)}
+                presenceOf={userId}
               />
             )
           }

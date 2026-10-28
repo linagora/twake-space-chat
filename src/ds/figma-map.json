@@ -125,6 +125,14 @@
     },
     "note": "Pinned to the bottom of the screen"
   },
+  "PresenceBadge": {
+    "status": "no-figma",
+    "note": "Presence dot over the corner of an avatar"
+  },
+  "StatusLine": {
+    "status": "no-figma",
+    "note": "status · presence line under a name"
+  },
   "CornerBadge": {
     "status": "no-figma",
     "note": "Layout helper: a control over the corner of a picture"
