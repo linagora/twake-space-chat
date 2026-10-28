@@ -75,14 +75,15 @@ EOF
 # through the homeserver and the identity provider Synapse sends the user
 # to (SSO_URL, or the origins of CSP_FRAME_SRC, space separated, when
 # Synapse sends the user elsewhere). No Cross-Origin-Opener-Policy there
-# (embed-headers.conf)
+# (embed-headers.conf). /oidc/callback has this policy too, and the app stays
+# on that document after the sign in: the bar needs the same images
 space_origin=$(origin "${TWAKE_SPACE_URL:-}")
 embed_frame="$frame $(origin "${HOMESERVER_URL:-${file_homeserver:-https://matrix.linagora.com}}") $(origin "${SSO_URL:-}")"
 for url in ${CSP_FRAME_SRC:-}; do
   embed_frame="$embed_frame $(origin "$url")"
 done
 cat >/tmp/nginx/csp-embed.conf <<EOF
-add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: $proxy_origin; media-src 'self' blob:; font-src 'self'; connect-src $connect; worker-src 'self' blob:; frame-src $embed_frame; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' $space_origin" always;
+add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src $img; media-src 'self' blob:; font-src 'self'; connect-src $connect; worker-src 'self' blob:; frame-src $embed_frame; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' $space_origin" always;
 EOF
 if [ -z "$space_origin" ]; then
   echo "twake-chat: TWAKE_SPACE_URL unset, Twake Space cannot frame /embed/"
