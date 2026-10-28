@@ -7593,3 +7593,20 @@ member offers it once a word of it is typed. A word of it, « all » or
   without `padding`: the pictures of the accounts line up with the title.
 - **Devices.** « Sign out all other devices » sits right under the last
   device, closer to it than to the public key below.
+
+## Dxxx. One contract suite per port, run on its fake and its adapter (decided by Clément, 2026-10-28)
+
+- **Why.** The unit tests run on hand-written fakes that nothing compared to
+  the Matrix adapters (issue #740). A fake drifts one feature at a time.
+- **How.** `src/application/ports/contracts/<Port>.contract.ts` exports
+  `describe<Port>Contract(make)`. It runs in `npm test` on the fake
+  (`src/test/fakes/<Fake>.contract.spec.ts`) and in `npm run test:integration`
+  on the adapter (`src/adapters/matrix/integration/*.contract.integration.spec.ts`).
+  The subject gives a second user (`otherJoins`) and `settle`, which polls the
+  sync in the real case and answers at once in the fake.
+- **Scope.** `RoomManagement` only for now, with the behaviours that broke
+  before (one direct room, unknown user, banned / already a member, archive,
+  roles), not every method. The other ports follow one at a time.
+- **Rule.** A bug from a gap between a fake and its adapter adds a case to the
+  contract; a case the fake fails is fixed in the fake, the adapter being the
+  truth. `InMemoryRoomManagement` now keeps members, bans and the archive.
