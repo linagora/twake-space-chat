@@ -142,7 +142,7 @@ function RoomScreen({
   // or for the search of the header, which opens it on its search,
   // or for « Medias » of the header menu, on its Media tab (D188)
   const [infoPanel, setInfoPanel] = useState<
-    'closed' | 'info' | 'search' | 'media'
+    'closed' | 'info' | 'search' | 'media' | 'pins'
   >('closed')
   const isInfoOpen = infoPanel !== 'closed'
   // Another room opens on its conversation
@@ -262,6 +262,7 @@ function RoomScreen({
       roomId={id}
       isSide={isEmbedded}
       startsSearching={infoPanel === 'search'}
+      startsWithPins={infoPanel === 'pins'}
       initialTab={infoPanel === 'media' ? 'media' : undefined}
       onClose={() => {
         setInfoPanel('closed')
@@ -330,6 +331,9 @@ function RoomScreen({
             }}
             onSearch={() => {
               setInfoPanel('search')
+            }}
+            onShowPins={() => {
+              setInfoPanel('pins')
             }}
             onOpenThread={openThread}
             onOpenProfile={openProfile}

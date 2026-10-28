@@ -62,22 +62,51 @@ export function ProfileRow({
 }
 
 /** A choice of a radio group; the chosen one ends with a blue check. */
+/** The colour of a dot before the label: a presence, as in a status picker. */
+export type ChoiceDot = 'success' | 'warning' | 'error' | 'disabled'
+
 export function ProfileChoice({
   value,
   label,
   inputTestId,
-  disabled
+  disabled,
+  dot
 }: {
   value: string
   label: string
   inputTestId: string
   disabled?: boolean
+  dot?: ChoiceDot
 }): ReactElement {
   const isDense = useDense()
   return (
     <FormControlLabel
       value={value}
-      label={label}
+      label={
+        dot ? (
+          <Box
+            component="span"
+            sx={{ display: 'inline-flex', alignItems: 'center', gap: 1.5 }}
+          >
+            <Box
+              component="span"
+              aria-hidden
+              data-testid={`choice-dot-${dot}`}
+              sx={{
+                width: 10,
+                height: 10,
+                borderRadius: '50%',
+                flexShrink: 0,
+                backgroundColor:
+                  dot === 'disabled' ? 'text.disabled' : `${dot}.main`
+              }}
+            />
+            {label}
+          </Box>
+        ) : (
+          label
+        )
+      }
       labelPlacement="start"
       disabled={disabled}
       sx={{
@@ -109,7 +138,12 @@ export function ProfileChoices({
   labelledBy,
   disabled
 }: {
-  choices: readonly { value: string; label: string; testId: string }[]
+  choices: readonly {
+    value: string
+    label: string
+    testId: string
+    dot?: ChoiceDot
+  }[]
   value: string
   onChange: (value: string) => void
   /** The accessible name, or `labelledBy` the id of a heading. */
@@ -134,6 +168,7 @@ export function ProfileChoices({
             label={choice.label}
             inputTestId={choice.testId}
             disabled={disabled}
+            dot={choice.dot}
           />
         ))}
       </RadioGroup>

@@ -107,6 +107,7 @@ export function ChatPane({
   isInfoOpen,
   onToggleInfo,
   onSearch,
+  onShowPins,
   onOpenThread,
   onOpenProfile,
   mentionInsertion,
@@ -135,6 +136,8 @@ export function ChatPane({
   onToggleInfo: () => void
   /** The search of the room, in its info panel. */
   onSearch: () => void
+  /** Several pins: the pinned bar opens them all in the side pane (Dxxx). */
+  onShowPins?: () => void
   onOpenThread: (threadId: string) => void
   onOpenProfile: (
     userId: string,
@@ -681,7 +684,7 @@ export function ChatPane({
         closeLabel={t('common.close')}
       />
       {addContact.toast}
-      <PinnedBar roomId={roomId} />
+      <PinnedBar roomId={roomId} onShowAll={onShowPins} />
       <OngoingCallBanner roomId={roomId} isDirect={isDirect} />
       {searchMatches ? (
         <SearchMatchBar

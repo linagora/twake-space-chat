@@ -65,6 +65,7 @@ import { useComposeMail } from './MailCompose'
 import { PageSettings } from './PageSettings'
 import { PersonAvatar } from './PersonAvatar'
 import { PinnedMessages } from './PinnedMessages'
+import { PinnedView } from './PinnedView'
 import { ReasonDialog } from './ReasonDialog'
 import { RoomEditPanel } from './RoomEditPanel'
 import { RoomMembers } from './RoomMembers'
@@ -123,6 +124,7 @@ export function InfoPanel({
   roomId,
   isSide = false,
   startsSearching = false,
+  startsWithPins = false,
   initialTab = 'members',
   onClose
 }: {
@@ -130,6 +132,8 @@ export function InfoPanel({
   isSide?: boolean
   /** Opened by the search of the header: the search is already shown. */
   startsSearching?: boolean
+  /** Opened by the pinned bar of several pins: their full view (Dxxx). */
+  startsWithPins?: boolean
   /** The tab shown first (« Medias » of the header); `members` falls back to `media` in a direct message. */
   initialTab?: InfoTab
   onClose: () => void
@@ -147,6 +151,7 @@ export function InfoPanel({
   const isSpace = listedRoom?.isSpace ?? false
   const [tab, setTab] = useState<InfoTab>(initialTab)
   const [isSearching, setIsSearching] = useState(startsSearching)
+  const [isShowingPins, setIsShowingPins] = useState(startsWithPins)
   const { isCopied, copy } = useCopy()
   const publicLink = usePublicLink(roomId)
   const [moreMenu, setMoreMenu] = useState<HTMLElement | null>(null)
@@ -343,6 +348,20 @@ export function InfoPanel({
           setIsEditing(false)
         }}
       />
+    )
+  }
+  // The pinned bar of several pins opens them all, each in full (Dxxx)
+  if (isShowingPins) {
+    return (
+      <DetailPage data-testid="info-panel" header={null} isInScroller>
+        <PinnedView
+          roomId={roomId}
+          onShown={isPaneAlone ? onClose : () => undefined}
+          onBack={() => {
+            setIsShowingPins(false)
+          }}
+        />
+      </DetailPage>
     )
   }
   // The Search tile turns the panel into the search of the room (D-search):

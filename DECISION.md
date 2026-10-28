@@ -7870,6 +7870,27 @@ the main branch reached 891 kB and its build failed the 880 kB budget.
 The budget is 900 kB. To win it back: load later what twake-mui 18 pulls
 in at start (its markdown parser).
 
+## D460. The answer of the user in a poll is white in the dark theme too (reported by Clément, 2026-10-28; updates D455)
+
+D455 drew it in `primary.contrastText`, black in the dark theme of
+twake-mui: black on blue again. It is now `common.white` in both themes.
+
+## D461. With several pins, the pinned bar opens them all in the side pane (asked by Clément, 2026-10-28; updates D229)
+
+A click on « Pinned message 1 of 3 » went to that message and showed the
+next one. With several pins it now opens « All pinned messages » in the
+side pane: each message in full (author, day and time, whole text), a click
+going to it in the conversation, an arrow back to the room info. With one
+pin, the click still goes to it; inside a thread, the bar keeps its former
+behaviour.
+
+## D462. The status presets show the colour of their presence (asked by Clément, 2026-10-28; updates D439)
+
+Each preset of « My status » has a dot before its name: Available green
+(`success`), Away orange (`warning`), Do not disturb red (`error`), Offline
+grey (`text.disabled`), the colours of the theme. twake-mui has no presence
+badge; `ProfileChoices` takes an optional `dot` per choice.
+
 ## Dxxx. The Send icon is back to 16 px, the microphone stays at 24 px, both white (asked by Clément, 2026-10-28; updates D451)
 
 At 24 px the paper plane of Send almost touched the edge of its circle: it
