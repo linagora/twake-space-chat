@@ -23,4 +23,15 @@ describe('DetailPage', () => {
   it('leaves the scroll to the pane that holds it: one bar', () => {
     expect(bodyOverflow(true)).not.toBe('auto')
   })
+
+  it('keeps its header over the field labels and badges that scroll under it', () => {
+    renderWithTheme(
+      <DetailPage header={<p>Head</p>} isInScroller>
+        <p>Body</p>
+      </DetailPage>
+    )
+    const header = screen.getByText('Head').parentElement
+    // MUI puts the labels of text fields and the badges at 1
+    expect(Number(header && getComputedStyle(header).zIndex)).toBeGreaterThan(1)
+  })
 })

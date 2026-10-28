@@ -42,7 +42,9 @@ export function DetailPage({
           sx={{
             position: 'sticky',
             top: 0,
-            zIndex: 1,
+            // Over what scrolls under it: the labels of the text fields and
+            // the badges are at 1 too and come later in the page
+            zIndex: 2,
             backgroundColor: 'background.paper'
           }}
         >

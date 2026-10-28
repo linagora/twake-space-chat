@@ -7810,3 +7810,9 @@ A « mentions only » room counts nothing in the totals but its row shows its
 messages in grey (D187). The conversation marked a room read only when its
 counted unread was above zero, so a muted room kept its grey count once
 opened. It now reads the count its row shows.
+
+## D453. The header of a page of the side pane stays over what scrolls under it (reported by Clément, 2026-10-28)
+
+The sticky header of `DetailPage` (room info, Edit, Permissions) was at the
+z-index of the labels of the text fields and of the badges (1): coming later
+in the page, they crossed it when scrolled. It is now at 2.
