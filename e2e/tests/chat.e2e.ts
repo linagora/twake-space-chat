@@ -1792,6 +1792,37 @@ test('a link to a conversation the user is not in explains itself', async fixtur
   ).toBeVisible()
 })
 
+test('a room opened during a slow first sync shimmers, never « unavailable »', async fixtures => {
+  const { app, browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const roomId = await createRoom(`Slow sync ${stamp}`, `here soon ${stamp}`)
+  // The client in the page (D19): the routes of the page see its sync
+  await browser.addInitScript('delete window.SharedWorker')
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  // The first sync of the next page load answers after the wait of 4 s
+  let isFirst = true
+  await browser.route(/simplified_msc3575\/sync/, async route => {
+    if (isFirst) {
+      isFirst = false
+      await new Promise(resolve => setTimeout(resolve, 8_000))
+    }
+    await route.continue()
+  })
+  await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+
+  await expect(screen.getByTestId('chat-loading')).toBeVisible({
+    timeout: 30_000
+  })
+  await new Promise(resolve => setTimeout(resolve, 6_000))
+  await expect(screen.getByTestId('room-unavailable')).toHaveCount(0)
+  await expect(
+    screen.getByTestId('message').filter({ hasText: `here soon ${stamp}` })
+  ).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('room-unavailable')).toHaveCount(0)
+})
+
 test('a user chooses what a room and the account tell them', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())

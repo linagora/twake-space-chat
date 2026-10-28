@@ -7457,3 +7457,13 @@ rooms through the admin API of Synapse, past `history_visibility`.
 - Its assistants are not configured: they answer 404 there, which Chat
   reads as no assistant, and the tests answer in its place.
 - Synapse is pinned (`v1.162.0`); it creates rooms of version 12.
+
+
+## D424. A room shimmers until the first sync, never « unavailable » (asked by Clément, 2026-10-28)
+
+A room opened while the first sync still runs showed « This conversation
+does not exist, or you are not in it » and its offer to join, then its
+messages: the wait of 4 s ran from the opening, not from the sync. The wait
+now starts once the first sync is done, and until then the conversation
+shows a shimmer of rows (`ListSkeleton` of twake-mui) in place of the
+spinner. A room never synced stays on the shimmer.
