@@ -76,7 +76,8 @@ function readLiveKitUrl(value: unknown): string | null {
  */
 export function parseTwakeServices(wellKnown: unknown): TwakeServices {
   const doc = isRecord(wellKnown) ? wellKnown : {}
-  const tomServer = doc['t.server']
+  // `t.server` is not namespaced (`m.` is reserved): read after the new key
+  const tomServer = doc['app.twake.tom'] ?? doc['t.server']
   const app = isRecord(doc['app.twake.chat']) ? doc['app.twake.chat'] : {}
   const serverName: unknown = isRecord(tomServer)
     ? tomServer.server_name
@@ -87,7 +88,8 @@ export function parseTwakeServices(wellKnown: unknown): TwakeServices {
     tomServerName: typeof serverName === 'string' ? serverName : null,
     identityServerUrl: readBaseUrl(doc['m.identity_server']),
     federatedIdentityServiceUrls: readFederatedUrls(
-      doc['m.federated_identity_services']
+      doc['app.twake.federated_identity_services'] ??
+        doc['m.federated_identity_services']
     ),
     liveKitUrl: readLiveKitUrl(doc['org.matrix.msc4143.rtc_foci']),
     meet: readMeet(app.meet),
