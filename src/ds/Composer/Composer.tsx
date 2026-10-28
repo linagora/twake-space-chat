@@ -359,6 +359,10 @@ export function Composer({
     setCaret(0)
   }
   const handleKey = (event: KeyboardEvent): void => {
+    // A key that ends a composition (an accent, the predictive text of
+    // macOS) belongs to it: an Enter here sent the message while the field,
+    // written back at the end of the composition, kept it for a second send
+    if (event.nativeEvent.isComposing) return
     if (formatting && formats.handleShortcut(event)) return
     if (suggestions.handleKey(event)) return
     if (
