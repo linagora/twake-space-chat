@@ -25,7 +25,6 @@ import {
   type Folder
 } from '@/domain/folders'
 import { folderView, isInView } from '@/domain/roomListView'
-import { AddRowContent } from '@/ds/AddRowContent/AddRowContent'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ListRowButton, ListRows } from '@/ds/ListRow/ListRow'
 import { MenuAction } from '@/ds/MenuAction/MenuAction'
@@ -164,7 +163,9 @@ export function FolderSettings(): ReactElement {
                 void navigate('/folders/new', FROM_SETTINGS)
               }}
             >
-              <AddRowContent label={t('folders.new')} icon={FolderAdd} />
+              {/* Drawn as the folders above it: same icon size and colour */}
+              <Icon icon={FolderAdd} aria-hidden />
+              <ListItemText primary={t('folders.new')} />
             </ListRowButton>
           </ListItem>
         </ListRows>

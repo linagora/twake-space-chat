@@ -246,6 +246,7 @@ export function AccountsSettings(): ReactElement {
           {t('accounts.add')}
         </Button>
         <Button
+          color="error"
           data-testid="accounts-sign-out"
           onClick={() => {
             app.tracking.trackUiAction({
@@ -260,6 +261,7 @@ export function AccountsSettings(): ReactElement {
         </Button>
         {accounts.length > 1 ? (
           <Button
+            color="error"
             data-testid="accounts-sign-out-all"
             onClick={() => {
               app.tracking.trackUiAction({

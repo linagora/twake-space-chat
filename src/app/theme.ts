@@ -48,6 +48,9 @@ export const ACCESSIBLE_THEME: Partial<ThemeOptions> = {
         'html[data-grayscale]': { filter: 'grayscale(1)' },
         // Names start with a capital letter wherever a list or a message
         // shows them (class `capitalised-name`, never ids or files), whatever their owner typed (design review, D209)
+        // An icon whose drawing touches its box (Copy) loses its edge at a
+        // fractional position: never clip it
+        '.twake-icon': { overflow: 'visible' },
         '.capitalised-name::first-letter': {
           textTransform: 'uppercase'
         },

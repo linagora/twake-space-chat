@@ -7255,3 +7255,21 @@ types, unit tests, build and size budgets run with the image: every night on
 `main`, by hand (`gh workflow run ci.yml --ref <branch>`) and for a `v*` tag.
 Run them locally before a merge (`npm run format:check && npm run typecheck
 && npm test`).
+
+## Dxxx. Poll answers fill with their votes; small fixes of the settings (asked by Clément, 2026-10-28; updates D54)
+
+- A poll answer is its own bar: its share of the votes fills it from the
+  start, in the primary colour for the answer of the user and a light tint
+  of it for the others, whatever their counts; the count stays on the right.
+  No bar under the answers any more. Results hidden, the answer of the user
+  is filled whole. Ended, the text stays readable.
+- An icon is never clipped by its box (the Copy icon touches its edges and
+  lost them at a fractional position).
+- The accounts of the settings line up with « Add an account » (a list of
+  `ds/Stack` has no indent of the browser); « Sign out of this account » and
+  « Sign out of all accounts » are red.
+- « New folder » in the folder settings draws its icon as the folders above
+  it: same size and colour, no tinted circle.
+- Each deploy of Chat on the dev cluster gets its tag by the changes since
+  the last one: a breaking change bumps the major, a `feat` the minor,
+  anything else the patch (`tag-chat-deploy.sh` of the skill harbor-publish).
