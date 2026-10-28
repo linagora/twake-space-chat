@@ -59,7 +59,8 @@ services:
         aliases: [dex.localhost]
 
   synapse:
-    image: ghcr.io/element-hq/synapse:latest
+    # Pinned: the module and the side service follow the API of a version
+    image: ghcr.io/element-hq/synapse:v1.162.0
     depends_on:
       dex:
         condition: service_started
@@ -112,6 +113,43 @@ services:
       - ../.data/tom/config.yaml:/data/config.yaml:ro
       # The profiles of the assistants, read by the Hermes agent (D27)
       - ../.data/hermes:/data/hermes
+
+  # twake-chat-side-service (D387, D388): the token service of the calls and
+  # the public pages, as in production. Built from a local clone of
+  # github.com/linagora/twake-chat-side-service (SIDE_SRC), main. On the
+  # network of the stack: it reaches Synapse, and Meet in the network of
+  # Synapse, by the name `synapse`.
+  side-service:
+    build:
+      context: ${SIDE_SRC:-../../../twake-chat-side-service}
+    image: twake-chat-e2e-side-service
+    environment:
+      AS_TOKEN: e2e-side-service-as-token
+      MATRIX_HOMESERVER_URL: http://synapse:8008
+      MATRIX_SERVER_NAME: localhost
+      DATABASE_URL: postgres://twake:e2e-db-password@postgres:5432/side_service
+      # The application of ToM on Meet (docker/meet/seed.py)
+      MEET_URL: http://synapse:8000
+      MEET_CLIENT_ID: tom
+      MEET_CLIENT_SECRET: twake-chat-e2e-meet-client-secret
+      MEET_SERVICE_ACCOUNT_EMAIL: visio@twake.test
+      LDAP_URL: ldap://ldap:389
+      LDAP_BASE: ou=users,dc=twake,dc=test
+      LDAP_BIND_DN: cn=admin,dc=twake,dc=test
+      LDAP_BIND_PASSWORD: e2e-ldap-password
+      PUBLIC_PAGES_URL: http://127.0.0.1:3003
+      CHAT_URL: http://127.0.0.1:3100
+    ports:
+      - '127.0.0.1:3003:8080'
+    depends_on:
+      synapse:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      ldap:
+        condition: service_healthy
+      meet:
+        condition: service_started
 
   # Calls (phase 7, D30): the LiveKit SFU, in the network of Synapse: the
   # browsers reach it on 127.0.0.1 as they reach Synapse. The MatrixRTC token

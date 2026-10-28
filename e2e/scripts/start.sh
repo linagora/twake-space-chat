@@ -5,9 +5,10 @@ cd "$(dirname "$0")/.."
 
 export E2E_UID="$(id -u)" E2E_GID="$(id -g)"
 # The local clones ToM and Meet are built from (docker-compose.yaml)
-export TOM_SRC="${TOM_SRC:-$PWD/../../ToM-Server}" MEET_SRC="${MEET_SRC:-$PWD/../../meet}"
+export TOM_SRC="${TOM_SRC:-$PWD/../../ToM-Server}" MEET_SRC="${MEET_SRC:-$PWD/../../meet}" \
+  SIDE_SRC="${SIDE_SRC:-$PWD/../../twake-chat-side-service}"
 DATA=.data/synapse
-IMAGE=ghcr.io/element-hq/synapse:latest
+IMAGE=ghcr.io/element-hq/synapse:v1.162.0
 
 if [ ! -f "$DATA/localhost.signing.key" ]; then
   mkdir -p "$DATA"
@@ -27,7 +28,7 @@ if [ ! -f "$DATA/tls.crt" ]; then
     -out "$DATA/tls.crt" >/dev/null 2>&1
   chmod 644 "$DATA/tls.key"
 fi
-cp docker/synapse/homeserver.yaml "$DATA/homeserver.yaml"
+cp docker/synapse/homeserver.yaml docker/synapse/side-service.yaml "$DATA/"
 
 # ToM logs in to Synapse as an admin: Synapse and its users come first
 docker compose -f docker/docker-compose.yaml up -d --wait postgres mailpit dex ldap synapse
@@ -100,6 +101,13 @@ done
 for attempt in $(seq 1 90); do
   curl -s -o /dev/null http://127.0.0.1:8071/api/v1.0/rooms/ 2>/dev/null && break
   [ "$attempt" = 90 ] && { echo "Meet did not start" >&2; docker compose -f docker/docker-compose.yaml logs meet | tail -30; exit 1; }
+  sleep 2
+done
+# The side service (D387, D388): call tokens and public pages
+docker compose -f docker/docker-compose.yaml up -d --build side-service
+for attempt in $(seq 1 60); do
+  curl -fsS http://127.0.0.1:3003/health/ready >/dev/null 2>&1 && break
+  [ "$attempt" = 60 ] && { echo "The side service did not start" >&2; docker compose -f docker/docker-compose.yaml logs side-service | tail -20; exit 1; }
   sleep 2
 done
 

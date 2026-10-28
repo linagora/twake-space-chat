@@ -271,7 +271,11 @@ once). Integration specs create their own users and rooms: never reuse the
 names of the demo data. The stack builds ToM and Meet from local clones, on
 their branch `feat/twake-chat-calls` until it is merged: `../ToM-Server`
 (github.com/linagora/ToM-Server) and `../meet` (github.com/9clg6/meet, the
-branch of linto-ai/meet#6), or `TOM_SRC` / `MEET_SRC` in the environment. `seed-encryption.mjs` sets the encryption of alice
+branch of linto-ai/meet#6), or `TOM_SRC` / `MEET_SRC` in the environment.
+It builds twake-chat-side-service from `../twake-chat-side-service`, branch
+`main` (`SIDE_SRC`), as in production: the call tokens and the public pages
+(port 3003, D387, D388); its assistants are not configured, the tests
+answer in its place (`tests/sideService.ts`). Synapse is pinned. `seed-encryption.mjs` sets the encryption of alice
 and bob up (key at ToM): every browser of the suite is a later device. A stack that has run many suites piles up devices
 of alice and slows down: judge a failing test on a fresh stack
 (`stop.sh`, then `start.sh`). The perf budgets of a large account
