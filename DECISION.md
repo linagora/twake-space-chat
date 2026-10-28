@@ -7711,3 +7711,10 @@ and the effects as data (reload, go home, redirect to the SSO, set or clear a
   `status`, `myBot`, `spaceChildren`).
 - **Not done yet** (steps 2 to 4): scopes emitted by the worker and a
   `refreshOn` per key, in place of the boolean.
+
+## D444. Forward shows the « Forward2 » icon of the Figma library (decided by Clément, 2026-10-28)
+
+The Forward item of the message menu draws two arrows to the right, the
+« Forward2 » icon of the Library Twake (node 19036:5939), in place of `Share`
+of twake-icons, which has no forward icon. It lives in `src/ds/icons.tsx`
+until twake-icons has it. Asked in the feedback room.
