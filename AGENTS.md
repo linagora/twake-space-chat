@@ -62,7 +62,7 @@ sends none (D94).
 The product decisions (a space and its channels, Discord-like threads, entry
 point) are in `DECISION.md`: read it first.
 
-- **Matrix spec** (DECISION.md Dxxx): every technical choice, client and
+- **Matrix spec** (DECISION.md D415): every technical choice, client and
   server (`synapse-module/`, Synapse config, ToM, twake-chat-side-service,
   twake-harness), follows the
   Matrix spec or an MSC named in DECISION.md. Custom names go under

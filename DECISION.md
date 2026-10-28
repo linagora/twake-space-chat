@@ -7308,7 +7308,7 @@ Run them locally before a merge (`npm run format:check && npm run typecheck
   the last one: a breaking change bumps the major, a `feat` the minor,
   anything else the patch (`tag-chat-deploy.sh` of the skill harbor-publish).
 
-## Dxxx. Every technical choice follows the Matrix spec, client and server (asked by Clément, 2026-10-28)
+## D415. Every technical choice follows the Matrix spec, client and server (asked by Clément, 2026-10-28)
 
 Chat, its Synapse module and config, ToM, twake-chat-side-service and
 twake-harness follow the
