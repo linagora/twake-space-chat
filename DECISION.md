@@ -7569,3 +7569,9 @@ now the room's.
   `org.matrix.msc4075.rtc.notification`; a second rule,
   `app.twake.chat.call_ring_legacy`, matches the older `call.notify`
   (`notify_type`), which the app already reads.
+
+## Dxxx. A little more air between rooms in Compact (asked by Clément, 2026-10-28)
+
+- In the Compact density a room row keeps the vertical padding of the
+  comfortable one (4 px above and below, was 2 px); its avatar and height
+  stay compact.
