@@ -7831,3 +7831,13 @@ It is now white (`primary.contrastText`) on the primary colour, the whole
 answer filled so that the white never sits on the bubble; the share of its
 votes shows in `primary.dark`. The other answers keep the text of the page
 on a light tint.
+
+## Dxxx. The « new device » notice names the device and forgets the former device of this browser (reported in the feedback room, 2026-10-28; updates D14)
+
+- The notice showed « {name} »: its translations had `{name}` where the
+  i18n reads `%{name}` (so did `scribe.outside` with `{host}`). Fixed in
+  every language.
+- A user who had signed in nowhere else got it. This browser notes the
+  devices it has seen, never itself: once the app moved it to a new device
+  (D218, D282), its former device was announced as a stranger. The device
+  of this browser is now noted too.

@@ -417,7 +417,7 @@
     "unlocking": "Desbloqueando tus mensajes cifrados…",
     "keepKey": "No se ha podido guardar tu clave de recuperación. Guárdala en un lugar seguro: sin ella, tu historial cifrado se pierde con este dispositivo.",
     "keepKeyTitle": "Guarda tu clave de recuperación",
-    "newDevice": "Nuevo dispositivo conectado: {name}. ¿Fuiste tú?",
+    "newDevice": "Nuevo dispositivo conectado: %{name}. ¿Fuiste tú?",
     "newDeviceYes": "Sí",
     "newDeviceNo": "No, cerrar su sesión",
     "useOtherDevice": "Usar otro dispositivo",
@@ -1056,7 +1056,7 @@
     "label": "Scribe",
     "options": "Opciones de Scribe",
     "failed": "Twake Assistant no pudo reescribir el mensaje. Inténtalo de nuevo.",
-    "outside": "Enviado fuera del cifrado a {host}",
+    "outside": "Enviado fuera del cifrado a %{host}",
     "outsideUnknown": "Enviado fuera del cifrado",
     "option": {
       "correct-grammar": "Corregir",

@@ -28,15 +28,23 @@ export function makeWatchNewDevices(deps: {
   const { encryption } = deps
   return (userId, seen, onChange) => {
     const check = async (): Promise<void> => {
-      const others = (await encryption.fetchDevices()).filter(
-        device => !device.isCurrent
-      )
+      const devices = await encryption.fetchDevices()
       const known = seen.read()
       if (known === null) {
-        seen.write(others.map(device => device.id))
+        seen.write(devices.map(device => device.id))
         return
       }
-      onChange(others.filter(device => !known.includes(device.id)))
+      // This device is noted too: once the app moves this browser to a new
+      // device (D218, D282), the former one is no stranger
+      const current = devices
+        .filter(device => device.isCurrent && !known.includes(device.id))
+        .map(device => device.id)
+      if (current.length > 0) seen.write([...known, ...current])
+      onChange(
+        devices.filter(
+          device => !device.isCurrent && !known.includes(device.id)
+        )
+      )
     }
     const run = (): void => {
       check().catch(() => undefined)

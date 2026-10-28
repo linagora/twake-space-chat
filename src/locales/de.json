@@ -417,7 +417,7 @@
     "unlocking": "Ihre verschlüsselten Nachrichten werden entsperrt…",
     "keepKey": "Ihr Wiederherstellungsschlüssel konnte nicht für Sie gespeichert werden. Bewahren Sie ihn sicher auf: Ohne ihn geht Ihr verschlüsselter Verlauf mit diesem Gerät verloren.",
     "keepKeyTitle": "Bewahren Sie Ihren Wiederherstellungsschlüssel auf",
-    "newDevice": "Neues Gerät angemeldet: {name}. Waren Sie das?",
+    "newDevice": "Neues Gerät angemeldet: %{name}. Waren Sie das?",
     "newDeviceYes": "Ja",
     "newDeviceNo": "Nein, abmelden",
     "useOtherDevice": "Anderes Gerät verwenden",
@@ -1056,7 +1056,7 @@
     "label": "Scribe",
     "options": "Scribe-Optionen",
     "failed": "Twake Assistant konnte die Nachricht nicht umschreiben. Versuchen Sie es erneut.",
-    "outside": "Außerhalb der Verschlüsselung an {host} gesendet",
+    "outside": "Außerhalb der Verschlüsselung an %{host} gesendet",
     "outsideUnknown": "Außerhalb der Verschlüsselung gesendet",
     "option": {
       "correct-grammar": "Korrigieren",
