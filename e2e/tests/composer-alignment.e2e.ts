@@ -39,3 +39,21 @@ test('the microphone and Send line up with the field', async fixtures => {
   expect(Math.abs(field!.y - send!.y)).toBeLessThanOrEqual(1)
   expect(Math.abs(field!.height - send!.height)).toBeLessThanOrEqual(1)
 })
+
+// What is typed looks as it will be sent: the font of a bubble (Clément, 2026-10-28)
+test('the composer types in the font of the bubbles', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Composer font ${stamp}`, 'Hello')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Composer font ${stamp}`)
+
+  const font = (element: Element) => {
+    const style = getComputedStyle(element)
+    return `${style.fontSize} ${style.fontWeight} ${style.lineHeight}`
+  }
+  await expect(screen.getByText('Hello')).toBeVisible({ timeout: 30_000 })
+  const bubble = await screen.getByText('Hello').evaluate(font)
+  const typed = await screen.getByTestId('composer-input').evaluate(font)
+  expect(typed).toBe(bubble)
+})

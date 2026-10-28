@@ -484,6 +484,7 @@
     "publicGroupHelp": "Bất kỳ ai trên máy chủ này đều có thể tìm thấy và tham gia nhóm.",
     "publicShort": "Công khai",
     "selectedCount": "Người dùng đã chọn: %{count}",
+    "selectAll": "Chọn tất cả",
     "deselectAll": "Bỏ chọn tất cả",
     "peopleFound": "Tìm thấy %{smart_count} người",
     "desc": {

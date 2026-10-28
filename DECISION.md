@@ -7585,7 +7585,32 @@ member offers it once a word of it is typed. A word of it, « all » or
   comfortable one (4 px above and below, was 2 px); its avatar and height
   stay compact.
 
-## Dxxx. Icon buttons hover in 48 px (asked by Clément, 2026-10-28)
+## D433. A soft tint, not a blue frame, on the message reached by Tab (asked by Clément, 2026-10-28)
+
+- A message row focused by the keyboard no longer draws a 2 px blue outline
+  over the whole width: its background takes a light tint of the text colour
+  (6 %), and its toolbar shows as on hover. The focus stays visible (WCAG
+  2.4.7); a ticked message keeps its selection tint.
+
+## D434. Tighter gaps under the folder chips, in Accounts and under the devices (asked by Clément, 2026-10-28)
+
+- **Under the folder chips** the first list of rooms has no top padding: the
+  gap under the chips is their own padding, as above them.
+- **Accounts.** A `Stack` drawn as a list keeps no indent of the browser even
+  without `padding`: the pictures of the accounts line up with the title.
+- **Devices.** « Sign out all other devices » sits right under the last
+  device, closer to it than to the public key below.
+
+## D435. The composer types in the font of the bubbles; « Select all » when none is picked (asked by Clément, 2026-10-28)
+
+- **Composer.** The text typed is 15 px on 20 px, regular, as in a bubble
+  (was the 17 px medium of the « Input typing bar » of Figma): what is
+  typed looks as it will be sent.
+- **People picker.** While nobody is picked, no « Selected users: 0 » and
+  no greyed « Deselect all »: « Select all » takes the people shown, never
+  a locked one. Once someone is picked, the count and « Deselect all ».
+
+## D436. Icon buttons hover in 48 px (asked by Clément, 2026-10-28)
 
 - An icon button with no size is `medium` (48 px), not the `large` (56 px)
   of twake-mui: its round hover touched the edges of a bar. Set in the
