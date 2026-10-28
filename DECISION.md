@@ -7342,7 +7342,7 @@ The images of an album (D89) have no toolbar on their bubble, each its own
 « … »: a right click on an image opens the menu of that « … » under the
 pointer, as on any message (D171), reactions included.
 
-## Dxxx. A reload never flashes the banner of the device (asked by Clément, 2026-10-28; updates D14)
+## D420. A reload never flashes the banner of the device (asked by Clément, 2026-10-28; updates D14)
 
 A verified device unlocks within a moment of each reload. « Unlocking your
 encrypted messages… » shows only once the unlock has run for 1.5 s, and
