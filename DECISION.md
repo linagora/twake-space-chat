@@ -7804,7 +7804,7 @@ and Send of the voice recording bar, are drawn at 24 px, as the emoji icon
 of the field, in place of the 16 px default of twake-icons, a dot in a
 48 px circle.
 
-## Dxxx. Opening a muted room reads its grey count (reported by Clément, 2026-10-28)
+## D452. Opening a muted room reads its grey count (reported by Clément, 2026-10-28)
 
 A « mentions only » room counts nothing in the totals but its row shows its
 messages in grey (D187). The conversation marked a room read only when its
