@@ -4,7 +4,9 @@
 // the first tab that signs an account in starts its client, the next ones
 // find it running.
 import { type MatrixCredentials } from '@/adapters/matrix/matrixLogin'
+import { setSdkErrorSink } from '@/adapters/matrix/quietLogger'
 import { type Calls } from '@/application/ports/Calls'
+import { type DiagnosticContext } from '@/application/ports/Diagnostics'
 
 import {
   openDeviceSearchIndex,
@@ -14,6 +16,7 @@ import {
 } from './matrixSession'
 import { connectRpc } from './rpc'
 import { holdStoreLock } from './storeLock'
+import { createWorkerDiagnostics } from './workerDiagnostics'
 
 /**
  * Sent to the tabs: the session ended, another owner took the keys, or an
@@ -73,6 +76,8 @@ export interface StartOptions {
 export interface SharedSessionTab {
   /** Shows the SSO fallback page of Synapse (D20): only a page can. */
   openSsoFallback(url: string): Promise<void>
+  /** Reports an error of the worker to the error reporting of the page. */
+  report(error: Error, context: DiagnosticContext): Promise<void>
 }
 
 interface Running {
@@ -88,6 +93,24 @@ const eventListeners = new Set<
 >()
 // The tab the user acted in last, asked for the popup
 let lastTab: SharedSessionTab | null = null
+
+// What the worker met that nobody caught goes to the page, which reports it
+const diagnostics = createWorkerDiagnostics()
+setSdkErrorSink(message => {
+  diagnostics.report(new Error(message), { area: 'sdk', operation: 'error' })
+})
+self.addEventListener('error', event => {
+  diagnostics.report(event.error ?? new Error('error event'), {
+    area: 'worker',
+    operation: 'error'
+  })
+})
+self.addEventListener('unhandledrejection', event => {
+  diagnostics.report(event.reason, {
+    area: 'worker',
+    operation: 'unhandledrejection'
+  })
+})
 
 function broadcast(userId: string, event: SharedSessionEvent): void {
   for (const listener of eventListeners) listener(userId, event)
@@ -179,17 +202,24 @@ function serveTab(port: MessagePort): void {
   const joined = new Map<string, Set<string>>()
   const tracked = new Map<string, { services: MatrixServices; calls: Calls }>()
   let tab: SharedSessionTab | null = null
+  let detachDiagnostics = (): void => undefined
   const control: SharedSessionControl = {
     attach: tabLock => {
       void navigator.locks.request(tabLock, async () => {
         rpc.dispose()
+        detachDiagnostics()
         if (lastTab === tab) lastTab = null
         for (const [userId, rooms] of joined) {
           for (const roomId of rooms) {
             await running
               .get(userId)
               ?.services.calls.saveLeave(roomId)
-              .catch(() => undefined)
+              .catch((error: unknown) => {
+                diagnostics.report(error, {
+                  area: 'worker',
+                  operation: 'leave-call'
+                })
+              })
           }
         }
         port.close()
@@ -249,7 +279,18 @@ function serveTab(port: MessagePort): void {
     }
     return calls.calls
   })
-  tab = rpc.remote('tab')
+  const remoteTab = rpc.remote('tab')
+  tab = remoteTab
+  const detach = diagnostics.attach({
+    report: (error, context) => {
+      // expected: the port may be closed, and a report must never throw
+      // eslint-disable-next-line no-restricted-syntax, promise/no-promise-in-callback
+      remoteTab.report(error as Error, context).catch(() => undefined)
+    }
+  })
+  detachDiagnostics = () => {
+    detach()
+  }
 }
 
 self.addEventListener('connect', event => {

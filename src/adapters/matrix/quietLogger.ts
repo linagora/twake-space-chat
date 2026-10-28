@@ -1,5 +1,16 @@
 import { type Logger } from 'matrix-js-sdk/lib/logger'
 
+let onError: (message: string) => void = () => undefined
+
+/**
+ * Where the errors of the SDK go besides the console (the shared worker sets
+ * it to its diagnostics). Only the first argument, when it is a text: the
+ * rest carries ids and data.
+ */
+export function setSdkErrorSink(sink: (message: string) => void): void {
+  onError = sink
+}
+
 /**
  * A logger of the SDK that keeps warnings and errors only: the default one
  * writes everything, ids and message data included, at the debug level.
@@ -13,6 +24,7 @@ export const quietLogger: Logger = {
   },
   error: (...msg: unknown[]) => {
     console.error(...msg)
+    if (typeof msg[0] === 'string') onError(msg[0].slice(0, 200))
   },
   getChild: () => quietLogger
 }
