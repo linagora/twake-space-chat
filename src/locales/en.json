@@ -1285,7 +1285,6 @@
     "deleted": "Folder deleted",
     "created": "Folder created",
     "edit": "Edit folder",
-    "editAll": "Edit folders",
     "title": "Folders",
     "intro": "Make folders for different groups of chats and switch between them quickly.",
     "count": "%{smart_count} chat |||| %{smart_count} chats",

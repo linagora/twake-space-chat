@@ -1285,7 +1285,6 @@
     "deleted": "Carpeta eliminada",
     "created": "Carpeta creada",
     "edit": "Editar carpeta",
-    "editAll": "Editar carpetas",
     "title": "Carpetas",
     "intro": "Crea carpetas para distintos grupos de chats y cambia entre ellas rápidamente.",
     "count": "%{smart_count} chat |||| %{smart_count} chats",

@@ -1285,7 +1285,6 @@
     "deleted": "Dossier supprimé",
     "created": "Dossier créé",
     "edit": "Modifier le dossier",
-    "editAll": "Modifier les dossiers",
     "title": "Dossiers",
     "intro": "Créez des dossiers pour différents groupes de discussions et passez de l’un à l’autre rapidement.",
     "count": "%{smart_count} discussion |||| %{smart_count} discussions",
