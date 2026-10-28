@@ -12,6 +12,7 @@ import {
   type AttachmentUpload,
   type UploadProgress
 } from '@/domain/attachment'
+import { AUDIO_KEY, BATCH_KEY, VOICE_KEY } from '@/domain/extensions'
 import { isRecord } from '@/domain/json'
 import { stripBidi } from '@/domain/text'
 
@@ -20,12 +21,6 @@ import { readBody } from './readBody'
 
 const ATTACHMENT_TYPES = ['m.image', 'm.video', 'm.audio', 'm.file']
 const UNKNOWN_MIME_TYPE = 'application/octet-stream'
-// Voice messages (D54): the unstable names Element and the Flutter client
-// send and read
-const VOICE_KEY = 'org.matrix.msc3245.voice'
-const AUDIO_KEY = 'org.matrix.msc1767.audio'
-// The files confirmed together in one send (#567): Matrix has no album
-const BATCH_KEY = 'app.twake.chat.batch'
 
 interface EncryptedFile extends Record<string, unknown> {
   url: string

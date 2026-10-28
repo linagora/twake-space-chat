@@ -19,6 +19,11 @@ import {
   type RoomManagementError
 } from '@/application/ports/RoomManagement'
 import { type AttachmentUpload } from '@/domain/attachment'
+import {
+  ARCHIVE_TYPE,
+  CALL_MEMBER_TYPE,
+  PAGE_STYLE_TYPE
+} from '@/domain/extensions'
 import { isRecord } from '@/domain/json'
 import { type Result } from '@/domain/result'
 import {
@@ -52,17 +57,11 @@ import {
   type SpaceChild
 } from '@/domain/roomManagement'
 
-/** The rooms the user left, in the account data (D76). */
-const ARCHIVE_TYPE = 'app.twake.chat.archived_rooms'
-
 const ENCRYPTION_STATE = {
   type: EventType.RoomEncryption,
   state_key: '',
   content: { algorithm: 'm.megolm.v1.aes-sha2' as const }
 }
-
-/** How the public page of a Broadcast looks (D90). */
-export const PAGE_STYLE_TYPE = 'app.twake.chat.page_style'
 
 /** Rooms of the public directory shown for one search. */
 const PUBLIC_ROOMS_LIMIT = 20
@@ -214,9 +213,6 @@ const SPACE_ALIAS_PREFIX = '#twake-space-'
 export function isSpaceManaged(alias: string | null): boolean {
   return alias?.startsWith(SPACE_ALIAS_PREFIX) === true
 }
-
-/** The state event of a call membership (MatrixRTC, matrix-js-sdk default). */
-const CALL_MEMBER_TYPE = 'org.matrix.msc3401.call.member'
 
 /**
  * The options of `createRoom` for a new room (DECISION.md D17): a channel
@@ -387,10 +383,9 @@ export class MatrixRoomManagement implements RoomManagement {
     const done = this.#archiveQueue.then(async () => {
       try {
         const rooms = readArchive(this.#readArchive())
-        await this.#client.setAccountData(
-          ARCHIVE_TYPE as never,
-          { rooms: withArchived(rooms, roomId, room) } as never
-        )
+        await this.#client.setAccountData(ARCHIVE_TYPE, {
+          rooms: withArchived(rooms, roomId, room)
+        })
         return true
       } catch {
         // The archive is a convenience: never fail a leave over it
@@ -402,7 +397,7 @@ export class MatrixRoomManagement implements RoomManagement {
   }
 
   #readArchive(): unknown {
-    return this.#client.getAccountData(ARCHIVE_TYPE as never)?.getContent()
+    return this.#client.getAccountData(ARCHIVE_TYPE)?.getContent()
   }
 
   fetchArchive(): Promise<readonly ArchivedRoom[]> {
@@ -670,8 +665,8 @@ export class MatrixRoomManagement implements RoomManagement {
     return attempt(async () => {
       await this.#client.sendStateEvent(
         roomId,
-        GIFS_STATE_TYPE as never,
-        { enabled } as never,
+        GIFS_STATE_TYPE,
+        { enabled },
         ''
       )
     })
@@ -690,8 +685,8 @@ export class MatrixRoomManagement implements RoomManagement {
     return attempt(async () => {
       await this.#client.sendStateEvent(
         roomId,
-        SCRIBE_STATE_TYPE as never,
-        { enabled } as never,
+        SCRIBE_STATE_TYPE,
+        { enabled },
         ''
       )
     })
@@ -722,8 +717,8 @@ export class MatrixRoomManagement implements RoomManagement {
       }
       await this.#client.sendStateEvent(
         roomId,
-        PUBLIC_PAGE_STATE_TYPE as never,
-        { enabled } as never,
+        PUBLIC_PAGE_STATE_TYPE,
+        { enabled },
         ''
       )
       if (!enabled) {
@@ -996,10 +991,10 @@ export class MatrixRoomManagement implements RoomManagement {
       }
       await this.#client.sendStateEvent(
         roomId,
-        ASSISTANT_REQUEST_TYPE as never,
+        ASSISTANT_REQUEST_TYPE,
         // The time makes each one a new event: the homeserver keeps the former
         // one when the content is the same
-        { assistant_id: assistantId, requested, ts: Date.now() } as never,
+        { assistant_id: assistantId, requested, ts: Date.now() },
         // Keyed by its sender, which the homeserver enforces for a key that
         // is a user id: no one asks nor answers in the name of another
         this.#client.getSafeUserId()
@@ -1024,13 +1019,13 @@ export class MatrixRoomManagement implements RoomManagement {
         const userId = this.#client.getSafeUserId()
         await this.#client.sendStateEvent(
           roomId,
-          ASSISTANT_CONSENT_TYPE as never,
+          ASSISTANT_CONSENT_TYPE,
           buildAnswerContent(
             await this.#ownAnswers(roomId, userId),
             assistantId,
             accepted,
             Date.now()
-          ) as never,
+          ),
           userId
         )
       })
@@ -1085,15 +1080,14 @@ export class MatrixRoomManagement implements RoomManagement {
             )
           ).content_uri
         : style.coverUrl
+      const accentColor = change.accentColor ?? style.accentColor
       await this.#client.sendStateEvent(
         roomId,
-        PAGE_STYLE_TYPE as never,
+        PAGE_STYLE_TYPE,
         {
           ...(coverUrl ? { cover_url: coverUrl } : {}),
-          ...((change.accentColor ?? style.accentColor)
-            ? { accent_color: change.accentColor ?? style.accentColor }
-            : {})
-        } as never,
+          ...(accentColor ? { accent_color: accentColor } : {})
+        },
         ''
       )
     })

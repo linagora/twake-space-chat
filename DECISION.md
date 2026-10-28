@@ -7593,3 +7593,28 @@ member offers it once a word of it is typed. A word of it, « all » or
   without `padding`: the pictures of the accounts line up with the title.
 - **Devices.** « Sign out all other devices » sits right under the last
   device, closer to it than to the public key below.
+
+## Dxxx. One registry of the Matrix extensions and of the browser keys (decided by Clément, 2026-10-28)
+
+First slice of issue #743; behaviour unchanged.
+
+- **`src/domain/extensions.ts`** declares every custom Matrix type the app
+  writes or reads (account data, state, event types, content keys, push rule
+  ids, well-known keys) with one line each and who else reads it (ToM,
+  Hermes, `synapse-module/`), and the content type of the ones it writes. A
+  new `app.twake.*` or `org.matrix.msc*` name goes there, never as a local
+  constant; a test fails on a stray literal. The old places re-export the
+  names they used to define.
+- **`src/adapters/matrix/sdkTypes.d.ts`** adds these contents to
+  `AccountDataEvents`, `StateEvents` and `TimelineEvents` of matrix-js-sdk:
+  the calls need no `as never` (44 casts before, 9 after; those left are
+  message contents with extra keys, the pusher with a null kind, the power
+  levels and the room type of the directory search).
+- **Browser keys** (`twake-chat.*`) are listed in `STORAGE_KEYS`, and a test
+  fails on a key that is not. The room list cache is written as
+  `{ v, rooms }` (`ROOM_LIST_CACHE_VERSION`): an older or newer version, or
+  the bare array of before, is ignored and the list loads from the sync.
+- Left for the next slices of #743: the lint rule against `as never`, the
+  versioned `folders` / `deleted_chats` / `thread_prefs` contents, a
+  `storage.ts` with a lint rule on `localStorage`, and a generated
+  `docs/extensions.md`.

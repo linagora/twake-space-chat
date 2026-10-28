@@ -8,6 +8,17 @@ import { type UIAuthCallback } from 'matrix-js-sdk/lib/interactive-auth'
 import { SlidingSync } from 'matrix-js-sdk/lib/sliding-sync'
 
 import { type SearchIndex } from '@/application/ports/SearchIndex'
+import {
+  ASSISTANT_CONSENT_TYPE,
+  ASSISTANT_REQUEST_TYPE,
+  BOT_COMMANDS_TYPE,
+  CALL_MEMBER_TYPE,
+  GIFS_STATE_TYPE,
+  PAGE_STYLE_TYPE,
+  PUBLIC_PAGE_STATE_TYPE,
+  SCRIBE_STATE_TYPE,
+  THREAD_RESOLVED
+} from '@/domain/extensions'
 
 import { type MatrixAccountPrefs } from './MatrixAccountPrefs'
 import { MatrixChatRepository } from './MatrixChatRepository'
@@ -48,23 +59,23 @@ const REQUIRED_STATE = [
   // once, before the space lists it
   ['m.space.parent', '*'],
   // How the page of a Broadcast looks (D90): its settings read it
-  ['app.twake.chat.page_style', ''],
+  [PAGE_STYLE_TYPE, ''],
   // The GIFs of the room turned off by its owner (D146)
-  ['app.twake.chat.gifs', ''],
+  [GIFS_STATE_TYPE, ''],
   // Whether its owner turned the Scribe on in an encrypted room (D215)
-  ['app.twake.chat.scribe', ''],
+  [SCRIBE_STATE_TYPE, ''],
   // Whether its owner turned its public web page on (D178)
-  ['app.twake.chat.public_page', ''],
+  [PUBLIC_PAGE_STATE_TYPE, ''],
   // The commands the bots of the room announce (MSC4332, phase bots)
-  ['org.matrix.msc4332.commands', '*'],
+  [BOT_COMMANDS_TYPE, '*'],
   ['m.bot.commands', '*'],
   // Who is in the call of the room (MatrixRTC, phase 7)
-  ['org.matrix.msc3401.call.member', '*'],
+  [CALL_MEMBER_TYPE, '*'],
   // The threads marked resolved (D56)
-  ['app.twake.chat.thread_resolved', '*'],
+  [THREAD_RESOLVED, '*'],
   // A request to bring an assistant in, and the answers to it (D132)
-  ['app.twake.chat.assistant_request', '*'],
-  ['app.twake.chat.assistant_consent', '*']
+  [ASSISTANT_REQUEST_TYPE, '*'],
+  [ASSISTANT_CONSENT_TYPE, '*']
 ]
 const TIMELINE_LIMIT = 20
 const SYNC_TIMEOUT_MS = 30_000

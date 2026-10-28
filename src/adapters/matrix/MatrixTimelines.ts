@@ -206,8 +206,8 @@ export class MatrixTimelines implements Timelines {
       // A state event is never encrypted: only the id of the root leaks
       await this.#client.sendStateEvent(
         roomId,
-        THREAD_RESOLVED as never,
-        { resolved: isResolved } as never,
+        THREAD_RESOLVED,
+        { resolved: isResolved },
         threadId
       )
     } catch {
