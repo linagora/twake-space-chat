@@ -252,23 +252,30 @@ export function makeInviteMember({
 
 /**
  * What a new room gets once it exists: its picture and the people picked, all
- * at once, after the room opened. Returns how many failed, each tracked.
+ * at once, after the room opened. Says what failed, each already tracked.
  */
 export type FinishNewRoom = (
   roomId: string,
   extras: { picture?: AttachmentUpload; userIds: readonly string[] },
   input: InputMethod
-) => Promise<number>
+) => Promise<{ isPictureFailed: boolean; failedPeople: number }>
 
 export function makeFinishNewRoom(deps: Deps): FinishNewRoom {
   const saveAvatar = makeSaveRoomAvatar(deps)
   const invite = makeInviteMember(deps)
+  const isFailed = (r: PromiseSettledResult<Result<string>>): boolean =>
+    r.status === 'rejected' || !r.value.ok
   return async (roomId, { picture, userIds }, input) => {
-    const results = await Promise.allSettled([
-      ...(picture ? [saveAvatar(roomId, picture, input)] : []),
+    const [avatar, ...people] = await Promise.allSettled([
+      picture
+        ? saveAvatar(roomId, picture, input)
+        : Promise.resolve({ ok: true } as const),
       ...userIds.map(userId => invite(roomId, userId, input))
     ])
-    return results.filter(r => r.status === 'rejected' || !r.value.ok).length
+    return {
+      isPictureFailed: isFailed(avatar),
+      failedPeople: people.filter(isFailed).length
+    }
   }
 }
 

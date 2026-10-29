@@ -208,6 +208,14 @@ export function CreateRoomView({
           ? app.rooms.startDirectChat(person.userId, 'pointer')
           : null
       }
+      // Read before the room exists: a failure here makes no half-made room
+      const upload = picture
+        ? {
+            name: picture.name,
+            mimeType: picture.type,
+            data: new Uint8Array(await picture.arrayBuffer())
+          }
+        : null
       const roomKind: NewRoomKind =
         kind === 'group' ? 'discussion' : kind === 'feed' ? 'broadcast' : kind
       const result = await app.rooms.createRoom(
@@ -232,21 +240,19 @@ export function CreateRoomView({
             result.roomId,
             {
               userIds: [...picked.keys()],
-              ...(picture
-                ? {
-                    picture: {
-                      name: picture.name,
-                      mimeType: picture.type,
-                      data: new Uint8Array(await picture.arrayBuffer())
-                    }
-                  }
-                : {})
+              ...(upload ? { picture: upload } : {})
             },
             'pointer'
           )
-          .then(failed => {
-            if (failed > 0) showBackgroundNotice(t('create.peopleFailed'))
+          .then(({ isPictureFailed, failedPeople }) => {
+            if (isPictureFailed)
+              showBackgroundNotice(t('create.pictureFailed', { name }))
+            else if (failedPeople > 0)
+              showBackgroundNotice(t('create.peopleFailed', { name }))
             return undefined
+          })
+          .catch(() => {
+            showBackgroundNotice(t('create.peopleFailed', { name }))
           })
       }
       return result

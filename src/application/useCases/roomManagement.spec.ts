@@ -202,7 +202,7 @@ describe('finishNewRoom', () => {
       'pointer'
     )
 
-    expect(failed).toBe(1)
+    expect(failed).toEqual({ isPictureFailed: false, failedPeople: 1 })
     expect(deps.analytics.events.map(event => event.name)).toEqual(
       expect.arrayContaining(['member_invited', 'member_invite_failed'])
     )

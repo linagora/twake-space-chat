@@ -15,7 +15,7 @@ import { ErrorReportingConsent } from './ErrorReportingConsent'
 import { LiveUpdates } from './LiveUpdates'
 import { LoginScreen } from './LoginScreen'
 import { RoomsScreen } from './RoomsScreen'
-import { useBackgroundNotice, showBackgroundNotice } from './backgroundNotice'
+import { BackgroundNotice } from './backgroundNotice'
 import { ChatAppProvider } from './chatAppContext'
 import { setDraftAccount } from './drafts'
 import { SharedLanguage } from './sharedLanguage'
@@ -25,7 +25,6 @@ import { SharedTheme } from './useThemeMode'
 export function App({ config }: { config: AppConfig }): ReactElement | null {
   const { state, takeOver, dismissEnded } = useSession()
   const { t } = useI18n()
-  const backgroundNotice = useBackgroundNotice()
   const ready = state.status === 'ready' ? state : null
   // The account of the notice « Add it again », while its dialog is open
   const [addAgain, setAddAgain] = useState<string | null>(null)
@@ -87,15 +86,6 @@ export function App({ config }: { config: AppConfig }): ReactElement | null {
             <BackgroundAccount />
           </ChatAppProvider>
         ))}
-      <PaneSnackbar
-        open={backgroundNotice !== null}
-        autoHideDuration={8000}
-        message={backgroundNotice}
-        onClose={() => {
-          showBackgroundNotice(null)
-        }}
-        data-testid="background-notice"
-      />
       {/* An account the server signed out while others stay */}
       <PaneSnackbar
         open={Boolean(ready?.endedUserId)}
@@ -121,6 +111,7 @@ export function App({ config }: { config: AppConfig }): ReactElement | null {
           the switch chose */}
       <ChatAppProvider key={value.userId} value={value}>
         <LiveUpdates />
+        <BackgroundNotice />
         <ErrorReportingConsent />
         <SharedTheme />
         <SharedLanguage />
