@@ -49,7 +49,7 @@ export const KEY_STEPS: Record<
 }
 
 /** The quick row floating above the top right of a message, on its hover:
- * on the edge of the hover box, never over a one-line bubble (Dxxx). */
+ * on the edge of the hover box, never over a one-line bubble (D493). */
 export function MessageHoverReactions({
   label,
   actions
