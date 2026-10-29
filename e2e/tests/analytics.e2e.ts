@@ -180,7 +180,7 @@ test('nothing is sent before the user says yes; then batches of the catalogue on
   await expect.poll(storedConsent, { timeout: 15_000 }).toBe(false)
 })
 
-test('the consent bar hides neither the composer nor its send button, on a desktop and a phone', async fixtures => {
+test('the consent bar is a strip along the bottom and hides neither the composer nor its send button, on a desktop and a phone', async fixtures => {
   const { browser, screen } = fixtures
   const name = `Consent ${String(Date.now())}`
   await bobRoomAliceJoined(name)
@@ -200,14 +200,61 @@ test('the consent bar hides neither the composer nor its send button, on a deskt
     const composer = screen.getByTestId('composer-input')
     await expect(composer).toBeVisible()
     // The bar lies under the composer, never over it
-    const [bar, field] = await browser.evaluate(() =>
-      ['consent-bar', 'composer-input'].map(id => {
-        const box = document
-          .querySelector(`[data-testid="${id}"]`)
-          ?.getBoundingClientRect()
-        return box ? { top: box.top, bottom: box.bottom } : null
+    const measure = (): Promise<
+      [
+        {
+          top: number
+          bottom: number
+          left: number
+          right: number
+          height: number
+          width: number
+          viewportHeight: number
+          reserve: number
+        } | null,
+        { bottom: number } | null
+      ]
+    > =>
+      browser.evaluate(() => {
+        const rect = (id: string): DOMRect | undefined =>
+          document
+            .querySelector(`[data-testid="${id}"]`)
+            ?.getBoundingClientRect()
+        const bar = rect('consent-bar')
+        const field = rect('composer-input')
+        return [
+          bar
+            ? {
+                top: bar.top,
+                bottom: bar.bottom,
+                left: bar.left,
+                right: bar.right,
+                height: bar.height,
+                width: document.documentElement.clientWidth,
+                viewportHeight: window.innerHeight,
+                reserve: parseFloat(
+                  document.documentElement.style.getPropertyValue(
+                    '--consent-bar-space'
+                  )
+                )
+              }
+            : null,
+          field ? { bottom: field.bottom } : null
+        ]
       })
-    )
+    // The bar slides in for 300 ms: wait until it rests on the bottom edge
+    await expect
+      .poll(async () => {
+        const [rest] = await measure()
+        return rest ? rest.bottom === rest.viewportHeight : false
+      })
+      .toBe(true)
+    const [bar, field] = await measure()
+    // The bar is a strip across the viewport, flush with its bottom edge
+    expect(bar?.left).toBe(0)
+    expect(bar?.right).toBe(bar?.width)
+    // The screen reserves exactly the height of the bar
+    expect(Math.round(bar?.reserve ?? -1)).toBe(Math.round(bar?.height ?? -2))
     expect(field?.bottom ?? Infinity).toBeLessThanOrEqual(bar?.top ?? 0)
     await composer.click()
     await expect(composer).toBeFocused()

@@ -8015,6 +8015,17 @@ every 30 s while a tab is visible. In the frame of Twake Space the focus is
 often in the page of Space: the presence shown in Chat then changes within a
 minute.
 
+## D475. The status field asks « What are you up to? » (asked by Tatiana, 2026-10-29)
+
+The label of the status field said « Status », under the title « My
+status »: it read as an empty placeholder. It now asks « What are you up
+to? » in every language, the examples « In a meeting, on holiday… » stay as
+its placeholder (#869).
+
+## D476. The consent bar is a strip along the bottom, the screen keeps only its height (reported by Tatiana, 2026-10-29; updates D383)
+
+The consent bar was a floating card with a 16 px margin, and the screen reserved its height plus 32 px, so a blank strip showed around it. It is now a full-width strip flush with the bottom edge of the viewport (its content centred), and the screen reserves exactly its height. The composer and the last controls stay reachable, as D383 asks.
+
 ## Dxxx. After a file is sent or cancelled, the focus goes back to the message field (asked by Quentin, 2026-10-29)
 
 Picking a file mounts the attachment dialog and its unmount lost the focus
