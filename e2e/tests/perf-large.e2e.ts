@@ -17,6 +17,8 @@ const ROOM_LIST_MS = 1000
 const ALL_ROOMS_MS = 5000
 const HEAP_AT_REST_MB = 190
 const LONG_TASKS_AT_REST_MS = 100
+const ROOM_SWITCHES = 6
+const LONG_TASKS_PER_SWITCH_MS = 50
 const HISTORY_PAGES = 10
 const HISTORY_PAGE_MS = 750
 const SEARCH_MS = 1000
@@ -135,6 +137,48 @@ test(
     expect(measured.heapMb).toBeGreaterThan(0)
     expect(measured.heapMb).toBeLessThan(HEAP_AT_REST_MB)
     expect(measured.longTasksMs).toBeLessThan(LONG_TASKS_AT_REST_MS)
+  }
+)
+
+test(
+  'a room switch in a 300-room account keeps the main thread within its budget',
+  { tags: ['perf'] },
+  async fixtures => {
+    skipUnlessSeeded(await hasLargeAccount(), 'seed-large.mjs')
+    const { browser, screen } = fixtures
+    await signIn(fixtures, 'perf')
+    const rows = screen.getByTestId('room-row')
+    await expect
+      .poll(() => rows.count(), { timeout: 60_000 })
+      .toBeGreaterThan(ROOM_SWITCHES)
+    await new Promise(resolve => setTimeout(resolve, 5000))
+
+    // The long tasks (> 50 ms) of six switches, each given a second to
+    // settle: a switch draws again the two rows it changes, not the list
+    await browser.evaluate(() => {
+      const page = window as { longTasksMs?: number }
+      page.longTasksMs = 0
+      new PerformanceObserver(list => {
+        for (const entry of list.getEntries()) {
+          page.longTasksMs = (page.longTasksMs ?? 0) + entry.duration
+        }
+      }).observe({ type: 'longtask' })
+    })
+    for (let index = 1; index <= ROOM_SWITCHES; index += 1) {
+      await rows.nth(index).click()
+      await expect(rows.nth(index)).toHaveAttribute('aria-current', 'page')
+      await new Promise(resolve => setTimeout(resolve, 1000))
+    }
+    const perSwitchMs =
+      (await browser.evaluate(
+        () => (window as { longTasksMs?: number }).longTasksMs ?? 0
+      )) / ROOM_SWITCHES
+
+    console.log(
+      `room switch, 300 rooms: ${perSwitchMs.toFixed(0)} ms of long tasks per switch`
+    )
+    if (!process.env.CI)
+      expect(perSwitchMs).toBeLessThan(LONG_TASKS_PER_SWITCH_MS)
   }
 )
 

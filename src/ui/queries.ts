@@ -5,6 +5,7 @@ import {
 } from '@tanstack/react-query'
 
 import { type ChatApp } from '@/app/createChatApp'
+import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { type CallView } from '@/application/useCases/calls'
 import { type ChatView } from '@/application/useCases/fetchChatView'
 import { computeSpaceBadges } from '@/domain/spaceBadges'
@@ -237,8 +238,29 @@ export const roomListQuery = (app: ChatApp, accountKey: string) =>
   queryOptions({
     queryKey: chatKeys.rooms(accountKey),
     queryFn: () => app.rooms.fetchRoomList(),
-    networkMode: LOCAL_READ
+    networkMode: LOCAL_READ,
+    structuralSharing: keepUnchangedRooms
   })
+
+/**
+ * Keeps the identity of every room that did not change, so that the memoised
+ * rows of the list draw only what did. The default sharing compares by
+ * position: a room moving to the top shifts every room above its old place.
+ */
+function keepUnchangedRooms(previous: unknown, next: unknown): unknown {
+  const before = previous as readonly RoomListEntry[] | undefined
+  const after = next as readonly RoomListEntry[] | undefined
+  if (!before || !after) return next
+  const known = new Map(before.map(entry => [entry.room.id, entry]))
+  const entries = after.map(entry => {
+    const old = known.get(entry.room.id)
+    return old ? replaceEqualDeep(old, entry) : entry
+  })
+  const isSame =
+    entries.length === before.length &&
+    entries.every((entry, index) => entry === before[index])
+  return isSame ? before : entries
+}
 
 /** What `@linagora/twake-embed` takes in one message. */
 const MAX_BADGES = 1_000

@@ -43,6 +43,7 @@ npx e2e run perf-large                  # or --tag perf
 | Every room on screen | scrolling the list to its end, pages of 100 | 3 283 ms more | 5 000 ms |
 | JS heap after 10 s at rest | `performance.memory.usedJSHeapSize` | 125 MB | 190 MB |
 | Main thread at rest, 5 s | long tasks (> 50 ms) added up; the lag of a 50 ms timer is logged | 0 ms (lag 34 ms) | 100 ms |
+| Main thread of a room switch | six switches between rows of the list, long tasks (> 50 ms) added up, per switch | not measured yet (0.6.2: 85 to 185 ms) | 50 ms |
 | A page of history, ten pages back | « Load earlier messages », 30 messages, until they show | 174 → 390 ms | 750 ms |
 | Search in the 5 000-message room | from the click to the first result, over the 320 messages read | 144 ms | 1 000 ms |
 | Encrypted room on a new device, first message read | from the click on the room, the device unlocked with the key of ToM a moment before | 240 ms | 1 000 ms |
@@ -59,6 +60,13 @@ renders its thirty messages, not the hundreds already there. The data layer
 is not the cost (`fetchChatView` takes about 1 ms for 320 messages). What
 remains grows with the DOM (layout of a longer list): virtualising the
 timeline would remove it, not needed under the budget.
+
+Fixed (#889): every room switch and every message drew every row of the
+room list again, most of the time spent in the styles of the rows. The same
+two causes: `roomListQuery` keeps the identity of every unchanged room
+(`keepUnchangedRooms`), and `RoomListRow` is memoised, its handlers one
+object for the whole list. A switch draws the two rows it changes, a message
+the row of its room.
 
 Limits of the method:
 

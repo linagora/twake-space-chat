@@ -7,13 +7,15 @@ import {
 import {
   Fragment,
   useEffect,
+  useLayoutEffect,
+  useRef,
   useState,
   type ReactElement,
   type ReactNode
 } from 'react'
 import { useLocation, useMatch, useNavigate } from 'react-router'
 
-import { Bell, Icon, Planet, Plus, Trash } from '@linagora/twake-icons'
+import { Bell, Icon, Planet, Trash } from '@linagora/twake-icons'
 import {
   Alert,
   Collapse,
@@ -25,7 +27,6 @@ import {
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { type Folder as ChatFolder } from '@/domain/folders'
-import { type NotificationLevel } from '@/domain/notifications'
 import { computeTotalUnread, isUnread } from '@/domain/readState'
 import {
   FOLDER_VIEW,
@@ -47,11 +48,7 @@ import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { MenuAction } from '@/ds/MenuAction/MenuAction'
 import { PaneSnackbar } from '@/ds/PaneSnackbar/PaneSnackbar'
-import {
-  RoomRow,
-  roomAvatarSize,
-  type RoomRowProps
-} from '@/ds/RoomRow/RoomRow'
+import { RoomRow, roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import {
   SectionTitle,
   type SectionTitleProps
@@ -65,13 +62,9 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { PersonAvatar } from './PersonAvatar'
 import { PublicRoomsDialog } from './PublicRoomsDialog'
 import { QuickSwitcher } from './QuickSwitcher'
-import { RoomRowMenu } from './RoomRowMenu'
+import { RoomListRow, type RoomListRowActions } from './RoomListRow'
 import { RoomSelectionBar } from './RoomSelectionBar'
-import {
-  useToggleVoiceRoom,
-  useVoiceCalls,
-  VoiceParticipants
-} from './VoiceRooms'
+import { useToggleVoiceRoom, useVoiceCalls } from './VoiceRooms'
 import { useChatApp } from './chatAppContext'
 import {
   createBase,
@@ -90,7 +83,7 @@ import {
 } from './queries'
 import { matchesRoom, roomLabel } from './rankRooms'
 import { roomBadgeKind } from './roomBadgeKind'
-import { describeLastMessage, describeTime, excerptAround } from './roomRowText'
+import { describeTime, excerptAround } from './roomRowText'
 import { readStringList, writeStringList } from './storedList'
 import { folderEditPath, folderLabel, useFolders } from './useFolders'
 import { useI18n } from './useI18n'
@@ -107,18 +100,6 @@ const MESSAGE_SEARCH_DELAY_MS = 250
 
 /** Set once the room list first shows rooms (time to the room list). */
 const ROOM_LIST_MARK = 'twake-chat:room-list'
-
-/** The name of the icon of a muted room; none when it is not. */
-function describeMute(
-  entry: RoomListEntry,
-  t: ReturnType<typeof useI18n>['t']
-): string | undefined {
-  // Absent from a list kept by an older session
-  const level = entry.notificationLevel as NotificationLevel | undefined
-  return level === 'mentions' || level === 'none'
-    ? t(`info.level.${level}`)
-    : undefined
-}
 
 /** The sections of the list that fold, by a key that is never translated. */
 type FoldableSection = 'spaces' | 'channels' | 'directs' | 'low_priority'
@@ -396,146 +377,96 @@ export function RoomList(): ReactElement {
     return draft === '' ? undefined : t('rooms.draft', { text: draft })
   }
 
+  // The same object on every render, calling the handlers of the last one:
+  // a row of the list is drawn again only when what it shows changed
+  const rowHandlers: RoomListRowActions = {
+    open: (entry, voice) => {
+      if (entry.room.isVoice === true) {
+        voiceRoom.toggle(entry.room.id, voice?.isJoined === true)
+      } else void navigate(`/rooms/${encodeURIComponent(entry.room.id)}`)
+    },
+    select,
+    left: roomId => {
+      if (selectedId === roomId) void navigate('/')
+    },
+    fold: (spaceId, isOpen) => {
+      toggleFolded(spaceId)
+      app.tracking.trackUiAction({
+        name: 'space_folded',
+        isFolded: isOpen,
+        input: 'pointer'
+      })
+    },
+    addSubspace: spaceId => {
+      startCreating('space', spaceId)
+    }
+  }
+  const latestRowHandlers = useRef(rowHandlers)
+  useLayoutEffect(() => {
+    latestRowHandlers.current = rowHandlers
+  })
+  const [rowActions] = useState<RoomListRowActions>(() => ({
+    open: (...args) => {
+      latestRowHandlers.current.open(...args)
+    },
+    select: (...args) => {
+      latestRowHandlers.current.select(...args)
+    },
+    left: (...args) => {
+      latestRowHandlers.current.left(...args)
+    },
+    fold: (...args) => {
+      latestRowHandlers.current.fold(...args)
+    },
+    addSubspace: (...args) => {
+      latestRowHandlers.current.addSubspace(...args)
+    }
+  }))
+
   const renderRow = (
     entry: RoomListEntry,
     depth: number,
-    expander?: RoomRowProps['expander'],
-    action?: ReactNode,
+    space?: { isOpen?: boolean; canAddSubspace: boolean },
     isAssistant = false,
     parent?: RoomListEntry
-  ): ReactElement => {
-    // A voice room: its row joins and leaves the call, and shows who is in it
-    const isVoice = entry.room.isVoice === true
-    const voice = voiceCalls.get(entry.room.id)
-    return (
-      <RoomRow
-        key={entry.room.id}
-        data-testid="room-row"
-        name={roomLabel(entry)}
-        query={filter}
-        time={describeTime(entry, lang, display.clock)}
-        isDense={isDense}
-        {...describeLastMessage(entry, t, lang)}
-        mutedLabel={describeMute(entry, t)}
-        pinnedLabel={entry.tag === 'favourite' ? t('rooms.pinned') : undefined}
-        encryptedLabel={
-          entry.room.isEncrypted === true ? t('rooms.encrypted') : undefined
-        }
-        assistantLabel={
-          entry.room.hasAssistant === true ? t('rooms.hasAssistant') : undefined
-        }
-        unreadCount={entry.unread.unreadCount || (entry.silentCount ?? 0)}
-        hasMention={entry.unread.mentionCount > 0}
-        unreadLabel={t('rooms.unread', {
-          smart_count: entry.unread.unreadCount || (entry.silentCount ?? 0)
-        })}
-        isSelected={entry.room.id === selectedId}
-        kind={isAssistant ? undefined : roomBadgeKind(entry.room)}
-        avatar={
-          isAssistant ||
-          entry.room.avatarUrl ||
-          (entry.room.kind === 'direct' && entry.room.directUserId) ? (
-            <PersonAvatar
-              name={roomLabel(entry)}
-              mxcUrl={entry.room.avatarUrl ?? null}
-              size={roomAvatarSize(depth, isDense)}
-              isAssistant={isAssistant}
-              presenceOf={
-                entry.room.kind === 'direct' ? entry.room.directUserId : null
-              }
-            />
-          ) : undefined
-        }
-        menu={
-          selected ? undefined : (
-            <RoomRowMenu
-              entry={entry}
-              onSelect={() => {
-                select(entry.room.id, false)
-              }}
-              onLeft={() => {
-                if (selectedId === entry.room.id) void navigate('/')
-              }}
-            />
-          )
-        }
-        selection={
-          selected ? { isChecked: selected.has(entry.room.id) } : undefined
-        }
-        selectId={entry.room.id}
-        onSelect={isRange => {
-          select(entry.room.id, isRange)
-        }}
-        action={action}
-        detail={
-          describeTyping(entry.typing?.map(({ name }) => name) ?? [], t) ??
-          draftOf(entry.room.id) ??
-          (parent ? roomLabel(parent) : undefined)
-        }
-        depth={depth}
-        expander={expander}
-        participants={
-          isVoice ? (
-            <VoiceParticipants
-              roomId={entry.room.id}
-              userIds={voice?.members.map(member => member.userId) ?? []}
-            />
-          ) : undefined
-        }
-        isPressed={isVoice ? voice?.isJoined === true : undefined}
-        onOpen={() => {
-          if (isVoice) voiceRoom.toggle(entry.room.id, voice?.isJoined === true)
-          else void navigate(`/rooms/${encodeURIComponent(entry.room.id)}`)
-        }}
-      />
-    )
-  }
+  ): ReactElement => (
+    <RoomListRow
+      key={entry.room.id}
+      entry={entry}
+      depth={depth}
+      isDense={isDense}
+      query={filter}
+      time={describeTime(entry, lang, display.clock)}
+      clock={display.clock}
+      detail={
+        describeTyping(entry.typing?.map(({ name }) => name) ?? [], t) ??
+        draftOf(entry.room.id) ??
+        (parent ? roomLabel(parent) : undefined)
+      }
+      isSelected={entry.room.id === selectedId}
+      isChecked={selected ? selected.has(entry.room.id) : undefined}
+      isAssistant={isAssistant}
+      isOpen={space?.isOpen}
+      canAddSubspace={space?.canAddSubspace}
+      voice={voiceCalls.get(entry.room.id)}
+      actions={rowActions}
+    />
+  )
   // A space, then what it holds when it is open; a search opens them all
   const renderSpace = (
     node: SpaceNode<RoomListEntry>,
     depth: number
   ): ReactNode[] => {
-    const { id, name } = node.item.room
+    const { id } = node.item.room
     const isOpen = needle !== '' || !folded.has(id)
     const joinable = joinableUnder(id)
     // A space shows its chevron only when it holds rooms: nothing to fold
     const canFold = node.children.length > 0 || joinable.length > 0
     return [
-      renderRow(
-        node.item,
-        depth,
-        canFold
-          ? {
-              isOpen,
-              label: t(isOpen ? 'rooms.fold' : 'rooms.unfold', {
-                name: name || id
-              }),
-              onToggle: () => {
-                toggleFolded(id)
-                app.tracking.trackUiAction({
-                  name: 'space_folded',
-                  isFolded: isOpen,
-                  input: 'pointer'
-                })
-              }
-            }
-          : undefined,
-        // A subspace of a space at the top, left of its menu, for whoever
-        // may add a room to it (`m.space.child`): never a refusal at the end
-        depth === 0 && addableSpaces.has(id) ? (
-          <IconAction
-            size="small"
-            label={t('rooms.addSubspaceTo', { name: name || id })}
-            tooltip={t('rooms.addSubspace')}
-            data-testid="add-subspace"
-            onClick={() => {
-              startCreating('space', id)
-            }}
-          >
-            <Icon icon={Plus} size={14} />
-          </IconAction>
-        ) : undefined
-      ),
+      renderRow(node.item, depth, {
+        isOpen: canFold ? isOpen : undefined,
+        canAddSubspace: depth === 0 && addableSpaces.has(id)
+      }),
       // What it holds folds and unfolds under it (D34): an item of the list
       // that holds a list, gone from the page once folded
       <Collapse
@@ -602,14 +533,7 @@ export function RoomList(): ReactElement {
   const favouriteRows = visible
     .filter(entry => entry.tag === 'favourite' && !entry.room.isSpace)
     .map(entry =>
-      renderRow(
-        entry,
-        0,
-        undefined,
-        undefined,
-        false,
-        parentSpaceOf(entry, entries)
-      )
+      renderRow(entry, 0, undefined, false, parentSpaceOf(entry, entries))
     )
   // A pinned space shows once, on top with its channels, not in the tree
   const pinnedSpaces = arranged.spaces.filter(
@@ -1084,7 +1008,7 @@ export function RoomList(): ReactElement {
       >
         {assistantEntry ? (
           <List disablePadding data-testid="assistant-room">
-            {renderRow(assistantEntry, 0, undefined, undefined, true)}
+            {renderRow(assistantEntry, 0, undefined, true)}
           </List>
         ) : null}
         {isSyncing && entries.length === 0 ? <ListSkeleton count={8} /> : null}
