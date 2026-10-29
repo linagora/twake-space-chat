@@ -141,6 +141,11 @@ test('a shortcut picked in Twake Drive is not sent, and the user is told to send
     'Shortcuts can’t be sent as files',
     { timeout: 30_000 }
   )
+  // A twake-mui toast at the top of the window, never between the
+  // conversation and the composer
+  const toast = await screen.getByTestId('composer-problem').boundingBox()
+  const composer = await screen.getByTestId('composer').boundingBox()
+  expect(toast && composer && toast.y < composer.y / 2).toBe(true)
   await expect(screen.getByTestId('attachment-dialog')).toHaveCount(0)
   expect((await bobReadsLastContent(roomId)).body).toBe('Share the team drive')
 })

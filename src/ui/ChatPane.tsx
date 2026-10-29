@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router'
 
 import { Assistant, Icon, Magnifier } from '@linagora/twake-icons'
 import {
-  Alert,
+  Snackbar,
   Button,
   Typography,
   useMediaQuery,
@@ -71,6 +71,7 @@ import { RoomReplaced } from './RoomReplaced'
 import { RoomUnavailable } from './RoomUnavailable'
 import { SpaceLanding } from './SpaceLanding'
 import { ThreadConversation } from './ThreadConversation'
+import { ToastClose } from './ToastClose'
 import { CallButton, OngoingCallBanner } from './calls/CallEntry'
 import { CallView } from './calls/CallView'
 import { useIsInCall } from './calls/useCall'
@@ -1057,17 +1058,21 @@ export function ChatPane({
             {uploads.progress}
             {/* The header shows it; a screen reader hears it */}
             <LiveStatus text={typingLabel ?? ''} />
-            {problem ? (
-              <Alert
-                severity="warning"
-                role="alert"
-                onClose={() => {
-                  setProblem(null)
-                }}
-              >
-                {problem}
-              </Alert>
-            ) : null}
+            <Snackbar
+              open={problem !== null}
+              anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+              // An error stays until closed (WCAG 2.2.1)
+              autoHideDuration={null}
+              message={problem}
+              action={
+                <ToastClose
+                  onClose={() => {
+                    setProblem(null)
+                  }}
+                />
+              }
+              data-testid="composer-problem"
+            />
             {isPeerGone && view ? (
               <UnavailableNotice />
             ) : isPeerBlocked && peerId !== null && view ? (

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, type ReactElement } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 
-import { Typography } from '@linagora/twake-mui'
+import { Snackbar } from '@linagora/twake-mui'
 
 import { DropZone } from '@/ds/DropZone/DropZone'
 import { MessagesSkeleton } from '@/ds/MessagesSkeleton/MessagesSkeleton'
@@ -13,6 +13,7 @@ import { ConversationComposer } from './ConversationComposer'
 import { MessageRun } from './MessageRun'
 import { MessageSelectionBar } from './MessageSelectionBar'
 import { useOffersScribe } from './RoomScribeSection'
+import { ToastClose } from './ToastClose'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { draftKey } from './drafts'
@@ -148,13 +149,21 @@ export function ThreadConversation({
           {attachments.outgoing}
         </Timeline>
         {uploads.progress}
-        {problem ? (
-          <Stack paddingX={2}>
-            <Typography variant="body2" color="error" role="alert">
-              {problem}
-            </Typography>
-          </Stack>
-        ) : null}
+        <Snackbar
+          open={problem !== null}
+          anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+          // An error stays until closed (WCAG 2.2.1)
+          autoHideDuration={null}
+          message={problem}
+          action={
+            <ToastClose
+              onClose={() => {
+                onProblem(null)
+              }}
+            />
+          }
+          data-testid="composer-problem"
+        />
         <ConversationComposer
           roomId={roomId}
           placeholder={t('chat.replyInThread')}

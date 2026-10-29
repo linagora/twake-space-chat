@@ -8,13 +8,13 @@ import { useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
 import {
-  Alert,
   Button,
   List,
   ListItem,
   ListItemButton,
   ListItemText,
-  Typography
+  Typography,
+  Snackbar
 } from '@linagora/twake-mui'
 
 import { parseInvitationTarget, type Contact } from '@/domain/contact'
@@ -22,7 +22,6 @@ import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ListRows } from '@/ds/ListRow/ListRow'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
-import { PaneSnackbar } from '@/ds/PaneSnackbar/PaneSnackbar'
 import { SidebarHeader } from '@/ds/SidebarHeader/SidebarHeader'
 import { Stack } from '@/ds/Stack/Stack'
 import { PersonAddOutlined, ShareOutlined } from '@/ds/icons'
@@ -31,6 +30,7 @@ import { FramedShell } from './AppFrame'
 import { ContactRow } from './ContactRow'
 import { InviteDialog } from './InviteDialog'
 import { NewContactDialog } from './NewContactDialog'
+import { ToastClose } from './ToastClose'
 import { useChatApp } from './chatAppContext'
 import { chatKeys, addressBookQuery, sentInvitationsQuery } from './queries'
 import { contactSearchKey, useContactChoices } from './useContactChoices'
@@ -197,9 +197,8 @@ export function ContactsList(): ReactElement {
           }
         }}
       />
-      <PaneSnackbar
+      <Snackbar
         open={notice !== null}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
         // An error, or a notice with a button, stays until closed (WCAG 2.2.1)
         autoHideDuration={
           notice?.severity === 'error' || notice?.contactId ? null : 6000
@@ -207,12 +206,10 @@ export function ContactsList(): ReactElement {
         onClose={() => {
           setNotice(null)
         }}
-      >
-        <Alert
-          severity={notice?.severity ?? 'success'}
-          role="status"
-          action={
-            notice?.contactId && app.contacts.removeContact ? (
+        message={notice?.text}
+        action={
+          <>
+            {notice?.contactId && app.contacts.removeContact ? (
               <Button
                 color="inherit"
                 size="small"
@@ -224,15 +221,15 @@ export function ContactsList(): ReactElement {
               >
                 {t('contacts.deleteContact')}
               </Button>
-            ) : undefined
-          }
-          onClose={() => {
-            setNotice(null)
-          }}
-        >
-          {notice?.text}
-        </Alert>
-      </PaneSnackbar>
+            ) : null}
+            <ToastClose
+              onClose={() => {
+                setNotice(null)
+              }}
+            />
+          </>
+        }
+      />
       <Stack grow scroll>
         {/* The count of a search, said when it changes (WCAG 4.1.3) */}
         <LiveStatus

@@ -22,7 +22,8 @@ import {
   List,
   ListSkeleton,
   Menu,
-  Typography
+  Typography,
+  Snackbar
 } from '@linagora/twake-mui'
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
@@ -47,7 +48,6 @@ import { FilterChips } from '@/ds/FilterChips/FilterChips'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { MenuAction } from '@/ds/MenuAction/MenuAction'
-import { PaneSnackbar } from '@/ds/PaneSnackbar/PaneSnackbar'
 import { RoomRow, roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import {
   SectionTitle,
@@ -951,19 +951,17 @@ export function RoomList(): ReactElement {
           setIsFolderDeleted(true)
         }}
       />
-      <PaneSnackbar
+      <Snackbar
         open={isFolderCreated}
         autoHideDuration={4000}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
         message={t('folders.created')}
         onClose={() => {
           setIsFolderCreated(false)
         }}
       />
-      <PaneSnackbar
+      <Snackbar
         open={isFolderDeleted}
         autoHideDuration={4000}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
         message={t('folders.deleted')}
         onClose={() => {
           setIsFolderDeleted(false)
