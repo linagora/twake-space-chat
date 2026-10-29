@@ -1,25 +1,26 @@
-import { countJumboEmoji } from './jumboEmoji'
+import { isJumboEmoji } from './jumboEmoji'
 
-describe('countJumboEmoji', () => {
-  it('counts 1 to 3 emoji, spaces allowed', () => {
-    expect(countJumboEmoji('😀')).toBe(1)
-    expect(countJumboEmoji(' 😀  🎉 ')).toBe(2)
-    expect(countJumboEmoji('😀🎉👍')).toBe(3)
+describe('isJumboEmoji', () => {
+  it('accepts one emoji, spaces allowed', () => {
+    expect(isJumboEmoji('😀')).toBe(true)
+    expect(isJumboEmoji('  🎉 ')).toBe(true)
   })
 
   it('counts a skin tone, a ZWJ sequence, a flag and a keycap as one', () => {
-    expect(countJumboEmoji('👍🏽')).toBe(1)
-    expect(countJumboEmoji('👨‍👩‍👧‍👦')).toBe(1)
-    expect(countJumboEmoji('🇫🇷🇩🇪')).toBe(2)
-    expect(countJumboEmoji('1️⃣')).toBe(1)
-    expect(countJumboEmoji('❤️')).toBe(1)
+    expect(isJumboEmoji('👍🏽')).toBe(true)
+    expect(isJumboEmoji('👨‍👩‍👧‍👦')).toBe(true)
+    expect(isJumboEmoji('🇫🇷')).toBe(true)
+    expect(isJumboEmoji('1️⃣')).toBe(true)
+    expect(isJumboEmoji('❤️')).toBe(true)
   })
 
-  it('refuses text, digits, 4 emoji or none', () => {
-    expect(countJumboEmoji('')).toBe(0)
-    expect(countJumboEmoji('   ')).toBe(0)
-    expect(countJumboEmoji('hi 😀')).toBe(0)
-    expect(countJumboEmoji('1')).toBe(0)
-    expect(countJumboEmoji('😀😀😀😀')).toBe(0)
+  it('refuses several emoji, text, digits or nothing', () => {
+    expect(isJumboEmoji('😈😈😈')).toBe(false)
+    expect(isJumboEmoji('😀 🎉')).toBe(false)
+    expect(isJumboEmoji('🇫🇷🇩🇪')).toBe(false)
+    expect(isJumboEmoji('')).toBe(false)
+    expect(isJumboEmoji('   ')).toBe(false)
+    expect(isJumboEmoji('hi 😀')).toBe(false)
+    expect(isJumboEmoji('1')).toBe(false)
   })
 })
