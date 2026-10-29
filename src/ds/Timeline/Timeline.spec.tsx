@@ -89,6 +89,64 @@ describe('Timeline', () => {
     expect(onScroll).toHaveBeenCalledWith(true)
   })
 
+  it('stays at the bottom when its content grows before the scroll event of its own pin', () => {
+    let resized = (): void => undefined
+    globalThis.ResizeObserver = class {
+      constructor(callback: ResizeObserverCallback) {
+        resized = () => {
+          callback([], this)
+        }
+      }
+      observe = jest.fn()
+      unobserve = jest.fn()
+      disconnect = jest.fn()
+    }
+    const onScroll = jest.fn()
+    const scroller = createRef<HTMLDivElement>()
+    const atBottom = { current: true }
+    renderWithTheme(
+      <Timeline
+        label="Messages"
+        scroller={scroller}
+        atBottom={atBottom}
+        onScroll={onScroll}
+      >
+        <p>hello</p>
+      </Timeline>
+    )
+    const element = scroller.current
+    if (!element) throw new Error('no scroller')
+    const size = { scrollHeight: 1000, clientHeight: 500, scrollTop: 0 }
+    for (const key of ['scrollHeight', 'clientHeight'] as const) {
+      Object.defineProperty(element, key, { get: () => size[key] })
+    }
+    Object.defineProperty(element, 'scrollTop', {
+      get: () => size.scrollTop,
+      set: (value: number) => {
+        size.scrollTop = Math.min(value, size.scrollHeight - size.clientHeight)
+      }
+    })
+    // The window widened: the list goes down to the bottom
+    resized()
+    expect(size.scrollTop).toBe(500)
+
+    // A message laid out at its own height, 46 px over its placeholder,
+    // before the scroll event of that pin
+    size.scrollHeight = 1046
+    fireEvent.scroll(element)
+
+    expect(atBottom.current).toBe(true)
+    expect(onScroll).toHaveBeenLastCalledWith(true)
+    expect(size.scrollTop).toBe(546)
+
+    // The reader going up leaves it, even by a scroll down that a message
+    // above growing undid
+    size.scrollTop = 550
+    size.scrollHeight = 1200
+    fireEvent.scroll(element)
+    expect(atBottom.current).toBe(false)
+  })
+
   it('counts the messages that came below', () => {
     renderTimeline(3)
 

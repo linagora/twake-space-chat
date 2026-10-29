@@ -3,7 +3,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
-import { createRoom } from './rooms'
+import { bobSays, createRoom } from './rooms'
 
 /** Content wider than the screen: a horizontal scroll (RGAA 10.11). */
 const overflowsWidth = (browser: Browser): Promise<boolean> =>
@@ -78,4 +78,61 @@ test('the tooltip of a message menu closed with Escape does not stay over the co
   await expect(screen.getByTestId('composer-poll')).toBeVisible()
   await browser.keyboard.press('Escape')
   await browser.setViewport({ width: 1280, height: 720 })
+})
+
+test('a conversation at its bottom stays there when the window widens (#892)', async fixtures => {
+  const { browser, screen } = fixtures
+  const stamp = String(Date.now())
+  await browser.setViewport({ width: 390, height: 844 })
+  const roomId = await createRoom(`Widen ${stamp}`, `first ${stamp}`)
+  // Long enough to wrap on a phone, and to fill the timeline
+  for (let index = 0; index < 25; index += 1) {
+    await bobSays(
+      roomId,
+      `message ${String(index)} ${stamp} that runs over two lines on a phone`
+    )
+  }
+  await signIn(fixtures)
+  await openRoom(fixtures, `Widen ${stamp}`)
+  await expect(
+    screen.getByTestId('message').filter({ hasText: `message 24 ${stamp}` })
+  ).toBeVisible({ timeout: 30_000 })
+
+  await browser.setViewport({ width: 1280, height: 720 })
+
+  await expect
+    .poll(() =>
+      browser.evaluate(() => {
+        const timeline = document.querySelector('[data-testid="timeline"]')
+        return timeline
+          ? timeline.scrollHeight - timeline.scrollTop - timeline.clientHeight
+          : Infinity
+      })
+    )
+    .toBeLessThan(16)
+  await expect(screen.getByTestId('jump-to-latest')).toHaveCount(0)
+})
+
+test('on a phone the name keeps the header: search is in the « … » (#892, D473)', async fixtures => {
+  const { browser, screen } = fixtures
+  const stamp = String(Date.now())
+  await browser.setViewport({ width: 390, height: 844 })
+  const name = `perf test (Claude) ${stamp}`
+  await createRoom(name, `hello ${stamp}`)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await expect(screen.getByTestId('header-more')).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(screen.getByTestId('header-search')).toHaveCount(0)
+  await screen.getByTestId('header-more').click()
+  await screen.getByTestId('menu-search').click()
+  await expect(screen.getByTestId('room-search')).toBeFocused({
+    timeout: 30_000
+  })
+
+  // A wide screen keeps its button
+  await browser.setViewport({ width: 1280, height: 720 })
+  await expect(screen.getByTestId('header-search')).toBeVisible()
 })
