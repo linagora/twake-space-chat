@@ -1053,11 +1053,6 @@ function MessageItemView({
       {thread && onOpenThread ? (
         <ThreadCard
           data-testid="thread-card"
-          title={
-            (message.isCallThreadRoot
-              ? shown.text
-              : toPlainText(thread.title)) || t('chat.thread')
-          }
           countLabel={t('chat.messageCount', {
             smart_count: thread.replyCount
           })}
