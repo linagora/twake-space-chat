@@ -8152,3 +8152,7 @@ The formats (and the Scribe) waited folded behind a small tab over the top left 
 ## D492. The text of a message never moves on hover or focus (asked by Clément, 2026-10-29; updates D410)
 
 A message is drawn with `content-visibility: auto`, whose containment places it on a whole pixel. On hover, keyboard focus or an open menu it switched to `visible`, so that the quick reactions over its top were not clipped: the message went back to its fractional place (sizes in rem) and its text moved by 1 px. The message now keeps its containment in every state; its clip margin grows from 8 to 24 px, room enough for the quick reactions and their shadow.
+
+## Dxxx. A message on its way shows a clock, as on mobile (asked by Clément, 2026-10-29)
+
+The words « Sending… » beside the time become a clock, in place of the ticks, while the message goes to the server (`EventStatus` other than sent), as the mobile app draws it (`Icons.schedule`). Then one tick: the server accepted it; two blue ticks: someone read it. No « delivered » state: Matrix has no delivery receipt, and the grey double tick of the mobile app only means sent. No delay before the clock: it shows for as long as the send really takes.
