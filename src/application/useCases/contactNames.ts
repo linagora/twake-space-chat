@@ -9,39 +9,59 @@ export type ContactNames = ReadonlyMap<string, string>
 const FRESH_MS = 60_000
 
 /**
- * The names the user gave their contacts, read from ToM at most once a
- * minute (the room list refreshes at each sync); `reset` after a change.
- * Empty without ToM or when it fails: Matrix names then show.
+ * The names the user gave their contacts, read from ToM. Once a minute old
+ * they are still returned at once while a single refresh runs behind, so a
+ * slow ToM never holds a view back; only the first read, and the one after
+ * `reset` (a change to the address book), wait for ToM, as showing Matrix
+ * names for a moment would be wrong. Empty without ToM or when it fails
+ * (a failed refresh keeps the old names): Matrix names then show.
  */
 export function makeContactNames(deps: { directory: Directory | null }): {
   read: () => Promise<ContactNames>
   reset: () => void
 } {
-  let kept: { at: number; names: Promise<ContactNames> } | null = null
+  let last: ContactNames | null = null
+  let at = 0
+  let pending: Promise<ContactNames> | null = null
+  let generation = 0
+  const refresh = (directory: Directory): Promise<ContactNames> => {
+    const mine = generation
+    const keep = (names: ContactNames): ContactNames => {
+      // A reset since this started: these names may predate the change
+      if (mine === generation) {
+        last = names
+        at = Date.now()
+        pending = null
+      }
+      return names
+    }
+    return (pending = directory
+      .fetchAddressBook()
+      .then(book =>
+        keep(
+          new Map(
+            book.flatMap(({ userId, contactId, displayName }) =>
+              contactId && displayName.trim() !== ''
+                ? [[userId, displayName] as const]
+                : []
+            )
+          )
+        )
+      )
+      .catch(() => keep(last ?? new Map<string, string>())))
+  }
   return {
     read: () => {
       const { directory } = deps
       if (!directory) return Promise.resolve(new Map())
-      if (!kept || Date.now() - kept.at > FRESH_MS) {
-        const names = directory
-          .fetchAddressBook()
-          .then(
-            book =>
-              new Map(
-                book.flatMap(({ userId, contactId, displayName }) =>
-                  contactId && displayName.trim() !== ''
-                    ? [[userId, displayName] as const]
-                    : []
-                )
-              )
-          )
-          .catch(() => new Map<string, string>())
-        kept = { at: Date.now(), names }
-      }
-      return kept.names
+      if (!last) return pending ?? refresh(directory)
+      if (!pending && Date.now() - at > FRESH_MS) void refresh(directory)
+      return Promise.resolve(last)
     },
     reset: () => {
-      kept = null
+      last = null
+      pending = null
+      generation += 1
     }
   }
 }
