@@ -33,7 +33,7 @@ const ann = {
 }
 
 describe('PeopleSelect', () => {
-  it('unticks a picked person, with no chip of them, and gives the focus back to the search', () => {
+  it('unticks a picked person from the strip, and gives the focus back to the search', () => {
     const onChange = jest.fn()
     renderWithTheme(
       <I18nProvider lang="en">
@@ -51,8 +51,8 @@ describe('PeopleSelect', () => {
         </QueryClientProvider>
       </I18nProvider>
     )
-    expect(screen.queryByRole('button', { name: 'Remove Ann' })).toBeNull()
-    fireEvent.click(screen.getByTestId('p-option'))
+    expect(screen.getByTestId('p-picked-person').textContent).toContain('Ann')
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Ann' }))
     expect(onChange).toHaveBeenCalledWith(new Map())
     expect(document.activeElement).toBe(screen.getByTestId('p-search'))
   })

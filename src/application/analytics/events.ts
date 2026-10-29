@@ -708,6 +708,7 @@ export type AnalyticsEvent =
   | { name: 'contacts_searched'; input: InputMethod; resultCount: number }
   | { name: 'public_rooms_searched'; resultCount: number }
   | { name: 'public_rooms_browsed'; resultCount: number }
+  | { name: 'picked_person_removed'; input: InputMethod }
   | {
       name: 'page_followed'
       access: 'open' | 'approval'

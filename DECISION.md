@@ -8014,3 +8014,15 @@ The reads run every 15 s while a tab of the account has the focus
 every 30 s while a tab is visible. In the frame of Twake Space the focus is
 often in the page of Space: the presence shown in Chat then changes within a
 minute.
+
+## Dxxx. The people picked for a group show as a strip of avatars at the top (asked by Tatiana and Clément, 2026-10-29; reverses D408)
+
+In « Add people » only the count of the people picked showed, so QA could not
+see who was picked without scrolling the list. The picker now shows them under
+the search, WhatsApp style: one line of avatars with the first name under each,
+scrolling sideways (never wrapping, so it never eats a phone screen), a small
+cross on each avatar to deselect (`Remove <name>`, a 24 px target, event
+`picked_person_removed`). The newest picked is at the end and scrolled into
+view. The count and « Select all » / « Deselect all » stay. The strip is in
+`PeopleSelect`, so it shows wherever people are picked at once (new group, add
+members, assign roles), not in a single pick.
