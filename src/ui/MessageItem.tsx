@@ -94,6 +94,7 @@ import {
   roomListQuery
 } from './queries'
 import { readRecentEmojis, rememberEmoji } from './recentEmojis'
+import { useSendTiming } from './sendTiming'
 import { useAttachmentPreview } from './useAttachmentPreview'
 import { useAutoplay } from './useAutoplay'
 import { useI18n } from './useI18n'
@@ -604,6 +605,7 @@ function MessageItemView({
     }
   }
 
+  useSendTiming(message)
   const time = formatTime(message.sentAt, lang, display.clock)
   const label = messageLabel({
     author: message.senderName,

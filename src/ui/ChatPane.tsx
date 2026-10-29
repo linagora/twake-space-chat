@@ -89,6 +89,7 @@ import {
   syncStateQuery
 } from './queries'
 import { setRoomSearchMatches, useRoomSearchMatches } from './roomSearchMatches'
+import { markSendSubmitted } from './sendTiming'
 import { useCommandSuggestions } from './useCommandSuggestions'
 import { useConversationUploads } from './useConversationUploads'
 import { useI18n } from './useI18n'
@@ -397,6 +398,7 @@ export function ChatPane({
       setProblem(null)
       history.stickToBottom()
       app.messages.notifyTyping(roomId, false)
+      markSendSubmitted()
       const result = await app.messages.sendMessage(roomId, text, {
         input: 'keyboard',
         replyToId,

@@ -21,6 +21,15 @@ before sign-in, and the crypto WASM after it. See `docs/release.md`.
 `e2e/tests/perf.e2e.ts`: the mark `twake-chat:room-list` on the demo
 account (a handful of rooms), after a reload. Budget 3 000 ms.
 
+## Time to send a message
+
+Two measures of the page, in DevTools (Performance, Timings) or the
+console (`performance.getEntriesByType('measure')`), for a message sent
+from the composer of a room (`src/ui/sendTiming.ts`):
+`twake-chat:send-shown` from Enter to its bubble on screen, and
+`twake-chat:send-sent` to its bubble marked sent by the server. Their
+difference is the round trip to the homeserver.
+
 ## A large account: 300 rooms, 5 000 messages
 
 `e2e/tests/perf-large.e2e.ts` (tag `perf`), on the account `perf` seeded by
