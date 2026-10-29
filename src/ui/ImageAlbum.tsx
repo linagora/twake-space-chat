@@ -224,11 +224,8 @@ export function ImageAlbum({
       isAllLeft={display.bubbleAlign === 'left'}
       footer={
         <MessageSeenBy
-          roomId={roomId}
-          messageId={first.id}
           readers={messages.flatMap(message => message.lastReadBy ?? [])}
           isOwn={first.isOwn}
-          onOpenProfile={onOpenProfile}
         />
       }
       status={

@@ -7993,6 +7993,9 @@ there, each with the time of their receipt, as the « Seen » submenu of D327
 does, so that « +N » can be named; a row opens the profile. It opens for
 one reader too. An album lists the readers of its first image.
 
+Reversed the same day: see the entry « Who has read under a message is nothing
+to press ».
+
 ## D473. On a phone, search and the assistant go in the « … » of the header (reported by Khaled, 2026-10-29; updates D315)
 
 At 390 px the four buttons of the header (assistant, call, search, « … »)
@@ -8113,3 +8116,11 @@ does not hold is left as matrix-js-sdk does it: everything held counts (#710).
 ## D484. A room search says when it read only part of the history, and can search older messages (reported by Tatiana, 2026-10-29; completes D21)
 
 Searching « owner » in a room found nothing while the Flutter client, which asks the server, showed a message: our search reads only the local index (D21), fed by the messages this device has held, and with zero results it said a plain « No message matches », so nothing told that the history was only partly read. The search now says it also with no result, and offers « Search older »: it pages the room history back (30 messages a page), searches again after each page and stops at the first new match, at the start of the room, after 40 pages (1200 messages: a bound on the requests of one press, pressing again goes on) or on « Stop ». Messages before « Delete chat » and messages of ignored users stay out, in the first search too (which did not filter the ignored before); the reading also stops at the Delete chat boundary, as the conversation does. A page is read once its encrypted events are decrypted, and only its new messages are searched. Encrypted or not, the content of the index still goes nowhere. Left for later: for rooms in the clear, also ask the server (`POST /_matrix/client/v3/search`, as Element does), which needs its own Dnn, a port with a contract suite (D446), the merge of both lists and the Delete chat filter. Refs #881.
+
+## Dxxx. Who has read under a message is nothing to press (asked by Clément, 2026-10-29; reverses D472)
+
+The avatars, or the line of names, under a message opened the list of its
+readers (D472): a click on a message there opened a menu. They are a plain
+display again, their names in a tip on hover and for screen readers; the
+« Seen » submenu of the « … » of the message still lists everyone who read
+it, with the time (D327).
