@@ -1,6 +1,6 @@
 // Local design system: a chat bubble, as in the Twake Chat mockups: white on
-// the grey timeline for others, with their name and avatar on the first
-// message of a group, light blue for the user. Candidate for twake-ui.
+// the grey timeline for others, with their name on the first message of a
+// group and their avatar on the last, light blue for the user. Candidate for twake-ui.
 import { Children, type ReactElement, type ReactNode } from 'react'
 
 import { Check, Icon, Pin } from '@linagora/twake-icons'
@@ -54,8 +54,10 @@ export interface MessageBubbleProps {
   authorLabel?: string
   /** « Bot », beside the name of an author that is one. */
   botLabel?: string | null
-  /** First message of a run by the same author: shows name and avatar. */
+  /** First message of a run by the same author: shows the name. */
   isFirstOfGroup?: boolean
+  /** Last message of a run by the same author: shows the avatar, at its foot. */
+  isLastOfGroup?: boolean
   /** One-to-one room: nobody to tell apart, no name, no avatar, no gap for it. */
   isHideAuthor?: boolean
   /** The message this one answers, shown above the text; a click goes to it. */
@@ -173,6 +175,7 @@ export function MessageBubble({
   time,
   status,
   isFirstOfGroup = true,
+  isLastOfGroup = true,
   isHideAuthor = false,
   anchorId,
   isHighlighted = false,
@@ -197,6 +200,7 @@ export function MessageBubble({
   // On the right: the avatar and the name are not drawn
   const onRight = isOwn && !isAllLeft
   const showsAuthor = !onRight && isFirstOfGroup && !isHideAuthor
+  const showsAvatar = !onRight && isLastOfGroup && !isHideAuthor
   // Opaque: the light blue of own messages, whatever lies behind
   const bubbleColor = isOwn
     ? `color-mix(in srgb, ${palette.primary.main} 12%, ${palette.background.paper})`
@@ -418,7 +422,7 @@ export function MessageBubble({
               minWidth: 0
             }}
           >
-            {onRight ? null : showsAuthor ? (
+            {onRight ? null : showsAvatar ? (
               <AuthorButton
                 onClick={onAuthorClick}
                 label={authorLabel}

@@ -8180,3 +8180,7 @@ The app moves to TypeScript 6.0. TypeScript 7 (the compiler written in Go) waits
 ## D499. Only one emoji alone is drawn big; several keep their bubble (asked by Clément, 2026-10-29)
 
 Updates D226. A text message made of one emoji and nothing else is drawn at 48 px without bubble colour, shadow or tail, as Twake Chat mobile does (`isJumboEmoji`). Two emoji or more, alone or not, are an ordinary message in its bubble, at the size of the text.
+
+## D500. The avatar stands at the last message of a run (asked by Clément, 2026-10-29)
+
+In a run of messages by the same author, the name stays above the first bubble and the avatar moves to the foot of the last one, as in Messenger and Twake Chat mobile (`MessageBubble.isLastOfGroup`). A run of one message keeps both.

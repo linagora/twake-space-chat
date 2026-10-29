@@ -502,6 +502,7 @@ function MessageItemView({
   message,
   gifsOff = false,
   isFirstOfGroup,
+  isLastOfGroup,
   onOpenThread,
   onOpenProfile,
   isHighlighted = false,
@@ -514,6 +515,7 @@ function MessageItemView({
   /** The owner of the room turned its GIFs off (D146): read by the run. */
   gifsOff?: boolean
   isFirstOfGroup: boolean
+  isLastOfGroup: boolean
   /** The open yes/no question this message asks: answered from buttons. */
   question?: OpenQuestion | null
   /** Absent inside a thread: its messages carry no thread card. */
@@ -653,6 +655,7 @@ function MessageItemView({
       }
       isOwn={message.isOwn}
       isFirstOfGroup={isFirstOfGroup}
+      isLastOfGroup={isLastOfGroup}
       isHideAuthor={listedRoom?.kind === 'direct'}
       author={message.senderName}
       anchorId={`message-${message.id}`}

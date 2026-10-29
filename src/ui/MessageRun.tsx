@@ -105,6 +105,7 @@ export function MessageRun({
           isFirstOfGroup={
             run[0]?.id === firstNewId || startsGroup(messages, start)
           }
+          isLastOfGroup={endsGroup(start + run.length - 1)}
           focusEventId={focusEventId}
           actionsFor={actionsFor}
           onOpenProfile={onOpenProfile}
@@ -113,6 +114,13 @@ export function MessageRun({
       </Fragment>
     ) : (
       run.map(message => renderOne(message, start))
+    )
+  }
+
+  /** The next message starts another group: the avatar goes on this one. */
+  function endsGroup(index: number): boolean {
+    return (
+      messages[index + 1]?.id === firstNewId || startsGroup(messages, index + 1)
     )
   }
 
@@ -132,6 +140,7 @@ export function MessageRun({
           isFirstOfGroup={
             message.id === firstNewId || startsGroup(messages, index)
           }
+          isLastOfGroup={endsGroup(index)}
           onOpenThread={onOpenThread}
           onOpenProfile={onOpenProfile}
           isHighlighted={message.id === focusEventId}
