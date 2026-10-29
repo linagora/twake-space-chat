@@ -1,10 +1,9 @@
 import { useEffect, useSyncExternalStore, type ReactElement } from 'react'
 import { useLocation } from 'react-router'
 
-import { Alert, Button } from '@linagora/twake-mui'
+import { Button, Snackbar } from '@linagora/twake-mui'
 
-import { PaneSnackbar } from '@/ds/PaneSnackbar/PaneSnackbar'
-
+import { ToastClose } from './ToastClose'
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
 
@@ -43,18 +42,15 @@ export function DeletedChatNotice(): ReactElement {
     if (pathname.startsWith('/rooms/')) setDeleted(null)
   }, [pathname])
   return (
-    <PaneSnackbar
+    <Snackbar
       open={roomId !== null}
-      anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
       onClose={(_event, reason) => {
         if (reason !== 'clickaway') setDeleted(null)
       }}
       data-testid="chat-deleted-notice"
-    >
-      <Alert
-        severity="success"
-        role="status"
-        action={
+      message={t('header.deleted')}
+      action={
+        <>
           <Button
             color="inherit"
             size="small"
@@ -70,13 +66,13 @@ export function DeletedChatNotice(): ReactElement {
           >
             {t('header.undoDelete')}
           </Button>
-        }
-        onClose={() => {
-          setDeleted(null)
-        }}
-      >
-        {t('header.deleted')}
-      </Alert>
-    </PaneSnackbar>
+          <ToastClose
+            onClose={() => {
+              setDeleted(null)
+            }}
+          />
+        </>
+      }
+    />
   )
 }

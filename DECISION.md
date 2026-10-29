@@ -8130,7 +8130,13 @@ it, with the time (D327).
 
 Mentions were lost in two places and one was hidden. An edit sent `m.mentions: {}` and re-linked nothing, so a corrected message showed its names as plain text; a name picked from the « @ » list lived only in the state of the composer, so leaving the room before sending dropped it. Now the correction keeps the mentions of the original (read from its matrix.to links and `m.mentions.room`) whose name the new text still holds, plus those picked while correcting. Per spec v1.7, `m.new_content['m.mentions']` holds all of them and the top-level `m.mentions` only the people (or the room) newly named. The picked suggestions are saved with the draft in the session storage (`#picked` next to the text; plain drafts still load) and restored into the composer. A message that names everyone (`m.mentions.room`, or « @room » in the text of a message without `m.mentions`) draws « @room » as a pill in the colour of the links, with nothing to open. The highlight and the Activity entry for « @room » already come from the push rules (`isMention`), unchanged.
 
-## D488. The hover of a message shows the quick reactions again (asked by Clément, 2026-10-29; updates D234)
+## D488. Toasts are the twake-mui Snackbar, untouched; a composer error is a banner at the top (Clément, 2026-10-29; reverses D393)
+
+- Clément: an error of the composer (« Twake Assistant could not rewrite the message », Drive, voice) sat as an Alert between the conversation and the composer, « cette banner devrait être en haut comme les autres »; « dans les toast de l'app il faut utiliser ceux du design system twake mui et ne pas override le style »; « les toast gardent cette position en bas et les banner sont en haut et les banners peuvent être oranges ou vertes, ce sont deux choses différentes ».
+- A toast is the twake-mui `Snackbar` with its `message` and `action`, nothing else: grey, bottom centre of the window where twake-mui puts it, no Alert inside it, no `sx`. `ds/PaneSnackbar` goes (reverses D393). Its close button is `ui/ToastClose`.
+- A banner is an `Alert` (orange or green) at the top of the conversation. The error of the composer, in a room or a thread, is such a banner, under the call banner, until closed.
+
+## D489. The hover of a message shows the quick reactions again (asked by Clément, 2026-10-29; updates D234)
 
 The six fixed reactions and the chevron of the whole picker sat only at the head of the menu of the « … » (D234). They are back on the hover of a message, as a small floating row over its top right; the chevron opens the picker beside it. While the menu of the « … » is open, that row is hidden: the menu holds the same reactions at its head.
 

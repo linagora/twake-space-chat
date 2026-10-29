@@ -706,6 +706,20 @@ export function ChatPane({
       {addContact.toast}
       <PinnedBar roomId={roomId} onShowAll={onShowPins} />
       <OngoingCallBanner roomId={roomId} isDirect={isDirect} />
+      {/* A banner at the top, as the others: never between the
+          conversation and the composer */}
+      {problem ? (
+        <Alert
+          severity="warning"
+          role="alert"
+          onClose={() => {
+            setProblem(null)
+          }}
+          data-testid="composer-problem"
+        >
+          {problem}
+        </Alert>
+      ) : null}
       {searchMatches ? (
         <SearchMatchBar
           query={searchMatches.query}
@@ -1057,17 +1071,6 @@ export function ChatPane({
             {uploads.progress}
             {/* The header shows it; a screen reader hears it */}
             <LiveStatus text={typingLabel ?? ''} />
-            {problem ? (
-              <Alert
-                severity="warning"
-                role="alert"
-                onClose={() => {
-                  setProblem(null)
-                }}
-              >
-                {problem}
-              </Alert>
-            ) : null}
             {isPeerGone && view ? (
               <UnavailableNotice />
             ) : isPeerBlocked && peerId !== null && view ? (

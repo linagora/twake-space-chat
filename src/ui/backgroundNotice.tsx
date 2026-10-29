@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore, type ReactElement } from 'react'
 
-import { PaneSnackbar } from '@/ds/PaneSnackbar/PaneSnackbar'
+import { Snackbar } from '@linagora/twake-mui'
 
 // A message for work that ends after its screen closed (the picture and
 // people of a new group). ponytail: one module-level notice, like
@@ -36,7 +36,7 @@ export function BackgroundNotice(): ReactElement {
     []
   )
   return (
-    <PaneSnackbar
+    <Snackbar
       open={notice !== null}
       autoHideDuration={8000}
       anchorOrigin={{ vertical: 'top', horizontal: 'center' }}

@@ -14,11 +14,10 @@ import {
   Trash,
   Up
 } from '@linagora/twake-icons'
-import { Menu } from '@linagora/twake-mui'
+import { Menu, Snackbar } from '@linagora/twake-mui'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { MenuAction } from '@/ds/MenuAction/MenuAction'
-import { PaneSnackbar } from '@/ds/PaneSnackbar/PaneSnackbar'
 import { MoreVert } from '@/ds/icons'
 
 import { ConfirmDialog } from './ConfirmDialog'
@@ -274,7 +273,7 @@ export function RoomHeaderMenu({
           })
         }}
       />
-      <PaneSnackbar
+      <Snackbar
         open={notice !== null}
         message={notice}
         data-testid="header-notice"
