@@ -457,6 +457,8 @@
     "nameRequired": "Donnez-lui un nom.",
     "forbidden": "Vous n’avez pas le droit de faire cela ici.",
     "failed": "La création a échoué. %{reason}",
+    "pictureFailed": "L'image de « %{name} » n'a pas pu être enregistrée. Changez-la depuis les infos du groupe.",
+    "peopleFailed": "Certaines personnes n'ont pas pu être ajoutées à « %{name} ». Ajoutez-les depuis les infos du groupe.",
     "new": {
       "direct": "Nouveau message direct",
       "group": "Nouveau groupe",
@@ -486,6 +488,7 @@
     "publicGroupHelp": "Toute personne de ce serveur peut trouver et rejoindre le groupe.",
     "publicShort": "Public",
     "selectedCount": "Utilisateurs sélectionnés : %{count}",
+    "removePicked": "Retirer %{name}",
     "selectAll": "Tout sélectionner",
     "deselectAll": "Tout désélectionner",
     "peopleFound": "%{smart_count} personne trouvée |||| %{smart_count} personnes trouvées",
@@ -927,6 +930,9 @@
       "open": "Ouvrir",
       "openInChat": "Ouvrir dans Chat",
       "generic": "Votre assistant a une question",
+      "showMore": "Plus",
+      "showLess": "Moins",
+      "closeFailed": "Non fermée définitivement. Réessayez.",
       "more": "%{smart_count} autre question |||| %{smart_count} autres questions"
     },
     "onboarding": {
@@ -1153,6 +1159,11 @@
     "title": "Assistant",
     "label": "Suggestions de l'assistant",
     "help": "L'assistant Twake lit vos messages dans les canaux non chiffrés pour vous proposer des actions, comme une réunion. Désactivé, il ne lit plus aucun de vos messages et ne vous propose rien.",
+    "failed": "Non enregistré. Réessayez."
+  },
+  "assistantQuestionPopups": {
+    "label": "Questions en fenêtre",
+    "help": "Une question de votre assistant s'affiche par-dessus l'application jusqu'à votre réponse ou sa fermeture. Désactivé, les questions n'apparaissent que dans la conversation avec l'assistant.",
     "failed": "Non enregistré. Réessayez."
   },
   "profileSettings": {

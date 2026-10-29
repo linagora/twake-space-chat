@@ -320,6 +320,9 @@ export function RoomRow({
         py: 0.5,
         minHeight: isDense ? 36 : depth > 0 ? 36 : 48,
         alignItems: 'center',
+        // A long press opens the menu: no callout or selection of iOS
+        WebkitTouchCallout: 'none',
+        '@media (hover: none)': { userSelect: 'none' },
         // The colours of NavItem of twake-mui: a grey pill, the name in
         // blue (D230)
         '&.Mui-selected': { backgroundColor: palette.action.selected },
@@ -573,6 +576,7 @@ export function RoomRow({
       ) : null}
     </ListItemButton>
   )
+  const menuRoom = `${String(MENU_BUTTON_WIDTH * ((menu ? 1 : 0) + (action ? 1 : 0)))}px`
   // A row of a list is an item of it (RGAA 9.3), with or without its menu
   return (
     <Box
@@ -597,17 +601,37 @@ export function RoomRow({
             }
           }),
         '& [data-row-menu]': { opacity: 0 },
-        '&:hover [data-row-menu], & [data-row-menu]:has(:focus-visible), & [data-row-menu]:has([data-open="true"])':
-          { opacity: 1 },
+        '& [data-row-menu]:has(:focus-visible), & [data-row-menu]:has([data-open="true"])':
+          { opacity: 1, pointerEvents: 'auto' },
         // The menu takes the place of the time, the count and the ticks,
         // which give way; nothing else moves
-        '&:hover:has([data-row-menu]) [data-gives-way], &:has([data-row-menu] :focus-visible) [data-gives-way], &:has([data-row-menu] [data-open="true"]) [data-gives-way]':
+        '&:has([data-row-menu] :focus-visible) [data-gives-way], &:has([data-row-menu] [data-open="true"]) [data-gives-way]':
           { visibility: 'hidden' },
         // The name and the last message end before the menu, never under it
-        '&:hover:has([data-row-menu]) [data-row-text], &:has([data-row-menu] :focus-visible) [data-row-text], &:has([data-row-menu] [data-open="true"]) [data-row-text]':
-          {
-            pr: `${String(MENU_BUTTON_WIDTH * ((menu ? 1 : 0) + (action ? 1 : 0)))}px`
+        '&:has([data-row-menu] :focus-visible) [data-row-text], &:has([data-row-menu] [data-open="true"]) [data-row-text]':
+          { pr: menuRoom },
+        // Hover only where there is one: on a touch screen the first tap
+        // would only show it (iOS), and the row must open at once. A long
+        // press opens the menu there
+        // The action stays shown (no hover to reveal it) and the row text
+        // makes room for it; the « … » is no target for a tap meant for the
+        // row, a long press opens its menu
+        '@media (hover: none)': {
+          '& [data-row-menu]': { opacity: 1 },
+          '& [data-row-more]:not(:has([data-open="true"]))': {
+            visibility: 'hidden'
+          },
+          '&:has([data-row-action]) [data-row-text]': {
+            pr: `${String(MENU_BUTTON_WIDTH)}px`
           }
+        },
+        '@media (hover: hover)': {
+          '&:hover [data-row-menu]': { opacity: 1 },
+          '&:hover:has([data-row-menu]) [data-gives-way]': {
+            visibility: 'hidden'
+          },
+          '&:hover:has([data-row-menu]) [data-row-text]': { pr: menuRoom }
+        }
       }}
     >
       {row}
@@ -624,8 +648,14 @@ export function RoomRow({
             transform: 'translateY(-50%)'
           }}
         >
-          {action}
-          {menu}
+          {action ? (
+            <Box sx={{ display: 'contents' }} data-row-action>
+              {action}
+            </Box>
+          ) : null}
+          <Box sx={{ display: 'contents' }} data-row-more>
+            {menu}
+          </Box>
         </Box>
       ) : null}
       {expander && !selection ? (
