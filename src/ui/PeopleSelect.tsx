@@ -22,6 +22,12 @@ export type PickedPeople = ReadonlyMap<
   { name: string; avatarUrl: string | null }
 >
 
+/** What shows under an avatar: the first word of the name, or the localpart of an id. */
+function shortName(name: string): string {
+  const word = name.trim().split(/\s+/)[0] ?? ''
+  return word.startsWith('@') ? (word.slice(1).split(':')[0] ?? word) : word
+}
+
 /**
  * The one picker of people (Flutter « Add people », D187): a search field,
  * the people picked as a strip of avatars under it (Dxxx: one line, scrolling
@@ -129,12 +135,13 @@ export function PeopleSelect({
             />
           </Stack>
         </Stack>
-        {isSingle || picked.size === 0 ? null : (
+        {isSingle ? null : (
           <PickedStrip
             testId={`${idPrefix}-picked`}
             items={[...picked].map(([userId, person]) => ({
               id: userId,
-              label: person.name.split(' ')[0] ?? person.name,
+              label: shortName(person.name),
+              fullName: person.name,
               removeLabel: t('create.removePicked', { name: person.name }),
               avatar: (
                 <PersonAvatar

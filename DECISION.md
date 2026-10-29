@@ -7222,6 +7222,8 @@ key is.
 - « Select » in the menu of a room and of a message shows a plain tick
   (`Check`), no longer a filled square or circle.
 
+Reversed: see the entry of 2026-10-29 on the strip of picked people.
+
 ## D406. An expanded thread takes the middle column (asked by Clément, 2026-10-27; updates D3 and D309)
 
 The header of a thread window has an « Expand the thread » button. Expanded,
