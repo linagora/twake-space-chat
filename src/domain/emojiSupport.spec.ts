@@ -1,6 +1,12 @@
 import { execFileSync } from 'node:child_process'
+import { join } from 'node:path'
 
-import { hasColour, isEmojiDrawable, newestDrawnVersion } from './emojiSupport'
+import {
+  hasColour,
+  isDrawn,
+  isEmojiDrawable,
+  newestDrawnVersion
+} from './emojiSupport'
 import table from './emojiVersions.json'
 
 describe('isEmojiDrawable', () => {
@@ -24,7 +30,11 @@ describe('newestDrawnVersion', () => {
     expect(
       newestDrawnVersion(sample => sample === '🥰' || sample === '🥱')
     ).toBe(12)
-    expect(newestDrawnVersion(() => false)).toBe(0)
+    expect(newestDrawnVersion(sample => sample === '🥰')).toBe(11)
+  })
+
+  it('shows everything when even the oldest sample is not seen', () => {
+    expect(newestDrawnVersion(() => false)).toBe(Infinity)
   })
 })
 
@@ -46,13 +56,30 @@ describe('hasColour', () => {
   })
 })
 
+describe('isDrawn', () => {
+  const box = [0, 0, 0, 255, 0, 0, 0, 255]
+
+  it('keeps a monochrome glyph that is no box, hides the box', () => {
+    expect(isDrawn(box, box)).toBe(false)
+    expect(isDrawn([0, 0, 0, 255, 9, 9, 9, 0], box)).toBe(true)
+    expect(isDrawn([0, 0, 0, 0, 0, 0, 0, 0], box)).toBe(false) // nothing drawn
+    expect(isDrawn([250, 200, 40, 255, 0, 0, 0, 0], box)).toBe(true)
+  })
+})
+
 describe('emojiVersions.json', () => {
+  const script = join(__dirname, '../../scripts/gen-emoji-versions.mjs')
+
   it('matches the installed emojibase-data (node scripts/gen-emoji-versions.mjs)', () => {
-    const fresh = execFileSync(
-      process.execPath,
-      ['scripts/gen-emoji-versions.mjs', '--stdout'],
-      { encoding: 'utf8' }
-    )
+    const fresh = execFileSync(process.execPath, [script, '--stdout'], {
+      encoding: 'utf8'
+    })
     expect(table).toEqual(JSON.parse(fresh))
+  })
+
+  it('has one single code point sample per version (no FE0F: an emoji by default)', () => {
+    for (const sample of Object.values(table.samples)) {
+      expect(Array.from(sample)).toHaveLength(1)
+    }
   })
 })

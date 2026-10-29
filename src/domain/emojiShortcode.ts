@@ -37,14 +37,20 @@ const LIMIT = 8
 /**
  * The emojis whose name holds `query`: the one it names first (`smile`
  * before `smiley`), then those it starts, then the others, in the order of
- * the table; at most 8.
+ * the table; at most 8. Those `keep` refuses (not drawn by the device) leave
+ * their slot to the next.
  */
-export function matchEmojis(query: string): EmojiShortcode[] {
+export function matchEmojis(
+  query: string,
+  keep: (emoji: string) => boolean = () => true
+): EmojiShortcode[] {
   const wanted = query.toLowerCase()
   if (wanted === '') return []
   const rank = (shortcode: string): number =>
     shortcode === wanted ? 0 : shortcode.startsWith(wanted) ? 1 : 2
-  return SHORTCODES.filter(([shortcode]) => shortcode.includes(wanted))
+  return SHORTCODES.filter(
+    ([shortcode, emoji]) => shortcode.includes(wanted) && keep(emoji)
+  )
     .map(([shortcode, emoji]) => ({ shortcode, emoji }))
     .sort((a, b) => rank(a.shortcode) - rank(b.shortcode))
     .slice(0, LIMIT)

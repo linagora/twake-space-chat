@@ -27,20 +27,32 @@ function key(emoji: string): string {
  * sequences, which a font draws once it knows the emojis of N + 1: they are
  * allowed from there.
  */
-export function isEmojiDrawable(emoji: string, max: number): boolean {
+export function isEmojiDrawable(emoji: string, max = Infinity): boolean {
   const version = NEWER.get(key(emoji))
   if (version === undefined) return true
   return Number.isInteger(version) ? version <= max : Math.floor(version) < max
 }
 
-/** The newest version whose sample is drawn, the samples tried in order. */
+/**
+ * The newest version whose sample is drawn, the samples tried in order. The
+ * oldest one is drawn by every device that draws emojis: when it is not (a
+ * blank or noisy readback), the test cannot tell and nothing is hidden.
+ */
 export function newestDrawnVersion(draws: (sample: string) => boolean): number {
   let max = 0
   for (const [version, sample] of EMOJI_SAMPLES) {
-    if (!draws(sample)) break
+    if (!draws(sample)) return max === 0 ? Infinity : max
     max = version
   }
   return max
+}
+
+/** Whether the pixels (RGBA) hold an opaque one. */
+export function hasInk(pixels: ArrayLike<number>): boolean {
+  for (let i = 3; i < pixels.length; i += 4) {
+    if ((pixels[i] ?? 0) > 128) return true
+  }
+  return false
 }
 
 /**
@@ -60,4 +72,18 @@ export function hasColour(pixels: ArrayLike<number>): boolean {
       return true
   }
   return false
+}
+
+/**
+ * Whether a sample is drawn: with a colour, or with ink that differs from
+ * `blank`, what the device draws for an unassigned code point. So a real
+ * monochrome glyph is kept and the box of a missing one is not.
+ */
+export function isDrawn(
+  sample: ArrayLike<number>,
+  blank: ArrayLike<number>
+): boolean {
+  if (hasColour(sample)) return true
+  if (!hasInk(sample)) return false
+  return !Array.from(sample).every((value, at) => value === blank[at])
 }

@@ -8019,8 +8019,9 @@ minute.
 
 On Windows 10 the system emoji font stops around Emoji 12, so the picker showed
 hundreds of recent emojis as boxes (#885). The app draws one sample emoji of
-each Emoji version on a canvas once, keeps the newest version drawn with
-colour (a missing glyph is a grey box) in the storage of the browser, and
+each Emoji version on a canvas once per page load, finds the newest version
+drawn (with colour, or with a shape that differs from the box of an unassigned
+code point), shows everything when it cannot tell, and
 hides every newer emoji in the picker, its search, the `:` suggestions and the
 recent list. A small generated table (`src/domain/emojiVersions.json`,
 `scripts/gen-emoji-versions.mjs`) gives the version of the emojis newer than

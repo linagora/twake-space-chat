@@ -10,14 +10,12 @@ import { isDrawable } from './emojiSupport'
 
 /** The emojis offered after « :sm » in the composer: 😄 :smile:… */
 export function emojiSuggestions(query: string): ComposerSuggestion[] {
-  return matchEmojis(query)
-    .filter(({ emoji }) => isDrawable(emoji))
-    .map(({ shortcode, emoji }) => ({
-      id: shortcode,
-      label: `:${shortcode}:`,
-      avatar: emoji,
-      insert: emoji
-    }))
+  return matchEmojis(query, isDrawable).map(({ shortcode, emoji }) => ({
+    id: shortcode,
+    label: `:${shortcode}:`,
+    avatar: emoji,
+    insert: emoji
+  }))
 }
 
 // The names and tags of the emojis in each language of the app (emojibase,

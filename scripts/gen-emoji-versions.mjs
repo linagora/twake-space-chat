@@ -1,13 +1,15 @@
 // Writes src/domain/emojiVersions.json: the Unicode emoji version of every
-// emoji newer than Emoji 11 (older ones are drawn by every device we support;
-// skin tones and FE0F left out, as the app does when it looks one up), and one coloured sample emoji per version for the canvas test.
+// emoji newer than Emoji 11 (older ones are always offered; skin tones and
+// FE0F left out, as the app does when it looks one up), and one coloured
+// sample emoji per version from Emoji 11 on (the canary) for the canvas test.
 // Run it after an update of emojibase-data: `node scripts/gen-emoji-versions.mjs`
 // (`--stdout` prints it instead; a test compares it with the file).
 import { writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 
 const require = createRequire(import.meta.url)
-const MIN = 11
+const MIN = 12 // the versions listed
+const CANARY = 11 // the first sample, drawn by every device that draws emojis
 
 function buildEmojiVersions() {
   const byVersion = require('emojibase-data/versions/emoji.json')
@@ -28,11 +30,11 @@ function buildEmojiVersions() {
     const { version, emoji } = entry
     if (
       Number.isInteger(version) &&
-      version >= MIN &&
+      version >= CANARY &&
       !(version in samples) &&
       entry.group !== undefined &&
       entry.group !== 9 &&
-      !emoji.includes('‍')
+      Array.from(emoji).length === 1 // one code point: an emoji by default, no FE0F
     ) {
       samples[version] = emoji
     }
