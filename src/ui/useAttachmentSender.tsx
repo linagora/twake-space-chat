@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type ReactElement } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactElement,
+  type RefObject
+} from 'react'
 
 import {
   computeAttachmentKind,
@@ -155,7 +161,9 @@ export function useAttachmentSender(
   /** The composer: its text goes into the caption, then it is emptied. */
   draft: { key: string; clear: () => void },
   /** The reply in progress: the file answers it, then the reply ends. */
-  reply?: { id: string | null; clear: () => void }
+  reply?: { id: string | null; clear: () => void },
+  /** The dialog closed, sent or not: the focus goes back to the composer. */
+  composerFocus?: RefObject<(() => void) | null>
 ): {
   send: (files: readonly File[]) => void
   isSending: boolean
@@ -378,6 +386,15 @@ export function useAttachmentSender(
       input: 'pointer'
     })
   }
+
+  const isDialogOpen = first !== undefined
+  useEffect(() => {
+    if (!isDialogOpen) return
+    const focus = composerFocus
+    return () => {
+      focus?.current?.()
+    }
+  }, [isDialogOpen, composerFocus])
 
   return {
     send,

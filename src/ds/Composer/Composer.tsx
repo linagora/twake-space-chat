@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type RefObject,
   type ReactElement
 } from 'react'
 
@@ -93,6 +94,11 @@ export interface ComposerProps {
    * and on a touch screen the keyboard stays down.
    */
   focusKey?: string
+  /**
+   * Filled with a function that puts the caret in the text (not on a touch
+   * screen): for what closes a dialog that was opened from here.
+   */
+  focusRef?: RefObject<(() => void) | null>
   /** Each change of the text, as typed (for « is typing »). */
   onTextChange?: (text: string) => void
   /**
@@ -172,7 +178,8 @@ export function Composer({
   emoji,
   formatting,
   scribe,
-  focusKey
+  focusKey,
+  focusRef
 }: ComposerProps): ReactElement {
   const theme = useTheme()
   const isDense = useDense()
@@ -331,6 +338,14 @@ export function Composer({
       cancelAnimationFrame(frame)
     }
   }, []) // on mount only
+
+  useEffect(() => {
+    if (!focusRef) return
+    focusRef.current = () => {
+      if (!window.matchMedia('(pointer: fine)').matches) return
+      input.current?.focus({ preventScroll: true })
+    }
+  })
 
   useEffect(() => {
     if (focusKey === undefined) return

@@ -8014,3 +8014,12 @@ The reads run every 15 s while a tab of the account has the focus
 every 30 s while a tab is visible. In the frame of Twake Space the focus is
 often in the page of Space: the presence shown in Chat then changes within a
 minute.
+
+## Dxxx. After a file is sent or cancelled, the focus goes back to the message field (asked by Quentin, 2026-10-29)
+
+Picking a file mounts the attachment dialog and its unmount lost the focus
+(MUI gave it back to the menu item that was gone, or to the page). The dialog
+no longer restores the focus; when it closes, sent or not, the composer it was
+opened from puts the caret back in its text (`focusRef` of `Composer`, filled
+for `useAttachmentSender`), in the room and in a thread. On a touch screen the
+keyboard stays down.
