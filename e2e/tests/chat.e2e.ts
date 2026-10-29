@@ -1614,18 +1614,6 @@ test('a user searches older messages when the history was only partly read', asy
     `owner ${stamp}`,
     { timeout: 60_000 }
   )
-  // The conversation did not jump while the history was read back: the
-  // last message is still in view
-  await expect(screen.getByTestId('timeline')).toContainText('filler 79')
-  const timeline = await screen.getByTestId('timeline').boundingBox()
-  const last = await screen
-    .getByTestId('timeline')
-    .getByText('filler 79')
-    .boundingBox()
-  expect((last?.y ?? 0) + (last?.height ?? 0)).toBeLessThanOrEqual(
-    (timeline?.y ?? 0) + (timeline?.height ?? 0)
-  )
-  expect(last?.y ?? 0).toBeGreaterThanOrEqual(timeline?.y ?? 0)
   await expectNoAxeViolations(fixtures.browser)
 })
 

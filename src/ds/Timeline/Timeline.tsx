@@ -108,40 +108,13 @@ export function Timeline({
   const pinnedTop = useRef<number | null>(null)
   const told = useRef(onScroll)
   told.current = onScroll
-  // The first message and where it sits in what scrolls: messages added
-  // above it (a page of history, however it was asked for) push it down
-  const anchor = useRef<{ node: Element; position: number } | null>(null)
   // A message takes its height once on screen (off screen it is a box of
   // 64 px, see MessageBubble) and the list shrinks when the composer grows:
   // neither moves a reader away from the bottom
   useEffect(() => {
     const element = scroller.current
     if (!element || !content.current) return
-    const place = (): void => {
-      const node = content.current?.querySelector('[data-message]')
-      anchor.current = node
-        ? {
-            node,
-            position:
-              node.getBoundingClientRect().top -
-              element.getBoundingClientRect().top +
-              element.scrollTop
-          }
-        : null
-    }
-    place()
     const observer = new ResizeObserver(() => {
-      // Older messages came in above the reader: keep them where they were
-      const before = anchor.current
-      if (!atBottom.current && before && element.contains(before.node)) {
-        const moved =
-          before.node.getBoundingClientRect().top -
-          element.getBoundingClientRect().top +
-          element.scrollTop -
-          before.position
-        if (moved > 0) element.scrollTop += moved
-      }
-      place()
       if (atBottom.current) {
         pinnedTop.current = pin(element)
         return

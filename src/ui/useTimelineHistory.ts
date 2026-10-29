@@ -125,6 +125,7 @@ export function useTimelineHistory({
   const loadOlder = useMutation({
     mutationFn: async () => {
       const element = scroller.current
+      const before = element?.scrollHeight ?? 0
       atBottom.current = false
       await app.messages.loadOlderMessages(roomId, 'pointer')
       await queryClient.invalidateQueries({
@@ -140,9 +141,10 @@ export function useTimelineHistory({
         if (target) {
           focusTarget.current = null
           target.scrollIntoView({ block: 'center' })
+          return
         }
-        // Else the reader stays where they were: the Timeline keeps its
-        // first message in place when messages come in above it
+        // Keep the reader where they were
+        element.scrollTop = element.scrollHeight - before
       })
     }
   })
