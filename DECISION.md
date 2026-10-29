@@ -8017,4 +8017,4 @@ minute.
 
 ## Dxxx. The consent bar is a strip along the bottom, the screen keeps only its height (reported by Tatiana, 2026-10-29; updates D383)
 
-The consent bar was a floating card with a 16 px margin, and the screen reserved its height plus 32 px, so a blank strip showed around it. It is now a full-width strip flush with the bottom edge of the viewport (its content centred, with room for the safe area of iOS), and the screen reserves exactly its height. The composer and the last controls stay reachable, as D383 asks.
+The consent bar was a floating card with a 16 px margin, and the screen reserved its height plus 32 px, so a blank strip showed around it. It is now a full-width strip flush with the bottom edge of the viewport (its content centred), and the screen reserves exactly its height. The composer and the last controls stay reachable, as D383 asks.

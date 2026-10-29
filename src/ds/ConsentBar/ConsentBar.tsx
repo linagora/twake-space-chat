@@ -54,6 +54,7 @@ export function ConsentBar({
         zIndex: 'modal',
         px: 2,
         pt: 2,
+        // Inert until the page sets viewport-fit=cover
         pb: 'calc(16px + env(safe-area-inset-bottom, 0px))',
         borderRadius: 0
       }}
