@@ -270,10 +270,11 @@ the separate `e2e/` package. A Claude Code hook blocks a commit that changes
 `src/ui/` without one. Run them with `cd e2e && npx e2e run`, on the stack of
 `e2e/scripts/start.sh`, which also seeds the demo data (`e2e/scripts/seed.mjs`,
 once). Integration specs create their own users and rooms: never reuse the
-names of the demo data. The stack builds ToM and Meet from local clones, on
-their branch `feat/twake-chat-calls` until it is merged: `../ToM-Server`
-(github.com/linagora/ToM-Server) and `../meet` (github.com/9clg6/meet, the
-branch of linto-ai/meet#6), or `TOM_SRC` / `MEET_SRC` in the environment.
+names of the demo data. The stack builds ToM and Meet from local clones:
+`../ToM-Server` (github.com/linagora/ToM-Server, branch
+`feat/twake-chat-calls`) and `../meet` (github.com/linto-ai/meet, tag
+`v1.25`, the first with the LiveKit token route of the calls), or `TOM_SRC` /
+`MEET_SRC` in the environment.
 It builds twake-chat-side-service from `../twake-chat-side-service`, branch
 `main` (`SIDE_SRC`), as in production: the call tokens and the public pages
 (port 3003, D387, D388); its assistants are not configured, the tests

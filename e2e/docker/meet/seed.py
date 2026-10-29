@@ -2,11 +2,11 @@
 # each start of the stack: `python manage.py shell < seed.py`. Idempotent.
 from core.models import Application, ApplicationScope
 
-SCOPES = [ApplicationScope.ROOMS_CREATE, ApplicationScope.ROOMS_RETRIEVE]
-# ponytail: a Meet without the scope of the call tokens (D160) still starts;
-# ToM then answers 502 and no call starts (D179). Drop the test once linto-ai/meet #6 is merged
-if hasattr(ApplicationScope, "ROOMS_LIVEKIT_TOKEN"):
-    SCOPES.append(ApplicationScope.ROOMS_LIVEKIT_TOKEN)
+SCOPES = [
+    ApplicationScope.ROOMS_CREATE,
+    ApplicationScope.ROOMS_RETRIEVE,
+    ApplicationScope.ROOMS_LIVEKIT_TOKEN,
+]
 application, created = Application.objects.get_or_create(
     client_id="tom",
     defaults={

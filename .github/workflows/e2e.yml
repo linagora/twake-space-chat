@@ -7,6 +7,10 @@ on:
   schedule:
     - cron: '0 1 * * *'
   workflow_dispatch:
+    inputs:
+      files:
+        description: Test files to run (e.g. calls voice-room), all when empty
+        default: ''
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -33,12 +37,11 @@ jobs:
           repository: linagora/ToM-Server
           ref: feat/twake-chat-calls
           path: e2e/.deps/ToM-Server
-      # ToM needs the LiveKit token route of linto-ai/meet#6, on the fork of
-      # its author until it is merged into linto (as scripts/qa-environment)
+      # The LiveKit token route of the calls (linto-ai/meet#6), from v1.25
       - uses: actions/checkout@v7
         with:
-          repository: 9clg6/meet
-          ref: feat/twake-chat-calls
+          repository: linto-ai/meet
+          ref: v1.25
           path: e2e/.deps/meet
       # The call tokens and the public pages (D387, D388)
       - uses: actions/checkout@v7
@@ -61,8 +64,11 @@ jobs:
       # runners
       - run: e2e/scripts/pull-from-mirror.sh
       - run: e2e/scripts/start.sh
-      - run: npx e2e run --reporter list
+      # $FILES unquoted on purpose: one argument per file
+      - run: npx e2e run --reporter list $FILES
         working-directory: e2e
+        env:
+          FILES: ${{ inputs.files }}
       - if: failure()
         uses: actions/upload-artifact@v7
         with:

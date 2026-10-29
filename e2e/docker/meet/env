@@ -1,4 +1,4 @@
-# Meet (the branch of linto-ai/meet#6) of the test stack: the backend only, for
+# Meet (linto-ai/meet v1.25 or later) of the test stack: the backend only, for
 # the calls of Twake Chat (DECISION.md D30). Test values only.
 DJANGO_CONFIGURATION=Development
 DJANGO_SETTINGS_MODULE=meet.settings
