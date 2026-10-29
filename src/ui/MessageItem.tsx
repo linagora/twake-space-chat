@@ -56,7 +56,8 @@ import {
   MessageToolbar,
   MessageToolbarMenu,
   type MessageToolbarAction,
-  type MessageToolbarMenuItem
+  type MessageToolbarMenuItem,
+  type MessageToolbarSubmenuRow
 } from '@/ds/MessageToolbar/MessageToolbar'
 import { Notice } from '@/ds/Notice/Notice'
 import { ReactionChips } from '@/ds/ReactionChips/ReactionChips'
@@ -162,24 +163,11 @@ export function MessageToolbarFor({
                   ))}
                 </AvatarStack>
               ),
-              rows: readers.map(reader => ({
-                key: reader.userId,
-                label: reader.name,
-                secondary:
-                  reader.readAt === null
-                    ? undefined
-                    : formatTime(reader.readAt, lang, display.clock),
-                avatar: (
-                  <PersonAvatar
-                    name={reader.name}
-                    mxcUrl={reader.avatarUrl}
-                    size={24}
-                  />
-                ),
-                onClick: () => {
-                  onOpenProfile?.(reader.userId, 'author')
-                }
-              }))
+              rows: readerRows(
+                readers,
+                time => formatTime(time, lang, display.clock),
+                onOpenProfile
+              )
             }
           }
         ]
@@ -413,16 +401,51 @@ export function MessageToolbarFor({
   )
 }
 
-/** Who stopped reading at this message, in the style chosen (D470). */
+function readerRows(
+  readers: readonly MessageReader[],
+  formatReadAt: (time: number) => string,
+  onOpenProfile?: (userId: string, source: 'author') => void
+): MessageToolbarSubmenuRow[] {
+  return readers.map(reader => ({
+    key: reader.userId,
+    label: reader.name,
+    secondary: reader.readAt === null ? undefined : formatReadAt(reader.readAt),
+    avatar: (
+      <PersonAvatar name={reader.name} mxcUrl={reader.avatarUrl} size={24} />
+    ),
+    onClick: () => {
+      onOpenProfile?.(reader.userId, 'author')
+    }
+  }))
+}
+
+/**
+ * Who stopped reading at this message, in the style chosen (D470); a press
+ * lists everyone who read it, with the time (D472).
+ */
 export function MessageSeenBy({
+  roomId,
+  messageId,
   readers,
-  isOwn
+  isOwn,
+  onOpenProfile
 }: {
+  roomId: string
+  messageId: string
   readers: readonly MessageReader[]
   isOwn: boolean
+  onOpenProfile?: (userId: string, source: 'author') => void
 }): ReactElement | null {
   const { t, lang } = useI18n()
+  const { app, accountKey } = useChatApp()
   const display = useDisplayPreferences()
+  const [isOpen, setIsOpen] = useState(false)
+  const { data: allReaders = [] } = useQuery({
+    queryKey: chatKeys.messageReaders(accountKey, roomId, messageId),
+    queryFn: () =>
+      app.messages.fetchMessageReaders(roomId, messageId, 'pointer'),
+    enabled: isOpen
+  })
   if (display.seenStyle === 'ticks' || readers.length === 0) return null
   const names = readers.map(reader => reader.name)
   return (
@@ -447,6 +470,15 @@ export function MessageSeenBy({
         />
       ))}
       isEnd={isOwn && display.bubbleAlign !== 'left'}
+      listLabel={t('chat.seenBy')}
+      rows={readerRows(
+        allReaders,
+        time => formatTime(time, lang, display.clock),
+        onOpenProfile
+      )}
+      onOpen={() => {
+        setIsOpen(true)
+      }}
     />
   )
 }
@@ -599,8 +631,11 @@ function MessageItemView({
       label={label}
       footer={
         <MessageSeenBy
+          roomId={roomId}
+          messageId={message.id}
           readers={message.lastReadBy ?? []}
           isOwn={message.isOwn}
+          onOpenProfile={onOpenProfile}
         />
       }
       isOwn={message.isOwn}

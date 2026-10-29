@@ -7980,6 +7980,14 @@ of sight. Each category now holds at most 20 % of the height of the screen
 (`ds/CappedList`); « Show more » under it shows the rest, « Show less » cuts
 it again. A search is never cut.
 
+## D472. A press on who has read lists them all, with the time (asked by Khaled, 2026-10-29; completes D470)
+
+The avatars under a message, or its line of names, are a button: it opens
+the list of everyone who read that message, not only those who stopped
+there, each with the time of their receipt, as the « Seen » submenu of D327
+does, so that « +N » can be named; a row opens the profile. It opens for
+one reader too. An album lists the readers of its first image.
+
 Folded, Groups and Direct messages counted only the rooms left in them,
 never the unread ones, which go to « New messages » (D261): their badge
 stayed empty. The count of a folded category now takes all its rooms, so
