@@ -8114,6 +8114,18 @@ does not hold is left as matrix-js-sdk does it: everything held counts (#710).
 
 Searching « owner » in a room found nothing while the Flutter client, which asks the server, showed a message: our search reads only the local index (D21), fed by the messages this device has held, and with zero results it said a plain « No message matches », so nothing told that the history was only partly read. The search now says it also with no result, and offers « Search older »: it pages the room history back (30 messages a page), searches again after each page and stops at the first new match, at the start of the room, after 40 pages (1200 messages: a bound on the requests of one press, pressing again goes on) or on « Stop ». Messages before « Delete chat » and messages of ignored users stay out, in the first search too (which did not filter the ignored before); the reading also stops at the Delete chat boundary, as the conversation does. A page is read once its encrypted events are decrypted, and only its new messages are searched. Encrypted or not, the content of the index still goes nowhere. Left for later: for rooms in the clear, also ask the server (`POST /_matrix/client/v3/search`, as Element does), which needs its own Dnn, a port with a contract suite (D446), the merge of both lists and the Delete chat filter. Refs #881.
 
-## Dxxx. A mention stays a mention after an edit or in a draft; « @room » shows as a pill (reported by Clément, 2026-10-29)
+## D485. The card of a thread has no title (Clément, 2026-10-29; updates D3)
+
+The card under a message that opens a thread showed the text of that message as its title, just below the same text in the bubble. It now shows only the number of messages, the unread dot and the last reply.
+
+## D486. Who has read under a message is nothing to press (asked by Clément, 2026-10-29; reverses D472)
+
+The avatars, or the line of names, under a message opened the list of its
+readers (D472): a click on a message there opened a menu. They are a plain
+display again, their names in a tip on hover and for screen readers; the
+« Seen » submenu of the « … » of the message still lists everyone who read
+it, with the time (D327).
+
+## D487. A mention stays a mention after an edit or in a draft; « @room » shows as a pill (reported by Clément, 2026-10-29)
 
 Mentions were lost in two places and one was hidden. An edit sent `m.mentions: {}` and re-linked nothing, so a corrected message showed its names as plain text; a name picked from the « @ » list lived only in the state of the composer, so leaving the room before sending dropped it. Now the correction keeps the mentions of the original (read from its matrix.to links and `m.mentions.room`) whose name the new text still holds, plus those picked while correcting. Per spec v1.7, `m.new_content['m.mentions']` holds all of them and the top-level `m.mentions` only the people (or the room) newly named. The picked suggestions are saved with the draft in the session storage (`#picked` next to the text; plain drafts still load) and restored into the composer. A message that names everyone (`m.mentions.room`, or « @room » in the text of a message without `m.mentions`) draws « @room » as a pill in the colour of the links, with nothing to open. The highlight and the Activity entry for « @room » already come from the push rules (`isMention`), unchanged.

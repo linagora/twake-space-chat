@@ -488,7 +488,7 @@ test('who has read shows under the newest message each one read, in the style of
   // Avatars: Bob's comes under the message he read, as it happens
   const seen = message('read me first').getByTestId('seen-by')
   await expect(seen).toHaveAttribute('data-variant', 'avatars')
-  await expect(seen.getByRole('button', { name: /seen by bob/i })).toBeVisible()
+  await expect(seen.getByRole('img', { name: /seen by bob/i })).toBeVisible()
 
   // A newer message he has not read leaves him where he stopped, then he moves
   await composer.fill('read me next')
@@ -500,16 +500,10 @@ test('who has read shows under the newest message each one read, in the style of
   await expect(seen).toHaveCount(0)
   await expectNoAxeViolations(browser)
 
-  // A press lists everyone who read it, with the time (D472)
-  await message('read me next')
-    .getByRole('button', { name: /seen by bob/i })
-    .click()
-  await expect(screen.getByTestId('seen-by-row')).toHaveCount(1)
-  await expect(screen.getByTestId('seen-by-row')).toContainText(/bob/i)
-  await expect(screen.getByTestId('seen-by-row')).toContainText(/\d:\d\d/)
-  await expectNoAxeViolations(browser)
-  await browser.keyboard.press('Escape')
-  await expect(screen.getByTestId('seen-by-row')).toHaveCount(0)
+  // Nothing to press under the message: the « Seen » submenu lists them (D486)
+  const under = message('read me next').getByTestId('seen-by')
+  await expect(under.getByRole('img', { name: /seen by bob/i })).toBeVisible()
+  await expect(under.getByRole('button')).toHaveCount(0)
 
   // Names, then back to the ticks alone, the default
   await screen.getByTestId('open-settings').click()

@@ -71,9 +71,13 @@ test('a user reads a conversation, with its thread and its info panel', async fi
   await expect(screen.getByTestId('timeline')).toContainText(
     'Anyone has the budget file?'
   )
-  await expect(screen.getByTestId('thread-card')).toContainText(
-    'Release plan for the quantum module'
-  )
+  // The card under the root shows no title: the root is just above it
+  const card = screen
+    .getByTestId('message')
+    .filter({ hasText: 'Release plan for the quantum module' })
+    .getByTestId('thread-card')
+  await expect(card).toBeVisible()
+  await expect(card).not.toContainText('Release plan for the quantum module')
   // The room opens on its conversation alone; its header opens its info,
   // said so to a screen reader, with no « i » button (D75)
   await expect(screen.getByTestId('info-panel')).toHaveCount(0)
