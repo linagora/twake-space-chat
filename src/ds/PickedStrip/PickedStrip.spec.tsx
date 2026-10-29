@@ -4,7 +4,6 @@ import { type ReactElement } from 'react'
 
 import { TwakeMuiThemeProvider } from '@linagora/twake-mui'
 
-import { ACCESSIBLE_THEME } from '@/app/theme'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { PickedStrip, type PickedItem } from './PickedStrip'
@@ -18,9 +17,7 @@ const item = (id: string): PickedItem => ({
 })
 
 const themed = (ui: ReactElement): ReactElement => (
-  <TwakeMuiThemeProvider themeOptions={ACCESSIBLE_THEME}>
-    {ui}
-  </TwakeMuiThemeProvider>
+  <TwakeMuiThemeProvider>{ui}</TwakeMuiThemeProvider>
 )
 
 describe('PickedStrip', () => {
