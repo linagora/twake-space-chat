@@ -85,8 +85,10 @@ export function AlbumTile({
         outline: isHighlighted ? 2 : 0,
         outlineColor: 'primary.main',
         '& .album-tile-menu': { opacity: 0 },
-        '&:hover .album-tile-menu, &:focus-within .album-tile-menu': {
-          opacity: 1
+        '&:focus-within .album-tile-menu': { opacity: 1 },
+        // Not on a touch screen: the first tap would only show it (iOS)
+        '@media (hover: hover)': {
+          '&:hover .album-tile-menu': { opacity: 1 }
         }
       }}
     >

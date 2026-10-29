@@ -8014,3 +8014,16 @@ The reads run every 15 s while a tab of the account has the focus
 every 30 s while a tab is visible. In the frame of Twake Space the focus is
 often in the page of Space: the presence shown in Chat then changes within a
 minute.
+
+## Dxxx. On a touch screen a room row opens at the first tap; a long press opens its menu (reported by Quentin, 2026-10-29; updates D171)
+
+Through Sentry (#883): on iOS Safari a tap on a conversation only showed its
+hover state (the « … » replaced the time and the count), and a second tap was
+needed. The hover of a room row, of an album tile and of a row with a hover
+action now applies only where the device can hover (`@media (hover: hover)`);
+keyboard focus and an open menu still show the « … ». On a touch screen the
+hidden « … » of a room row takes no tap, and a long press (500 ms, cancelled by
+a move of more than 10 px or by the end of the touch) opens the menu of the
+row at the finger, as the right click does with a mouse (`watchLongPress`,
+pointer events, as iOS Safari sends no `contextmenu`). The click that follows
+a long press opens nothing.

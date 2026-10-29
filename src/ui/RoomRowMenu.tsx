@@ -26,6 +26,7 @@ import { announceDeletedChat } from './DeletedChatNotice'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { useI18n } from './useI18n'
+import { watchLongPress } from './watchLongPress'
 
 /**
  * Read or unread, mute, pin (a favourite), select, leave (delete for a direct
@@ -59,8 +60,14 @@ export function RoomRowMenu({
       setPoint({ top: event.clientY, left: event.clientX })
     }
     row.addEventListener('contextmenu', open)
+    // A touch screen has no hover and no right click: a long press
+    const stopWatching = watchLongPress(row, point => {
+      setAnchor(null)
+      setPoint(point)
+    })
     return () => {
       row.removeEventListener('contextmenu', open)
+      stopWatching()
     }
   }, [])
   const [failure, setFailure] = useState<string | null>(null)

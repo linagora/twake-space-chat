@@ -443,3 +443,36 @@ test('the room list header has the folder and Create actions only, rows have a 4
   // #0A84FF, the main of the palette of twake-mui
   expect(navColor).toBe('rgb(10, 132, 255)')
 })
+
+test('a long press on a room row opens its menu and not the room', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Press ${stamp}`
+  await createRoom(name, `Pressed ${stamp}`)
+  await signIn(fixtures)
+  const row = screen.getByTestId('room-row').filter({ hasText: name })
+  await expect(row).toBeVisible({ timeout: 30_000 })
+  // The runner has no touch: the events a finger would send
+  await fixtures.browser.evaluate(async text => {
+    const element = [
+      ...document.querySelectorAll('[data-testid="room-row"]')
+    ].find(candidate => candidate.textContent.includes(text))
+    if (!element) throw new Error(`no row ${text}`)
+    const init = {
+      bubbles: true,
+      cancelable: true,
+      pointerType: 'touch',
+      clientX: 100,
+      clientY: 100
+    }
+    element.dispatchEvent(new PointerEvent('pointerdown', init))
+    await new Promise(resolve => setTimeout(resolve, 700))
+    element.dispatchEvent(new PointerEvent('pointerup', init))
+    element.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, cancelable: true })
+    )
+  }, name)
+  await expect(screen.getByTestId('toggle-mute')).toBeVisible()
+  // The click that ended the press opened nothing
+  await expect(row).not.toHaveAttribute('aria-current', 'page')
+})
