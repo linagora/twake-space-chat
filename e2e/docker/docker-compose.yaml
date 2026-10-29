@@ -200,7 +200,7 @@ services:
       timeout: 5s
       retries: 60
 
-  # Meet (the branch of linto-ai/meet#6): its backend only, built from the
+  # Meet (linto-ai/meet v1.25 or later): its backend only, built from the
   # local clone, for the calls of Twake Chat (D30). In the network of Synapse:
   # Meet gives the browsers the LiveKit url it uses itself (through ToM), and
   # 127.0.0.1:7880 is LiveKit for both. ToM talks to it as 127.0.0.1:8000; the
