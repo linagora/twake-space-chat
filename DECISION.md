@@ -8126,7 +8126,11 @@ display again, their names in a tip on hover and for screen readers; the
 « Seen » submenu of the « … » of the message still lists everyone who read
 it, with the time (D327).
 
-## Dxxx. The hover of a message shows the quick reactions again (asked by Clément, 2026-10-29; updates D234)
+## D487. A mention stays a mention after an edit or in a draft; « @room » shows as a pill (reported by Clément, 2026-10-29)
+
+Mentions were lost in two places and one was hidden. An edit sent `m.mentions: {}` and re-linked nothing, so a corrected message showed its names as plain text; a name picked from the « @ » list lived only in the state of the composer, so leaving the room before sending dropped it. Now the correction keeps the mentions of the original (read from its matrix.to links and `m.mentions.room`) whose name the new text still holds, plus those picked while correcting. Per spec v1.7, `m.new_content['m.mentions']` holds all of them and the top-level `m.mentions` only the people (or the room) newly named. The picked suggestions are saved with the draft in the session storage (`#picked` next to the text; plain drafts still load) and restored into the composer. A message that names everyone (`m.mentions.room`, or « @room » in the text of a message without `m.mentions`) draws « @room » as a pill in the colour of the links, with nothing to open. The highlight and the Activity entry for « @room » already come from the push rules (`isMention`), unchanged.
+
+## D488. The hover of a message shows the quick reactions again (asked by Clément, 2026-10-29; updates D234)
 
 The six fixed reactions and the chevron of the whole picker sat only at the head of the menu of the « … » (D234). They are back on the hover of a message, as a small floating row over its top right; the chevron opens the picker beside it. While the menu of the « … » is open, that row is hidden: the menu holds the same reactions at its head.
 

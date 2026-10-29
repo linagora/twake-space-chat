@@ -1,4 +1,5 @@
 import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
+import { type Mention } from '@/domain/mention'
 import { type Result } from '@/domain/result'
 
 import {
@@ -52,11 +53,15 @@ export interface MessageSender {
     roomId: string,
     messageId: string
   ): Promise<Result<SendMessageError>>
-  /** Replaces the text of a message of the user. */
+  /**
+   * Replaces the text of a message of the user. It keeps the mentions of the
+   * original that the new text still holds, plus `mentions` picked meanwhile.
+   */
   saveEdit(
     roomId: string,
     messageId: string,
-    text: string
+    text: string,
+    mentions?: readonly Mention[]
   ): Promise<Result<SendMessageError>>
   saveReaction(
     roomId: string,

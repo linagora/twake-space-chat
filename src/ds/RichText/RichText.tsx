@@ -30,6 +30,8 @@ export interface RichTextProps {
    * text the sender wrote; undefined keeps that text. Needs `parseLink`.
    */
   personName?: (userId: string) => string | undefined
+  /** « @room » is the pill of everyone in the room: set when it was meant. */
+  everyone?: boolean
   /** A click on a link to a room or a message, with their Matrix ids. */
   onRoomLinkClick?: (roomId: string, eventId: string | null) => void
   /** What a href points at, ids decoded; no link opens here when absent. */
@@ -134,6 +136,42 @@ function renamePills(
   return isRenamed ? template.innerHTML : html
 }
 
+const EVERYONE_PILL = { color: 'primary.dark', fontWeight: 600 }
+const EVERYONE_TEST = /(^|\s)@room(?![\p{L}\p{N}_])/u
+const EVERYONE = /(^|\s)(@room)(?![\p{L}\p{N}_])/gu
+
+/** « @room » in the text, outside links and code, drawn as a pill. */
+function pillEveryone(html: string): string {
+  if (!html.includes('@room')) return html
+  const template = document.createElement('template')
+  template.innerHTML = html
+  const walker = document.createTreeWalker(
+    template.content,
+    NodeFilter.SHOW_TEXT
+  )
+  const nodes: Text[] = []
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (!n.parentElement?.closest('a, code, pre')) nodes.push(n as Text)
+  }
+  for (const node of nodes) {
+    const parts = node.data.split(EVERYONE)
+    if (parts.length === 1) continue
+    // split with two groups: text, space, « @room », text, ...
+    const fragment = document.createDocumentFragment()
+    for (let i = 0; i < parts.length; i += 3) {
+      fragment.append((parts[i] ?? '') + (parts[i + 1] ?? ''))
+      if (parts[i + 2]) {
+        const pill = document.createElement('span')
+        pill.dataset.mentionRoom = ''
+        pill.textContent = parts[i + 2] ?? ''
+        fragment.append(pill)
+      }
+    }
+    node.replaceWith(fragment)
+  }
+  return template.innerHTML
+}
+
 /** A click that asks for a new tab or window: always left to the browser. */
 const modifiedClick = (event: MouseEvent): boolean =>
   event.button !== 0 ||
@@ -161,6 +199,7 @@ export function RichText({
   html,
   text,
   highlight,
+  everyone = false,
   onUserLinkClick,
   personName,
   onRoomLinkClick,
@@ -230,12 +269,26 @@ export function RichText({
     return (
       <Box
         component="span"
-        sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
+        sx={{
+          whiteSpace: 'pre-wrap',
+          overflowWrap: 'anywhere',
+          '& [data-mention-room]': EVERYONE_PILL
+        }}
         onClick={onClick}
       >
         {splitLinks(text).map((part, index) =>
           typeof part === 'string' ? (
-            highlight ? (
+            everyone && EVERYONE_TEST.test(part) ? (
+              part.split(EVERYONE).map((piece, i) =>
+                i % 3 === 2 ? (
+                  <span key={i} data-mention-room="">
+                    {piece}
+                  </span>
+                ) : (
+                  piece
+                )
+              )
+            ) : highlight ? (
               <Highlight key={index} text={part} query={highlight} />
             ) : (
               part
@@ -266,7 +319,9 @@ export function RichText({
     <Box
       ref={formatted}
       dangerouslySetInnerHTML={{
-        __html: renamePills(sanitizeMessageHtml(html), parseLink, personName)
+        __html: (everyone ? pillEveryone : (h: string) => h)(
+          renamePills(sanitizeMessageHtml(html), parseLink, personName)
+        )
       }}
       onClick={onClick}
       sx={theme => ({
@@ -278,6 +333,8 @@ export function RichText({
             backgroundColor: theme.alpha(theme.vars.palette.warning.main, 0.15)
           }
         }),
+        // As a pill of a person (the colour of links), but nothing to open
+        '& [data-mention-room]': EVERYONE_PILL,
         // A spoiler is a block of the colour of the text until revealed
         '& [data-mx-spoiler]:not([data-revealed]):not(:focus)': {
           color: 'transparent',

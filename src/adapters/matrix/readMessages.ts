@@ -83,6 +83,20 @@ function stripReplyFallback(body: string): string {
     : body
 }
 
+/**
+ * The message names everyone: `m.mentions.room` (spec v1.7); without
+ * `m.mentions` (older clients), « @room » in the text, as the legacy push
+ * rule reads it.
+ */
+function mentionsRoom(event: MatrixEvent): boolean {
+  const content = event.getContent()
+  const mentions: unknown = content['m.mentions']
+  if (typeof mentions === 'object' && mentions !== null) {
+    return (mentions as { room?: unknown }).room === true
+  }
+  return typeof content.body === 'string' && /(^|\s)@room\b/.test(content.body)
+}
+
 function stripHtmlReplyFallback(html: string): string {
   return html.replace(/^<mx-reply>[\s\S]*?<\/mx-reply>/, '')
 }
@@ -333,6 +347,9 @@ export function toMessage(
     ...(question ? { question } : {}),
     ...(!undecryptable && !notice && event.getContent().msgtype === 'm.emote'
       ? { isEmote: true }
+      : {}),
+    ...(!undecryptable && !notice && mentionsRoom(event)
+      ? { mentionsRoom: true }
       : {}),
     ...(!undecryptable && !notice && isCallThreadRoot(event)
       ? { isCallThreadRoot: true }

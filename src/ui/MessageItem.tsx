@@ -680,6 +680,7 @@ function MessageItemView({
           <>
             <RichText
               html={shown.html}
+              everyone={message.mentionsRoom === true}
               text={shown.text}
               highlight={highlight}
               onWebLinkClick={href => openCallInTwakeSpace(href, app.meetUrl)}
