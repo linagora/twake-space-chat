@@ -50,67 +50,6 @@ const ariaShortcut = ({ code, shift, alt }: FormatShortcut): string =>
     keyName(code)
   ].join('+')
 
-/**
- * A tab that sticks out of the edge, as on a folder: its arrow unfolds the
- * formats over the text.
- */
-export function FormatTab({
-  label,
-  formatting,
-  edge
-}: {
-  label: string
-  formatting: Formatting
-  /** The colour of the edge of the field, which the tab continues. */
-  edge: string
-}): ReactElement {
-  const { isOpen } = formatting
-  return (
-    <Box
-      sx={{
-        position: 'absolute',
-        bottom: '100%',
-        // Past the round corner of the field
-        left: 24,
-        zIndex: 1,
-        // No line box under the button: the tab sits on the edge
-        display: 'flex'
-      }}
-    >
-      <IconAction
-        size="small"
-        label={label}
-        aria-expanded={isOpen}
-        aria-controls={isOpen ? formatting.id : undefined}
-        data-testid="composer-formatting-toggle"
-        onClick={formatting.toggle}
-        sx={{
-          width: 40,
-          height: 24,
-          border: 1,
-          borderBottom: 0,
-          borderColor: edge,
-          // Over the rounded corners the theme gives every icon button
-          '&&': { borderRadius: '8px 8px 0 0' },
-          color: 'text.secondary',
-          // Opaque: it hides the edge of the field under it
-          backgroundColor: 'background.paper',
-          '&:hover': {
-            color: 'text.primary',
-            backgroundColor: 'background.paper'
-          },
-          '& svg': {
-            transform: isOpen ? 'none' : 'rotate(180deg)',
-            transition: `transform 200ms ${EASE_OUT}`
-          }
-        }}
-      >
-        <Icon icon={ExpandMore} size={20} />
-      </IconAction>
-    </Box>
-  )
-}
-
 export function FormatToolbar({
   labels,
   scribe,

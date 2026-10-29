@@ -29,7 +29,6 @@ test('a user corrects their message with the Scribe of Twake Assistant', async f
   const input = screen.getByTestId('composer-input')
   await input.fill('helo every one')
   // The options of the Scribe take the place of the formats
-  await screen.getByTestId('composer-formatting-toggle').click()
   await screen.getByTestId('scribe-toggle').click()
   // On one line while the formats fold: the composer keeps its height and
   // the page does not jump
@@ -64,7 +63,6 @@ test('no Scribe in a private encrypted conversation', async fixtures => {
   await openRoom(fixtures, name)
 
   await screen.getByTestId('composer-input').fill('helo')
-  await screen.getByTestId('composer-formatting-toggle').click()
   await expect(screen.getByTestId('composer-formatting')).toBeVisible()
   await expect(screen.getByTestId('scribe-toggle')).toHaveCount(0)
 })
@@ -83,7 +81,6 @@ test('no Scribe in an encrypted channel until its owner turns it on', async fixt
 
   // Off: the draft stays under the encryption
   await screen.getByTestId('composer-input').fill('helo')
-  await screen.getByTestId('composer-formatting-toggle').click()
   await expect(screen.getByTestId('composer-formatting')).toBeVisible()
   await expect(screen.getByTestId('scribe-toggle')).toHaveCount(0)
 

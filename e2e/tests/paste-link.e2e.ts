@@ -48,7 +48,6 @@ test('the Link button asks for the text and the address, and edits a link', asyn
   await input.click()
   await input.pressSequentially('read the docs')
   for (let step = 0; step < 4; step += 1) await input.press('Shift+ArrowLeft')
-  await screen.getByTestId('composer-formatting-toggle').click()
   await screen.getByTestId('format-link').click()
   // The selection is the text; a wrong address keeps « Add » disabled
   await expect(screen.getByTestId('link-text')).toHaveValue('docs')
