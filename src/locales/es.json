@@ -230,6 +230,8 @@
     "versionsTitle": "Historial de ediciones",
     "currentVersion": "actual",
     "seenBy": "Visto por",
+    "seenByNames": "Visto por %{names}",
+    "seenByMore": "Visto por %{names} y %{smart_count} más |||| Visto por %{names} y %{smart_count} más",
     "seen": "%{smart_count} Visto |||| %{smart_count} Visto",
     "report": "Denunciar",
     "reportTitle": "Denunciar este mensaje",
@@ -821,6 +823,12 @@
     "wallpaperChoice": {
       "default": "Degradado Twake",
       "none": "Ninguno"
+    },
+    "seenStyle": "Confirmaciones de lectura bajo los mensajes",
+    "seenStyleChoice": {
+      "avatars": "Avatares",
+      "names": "Nombres",
+      "ticks": "Solo marcas"
     },
     "accessibility": "Accesibilidad",
     "grayscale": "Escala de grises (daltonismo)",

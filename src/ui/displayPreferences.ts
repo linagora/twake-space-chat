@@ -17,6 +17,12 @@ export type BubbleAlign = 'own-right' | 'left'
 /** What lies behind a conversation: the Figma gradient or a plain paper. */
 export type Wallpaper = 'default' | 'none'
 export const WALLPAPERS: readonly Wallpaper[] = ['default', 'none']
+/**
+ * Who has read, under the newest message each one read (D470): nothing (the
+ * ticks and the « … » menu alone, the default), their avatars or their names.
+ */
+export type SeenStyle = 'ticks' | 'avatars' | 'names'
+export const SEEN_STYLES: readonly SeenStyle[] = ['ticks', 'avatars', 'names']
 
 export interface DisplayPreferences {
   clock: ClockFormat
@@ -31,6 +37,7 @@ export interface DisplayPreferences {
   /** The preset of the status picker; `dnd` goes with `doNotDisturb` (D439). */
   statusPreset: StatusPreset
   wallpaper: Wallpaper
+  seenStyle: SeenStyle
   /** The whole app in shades of grey, for colour blindness. */
   grayscale: boolean
   /** `null`: as the system (`prefers-contrast: more`, forced colours). */
@@ -48,6 +55,7 @@ const DEFAULTS: DisplayPreferences = {
   doNotDisturb: false,
   statusPreset: 'available',
   wallpaper: 'default',
+  seenStyle: 'ticks',
   grayscale: false,
   highContrast: null
 }
@@ -87,6 +95,8 @@ export function readDisplayPreferences(): DisplayPreferences {
       'available',
     wallpaper:
       WALLPAPERS.find(choice => choice === value.wallpaper) ?? 'default',
+    seenStyle:
+      SEEN_STYLES.find(choice => choice === value.seenStyle) ?? 'ticks',
     grayscale: value.grayscale === true,
     highContrast:
       value.highContrast === true

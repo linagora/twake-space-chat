@@ -7956,7 +7956,8 @@ the workplace (Scribe, Drive) now opens the SSO in a popup everywhere
 and the option runs once signed in. The sign-in at page load for the
 platform bar still goes by redirection (no click: a popup would be blocked).
 
-## Dxxx. A category of the room list takes a fifth of the screen, folded it counts its unread (asked by Clément, 2026-10-29)
+<<<<<<< HEAD
+## D471. A category of the room list takes a fifth of the screen, folded it counts its unread (asked by Clément, 2026-10-29)
 
 In the list by category (`sections`), a long category pushed the others out
 of sight. Each category now holds at most 20 % of the height of the screen
@@ -7967,3 +7968,21 @@ Folded, Groups and Direct messages counted only the rooms left in them,
 never the unread ones, which go to « New messages » (D261): their badge
 stayed empty. The count of a folded category now takes all its rooms, so
 that a folded category tells it holds something unread.
+=======
+## D470. Who has read shows under the messages, in a style of the settings (asked by Khaled, 2026-10-29; completes D327)
+
+Reaching the readers only through the « … » menu hid them. Each reader now
+shows once, under the newest message they read, as Element and Messenger
+do, and moves down as their receipts arrive (`lastReadersOf`, from the
+`m.read` receipts the ticks already use: no new event). A receipt on an
+event that is no message (a reaction, an edit) stops at the message before
+it; the user and the sender of that message are left out. An album gathers
+the readers of its images.
+
+- Settings › Appearance, « Read receipts under messages », a choice of this
+  device: Ticks only (the default: nothing under the messages, Clément,
+  2026-10-29), Avatars (five at most then « +N », their names in a tip),
+  Names (up to three, then « Seen by Alice, Bob and 25 more »).
+- The « Seen » submenu of D327 stays in every style: it lists everyone who
+  read that message, not only those who stopped there.
+>>>>>>> origin/main

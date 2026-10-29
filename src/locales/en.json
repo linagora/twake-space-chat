@@ -230,6 +230,8 @@
     "versionsTitle": "Edit history",
     "currentVersion": "current",
     "seenBy": "Seen by",
+    "seenByNames": "Seen by %{names}",
+    "seenByMore": "Seen by %{names} and %{smart_count} more |||| Seen by %{names} and %{smart_count} more",
     "seen": "%{smart_count} Seen |||| %{smart_count} Seen",
     "report": "Report",
     "reportTitle": "Report this message",
@@ -821,6 +823,12 @@
     "wallpaperChoice": {
       "default": "Twake gradient",
       "none": "None"
+    },
+    "seenStyle": "Read receipts under messages",
+    "seenStyleChoice": {
+      "avatars": "Avatars",
+      "names": "Names",
+      "ticks": "Ticks only"
     },
     "accessibility": "Accessibility",
     "grayscale": "Shades of grey (colour blindness)",

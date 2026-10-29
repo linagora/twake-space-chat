@@ -12,7 +12,7 @@ import { ReactionChips } from '@/ds/ReactionChips/ReactionChips'
 import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
 import { RichText } from '@/ds/RichText/RichText'
 
-import { AVATAR_SIZE, MessageToolbarFor } from './MessageItem'
+import { AVATAR_SIZE, MessageSeenBy, MessageToolbarFor } from './MessageItem'
 import { PersonAvatar } from './PersonAvatar'
 import { RoomImageViewer } from './RoomImageViewer'
 import { useChatApp } from './chatAppContext'
@@ -222,6 +222,12 @@ export function ImageAlbum({
       time={formatTime(last.sentAt, lang, display.clock)}
       isDense={display.density === 'compact'}
       isAllLeft={display.bubbleAlign === 'left'}
+      footer={
+        <MessageSeenBy
+          readers={messages.flatMap(message => message.lastReadBy ?? [])}
+          isOwn={first.isOwn}
+        />
+      }
       status={
         last.isOwn ? (
           <ReadTicks

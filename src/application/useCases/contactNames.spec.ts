@@ -74,7 +74,7 @@ describe('renamePeople in the « @ » suggestions', () => {
 describe('renameSenders and renameEntries', () => {
   const names = new Map([['@a:x', 'Ann']])
 
-  it('renames the sender, the quoted author, who reacted and the last thread reply', () => {
+  it('renames the sender, the quoted author, who reacted, who read and the last thread reply', () => {
     const [message] = renameSenders<Message>(
       [
         {
@@ -94,6 +94,9 @@ describe('renameSenders and renameEntries', () => {
               senders: [{ userId: '@a:x', name: 'a', avatarUrl: null }]
             }
           ],
+          lastReadBy: [
+            { userId: '@a:x', name: 'a', avatarUrl: null, readAt: null }
+          ],
           thread: {
             lastReply: {
               senderId: '@a:x',
@@ -109,6 +112,7 @@ describe('renameSenders and renameEntries', () => {
     expect(message?.senderName).toBe('Ann')
     expect(message?.replyTo?.senderName).toBe('Ann')
     expect(message?.reactions[0]?.senders[0]?.name).toBe('Ann')
+    expect(message?.lastReadBy?.[0]?.name).toBe('Ann')
     expect(message?.thread?.lastReply?.senderName).toBe('Ann')
   })
 

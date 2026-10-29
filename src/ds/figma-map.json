@@ -522,6 +522,10 @@
     },
     "note": "Without the band of ListSubheader"
   },
+  "SeenBy": {
+    "status": "no-figma",
+    "note": "Chat only, absent from Library Twake (D470)"
+  },
   "SelectionBar": {
     "status": "todo",
     "note": "Candidate: actionBar (future), compare by eye"

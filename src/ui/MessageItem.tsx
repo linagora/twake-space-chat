@@ -39,7 +39,11 @@ import { undecryptableHelpKey } from '@/domain/encryption'
 import { fitPreview, formatDuration } from '@/domain/format'
 import { countJumboEmoji } from '@/domain/jumboEmoji'
 import { openStreetMapUrl } from '@/domain/location'
-import { describeEmote, type Message } from '@/domain/message'
+import {
+  describeEmote,
+  type Message,
+  type MessageReader
+} from '@/domain/message'
 import { parsePermalink, type ParsedPermalink } from '@/domain/permalink'
 import { extractLinks } from '@/domain/sharedContent'
 import { AudioPlayer } from '@/ds/AudioPlayer/AudioPlayer'
@@ -58,6 +62,7 @@ import { Notice } from '@/ds/Notice/Notice'
 import { ReactionChips } from '@/ds/ReactionChips/ReactionChips'
 import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
 import { RichText } from '@/ds/RichText/RichText'
+import { SeenBy } from '@/ds/SeenBy/SeenBy'
 import { Stack } from '@/ds/Stack/Stack'
 import { ThreadCard } from '@/ds/ThreadCard/ThreadCard'
 import { VideoPreview } from '@/ds/VideoPreview/VideoPreview'
@@ -408,6 +413,44 @@ export function MessageToolbarFor({
   )
 }
 
+/** Who stopped reading at this message, in the style chosen (D470). */
+export function MessageSeenBy({
+  readers,
+  isOwn
+}: {
+  readers: readonly MessageReader[]
+  isOwn: boolean
+}): ReactElement | null {
+  const { t, lang } = useI18n()
+  const display = useDisplayPreferences()
+  if (display.seenStyle === 'ticks' || readers.length === 0) return null
+  const names = readers.map(reader => reader.name)
+  return (
+    <SeenBy
+      variant={display.seenStyle}
+      label={
+        names.length <= 3
+          ? t('chat.seenByNames', {
+              names: new Intl.ListFormat(lang).format(names)
+            })
+          : t('chat.seenByMore', {
+              names: names.slice(0, 2).join(', '),
+              smart_count: names.length - 2
+            })
+      }
+      avatars={readers.map(reader => (
+        <PersonAvatar
+          key={reader.userId}
+          name={reader.name}
+          mxcUrl={reader.avatarUrl}
+          size={16}
+        />
+      ))}
+      isEnd={isOwn && display.bubbleAlign !== 'left'}
+    />
+  )
+}
+
 function MessageItemView({
   roomId,
   message,
@@ -554,6 +597,12 @@ function MessageItemView({
     <MessageBubble
       data-testid="message"
       label={label}
+      footer={
+        <MessageSeenBy
+          readers={message.lastReadBy ?? []}
+          isOwn={message.isOwn}
+        />
+      }
       isOwn={message.isOwn}
       isFirstOfGroup={isFirstOfGroup}
       isHideAuthor={listedRoom?.kind === 'direct'}
