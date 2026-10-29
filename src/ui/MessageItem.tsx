@@ -67,7 +67,7 @@ import { Notice } from '@/ds/Notice/Notice'
 import { ReactionChips } from '@/ds/ReactionChips/ReactionChips'
 import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
 import { RichText } from '@/ds/RichText/RichText'
-import { SeenBy, type SeenByProps } from '@/ds/SeenBy/SeenBy'
+import { SeenBy } from '@/ds/SeenBy/SeenBy'
 import { Stack } from '@/ds/Stack/Stack'
 import { ThreadCard } from '@/ds/ThreadCard/ThreadCard'
 import { VideoPreview } from '@/ds/VideoPreview/VideoPreview'
@@ -436,65 +436,23 @@ function readerRows(
 }
 
 /**
- * Who stopped reading at this message, in the style chosen (D470); a press
- * lists everyone who read it, with the time (D472).
+ * Who stopped reading at this message, in the style chosen (D470); nothing
+ * to press, the « Seen » submenu of the message lists them all (Dxxx).
  */
 export function MessageSeenBy({
-  roomId,
-  messageId,
   readers,
-  isOwn,
-  onOpenProfile
+  isOwn
 }: {
-  roomId: string
-  messageId: string
   readers: readonly MessageReader[]
   isOwn: boolean
-  onOpenProfile?: (userId: string, source: 'author') => void
 }): ReactElement | null {
-  const display = useDisplayPreferences()
-  if (display.seenStyle === 'ticks' || readers.length === 0) return null
-  return (
-    <SeenByList
-      variant={display.seenStyle}
-      roomId={roomId}
-      messageId={messageId}
-      readers={readers}
-      isOwn={isOwn}
-      onOpenProfile={onOpenProfile}
-    />
-  )
-}
-
-// Apart from MessageSeenBy so that a message nobody stopped at holds no query
-function SeenByList({
-  variant,
-  roomId,
-  messageId,
-  readers,
-  isOwn,
-  onOpenProfile
-}: {
-  variant: SeenByProps['variant']
-  roomId: string
-  messageId: string
-  readers: readonly MessageReader[]
-  isOwn: boolean
-  onOpenProfile?: (userId: string, source: 'author') => void
-}): ReactElement {
   const { t, lang } = useI18n()
   const display = useDisplayPreferences()
-  const [isOpen, setIsOpen] = useState(false)
-  // Those who stopped here stand in while the full list loads
-  const { data: allReaders = readers } = useMessageReaders(
-    roomId,
-    messageId,
-    isOpen
-  )
+  if (display.seenStyle === 'ticks' || readers.length === 0) return null
   const names = readers.map(reader => reader.name)
   return (
     <SeenBy
-      variant={variant}
+      variant={display.seenStyle}
       label={
         names.length <= 3
           ? t('chat.seenByNames', {
@@ -514,15 +472,6 @@ function SeenByList({
         />
       ))}
       isEnd={isOwn && display.bubbleAlign !== 'left'}
-      listLabel={t('chat.seenBy')}
-      rows={readerRows(
-        allReaders,
-        time => formatTime(time, lang, display.clock),
-        onOpenProfile
-      )}
-      onOpen={() => {
-        setIsOpen(true)
-      }}
     />
   )
 }
@@ -675,11 +624,8 @@ function MessageItemView({
       label={label}
       footer={
         <MessageSeenBy
-          roomId={roomId}
-          messageId={message.id}
           readers={message.lastReadBy ?? []}
           isOwn={message.isOwn}
-          onOpenProfile={onOpenProfile}
         />
       }
       isOwn={message.isOwn}
