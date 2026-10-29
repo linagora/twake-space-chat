@@ -576,6 +576,8 @@ function MessageItemView({
           mxcUrl={message.senderAvatarUrl}
           size={AVATAR_SIZE}
           isAssistant={assistant.isUser(message.senderId)}
+          // In a group only: a direct message has it in its header
+          presenceOf={listedRoom?.kind === 'direct' ? null : message.senderId}
         />
       }
       content={

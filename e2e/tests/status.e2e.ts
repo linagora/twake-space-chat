@@ -5,7 +5,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, showRoomInfo, signIn } from './flows'
-import { bobReadsStatusOf, bobSetsStatus, createRoom } from './rooms'
+import { bobReadsStatusOf, bobSays, bobSetsStatus, createRoom } from './rooms'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -58,6 +58,26 @@ test('the status of bob shows in his profile and in the direct room', async fixt
   ).not.toContainText('members')
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('info-panel')).not.toContainText('2 members')
+})
+
+test('in a group, the avatar of a message carries the presence of its author', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Presence group ${stamp}`
+  const roomId = await createRoom(name, 'Who is around?')
+  await bobSetsStatus(`Here ${stamp}`)
+  await bobSays(roomId, `Me ${stamp}`)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  const message = screen
+    .getByTestId('message')
+    .filter({ hasText: `Me ${stamp}` })
+  await expect(message.getByTestId('presence-dot')).toHaveAttribute(
+    'data-state',
+    'online',
+    { timeout: 30_000 }
+  )
 })
 
 test('a user sets their status, then clears it', async fixtures => {

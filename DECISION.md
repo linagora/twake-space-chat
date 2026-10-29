@@ -7939,3 +7939,9 @@ Do not disturb and Offline, with the emoji 🏖️ in place of its dot
 (`ChoiceDot` takes `{ emoji }`). Matrix presence has no holiday: it is sent
 as `unavailable`, as Away and Do not disturb, so the others see the orange
 dot and whatever status the user writes.
+
+## D468. The avatar of a message in a group carries the presence dot (asked by Clément, 2026-10-29; updates D466)
+
+In a group or a channel, the avatar beside a message shows the presence dot
+of its author (green online, amber away, none offline), as in the members
+tab. Never in a direct message: its header already says it.
