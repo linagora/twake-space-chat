@@ -105,6 +105,27 @@ test('in a group, the avatar of a message carries the presence of its author', a
   )
 })
 
+test('in a run of messages, the avatar stands at the last one, the name at the first (D500)', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Avatar run ${stamp}`
+  const roomId = await createRoom(name, 'Who writes twice?')
+  await bobSetsStatus(`Here ${stamp}`)
+  await bobSays(roomId, `First ${stamp}`)
+  await bobSays(roomId, `Second ${stamp}`)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  const message = (text: string) =>
+    screen.getByTestId('message').filter({ hasText: `${text} ${stamp}` })
+  await expect(message('Second').getByTestId('presence-dot')).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(message('Second').getByTestId('message-author')).toHaveCount(1)
+  await expect(message('First').getByTestId('presence-dot')).toHaveCount(0)
+  await expect(message('First').getByTestId('message-author')).toHaveCount(1)
+})
+
 test('a user sets their status, then clears it', async fixtures => {
   const { screen } = fixtures
   const status = `In a meeting ${String(Date.now())}`

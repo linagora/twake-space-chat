@@ -151,6 +151,7 @@ export function ImageAlbum({
   roomId,
   messages,
   isFirstOfGroup,
+  isLastOfGroup,
   focusEventId,
   actionsFor,
   onOpenProfile,
@@ -160,6 +161,7 @@ export function ImageAlbum({
   /** Two or more. */
   messages: readonly Message[]
   isFirstOfGroup: boolean
+  isLastOfGroup: boolean
   focusEventId?: string | null
   actionsFor: (message: Message) => MessageActions | undefined
   onOpenProfile?: (userId: string, source: 'author' | 'mention') => void
@@ -176,6 +178,7 @@ export function ImageAlbum({
       data-testid="image-album"
       isOwn={first.isOwn}
       isFirstOfGroup={isFirstOfGroup}
+      isLastOfGroup={isLastOfGroup}
       author={first.senderName}
       isHighlighted={messages.some(message => message.id === focusEventId)}
       onAuthorClick={
