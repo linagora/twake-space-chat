@@ -1,5 +1,6 @@
 import { bareEmoji } from '@/domain/message'
 
+import { isDrawable } from './emojiSupport'
 import { readStringList, writeStringList } from './storedList'
 
 const KEY = 'twake-chat.recent-emojis'
@@ -10,7 +11,7 @@ const KEPT = 8
  * of the browser: emojis only, nothing of the messages.
  */
 export function readRecentEmojis(): string[] {
-  return readStringList(localStorage, KEY)
+  return readStringList(localStorage, KEY).filter(isDrawable)
 }
 
 export function rememberEmoji(emoji: string): void {

@@ -836,6 +836,10 @@ test('the emoji picker opens on the emojis used lately, and a quick reaction is 
   ).toHaveAccessibleName(/👍/)
   // No name line under the grid (Clément, 2026-10-20)
   await expect(screen.getByTestId('emoji-name')).toHaveCount(0)
+  // Hiding the emojis the device cannot draw never empties the grid
+  await expect(
+    screen.getByTestId('emoji-picker').getByRole('button', { name: /😀/ })
+  ).toHaveCount(1)
   await browser.keyboard.press('Escape')
 
   // The quick reactions hold one 👍, whichever way it is spelled

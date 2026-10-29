@@ -8014,3 +8014,14 @@ The reads run every 15 s while a tab of the account has the focus
 every 30 s while a tab is visible. In the frame of Twake Space the focus is
 often in the page of Space: the presence shown in Chat then changes within a
 minute.
+
+## Dxxx. The emoji picker offers only the emojis the device can draw (reported by Tatiana, 2026-10-29)
+
+On Windows 10 the system emoji font stops around Emoji 12, so the picker showed
+hundreds of recent emojis as boxes (#885). The app draws one sample emoji of
+each Emoji version on a canvas once, keeps the newest version drawn with
+colour (a missing glyph is a grey box) in the storage of the browser, and
+hides every newer emoji in the picker, its search, the `:` suggestions and the
+recent list. A small generated table (`src/domain/emojiVersions.json`,
+`scripts/gen-emoji-versions.mjs`) gives the version of the emojis newer than
+Emoji 11. Emojis received in messages are drawn as they come.

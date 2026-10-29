@@ -204,6 +204,7 @@ export const STORAGE_KEYS = {
   localLanguage: 'twake-chat.local-language',
   localTheme: 'twake-chat.local-theme',
   recentEmojis: 'twake-chat.recent-emojis',
+  emojiVersion: 'twake-chat.emoji-version',
   personalized: 'twake-chat.personalized',
   seenDevices: 'twake-chat.seenDevices:',
   ssoState: 'twake-chat.sso-state',
