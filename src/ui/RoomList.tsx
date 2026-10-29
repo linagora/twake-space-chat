@@ -74,6 +74,7 @@ import {
 } from './createPath'
 import { useDisplayPreferences } from './displayPreferences'
 import { draftKey, readDraft, useDraftsVersion } from './drafts'
+import { foldedSpaceEntry } from './foldedSpaceUnread'
 import { describeTyping } from './format'
 import {
   chatKeys,
@@ -453,6 +454,24 @@ export function RoomList(): ReactElement {
     />
   )
   // A space, then what it holds when it is open; a search opens them all
+  // A folded space row counts its rooms (#865); the object stays the same
+  // while the counts do, as RoomListRow is memoised
+  const folds = useRef(
+    new Map<string, { base: RoomListEntry; entry: RoomListEntry }>()
+  )
+  const foldedEntry = (node: SpaceNode<RoomListEntry>): RoomListEntry => {
+    const next = foldedSpaceEntry<RoomListEntry>(node)
+    const prev = folds.current.get(next.room.id)
+    if (
+      prev?.base === node.item &&
+      prev.entry.unread.unreadCount === next.unread.unreadCount &&
+      prev.entry.unread.mentionCount === next.unread.mentionCount &&
+      prev.entry.silentCount === next.silentCount
+    )
+      return prev.entry
+    folds.current.set(next.room.id, { base: node.item, entry: next })
+    return next
+  }
   const renderSpace = (
     node: SpaceNode<RoomListEntry>,
     depth: number
@@ -463,22 +482,10 @@ export function RoomList(): ReactElement {
     // A space shows its chevron only when it holds rooms: nothing to fold
     const canFold = node.children.length > 0 || joinable.length > 0
     return [
-      renderRow(
-        // Folded, the space row counts the unread of its rooms (#865)
-        isOpen
-          ? node.item
-          : {
-              ...node.item,
-              unread: computeTotalUnread(
-                inSpace(node).map(entry => entry.unread)
-              )
-            },
-        depth,
-        {
-          isOpen: canFold ? isOpen : undefined,
-          canAddSubspace: depth === 0 && addableSpaces.has(id)
-        }
-      ),
+      renderRow(isOpen ? node.item : foldedEntry(node), depth, {
+        isOpen: canFold ? isOpen : undefined,
+        canAddSubspace: depth === 0 && addableSpaces.has(id)
+      }),
       // What it holds folds and unfolds under it (D34): an item of the list
       // that holds a list, gone from the page once folded
       <Collapse

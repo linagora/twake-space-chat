@@ -146,9 +146,10 @@ test('a folded space counts the unread of its rooms', async fixtures => {
   await screen
     .getByRole('button', { name: `Hide the rooms of ${space}` })
     .click()
+  // One message of bob, counted once on the folded row
   await expect(row.getByTestId('unread-badge')).toHaveAttribute(
     'aria-label',
-    /unread message/
+    /^1 unread message$/
   )
 })
 
