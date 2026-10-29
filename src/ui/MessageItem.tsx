@@ -486,7 +486,7 @@ function SeenByList({
   const display = useDisplayPreferences()
   const [isOpen, setIsOpen] = useState(false)
   // Those who stopped here stand in while the full list loads
-  const { data: allReaders = readers, refetch } = useMessageReaders(
+  const { data: allReaders = readers } = useMessageReaders(
     roomId,
     messageId,
     isOpen
@@ -521,9 +521,7 @@ function SeenByList({
         onOpenProfile
       )}
       onOpen={() => {
-        // Reopened, the list asks again: receipts came in since
-        if (isOpen) void refetch()
-        else setIsOpen(true)
+        setIsOpen(true)
       }}
     />
   )
