@@ -8100,7 +8100,7 @@ save that fails brings the card back with a notice. Account data has no
 compare-and-set: two devices closing at the same moment can lose one id (the
 card then shows again once; accepted).
 
-## Dxxx. A folded space counts the unread of its rooms (reported by Tatiana, 2026-10-29)
+## D483. A folded space counts the unread of its rooms (reported by Tatiana, 2026-10-29)
 
 The Chat badge of the bottom bar showed 1, later 5, while every row looked
 read (#865). A folded space unmounted its rooms and its row showed only its
