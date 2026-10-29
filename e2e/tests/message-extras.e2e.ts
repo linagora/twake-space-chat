@@ -948,7 +948,7 @@ test('the « … » menu of a message with a file offers Download, a text messag
   await expect(screen.getByTestId('message-download')).toBeVisible()
 })
 
-test('the hover of a message shows the quick reactions over its top right, hidden while the « … » menu is open', async fixtures => {
+test('the hover of a message shows the quick reactions above its top right, hidden while the « … » menu is open', async fixtures => {
   const { screen } = fixtures
   const name = `Hover reactions ${String(Date.now())}`
   await createRoom(name, 'react to me')
@@ -962,6 +962,12 @@ test('the hover of a message shows the quick reactions over its top right, hidde
   await message.getByTestId('message-hover').hover()
   const bar = message.getByTestId('message-hover-reactions')
   await expect(bar).toBeVisible()
+  // Above the bubble: a one-line message stays readable
+  const barBox = await bar.boundingBox()
+  const bubbleBox = await message.getByTestId('message-bubble').boundingBox()
+  expect((barBox?.y ?? 999) + (barBox?.height ?? 0)).toBeLessThanOrEqual(
+    bubbleBox?.y ?? 0
+  )
   // The menu holds the same row: the one of the hover goes away
   await message.getByTestId('message-more').click()
   await expect(bar).toHaveCount(0)

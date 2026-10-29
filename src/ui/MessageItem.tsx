@@ -330,7 +330,7 @@ export function MessageToolbarFor({
       setPoint(null)
     })
   ]
-  // The same row on hover, over the top right of the message, its chevron
+  // The same row on hover, above the top right of the message, its chevron
   // opening the picker on itself; hidden while the menu that holds it is open
   const hoverReactions = [
     ...quick,

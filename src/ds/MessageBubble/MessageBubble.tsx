@@ -312,11 +312,11 @@ export function MessageBubble({
         contentVisibility: 'auto',
         containIntrinsicSize: 'auto 64px',
         // Containment clips what overflows: the shadow of the bubble, the
-        // place of the hover and the quick reactions over its top (up to
-        // 22 px out with their shadow) fit in this margin (D410). Never
+        // place of the hover and the quick reactions above its top (up to
+        // 42 px out with their shadow, Dxxx) fit in this margin (D410). Never
         // switched to `visible` on hover or focus: containment draws the
         // message on a whole pixel, without it the text moves by 1 px
-        overflowClipMargin: '24px',
+        overflowClipMargin: '48px',
         // Hidden, the place of the toolbar still catches the pointer and
         // shows it; its buttons wait until it is visible
         '& [data-message-toolbar]': { opacity: 0 },
@@ -371,7 +371,7 @@ export function MessageBubble({
           mx: -1.5,
           my: -0.5,
           borderRadius: '16px',
-          // The quick reactions of the hover sit over its top right
+          // The quick reactions of the hover sit above its top right
           position: 'relative'
         }}
       >
