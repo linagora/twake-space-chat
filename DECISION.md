@@ -8075,3 +8075,27 @@ hides every newer emoji in the picker, its search, the `:` suggestions and the
 recent list. A small generated table (`src/domain/emojiVersions.json`,
 `scripts/gen-emoji-versions.mjs`) gives the version of the emojis newer than
 Emoji 11. Emojis received in messages are drawn as they come.
+
+## D482. A question of the assistant closed stays closed; a setting turns the pop-up off; its text reads in full (reported by Quentin through Sentry, 2026-10-29; updates D193)
+
+The card of a yes/no question of the assistant cut its title and context to
+one line and its text to four, with no way to read the rest; a card closed
+with × came back after a reload; and nothing turned it off. Now the title
+wraps to two lines and a « More » / « Less » button shows the whole text
+when it was cut (the card scrolls inside, never taller than the screen). A
+card closed with × or Escape is stored by its id in the account
+data (`app.twake.chat.dismissed_questions`, id to expiry, expired ones
+pruned, 50 at most), so it never floats again on any device (« Open » only
+closes it for the session); the question
+stays answerable under its message in the room (D96). A switch in
+Settings › Assistant, « Questions in a pop-up » (account data
+`app.twake.chat.question_popups`, on by default), turns the floating card
+off: questions then show only in their room. The language of the text is
+the assistant's, written by the harness: it must read the language from the
+common settings (twake-harness, out of this repo).
+Nothing shows before the first sync has brought the account data (the
+switch is disabled meanwhile); once it did, an absent list means none closed
+and an absent switch means on. Saves of closed ids wait for each other, and a
+save that fails brings the card back with a notice. Account data has no
+compare-and-set: two devices closing at the same moment can lose one id (the
+card then shows again once; accepted).

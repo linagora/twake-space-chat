@@ -47,9 +47,15 @@ const QUESTION: AskedQuestion = {
 
 /** The app with an assistant whose room is `ROOM`; `ask` plays the worker. */
 async function renderHost(
-  options: { path?: string; showText?: boolean } = {}
+  options: {
+    path?: string
+    showText?: boolean
+    popups?: boolean
+    dismissed?: Record<string, number>
+  } = {}
 ): Promise<{
   analytics: InMemoryAnalytics
+  repository: InMemoryChatRepository
   sendMessage: jest.SpyInstance
   askers: () => readonly string[]
   ask: (...questions: AskedQuestion[]) => void
@@ -67,8 +73,11 @@ async function renderHost(
   roomManagement.directWith.push(BOT.userId, '@creator:t')
   const listeners = new Map<string, (question: AskedQuestion | null) => void>()
   let askedBy: readonly string[] = []
+  const repository = new InMemoryChatRepository({})
+  repository.questionPopups = options.popups ?? null
+  repository.dismissedQuestions = options.dismissed ?? {}
   const app = createChatApp({
-    ...chatPorts(new InMemoryChatRepository({})),
+    ...chatPorts(repository),
     roomManagement,
     encryption: new InMemoryEncryption({ validKey: 'k' }),
     verification: new InMemoryEncryption({ validKey: 'k' }),
@@ -105,6 +114,7 @@ async function renderHost(
   })
   return {
     analytics,
+    repository,
     sendMessage,
     askers: () => askedBy,
     // One question per room, as the worker tells them
@@ -119,6 +129,47 @@ async function renderHost(
 }
 
 describe('AssistantQuestionHost', () => {
+  it('shows nothing when the user turned the pop-up off', async () => {
+    const { ask } = await renderHost({ popups: false })
+    ask(QUESTION)
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(screen.queryByTestId('assistant-question-card')).toBeNull()
+  })
+
+  it('shows nothing for a question closed before, and remembers a new close', async () => {
+    const closed = await renderHost({ dismissed: { q1: Date.now() + 1000 } })
+    closed.ask(QUESTION)
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(screen.queryByTestId('assistant-question-card')).toBeNull()
+    // Control: another question shows, so the lists were loaded
+    closed.ask({ ...QUESTION, questionId: 'q2' })
+    expect(await screen.findByTestId('assistant-question-card')).toBeTruthy()
+  })
+
+  it('does not store a question closed with Open', async () => {
+    const { ask, repository } = await renderHost()
+    ask(QUESTION)
+    fireEvent.click(await screen.findByTestId('question-card-open'))
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(screen.queryByTestId('assistant-question-card')).toBeNull()
+    expect(repository.dismissedQuestions).toEqual({})
+  })
+
+  it('stores the id of a question closed with ×', async () => {
+    const { ask, repository } = await renderHost()
+    ask(QUESTION)
+    fireEvent.click(await screen.findByTestId('question-card-close'))
+    await waitFor(() => {
+      expect(repository.dismissedQuestions).toEqual({ q1: QUESTION.closesAt })
+    })
+  })
+
   it('shows the question as a card, with its title and text', async () => {
     const { ask, analytics } = await renderHost()
 

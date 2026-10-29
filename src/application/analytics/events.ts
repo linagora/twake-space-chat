@@ -398,6 +398,18 @@ export type AnalyticsEvent =
     }
   | { name: 'assistant_question_opened'; roomId: string; input: InputMethod }
   | { name: 'assistant_question_dismissed'; roomId: string; input: InputMethod }
+  | {
+      name: 'assistant_question_text_toggled'
+      roomId: string
+      isExpanded: boolean
+    }
+  | {
+      name: 'assistant_question_popups_changed'
+      isEnabled: boolean
+      input: InputMethod
+    }
+  | { name: 'assistant_question_dismiss_failed'; errorCode: string }
+  | { name: 'assistant_question_popups_failed'; errorCode: string }
   | { name: 'assistant_open_failed'; errorCode: string }
   | { name: 'assistant_activated'; input: InputMethod }
   | { name: 'assistant_activate_failed'; errorCode: string }

@@ -930,6 +930,9 @@
       "open": "Mở",
       "openInChat": "Mở trong Chat",
       "generic": "Trợ lý của bạn có một câu hỏi",
+      "showMore": "Thêm",
+      "showLess": "Ít hơn",
+      "closeFailed": "Chưa đóng vĩnh viễn. Hãy thử lại.",
       "more": "Còn %{smart_count} câu hỏi nữa"
     },
     "onboarding": {
@@ -1156,6 +1159,11 @@
     "title": "Trợ lý",
     "label": "Gợi ý của trợ lý",
     "help": "Trợ lý Twake đọc tin nhắn của bạn trong các kênh không mã hóa để đề xuất hành động, như một cuộc họp. Khi tắt, trợ lý không đọc tin nhắn nào của bạn ở đó và không đề xuất gì.",
+    "failed": "Chưa lưu. Hãy thử lại."
+  },
+  "assistantQuestionPopups": {
+    "label": "Câu hỏi trong cửa sổ bật lên",
+    "help": "Câu hỏi của trợ lý nổi trên ứng dụng cho đến khi bạn trả lời hoặc đóng. Khi tắt, câu hỏi chỉ hiện trong cuộc trò chuyện với trợ lý.",
     "failed": "Chưa lưu. Hãy thử lại."
   },
   "profileSettings": {

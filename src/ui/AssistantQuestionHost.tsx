@@ -1,4 +1,4 @@
-import { useQueries, useQuery } from '@tanstack/react-query'
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   useEffect,
   useRef,
@@ -19,12 +19,19 @@ import {
 } from '@/ds/AssistantQuestionCard/AssistantQuestionCard'
 import { LiveAnnouncement } from '@/ds/LiveAnnouncement/LiveAnnouncement'
 
+import { useQuestionPopups } from './QuestionPopupsSetting'
 import { answerOnce, QUESTION_CHANNEL } from './answerGuard'
 import { answerWord, type YesOrNo } from './answerWords'
 import { useIsRinging } from './calls/IncomingCallBanner'
 import { useCallRoomId } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
-import { membersQuery, personQuery, roomListQuery } from './queries'
+import {
+  chatKeys,
+  membersQuery,
+  personQuery,
+  roomListQuery,
+  syncStateQuery
+} from './queries'
 import { useI18n } from './useI18n'
 import { useMyBot } from './useMyBot'
 
@@ -120,11 +127,21 @@ export function AssistantQuestionHost({
   isEmbedded?: boolean
 }): ReactElement | null {
   const { t } = useI18n()
-  const { app, assistantCreatorId = null } = useChatApp()
+  const { app, accountKey, assistantCreatorId = null } = useChatApp()
+  const queryClient = useQueryClient()
+  const popups = useQuestionPopups()
+  // The account data comes with the first sync: no card before it is read
+  const { data: syncState } = useQuery(syncStateQuery(app, accountKey))
+  const { data: dismissed } = useQuery({
+    queryKey: chatKeys.dismissedQuestions(accountKey),
+    queryFn: () => app.assistant.fetchDismissedQuestions(),
+    enabled: syncState === 'ready'
+  })
   const { pathname } = useLocation()
   const botId = useMyBot()?.userId ?? null
   const [questions, setQuestions] = useState<readonly AskedQuestion[]>([])
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set())
+  const [closeFailed, setCloseFailed] = useState<ReadonlySet<string>>(new Set())
   const [clockFloor, setClockFloor] = useState(0)
   const callRoomId = useCallRoomId()
   const isRinging = useIsRinging()
@@ -187,11 +204,12 @@ export function AssistantQuestionHost({
   // Not on the room of the question (its buttons are under the message), nor
   // during a call or while one rings
   const wanted =
-    callRoomId !== null || isRinging
+    callRoomId !== null || isRinging || !popups || dismissed === undefined
       ? []
       : questions.filter(
           question =>
             !closed.has(question.questionId) &&
+            !dismissed.has(question.questionId) &&
             now < question.closesAt &&
             pathname !== `/rooms/${encodeURIComponent(question.roomId)}` &&
             pathname !== `/embed/rooms/${encodeURIComponent(question.roomId)}`
@@ -208,6 +226,23 @@ export function AssistantQuestionHost({
       roomId: question.roomId,
       input
     })
+    // Closed for good, on every device (the question stays under its message)
+    void app.assistant
+      .dismissQuestion(question.questionId, question.closesAt)
+      .then(result => {
+        if (!result.ok) {
+          // Not kept: the card comes back, with a notice
+          setClosed(previous => {
+            const next = new Set(previous)
+            next.delete(question.questionId)
+            return next
+          })
+          setCloseFailed(previous => new Set(previous).add(question.questionId))
+        }
+        return queryClient.invalidateQueries({
+          queryKey: chatKeys.dismissedQuestions(accountKey)
+        })
+      })
     finish(question, 'dismissed')
   }
   const frontId = shown[0]?.questionId
@@ -255,6 +290,7 @@ export function AssistantQuestionHost({
               depth={depth}
               isEmbedded={isEmbedded}
               showText={showText}
+              closeFailed={closeFailed.has(question.questionId)}
               onDismiss={() => {
                 dismiss(question, 'pointer')
               }}
@@ -280,6 +316,7 @@ function QuestionCard({
   depth,
   isEmbedded,
   showText,
+  closeFailed,
   onDismiss,
   onEscape,
   onClosedWithFocus,
@@ -289,6 +326,7 @@ function QuestionCard({
   depth: number
   isEmbedded: boolean
   showText: boolean
+  closeFailed: boolean
   onDismiss: () => void
   onEscape: () => void
   onClosedWithFocus: () => void
@@ -408,7 +446,22 @@ function QuestionCard({
           : t('assistant.questionCard.open')
       }
       closeLabel={t('common.close')}
-      {...(failed ? { failureText: t('assistant.answerNotSent') } : {})}
+      moreLabel={t('assistant.questionCard.showMore')}
+      lessLabel={t('assistant.questionCard.showLess')}
+      onToggleText={isExpanded => {
+        app.tracking.analytics.track({
+          name: 'assistant_question_text_toggled',
+          roomId: question.roomId,
+          isExpanded
+        })
+      }}
+      {...(failed || closeFailed
+        ? {
+            failureText: failed
+              ? t('assistant.answerNotSent')
+              : t('assistant.questionCard.closeFailed')
+          }
+        : {})}
       isDisabled={isSending}
       depth={depth}
       onOpen={open}
