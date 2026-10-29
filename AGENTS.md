@@ -209,8 +209,9 @@ point) are in `DECISION.md`: read it first.
   with MSC3245 and its waveform (`adapters/matrix/matrixAttachments.ts`);
   polls are MSC3381, read under both names, sent under the unstable ones
   (`adapters/matrix/polls.ts`); the status is the `status_msg` of presence,
-  read where a person is shown and read again every 15 s while the tab is
-  visible, which also keeps the user online (`MatrixPresence`); a person
+  read where a person is shown and read again while still shown, every 15 s
+  with the focus, every minute without (D474); a visible tab keeps the user
+  online (`MatrixPresence`); a person
   shows a presence dot on the avatar (`ds/PresenceBadge`) and `status ·
   presence` under the name of a direct message (`ds/StatusLine`, Dxxx); never a
   second `/sync`: it would take the to-device messages of the sliding sync; votes are sent in the clear in an

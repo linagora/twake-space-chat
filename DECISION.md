@@ -8001,3 +8001,16 @@ header keeps the call and the « … » only: « Search » and the assistant
 (« Invite my assistant », or its request waiting, greyed) open the menu,
 first. From 769 px up nothing changes. Inside Twake Space the header has no
 « … » and keeps what it shows.
+
+## D474. Presence is read again only for the people on screen, slower without the focus (#890, 2026-10-29; updates D80)
+
+D80 read the last 20 people shown every 15 s, long after they left the
+screen: an account at rest sent 80 presence reads a minute. A person is now
+read again only while an avatar, a status or a presence line of theirs is
+mounted, in a visible tab (`Presence.subscribeShown`), at most the 20 shown
+last.
+The reads run every 15 s while a tab of the account has the focus
+(`subscribeFocus`), every minute otherwise; the user is still kept online
+every 30 s while a tab is visible. In the frame of Twake Space the focus is
+often in the page of Space: the presence shown in Chat then changes within a
+minute.

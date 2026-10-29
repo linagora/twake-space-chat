@@ -16,6 +16,8 @@ const makePresence = (
     fetchStatus: () => Promise.resolve(null),
     fetchPresence: () => Promise.resolve(null),
     subscribe: () => () => undefined,
+    subscribeShown: () => () => undefined,
+    subscribeFocus: () => () => undefined,
     saveStatus: text => {
       saved.push(text)
       return Promise.resolve(

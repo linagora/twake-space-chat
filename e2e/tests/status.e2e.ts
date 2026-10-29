@@ -60,6 +60,31 @@ test('the status of bob shows in his profile and in the direct room', async fixt
   await expect(screen.getByTestId('info-panel')).not.toContainText('2 members')
 })
 
+test('a new status of bob shows while his profile stays open', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Live status ${stamp}`
+  await createRoom(name, 'Still there?')
+  await bobSetsStatus(`Before ${stamp}`)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await screen
+    .getByRole('button', { name: /^View the profile of / })
+    .first()
+    .click()
+  await expect(screen.getByTestId('profile-status')).toHaveText(
+    `Before ${stamp}`
+  )
+
+  // Read again only while shown: every 15 s with the focus, a minute without
+  await bobSetsStatus(`After ${stamp}`)
+  await expect(screen.getByTestId('profile-status')).toHaveText(
+    `After ${stamp}`,
+    { timeout: 75_000 }
+  )
+})
+
 test('in a group, the avatar of a message carries the presence of its author', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())

@@ -34,6 +34,8 @@ describe('MatrixPresence on a real Synapse', () => {
       if (userId === '@alice:localhost') heard.push(text)
     })
     // Alice is on the screen of bob: her status is read again from now on
+    const unfocus = bob.presence.subscribeFocus()
+    const unshow = bob.presence.subscribeShown('@alice:localhost')
     await bob.presence.fetchStatus('@alice:localhost')
 
     try {
@@ -48,6 +50,8 @@ describe('MatrixPresence on a real Synapse', () => {
       await waitFor(() => heard.at(-1) === null)
       expect(await bob.presence.fetchStatus('@alice:localhost')).toBeNull()
     } finally {
+      unshow()
+      unfocus()
       stop()
     }
     // Two waits of the rate limit, two of the reading again

@@ -84,6 +84,8 @@ describe('MatrixPresence.subscribe', () => {
     const stop = presence.subscribe((userId, status, state) => {
       heard.push([userId, status, state])
     })
+    const unfocus = presence.subscribeFocus()
+    const unshow = presence.subscribeShown('@bob:localhost')
 
     expect(await presence.fetchStatus('@bob:localhost')).toBe('Away')
     await jest.advanceTimersByTimeAsync(15_000)
@@ -98,6 +100,89 @@ describe('MatrixPresence.subscribe', () => {
         { isOnline: false, isAway: false, lastActiveAt: null }
       ]
     ])
+    unshow()
+    unfocus()
+    stop()
+  })
+
+  function countingClient(): {
+    presence: MatrixPresence
+    reads: (userId: string) => number
+  } {
+    const reads = new Map<string, number>()
+    // eslint-disable-next-line no-restricted-syntax -- a stub of the one call used
+    const client = {
+      getUserId: () => null,
+      getPresence: (userId: string) => {
+        reads.set(userId, (reads.get(userId) ?? 0) + 1)
+        return Promise.resolve({ status_msg: '' })
+      }
+    } as unknown as MatrixClient
+    return {
+      presence: new MatrixPresence(client),
+      reads: userId => reads.get(userId) ?? 0
+    }
+  }
+
+  it('reads again only the people still shown somewhere', async () => {
+    jest.useFakeTimers()
+    const { presence, reads } = countingClient()
+    const stop = presence.subscribe(() => undefined)
+    const unfocus = presence.subscribeFocus()
+    const unshowBob = presence.subscribeShown('@bob:localhost')
+    const unshowBobAgain = presence.subscribeShown('@bob:localhost')
+    await presence.fetchStatus('@bob:localhost')
+    // Read once but never shown: never read again
+    await presence.fetchStatus('@carol:localhost')
+
+    await jest.advanceTimersByTimeAsync(15_000)
+    expect(reads('@bob:localhost')).toBe(2)
+    expect(reads('@carol:localhost')).toBe(1)
+
+    unshowBob()
+    await jest.advanceTimersByTimeAsync(15_000)
+    expect(reads('@bob:localhost')).toBe(3)
+
+    unshowBobAgain()
+    await jest.advanceTimersByTimeAsync(60_000)
+    expect(reads('@bob:localhost')).toBe(3)
+    unfocus()
+    stop()
+  })
+
+  it('keeps reading someone shown again, past the twenty shown last', async () => {
+    jest.useFakeTimers()
+    const { presence, reads } = countingClient()
+    const stop = presence.subscribe(() => undefined)
+    const unfocus = presence.subscribeFocus()
+    const unshows = [presence.subscribeShown('@bob:localhost')]
+    for (let i = 0; i < 20; i += 1) {
+      unshows.push(presence.subscribeShown(`@user${String(i)}:localhost`))
+    }
+    unshows.push(presence.subscribeShown('@bob:localhost'))
+
+    await jest.advanceTimersByTimeAsync(15_000)
+    expect(reads('@bob:localhost')).toBe(1)
+    expect(reads('@user0:localhost')).toBe(0)
+    for (const unshow of unshows) unshow()
+    unfocus()
+    stop()
+  })
+
+  it('reads every minute while no tab has the focus', async () => {
+    jest.useFakeTimers()
+    const { presence, reads } = countingClient()
+    const stop = presence.subscribe(() => undefined)
+    const unshow = presence.subscribeShown('@bob:localhost')
+
+    await jest.advanceTimersByTimeAsync(60_000)
+    expect(reads('@bob:localhost')).toBe(1)
+
+    const unfocus = presence.subscribeFocus()
+    await jest.advanceTimersByTimeAsync(30_000)
+    expect(reads('@bob:localhost')).toBe(3)
+    unfocus()
+    unshow()
     stop()
   })
 })

@@ -28,11 +28,21 @@ export interface Presence {
   /** Online state and last activity; null when the server hides them. */
   fetchPresence(userId: string): Promise<PresenceState | null>
   /**
-   * Calls the listener when the status or the online state of someone read
-   * before changes; reads them again, and keeps the user online, while
+   * Calls the listener when the status or the online state of someone shown
+   * changes; reads them again, and keeps the user online, while
    * someone listens and the tab is visible. Returns the unsubscribe.
    */
   subscribe(listener: StatusListener): () => void
+  /**
+   * The person is on screen: read again while one screen shows them, in
+   * any tab. Returns the unshow.
+   */
+  subscribeShown(userId: string): () => void
+  /**
+   * A tab has the focus: the people shown are read every 15 s while one
+   * has, every minute otherwise. Returns the blur.
+   */
+  subscribeFocus(): () => void
   /**
    * The status of the user; null clears it. The preset, when given, is kept
    * from now on (presence `online`, `unavailable` or `offline`), else the
