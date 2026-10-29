@@ -457,6 +457,8 @@
     "nameRequired": "Ponle un nombre.",
     "forbidden": "No tienes permiso para hacerlo aquí.",
     "failed": "La creación ha fallado. %{reason}",
+    "pictureFailed": "No se pudo guardar la imagen de «%{name}». Cámbiala desde la información del grupo.",
+    "peopleFailed": "No se pudo añadir a algunas personas a «%{name}». Añádelas de nuevo desde la información del grupo.",
     "new": {
       "direct": "Nuevo mensaje directo",
       "group": "Nuevo chat de grupo",

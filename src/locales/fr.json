@@ -457,6 +457,8 @@
     "nameRequired": "Donnez-lui un nom.",
     "forbidden": "Vous n’avez pas le droit de faire cela ici.",
     "failed": "La création a échoué. %{reason}",
+    "pictureFailed": "L'image de « %{name} » n'a pas pu être enregistrée. Changez-la depuis les infos du groupe.",
+    "peopleFailed": "Certaines personnes n'ont pas pu être ajoutées à « %{name} ». Ajoutez-les depuis les infos du groupe.",
     "new": {
       "direct": "Nouveau message direct",
       "group": "Nouveau groupe",
