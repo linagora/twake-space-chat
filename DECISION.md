@@ -8035,7 +8035,7 @@ opened from puts the caret back in its text (`focusRef` of `Composer`, filled
 for `useAttachmentSender`), in the room and in a thread. On a touch screen the
 keyboard stays down.
 
-## Dxxx. On a touch screen a room row opens at the first tap; a long press opens its menu (reported by Quentin, 2026-10-29; updates D231)
+## D478. On a touch screen a room row opens at the first tap; a long press opens its menu (reported by Quentin, 2026-10-29; updates D231)
 
 Through Sentry (#883): on iOS Safari a tap on a conversation only showed its
 hover state (the « … » replaced the time and the count), and a second tap was
