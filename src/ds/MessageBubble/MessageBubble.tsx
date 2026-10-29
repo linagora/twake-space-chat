@@ -96,6 +96,8 @@ export interface MessageBubbleProps {
 const AVATAR_SIZE = 32
 /** The place of the « … » beside the bubble. */
 const TOOLBAR_SIZE = 32
+/** Between the avatar and its bubble. */
+const AVATAR_GAP = 4
 
 /** The avatar or the name as a button, when the author can be opened. */
 function AuthorButton({
@@ -415,7 +417,8 @@ export function MessageBubble({
           <Box
             sx={{
               display: 'flex',
-              gap: 1,
+              // The avatar close to its bubble, as in Messenger
+              gap: `${String(AVATAR_GAP)}px`,
               alignItems: 'flex-end',
               flexDirection: onRight ? 'row-reverse' : 'row',
               maxWidth: '100%',
@@ -617,6 +620,8 @@ export function MessageBubble({
                 sx={{
                   flexShrink: 0,
                   minWidth: TOOLBAR_SIZE,
+                  // 8 px from the bubble, as before the avatar came closer
+                  [onRight ? 'mr' : 'ml']: `${String(8 - AVATAR_GAP)}px`,
                   display: 'flex',
                   // In a row, so that a short message keeps its height: the
                   // quick action against the bubble, the « … » past it
@@ -634,7 +639,9 @@ export function MessageBubble({
               sx={{
                 // Under the bubble, past the place of the avatar
                 ml:
-                  onRight || isHideAuthor ? 0 : `${String(AVATAR_SIZE + 8)}px`,
+                  onRight || isHideAuthor
+                    ? 0
+                    : `${String(AVATAR_SIZE + AVATAR_GAP)}px`,
                 // No reaction: no box, no gap
                 '&:empty': { display: 'none' }
               }}

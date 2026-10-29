@@ -8168,3 +8168,7 @@ The words « Sending… » beside the time become a clock, in place of the ticks
 ## D496. The time to send a message is measured in the page (asked by Clément, 2026-10-29)
 
 Clément: a message often takes about a second to show or be sent, in a room in the clear. Before changing anything, the page measures it: `twake-chat:send-shown` (Enter to its bubble on screen) and `twake-chat:send-sent` (to the bubble marked sent), see `docs/performance.md`. The suspect is the path of the bubble to the screen: the SDK adds the local echo at once, but the screen refetches every query of the account 150 ms after (`LiveUpdates`), each through the shared worker.
+
+## D497. The avatar close to its bubble (asked by Clément, 2026-10-29)
+
+As in Messenger, 4 px between the avatar and the bubble of a message, in place of 8; the « … » keeps its 8 px from the bubble, and the reactions under it follow the avatar.
