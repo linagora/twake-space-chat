@@ -1,0 +1,188 @@
+/** @jest-environment jsdom */
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, screen, waitFor } from '@testing-library/react'
+import type * as ReactModule from 'react'
+import { createElement } from 'react'
+
+import { type RoomListEntry } from '@/application/ports/RoomListCache'
+import type * as RoomRowModule from '@/ds/RoomRow/RoomRow'
+import { type RoomRowProps } from '@/ds/RoomRow/RoomRow'
+import { aRoom } from '@/test/builders'
+import { renderWithTheme } from '@/test/renderWithTheme'
+
+import { RoomList } from './RoomList'
+import { chatKeys } from './queries'
+
+// react-router 8 is ES modules only, which Jest cannot run as CommonJS. The
+// path is a store: a navigation renders what reads it, as the router does
+const mockRoute = {
+  path: '/rooms/!room0',
+  listeners: new Set<() => void>(),
+  go: (path: string): void => {
+    mockRoute.path = path
+    for (const listener of mockRoute.listeners) listener()
+  },
+  subscribe: (listener: () => void): (() => void) => {
+    mockRoute.listeners.add(listener)
+    return () => mockRoute.listeners.delete(listener)
+  }
+}
+jest.mock('react-router', () => {
+  const react = jest.requireActual<typeof ReactModule>('react')
+  const usePath = (): string =>
+    react.useSyncExternalStore(mockRoute.subscribe, () => mockRoute.path)
+  return {
+    useLocation: () => ({ pathname: usePath(), search: '', state: null }),
+    useMatch: () => {
+      const found = /^\/rooms\/([^/]+)$/.exec(usePath())
+      return found ? { params: { roomId: found[1] } } : null
+    },
+    useNavigate: () => () => undefined
+  }
+})
+
+// Every draw of a row, by its name: what a change costs the list
+const mockDrawn: string[] = []
+jest.mock('@/ds/RoomRow/RoomRow', () => {
+  const actual = jest.requireActual<typeof RoomRowModule>(
+    '@/ds/RoomRow/RoomRow'
+  )
+  return {
+    ...actual,
+    RoomRow: (props: RoomRowProps) => {
+      mockDrawn.push(props.name)
+      return createElement(actual.RoomRow, props)
+    }
+  }
+})
+
+const mockT = (key: string): string => key
+jest.mock('./useI18n', () => ({
+  useI18n: () => ({ t: mockT, lang: 'en' })
+}))
+const mockApp = {
+  tracking: { trackUiAction: () => undefined },
+  contacts: { searchContacts: null },
+  messages: { searchAllMessages: () => Promise.resolve([]) },
+  rooms: {
+    fetchRoomList: () => Promise.resolve([]),
+    fetchSyncState: () => Promise.resolve('ready'),
+    fetchPublicRooms: () => Promise.resolve([]),
+    fetchSpaceChildren: () => Promise.resolve([]),
+    loadMoreRooms: () => Promise.resolve()
+  }
+}
+jest.mock('./chatAppContext', () => ({
+  useChatApp: () => ({ app: mockApp, accountKey: 'account' })
+}))
+jest.mock('./useMyBot', () => ({ useMyAssistantRoomId: () => null }))
+const mockFolders = { folders: [], remove: () => Promise.resolve() }
+jest.mock('./useFolders', () => ({
+  useFolders: () => mockFolders,
+  folderLabel: () => '',
+  folderEditPath: () => ''
+}))
+const mockDisplay = {
+  density: 'comfortable',
+  clock: '24h',
+  roomOrder: 'recent'
+}
+jest.mock('./displayPreferences', () => ({
+  useDisplayPreferences: () => mockDisplay
+}))
+jest.mock('./drafts', () => ({
+  draftKey: (roomId: string) => roomId,
+  readDraft: () => '',
+  useDraftsVersion: () => 0
+}))
+const mockNoCalls = new Map()
+const mockVoiceToggle = { toggle: () => undefined, error: null }
+jest.mock('./VoiceRooms', () => ({
+  useVoiceCalls: () => mockNoCalls,
+  useToggleVoiceRoom: () => mockVoiceToggle,
+  VoiceParticipants: () => null
+}))
+jest.mock('./PersonAvatar', () => ({ PersonAvatar: () => null }))
+jest.mock('./RoomRowMenu', () => ({ RoomRowMenu: () => null }))
+jest.mock('./QuickSwitcher', () => ({ QuickSwitcher: () => null }))
+// Its search field needs the i18n of twake-mui; the rows are under test
+jest.mock('@/ds/SidebarHeader/SidebarHeader', () => ({
+  SidebarHeader: () => null
+}))
+
+const entry = (index: number, sentAt: number): RoomListEntry => ({
+  room: aRoom({ id: `!room${String(index)}`, name: `Room ${String(index)}` }),
+  unread: { unreadCount: 0, mentionCount: 0 },
+  lastActivityAt: sentAt,
+  lastMessage: {
+    kind: 'text',
+    text: `Message ${String(index)}`,
+    senderName: 'Bob',
+    isOwn: false,
+    sentAt,
+    tick: null
+  },
+  notificationLevel: 'all'
+})
+
+/** What the worker sends: a copy of every entry, never the same objects. */
+const copied = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T
+
+const rooms = Array.from({ length: 20 }, (_, index) =>
+  entry(index, 1_000_000 - index)
+)
+
+async function renderList(): Promise<QueryClient> {
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity } }
+  })
+  client.setQueryData(chatKeys.rooms('account'), copied(rooms))
+  client.setQueryData(chatKeys.sync('account'), 'ready')
+  renderWithTheme(
+    <QueryClientProvider client={client}>
+      <RoomList />
+    </QueryClientProvider>
+  )
+  expect(await screen.findAllByTestId('room-row')).toHaveLength(rooms.length)
+  mockDrawn.length = 0
+  return client
+}
+
+describe('RoomList', () => {
+  beforeEach(() => {
+    // jsdom has no User Timing: the mark of the time to the room list
+    performance.getEntriesByName = () => []
+    performance.mark = () => ({}) as PerformanceMark
+    mockRoute.path = '/rooms/!room0'
+    mockDrawn.length = 0
+  })
+
+  it('draws again only the two rows a room switch changes', async () => {
+    await renderList()
+
+    act(() => {
+      mockRoute.go('/rooms/!room5')
+    })
+
+    expect([...mockDrawn].sort()).toEqual(['Room 0', 'Room 5'])
+  })
+
+  it('draws again only the row of the room a message went to', async () => {
+    const client = await renderList()
+
+    act(() => {
+      client.setQueryData(
+        chatKeys.rooms('account'),
+        copied([
+          entry(7, 2_000_000),
+          ...rooms.filter(({ room }) => room.id !== '!room7')
+        ])
+      )
+    })
+
+    await waitFor(() => {
+      expect(screen.getAllByTestId('room-name')[0]?.textContent).toBe('Room 7')
+    })
+    expect(mockDrawn).toEqual(['Room 7'])
+  })
+})

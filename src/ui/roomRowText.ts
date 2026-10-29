@@ -1,11 +1,24 @@
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { describeEmote } from '@/domain/message'
+import { type NotificationLevel } from '@/domain/notifications'
 import { findMatches } from '@/ds/Highlight/findMatches'
 import { type RoomRowProps } from '@/ds/RoomRow/RoomRow'
 
 import { readDisplayPreferences, type ClockFormat } from './displayPreferences'
 import { formatListTime, formatTime } from './format'
 import { type useI18n } from './useI18n'
+
+/** The name of the icon of a muted room; none when it is not. */
+export function describeMute(
+  entry: RoomListEntry,
+  t: ReturnType<typeof useI18n>['t']
+): string | undefined {
+  // Absent from a list kept by an older session
+  const level = entry.notificationLevel as NotificationLevel | undefined
+  return level === 'mentions' || level === 'none'
+    ? t(`info.level.${level}`)
+    : undefined
+}
 
 /**
  * Who wrote last in a room and what, the lines under its name, and its ticks
@@ -14,7 +27,8 @@ import { type useI18n } from './useI18n'
 export function describeLastMessage(
   entry: RoomListEntry,
   t: ReturnType<typeof useI18n>['t'],
-  lang: string
+  lang: string,
+  clock: ClockFormat = readDisplayPreferences().clock
 ): Pick<RoomRowProps, 'sender' | 'preview' | 'tick' | 'media'> {
   // A space is no conversation in Chat alone: its card no longer shows the
   // messages of its room, nor does its row (D170)
@@ -46,7 +60,7 @@ export function describeLastMessage(
       : last.isCallThreadRoot
         ? // The time of the event, in the zone and clock of the reader
           t('call.threadRoot', {
-            time: formatTime(last.sentAt, lang, readDisplayPreferences().clock)
+            time: formatTime(last.sentAt, lang, clock)
           })
         : last.kind === 'text'
           ? last.text
