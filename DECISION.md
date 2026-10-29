@@ -8063,3 +8063,15 @@ cross on each avatar to deselect (`Remove <name>`, a 24 px target, event
 view. The count and « Select all » / « Deselect all » stay. The strip is in
 `PeopleSelect`, so it shows wherever people are picked at once (new group, add
 members, assign roles), not in a single pick.
+
+## D481. The emoji picker offers only the emojis the device can draw (reported by Tatiana, 2026-10-29)
+
+On Windows 10 the system emoji font stops around Emoji 12, so the picker showed
+hundreds of recent emojis as boxes (#885). The app draws one sample emoji of
+each Emoji version on a canvas once per page load, finds the newest version
+drawn (with colour, or with a shape that differs from the box of an unassigned
+code point), shows everything when it cannot tell, and
+hides every newer emoji in the picker, its search, the `:` suggestions and the
+recent list. A small generated table (`src/domain/emojiVersions.json`,
+`scripts/gen-emoji-versions.mjs`) gives the version of the emojis newer than
+Emoji 11. Emojis received in messages are drawn as they come.

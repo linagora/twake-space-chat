@@ -6,9 +6,11 @@ import {
 import { matchEmojis } from '@/domain/emojiShortcode'
 import { type ComposerSuggestion } from '@/ds/Composer/Composer'
 
+import { isDrawable } from './emojiSupport'
+
 /** The emojis offered after « :sm » in the composer: 😄 :smile:… */
 export function emojiSuggestions(query: string): ComposerSuggestion[] {
-  return matchEmojis(query).map(({ shortcode, emoji }) => ({
+  return matchEmojis(query, isDrawable).map(({ shortcode, emoji }) => ({
     id: shortcode,
     label: `:${shortcode}:`,
     avatar: emoji,
@@ -39,7 +41,11 @@ export function loadEmojiCatalog(lang: string): Promise<EmojiCatalog> {
   let catalog = loaded.get(key)
   if (!catalog) {
     catalog = (DATA[key] ?? english)().then(module =>
-      buildEmojiCatalog(module.default as RawEmoji[])
+      buildEmojiCatalog(
+        (module.default as RawEmoji[]).filter(({ unicode }) =>
+          isDrawable(unicode)
+        )
+      )
     )
     loaded.set(key, catalog)
   }
