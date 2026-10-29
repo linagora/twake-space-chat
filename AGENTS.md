@@ -382,3 +382,18 @@ adds a case there, and the fake follows the adapter.
 
 `docs/research/critiques-element.md` lists what users reproach Element with:
 read it before designing a feature it covers.
+
+## Release
+
+A `vX.Y.Z` tag publishes the manifest to the registry, with the version of the
+tag, and the publication fails when `package.json` says another one. Release
+from an up to date `main` with a clean tree:
+
+```bash
+npm run release -- patch   # or minor, or 0.6.0
+git push --follow-tags
+```
+
+`npm run release` sets the version in `package.json` and `package-lock.json`,
+commits `chore: bump version to X.Y.Z` and tags `vX.Y.Z`. Never create the tag
+by hand nor from the GitHub interface.

@@ -15,6 +15,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
+    "release": "npm version -m \"chore: bump version to %s\"",
     "postinstall": "patch-package"
   },
   "engines": {
