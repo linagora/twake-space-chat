@@ -1044,7 +1044,7 @@
   "status": {
     "set": "Définir mon statut",
     "title": "Mon statut",
-    "field": "Statut",
+    "field": "Que faites-vous ?",
     "placeholder": "En réunion, en congé…",
     "save": "Enregistrer",
     "clear": "Effacer",
