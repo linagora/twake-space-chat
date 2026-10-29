@@ -8026,7 +8026,7 @@ its placeholder (#869).
 
 The consent bar was a floating card with a 16 px margin, and the screen reserved its height plus 32 px, so a blank strip showed around it. It is now a full-width strip flush with the bottom edge of the viewport (its content centred), and the screen reserves exactly its height. The composer and the last controls stay reachable, as D383 asks.
 
-## Dxxx. After a file is sent or cancelled, the focus goes back to the message field (asked by Quentin, 2026-10-29)
+## D477. After a file is sent or cancelled, the focus goes back to the message field (asked by Quentin, 2026-10-29)
 
 Picking a file mounts the attachment dialog and its unmount lost the focus
 (MUI gave it back to the menu item that was gone, or to the page). The dialog
