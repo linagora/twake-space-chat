@@ -8076,7 +8076,7 @@ recent list. A small generated table (`src/domain/emojiVersions.json`,
 `scripts/gen-emoji-versions.mjs`) gives the version of the emojis newer than
 Emoji 11. Emojis received in messages are drawn as they come.
 
-## Dxxx. A question of the assistant closed stays closed; a setting turns the pop-up off; its text reads in full (reported by Quentin through Sentry, 2026-10-29; updates D193)
+## D482. A question of the assistant closed stays closed; a setting turns the pop-up off; its text reads in full (reported by Quentin through Sentry, 2026-10-29; updates D193)
 
 The card of a yes/no question of the assistant cut its title and context to
 one line and its text to four, with no way to read the rest; a card closed
