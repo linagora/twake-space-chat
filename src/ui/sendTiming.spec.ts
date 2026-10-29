@@ -24,6 +24,15 @@ describe('sendTiming', () => {
     expect(measured(SEND_SENT_MEASURE)).toBe(1)
   })
 
+  it('waits for the bubble before measuring it sent', () => {
+    markSendSubmitted()
+    markSendSent()
+    expect(measured(SEND_SENT_MEASURE)).toBe(0)
+    markSendShown()
+    markSendSent()
+    expect(measured(SEND_SENT_MEASURE)).toBe(1)
+  })
+
   it('measures nothing without a message sent from the composer', () => {
     markSendShown()
     markSendSent()

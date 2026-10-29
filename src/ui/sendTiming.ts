@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 
 import { type Message } from '@/domain/message'
 
@@ -25,23 +25,18 @@ export function markSendShown(): void {
 }
 
 export function markSendSent(): void {
-  if (submittedAt === null) return
+  // An own bubble drawn sent before this message showed is an older one
+  if (submittedAt === null || !isShown) return
   performance.measure(SEND_SENT_MEASURE, { start: submittedAt })
   submittedAt = null
 }
 
 /** Marks the bubble of an own message: on screen, then sent by the server. */
 export function useSendTiming(message: Message): void {
-  const wasSending = useRef(false)
   const { isOwn, sendStatus } = message
   useEffect(() => {
-    if (!isOwn) return
-    if (sendStatus === 'sending') {
-      wasSending.current = true
-      markSendShown()
-    } else if (sendStatus === 'sent' && wasSending.current) {
-      // Only the bubble seen pending: an older one drawn sent is not this one
-      markSendSent()
-    }
+    // The bubble is drawn anew once sent, under the id of the server
+    if (isOwn && sendStatus === 'sending') markSendShown()
+    if (isOwn && sendStatus === 'sent') markSendSent()
   }, [isOwn, sendStatus])
 }
