@@ -18,7 +18,9 @@ import { matrixRetryAfterMs } from './retryAfter'
 const POLL_MS = 15_000
 // The user is said online every other reading: Synapse keeps it a minute
 const KEEP_ONLINE_EVERY = 2
-// ponytail: the people shown last; a long session shows many more
+// Every minute while no tab has the focus
+const UNFOCUSED_EVERY = 4
+// ponytail: the people shown last; a long list can mount many more
 const MAX_WATCHED = 20
 const MAX_RETRY_WAIT_MS = 10_000
 
@@ -66,8 +68,11 @@ export class MatrixPresence implements Presence {
   }
 
   readonly #listeners = new Set<StatusListener>()
-  /** The people read where they are shown: the last shown last. */
-  readonly #watched = new Map<string, Seen>()
+  /** The people on screen, by how many screens show them: the last shown last. */
+  readonly #shown = new Map<string, number>()
+  /** What was last read of the people on screen. */
+  readonly #seen = new Map<string, Seen>()
+  #focused = 0
   #abort: AbortController | null = null
   // The preset of the user (D439), kept from one PUT to the next
   // ponytail: in memory, back to available on reload; read it from the server if users see it
@@ -90,25 +95,54 @@ export class MatrixPresence implements Presence {
     }
   }
 
+  subscribeShown(userId: string): () => void {
+    const count = this.#shown.get(userId) ?? 0
+    // Moved last, so that MAX_WATCHED keeps who was shown last
+    this.#shown.delete(userId)
+    this.#shown.set(userId, count + 1)
+    return () => {
+      const count = (this.#shown.get(userId) ?? 1) - 1
+      if (count > 0) {
+        this.#shown.set(userId, count)
+        return
+      }
+      this.#shown.delete(userId)
+      this.#seen.delete(userId)
+    }
+  }
+
+  subscribeFocus(): () => void {
+    this.#focused += 1
+    return () => {
+      this.#focused -= 1
+    }
+  }
+
   async #run(signal: AbortSignal): Promise<void> {
     for (let tick = 0; !signal.aborted; tick += 1) {
       // Online while a tab is visible, as the /sync of other clients says
       if (tick % KEEP_ONLINE_EVERY === 0) await this.#keepOnline()
       await wait(POLL_MS)
-      for (const userId of [...this.#watched.keys()]) {
+      if (
+        this.#focused === 0 &&
+        tick % UNFOCUSED_EVERY !== UNFOCUSED_EVERY - 1
+      ) {
+        continue
+      }
+      for (const userId of [...this.#shown.keys()].slice(-MAX_WATCHED)) {
         const content = await this.#read(userId)
-        const known = this.#watched.get(userId)
-        if (!content || !known) continue
+        if (!content || !this.#shown.has(userId)) continue
+        const known = this.#seen.get(userId)
         const state = toPresenceState(content)
         const status = toStatus(content)
         if (
-          status === known.status &&
+          status === known?.status &&
           state.isOnline === known.isOnline &&
           state.isAway === known.isAway
         ) {
           continue
         }
-        this.#watched.set(userId, {
+        this.#seen.set(userId, {
           status,
           isOnline: state.isOnline,
           isAway: state.isAway
@@ -145,18 +179,15 @@ export class MatrixPresence implements Presence {
     }
   }
 
-  /** Read where the person is shown: read again from now on, while listened to. */
+  /** Read where the person is shown: what the next readings compare with. */
   async #readShown(userId: string): Promise<PresenceContent | null> {
     const content = await this.#read(userId)
-    this.#watched.delete(userId)
-    this.#watched.set(userId, {
-      status: content ? toStatus(content) : null,
-      isOnline: content ? toPresenceState(content).isOnline : false,
-      isAway: content ? toPresenceState(content).isAway : false
-    })
-    const [oldest] = this.#watched.keys()
-    if (this.#watched.size > MAX_WATCHED && oldest !== undefined) {
-      this.#watched.delete(oldest)
+    if (this.#shown.has(userId)) {
+      this.#seen.set(userId, {
+        status: content ? toStatus(content) : null,
+        isOnline: content ? toPresenceState(content).isOnline : false,
+        isAway: content ? toPresenceState(content).isAway : false
+      })
     }
     return content
   }
