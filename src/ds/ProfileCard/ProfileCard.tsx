@@ -62,8 +62,12 @@ export function ProfileRow({
 }
 
 /** A choice of a radio group; the chosen one ends with a blue check. */
-/** The colour of a dot before the label: a presence, as in a status picker. */
-export type ChoiceDot = 'success' | 'warning' | 'error' | 'disabled'
+/**
+ * The colour of a dot before the label: a presence, as in a status picker;
+ * or an emoji in its place (« On holiday »: 🏖️).
+ */
+export type ChoiceDot =
+  'success' | 'warning' | 'error' | 'disabled' | { emoji: string }
 
 export function ProfileChoice({
   value,
@@ -88,19 +92,38 @@ export function ProfileChoice({
             component="span"
             sx={{ display: 'inline-flex', alignItems: 'center', gap: 1.5 }}
           >
-            <Box
-              component="span"
-              aria-hidden
-              data-testid={`choice-dot-${dot}`}
-              sx={{
-                width: 10,
-                height: 10,
-                borderRadius: '50%',
-                flexShrink: 0,
-                backgroundColor:
-                  dot === 'disabled' ? 'text.disabled' : `${dot}.main`
-              }}
-            />
+            {typeof dot === 'object' ? (
+              <Box
+                component="span"
+                aria-hidden
+                data-testid="choice-dot-emoji"
+                // As wide as the dots, so that the labels line up
+                sx={{
+                  width: 10,
+                  display: 'inline-flex',
+                  justifyContent: 'center',
+                  fontSize: 14,
+                  lineHeight: 1,
+                  flexShrink: 0
+                }}
+              >
+                {dot.emoji}
+              </Box>
+            ) : (
+              <Box
+                component="span"
+                aria-hidden
+                data-testid={`choice-dot-${dot}`}
+                sx={{
+                  width: 10,
+                  height: 10,
+                  borderRadius: '50%',
+                  flexShrink: 0,
+                  backgroundColor:
+                    dot === 'disabled' ? 'text.disabled' : `${dot}.main`
+                }}
+              />
+            )}
             {label}
           </Box>
         ) : (
