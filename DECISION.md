@@ -8126,8 +8126,8 @@ display again, their names in a tip on hover and for screen readers; the
 « Seen » submenu of the « … » of the message still lists everyone who read
 it, with the time (D327).
 
-## Dxxx. Toasts are the twake-mui Snackbar, untouched; a composer error shows at the top (Clément, 2026-10-29; reverses D393)
+## Dxxx. Toasts are the twake-mui Snackbar, untouched; a composer error is a banner at the top (Clément, 2026-10-29; reverses D393)
 
-- Clément: an error of the composer (« Twake Assistant could not rewrite the message », Drive, voice) sat as an Alert between the conversation and the composer; « dans les toast de l'app il faut utiliser ceux du design system twake mui et ne pas override le style ».
-- Every toast is the twake-mui `Snackbar` with its `message` and `action`, nothing else: no Alert inside it, no `sx`. `ds/PaneSnackbar` goes: a toast is centred in the window, as twake-mui places it (reverses D393), bottom by default.
-- An error of the composer, in the room or a thread, is such a toast at the top centre, kept until closed (WCAG 2.2.1), with the close button of `ui/ToastClose`.
+- Clément: an error of the composer (« Twake Assistant could not rewrite the message », Drive, voice) sat as an Alert between the conversation and the composer, « cette banner devrait être en haut comme les autres »; « dans les toast de l'app il faut utiliser ceux du design system twake mui et ne pas override le style »; « les toast gardent cette position en bas et les banner sont en haut et les banners peuvent être oranges ou vertes, ce sont deux choses différentes ».
+- A toast is the twake-mui `Snackbar` with its `message` and `action`, nothing else: grey, bottom centre of the window where twake-mui puts it, no Alert inside it, no `sx`. `ds/PaneSnackbar` goes (reverses D393). Its close button is `ui/ToastClose`.
+- A banner is an `Alert` (orange or green) at the top of the conversation. The error of the composer, in a room or a thread, is such a banner, under the call banner, until closed.

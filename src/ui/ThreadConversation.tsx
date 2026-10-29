@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, type ReactElement } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 
-import { Snackbar } from '@linagora/twake-mui'
+import { Alert } from '@linagora/twake-mui'
 
 import { DropZone } from '@/ds/DropZone/DropZone'
 import { MessagesSkeleton } from '@/ds/MessagesSkeleton/MessagesSkeleton'
@@ -13,7 +13,6 @@ import { ConversationComposer } from './ConversationComposer'
 import { MessageRun } from './MessageRun'
 import { MessageSelectionBar } from './MessageSelectionBar'
 import { useOffersScribe } from './RoomScribeSection'
-import { ToastClose } from './ToastClose'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { draftKey } from './drafts'
@@ -125,6 +124,19 @@ export function ThreadConversation({
             notify={messageActions.selection.notify}
           />
         ) : null}
+        {/* A banner at the top, as in the room */}
+        {problem ? (
+          <Alert
+            severity="warning"
+            role="alert"
+            onClose={() => {
+              onProblem(null)
+            }}
+            data-testid="composer-problem"
+          >
+            {problem}
+          </Alert>
+        ) : null}
         <Timeline
           label={t('chat.threadTimeline')}
           scroller={scroller}
@@ -149,21 +161,6 @@ export function ThreadConversation({
           {attachments.outgoing}
         </Timeline>
         {uploads.progress}
-        <Snackbar
-          open={problem !== null}
-          anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
-          // An error stays until closed (WCAG 2.2.1)
-          autoHideDuration={null}
-          message={problem}
-          action={
-            <ToastClose
-              onClose={() => {
-                onProblem(null)
-              }}
-            />
-          }
-          data-testid="composer-problem"
-        />
         <ConversationComposer
           roomId={roomId}
           placeholder={t('chat.replyInThread')}

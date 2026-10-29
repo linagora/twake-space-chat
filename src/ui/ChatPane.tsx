@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router'
 
 import { Assistant, Icon, Magnifier } from '@linagora/twake-icons'
 import {
-  Snackbar,
+  Alert,
   Button,
   Typography,
   useMediaQuery,
@@ -71,7 +71,6 @@ import { RoomReplaced } from './RoomReplaced'
 import { RoomUnavailable } from './RoomUnavailable'
 import { SpaceLanding } from './SpaceLanding'
 import { ThreadConversation } from './ThreadConversation'
-import { ToastClose } from './ToastClose'
 import { CallButton, OngoingCallBanner } from './calls/CallEntry'
 import { CallView } from './calls/CallView'
 import { useIsInCall } from './calls/useCall'
@@ -707,6 +706,20 @@ export function ChatPane({
       {addContact.toast}
       <PinnedBar roomId={roomId} onShowAll={onShowPins} />
       <OngoingCallBanner roomId={roomId} isDirect={isDirect} />
+      {/* A banner at the top, as the others: never between the
+          conversation and the composer */}
+      {problem ? (
+        <Alert
+          severity="warning"
+          role="alert"
+          onClose={() => {
+            setProblem(null)
+          }}
+          data-testid="composer-problem"
+        >
+          {problem}
+        </Alert>
+      ) : null}
       {searchMatches ? (
         <SearchMatchBar
           query={searchMatches.query}
@@ -1058,21 +1071,6 @@ export function ChatPane({
             {uploads.progress}
             {/* The header shows it; a screen reader hears it */}
             <LiveStatus text={typingLabel ?? ''} />
-            <Snackbar
-              open={problem !== null}
-              anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
-              // An error stays until closed (WCAG 2.2.1)
-              autoHideDuration={null}
-              message={problem}
-              action={
-                <ToastClose
-                  onClose={() => {
-                    setProblem(null)
-                  }}
-                />
-              }
-              data-testid="composer-problem"
-            />
             {isPeerGone && view ? (
               <UnavailableNotice />
             ) : isPeerBlocked && peerId !== null && view ? (
