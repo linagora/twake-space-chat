@@ -143,7 +143,7 @@ export function ChatPane({
   onToggleInfo: () => void
   /** The search of the room, in its info panel. */
   onSearch: () => void
-  /** Several pins: the pinned bar opens them all in the side pane (Dxxx). */
+  /** Several pins: the pinned bar opens them all in the side pane (D494). */
   onShowPins?: () => void
   onOpenThread: (threadId: string) => void
   onOpenProfile: (
