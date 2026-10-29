@@ -41,3 +41,22 @@ test('a photo sent during a reply answers the quoted message', async fixtures =>
   })
   await expect(screen.getByTestId('composer-context')).toBeHidden()
 })
+
+test('after a photo is sent or cancelled the message field has the focus', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Focus photo ${stamp}`, 'Show me')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Focus photo ${stamp}`)
+  const dialog = screen.getByTestId('attachment-dialog')
+
+  await screen.getByTestId('composer-file').setInputFiles(PHOTO)
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(screen.getByTestId('composer-input')).toBeFocused()
+
+  await screen.getByTestId('composer-file').setInputFiles(PHOTO)
+  await dialog.getByTestId('composer-send').click()
+  await expect(dialog).toBeHidden()
+  await expect(screen.getByTestId('composer-input')).toBeFocused()
+})
