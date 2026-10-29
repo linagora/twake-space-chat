@@ -8125,3 +8125,8 @@ readers (D472): a click on a message there opened a menu. They are a plain
 display again, their names in a tip on hover and for screen readers; the
 « Seen » submenu of the « … » of the message still lists everyone who read
 it, with the time (D327).
+
+## Dxxx. The hover of a message shows the quick reactions again (asked by Clément, 2026-10-29; updates D234)
+
+The six fixed reactions and the chevron of the whole picker sat only at the head of the menu of the « … » (D234). They are back on the hover of a message, as a small floating row over its top right; the chevron opens the picker beside it. While the menu of the « … » is open, that row is hidden: the menu holds the same reactions at its head.
+
