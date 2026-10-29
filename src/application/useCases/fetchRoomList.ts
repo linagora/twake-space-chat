@@ -12,10 +12,7 @@ import { readRoomUnread } from './readRoomUnread'
 
 export type FetchRoomList = () => Promise<readonly RoomListEntry[]>
 
-/**
- * Every room of the user with its unread count, most recent first. Before
- * the first sync answers, the list kept by the last session (if any).
- */
+/** Every room of the user with its unread count, most recent first. */
 export function makeFetchRoomList(deps: {
   chatRepository: Pick<ChatRepository, 'fetchSyncState'>
   roomList: Pick<
@@ -49,7 +46,15 @@ export function makeFetchRoomList(deps: {
       names
     )
     if ((await chatRepository.fetchSyncState()) === 'initial') {
-      return entries.length > 0 ? entries : (roomListCache?.read() ?? [])
+      // The first sync brings the rooms a few at a time: the rows it has not
+      // brought yet stay where they were, so the list does not jump
+      const synced = new Set(all.map(entry => entry.room.id))
+      const pending = (roomListCache?.read() ?? []).filter(
+        entry => !synced.has(entry.room.id)
+      )
+      return [...entries, ...pending].sort(
+        (a, b) => b.lastActivityAt - a.lastActivityAt
+      )
     }
     // ponytail: written on each refresh; throttle if the storage shows up
     // in the profiles of large accounts
