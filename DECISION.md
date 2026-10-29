@@ -7932,7 +7932,7 @@ the profile; Compact keeps the dot and drops the presence text of contact
 rows. Contact rows show no status: it would double the presence reads of a
 long list.
 
-## Dxxx. « On holiday » status preset, shown by a beach (asked by Clément, 2026-10-29; updates D439, D462)
+## D467. « On holiday » status preset, shown by a beach (asked by Clément, 2026-10-29; updates D439, D462)
 
 « My status » gets a fifth preset, « On holiday » (« En vacances »), between
 Do not disturb and Offline, with the emoji 🏖️ in place of its dot
