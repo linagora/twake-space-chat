@@ -75,6 +75,10 @@ export interface ComposerProps {
   context?: ComposerContext | null
   /** The text to start from; remount the composer (`key`) to apply another. */
   initialText?: string
+  /** The suggestions already picked in `initialText` (a draft). */
+  initialPicked?: readonly ComposerSuggestion[]
+  /** Told when the suggestions picked in the text change. */
+  onPickedChange?: (picked: readonly ComposerSuggestion[]) => void
   /** `picked`: the suggestions chosen while writing this text. */
   onSend: (text: string, picked: readonly ComposerSuggestion[]) => void
   /**
@@ -166,6 +170,8 @@ export function Composer({
   disabled = false,
   context,
   initialText = '',
+  initialPicked = [],
+  onPickedChange,
   onSend,
   triggers = [],
   onTextChange,
@@ -237,7 +243,16 @@ export function Composer({
       icon
     )
   const [caret, setCaret] = useState(initialText.length)
-  const [picked, setPicked] = useState<ComposerSuggestion[]>([])
+  const [picked, setPickedState] = useState<ComposerSuggestion[]>([
+    ...initialPicked
+  ])
+  const setPicked = (
+    update: (current: ComposerSuggestion[]) => ComposerSuggestion[]
+  ): void => {
+    const next = update(picked)
+    setPickedState(next)
+    onPickedChange?.(next)
+  }
 
   const changeSegments = (next: Segment[]): void => {
     setSegments(next)
@@ -373,7 +388,7 @@ export function Composer({
     onSend(message, picked)
     setSegments([{ kind: 'text', value: '' }])
     setEditing(0)
-    setPicked([])
+    setPicked(() => [])
     setCaret(0)
   }
   const handleKey = (event: KeyboardEvent): void => {

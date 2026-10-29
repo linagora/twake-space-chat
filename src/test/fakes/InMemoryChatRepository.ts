@@ -589,7 +589,8 @@ export class InMemoryChatRepository
   saveEdit(
     roomId: string,
     messageId: string,
-    text: string
+    text: string,
+    _mentions: readonly Mention[] = []
   ): Promise<Result<SendMessageError>> {
     return this.#send(() => {
       this.edits.push({ roomId, messageId, text })

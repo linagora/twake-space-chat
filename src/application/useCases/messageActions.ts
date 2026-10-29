@@ -5,6 +5,7 @@ import {
   type SendMessageError
 } from '@/application/ports/ChatRepository'
 import { type MessageSender } from '@/application/ports/MessageSender'
+import { type Mention } from '@/domain/mention'
 import { bareEmoji, type Reaction } from '@/domain/message'
 import { type Result } from '@/domain/result'
 import { nonBlank } from '@/domain/text'
@@ -19,7 +20,9 @@ export type EditMessage = (
   text: string,
   input: InputMethod,
   // The caption of an attachment may be emptied
-  allowEmpty?: boolean
+  allowEmpty?: boolean,
+  // The people and rooms picked while correcting
+  mentions?: readonly Mention[]
 ) => Promise<Result<EditMessageError>>
 
 export function makeEditMessage(deps: {
@@ -28,7 +31,7 @@ export function makeEditMessage(deps: {
 }): EditMessage {
   const { messageSender, analytics } = deps
 
-  return (roomId, messageId, text, input, allowEmpty = false) =>
+  return (roomId, messageId, text, input, allowEmpty = false, mentions = []) =>
     tracked(
       analytics,
       { name: 'message_edited', roomId, input },
@@ -36,7 +39,12 @@ export function makeEditMessage(deps: {
         const normalized = nonBlank(text)
         return normalized === null && !allowEmpty
           ? { ok: false, error: 'empty_message' }
-          : messageSender.saveEdit(roomId, messageId, normalized ?? '')
+          : messageSender.saveEdit(
+              roomId,
+              messageId,
+              normalized ?? '',
+              mentions
+            )
       },
       errorCode => ({ name: 'message_edit_failed', roomId, errorCode }),
       () => ({ name: 'message_edit_succeeded', roomId })

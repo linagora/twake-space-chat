@@ -142,3 +142,23 @@ describe('RichText highlight', () => {
     expect(container.textContent).toBe('quentin')
   })
 })
+
+describe('RichText everyone', () => {
+  it('draws « @room » as a pill, in text and in formatted text, never in a link', () => {
+    const { container } = render(
+      <RichText
+        html={'<b>@room</b> hi <a href="https://x.org">@room</a>'}
+        text=""
+        everyone
+      />
+    )
+    expect(container.querySelectorAll('[data-mention-room]')).toHaveLength(1)
+
+    const plain = render(<RichText html={null} text="hey @room, ok" everyone />)
+    expect(
+      plain.container.querySelector('[data-mention-room]')?.textContent
+    ).toBe('@room')
+    const off = render(<RichText html={null} text="hey @room" />)
+    expect(off.container.querySelector('[data-mention-room]')).toBeNull()
+  })
+})
