@@ -1,4 +1,8 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  type UseQueryResult,
+  useQuery,
+  useQueryClient
+} from '@tanstack/react-query'
 import { memo, useState, type ReactElement } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 
@@ -56,13 +60,14 @@ import {
   MessageToolbar,
   MessageToolbarMenu,
   type MessageToolbarAction,
-  type MessageToolbarMenuItem
+  type MessageToolbarMenuItem,
+  type MessageToolbarSubmenuRow
 } from '@/ds/MessageToolbar/MessageToolbar'
 import { Notice } from '@/ds/Notice/Notice'
 import { ReactionChips } from '@/ds/ReactionChips/ReactionChips'
 import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
 import { RichText } from '@/ds/RichText/RichText'
-import { SeenBy } from '@/ds/SeenBy/SeenBy'
+import { SeenBy, type SeenByProps } from '@/ds/SeenBy/SeenBy'
 import { Stack } from '@/ds/Stack/Stack'
 import { ThreadCard } from '@/ds/ThreadCard/ThreadCard'
 import { VideoPreview } from '@/ds/VideoPreview/VideoPreview'
@@ -127,19 +132,17 @@ export function MessageToolbarFor({
   onOpenProfile?: (userId: string, source: 'author') => void
 }): ReactElement {
   const { t, lang } = useI18n()
-  const { app, accountKey } = useChatApp()
   const display = useDisplayPreferences()
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null)
   // Where a right click opened the menu: under the pointer (D234)
   const [point, setPoint] = useState<{ top: number; left: number } | null>(null)
   // Who has read it, asked once the menu is open (D-seen)
-  const { data: readers = [] } = useQuery({
-    queryKey: chatKeys.messageReaders(accountKey, roomId, messageId),
-    queryFn: () =>
-      app.messages.fetchMessageReaders(roomId, messageId, 'pointer'),
-    enabled: moreAnchor !== null || point !== null
-  })
+  const { data: readers = [] } = useMessageReaders(
+    roomId,
+    messageId,
+    moreAnchor !== null || point !== null
+  )
   const seen: MessageToolbarMenuItem[] =
     readers.length > 0
       ? [
@@ -162,24 +165,11 @@ export function MessageToolbarFor({
                   ))}
                 </AvatarStack>
               ),
-              rows: readers.map(reader => ({
-                key: reader.userId,
-                label: reader.name,
-                secondary:
-                  reader.readAt === null
-                    ? undefined
-                    : formatTime(reader.readAt, lang, display.clock),
-                avatar: (
-                  <PersonAvatar
-                    name={reader.name}
-                    mxcUrl={reader.avatarUrl}
-                    size={24}
-                  />
-                ),
-                onClick: () => {
-                  onOpenProfile?.(reader.userId, 'author')
-                }
-              }))
+              rows: readerRows(
+                readers,
+                time => formatTime(time, lang, display.clock),
+                onOpenProfile
+              )
             }
           }
         ]
@@ -413,21 +403,98 @@ export function MessageToolbarFor({
   )
 }
 
-/** Who stopped reading at this message, in the style chosen (D470). */
+function useMessageReaders(
+  roomId: string,
+  messageId: string,
+  enabled: boolean
+): UseQueryResult<MessageReader[]> {
+  const { app, accountKey } = useChatApp()
+  return useQuery({
+    queryKey: chatKeys.messageReaders(accountKey, roomId, messageId),
+    queryFn: () =>
+      app.messages.fetchMessageReaders(roomId, messageId, 'pointer'),
+    enabled
+  })
+}
+
+function readerRows(
+  readers: readonly MessageReader[],
+  formatReadAt: (time: number) => string,
+  onOpenProfile?: (userId: string, source: 'author') => void
+): MessageToolbarSubmenuRow[] {
+  return readers.map(reader => ({
+    key: reader.userId,
+    label: reader.name,
+    secondary: reader.readAt === null ? undefined : formatReadAt(reader.readAt),
+    avatar: (
+      <PersonAvatar name={reader.name} mxcUrl={reader.avatarUrl} size={24} />
+    ),
+    onClick: () => {
+      onOpenProfile?.(reader.userId, 'author')
+    }
+  }))
+}
+
+/**
+ * Who stopped reading at this message, in the style chosen (D470); a press
+ * lists everyone who read it, with the time (D472).
+ */
 export function MessageSeenBy({
+  roomId,
+  messageId,
   readers,
-  isOwn
+  isOwn,
+  onOpenProfile
 }: {
+  roomId: string
+  messageId: string
   readers: readonly MessageReader[]
   isOwn: boolean
+  onOpenProfile?: (userId: string, source: 'author') => void
 }): ReactElement | null {
-  const { t, lang } = useI18n()
   const display = useDisplayPreferences()
   if (display.seenStyle === 'ticks' || readers.length === 0) return null
+  return (
+    <SeenByList
+      variant={display.seenStyle}
+      roomId={roomId}
+      messageId={messageId}
+      readers={readers}
+      isOwn={isOwn}
+      onOpenProfile={onOpenProfile}
+    />
+  )
+}
+
+// Apart from MessageSeenBy so that a message nobody stopped at holds no query
+function SeenByList({
+  variant,
+  roomId,
+  messageId,
+  readers,
+  isOwn,
+  onOpenProfile
+}: {
+  variant: SeenByProps['variant']
+  roomId: string
+  messageId: string
+  readers: readonly MessageReader[]
+  isOwn: boolean
+  onOpenProfile?: (userId: string, source: 'author') => void
+}): ReactElement {
+  const { t, lang } = useI18n()
+  const display = useDisplayPreferences()
+  const [isOpen, setIsOpen] = useState(false)
+  // Those who stopped here stand in while the full list loads
+  const { data: allReaders = readers } = useMessageReaders(
+    roomId,
+    messageId,
+    isOpen
+  )
   const names = readers.map(reader => reader.name)
   return (
     <SeenBy
-      variant={display.seenStyle}
+      variant={variant}
       label={
         names.length <= 3
           ? t('chat.seenByNames', {
@@ -447,6 +514,15 @@ export function MessageSeenBy({
         />
       ))}
       isEnd={isOwn && display.bubbleAlign !== 'left'}
+      listLabel={t('chat.seenBy')}
+      rows={readerRows(
+        allReaders,
+        time => formatTime(time, lang, display.clock),
+        onOpenProfile
+      )}
+      onOpen={() => {
+        setIsOpen(true)
+      }}
     />
   )
 }
@@ -599,8 +675,11 @@ function MessageItemView({
       label={label}
       footer={
         <MessageSeenBy
+          roomId={roomId}
+          messageId={message.id}
           readers={message.lastReadBy ?? []}
           isOwn={message.isOwn}
+          onOpenProfile={onOpenProfile}
         />
       }
       isOwn={message.isOwn}
