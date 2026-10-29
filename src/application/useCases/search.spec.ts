@@ -6,7 +6,12 @@ import { aMessage } from '@/test/builders'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { chatPorts } from '@/test/fakes/chatPorts'
 
-import { makeSearchAllMessages, makeSearchMessages } from './search'
+import {
+  makeSearchAllMessages,
+  makeSearchMessages,
+  makeSearchOlderMessages,
+  SEARCH_OLDER_PAGE_CAP
+} from './search'
 
 const makeMessage = (id: string, text: string): Message =>
   aMessage({ id, text, sentAt: Number(id.slice(1)) })
@@ -103,6 +108,129 @@ describe('searchMessages', () => {
     expect(await search('!a', query('  '), 'keyboard')).toEqual({
       ok: false,
       error: 'empty_query'
+    })
+  })
+})
+
+describe('searchOlderMessages', () => {
+  const setup = (
+    olderPages: Message[][]
+  ): {
+    analytics: InMemoryAnalytics
+    search: ReturnType<typeof makeSearchOlderMessages>
+  } => {
+    const chatRepository = new InMemoryChatRepository({
+      messages: { '!a': [makeMessage('$900', 'recent')] },
+      // The last page is the nearest one
+      olderPages: { '!a': olderPages }
+    })
+    const analytics = new InMemoryAnalytics()
+    return {
+      analytics,
+      search: makeSearchOlderMessages({
+        ...chatPorts(chatRepository),
+        analytics,
+        searchIndex: new InMemorySearchIndex()
+      })
+    }
+  }
+
+  it('pages back until a match shows, and stops there', async () => {
+    const { search, analytics } = setup([
+      [makeMessage('$1', 'lunch')],
+      [makeMessage('$2', 'the owner')],
+      [makeMessage('$3', 'coffee')]
+    ])
+
+    const result = await search(
+      '!a',
+      query('owner'),
+      new AbortController().signal
+    )
+
+    expect(result).toMatchObject({ ok: true, stop: 'found', isComplete: false })
+    expect(
+      result.ok && result.messages.map(message => message.messageId)
+    ).toEqual(['$2'])
+    expect(analytics.events.at(-1)).toMatchObject({
+      name: 'room_search_older_ended',
+      pages: 2
+    })
+  })
+
+  it('stops at the start of the room when nothing matches', async () => {
+    const { search } = setup([[makeMessage('$1', 'lunch')]])
+
+    expect(
+      await search('!a', query('owner'), new AbortController().signal)
+    ).toMatchObject({ ok: true, stop: 'start', isComplete: true, messages: [] })
+  })
+
+  it('leaves out the messages of ignored people and stops at the Delete chat boundary', async () => {
+    const chatRepository = new InMemoryChatRepository({
+      messages: { '!a': [makeMessage('$900', 'recent')] },
+      olderPages: {
+        '!a': [
+          [makeMessage('$1', 'owner before the deletion')],
+          [makeMessage('$500', 'owner after the deletion')],
+          [makeMessage('$600', 'lunch')]
+        ]
+      }
+    })
+    chatRepository.deletedChats = { '!a': { before_ts: 100 } }
+    chatRepository.ignoredUsers = ['@ignored:t']
+    const searchIndex = new InMemorySearchIndex()
+    await searchIndex.saveEntries([
+      {
+        roomId: '!a',
+        messageId: '$700',
+        senderId: '@ignored:t',
+        senderName: 'I',
+        text: 'owner from an ignored person',
+        sentAt: 700,
+        hasFile: false
+      }
+    ])
+    const search = makeSearchOlderMessages({
+      ...chatPorts(chatRepository),
+      analytics: new InMemoryAnalytics(),
+      searchIndex
+    })
+
+    const result = await search(
+      '!a',
+      query('owner'),
+      new AbortController().signal
+    )
+
+    // $500 is found one page in; the page of $1 is never needed
+    expect(
+      result.ok && result.messages.map(message => message.messageId)
+    ).toEqual(['$500'])
+    const rest = await search(
+      '!a',
+      query('before'),
+      new AbortController().signal
+    )
+    // Reading on reaches $1, hidden: the history counts as read to its start
+    expect(rest).toMatchObject({ ok: true, stop: 'start', messages: [] })
+  })
+
+  it('stops at the cap, and when the user stops it', async () => {
+    const pages = Array.from({ length: SEARCH_OLDER_PAGE_CAP + 5 }, (_, i) => [
+      makeMessage(`$${String(i + 1)}`, 'lunch')
+    ])
+    const { search } = setup(pages)
+
+    expect(
+      await search('!a', query('owner'), new AbortController().signal)
+    ).toMatchObject({ ok: true, stop: 'cap' })
+
+    const stopped = new AbortController()
+    stopped.abort()
+    expect(await search('!a', query('owner'), stopped.signal)).toMatchObject({
+      ok: true,
+      stop: 'stopped'
     })
   })
 })

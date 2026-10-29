@@ -717,6 +717,15 @@ export type AnalyticsEvent =
       isComplete: boolean
     }
   | { name: 'room_search_failed'; roomId: string; errorCode: string }
+  | { name: 'room_search_older_requested'; roomId: string }
+  | {
+      name: 'room_search_older_ended'
+      roomId: string
+      pages: number
+      resultCount: number
+      stop: 'found' | 'start' | 'cap' | 'stopped' | 'failed'
+      errorCode?: string
+    }
   | { name: 'contacts_searched'; input: InputMethod; resultCount: number }
   | { name: 'public_rooms_searched'; resultCount: number }
   | { name: 'public_rooms_browsed'; resultCount: number }

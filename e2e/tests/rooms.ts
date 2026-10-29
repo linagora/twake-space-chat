@@ -117,6 +117,21 @@ export async function createRoom(
   return roomId
 }
 
+/**
+ * A room of alice and bob where bob said `oldText`, then `count` other
+ * messages: `oldText` is further back than a page of history.
+ */
+export async function createRoomWithOldMessage(
+  name: string,
+  oldText: string,
+  count: number
+): Promise<string> {
+  const roomId = await createRoom(name, oldText)
+  const bob = await login('bob')
+  for (let i = 0; i < count; i++) await send(bob, roomId, `filler ${String(i)}`)
+  return roomId
+}
+
 /** A room of alice alone, where she said `text`: anyone may be added. */
 export async function createRoomAlone(
   name: string,

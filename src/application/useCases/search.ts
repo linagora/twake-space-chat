@@ -7,6 +7,7 @@ import { isAfterDeletion } from '@/domain/deletedChats'
 import {
   isEmptyFilter,
   isLocalEchoId,
+  matchesFilter,
   toIndexedMessage,
   type IndexedMessage,
   type SearchFilter
@@ -47,18 +48,84 @@ export type SearchMessages = (
   input: InputMethod
 ) => Promise<SearchMessagesResult>
 
+interface SearchDeps {
+  timelines: Pick<
+    Timelines,
+    'fetchHasOlderMessages' | 'fetchRoomMessages' | 'fetchIgnoredUsers'
+  >
+  accountPrefs: Pick<AccountPrefs, 'fetchDeletedChats'>
+  searchIndex: SearchIndex
+}
+
+/** What a search keeps: no local echo, nothing hidden, nobody ignored. */
+const keeps =
+  (
+    deleted: Awaited<ReturnType<AccountPrefs['fetchDeletedChats']>>,
+    ignored: readonly string[],
+    roomId: string
+  ) =>
+  (message: IndexedMessage): boolean =>
+    !isLocalEchoId(message.messageId) &&
+    isAfterDeletion(deleted, roomId, message.sentAt) &&
+    !ignored.includes(message.senderId)
+
+/**
+ * Adds what the room holds now, but the messages in `seen`, to the index.
+ * The history is read to its start when the room has no more, or when some
+ * of what it holds is hidden by Delete chat: what lies above is too (D186).
+ */
+async function readHeld(
+  { timelines, searchIndex }: SearchDeps,
+  roomId: string,
+  deleted: Awaited<ReturnType<AccountPrefs['fetchDeletedChats']>>,
+  seen: Set<string>
+): Promise<{ fresh: readonly IndexedMessage[]; isComplete: boolean }> {
+  const all = await timelines.fetchRoomMessages(roomId)
+  const fresh = all
+    .filter(message => !seen.has(message.id))
+    .map(message => toIndexedMessage(roomId, message))
+    .filter(entry => entry !== null)
+  all.forEach(message => seen.add(message.id))
+  await searchIndex.saveEntries(fresh)
+  const isComplete =
+    all.some(message => !isAfterDeletion(deleted, roomId, message.sentAt)) ||
+    !(await timelines.fetchHasOlderMessages(roomId))
+  return { fresh, isComplete }
+}
+
+/** The matches in the index, after adding what the room holds now. */
+async function findInRoom(
+  deps: SearchDeps,
+  roomId: string,
+  filter: SearchFilter
+): Promise<{
+  messages: readonly IndexedMessage[]
+  isComplete: boolean
+  seen: Set<string>
+  keep: (message: IndexedMessage) => boolean
+}> {
+  const [deleted, ignored] = await Promise.all([
+    deps.accountPrefs.fetchDeletedChats(),
+    deps.timelines.fetchIgnoredUsers()
+  ])
+  const seen = new Set<string>()
+  const { isComplete } = await readHeld(deps, roomId, deleted, seen)
+  const keep = keeps(deleted, ignored, roomId)
+  const messages = (await deps.searchIndex.fetchMatches(roomId, filter)).filter(
+    keep
+  )
+  return { messages, isComplete, seen, keep }
+}
+
 /**
  * Searches the messages of a room, encrypted ones included: only the client
  * can read them, so it searches the local index of what this device has
  * read (fed by the repository), after adding what it holds now.
  */
-export function makeSearchMessages(deps: {
-  timelines: Pick<Timelines, 'fetchHasOlderMessages' | 'fetchRoomMessages'>
-  accountPrefs: Pick<AccountPrefs, 'fetchDeletedChats'>
-  searchIndex: SearchIndex
-  analytics: Analytics
-}): SearchMessages {
-  const { timelines, accountPrefs, searchIndex, analytics } = deps
+export function makeSearchMessages(
+  deps: SearchDeps & { analytics: Analytics }
+): SearchMessages {
+  const { analytics } = deps
 
   return async (roomId, filter, input) => {
     // The query is not tracked: it is what the user is looking for
@@ -79,15 +146,7 @@ export function makeSearchMessages(deps: {
       return { ok: false, error: 'empty_query' }
     }
 
-    await indexHeldMessages(timelines, searchIndex, [roomId])
-    // What the user deleted is not searched (D186)
-    const deleted = await accountPrefs.fetchDeletedChats()
-    const messages = (await searchIndex.fetchMatches(roomId, filter)).filter(
-      message =>
-        !isLocalEchoId(message.messageId) &&
-        isAfterDeletion(deleted, roomId, message.sentAt)
-    )
-    const isComplete = !(await timelines.fetchHasOlderMessages(roomId))
+    const { messages, isComplete } = await findInRoom(deps, roomId, filter)
     analytics.track({
       name: 'room_search_completed',
       roomId,
@@ -95,6 +154,89 @@ export function makeSearchMessages(deps: {
       isComplete
     })
     return { ok: true, messages, isComplete }
+  }
+}
+
+/**
+ * Pages after which « Search older » gives up: 40 pages of 30 messages, 1200
+ * messages, a minute or so on a slow link. Asking again goes on from there.
+ */
+export const SEARCH_OLDER_PAGE_CAP = 40
+
+type SearchOlderStop = 'found' | 'start' | 'cap' | 'stopped' | 'failed'
+
+export type SearchOlderMessages = (
+  roomId: string,
+  filter: SearchFilter,
+  signal: AbortSignal
+) => Promise<
+  | {
+      ok: true
+      messages: readonly IndexedMessage[]
+      isComplete: boolean
+      /** Why it ended: a new match, the room's start, the cap, the user, an error. */
+      stop: SearchOlderStop
+    }
+  | { ok: false; error: 'empty_query' }
+>
+
+/**
+ * Pages the room history back, 30 messages at a time, searching again after
+ * each page, until a match more than before shows up, the start of the room
+ * is reached, the cap is hit or the user stops it.
+ */
+export function makeSearchOlderMessages(
+  deps: SearchDeps & {
+    timelines: Pick<Timelines, 'saveOlderMessages'>
+    analytics: Analytics
+  }
+): SearchOlderMessages {
+  const { timelines, analytics } = deps
+
+  return async (roomId, filter, signal) => {
+    if (isEmptyFilter(filter)) return { ok: false, error: 'empty_query' }
+    analytics.track({ name: 'room_search_older_requested', roomId })
+    // The index is read once; then only the messages a page adds are searched
+    const first = await findInRoom(deps, roomId, filter)
+    const { seen, keep } = first
+    const deleted = await deps.accountPrefs.fetchDeletedChats()
+    const found = new Map(first.messages.map(m => [m.messageId, m]))
+    let isComplete = first.isComplete
+    const before = found.size
+    let pages = 0
+    let errorCode: string | undefined
+    const run = async (): Promise<SearchOlderStop> => {
+      for (;;) {
+        if (found.size > before) return 'found'
+        if (isComplete) return 'start'
+        if (signal.aborted) return 'stopped'
+        if (pages >= SEARCH_OLDER_PAGE_CAP) return 'cap'
+        const page = await timelines.saveOlderMessages(roomId)
+        if (!page.ok) {
+          errorCode = page.error
+          return 'failed'
+        }
+        pages++
+        const held = await readHeld(deps, roomId, deleted, seen)
+        isComplete = held.isComplete
+        for (const entry of held.fresh) {
+          if (keep(entry) && matchesFilter(entry, filter)) {
+            found.set(entry.messageId, entry)
+          }
+        }
+      }
+    }
+    const reason = await run()
+    const messages = [...found.values()].sort((a, b) => b.sentAt - a.sentAt)
+    analytics.track({
+      name: 'room_search_older_ended',
+      roomId,
+      pages,
+      resultCount: messages.length,
+      stop: reason,
+      ...(errorCode && { errorCode })
+    })
+    return { ok: true, messages, isComplete, stop: reason }
   }
 }
 

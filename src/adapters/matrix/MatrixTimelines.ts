@@ -119,6 +119,15 @@ export class MatrixTimelines implements Timelines {
     } catch {
       return { ok: false, error: 'request_failed' }
     }
+    // The page is read (and searched) once its encrypted events are
+    // (an event that cannot be decrypted stays a notice, as in the room)
+    await Promise.allSettled(
+      room
+        .getLiveTimeline()
+        .getEvents()
+        .filter(event => event.shouldAttemptDecryption())
+        .map(event => this.#client.decryptEventIfNeeded(event))
+    )
     return { ok: true }
   }
 

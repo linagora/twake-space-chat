@@ -235,7 +235,8 @@ import {
 import { makeGuardedScribe } from '@/application/useCases/scribe'
 import {
   makeSearchAllMessages,
-  makeSearchMessages
+  makeSearchMessages,
+  makeSearchOlderMessages
 } from '@/application/useCases/search'
 import { makeSendMessage } from '@/application/useCases/sendMessage'
 import {
@@ -580,6 +581,18 @@ export function createChatApp(deps: {
       ),
       searchMessages: named(
         makeSearchMessages({
+          timelines,
+          accountPrefs,
+          analytics,
+          searchIndex
+        }),
+        (result, names) =>
+          result.ok
+            ? { ...result, messages: renameHits(result.messages, names) }
+            : result
+      ),
+      searchOlderMessages: named(
+        makeSearchOlderMessages({
           timelines,
           accountPrefs,
           analytics,

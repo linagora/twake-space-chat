@@ -26,6 +26,7 @@ import {
   bobShowsHisEmail,
   bobTypes,
   createRoom,
+  createRoomWithOldMessage,
   endAliceSession,
   newAliceDevice
 } from './rooms'
@@ -1591,6 +1592,29 @@ test('a user sees their devices, this one verified, and which can be verified', 
   const script = list.getByTestId('device').filter({ hasText: deviceId })
   await expect(script).toContainText("Can't read encrypted messages")
   await expect(script.getByTestId('device-verify')).toHaveCount(0)
+})
+
+test('a user searches older messages when the history was only partly read', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoomWithOldMessage(`Old search ${stamp}`, `owner ${stamp}`, 80)
+  await signIn(fixtures)
+  await openRoom(fixtures, `Old search ${stamp}`)
+  await screen.getByTestId('header-search').click({ timeout: 30_000 })
+  const panel = screen.getByTestId('info-panel')
+  await panel.getByTestId('room-search').fill('owner')
+  await panel.getByTestId('room-search').press('Enter')
+  // Nothing yet, and it says the history was not all read
+  await expect(panel.getByTestId('search-empty')).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(panel.getByTestId('search-incomplete')).toBeVisible()
+  await panel.getByTestId('search-older').click()
+  await expect(panel.getByTestId('search-results')).toContainText(
+    `owner ${stamp}`,
+    { timeout: 60_000 }
+  )
+  await expectNoAxeViolations(fixtures.browser)
 })
 
 test('a user searches a conversation with filters', async fixtures => {
