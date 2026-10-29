@@ -86,6 +86,10 @@
     "status": "no-figma",
     "note": "Camera feed"
   },
+  "CappedList": {
+    "status": "no-figma",
+    "note": "Behaviour of the room list by category: a fifth of the screen, then « Show more »"
+  },
   "CenteredState": {
     "status": "mapped",
     "figma": {

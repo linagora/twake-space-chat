@@ -41,6 +41,7 @@ import {
   staysInTree,
   type SpaceNode
 } from '@/domain/spaceTree'
+import { CappedList } from '@/ds/CappedList/CappedList'
 import { FilterChips } from '@/ds/FilterChips/FilterChips'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
@@ -705,20 +706,15 @@ export function RoomList(): ReactElement {
               rows: arranged.channels
                 .filter(entry => !isNew(entry))
                 .map(entry => renderRow(entry, 0)),
-              fold: {
-                section: 'channels',
-                entries: arranged.channels.filter(entry => !isNew(entry))
-              }
+              // Folded, its count tells of the unread groups shown in New
+              fold: { section: 'channels', entries: arranged.channels }
             },
             {
               title: t('rooms.directs'),
               rows: arranged.directs
                 .filter(entry => !isNew(entry))
                 .map(entry => renderRow(entry, 0)),
-              fold: {
-                section: 'directs',
-                entries: arranged.directs.filter(entry => !isNew(entry))
-              }
+              fold: { section: 'directs', entries: arranged.directs }
             },
             {
               title: t('rooms.lowPriority'),
@@ -1101,11 +1097,25 @@ export function RoomList(): ReactElement {
                 {rows}
               </List>
             )
+          // A category of the sections takes a fifth of the screen at most
+          const list =
+            display.roomOrder === 'sections' && needle === '' ? (
+              <CappedList
+                labels={{
+                  more: t('roomLine.showMore'),
+                  less: t('roomLine.showLess')
+                }}
+              >
+                <List dense>{rows}</List>
+              </CappedList>
+            ) : (
+              <List dense>{rows}</List>
+            )
           if (!fold) {
             return (
               <Fragment key={title}>
                 <SectionTitle>{title}</SectionTitle>
-                <List dense>{rows}</List>
+                {list}
               </Fragment>
             )
           }
@@ -1134,7 +1144,7 @@ export function RoomList(): ReactElement {
                   easing={EASE_OUT}
                   unmountOnExit
                 >
-                  <List dense>{rows}</List>
+                  {list}
                 </Collapse>
               </div>
             </Fragment>
