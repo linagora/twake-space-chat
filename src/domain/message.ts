@@ -50,6 +50,11 @@ export interface Message {
   isOwn: boolean
   /** Somebody else has read up to this message: the double tick. */
   isReadByOthers: boolean
+  /**
+   * Those whose newest message read is this one, shown under it (D470).
+   * Absent when there is none.
+   */
+  lastReadBy?: readonly MessageReader[]
   /** The card shown under the message when it starts a thread. */
   thread: ThreadSummary | null
   /** The message this one answers, quoted above it. */

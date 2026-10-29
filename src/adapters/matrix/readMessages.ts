@@ -40,7 +40,7 @@ import { isInMainTimeline, isMessage, isShownMessage } from './isShownMessage'
 import { liveState } from './liveState'
 import { hasMediaFile, readAttachment, readCaption } from './matrixAttachments'
 import { displayNameOf } from './members'
-import { readersOf } from './messageReaders'
+import { lastReadersOf, readersOf, toReader } from './messageReaders'
 import { START_TYPES, isPollStart, readPoll, readPollStart } from './polls'
 import { readBody } from './readBody'
 import { readThreadSummaries } from './readThreadSummaries'
@@ -562,7 +562,7 @@ export function readMessages(
       thread
     ])
   )
-  return room
+  const events = room
     .getLiveTimeline()
     .getEvents()
     .filter(
@@ -571,15 +571,26 @@ export function readMessages(
         ((isDeletedMessage(event) || isUnsupportedMessage(event)) &&
           isInMainTimeline(event))
     )
-    .map(event =>
-      toMessage(
-        event,
-        room,
-        userId,
-        threads.get(event.getId() ?? '') ?? null,
-        isIgnored
-      )
+  // The screens leave out the messages of an ignored sender: no reader there
+  const lastReaders = lastReadersOf(
+    room,
+    events.filter(event => !isIgnored?.(event.getSender() ?? '')),
+    userId,
+    isIgnored
+  )
+  return events.map(event => {
+    const message = toMessage(
+      event,
+      room,
+      userId,
+      threads.get(event.getId() ?? '') ?? null,
+      isIgnored
     )
+    const readers = lastReaders.get(message.id)
+    return readers
+      ? { ...message, lastReadBy: readers.map(id => toReader(room, id)) }
+      : message
+  })
 }
 
 /** The root of a thread, then its replies, oldest first; null if unknown. */

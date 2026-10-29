@@ -6,7 +6,7 @@ import {
   type RoomMember
 } from 'matrix-js-sdk'
 
-import { readersOf } from './messageReaders'
+import { lastReadersOf, readersOf } from './messageReaders'
 import { makeEvent, makeRoom, ME } from './testing'
 
 const PIERRE = '@pierre:twake.app'
@@ -61,5 +61,42 @@ describe('readersOf', () => {
 
     expect(readersOf(room, event(room, '$3'), ME)).toEqual([])
     expect(readersOf(room, event(room, '$2'), ME)).toEqual([PIERRE])
+  })
+})
+
+describe('lastReadersOf', () => {
+  const messages = (room: Room, ids: string[]): MatrixEvent[] =>
+    ids.map(id => event(room, id))
+
+  it('puts each reader under the newest message they read, never under their own', async () => {
+    const room = await setup()
+    receipt(room, '$2', ALICE)
+
+    expect(lastReadersOf(room, messages(room, ['$1', '$2', '$3']), ME)).toEqual(
+      new Map([['$2', [ALICE]]])
+    )
+  })
+
+  it('stops a receipt on an event that is no message at the message before it', async () => {
+    const room = await setup()
+    receipt(room, '$3', ALICE)
+
+    expect(lastReadersOf(room, messages(room, ['$1', '$2']), ME)).toEqual(
+      new Map([['$2', [PIERRE, ALICE]]])
+    )
+  })
+
+  it('leaves out an ignored member', async () => {
+    const room = await setup()
+    receipt(room, '$2', ALICE)
+
+    expect(
+      lastReadersOf(
+        room,
+        messages(room, ['$1', '$2', '$3']),
+        ME,
+        id => id === ALICE
+      )
+    ).toEqual(new Map())
   })
 })
