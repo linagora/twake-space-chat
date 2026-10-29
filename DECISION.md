@@ -7956,19 +7956,6 @@ the workplace (Scribe, Drive) now opens the SSO in a popup everywhere
 and the option runs once signed in. The sign-in at page load for the
 platform bar still goes by redirection (no click: a popup would be blocked).
 
-<<<<<<< HEAD
-## D471. A category of the room list takes a fifth of the screen, folded it counts its unread (asked by Clément, 2026-10-29)
-
-In the list by category (`sections`), a long category pushed the others out
-of sight. Each category now holds at most 20 % of the height of the screen
-(`ds/CappedList`); « Show more » under it shows the rest, « Show less » cuts
-it again. A search is never cut.
-
-Folded, Groups and Direct messages counted only the rooms left in them,
-never the unread ones, which go to « New messages » (D261): their badge
-stayed empty. The count of a folded category now takes all its rooms, so
-that a folded category tells it holds something unread.
-=======
 ## D470. Who has read shows under the messages, in a style of the settings (asked by Khaled, 2026-10-29; completes D327)
 
 Reaching the readers only through the « … » menu hid them. Each reader now
@@ -7985,4 +7972,15 @@ the readers of its images.
   Names (up to three, then « Seen by Alice, Bob and 25 more »).
 - The « Seen » submenu of D327 stays in every style: it lists everyone who
   read that message, not only those who stopped there.
->>>>>>> origin/main
+
+## D471. A category of the room list takes a fifth of the screen, folded it counts its unread (asked by Clément, 2026-10-29)
+
+In the list by category (`sections`), a long category pushed the others out
+of sight. Each category now holds at most 20 % of the height of the screen
+(`ds/CappedList`); « Show more » under it shows the rest, « Show less » cuts
+it again. A search is never cut.
+
+Folded, Groups and Direct messages counted only the rooms left in them,
+never the unread ones, which go to « New messages » (D261): their badge
+stayed empty. The count of a folded category now takes all its rooms, so
+that a folded category tells it holds something unread.
