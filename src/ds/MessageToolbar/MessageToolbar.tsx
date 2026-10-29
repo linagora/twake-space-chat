@@ -48,6 +48,31 @@ export const KEY_STEPS: Record<
   End: (_index, count) => count - 1
 }
 
+/** The quick row floating over the top right of a message, on its hover. */
+export function MessageHoverReactions({
+  label,
+  actions
+}: {
+  label: string
+  actions: readonly MessageToolbarAction[]
+}): ReactElement {
+  return (
+    <Paper
+      data-testid="message-hover-reactions"
+      elevation={2}
+      sx={{
+        position: 'absolute',
+        top: -16,
+        right: 8,
+        zIndex: 1,
+        borderRadius: '20px'
+      }}
+    >
+      <MessageToolbar label={label} actions={actions} />
+    </Paper>
+  )
+}
+
 export function MessageToolbar({
   label,
   actions

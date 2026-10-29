@@ -153,6 +153,7 @@
     "react": "Реакция %{emoji}",
     "addReaction": "Добавить реакцию",
     "moreReactions": "Другие реакции",
+    "quickReactions": "Быстрые реакции",
     "reaction": "%{emoji}: %{smart_count} реакция |||| %{emoji}: %{smart_count} реакции |||| %{emoji}: %{smart_count} реакций",
     "whoReacted": "Кто отреагировал",
     "replyingTo": "Ответ для %{name}",
