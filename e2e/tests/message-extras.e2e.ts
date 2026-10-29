@@ -476,8 +476,16 @@ test('who has read shows under the newest message each one read, in the style of
   await browser.keyboard.press('Enter')
   await expect(message('read me first')).toBeVisible()
 
-  // Bob reads it: his avatar comes under it, as it happens
+  // Off by default: the ticks alone
   await bobReadsAll(roomId)
+  await expect(message('read me first').getByTestId('read-ticks')).toBeVisible()
+  await expect(screen.getByTestId('seen-by')).toHaveCount(0)
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await screen.getByTestId('seen-style-avatars').click()
+  await openRoom(fixtures, name)
+
+  // Avatars: Bob's comes under the message he read, as it happens
   const seen = message('read me first').getByTestId('seen-by')
   await expect(seen).toHaveAttribute('data-variant', 'avatars')
   await expect(seen.getByRole('img', { name: /seen by bob/i })).toBeVisible()
@@ -492,7 +500,7 @@ test('who has read shows under the newest message each one read, in the style of
   await expect(seen).toHaveCount(0)
   await expectNoAxeViolations(browser)
 
-  // Names, then the ticks alone, from the settings
+  // Names, then back to the ticks alone, the default
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('seen-style-names').click()
@@ -506,11 +514,6 @@ test('who has read shows under the newest message each one read, in the style of
   await openRoom(fixtures, name)
   await expect(message('read me next')).toBeVisible()
   await expect(screen.getByTestId('seen-by')).toHaveCount(0)
-
-  // Back to the default for the tests that follow in this browser
-  await screen.getByTestId('open-settings').click()
-  await screen.getByTestId('open-appearance').click()
-  await screen.getByTestId('seen-style-avatars').click()
 })
 
 test('the « … » of a short message stays inside the conversation, from either side', async fixtures => {

@@ -7967,8 +7967,8 @@ it; the user and the sender of that message are left out. An album gathers
 the readers of its images.
 
 - Settings › Appearance, « Read receipts under messages », a choice of this
-  device: Avatars (the default, five at most then « +N », their names in a
-  tip), Names (« Seen by Alice, Bob and 3 others »), Ticks only (nothing
-  under the messages).
+  device: Ticks only (the default: nothing under the messages, Clément,
+  2026-10-29), Avatars (five at most then « +N », their names in a tip),
+  Names (up to three, then « Seen by Alice, Bob and 25 more »).
 - The « Seen » submenu of D327 stays in every style: it lists everyone who
   read that message, not only those who stopped there.

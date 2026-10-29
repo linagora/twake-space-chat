@@ -231,7 +231,7 @@
     "currentVersion": "aktuell",
     "seenBy": "Gesehen von",
     "seenByNames": "Gesehen von %{names}",
-    "seenByMore": "Gesehen von %{names} und %{smart_count} weiteren Person |||| Gesehen von %{names} und %{smart_count} weiteren Personen",
+    "seenByMore": "Gesehen von %{names} und %{smart_count} weiteren |||| Gesehen von %{names} und %{smart_count} weiteren",
     "seen": "%{smart_count} Gesehen |||| %{smart_count} Gesehen",
     "report": "Melden",
     "reportTitle": "Diesen Beitrag melden",

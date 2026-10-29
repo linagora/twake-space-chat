@@ -37,7 +37,7 @@ export function SeenBy({
       }}
     >
       {variant === 'names' ? (
-        <Typography variant="caption" color="text.secondary">
+        <Typography variant="caption" color="text.secondary" noWrap>
           {label}
         </Typography>
       ) : (

@@ -18,11 +18,11 @@ export type BubbleAlign = 'own-right' | 'left'
 export type Wallpaper = 'default' | 'none'
 export const WALLPAPERS: readonly Wallpaper[] = ['default', 'none']
 /**
- * Who has read, under the newest message each one read (D470): their
- * avatars, their names, or nothing (the ticks and the « … » menu alone).
+ * Who has read, under the newest message each one read (D470): nothing (the
+ * ticks and the « … » menu alone, the default), their avatars or their names.
  */
-export type SeenStyle = 'avatars' | 'names' | 'ticks'
-export const SEEN_STYLES: readonly SeenStyle[] = ['avatars', 'names', 'ticks']
+export type SeenStyle = 'ticks' | 'avatars' | 'names'
+export const SEEN_STYLES: readonly SeenStyle[] = ['ticks', 'avatars', 'names']
 
 export interface DisplayPreferences {
   clock: ClockFormat
@@ -55,7 +55,7 @@ const DEFAULTS: DisplayPreferences = {
   doNotDisturb: false,
   statusPreset: 'available',
   wallpaper: 'default',
-  seenStyle: 'avatars',
+  seenStyle: 'ticks',
   grayscale: false,
   highContrast: null
 }
@@ -96,7 +96,7 @@ export function readDisplayPreferences(): DisplayPreferences {
     wallpaper:
       WALLPAPERS.find(choice => choice === value.wallpaper) ?? 'default',
     seenStyle:
-      SEEN_STYLES.find(choice => choice === value.seenStyle) ?? 'avatars',
+      SEEN_STYLES.find(choice => choice === value.seenStyle) ?? 'ticks',
     grayscale: value.grayscale === true,
     highContrast:
       value.highContrast === true

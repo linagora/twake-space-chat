@@ -231,7 +231,7 @@
     "currentVersion": "current",
     "seenBy": "Seen by",
     "seenByNames": "Seen by %{names}",
-    "seenByMore": "Seen by %{names} and %{smart_count} other |||| Seen by %{names} and %{smart_count} others",
+    "seenByMore": "Seen by %{names} and %{smart_count} more |||| Seen by %{names} and %{smart_count} more",
     "seen": "%{smart_count} Seen |||| %{smart_count} Seen",
     "report": "Report",
     "reportTitle": "Report this message",
