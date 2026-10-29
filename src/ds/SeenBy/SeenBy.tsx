@@ -30,7 +30,7 @@ export interface SeenByProps {
   isEnd?: boolean
   /** Names the list for screen readers. */
   listLabel: string
-  /** Everyone who read the message, empty until `onOpen` has fetched them. */
+  /** Everyone who read the message; `onOpen` lets the caller fetch them. */
   rows: readonly MessageToolbarSubmenuRow[]
   onOpen: () => void
 }
