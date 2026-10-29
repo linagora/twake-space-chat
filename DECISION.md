@@ -7945,3 +7945,13 @@ dot and whatever status the user writes.
 In a group or a channel, the avatar beside a message shows the presence dot
 of its author (green online, amber away, none offline), as in the members
 tab. Never in a direct message: its header already says it.
+
+## D469. The Scribe and Drive sign in to the Twake SSO in a popup (reported by Clément, 2026-10-29; updates D53, D36)
+
+A click on a Scribe option, before the Twake SSO is signed in on the page,
+left for the SSO by redirection: the page reloaded, the text being written
+was lost and the option did not run. The on-demand sign-in of the stack of
+the workplace (Scribe, Drive) now opens the SSO in a popup everywhere
+(`startLoginInPopup`), as inside Twake Space; the page and the text stay,
+and the option runs once signed in. The sign-in at page load for the
+platform bar still goes by redirection (no click: a popup would be blocked).

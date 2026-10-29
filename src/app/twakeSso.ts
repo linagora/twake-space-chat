@@ -26,8 +26,9 @@ export function twakeSsoOf(config: AppConfig): TwakeOidcSession | null {
       postLogoutRedirectUri: window.location.origin,
       apiUrl: window.location.origin
     },
+    signInInPopup,
     // Inside Twake Space, the frame never leaves for the SSO (D39)
-    isEmbedded() ? signInInPopup : undefined
+    isEmbedded()
   )
   return twakeSso
 }

@@ -23,6 +23,9 @@ const CONFIG = {
   apiUrl: 'https://tom.twake.app'
 }
 
+// The popup of the SSO: the specs here never finish its sign-in
+const popup = jest.fn<Promise<URL>, [unknown]>()
+
 const makeLoginResult = (
   sub: string,
   returnTo: string
@@ -34,13 +37,13 @@ const makeLoginResult = (
 
 describe('createTwakeOidcSession', () => {
   it('configures the package with the given settings', () => {
-    createTwakeOidcSession(CONFIG)
+    createTwakeOidcSession(CONFIG, popup)
 
     expect(mocked.configureAuth).toHaveBeenCalledWith(CONFIG)
   })
 
   it('gives the access token as a bearer header, null when signed out', async () => {
-    const session = createTwakeOidcSession(CONFIG)
+    const session = createTwakeOidcSession(CONFIG, popup)
     mocked.getAccessToken.mockReturnValueOnce('tok-1')
     mocked.getAccessToken.mockReturnValueOnce(undefined)
 
@@ -49,7 +52,7 @@ describe('createTwakeOidcSession', () => {
   })
 
   it('knows whether a session is held in this tab', () => {
-    const session = createTwakeOidcSession(CONFIG)
+    const session = createTwakeOidcSession(CONFIG, popup)
     mocked.getAccessToken.mockReturnValueOnce('tok-1')
 
     expect(session.isAuthenticated()).toBe(true)
@@ -57,7 +60,7 @@ describe('createTwakeOidcSession', () => {
   })
 
   it('keeps the subject and the return path once the sign-in completes', async () => {
-    const session = createTwakeOidcSession(CONFIG)
+    const session = createTwakeOidcSession(CONFIG, popup)
     mocked.completeLogin.mockResolvedValueOnce(
       makeLoginResult('alice-sub', '/rooms/!a')
     )
@@ -69,7 +72,7 @@ describe('createTwakeOidcSession', () => {
   })
 
   it('has no subject and no return path when no sign-in was pending', async () => {
-    const session = createTwakeOidcSession(CONFIG)
+    const session = createTwakeOidcSession(CONFIG, popup)
     mocked.completeLogin.mockResolvedValueOnce(null)
 
     expect(await session.completeLogin()).toBe(null)
@@ -77,14 +80,14 @@ describe('createTwakeOidcSession', () => {
   })
 
   it('goes back to the SSO on a 401: there is nothing to renew with', async () => {
-    const session = createTwakeOidcSession(CONFIG)
+    const session = createTwakeOidcSession(CONFIG, popup)
 
     expect(await session.onUnauthorized()).toBe(false)
     expect(mocked.startLogin).toHaveBeenCalledTimes(1)
   })
 
   it('forgets the subject when another tab signs out', async () => {
-    const session = createTwakeOidcSession(CONFIG)
+    const session = createTwakeOidcSession(CONFIG, popup)
     mocked.completeLogin.mockResolvedValueOnce(
       makeLoginResult('alice-sub', '/')
     )
@@ -104,7 +107,7 @@ describe('createTwakeOidcSession', () => {
   })
 
   it('forgets the subject on logout', async () => {
-    const session = createTwakeOidcSession(CONFIG)
+    const session = createTwakeOidcSession(CONFIG, popup)
     mocked.completeLogin.mockResolvedValueOnce(
       makeLoginResult('alice-sub', '/')
     )
@@ -114,5 +117,19 @@ describe('createTwakeOidcSession', () => {
 
     expect(session.getSubject()).toBe(null)
     expect(mocked.logOut).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves for the SSO on startLogin, and opens a popup on startLoginInPopup', async () => {
+    const session = createTwakeOidcSession(CONFIG, popup)
+
+    await session.startLogin()
+    expect(mocked.startLogin).toHaveBeenCalledTimes(1)
+    expect(popup).not.toHaveBeenCalled()
+
+    // The popup closed before the SSO answered: refused, the page stays
+    popup.mockRejectedValueOnce(new Error('popup_blocked'))
+    await expect(session.startLoginInPopup()).rejects.toThrow('popup_blocked')
+    expect(popup).toHaveBeenCalledTimes(1)
+    expect(mocked.startLogin).toHaveBeenCalledTimes(1)
   })
 })
