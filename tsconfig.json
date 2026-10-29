@@ -15,7 +15,12 @@
     "noEmit": true,
     "jsx": "react-jsx",
     "resolveJsonModule": true,
-    "types": ["node", "jest", "@testing-library/jest-dom"],
+    "types": [
+      "node",
+      "jest",
+      "@testing-library/jest-dom",
+      "@rsbuild/core/types"
+    ],
     "paths": { "@/*": ["./src/*"] }
   },
   "include": ["src", "*.js", "*.ts"]
