@@ -4563,7 +4563,7 @@ After D221 (search, outlined chips, Mark all read), the rest of the
   « Message » tile had nothing to open and is gone. Below 769 px, where the
   pane shows alone, it stays and brings the conversation back.
 
-## D226. A message of 1 to 3 emoji alone is drawn big (asked by Clément, 2026-10-19)
+## D226. A message of 1 to 3 emoji alone is drawn big (asked by Clément, 2026-10-19; updated by D499)
 
 - A text message made only of 1 to 3 emoji (spaces allowed; a skin tone, a
   ZWJ sequence, a flag or a keycap counts as one) is drawn at 48 / 40 / 32 px
@@ -8176,3 +8176,7 @@ As in Messenger, 4 px between the avatar and the bubble of a message, in place o
 ## D498. TypeScript 6, not 7 yet (asked by Clément, 2026-10-29)
 
 The app moves to TypeScript 6.0. TypeScript 7 (the compiler written in Go) waits: `ts-jest` (`<7`) and `typescript-eslint` (`<6.1.0`) do not accept it yet, and `npm ci` fails on it (Dependabot PR 832, closed). With 6.0: the types of Rsbuild declare the stylesheets imported for their side effect, the tests compile with `moduleResolution: bundler` (`node10` is deprecated) and an explicit `rootDir`. The `e2e/` package keeps its own TypeScript.
+
+## D499. Only one emoji alone is drawn big; several keep their bubble (asked by Clément, 2026-10-29)
+
+Updates D226. A text message made of one emoji and nothing else is drawn at 48 px without bubble colour, shadow or tail, as Twake Chat mobile does (`isJumboEmoji`). Two emoji or more, alone or not, are an ordinary message in its bubble, at the size of the text.

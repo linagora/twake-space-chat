@@ -41,7 +41,7 @@ import {
 } from '@/domain/attachment'
 import { undecryptableHelpKey } from '@/domain/encryption'
 import { fitPreview, formatDuration } from '@/domain/format'
-import { countJumboEmoji } from '@/domain/jumboEmoji'
+import { isJumboEmoji } from '@/domain/jumboEmoji'
 import { openStreetMapUrl } from '@/domain/location'
 import {
   describeEmote,
@@ -810,15 +810,14 @@ function MessageItemView({
       isDense={display.density === 'compact'}
       isAllLeft={display.bubbleAlign === 'left'}
       jumboEmoji={
-        message.attachment ||
-        message.location ||
-        message.poll ||
-        message.notice ||
-        message.undecryptable ||
-        message.isEmote ||
-        message.question
-          ? undefined
-          : countJumboEmoji(shown.text) || undefined
+        !message.attachment &&
+        !message.location &&
+        !message.poll &&
+        !message.notice &&
+        !message.undecryptable &&
+        !message.isEmote &&
+        !message.question &&
+        isJumboEmoji(shown.text)
       }
       status={
         message.sendStatus === 'sending' ? (

@@ -26,19 +26,12 @@ const EXPANDED = '[data-message-toolbar] [aria-expanded="true"]'
 /** The message under the pointer: its bubble, avatar and reactions, and the toolbar inside it. */
 const HOVER = '[data-message-hover]:hover'
 
-/** A message of 1 to 3 emoji alone (D-jumbo): the size of the font by count. */
-const JUMBO_SIZES = {
-  1: { fontSize: 48, lineHeight: '56px' },
-  2: { fontSize: 40, lineHeight: '48px' },
-  3: { fontSize: 32, lineHeight: '40px' }
-} as const
-
 export interface MessageBubbleProps {
   isOwn: boolean
   /** Every message on the left, the own ones too (the default: own on the right). */
   isAllLeft?: boolean
-  /** The content is 1 to 3 emoji alone: drawn big, with no bubble colour. */
-  jumboEmoji?: keyof typeof JUMBO_SIZES
+  /** The content is one emoji alone: drawn big, with no bubble (D226). */
+  jumboEmoji?: boolean
   author: string
   /** What a screen reader says of the message; absent: the author and the time. */
   label?: string
@@ -528,7 +521,7 @@ export function MessageBubble({
                   sx={{
                     typography: 'body1',
                     ...(jumboEmoji
-                      ? JUMBO_SIZES[jumboEmoji]
+                      ? { fontSize: 48, lineHeight: '56px' }
                       : { fontSize: rem(15), lineHeight: rem(20) }),
                     '& h1, & h2, & h3, & h4, & h5, & h6': {
                       fontSize: '1em',

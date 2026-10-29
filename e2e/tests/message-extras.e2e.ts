@@ -129,7 +129,7 @@ test('several messages stay pinned: the banner goes through them, every one show
   await expect(row('third').getByTestId('message-pin-mark')).toHaveCount(0)
   const banner = screen.getByTestId('pinned-banner')
   // The last pinned first; with several, a click opens them all, each in
-  // full, in the side pane (Dxxx); a click there shows the message
+  // full, in the side pane (D499); a click there shows the message
   await expect(banner).toContainText(`second ${stamp}`)
   await expect(banner).toContainText('Pinned message 1 of 2')
   await banner.click()
@@ -890,11 +890,12 @@ test('the pinned banner and list show a formatted message as plain text', async 
   )
 })
 
-test('a message of emoji alone is drawn big, a text one is not (D226)', async fixtures => {
+test('one emoji alone is drawn big, several emoji or a text are not (D226, D499)', async fixtures => {
   const { screen, browser } = fixtures
   const name = `Jumbo ${String(Date.now())}`
   const roomId = await createRoom(name, 'plain words')
   await aliceSays(roomId, '😀')
+  await aliceSays(roomId, '😈😈😈')
   await aliceSays(roomId, 'hi 😀')
   await signIn(fixtures)
   await openRoom(fixtures, name)
@@ -913,6 +914,7 @@ test('a message of emoji alone is drawn big, a text one is not (D226)', async fi
     screen.getByTestId('message').filter({ hasText: 'hi 😀' })
   ).toBeVisible({ timeout: 30_000 })
   await expect.poll(() => size('😀')).toBe(48)
+  expect(await size('😈😈😈')).toBeLessThan(20)
   expect(await size('hi 😀')).toBeLessThan(20)
   expect(await size('plain words')).toBeLessThan(20)
 })
