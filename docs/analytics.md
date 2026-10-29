@@ -359,7 +359,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `page_style_save_failed` | | `roomId`, `errorCode`: `not_an_image`, `invalid_color`, … |
 | `public_rooms_searched` | The public directory of the homeserver is searched from Spotchat (D42), never the text | `resultCount`: number |
 | `public_rooms_browsed` | « Browse public groups » under the search of the room list lists the whole public directory (D202) | `resultCount`: number |
-| `picked_person_removed` | The cross on a person of the strip of people picked (new group, add members, assign roles; Dxxx) | `input` |
+| `picked_person_removed` | The cross on a person of the strip of people picked (new group, add members, assign roles; D480) | `input` |
 | `contacts_searched` | A search of contacts through ToM | `input`, `resultCount`: number |
 | `invitation_sent` | An invitation by e-mail or phone through ToM | `medium`: `email`, `msisdn`, `unknown` (neither), `input` |
 | `invitation_succeeded` | | `medium` |
