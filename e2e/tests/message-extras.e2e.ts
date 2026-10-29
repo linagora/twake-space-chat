@@ -500,7 +500,7 @@ test('who has read shows under the newest message each one read, in the style of
   await expect(seen).toHaveCount(0)
   await expectNoAxeViolations(browser)
 
-  // Nothing to press under the message: the « Seen » submenu lists them (Dxxx)
+  // Nothing to press under the message: the « Seen » submenu lists them (D486)
   const under = message('read me next').getByTestId('seen-by')
   await expect(under.getByRole('img', { name: /seen by bob/i })).toBeVisible()
   await expect(under.getByRole('button')).toHaveCount(0)

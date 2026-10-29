@@ -437,7 +437,7 @@ function readerRows(
 
 /**
  * Who stopped reading at this message, in the style chosen (D470); nothing
- * to press, the « Seen » submenu of the message lists them all (Dxxx).
+ * to press, the « Seen » submenu of the message lists them all (D486).
  */
 export function MessageSeenBy({
   readers,
