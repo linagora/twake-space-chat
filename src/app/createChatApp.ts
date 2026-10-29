@@ -732,7 +732,7 @@ export function createChatApp(deps: {
         analytics
       }),
       removeAssistant: makeRemoveAssistant({ roomManagement, analytics }),
-      ...makeDismissedQuestions({ accountPrefs }),
+      ...makeDismissedQuestions({ accountPrefs, analytics }),
       ...makeQuestionPopups({ accountPrefs, analytics }),
       /** The open yes/no question of the assistant room, live (D193); null without ToM. */
       watchQuestions:

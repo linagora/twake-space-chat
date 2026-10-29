@@ -173,26 +173,30 @@ test('a closed question does not come back after a reload', async fixtures => {
   await card.getByTestId('question-card-close').click()
   await expect(card).toHaveCount(0)
 
-  // Stored in the account data: gone for good, not only for this page load
+  // Stored in the account data: gone for good, not only for this page load.
+  // Control: a new question shows after the reload, so the lists are loaded
   await app.open('/')
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
-  await new Promise(resolve => setTimeout(resolve, 3000))
-  await expect(card).toHaveCount(0)
+  await strangerAsks(stranger, roomId, 'Another one?')
+  await expect(card).toBeVisible({ timeout: 30_000 })
+  await expect(card.getByTestId('question-body')).toHaveText('Another one?')
 })
 
 test('the setting « Questions in a pop-up » off keeps the card away', async fixtures => {
   const { app, screen } = fixtures
   const { roomId, stranger } = await withAssistant(fixtures)
+  await strangerAsks(stranger, roomId, 'Anybody there?')
   await signIn(fixtures)
-  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  const card = screen.getByTestId('assistant-question-card')
+  // Control: on by default, the question floats
+  await expect(card).toBeVisible({ timeout: 30_000 })
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-assistant').click()
   await screen.getByTestId('toggle-question-popups').click()
   await expect(screen.getByTestId('toggle-question-popups')).not.toBeChecked()
-
-  await strangerAsks(stranger, roomId, 'Anybody there?')
+  // Off: the card goes, and stays away after a reload
+  await expect(card).toHaveCount(0)
   await app.open('/')
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
-  await new Promise(resolve => setTimeout(resolve, 3000))
-  await expect(screen.getByTestId('assistant-question-card')).toHaveCount(0)
+  await expect(card).toHaveCount(0)
 })

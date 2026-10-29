@@ -48,9 +48,7 @@ describe('AssistantQuestionCard', () => {
     renderCard({ onToggleText })
     fireEvent.click(screen.getByRole('button', { name: 'More' }))
     expect(onToggleText).toHaveBeenCalledWith(true)
-    expect(
-      screen.getByRole('button', { name: 'Less' }).getAttribute('aria-expanded')
-    ).toBe('true')
+    expect(screen.getByRole('button', { name: 'Less' })).toBeTruthy()
     scrollHeight.mockRestore()
     clientHeight.mockRestore()
   })

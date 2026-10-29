@@ -929,6 +929,7 @@
       "generic": "Votre assistant a une question",
       "showMore": "Plus",
       "showLess": "Moins",
+      "closeFailed": "Non fermée définitivement. Réessayez.",
       "more": "%{smart_count} autre question |||| %{smart_count} autres questions"
     },
     "onboarding": {

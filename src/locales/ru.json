@@ -929,6 +929,7 @@
       "generic": "У вашего ассистента есть вопрос",
       "showMore": "Ещё",
       "showLess": "Меньше",
+      "closeFailed": "Не закрыто навсегда. Повторите попытку.",
       "more": "Ещё %{smart_count} вопрос |||| Ещё %{smart_count} вопроса |||| Ещё %{smart_count} вопросов"
     },
     "onboarding": {

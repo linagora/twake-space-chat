@@ -408,6 +408,7 @@ export type AnalyticsEvent =
       isEnabled: boolean
       input: InputMethod
     }
+  | { name: 'assistant_question_dismiss_failed'; errorCode: string }
   | { name: 'assistant_question_popups_failed'; errorCode: string }
   | { name: 'assistant_open_failed'; errorCode: string }
   | { name: 'assistant_activated'; input: InputMethod }

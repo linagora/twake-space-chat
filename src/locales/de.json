@@ -929,6 +929,7 @@
       "generic": "Ihr Assistent hat eine Frage",
       "showMore": "Mehr",
       "showLess": "Weniger",
+      "closeFailed": "Nicht dauerhaft geschlossen. Versuchen Sie es erneut.",
       "more": "%{smart_count} weitere Frage |||| %{smart_count} weitere Fragen"
     },
     "onboarding": {

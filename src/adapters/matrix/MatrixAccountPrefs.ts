@@ -306,53 +306,51 @@ export class MatrixAccountPrefs implements AccountPrefs {
     return { ok: true }
   }
 
-  /** What was just closed here, shown before the sync echoes it. */
-  #dismissedHere: DismissedQuestions | undefined
-
+  // `setAccountData` resolves once the sync brought the write back: no local
+  // echo, which would shadow what another device writes after us.
   fetchDismissedQuestions(): Promise<DismissedQuestions> {
-    const synced = readDismissedQuestions(
-      this.#client.getAccountData(DISMISSED_QUESTIONS_TYPE)?.getContent()
+    return Promise.resolve(
+      readDismissedQuestions(
+        this.#client.getAccountData(DISMISSED_QUESTIONS_TYPE)?.getContent()
+      )
     )
-    const { value, isEchoed } = localEcho(this.#dismissedHere, synced, sameJson)
-    if (isEchoed) this.#dismissedHere = undefined
-    return Promise.resolve(value)
   }
 
-  async saveDismissedQuestion(
+  /** Saves wait for each other: two quick closes both persist. */
+  #dismissals: Promise<unknown> = Promise.resolve()
+
+  // Account data has no compare-and-set: another device writing at the same
+  // moment can still lose an id (accepted, D-dismissed-questions)
+  saveDismissedQuestion(
     id: string,
     closesAt: number
   ): Promise<Result<RoomRequestError>> {
-    const next = withDismissedQuestion(
-      await this.fetchDismissedQuestions(),
-      id,
-      closesAt,
-      Date.now()
-    )
-    try {
-      await this.#client.setAccountData(DISMISSED_QUESTIONS_TYPE, next)
-      // eslint-disable-next-line no-restricted-syntax -- expected: the result says it was not saved
-    } catch {
-      return { ok: false, error: 'request_failed' }
+    const run = async (): Promise<Result<RoomRequestError>> => {
+      const next = withDismissedQuestion(
+        await this.fetchDismissedQuestions(),
+        id,
+        closesAt,
+        Date.now()
+      )
+      try {
+        await this.#client.setAccountData(DISMISSED_QUESTIONS_TYPE, next)
+        // eslint-disable-next-line no-restricted-syntax -- expected: the result tells the user it was not saved
+      } catch {
+        return { ok: false, error: 'request_failed' }
+      }
+      this.#notify()
+      return { ok: true }
     }
-    this.#dismissedHere = next
-    this.#notify()
-    return { ok: true }
+    const result = this.#dismissals.then(run)
+    this.#dismissals = result
+    return result
   }
-
-  /** What was just chosen here, shown before the sync echoes it. */
-  #popupsHere: boolean | undefined
 
   fetchQuestionPopups(): Promise<boolean | null> {
     const enabled: unknown = this.#client
       .getAccountData(QUESTION_POPUPS_TYPE)
       ?.getContent().enabled
-    const synced = typeof enabled === 'boolean' ? enabled : null
-    const { value, isEchoed } = localEcho<boolean | null>(
-      this.#popupsHere,
-      synced
-    )
-    if (isEchoed) this.#popupsHere = undefined
-    return Promise.resolve(value)
+    return Promise.resolve(typeof enabled === 'boolean' ? enabled : null)
   }
 
   async saveQuestionPopups(
@@ -362,11 +360,10 @@ export class MatrixAccountPrefs implements AccountPrefs {
       await this.#client.setAccountData(QUESTION_POPUPS_TYPE, {
         enabled: isEnabled
       })
-      // eslint-disable-next-line no-restricted-syntax -- expected: the result says it was not saved
+      // eslint-disable-next-line no-restricted-syntax -- expected: the result tells the user it was not saved
     } catch {
       return { ok: false, error: 'request_failed' }
     }
-    this.#popupsHere = isEnabled
     this.#notify()
     return { ok: true }
   }

@@ -74,12 +74,26 @@ export function AssistantQuestionCard({
   const [isCut, setIsCut] = useState(false)
   // Only while collapsed can the text be seen cut: once opened it stays open
   useLayoutEffect(() => {
-    if (isExpanded) return
-    setIsCut(
-      [titleRef.current, bodyRef.current].some(
-        node => node !== null && node.scrollHeight > node.clientHeight
+    if (isExpanded) return undefined
+    const measure = (): void => {
+      setIsCut(
+        [titleRef.current, bodyRef.current].some(
+          node => node !== null && node.scrollHeight > node.clientHeight
+        )
       )
-    )
+    }
+    measure()
+    // The width, the font or the text can change what is cut
+    const observer =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    for (const node of [titleRef.current, bodyRef.current]) {
+      if (node) observer?.observe(node)
+    }
+    // jsdom has no font set
+    void (document as Partial<Document>).fonts?.ready.then(measure)
+    return () => {
+      observer?.disconnect()
+    }
   }, [title, body, isExpanded])
   const clamp = (lines: number): object =>
     isExpanded
@@ -143,45 +157,45 @@ export function AssistantQuestionCard({
           minWidth: 0,
           flex: 1,
           // Never taller than a phone screen: the text scrolls inside
-          maxHeight: 'calc(100dvh - 64px)',
-          overflowY: 'auto',
           overflowWrap: 'anywhere'
         }}
       >
-        {context ? (
+        {/* Only the text scrolls: the buttons stay in sight */}
+        <Box sx={{ maxHeight: 'calc(100dvh - 180px)', overflowY: 'auto' }}>
+          {context ? (
+            <Typography
+              variant="caption"
+              sx={{
+                display: 'block',
+                color: theme => theme.vars.palette.text.secondary
+              }}
+            >
+              {context}
+            </Typography>
+          ) : null}
           <Typography
-            variant="caption"
-            sx={{
-              display: 'block',
-              color: theme => theme.vars.palette.text.secondary
-            }}
+            ref={titleRef}
+            variant="subtitle2"
+            data-testid="question-title"
+            sx={clamp(2)}
           >
-            {context}
+            {title}
           </Typography>
-        ) : null}
-        <Typography
-          ref={titleRef}
-          variant="subtitle2"
-          data-testid="question-title"
-          sx={clamp(2)}
-        >
-          {title}
-        </Typography>
-        {body ? (
-          <Typography
-            ref={bodyRef}
-            variant="body2"
-            data-testid="question-body"
-            sx={{ mt: 0.5, ...clamp(4) }}
-          >
-            {body}
-          </Typography>
-        ) : null}
+          {body ? (
+            <Typography
+              ref={bodyRef}
+              variant="body2"
+              data-testid="question-body"
+              sx={{ mt: 0.5, ...clamp(4) }}
+            >
+              {body}
+            </Typography>
+          ) : null}
+        </Box>
         {isCut || isExpanded ? (
           <Button
             size="small"
             data-testid="question-card-toggle"
-            aria-expanded={isExpanded}
             onClick={() => {
               setIsExpanded(!isExpanded)
               onToggleText?.(!isExpanded)

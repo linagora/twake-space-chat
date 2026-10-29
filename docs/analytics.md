@@ -294,7 +294,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `assistant_question_dismissed` | The card is closed with × or Escape | `roomId`, `input` |
 | `assistant_question_text_toggled` | « More » or « Less » on the text of the card | `roomId`, `isExpanded` |
 | `assistant_question_popups_changed` | The switch of the questions in a pop-up, in the assistant settings | `isEnabled`, `input` |
-| `assistant_question_popups_failed` | | `errorCode` |
+| `assistant_question_dismiss_failed` | Closing a card could not be stored in the account data: the card comes back with a notice | `errorCode` |
+| `assistant_question_popups_failed` | The switch of the questions in a pop-up could not be saved | `errorCode` |
 | `assistant_open_failed` | | `errorCode`: `no_assistant`, `bot_identity_mismatch`, … |
 | `assistant_activated` | The user activates their assistant: ToM creates it, then its room opens (D98) | `input` |
 | `assistant_activate_failed` | | `errorCode`: `no_assistant`, `recovery_needed`, … |

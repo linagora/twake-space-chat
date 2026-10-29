@@ -8,20 +8,23 @@ import { SettingHelper } from '@/ds/SettingsSection/SettingsSection'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { useChatApp } from './chatAppContext'
-import { chatKeys } from './queries'
+import { chatKeys, syncStateQuery } from './queries'
 import { useI18n } from './useI18n'
 
 /**
- * Whether the questions of the assistant float over the app (D193); off while
- * the choice is read, so that nothing flashes before it is known.
+ * Whether the questions of the assistant float over the app (D193): on
+ * unless the user turned it off. Null until the first sync brought the
+ * account data (or showed it absent), so that nothing is guessed before.
  */
-export function useQuestionPopups(): boolean {
+export function useQuestionPopups(): boolean | null {
   const { app, accountKey } = useChatApp()
+  const { data: syncState } = useQuery(syncStateQuery(app, accountKey))
   const { data } = useQuery({
     queryKey: chatKeys.questionPopups(accountKey),
-    queryFn: () => app.assistant.fetchQuestionPopups()
+    queryFn: () => app.assistant.fetchQuestionPopups(),
+    enabled: syncState === 'ready'
   })
-  return data ?? false
+  return data ?? null
 }
 
 /** The switch of the pop-up of the questions, in Settings › Assistant. */
@@ -47,7 +50,8 @@ export function QuestionPopupsSetting(): ReactElement | null {
         control={
           <Switch
             size={size}
-            checked={save.isPending ? save.variables : current}
+            checked={save.isPending ? save.variables : current !== false}
+            disabled={current === null}
             slotProps={{
               input: { 'data-testid': 'toggle-question-popups' } as object
             }}

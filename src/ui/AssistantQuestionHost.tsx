@@ -25,7 +25,13 @@ import { answerWord, type YesOrNo } from './answerWords'
 import { useIsRinging } from './calls/IncomingCallBanner'
 import { useCallRoomId } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
-import { chatKeys, membersQuery, personQuery, roomListQuery } from './queries'
+import {
+  chatKeys,
+  membersQuery,
+  personQuery,
+  roomListQuery,
+  syncStateQuery
+} from './queries'
 import { useI18n } from './useI18n'
 import { useMyBot } from './useMyBot'
 
@@ -124,14 +130,18 @@ export function AssistantQuestionHost({
   const { app, accountKey, assistantCreatorId = null } = useChatApp()
   const queryClient = useQueryClient()
   const popups = useQuestionPopups()
+  // The account data comes with the first sync: no card before it is read
+  const { data: syncState } = useQuery(syncStateQuery(app, accountKey))
   const { data: dismissed } = useQuery({
     queryKey: chatKeys.dismissedQuestions(accountKey),
-    queryFn: () => app.assistant.fetchDismissedQuestions()
+    queryFn: () => app.assistant.fetchDismissedQuestions(),
+    enabled: syncState === 'ready'
   })
   const { pathname } = useLocation()
   const botId = useMyBot()?.userId ?? null
   const [questions, setQuestions] = useState<readonly AskedQuestion[]>([])
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set())
+  const [closeFailed, setCloseFailed] = useState<ReadonlySet<string>>(new Set())
   const [clockFloor, setClockFloor] = useState(0)
   const callRoomId = useCallRoomId()
   const isRinging = useIsRinging()
@@ -219,11 +229,20 @@ export function AssistantQuestionHost({
     // Closed for good, on every device (the question stays under its message)
     void app.assistant
       .dismissQuestion(question.questionId, question.closesAt)
-      .then(() =>
-        queryClient.invalidateQueries({
+      .then(result => {
+        if (!result.ok) {
+          // Not kept: the card comes back, with a notice
+          setClosed(previous => {
+            const next = new Set(previous)
+            next.delete(question.questionId)
+            return next
+          })
+          setCloseFailed(previous => new Set(previous).add(question.questionId))
+        }
+        return queryClient.invalidateQueries({
           queryKey: chatKeys.dismissedQuestions(accountKey)
         })
-      )
+      })
     finish(question, 'dismissed')
   }
   const frontId = shown[0]?.questionId
@@ -271,6 +290,7 @@ export function AssistantQuestionHost({
               depth={depth}
               isEmbedded={isEmbedded}
               showText={showText}
+              closeFailed={closeFailed.has(question.questionId)}
               onDismiss={() => {
                 dismiss(question, 'pointer')
               }}
@@ -296,6 +316,7 @@ function QuestionCard({
   depth,
   isEmbedded,
   showText,
+  closeFailed,
   onDismiss,
   onEscape,
   onClosedWithFocus,
@@ -305,6 +326,7 @@ function QuestionCard({
   depth: number
   isEmbedded: boolean
   showText: boolean
+  closeFailed: boolean
   onDismiss: () => void
   onEscape: () => void
   onClosedWithFocus: () => void
@@ -433,7 +455,13 @@ function QuestionCard({
           isExpanded
         })
       }}
-      {...(failed ? { failureText: t('assistant.answerNotSent') } : {})}
+      {...(failed || closeFailed
+        ? {
+            failureText: failed
+              ? t('assistant.answerNotSent')
+              : t('assistant.questionCard.closeFailed')
+          }
+        : {})}
       isDisabled={isSending}
       depth={depth}
       onOpen={open}

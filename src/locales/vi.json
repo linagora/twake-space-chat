@@ -929,6 +929,7 @@
       "generic": "Trợ lý của bạn có một câu hỏi",
       "showMore": "Thêm",
       "showLess": "Ít hơn",
+      "closeFailed": "Chưa đóng vĩnh viễn. Hãy thử lại.",
       "more": "Còn %{smart_count} câu hỏi nữa"
     },
     "onboarding": {

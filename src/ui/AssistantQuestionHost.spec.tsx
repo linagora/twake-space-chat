@@ -145,6 +145,9 @@ describe('AssistantQuestionHost', () => {
       await Promise.resolve()
     })
     expect(screen.queryByTestId('assistant-question-card')).toBeNull()
+    // Control: another question shows, so the lists were loaded
+    closed.ask({ ...QUESTION, questionId: 'q2' })
+    expect(await screen.findByTestId('assistant-question-card')).toBeTruthy()
   })
 
   it('does not store a question closed with Open', async () => {

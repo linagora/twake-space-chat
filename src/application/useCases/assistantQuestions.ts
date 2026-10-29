@@ -181,6 +181,7 @@ export function makeDismissedQuestions(deps: {
     AccountPrefs,
     'fetchDismissedQuestions' | 'saveDismissedQuestion'
   >
+  analytics: Analytics
 }): {
   fetchDismissedQuestions: () => Promise<ReadonlySet<string>>
   dismissQuestion: (
@@ -188,12 +189,20 @@ export function makeDismissedQuestions(deps: {
     closesAt: number
   ) => Promise<Result<RoomRequestError>>
 } {
-  const { accountPrefs } = deps
+  const { accountPrefs, analytics } = deps
   return {
     fetchDismissedQuestions: async () =>
       new Set(Object.keys(await accountPrefs.fetchDismissedQuestions())),
-    dismissQuestion: (id, closesAt) =>
-      accountPrefs.saveDismissedQuestion(id, closesAt)
+    dismissQuestion: async (id, closesAt) => {
+      const result = await accountPrefs.saveDismissedQuestion(id, closesAt)
+      if (!result.ok) {
+        analytics.track({
+          name: 'assistant_question_dismiss_failed',
+          errorCode: result.error
+        })
+      }
+      return result
+    }
   }
 }
 
