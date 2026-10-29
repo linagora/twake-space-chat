@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useEffect } from 'react'
 
 import { type PresenceState } from '@/application/ports/Presence'
 
@@ -7,12 +8,23 @@ import { formatAge } from './format'
 import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
 
+/** The person is read again (LiveUpdates) only while a screen shows them. */
+function useWatched(userId: string | null): void {
+  const { app } = useChatApp()
+  const watch = app.profile.watchPresence
+  useEffect(
+    () => (userId === null || !watch ? undefined : watch(userId)),
+    [watch, userId]
+  )
+}
+
 /**
  * Online or last seen (profile panel); null when hidden, or for no one.
  * Kept live by LiveUpdates.
  */
 export function usePresence(userId: string | null): PresenceState | null {
   const { app, accountKey } = useChatApp()
+  useWatched(userId)
   const { data } = useQuery({
     queryKey: chatKeys.presence(accountKey, userId),
     enabled: userId !== null && app.profile.fetchPresence !== null,
@@ -41,8 +53,9 @@ export function usePresenceText(userId: string | null): string | null {
  */
 export function useStatus(userId: string | null): string | null {
   const { app, accountKey } = useChatApp()
+  useWatched(userId)
   const { data } = useQuery({
-    // Not refetched by the sync (LiveUpdates): only when shown again
+    // Not refetched by the sync: kept live by LiveUpdates while shown
     queryKey: chatKeys.status(accountKey, userId),
     enabled: userId !== null && app.profile.fetchStatus !== null,
     queryFn: () =>

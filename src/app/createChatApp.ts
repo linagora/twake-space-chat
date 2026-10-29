@@ -855,6 +855,10 @@ export function createChatApp(deps: {
       subscribeStatuses: presence
         ? (listener: StatusListener) => presence.subscribe(listener)
         : null,
+      /** The person is on screen: read again until the unshow. */
+      watchPresence: presence
+        ? (userId: string) => presence.subscribeShown(userId)
+        : null,
       setStatus: presence ? makeSetStatus({ presence, analytics }) : null,
       setPreset: presence ? makeSetPreset({ presence, analytics }) : null,
       /** The name and picture of the user (D239); null in tests. */
