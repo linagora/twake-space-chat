@@ -1,5 +1,6 @@
 // Local design system: the card of a thread under its root message, as in
-// Discord (DECISION.md D3). Candidate for twake-ui.
+// Discord (DECISION.md D3). No title: the root message sits just above.
+// Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
 import { Box, ButtonBase, Typography, useTheme } from '@linagora/twake-mui'
@@ -8,7 +9,6 @@ import { ResolvedMark } from '../ResolvedMark/ResolvedMark'
 import { visuallyHidden } from '../visuallyHidden'
 
 export interface ThreadCardProps {
-  title: string
   /** « 3 messages ». */
   countLabel: string
   lastAuthor: string | null
@@ -25,7 +25,6 @@ export interface ThreadCardProps {
 }
 
 export function ThreadCard({
-  title,
   countLabel,
   lastAuthor,
   lastText,
@@ -84,12 +83,12 @@ export function ThreadCard({
         ) : null}
         {resolvedLabel ? <ResolvedMark label={resolvedLabel} /> : null}
         <Typography
-          variant="body2"
+          variant="caption"
+          color="primary"
           component="div"
-          noWrap
-          sx={{ fontWeight: 600, minWidth: 0 }}
+          sx={{ fontWeight: 600 }}
         >
-          {title}
+          {countLabel} ›
         </Typography>
       </Box>
       {isUnread && unreadLabel ? (
@@ -97,14 +96,6 @@ export function ThreadCard({
           {unreadLabel}
         </Box>
       ) : null}
-      <Typography
-        variant="caption"
-        color="primary"
-        component="div"
-        sx={{ fontWeight: 600, mt: 0.25 }}
-      >
-        {countLabel} ›
-      </Typography>
       {lastAuthor && lastText ? (
         <Box>
           <Typography
