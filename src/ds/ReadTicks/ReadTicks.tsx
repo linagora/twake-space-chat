@@ -1,20 +1,27 @@
 // Local design system: the ticks of a message of the user, as Telegram draws
-// them: one once the server has it, two in blue once someone read it (the
-// shape tells it, not the colour alone). Candidate for twake-ui.
+// them: a clock while it goes to the server, one tick once the server has
+// it, two in blue once someone read it (the shape tells it, not the colour
+// alone). Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
 import { Box } from '@linagora/twake-mui'
 
-import { Done, DoneAll } from '@/ds/icons'
+import { Done, DoneAll, Schedule } from '@/ds/icons'
 
 export interface ReadTicksProps {
   isRead: boolean
-  /** What screen readers say: « Sent », « Read ». */
+  /** On its way to the server: a clock in place of the ticks. */
+  isSending?: boolean
+  /** What screen readers say: « Sending… », « Sent », « Read ». */
   label: string
 }
 
-export function ReadTicks({ isRead, label }: ReadTicksProps): ReactElement {
-  const Tick = isRead ? DoneAll : Done
+export function ReadTicks({
+  isRead,
+  isSending = false,
+  label
+}: ReadTicksProps): ReactElement {
+  const Tick = isSending ? Schedule : isRead ? DoneAll : Done
   return (
     <Box
       component="span"

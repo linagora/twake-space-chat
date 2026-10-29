@@ -820,7 +820,9 @@ function MessageItemView({
       }
       status={
         message.sendStatus === 'sending' ? (
-          <span data-testid="message-sending">{t('chat.sending')}</span>
+          <span data-testid="message-sending">
+            <ReadTicks isRead={false} isSending label={t('chat.sending')} />
+          </span>
         ) : message.isOwn && message.sendStatus === 'sent' ? (
           // The ticks of the room list too: one sent, two read
           <ReadTicks

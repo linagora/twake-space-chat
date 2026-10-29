@@ -8160,3 +8160,7 @@ The row of D489 floated over the top right of the bubble and hid half of a one-l
 ## D494. A message sent shows at once (asked by Clément, 2026-10-29)
 
 Measured on the dev cluster, in a room in the clear: the bubble of a message sent took about 185 ms to show, 150 of them waiting for the refresh of the whole account (`LiveUpdates`, `REFETCH_DELAY_MS`); the server then answered about 230 ms later. Now the composer of a room reads that room again as soon as it sends: the client in the shared worker holds the local echo before that read reaches it. The bubble shows in 30 to 56 ms; the refresh of the account is unchanged.
+
+## D495. A message on its way shows a clock, as on mobile (asked by Clément, 2026-10-29)
+
+The words « Sending… » beside the time become a clock, in place of the ticks, while the message goes to the server (`EventStatus` other than sent), as the mobile app draws it (`Icons.schedule`). Then one tick: the server accepted it; two blue ticks: someone read it. No « delivered » state: Matrix has no delivery receipt, and the grey double tick of the mobile app only means sent. No delay before the clock: it shows for as long as the send really takes.
