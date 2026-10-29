@@ -108,6 +108,11 @@ export function SeenBy({
         onClose={() => {
           setAnchor(null)
         }}
+        // Through the portal, a right click would still reach the bubble and
+        // open the menu of the message
+        onContextMenu={event => {
+          event.stopPropagation()
+        }}
         anchorOrigin={{ vertical: 'top', horizontal: isEnd ? 'right' : 'left' }}
         transformOrigin={{
           vertical: 'bottom',
