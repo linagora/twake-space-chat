@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type ReactElement } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactElement,
+  type RefObject
+} from 'react'
 
 import {
   computeAttachmentKind,
@@ -155,7 +161,9 @@ export function useAttachmentSender(
   /** The composer: its text goes into the caption, then it is emptied. */
   draft: { key: string; clear: () => void },
   /** The reply in progress: the file answers it, then the reply ends. */
-  reply?: { id: string | null; clear: () => void }
+  reply?: { id: string | null; clear: () => void },
+  /** The dialog closed, sent or not: the focus goes back to the composer. */
+  composerFocus?: RefObject<(() => void) | null>
 ): {
   send: (files: readonly File[]) => void
   isSending: boolean
@@ -266,8 +274,13 @@ export function useAttachmentSender(
       })
   }
 
+  // What had the focus when the dialog opened: it gets it back if the
+  // composer does not take it (a touch screen)
+  const opener = useRef<Element | null>(null)
+
   const send = (files: readonly File[]): void => {
     if (files.length === 0) return
+    if (staged.length === 0) opener.current = document.activeElement
     report(null)
     // The first file of a batch takes the text typed before it
     const typed = staged.length === 0 ? readDraft(draft.key).trim() : ''
@@ -378,6 +391,23 @@ export function useAttachmentSender(
       input: 'pointer'
     })
   }
+
+  const isDialogOpen = first !== undefined
+  useEffect(() => {
+    if (!isDialogOpen) return
+    const focus = composerFocus
+    return () => {
+      focus?.current?.()
+      const { activeElement } = document
+      const back = opener.current
+      if (
+        (!activeElement || activeElement === document.body) &&
+        back instanceof HTMLElement &&
+        back.isConnected
+      )
+        back.focus({ preventScroll: true })
+    }
+  }, [isDialogOpen, composerFocus])
 
   return {
     send,

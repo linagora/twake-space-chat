@@ -10,10 +10,17 @@ import { type AccountPrefs } from '@/application/ports/AccountPrefs'
 import { type RoomRequestError } from '@/application/ports/ChatRepository'
 import { readDeletedChats, type DeletedChats } from '@/domain/deletedChats'
 import {
+  readDismissedQuestions,
+  withDismissedQuestion,
+  type DismissedQuestions
+} from '@/domain/dismissedQuestions'
+import {
   AUTOPLAY_TYPE,
   DELETED_CHATS_TYPE,
+  DISMISSED_QUESTIONS_TYPE,
   FOLDERS_TYPE,
   PRIVATE_RECEIPTS_TYPE,
+  QUESTION_POPUPS_TYPE,
   SAVED_MESSAGES_TYPE,
   THREAD_PREFS_TYPE,
   THREAD_RULE_PREFIX
@@ -295,6 +302,68 @@ export class MatrixAccountPrefs implements AccountPrefs {
       return { ok: false, error: 'request_failed' }
     }
     this.#autoplayHere = isAutoplay
+    this.#notify()
+    return { ok: true }
+  }
+
+  // `setAccountData` resolves once the sync brought the write back: no local
+  // echo, which would shadow what another device writes after us.
+  fetchDismissedQuestions(): Promise<DismissedQuestions> {
+    return Promise.resolve(
+      readDismissedQuestions(
+        this.#client.getAccountData(DISMISSED_QUESTIONS_TYPE)?.getContent()
+      )
+    )
+  }
+
+  /** Saves wait for each other: two quick closes both persist. */
+  #dismissals: Promise<unknown> = Promise.resolve()
+
+  // Account data has no compare-and-set: another device writing at the same
+  // moment can still lose an id (accepted, D-dismissed-questions)
+  saveDismissedQuestion(
+    id: string,
+    closesAt: number
+  ): Promise<Result<RoomRequestError>> {
+    const run = async (): Promise<Result<RoomRequestError>> => {
+      const next = withDismissedQuestion(
+        await this.fetchDismissedQuestions(),
+        id,
+        closesAt,
+        Date.now()
+      )
+      try {
+        await this.#client.setAccountData(DISMISSED_QUESTIONS_TYPE, next)
+        // eslint-disable-next-line no-restricted-syntax -- expected: the result tells the user it was not saved
+      } catch {
+        return { ok: false, error: 'request_failed' }
+      }
+      this.#notify()
+      return { ok: true }
+    }
+    const result = this.#dismissals.then(run)
+    this.#dismissals = result
+    return result
+  }
+
+  fetchQuestionPopups(): Promise<boolean | null> {
+    const enabled: unknown = this.#client
+      .getAccountData(QUESTION_POPUPS_TYPE)
+      ?.getContent().enabled
+    return Promise.resolve(typeof enabled === 'boolean' ? enabled : null)
+  }
+
+  async saveQuestionPopups(
+    isEnabled: boolean
+  ): Promise<Result<RoomRequestError>> {
+    try {
+      await this.#client.setAccountData(QUESTION_POPUPS_TYPE, {
+        enabled: isEnabled
+      })
+      // eslint-disable-next-line no-restricted-syntax -- expected: the result tells the user it was not saved
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
     this.#notify()
     return { ok: true }
   }

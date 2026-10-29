@@ -56,7 +56,11 @@ import {
   makeFetchMyAssistantRoomId,
   makeWatchMyAssistantKeys
 } from '@/application/useCases/assistant'
-import { makeWatchQuestions } from '@/application/useCases/assistantQuestions'
+import {
+  makeDismissedQuestions,
+  makeQuestionPopups,
+  makeWatchQuestions
+} from '@/application/useCases/assistantQuestions'
 import {
   makeFetchAssistantSuggestions,
   makeSetAssistantSuggestions
@@ -198,6 +202,7 @@ import {
   makeAcceptInvites,
   makeAnswerInvite,
   makeCreateRoom,
+  makeFinishNewRoom,
   makeSetChannelGifs,
   makeSetChannelScribe,
   makeEncryptRoom,
@@ -442,6 +447,7 @@ export function createChatApp(deps: {
     subscribe: (listener: () => void) => chatRepository.subscribe(listener),
     rooms: {
       createRoom: makeCreateRoom({ ...manage, suggestionsUserId }),
+      finishNewRoom: makeFinishNewRoom(manage),
       /** Null without a listener in the well-known (D74): no section. */
       channelSuggestions: suggestionsUserId
         ? {
@@ -741,6 +747,8 @@ export function createChatApp(deps: {
         analytics
       }),
       removeAssistant: makeRemoveAssistant({ roomManagement, analytics }),
+      ...makeDismissedQuestions({ accountPrefs, analytics }),
+      ...makeQuestionPopups({ accountPrefs, analytics }),
       /** The open yes/no question of the assistant room, live (D193); null without ToM. */
       watchQuestions:
         botProvisioning && assistantQuestions

@@ -8026,6 +8026,90 @@ its placeholder (#869).
 
 The consent bar was a floating card with a 16 px margin, and the screen reserved its height plus 32 px, so a blank strip showed around it. It is now a full-width strip flush with the bottom edge of the viewport (its content centred), and the screen reserves exactly its height. The composer and the last controls stay reachable, as D383 asks.
 
+## D477. After a file is sent or cancelled, the focus goes back to the message field (asked by Quentin, 2026-10-29)
+
+Picking a file mounts the attachment dialog and its unmount lost the focus
+(MUI gave it back to the menu item that was gone, or to the page). The dialog
+no longer restores the focus; when it closes, sent or not, the composer it was
+opened from puts the caret back in its text (`focusRef` of `Composer`, filled
+for `useAttachmentSender`), in the room and in a thread. On a touch screen the
+keyboard stays down.
+
+## D478. On a touch screen a room row opens at the first tap; a long press opens its menu (reported by Quentin, 2026-10-29; updates D231)
+
+Through Sentry (#883): on iOS Safari a tap on a conversation only showed its
+hover state (the « … » replaced the time and the count), and a second tap was
+needed. The hover of a room row, of an album tile and of a row with a hover
+action now applies only where the device can hover (`@media (hover: hover)`);
+keyboard focus and an open menu still show the « … ». On a touch screen the
+hidden « … » of a room row takes no tap, and a long press (500 ms, cancelled by
+a move of more than 10 px or by the end of the touch) opens the menu of the
+row at the finger, as the right click does with a mouse (`watchLongPress`,
+pointer events, as iOS Safari sends no `contextmenu`). The click that follows
+a long press opens nothing.
+
+## D479. A new group opens as soon as it exists; its people are invited behind it (reported by Tatiana, 2026-10-29; updates D187)
+
+After « Create » with people picked, the page stayed on the form although the room existed: it waited for the picture and one invitation per person, in series, each of which can take long. The room now opens as soon as it is created. Its picture and invitations run behind it, all at once (`finishNewRoom`), and the listener of the suggestions is invited without being waited for. The button shows a spinner while the room is made, a failure of the creation shows its message, and people who could not be added are told by a notice of the App, since the form is gone by then.
+
+## D480. The people picked for a group show as a strip of avatars at the top (asked by Tatiana and Clément, 2026-10-29; reverses D408)
+
+In « Add people » only the count of the people picked showed, so QA could not
+see who was picked without scrolling the list. The picker now shows them under
+the search, WhatsApp style: one line of avatars with the first name under each,
+scrolling sideways (never wrapping, so it never eats a phone screen), a small
+cross on each avatar to deselect (`Remove <name>`, a 24 px target, event
+`picked_person_removed`). The newest picked is at the end and scrolled into
+view. The count and « Select all » / « Deselect all » stay. The strip is in
+`PeopleSelect`, so it shows wherever people are picked at once (new group, add
+members, assign roles), not in a single pick.
+
+## D481. The emoji picker offers only the emojis the device can draw (reported by Tatiana, 2026-10-29)
+
+On Windows 10 the system emoji font stops around Emoji 12, so the picker showed
+hundreds of recent emojis as boxes (#885). The app draws one sample emoji of
+each Emoji version on a canvas once per page load, finds the newest version
+drawn (with colour, or with a shape that differs from the box of an unassigned
+code point), shows everything when it cannot tell, and
+hides every newer emoji in the picker, its search, the `:` suggestions and the
+recent list. A small generated table (`src/domain/emojiVersions.json`,
+`scripts/gen-emoji-versions.mjs`) gives the version of the emojis newer than
+Emoji 11. Emojis received in messages are drawn as they come.
+
+## D482. A question of the assistant closed stays closed; a setting turns the pop-up off; its text reads in full (reported by Quentin through Sentry, 2026-10-29; updates D193)
+
+The card of a yes/no question of the assistant cut its title and context to
+one line and its text to four, with no way to read the rest; a card closed
+with × came back after a reload; and nothing turned it off. Now the title
+wraps to two lines and a « More » / « Less » button shows the whole text
+when it was cut (the card scrolls inside, never taller than the screen). A
+card closed with × or Escape is stored by its id in the account
+data (`app.twake.chat.dismissed_questions`, id to expiry, expired ones
+pruned, 50 at most), so it never floats again on any device (« Open » only
+closes it for the session); the question
+stays answerable under its message in the room (D96). A switch in
+Settings › Assistant, « Questions in a pop-up » (account data
+`app.twake.chat.question_popups`, on by default), turns the floating card
+off: questions then show only in their room. The language of the text is
+the assistant's, written by the harness: it must read the language from the
+common settings (twake-harness, out of this repo).
+Nothing shows before the first sync has brought the account data (the
+switch is disabled meanwhile); once it did, an absent list means none closed
+and an absent switch means on. Saves of closed ids wait for each other, and a
+save that fails brings the card back with a notice. Account data has no
+compare-and-set: two devices closing at the same moment can lose one id (the
+card then shows again once; accepted).
+
+## D483. A folded space counts the unread of its rooms (reported by Tatiana, 2026-10-29)
+
+The Chat badge of the bottom bar showed 1, later 5, while every row looked
+read (#865). A folded space unmounted its rooms and its row showed only its
+own count, so the badge counted rooms with no badge on screen. The folded row
+now sums its rooms and subspaces, as a folded category does (D471), with the
+mention style when one of them has a mention; a favourite channel shows in
+Favourites and is not counted again. A read receipt on a message the client
+does not hold is left as matrix-js-sdk does it: everything held counts (#710).
+
 ## Dxxx. A room search says when it read only part of the history, and can search older messages (reported by Tatiana, 2026-10-29; completes D21)
 
 Searching « owner » in a room found nothing while the Flutter client, which asks the server, showed a message: our search reads only the local index (D21), fed by the messages this device has held, and with zero results it said a plain « No message matches », so nothing told that the history was only partly read. The search now says it also with no result, and offers « Search older »: it pages the room history back (30 messages a page), searches again after each page and stops at the first new match, at the start of the room, after 40 pages (1200 messages: a bound on the requests of one press, pressing again goes on) or on « Stop ». Messages before « Delete chat » and messages of ignored users stay out, in the first search too (which did not filter the ignored before); the reading also stops at the Delete chat boundary, as the conversation does. A page is read once its encrypted events are decrypted, and only its new messages are searched. Encrypted or not, the content of the index still goes nowhere. Left for later: for rooms in the clear, also ask the server (`POST /_matrix/client/v3/search`, as Element does), which needs its own Dnn, a port with a contract suite (D446), the merge of both lists and the Delete chat filter. Refs #881.

@@ -294,6 +294,10 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `assistant_question_answered` | « Yes » or « No » on the card | `roomId`, `answer`: `yes`, `no`, `input` |
 | `assistant_question_opened` | « Open » on the card goes to the assistant room | `roomId`, `input` |
 | `assistant_question_dismissed` | The card is closed with × or Escape | `roomId`, `input` |
+| `assistant_question_text_toggled` | « More » or « Less » on the text of the card | `roomId`, `isExpanded` |
+| `assistant_question_popups_changed` | The switch of the questions in a pop-up, in the assistant settings | `isEnabled`, `input` |
+| `assistant_question_dismiss_failed` | Closing a card could not be stored in the account data: the card comes back with a notice | `errorCode` |
+| `assistant_question_popups_failed` | The switch of the questions in a pop-up could not be saved | `errorCode` |
 | `assistant_open_failed` | | `errorCode`: `no_assistant`, `bot_identity_mismatch`, … |
 | `assistant_activated` | The user activates their assistant: ToM creates it, then its room opens (D98) | `input` |
 | `assistant_activate_failed` | | `errorCode`: `no_assistant`, `recovery_needed`, … |
@@ -357,6 +361,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `page_style_save_failed` | | `roomId`, `errorCode`: `not_an_image`, `invalid_color`, … |
 | `public_rooms_searched` | The public directory of the homeserver is searched from Spotchat (D42), never the text | `resultCount`: number |
 | `public_rooms_browsed` | « Browse public groups » under the search of the room list lists the whole public directory (D202) | `resultCount`: number |
+| `picked_person_removed` | The cross on a person of the strip of people picked (new group, add members, assign roles; D480) | `input` |
 | `contacts_searched` | A search of contacts through ToM | `input`, `resultCount`: number |
 | `invitation_sent` | An invitation by e-mail or phone through ToM | `medium`: `email`, `msisdn`, `unknown` (neither), `input` |
 | `invitation_succeeded` | | `medium` |

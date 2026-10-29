@@ -464,6 +464,8 @@
     "nameRequired": "Give it a name.",
     "forbidden": "You are not allowed to do this here.",
     "failed": "Creation failed. %{reason}",
+    "pictureFailed": "The picture of “%{name}” could not be saved. Change it from the info of the group.",
+    "peopleFailed": "Some people could not be added to “%{name}”. Add them again from the info of the group.",
     "new": {
       "direct": "New direct message",
       "group": "New group chat",
@@ -493,6 +495,7 @@
     "publicGroupHelp": "Anyone on this server can find and join the group.",
     "publicShort": "Public",
     "selectedCount": "Selected users: %{count}",
+    "removePicked": "Remove %{name}",
     "selectAll": "Select all",
     "deselectAll": "Deselect all",
     "peopleFound": "%{smart_count} person found |||| %{smart_count} people found",
@@ -934,6 +937,9 @@
       "open": "Open",
       "openInChat": "Open in Chat",
       "generic": "Your assistant has a question",
+      "showMore": "More",
+      "showLess": "Less",
+      "closeFailed": "Not closed for good. Try again.",
       "more": "%{smart_count} more question |||| %{smart_count} more questions"
     },
     "onboarding": {
@@ -1160,6 +1166,11 @@
     "title": "Assistant",
     "label": "Suggestions of the assistant",
     "help": "The Twake assistant reads your messages in channels that are not encrypted to offer you actions, such as a meeting. Off, it reads none of your messages there and offers you nothing.",
+    "failed": "Not saved. Try again."
+  },
+  "assistantQuestionPopups": {
+    "label": "Questions in a pop-up",
+    "help": "A question of your assistant floats over the app until you answer or close it. Off, questions show only in the assistant room.",
     "failed": "Not saved. Try again."
   },
   "profileSettings": {

@@ -27,6 +27,10 @@ import {
 import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
 import { type BotCommand } from '@/domain/botCommand'
 import { type DeletedChats } from '@/domain/deletedChats'
+import {
+  withDismissedQuestion,
+  type DismissedQuestions
+} from '@/domain/dismissedQuestions'
 import { type Folder } from '@/domain/folders'
 import { type Mention } from '@/domain/mention'
 import {
@@ -452,6 +456,38 @@ export class InMemoryChatRepository
 
   savePrivateReceipts(isPrivate: boolean): Promise<Result<RoomRequestError>> {
     this.privateReceipts = isPrivate
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
+  dismissedQuestions: DismissedQuestions = {}
+
+  fetchDismissedQuestions(): Promise<DismissedQuestions> {
+    return Promise.resolve(this.dismissedQuestions)
+  }
+
+  saveDismissedQuestion(
+    id: string,
+    closesAt: number
+  ): Promise<Result<RoomRequestError>> {
+    this.dismissedQuestions = withDismissedQuestion(
+      this.dismissedQuestions,
+      id,
+      closesAt,
+      Date.now()
+    )
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
+  questionPopups: boolean | null = null
+
+  fetchQuestionPopups(): Promise<boolean | null> {
+    return Promise.resolve(this.questionPopups)
+  }
+
+  saveQuestionPopups(isEnabled: boolean): Promise<Result<RoomRequestError>> {
+    this.questionPopups = isEnabled
     this.notifyChange()
     return Promise.resolve({ ok: true })
   }

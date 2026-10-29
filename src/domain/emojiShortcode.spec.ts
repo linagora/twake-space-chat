@@ -1,6 +1,13 @@
 import { findEmojiQuery, matchEmojis } from './emojiShortcode'
 
 describe('matchEmojis', () => {
+  it('leaves the slots of the emojis the device cannot draw to the next ones', () => {
+    const all = matchEmojis('e')
+    const kept = matchEmojis('e', emoji => emoji !== all[0]?.emoji)
+    expect(kept).toHaveLength(8)
+    expect(kept.map(each => each.emoji)).not.toContain(all[0]?.emoji)
+  })
+
   it('puts the names that start with the query before those that hold it', () => {
     const shortcodes = matchEmojis('smi').map(each => each.shortcode)
     expect(shortcodes.slice(0, 2)).toEqual(['smiley', 'smile'])

@@ -94,6 +94,33 @@ test('a group is created in the main view, the room list beside it', async fixtu
   })
 })
 
+test('a new group opens as soon as it exists, with the person picked', async fixtures => {
+  const { screen } = fixtures
+  const name = `People ${Date.now()}`
+  await signIn(fixtures)
+  await screen.getByTestId('create-room').click()
+  await screen.getByTestId('create-group').click()
+  await expect(screen.getByTestId('create-people-option').first()).toBeVisible({
+    timeout: 30_000
+  })
+  await screen.getByTestId('create-people-option').first().click()
+  await screen.getByTestId('create-group-next').click()
+  await screen.getByTestId('create-name').fill(name)
+  await screen.getByTestId('create-submit').click()
+  await expect(screen.getByRole('heading', { level: 1, name })).toBeVisible({
+    timeout: 30_000
+  })
+  // The person picked is invited behind the room: it joins the creator in
+  // the list of members. (An invitation that fails is not cheap to force
+  // from here: covered by the unit test of finishNewRoom.)
+  await screen.getByTestId('header-more').click()
+  await screen.getByTestId('menu-room-info').click()
+  await screen.getByTestId('info-tab-members').click()
+  await expect(screen.getByTestId('member').nth(1)).toBeVisible({
+    timeout: 30_000
+  })
+})
+
 test('the Create page and its button follow twake-mui: primary light icons of 48 px, a standard contained button (design review V2)', async fixtures => {
   const { screen, browser } = fixtures
   await signIn(fixtures)
@@ -204,9 +231,17 @@ test('people you already talk to are offered before any search, and the cross of
   await screen.getByTestId('create-people-option').first().click()
   await expect(screen.getByTestId('create-people-count')).toContainText('1')
   // Picking a person leaves the search ready for the next name (A10Y-3),
-  // with no chip of the person under it
+  // and shows them in the strip of the people picked
   await expect(screen.getByTestId('create-people-search')).toBeFocused()
-  await expect(screen.getByTestId('create-people-picked')).toHaveCount(0)
+  await expect(screen.getByTestId('create-people-picked-person')).toHaveCount(1)
+  await screen.getByTestId('create-people-option').nth(1).click()
+  await expect(screen.getByTestId('create-people-count')).toContainText('2')
+  await expect(screen.getByTestId('create-people-picked-person')).toHaveCount(2)
+  // The cross of the strip deselects one and gives the focus back to the search
+  await screen.getByTestId('create-people-picked-remove').first().click()
+  await expect(screen.getByTestId('create-people-picked-person')).toHaveCount(1)
+  await expect(screen.getByTestId('create-people-count')).toContainText('1')
+  await expect(screen.getByTestId('create-people-search')).toBeFocused()
   // A search says what it found (#729, WCAG 4.1.3)
   await screen.getByTestId('create-people-search').fill('zzz-nobody')
   await expect(
