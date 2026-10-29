@@ -180,7 +180,7 @@ test('nothing is sent before the user says yes; then batches of the catalogue on
   await expect.poll(storedConsent, { timeout: 15_000 }).toBe(false)
 })
 
-test('the consent bar hides neither the composer nor its send button, on a desktop and a phone', async fixtures => {
+test('the consent bar is a strip along the bottom and hides neither the composer nor its send button, on a desktop and a phone', async fixtures => {
   const { browser, screen } = fixtures
   const name = `Consent ${String(Date.now())}`
   await bobRoomAliceJoined(name)
@@ -205,9 +205,22 @@ test('the consent bar hides neither the composer nor its send button, on a deskt
         const box = document
           .querySelector(`[data-testid="${id}"]`)
           ?.getBoundingClientRect()
-        return box ? { top: box.top, bottom: box.bottom } : null
+        return box
+          ? {
+              top: box.top,
+              bottom: box.bottom,
+              left: box.left,
+              right: box.right,
+              viewportWidth: window.innerWidth,
+              viewportHeight: window.innerHeight
+            }
+          : null
       })
     )
+    // The bar is a strip across the viewport, flush with its bottom edge
+    expect(bar?.left).toBe(0)
+    expect(bar?.right).toBe(bar?.viewportWidth)
+    expect(bar?.bottom).toBe(bar?.viewportHeight)
     expect(field?.bottom ?? Infinity).toBeLessThanOrEqual(bar?.top ?? 0)
     await composer.click()
     await expect(composer).toBeFocused()
