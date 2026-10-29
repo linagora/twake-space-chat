@@ -166,6 +166,56 @@ describe('searchOlderMessages', () => {
     ).toMatchObject({ ok: true, stop: 'start', isComplete: true, messages: [] })
   })
 
+  it('leaves out the messages of ignored people and stops at the Delete chat boundary', async () => {
+    const chatRepository = new InMemoryChatRepository({
+      messages: { '!a': [makeMessage('$900', 'recent')] },
+      olderPages: {
+        '!a': [
+          [makeMessage('$1', 'owner before the deletion')],
+          [makeMessage('$500', 'owner after the deletion')],
+          [makeMessage('$600', 'lunch')]
+        ]
+      }
+    })
+    chatRepository.deletedChats = { '!a': { before_ts: 100 } }
+    chatRepository.ignoredUsers = ['@ignored:t']
+    const searchIndex = new InMemorySearchIndex()
+    await searchIndex.saveEntries([
+      {
+        roomId: '!a',
+        messageId: '$700',
+        senderId: '@ignored:t',
+        senderName: 'I',
+        text: 'owner from an ignored person',
+        sentAt: 700,
+        hasFile: false
+      }
+    ])
+    const search = makeSearchOlderMessages({
+      ...chatPorts(chatRepository),
+      analytics: new InMemoryAnalytics(),
+      searchIndex
+    })
+
+    const result = await search(
+      '!a',
+      query('owner'),
+      new AbortController().signal
+    )
+
+    // $500 is found one page in; the page of $1 is never needed
+    expect(
+      result.ok && result.messages.map(message => message.messageId)
+    ).toEqual(['$500'])
+    const rest = await search(
+      '!a',
+      query('before'),
+      new AbortController().signal
+    )
+    // Reading on reaches $1, hidden: the history counts as read to its start
+    expect(rest).toMatchObject({ ok: true, stop: 'start', messages: [] })
+  })
+
   it('stops at the cap, and when the user stops it', async () => {
     const pages = Array.from({ length: SEARCH_OLDER_PAGE_CAP + 5 }, (_, i) => [
       makeMessage(`$${String(i + 1)}`, 'lunch')
