@@ -1,4 +1,10 @@
-import { buildTextContent, mentionRepliedAuthor } from './mentionContent'
+import { EVERYONE_MENTION } from '@/domain/mention'
+
+import {
+  buildEditContent,
+  buildTextContent,
+  mentionRepliedAuthor
+} from './mentionContent'
 
 describe('buildTextContent', () => {
   it('sends a plain text with empty m.mentions, so no server guesses any', () => {
@@ -133,5 +139,33 @@ describe('mentionRepliedAuthor', () => {
 
     expect(mentionRepliedAuthor(reply, '@me:t', '@me:t')).toBe(reply)
     expect(mentionRepliedAuthor(reply, undefined, '@me:t')).toBe(reply)
+  })
+})
+
+describe('buildEditContent', () => {
+  const jean = { userId: '@jean:t', name: 'Jean' }
+  const original = buildTextContent('hi Jean & @room', [jean, EVERYONE_MENTION])
+
+  it('keeps the mentions of the original that the text still holds', () => {
+    const edit = buildEditContent('hello Jean & @room', original, [], false)
+
+    expect(edit['m.new_content']).toMatchObject({
+      'm.mentions': { user_ids: ['@jean:t'], room: true }
+    })
+    expect(
+      (edit['m.new_content'] as { formatted_body: string }).formatted_body
+    ).toContain('<a href="https://matrix.to/#/%40jean%3At">Jean</a> &amp;')
+    // Nobody is newly named: nobody is told again
+    expect(edit['m.mentions']).toEqual({})
+  })
+
+  it('drops a mention whose name was erased, and tells only a new person', () => {
+    const lea = { userId: '@lea:t', name: 'Léa' }
+    const edit = buildEditContent('hi Léa', original, [lea], false)
+
+    expect(edit['m.new_content']).toMatchObject({
+      'm.mentions': { user_ids: ['@lea:t'] }
+    })
+    expect(edit['m.mentions']).toEqual({ user_ids: ['@lea:t'] })
   })
 })

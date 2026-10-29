@@ -1,5 +1,7 @@
 import {
+  EVERYONE_MENTION,
   isEveryoneMention,
+  keepPresentMentions,
   isRoomMention,
   type Mention
 } from '@/domain/mention'
@@ -109,5 +111,79 @@ export function mentionRepliedAuthor(
       ...mentions,
       user_ids: userIds.includes(authorId) ? userIds : [...userIds, authorId]
     }
+  }
+}
+
+const UNESCAPED: Record<string, string> = {
+  '&amp;': '&',
+  '&lt;': '<',
+  '&gt;': '>',
+  '&quot;': '"',
+  '&#39;': "'"
+}
+
+/**
+ * The mentions a message holds: its matrix.to links to a person or a room
+ * (the link text is the name) and its « @room ». An edit starts from them.
+ */
+export function mentionsOfContent(content: Record<string, unknown>): Mention[] {
+  const mentions: Mention[] = []
+  const html =
+    typeof content.formatted_body === 'string' ? content.formatted_body : ''
+  for (const [, href, label] of html.matchAll(
+    /<a href="https:\/\/matrix\.to\/#\/([^"?/]+)[^"]*">([^<]+)<\/a>/g
+  )) {
+    const userId = decodeURIComponent(href ?? '')
+    if (!/^[@#!]/.test(userId)) continue
+    const name = (label ?? '').replace(
+      /&(?:amp|lt|gt|quot|#39);/g,
+      entity => UNESCAPED[entity] ?? entity
+    )
+    // A pasted link shows its address, nobody was named by it
+    if (!name.startsWith('http')) mentions.push({ userId, name })
+  }
+  if ((content['m.mentions'] as { room?: boolean } | undefined)?.room) {
+    mentions.push(EVERYONE_MENTION)
+  }
+  return mentions
+}
+
+/**
+ * The correction of a text message (spec v1.7, « Mentions of an edit »):
+ * `m.new_content` holds every mention of the new text, those of the original
+ * whose name is still there and those picked while correcting; the top level
+ * only the people, or the room, the original did not name yet.
+ */
+export function buildEditContent(
+  text: string,
+  original: Record<string, unknown> | undefined,
+  picked: readonly Mention[],
+  isEmote: boolean
+): Record<string, unknown> {
+  const before = (original?.['m.mentions'] ?? {}) as {
+    user_ids?: string[]
+    room?: boolean
+  }
+  const corrected = buildTextContent(
+    text,
+    keepPresentMentions(text, [
+      ...picked,
+      ...(original ? mentionsOfContent(original) : [])
+    ]),
+    isEmote
+  )
+  const now = corrected['m.mentions'] as { user_ids?: string[]; room?: boolean }
+  const added = (now.user_ids ?? []).filter(
+    id => !(before.user_ids ?? []).includes(id)
+  )
+  return {
+    msgtype: corrected.msgtype,
+    // What clients without edits show
+    body: `* ${text}`,
+    'm.mentions': {
+      ...(added.length > 0 ? { user_ids: added } : {}),
+      ...(now.room && !before.room ? { room: true } : {})
+    },
+    'm.new_content': corrected
   }
 }

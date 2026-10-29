@@ -30,7 +30,12 @@ import { MessageDialogs, type MessageDialog } from './MessageDialogs'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { downloadAttachment } from './downloadAttachment'
-import { readDraft, saveDraft } from './drafts'
+import {
+  readDraft,
+  readDraftPicked,
+  saveDraft,
+  saveDraftPicked
+} from './drafts'
 import { neighbourOfMessage } from './focusMessage'
 import { pickedMentions } from './pickedMentions'
 import { chatKeys, permissionsQuery, pinsQuery, savedQuery } from './queries'
@@ -90,6 +95,8 @@ export function useMessageActions(
     key: string
     context: ComposerContext | null
     initialText: string
+    initialPicked: readonly ComposerSuggestion[]
+    onPickedChange: (picked: readonly ComposerSuggestion[]) => void
     onSend: (text: string, picked: readonly ComposerSuggestion[]) => void
     onTextChange: (text: string) => void
     /** Forgets the draft and empties the field: its text went into a caption. */
@@ -400,7 +407,8 @@ export function useMessageActions(
           target.id,
           text,
           'keyboard',
-          target.attachment !== null
+          target.attachment !== null,
+          mentions
         )
       )
     } else if (findLocalCommand(text) === 'discardsession') {
@@ -465,6 +473,10 @@ export function useMessageActions(
       key: editing ? `edit:${editing.id}` : `new:${String(draftEpoch)}`,
       context,
       initialText: editing ? editing.text : readDraft(draft),
+      initialPicked: editing ? [] : readDraftPicked(draft),
+      onPickedChange: picked => {
+        if (!editing) saveDraftPicked(draft, picked)
+      },
       // A suggestion of the composer is a member, its id the user id, or a
       // room, its id the alias or room id
       onSend: (text, picked) => {

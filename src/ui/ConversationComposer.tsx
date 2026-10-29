@@ -120,6 +120,8 @@ export function ConversationComposer({
       sendLabel={t('common.send')}
       context={composer.context}
       initialText={composer.initialText}
+      initialPicked={composer.initialPicked}
+      onPickedChange={composer.onPickedChange}
       onSend={composer.onSend}
       triggers={triggers}
       formatting={composerFormatting(t, app, roomId)}

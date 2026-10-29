@@ -44,4 +44,43 @@ test('the owner of a room notifies everyone with « @room »', async fixtures =>
       body: `@room meeting ${stamp}`,
       'm.mentions': { room: true }
     })
+  // « @room » is a pill in the bubble, not a link
+  const sent = screen.getByTestId('message').filter({ hasText: stamp })
+  await expect(sent.locator('[data-mention-room]')).toHaveText('@room')
+})
+
+test('a mention stays a mention after an edit and in a draft', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Mention edit ${stamp}`, 'Hello')
+  await createRoom(`Mention other ${stamp}`, 'Hello')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Mention edit ${stamp}`)
+  const input = screen.getByTestId('composer-input')
+
+  // Picked, then the room is left and reopened: still a mention at send
+  await input.fill('@bo')
+  await input.press('Enter')
+  await openRoom(fixtures, `Mention other ${stamp}`)
+  await openRoom(fixtures, `Mention edit ${stamp}`)
+  await input.pressSequentially(`can you check ${stamp}`)
+  await screen.getByTestId('composer-send').click()
+  const sent = screen.getByTestId('message').filter({ hasText: stamp })
+  const pill = sent.getByRole('link', { name: 'bob' }).first()
+  await expect(pill).toHaveAttribute(
+    'href',
+    'https://matrix.to/#/%40bob%3Alocalhost'
+  )
+
+  // Corrected: the name is still a link
+  await sent.getByTestId('message-hover').hover()
+  await sent.getByTestId('message-more').click()
+  await screen.getByTestId('message-edit').click()
+  await input.pressSequentially(' please')
+  await screen.getByTestId('composer-send').click()
+  await expect(sent).toContainText('(edited)')
+  await expect(sent.getByRole('link', { name: 'bob' }).first()).toHaveAttribute(
+    'href',
+    'https://matrix.to/#/%40bob%3Alocalhost'
+  )
 })
