@@ -8165,6 +8165,6 @@ Measured on the dev cluster, in a room in the clear: the bubble of a message sen
 
 The words « Sending… » beside the time become a clock, in place of the ticks, while the message goes to the server (`EventStatus` other than sent), as the mobile app draws it (`Icons.schedule`). Then one tick: the server accepted it; two blue ticks: someone read it. No « delivered » state: Matrix has no delivery receipt, and the grey double tick of the mobile app only means sent. No delay before the clock: it shows for as long as the send really takes.
 
-## Dxxx. The time to send a message is measured in the page (asked by Clément, 2026-10-29)
+## D496. The time to send a message is measured in the page (asked by Clément, 2026-10-29)
 
 Clément: a message often takes about a second to show or be sent, in a room in the clear. Before changing anything, the page measures it: `twake-chat:send-shown` (Enter to its bubble on screen) and `twake-chat:send-sent` (to the bubble marked sent), see `docs/performance.md`. The suspect is the path of the bubble to the screen: the SDK adds the local echo at once, but the screen refetches every query of the account 150 ms after (`LiveUpdates`), each through the shared worker.
