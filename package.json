@@ -40,7 +40,7 @@
     "cozy-intent": "^2.31.1",
     "cozy-interapp": "0.22.0",
     "dompurify": "^3.4.17",
-    "emojibase-data": "^17.0.0",
+    "emojibase-data": "^18.0.0",
     "jsqr": "^1.4.0",
     "livekit-client": "^2.23.0",
     "lottie-web": "5.13.0",
