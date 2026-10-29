@@ -8152,3 +8152,7 @@ The formats (and the Scribe) waited folded behind a small tab over the top left 
 ## D492. The text of a message never moves on hover or focus (asked by Clément, 2026-10-29; updates D410)
 
 A message is drawn with `content-visibility: auto`, whose containment places it on a whole pixel. On hover, keyboard focus or an open menu it switched to `visible`, so that the quick reactions over its top were not clipped: the message went back to its fractional place (sizes in rem) and its text moved by 1 px. The message now keeps its containment in every state; its clip margin grows from 8 to 24 px, room enough for the quick reactions and their shadow.
+
+## Dxxx. A message sent shows at once (asked by Clément, 2026-10-29)
+
+Measured on the dev cluster, in a room in the clear: the bubble of a message sent took about 185 ms to show, 150 of them waiting for the refresh of the whole account (`LiveUpdates`, `REFETCH_DELAY_MS`); the server then answered about 230 ms later. Now the composer of a room reads that room again as soon as it sends: the client in the shared worker holds the local echo before that read reaches it. The bubble shows in 30 to 56 ms; the refresh of the account is unchanged.
