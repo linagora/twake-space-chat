@@ -376,7 +376,7 @@ export function MessageBubble({
           mx: -1.5,
           my: -0.5,
           borderRadius: '16px',
-          // The quick reactions of the hover sit over its top right
+          // The quick reactions of the hover sit above its top right
           position: 'relative'
         }}
       >

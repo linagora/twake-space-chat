@@ -48,7 +48,8 @@ export const KEY_STEPS: Record<
   End: (_index, count) => count - 1
 }
 
-/** The quick row floating over the top right of a message, on its hover. */
+/** The quick row floating above the top right of a message, on its hover:
+ * on the edge of the hover box, never over a one-line bubble (Dxxx). */
 export function MessageHoverReactions({
   label,
   actions
@@ -62,7 +63,8 @@ export function MessageHoverReactions({
       elevation={2}
       sx={{
         position: 'absolute',
-        top: -16,
+        // Touching the hover box: the pointer reaches it without a gap
+        bottom: '100%',
         right: 8,
         zIndex: 1,
         borderRadius: '20px'

@@ -8148,3 +8148,7 @@ The formats (and the Scribe) waited folded behind a small tab over the top left 
 ## D491. The address of a channel (#name:server) is a link that previews it and joins it (asked by Clément, 2026-10-29)
 
 « # » is Matrix: a room alias (`#name:server`), linked as `https://matrix.to/#/#name:server`. The composer already offered the joined channels after « # » and sent the pick as that link. Now an address typed by hand (`#general:linagora.com`, `#dev:localhost:8008`) is a link too, in the text and the HTML of a message; a hashtag without a server (`#tag`) stays text. A link to an address opens in the app: the room of the list when the user is in it (`/rooms/#name:server` shows that room), else its preview from the public directory of the homeserver (name, topic, « Join · n members », or « Ask to join » on approval). An address the directory does not list says the conversation is unavailable and offers to try to join it.
+
+## Dxxx. The quick reactions of the hover sit above the message (asked by Clément, 2026-10-29; updates D489)
+
+The row of D489 floated over the top right of the bubble and hid half of a one-line message. It now sits above the message, on the top edge of its hover box: it covers the foot of the message before (its time and ticks), never the hovered one, and the pointer reaches it without leaving the hover.
