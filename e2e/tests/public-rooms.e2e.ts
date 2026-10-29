@@ -4,8 +4,8 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { signIn } from './flows'
-import { createPublicRoom } from './rooms'
+import { openRoom, signIn } from './flows'
+import { createPublicRoom, createRoom } from './rooms'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -45,6 +45,29 @@ test('the public groups are browsed and one is joined', async fixtures => {
   await rows.filter({ hasText: channel }).click()
 
   await expect(dialog).toHaveCount(0)
+  await expect(
+    screen.getByRole('heading', { level: 1, name: channel })
+  ).toBeVisible({ timeout: 30_000 })
+})
+
+test('the address of a channel in a message previews it and joins it', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const channel = `Forum ${stamp}`
+  await createPublicRoom(channel, { alias: `forum-${stamp}` })
+  await createRoom(`Pointer ${stamp}`, `come to #forum-${stamp}:localhost.`)
+  await signIn(fixtures)
+  await openRoom(fixtures, `Pointer ${stamp}`)
+
+  // The typed address is a link, opened in the app (D491)
+  await screen.getByRole('link', { name: `#forum-${stamp}:localhost` }).click()
+
+  // Its name and members from the directory, and the join
+  const preview = screen.getByTestId('room-unavailable')
+  await expect(preview.getByText(channel)).toBeVisible({ timeout: 30_000 })
+  await expectNoAxeViolations(fixtures.browser)
+  await preview.getByRole('button', { name: /Join/ }).click()
+
   await expect(
     screen.getByRole('heading', { level: 1, name: channel })
   ).toBeVisible({ timeout: 30_000 })

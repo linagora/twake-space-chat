@@ -541,14 +541,15 @@ function MessageItemView({
   })
   const listedRoom = rooms?.find(entry => entry.room.id === roomId)?.room
   const isEncryptedRoom = listedRoom?.isEncrypted === true
-  // A link by alias opens a room of the list; an unknown one stays a link
+  // A link by alias opens a room of the list; an unknown one opens its
+  // preview, to join it
   const parseLink = (href: string): ParsedPermalink | null => {
     const link = parsePermalink(href, window.location.origin)
     if (link?.kind !== 'room' || !link.roomId.startsWith('#')) return link
     const room = queryClient
       .getQueryData(roomListQuery(app, accountKey).queryKey)
       ?.find(entry => entry.room.alias === link.roomId)?.room
-    return room ? { ...link, roomId: room.id } : null
+    return room ? { ...link, roomId: room.id } : link
   }
   const navigate = useNavigate()
   const [, setSearchParams] = useSearchParams()

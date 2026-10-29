@@ -8144,3 +8144,7 @@ The six fixed reactions and the chevron of the whole picker sat only at the head
 
 The formats (and the Scribe) waited folded behind a small tab over the top left of the field, its arrow unfolding them. The tab is gone: the bar is always shown over the text. Its arrow at the right still unfolds the formats past the main ones, and the Scribe still takes their place when opened.
 
+
+## D491. The address of a channel (#name:server) is a link that previews it and joins it (asked by Clément, 2026-10-29)
+
+« # » is Matrix: a room alias (`#name:server`), linked as `https://matrix.to/#/#name:server`. The composer already offered the joined channels after « # » and sent the pick as that link. Now an address typed by hand (`#general:linagora.com`, `#dev:localhost:8008`) is a link too, in the text and the HTML of a message; a hashtag without a server (`#tag`) stays text. A link to an address opens in the app: the room of the list when the user is in it (`/rooms/#name:server` shows that room), else its preview from the public directory of the homeserver (name, topic, « Join · n members », or « Ask to join » on approval). An address the directory does not list says the conversation is unavailable and offers to try to join it.

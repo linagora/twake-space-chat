@@ -77,6 +77,7 @@ type DirectoryRoom = Awaited<
 function toPublicRoom(room: DirectoryRoom): PublicRoom {
   return {
     roomId: room.room_id,
+    alias: room.canonical_alias ?? null,
     name: roomLabel(room),
     topic: room.topic ?? null,
     memberCount: room.num_joined_members,

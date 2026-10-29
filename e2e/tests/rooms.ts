@@ -168,7 +168,7 @@ export async function createEmptyRoom(name: string): Promise<string> {
  */
 export async function createPublicRoom(
   name: string,
-  { isSpace = false }: { isSpace?: boolean } = {}
+  { isSpace = false, alias }: { isSpace?: boolean; alias?: string } = {}
 ): Promise<string> {
   const bob = await login('bob')
   return (
@@ -176,6 +176,7 @@ export async function createPublicRoom(
       name,
       preset: 'public_chat',
       visibility: 'public',
+      ...(alias && { room_alias_name: alias }),
       ...(isSpace ? { creation_content: { type: 'm.space' } } : {})
     })
   ).room_id as string
