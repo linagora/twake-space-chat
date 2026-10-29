@@ -11,18 +11,18 @@ import {
   Sound,
   Trash
 } from '@linagora/twake-icons'
-import { Alert, useTheme } from '@linagora/twake-mui'
+import { useTheme, Snackbar } from '@linagora/twake-mui'
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { isUnread, type RoomTag } from '@/domain/readState'
 import { type Result } from '@/domain/result'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { MessageToolbarMenu } from '@/ds/MessageToolbar/MessageToolbar'
-import { PaneSnackbar } from '@/ds/PaneSnackbar/PaneSnackbar'
 import { VolumeOff } from '@/ds/icons'
 
 import { ConfirmDialog } from './ConfirmDialog'
 import { announceDeletedChat } from './DeletedChatNotice'
+import { ToastClose } from './ToastClose'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { useI18n } from './useI18n'
@@ -221,22 +221,19 @@ export function RoomRowMenu({
           })
         }}
       />
-      <PaneSnackbar
+      <Snackbar
         open={failure !== null}
         // An error stays until closed (WCAG 2.2.1)
-        onClose={() => {
-          setFailure(null)
-        }}
-      >
-        <Alert
-          severity="warning"
-          onClose={() => {
-            setFailure(null)
-          }}
-        >
-          {t('chat.actionFailed', { reason: describeError(t, failure) })}
-        </Alert>
-      </PaneSnackbar>
+        autoHideDuration={null}
+        message={t('chat.actionFailed', { reason: describeError(t, failure) })}
+        action={
+          <ToastClose
+            onClose={() => {
+              setFailure(null)
+            }}
+          />
+        }
+      />
     </>
   )
 }

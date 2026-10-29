@@ -2,11 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 
 import { Hand, Icon, PersonAdd } from '@linagora/twake-icons'
-import { Button, Typography } from '@linagora/twake-mui'
+import { Button, Typography, Snackbar } from '@linagora/twake-mui'
 
 import { MAX_NAME_LENGTH } from '@/domain/text'
 import { type BannerItem } from '@/ds/BannerStack/BannerStack'
-import { PaneSnackbar } from '@/ds/PaneSnackbar/PaneSnackbar'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { ConfirmDialog } from './ConfirmDialog'
@@ -64,10 +63,9 @@ export function useAddContactBanner({
   })
   // The banner goes once the person is in the book: a toast says so
   const toast = (
-    <PaneSnackbar
+    <Snackbar
       open={isAdded}
       autoHideDuration={4000}
-      anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
       message={t('profile.contactAdded', { name })}
       data-testid="contact-added"
       onClose={() => {
