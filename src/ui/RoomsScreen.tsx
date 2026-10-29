@@ -105,17 +105,20 @@ interface ExpandedThread {
  */
 function useShownRoomId(routeId: string, isEmbedded: boolean): string {
   const { app, accountKey } = useChatApp()
+  const isAlias = routeId.startsWith('#')
   // ponytail: the space shows until the list answers, read from the device
   const { data: rooms } = useQuery({
     ...roomListQuery(app, accountKey),
-    enabled: isEmbedded
+    enabled: isEmbedded || isAlias
   })
-  if (!isEmbedded) return routeId
-  const general = findSpaceGeneral(
-    (rooms ?? []).map(({ room }) => room),
+  const listed = (rooms ?? []).map(({ room }) => room)
+  // A link by address (#general:server) shows the room of the list it names;
+  // one the user is not in shows its preview and offers to join it
+  const shownId =
+    (isAlias ? listed.find(room => room.alias === routeId)?.id : undefined) ??
     routeId
-  )
-  return general?.id ?? routeId
+  if (!isEmbedded) return shownId
+  return findSpaceGeneral(listed, shownId)?.id ?? shownId
 }
 
 /**

@@ -373,6 +373,8 @@ export interface SpaceChild {
  */
 export interface PublicRoom {
   roomId: string
+  /** Its address (#general:server), when it has one. */
+  alias: string | null
   name: string
   topic: string | null
   memberCount: number

@@ -75,7 +75,7 @@ describe('splitLinks, bare domains', () => {
     'example.comment',
     'path/to/example.com',
     'facebook.com.evil',
-    'ping @bob:linagora.com in #general:linagora.com'
+    'ping @bob:linagora.com'
   ])('leaves %s alone', text => {
     expect(splitLinks(text)).toEqual([text])
   })
@@ -116,6 +116,31 @@ describe('splitLinks phone numbers', () => {
         text: 'https://a.b/call/0612345678'
       },
       ' ok'
+    ])
+  })
+})
+
+describe('splitLinks, room addresses', () => {
+  it('links the address of a Matrix room, without the end of the sentence', () => {
+    expect(splitLinks('Join #general:linagora.com.')).toEqual([
+      'Join ',
+      {
+        href: 'https://matrix.to/#/#general:linagora.com',
+        text: '#general:linagora.com'
+      },
+      '.'
+    ])
+    expect(splitLinks('#dev:localhost:8008')).toEqual([
+      {
+        href: 'https://matrix.to/#/#dev:localhost:8008',
+        text: '#dev:localhost:8008'
+      }
+    ])
+  })
+
+  it('leaves a hashtag, or a # inside a word, as it is', () => {
+    expect(splitLinks('#1: done, #tag and a#b:c.d')).toEqual([
+      '#1: done, #tag and a#b:c.d'
     ])
   })
 })
