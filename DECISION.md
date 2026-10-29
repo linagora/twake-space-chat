@@ -8149,6 +8149,6 @@ The formats (and the Scribe) waited folded behind a small tab over the top left 
 
 « # » is Matrix: a room alias (`#name:server`), linked as `https://matrix.to/#/#name:server`. The composer already offered the joined channels after « # » and sent the pick as that link. Now an address typed by hand (`#general:linagora.com`, `#dev:localhost:8008`) is a link too, in the text and the HTML of a message; a hashtag without a server (`#tag`) stays text. A link to an address opens in the app: the room of the list when the user is in it (`/rooms/#name:server` shows that room), else its preview from the public directory of the homeserver (name, topic, « Join · n members », or « Ask to join » on approval). An address the directory does not list says the conversation is unavailable and offers to try to join it.
 
-## Dxxx. The text of a message never moves on hover or focus (asked by Clément, 2026-10-29; updates D410)
+## D492. The text of a message never moves on hover or focus (asked by Clément, 2026-10-29; updates D410)
 
 A message is drawn with `content-visibility: auto`, whose containment places it on a whole pixel. On hover, keyboard focus or an open menu it switched to `visible`, so that the quick reactions over its top were not clipped: the message went back to its fractional place (sizes in rem) and its text moved by 1 px. The message now keeps its containment in every state; its clip margin grows from 8 to 24 px, room enough for the quick reactions and their shadow.
