@@ -43,6 +43,12 @@ export function HoverActionItem({
           '&:hover .MuiListItemSecondaryAction-root': { opacity: 1 },
           '&:has(.MuiListItemSecondaryAction-root > *):hover [data-gives-way]':
             { visibility: 'hidden' }
+        },
+        // No hover to reveal it: always shown, the title makes room for it
+        '@media (hover: none)': {
+          '& .MuiListItemSecondaryAction-root': { opacity: 1 },
+          '&:has(.MuiListItemSecondaryAction-root > *) > .MuiListItemButton-root':
+            { pr: 5 }
         }
       }}
     >

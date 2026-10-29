@@ -38,14 +38,29 @@ describe('watchLongPress', () => {
     return { row, onLongPress, onClick }
   }
 
-  it('fires after half a second and swallows the click that follows', () => {
+  it('fires after half a second and swallows the click that ends it, wherever it lands', () => {
     const { row, onLongPress, onClick } = setup()
+    const backdrop = document.createElement('div')
+    const onBackdrop = jest.fn()
+    backdrop.addEventListener('click', onBackdrop)
+    document.body.append(row, backdrop)
     pointer(row, 'pointerdown', { x: 5, y: 7 })
     jest.advanceTimersByTime(500)
     expect(onLongPress).toHaveBeenCalledWith({ top: 7, left: 5 })
+    pointer(row, 'pointerup')
+    backdrop.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     row.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    expect(onClick).not.toHaveBeenCalled()
-    // the next tap is a plain one
+    expect(onBackdrop).not.toHaveBeenCalled()
+    expect(onClick).toHaveBeenCalledTimes(1)
+  })
+
+  it('lets a later click through when none ended the press', () => {
+    const { row, onClick } = setup()
+    document.body.append(row)
+    pointer(row, 'pointerdown')
+    jest.advanceTimersByTime(500)
+    pointer(row, 'pointerup')
+    jest.advanceTimersByTime(400)
     row.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     expect(onClick).toHaveBeenCalledTimes(1)
   })

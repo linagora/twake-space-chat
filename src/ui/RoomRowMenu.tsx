@@ -104,9 +104,9 @@ export function RoomRowMenu({
         size="small"
         label={label}
         aria-haspopup="menu"
-        aria-expanded={anchor !== null}
+        aria-expanded={anchor !== null || point !== null}
         data-testid="room-row-menu"
-        data-open={anchor !== null}
+        data-open={anchor !== null || point !== null}
         onClick={event => {
           setAnchor(event.currentTarget)
         }}

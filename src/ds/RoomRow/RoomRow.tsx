@@ -322,7 +322,7 @@ export function RoomRow({
         alignItems: 'center',
         // A long press opens the menu: no callout or selection of iOS
         WebkitTouchCallout: 'none',
-        userSelect: 'none',
+        '@media (hover: none)': { userSelect: 'none' },
         // The colours of NavItem of twake-mui: a grey pill, the name in
         // blue (D230)
         '&.Mui-selected': { backgroundColor: palette.action.selected },
@@ -613,9 +613,17 @@ export function RoomRow({
         // Hover only where there is one: on a touch screen the first tap
         // would only show it (iOS), and the row must open at once. A long
         // press opens the menu there
-        // Hidden, the menu is no target for a tap meant for the row
+        // The action stays shown (no hover to reveal it) and the row text
+        // makes room for it; the « … » is no target for a tap meant for the
+        // row, a long press opens its menu
         '@media (hover: none)': {
-          '& [data-row-menu]': { pointerEvents: 'none' }
+          '& [data-row-menu]': { opacity: 1 },
+          '& [data-row-more]:not(:has([data-open="true"]))': {
+            visibility: 'hidden'
+          },
+          '&:has([data-row-action]) [data-row-text]': {
+            pr: `${String(MENU_BUTTON_WIDTH)}px`
+          }
         },
         '@media (hover: hover)': {
           '&:hover [data-row-menu]': { opacity: 1 },
@@ -640,8 +648,14 @@ export function RoomRow({
             transform: 'translateY(-50%)'
           }}
         >
-          {action}
-          {menu}
+          {action ? (
+            <Box sx={{ display: 'contents' }} data-row-action>
+              {action}
+            </Box>
+          ) : null}
+          <Box sx={{ display: 'contents' }} data-row-more>
+            {menu}
+          </Box>
         </Box>
       ) : null}
       {expander && !selection ? (

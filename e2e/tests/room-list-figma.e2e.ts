@@ -473,6 +473,10 @@ test('a long press on a room row opens its menu and not the room', async fixture
     )
   }, name)
   await expect(screen.getByTestId('toggle-mute')).toBeVisible()
-  // The click that ended the press opened nothing
+  // The click that ended the press opened no room: the page did not move
   await expect(row).not.toHaveAttribute('aria-current', 'page')
+  expect(
+    await fixtures.browser.evaluate(() => location.pathname)
+  ).not.toContain('/rooms/')
+  await expectNoAxeViolations(fixtures.browser)
 })

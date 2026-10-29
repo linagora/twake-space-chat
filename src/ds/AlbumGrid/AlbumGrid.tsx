@@ -86,10 +86,12 @@ export function AlbumTile({
         outlineColor: 'primary.main',
         '& .album-tile-menu': { opacity: 0 },
         '&:focus-within .album-tile-menu': { opacity: 1 },
-        // Not on a touch screen: the first tap would only show it (iOS)
+        // Not on a touch screen: the first tap would only show it (iOS), and
+        // Safari does not focus a tapped button: always shown there
         '@media (hover: hover)': {
           '&:hover .album-tile-menu': { opacity: 1 }
-        }
+        },
+        '@media (hover: none)': { '& .album-tile-menu': { opacity: 1 } }
       }}
     >
       {image}

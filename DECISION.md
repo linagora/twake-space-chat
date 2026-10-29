@@ -8015,7 +8015,7 @@ every 30 s while a tab is visible. In the frame of Twake Space the focus is
 often in the page of Space: the presence shown in Chat then changes within a
 minute.
 
-## Dxxx. On a touch screen a room row opens at the first tap; a long press opens its menu (reported by Quentin, 2026-10-29; updates D171)
+## Dxxx. On a touch screen a room row opens at the first tap; a long press opens its menu (reported by Quentin, 2026-10-29; updates D231)
 
 Through Sentry (#883): on iOS Safari a tap on a conversation only showed its
 hover state (the « … » replaced the time and the count), and a second tap was
