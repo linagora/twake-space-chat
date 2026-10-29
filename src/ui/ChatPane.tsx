@@ -143,7 +143,7 @@ export function ChatPane({
   onToggleInfo: () => void
   /** The search of the room, in its info panel. */
   onSearch: () => void
-  /** Several pins: the pinned bar opens them all in the side pane (Dxxx). */
+  /** Several pins: the pinned bar opens them all in the side pane (D494). */
   onShowPins?: () => void
   onOpenThread: (threadId: string) => void
   onOpenProfile: (
@@ -397,12 +397,18 @@ export function ChatPane({
       setProblem(null)
       history.stickToBottom()
       app.messages.notifyTyping(roomId, false)
-      const result = await app.messages.sendMessage(roomId, text, {
+      const sending = app.messages.sendMessage(roomId, text, {
         input: 'keyboard',
         replyToId,
         mentions,
         commands: botCommands.commands
       })
+      // The bubble at once: the client holds it before this read reaches it,
+      // without waiting for the refresh of the whole account (LiveUpdates)
+      void queryClient.invalidateQueries({
+        queryKey: chatKeys.chatView(accountKey, roomId)
+      })
+      const result = await sending
       if (result.ok) return undefined
       setProblem(describe(result.error))
       return result.error === 'unknown_command' ? 'refused' : undefined
