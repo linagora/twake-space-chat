@@ -95,6 +95,42 @@ describe('fetchRoomList', () => {
     expect(kept).toEqual([])
   })
 
+  it('keeps the rows of the last session the first sync has not brought yet', async () => {
+    const chatRepository = new InMemoryChatRepository({
+      rooms: [makeRoom('!synced'), makeRoom('!deleted')],
+      messages: { '!synced': [makeMessage(30)], '!deleted': [makeMessage(5)] }
+    })
+    await chatRepository.saveDeletedChat('!deleted', 10)
+    const cachedRow = (id: string, lastActivityAt: number): RoomListEntry => ({
+      room: makeRoom(id),
+      unread: { unreadCount: 0, mentionCount: 0 },
+      lastActivityAt,
+      lastMessage: null,
+      notificationLevel: 'all'
+    })
+    const roomListCache = {
+      read: () => [
+        cachedRow('!synced', 10),
+        cachedRow('!pending', 20),
+        cachedRow('!deleted', 1)
+      ],
+      write: () => undefined
+    }
+    chatRepository.syncState = 'initial'
+
+    const list = await makeFetchRoomList({
+      ...chatPorts(chatRepository),
+      roomListCache
+    })()
+
+    expect(
+      list.map(entry => [entry.room.id, entry.lastActivityAt] as const)
+    ).toEqual([
+      ['!synced', 30],
+      ['!pending', 20]
+    ])
+  })
+
   it('gives the last message of each room, and keeps it out of the storage', async () => {
     const chatRepository = new InMemoryChatRepository({
       rooms: [makeRoom('!a')],
