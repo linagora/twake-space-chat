@@ -457,6 +457,8 @@
     "nameRequired": "Hãy đặt tên.",
     "forbidden": "Bạn không có quyền làm việc này ở đây.",
     "failed": "Tạo không thành công. %{reason}",
+    "pictureFailed": "Không thể lưu ảnh của “%{name}”. Hãy đổi lại từ thông tin của nhóm.",
+    "peopleFailed": "Không thể thêm một số người vào “%{name}”. Hãy thêm lại từ thông tin của nhóm.",
     "new": {
       "direct": "Tin nhắn trực tiếp mới",
       "group": "Nhóm trò chuyện mới",
@@ -486,6 +488,7 @@
     "publicGroupHelp": "Bất kỳ ai trên máy chủ này đều có thể tìm thấy và tham gia nhóm.",
     "publicShort": "Công khai",
     "selectedCount": "Người dùng đã chọn: %{count}",
+    "removePicked": "Bỏ %{name}",
     "selectAll": "Chọn tất cả",
     "deselectAll": "Bỏ chọn tất cả",
     "peopleFound": "Tìm thấy %{smart_count} người",
@@ -1044,7 +1047,7 @@
   "status": {
     "set": "Đặt trạng thái của tôi",
     "title": "Trạng thái của tôi",
-    "field": "Trạng thái",
+    "field": "Bạn đang làm gì?",
     "placeholder": "Đang họp, đang nghỉ phép…",
     "save": "Lưu",
     "clear": "Xóa",

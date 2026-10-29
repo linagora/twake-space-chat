@@ -457,6 +457,8 @@
     "nameRequired": "Give it a name.",
     "forbidden": "You are not allowed to do this here.",
     "failed": "Creation failed. %{reason}",
+    "pictureFailed": "The picture of “%{name}” could not be saved. Change it from the info of the group.",
+    "peopleFailed": "Some people could not be added to “%{name}”. Add them again from the info of the group.",
     "new": {
       "direct": "New direct message",
       "group": "New group chat",
@@ -486,6 +488,7 @@
     "publicGroupHelp": "Anyone on this server can find and join the group.",
     "publicShort": "Public",
     "selectedCount": "Selected users: %{count}",
+    "removePicked": "Remove %{name}",
     "selectAll": "Select all",
     "deselectAll": "Deselect all",
     "peopleFound": "%{smart_count} person found |||| %{smart_count} people found",
@@ -1044,7 +1047,7 @@
   "status": {
     "set": "Set my status",
     "title": "My status",
-    "field": "Status",
+    "field": "What are you up to?",
     "placeholder": "In a meeting, on holiday…",
     "save": "Save",
     "clear": "Clear",

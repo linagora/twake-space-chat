@@ -6,10 +6,14 @@ import { type Contact } from '@/domain/contact'
 import { parseMatrixUserId } from '@/domain/roomManagement'
 import { CheckCircle } from '@/ds/CheckCircle/CheckCircle'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
+import { PickedStrip } from '@/ds/PickedStrip/PickedStrip'
 import { SearchField } from '@/ds/SearchField/SearchField'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { ContactSections } from './ContactSections'
+import { PersonAvatar } from './PersonAvatar'
+import { inputOf } from './analyticsCapture'
+import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
 
 /** The people picked: user id to name and picture. */
@@ -18,9 +22,16 @@ export type PickedPeople = ReadonlyMap<
   { name: string; avatarUrl: string | null }
 >
 
+/** What shows under an avatar: the first word of the name, or the localpart of an id. */
+function shortName(name: string): string {
+  const word = name.trim().split(/\s+/)[0] ?? ''
+  return word.startsWith('@') ? (word.slice(1).split(':')[0] ?? word) : word
+}
+
 /**
  * The one picker of people (Flutter « Add people », D187): a search field,
- * the people picked as chips under it with their count and « Deselect all »
+ * the people picked as a strip of avatars under it (Dxxx: one line, scrolling
+ * sideways, a cross on each to deselect), with their count and « Deselect all »
  * (« Select all » while none is picked),
  * then the people it is given A to Z, a checkbox before each row. The data source is the caller's: the
  * contacts for a new group or a direct chat, the members of a space or a
@@ -63,6 +74,7 @@ export function PeopleSelect({
   leading?: ReactNode
 }): ReactElement {
   const { t } = useI18n()
+  const { app } = useChatApp()
   const searchRef = useRef<HTMLInputElement>(null)
   const typed = allowTypedId ? parseMatrixUserId(query.trim()) : null
   const shown =
@@ -90,14 +102,14 @@ export function PeopleSelect({
     if (picked.has(userId)) next.delete(userId)
     else next.set(userId, person)
     onChange(next)
-    // Ready for the next name, from a row as from the cross of a chip
+    // Ready for the next name, from a row as from the cross of the strip
     searchRef.current?.focus()
   }
 
   return (
     <>
       {/* Sticky: the search (after the back arrow, if any), the people picked
-          as chips and their count stay in view while the list scrolls */}
+          as a strip and their count stay in view while the list scrolls */}
       <Stack sticky>
         <Stack direction="row" align="center" gap={1} paddingX={2} paddingY={1}>
           {leading}
@@ -123,6 +135,32 @@ export function PeopleSelect({
             />
           </Stack>
         </Stack>
+        {isSingle ? null : (
+          <PickedStrip
+            testId={`${idPrefix}-picked`}
+            items={[...picked].map(([userId, person]) => ({
+              id: userId,
+              label: shortName(person.name),
+              fullName: person.name,
+              removeLabel: t('create.removePicked', { name: person.name }),
+              avatar: (
+                <PersonAvatar
+                  name={person.name}
+                  mxcUrl={person.avatarUrl}
+                  size={44}
+                />
+              )
+            }))}
+            onRemove={(userId, event) => {
+              app.tracking.analytics.track({
+                name: 'picked_person_removed',
+                input: inputOf(event.nativeEvent)
+              })
+              const person = picked.get(userId)
+              if (person) toggle(userId, person)
+            }}
+          />
+        )}
         {isSingle ? null : (
           // None picked: no count, « Select all » in its place (Clément, 2026-10-28)
           <Stack

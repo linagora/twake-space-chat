@@ -73,6 +73,8 @@ export function AttachmentDialog({
     <Dialog
       open
       onClose={onCancel}
+      // The sender puts the focus back on the message field when it closes
+      disableRestoreFocus
       size="small"
       aria-labelledby={titleId}
       data-testid="attachment-dialog"

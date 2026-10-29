@@ -457,6 +457,8 @@
     "nameRequired": "Gib einen Namen an.",
     "forbidden": "Das darfst du hier nicht.",
     "failed": "Erstellen fehlgeschlagen. %{reason}",
+    "pictureFailed": "Das Bild von „%{name}“ konnte nicht gespeichert werden. Ändere es über die Infos der Gruppe.",
+    "peopleFailed": "Einige Personen konnten „%{name}“ nicht hinzugefügt werden. Füge sie über die Infos der Gruppe erneut hinzu.",
     "new": {
       "direct": "Neue Direktnachricht",
       "group": "Neuer Gruppenchat",
@@ -486,6 +488,7 @@
     "publicGroupHelp": "Alle auf diesem Server können die Gruppe finden und beitreten.",
     "publicShort": "Öffentlich",
     "selectedCount": "Ausgewählte Nutzer: %{count}",
+    "removePicked": "%{name} entfernen",
     "selectAll": "Alle auswählen",
     "deselectAll": "Alle abwählen",
     "peopleFound": "%{smart_count} Person gefunden |||| %{smart_count} Personen gefunden",
@@ -1044,7 +1047,7 @@
   "status": {
     "set": "Meinen Status festlegen",
     "title": "Mein Status",
-    "field": "Status",
+    "field": "Was machen Sie gerade?",
     "placeholder": "In einer Besprechung, im Urlaub…",
     "save": "Speichern",
     "clear": "Löschen",

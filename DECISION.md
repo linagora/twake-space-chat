@@ -8015,6 +8015,55 @@ every 30 s while a tab is visible. In the frame of Twake Space the focus is
 often in the page of Space: the presence shown in Chat then changes within a
 minute.
 
+## D475. The status field asks « What are you up to? » (asked by Tatiana, 2026-10-29)
+
+The label of the status field said « Status », under the title « My
+status »: it read as an empty placeholder. It now asks « What are you up
+to? » in every language, the examples « In a meeting, on holiday… » stay as
+its placeholder (#869).
+
+## D476. The consent bar is a strip along the bottom, the screen keeps only its height (reported by Tatiana, 2026-10-29; updates D383)
+
+The consent bar was a floating card with a 16 px margin, and the screen reserved its height plus 32 px, so a blank strip showed around it. It is now a full-width strip flush with the bottom edge of the viewport (its content centred), and the screen reserves exactly its height. The composer and the last controls stay reachable, as D383 asks.
+
+## D477. After a file is sent or cancelled, the focus goes back to the message field (asked by Quentin, 2026-10-29)
+
+Picking a file mounts the attachment dialog and its unmount lost the focus
+(MUI gave it back to the menu item that was gone, or to the page). The dialog
+no longer restores the focus; when it closes, sent or not, the composer it was
+opened from puts the caret back in its text (`focusRef` of `Composer`, filled
+for `useAttachmentSender`), in the room and in a thread. On a touch screen the
+keyboard stays down.
+
+## D478. On a touch screen a room row opens at the first tap; a long press opens its menu (reported by Quentin, 2026-10-29; updates D231)
+
+Through Sentry (#883): on iOS Safari a tap on a conversation only showed its
+hover state (the « … » replaced the time and the count), and a second tap was
+needed. The hover of a room row, of an album tile and of a row with a hover
+action now applies only where the device can hover (`@media (hover: hover)`);
+keyboard focus and an open menu still show the « … ». On a touch screen the
+hidden « … » of a room row takes no tap, and a long press (500 ms, cancelled by
+a move of more than 10 px or by the end of the touch) opens the menu of the
+row at the finger, as the right click does with a mouse (`watchLongPress`,
+pointer events, as iOS Safari sends no `contextmenu`). The click that follows
+a long press opens nothing.
+
+## D479. A new group opens as soon as it exists; its people are invited behind it (reported by Tatiana, 2026-10-29; updates D187)
+
+After « Create » with people picked, the page stayed on the form although the room existed: it waited for the picture and one invitation per person, in series, each of which can take long. The room now opens as soon as it is created. Its picture and invitations run behind it, all at once (`finishNewRoom`), and the listener of the suggestions is invited without being waited for. The button shows a spinner while the room is made, a failure of the creation shows its message, and people who could not be added are told by a notice of the App, since the form is gone by then.
+
+## D480. The people picked for a group show as a strip of avatars at the top (asked by Tatiana and Clément, 2026-10-29; reverses D408)
+
+In « Add people » only the count of the people picked showed, so QA could not
+see who was picked without scrolling the list. The picker now shows them under
+the search, WhatsApp style: one line of avatars with the first name under each,
+scrolling sideways (never wrapping, so it never eats a phone screen), a small
+cross on each avatar to deselect (`Remove <name>`, a 24 px target, event
+`picked_person_removed`). The newest picked is at the end and scrolled into
+view. The count and « Select all » / « Deselect all » stay. The strip is in
+`PeopleSelect`, so it shows wherever people are picked at once (new group, add
+members, assign roles), not in a single pick.
+
 ## Dxxx. The emoji picker offers only the emojis the device can draw (reported by Tatiana, 2026-10-29)
 
 On Windows 10 the system emoji font stops around Emoji 12, so the picker showed
