@@ -7931,3 +7931,9 @@ header, the room list (direct rooms), contacts, members, the info panel and
 the profile; Compact keeps the dot and drops the presence text of contact
 rows. Contact rows show no status: it would double the presence reads of a
 long list.
+
+## Dxxx. The avatar of a message in a group carries the presence dot (asked by Clément, 2026-10-29; updates D466)
+
+In a group or a channel, the avatar beside a message shows the presence dot
+of its author (green online, amber away, none offline), as in the members
+tab. Never in a direct message: its header already says it.
