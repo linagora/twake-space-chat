@@ -463,10 +463,22 @@ export function RoomList(): ReactElement {
     // A space shows its chevron only when it holds rooms: nothing to fold
     const canFold = node.children.length > 0 || joinable.length > 0
     return [
-      renderRow(node.item, depth, {
-        isOpen: canFold ? isOpen : undefined,
-        canAddSubspace: depth === 0 && addableSpaces.has(id)
-      }),
+      renderRow(
+        // Folded, the space row counts the unread of its rooms (#865)
+        isOpen
+          ? node.item
+          : {
+              ...node.item,
+              unread: computeTotalUnread(
+                inSpace(node).map(entry => entry.unread)
+              )
+            },
+        depth,
+        {
+          isOpen: canFold ? isOpen : undefined,
+          canAddSubspace: depth === 0 && addableSpaces.has(id)
+        }
+      ),
       // What it holds folds and unfolds under it (D34): an item of the list
       // that holds a list, gone from the page once folded
       <Collapse

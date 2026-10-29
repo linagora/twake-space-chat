@@ -8021,3 +8021,15 @@ The label of the status field said « Status », under the title « My
 status »: it read as an empty placeholder. It now asks « What are you up
 to? » in every language, the examples « In a meeting, on holiday… » stay as
 its placeholder (#869).
+
+## Dxxx. A folded space counts the unread of its rooms; a read receipt on a message not loaded still reads what came before it (reported by Tatiana, 2026-10-29)
+
+The Chat badge of the bottom bar showed 1, later 5, while every row looked
+read (#865), and a room showed « 2 unread » for seconds after a reload
+(#710). Two causes. A folded space unmounted its rooms and its row showed
+only its own count: it now sums its rooms and subspaces, as a folded
+category does. And after a reload a timeline or a thread holds part of its
+history: a receipt on a message not held made every held message count. The
+messages older than the receipt (its `ts`) are now read, only the newer ones
+count. A receipt that has not yet arrived with the first sync (the other
+cause of #710) is not handled.

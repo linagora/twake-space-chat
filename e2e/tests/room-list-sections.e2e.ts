@@ -6,7 +6,8 @@ import { signIn } from './flows'
 import {
   aliceFilesLowPriority,
   createRoom,
-  createSpaceWithChannel
+  createSpaceWithChannel,
+  putInSpace
 } from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
@@ -130,6 +131,25 @@ test('a folded category counts its unread rooms, even those under New messages',
     /unread message/
   )
   await title.click()
+})
+
+test('a folded space counts the unread of its rooms', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const space = `Counted space ${stamp}`
+  // Bob wrote in a room of the space: unread for alice
+  const roomId = await createRoom(`Counted leaf ${stamp}`, 'Unread in a space')
+  await putInSpace(space, roomId)
+  await signIn(fixtures, 'alice', { sections: true })
+  const row = screen.getByTestId('room-row').filter({ hasText: space })
+  await expect(row).toBeVisible({ timeout: 30_000 })
+  await screen
+    .getByRole('button', { name: `Hide the rooms of ${space}` })
+    .click()
+  await expect(row.getByTestId('unread-badge')).toHaveAttribute(
+    'aria-label',
+    /unread message/
+  )
 })
 
 test('a category takes a fifth of the screen at most, « Show more » shows the rest', async fixtures => {

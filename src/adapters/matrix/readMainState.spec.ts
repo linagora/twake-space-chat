@@ -326,6 +326,26 @@ describe('readMainState', () => {
     )
   })
 
+  it('counts only what is newer than a receipt on an event the window does not hold (#865)', async () => {
+    const at = (id: string, ts: number): MatrixEvent =>
+      new MatrixEvent({
+        event_id: id,
+        room_id: ROOM_ID,
+        sender: ALICE,
+        type: EventType.RoomMessage,
+        origin_server_ts: ts,
+        content: { msgtype: 'm.text', body: 'hello' }
+      })
+    const room = await makeRoom([at('$old', 1), at('$new', 5)])
+    jest
+      .spyOn(room, 'getReadReceiptForUserId')
+      .mockImplementation((_user, _ignore, type) =>
+        type !== undefined ? null : { eventId: '$gone', data: { ts: 3 } }
+      )
+
+    expect(readMainState(room, ME).unreadCount).toBe(1)
+  })
+
   it('has nothing unread nor a latest event in an empty room', async () => {
     expect(readMainState(await makeRoom([]), ME)).toEqual({
       unreadCount: 0,

@@ -23,10 +23,10 @@ function isAcceptedInvite(room: Room): boolean {
  * whichever is newer: with private receipts on, the unread state must still
  * count what the user marked as read.
  */
-export function ownReadEventId(
+export function ownReadReceipt(
   target: Room | Thread,
   userId: string
-): string | undefined {
+): { eventId: string; data: { ts: number } } | undefined {
   // In an accepted room, never the receipt the SDK invents at the last event of
   // the user, as their join of the room they were invited to (auto-accepted,
   // D235, D248): what came before it is not read. In any other room a room
@@ -41,9 +41,9 @@ export function ownReadEventId(
     false,
     ReceiptType.ReadPrivate
   )
-  if (!privateReceipt) return publicReceipt?.eventId
-  if (!publicReceipt) return privateReceipt.eventId
+  if (!privateReceipt) return publicReceipt ?? undefined
+  if (!publicReceipt) return privateReceipt
   return privateReceipt.data.ts >= publicReceipt.data.ts
-    ? privateReceipt.eventId
-    : publicReceipt.eventId
+    ? privateReceipt
+    : publicReceipt
 }
