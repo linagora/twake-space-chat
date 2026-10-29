@@ -63,6 +63,12 @@ const MESSAGE_STEPS: Record<string, (index: number, count: number) => number> =
     End: (_index, count) => count - 1
   }
 
+/** Down to the last message; where that left the scroll. */
+function pin(element: HTMLElement): number {
+  element.scrollTop = element.scrollHeight
+  return element.scrollTop
+}
+
 function moveBetweenMessages(event: KeyboardEvent<HTMLDivElement>): void {
   const step = MESSAGE_STEPS[event.key]
   const target = event.target as HTMLElement
@@ -98,6 +104,8 @@ export function Timeline({
   children
 }: TimelineProps): ReactElement {
   const content = useRef<HTMLDivElement>(null)
+  // Where the list itself last went down to the bottom
+  const pinnedTop = useRef<number | null>(null)
   const told = useRef(onScroll)
   told.current = onScroll
   // A message takes its height once on screen (off screen it is a box of
@@ -108,7 +116,7 @@ export function Timeline({
     if (!element || !content.current) return
     const observer = new ResizeObserver(() => {
       if (atBottom.current) {
-        element.scrollTop = element.scrollHeight
+        pinnedTop.current = pin(element)
         return
       }
       // Messages deleted or a smaller window can bring the bottom to the
@@ -155,7 +163,14 @@ export function Timeline({
           const element = event.currentTarget
           const fromBottom =
             element.scrollHeight - element.scrollTop - element.clientHeight
-          atBottom.current = fromBottom < AT_BOTTOM_PX
+          // The event of a scroll to the bottom comes a frame late and reads
+          // the height of the messages laid out since (after a resize): it
+          // never moves the reader away
+          const isOwnPin =
+            atBottom.current && element.scrollTop === pinnedTop.current
+          pinnedTop.current =
+            isOwnPin && fromBottom >= AT_BOTTOM_PX ? pin(element) : null
+          atBottom.current = isOwnPin || fromBottom < AT_BOTTOM_PX
           onScroll?.(atBottom.current)
         }}
         sx={theme => ({

@@ -4,11 +4,13 @@ import { useNavigate, useSearchParams } from 'react-router'
 
 import {
   Account,
+  Assistant,
   CalendarToday,
   Flag,
   Forbidden,
   Icon,
   Logout,
+  Magnifier,
   Trash,
   Up
 } from '@linagora/twake-icons'
@@ -33,7 +35,8 @@ import { BEGINNING_DATE } from './useTimelineHistory'
  * The « … » of the header of a conversation (D186, trimmed by D231): Report,
  * Room info and Leave room; for a direct message the person's info, Report,
  * Block user (a direct message is deleted from the row menu of the chat
- * list only, workshop 2.4). The rest is in the info panel (D188).
+ * list only, workshop 2.4). The rest is in the info panel (D188). On a
+ * phone, Search and the assistant come first (D473).
  */
 export function RoomHeaderMenu({
   roomId,
@@ -41,7 +44,9 @@ export function RoomHeaderMenu({
   peerId,
   name,
   onOpenInfo,
-  onOpenProfile
+  onOpenProfile,
+  onSearch,
+  assistant
 }: {
   roomId: string
   isDirect: boolean
@@ -51,6 +56,10 @@ export function RoomHeaderMenu({
   /** Opens the info of the room (closed or not). */
   onOpenInfo: () => void
   onOpenProfile: (userId: string) => void
+  /** On a phone, the buttons of the header that make room for the name (D473). */
+  onSearch?: () => void
+  /** Without `onClick`: the request waits for the others. */
+  assistant?: { label: string; onClick: (() => void) | null } | null
 }): ReactElement {
   const { t } = useI18n()
   const { app, accountKey, userId: ownUserId } = useChatApp()
@@ -77,7 +86,7 @@ export function RoomHeaderMenu({
     testId: string,
     icon: Parameters<typeof Icon>[0]['icon'],
     label: string,
-    onClick: () => void,
+    onClick: (() => void) | null,
     isDestructive = false
   ): ReactElement => (
     <MenuAction
@@ -86,9 +95,10 @@ export function RoomHeaderMenu({
       icon={<Icon icon={icon} />}
       label={label}
       isDestructive={isDestructive}
+      disabled={!onClick}
       onClick={() => {
         close()
-        onClick()
+        onClick?.()
       }}
     />
   )
@@ -115,8 +125,26 @@ export function RoomHeaderMenu({
       setSearchParams({ date: BEGINNING_DATE })
     })
   ]
+  const headerItems = [
+    onSearch
+      ? item('menu-search', Magnifier, t('info.search'), () => {
+          // The closing menu gives the focus back to « … »: the field takes
+          // it once that is done
+          requestAnimationFrame(onSearch)
+        })
+      : null,
+    assistant
+      ? item(
+          'menu-invite-assistant',
+          Assistant,
+          assistant.label,
+          assistant.onClick
+        )
+      : null
+  ]
   const items = isDirect
     ? [
+        ...headerItems,
         peerId
           ? item('menu-view-contact', Account, t('header.viewContact'), () => {
               onOpenProfile(peerId)
@@ -131,6 +159,7 @@ export function RoomHeaderMenu({
           : null
       ]
     : [
+        ...headerItems,
         ...jumpItems,
         reportItem,
         item('menu-room-info', Account, t('header.roomInfo'), onOpenInfo),

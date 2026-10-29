@@ -3,7 +3,13 @@ import { useEffect, useRef, useState, type ReactElement } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 
 import { Assistant, Icon, Magnifier } from '@linagora/twake-icons'
-import { Alert, Button, Typography } from '@linagora/twake-mui'
+import {
+  Alert,
+  Button,
+  Typography,
+  useMediaQuery,
+  useTheme
+} from '@linagora/twake-mui'
 
 import {
   assistantConsentStatus,
@@ -491,6 +497,24 @@ export function ChatPane({
 
   // Inside Twake Space, on the room it framed: no band of the room (D135)
   const isFramed = isEmbedded && !isAwayFromFrame
+  // On a phone the name keeps the header: search and the assistant go in
+  // the « … » (D473)
+  const isNarrow = useMediaQuery(useTheme().breakpoints.down('md'))
+  const isInMenu = isNarrow && !isEmbedded && Boolean(view)
+  const openAssistantPrivacy = (): void => {
+    app.tracking.trackUiAction({
+      name: 'assistant_privacy_opened',
+      roomId,
+      input: 'pointer'
+    })
+    setIsAssistantPrivacyOpen(true)
+  }
+  const assistantAction =
+    canAskForAssistant || invitesAssistantDirectly
+      ? { label: t('chat.inviteAssistant'), onClick: openAssistantPrivacy }
+      : isAssistantPending
+        ? { label: t('chat.assistantConsent.pending'), onClick: null }
+        : null
   const paneHeader = (
     <PaneHeader
       level={1}
@@ -557,27 +581,16 @@ export function ChatPane({
         <>
           {/* Invited by choice, after a warning (D128, D367): the sparkle of
               the mockup */}
-          {canAskForAssistant || invitesAssistantDirectly ? (
+          {assistantAction && !isInMenu ? (
             <IconAction
-              label={t('chat.inviteAssistant')}
-              data-testid="header-invite-assistant"
-              onClick={() => {
-                app.tracking.trackUiAction({
-                  name: 'assistant_privacy_opened',
-                  roomId,
-                  input: 'pointer'
-                })
-                setIsAssistantPrivacyOpen(true)
-              }}
-            >
-              <Icon icon={Assistant} />
-            </IconAction>
-          ) : null}
-          {isAssistantPending ? (
-            <IconAction
-              label={t('chat.assistantConsent.pending')}
-              disabled
-              data-testid="header-assistant-pending"
+              label={assistantAction.label}
+              disabled={!assistantAction.onClick}
+              data-testid={
+                assistantAction.onClick
+                  ? 'header-invite-assistant'
+                  : 'header-assistant-pending'
+              }
+              onClick={assistantAction.onClick ?? undefined}
             >
               <Icon icon={Assistant} />
             </IconAction>
@@ -592,7 +605,7 @@ export function ChatPane({
               mayStart={mayPost}
             />
           )}
-          {isEmbedded ? null : (
+          {isEmbedded || isInMenu ? null : (
             <IconAction
               label={t('info.search')}
               data-testid="header-search"
@@ -607,6 +620,7 @@ export function ChatPane({
               isDirect={isDirect}
               peerId={peerId}
               name={view.info.name}
+              {...(isInMenu ? { onSearch, assistant: assistantAction } : {})}
               onOpenInfo={() => {
                 if (!isInfoOpen) onToggleInfo()
               }}

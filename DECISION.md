@@ -7992,3 +7992,12 @@ the list of everyone who read that message, not only those who stopped
 there, each with the time of their receipt, as the « Seen » submenu of D327
 does, so that « +N » can be named; a row opens the profile. It opens for
 one reader too. An album lists the readers of its first image.
+
+## D473. On a phone, search and the assistant go in the « … » of the header (reported by Khaled, 2026-10-29; updates D315)
+
+At 390 px the four buttons of the header (assistant, call, search, « … »)
+left « perf te… » of a room named « perf test (Claude) ». Below 769 px the
+header keeps the call and the « … » only: « Search » and the assistant
+(« Invite my assistant », or its request waiting, greyed) open the menu,
+first. From 769 px up nothing changes. Inside Twake Space the header has no
+« … » and keeps what it shows.
