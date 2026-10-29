@@ -162,12 +162,8 @@ describe('Composer', () => {
     const input = screen.getByRole('textbox', {
       name: 'Message'
     })
-    // Folded behind its tab until the user opens it
-    expect(screen.queryByRole('toolbar', { name: 'Formatting' })).toBeNull()
-    const tab = screen.getByRole('button', { name: 'Formatting' })
-    expect(tab.getAttribute('aria-expanded')).toBe('false')
-    fireEvent.click(tab)
-    expect(tab.getAttribute('aria-expanded')).toBe('true')
+    // Always shown, no tab to unfold it
+    expect(screen.queryByRole('button', { name: 'Formatting' })).toBeNull()
     expect(screen.getByRole('toolbar', { name: 'Formatting' })).toBeTruthy()
     // The main formats on one line; the arrow unfolds the others
     expect(screen.queryByRole('button', { name: 'quote' })).toBeNull()
@@ -227,7 +223,6 @@ describe('Composer', () => {
     })
     typeInto(input, 'see docs')
     selectIn(input, 4, 8)
-    fireEvent.click(screen.getByRole('button', { name: 'Formatting' }))
     fireEvent.click(screen.getByRole('button', { name: 'link' }))
     expect(screen.getByLabelText<HTMLInputElement>('Text').value).toBe('docs')
     const add = screen.getByRole('button', { name: 'Add' })
@@ -396,7 +391,6 @@ describe('Composer', () => {
     const input = screen.getByRole('textbox', {
       name: 'Message'
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Formatting' }))
     const toggle = screen.getByRole('button', { name: 'Scribe' })
     fireEvent.click(toggle)
     expect(toggle.getAttribute('aria-expanded')).toBe('true')

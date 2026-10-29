@@ -20,9 +20,9 @@ test('a user formats a message from the toolbar and sends a code block', async f
   // Opening a room puts the caret in its message field, as in Slack
   await expect(input).toBeFocused()
 
-  // The formats wait folded behind the tab over the field
-  await expect(screen.getByTestId('composer-formatting')).toBeHidden()
-  await screen.getByTestId('composer-formatting-toggle').click()
+  // Always shown, no tab to unfold it
+  await expect(screen.getByTestId('composer-formatting')).toBeVisible()
+  await expect(screen.getByTestId('composer-formatting-toggle')).toHaveCount(0)
   // The main formats on one line, code block beside code as in Slack; the
   // arrow unfolds the others
   await expect(screen.getByTestId('format-code_block')).toBeVisible()
@@ -62,7 +62,6 @@ test('« ```code » then Enter opens a code card holding the code', async fixtur
   await createRoom(name, 'fence')
   await signIn(fixtures)
   await openRoom(fixtures, name)
-  await screen.getByTestId('composer-formatting-toggle').click()
   const input = screen.getByTestId('composer-input')
   await input.click()
   await input.pressSequentially('```const a = 1;')
@@ -78,7 +77,6 @@ test('the code button opens an empty chip, the caret in it, no backtick shown', 
   await openRoom(fixtures, name)
   const input = screen.getByTestId('composer-input')
   await input.click()
-  await screen.getByTestId('composer-formatting-toggle').click()
   await screen.getByTestId('format-code').click()
   const chip = input.getByRole('code')
   await expect(chip).toBeVisible()
@@ -149,7 +147,6 @@ test('a chip does not make the line taller, and the code card has room around it
   await openRoom(fixtures, name)
   const input = screen.getByTestId('composer-input')
   await input.click()
-  await screen.getByTestId('composer-formatting-toggle').click()
   await input.pressSequentially('qwqdqwdwq')
   const height = async (): Promise<number> =>
     (await input.boundingBox())?.height ?? 0

@@ -154,7 +154,7 @@ test('what shows up now and then arrives with a short motion', async fixtures =>
   await screen.getByTestId('message-reply').click()
   await expect(screen.getByTestId('composer-context')).toBeVisible()
   expect(await arrival('[data-testid="composer-context"]')).toBe('0.125s')
-  // The banner sits inside the field, within its border, under the tab
+  // The banner sits inside the field, within its border
   const layout = await browser.evaluate(() => {
     const box = (query: string): DOMRect => {
       const element = document.querySelector(query)
@@ -166,13 +166,11 @@ test('what shows up now and then arrives with a short motion', async fixtures =>
       .querySelector('[data-testid="composer-context"]')
       ?.parentElement?.getBoundingClientRect()
     if (!field) throw new Error('no field')
-    const tab = box('[data-testid="composer-formatting-toggle"]')
     return {
       isInside:
         banner.top > field.top &&
         banner.left > field.left &&
         banner.right < field.right,
-      isUnderTab: tab.bottom <= banner.top,
       // Rounded on every corner (D276)
       isRounded: ['TopLeft', 'TopRight', 'BottomLeft', 'BottomRight'].every(
         corner =>
@@ -185,7 +183,7 @@ test('what shows up now and then arrives with a short motion', async fixtures =>
       )
     }
   })
-  expect(layout).toEqual({ isInside: true, isUnderTab: true, isRounded: true })
+  expect(layout).toEqual({ isInside: true, isRounded: true })
 
   // The bar of ticked messages pushes the conversation down: it arrives
   await message.getByTestId('message-hover').hover()

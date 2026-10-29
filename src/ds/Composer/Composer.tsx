@@ -20,7 +20,6 @@ import { rem } from '@/ds/rem'
 
 import { AttachMenu } from './AttachMenu'
 import {
-  FormatTab,
   FormatToolbar,
   type FormattingLabels,
   type ScribeProps
@@ -136,8 +135,7 @@ export interface ComposerProps {
   }
   /**
    * The formatting toolbar over the text, as in Slack (bold, lists, code
-   * blocks…), folded behind a tab at the top left of the field until the
-   * user opens it; absent: none. The Markdown it writes is sent as HTML.
+   * blocks…), always shown; absent: none. The Markdown it writes is sent as HTML.
    */
   formatting?: FormattingLabels & {
     /** Each format applied, by a button or a shortcut. */
@@ -217,7 +215,7 @@ export function Composer({
     })
   }
   // The edge of the field, as the typing bar of Figma (« Input typing bar »,
-  // border/main): the divider colour; its tab takes the same
+  // border/main): the divider colour
   const edge = theme.vars.palette.divider
   const canSend =
     !disabled &&
@@ -462,13 +460,6 @@ export function Composer({
             backgroundColor: 'background.paper'
           }}
         >
-          {formatting ? (
-            <FormatTab
-              label={formatting.label}
-              formatting={formats}
-              edge={edge}
-            />
-          ) : null}
           {context ? (
             <Box
               data-testid="composer-context"
@@ -479,7 +470,7 @@ export function Composer({
                 alignItems: 'center',
                 gap: 1,
                 // Inside the field, 4 px from its edge: the field keeps its
-                // border all around and the formatting tab sits above both
+                // border all around
                 m: '4px 4px 0',
                 pl: 1.5,
                 pr: 0.5,
@@ -533,7 +524,7 @@ export function Composer({
               onCancel={formats.closeLink}
             />
           ) : null}
-          {formatting && formats.isOpen ? (
+          {formatting ? (
             <FormatToolbar
               labels={formatting}
               scribe={scribe}

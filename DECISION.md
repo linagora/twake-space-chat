@@ -8140,3 +8140,7 @@ Mentions were lost in two places and one was hidden. An edit sent `m.mentions: {
 
 The six fixed reactions and the chevron of the whole picker sat only at the head of the menu of the « … » (D234). They are back on the hover of a message, as a small floating row over its top right; the chevron opens the picker beside it. While the menu of the « … » is open, that row is hidden: the menu holds the same reactions at its head.
 
+## Dxxx. The formatting bar of the composer is always shown (asked by Clément, 2026-10-29; updates D35)
+
+The formats (and the Scribe) waited folded behind a small tab over the top left of the field, its arrow unfolding them. The tab is gone: the bar is always shown over the text. Its arrow at the right still unfolds the formats past the main ones, and the Scribe still takes their place when opened.
+

@@ -29,8 +29,6 @@ export const IS_MAC =
 
 export interface Formatting {
   id: string
-  isOpen: boolean
-  toggle: () => void
   isScribeOpen: boolean
   isScribeBusy: boolean
   toggleScribe: () => void
@@ -77,8 +75,6 @@ export function useFormatting({
   openCard: (from: number, to: number, code: string) => void
   replaceText: (next: string) => void
 }): Formatting {
-  // Folded behind its tab until the user opens it
-  const [isOpen, setIsOpen] = useState(false)
   const id = useId()
   // Open, its options in place of the formats, folded away to the left
   const [isScribeOpen, setIsScribeOpen] = useState(false)
@@ -149,10 +145,6 @@ export function useFormatting({
 
   return {
     id,
-    isOpen,
-    toggle: (): void => {
-      setIsOpen(!isOpen)
-    },
     isScribeOpen,
     isScribeBusy,
     toggleScribe: (): void => {
