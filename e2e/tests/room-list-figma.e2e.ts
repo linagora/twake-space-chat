@@ -73,7 +73,7 @@ test('a user creates an encrypted group: add people, then create a group', async
   await expect(screen.getByTestId('create-group-people')).toBeVisible()
   await expect(screen.getByTestId('room-list')).toBeVisible()
 
-  // Step 1: bob is found, picked as a chip, then « Next »
+  // Step 1: bob is found, picked into the strip, then « Next »
   await screen.getByTestId('create-people-search').fill('bob')
   const bob = screen
     .getByTestId('create-people-option')
@@ -83,7 +83,7 @@ test('a user creates an encrypted group: add people, then create a group', async
   await expect(bob.first()).toHaveAttribute('aria-checked', 'true')
   // The pick clears the search, ready for the next person (#570)
   await expect(screen.getByTestId('create-people-search')).toHaveValue('')
-  // More people wrap in the field, which grows: never over the title
+  // More people join the strip, which scrolls sideways: never over the title
   const options = screen.getByTestId('create-people-option')
   await expect(options.nth(2)).toBeVisible({ timeout: 30_000 })
   let picked = 1
@@ -94,11 +94,12 @@ test('a user creates an encrypted group: add people, then create a group', async
     picked += 1
   }
   await expect(screen.getByTestId('create-people-count')).toContainText('3')
-  // Back arrow and search share the header row; no chips under it
+  // Back arrow and search share the header row; the picked sit in one strip
   const back = await screen.getByTestId('create-cancel').boundingBox()
   const search = await screen.getByTestId('create-people-search').boundingBox()
   expect(Math.abs((back?.y ?? 0) - (search?.y ?? 99))).toBeLessThan(30)
-  await expect(screen.getByTestId('create-people-picked')).toHaveCount(0)
+  await expect(screen.getByTestId('create-people-picked')).toHaveCount(1)
+  await expect(screen.getByTestId('create-people-picked-person')).toHaveCount(3)
   // « Deselect all » empties the pick: no count then, « Select all » instead
   await screen.getByTestId('create-people-deselect-all').click()
   await expect(screen.getByTestId('create-people-count')).toHaveCount(0)

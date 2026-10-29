@@ -8051,3 +8051,15 @@ a long press opens nothing.
 ## D479. A new group opens as soon as it exists; its people are invited behind it (reported by Tatiana, 2026-10-29; updates D187)
 
 After « Create » with people picked, the page stayed on the form although the room existed: it waited for the picture and one invitation per person, in series, each of which can take long. The room now opens as soon as it is created. Its picture and invitations run behind it, all at once (`finishNewRoom`), and the listener of the suggestions is invited without being waited for. The button shows a spinner while the room is made, a failure of the creation shows its message, and people who could not be added are told by a notice of the App, since the form is gone by then.
+
+## D480. The people picked for a group show as a strip of avatars at the top (asked by Tatiana and Clément, 2026-10-29; reverses D408)
+
+In « Add people » only the count of the people picked showed, so QA could not
+see who was picked without scrolling the list. The picker now shows them under
+the search, WhatsApp style: one line of avatars with the first name under each,
+scrolling sideways (never wrapping, so it never eats a phone screen), a small
+cross on each avatar to deselect (`Remove <name>`, a 24 px target, event
+`picked_person_removed`). The newest picked is at the end and scrolled into
+view. The count and « Select all » / « Deselect all » stay. The strip is in
+`PeopleSelect`, so it shows wherever people are picked at once (new group, add
+members, assign roles), not in a single pick.

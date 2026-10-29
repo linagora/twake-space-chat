@@ -488,6 +488,7 @@
     "publicGroupHelp": "Anyone on this server can find and join the group.",
     "publicShort": "Public",
     "selectedCount": "Selected users: %{count}",
+    "removePicked": "Remove %{name}",
     "selectAll": "Select all",
     "deselectAll": "Deselect all",
     "peopleFound": "%{smart_count} person found |||| %{smart_count} people found",

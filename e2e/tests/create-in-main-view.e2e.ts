@@ -231,9 +231,17 @@ test('people you already talk to are offered before any search, and the cross of
   await screen.getByTestId('create-people-option').first().click()
   await expect(screen.getByTestId('create-people-count')).toContainText('1')
   // Picking a person leaves the search ready for the next name (A10Y-3),
-  // with no chip of the person under it
+  // and shows them in the strip of the people picked
   await expect(screen.getByTestId('create-people-search')).toBeFocused()
-  await expect(screen.getByTestId('create-people-picked')).toHaveCount(0)
+  await expect(screen.getByTestId('create-people-picked-person')).toHaveCount(1)
+  await screen.getByTestId('create-people-option').nth(1).click()
+  await expect(screen.getByTestId('create-people-count')).toContainText('2')
+  await expect(screen.getByTestId('create-people-picked-person')).toHaveCount(2)
+  // The cross of the strip deselects one and gives the focus back to the search
+  await screen.getByTestId('create-people-picked-remove').first().click()
+  await expect(screen.getByTestId('create-people-picked-person')).toHaveCount(1)
+  await expect(screen.getByTestId('create-people-count')).toContainText('1')
+  await expect(screen.getByTestId('create-people-search')).toBeFocused()
   // A search says what it found (#729, WCAG 4.1.3)
   await screen.getByTestId('create-people-search').fill('zzz-nobody')
   await expect(
