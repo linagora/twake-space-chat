@@ -10,10 +10,17 @@ import { type AccountPrefs } from '@/application/ports/AccountPrefs'
 import { type RoomRequestError } from '@/application/ports/ChatRepository'
 import { readDeletedChats, type DeletedChats } from '@/domain/deletedChats'
 import {
+  readDismissedQuestions,
+  withDismissedQuestion,
+  type DismissedQuestions
+} from '@/domain/dismissedQuestions'
+import {
   AUTOPLAY_TYPE,
   DELETED_CHATS_TYPE,
+  DISMISSED_QUESTIONS_TYPE,
   FOLDERS_TYPE,
   PRIVATE_RECEIPTS_TYPE,
+  QUESTION_POPUPS_TYPE,
   SAVED_MESSAGES_TYPE,
   THREAD_PREFS_TYPE,
   THREAD_RULE_PREFIX
@@ -295,6 +302,69 @@ export class MatrixAccountPrefs implements AccountPrefs {
       return { ok: false, error: 'request_failed' }
     }
     this.#autoplayHere = isAutoplay
+    this.#notify()
+    return { ok: true }
+  }
+
+  /** What was just closed here, shown before the sync echoes it. */
+  #dismissedHere: DismissedQuestions | undefined
+
+  fetchDismissedQuestions(): Promise<DismissedQuestions> {
+    const synced = readDismissedQuestions(
+      this.#client.getAccountData(DISMISSED_QUESTIONS_TYPE)?.getContent()
+    )
+    const { value, isEchoed } = localEcho(this.#dismissedHere, synced, sameJson)
+    if (isEchoed) this.#dismissedHere = undefined
+    return Promise.resolve(value)
+  }
+
+  async saveDismissedQuestion(
+    id: string,
+    closesAt: number
+  ): Promise<Result<RoomRequestError>> {
+    const next = withDismissedQuestion(
+      await this.fetchDismissedQuestions(),
+      id,
+      closesAt,
+      Date.now()
+    )
+    try {
+      await this.#client.setAccountData(DISMISSED_QUESTIONS_TYPE, next)
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+    this.#dismissedHere = next
+    this.#notify()
+    return { ok: true }
+  }
+
+  /** What was just chosen here, shown before the sync echoes it. */
+  #popupsHere: boolean | undefined
+
+  fetchQuestionPopups(): Promise<boolean | null> {
+    const enabled: unknown = this.#client
+      .getAccountData(QUESTION_POPUPS_TYPE)
+      ?.getContent().enabled
+    const synced = typeof enabled === 'boolean' ? enabled : null
+    const { value, isEchoed } = localEcho<boolean | null>(
+      this.#popupsHere,
+      synced
+    )
+    if (isEchoed) this.#popupsHere = undefined
+    return Promise.resolve(value)
+  }
+
+  async saveQuestionPopups(
+    isEnabled: boolean
+  ): Promise<Result<RoomRequestError>> {
+    try {
+      await this.#client.setAccountData(QUESTION_POPUPS_TYPE, {
+        enabled: isEnabled
+      })
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+    this.#popupsHere = isEnabled
     this.#notify()
     return { ok: true }
   }

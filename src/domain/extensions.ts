@@ -22,6 +22,12 @@ export interface EnabledContent {
 /** Account data. Whether animated images play by themselves (D227). */
 export const AUTOPLAY_TYPE = 'app.twake.chat.autoplay'
 
+/** Account data. Whether the questions of the assistant float over the app (D193). */
+export const QUESTION_POPUPS_TYPE = 'app.twake.chat.question_popups'
+
+/** Account data. The questions of the assistant the user closed on their card (D193). */
+export const DISMISSED_QUESTIONS_TYPE = 'app.twake.chat.dismissed_questions'
+
 /** Account data. The messages the user saved, ids only (D59). */
 export const SAVED_MESSAGES_TYPE = 'app.twake.chat.saved_messages'
 export interface SavedMessagesContent {

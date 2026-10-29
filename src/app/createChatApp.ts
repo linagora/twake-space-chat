@@ -56,7 +56,11 @@ import {
   makeFetchMyAssistantRoomId,
   makeWatchMyAssistantKeys
 } from '@/application/useCases/assistant'
-import { makeWatchQuestions } from '@/application/useCases/assistantQuestions'
+import {
+  makeDismissedQuestions,
+  makeQuestionPopups,
+  makeWatchQuestions
+} from '@/application/useCases/assistantQuestions'
 import {
   makeFetchAssistantSuggestions,
   makeSetAssistantSuggestions
@@ -728,6 +732,8 @@ export function createChatApp(deps: {
         analytics
       }),
       removeAssistant: makeRemoveAssistant({ roomManagement, analytics }),
+      ...makeDismissedQuestions({ accountPrefs }),
+      ...makeQuestionPopups({ accountPrefs, analytics }),
       /** The open yes/no question of the assistant room, live (D193); null without ToM. */
       watchQuestions:
         botProvisioning && assistantQuestions

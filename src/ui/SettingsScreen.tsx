@@ -52,6 +52,7 @@ import {
 import { NotificationSettings } from './NotificationSettings'
 import { PersonAvatar } from './PersonAvatar'
 import { ProfileSettings } from './ProfileSettings'
+import { QuestionPopupsSetting } from './QuestionPopupsSetting'
 import { SecurityBanner } from './SecurityBanner'
 import { SecuritySettings } from './SecuritySettings'
 import { useChatApp } from './chatAppContext'
@@ -156,6 +157,7 @@ export function SettingsScreen(): ReactElement {
               <>
                 <MyAssistantSetting />
                 <AssistantSuggestionsSetting />
+                <QuestionPopupsSetting />
               </>
             )
           }

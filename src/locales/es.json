@@ -927,6 +927,8 @@
       "open": "Abrir",
       "openInChat": "Abrir en Chat",
       "generic": "Su asistente tiene una pregunta",
+      "showMore": "Más",
+      "showLess": "Menos",
       "more": "%{smart_count} pregunta más |||| %{smart_count} preguntas más"
     },
     "onboarding": {
@@ -1154,6 +1156,11 @@
     "label": "Sugerencias del asistente",
     "help": "El asistente de Twake lee sus mensajes en los canales no cifrados para proponerle acciones, como una reunión. Desactivado, no lee ninguno de sus mensajes allí ni le propone nada.",
     "failed": "No guardado. Inténtelo de nuevo."
+  },
+  "assistantQuestionPopups": {
+    "label": "Preguntas en ventana emergente",
+    "help": "Una pregunta de tu asistente aparece sobre la aplicación hasta que respondes o la cierras. Desactivado, las preguntas solo aparecen en la conversación del asistente.",
+    "failed": "No se guardó. Inténtalo de nuevo."
   },
   "profileSettings": {
     "title": "Perfil",

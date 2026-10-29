@@ -927,6 +927,8 @@
       "open": "Öffnen",
       "openInChat": "In Chat öffnen",
       "generic": "Ihr Assistent hat eine Frage",
+      "showMore": "Mehr",
+      "showLess": "Weniger",
       "more": "%{smart_count} weitere Frage |||| %{smart_count} weitere Fragen"
     },
     "onboarding": {
@@ -1154,6 +1156,11 @@
     "label": "Vorschläge des Assistenten",
     "help": "Der Twake-Assistent liest Ihre Nachrichten in unverschlüsselten Kanälen, um Ihnen Aktionen wie ein Meeting vorzuschlagen. Ausgeschaltet liest er dort keine Ihrer Nachrichten und schlägt Ihnen nichts vor.",
     "failed": "Nicht gespeichert. Erneut versuchen."
+  },
+  "assistantQuestionPopups": {
+    "label": "Fragen als Popup",
+    "help": "Eine Frage Ihres Assistenten erscheint über der App, bis Sie antworten oder sie schließen. Aus: Fragen erscheinen nur im Assistenten-Chat.",
+    "failed": "Nicht gespeichert. Versuchen Sie es erneut."
   },
   "profileSettings": {
     "title": "Profil",

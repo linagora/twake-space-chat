@@ -927,6 +927,8 @@
       "open": "Open",
       "openInChat": "Open in Chat",
       "generic": "Your assistant has a question",
+      "showMore": "More",
+      "showLess": "Less",
       "more": "%{smart_count} more question |||| %{smart_count} more questions"
     },
     "onboarding": {
@@ -1153,6 +1155,11 @@
     "title": "Assistant",
     "label": "Suggestions of the assistant",
     "help": "The Twake assistant reads your messages in channels that are not encrypted to offer you actions, such as a meeting. Off, it reads none of your messages there and offers you nothing.",
+    "failed": "Not saved. Try again."
+  },
+  "assistantQuestionPopups": {
+    "label": "Questions in a pop-up",
+    "help": "A question of your assistant floats over the app until you answer or close it. Off, questions show only in the assistant room.",
     "failed": "Not saved. Try again."
   },
   "profileSettings": {

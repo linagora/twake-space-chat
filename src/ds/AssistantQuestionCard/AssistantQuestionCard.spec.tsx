@@ -26,6 +26,8 @@ function renderCard(
       noLabel="No"
       openLabel="Open"
       closeLabel="Close"
+      moreLabel="More"
+      lessLabel="Less"
       isDisabled={false}
       {...handlers}
       {...overrides}
@@ -35,6 +37,29 @@ function renderCard(
 }
 
 describe('AssistantQuestionCard', () => {
+  it('offers More / Less only when the text is cut', () => {
+    const scrollHeight = jest
+      .spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
+      .mockReturnValue(100)
+    const clientHeight = jest
+      .spyOn(HTMLElement.prototype, 'clientHeight', 'get')
+      .mockReturnValue(40)
+    const onToggleText = jest.fn()
+    renderCard({ onToggleText })
+    fireEvent.click(screen.getByRole('button', { name: 'More' }))
+    expect(onToggleText).toHaveBeenCalledWith(true)
+    expect(
+      screen.getByRole('button', { name: 'Less' }).getAttribute('aria-expanded')
+    ).toBe('true')
+    scrollHeight.mockRestore()
+    clientHeight.mockRestore()
+  })
+
+  it('has no toggle when the text fits', () => {
+    renderCard()
+    expect(screen.queryByTestId('question-card-toggle')).toBeNull()
+  })
+
   it('is a region with its context, title and text', () => {
     renderCard()
 
@@ -105,6 +130,8 @@ describe('AssistantQuestionCard keyboard', () => {
         noLabel="No"
         openLabel="Open"
         closeLabel="Close"
+        moreLabel="More"
+        lessLabel="Less"
         isDisabled={false}
         onOpen={jest.fn()}
         onClose={jest.fn()}
@@ -132,6 +159,8 @@ describe('AssistantQuestionStack', () => {
             noLabel="No"
             openLabel="Open"
             closeLabel="Close"
+            moreLabel="More"
+            lessLabel="Less"
             isDisabled={false}
             depth={depth}
             onAnswer={jest.fn()}

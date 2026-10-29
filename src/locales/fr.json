@@ -927,6 +927,8 @@
       "open": "Ouvrir",
       "openInChat": "Ouvrir dans Chat",
       "generic": "Votre assistant a une question",
+      "showMore": "Plus",
+      "showLess": "Moins",
       "more": "%{smart_count} autre question |||| %{smart_count} autres questions"
     },
     "onboarding": {
@@ -1153,6 +1155,11 @@
     "title": "Assistant",
     "label": "Suggestions de l'assistant",
     "help": "L'assistant Twake lit vos messages dans les canaux non chiffrés pour vous proposer des actions, comme une réunion. Désactivé, il ne lit plus aucun de vos messages et ne vous propose rien.",
+    "failed": "Non enregistré. Réessayez."
+  },
+  "assistantQuestionPopups": {
+    "label": "Questions en fenêtre",
+    "help": "Une question de votre assistant s'affiche par-dessus l'application jusqu'à votre réponse ou sa fermeture. Désactivé, les questions n'apparaissent que dans la conversation avec l'assistant.",
     "failed": "Non enregistré. Réessayez."
   },
   "profileSettings": {

@@ -162,3 +162,37 @@ test('two open questions stack, the newest in front, the next one comes forward'
   await browser.keyboard.press('Escape')
   await expect(front).toHaveCount(0)
 })
+
+test('a closed question does not come back after a reload', async fixtures => {
+  const { app, screen } = fixtures
+  const { roomId, stranger } = await withAssistant(fixtures)
+  await strangerAsks(stranger, roomId, 'Shall I close it?')
+  await signIn(fixtures)
+  const card = screen.getByTestId('assistant-question-card')
+  await expect(card).toBeVisible({ timeout: 30_000 })
+  await card.getByTestId('question-card-close').click()
+  await expect(card).toHaveCount(0)
+
+  // Stored in the account data: gone for good, not only for this page load
+  await app.open('/')
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await new Promise(resolve => setTimeout(resolve, 3000))
+  await expect(card).toHaveCount(0)
+})
+
+test('the setting « Questions in a pop-up » off keeps the card away', async fixtures => {
+  const { app, screen } = fixtures
+  const { roomId, stranger } = await withAssistant(fixtures)
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-assistant').click()
+  await screen.getByTestId('toggle-question-popups').click()
+  await expect(screen.getByTestId('toggle-question-popups')).not.toBeChecked()
+
+  await strangerAsks(stranger, roomId, 'Anybody there?')
+  await app.open('/')
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await new Promise(resolve => setTimeout(resolve, 3000))
+  await expect(screen.getByTestId('assistant-question-card')).toHaveCount(0)
+})

@@ -1,4 +1,4 @@
-import { useQueries, useQuery } from '@tanstack/react-query'
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   useEffect,
   useRef,
@@ -19,12 +19,13 @@ import {
 } from '@/ds/AssistantQuestionCard/AssistantQuestionCard'
 import { LiveAnnouncement } from '@/ds/LiveAnnouncement/LiveAnnouncement'
 
+import { useQuestionPopups } from './QuestionPopupsSetting'
 import { answerOnce, QUESTION_CHANNEL } from './answerGuard'
 import { answerWord, type YesOrNo } from './answerWords'
 import { useIsRinging } from './calls/IncomingCallBanner'
 import { useCallRoomId } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
-import { membersQuery, personQuery, roomListQuery } from './queries'
+import { chatKeys, membersQuery, personQuery, roomListQuery } from './queries'
 import { useI18n } from './useI18n'
 import { useMyBot } from './useMyBot'
 
@@ -120,7 +121,13 @@ export function AssistantQuestionHost({
   isEmbedded?: boolean
 }): ReactElement | null {
   const { t } = useI18n()
-  const { app, assistantCreatorId = null } = useChatApp()
+  const { app, accountKey, assistantCreatorId = null } = useChatApp()
+  const queryClient = useQueryClient()
+  const popups = useQuestionPopups()
+  const { data: dismissed } = useQuery({
+    queryKey: chatKeys.dismissedQuestions(accountKey),
+    queryFn: () => app.assistant.fetchDismissedQuestions()
+  })
   const { pathname } = useLocation()
   const botId = useMyBot()?.userId ?? null
   const [questions, setQuestions] = useState<readonly AskedQuestion[]>([])
@@ -163,6 +170,16 @@ export function AssistantQuestionHost({
   }, [])
   const finish = (question: AskedQuestion, type: Closed['type']): void => {
     markClosed(question.questionId)
+    // Closed for good, on every device (the question stays under its message)
+    if (type === 'dismissed') {
+      void app.assistant
+        .dismissQuestion(question.questionId, question.closesAt)
+        .then(() =>
+          queryClient.invalidateQueries({
+            queryKey: chatKeys.dismissedQuestions(accountKey)
+          })
+        )
+    }
     channel.current?.postMessage({ type, id: question.questionId })
   }
 
@@ -187,11 +204,12 @@ export function AssistantQuestionHost({
   // Not on the room of the question (its buttons are under the message), nor
   // during a call or while one rings
   const wanted =
-    callRoomId !== null || isRinging
+    callRoomId !== null || isRinging || !popups || dismissed === undefined
       ? []
       : questions.filter(
           question =>
             !closed.has(question.questionId) &&
+            !dismissed.has(question.questionId) &&
             now < question.closesAt &&
             pathname !== `/rooms/${encodeURIComponent(question.roomId)}` &&
             pathname !== `/embed/rooms/${encodeURIComponent(question.roomId)}`
@@ -408,6 +426,15 @@ function QuestionCard({
           : t('assistant.questionCard.open')
       }
       closeLabel={t('common.close')}
+      moreLabel={t('assistant.questionCard.showMore')}
+      lessLabel={t('assistant.questionCard.showLess')}
+      onToggleText={isExpanded => {
+        app.tracking.analytics.track({
+          name: 'assistant_question_text_toggled',
+          roomId: question.roomId,
+          isExpanded
+        })
+      }}
       {...(failed ? { failureText: t('assistant.answerNotSent') } : {})}
       isDisabled={isSending}
       depth={depth}

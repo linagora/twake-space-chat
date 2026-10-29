@@ -1,13 +1,20 @@
+import { type InputMethod } from '@/application/analytics/events'
+import { type AccountPrefs } from '@/application/ports/AccountPrefs'
+import { type Analytics } from '@/application/ports/Analytics'
 import {
   type AskedQuestion,
   type AssistantQuestions
 } from '@/application/ports/AssistantQuestions'
 import { type BotProvisioning } from '@/application/ports/BotProvisioning'
 import { type ChatRepository } from '@/application/ports/ChatRepository'
+import { type RoomRequestError } from '@/application/ports/ChatRepository'
 import { type RoomManagement } from '@/application/ports/RoomManagement'
 import { type Timelines } from '@/application/ports/Timelines'
 import { findOpenQuestion } from '@/domain/assistantQuestion'
 import { botOf } from '@/domain/bot'
+import { type Result } from '@/domain/result'
+
+import { tracked } from './tracked'
 
 /**
  * The questions of the assistant room, for the client that holds the
@@ -165,5 +172,52 @@ export function makeWatchQuestions(deps: {
       stopLooking?.()
       for (const entry of watched.values()) entry.stop()
     }
+  }
+}
+
+/** The questions closed on their card (D193): stay closed on every device. */
+export function makeDismissedQuestions(deps: {
+  accountPrefs: Pick<
+    AccountPrefs,
+    'fetchDismissedQuestions' | 'saveDismissedQuestion'
+  >
+}): {
+  fetchDismissedQuestions: () => Promise<ReadonlySet<string>>
+  dismissQuestion: (
+    id: string,
+    closesAt: number
+  ) => Promise<Result<RoomRequestError>>
+} {
+  const { accountPrefs } = deps
+  return {
+    fetchDismissedQuestions: async () =>
+      new Set(Object.keys(await accountPrefs.fetchDismissedQuestions())),
+    dismissQuestion: (id, closesAt) =>
+      accountPrefs.saveDismissedQuestion(id, closesAt)
+  }
+}
+
+/** Whether the questions float over the app; on until the user turns it off. */
+export function makeQuestionPopups(deps: {
+  accountPrefs: Pick<AccountPrefs, 'fetchQuestionPopups' | 'saveQuestionPopups'>
+  analytics: Analytics
+}): {
+  fetchQuestionPopups: () => Promise<boolean>
+  saveQuestionPopups: (
+    isEnabled: boolean,
+    input: InputMethod
+  ) => Promise<Result<RoomRequestError>>
+} {
+  const { accountPrefs, analytics } = deps
+  return {
+    fetchQuestionPopups: async () =>
+      (await accountPrefs.fetchQuestionPopups()) ?? true,
+    saveQuestionPopups: (isEnabled, input) =>
+      tracked(
+        analytics,
+        { name: 'assistant_question_popups_changed', isEnabled, input },
+        () => accountPrefs.saveQuestionPopups(isEnabled),
+        errorCode => ({ name: 'assistant_question_popups_failed', errorCode })
+      )
   }
 }

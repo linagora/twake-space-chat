@@ -39,6 +39,10 @@ export const chatKeys = {
     ['pins', accountKey, roomId] as const,
   contactsVisibility: (accountKey: string) =>
     ['contactsVisibility', accountKey] as const,
+  dismissedQuestions: (accountKey: string) =>
+    ['dismissedQuestions', accountKey] as const,
+  questionPopups: (accountKey: string) =>
+    ['questionPopups', accountKey] as const,
   assistantSuggestions: (accountKey: string) =>
     ['assistantSuggestions', accountKey] as const,
   archive: (accountKey: string) => ['archive', accountKey] as const,
@@ -164,6 +168,8 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   ownProfileEditable: false,
   pins: true,
   contactsVisibility: true,
+  dismissedQuestions: true,
+  questionPopups: true,
   assistantSuggestions: true,
   archive: true,
   folders: true,

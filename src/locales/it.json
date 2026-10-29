@@ -927,6 +927,8 @@
       "open": "Apri",
       "openInChat": "Apri in Chat",
       "generic": "Il vostro assistente ha una domanda",
+      "showMore": "Altro",
+      "showLess": "Meno",
       "more": "%{smart_count} altra domanda |||| %{smart_count} altre domande"
     },
     "onboarding": {
@@ -1153,6 +1155,11 @@
     "title": "Assistente",
     "label": "Suggerimenti dell'assistente",
     "help": "L'assistente Twake legge i tuoi messaggi nei canali non cifrati per proporti azioni, come una riunione. Disattivato, non legge nessuno dei tuoi messaggi e non ti propone nulla.",
+    "failed": "Non salvato. Riprova."
+  },
+  "assistantQuestionPopups": {
+    "label": "Domande in un popup",
+    "help": "Una domanda del tuo assistente appare sopra l'app finché non rispondi o la chiudi. Disattivato, le domande compaiono solo nella conversazione con l'assistente.",
     "failed": "Non salvato. Riprova."
   },
   "profileSettings": {

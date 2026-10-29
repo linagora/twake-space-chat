@@ -5,6 +5,7 @@
 import {
   useLayoutEffect,
   useRef,
+  useState,
   type ReactElement,
   type ReactNode,
   type Ref
@@ -25,6 +26,8 @@ export function AssistantQuestionCard({
   noLabel,
   openLabel,
   closeLabel,
+  moreLabel,
+  lessLabel,
   failureText,
   isDisabled,
   depth = 0,
@@ -32,7 +35,8 @@ export function AssistantQuestionCard({
   onOpen,
   onClose,
   onEscape,
-  onClosedWithFocus
+  onClosedWithFocus,
+  onToggleText
 }: {
   /** Names the region for screen readers. */
   label: string
@@ -44,6 +48,9 @@ export function AssistantQuestionCard({
   noLabel: string
   openLabel: string
   closeLabel: string
+  /** The toggle that shows the whole text, when the card cut it. */
+  moreLabel: string
+  lessLabel: string
   /** The answer did not go out: said under the buttons, which stay. */
   failureText?: string
   isDisabled: boolean
@@ -57,8 +64,32 @@ export function AssistantQuestionCard({
   onEscape?: () => void
   /** The card went while the focus was in it: the host moves it on. */
   onClosedWithFocus?: () => void
+  /** « More » or « Less » pressed. */
+  onToggleText?: (isExpanded: boolean) => void
 }): ReactElement {
   const card = useRef<HTMLDivElement>(null)
+  const titleRef = useRef<HTMLElement>(null)
+  const bodyRef = useRef<HTMLElement>(null)
+  const [isExpanded, setIsExpanded] = useState(false)
+  const [isCut, setIsCut] = useState(false)
+  // Only while collapsed can the text be seen cut: once opened it stays open
+  useLayoutEffect(() => {
+    if (isExpanded) return
+    setIsCut(
+      [titleRef.current, bodyRef.current].some(
+        node => node !== null && node.scrollHeight > node.clientHeight
+      )
+    )
+  }, [title, body, isExpanded])
+  const clamp = (lines: number): object =>
+    isExpanded
+      ? {}
+      : {
+          display: '-webkit-box',
+          WebkitLineClamp: lines,
+          WebkitBoxOrient: 'vertical',
+          overflow: 'hidden'
+        }
   const closedWithFocus = useRef(onClosedWithFocus)
   closedWithFocus.current = onClosedWithFocus
   // Before the card leaves the page, the focus is still in it
@@ -107,11 +138,19 @@ export function AssistantQuestionCard({
       }}
     >
       <AssistantAvatar size={32} />
-      <Box sx={{ minWidth: 0, flex: 1 }}>
+      <Box
+        sx={{
+          minWidth: 0,
+          flex: 1,
+          // Never taller than a phone screen: the text scrolls inside
+          maxHeight: 'calc(100dvh - 64px)',
+          overflowY: 'auto',
+          overflowWrap: 'anywhere'
+        }}
+      >
         {context ? (
           <Typography
             variant="caption"
-            noWrap
             sx={{
               display: 'block',
               color: theme => theme.vars.palette.text.secondary
@@ -120,23 +159,36 @@ export function AssistantQuestionCard({
             {context}
           </Typography>
         ) : null}
-        <Typography variant="subtitle2" noWrap data-testid="question-title">
+        <Typography
+          ref={titleRef}
+          variant="subtitle2"
+          data-testid="question-title"
+          sx={clamp(2)}
+        >
           {title}
         </Typography>
         {body ? (
           <Typography
+            ref={bodyRef}
             variant="body2"
             data-testid="question-body"
-            sx={{
-              mt: 0.5,
-              display: '-webkit-box',
-              WebkitLineClamp: 4,
-              WebkitBoxOrient: 'vertical',
-              overflow: 'hidden'
-            }}
+            sx={{ mt: 0.5, ...clamp(4) }}
           >
             {body}
           </Typography>
+        ) : null}
+        {isCut || isExpanded ? (
+          <Button
+            size="small"
+            data-testid="question-card-toggle"
+            aria-expanded={isExpanded}
+            onClick={() => {
+              setIsExpanded(!isExpanded)
+              onToggleText?.(!isExpanded)
+            }}
+          >
+            {isExpanded ? lessLabel : moreLabel}
+          </Button>
         ) : null}
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 1.5 }}>
           {(onAnswer ? (['yes', 'no'] as const) : []).map(answer => (

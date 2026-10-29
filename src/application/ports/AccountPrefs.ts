@@ -1,4 +1,5 @@
 import { type DeletedChats } from '@/domain/deletedChats'
+import { type DismissedQuestions } from '@/domain/dismissedQuestions'
 import { type Folder } from '@/domain/folders'
 import { type Result } from '@/domain/result'
 import { type SavedMessage } from '@/domain/savedMessages'
@@ -31,6 +32,15 @@ export interface AccountPrefs {
   /** Animated images play by themselves; null while the user never chose. */
   fetchAutoplay(): Promise<boolean | null>
   saveAutoplay(isAutoplay: boolean): Promise<Result<RoomRequestError>>
+  /** The questions of the assistant closed on their card, by id (D193). */
+  fetchDismissedQuestions(): Promise<DismissedQuestions>
+  saveDismissedQuestion(
+    id: string,
+    closesAt: number
+  ): Promise<Result<RoomRequestError>>
+  /** The questions float over the app; null while the user never chose (on). */
+  fetchQuestionPopups(): Promise<boolean | null>
+  saveQuestionPopups(isEnabled: boolean): Promise<Result<RoomRequestError>>
   /** The chats the user deleted for themselves, by room (D186). */
   fetchDeletedChats(): Promise<DeletedChats>
   /** Hides the history of the room up to `beforeTs`, and the room until a newer message. */
