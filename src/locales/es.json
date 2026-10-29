@@ -424,6 +424,8 @@
     "reset": "Restablecer"
   },
   "emoji": {
+    "failed": "No se pudo cargar la lista de emojis.",
+    "reload": "Recargar",
     "smileys": "Caras",
     "symbols": "Símbolos",
     "insert": "Insertar un emoji",

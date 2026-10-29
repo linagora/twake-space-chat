@@ -759,6 +759,12 @@ test('the emoji picker opens on the emojis used lately, and a quick reaction is 
   await message.getByTestId('message-hover').hover({ timeout: 30_000 })
   await message.getByTestId('message-more').click()
   await screen.getByTestId('more-reactions').click()
+  // The whole set, every group down to the flags, not the recent ones alone
+  const picker = screen.getByTestId('emoji-picker')
+  await expect(picker.getByRole('group', { name: 'Flags' })).toHaveCount(1, {
+    timeout: 30_000
+  })
+  await expect(screen.getByTestId('emoji-load-failed')).toHaveCount(0)
   await screen.getByRole('button', { name: /👍/ }).first().click()
   await expect(message.getByTestId('reaction')).toContainText('👍', {
     timeout: 30_000

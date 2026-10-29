@@ -1,7 +1,10 @@
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react'
 
+import { Button, Typography } from '@linagora/twake-mui'
+
 import { type EmojiCatalog } from '@/domain/emojiCatalog'
 import { EmojiPicker } from '@/ds/EmojiPicker/EmojiPicker'
+import { Stack } from '@/ds/Stack/Stack'
 
 import { loadEmojiCatalog } from './emojis'
 import { readRecentEmojis, rememberEmoji } from './recentEmojis'
@@ -27,6 +30,7 @@ export function EmojiPickerPanel({
 }): ReactElement {
   const { t, lang } = useI18n()
   const [catalog, setCatalog] = useState<EmojiCatalog | null>(null)
+  const [isFailed, setIsFailed] = useState(false)
   useEffect(() => {
     const live = { current: true }
     void (async () => {
@@ -34,7 +38,9 @@ export function EmojiPickerPanel({
         const loaded = await loadEmojiCatalog(lang)
         if (live.current) setCatalog(loaded)
       } catch {
-        // Without the data the picker keeps the recent emojis
+        // Without the data the picker keeps the recent emojis, and says so: a
+        // tab opened before a release asks for a file that is gone
+        if (live.current) setIsFailed(true)
       }
     })()
     return () => {
@@ -61,7 +67,34 @@ export function EmojiPickerPanel({
         emptyLabel: t('emoji.none'),
         find: query => catalog?.search(query) ?? []
       }}
-      footer={footer}
+      footer={
+        <>
+          {isFailed ? (
+            <Stack
+              direction="row"
+              wrap
+              align="center"
+              gap={1}
+              padding={1}
+              data-testid="emoji-load-failed"
+            >
+              <Typography variant="body2" color="text.secondary" role="status">
+                {t('emoji.failed')}
+              </Typography>
+              <Button
+                size="small"
+                data-testid="emoji-reload"
+                onClick={() => {
+                  window.location.reload()
+                }}
+              >
+                {t('emoji.reload')}
+              </Button>
+            </Stack>
+          ) : null}
+          {footer}
+        </>
+      }
       onPick={emoji => {
         rememberEmoji(emoji)
         onPick(emoji)

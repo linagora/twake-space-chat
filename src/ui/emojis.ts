@@ -38,8 +38,13 @@ export function loadEmojiCatalog(lang: string): Promise<EmojiCatalog> {
   const key = code in DATA ? code : 'en'
   let catalog = loaded.get(key)
   if (!catalog) {
-    catalog = (DATA[key] ?? english)().then(module =>
-      buildEmojiCatalog(module.default as RawEmoji[])
+    catalog = (DATA[key] ?? english)().then(
+      module => buildEmojiCatalog(module.default as RawEmoji[]),
+      (error: unknown) => {
+        // A chunk that failed (a new release, the network) is tried again
+        loaded.delete(key)
+        throw error
+      }
     )
     loaded.set(key, catalog)
   }

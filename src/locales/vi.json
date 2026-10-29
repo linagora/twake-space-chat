@@ -424,6 +424,8 @@
     "reset": "Đặt lại"
   },
   "emoji": {
+    "failed": "Không tải được danh sách biểu tượng cảm xúc.",
+    "reload": "Tải lại",
     "smileys": "Biểu cảm",
     "symbols": "Biểu tượng",
     "insert": "Chèn biểu tượng cảm xúc",
