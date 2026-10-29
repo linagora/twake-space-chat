@@ -8052,7 +8052,7 @@ a long press opens nothing.
 
 After « Create » with people picked, the page stayed on the form although the room existed: it waited for the picture and one invitation per person, in series, each of which can take long. The room now opens as soon as it is created. Its picture and invitations run behind it, all at once (`finishNewRoom`), and the listener of the suggestions is invited without being waited for. The button shows a spinner while the room is made, a failure of the creation shows its message, and people who could not be added are told by a notice of the App, since the form is gone by then.
 
-## Dxxx. The people picked for a group show as a strip of avatars at the top (asked by Tatiana and Clément, 2026-10-29; reverses D408)
+## D480. The people picked for a group show as a strip of avatars at the top (asked by Tatiana and Clément, 2026-10-29; reverses D408)
 
 In « Add people » only the count of the people picked showed, so QA could not
 see who was picked without scrolling the list. The picker now shows them under
