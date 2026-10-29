@@ -30,7 +30,7 @@ function shortName(name: string): string {
 
 /**
  * The one picker of people (Flutter « Add people », D187): a search field,
- * the people picked as a strip of avatars under it (Dxxx: one line, scrolling
+ * the people picked as a strip of avatars under it (D480: one line, scrolling
  * sideways, a cross on each to deselect), with their count and « Deselect all »
  * (« Select all » while none is picked),
  * then the people it is given A to Z, a checkbox before each row. The data source is the caller's: the
