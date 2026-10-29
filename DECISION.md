@@ -8025,3 +8025,12 @@ its placeholder (#869).
 ## D476. The consent bar is a strip along the bottom, the screen keeps only its height (reported by Tatiana, 2026-10-29; updates D383)
 
 The consent bar was a floating card with a 16 px margin, and the screen reserved its height plus 32 px, so a blank strip showed around it. It is now a full-width strip flush with the bottom edge of the viewport (its content centred), and the screen reserves exactly its height. The composer and the last controls stay reachable, as D383 asks.
+
+## D477. After a file is sent or cancelled, the focus goes back to the message field (asked by Quentin, 2026-10-29)
+
+Picking a file mounts the attachment dialog and its unmount lost the focus
+(MUI gave it back to the menu item that was gone, or to the page). The dialog
+no longer restores the focus; when it closes, sent or not, the composer it was
+opened from puts the caret back in its text (`focusRef` of `Composer`, filled
+for `useAttachmentSender`), in the room and in a thread. On a touch screen the
+keyboard stays down.

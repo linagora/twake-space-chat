@@ -1,4 +1,4 @@
-import { type ReactElement } from 'react'
+import { useRef, type RefObject, type ReactElement } from 'react'
 
 import { LinearProgress } from '@linagora/twake-mui'
 
@@ -44,17 +44,21 @@ export function useConversationUploads({
   gif: ReturnType<typeof useGifPicker>
   drive: ReturnType<typeof useDrivePicker>
   attach: (files: readonly File[]) => void
+  /** Filled by the composer: where the focus goes when the file dialog closes. */
+  composerFocus: RefObject<(() => void) | null>
   progress: ReactElement
   dialogs: ReactElement
 } {
   const { t } = useI18n()
   const { app } = useChatApp()
+  const composerFocus = useRef<(() => void) | null>(null)
   const attachments = useAttachmentSender(
     roomId,
     threadId,
     report,
     draft,
-    reply
+    reply,
+    composerFocus
   )
   const gif = useGifPicker(roomId, threadId, report, reply)
   const gifsOff = useGifsOff(roomId)
@@ -111,6 +115,7 @@ export function useConversationUploads({
     gif,
     drive,
     attach,
+    composerFocus,
     progress: (
       <>
         {/* Said when a file starts going out (WCAG 4.1.3) */}
