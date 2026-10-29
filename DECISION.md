@@ -8156,3 +8156,7 @@ A message is drawn with `content-visibility: auto`, whose containment places it 
 ## D493. The quick reactions of the hover sit above the message (asked by Clément, 2026-10-29; updates D489)
 
 The row of D489 floated over the top right of the bubble and hid half of a one-line message. It now sits above the message, on the top edge of its hover box: it covers the foot of the message before (its time and ticks), never the hovered one, and the pointer reaches it without leaving the hover. The clip margin of D492 grows from 24 to 48 px so that the row and its shadow are never clipped.
+
+## D494. A message sent shows at once (asked by Clément, 2026-10-29)
+
+Measured on the dev cluster, in a room in the clear: the bubble of a message sent took about 185 ms to show, 150 of them waiting for the refresh of the whole account (`LiveUpdates`, `REFETCH_DELAY_MS`); the server then answered about 230 ms later. Now the composer of a room reads that room again as soon as it sends: the client in the shared worker holds the local echo before that read reaches it. The bubble shows in 30 to 56 ms; the refresh of the account is unchanged.
