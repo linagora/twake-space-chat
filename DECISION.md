@@ -8099,3 +8099,13 @@ and an absent switch means on. Saves of closed ids wait for each other, and a
 save that fails brings the card back with a notice. Account data has no
 compare-and-set: two devices closing at the same moment can lose one id (the
 card then shows again once; accepted).
+
+## D483. A folded space counts the unread of its rooms (reported by Tatiana, 2026-10-29)
+
+The Chat badge of the bottom bar showed 1, later 5, while every row looked
+read (#865). A folded space unmounted its rooms and its row showed only its
+own count, so the badge counted rooms with no badge on screen. The folded row
+now sums its rooms and subspaces, as a folded category does (D471), with the
+mention style when one of them has a mention; a favourite channel shows in
+Favourites and is not counted again. A read receipt on a message the client
+does not hold is left as matrix-js-sdk does it: everything held counts (#710).
