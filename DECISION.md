@@ -8172,3 +8172,7 @@ Clément: a message often takes about a second to show or be sent, in a room in 
 ## D497. The avatar close to its bubble (asked by Clément, 2026-10-29)
 
 As in Messenger, 4 px between the avatar and the bubble of a message, in place of 8; the « … » keeps its 8 px from the bubble, and the reactions under it follow the avatar.
+
+## D498. TypeScript 6, not 7 yet (asked by Clément, 2026-10-29)
+
+The app moves to TypeScript 6.0. TypeScript 7 (the compiler written in Go) waits: `ts-jest` (`<7`) and `typescript-eslint` (`<6.1.0`) do not accept it yet, and `npm ci` fails on it (Dependabot PR 832, closed). With 6.0: the types of Rsbuild declare the stylesheets imported for their side effect, the tests compile with `moduleResolution: bundler` (`node10` is deprecated) and an explicit `rootDir`. The `e2e/` package keeps its own TypeScript.
