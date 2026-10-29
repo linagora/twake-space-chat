@@ -1614,6 +1614,7 @@ test('a user searches older messages when the history was only partly read', asy
     `owner ${stamp}`,
     { timeout: 60_000 }
   )
+  await expectNoAxeViolations(fixtures.browser)
 })
 
 test('a user searches a conversation with filters', async fixtures => {

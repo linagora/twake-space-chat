@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useRef, useState, type ReactElement } from 'react'
+import { useEffect, useRef, useState, type ReactElement } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { Account, Icon, Peoples, Previous } from '@linagora/twake-icons'
@@ -81,17 +81,34 @@ export function RoomSearch({
     since: !isAdvanced || since === '' ? null : new Date(since).getTime(),
     hasFile: isAdvanced && hasFile
   }
-  // « Stop » ends the reading of the older history
-  const stopOlder = useRef<AbortController | null>(null)
+  // The run of « Search older » on screen: « Stop » ends it and keeps what it
+  // found, cancelling it (new words, another room) drops what it finds
+  const olderRun = useRef<{ controller: AbortController; dropped: boolean }>(
+    null
+  )
+  const [olderOutcome, setOlderOutcome] = useState('')
+  const [hasRunOlder, setHasRunOlder] = useState(false)
   const older = useMutation({
-    mutationFn: () => {
-      const controller = new AbortController()
-      stopOlder.current = controller
-      return app.messages.searchOlderMessages(roomId, filter, controller.signal)
+    mutationFn: async () => {
+      const run = { controller: new AbortController(), dropped: false }
+      olderRun.current = run
+      setHasRunOlder(true)
+      setOlderOutcome(t('info.searchOlderRunning'))
+      const found = await app.messages.searchOlderMessages(
+        roomId,
+        filter,
+        run.controller.signal
+      )
+      return { found, run }
     },
-    onSuccess: found => {
-      if (!found.ok) return
+    onSuccess: ({ found, run }) => {
+      if (run.dropped || !found.ok) return
       setResult(found)
+      setOlderOutcome(
+        found.stop === 'found'
+          ? t('info.searchResults', { count: found.messages.length })
+          : t(`info.searchOlder_${found.stop}`)
+      )
       setRoomSearchMatches(
         accountKey,
         roomId,
@@ -107,8 +124,33 @@ export function RoomSearch({
         const newest = found.messages[0]
         if (newest) show(newest.messageId)
       }
+    },
+    onError: () => {
+      setOlderOutcome(t('info.searchOlder_failed'))
     }
   })
+  // The focus follows the press: on « Stop » while it runs, back after
+  const stopButton = useRef<HTMLButtonElement>(null)
+  const olderButton = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (older.isPending) stopButton.current?.focus()
+    else if (hasRunOlder) olderButton.current?.focus()
+  }, [older.isPending, hasRunOlder])
+  const cancelOlder = (): void => {
+    if (olderRun.current) olderRun.current.dropped = true
+    olderRun.current?.controller.abort()
+    older.reset()
+    setOlderOutcome('')
+    setHasRunOlder(false)
+  }
+  // Another room, or none: nothing goes on reading in the background
+  useEffect(
+    () => () => {
+      if (olderRun.current) olderRun.current.dropped = true
+      olderRun.current?.controller.abort()
+    },
+    [roomId]
+  )
   const search = useMutation({
     mutationFn: () => app.messages.searchMessages(roomId, filter, 'keyboard'),
     onSuccess: found => {
@@ -154,7 +196,7 @@ export function RoomSearch({
             onChange={event => {
               setQuery(event.target.value)
               // The result of the former text is no longer the answer
-              stopOlder.current?.abort()
+              cancelOlder()
               setResult(null)
               setRoomSearchMatches(accountKey, roomId, null)
             }}
@@ -162,10 +204,11 @@ export function RoomSearch({
             // it: the page must not be submitted
             onSubmit={event => {
               event.preventDefault()
+              cancelOlder()
               search.mutate()
             }}
             onClear={() => {
-              stopOlder.current?.abort()
+              cancelOlder()
               setQuery('')
               setResult(null)
               setRoomSearchMatches(accountKey, roomId, null)
@@ -211,6 +254,7 @@ export function RoomSearch({
         <form
           onSubmit={event => {
             event.preventDefault()
+            cancelOlder()
             search.mutate()
           }}
         >
@@ -274,11 +318,12 @@ export function RoomSearch({
       {/* The count, said when a search ends (WCAG 4.1.3) */}
       <LiveStatus
         text={
-          result?.ok
+          olderOutcome ||
+          (result?.ok
             ? result.messages.length === 0
               ? t('info.searchNone')
               : t('info.searchResults', { count: result.messages.length })
-            : ''
+            : '')
         }
       />
       {result?.ok && result.messages.length === 0 ? (
@@ -305,9 +350,10 @@ export function RoomSearch({
               </Typography>
               <Button
                 size="small"
+                ref={stopButton}
                 data-testid="search-older-stop"
                 onClick={() => {
-                  stopOlder.current?.abort()
+                  olderRun.current?.controller.abort()
                 }}
               >
                 {t('info.searchOlderStop')}
@@ -317,6 +363,7 @@ export function RoomSearch({
             <Stack direction="row">
               <Button
                 size="small"
+                ref={olderButton}
                 data-testid="search-older"
                 onClick={() => {
                   older.mutate()

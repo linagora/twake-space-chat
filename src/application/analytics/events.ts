@@ -712,6 +712,7 @@ export type AnalyticsEvent =
       pages: number
       resultCount: number
       stop: 'found' | 'start' | 'cap' | 'stopped' | 'failed'
+      errorCode?: string
     }
   | { name: 'contacts_searched'; input: InputMethod; resultCount: number }
   | { name: 'public_rooms_searched'; resultCount: number }

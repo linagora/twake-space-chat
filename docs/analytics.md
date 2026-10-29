@@ -240,7 +240,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_search_completed` | | `roomId`, `resultCount`: number, `isComplete`: boolean |
 | `room_search_failed` | | `roomId`, `errorCode` |
 | `room_search_older_requested` | « Search older » pressed in the search of a conversation | `roomId` |
-| `room_search_older_ended` | The older history was read back for a search | `roomId`, `pages`, `resultCount`: numbers, `stop`: `found`, `start`, `cap`, `stopped` or `failed` |
+| `room_search_older_ended` | The older history was read back for a search | `roomId`, `pages`, `resultCount`: numbers, `stop`: `found`, `start`, `cap`, `stopped` or `failed`, `errorCode` when it failed |
 | `room_search_advanced_toggled` | The advanced search of a room (author, date, files) unfolded or folded | `roomId`, `isOpen`, `input` |
 
 ### Read state and notifications
