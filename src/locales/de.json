@@ -230,6 +230,8 @@
     "versionsTitle": "Bearbeitungsverlauf",
     "currentVersion": "aktuell",
     "seenBy": "Gesehen von",
+    "seenByNames": "Gesehen von %{names}",
+    "seenByMore": "Gesehen von %{names} und %{smart_count} weiteren Person |||| Gesehen von %{names} und %{smart_count} weiteren Personen",
     "seen": "%{smart_count} Gesehen |||| %{smart_count} Gesehen",
     "report": "Melden",
     "reportTitle": "Diesen Beitrag melden",
@@ -821,6 +823,12 @@
     "wallpaperChoice": {
       "default": "Twake-Verlauf",
       "none": "Keiner"
+    },
+    "seenStyle": "Lesebestätigungen unter Nachrichten",
+    "seenStyleChoice": {
+      "avatars": "Avatare",
+      "names": "Namen",
+      "ticks": "Nur Häkchen"
     },
     "accessibility": "Barrierefreiheit",
     "grayscale": "Graustufen (Farbenblindheit)",

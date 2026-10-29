@@ -7955,3 +7955,20 @@ the workplace (Scribe, Drive) now opens the SSO in a popup everywhere
 (`startLoginInPopup`), as inside Twake Space; the page and the text stay,
 and the option runs once signed in. The sign-in at page load for the
 platform bar still goes by redirection (no click: a popup would be blocked).
+
+## D470. Who has read shows under the messages, in a style of the settings (asked by Khaled, 2026-10-29; completes D327)
+
+Reaching the readers only through the « … » menu hid them. Each reader now
+shows once, under the newest message they read, as Element and Messenger
+do, and moves down as their receipts arrive (`lastReadersOf`, from the
+`m.read` receipts the ticks already use: no new event). A receipt on an
+event that is no message (a reaction, an edit) stops at the message before
+it; the user and the sender of that message are left out. An album gathers
+the readers of its images.
+
+- Settings › Appearance, « Read receipts under messages », a choice of this
+  device: Avatars (the default, five at most then « +N », their names in a
+  tip), Names (« Seen by Alice, Bob and 3 others »), Ticks only (nothing
+  under the messages).
+- The « Seen » submenu of D327 stays in every style: it lists everyone who
+  read that message, not only those who stopped there.

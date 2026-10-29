@@ -203,6 +203,7 @@ export type UiActionEvent =
         | 'language'
         | 'do_not_disturb'
         | 'wallpaper'
+        | 'seen_style'
         | 'grayscale'
         | 'high_contrast'
       value: string

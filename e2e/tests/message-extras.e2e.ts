@@ -463,6 +463,56 @@ test('↑ corrects the last message, its history shows both texts, and « Seen b
   )
 })
 
+test('who has read shows under the newest message each one read, in the style of the settings (D470)', async fixtures => {
+  const { browser, screen } = fixtures
+  const name = `Seen ${String(Date.now())}`
+  const roomId = await createRoom(name, 'say something')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const composer = screen.getByTestId('composer-input')
+  const message = (text: string) =>
+    screen.getByTestId('message').filter({ hasText: text })
+  await composer.fill('read me first')
+  await browser.keyboard.press('Enter')
+  await expect(message('read me first')).toBeVisible()
+
+  // Bob reads it: his avatar comes under it, as it happens
+  await bobReadsAll(roomId)
+  const seen = message('read me first').getByTestId('seen-by')
+  await expect(seen).toHaveAttribute('data-variant', 'avatars')
+  await expect(seen.getByRole('img', { name: /seen by bob/i })).toBeVisible()
+
+  // A newer message he has not read leaves him where he stopped, then he moves
+  await composer.fill('read me next')
+  await browser.keyboard.press('Enter')
+  await expect(message('read me next')).toBeVisible()
+  await expect(message('read me next').getByTestId('seen-by')).toHaveCount(0)
+  await bobReadsAll(roomId)
+  await expect(message('read me next').getByTestId('seen-by')).toBeVisible()
+  await expect(seen).toHaveCount(0)
+  await expectNoAxeViolations(browser)
+
+  // Names, then the ticks alone, from the settings
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await screen.getByTestId('seen-style-names').click()
+  await openRoom(fixtures, name)
+  await expect(message('read me next').getByTestId('seen-by')).toContainText(
+    /seen by bob/i
+  )
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await screen.getByTestId('seen-style-ticks').click()
+  await openRoom(fixtures, name)
+  await expect(message('read me next')).toBeVisible()
+  await expect(screen.getByTestId('seen-by')).toHaveCount(0)
+
+  // Back to the default for the tests that follow in this browser
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await screen.getByTestId('seen-style-avatars').click()
+})
+
 test('the « … » of a short message stays inside the conversation, from either side', async fixtures => {
   const { browser, screen } = fixtures
   const name = `Short ${String(Date.now())}`

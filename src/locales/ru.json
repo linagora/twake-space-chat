@@ -230,6 +230,8 @@
     "versionsTitle": "История изменений",
     "currentVersion": "текущая",
     "seenBy": "Просмотрено",
+    "seenByNames": "Просмотрено: %{names}",
+    "seenByMore": "Просмотрено: %{names} и ещё %{smart_count} |||| Просмотрено: %{names} и ещё %{smart_count} |||| Просмотрено: %{names} и ещё %{smart_count}",
     "seen": "%{smart_count} Просмотрено |||| %{smart_count} Просмотрено |||| %{smart_count} Просмотрено",
     "report": "Пожаловаться",
     "reportTitle": "Пожаловаться на сообщение",
@@ -821,6 +823,12 @@
     "wallpaperChoice": {
       "default": "Градиент Twake",
       "none": "Нет"
+    },
+    "seenStyle": "Отметки о прочтении под сообщениями",
+    "seenStyleChoice": {
+      "avatars": "Аватары",
+      "names": "Имена",
+      "ticks": "Только галочки"
     },
     "accessibility": "Специальные возможности",
     "grayscale": "Оттенки серого (дальтонизм)",
