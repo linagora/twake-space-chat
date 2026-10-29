@@ -5,7 +5,7 @@ import { resolveThreadFollow, type ThreadPref } from '@/domain/threadFollow'
 
 import { isShownMessage } from './isShownMessage'
 import { isMention } from './isShownMessage'
-import { ownReadReceipt } from './ownReadReceipt'
+import { ownReadEventId } from './ownReadReceipt'
 
 function readThread(
   room: Room,
@@ -22,8 +22,7 @@ function readThread(
       !isIgnored(event.getSender() ?? '') &&
       isShownMessage(event)
   )
-  const receipt = ownReadReceipt(thread, userId)
-  const lastReadEventId = receipt?.eventId
+  const lastReadEventId = ownReadEventId(thread, userId)
   // As readMainState: what this device read counts, whatever the SDK kept
   // A reply of the user reads what came before it, as in readMainState
   const readIndex = Math.max(
@@ -36,15 +35,12 @@ function readThread(
         isShownMessage(event)
     )
   )
-  // Without a receipt every reply by someone else is unread; with one on a
-  // reply the thread does not hold (a reload keeps part of them), the replies
-  // newer than the receipt are (#865)
+  // Without a receipt, or with one the thread does not hold, every reply by
+  // someone else is unread
   const unreadReplies =
-    readIndex !== -1
-      ? replies.filter(event => thread.events.indexOf(event) > readIndex)
-      : receipt
-        ? replies.filter(event => event.getTs() > receipt.data.ts)
-        : replies
+    readIndex === -1
+      ? replies
+      : replies.filter(event => thread.events.indexOf(event) > readIndex)
 
   const { isFollowing, isMuted } = resolveThreadFollow(
     // The author of the root follows the thread without having replied. A

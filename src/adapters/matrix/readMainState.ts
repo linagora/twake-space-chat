@@ -7,7 +7,7 @@ import {
   readAssistantConsent
 } from './assistantConsent'
 import { isMention, isMessage } from './isShownMessage'
-import { ownReadReceipt } from './ownReadReceipt'
+import { ownReadEventId } from './ownReadReceipt'
 
 /**
  * The read state of the main timeline, computed by the client: Synapse sends
@@ -48,8 +48,7 @@ export function readMainState(
   const messages = events.filter(
     event => isMessage(event) || isPendingRequest(event)
   )
-  const receipt = ownReadReceipt(room, userId)
-  const lastReadEventId = receipt?.eventId
+  const lastReadEventId = ownReadEventId(room, userId)
   const lastOwnIndex = events.findLastIndex(
     event => isMessage(event) && event.getSender() === userId
   )
@@ -63,15 +62,10 @@ export function readMainState(
     events.findIndex(event => event.getId() === lastReadEventId),
     events.findIndex(event => event.getId() === markedEventId)
   )
-  // A receipt on an event the window does not hold (a reload keeps part of
-  // the history): what is older than the receipt is read (#865)
-  const afterHeldReceipt = (event: MatrixEvent): boolean =>
-    receiptIndex !== -1 || !receipt || event.getTs() > receipt.data.ts
   const unread = events
     .slice(Math.max(lastOwnIndex, receiptIndex) + 1)
     .filter(
       event =>
-        afterHeldReceipt(event) &&
         (isMessage(event) || isPendingRequest(event)) &&
         event.getSender() !== userId &&
         !isIgnored(event.getSender() ?? '')

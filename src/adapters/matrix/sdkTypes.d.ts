@@ -1,4 +1,5 @@
 import { type DeletedChats } from '@/domain/deletedChats'
+import { type DismissedQuestions } from '@/domain/dismissedQuestions'
 import {
   type AnalyticsConsentContent,
   type ArchiveContent,
@@ -22,6 +23,8 @@ declare module 'matrix-js-sdk/lib/@types/event' {
     'app.twake.chat.autoplay': EnabledContent
     'app.twake.chat.saved_messages': SavedMessagesContent
     'app.twake.chat.deleted_chats': DeletedChats
+    'app.twake.chat.dismissed_questions': DismissedQuestions
+    'app.twake.chat.question_popups': EnabledContent
     'app.twake.chat.folders': FoldersContent
     'app.twake.chat.thread_prefs': ThreadPrefsContent
     'app.twake.chat.archived_rooms': ArchiveContent

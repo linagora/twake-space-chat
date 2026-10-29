@@ -207,20 +207,4 @@ describe('readThreadStates', () => {
       mentionCount: 0
     })
   })
-
-  it('counts only the replies newer than a receipt on a reply the thread does not hold (#865)', () => {
-    const room = setup()
-    const thread = room.getThread('$root')
-    const at = (id: string, ts: number): MatrixEvent =>
-      new MatrixEvent({
-        ...makeEvent(id, ALICE, '$root').event,
-        origin_server_ts: ts
-      })
-    thread?.addEvents([at('$a', 1), at('$b', 5)], false)
-    room.addReceipt(makeReceipt('$gone', '$root'))
-
-    const [state] = readThreadStates(room, ME)
-
-    expect(state?.unreadCount).toBe(1)
-  })
 })
