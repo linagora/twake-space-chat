@@ -7955,3 +7955,15 @@ the workplace (Scribe, Drive) now opens the SSO in a popup everywhere
 (`startLoginInPopup`), as inside Twake Space; the page and the text stay,
 and the option runs once signed in. The sign-in at page load for the
 platform bar still goes by redirection (no click: a popup would be blocked).
+
+## Dxxx. A category of the room list takes a fifth of the screen, folded it counts its unread (asked by Clément, 2026-10-29)
+
+In the list by category (`sections`), a long category pushed the others out
+of sight. Each category now holds at most 20 % of the height of the screen
+(`ds/CappedList`); « Show more » under it shows the rest, « Show less » cuts
+it again. A search is never cut.
+
+Folded, Groups and Direct messages counted only the rooms left in them,
+never the unread ones, which go to « New messages » (D261): their badge
+stayed empty. The count of a folded category now takes all its rooms, so
+that a folded category tells it holds something unread.

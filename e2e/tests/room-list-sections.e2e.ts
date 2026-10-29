@@ -111,6 +111,56 @@ test('the channels fold too, as the spaces and the direct messages', async fixtu
   await expect(row).toBeVisible()
 })
 
+test('a folded category counts its unread rooms, even those under New messages', async fixtures => {
+  const { screen } = fixtures
+  const room = `Counted ${String(Date.now())}`
+  // Bob wrote in it: unread for alice, listed under « New messages »
+  await createRoom(room, 'Unread in a folded category')
+  await signIn(fixtures, 'alice', { sections: true })
+  const title = screen
+    .getByTestId('section-expander')
+    .filter({ hasText: 'Groups' })
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: room })
+  ).toBeVisible({ timeout: 30_000 })
+  if ((await title.getAttribute('aria-expanded')) === 'true')
+    await title.click()
+  await expect(title.getByTestId('section-unread')).toHaveAttribute(
+    'aria-label',
+    /unread message/
+  )
+  await title.click()
+})
+
+test('a category takes a fifth of the screen at most, « Show more » shows the rest', async fixtures => {
+  const { browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const rooms = ['A', 'B', 'C', 'D', 'E', 'F'].map(
+    letter => `Capped ${letter} ${stamp}`
+  )
+  for (const room of rooms) {
+    const roomId = await createRoom(room, 'Filed low')
+    await aliceFilesLowPriority(roomId)
+  }
+  await browser.setViewport({ width: 1280, height: 600 })
+  await signIn(fixtures, 'alice', { sections: true })
+  const lowPriority = screen
+    .getByTestId('section-expander')
+    .filter({ hasText: 'Low priority' })
+  await expect(lowPriority).toBeVisible({ timeout: 30_000 })
+  const capped = screen.getByTestId('capped-list').last()
+  const toggle = screen.getByTestId('capped-list-toggle').last()
+  await expect(toggle).toHaveText('Show more')
+  const height = async (): Promise<number> =>
+    (await capped.boundingBox())?.height ?? 0
+  expect(await height()).toBeLessThanOrEqual(120 + 1)
+
+  await toggle.click()
+  await expect(toggle).toHaveText('Show less')
+  await expect.poll(height).toBeGreaterThan(120 + 1)
+  await browser.setViewport({ width: 1280, height: 720 })
+})
+
 test('the list shows every room most recent first, each space with its rooms, then by category', async fixtures => {
   const { app, screen } = fixtures
   const stamp = String(Date.now())
