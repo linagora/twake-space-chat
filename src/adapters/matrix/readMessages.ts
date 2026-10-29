@@ -571,7 +571,7 @@ export function readMessages(
         ((isDeletedMessage(event) || isUnsupportedMessage(event)) &&
           isInMainTimeline(event))
     )
-  // The screens leave out the messages of an ignored sender: no reader there
+  // fetchRoomMessages leaves out the messages of an ignored sender: no reader there
   const lastReaders = lastReadersOf(
     room,
     events.filter(event => !isIgnored?.(event.getSender() ?? '')),

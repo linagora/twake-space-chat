@@ -86,6 +86,18 @@ describe('lastReadersOf', () => {
     )
   })
 
+  it('stops an unthreaded receipt on an older thread reply at its root', async () => {
+    const room = await setup()
+    await room.addLiveEvents([makeEvent('$r', ME, 'reply', '$1', 1)], {
+      addToState: false
+    })
+    receipt(room, '$r', ALICE)
+
+    expect(lastReadersOf(room, messages(room, ['$1', '$2', '$3']), ME)).toEqual(
+      new Map([['$1', [ALICE]]])
+    )
+  })
+
   it('leaves out an ignored member', async () => {
     const room = await setup()
     receipt(room, '$2', ALICE)

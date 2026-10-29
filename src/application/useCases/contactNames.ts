@@ -109,13 +109,14 @@ export const renameEntries = (
 
 /**
  * A message under the user's names: its sender, the author of the message
- * it quotes, who reacted, and the last reply of its thread.
+ * it quotes, who reacted, who stopped reading there and the last reply of
+ * its thread.
  */
 export const renameMessage = <T extends Message>(
   message: T,
   names: ContactNames
 ): T => {
-  const { replyTo, thread } = message
+  const { replyTo, thread, lastReadBy } = message
   return {
     ...message,
     senderName: nameOf(names, message.senderId, message.senderName),
@@ -132,6 +133,12 @@ export const renameMessage = <T extends Message>(
         name: nameOf(names, sender.userId, sender.name)
       }))
     })),
+    ...(lastReadBy && {
+      lastReadBy: lastReadBy.map(reader => ({
+        ...reader,
+        name: nameOf(names, reader.userId, reader.name)
+      }))
+    }),
     thread: thread && renameThread(thread, names)
   }
 }
