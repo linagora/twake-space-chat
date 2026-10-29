@@ -202,6 +202,7 @@ import {
   makeAcceptInvites,
   makeAnswerInvite,
   makeCreateRoom,
+  makeFinishNewRoom,
   makeSetChannelGifs,
   makeSetChannelScribe,
   makeEncryptRoom,
@@ -445,6 +446,7 @@ export function createChatApp(deps: {
     subscribe: (listener: () => void) => chatRepository.subscribe(listener),
     rooms: {
       createRoom: makeCreateRoom({ ...manage, suggestionsUserId }),
+      finishNewRoom: makeFinishNewRoom(manage),
       /** Null without a listener in the well-known (D74): no section. */
       channelSuggestions: suggestionsUserId
         ? {

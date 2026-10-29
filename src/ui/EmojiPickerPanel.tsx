@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactElement, type ReactNode } from 'react'
 import { type EmojiCatalog } from '@/domain/emojiCatalog'
 import { EmojiPicker } from '@/ds/EmojiPicker/EmojiPicker'
 
+import { isDrawable } from './emojiSupport'
 import { loadEmojiCatalog } from './emojis'
 import { readRecentEmojis, rememberEmoji } from './recentEmojis'
 import { useI18n } from './useI18n'
@@ -26,6 +27,7 @@ export function EmojiPickerPanel({
   onPick: (emoji: string) => void
 }): ReactElement {
   const { t, lang } = useI18n()
+  const shown = recent.filter(isDrawable)
   const [catalog, setCatalog] = useState<EmojiCatalog | null>(null)
   useEffect(() => {
     const live = { current: true }
@@ -46,8 +48,8 @@ export function EmojiPickerPanel({
     <EmojiPicker
       label={label}
       categories={[
-        ...(recent.length > 0
-          ? [{ label: t('emoji.recent'), emojis: recent }]
+        ...(shown.length > 0
+          ? [{ label: t('emoji.recent'), emojis: shown }]
           : []),
         ...(catalog?.groups ?? []).map(group => ({
           label: t(`emoji.${group.id}`),

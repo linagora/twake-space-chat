@@ -375,7 +375,6 @@
     "status": "no-figma",
     "note": "Chat only: the shimmer of a conversation that loads, absent from Library Twake"
   },
-
   "NameAvatar": {
     "status": "mapped",
     "figma": {
@@ -586,5 +585,9 @@
   "VoicePlayer": {
     "status": "no-figma",
     "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
+  },
+  "PickedStrip": {
+    "status": "todo",
+    "note": "Strip of avatars of the people picked (Figma draft in #878)"
   }
 }

@@ -15,6 +15,7 @@ import { ErrorReportingConsent } from './ErrorReportingConsent'
 import { LiveUpdates } from './LiveUpdates'
 import { LoginScreen } from './LoginScreen'
 import { RoomsScreen } from './RoomsScreen'
+import { BackgroundNotice } from './backgroundNotice'
 import { ChatAppProvider } from './chatAppContext'
 import { setDraftAccount } from './drafts'
 import { SharedLanguage } from './sharedLanguage'
@@ -110,6 +111,7 @@ export function App({ config }: { config: AppConfig }): ReactElement | null {
           the switch chose */}
       <ChatAppProvider key={value.userId} value={value}>
         <LiveUpdates />
+        <BackgroundNotice />
         <ErrorReportingConsent />
         <SharedTheme />
         <SharedLanguage />
