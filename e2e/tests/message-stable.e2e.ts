@@ -185,6 +185,40 @@ test('a bubble draws the same with or without the pointer: its shadow is never c
   expect(clipped).toEqual([])
 })
 
+test('the text of a hovered message does not move by a pixel: its containment stays, its quick reactions fit in the clip margin', async fixtures => {
+  const { browser, screen } = fixtures
+  const name = `Contain ${String(Date.now())}`
+  const roomId = await createRoom(name, 'First')
+  await bobSays(roomId, 'Text that must not move')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const hovered = screen
+    .getByTestId('message-hover')
+    .filter({ hasText: 'Text that must not move' })
+  await expect(hovered).toBeVisible({ timeout: 30_000 })
+  await hovered.hover()
+  await expect(screen.getByTestId('message-hover-reactions')).toBeVisible()
+  // Leaving containment (`visible`) draws the message at its fractional
+  // place instead of a whole pixel: the text moved by 1 px on hover
+  const state = await browser.evaluate(() => {
+    const reactions = document.querySelector(
+      '[data-testid="message-hover-reactions"]'
+    )!
+    const row = reactions.closest('[data-message]')!
+    const style = getComputedStyle(row)
+    const shadowTop = reactions.getBoundingClientRect().top - 6
+    return {
+      contentVisibility: style.contentVisibility,
+      fits:
+        shadowTop >=
+        row.getBoundingClientRect().top -
+          parseFloat(style.overflowClipMargin) -
+          0.5
+    }
+  })
+  expect(state).toEqual({ contentVisibility: 'auto', fits: true })
+})
+
 test('an undecryptable pinned message with many reactions keeps its bubble and its reactions when hovered', async fixtures => {
   const { browser, screen } = fixtures
   const name = `Unreadable ${String(Date.now())}`

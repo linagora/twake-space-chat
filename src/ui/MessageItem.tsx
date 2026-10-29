@@ -331,7 +331,7 @@ export function MessageToolbarFor({
       setPoint(null)
     })
   ]
-  // The same row on hover, over the top right of the message, its chevron
+  // The same row on hover, above the top right of the message, its chevron
   // opening the picker on itself; hidden while the menu that holds it is open
   const hoverReactions = [
     ...quick,
@@ -822,7 +822,9 @@ function MessageItemView({
       }
       status={
         message.sendStatus === 'sending' ? (
-          <span data-testid="message-sending">{t('chat.sending')}</span>
+          <span data-testid="message-sending">
+            <ReadTicks isRead={false} isSending label={t('chat.sending')} />
+          </span>
         ) : message.isOwn && message.sendStatus === 'sent' ? (
           // The ticks of the room list too: one sent, two read
           <ReadTicks

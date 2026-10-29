@@ -8149,6 +8149,22 @@ The formats (and the Scribe) waited folded behind a small tab over the top left 
 
 « # » is Matrix: a room alias (`#name:server`), linked as `https://matrix.to/#/#name:server`. The composer already offered the joined channels after « # » and sent the pick as that link. Now an address typed by hand (`#general:linagora.com`, `#dev:localhost:8008`) is a link too, in the text and the HTML of a message; a hashtag without a server (`#tag`) stays text. A link to an address opens in the app: the room of the list when the user is in it (`/rooms/#name:server` shows that room), else its preview from the public directory of the homeserver (name, topic, « Join · n members », or « Ask to join » on approval). An address the directory does not list says the conversation is unavailable and offers to try to join it.
 
+## D492. The text of a message never moves on hover or focus (asked by Clément, 2026-10-29; updates D410)
+
+A message is drawn with `content-visibility: auto`, whose containment places it on a whole pixel. On hover, keyboard focus or an open menu it switched to `visible`, so that the quick reactions over its top were not clipped: the message went back to its fractional place (sizes in rem) and its text moved by 1 px. The message now keeps its containment in every state; its clip margin grows from 8 to 24 px, room enough for the quick reactions and their shadow.
+
+## D493. The quick reactions of the hover sit above the message (asked by Clément, 2026-10-29; updates D489)
+
+The row of D489 floated over the top right of the bubble and hid half of a one-line message. It now sits above the message, on the top edge of its hover box: it covers the foot of the message before (its time and ticks), never the hovered one, and the pointer reaches it without leaving the hover. The clip margin of D492 grows from 24 to 48 px so that the row and its shadow are never clipped.
+
+## D494. A message sent shows at once (asked by Clément, 2026-10-29)
+
+Measured on the dev cluster, in a room in the clear: the bubble of a message sent took about 185 ms to show, 150 of them waiting for the refresh of the whole account (`LiveUpdates`, `REFETCH_DELAY_MS`); the server then answered about 230 ms later. Now the composer of a room reads that room again as soon as it sends: the client in the shared worker holds the local echo before that read reaches it. The bubble shows in 30 to 56 ms; the refresh of the account is unchanged.
+
+## D495. A message on its way shows a clock, as on mobile (asked by Clément, 2026-10-29)
+
+The words « Sending… » beside the time become a clock, in place of the ticks, while the message goes to the server (`EventStatus` other than sent), as the mobile app draws it (`Icons.schedule`). Then one tick: the server accepted it; two blue ticks: someone read it. No « delivered » state: Matrix has no delivery receipt, and the grey double tick of the mobile app only means sent. No delay before the clock: it shows for as long as the send really takes.
+
 ## Dxxx. The time to send a message is measured in the page (asked by Clément, 2026-10-29)
 
 Clément: a message often takes about a second to show or be sent, in a room in the clear. Before changing anything, the page measures it: `twake-chat:send-shown` (Enter to its bubble on screen) and `twake-chat:send-sent` (to the bubble marked sent), see `docs/performance.md`. The suspect is the path of the bubble to the screen: the SDK adds the local echo at once, but the screen refetches every query of the account 150 ms after (`LiveUpdates`), each through the shared worker.
