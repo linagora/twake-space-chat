@@ -199,7 +199,7 @@ test('what shows up now and then arrives with a short motion', async fixtures =>
 })
 
 test('a user sends a message', async fixtures => {
-  const { screen } = fixtures
+  const { browser, screen } = fixtures
   const stamp = String(Date.now())
   const text = `e2e message ${stamp}`
   await createRoom(`Send ${stamp}`, 'Hello')
@@ -214,6 +214,17 @@ test('a user sends a message', async fixtures => {
   const sent = screen.getByTestId('message').filter({ hasText: text })
   await expect(sent.getByTestId('message-sending')).toHaveCount(0)
   await expect(sent.getByTestId('message-failed')).toHaveCount(0)
+  // The page measures the send: Enter to the bubble, then to the server
+  const [shownMs, sentMs] = await browser.evaluate(() =>
+    ['twake-chat:send-shown', 'twake-chat:send-sent'].map(
+      name => performance.getEntriesByName(name).at(-1)?.duration ?? -1
+    )
+  )
+  console.log(
+    `send: shown ${shownMs.toFixed(0)} ms, sent ${sentMs.toFixed(0)} ms`
+  )
+  expect(shownMs).toBeGreaterThanOrEqual(0)
+  expect(sentMs).toBeGreaterThanOrEqual(shownMs)
   // Messages of today sit under a « Today » divider
   await expect(screen.getByTestId('day-divider').first()).toHaveText('Today')
   // The list says who wrote last in the room, what and when
