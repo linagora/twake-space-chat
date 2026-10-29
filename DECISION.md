@@ -8014,3 +8014,10 @@ The reads run every 15 s while a tab of the account has the focus
 every 30 s while a tab is visible. In the frame of Twake Space the focus is
 often in the page of Space: the presence shown in Chat then changes within a
 minute.
+
+## D475. The status field asks « What are you up to? » (asked by Tatiana, 2026-10-29)
+
+The label of the status field said « Status », under the title « My
+status »: it read as an empty placeholder. It now asks « What are you up
+to? » in every language, the examples « In a meeting, on holiday… » stay as
+its placeholder (#869).
