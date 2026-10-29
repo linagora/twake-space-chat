@@ -274,8 +274,13 @@ export function useAttachmentSender(
       })
   }
 
+  // What had the focus when the dialog opened: it gets it back if the
+  // composer does not take it (a touch screen)
+  const opener = useRef<Element | null>(null)
+
   const send = (files: readonly File[]): void => {
     if (files.length === 0) return
+    if (staged.length === 0) opener.current = document.activeElement
     report(null)
     // The first file of a batch takes the text typed before it
     const typed = staged.length === 0 ? readDraft(draft.key).trim() : ''
@@ -393,6 +398,14 @@ export function useAttachmentSender(
     const focus = composerFocus
     return () => {
       focus?.current?.()
+      const { activeElement } = document
+      const back = opener.current
+      if (
+        (!activeElement || activeElement === document.body) &&
+        back instanceof HTMLElement &&
+        back.isConnected
+      )
+        back.focus({ preventScroll: true })
     }
   }, [isDialogOpen, composerFocus])
 

@@ -94,4 +94,27 @@ describe('useAttachmentSender', () => {
       )
     }
   )
+
+  it('leaves the focus on the opener, not on the page, when the field is not focused', async () => {
+    window.matchMedia = jest.fn().mockReturnValue({
+      matches: false,
+      addListener: jest.fn(),
+      removeListener: jest.fn(),
+      addEventListener: jest.fn(),
+      removeEventListener: jest.fn()
+    })
+    renderWithTheme(<Host />)
+    const opener = screen.getByRole('textbox', { name: 'Message' })
+    opener.focus()
+    await pickFile()
+    act(() => {
+      fireEvent.click(
+        within(screen.getByTestId('attachment-dialog')).getByRole('button', {
+          name: 'Close'
+        })
+      )
+    })
+
+    expect(document.activeElement).toBe(opener)
+  })
 })

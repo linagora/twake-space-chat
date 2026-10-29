@@ -343,7 +343,10 @@ export function Composer({
     if (!focusRef) return
     focusRef.current = () => {
       if (!window.matchMedia('(pointer: fine)').matches) return
-      input.current?.focus({ preventScroll: true })
+      const element = input.current
+      element?.focus({ preventScroll: true })
+      // At the end, as when answering or correcting a message
+      element?.setSelectionRange(element.value.length, element.value.length)
     }
   })
 
