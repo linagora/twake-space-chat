@@ -1046,7 +1046,7 @@
   "status": {
     "set": "Definir mi estado",
     "title": "Mi estado",
-    "field": "Estado",
+    "field": "¿Qué estás haciendo?",
     "placeholder": "En una reunión, de vacaciones…",
     "save": "Guardar",
     "clear": "Borrar",

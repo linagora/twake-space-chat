@@ -147,6 +147,17 @@ describe('AssistantQuestionHost', () => {
     expect(screen.queryByTestId('assistant-question-card')).toBeNull()
   })
 
+  it('does not store a question closed with Open', async () => {
+    const { ask, repository } = await renderHost()
+    ask(QUESTION)
+    fireEvent.click(await screen.findByTestId('question-card-open'))
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(screen.queryByTestId('assistant-question-card')).toBeNull()
+    expect(repository.dismissedQuestions).toEqual({})
+  })
+
   it('stores the id of a question closed with ×', async () => {
     const { ask, repository } = await renderHost()
     ask(QUESTION)

@@ -170,16 +170,6 @@ export function AssistantQuestionHost({
   }, [])
   const finish = (question: AskedQuestion, type: Closed['type']): void => {
     markClosed(question.questionId)
-    // Closed for good, on every device (the question stays under its message)
-    if (type === 'dismissed') {
-      void app.assistant
-        .dismissQuestion(question.questionId, question.closesAt)
-        .then(() =>
-          queryClient.invalidateQueries({
-            queryKey: chatKeys.dismissedQuestions(accountKey)
-          })
-        )
-    }
     channel.current?.postMessage({ type, id: question.questionId })
   }
 
@@ -226,6 +216,14 @@ export function AssistantQuestionHost({
       roomId: question.roomId,
       input
     })
+    // Closed for good, on every device (the question stays under its message)
+    void app.assistant
+      .dismissQuestion(question.questionId, question.closesAt)
+      .then(() =>
+        queryClient.invalidateQueries({
+          queryKey: chatKeys.dismissedQuestions(accountKey)
+        })
+      )
     finish(question, 'dismissed')
   }
   const frontId = shown[0]?.questionId

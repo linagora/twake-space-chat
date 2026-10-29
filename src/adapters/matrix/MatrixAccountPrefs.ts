@@ -330,6 +330,7 @@ export class MatrixAccountPrefs implements AccountPrefs {
     )
     try {
       await this.#client.setAccountData(DISMISSED_QUESTIONS_TYPE, next)
+      // eslint-disable-next-line no-restricted-syntax -- expected: the result says it was not saved
     } catch {
       return { ok: false, error: 'request_failed' }
     }
@@ -361,6 +362,7 @@ export class MatrixAccountPrefs implements AccountPrefs {
       await this.#client.setAccountData(QUESTION_POPUPS_TYPE, {
         enabled: isEnabled
       })
+      // eslint-disable-next-line no-restricted-syntax -- expected: the result says it was not saved
     } catch {
       return { ok: false, error: 'request_failed' }
     }

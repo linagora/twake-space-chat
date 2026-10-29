@@ -1046,7 +1046,7 @@
   "status": {
     "set": "Imposta il mio stato",
     "title": "Il mio stato",
-    "field": "Stato",
+    "field": "Cosa stai facendo?",
     "placeholder": "In riunione, in ferie…",
     "save": "Salva",
     "clear": "Cancella",

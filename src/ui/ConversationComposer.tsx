@@ -113,6 +113,7 @@ export function ConversationComposer({
     <Composer
       {...own}
       key={composer.key}
+      focusRef={uploads.composerFocus}
       placeholder={placeholder}
       attachLabel={t('chat.attach')}
       computerLabel={t('chat.attachComputer')}

@@ -1046,7 +1046,7 @@
   "status": {
     "set": "Đặt trạng thái của tôi",
     "title": "Trạng thái của tôi",
-    "field": "Trạng thái",
+    "field": "Bạn đang làm gì?",
     "placeholder": "Đang họp, đang nghỉ phép…",
     "save": "Lưu",
     "clear": "Xóa",

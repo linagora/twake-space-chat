@@ -1046,7 +1046,7 @@
   "status": {
     "set": "Meinen Status festlegen",
     "title": "Mein Status",
-    "field": "Status",
+    "field": "Was machen Sie gerade?",
     "placeholder": "In einer Besprechung, im Urlaub…",
     "save": "Speichern",
     "clear": "Löschen",
