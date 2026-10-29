@@ -47,18 +47,39 @@ export type SearchMessages = (
   input: InputMethod
 ) => Promise<SearchMessagesResult>
 
+interface SearchDeps {
+  timelines: Pick<Timelines, 'fetchHasOlderMessages' | 'fetchRoomMessages'>
+  accountPrefs: Pick<AccountPrefs, 'fetchDeletedChats'>
+  searchIndex: SearchIndex
+}
+
+/** The matches in the index, after adding what the room holds now. */
+async function findInRoom(
+  { timelines, accountPrefs, searchIndex }: SearchDeps,
+  roomId: string,
+  filter: SearchFilter
+): Promise<{ messages: readonly IndexedMessage[]; isComplete: boolean }> {
+  await indexHeldMessages(timelines, searchIndex, [roomId])
+  // What the user deleted is not searched (D186)
+  const deleted = await accountPrefs.fetchDeletedChats()
+  const messages = (await searchIndex.fetchMatches(roomId, filter)).filter(
+    message =>
+      !isLocalEchoId(message.messageId) &&
+      isAfterDeletion(deleted, roomId, message.sentAt)
+  )
+  const isComplete = !(await timelines.fetchHasOlderMessages(roomId))
+  return { messages, isComplete }
+}
+
 /**
  * Searches the messages of a room, encrypted ones included: only the client
  * can read them, so it searches the local index of what this device has
  * read (fed by the repository), after adding what it holds now.
  */
-export function makeSearchMessages(deps: {
-  timelines: Pick<Timelines, 'fetchHasOlderMessages' | 'fetchRoomMessages'>
-  accountPrefs: Pick<AccountPrefs, 'fetchDeletedChats'>
-  searchIndex: SearchIndex
-  analytics: Analytics
-}): SearchMessages {
-  const { timelines, accountPrefs, searchIndex, analytics } = deps
+export function makeSearchMessages(
+  deps: SearchDeps & { analytics: Analytics }
+): SearchMessages {
+  const { analytics } = deps
 
   return async (roomId, filter, input) => {
     // The query is not tracked: it is what the user is looking for
@@ -79,15 +100,7 @@ export function makeSearchMessages(deps: {
       return { ok: false, error: 'empty_query' }
     }
 
-    await indexHeldMessages(timelines, searchIndex, [roomId])
-    // What the user deleted is not searched (D186)
-    const deleted = await accountPrefs.fetchDeletedChats()
-    const messages = (await searchIndex.fetchMatches(roomId, filter)).filter(
-      message =>
-        !isLocalEchoId(message.messageId) &&
-        isAfterDeletion(deleted, roomId, message.sentAt)
-    )
-    const isComplete = !(await timelines.fetchHasOlderMessages(roomId))
+    const { messages, isComplete } = await findInRoom(deps, roomId, filter)
     analytics.track({
       name: 'room_search_completed',
       roomId,
@@ -95,6 +108,71 @@ export function makeSearchMessages(deps: {
       isComplete
     })
     return { ok: true, messages, isComplete }
+  }
+}
+
+/**
+ * Pages after which « Search older » gives up: 40 pages of 30 messages, 1200
+ * messages, a minute or so on a slow link. Asking again goes on from there.
+ */
+export const SEARCH_OLDER_PAGE_CAP = 40
+
+type SearchOlderStop = 'found' | 'start' | 'cap' | 'stopped' | 'failed'
+
+export type SearchOlderMessages = (
+  roomId: string,
+  filter: SearchFilter,
+  signal: AbortSignal
+) => Promise<
+  | {
+      ok: true
+      messages: readonly IndexedMessage[]
+      isComplete: boolean
+      /** Why it ended: a new match, the room's start, the cap, the user, an error. */
+      stop: SearchOlderStop
+    }
+  | { ok: false; error: 'empty_query' }
+>
+
+/**
+ * Pages the room history back, 30 messages at a time, searching again after
+ * each page, until a match more than before shows up, the start of the room
+ * is reached, the cap is hit or the user stops it.
+ */
+export function makeSearchOlderMessages(
+  deps: SearchDeps & {
+    timelines: Pick<Timelines, 'saveOlderMessages'>
+    analytics: Analytics
+  }
+): SearchOlderMessages {
+  const { timelines, analytics } = deps
+
+  return async (roomId, filter, signal) => {
+    if (isEmptyFilter(filter)) return { ok: false, error: 'empty_query' }
+    analytics.track({ name: 'room_search_older_requested', roomId })
+    let found = await findInRoom(deps, roomId, filter)
+    const before = found.messages.length
+    let pages = 0
+    const stop = async (): Promise<SearchOlderStop> => {
+      for (;;) {
+        if (found.messages.length > before) return 'found'
+        if (found.isComplete) return 'start'
+        if (signal.aborted) return 'stopped'
+        if (pages >= SEARCH_OLDER_PAGE_CAP) return 'cap'
+        if (!(await timelines.saveOlderMessages(roomId)).ok) return 'failed'
+        pages++
+        found = await findInRoom(deps, roomId, filter)
+      }
+    }
+    const reason = await stop()
+    analytics.track({
+      name: 'room_search_older_ended',
+      roomId,
+      pages,
+      resultCount: found.messages.length,
+      stop: reason
+    })
+    return { ok: true, ...found, stop: reason }
   }
 }
 

@@ -1,11 +1,12 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useState, type ReactElement } from 'react'
+import { useRef, useState, type ReactElement } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { Account, Icon, Peoples, Previous } from '@linagora/twake-icons'
 import {
   Button,
   Checkbox,
+  CircularProgress,
   Collapse,
   FormControlLabel,
   ListItemIcon,
@@ -73,19 +74,43 @@ export function RoomSearch({
   const [isAdvanced, setIsAdvanced] = useState(false)
   const [result, setResult] = useState<SearchMessagesResult | null>(null)
   const { data: members = [] } = useQuery(membersQuery(app, accountKey, roomId))
-  const search = useMutation({
-    mutationFn: () =>
-      app.messages.searchMessages(
+  const filter = {
+    query,
+    // Folded, the advanced search filters nothing
+    senderId: !isAdvanced || senderId === '' ? null : senderId,
+    since: !isAdvanced || since === '' ? null : new Date(since).getTime(),
+    hasFile: isAdvanced && hasFile
+  }
+  // « Stop » ends the reading of the older history
+  const stopOlder = useRef<AbortController | null>(null)
+  const older = useMutation({
+    mutationFn: () => {
+      const controller = new AbortController()
+      stopOlder.current = controller
+      return app.messages.searchOlderMessages(roomId, filter, controller.signal)
+    },
+    onSuccess: found => {
+      if (!found.ok) return
+      setResult(found)
+      setRoomSearchMatches(
+        accountKey,
         roomId,
-        {
-          query,
-          // Folded, the advanced search filters nothing
-          senderId: !isAdvanced || senderId === '' ? null : senderId,
-          since: !isAdvanced || since === '' ? null : new Date(since).getTime(),
-          hasFile: isAdvanced && hasFile
-        },
-        'keyboard'
-      ),
+        found.messages.length === 0
+          ? null
+          : {
+              query,
+              messageIds: found.messages.map(message => message.messageId)
+            }
+      )
+      // A new match older than the others: the one on screen stays
+      if (!(result?.ok && result.messages.length > 0)) {
+        const newest = found.messages[0]
+        if (newest) show(newest.messageId)
+      }
+    }
+  })
+  const search = useMutation({
+    mutationFn: () => app.messages.searchMessages(roomId, filter, 'keyboard'),
     onSuccess: found => {
       setResult(found)
       if (!found.ok) return
@@ -129,6 +154,7 @@ export function RoomSearch({
             onChange={event => {
               setQuery(event.target.value)
               // The result of the former text is no longer the answer
+              stopOlder.current?.abort()
               setResult(null)
               setRoomSearchMatches(accountKey, roomId, null)
             }}
@@ -139,6 +165,7 @@ export function RoomSearch({
               search.mutate()
             }}
             onClear={() => {
+              stopOlder.current?.abort()
               setQuery('')
               setResult(null)
               setRoomSearchMatches(accountKey, roomId, null)
@@ -256,6 +283,50 @@ export function RoomSearch({
       />
       {result?.ok && result.messages.length === 0 ? (
         <CenteredState text={t('info.searchNone')} data-testid="search-empty" />
+      ) : null}
+      {/* Only the history this device has read was searched (D21): the
+          older one can be read back, page by page, until something shows */}
+      {result?.ok && !result.isComplete ? (
+        <Stack gap={1} data-testid="search-incomplete">
+          {result.messages.length === 0 ? (
+            <Typography variant="caption" color="text.secondary">
+              {t('info.searchIncomplete')}
+            </Typography>
+          ) : null}
+          {older.isPending ? (
+            <Stack direction="row" align="center" gap={1}>
+              <CircularProgress size={16} aria-hidden />
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                role="status"
+              >
+                {t('info.searchOlderRunning')}
+              </Typography>
+              <Button
+                size="small"
+                data-testid="search-older-stop"
+                onClick={() => {
+                  stopOlder.current?.abort()
+                }}
+              >
+                {t('info.searchOlderStop')}
+              </Button>
+            </Stack>
+          ) : (
+            <Stack direction="row">
+              <Button
+                size="small"
+                data-testid="search-older"
+                onClick={() => {
+                  older.mutate()
+                }}
+              >
+                {t('info.searchOlder')}
+              </Button>
+            </Stack>
+          )}
+        </Stack>
       ) : null}
       {result?.ok && result.messages.length > 0 ? (
         <Stack data-testid="search-results">
