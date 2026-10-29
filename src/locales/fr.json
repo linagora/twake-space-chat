@@ -230,6 +230,8 @@
     "versionsTitle": "Historique des modifications",
     "currentVersion": "actuel",
     "seenBy": "Vu par",
+    "seenByNames": "Vu par %{names}",
+    "seenByMore": "Vu par %{names} et %{smart_count} autre |||| Vu par %{names} et %{smart_count} autres",
     "seen": "%{smart_count} Vu |||| %{smart_count} Vu",
     "report": "Signaler",
     "reportTitle": "Signaler ce message",
@@ -821,6 +823,12 @@
     "wallpaperChoice": {
       "default": "Dégradé Twake",
       "none": "Aucun"
+    },
+    "seenStyle": "Confirmations de lecture sous les messages",
+    "seenStyleChoice": {
+      "avatars": "Avatars",
+      "names": "Noms",
+      "ticks": "Coches seules"
     },
     "accessibility": "Accessibilité",
     "grayscale": "Nuances de gris (daltonisme)",

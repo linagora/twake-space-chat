@@ -230,6 +230,8 @@
     "versionsTitle": "Lịch sử chỉnh sửa",
     "currentVersion": "hiện tại",
     "seenBy": "Đã xem bởi",
+    "seenByNames": "Đã xem bởi %{names}",
+    "seenByMore": "Đã xem bởi %{names} và %{smart_count} người khác",
     "seen": "%{smart_count} Đã xem",
     "report": "Báo cáo",
     "reportTitle": "Báo cáo tin nhắn này",
@@ -821,6 +823,12 @@
     "wallpaperChoice": {
       "default": "Dải màu Twake",
       "none": "Không có"
+    },
+    "seenStyle": "Xác nhận đã đọc dưới tin nhắn",
+    "seenStyleChoice": {
+      "avatars": "Ảnh đại diện",
+      "names": "Tên",
+      "ticks": "Chỉ dấu tích"
     },
     "accessibility": "Trợ năng",
     "grayscale": "Thang xám (mù màu)",

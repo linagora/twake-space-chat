@@ -29,8 +29,7 @@ import { type MatrixNotificationSettings } from './MatrixNotificationSettings'
 import { readRoomBotCommands } from './botCommands'
 import { decryptShown } from './decryptShown'
 import { liveState } from './liveState'
-import { displayNameOf } from './members'
-import { readersOf } from './messageReaders'
+import { readersOf, toReader } from './messageReaders'
 import {
   hasMessagesBeyond,
   readMessages,
@@ -263,12 +262,7 @@ export class MatrixTimelines implements Timelines {
     const userId = this.#client.getUserId()
     if (!room || !event) return Promise.resolve([])
     return Promise.resolve(
-      readersOf(room, event, userId ?? null).map(id => ({
-        userId: id,
-        name: displayNameOf(room, id),
-        avatarUrl: room.getMember(id)?.getMxcAvatarUrl() ?? null,
-        readAt: room.getReadReceiptForUserId(id)?.data.ts ?? null
-      }))
+      readersOf(room, event, userId ?? null).map(id => toReader(room, id))
     )
   }
 

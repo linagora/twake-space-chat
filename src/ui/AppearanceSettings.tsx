@@ -32,6 +32,7 @@ import {
   type ClockFormat,
   type DisplayPreferences,
   type TextSize,
+  SEEN_STYLES,
   WALLPAPERS
 } from './displayPreferences'
 import { chatKeys } from './queries'
@@ -330,6 +331,28 @@ export function AppearanceSettings(): ReactElement {
           />
         </SettingsSection>
       )}
+      <SettingsSection title={t('display.seenStyle')}>
+        <ProfileChoices
+          label={t('display.seenStyle')}
+          value={display.seenStyle}
+          choices={SEEN_STYLES.map(choice => ({
+            value: choice,
+            label: t(`display.seenStyleChoice.${choice}`),
+            testId: `seen-style-${choice}`
+          }))}
+          onChange={value => {
+            const seenStyle = SEEN_STYLES.find(choice => choice === value)
+            if (!seenStyle) return
+            saveDisplayPreferences({ seenStyle })
+            app.tracking.trackUiAction({
+              name: 'display_setting_changed',
+              setting: 'seen_style',
+              value: seenStyle,
+              input: 'pointer'
+            })
+          }}
+        />
+      </SettingsSection>
       <SettingsSection title={t('display.textSize')}>
         <ProfileChoices
           label={t('display.textSize')}
