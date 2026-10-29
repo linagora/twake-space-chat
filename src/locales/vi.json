@@ -457,6 +457,8 @@
     "nameRequired": "Hãy đặt tên.",
     "forbidden": "Bạn không có quyền làm việc này ở đây.",
     "failed": "Tạo không thành công. %{reason}",
+    "pictureFailed": "Không thể lưu ảnh của “%{name}”. Hãy đổi lại từ thông tin của nhóm.",
+    "peopleFailed": "Không thể thêm một số người vào “%{name}”. Hãy thêm lại từ thông tin của nhóm.",
     "new": {
       "direct": "Tin nhắn trực tiếp mới",
       "group": "Nhóm trò chuyện mới",
@@ -1045,7 +1047,7 @@
   "status": {
     "set": "Đặt trạng thái của tôi",
     "title": "Trạng thái của tôi",
-    "field": "Trạng thái",
+    "field": "Bạn đang làm gì?",
     "placeholder": "Đang họp, đang nghỉ phép…",
     "save": "Lưu",
     "clear": "Xóa",
