@@ -375,7 +375,9 @@ export function MessageBubble({
           py: 0.5,
           mx: -1.5,
           my: -0.5,
-          borderRadius: '16px'
+          borderRadius: '16px',
+          // The quick reactions of the hover sit over its top right
+          position: 'relative'
         }}
       >
         {selection ? (

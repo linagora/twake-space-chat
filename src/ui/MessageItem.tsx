@@ -57,6 +57,7 @@ import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
 import { toPlainText } from '@/ds/InlineMarkdown/parseInlineMarkdown'
 import { MessageBubble } from '@/ds/MessageBubble/MessageBubble'
 import {
+  MessageHoverReactions,
   MessageToolbar,
   MessageToolbarMenu,
   type MessageToolbarAction,
@@ -303,30 +304,49 @@ export function MessageToolbarFor({
       run()
     }
   // The quick reactions, then a chevron for the whole picker (mockup 4)
-  const toolbarActions: MessageToolbarAction[] = [
-    // The fixed list, not the recent ones (D234)
-    ...QUICK_REACTIONS.map(emoji => ({
-      label: t('chat.react', { emoji }),
-      icon: emoji,
-      onClick: closing(() => {
-        react(emoji)
-      })
-    })),
-    {
-      label: t('chat.moreReactions'),
-      icon: <Icon icon={ExpandMore} size={16} />,
-      'data-testid': 'more-reactions',
-      // The picker takes the place of the menu, under the same « … »
-      onClick: () => {
-        setMenuAnchor(moreAnchor)
-        setMoreAnchor(null)
-        setPoint(null)
-      }
-    }
+  // The fixed list, not the recent ones (D234)
+  const quick: MessageToolbarAction[] = QUICK_REACTIONS.map(emoji => ({
+    label: t('chat.react', { emoji }),
+    icon: emoji,
+    onClick: closing(() => {
+      react(emoji)
+    })
+  }))
+  const moreReactions = (
+    testId: string,
+    onClick: MessageToolbarAction['onClick']
+  ): MessageToolbarAction => ({
+    label: t('chat.moreReactions'),
+    icon: <Icon icon={ExpandMore} size={16} />,
+    'data-testid': testId,
+    onClick
+  })
+  const toolbarActions = [
+    ...quick,
+    // The picker takes the place of the menu, under the same « … »
+    moreReactions('more-reactions', () => {
+      setMenuAnchor(moreAnchor)
+      setMoreAnchor(null)
+      setPoint(null)
+    })
+  ]
+  // The same row on hover, over the top right of the message, its chevron
+  // opening the picker on itself; hidden while the menu that holds it is open
+  const hoverReactions = [
+    ...quick,
+    moreReactions('hover-more-reactions', anchor => {
+      setMenuAnchor(anchor)
+    })
   ]
 
   return (
     <>
+      {moreAnchor === null ? (
+        <MessageHoverReactions
+          label={t('chat.quickReactions')}
+          actions={hoverReactions}
+        />
+      ) : null}
       {/* Beside the bubble on hover: reply, then « … » which holds the
           rest, the assistant too (D234) */}
       {actions.onReply ? (

@@ -153,6 +153,7 @@
     "react": "Bày tỏ cảm xúc %{emoji}",
     "addReaction": "Thêm cảm xúc",
     "moreReactions": "Thêm cảm xúc",
+    "quickReactions": "Cảm xúc nhanh",
     "reaction": "%{emoji}: %{smart_count} lượt bày tỏ cảm xúc",
     "whoReacted": "Ai đã bày tỏ cảm xúc",
     "replyingTo": "Đang trả lời %{name}",

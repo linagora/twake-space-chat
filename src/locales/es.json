@@ -153,6 +153,7 @@
     "react": "Reaccionar con %{emoji}",
     "addReaction": "Añadir una reacción",
     "moreReactions": "Más reacciones",
+    "quickReactions": "Reacciones rápidas",
     "reaction": "%{emoji}: %{smart_count} reacción |||| %{emoji}: %{smart_count} reacciones",
     "whoReacted": "Quién reaccionó",
     "replyingTo": "Respondiendo a %{name}",

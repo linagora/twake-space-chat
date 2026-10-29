@@ -947,3 +947,27 @@ test('the « … » menu of a message with a file offers Download, a text messag
   await photo.getByTestId('message-more').click()
   await expect(screen.getByTestId('message-download')).toBeVisible()
 })
+
+test('the hover of a message shows the quick reactions over its top right, hidden while the « … » menu is open', async fixtures => {
+  const { screen } = fixtures
+  const name = `Hover reactions ${String(Date.now())}`
+  await createRoom(name, 'react to me')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const message = screen.getByTestId('message').filter({
+    hasText: 'react to me'
+  })
+  await expect(message).toBeVisible({ timeout: 30_000 })
+
+  await message.getByTestId('message-hover').hover()
+  const bar = message.getByTestId('message-hover-reactions')
+  await expect(bar).toBeVisible()
+  // The menu holds the same row: the one of the hover goes away
+  await message.getByTestId('message-more').click()
+  await expect(bar).toHaveCount(0)
+  await fixtures.browser.keyboard.press('Escape')
+
+  await message.getByTestId('message-hover').hover()
+  await bar.getByRole('button', { name: 'React with 👍' }).click()
+  await expect(message.getByTestId('reaction')).toContainText('👍')
+})
