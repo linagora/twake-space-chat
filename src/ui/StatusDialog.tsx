@@ -21,11 +21,12 @@ import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
 import { useStatus } from './useStatus'
 
-/** The colour of each presence: green, orange, red, grey (Dxxx). */
+/** The colour of each presence: green, orange, red, a beach, grey (Dxxx). */
 const PRESET_DOTS: Record<StatusPreset, ChoiceDot> = {
   available: 'success',
   away: 'warning',
   dnd: 'error',
+  vacation: { emoji: '🏖️' },
   offline: 'disabled'
 }
 
