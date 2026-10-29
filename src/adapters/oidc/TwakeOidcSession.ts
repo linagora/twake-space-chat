@@ -25,6 +25,11 @@ export interface TwakeOidcSession {
    */
   startLogin: () => Promise<void>
   /**
+   * The SSO in a popup, the page stays: for a sign-in a click asks for
+   * (Scribe, Drive), which must not reload what the user was writing.
+   */
+  startLoginInPopup: () => Promise<void>
+  /**
    * On the redirect URI: finishes the sign-in. The path to go back to, or
    * null when no sign-in was pending (e.g. a reload of that page).
    */
@@ -58,12 +63,14 @@ export interface TwakeOidcSession {
 export function createTwakeOidcSession(
   config: AuthConfig,
   /**
-   * Inside Twake Space (D39) the page may not leave for the SSO: a popup
-   * shows it, then hands over the URL of its callback (`state` given).
+   * A popup shows the SSO, then hands over the URL of its callback (`state`
+   * given): for `startLoginInPopup`, and every sign-in when `isPopupOnly`.
    */
-  signInInPopup?: (
+  signInInPopup: (
     authorize: (state: string) => Promise<string>
-  ) => Promise<URL>
+  ) => Promise<URL>,
+  /** Inside Twake Space (D39) the page may not leave for the SSO. */
+  isPopupOnly = false
 ): TwakeOidcSession {
   configureAuth(config)
   let subject: string | null = null
@@ -128,10 +135,11 @@ export function createTwakeOidcSession(
     },
     onUnauthorized: async () => {
       // Nothing to renew with: back to the SSO (a popup needs a click)
-      if (!signInInPopup) await startLogin()
+      if (!isPopupOnly) await startLogin()
       return false
     },
-    startLogin: signInInPopup ? () => loginInPopup(signInInPopup) : startLogin,
+    startLogin: isPopupOnly ? () => loginInPopup(signInInPopup) : startLogin,
+    startLoginInPopup: () => loginInPopup(signInInPopup),
     completeLogin: async () => {
       const result = await completeLogin()
       if (!result) return null

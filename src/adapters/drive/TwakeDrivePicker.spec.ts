@@ -16,7 +16,7 @@ describe('TwakeDrivePicker', () => {
           getIdToken: () => idToken,
           getEmail: () => null,
           getWorkplaceFqdn: () => null,
-          startLogin
+          startLoginInPopup: startLogin
         },
         'alice'
       )
@@ -36,7 +36,7 @@ describe('TwakeDrivePicker', () => {
           getIdToken: () => null,
           getEmail: () => null,
           getWorkplaceFqdn: () => null,
-          startLogin: () => Promise.resolve()
+          startLoginInPopup: () => Promise.resolve()
         },
         'alice'
       )

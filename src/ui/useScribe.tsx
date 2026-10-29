@@ -38,10 +38,8 @@ const OPTION_ICONS: Partial<Record<string, typeof AiText>> = {
 /**
  * The Scribe of the composer (D53): an option rewrites the text being
  * written at once, through the AI of Twake Assistant; a failure goes to
- * `report` in words. The first use of the page signs in to the Twake SSO.
- *
- * ponytail: back from a sign-in by redirection the option does not run
- * again; the user clicks once more
+ * `report` in words. The first use of the page signs in to the Twake SSO,
+ * in a popup: the page and the text stay, the option runs once signed in.
  */
 export function useScribe(
   roomId: string,
@@ -80,7 +78,7 @@ export function useScribe(
       })
       report(null)
       try {
-        // Signed in by a popup (inside Twake Space, D39), the page is still here
+        // Signed in by a popup, the page is still here
         if (!scribe.isSignedIn()) await scribe.signIn()
         if (!scribe.isSignedIn()) return null
         return await scribe.rewrite(roomId, prompt, text)

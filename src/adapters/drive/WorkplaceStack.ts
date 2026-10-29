@@ -6,7 +6,8 @@ export interface DriveSso {
   getIdToken: () => string | null
   getEmail: () => string | null
   getWorkplaceFqdn: () => string | null
-  startLogin: () => Promise<void>
+  /** The SSO in a popup: the page, and the text being written, stay. */
+  startLoginInPopup: () => Promise<void>
 }
 
 /**
@@ -58,7 +59,7 @@ export class WorkplaceStack {
   }
 
   signIn(): Promise<void> {
-    return this.#sso.startLogin()
+    return this.#sso.startLoginInPopup()
   }
 
   /** The URL of the stack; null while the workplace is unknown. */

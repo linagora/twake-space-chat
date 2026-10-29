@@ -60,7 +60,7 @@ describe('WorkplaceStack', () => {
           getIdToken: () => 'id',
           getEmail: () => 'alice@twake.app',
           getWorkplaceFqdn: () => 'alice.twake.app',
-          startLogin: () => Promise.resolve()
+          startLoginInPopup: () => Promise.resolve()
         },
         'alice'
       )
@@ -80,7 +80,7 @@ describe('WorkplaceStack', () => {
         getIdToken: () => 'id',
         getEmail: () => null,
         getWorkplaceFqdn: () => null,
-        startLogin: () => Promise.resolve()
+        startLoginInPopup: () => Promise.resolve()
       },
       'alice'
     )
