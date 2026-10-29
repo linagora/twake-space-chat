@@ -8118,7 +8118,7 @@ Searching « owner » in a room found nothing while the Flutter client, which as
 
 The card under a message that opens a thread showed the text of that message as its title, just below the same text in the bubble. It now shows only the number of messages, the unread dot and the last reply.
 
-## Dxxx. Who has read under a message is nothing to press (asked by Clément, 2026-10-29; reverses D472)
+## D486. Who has read under a message is nothing to press (asked by Clément, 2026-10-29; reverses D472)
 
 The avatars, or the line of names, under a message opened the list of its
 readers (D472): a click on a message there opened a menu. They are a plain
