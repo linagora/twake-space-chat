@@ -8064,7 +8064,7 @@ view. The count and « Select all » / « Deselect all » stay. The strip is in
 `PeopleSelect`, so it shows wherever people are picked at once (new group, add
 members, assign roles), not in a single pick.
 
-## Dxxx. The emoji picker offers only the emojis the device can draw (reported by Tatiana, 2026-10-29)
+## D481. The emoji picker offers only the emojis the device can draw (reported by Tatiana, 2026-10-29)
 
 On Windows 10 the system emoji font stops around Emoji 12, so the picker showed
 hundreds of recent emojis as boxes (#885). The app draws one sample emoji of
