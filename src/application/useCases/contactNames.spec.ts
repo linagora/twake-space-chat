@@ -40,6 +40,32 @@ describe('makeContactNames', () => {
   })
 })
 
+describe('makeContactNames when the names are stale', () => {
+  afterEach(() => jest.useRealTimers())
+
+  it('returns the old names at once, then the new ones once the refresh is done', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask'] })
+    let release: (book: Contact[]) => void = () => undefined
+    const fetchAddressBook = jest
+      .fn()
+      .mockResolvedValueOnce([contact('@a:x', 'Ann', 'c1')])
+      .mockImplementationOnce(
+        () => new Promise<Contact[]>(resolve => (release = resolve))
+      )
+    const names = makeContactNames({ directory: { fetchAddressBook } as never })
+    await names.read()
+    jest.advanceTimersByTime(61_000)
+    // The refresh is pending: the read does not wait for it
+    expect((await names.read()).get('@a:x')).toBe('Ann')
+    await names.read()
+    expect(fetchAddressBook).toHaveBeenCalledTimes(2)
+    release([contact('@a:x', 'Anna', 'c1')])
+    await Promise.resolve()
+    await Promise.resolve()
+    expect((await names.read()).get('@a:x')).toBe('Anna')
+  })
+})
+
 describe('renamePeople in the « @ » suggestions', () => {
   const names = new Map([['@cguyon:x', 'Boss']])
   const members = renamePeople(
