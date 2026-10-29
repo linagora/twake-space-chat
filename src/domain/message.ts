@@ -42,6 +42,8 @@ export interface Message {
   question?: AssistantQuestion | 'malformed'
   /** `/me`: an action of the sender (`m.emote`). Absent for any other message. */
   isEmote?: true
+  /** It names everyone (`@room`): shown as a pill. Absent otherwise. */
+  mentionsRoom?: true
   /** Opens the thread of a call in a channel (D105). Absent for any other message. */
   isCallThreadRoot?: true
   /** Epoch milliseconds. */

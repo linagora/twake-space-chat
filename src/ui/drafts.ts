@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
+import { type ComposerSuggestion } from '@/ds/Composer/types'
+
 const PREFIX = 'twake-chat.draft:'
 
 /**
@@ -38,14 +40,41 @@ export function readDraft(key: string): string {
   return storage()?.getItem(itemKey(key)) ?? ''
 }
 
+const pickedKey = (key: string): string => `${itemKey(key)}#picked`
+
+/** What was picked in the draft (« @ » or « # »), kept with its text. */
+export function readDraftPicked(key: string): ComposerSuggestion[] {
+  try {
+    const raw = storage()?.getItem(pickedKey(key))
+    return raw ? (JSON.parse(raw) as ComposerSuggestion[]) : []
+  } catch {
+    return []
+  }
+}
+
+export function saveDraftPicked(
+  key: string,
+  picked: readonly ComposerSuggestion[]
+): void {
+  try {
+    const kept = picked.map(({ id, label, insert }) => ({ id, label, insert }))
+    if (kept.length === 0) storage()?.removeItem(pickedKey(key))
+    else storage()?.setItem(pickedKey(key), JSON.stringify(kept))
+  } catch {
+    // A full storage only loses the mentions
+  }
+}
+
 /** An empty or blank text forgets the draft. */
 export function saveDraft(key: string, text: string): void {
   const store = storage()
   if (!store) return
   const before = store.getItem(itemKey(key)) ?? ''
   try {
-    if (text.trim() === '') store.removeItem(itemKey(key))
-    else store.setItem(itemKey(key), text)
+    if (text.trim() === '') {
+      store.removeItem(itemKey(key))
+      store.removeItem(pickedKey(key))
+    } else store.setItem(itemKey(key), text)
   } catch {
     // A full storage only loses the draft
   }

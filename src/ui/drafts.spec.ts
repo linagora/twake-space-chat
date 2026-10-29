@@ -3,7 +3,9 @@ import {
   draftKey,
   keepUnsentAsDraft,
   readDraft,
+  readDraftPicked,
   saveDraft,
+  saveDraftPicked,
   setDraftAccount
 } from './drafts'
 
@@ -73,5 +75,18 @@ describe('drafts', () => {
     expect(readDraft(draftKey('!u'))).toBe('left')
     keepUnsentAsDraft('!u', [{ ...failed, text: 'other' }])
     expect(readDraft(draftKey('!u'))).toBe('left')
+  })
+})
+
+describe('draft mentions', () => {
+  it('keeps what was picked with the draft, until the draft is forgotten', () => {
+    saveDraft('!r:t', 'hi Jean')
+    saveDraftPicked('!r:t', [{ id: '@jean:t', label: 'Jean' }])
+
+    expect(readDraftPicked('!r:t')).toEqual([
+      { id: '@jean:t', label: 'Jean', insert: undefined }
+    ])
+    saveDraft('!r:t', '')
+    expect(readDraftPicked('!r:t')).toEqual([])
   })
 })

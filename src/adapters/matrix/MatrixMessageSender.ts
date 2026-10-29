@@ -20,6 +20,7 @@ import {
 } from '@/application/ports/ChatRepository'
 import { type MessageSender } from '@/application/ports/MessageSender'
 import { type AttachmentUpload, type UploadProgress } from '@/domain/attachment'
+import { type Mention } from '@/domain/mention'
 import { type Result } from '@/domain/result'
 
 import { buildCommandContent } from './botCommands'
@@ -29,7 +30,11 @@ import {
   readAttachment,
   sendAttachment
 } from './matrixAttachments'
-import { buildTextContent, mentionRepliedAuthor } from './mentionContent'
+import {
+  buildEditContent,
+  buildTextContent,
+  mentionRepliedAuthor
+} from './mentionContent'
 import { toForwardedContent } from './readMessages'
 
 // How long a message sent just after a reload waits for its room to sync
@@ -258,7 +263,8 @@ export class MatrixMessageSender implements MessageSender {
   saveEdit(
     roomId: string,
     messageId: string,
-    text: string
+    text: string,
+    mentions: readonly Mention[] = []
   ): Promise<Result<SendMessageError>> {
     const original = this.#client.getRoom(roomId)?.findEventById(messageId)
     if (original && readAttachment(original)) {
@@ -278,26 +284,20 @@ export class MatrixMessageSender implements MessageSender {
     }
     // The correction is formatted as a new message is (Markdown), and stays
     // an action of the sender (`/me`) when it was one
-    const corrected = buildTextContent(
+    const edit = buildEditContent(
       text,
-      [],
+      original?.getContent(),
+      mentions,
       original?.getContent().msgtype === MsgType.Emote
     )
     return this.#send(roomId, async () =>
       this.#client.sendMessage(roomId, {
-        msgtype: corrected.msgtype as MsgType.Text,
-        // What clients without edits show
-        body: `* ${text}`,
-        // Mentions of an edit (spec v1.7): those of the new text, and at the
-        // top only the people it newly names, none here; without them,
-        // servers would guess mentions from the body again
-        'm.mentions': {},
-        'm.new_content': corrected as { msgtype: MsgType.Text; body: string },
+        ...edit,
         'm.relates_to': {
           rel_type: RelationType.Replace,
           event_id: await this.sentEventId(roomId, messageId)
         }
-      })
+      } as never)
     )
   }
 
