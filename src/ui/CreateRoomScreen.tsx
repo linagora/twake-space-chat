@@ -48,6 +48,7 @@ import { CreateGroupPeople, type PickedPeople } from './CreateGroupPeople'
 import { PeopleSelect } from './PeopleSelect'
 import { RoomList } from './RoomList'
 import { SecurityBanner } from './SecurityBanner'
+import { showBackgroundNotice } from './backgroundNotice'
 import { useChatApp } from './chatAppContext'
 import { asCreateKind, createBase, type CreateKind } from './createPath'
 import { describeError } from './describeError'
@@ -224,22 +225,29 @@ export function CreateRoomView({
         'pointer'
       )
       if (result.ok) {
-        // ponytail: the room exists; a picture or an invitation that fails
-        // is done again from its info, no second error here
-        if (picture) {
-          await app.rooms.saveRoomAvatar(
+        // The room opens now; its picture and people follow behind it, and a
+        // failure is told by the App, this page being gone by then
+        void app.rooms
+          .finishNewRoom(
             result.roomId,
             {
-              name: picture.name,
-              mimeType: picture.type,
-              data: new Uint8Array(await picture.arrayBuffer())
+              userIds: [...picked.keys()],
+              ...(picture
+                ? {
+                    picture: {
+                      name: picture.name,
+                      mimeType: picture.type,
+                      data: new Uint8Array(await picture.arrayBuffer())
+                    }
+                  }
+                : {})
             },
             'pointer'
           )
-        }
-        for (const userId of picked.keys()) {
-          await app.members.inviteMember(result.roomId, userId, 'pointer')
-        }
+          .then(failed => {
+            if (failed > 0) showBackgroundNotice(t('create.peopleFailed'))
+            return undefined
+          })
       }
       return result
     },
@@ -262,6 +270,9 @@ export function CreateRoomView({
         setIsNameMissing(true)
         nameInput.current?.focus()
       } else setProblem(describe(result.error))
+    },
+    onError: () => {
+      setProblem(describe('unknown'))
     }
   })
 
@@ -507,9 +518,8 @@ export function CreateRoomView({
           <FormColumn>
             <PillButton
               type="submit"
-              disabled={
-                create.isPending || (kind === 'direct' && person === null)
-              }
+              loading={create.isPending}
+              disabled={kind === 'direct' && person === null}
               data-testid="create-submit"
               cancel={{
                 children: t('common.cancel'),

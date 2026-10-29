@@ -8014,3 +8014,7 @@ The reads run every 15 s while a tab of the account has the focus
 every 30 s while a tab is visible. In the frame of Twake Space the focus is
 often in the page of Space: the presence shown in Chat then changes within a
 minute.
+
+## Dxxx. A new group opens as soon as it exists; its people are invited behind it (reported by Tatiana, 2026-10-29; updates D187)
+
+After « Create » with people picked, the page stayed on the form although the room existed: it waited for the picture and one invitation per person, in series, each of which can take long. The room now opens as soon as it is created. Its picture and invitations run behind it, all at once (`finishNewRoom`), and the listener of the suggestions is invited without being waited for. The button shows a spinner while the room is made, a failure of the creation shows its message, and people who could not be added are told by a notice of the App, since the form is gone by then.

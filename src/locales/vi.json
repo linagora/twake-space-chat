@@ -457,6 +457,7 @@
     "nameRequired": "Hãy đặt tên.",
     "forbidden": "Bạn không có quyền làm việc này ở đây.",
     "failed": "Tạo không thành công. %{reason}",
+    "peopleFailed": "Không thể thêm một số người. Hãy thêm lại từ thông tin của nhóm.",
     "new": {
       "direct": "Tin nhắn trực tiếp mới",
       "group": "Nhóm trò chuyện mới",

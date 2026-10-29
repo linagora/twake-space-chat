@@ -10,6 +10,7 @@ import {
   makeSetMemberReadOnly,
   makeTransferOwnership,
   makeCreateRoom,
+  makeFinishNewRoom,
   makeForgetRoom,
   makeInviteMember,
   makeSaveRoomAvatar,
@@ -187,6 +188,24 @@ describe('inviteMember', () => {
       roomId: '!r',
       errorCode: 'forbidden'
     })
+  })
+})
+
+describe('finishNewRoom', () => {
+  it('invites the people picked and counts the ones that fail', async () => {
+    const deps = setup()
+    deps.roomManagement.unknownUsers.add('@ghost:t')
+
+    const failed = await makeFinishNewRoom(deps)(
+      '!r',
+      { userIds: ['@bob:t', '@ghost:t'] },
+      'pointer'
+    )
+
+    expect(failed).toBe(1)
+    expect(deps.analytics.events.map(event => event.name)).toEqual(
+      expect.arrayContaining(['member_invited', 'member_invite_failed'])
+    )
   })
 })
 

@@ -79,12 +79,12 @@ export function makeCreateRoom({
         // only, so any room it creates here, in a space or not, is one the
         // listener reads. Removing it is the switch of the room; a failed
         // invitation is that switch still off, never a failed creation
-        // (never in an encrypted one, which it could not read, D187)
+        // (never in an encrypted one, which it could not read, D187). Not
+        // waited for: the room opens as soon as it exists
         if (created.ok && suggestionsUserId && !room.isEncrypted) {
-          await roomManagement.saveMemberInvite(
-            created.roomId,
-            suggestionsUserId
-          )
+          void roomManagement
+            .saveMemberInvite(created.roomId, suggestionsUserId)
+            .catch(() => undefined)
         }
         return created
       },
@@ -248,6 +248,28 @@ export function makeInviteMember({
       },
       errorCode => ({ name: 'member_invite_failed', roomId, errorCode })
     )
+}
+
+/**
+ * What a new room gets once it exists: its picture and the people picked, all
+ * at once, after the room opened. Returns how many failed, each tracked.
+ */
+export type FinishNewRoom = (
+  roomId: string,
+  extras: { picture?: AttachmentUpload; userIds: readonly string[] },
+  input: InputMethod
+) => Promise<number>
+
+export function makeFinishNewRoom(deps: Deps): FinishNewRoom {
+  const saveAvatar = makeSaveRoomAvatar(deps)
+  const invite = makeInviteMember(deps)
+  return async (roomId, { picture, userIds }, input) => {
+    const results = await Promise.allSettled([
+      ...(picture ? [saveAvatar(roomId, picture, input)] : []),
+      ...userIds.map(userId => invite(roomId, userId, input))
+    ])
+    return results.filter(r => r.status === 'rejected' || !r.value.ok).length
+  }
 }
 
 export type SetChannelSuggestions = (

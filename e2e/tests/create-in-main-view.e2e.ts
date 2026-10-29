@@ -94,6 +94,24 @@ test('a group is created in the main view, the room list beside it', async fixtu
   })
 })
 
+test('a new group opens as soon as it exists, with the person picked', async fixtures => {
+  const { screen } = fixtures
+  const name = `People ${Date.now()}`
+  await signIn(fixtures)
+  await screen.getByTestId('create-room').click()
+  await screen.getByTestId('create-group').click()
+  await expect(screen.getByTestId('create-people-option').first()).toBeVisible({
+    timeout: 30_000
+  })
+  await screen.getByTestId('create-people-option').first().click()
+  await screen.getByTestId('create-group-next').click()
+  await screen.getByTestId('create-name').fill(name)
+  await screen.getByTestId('create-submit').click()
+  await expect(screen.getByRole('heading', { level: 1, name })).toBeVisible({
+    timeout: 30_000
+  })
+})
+
 test('the Create page and its button follow twake-mui: primary light icons of 48 px, a standard contained button (design review V2)', async fixtures => {
   const { screen, browser } = fixtures
   await signIn(fixtures)
