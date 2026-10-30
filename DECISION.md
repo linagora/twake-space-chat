@@ -8213,3 +8213,7 @@ Feedback: the arrow « More formats » should not exist; the full bar at once.
   the ones beyond the main formats. In a narrow column it wraps.
 - Closing the Scribe brings the formats back at their full width, fading
   and sliding in: the composer no longer grows and shrinks for a moment.
+
+## D507. The cross of a picked person sits on its avatar (decided by Clément, 2026-10-30)
+
+The cross that takes a person out of the strip of « Add people » fell under their name, half cut by the strip (#935). Since the badge of the bell (#600, 2026-10-22), `IconAction` kept its button in a span always in `position: relative`, so a caller placing the button in absolute through `sx` placed it against that span, in the flow. The strip (#904, 2026-10-29) never worked; the close button of `IntentDialog`, shown while the Drive picker loads and on its error, regressed with #600. The span is positioned only when it holds a badge now: every caller places the button through `sx` again, as before #600.
