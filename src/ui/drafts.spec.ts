@@ -142,17 +142,48 @@ describe('drafts in every open tab (#930)', () => {
     expect(heard).toEqual(['!sync:t', '!sync:t'])
   })
 
-  it('answers a new tab with its drafts', async () => {
+  it('answers a new tab with its drafts, to that tab alone', async () => {
     saveDraft('!kept:t', 'Kept')
     await tick()
     const items: unknown[] = []
     other.onmessage = ({ data }: MessageEvent) => items.push(data)
-    other.postMessage({ ask: true })
+    other.postMessage({ ask: 'new-tab' })
     await tick()
-    expect(items).toContainEqual({
-      item: 'twake-chat.draft:@alice:example.org|!kept:t',
-      value: 'Kept'
+    expect(items).toEqual([
+      {
+        to: 'new-tab',
+        drafts: expect.objectContaining({
+          'twake-chat.draft:@alice:example.org|!kept:t': 'Kept'
+        }) as unknown
+      }
+    ])
+
+    // The answer to another tab changes nothing here
+    other.postMessage({
+      to: 'new-tab',
+      drafts: { 'twake-chat.draft:@alice:example.org|!kept:t': 'No' }
     })
+    await tick()
+    expect(readDraft('!kept:t')).toBe('Kept')
+  })
+
+  it('takes the answers to its question, and forgets what was sent meanwhile', async () => {
+    stopDraftSync()
+    sessionStorage.setItem('twake-chat.draft:@alice:example.org|!sent:t', 'Hel')
+    sessionStorage.setItem('twake-chat.draft:@alice:example.org|!new:t', 'Mine')
+    const asked = next(other)
+    setDraftAccount('@alice:example.org')
+    const { ask } = (await asked) as { ask: string }
+    // Typed here before the answer came: kept
+    saveDraft('!new:t', 'Mine, typed again')
+    other.postMessage({
+      to: ask,
+      drafts: { 'twake-chat.draft:@alice:example.org|!there:t': 'Hi' }
+    })
+    await tick()
+    expect(readDraft('!sent:t')).toBe('')
+    expect(readDraft('!new:t')).toBe('Mine, typed again')
+    expect(readDraft('!there:t')).toBe('Hi')
   })
 
   it('sends a clear in one message, which drops the mentions there too', async () => {

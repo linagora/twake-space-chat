@@ -33,24 +33,51 @@ function startSync(): void {
   if (channel || typeof BroadcastChannel === 'undefined') return
   const opened = new BroadcastChannel('twake-chat.drafts')
   channel = opened
+  // Only the tab that asked takes the answers: a stale tab (restored after
+  // Chrome discarded it) must never overwrite the composer of an open one
+  const asker = Math.random().toString(36).slice(2)
+  // What this tab held when it asked: an item no open tab has any more was
+  // sent or cleared meanwhile, unless this tab changed it since
+  let held: Record<string, string | null> | null = draftItems(storage())
   opened.onmessage = ({ data }: MessageEvent<unknown>) => {
     const store = storage()
     if (!store || typeof data !== 'object' || data === null) return
     if ('ask' in data) {
-      Object.keys(store)
-        .filter(item => item.startsWith(PREFIX))
-        .forEach(item => {
-          opened.postMessage({ item, value: store.getItem(item) })
-        })
+      opened.postMessage({ to: data.ask, drafts: draftItems(store) })
+      return
+    }
+    if ('to' in data) {
+      const { to, drafts } = data as { to?: unknown; drafts?: unknown }
+      if (to !== asker || typeof drafts !== 'object' || drafts === null) return
+      Object.entries(held ?? {}).forEach(([item, value]) => {
+        if (!(item in drafts) && store.getItem(item) === value)
+          applyRemote(store, item, null)
+      })
+      held = null
+      Object.entries(drafts).forEach(([item, value]) => {
+        take(store, item, value)
+      })
       return
     }
     const { item, value } = data as { item?: unknown; value?: unknown }
-    // Only a draft item: the same origin keeps the session in this storage
-    if (typeof item !== 'string' || !item.startsWith(PREFIX)) return
-    if (value !== null && typeof value !== 'string') return
-    applyRemote(store, item, value)
+    take(store, item, value)
   }
-  opened.postMessage({ ask: true })
+  opened.postMessage({ ask: asker })
+}
+
+function draftItems(store: Storage | null): Record<string, string | null> {
+  return Object.fromEntries(
+    Object.keys(store ?? {})
+      .filter(item => item.startsWith(PREFIX))
+      .map(item => [item, store?.getItem(item) ?? null])
+  )
+}
+
+function take(store: Storage, item: unknown, value: unknown): void {
+  // Only a draft item: the same origin keeps the session in this storage
+  if (typeof item !== 'string' || !item.startsWith(PREFIX)) return
+  if (value !== null && typeof value !== 'string') return
+  applyRemote(store, item, value)
 }
 
 /** Closes the channel to the other tabs (the tests). */
@@ -67,7 +94,7 @@ function write(store: Storage, item: string, value: string | null): void {
 }
 
 function applyRemote(store: Storage, item: string, value: string | null): void {
-  // Every tab answers a new one: what this tab has already changes nothing
+  // Several tabs answer a new one: what this tab has already changes nothing
   if (store.getItem(item) === value) return
   const isText = !item.endsWith('#picked')
   const textItem = isText ? item : item.slice(0, -7)

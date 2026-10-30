@@ -447,4 +447,35 @@ describe('Composer', () => {
     expect(input.textContent).toBe('bob hello')
     expect(document.getSelection()?.focusOffset).toBe(4)
   })
+
+  it('never inserts the same name again when it is mounted again', () => {
+    const props = {
+      placeholder: 'Message',
+      attachLabel: 'Attach',
+      sendLabel: 'Send',
+      onSend: () => undefined,
+      insertion: { id: 2, suggestion: { id: '@bob:x', label: 'bob' } }
+    }
+    const onTextChange = jest.fn()
+    const { rerender } = render(
+      <ThemeProvider theme={theme}>
+        <Composer key="a" {...props} />
+      </ThemeProvider>
+    )
+    // A draft changed in another tab mounts the composer again (Dxxx)
+    rerender(
+      <ThemeProvider theme={theme}>
+        <Composer
+          key="b"
+          {...props}
+          initialText="hello"
+          onTextChange={onTextChange}
+        />
+      </ThemeProvider>
+    )
+    expect(screen.getByRole('textbox', { name: 'Message' }).textContent).toBe(
+      'hello'
+    )
+    expect(onTextChange).not.toHaveBeenCalled()
+  })
 })
