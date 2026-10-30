@@ -3,7 +3,7 @@ import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 
 import { makeSaveRoomAccess } from './roomManagement'
 
-describe('makeSaveRoomAccess (Dxxx)', () => {
+describe('makeSaveRoomAccess (D516)', () => {
   const setUp = (): {
     roomManagement: InMemoryRoomManagement
     analytics: InMemoryAnalytics

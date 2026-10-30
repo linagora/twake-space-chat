@@ -848,7 +848,7 @@ describe('MatrixRoomManagement.saveRoomPublicPage (D388)', () => {
   })
 })
 
-describe('MatrixRoomManagement.saveRoomAccess (Dxxx)', () => {
+describe('MatrixRoomManagement.saveRoomAccess (D516)', () => {
   const saved = async (
     change: Parameters<MatrixRoomManagement['saveRoomAccess']>[1],
     { directoryRefuses = false } = {}

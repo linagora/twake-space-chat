@@ -29,7 +29,7 @@ const render = (
   return { onJoinRule, onListed }
 }
 
-describe('RoomAccessSettings (Dxxx)', () => {
+describe('RoomAccessSettings (D516)', () => {
   it('offers the three rules and the directory', () => {
     const { onJoinRule, onListed } = render()
 
