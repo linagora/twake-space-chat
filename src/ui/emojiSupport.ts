@@ -43,7 +43,7 @@ export function detectNewestEmojiVersion(context: Drawing | null): number {
 
 /**
  * Whether the device draws a flag as one glyph. Windows has none: 🇫🇷 is the
- * letters F and R, twice as wide as one of them (Dxxx). True when it cannot
+ * letters F and R, twice as wide as one of them (D514). True when it cannot
  * tell: nothing is hidden.
  */
 export function drawsFlags(context: Drawing | null): boolean {

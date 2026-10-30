@@ -83,7 +83,7 @@ const EmojiButton = memo(function EmojiButton({
         borderRadius: 2,
         // A glyph the font draws wider than the cell is cut, never laid over
         // the next cell, whose clicks it would take; flags drawn as two
-        // letters (Windows) are not offered at all (Dxxx)
+        // letters (Windows) are not offered at all (D514)
         overflow: 'hidden',
         '&:hover, &.Mui-focusVisible': {
           backgroundColor: 'action.hover'

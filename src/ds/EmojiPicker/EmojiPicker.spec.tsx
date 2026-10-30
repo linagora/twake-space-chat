@@ -76,7 +76,7 @@ describe('EmojiPicker', () => {
     fireEvent.change(field, { target: { value: 'zzz' } })
     expect(screen.getByTestId('emoji-empty').textContent).toBe('Nothing')
   })
-  it('keeps a wide glyph inside its cell (Dxxx)', () => {
+  it('keeps a wide glyph inside its cell (D514)', () => {
     renderPicker()
     const cell = screen.getByRole('button', { name: 'Insert 🎉' })
     expect(getComputedStyle(cell).overflow).toBe('hidden')

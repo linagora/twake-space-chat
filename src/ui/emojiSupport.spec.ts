@@ -42,7 +42,7 @@ describe('detectNewestEmojiVersion', () => {
   })
 })
 
-describe('drawsFlags (Dxxx)', () => {
+describe('drawsFlags (D514)', () => {
   const letters = (text: string): number => 18 * Array.from(text).length
 
   it('says no when a flag is as wide as its two letters (Windows)', () => {
