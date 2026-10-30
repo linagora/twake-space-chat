@@ -763,7 +763,7 @@ export class MatrixRoomManagement implements RoomManagement {
     change: { joinRule?: JoinRuleChoice; isListed?: boolean }
   ): Promise<Result<RoomManagementError>> {
     // The rule first, then the listing: a room is never listed under a rule
-    // that was refused (Dxxx)
+    // that was refused (D516)
     return attempt(async () => {
       if (change.joinRule !== undefined) {
         await this.#client.sendStateEvent(

@@ -17,7 +17,7 @@ import { useI18n } from './useI18n'
 
 /**
  * « Who can join » and « In directory » in the Edit view of a group, channel
- * or space (Dxxx): invitation only, on request or public, and whether the room
+ * or space (D516): invitation only, on request or public, and whether the room
  * directory lists it. An encrypted room is never offered « Public » nor the
  * listing (D187), unless it already has them, to take them away. A rule that
  * is none of the three (`restricted` to a space) is told, never replaced. While

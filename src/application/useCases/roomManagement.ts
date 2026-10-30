@@ -431,7 +431,7 @@ export type SaveRoomAccess = (
 
 /**
  * Who can join an existing room and whether the room directory lists it,
- * from « Edit » (Dxxx). Never public nor listed when encrypted (D187).
+ * from « Edit » (D516). Never public nor listed when encrypted (D187).
  */
 export function makeSaveRoomAccess({
   roomManagement,

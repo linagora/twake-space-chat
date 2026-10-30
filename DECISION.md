@@ -8289,7 +8289,7 @@ Feedback: « quentin » found nothing in Spotchat, « valmor » found the direct
 - A person found with no direct room shows under « People »; Enter or a click opens the direct room with them, made if need be, the caret in its field (D509).
 - « Create the channel » shows only when no room and no person matches.
 
-## Dxxx. Who can join a room, and the room directory, are set from Edit (asked by Clément, 2026-10-30; updates D42, D178, D388)
+## D516. Who can join a room, and the room directory, are set from Edit (asked by Clément, 2026-10-30; updates D42, D178, D388)
 
 Until now the join rule was chosen at creation only. Clément: « Public: visible in the directory, anyone can join », and the settings of a group in its Edit mode, with a way to take it out of the directory.
 

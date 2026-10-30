@@ -1,5 +1,5 @@
 // Who can join an existing room and whether the room directory lists it, from
-// « Edit » (DECISION.md Dxxx): invitation only, on request or public, and
+// « Edit » (DECISION.md D516): invitation only, on request or public, and
 // « In directory », which can be turned off again. An encrypted room is never
 // offered « Public » nor the directory.
 import { afterEach, test } from '@e2e-dev/web'

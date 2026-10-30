@@ -83,9 +83,9 @@ export interface RoomManagement {
     roomId: string,
     enabled: boolean
   ): Promise<Result<RoomManagementError>>
-  /** Who can join the room and whether the directory lists it (Dxxx). */
+  /** Who can join the room and whether the directory lists it (D516). */
   fetchRoomAccess(roomId: string): Promise<RoomAccess>
-  /** Changes the join rule and/or the listing in the room directory (Dxxx). */
+  /** Changes the join rule and/or the listing in the room directory (D516). */
   saveRoomAccess(
     roomId: string,
     change: { joinRule?: JoinRuleChoice; isListed?: boolean }
