@@ -24,10 +24,8 @@ test('a draft shows in another tab, and a send clears it there', async fixtures 
   await signIn(fixtures)
   await openRoom(fixtures, `Draft tabs ${stamp}`)
 
-  const input = screen.getByTestId('composer-input')
-  await input.fill(`Started here ${stamp}`)
-
-  // The new tab asks the open ones for their drafts
+  // The second tab opens first: window.open copies the sessionStorage of its
+  // opener, so a draft typed before would show there without any sync
   await browser.evaluate(id => {
     window.draftTab = window.open(`/rooms/${id}`, '_blank')
   }, roomId)
@@ -38,6 +36,11 @@ test('a draft shows in another tab, and a send clears it there', async fixtures 
           '[data-testid="composer-input"]'
         )?.textContent ?? null
     )
+  await expect.poll(secondTabDraft, { timeout: 30_000 }).toBe('')
+
+  // Typed in the first tab: the open second tab follows
+  const input = screen.getByTestId('composer-input')
+  await input.fill(`Started here ${stamp}`)
   await expect
     .poll(secondTabDraft, { timeout: 30_000 })
     .toBe(`Started here ${stamp}`)

@@ -7,7 +7,8 @@ import {
   readDraftPicked,
   saveDraft,
   saveDraftPicked,
-  setDraftAccount
+  setDraftAccount,
+  stopDraftSync
 } from './drafts'
 
 /** The items are own properties, as in a browser `Storage`. */
@@ -108,6 +109,9 @@ describe('drafts in every open tab (#930)', () => {
   afterEach(() => {
     other.close()
   })
+  afterAll(() => {
+    stopDraftSync()
+  })
 
   it('passes a change of this tab on to the others', async () => {
     const sent = next(other)
@@ -119,8 +123,8 @@ describe('drafts in every open tab (#930)', () => {
   })
 
   it('takes the change of another tab and tells the composer of it', async () => {
-    const heard: [string, string][] = []
-    const stop = onRemoteDraft((key, before) => heard.push([key, before]))
+    const heard: string[] = []
+    const stop = onRemoteDraft(key => heard.push(key))
     saveDraft('!sync:t', 'Old')
     other.postMessage({
       item: 'twake-chat.draft:@alice:example.org|!sync:t',
@@ -135,10 +139,7 @@ describe('drafts in every open tab (#930)', () => {
     await tick()
     stop()
     expect(readDraft('!sync:t')).toBe('')
-    expect(heard).toEqual([
-      ['!sync:t', 'Old'],
-      ['!sync:t', 'Typed there']
-    ])
+    expect(heard).toEqual(['!sync:t', '!sync:t'])
   })
 
   it('answers a new tab with its drafts', async () => {
@@ -152,5 +153,48 @@ describe('drafts in every open tab (#930)', () => {
       item: 'twake-chat.draft:@alice:example.org|!kept:t',
       value: 'Kept'
     })
+  })
+
+  it('sends a clear in one message, which drops the mentions there too', async () => {
+    saveDraft('!clear:t', 'hi Jean')
+    saveDraftPicked('!clear:t', [{ id: '@jean:t', label: 'Jean' }])
+    await tick()
+    const items: unknown[] = []
+    other.onmessage = ({ data }: MessageEvent) => items.push(data)
+    saveDraft('!clear:t', '')
+    await tick()
+    expect(items).toEqual([
+      { item: 'twake-chat.draft:@alice:example.org|!clear:t', value: null }
+    ])
+
+    sessionStorage.setItem('twake-chat.draft:@alice:example.org|!clear:t', 'a')
+    sessionStorage.setItem(
+      'twake-chat.draft:@alice:example.org|!clear:t#picked',
+      '[]'
+    )
+    other.postMessage({
+      item: 'twake-chat.draft:@alice:example.org|!clear:t',
+      value: null
+    })
+    await tick()
+    expect(readDraft('!clear:t')).toBe('')
+    expect(
+      sessionStorage.getItem(
+        'twake-chat.draft:@alice:example.org|!clear:t#picked'
+      )
+    ).toBeNull()
+  })
+
+  it('ignores a message that is not about a draft', async () => {
+    sessionStorage.setItem('twake-chat.session', 'kept')
+    other.postMessage(null)
+    other.postMessage({ item: 'twake-chat.session', value: null })
+    other.postMessage({
+      item: 'twake-chat.draft:@alice:example.org|!x',
+      value: 3
+    })
+    await tick()
+    expect(sessionStorage.getItem('twake-chat.session')).toBe('kept')
+    expect(readDraft('!x')).toBe('')
   })
 })

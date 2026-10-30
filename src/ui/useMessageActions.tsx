@@ -127,14 +127,12 @@ export function useMessageActions(
   const { app, accountKey } = useChatApp()
   const [replyTo, setReplyTo] = useState<Message | null>(null)
   const [draftEpoch, setDraftEpoch] = useState(0)
-  // Another tab changed the draft: the composer shows it, unless the user
-  // is at work in this tab on a text of their own; a clear always shows (Dxxx)
+  // Another tab changed the draft: the composer shows it, the last change
+  // wins (Dxxx)
   useEffect(
     () =>
-      onRemoteDraft((key, before) => {
-        const typing = document.hasFocus() && before.trim() !== ''
-        if (key !== draft || (typing && readDraft(key).trim() !== '')) return
-        setDraftEpoch(epoch => epoch + 1)
+      onRemoteDraft(key => {
+        if (key === draft) setDraftEpoch(epoch => epoch + 1)
       }),
     [draft]
   )

@@ -24,66 +24,75 @@ export function setDraftAccount(userId: string): void {
 /**
  * The other open tabs keep the same drafts (#930, Dxxx): each change goes to
  * them through a BroadcastChannel, in memory, never through `localStorage`
- * (D16). A new tab asks them for theirs.
+ * (D16). A new tab asks them for theirs. The last change wins.
  */
-type SyncMessage = { ask: true } | { item: string; value: string | null }
 let channel: BroadcastChannel | null = null
-const remoteListeners = new Set<(key: string, before: string) => void>()
+const remoteListeners = new Set<(key: string) => void>()
 
 function startSync(): void {
   if (channel || typeof BroadcastChannel === 'undefined') return
   const opened = new BroadcastChannel('twake-chat.drafts')
   channel = opened
-  // Node (the tests) would wait on it before exiting; browsers have no unref
-  ;(opened as { unref?: () => void }).unref?.()
-  opened.onmessage = ({ data }: MessageEvent<SyncMessage>) => {
+  opened.onmessage = ({ data }: MessageEvent<unknown>) => {
     const store = storage()
-    if (!store) return
+    if (!store || typeof data !== 'object' || data === null) return
     if ('ask' in data) {
       Object.keys(store)
         .filter(item => item.startsWith(PREFIX))
         .forEach(item => {
           opened.postMessage({ item, value: store.getItem(item) })
         })
-    } else applyRemote(store, data.item, data.value)
+      return
+    }
+    const { item, value } = data as { item?: unknown; value?: unknown }
+    // Only a draft item: the same origin keeps the session in this storage
+    if (typeof item !== 'string' || !item.startsWith(PREFIX)) return
+    if (value !== null && typeof value !== 'string') return
+    applyRemote(store, item, value)
   }
-  opened.postMessage({ ask: true } satisfies SyncMessage)
+  opened.postMessage({ ask: true })
+}
+
+/** Closes the channel to the other tabs (the tests). */
+export function stopDraftSync(): void {
+  channel?.close()
+  channel = null
 }
 
 /** Writes an item of this tab and passes it on to the other tabs. */
 function write(store: Storage, item: string, value: string | null): void {
   if (value === null) store.removeItem(item)
   else store.setItem(item, value)
-  channel?.postMessage({ item, value } satisfies SyncMessage)
+  channel?.postMessage({ item, value })
 }
 
 function applyRemote(store: Storage, item: string, value: string | null): void {
   // Every tab answers a new one: what this tab has already changes nothing
   if (store.getItem(item) === value) return
-  const textItem = item.endsWith('#picked') ? item.slice(0, -7) : item
+  const isText = !item.endsWith('#picked')
+  const textItem = isText ? item : item.slice(0, -7)
   const before = store.getItem(textItem) ?? ''
   try {
-    if (value === null) store.removeItem(item)
-    else store.setItem(item, value)
+    if (value !== null) store.setItem(item, value)
+    else {
+      store.removeItem(item)
+      // A cleared text takes its mentions with it, in one message
+      if (isText) store.removeItem(`${item}#picked`)
+    }
   } catch {
     return
   }
   const own = `${PREFIX}${account}|`
   if (!textItem.startsWith(own)) return
-  if (item === textItem) toggled(before, value ?? '')
+  if (isText) toggled(before, value ?? '')
   const key = textItem.slice(own.length)
   remoteListeners.forEach(listener => {
-    listener(key, before)
+    listener(key)
   })
 }
 
-/**
- * Calls `listener` when another tab changed a draft of the account: its key,
- * and the text this tab had before.
- */
-export function onRemoteDraft(
-  listener: (key: string, before: string) => void
-): () => void {
+/** Calls `listener` with its key when another tab changed a draft of the account. */
+export function onRemoteDraft(listener: (key: string) => void): () => void {
   remoteListeners.add(listener)
   return () => {
     remoteListeners.delete(listener)
@@ -152,7 +161,8 @@ export function saveDraft(key: string, text: string): void {
   const before = store.getItem(itemKey(key)) ?? ''
   try {
     if (text.trim() === '') {
-      write(store, pickedKey(key), null)
+      // The other tabs drop the mentions with the text (applyRemote)
+      store.removeItem(pickedKey(key))
       write(store, itemKey(key), null)
     } else write(store, itemKey(key), text)
   } catch {
