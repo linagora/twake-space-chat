@@ -229,22 +229,20 @@ describe('sendAttachment thumbnail', () => {
     })
   })
 
-  it('fails only once the file has gone up too, when the thumbnail fails', async () => {
+  it('sends without the thumbnail when only the thumbnail fails', async () => {
     const client = createClient({ baseUrl: 'http://localhost' })
-    let finishFile: () => void = () => undefined
-    jest.spyOn(client, 'uploadContent').mockImplementation((_data, options) =>
-      options?.name === 'thumbnail.jpg'
-        ? Promise.reject(new Error('thumbnail refused'))
-        : new Promise(resolve => {
-            finishFile = () => {
-              resolve({ content_uri: 'mxc://a/photo.png' })
-            }
-          })
-    )
-    const sendMessage = jest.spyOn(client, 'sendMessage')
-    let settled = false
+    jest
+      .spyOn(client, 'uploadContent')
+      .mockImplementation((_data, options) =>
+        options?.name === 'thumbnail.jpg'
+          ? Promise.reject(new Error('thumbnail refused'))
+          : Promise.resolve({ content_uri: 'mxc://a/photo.png' })
+      )
+    const sendMessage = jest
+      .spyOn(client, 'sendMessage')
+      .mockResolvedValue({ event_id: '$sent' })
 
-    const sending = sendAttachment(
+    await sendAttachment(
       client,
       '!a',
       {
@@ -252,14 +250,42 @@ describe('sendAttachment thumbnail', () => {
         thumbnail: { data: new Uint8Array([9, 9]), width: 800, height: 600 }
       },
       false
-    ).finally(() => {
-      settled = true
-    })
-    await new Promise(resolve => setTimeout(resolve, 0))
+    )
 
-    expect(settled).toBe(false)
-    finishFile()
-    await expect(sending).rejects.toThrow('thumbnail refused')
+    const sent = sendMessage.mock.calls[0]?.[2]
+    expect(sent).toMatchObject({ url: 'mxc://a/photo.png' })
+    expect(sent).not.toHaveProperty('info.thumbnail_url')
+    expect(sent).not.toHaveProperty('info.thumbnail_info')
+  })
+
+  it('sends nothing once stopped, even when the file landed', async () => {
+    const client = createClient({ baseUrl: 'http://localhost' })
+    const abortController = new AbortController()
+    jest
+      .spyOn(client, 'uploadContent')
+      .mockImplementation((_data, options) =>
+        options?.name === 'thumbnail.jpg'
+          ? Promise.reject(new Error('aborted'))
+          : Promise.resolve({ content_uri: 'mxc://a/photo.png' })
+      )
+    const sendMessage = jest.spyOn(client, 'sendMessage')
+    abortController.abort()
+
+    await expect(
+      sendAttachment(
+        client,
+        '!a',
+        {
+          ...FILE,
+          thumbnail: { data: new Uint8Array([9, 9]), width: 800, height: 600 }
+        },
+        false,
+        null,
+        null,
+        undefined,
+        abortController
+      )
+    ).rejects.toThrow()
     expect(sendMessage).not.toHaveBeenCalled()
   })
 
