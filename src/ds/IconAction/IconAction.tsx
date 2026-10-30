@@ -56,7 +56,12 @@ export function IconAction({
           box added only then would make a new button and lose the focus */}
       <Box
         component="span"
-        sx={{ display: 'inline-flex', position: 'relative' }}
+        // Positioned only for the badge: a caller placing the button in
+        // absolute through `sx` places it against its own box (#935, D507)
+        sx={{
+          display: 'inline-flex',
+          position: badge ? 'relative' : undefined
+        }}
       >
         <IconButton aria-label={label} {...props} />
         {badge && badge.count > 0 ? (
