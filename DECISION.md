@@ -8184,3 +8184,7 @@ Updates D226. A text message made of one emoji and nothing else is drawn at 48 p
 ## D500. The avatar stands at the last message of a run (asked by Clément, 2026-10-29)
 
 In a run of messages by the same author, the name stays above the first bubble and the avatar moves to the foot of the last one, as in Messenger and Twake Chat mobile (`MessageBubble.isLastOfGroup`). A run of one message keeps both.
+
+## D501. A setting makes who has read under a message open their list (asked by Khaled, 2026-10-30; updates D486)
+
+Settings › Appearance, under the readers style, offers « Click them to list everyone who read » while the style is avatars or names (`seenListOnClick` of the display preferences of the device, off by default). Turned on, a press on the avatars or names opens the list of D472: everyone who read the message, with the time, scrolling past 320 px, each row opening the profile. Off, they stay the plain display of D486 and the « Seen » submenu of the « … » lists them (D327).

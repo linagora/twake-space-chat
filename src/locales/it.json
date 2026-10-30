@@ -836,6 +836,7 @@
       "none": "Nessuno"
     },
     "seenStyle": "Conferme di lettura sotto i messaggi",
+    "seenListOnClick": "Un clic elenca tutti quelli che hanno letto",
     "seenStyleChoice": {
       "avatars": "Avatar",
       "names": "Nomi",

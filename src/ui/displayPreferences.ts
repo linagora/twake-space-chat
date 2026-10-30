@@ -38,6 +38,8 @@ export interface DisplayPreferences {
   statusPreset: StatusPreset
   wallpaper: Wallpaper
   seenStyle: SeenStyle
+  /** A press on who has read under a message lists them all (D501). */
+  seenListOnClick: boolean
   /** The whole app in shades of grey, for colour blindness. */
   grayscale: boolean
   /** `null`: as the system (`prefers-contrast: more`, forced colours). */
@@ -56,6 +58,7 @@ const DEFAULTS: DisplayPreferences = {
   statusPreset: 'available',
   wallpaper: 'default',
   seenStyle: 'ticks',
+  seenListOnClick: false,
   grayscale: false,
   highContrast: null
 }
@@ -97,6 +100,7 @@ export function readDisplayPreferences(): DisplayPreferences {
       WALLPAPERS.find(choice => choice === value.wallpaper) ?? 'default',
     seenStyle:
       SEEN_STYLES.find(choice => choice === value.seenStyle) ?? 'ticks',
+    seenListOnClick: value.seenListOnClick === true,
     grayscale: value.grayscale === true,
     highContrast:
       value.highContrast === true

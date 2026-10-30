@@ -66,8 +66,8 @@ function PreferenceSwitch({
   preference,
   label
 }: {
-  setting: 'grayscale' | 'do_not_disturb' | 'high_contrast'
-  preference: 'grayscale' | 'doNotDisturb' | 'highContrast'
+  setting: 'grayscale' | 'do_not_disturb' | 'high_contrast' | 'seen_list'
+  preference: 'grayscale' | 'doNotDisturb' | 'highContrast' | 'seenListOnClick'
   label: string
 }): ReactElement {
   const { app } = useChatApp()
@@ -352,6 +352,13 @@ export function AppearanceSettings(): ReactElement {
             })
           }}
         />
+        {display.seenStyle !== 'ticks' && (
+          <PreferenceSwitch
+            setting="seen_list"
+            preference="seenListOnClick"
+            label={t('display.seenListOnClick')}
+          />
+        )}
       </SettingsSection>
       <SettingsSection title={t('display.textSize')}>
         <ProfileChoices

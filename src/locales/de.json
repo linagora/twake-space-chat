@@ -836,6 +836,7 @@
       "none": "Keiner"
     },
     "seenStyle": "Lesebestätigungen unter Nachrichten",
+    "seenListOnClick": "Ein Klick listet alle auf, die gelesen haben",
     "seenStyleChoice": {
       "avatars": "Avatare",
       "names": "Namen",

@@ -836,6 +836,7 @@
       "none": "Không có"
     },
     "seenStyle": "Xác nhận đã đọc dưới tin nhắn",
+    "seenListOnClick": "Nhấn để xem tất cả người đã đọc",
     "seenStyleChoice": {
       "avatars": "Ảnh đại diện",
       "names": "Tên",

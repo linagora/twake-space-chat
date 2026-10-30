@@ -505,6 +505,22 @@ test('who has read shows under the newest message each one read, in the style of
   await expect(under.getByRole('img', { name: /seen by bob/i })).toBeVisible()
   await expect(under.getByRole('button')).toHaveCount(0)
 
+  // Asked for in the settings, a press lists everyone who read it, with the
+  // time (D501)
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await screen.getByTestId('toggle-seen_list').check()
+  await openRoom(fixtures, name)
+  await message('read me next')
+    .getByRole('button', { name: /seen by bob/i })
+    .click()
+  await expect(screen.getByTestId('seen-by-row')).toHaveCount(1)
+  await expect(screen.getByTestId('seen-by-row')).toContainText(/bob/i)
+  await expect(screen.getByTestId('seen-by-row')).toContainText(/\d:\d\d/)
+  await expectNoAxeViolations(browser)
+  await browser.keyboard.press('Escape')
+  await expect(screen.getByTestId('seen-by-row')).toHaveCount(0)
+
   // Names, then back to the ticks alone, the default
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()

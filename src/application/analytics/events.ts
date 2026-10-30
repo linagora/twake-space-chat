@@ -204,6 +204,7 @@ export type UiActionEvent =
         | 'do_not_disturb'
         | 'wallpaper'
         | 'seen_style'
+        | 'seen_list'
         | 'grayscale'
         | 'high_contrast'
       value: string
