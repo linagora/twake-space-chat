@@ -8316,3 +8316,12 @@ Feedback, comparing with Twake Chat mobile: in a run of messages by the same aut
 
 - The tail is at the foot of the last bubble of a run, beside the avatar (D500), for the user too.
 - A direct room shows the avatar of the other person on the last message of each run; the name stays hidden (nobody else to tell apart).
+
+## Dxxx. A video is downloaded when played; media leave memory once off screen (asked by Clément, 2026-10-30)
+
+Chrome held 1.4 GB on a room with many videos: every image, video and voice message was downloaded whole when it rendered, kept as a blob URL, and never freed.
+
+- A video message shows its still (`info.thumbnail_url`, or `thumbnail_file` decrypted), its duration and a play button, at the same size; no still gives the dark box. The file is fetched at the first press on play, mini player, expand or full screen, which then does its job (`VideoPreview` `onRequest`, `Attachment.hasThumbnail`).
+- Media queries (`media` keys) keep their blob URL 5 minutes after the last screen using it (`MEDIA_GC_MS`); `revokeMediaUrls` revokes it when react-query drops the entry, unless the corner player plays it.
+- The shared worker keeps no copy of a download; `rpc.ts` transfers the buffer of `fetchAttachmentContent` and `fetchMedia` instead of copying it.
+- Next, if videos stay heavy: a service worker adding the auth header so `<video>` streams with Range requests instead of a blob.
