@@ -27,7 +27,7 @@ are fetched when shown. Each file lives as a blob URL in a react-query entry
 (`MEDIA_GC_MS`); when the entry is dropped its URL is revoked
 (`revokeMediaUrls`), unless the corner player plays it. The shared worker
 keeps no copy of a download and hands its buffer to the tab (transfer, not
-copy; `rpc.ts`). Before D524 every blob lived for the whole session: a room
+copy; `rpc.ts`). Before D525 every blob lived for the whole session: a room
 of many videos could hold more than a gigabyte.
 
 ## Time to the room list on a reload

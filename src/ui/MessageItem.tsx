@@ -593,7 +593,7 @@ function MessageItemView({
   const isHiddenGif =
     gifsOff && message.attachment !== null && isGif(message.attachment)
   const attachment = isHiddenGif ? null : message.attachment
-  // A video is downloaded when the user asks for it (D524), not on render
+  // A video is downloaded when the user asks for it (D525), not on render
   const [isVideoWanted, setIsVideoWanted] = useState(false)
   const preview = useAttachmentPreview(
     roomId,
