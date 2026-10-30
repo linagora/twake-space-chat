@@ -1,5 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useMemo, useState, type ReactElement } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactElement
+} from 'react'
 import { useNavigate } from 'react-router'
 
 import { Cross, Icon } from '@linagora/twake-icons'
@@ -31,6 +37,7 @@ import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { downloadAttachment } from './downloadAttachment'
 import {
+  onRemoteDraft,
   readDraft,
   readDraftPicked,
   saveDraft,
@@ -120,6 +127,15 @@ export function useMessageActions(
   const { app, accountKey } = useChatApp()
   const [replyTo, setReplyTo] = useState<Message | null>(null)
   const [draftEpoch, setDraftEpoch] = useState(0)
+  // Another tab changed the draft: the composer shows it, the last change
+  // wins (D512)
+  useEffect(
+    () =>
+      onRemoteDraft(key => {
+        if (key === draft) setDraftEpoch(epoch => epoch + 1)
+      }),
+    [draft]
+  )
   const [messageDialog, setMessageDialog] = useState<MessageDialog>(null)
   const { data: pins } = useQuery(pinsQuery(app, accountKey, roomId))
   const canPin = pins?.canChange ?? false
