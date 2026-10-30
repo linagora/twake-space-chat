@@ -35,7 +35,7 @@ import { MatrixAccountPrefs } from './MatrixAccountPrefs'
 import { MatrixMessageSender } from './MatrixMessageSender'
 import { MatrixNotificationSettings } from './MatrixNotificationSettings'
 import { MatrixPins } from './MatrixPins'
-import { MatrixRoomListReader } from './MatrixRoomListReader'
+import { MatrixRoomListReader, ROOM_LIST } from './MatrixRoomListReader'
 import { MatrixTimelines } from './MatrixTimelines'
 import { feedSearchIndex } from './feedSearchIndex'
 import { readLinkPreview } from './linkPreview'
@@ -48,6 +48,7 @@ import {
   type SlidingSyncRoomSnapshot
 } from './normalizeSlidingSyncRoom'
 import { readActivity, readRoomThreads, type Activity } from './readActivity'
+import { fetchRoomIndex, pickCatchUpRooms } from './roomIndex'
 import { subscribeToIncoming } from './subscribeToIncoming'
 
 /**
@@ -70,6 +71,12 @@ export class MatrixChatRepository implements ChatRepository {
   /** By room, then by thread (`main` included): the receipts this device sent. */
   readonly #readMarks = new Map<string, Map<string, string>>()
   #isNotifyScheduled = false
+  /** The room open on screen, subscribed to with the rooms caught up. */
+  #openRoomId: string | null = null
+  /** The recent rooms the window of the sync left out (D503). */
+  readonly #caughtUp = new Set<string>()
+  /** Read again after the first response and after the sync starts over. */
+  #isIndexStale = true
 
   constructor(
     client: MatrixClient,
@@ -118,6 +125,16 @@ export class MatrixChatRepository implements ChatRepository {
         this.#syncState = 'ready'
         this.#scheduleNotify()
       }
+    })
+    slidingSync.on(SlidingSyncEvent.Lifecycle, (state, response, error) => {
+      // An error may have lost updates, or the server dropped the connection
+      if (error) this.#isIndexStale = true
+      if (state !== SlidingSyncState.Complete || !this.#isIndexStale) return
+      this.#isIndexStale = false
+      const count = response?.lists[ROOM_LIST]?.count ?? 0
+      const [, end = 0] = slidingSync.getListParams(ROOM_LIST)?.ranges[0] ?? []
+      // Every room is in the window already: nothing to catch up
+      if (count > end + 1) void this.#catchUpRooms(count)
     })
     // What the client holds changes outside the sliding sync room data too:
     // timelines (thread replies too), receipts, redactions, and a message
@@ -271,8 +288,41 @@ export class MatrixChatRepository implements ChatRepository {
   }
 
   saveOpenRoom(roomId: string): Promise<void> {
-    this.#slidingSync.modifyRoomSubscriptions(new Set([roomId]))
+    this.#openRoomId = roomId
+    this.#saveSubscriptions()
     return Promise.resolve()
+  }
+
+  /**
+   * The server keeps in its window the rooms of the last event, of any type:
+   * the rooms of the last messages it left out are subscribed to, and come
+   * to the list as any other (D503).
+   */
+  async #catchUpRooms(count: number): Promise<void> {
+    try {
+      const index = await fetchRoomIndex(this.#client, count)
+      const missing = pickCatchUpRooms(
+        index,
+        roomId => this.#snapshots.has(roomId) || this.#caughtUp.has(roomId)
+      )
+      if (missing.length === 0) return
+      for (const roomId of missing) this.#caughtUp.add(roomId)
+      this.#saveSubscriptions()
+      // eslint-disable-next-line no-restricted-syntax -- expected: the list stays as the window left it, and the index is asked again
+    } catch {
+      // ponytail: asked again at the next response of the sync, about every 30 s
+      this.#isIndexStale = true
+    }
+  }
+
+  /** One set: the SDK replaces every subscription with the one it is given. */
+  #saveSubscriptions(): void {
+    this.#slidingSync.modifyRoomSubscriptions(
+      new Set([
+        ...this.#caughtUp,
+        ...(this.#openRoomId ? [this.#openRoomId] : [])
+      ])
+    )
   }
 
   fetchActivity(): Promise<Activity> {

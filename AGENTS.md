@@ -327,7 +327,10 @@ is never opened with a key, nor wiped under the same device id. A store that
 is not the one the server knows for the device (`DEVICE_KEYS_DIVERGED`, D282)
 is abandoned at start, as one whose key is lost: a new device signs in. The recovery key is held in memory for
 the time of one verification (`RecoveryKeyHolder`), never stored. Never ask
-sliding sync for less state than `REQUIRED_STATE` of `startMatrixChat.ts`.
+sliding sync for less state than `REQUIRED_STATE` of `startMatrixChat.ts`,
+except the room index (`roomIndex.ts`, D503): a connection of its own,
+without extensions, that only reads the `bump_stamp` of every room; the
+rooms it finds come through a subscription with the full state.
 
 ## History and recovery
 
