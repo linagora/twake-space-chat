@@ -41,7 +41,7 @@ test('a left room is in the archive, is rejoined, left again, then forgotten', a
   await openArchive()
   await expect(archived).toBeVisible({ timeout: 30_000 })
 
-  // Each archived room shows its picture, or its initials (Dxxx)
+  // Each archived room shows its picture, or its initials (D506)
   expect(
     await fixtures.browser.evaluate(() =>
       [...document.querySelectorAll('[data-testid="archived-room"]')].every(

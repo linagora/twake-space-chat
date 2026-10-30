@@ -65,7 +65,7 @@ export function useFormatting({
   // Open, its options in place of the formats, folded away to the left
   const [isScribeOpen, setIsScribeOpen] = useState(false)
   const [isScribeBusy, setIsScribeBusy] = useState(false)
-  // Every format at once, no arrow to unfold them (Dxxx)
+  // Every format at once, no arrow to unfold them (D506)
   const shownFormats = FORMATS
   // The toolbar is one tab stop; the arrows move between its buttons
   const [activeFormat, setActiveFormat] = useState(0)

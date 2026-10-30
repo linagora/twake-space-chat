@@ -90,7 +90,7 @@ export function FormatToolbar({
         // The formats fold to the left behind the Scribe: they slide and
         // fade out, and leave the tab order and the accessibility tree.
         // Their column changes width at once: grown back over 200 ms, the
-        // formats wrapped one per line and the composer jumped (Dxxx)
+        // formats wrapped one per line and the composer jumped (D506)
         inert={isScribeOpen}
         sx={{
           display: 'grid',

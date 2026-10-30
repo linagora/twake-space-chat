@@ -1,5 +1,5 @@
 // The planet inside the search of the room list, at its right (D206, D416,
-// Dxxx): the spaces and channels of the public directory, joined with a press.
+// D506): the spaces and channels of the public directory, joined with a press.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 

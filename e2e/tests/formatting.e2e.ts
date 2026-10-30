@@ -23,7 +23,7 @@ test('a user formats a message from the toolbar and sends a code block', async f
   // Always shown, no tab to unfold it
   await expect(screen.getByTestId('composer-formatting')).toBeVisible()
   await expect(screen.getByTestId('composer-formatting-toggle')).toHaveCount(0)
-  // Every format at once, no arrow to unfold them (Dxxx)
+  // Every format at once, no arrow to unfold them (D506)
   await expect(screen.getByTestId('format-code_block')).toBeVisible()
   await expect(screen.getByTestId('format-quote')).toBeVisible()
   await expect(screen.getByTestId('composer-formatting-more')).toHaveCount(0)

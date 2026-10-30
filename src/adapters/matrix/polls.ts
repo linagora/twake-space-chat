@@ -144,7 +144,7 @@ export function readPoll(
     canVote:
       endedAt === null &&
       liveState(room)?.maySendEvent(POLL_RESPONSE, userId) === true,
-    // Its author alone (Dxxx); the end a moderator sends from another
+    // Its author alone (D506); the end a moderator sends from another
     // client still counts, as MSC3381 allows
     canEnd: endedAt === null && event.getSender() === userId,
     // As Element: its author, while nobody voted, since the ids change
