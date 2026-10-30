@@ -23,7 +23,7 @@ function readThread(
       isShownMessage(event)
   )
   // As readMainState: the furthest receipt held, and what this device read,
-  // whatever the SDK kept (Dxxx). A reply of the user reads what came before
+  // whatever the SDK kept (D510). A reply of the user reads what came before
   // it, as in readMainState
   const readIndex = Math.max(
     ...[...ownReadEventIds(thread, userId), markedEventId].map(id =>

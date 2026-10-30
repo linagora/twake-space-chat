@@ -23,7 +23,7 @@ function isAcceptedInvite(room: Room): boolean {
  * made up at their last event, and their private receipt. The caller keeps
  * the furthest it holds. The SDK keeps the one it made up over the one the
  * server sent when it cannot order them (the receipt came while the thread
- * was being fetched again after a reload), though it is older (Dxxx); and the
+ * was being fetched again after a reload), though it is older (D510); and the
  * time of a receipt says when it was sent, not what it reads.
  */
 export function ownReadEventIds(

@@ -8255,11 +8255,11 @@ from the keyboard, the focus stays on its title.
 
 - **Unread state is unchanged**: a room read with a private receipt is not
   unread. Receipts already sent stay public. (The own receipt was the newer
-  of the public and the private one by time; replaced by Dxxx: the furthest
+  of the public and the private one by time; replaced by D510: the furthest
   of them in the timeline, `ownReadEventIds`.)
   (their last own event) is ignored (`ownReadEventIds`), so the messages
   auto-accepted invitation (`ownReadEventIds`). In any other room the history
 
-## Dxxx. The furthest receipt of the user counts, whatever the SDK kept (decided by Clément, 2026-10-30)
+## D510. The furthest receipt of the user counts, whatever the SDK kept (decided by Clément, 2026-10-30)
 
 After a reload, a room read to the end showed « 2 unread messages » (#710). The sliding sync brings the receipts after the timeline: by then the SDK is fetching each thread again and its timeline is empty, so it cannot order the receipt of the server against the one it made up on the last reply of the user, and keeps that older one. The unread count now looks at every receipt of the user, public, made up by the SDK (never in an auto-accepted room, D235, D248) and private, and reads up to the furthest the timeline holds (`ownReadEventIds`), in the main timeline as in a thread. It no longer picks between the public and the private receipt by their time: that is when they were sent, not what they read; this replaces that rule of D55. A receipt on an event the client does not hold still counts for nothing, as before.

@@ -165,7 +165,7 @@ describe('readMainState', () => {
     expect(readMainState(room, ME).unreadCount).toBe(0)
   })
 
-  it('reads up to the furthest receipt, not the latest sent (Dxxx)', async () => {
+  it('reads up to the furthest receipt, not the latest sent (D510)', async () => {
     const room = await makeRoom([
       makeMessage('$1', ALICE),
       makeMessage('$2', ALICE)

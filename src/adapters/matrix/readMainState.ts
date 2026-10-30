@@ -57,7 +57,7 @@ export function readMainState(
   // receipt this device sent counts, whichever is further. Searched among
   // every event: another client may put it on a reaction or an edit, and
   // the whole window, old mentions too, would count as unread. Of the
-  // receipts of the user, the furthest held counts (Dxxx)
+  // receipts of the user, the furthest held counts (D510)
   const receiptIndex = Math.max(
     ...[...ownReadEventIds(room, userId), markedEventId].map(id =>
       events.findIndex(event => event.getId() === id)
