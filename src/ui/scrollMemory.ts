@@ -21,7 +21,7 @@ export type Opening =
   | { kind: 'unread'; messageId: string }
   | { kind: 'bottom' }
 
-/** Where a room opens: a link, else where it was left, else its first unread, else the bottom. */
+/** Where a room opens: a link, else where it was left (not the bottom: messages came since), else its first unread, else the bottom. */
 export function chooseOpening({
   focusEventId,
   saved,
@@ -34,8 +34,8 @@ export function chooseOpening({
   isLoaded: (messageId: string) => boolean
 }): Opening {
   if (focusEventId) return { kind: 'event' }
-  if (saved === 'bottom') return { kind: 'bottom' }
-  if (saved && isLoaded(saved.messageId)) return { kind: 'anchor', ...saved }
+  if (saved && saved !== 'bottom' && isLoaded(saved.messageId))
+    return { kind: 'anchor', ...saved }
   if (firstUnreadId && isLoaded(firstUnreadId)) {
     return { kind: 'unread', messageId: firstUnreadId }
   }

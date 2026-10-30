@@ -33,10 +33,13 @@ describe('chooseOpening', () => {
     )
   })
 
-  it('keeps a reader who left at the bottom there', () => {
+  it('opens a room left at the bottom at its first unread', () => {
     expect(
       chooseOpening({ ...base, saved: 'bottom', firstUnreadId: 'c' })
-    ).toEqual({ kind: 'bottom' })
+    ).toEqual({ kind: 'unread', messageId: 'c' })
+    expect(chooseOpening({ ...base, saved: 'bottom' })).toEqual({
+      kind: 'bottom'
+    })
   })
 
   it('opens at the first unread when nothing is saved', () => {

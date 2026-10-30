@@ -8322,7 +8322,7 @@ Feedback, comparing with Twake Chat mobile: in a run of messages by the same aut
 Feedback: the scroll was never where expected when switching rooms (each room remounts its timeline, nothing kept a position).
 
 - A room opens where the user left it: the first message in view and its distance from the top, or the bottom, kept in memory per tab (`ui/scrollMemory.ts`, never stored). The message keeps its place while images above it load, until the user scrolls.
-- Never opened in the tab, with its first unread off screen: it opens with the « New messages » divider at the top; otherwise at the bottom. Order: `?event=`, saved place, first unread, bottom.
+- No saved place, or one left at the bottom (messages came since), with its first unread off screen: it opens with the « New messages » divider at the top; otherwise at the bottom. Order: `?event=`, saved anchor, first unread, bottom.
 - The timeline ignores a zero-height list (the main pane is `display: none` while the info opens on a narrow screen): it no longer counts as « at the bottom ».
 - Once a `?event=` jump is done the address drops `event` (replace), so Back does not jump again; a search keeps it (`q`). The message stays highlighted until the next press.
 - In a call of a channel, the call thread hides the timeline (`isHidden`) instead of unmounting it; the place is saved before and put back after.
