@@ -3,7 +3,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, showRoomInfo, signIn } from './flows'
-import { createDirectRoom, createRoom } from './rooms'
+import { bobReadsAll, createDirectRoom, createRoom } from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
@@ -165,4 +165,30 @@ test('a deleted direct chat reopens as a direct chat, with its person menu (#753
   })
   await screen.getByTestId('header-more').click()
   await expect(screen.getByTestId('menu-block')).toBeVisible()
+})
+
+test('a direct room has no « Seen » row in the message menu, only the avatar of the reader (D501)', async fixtures => {
+  const { browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const roomId = await createDirectRoom(`Seen one to one ${stamp}`)
+  await signIn(fixtures)
+  await screen
+    .getByTestId('room-row')
+    .filter({ hasText: `Seen one to one ${stamp}` })
+    .click({ timeout: 30_000 })
+  const composer = screen.getByTestId('composer-input')
+  await composer.fill(`Read me ${stamp}`)
+  await browser.keyboard.press('Enter')
+  const mine = screen
+    .getByTestId('message')
+    .filter({ hasText: `Read me ${stamp}` })
+  await expect(mine).toBeVisible({ timeout: 30_000 })
+
+  await bobReadsAll(roomId)
+  await expect(mine.getByTestId('seen-by')).toBeVisible({ timeout: 30_000 })
+  await mine.getByTestId('message-hover').hover()
+  await mine.getByTestId('message-more').click()
+  await expect(screen.getByTestId('message-copy-link')).toBeVisible()
+  await expect(screen.getByTestId('message-seen')).toHaveCount(0)
+  await browser.keyboard.press('Escape')
 })
