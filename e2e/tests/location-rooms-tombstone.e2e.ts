@@ -9,7 +9,8 @@ import {
   aliceUpgradesRoom,
   bobReadsLastContent,
   bobSharesLocation,
-  createRoom
+  createRoom,
+  createUnnamedRoomWithBob
 } from './rooms'
 
 afterEach(async ({ browser }) => {
@@ -38,7 +39,7 @@ test('a place shared by another client links to OpenStreetMap', async fixtures =
   )
 })
 
-test('a room picked after « # » is linked and opens in the app', async fixtures => {
+test('a room picked after « # » is linked and opens in the app, never a conversation with people (D502)', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   const alias = `target${stamp}`
@@ -46,9 +47,17 @@ test('a room picked after « # » is linked and opens in the app', async fixture
     alias
   })
   const roomId = await createRoom(`Linker ${stamp}`, 'Which room?')
+  await createUnnamedRoomWithBob(`Peer${stamp}`)
   await signIn(fixtures)
   await openRoom(fixtures, `Linker ${stamp}`)
   const input = screen.getByTestId('composer-input')
+
+  // A room named after its members is a conversation with people: not offered
+  await expect(
+    screen.getByTestId('room-row').filter({ hasText: `Peer${stamp}` })
+  ).toBeVisible({ timeout: 30_000 })
+  await input.fill(`#Peer${stamp}`)
+  await expect(screen.getByTestId('room-suggestion')).toHaveCount(0)
 
   await input.fill(`#target${stamp}`)
   await expect(screen.getByTestId('room-suggestion')).toContainText(

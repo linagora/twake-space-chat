@@ -40,7 +40,9 @@ export function SuggestionList({
         minWidth: 280,
         maxWidth: '100%',
         py: 0.5,
-        borderRadius: 3
+        borderRadius: 3,
+        // The highlighted row stays inside the rounded corners
+        overflow: 'hidden'
       }}
     >
       {suggestions.map((suggestion, index) => (
