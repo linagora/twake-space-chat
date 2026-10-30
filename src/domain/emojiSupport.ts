@@ -25,9 +25,15 @@ function key(emoji: string): string {
  * Whether a device that draws the emojis up to `max` draws this one. The
  * emojis of Emoji 11 and before always are. A version « N.1 » only has ZWJ
  * sequences, which a font draws once it knows the emojis of N + 1: they are
- * allowed from there.
+ * allowed from there. A flag (a pair of regional indicators) needs `flags`:
+ * Windows draws it as two letters.
  */
-export function isEmojiDrawable(emoji: string, max = Infinity): boolean {
+export function isEmojiDrawable(
+  emoji: string,
+  max = Infinity,
+  flags = true
+): boolean {
+  if (!flags && /[\u{1F1E6}-\u{1F1FF}]/u.test(emoji)) return false
   const version = NEWER.get(key(emoji))
   if (version === undefined) return true
   return Number.isInteger(version) ? version <= max : Math.floor(version) < max

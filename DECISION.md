@@ -8206,6 +8206,6 @@ With thousands of rooms, the search of the list only found the rooms the sync ha
 
 The chosen language showed the icon of its menu item before the name, out of the field. The field now shows the name, then the globe (or the laptop for « Like the browser ») in the primary colour at its right, inside it; the menu keeps its icons.
 
-## Dxxx. An old emoji keeps its version, and a wide glyph stays in its cell (decided by Clément, 2026-10-30)
+## Dxxx. An old emoji keeps its version, and flags drawn as letters are not offered (decided by Clément, 2026-10-30)
 
-The table of emoji versions (D481) gave an emoji the version of its newest skin tone, so a device stopping at Emoji 12 (Windows 10) lost 🤝, 💏, 💑, 👯, 🤼 and the couples, all from Emoji 2 to 12. `scripts/gen-emoji-versions.mjs` now keeps the oldest version of each emoji, skin tones aside. A cell of the picker also cuts a glyph wider than itself (a flag drawn as two letters on Windows, which the table cannot know): cut, it stays visible and clickable, while laid over the next cell it took that cell's clicks (#906).
+The table of emoji versions (D481) gave an emoji the version of its newest skin tone, so a device stopping at Emoji 12 (Windows 10) lost 🤝, 💏, 💑, 👯, 🤼 and the couples, all from Emoji 2 to 12. `scripts/gen-emoji-versions.mjs` now keeps the oldest version of each emoji, skin tones aside. Windows has no flag glyphs: 🇫🇷 is drawn as the letters F and R, wider than a cell, which took the clicks of the next one. The canvas test now also measures a flag against one of its letters; twice as wide, flags are not offered (picker, its search, « : » suggestions). A cell still cuts any glyph wider than itself, as a last guard (#906).
