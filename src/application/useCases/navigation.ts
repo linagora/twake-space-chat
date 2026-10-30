@@ -19,6 +19,19 @@ export function makeOpenRoom(deps: {
   }
 }
 
+export type SearchAllRooms = (query: string) => Promise<void>
+
+/**
+ * The user searches the room list: the rooms whose name matches come even
+ * when the sync has not brought them yet (D504). The search itself is
+ * `room_list_filtered`.
+ */
+export function makeSearchAllRooms(deps: {
+  chatRepository: Pick<ChatRepository, 'saveRoomSearch'>
+}): SearchAllRooms {
+  return query => deps.chatRepository.saveRoomSearch(query)
+}
+
 export type LoadMoreRooms = () => Promise<boolean>
 
 /** The user scrolled to the end of the room list. */

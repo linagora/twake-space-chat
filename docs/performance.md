@@ -46,6 +46,10 @@ cd e2e && node scripts/seed-large.mjs && node scripts/seed-large-encrypted.mjs
 npx e2e run perf-large                  # or --tag perf
 ```
 
+Past 100 rooms, the client also reads the room index once after the first
+response (D503): on the stack, 2 000 rooms make 436 kB in 1.1 to 2.6 s, in
+the background, after the first page of the list.
+
 | Budget | Measure | Reference | Ceiling |
 | --- | --- | --- | --- |
 | Room list, first sign-in | mark `twake-chat:room-list` from the navigation (the first page of 100 rooms) | 653 ms | 1 000 ms |

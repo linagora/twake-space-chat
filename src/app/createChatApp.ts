@@ -149,6 +149,7 @@ import {
 import {
   makeFetchSyncState,
   makeLoadMoreRooms,
+  makeSearchAllRooms,
   makeOpenRoom
 } from '@/application/useCases/navigation'
 import {
@@ -490,6 +491,7 @@ export function createChatApp(deps: {
       fetchSyncState: makeFetchSyncState({ chatRepository }),
       openRoom: makeOpenRoom({ chatRepository, analytics }),
       loadMoreRooms: makeLoadMoreRooms({ roomList, analytics }),
+      searchAllRooms: makeSearchAllRooms({ chatRepository }),
       fetchSpaceRoomSummaries: makeFetchSpaceRoomSummaries({ roomList }),
       markRoomAsRead,
       markRoomAsUnread: makeMarkRoomAsUnread({ roomList, analytics }),

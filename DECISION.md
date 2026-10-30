@@ -8192,3 +8192,12 @@ Updates D-seen. In a direct room, the menu of a message never shows « N Seen »
 ## D502. « # » offers channels, groups and spaces, never people (asked by Clément, 2026-10-30)
 
 After « # », the composer offers only a room with a name or an address of its own. A direct room is left out, and so is a room with no name, named after its members: a conversation with people that some clients make without `m.direct`.
+
+## D503. The rooms of the last messages are in the list, whatever the server window (asked by Clément, 2026-10-30)
+
+A user with thousands of rooms missed two recent direct chats that Flutter listed. Synapse fills the window of sliding sync (`[0, 99]`) with the rooms of the last event of any type (MSC4186 « Activity ordering »): a bot renamed in many older rooms pushes a recent chat out of it, and the list only showed it after scrolling to the end. When the account has more rooms than the window, the client reads once, after the first response and after an error of the sync, the `bump_stamp` of every room (last message) on a connection of its own, without timeline, state or extensions (`fetchRoomIndex`; a list on the sync of the client would make the SDK build a room for each). The first 100 by `bump_stamp` that the sync has not brought are subscribed to with the full state (`pickCatchUpRooms`), next to the open room, and come to the list as any other. `bump_stamp` chooses, it never sorts: the list keeps the time of the last message. Measured on the stack: 2 000 rooms, 436 kB, 1.1 to 2.6 s, in the background.
+
+## D504. The search of the room list finds every room of the account (asked by Clément, 2026-10-30)
+
+With thousands of rooms, the search of the list only found the rooms the sync had brought: the user could neither scroll to an old chat nor search it. The room index of D503 keeps the name of every room, or the names of its people for a direct chat (`name`, `heroes`). As the user stops typing, the rooms of the index whose name holds the search and that the sync has not brought, 20 at most and the most recent first, are subscribed to with the full state (`findIndexedRooms`, `saveRoomSearch`) and come to the list as any other; an empty search lets them go. Below the window, nothing is asked: every room is already there.
+

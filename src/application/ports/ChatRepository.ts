@@ -116,6 +116,12 @@ export interface ChatRepository {
    */
   saveOpenRoom(roomId: string): Promise<void>
   /**
+   * The search of the room list: the rooms whose name holds `query` are
+   * synced too, even outside the window of the list (D504). An empty query
+   * lets them go.
+   */
+  saveRoomSearch(query: string): Promise<void>
+  /**
    * Calls the listener after any change of what the repository serves (new
    * message, read state, thread, room). The listener refetches what it shows.
    * Returns the function that stops listening.

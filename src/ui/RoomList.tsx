@@ -239,6 +239,11 @@ export function RoomList(): ReactElement {
         entries.map(entry => entry.room.id)
       )
   })
+  // The rooms the sync has not brought yet whose name matches come too, as
+  // the user stops typing (D504)
+  useEffect(() => {
+    void app.rooms.searchAllRooms(messageTerm.trim())
+  }, [app, messageTerm])
   // The public directory of the homeserver: a space or channel made public
   // is found here, not only in Spotchat (D42)
   const { data: publicRooms = [] } = useQuery({

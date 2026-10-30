@@ -2,7 +2,11 @@ import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { chatPorts } from '@/test/fakes/chatPorts'
 
-import { makeLoadMoreRooms, makeOpenRoom } from './navigation'
+import {
+  makeLoadMoreRooms,
+  makeOpenRoom,
+  makeSearchAllRooms
+} from './navigation'
 
 describe('openRoom', () => {
   it('syncs the room in full and tracks it', async () => {
@@ -18,6 +22,16 @@ describe('openRoom', () => {
     expect(analytics.events).toEqual([
       { name: 'room_opened', roomId: '!a', input: 'pointer' }
     ])
+  })
+})
+
+describe('searchAllRooms', () => {
+  it('asks to sync the rooms the search names, past the window', async () => {
+    const chatRepository = new InMemoryChatRepository({})
+
+    await makeSearchAllRooms({ chatRepository })('lan chi')
+
+    expect(chatRepository.roomSearches).toEqual(['lan chi'])
   })
 })
 
