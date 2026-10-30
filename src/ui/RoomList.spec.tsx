@@ -60,6 +60,7 @@ const mockT = (key: string): string => key
 jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: mockT, lang: 'en' })
 }))
+const mockLoadMore = jest.fn(() => Promise.resolve())
 const mockApp = {
   tracking: { trackUiAction: () => undefined },
   contacts: { searchContacts: null },
@@ -67,9 +68,11 @@ const mockApp = {
   rooms: {
     fetchRoomList: () => Promise.resolve([]),
     fetchSyncState: () => Promise.resolve('ready'),
+    fetchRoomListProgress: () =>
+      Promise.resolve({ shown: 20, total: 20, isLoadingMore: false }),
     fetchPublicRooms: () => Promise.resolve([]),
     fetchSpaceChildren: () => Promise.resolve([]),
-    loadMoreRooms: () => Promise.resolve(),
+    loadMoreRooms: mockLoadMore,
     searchAllRooms: () => Promise.resolve()
   }
 }
@@ -174,6 +177,54 @@ describe('RoomList', () => {
 
     expect(await screen.findAllByTestId('room-row')).toHaveLength(rooms.length)
     expect(screen.queryByTestId('room-list-skeleton')).toBeNull()
+  })
+
+  it('keeps the skeleton while the window holds no room, then says what is still loading', async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity } }
+    })
+    client.setQueryData(chatKeys.rooms('account'), [])
+    client.setQueryData(chatKeys.sync('account'), 'ready')
+    client.setQueryData(chatKeys.roomListProgress('account'), {
+      shown: 0,
+      total: 120,
+      isLoadingMore: false
+    })
+    renderWithTheme(
+      <QueryClientProvider client={client}>
+        <RoomList />
+      </QueryClientProvider>
+    )
+    expect(await screen.findByTestId('room-list-skeleton')).toBeTruthy()
+
+    act(() => {
+      client.setQueryData(chatKeys.rooms('account'), copied(rooms))
+      client.setQueryData(chatKeys.roomListProgress('account'), {
+        shown: 100,
+        total: 120,
+        isLoadingMore: true
+      })
+    })
+    expect(await screen.findAllByTestId('room-row')).toHaveLength(rooms.length)
+    expect(screen.queryByTestId('room-list-skeleton')).toBeNull()
+    const footer = screen.getByTestId('room-list-more')
+    expect(footer.getAttribute('role')).toBe('status')
+    expect(footer.textContent).toContain('rooms.loadingMore')
+    expect(screen.queryByRole('button', { name: 'rooms.loadMore' })).toBeNull()
+
+    // The list stopped widening by itself: a button, in any view
+    act(() => {
+      client.setQueryData(chatKeys.roomListProgress('account'), {
+        shown: 100,
+        total: 120,
+        isLoadingMore: false
+      })
+    })
+    const more = await screen.findByRole('button', { name: 'rooms.loadMore' })
+    act(() => {
+      more.click()
+    })
+    expect(mockLoadMore).toHaveBeenCalledTimes(1)
   })
 
   beforeEach(() => {

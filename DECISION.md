@@ -8356,3 +8356,14 @@ After D525 a video was still a whole-file blob in JS memory once played.
 - Tokens: in memory in the worker, by homeserver origin. The page hands its token over at start (`startMediaWorker`, in `ChatAppProvider`; `ChatApp.attachments.fetchMediaAuth`) and forgets it on cleanup; a worker without a token, or after a 401, asks the tabs by MessageChannel, and a tab answers only for its own homeserver. No answer: the request goes out unchanged.
 - Fallback to the download of D525: no worker support or control, a failed registration (frame of another site), or an error of the <video> stream.
 - `media-src` of the CSP names the homeserver. Synapse 1.163 does not answer `Range` on media (always 200).
+
+## Dxxx. The room list shows without waiting for contact names, completes itself and says so (asked by Clément, 2026-10-30; updates D302, D503)
+
+Feedback on production: the list took ages after a reload, rooms came only when scrolling, and nothing said they were loading. Measured on 87 rooms: sync ready at 3.6 s, rows at 5.4 s; the gap was the first read of the address book (ToM, 1.7 s), awaited by the list.
+
+- Contact names never hold a list back. They are read when the ChatApp is created, kept on the device per account (`twake-chat.contact-names:`, cleared at sign-out) and served at once on a reload, refreshed behind. Only without a kept copy (first sign-in) the list and the chat view wait 300 ms at most (`FIRST_NAMES_WAIT_MS`), then show Matrix names until the names land and `LiveUpdates` reads them again. This updates D302: a name may show as the Matrix name for a moment, on a first sign-in only.
+- The names and the contacts screen share one address book request.
+- The worker tells the progress of the list (`rooms.fetchRoomListProgress`: shown, total, isLoadingMore). After each sync response it widens the list by 100 rooms, one step at a time, 250 ms apart, up to 500 (`ROOM_LIST_AUTO_MAX`); never while a room is opening and its first response is not in. Past 500, scrolling widens it, in every view (the All-only restriction of D503's follow-up is gone), and a « Load more » button stands in the footer for views too short to scroll.
+- The skeleton stays until the first rooms are in the window. A footer under the list (outside the `<ul>`, `role="status"`) says « Loading N more conversations… » while it widens.
+- The list container does not set `overflow-anchor`: the browser's scroll anchoring keeps the rows in view when others are inserted above; no script.
+- Not measured: the cost of decrypting each step of 100 rooms on an encrypted account.

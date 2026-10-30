@@ -10,7 +10,10 @@ import {
   type RoomListItem,
   type RoomRequestError
 } from '@/application/ports/ChatRepository'
-import { type RoomList } from '@/application/ports/RoomList'
+import {
+  type RoomList,
+  type RoomListProgress
+} from '@/application/ports/RoomList'
 import {
   type RoomFlags,
   type RoomReadState,
@@ -59,6 +62,15 @@ import {
 /** The list of `startSlidingSync`, widened by this many rooms at a time. */
 export const ROOM_LIST = 'all'
 const ROOM_LIST_STEP = 100
+/**
+ * The list widens by itself, a step after the other, up to this many rooms;
+ * past it, only scrolling (or « Load more ») widens it. A step is a
+ * response of about 800 KB for 100 rooms: an account of thousands of rooms
+ * does not download them all unasked.
+ */
+export const ROOM_LIST_AUTO_MAX = 500
+/** The pause before an automatic step: the open room and the typing go first. */
+const ROOM_LIST_STEP_DELAY_MS = 250
 
 /** The rooms the sync brought: list, spaces, flags and read state. */
 export class MatrixRoomListReader implements RoomList {
@@ -71,6 +83,13 @@ export class MatrixRoomListReader implements RoomList {
   readonly #threadPrefs: (roomId: string) => Map<string, ThreadPref>
   readonly #isIgnored: (userId: string) => boolean
   readonly #notify: () => void
+  /** A room was just opened and its first response is not in yet. */
+  readonly #isRoomOpening: () => boolean
+  /**
+   * A widening of the list: waiting to be sent (after a pause, or while a room
+   * opens), sent and not answered yet, or none. Never two at a time.
+   */
+  #step: 'idle' | 'waiting' | 'sent' = 'idle'
   /** The tag chosen here, shown before the sync confirms it. */
   readonly #tags = new Map<string, RoomTag | null>()
   /** The folders chosen here, shown before the sync confirms them. */
@@ -90,7 +109,8 @@ export class MatrixRoomListReader implements RoomList {
     readMarks: ReadonlyMap<string, ReadonlyMap<string, string>>,
     threadPrefs: (roomId: string) => Map<string, ThreadPref>,
     isIgnored: (userId: string) => boolean,
-    notify: () => void
+    notify: () => void,
+    isRoomOpening: () => boolean = () => false
   ) {
     this.#client = client
     this.#slidingSync = slidingSync
@@ -100,16 +120,66 @@ export class MatrixRoomListReader implements RoomList {
     this.#threadPrefs = threadPrefs
     this.#isIgnored = isIgnored
     this.#notify = notify
+    this.#isRoomOpening = isRoomOpening
   }
 
   saveMoreRooms(): Promise<boolean> {
-    const list = this.#slidingSync.getListData(ROOM_LIST)
+    const { end, total } = this.#window()
+    if (end + 1 >= total) return Promise.resolve(false)
+    // The step under way brings more
+    if (this.#step === 'idle') this.#startStep(0)
+    return Promise.resolve(true)
+  }
+
+  fetchRoomListProgress(): Promise<RoomListProgress> {
+    const { total } = this.#window()
+    return Promise.resolve({
+      shown: Math.min(this.#snapshots.size, total),
+      total,
+      isLoadingMore: this.#step !== 'idle'
+    })
+  }
+
+  /**
+   * Called when a response of the sync is processed: the step it answered is
+   * over, and the list widens again up to `ROOM_LIST_AUTO_MAX` rooms.
+   */
+  continueFilling(): void {
+    if (this.#step === 'sent') this.#step = 'idle'
+    const { end, total } = this.#window()
+    if (
+      this.#step === 'idle' &&
+      end + 1 < total &&
+      end + 1 < ROOM_LIST_AUTO_MAX
+    ) {
+      this.#startStep(ROOM_LIST_STEP_DELAY_MS)
+    }
+  }
+
+  #window(): { end: number; total: number } {
     const [, end = 0] =
       this.#slidingSync.getListParams(ROOM_LIST)?.ranges[0] ?? []
-    const total = list?.joinedCount ?? 0
-    if (end + 1 >= total) return Promise.resolve(false)
-    this.#slidingSync.setListRanges(ROOM_LIST, [[0, end + ROOM_LIST_STEP]])
-    return Promise.resolve(true)
+    return {
+      end,
+      total: this.#slidingSync.getListData(ROOM_LIST)?.joinedCount ?? 0
+    }
+  }
+
+  #startStep(delayMs: number): void {
+    this.#step = 'waiting'
+    this.#notify()
+    const send = (): void => {
+      // A big step must not delay the timeline of the room being opened
+      if (this.#isRoomOpening()) {
+        setTimeout(send, ROOM_LIST_STEP_DELAY_MS)
+        return
+      }
+      this.#step = 'sent'
+      this.#slidingSync.setListRanges(ROOM_LIST, [
+        [0, this.#window().end + ROOM_LIST_STEP]
+      ])
+    }
+    setTimeout(send, delayMs)
   }
 
   fetchRoomList(): Promise<readonly RoomListItem[]> {

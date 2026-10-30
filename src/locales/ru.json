@@ -90,6 +90,8 @@
     "viewBroadcasts": "Трансляция",
     "emptyView": "Здесь ничего нет.",
     "emptySearch": "Беседы не найдены.",
+    "loadingMore": "Загружается ещё %{smart_count} разговор… |||| Загружается ещё %{smart_count} разговора… |||| Загружается ещё %{smart_count} разговоров…",
+    "loadMore": "Загрузить ещё",
     "found": "Найден %{smart_count} разговор |||| Найдено %{smart_count} разговора |||| Найдено %{smart_count} разговоров",
     "draft": "Черновик: %{text}",
     "orderChoice": {

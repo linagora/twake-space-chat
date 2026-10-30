@@ -90,6 +90,8 @@
     "viewBroadcasts": "Broadcast",
     "emptyView": "Hier ist nichts.",
     "emptySearch": "Keine Unterhaltung gefunden.",
+    "loadingMore": "%{smart_count} weitere Unterhaltung wird geladen… |||| %{smart_count} weitere Unterhaltungen werden geladen…",
+    "loadMore": "Mehr laden",
     "found": "%{smart_count} Unterhaltung gefunden |||| %{smart_count} Unterhaltungen gefunden",
     "draft": "Entwurf: %{text}",
     "orderChoice": {
