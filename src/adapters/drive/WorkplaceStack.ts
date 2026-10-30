@@ -55,7 +55,8 @@ export class WorkplaceStack {
   }
 
   isSignedIn(): boolean {
-    return this.#sso.getIdToken() !== null
+    // Once exchanged, the stack's token renews itself: no ID token needed
+    return this.#sdk?.status === 'ready' || this.#sso.getIdToken() !== null
   }
 
   signIn(): Promise<void> {
@@ -86,8 +87,6 @@ export class WorkplaceStack {
 
   /** The client of the stack, signed in. */
   async sdk(): Promise<Sdk> {
-    const idToken = this.#sso.getIdToken()
-    if (!idToken) throw new Error('not_signed_in')
     const stackUrl = this.#stackUrl()
     if (stackUrl === null) throw new Error('no_workplace')
     if (this.#sdk?.platformURL !== stackUrl) {
@@ -96,6 +95,8 @@ export class WorkplaceStack {
     }
     const sdk = this.#sdk
     if (sdk.status !== 'ready') {
+      const idToken = this.#sso.getIdToken()
+      if (!idToken) throw new Error('not_signed_in')
       // Two adapters asking at once share one exchange
       const login = this.#login ?? sdk.login(idToken)
       this.#login = login

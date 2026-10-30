@@ -35,7 +35,30 @@ const makeLoginResult = (
   returnTo
 })
 
+// An unsigned JWT: the session reads its `exp` only
+const makeIdToken = (exp: number): string =>
+  `h.${btoa(JSON.stringify({ exp })).replace(/=+$/, '')}.s`
+
 describe('createTwakeOidcSession', () => {
+  it('gives the ID token until it expires, then none: the user signs in again', async () => {
+    const session = createTwakeOidcSession(CONFIG, popup)
+    const now = Date.now()
+    const idToken = makeIdToken(Math.floor(now / 1000) + 3600)
+    mocked.completeLogin.mockResolvedValueOnce({
+      ...makeLoginResult('alice-sub', '/'),
+      tokenSet: { id_token: idToken } as never
+    })
+    await session.completeLogin()
+    const spy = jest.spyOn(Date, 'now')
+
+    spy.mockReturnValue(now)
+    expect(session.getIdToken()).toBe(idToken)
+    // The stack answers `invalid token` to an expired one (chat-ng, 400)
+    spy.mockReturnValue(now + 3600_000)
+    expect(session.getIdToken()).toBe(null)
+    spy.mockRestore()
+  })
+
   it('configures the package with the given settings', () => {
     createTwakeOidcSession(CONFIG, popup)
 
