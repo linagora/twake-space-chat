@@ -8,14 +8,20 @@
  * its `opener` on the way, a channel does not). The sign-in of the Twake SSO
  * (Drive, D36) goes through a popup the same way, back on its own redirect
  * URI: a `state` starting with STATE_PREFIX marks a callback to hand over.
+ * Standalone, the Twake SSO of the platform bar (D64) is tried in a hidden
+ * frame first, the same way, so that the page is not loaded twice (D511).
  */
 const EMBED_PREFIX = '/embed/'
 const EMBED_CALLBACK_PATH = '/embed/callback'
+// Also in public/embed/relay.js, which nginx serves on /oidc/callback (D511)
 const CHANNEL = 'twake-chat:embed-sso'
 const STATE_PREFIX = 'embed-'
 // The SSO of Synapse cannot be asked for `prompt=none`: a portal that waits
 // for the user, blocked in the hidden frame, is only told by its silence
 const SILENT_TIMEOUT_MS = 10_000
+// With `prompt=none` the identity provider answers at once, even « no »:
+// only a frame that does not load (refused, offline) stays silent (D511)
+export const PROMPT_NONE_TIMEOUT_MS = 3_000
 /** The window of a sign-in, or of a re-authentication of the SSO. */
 export const POPUP_FEATURES = 'popup,width=520,height=680'
 
@@ -73,21 +79,35 @@ function redirectUrl(state: string): string {
   return `${window.location.origin}${EMBED_CALLBACK_PATH}?state=${state}`
 }
 
-/** Signs in through the SSO of Synapse in a hidden frame: the callback URL. */
-export async function signInSilently(
-  ssoLoginUrl: (redirectUrl: string) => string
+/**
+ * Signs in in a hidden frame: `authorize` gives the URL of the SSO for a
+ * `state`, whose callback comes back here; a rejection when the SSO does
+ * not answer within `timeoutMs` (it waits for the user, or the frame is
+ * refused).
+ */
+export async function signInInFrame(
+  authorize: (state: string) => Promise<string> | string,
+  timeoutMs = SILENT_TIMEOUT_MS
 ): Promise<URL> {
   const state = STATE_PREFIX + crypto.randomUUID()
-  const answer = callbackFor(state, SILENT_TIMEOUT_MS)
+  const src = await authorize(state)
+  const answer = callbackFor(state, timeoutMs)
   const frame = document.createElement('iframe')
   frame.hidden = true
-  frame.src = ssoLoginUrl(redirectUrl(state))
+  frame.src = src
   document.body.append(frame)
   try {
     return await answer
   } finally {
     frame.remove()
   }
+}
+
+/** Signs in through the SSO of Synapse in a hidden frame: the callback URL. */
+export function signInSilently(
+  ssoLoginUrl: (redirectUrl: string) => string
+): Promise<URL> {
+  return signInInFrame(state => ssoLoginUrl(redirectUrl(state)))
 }
 
 /**

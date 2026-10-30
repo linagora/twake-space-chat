@@ -60,6 +60,8 @@ frame="'self' blob:"
 # Twake Space (/embed/), where « Send an e-mail » opens a tab
 main_frame=$frame
 [ -n "${TWAKE_MAIL_URL:-}" ] && main_frame="$main_frame $(origin "$TWAKE_MAIL_URL")"
+# The Twake SSO of the platform bar (D64) is asked in a hidden frame (D511)
+[ -n "$drive_origin" ] && main_frame="$main_frame $(origin "${SSO_URL:-}")"
 # The bar of the platform (D64) shows its home icon and the avatar of the user
 img="'self' blob: data:"
 [ -n "$drive_origin" ] && img="$img $drive_origin"

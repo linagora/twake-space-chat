@@ -549,15 +549,13 @@ async function startAccounts(
   accounts: readonly MatrixCredentials[],
   active: string | null
 ): Promise<SessionState> {
-  // The platform bar needs the Twake SSO, which leaves the page once
-  if (
-    accounts.some(account =>
-      sameHomeserver(account.homeserverUrl, config.homeserverUrl)
-    ) &&
-    (await signInTwakeSso(config))
-  ) {
-    return { status: 'loading', homeserverUrl: config.homeserverUrl }
-  }
+  // The platform bar needs the Twake SSO: asked beside the accounts, it
+  // leaves the page once when the identity provider wants the user (D511)
+  const leaveForTwakeSso = accounts.some(account =>
+    sameHomeserver(account.homeserverUrl, config.homeserverUrl)
+  )
+    ? signInTwakeSso(config)
+    : null
   let ready: ReadyAccount[] = []
   // An account that could not start: said like one the server signed out
   let failed: string | null = null
@@ -576,6 +574,9 @@ async function startAccounts(
     else failed = credentials.userId
   }
   sessionStorage.removeItem(TAKE_OVER_KEY)
+  if (await leaveForTwakeSso?.()) {
+    return { status: 'loading', homeserverUrl: config.homeserverUrl }
+  }
   // One that ended while the others started is gone from `stops` already
   ready = ready.filter(account => stops.has(account.userId))
   const [first] = ready

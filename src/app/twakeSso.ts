@@ -7,7 +7,12 @@ import {
 } from '@/adapters/oidc/TwakeOidcSession'
 
 import { type AppConfig } from './config'
-import { isEmbedded, signInInPopup } from './embedSignIn'
+import {
+  isEmbedded,
+  PROMPT_NONE_TIMEOUT_MS,
+  signInInFrame,
+  signInInPopup
+} from './embedSignIn'
 import { toLocalPath } from './returnTo'
 
 // The Twake SSO, apart from the Matrix one (D4): only Drive asks for it
@@ -27,6 +32,7 @@ export function twakeSsoOf(config: AppConfig): TwakeOidcSession | null {
       apiUrl: window.location.origin
     },
     signInInPopup,
+    authorize => signInInFrame(authorize, PROMPT_NONE_TIMEOUT_MS),
     // Inside Twake Space, the frame never leaves for the SSO (D39)
     isEmbedded()
   )
@@ -39,11 +45,13 @@ const TWAKE_SSO_TRIED_KEY = 'twake-chat.twake-sso-tried'
 
 /**
  * The platform bar (D64) needs the id token of the Twake SSO, which lives
- * in memory: the page goes there once per load, silently while the session
- * of the identity provider lasts. Standalone only: the frame of Twake Space
- * may not leave (D39), and draws no bar. True when the page left.
+ * in memory: once per load, in a hidden frame while the session of the
+ * identity provider lasts, else the page goes there (D511). Standalone only:
+ * the frame of Twake Space may not leave (D39), and draws no bar. The frame
+ * starts at once, beside the Matrix accounts; the function returned waits
+ * for it and leaves when it got no session: true when the page left.
  */
-export async function signInTwakeSso(config: AppConfig): Promise<boolean> {
+export function signInTwakeSso(config: AppConfig): () => Promise<boolean> {
   const sso = twakeSsoOf(config)
   if (
     !sso ||
@@ -52,15 +60,34 @@ export async function signInTwakeSso(config: AppConfig): Promise<boolean> {
     sso.isAuthenticated() ||
     sessionStorage.getItem(TWAKE_SSO_TRIED_KEY) !== null
   ) {
-    return false
+    return () => Promise.resolve(false)
   }
-  sessionStorage.setItem(TWAKE_SSO_TRIED_KEY, '1')
-  try {
-    await sso.startLogin()
-    return true
-  } catch {
-    // The SSO is out of reach: the local app bar does
-    return false
+  // The page stays: config.json and the rest are not loaded twice (D511).
+  // The cap covers the discovery of the SSO too, whose own timeout is 30 s
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const silent = Promise.race([
+    sso.startLoginSilently(),
+    new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(reject, PROMPT_NONE_TIMEOUT_MS)
+    })
+  ])
+    .then(
+      () => true,
+      () => false
+    )
+    .finally(() => {
+      clearTimeout(timer)
+    })
+  return async () => {
+    if (await silent) return false
+    sessionStorage.setItem(TWAKE_SSO_TRIED_KEY, '1')
+    try {
+      await sso.startLogin()
+      return true
+    } catch {
+      // The SSO is out of reach: the local app bar does
+      return false
+    }
   }
 }
 
