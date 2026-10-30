@@ -145,8 +145,6 @@ export function FilterChips<T extends string>({
   }
   const arrow = (side: 'left' | 'right'): ReactElement | null =>
     scrollLabels && (side === 'left' ? hasLeft : hasRight) ? (
-      // IconAction wraps its button in a positioned box: the place is the
-      // box's, not the button's
       <Box
         sx={{
           position: 'absolute',

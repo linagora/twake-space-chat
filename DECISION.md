@@ -6466,7 +6466,7 @@ a colour of the room in Chat, where every room looks the same.
 - Where: every create form of the main view (group « Create a group »,
   feed, space, broadcast, voice) and the « New folder » / « Edit folder »
   page (fields and Cancel / Save). Below 680 px nothing changes.
-## D362. The picture of a linked page, whole and at its shape (asked by Bob, 2026-10-23; updates D336)
+## D362. The picture of a linked page, whole and at its shape (asked by Bob, 2026-10-23; updates D336; updated by D508, 2026-10-30)
 
 - Feedback: « can we have also image in preview: title, description,
   image », showing Telegram's card of a GitHub link.
@@ -8201,6 +8201,40 @@ A user with thousands of rooms missed two recent direct chats that Flutter liste
 
 With thousands of rooms, the search of the list only found the rooms the sync had brought: the user could neither scroll to an old chat nor search it. The room index of D503 keeps the name of every room, or the names of its people for a direct chat (`name`, `heroes`). As the user stops typing, the rooms of the index whose name holds the search and that the sync has not brought, 20 at most and the most recent first, are subscribed to with the full state (`findIndexedRooms`, `saveRoomSearch`) and come to the list as any other; an empty search lets them go. Below the window, nothing is asked: every room is already there.
 
+## D505. The language field shows its icon at the right, in blue (asked by Clément, 2026-10-30)
+
+The chosen language showed the icon of its menu item before the name, out of the field. The field now shows the name, then the globe (or the laptop for « Like the browser ») in the primary colour at its right, inside it; the menu keeps its icons.
+
+## D506. Every format in the formatting bar, no arrow (asked by Clément, 2026-10-30; updates D35 and D331)
+
+Feedback: the arrow « More formats » should not exist; the full bar at once.
+
+- The formatting bar shows every format, without the arrow that unfolded
+  the ones beyond the main formats. In a narrow column it wraps.
+- Closing the Scribe brings the formats back at their full width, fading
+  and sliding in: the composer no longer grows and shrinks for a moment.
+
+## D507. The cross of a picked person sits on its avatar (decided by Clément, 2026-10-30)
+
+The cross that takes a person out of the strip of « Add people » fell under their name, half cut by the strip (#935). Since the badge of the bell (#600, 2026-10-22), `IconAction` kept its button in a span always in `position: relative`, so a caller placing the button in absolute through `sx` placed it against that span, in the flow. The strip (#904, 2026-10-29) never worked; the close button of `IntentDialog`, shown while the Drive picker loads and on its error, regressed with #600. The span is positioned only when it holds a badge now: every caller places the button through `sx` again, as before #600.
+
+## D508. A link preview is a few lines: a wide picture capped on top, any other a small square beside the text (reported through Sentry, issue #918, 2026-10-30; updates D362, to confirm with Bob)
+
+- Feedback (Sentry, 0.6.2): « Is the link preview height to big? It takes a
+  lot of space ». The card of D362 put the picture on top, up to 200 px,
+  then the site, a title of any length and three lines of description:
+  about 300 px for one link.
+- The card now chooses by the shape the page gives (`og:image:width` /
+  `height`), as Slack, WhatsApp and Telegram do. A wide picture (1.5:1 or
+  wider, a GitHub or news card) stays whole on top, as D362 asked, cut to
+  120 px. Any other, or one of unsaid size, is a 56 px square (cover,
+  rounded 8 px) beside the text, as the Links tab.
+- The title and the description are two lines at most each.
+- A wide picture is the 640 px `scale` thumbnail; a square one the 112 px
+  crop (56 px at 2x), the request the Links tab shares.
+- Unchanged: the card is the link (D408), the picture is decorative
+  (`alt=""`) with a wave skeleton while it loads, nothing is asked in an
+  encrypted room (D211).
 
 ## Dxxx. A room opened from Spotchat and a thread window take the typing (feedback TWAKE-CHAT-1C and 1A, issues #929 and #910, 2026-10-30)
 

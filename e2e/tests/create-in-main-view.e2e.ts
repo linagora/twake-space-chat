@@ -237,6 +237,19 @@ test('people you already talk to are offered before any search, and the cross of
   await screen.getByTestId('create-people-option').nth(1).click()
   await expect(screen.getByTestId('create-people-count')).toContainText('2')
   await expect(screen.getByTestId('create-people-picked-person')).toHaveCount(2)
+  // The cross sits on the top corner of the avatar, whole, never under the
+  // name where the strip cuts it (#935)
+  const person = await screen
+    .getByTestId('create-people-picked-person')
+    .first()
+    .boundingBox()
+  const cross = await screen
+    .getByTestId('create-people-picked-remove')
+    .first()
+    .boundingBox()
+  const strip = await screen.getByTestId('create-people-picked').boundingBox()
+  expect((cross?.y ?? 999) - (person?.y ?? 0)).toBeLessThan(8)
+  expect(cross?.y ?? 0).toBeGreaterThanOrEqual(strip?.y ?? 999)
   // The cross of the strip deselects one and gives the focus back to the search
   await screen.getByTestId('create-people-picked-remove').first().click()
   await expect(screen.getByTestId('create-people-picked-person')).toHaveCount(1)
