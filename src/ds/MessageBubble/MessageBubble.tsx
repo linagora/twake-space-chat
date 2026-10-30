@@ -1,6 +1,6 @@
 // Local design system: a chat bubble, as in the Twake Chat mockups: white on
 // the grey timeline for others, with their name on the first message of a
-// group and their avatar on the last, light blue for the user. Candidate for twake-ui.
+// group and their avatar and the tail on the last, light blue for the user. Candidate for twake-ui.
 import { Children, type ReactElement, type ReactNode } from 'react'
 
 import { Check, Icon, Pin } from '@linagora/twake-icons'
@@ -58,7 +58,7 @@ export interface MessageBubbleProps {
   isFirstOfGroup?: boolean
   /** Last message of a run by the same author: shows the avatar, at its foot. */
   isLastOfGroup?: boolean
-  /** One-to-one room: nobody to tell apart, no name, no avatar, no gap for it. */
+  /** One-to-one room: nobody to tell apart, no name; the avatar stays (D519). */
   isHideAuthor?: boolean
   /** The message this one answers, shown above the text; a click goes to it. */
   quote?: { author: string; text: string; onClick?: () => void } | null
@@ -200,7 +200,7 @@ export function MessageBubble({
   // On the right: the avatar and the name are not drawn
   const onRight = isOwn && !isAllLeft
   const showsAuthor = !onRight && isFirstOfGroup && !isHideAuthor
-  const showsAvatar = !onRight && isLastOfGroup && !isHideAuthor
+  const showsAvatar = !onRight && isLastOfGroup
   // Opaque: the light blue of own messages, whatever lies behind
   const bubbleColor = isOwn
     ? `color-mix(in srgb, ${palette.primary.main} 12%, ${palette.background.paper})`
@@ -431,7 +431,7 @@ export function MessageBubble({
               >
                 {avatar ?? <NameAvatar size={AVATAR_SIZE} name={author} />}
               </AuthorButton>
-            ) : isHideAuthor ? null : (
+            ) : (
               <Box sx={{ width: AVATAR_SIZE, flexShrink: 0 }} />
             )}
             <Box
@@ -460,7 +460,9 @@ export function MessageBubble({
                     })
               }}
             >
-              {isFirstOfGroup && !jumboEmoji ? (
+              {/* On the last bubble of a group, beside the avatar, as
+                  Twake Chat mobile (D519) */}
+              {isLastOfGroup && !jumboEmoji ? (
                 <BubbleTail color={bubbleColor} onRight={onRight} />
               ) : null}
               {showsAuthor ? (
@@ -635,10 +637,7 @@ export function MessageBubble({
             <Box
               sx={{
                 // Under the bubble, past the place of the avatar
-                ml:
-                  onRight || isHideAuthor
-                    ? 0
-                    : `${String(AVATAR_SIZE + AVATAR_GAP)}px`,
+                ml: onRight ? 0 : `${String(AVATAR_SIZE + AVATAR_GAP)}px`,
                 // No reaction: no box, no gap
                 '&:empty': { display: 'none' }
               }}
@@ -653,7 +652,7 @@ export function MessageBubble({
 }
 
 /**
- * The tail at the foot of the first bubble of a group, towards its author
+ * The tail at the foot of the last bubble of a group, towards its author
  * (Figma « bubbletail », node 43850:6309): the colour of the bubble.
  */
 function BubbleTail({
@@ -667,6 +666,7 @@ function BubbleTail({
     <Box
       component="svg"
       aria-hidden
+      data-testid="bubble-tail"
       viewBox="0 0 14.676 18.3449"
       sx={{
         position: 'absolute',

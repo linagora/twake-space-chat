@@ -5,7 +5,13 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, showRoomInfo, signIn } from './flows'
-import { bobReadsStatusOf, bobSays, bobSetsStatus, createRoom } from './rooms'
+import {
+  aliceMarksDirectWithBob,
+  bobReadsStatusOf,
+  bobSays,
+  bobSetsStatus,
+  createRoom
+} from './rooms'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -124,6 +130,30 @@ test('in a run of messages, the avatar stands at the last one, the name at the f
   await expect(message('Second').getByTestId('message-author')).toHaveCount(1)
   await expect(message('First').getByTestId('presence-dot')).toHaveCount(0)
   await expect(message('First').getByTestId('message-author')).toHaveCount(1)
+})
+
+test('in a direct room too, the last message of a run has the avatar and the tail (D519)', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Tail run ${stamp}`
+  const roomId = await createRoom(name, 'Who writes twice?')
+  await aliceMarksDirectWithBob(roomId)
+  await bobSays(roomId, `First ${stamp}`)
+  await bobSays(roomId, `Second ${stamp}`)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  const message = (text: string) =>
+    screen.getByTestId('message').filter({ hasText: `${text} ${stamp}` })
+  // As Twake Chat mobile: the avatar of the person, even one to one, and the
+  // tail at the foot of the last bubble, never the first
+  await expect(message('Second').getByTestId('bubble-tail')).toHaveCount(1, {
+    timeout: 30_000
+  })
+  // One to one, no name: the only author button is the avatar
+  await expect(message('Second').getByTestId('message-author')).toHaveCount(1)
+  await expect(message('First').getByTestId('bubble-tail')).toHaveCount(0)
+  await expect(message('First').getByTestId('message-author')).toHaveCount(0)
 })
 
 test('a user sets their status, then clears it', async fixtures => {

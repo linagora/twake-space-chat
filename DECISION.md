@@ -8309,3 +8309,10 @@ Feedback: the « Share link » of the info of a public broadcast showed its bare
 ## D518. The room list is a skeleton until the first sync is read whole (asked by Clément, 2026-10-30; updates D503, D510)
 
 On a large account, while the app loaded, every room showed as unread (blue counters, « @ »), names half drawn, and only later did the list settle. Cause: the SDK says `Complete` before it reads the receipts, which are in an extension of its last stage (`ExtensionReceipts`, post process), and the client counted every message after a receipt it did not hold yet; each event of the response also told the screens at once. Now `MatrixChatRepository.watchResponses` registers an extension that comes last: the sync is `ready` only when that extension ends, i.e. when the first response is read with its receipts, and the screens are told once per response, never in the middle of one (a room brought later, as by D503, does not flash either). Until then `fetchRoomList` answers no room, so the list shows a skeleton shimmer (`ListSkeleton`), and the unread total of the Chat tab and the badges of Twake Space hold at zero. The list of the last session no longer fills the rows while loading (it is still written, not read). A receipt on an event the client does not hold still counts for everything (D510). No timeout: a sync that never answers shows the skeleton, as it showed an empty list before.
+
+## D519. The avatar and the tail on the last bubble of a run, one to one too (asked by Clément, 2026-10-30; updates D500 and the bubble tail of D194)
+
+Feedback, comparing with Twake Chat mobile: in a run of messages by the same author without interruption, the tail of the bubble was on the first message, and a direct room showed no avatar at all.
+
+- The tail is at the foot of the last bubble of a run, beside the avatar (D500), for the user too.
+- A direct room shows the avatar of the other person on the last message of each run; the name stays hidden (nobody else to tell apart).
