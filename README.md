@@ -52,7 +52,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/architecture.svg" alt="Architecture of Twake Chat: the React client, Synapse, ToM, LiveKit, Meet and the assistant (twake-harness)" width="760" />
+  <img src="docs/architecture.svg" alt="Architecture of Twake Chat: the React client, Synapse, ToM, twake-chat-side-service, LiveKit, Meet and the assistant (twake-harness)" width="760" />
 </p>
 
 <sub>Source: [`docs/architecture.puml`](docs/architecture.puml) (PlantUML).</sub>
