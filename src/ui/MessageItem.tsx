@@ -95,7 +95,7 @@ import {
 } from './queries'
 import { readRecentEmojis, rememberEmoji } from './recentEmojis'
 import { useSendTiming } from './sendTiming'
-import { useAttachmentPreview } from './useAttachmentPreview'
+import { useAttachmentPreview, useVideoPoster } from './useAttachmentPreview'
 import { useAutoplay } from './useAutoplay'
 import { useI18n } from './useI18n'
 import { type MessageActions } from './useMessageActions'
@@ -593,7 +593,15 @@ function MessageItemView({
   const isHiddenGif =
     gifsOff && message.attachment !== null && isGif(message.attachment)
   const attachment = isHiddenGif ? null : message.attachment
-  const preview = useAttachmentPreview(roomId, message.id, attachment)
+  // A video is downloaded when the user asks for it (D525), not on render
+  const [isVideoWanted, setIsVideoWanted] = useState(false)
+  const preview = useAttachmentPreview(
+    roomId,
+    message.id,
+    attachment,
+    isVideoWanted
+  )
+  const videoPoster = useVideoPoster(roomId, message.id, attachment)
   const [isViewerOpen, setIsViewerOpen] = useState(false)
   // A PDF opens in the viewer where the browser shows one, else downloads
   const isPdf =
@@ -952,12 +960,17 @@ function MessageItemView({
         !isVideoBroken ? (
         <VideoPreview
           src={preview ?? null}
+          poster={videoPoster}
+          onRequest={() => {
+            setIsVideoWanted(true)
+          }}
           {...fitPreview(attachment.dimensions, PREVIEW_SIDE, 16 / 9)}
           label={t('chat.video', { name: attachment.name })}
           onError={() => {
             setIsVideoBroken(true)
           }}
           labels={{
+            play: t('chat.videoPlayer.play', { name: attachment.name }),
             compact: t('chat.videoPlayer.compact'),
             expand: t('chat.videoPlayer.expand'),
             fullscreen: t('chat.videoPlayer.fullscreen'),

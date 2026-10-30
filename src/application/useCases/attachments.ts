@@ -130,7 +130,8 @@ export function makeOpenAttachment(deps: {
 
 export type FetchAttachmentPreview = (
   roomId: string,
-  messageId: string
+  messageId: string,
+  thumbnail?: boolean
 ) => Promise<AttachmentContentResult>
 
 /**
@@ -140,8 +141,8 @@ export type FetchAttachmentPreview = (
 export function makeFetchAttachmentPreview(deps: {
   chatRepository: Pick<ChatRepository, 'fetchAttachmentContent'>
 }): FetchAttachmentPreview {
-  return (roomId, messageId) =>
-    deps.chatRepository.fetchAttachmentContent(roomId, messageId)
+  return (roomId, messageId, thumbnail) =>
+    deps.chatRepository.fetchAttachmentContent(roomId, messageId, thumbnail)
 }
 
 export type FetchSharedContent = (roomId: string) => Promise<SharedContent>

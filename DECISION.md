@@ -8338,3 +8338,11 @@ Feedback: the scroll was never where expected when switching rooms (each room re
 - The timeline ignores a zero-height list (the main pane is `display: none` while the info opens on a narrow screen): it no longer counts as « at the bottom ».
 - Once a `?event=` jump is done the address drops `event` (replace), so Back does not jump again; a search keeps it (`q`). The message stays highlighted until the next press.
 - In a call of a channel, the call thread hides the timeline (`isHidden`) instead of unmounting it; the place is saved before and put back after.
+## D525. A video is downloaded when played; media leave memory once off screen (asked by Clément, 2026-10-30)
+
+Chrome held 1.4 GB on a room with many videos: every image, video and voice message was downloaded whole when it rendered, kept as a blob URL, and never freed.
+
+- A video message shows its still (`info.thumbnail_url`, or `thumbnail_file` decrypted), its duration and a play button, at the same size; no still gives the dark box. The file is fetched at the first press on play, mini player, expand or full screen, which then does its job (`VideoPreview` `onRequest`, `Attachment.hasThumbnail`).
+- Media queries (`media` keys) keep their blob URL 5 minutes after the last screen using it (`MEDIA_GC_MS`); `revokeMediaUrls` revokes it when react-query drops the entry, unless the corner player plays it.
+- The shared worker keeps no copy of a download; `rpc.ts` transfers the buffer of `fetchAttachmentContent` and `fetchMedia` instead of copying it.
+- Next, if videos stay heavy: a service worker adding the auth header so `<video>` streams with Range requests instead of a blob.

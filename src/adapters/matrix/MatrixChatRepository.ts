@@ -230,12 +230,13 @@ export class MatrixChatRepository implements ChatRepository {
 
   async fetchAttachmentContent(
     roomId: string,
-    messageId: string
+    messageId: string,
+    thumbnail = false
   ): Promise<AttachmentContentResult> {
     const event = this.#client.getRoom(roomId)?.findEventById(messageId)
     if (!event) return { ok: false, error: 'not_found' }
     try {
-      const data = await downloadAttachment(this.#client, event)
+      const data = await downloadAttachment(this.#client, event, thumbnail)
       return data ? { ok: true, data } : { ok: false, error: 'not_found' }
     } catch {
       return { ok: false, error: 'request_failed' }

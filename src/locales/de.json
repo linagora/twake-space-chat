@@ -138,6 +138,7 @@
     "caption": "Bildunterschrift hinzufügen",
     "video": "Video %{name}",
     "videoPlayer": {
+      "play": "%{name} abspielen",
       "compact": "Mini-Player",
       "expand": "Vergrößern",
       "fullscreen": "Vollbild",

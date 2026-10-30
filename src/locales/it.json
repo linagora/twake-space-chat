@@ -138,6 +138,7 @@
     "caption": "Aggiungi didascalia",
     "video": "Video %{name}",
     "videoPlayer": {
+      "play": "Riproduci %{name}",
       "compact": "Mini player",
       "expand": "Ingrandisci",
       "fullscreen": "Schermo intero",

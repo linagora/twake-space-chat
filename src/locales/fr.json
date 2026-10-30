@@ -138,6 +138,7 @@
     "caption": "Ajouter une légende",
     "video": "Vidéo %{name}",
     "videoPlayer": {
+      "play": "Lire %{name}",
       "compact": "Mini-lecteur",
       "expand": "Agrandir",
       "fullscreen": "Plein écran",

@@ -135,9 +135,26 @@ export const chatKeys = {
   ) => ['media', accountKey, mxcUrl, size, method] as const,
   mediaPdf: (accountKey: string, roomId: string, messageId: string) =>
     ['media', accountKey, 'pdf', roomId, messageId] as const,
-  mediaAttachment: (accountKey: string, roomId: string, messageId: string) =>
-    ['media', accountKey, 'attachment', roomId, messageId] as const
+  mediaAttachment: (
+    accountKey: string,
+    roomId: string,
+    messageId: string,
+    thumbnail = false
+  ) =>
+    thumbnail
+      ? ([
+          'media',
+          accountKey,
+          'attachment',
+          roomId,
+          messageId,
+          'thumbnail'
+        ] as const)
+      : (['media', accountKey, 'attachment', roomId, messageId] as const)
 }
+
+/** How long a media stays in memory once no screen shows it. */
+export const MEDIA_GC_MS = 5 * 60 * 1000
 
 type ChatKeys = typeof chatKeys
 /** The first segment of every key of the registry */

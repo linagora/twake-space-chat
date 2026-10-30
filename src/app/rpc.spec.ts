@@ -116,3 +116,32 @@ describe('connectRpc', () => {
     expect(await Promise.resolve(remote)).toBe(remote)
   })
 })
+
+describe('connectRpc bytes', () => {
+  it('hands over the buffer of a download instead of copying it', async () => {
+    const data = new Uint8Array([1, 2, 3])
+    const posted: { message: unknown; transfer?: Transferable[] }[] = []
+    let deliver: (event: { data: unknown }) => void = () => undefined
+    connectRpc(
+      {
+        postMessage: (message, transfer) => posted.push({ message, transfer }),
+        addEventListener: (_type, listener) => {
+          deliver = listener
+        }
+      },
+      () => ({
+        fetchAttachmentContent: () => Promise.resolve({ ok: true, data }),
+        fetchOther: () => Promise.resolve({ ok: true, data })
+      })
+    )
+    for (const [id, method] of [
+      [1, 'fetchAttachmentContent'],
+      [2, 'fetchOther']
+    ] as const) {
+      deliver({ data: { kind: 'call', id, target: 't', method, args: [] } })
+    }
+    await settle()
+    expect(posted[0]?.transfer).toEqual([data.buffer])
+    expect(posted[1]?.transfer).toBeUndefined()
+  })
+})

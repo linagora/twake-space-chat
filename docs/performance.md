@@ -16,6 +16,20 @@ server). Measures of 2026-10-06.
 `npm run budget` (`scripts/budget.mjs`): the JavaScript of the first page,
 before sign-in, and the crypto WASM after it. See `docs/release.md`.
 
+## Memory of the media
+
+A video is not downloaded when it is shown: the message holds its still (the
+small `thumbnail_url` or `thumbnail_file`, decrypted in an encrypted room), the
+duration and a play button, and the file is fetched at the first press on
+play, mini player, expand or full screen. Images, voice messages and avatars
+are fetched when shown. Each file lives as a blob URL in a react-query entry
+(`media` keys) that stays 5 minutes after the last screen using it
+(`MEDIA_GC_MS`); when the entry is dropped its URL is revoked
+(`revokeMediaUrls`), unless the corner player plays it. The shared worker
+keeps no copy of a download and hands its buffer to the tab (transfer, not
+copy; `rpc.ts`). Before D525 every blob lived for the whole session: a room
+of many videos could hold more than a gigabyte.
+
 ## Time to the room list on a reload
 
 `e2e/tests/perf.e2e.ts`: the mark `twake-chat:room-list` on the demo

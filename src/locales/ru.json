@@ -138,6 +138,7 @@
     "caption": "Добавить подпись",
     "video": "Видео %{name}",
     "videoPlayer": {
+      "play": "Воспроизвести %{name}",
       "compact": "Мини-плеер",
       "expand": "Развернуть",
       "fullscreen": "Во весь экран",

@@ -10,7 +10,7 @@ import {
 } from '@/domain/attachment'
 
 import { useChatApp } from './chatAppContext'
-import { chatKeys } from './queries'
+import { chatKeys, MEDIA_GC_MS } from './queries'
 
 const SVG_TIMEOUT_MS = 5000
 
@@ -54,12 +54,14 @@ async function svgToPngUrl(data: Uint8Array): Promise<string | null> {
 /**
  * The image of a message as a URL an <img> can show, decrypted in an
  * encrypted room. Undefined while loading; null for what is not an image, or
- * when it fails: the message then offers the file to download.
+ * when it fails: the message then offers the file to download. A video is
+ * downloaded only once `isWanted` (the user pressed play), never before.
  */
 export function useAttachmentPreview(
   roomId: string,
   messageId: string,
-  attachment: Attachment | null
+  attachment: Attachment | null,
+  isWanted = true
 ): string | null | undefined {
   const { app, accountKey } = useChatApp()
   // A voice message and an audio file too: their <audio> plays the
@@ -73,11 +75,10 @@ export function useAttachmentPreview(
   const { data, isError } = useQuery({
     // Under « media »: live updates do not refetch it (LiveUpdates)
     queryKey: chatKeys.mediaAttachment(accountKey, roomId, messageId),
-    enabled: isImage,
+    enabled: isImage && (isWanted || attachment.kind !== 'video'),
     staleTime: Infinity,
-    // ponytail: blob URLs are never revoked; fine for a session, revoke on
-    // eviction if memory grows with long sessions
-    gcTime: Infinity,
+    // The blob URL is revoked with the query (revokeMediaUrls)
+    gcTime: MEDIA_GC_MS,
     queryFn: async () => {
       const result = await app.attachments.fetchAttachmentPreview(
         roomId,
@@ -96,4 +97,35 @@ export function useAttachmentPreview(
     }
   })
   return isImage && !isError ? data : null
+}
+
+/**
+ * The still of a video, as a URL an <img> can show; null while loading,
+ * without one, or when it fails.
+ */
+export function useVideoPoster(
+  roomId: string,
+  messageId: string,
+  attachment: Attachment | null
+): string | null {
+  const { app, accountKey } = useChatApp()
+  const { data } = useQuery({
+    queryKey: chatKeys.mediaAttachment(accountKey, roomId, messageId, true),
+    enabled: attachment?.kind === 'video' && attachment.hasThumbnail === true,
+    staleTime: Infinity,
+    gcTime: MEDIA_GC_MS,
+    queryFn: async () => {
+      const result = await app.attachments.fetchAttachmentPreview(
+        roomId,
+        messageId,
+        true
+      )
+      return result.ok
+        ? URL.createObjectURL(
+            new Blob([new Uint8Array(result.data)], { type: 'image/jpeg' })
+          )
+        : null
+    }
+  })
+  return data ?? null
 }

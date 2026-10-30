@@ -138,6 +138,7 @@
     "caption": "Add caption",
     "video": "Video %{name}",
     "videoPlayer": {
+      "play": "Play %{name}",
       "compact": "Mini player",
       "expand": "Expand",
       "fullscreen": "Full screen",
