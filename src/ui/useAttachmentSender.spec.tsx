@@ -133,7 +133,7 @@ describe('useAttachmentSender', () => {
 
     expect(document.activeElement).toBe(opener)
   })
-  it("keeps the file's bubble until the room's view holds its message (Dxxx)", async () => {
+  it("keeps the file's bubble until the room's view holds its message (D513)", async () => {
     attachments.sendAttachment = jest.fn().mockResolvedValue({ ok: true })
     // jsdom has no File.arrayBuffer
     Object.defineProperty(File.prototype, 'arrayBuffer', {

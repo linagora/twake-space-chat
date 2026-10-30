@@ -437,7 +437,7 @@ export function ChatPane({
   })
   const { attachments } = uploads
   // A file going up, or that failed, is in the timeline: no card of an empty
-  // conversation over it (Dxxx)
+  // conversation over it (D513)
   const isEmpty = messages.length === 0 && attachments.outgoing === null
   const voice = useVoiceMessage(roomId, setProblem)
   const [isPollOpen, setIsPollOpen] = useState(false)

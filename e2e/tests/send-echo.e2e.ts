@@ -46,7 +46,7 @@ test('a sent message shows at once, before the server answers', async fixtures =
   })
 })
 
-test('the first file sent in a new room shows at once, without the empty card (Dxxx)', async fixtures => {
+test('the first file sent in a new room shows at once, without the empty card (D513)', async fixtures => {
   const { browser, screen } = fixtures
   const name = `First file ${String(Date.now())}`
   await browser.addInitScript('delete window.SharedWorker')

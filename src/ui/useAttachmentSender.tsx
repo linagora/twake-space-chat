@@ -233,7 +233,7 @@ export function useAttachmentSender(
     )
     // Its message is in the timeline: the room's view is read again before
     // the bubble goes, so that nothing (an empty-chat card) shows between
-    // them until the refresh of the whole account (LiveUpdates, Dxxx)
+    // them until the refresh of the whole account (LiveUpdates, D513)
     if (result.ok)
       await queryClient.invalidateQueries({
         queryKey: chatKeys.chatView(accountKey, roomId)

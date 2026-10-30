@@ -192,7 +192,7 @@ describe('sendAttachment thumbnail', () => {
     })
   })
 
-  it('uploads the thumbnail and the file together (Dxxx)', async () => {
+  it('uploads the thumbnail and the file together (D513)', async () => {
     const client = createClient({ baseUrl: 'http://localhost' })
     const answers: (() => void)[] = []
     const upload = jest.spyOn(client, 'uploadContent').mockImplementation(
