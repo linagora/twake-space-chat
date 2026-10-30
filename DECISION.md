@@ -8203,7 +8203,7 @@ With thousands of rooms, the search of the list only found the rooms the sync ha
 
 ## D505. The language field shows its icon at the right, in blue (asked by Clément, 2026-10-30)
 
-The chosen language showed the icon of its menu item before the name, out of the field. The field now shows the name, then the globe (or the laptop for « Like the browser ») in the primary colour at its right, inside it; the menu keeps its icons.
+The chosen language showed the icon of its menu item before the name, out of the field. The field now shows the name alone; the globe (or the laptop for « Like the browser ») stands in the primary colour at its right, out of the field (Clément, 2026-10-30: first built inside the field by mistake); the menu keeps its icons.
 
 ## D506. Every format in the formatting bar, no arrow (asked by Clément, 2026-10-30; updates D35 and D331)
 
