@@ -9,18 +9,18 @@
  * (Drive, D36) goes through a popup the same way, back on its own redirect
  * URI: a `state` starting with STATE_PREFIX marks a callback to hand over.
  * Standalone, the Twake SSO of the platform bar (D64) is tried in a hidden
- * frame first, the same way, so that the page is not loaded twice (Dxxx).
+ * frame first, the same way, so that the page is not loaded twice (D511).
  */
 const EMBED_PREFIX = '/embed/'
 const EMBED_CALLBACK_PATH = '/embed/callback'
-// Also in public/embed/relay.js, which nginx serves on /oidc/callback (Dxxx)
+// Also in public/embed/relay.js, which nginx serves on /oidc/callback (D511)
 const CHANNEL = 'twake-chat:embed-sso'
 const STATE_PREFIX = 'embed-'
 // The SSO of Synapse cannot be asked for `prompt=none`: a portal that waits
 // for the user, blocked in the hidden frame, is only told by its silence
 const SILENT_TIMEOUT_MS = 10_000
 // With `prompt=none` the identity provider answers at once, even « no »:
-// only a frame that does not load (refused, offline) stays silent (Dxxx)
+// only a frame that does not load (refused, offline) stays silent (D511)
 export const PROMPT_NONE_TIMEOUT_MS = 3_000
 /** The window of a sign-in, or of a re-authentication of the SSO. */
 export const POPUP_FEATURES = 'popup,width=520,height=680'

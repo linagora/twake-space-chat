@@ -32,7 +32,7 @@ export interface TwakeOidcSession {
   /**
    * The SSO in a hidden frame, with `prompt=none`: resolves signed in while
    * the session of the identity provider lasts, else rejects. The page
-   * neither leaves nor loads again (Dxxx).
+   * neither leaves nor loads again (D511).
    */
   startLoginSilently: () => Promise<void>
   /**

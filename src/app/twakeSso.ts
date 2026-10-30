@@ -46,7 +46,7 @@ const TWAKE_SSO_TRIED_KEY = 'twake-chat.twake-sso-tried'
 /**
  * The platform bar (D64) needs the id token of the Twake SSO, which lives
  * in memory: once per load, in a hidden frame while the session of the
- * identity provider lasts, else the page goes there (Dxxx). Standalone only:
+ * identity provider lasts, else the page goes there (D511). Standalone only:
  * the frame of Twake Space may not leave (D39), and draws no bar. The frame
  * starts at once, beside the Matrix accounts; the function returned waits
  * for it and leaves when it got no session: true when the page left.
@@ -62,7 +62,7 @@ export function signInTwakeSso(config: AppConfig): () => Promise<boolean> {
   ) {
     return () => Promise.resolve(false)
   }
-  // The page stays: config.json and the rest are not loaded twice (Dxxx).
+  // The page stays: config.json and the rest are not loaded twice (D511).
   // The cap covers the discovery of the SSO too, whose own timeout is 30 s
   let timer: ReturnType<typeof setTimeout> | undefined
   const silent = Promise.race([

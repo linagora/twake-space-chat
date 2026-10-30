@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  Callback of a sign-in in a hidden frame or a popup (D39, Dxxx): nginx
+  Callback of a sign-in in a hidden frame or a popup (D39, D511): nginx
   serves it on /oidc/callback when `state` starts with « embed- », so that
   the frame never boots the app. relay.js hands the URL to the page that
   asked, as relayEmbedCallback of src/app/embedSignIn.ts does.

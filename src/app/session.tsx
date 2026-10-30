@@ -550,7 +550,7 @@ async function startAccounts(
   active: string | null
 ): Promise<SessionState> {
   // The platform bar needs the Twake SSO: asked beside the accounts, it
-  // leaves the page once when the identity provider wants the user (Dxxx)
+  // leaves the page once when the identity provider wants the user (D511)
   const leaveForTwakeSso = accounts.some(account =>
     sameHomeserver(account.homeserverUrl, config.homeserverUrl)
   )
