@@ -138,6 +138,7 @@
     "caption": "Thêm chú thích",
     "video": "Video %{name}",
     "videoPlayer": {
+      "play": "Phát %{name}",
       "compact": "Trình phát nhỏ",
       "expand": "Mở rộng",
       "fullscreen": "Toàn màn hình",

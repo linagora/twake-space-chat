@@ -134,10 +134,14 @@ export interface ChatRepository {
   subscribeToIncoming(listener: (notice: IncomingNotice) => void): () => void
   /** The largest upload the homeserver accepts, in bytes; null if it does not say. */
   fetchMaxUploadSize(): Promise<number | null>
-  /** The bytes of the file of a message, decrypted. */
+  /**
+   * The bytes of the file of a message, decrypted; with `thumbnail`, those of
+   * the still of a video.
+   */
   fetchAttachmentContent(
     roomId: string,
-    messageId: string
+    messageId: string,
+    thumbnail?: boolean
   ): Promise<AttachmentContentResult>
   fetchPins(roomId: string): Promise<RoomPins>
   /** Pins or unpins the messages in one update of the pinned list. */

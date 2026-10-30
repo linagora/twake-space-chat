@@ -36,6 +36,17 @@ function readEncryptedFile(
     : null
 }
 
+/** The still of a video: its `thumbnail_file` (encrypted) or `thumbnail_url`. */
+function readThumbnail(
+  info: Record<string, unknown>
+): { url: string; file: EncryptedFile | null } | null {
+  const { thumbnail_file: file, thumbnail_url: url } = info
+  if (isRecord(file) && typeof file.url === 'string') {
+    return { url: file.url, file: file as EncryptedFile }
+  }
+  return typeof url === 'string' ? { url, file: null } : null
+}
+
 /** Whether the message points at its file: `url`, or `file` when encrypted. */
 export function hasMediaFile(content: Record<string, unknown>): boolean {
   return typeof content.url === 'string' || readEncryptedFile(content) !== null
@@ -78,6 +89,9 @@ export function readAttachment(event: MatrixEvent): Attachment | null {
       isRecord(info) && typeof info.duration === 'number'
         ? info.duration
         : null,
+    ...(msgtype === 'm.video' && isRecord(info) && readThumbnail(info) !== null
+      ? { hasThumbnail: true }
+      : {}),
     ...(msgtype === 'm.audio' && isRecord(content[VOICE_KEY])
       ? { voice: { waveform: readWaveform(content[AUDIO_KEY]) } }
       : {}),
@@ -330,14 +344,24 @@ async function uploadBytes(
   return { file: { ...(isRecord(mediaInfo) ? mediaInfo : {}), url } }
 }
 
-/** The bytes of the file of a message, decrypted when it is encrypted. */
+/**
+ * The bytes of the file of a message, decrypted when it is encrypted; with
+ * `thumbnail`, those of the still of a video.
+ */
 export async function downloadAttachment(
   client: MatrixClient,
-  event: MatrixEvent
+  event: MatrixEvent,
+  thumbnail = false
 ): Promise<Uint8Array | null> {
   const content = event.getContent()
-  const encryptedFile = readEncryptedFile(content)
-  const plainUrl: unknown = content.url
+  const still = thumbnail
+    ? isRecord(content.info)
+      ? readThumbnail(content.info)
+      : null
+    : undefined
+  if (still === null) return null
+  const encryptedFile = still ? still.file : readEncryptedFile(content)
+  const plainUrl: unknown = still ? still.url : content.url
   const mxcUrl = encryptedFile?.url ?? plainUrl
   if (typeof mxcUrl !== 'string') return null
 

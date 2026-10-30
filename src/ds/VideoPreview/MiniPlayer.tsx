@@ -34,6 +34,9 @@ export function setMiniVideo(next: MiniVideo | null): void {
   })
 }
 
+/** Whether the corner player plays this URL now. */
+export const isMiniVideoSrc = (src: string): boolean => current?.src === src
+
 export function MiniPlayer(): ReactElement | null {
   const video = useSyncExternalStore(subscribe, () => current)
   const el = useRef<HTMLVideoElement>(null)

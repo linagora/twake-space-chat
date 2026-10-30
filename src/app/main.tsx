@@ -12,8 +12,10 @@ import {
 } from '@linagora/twake-mui'
 
 import { DensityProvider } from '@/ds/Density/Density'
+import { isMiniVideoSrc } from '@/ds/VideoPreview/MiniPlayer'
 import { App } from '@/ui/App'
 import { useDisplayPreferences, useHighContrast } from '@/ui/displayPreferences'
+import { revokeMediaUrls } from '@/ui/revokeMediaUrls'
 import { followSystemByDefault } from '@/ui/useThemeMode'
 
 import { loadConfig } from './config'
@@ -48,6 +50,8 @@ const errorHandlers = await startErrorReporting(config.sentry)
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } }
 })
+// A media leaves memory with its query (the corner player keeps its own)
+revokeMediaUrls(queryClient.getQueryCache(), isMiniVideoSrc)
 
 function Root(): ReactElement {
   // The language chosen in the settings, or the one of the browser

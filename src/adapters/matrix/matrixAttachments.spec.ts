@@ -108,6 +108,19 @@ describe('readAttachment', () => {
       }
     })
 
+  it('tells that a video has a still, clear or encrypted', () => {
+    const video = (info: Record<string, unknown>): MatrixEvent =>
+      audio({ msgtype: 'm.video', url: 'mxc://a/v', info })
+    expect(readAttachment(video({}))?.hasThumbnail).toBeUndefined()
+    expect(
+      readAttachment(video({ thumbnail_url: 'mxc://a/t' }))?.hasThumbnail
+    ).toBe(true)
+    expect(
+      readAttachment(video({ thumbnail_file: { url: 'mxc://a/t' } }))
+        ?.hasThumbnail
+    ).toBe(true)
+  })
+
   it('strips the bidi overrides of a file name', () => {
     const attachment = readAttachment(audio({ filename: 'a‮gpj.exe⁦' }))
 

@@ -9,7 +9,7 @@
 
 /** What a `MessagePort` and a worker's `self` have in common. */
 export interface RpcPort {
-  postMessage(message: unknown): void
+  postMessage(message: unknown, transfer?: Transferable[]): void
   addEventListener(
     type: 'message',
     listener: (event: { data: unknown }) => void
@@ -56,6 +56,21 @@ function deserializeError(fields: Record<string, unknown>): Error {
   return Object.assign(new Error(String(message)), rest)
 }
 
+// The methods whose answer holds freshly downloaded bytes: handed over, not
+// copied (a copy doubles the peak of a video). ponytail: by name; never add a
+// method that keeps the bytes it answers.
+const BYTE_METHODS = new Set(['fetchAttachmentContent', 'fetchMedia'])
+
+/** The buffers of the typed arrays held by an answer, one level deep. */
+function byteBuffers(value: unknown): Transferable[] {
+  if (typeof value !== 'object' || value === null) return []
+  return Object.values(value).flatMap(field =>
+    field instanceof Uint8Array && field.buffer instanceof ArrayBuffer
+      ? [field.buffer]
+      : []
+  )
+}
+
 // ponytail: told apart by name; a port method that answers its unsubscribe
 // at once must be called subscribe…
 function isSubscription(method: string): boolean {
@@ -80,8 +95,9 @@ export function connectRpc<Remote>(
   const unsubscribes = new Map<number, () => void>()
   const released = new Set<number>()
 
-  const post = (message: RpcMessage): void => {
-    port.postMessage(message)
+  const post = (message: RpcMessage, transfer?: Transferable[]): void => {
+    if (transfer) port.postMessage(message, transfer)
+    else port.postMessage(message)
   }
 
   const forgetCallbacks = (id: number): void => {
@@ -136,7 +152,10 @@ export function connectRpc<Remote>(
         else unsubscribes.set(message.id, unsubscribe)
         return
       }
-      post({ kind: 'result', id: message.id, value })
+      post(
+        { kind: 'result', id: message.id, value },
+        BYTE_METHODS.has(message.method) ? byteBuffers(value) : undefined
+      )
     } catch (error) {
       post({ kind: 'error', id: message.id, error: serializeError(error) })
     }

@@ -11,14 +11,23 @@ import { Cross, Icon } from '@linagora/twake-icons'
 import { Box, Button, Skeleton, Typography } from '@linagora/twake-mui'
 
 import { IconAction } from '../IconAction/IconAction'
-import { Fullscreen, OpenInFull, PictureInPicture } from '../icons'
+import { Fullscreen, OpenInFull, PictureInPicture, PlayArrow } from '../icons'
 import { setMiniVideo } from './MiniPlayer'
 
 type Size = 'inline' | 'expanded' | 'full'
+// What the user asked for before the file was there
+type Wish = 'play' | 'compact' | 'expand' | 'full'
 
 export interface VideoPreviewProps {
-  /** Null while loading. */
+  /** Null while loading, or until the user asks for it (`onRequest`). */
   src: string | null
+  /**
+   * Asks for the file: called by the first press on play, compact, expand or
+   * full screen. Without it, a null `src` is a file on its way.
+   */
+  onRequest?: () => void
+  /** A still of the video, shown with a play button until `src` comes. */
+  poster?: string | null
   width: number
   height: number
   /** « Video clip.mp4 ». */
@@ -26,6 +35,8 @@ export interface VideoPreviewProps {
   /** « 0:05 », or null when the sender did not say. */
   durationLabel: string | null
   labels: {
+    /** « Play clip.mp4 ». */
+    play: string
     compact: string
     expand: string
     fullscreen: string
@@ -39,6 +50,8 @@ export interface VideoPreviewProps {
 
 export function VideoPreview({
   src,
+  onRequest,
+  poster: still = null,
   width,
   height,
   label,
@@ -78,6 +91,23 @@ export function VideoPreview({
     setSize('inline')
     setPrevious('inline')
   }
+  // Before the file: a press asks for it, then does its job once it is there
+  const [isRequested, setIsRequested] = useState(false)
+  const [wish, setWish] = useState<Wish | null>(null)
+  const isWaiting = src === null && onRequest !== undefined && !isRequested
+  const ask = (next: Wish): void => {
+    setWish(next)
+    setIsRequested(true)
+    onRequest?.()
+  }
+  useEffect(() => {
+    if (!src || !wish) return
+    setWish(null)
+    if (wish === 'play') video.current?.play().catch(() => undefined)
+    else if (wish === 'compact') fold()
+    else goTo(wish === 'expand' ? 'expanded' : 'full')
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Runs once the file is there
+  }, [src, wish])
   const goBack = (): void => {
     setSize(previous)
     setPrevious('inline')
@@ -161,7 +191,13 @@ export function VideoPreview({
         color="inherit"
         size="small"
         data-testid="video-compact"
-        onClick={fold}
+        onClick={
+          src
+            ? fold
+            : () => {
+                ask('compact')
+              }
+        }
       >
         <Icon icon={PictureInPicture} />
       </IconAction>
@@ -172,7 +208,8 @@ export function VideoPreview({
           size="small"
           data-testid="video-expand"
           onClick={() => {
-            goTo('expanded')
+            if (src) goTo('expanded')
+            else ask('expand')
           }}
         >
           <Icon icon={OpenInFull} />
@@ -185,7 +222,8 @@ export function VideoPreview({
           size="small"
           data-testid="video-fullscreen"
           onClick={() => {
-            goTo('full')
+            if (src) goTo('full')
+            else ask('full')
           }}
         >
           <Icon icon={Fullscreen} />
@@ -252,6 +290,60 @@ export function VideoPreview({
             }}
           />
         ) : null}
+        {isWaiting ? (
+          <Box
+            data-testid="video-unloaded"
+            sx={{
+              position: 'absolute',
+              inset: 0,
+              bgcolor: 'common.black',
+              '&:hover > [data-testid="video-player-bar"]': { opacity: 1 }
+            }}
+          >
+            {still ? (
+              <Box
+                component="img"
+                src={still}
+                alt=""
+                data-testid="video-still"
+                sx={{
+                  display: 'block',
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'contain'
+                }}
+              />
+            ) : null}
+            {bar}
+            <Box
+              sx={{
+                position: 'absolute',
+                inset: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                pointerEvents: 'none'
+              }}
+            >
+              <IconAction
+                label={labels.play}
+                size="large"
+                data-testid="video-play"
+                onClick={() => {
+                  ask('play')
+                }}
+                sx={{
+                  pointerEvents: 'auto',
+                  color: 'common.white',
+                  bgcolor: 'rgba(0, 0, 0, 0.6)',
+                  '&:hover': { bgcolor: 'rgba(0, 0, 0, 0.8)' }
+                }}
+              >
+                <Icon icon={PlayArrow} />
+              </IconAction>
+            </Box>
+          </Box>
+        ) : null}
         {src ? (
           <Box
             ref={box}
@@ -283,8 +375,6 @@ export function VideoPreview({
               })
             }}
           >
-            {/* ponytail: no thumbnail; the browser shows the first frame.
-                Fetch info.thumbnail_* when videos too large to preview matter */}
             <Box
               component="video"
               ref={video}
@@ -341,7 +431,7 @@ export function VideoPreview({
             ) : null}
           </Box>
         ) : null}
-        {isReady ? null : (
+        {isReady || isWaiting ? null : (
           <Skeleton
             variant="rectangular"
             animation="wave"

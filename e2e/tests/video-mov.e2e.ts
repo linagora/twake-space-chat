@@ -75,6 +75,8 @@ test('a video folded to the corner stays when the chat changes, until closed', a
 
   // Played in the message, then folded: the clip is one second long, so the
   // corner one loops to still be playing after the switch
+  await screen.getByTestId('video-play').click()
+  await expect(screen.getByTestId('video-box')).toBeVisible({ timeout: 30_000 })
   await fixtures.browser.evaluate(() => {
     const v = document.querySelector('video') as HTMLVideoElement
     v.muted = true
@@ -107,4 +109,39 @@ test('a video folded to the corner stays when the chat changes, until closed', a
 
   await screen.getByTestId('video-back').click()
   await expect(screen.getByTestId('video-mini')).toBeHidden()
+})
+
+test('a video is downloaded when played, not when it scrolls by', async fixtures => {
+  const { screen } = fixtures
+  const name = `Lazy ${String(Date.now())}`
+  await createRoom(name, 'Lazy clip')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await screen.getByTestId('composer-file').setInputFiles(MOV)
+  await screen
+    .getByTestId('attachment-dialog')
+    .getByTestId('composer-send')
+    .click()
+
+  // Shown with its play button and duration; no <video>, so no file in
+  // memory (the download runs in the shared worker, out of reach of the page)
+  await expect(screen.getByTestId('video-play')).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(screen.getByTestId('video-duration')).toBeVisible()
+  const count = (): Promise<number> =>
+    fixtures.browser.evaluate(() => document.querySelectorAll('video').length)
+  expect(await count()).toBe(0)
+  await screen.getByTestId('video-play').click()
+  await expect
+    .poll(
+      () =>
+        fixtures.browser.evaluate(() => {
+          const v = document.querySelector('video')
+          return v ? v.videoWidth : 0
+        }),
+      { timeout: 30_000 }
+    )
+    .toBeGreaterThan(0)
+  await expect(screen.getByTestId('video-box')).toBeVisible()
 })
