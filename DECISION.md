@@ -8288,3 +8288,14 @@ Feedback: « quentin » found nothing in Spotchat, « valmor » found the direct
 - The direct room of a person found is listed with the conversations, whatever its title.
 - A person found with no direct room shows under « People »; Enter or a click opens the direct room with them, made if need be, the caret in its field (D509).
 - « Create the channel » shows only when no room and no person matches.
+
+## Dxxx. Who can join a room, and the room directory, are set from Edit (asked by Clément, 2026-10-30; updates D42, D178, D388)
+
+Until now the join rule was chosen at creation only. Clément: « Public: visible in the directory, anyone can join », and the settings of a group in its Edit mode, with a way to take it out of the directory.
+
+- **Edit has « Who can join »** (`ui/RoomAccessSettings`): « Invite only » (`invite`), « On request » (`knock`), « Public » (`public`), then a switch « In directory » (`setRoomDirectoryVisibility`). The current state is read with `getRoomDirectoryVisibility`. Saved by « Done » with the rest (`saveRoomAccess`: the rule first, then the listing); event `room_settings_saved` with `field: 'access'`.
+- **Public lists the room**: choosing « Public » turns « In directory » on, and it can still be turned off before « Done ». The two are otherwise independent: an invite-only or knock room may be listed (D206), and a public room may be left out.
+- **Only with the power to send `m.room.join_rules`** (`RoomPermissions.canSetJoinRules`); never for a direct message. Synapse may still refuse to publish (403): the error shows in the Edit view.
+- **Encrypted room**: never « Public », never listed (D187, D203): neither is offered, and the use case refuses them (`encrypted`). A room that already is both keeps the controls, so it can be taken out.
+- **Restricted rooms** (`restricted` to a space, as the rooms made in a space, D42) are their own state: the screen says « Members of a space can join. This isn't changed here. » and offers no rule, so a change never drops it silently. The directory switch stays.
+- **Public page (D178, D388)**: while the page is on, the room must stay public and listed. « Public » and « In directory » are shown locked on, the other rules are disabled, with a line saying so; turning the page off (which unlists the room, D388) frees them. Unlisting alone never turns the page off.

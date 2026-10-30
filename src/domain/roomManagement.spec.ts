@@ -60,6 +60,7 @@ describe('isRoomOwner', () => {
     defaultLevel: 0,
     canEditSettings: true,
     canEncrypt: true,
+    canSetJoinRules: true,
     canAddChildren: true,
     ownPowerLevel: 100,
     canMentionEveryone: true,

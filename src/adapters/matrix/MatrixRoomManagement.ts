@@ -47,10 +47,12 @@ import {
   type ActionLevels,
   type CreateRoomResult,
   type FollowRequest,
+  type JoinRuleChoice,
   type NewRoom,
   type PageStyle,
   type PublicPage,
   type PublicRoom,
+  type RoomAccess,
   type RoomInvite,
   type RoomMemberDetail,
   type RoomPermissions,
@@ -61,6 +63,12 @@ const ENCRYPTION_STATE = {
   type: EventType.RoomEncryption,
   state_key: '',
   content: { algorithm: 'm.megolm.v1.aes-sha2' as const }
+}
+
+const JOIN_RULES: Record<JoinRuleChoice, JoinRule> = {
+  invite: JoinRule.Invite,
+  knock: JoinRule.Knock,
+  public: JoinRule.Public
 }
 
 /** Rooms of the public directory shown for one search. */
@@ -730,6 +738,50 @@ export class MatrixRoomManagement implements RoomManagement {
     })
   }
 
+  async fetchRoomAccess(roomId: string): Promise<RoomAccess> {
+    const rule = this.#client.getRoom(roomId)?.getJoinRule()
+    // A directory that cannot be read counts as not listing the room
+    const visibility = await this.#client
+      .getRoomDirectoryVisibility(roomId)
+      // eslint-disable-next-line no-restricted-syntax -- expected: an unreadable directory shows the room as not listed
+      .catch(() => ({ visibility: Visibility.Private }))
+    return {
+      joinRule:
+        rule === JoinRule.Invite
+          ? 'invite'
+          : rule === JoinRule.Knock
+            ? 'knock'
+            : rule === JoinRule.Public
+              ? 'public'
+              : 'other',
+      isListed: visibility.visibility === Visibility.Public
+    }
+  }
+
+  saveRoomAccess(
+    roomId: string,
+    change: { joinRule?: JoinRuleChoice; isListed?: boolean }
+  ): Promise<Result<RoomManagementError>> {
+    // The rule first, then the listing: a room is never listed under a rule
+    // that was refused (Dxxx)
+    return attempt(async () => {
+      if (change.joinRule !== undefined) {
+        await this.#client.sendStateEvent(
+          roomId,
+          EventType.RoomJoinRules,
+          { join_rule: JOIN_RULES[change.joinRule] },
+          ''
+        )
+      }
+      if (change.isListed !== undefined) {
+        await this.#client.setRoomDirectoryVisibility(
+          roomId,
+          change.isListed ? Visibility.Public : Visibility.Private
+        )
+      }
+    })
+  }
+
   saveRoomReport(
     roomId: string,
     reason: string
@@ -874,6 +926,7 @@ export class MatrixRoomManagement implements RoomManagement {
         state.maySendStateEvent(EventType.RoomEncryption, userId) &&
         room.getJoinRule() !== JoinRule.Public &&
         room.getHistoryVisibility() !== HistoryVisibility.WorldReadable,
+      canSetJoinRules: state.maySendStateEvent(EventType.RoomJoinRules, userId),
       canAddChildren:
         room.isSpaceRoom() &&
         state.maySendStateEvent(EventType.SpaceChild, userId),

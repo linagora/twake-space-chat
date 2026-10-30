@@ -411,7 +411,19 @@
     "leaveHint": "This group will still remain after you left",
     "roomSettings": "Settings",
     "photoLarge": "Mostrar la foto en grande",
-    "photoSmall": "Mostrar la foto en pequeño"
+    "photoSmall": "Mostrar la foto en pequeño",
+    "access": {
+      "title": "Quién puede unirse",
+      "invite": "Solo invitación",
+      "knock": "Con solicitud",
+      "public": "Público",
+      "help": "Público: cualquiera puede unirse. Con solicitud: un administrador aprueba cada solicitud.",
+      "encrypted": "Una sala cifrada no puede ser pública ni estar en el directorio.",
+      "pageOn": "La página web pública está activa: la sala sigue siendo pública y listada.",
+      "other": "Los miembros de un espacio pueden unirse. No se cambia aquí.",
+      "listed": "En el directorio",
+      "listedHelp": "Cualquiera puede encontrar esta sala en el directorio público."
+    }
   },
   "security": {
     "banner": "Este dispositivo no está verificado: algunos mensajes no se pueden leer.",

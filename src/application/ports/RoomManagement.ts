@@ -5,10 +5,12 @@ import {
   type ActionLevels,
   type CreateRoomResult,
   type FollowRequest,
+  type JoinRuleChoice,
   type NewRoom,
   type PageStyle,
   type PublicPage,
   type PublicRoom,
+  type RoomAccess,
   type RoomInvite,
   type RoomMemberDetail,
   type RoomPermissions,
@@ -80,6 +82,13 @@ export interface RoomManagement {
   saveRoomPublicPage(
     roomId: string,
     enabled: boolean
+  ): Promise<Result<RoomManagementError>>
+  /** Who can join the room and whether the directory lists it (Dxxx). */
+  fetchRoomAccess(roomId: string): Promise<RoomAccess>
+  /** Changes the join rule and/or the listing in the room directory (Dxxx). */
+  saveRoomAccess(
+    roomId: string,
+    change: { joinRule?: JoinRuleChoice; isListed?: boolean }
   ): Promise<Result<RoomManagementError>>
   /** Whether the room has end-to-end encryption on. */
   fetchRoomEncryption(roomId: string): Promise<boolean>

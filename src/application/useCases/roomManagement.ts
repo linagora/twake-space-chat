@@ -14,8 +14,10 @@ import {
   parseMatrixUserId,
   type MemberRole,
   type CreateRoomResult,
+  type JoinRuleChoice,
   type NewRoom,
   type PublicRoom,
+  type RoomAccess,
   type RoomInvite,
   type RoomMemberDetail,
   type RoomPermissions,
@@ -410,6 +412,45 @@ export function makeSetChannelPublicPage({
         roomId,
         errorCode
       })
+    )
+}
+
+export type FetchRoomAccess = (roomId: string) => Promise<RoomAccess>
+
+export function makeFetchRoomAccess({
+  roomManagement
+}: Pick<Deps, 'roomManagement'>): FetchRoomAccess {
+  return roomId => roomManagement.fetchRoomAccess(roomId)
+}
+
+export type SaveRoomAccess = (
+  roomId: string,
+  change: { joinRule?: JoinRuleChoice; isListed?: boolean },
+  input: InputMethod
+) => Promise<Result<RoomManagementError>>
+
+/**
+ * Who can join an existing room and whether the room directory lists it,
+ * from « Edit » (Dxxx). Never public nor listed when encrypted (D187).
+ */
+export function makeSaveRoomAccess({
+  roomManagement,
+  analytics
+}: Deps): SaveRoomAccess {
+  return (roomId, change, input) =>
+    tracked(
+      analytics,
+      { name: 'room_settings_saved', roomId, field: 'access', input },
+      async (): Promise<Result<RoomManagementError>> => {
+        if (
+          (change.joinRule === 'public' || change.isListed === true) &&
+          (await roomManagement.fetchRoomEncryption(roomId))
+        ) {
+          return { ok: false, error: 'encrypted' }
+        }
+        return roomManagement.saveRoomAccess(roomId, change)
+      },
+      errorCode => ({ name: 'room_settings_save_failed', roomId, errorCode })
     )
 }
 

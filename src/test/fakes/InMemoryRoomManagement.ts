@@ -19,6 +19,8 @@ import {
   type PublicRoom,
   type RoomInvite,
   type RoomMemberDetail,
+  type JoinRuleChoice,
+  type RoomAccess,
   type RoomPermissions,
   type SpaceChild
 } from '@/domain/roomManagement'
@@ -262,6 +264,36 @@ export class InMemoryRoomManagement implements RoomManagement {
     return this.#write(() => {
       if (!this.encryptedRooms.includes(roomId))
         this.encryptedRooms.push(roomId)
+    })
+  }
+
+  readonly access = new Map<string, RoomAccess>()
+  readonly accessSaves: {
+    roomId: string
+    joinRule?: string
+    isListed?: boolean
+  }[] = []
+
+  fetchRoomAccess(roomId: string): Promise<RoomAccess> {
+    return Promise.resolve(
+      this.access.get(roomId) ?? { joinRule: 'invite', isListed: false }
+    )
+  }
+
+  saveRoomAccess(
+    roomId: string,
+    change: { joinRule?: JoinRuleChoice; isListed?: boolean }
+  ): Promise<Result<RoomManagementError>> {
+    return this.#write(() => {
+      this.accessSaves.push({ roomId, ...change })
+      const before = this.access.get(roomId) ?? {
+        joinRule: 'invite' as const,
+        isListed: false
+      }
+      this.access.set(roomId, {
+        joinRule: change.joinRule ?? before.joinRule,
+        isListed: change.isListed ?? before.isListed
+      })
     })
   }
 

@@ -411,7 +411,19 @@
     "leaveHint": "Le groupe continuera d'exister après votre départ",
     "roomSettings": "Réglages",
     "photoLarge": "Afficher la photo en grand",
-    "photoSmall": "Afficher la photo en petit"
+    "photoSmall": "Afficher la photo en petit",
+    "access": {
+      "title": "Qui peut rejoindre",
+      "invite": "Sur invitation",
+      "knock": "Sur demande",
+      "public": "Public",
+      "help": "Public : tout le monde peut rejoindre. Sur demande : un administrateur accepte chaque demande.",
+      "encrypted": "Un salon chiffré ne peut être ni public ni dans l’annuaire.",
+      "pageOn": "La page web publique est activée : le salon reste public et dans l’annuaire.",
+      "other": "Les membres d’un espace peuvent rejoindre. Ce n’est pas modifié ici.",
+      "listed": "Dans l’annuaire",
+      "listedHelp": "Tout le monde peut trouver ce salon dans l’annuaire public."
+    }
   },
   "security": {
     "banner": "Cet appareil n'est pas vérifié : certains messages sont illisibles.",

@@ -411,7 +411,19 @@
     "leaveHint": "This group will still remain after you left",
     "roomSettings": "Settings",
     "photoLarge": "Xem ảnh lớn",
-    "photoSmall": "Xem ảnh nhỏ"
+    "photoSmall": "Xem ảnh nhỏ",
+    "access": {
+      "title": "Ai có thể tham gia",
+      "invite": "Chỉ mời",
+      "knock": "Theo yêu cầu",
+      "public": "Công khai",
+      "help": "Công khai: ai cũng có thể tham gia. Theo yêu cầu: quản trị viên duyệt từng yêu cầu.",
+      "encrypted": "Phòng mã hóa không thể công khai hoặc có trong danh bạ.",
+      "pageOn": "Trang web công khai đang bật: phòng vẫn công khai và có trong danh bạ.",
+      "other": "Thành viên của một space có thể tham gia. Không thay đổi ở đây.",
+      "listed": "Trong danh bạ",
+      "listedHelp": "Ai cũng có thể tìm thấy phòng này trong danh bạ công khai."
+    }
   },
   "security": {
     "banner": "Thiết bị này chưa được xác minh: một số tin nhắn không đọc được.",
