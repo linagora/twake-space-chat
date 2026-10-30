@@ -5,12 +5,14 @@ import { useLocation, useNavigate } from 'react-router'
 import { Alert, Box, Button } from '@linagora/twake-mui'
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
+import { type Contact } from '@/domain/contact'
 import { type PublicRoom } from '@/domain/roomManagement'
 import { type IndexedMessage } from '@/domain/search'
-import { RoomRow } from '@/ds/RoomRow/RoomRow'
+import { RoomRow, roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { Spotlight, SpotlightSection } from '@/ds/Spotlight/Spotlight'
 import { Stack } from '@/ds/Stack/Stack'
 
+import { PersonAvatar } from './PersonAvatar'
 import { ShortcutsDialog } from './ShortcutsDialog'
 import { useChatApp } from './chatAppContext'
 import { createPath } from './createPath'
@@ -19,6 +21,7 @@ import { chatKeys, roomListQuery } from './queries'
 import { rankRooms, roomLabel } from './rankRooms'
 import { roomBadgeKind } from './roomBadgeKind'
 import { describeLastMessage, describeTime } from './roomRowText'
+import { useContactChoices } from './useContactChoices'
 import { useI18n } from './useI18n'
 
 /** The directory is asked once the user stops typing for this long. */
@@ -28,13 +31,16 @@ type Option =
   | { kind: 'joined'; roomId: string; entry: RoomListEntry }
   | { kind: 'directory'; roomId: string; room: PublicRoom }
   | { kind: 'message'; roomId: string; message: IndexedMessage }
+  | { kind: 'person'; roomId: string; contact: Contact }
 
 /**
  * Spotchat, Ctrl+K (⌘K on a Mac) anywhere, again to close it: the
  * conversations of the user first, then, as soon as something is typed, the
  * channels of the homeserver anyone may join (D42) and the messages this
- * device has read (the local index, D21). Enter opens the room, joining it
- * on the way, or the message at its place.
+ * device has read (the local index, D21), and the people of the address
+ * book and the directory found by their name (D515). Enter opens the room,
+ * joining it on the way, the message at its place, or the direct room with
+ * the person, made if need be.
  */
 export function QuickSwitcher(): ReactElement | null {
   const { t, lang } = useI18n()
@@ -82,6 +88,9 @@ export function QuickSwitcher(): ReactElement | null {
     enabled: isOpen && term !== ''
   })
 
+  // Found by their name, not only by the Matrix name of their direct room
+  const people = useContactChoices(isOpen ? term : '')
+
   useEffect(() => {
     const toggle = (event: KeyboardEvent): void => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
@@ -116,7 +125,12 @@ export function QuickSwitcher(): ReactElement | null {
     />
   ) : null
   if (!isOpen) return shortcuts
-  const joined: Option[] = rankRooms(entries, query).map(entry => ({
+  const found = query.trim() === '' ? [] : people
+  const joined: Option[] = rankRooms(
+    entries,
+    query,
+    new Set(found.map(contact => contact.userId))
+  ).map(entry => ({
     kind: 'joined',
     roomId: entry.room.id,
     entry
@@ -140,10 +154,19 @@ export function QuickSwitcher(): ReactElement | null {
             roomId: message.roomId,
             message
           }))
+  // The people with no direct room yet: a press makes it
+  const withRoom = new Set(
+    entries.map(entry =>
+      entry.room.kind === 'direct' ? entry.room.directUserId : undefined
+    )
+  )
+  const persons: Option[] = found
+    .filter(contact => !withRoom.has(contact.userId))
+    .map(contact => ({ kind: 'person', roomId: contact.userId, contact }))
   const roomNames = new Map(
     entries.map(entry => [entry.room.id, roomLabel(entry)])
   )
-  const options = [...joined, ...directory, ...messages]
+  const options = [...joined, ...persons, ...directory, ...messages]
   // Nothing to open by that name: offer to create it, once the directory
   // answered (no flicker while the user types)
   const canCreate =
@@ -151,6 +174,7 @@ export function QuickSwitcher(): ReactElement | null {
     term === query.trim() &&
     !isSearchingDirectory &&
     joined.length === 0 &&
+    persons.length === 0 &&
     directory.length === 0
   const current = Math.min(active, options.length - 1)
   const optionId = (index: number): string => `${listId}-${String(index)}`
@@ -159,6 +183,19 @@ export function QuickSwitcher(): ReactElement | null {
     option: Option,
     input: 'keyboard' | 'pointer'
   ): Promise<void> => {
+    if (option.kind === 'person') {
+      const result = await app.rooms.startDirectChat(
+        option.contact.userId,
+        input
+      )
+      setHasJoinFailed(!result.ok)
+      if (!result.ok) return
+      setIsOpen(false)
+      void navigate(`/rooms/${encodeURIComponent(result.roomId)}`, {
+        state: { compose: true }
+      })
+      return
+    }
     if (option.kind === 'directory') {
       // On approval (knock): a request, and no room to open until it is accepted
       const isOnApproval = option.room.access === 'approval'
@@ -209,6 +246,28 @@ export function QuickSwitcher(): ReactElement | null {
           time={new Date(message.sentAt).toLocaleDateString(lang)}
           preview={`${message.senderName}: ${message.text}`}
           kind="channel"
+          unreadCount={0}
+          hasMention={false}
+          unreadLabel=""
+        />
+      )
+    }
+    if (option.kind === 'person') {
+      const { contact } = option
+      return (
+        <RoomRow
+          key={contact.userId}
+          {...shared}
+          name={contact.displayName}
+          query={query}
+          preview={contact.userId}
+          avatar={
+            <PersonAvatar
+              name={contact.displayName}
+              mxcUrl={contact.avatarUrl}
+              size={roomAvatarSize(0, false)}
+            />
+          }
           unreadCount={0}
           hasMention={false}
           unreadLabel=""
@@ -337,13 +396,21 @@ export function QuickSwitcher(): ReactElement | null {
             {joined.map(row)}
           </SpotlightSection>
         )}
+        {persons.length > 0 && (
+          <SpotlightSection
+            title={t('switcher.people')}
+            data-testid="switcher-people"
+          >
+            {persons.map((option, index) => row(option, joined.length + index))}
+          </SpotlightSection>
+        )}
         {directory.length > 0 && (
           <SpotlightSection
             title={t('switcher.directory')}
             data-testid="switcher-directory"
           >
             {directory.map((option, index) =>
-              row(option, joined.length + index)
+              row(option, joined.length + persons.length + index)
             )}
           </SpotlightSection>
         )}
@@ -353,7 +420,10 @@ export function QuickSwitcher(): ReactElement | null {
             data-testid="switcher-messages"
           >
             {messages.map((option, index) =>
-              row(option, joined.length + directory.length + index)
+              row(
+                option,
+                joined.length + persons.length + directory.length + index
+              )
             )}
           </SpotlightSection>
         )}

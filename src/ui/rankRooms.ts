@@ -21,15 +21,25 @@ export function matchesRoom(
   return holdsWord(normalizeForSearch(roomLabel(entry)), needle, whole)
 }
 
-/** The unread rooms first, then the most recent: what Slack offers. */
+/**
+ * The unread rooms first, then the most recent: what Slack offers. `people`:
+ * the ids of the people the directory found by their name, whose direct room
+ * comes too, though its title is their Matrix name (D515).
+ */
 export function rankRooms(
   entries: readonly RoomListEntry[],
-  query: string
+  query: string,
+  people: ReadonlySet<string> = new Set()
 ): RoomListEntry[] {
   const needle = normalizeForSearch(query.trim())
   const whole = /\s$/.test(query)
   return entries
-    .filter(entry => matchesRoom(entry, needle, whole))
+    .filter(
+      entry =>
+        matchesRoom(entry, needle, whole) ||
+        (entry.room.kind === 'direct' &&
+          people.has(entry.room.directUserId ?? ''))
+    )
     .toSorted(
       (a, b) =>
         Number(isUnread(b.unread)) - Number(isUnread(a.unread)) ||

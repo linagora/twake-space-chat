@@ -970,6 +970,7 @@
     "placeholder": "Buscar una conversación, un canal o un mensaje",
     "joined": "Tus conversaciones",
     "directory": "Grupos a los que unirse",
+    "people": "Personas",
     "messages": "Mensajes",
     "join": "Unirse · %{smart_count} miembro |||| Unirse · %{smart_count} miembros",
     "joinFailed": "No se pudo unir a este canal.",

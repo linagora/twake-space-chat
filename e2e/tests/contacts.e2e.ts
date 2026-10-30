@@ -167,6 +167,27 @@ test('the search of the room list finds contacts too, and writes to them', async
   await expect(screen.getByTestId('room-list-search')).toHaveValue('')
 })
 
+test('Spotchat finds people by their name and writes to them', async fixtures => {
+  const { screen, browser } = fixtures
+  await bobInAliceAddressBook()
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  // The address book and the directory, not only the titles of rooms (D515):
+  // bob's direct room if alice has one, else bob among the people
+  await browser.keyboard.press('Control+k')
+  await screen.getByTestId('switcher-input').fill('bob')
+  await expect(screen.getByTestId('switcher-option').first()).toContainText(
+    /bob/i,
+    { timeout: 30_000 }
+  )
+  await expectNoAxeViolations(browser)
+  await browser.keyboard.press('Enter')
+  await expect(screen.getByTestId('composer-input')).toBeVisible({
+    timeout: 30_000
+  })
+})
+
 // The design review (D205): Chats, Contacts and Activity share the title,
 // the height of a row and the size of an avatar
 test('the tabs of the left column share the title, rows and avatars of the room list', async fixtures => {
