@@ -51,7 +51,7 @@ const makeIdToken = (exp: number): string =>
 
 describe('createTwakeOidcSession', () => {
   it('gives the ID token until it expires, then none: the user signs in again', async () => {
-    const session = createTwakeOidcSession(CONFIG, popup)
+    const session = createTwakeOidcSession(CONFIG, popup, frame)
     const now = Date.now()
     const idToken = makeIdToken(Math.floor(now / 1000) + 3600)
     mocked.completeLogin.mockResolvedValueOnce({

@@ -207,6 +207,8 @@ export const STORAGE_KEYS = {
   question: 'twake-chat.question',
   answered: 'twake-chat.answered:',
   draft: 'twake-chat.draft:',
+  /** The BroadcastChannel that carries a draft to the other tabs (D512) */
+  draftsChannel: 'twake-chat.drafts',
   localLanguage: 'twake-chat.local-language',
   localTheme: 'twake-chat.local-theme',
   recentEmojis: 'twake-chat.recent-emojis',
