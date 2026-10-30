@@ -22,6 +22,7 @@ D526 may be missing there. The causes below are all present in main.
 | ToM `/_twake/addressbook`, the same page | **2 requests**, 1.7 s and 3.3 s, in parallel | — |
 | Twake SSO (`/oauth2/token`, hidden frame) | 180 – 560 ms | — |
 | Opening a room never opened (6 rooms) | 160 – 220 ms to the first bubbles, settled at 190 – 535 ms | — |
+| Opening « LNG - General » (6 messages shown out of a window of 20 events) | settled at 796 ms | — |
 | Opening a room already opened | 73 – 76 ms | — |
 | Long tasks on a room switch | 0 – 51 ms | 50 ms |
 | JS heap after 12 room switches | 72 MB | 190 MB |
@@ -30,8 +31,11 @@ D526 may be missing there. The causes below are all present in main.
 | `InterVariable.ttf` | 880 kB, not compressed, cached 1 day | — |
 | Storage of the origin | 5 MB (crypto store, search index, session) | — |
 
-The room list mark lands 70 ms after the slower address book response ends
-(4 082 ms → 4 154 ms): the list waits for ToM.
+On three reloads the room list mark landed 54 to 89 ms after the slower
+address book response ended (4 082 → 4 154, 4 251 → 4 340 ms…). The sliding
+sync runs in the shared worker and is not visible from the page, so its own
+end is not measured; the code proves the wait (finding 1), the share of the
+4 s it takes is inferred.
 
 ## Findings, by impact
 
@@ -114,13 +118,14 @@ read in the code:
     hold no shown message (a call, a burst of members, bots writing state,
     reactions and edits), it pages back up to `MAX_EMPTY_PAGES` (10) times,
     each a `/messages`, a wait for decryption and a new probe, in series,
-    before anything shows. Fix: paint at once, page in the background; or a
+    before anything shows. The one slow room seen on ng (« LNG - General »,
+    796 ms, 6 messages in a window of 20 events) has that shape. Fix: paint at once, page in the background; or a
     bigger `timeline_limit` for the open room's subscription only.
 14. **A network probe on the path of the first paint** (high, S).
     `fetchHasOlderMessages` (`readMessages.ts:475-505`, a `/messages` of one
     event) is awaited in the `Promise.all` of `fetchChatView.ts:52-60`. The
     first opening of a room waits for one round trip although the sync
-    holds its events: this is most of the 160 – 220 ms measured. Fix: take
+    holds its events: likely most of the 160 – 220 ms measured (not isolated). Fix: take
     it out of the first paint; only « Load earlier » needs it.
 15. **Readers computed in O(messages × members × timeline)** (high in big
     rooms, M). `readMessages.ts:372` calls `readersOf`
@@ -140,7 +145,8 @@ read in the code:
     instead of snapshots.
 17. **Presence follows the sync** (high on the network, S). `presence: true`
     in `FOLLOWS_SYNC` (`queries.ts:204`): every active presence query (each
-    direct row of the list, each shown person) sends
+    mounted direct row of the list, each shown person; `MAX_WATCHED` = 20
+    bounds the 15 s poll, not these queries) sends
     `GET /presence/{id}/status` at each sync tick, on top of the 15 s poll.
     The live value is already set by `LiveUpdates`. Fix: `presence: false`,
     `staleTime: POLL_MS`.
