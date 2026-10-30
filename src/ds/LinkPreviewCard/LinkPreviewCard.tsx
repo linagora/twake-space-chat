@@ -14,11 +14,28 @@ export interface LinkPreviewCardProps {
   imageSrc: string | null
   /** The page has a picture, which may still be loading. */
   hasImage?: boolean
+  /** Its size, when the page says it: a wide picture goes on top. */
+  imageWidth?: number | null
+  imageHeight?: number | null
 }
 
 const WIDTH = 320
-/** The picture is a small square beside the text, as in the Links tab (Dxxx). */
-const THUMBNAIL = 56
+/** A small or square picture: a square beside the text, as the Links tab. */
+export const THUMBNAIL = 56
+/** A wide picture on top, cut to this height (Dxxx). */
+const BANNER_MAX_HEIGHT = 120
+
+/**
+ * A wide picture (a banner, Open Graph's 1.91:1) goes on top of the card,
+ * any other beside the text, as Slack and WhatsApp choose (Dxxx). Unsaid,
+ * it is the small one: the card stays compact.
+ */
+export function isWidePicture(
+  width: number | null | undefined,
+  height: number | null | undefined
+): boolean {
+  return Boolean(width && height && width / height >= 1.5)
+}
 
 /** At most `lines` lines, then « … ». */
 const clamp = (lines: number) =>
@@ -36,9 +53,12 @@ export function LinkPreviewCard({
   description,
   siteName,
   imageSrc,
-  hasImage = false
+  hasImage = false,
+  imageWidth,
+  imageHeight
 }: LinkPreviewCardProps): ReactElement {
   const [isLoaded, setIsLoaded] = useState(false)
+  const isWide = isWidePicture(imageWidth, imageHeight)
   // The host, always: the page may say nothing of itself
   const host = (() => {
     try {
@@ -56,11 +76,13 @@ export function LinkPreviewCard({
       rel="noreferrer noopener"
       data-testid="link-preview"
       sx={theme => ({
-        // Text, then the picture beside it: a few lines, never a poster (Dxxx)
+        // A few lines and a picture beside them, or a wide one capped on
+        // top: never a poster (Dxxx)
         display: 'flex',
-        alignItems: 'flex-start',
-        gap: 1.5,
-        p: 1.5,
+        flexDirection: isWide ? 'column-reverse' : 'row',
+        alignItems: isWide ? 'stretch' : 'flex-start',
+        gap: isWide ? 0 : 1.5,
+        p: isWide ? 0 : 1.5,
         color: 'inherit',
         textDecoration: 'none',
         width: WIDTH,
@@ -73,7 +95,15 @@ export function LinkPreviewCard({
         backgroundColor: theme.vars.palette.background.paper
       })}
     >
-      <Box sx={{ flex: 1, minWidth: 0, display: 'grid', gap: 0.25 }}>
+      <Box
+        sx={{
+          flex: 1,
+          minWidth: 0,
+          display: 'grid',
+          gap: 0.25,
+          p: isWide ? 1.5 : 0
+        }}
+      >
         <Typography variant="caption" color="text.secondary" noWrap>
           {siteName ?? host}
         </Typography>
@@ -99,15 +129,21 @@ export function LinkPreviewCard({
       </Box>
       {imageSrc || hasImage ? (
         <Box
-          data-testid="link-preview-thumbnail"
+          data-testid={
+            isWide ? 'link-preview-banner' : 'link-preview-thumbnail'
+          }
           sx={{
             position: 'relative',
             flexShrink: 0,
-            width: THUMBNAIL,
-            height: THUMBNAIL,
             overflow: 'hidden',
-            borderRadius: '8px',
-            backgroundColor: 'action.hover'
+            backgroundColor: 'action.hover',
+            ...(isWide
+              ? {
+                  width: '100%',
+                  aspectRatio: `${String(imageWidth)} / ${String(imageHeight)}`,
+                  maxHeight: BANNER_MAX_HEIGHT
+                }
+              : { width: THUMBNAIL, height: THUMBNAIL, borderRadius: '8px' })
           }}
         >
           {imageSrc ? (

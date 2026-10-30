@@ -6,7 +6,7 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { LinkPreviewCard } from './LinkPreviewCard'
 
 describe('LinkPreviewCard', () => {
-  it('keeps the picture a small square beside text cut to two lines (Dxxx)', () => {
+  it('keeps a small or unsized picture a square beside text cut to two lines (Dxxx)', () => {
     renderWithTheme(
       <LinkPreviewCard
         href="https://example.org/twake"
@@ -15,6 +15,8 @@ describe('LinkPreviewCard', () => {
         siteName="Example"
         imageSrc="blob:picture"
         hasImage
+        imageWidth={400}
+        imageHeight={400}
       />
     )
 
@@ -36,6 +38,29 @@ describe('LinkPreviewCard', () => {
     )
   })
 
+  it('puts a wide picture on top, capped at 120 px (Dxxx)', () => {
+    renderWithTheme(
+      <LinkPreviewCard
+        href="https://github.com/linagora/twake"
+        title="linagora/twake"
+        description="The open source workplace."
+        siteName="GitHub"
+        imageSrc="blob:picture"
+        hasImage
+        imageWidth={1200}
+        imageHeight={600}
+      />
+    )
+
+    expect(
+      getComputedStyle(screen.getByTestId('link-preview')).flexDirection
+    ).toBe('column-reverse')
+    const banner = getComputedStyle(screen.getByTestId('link-preview-banner'))
+    expect([banner.width, banner.maxHeight]).toEqual(['100%', '120px'])
+    expect(banner.getPropertyValue('aspect-ratio')).toMatch(/^1200 ?\/ ?600$/)
+    expect(screen.queryByTestId('link-preview-thumbnail')).toBeNull()
+  })
+
   it('shows no picture box for a page without a picture', () => {
     renderWithTheme(
       <LinkPreviewCard
@@ -48,6 +73,7 @@ describe('LinkPreviewCard', () => {
     )
 
     expect(screen.queryByTestId('link-preview-thumbnail')).toBeNull()
+    expect(screen.queryByTestId('link-preview-banner')).toBeNull()
     expect(screen.getByText('example.org')).not.toBeNull()
   })
 })
