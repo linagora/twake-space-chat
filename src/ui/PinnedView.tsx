@@ -26,7 +26,7 @@ import { useI18n } from './useI18n'
 /**
  * Every pinned message of a room, each in full (author, date, whole text),
  * in the side pane: what the pinned bar opens when several are pinned
- * (D506). A click shows the message in the conversation.
+ * (Dxxx). A click shows the message in the conversation.
  */
 export function PinnedView({
   roomId,
