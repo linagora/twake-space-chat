@@ -40,7 +40,9 @@ const CHIP = {
   '&&': { borderRadius: '16px' },
   fontSize: rem(14),
   fontWeight: 500,
-  '& .MuiChip-label': { pl: '6px', pr: '8px' }
+  '& .MuiChip-label': { pl: '6px', pr: '8px' },
+  // Under the bubble, on the wallpaper: a paper as the bubbles
+  '&.MuiChip-outlined': { backgroundColor: 'background.paper' }
 }
 
 export function ReactionChips({

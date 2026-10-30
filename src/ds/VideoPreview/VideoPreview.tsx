@@ -222,7 +222,10 @@ export function VideoPreview({
       <Box
         sx={{
           position: 'relative',
-          aspectRatio: `${String(width)} / ${String(height)}`
+          aspectRatio: `${String(width)} / ${String(height)}`,
+          // A flat video still keeps its buttons clear of the native
+          // controls: the frame grows, the video stays centred on black
+          minHeight: 120
         }}
       >
         <Box
