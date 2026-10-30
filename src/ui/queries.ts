@@ -17,6 +17,8 @@ export const chatKeys = {
     ['chat-view', accountKey, roomId] as const,
   shared: (accountKey: string, roomId: string) =>
     ['shared', accountKey, roomId] as const,
+  roomListProgress: (accountKey: string) =>
+    ['roomListProgress', accountKey] as const,
   security: (accountKey: string) => ['security', accountKey] as const,
   sync: (accountKey: string) => ['sync', accountKey] as const,
   spaceBadges: (accountKey: string) => ['space-badges', accountKey] as const,
@@ -175,6 +177,7 @@ export type KeyHead = {
 export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   rooms: true,
   'chat-view': true,
+  roomListProgress: true,
   shared: true,
   security: true,
   sync: true,
@@ -379,6 +382,14 @@ export const deviceSecurityQuery = (app: ChatApp, accountKey: string) =>
   queryOptions({
     queryKey: chatKeys.security(accountKey),
     queryFn: () => app.encryption.fetchDeviceSecurity()
+  })
+
+/** How much of the room list the sync has brought; refetched at each sync. */
+export const roomListProgressQuery = (app: ChatApp, accountKey: string) =>
+  queryOptions({
+    queryKey: chatKeys.roomListProgress(accountKey),
+    queryFn: () => app.rooms.fetchRoomListProgress(),
+    networkMode: LOCAL_READ
   })
 
 export const syncStateQuery = (app: ChatApp, accountKey: string) =>

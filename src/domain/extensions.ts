@@ -200,6 +200,8 @@ export const WELL_KNOWN_RTC_FOCI = 'org.matrix.msc4143.rtc_foci'
 export const STORAGE_KEYS = {
   /** The room list of an account, per account: `{ v, rooms }` */
   rooms: 'twake-chat.rooms:',
+  /** The names the user gave their contacts, per account (D302) */
+  contactNames: 'twake-chat.contact-names:',
   display: 'twake-chat.display',
   foldedSpaces: 'twake-chat.folded-spaces',
   foldedSections: 'twake-chat.folded-sections',

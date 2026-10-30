@@ -90,6 +90,7 @@
     "viewBroadcasts": "Diffusion",
     "emptyView": "Rien ici.",
     "emptySearch": "Aucune conversation trouvée.",
+    "loadingMore": "Chargement de %{smart_count} autre conversation… |||| Chargement de %{smart_count} autres conversations…",
     "found": "%{smart_count} conversation trouvée |||| %{smart_count} conversations trouvées",
     "draft": "Brouillon : %{text}",
     "orderChoice": {

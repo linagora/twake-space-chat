@@ -1,5 +1,7 @@
+import { type ContactNamesCache } from '@/application/ports/ContactNamesCache'
 import { type Directory } from '@/application/ports/Directory'
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
+import { type Contact } from '@/domain/contact'
 import { type Message } from '@/domain/message'
 import { type ThreadSummary } from '@/domain/thread'
 
@@ -9,22 +11,49 @@ export type ContactNames = ReadonlyMap<string, string>
 const FRESH_MS = 60_000
 
 /**
+ * How long a list or a view waits for the first read of the names when none
+ * was kept on the device; past it they answer with Matrix names and the
+ * screens read again once the names land (D302).
+ */
+export const FIRST_NAMES_WAIT_MS = 300
+
+/**
  * The names the user gave their contacts, read from ToM. Once a minute old
  * they are still returned at once while a single refresh runs behind, so a
- * slow ToM never holds a view back; only the first read, and the one after
- * `reset` (a change to the address book), wait for ToM, as showing Matrix
- * names for a moment would be wrong. Empty without ToM or when it fails
- * (a failed refresh keeps the old names): Matrix names then show.
+ * slow ToM never holds a view back. The last names are kept on the device
+ * (`cache`) and served at once on a reload; only without them, the first
+ * read waits for ToM (`readQuick`: at most `FIRST_NAMES_WAIT_MS`). The read
+ * after `reset` (a change to the address book) waits as well. Empty without
+ * ToM or when it fails (a failed refresh keeps the old names): Matrix names
+ * then show. The address book fetched here is shared (`fetchBook`): one
+ * request at a time, whoever asks.
  */
-export function makeContactNames(deps: { directory: Directory | null }): {
+export function makeContactNames(deps: {
+  directory: Directory | null
+  cache?: ContactNamesCache
+}): {
   read: () => Promise<ContactNames>
+  /** Like `read`, but without names past `FIRST_NAMES_WAIT_MS` of waiting. */
+  readQuick: () => Promise<ContactNames>
+  fetchBook: () => Promise<readonly Contact[]>
   reset: () => void
 } {
-  let last: ContactNames | null = null
+  // Served at once, refreshed on the first read (at = 0: older than FRESH_MS)
+  let last: ContactNames | null = deps.cache?.read() ?? null
   let at = 0
   let pending: Promise<ContactNames> | null = null
+  let book: Promise<readonly Contact[]> | null = null
   let generation = 0
-  const refresh = (directory: Directory): Promise<ContactNames> => {
+  const fetchBook = (): Promise<readonly Contact[]> => {
+    const { directory } = deps
+    if (!directory) return Promise.resolve([])
+    if (book) return book
+    const mine = (book = directory.fetchAddressBook().finally(() => {
+      if (book === mine) book = null
+    }))
+    return mine
+  }
+  const refresh = (): Promise<ContactNames> => {
     const mine = generation
     const keep = (names: ContactNames): ContactNames => {
       // A reset since this started: these names may predate the change
@@ -35,32 +64,47 @@ export function makeContactNames(deps: { directory: Directory | null }): {
       }
       return names
     }
-    return (pending = directory
-      .fetchAddressBook()
-      .then(book =>
-        keep(
-          new Map(
-            book.flatMap(({ userId, contactId, displayName }) =>
-              contactId && displayName.trim() !== ''
-                ? [[userId, displayName] as const]
-                : []
-            )
+    return (pending = fetchBook()
+      .then(contacts => {
+        const names = new Map(
+          contacts.flatMap(({ userId, contactId, displayName }) =>
+            contactId && displayName.trim() !== ''
+              ? [[userId, displayName] as const]
+              : []
           )
         )
-      )
+        if (mine === generation) deps.cache?.write(names)
+        return keep(names)
+      })
       .catch(() => keep(last ?? new Map<string, string>())))
   }
+  const read = (): Promise<ContactNames> => {
+    if (!deps.directory) return Promise.resolve(new Map())
+    if (!last) return pending ?? refresh()
+    if (!pending && Date.now() - at > FRESH_MS) void refresh()
+    return Promise.resolve(last)
+  }
   return {
-    read: () => {
-      const { directory } = deps
-      if (!directory) return Promise.resolve(new Map())
-      if (!last) return pending ?? refresh(directory)
-      if (!pending && Date.now() - at > FRESH_MS) void refresh(directory)
-      return Promise.resolve(last)
+    read,
+    readQuick: () => {
+      const names = read()
+      if (last) return names
+      return new Promise(resolve => {
+        const timer = setTimeout(() => {
+          resolve(new Map())
+        }, FIRST_NAMES_WAIT_MS)
+        void names.then(found => {
+          clearTimeout(timer)
+          resolve(found)
+          return found
+        })
+      })
     },
+    fetchBook,
     reset: () => {
       last = null
       pending = null
+      book = null
       generation += 1
     }
   }

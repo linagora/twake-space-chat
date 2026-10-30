@@ -83,6 +83,8 @@ export class MatrixChatRepository implements ChatRepository {
   #isResponseOpen = false
   /** The room open on screen, subscribed to with the rooms caught up. */
   #openRoomId: string | null = null
+  /** A room was opened and the response that brings it is not in yet. */
+  #isOpening = false
   /** The recent rooms the window of the sync left out (D503). */
   readonly #caughtUp = new Set<string>()
   /** The rooms the search of the list found past the window (D504). */
@@ -130,7 +132,8 @@ export class MatrixChatRepository implements ChatRepository {
       userId => this.accountPrefs.isIgnored(userId),
       () => {
         this.#scheduleNotify()
-      }
+      },
+      () => this.#isOpening
     )
     if (searchIndex) feedSearchIndex(client, searchIndex)
     // The SDK reads the receipts after it said Complete, in the extensions of
@@ -335,7 +338,9 @@ export class MatrixChatRepository implements ChatRepository {
       // Called for every response, whatever the extensions it holds
       onResponseComplete: () => {
         this.#isResponseOpen = false
+        this.#isOpening = false
         this.#syncState = 'ready'
+        this.roomList.continueFilling()
         this.#scheduleNotify()
         return Promise.resolve()
       }
@@ -347,6 +352,7 @@ export class MatrixChatRepository implements ChatRepository {
   }
 
   saveOpenRoom(roomId: string): Promise<void> {
+    if (roomId !== this.#openRoomId) this.#isOpening = true
     this.#openRoomId = roomId
     this.#saveSubscriptions()
     return Promise.resolve()

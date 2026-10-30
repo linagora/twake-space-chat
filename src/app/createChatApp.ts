@@ -9,6 +9,7 @@ import { type CallMedia } from '@/application/ports/CallMedia'
 import { type Calls } from '@/application/ports/Calls'
 import { type ChatRepository } from '@/application/ports/ChatRepository'
 import { type ConsentStore } from '@/application/ports/ConsentStore'
+import { type ContactNamesCache } from '@/application/ports/ContactNamesCache'
 import { type ContactsVisibilityStore } from '@/application/ports/ContactsVisibility'
 import { type Directory } from '@/application/ports/Directory'
 import { type DrivePicker } from '@/application/ports/DrivePicker'
@@ -150,6 +151,7 @@ import {
 } from '@/application/useCases/messageExtras'
 import {
   makeFetchSyncState,
+  makeFetchRoomListProgress,
   makeLoadMoreRooms,
   makeSearchAllRooms,
   makeOpenRoom
@@ -301,6 +303,8 @@ export function createChatApp(deps: {
   commonSettingsUrl?: string | null
   /** Absent in tests: no head start on reload. */
   roomListCache?: RoomListCache
+  /** Absent in tests: the names of the contacts are read at each start. */
+  contactNamesCache?: ContactNamesCache
   /** The messages read on this device, for the search of encrypted rooms. */
   searchIndex?: SearchIndex
   /** Absent in tests: nothing is shown nor played. */
@@ -362,6 +366,7 @@ export function createChatApp(deps: {
     assistantQuestions,
     commonSettingsUrl = null,
     roomListCache,
+    contactNamesCache,
     consentStore,
     consentScope,
     webPush,
@@ -387,7 +392,12 @@ export function createChatApp(deps: {
     analytics
   })
   const manage = { roomManagement, analytics }
-  const contactNames = makeContactNames({ directory: directory ?? null })
+  const contactNames = makeContactNames({
+    directory: directory ?? null,
+    cache: contactNamesCache
+  })
+  // Read while the sync starts: no list waits for ToM (D302)
+  void contactNames.read()
   // A change to the address book shows in the names at the next read
   const renames =
     <A extends unknown[], R>(
@@ -396,6 +406,8 @@ export function createChatApp(deps: {
     async (...args) => {
       const result = await run(...args)
       contactNames.reset()
+      // Fetched now, so that the screens that read next find the new names
+      void contactNames.read()
       return result
     }
   // What a use case answers, under the names the user gave their contacts
@@ -492,11 +504,12 @@ export function createChatApp(deps: {
         roomList,
         accountPrefs,
         roomListCache,
-        contactNames: contactNames.read
+        contactNames: contactNames.readQuick
       }),
       fetchSyncState: makeFetchSyncState({ chatRepository }),
       openRoom: makeOpenRoom({ chatRepository, analytics }),
       loadMoreRooms: makeLoadMoreRooms({ roomList, analytics }),
+      fetchRoomListProgress: makeFetchRoomListProgress({ roomList }),
       searchAllRooms: makeSearchAllRooms({ chatRepository }),
       fetchSpaceRoomSummaries: makeFetchSpaceRoomSummaries({ roomList }),
       markRoomAsRead,
@@ -542,7 +555,7 @@ export function createChatApp(deps: {
       fetchChatView: makeFetchChatView({
         timelines,
         accountPrefs,
-        contactNames: contactNames.read,
+        contactNames: contactNames.readQuick,
         suggestionsUserId
       }),
       sendMessage: makeSendMessage({ messageSender, analytics }),
@@ -684,7 +697,12 @@ export function createChatApp(deps: {
         ? makeSearchContacts({ directory, analytics })
         : null,
       /** Null without ToM: no contacts screen to fill. */
-      fetchAddressBook: directory ? makeFetchAddressBook({ directory }) : null,
+      fetchAddressBook: directory
+        ? makeFetchAddressBook({
+            directory,
+            fetchBook: contactNames.fetchBook
+          })
+        : null,
       fetchPerson: directory ? makeFetchPerson({ directory }) : null,
       addContact: directory
         ? renames(makeAddContact({ directory, analytics }))
