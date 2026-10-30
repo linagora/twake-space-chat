@@ -276,3 +276,26 @@ test('an undecryptable message gives a help line that fits the device', async fi
     { timeout: 30_000 }
   )
 })
+
+test('a bubble keeps its size when a reaction comes', async fixtures => {
+  const { screen } = fixtures
+  const name = `React size ${String(Date.now())}`
+  const roomId = await createRoom(name, 'First')
+  const text = 'Khaled and Quentin are the new Bob and Swann'
+  const own = await aliceSays(roomId, text)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const message = screen.getByTestId('message').filter({ hasText: text })
+  const bubble = message.getByTestId('message-bubble')
+  await expect(bubble).toBeVisible({ timeout: 30_000 })
+  const before = await bubble.boundingBox()
+
+  await bobReacts(roomId, own, '😂')
+  await expect(message.getByTestId('reactions')).toBeVisible({
+    timeout: 30_000
+  })
+  // The reactions stand under the bubble: neither its width nor its height moves
+  const after = await bubble.boundingBox()
+  expect(after?.width).toBe(before?.width)
+  expect(after?.height).toBe(before?.height)
+})

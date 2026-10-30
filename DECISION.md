@@ -8326,3 +8326,6 @@ Feedback: on a video much wider than high, the bar of the player (corner player,
 ## D522. The clock of a message on its way takes the room of a tick (asked by Clément, 2026-10-30)
 
 Feedback: when the clock of a message on its way became a tick, the bubble changed height. The clock was in an inline wrapper, which took the height of a line of text, the tick sat alone in the row of the time. The clock now carries its test id itself (`ReadTicks`), without a wrapper; the e2e checks the bubble keeps its height.
+## D524. The reactions stand under the bubble (asked by Clément, 2026-10-30; updates D183)
+
+Feedback: the first reaction to a message resized its bubble: the reactions sat inside it on the line of the time, which left the line of the text. Now they stand under the bubble, past the place of the avatar, as the viewers of the footer; the time stays where it was and the bubble keeps its size. An outlined chip takes the paper of a bubble, over the wallpaper.
