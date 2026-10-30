@@ -1303,9 +1303,10 @@ client has the first two; Element reads all three.
   by default. The choice is in the account data
   (`app.twake.chat.private_receipts`, `{ enabled }`), so it follows the user
   from device to device.
-- **Unread state is unchanged**: the own receipt is the newer of the public
-  and the private one (`ownReadEventId`), so a room read with a private
-  receipt is not unread. Receipts already sent stay public.
+- **Unread state is unchanged**: a room read with a private receipt is not
+  unread. Receipts already sent stay public. (The own receipt was the newer
+  of the public and the private one by time; replaced by Dxxx: the furthest
+  of them in the timeline, `ownReadEventIds`.)
 
 ## D56. Resolved threads (decided, 2026-10-07)
 
@@ -4726,7 +4727,7 @@ ways; « Utilise la banner de la library twake mui »; push notifications play
   Never from a person the user ignores or blocked (D186), never a space. The
   Flutter client has no such rule: it lists the invitation. A new direct room
   reads as unread: the receipt the SDK invents at the join of the user
-  (their last own event) is ignored (`ownReadEventId`), so the messages
+  (their last own event) is ignored (`ownReadEventIds`), so the messages
   before the join count.
 - `EmptyConversation` (empty room, empty broadcast, assistant onboarding, D153)
   is centred horizontally and vertically over the conversation area, as
@@ -4841,7 +4842,7 @@ tu veux »; « Le son de notification doit être joué même en background ».
   value, off included, stays.
 - Unread (updates D235): the receipt the SDK invents at the join of the user
   is ignored only in a direct room (`m.direct`), where the join is the
-  auto-accepted invitation (`ownReadEventId`). In any other room the history
+  auto-accepted invitation (`ownReadEventIds`). In any other room the history
   before a join counts as read, as before D235.
 - The sound does not look at the visibility of the page: it plays for a room
   the user is not looking at (`isRoomOnScreen`), page hidden, another tab
@@ -8204,4 +8205,4 @@ With thousands of rooms, the search of the list only found the rooms the sync ha
 
 ## Dxxx. The furthest receipt of the user counts, whatever the SDK kept (decided by Clément, 2026-10-30)
 
-After a reload, a room read to the end showed « 2 unread messages » (#710). The sliding sync brings the receipts after the timeline: by then the SDK is fetching each thread again and its timeline is empty, so it cannot order the receipt of the server against the one it made up on the last reply of the user, and keeps that older one. The unread count now looks at every receipt of the user, public, made up by the SDK (never in an auto-accepted room, D235, D248) and private, and reads up to the furthest the timeline holds (`ownReadEventIds`), in the main timeline as in a thread. It no longer picks between the public and the private receipt by their time: that is when they were sent, not what they read. A receipt on an event the client does not hold still counts for nothing, as before.
+After a reload, a room read to the end showed « 2 unread messages » (#710). The sliding sync brings the receipts after the timeline: by then the SDK is fetching each thread again and its timeline is empty, so it cannot order the receipt of the server against the one it made up on the last reply of the user, and keeps that older one. The unread count now looks at every receipt of the user, public, made up by the SDK (never in an auto-accepted room, D235, D248) and private, and reads up to the furthest the timeline holds (`ownReadEventIds`), in the main timeline as in a thread. It no longer picks between the public and the private receipt by their time: that is when they were sent, not what they read; this replaces that rule of D55. A receipt on an event the client does not hold still counts for nothing, as before.

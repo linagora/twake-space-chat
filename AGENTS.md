@@ -103,7 +103,7 @@ point) are in `DECISION.md`: read it first.
   what it offers ticked, encryption only where the room has it. « Browse
   public groups », under the search of the room list, lists the public
   directory not joined yet (`PublicRoomsDialog`, D202).
-- **Invitations** (D248): every invitation, direct, group or space, is joined at once (`acceptInvites`, run by `LiveUpdates`), never from an ignored person; the room list has no « Invitations » section, no Join / Decline. A room joined from an invitation starts with its history unread (`ownReadEventId`). Banning a member asks for no reason.
+- **Invitations** (D248): every invitation, direct, group or space, is joined at once (`acceptInvites`, run by `LiveUpdates`), never from an ignored person; the room list has no « Invitations » section, no Join / Decline. A room joined from an invitation starts with its history unread (`ownReadEventIds`). Banning a member asks for no reason.
 - **Accounts** (DECISION.md D373): up to 5 Matrix accounts at once, on
   any homeserver, keyed by their user id (`ReadyAccount` of
   `src/app/session.tsx`). One on screen (`ChatAppProvider`), the others in
