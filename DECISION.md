@@ -8185,6 +8185,10 @@ Updates D226. A text message made of one emoji and nothing else is drawn at 48 p
 
 In a run of messages by the same author, the name stays above the first bubble and the avatar moves to the foot of the last one, as in Messenger and Twake Chat mobile (`MessageBubble.isLastOfGroup`). A run of one message keeps both.
 
+## D501. No « Seen » row in the message menu of a direct room (asked by Clément, 2026-10-30)
+
+Updates D-seen. In a direct room, the menu of a message never shows « N Seen »: on the message of the other person it could only name the user, and on the user's own the avatar under the bubble already says it was read. Groups keep it.
+
 ## D502. « # » offers channels, groups and spaces, never people (asked by Clément, 2026-10-30)
 
 After « # », the composer offers only a room with a name or an address of its own. A direct room is left out, and so is a room with no name, named after its members: a conversation with people that some clients make without `m.direct`.
