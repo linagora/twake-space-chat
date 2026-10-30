@@ -1,11 +1,25 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject
+} from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 
 import { type ChatView } from '@/application/useCases/fetchChatView'
 
 import { useChatApp } from './chatAppContext'
 import { chatKeys } from './queries'
+import {
+  chooseOpening,
+  placeMessage,
+  readPosition,
+  savedPosition,
+  savePosition
+} from './scrollMemory'
 
 /** Pages of history read back at most to reach a linked message. */
 const MAX_FOCUS_PAGES = 10
@@ -41,12 +55,18 @@ export function useTimelineHistory({
   roomId,
   view,
   focusEventId,
+  firstUnreadId = null,
+  isHidden = false,
   scroller
 }: {
   roomId: string
   view: ChatView | null | undefined
   /** The message a link points to (`?event=`): scrolled to. */
   focusEventId: string | null
+  /** The first message unread when the room opened: where a room never left opens. */
+  firstUnreadId?: string | null
+  /** The list is put away (a thread shows instead): its place comes back with it. */
+  isHidden?: boolean
   scroller: RefObject<HTMLDivElement | null>
 }): {
   loadOlder: { isPending: boolean; mutate: () => void }
@@ -59,6 +79,10 @@ export function useTimelineHistory({
   /** Messages of others that came since the reader left the bottom. */
   newBelow: number
   onScroll: (isAtBottom: boolean) => void
+  /** Keeps the message the reader was on where it was while heights change. */
+  keepPlace: () => void
+  /** Notes where the reader is, before the list is put away. */
+  leave: () => void
 } {
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
@@ -68,6 +92,9 @@ export function useTimelineHistory({
   // asks for older messages, never the reader put back where they were
   // after a page (which moved the timeline again, D19)
   const movedByReaderAt = useRef(0)
+  // The message put back at its place, until the reader moves: images and
+  // videos load after it and change the heights above (D83)
+  const place = useRef<{ messageId: string; offset: number } | null>(null)
   useEffect(() => {
     const mark = (event: Event): void => {
       if (event instanceof KeyboardEvent && !SCROLL_KEYS.has(event.key)) return
@@ -78,6 +105,7 @@ export function useTimelineHistory({
       )
         return
       movedByReaderAt.current = Date.now()
+      place.current = null
     }
     const types = [
       'wheel',
@@ -98,15 +126,90 @@ export function useTimelineHistory({
 
   const messages = view?.messages ?? []
   const lastId = messages.at(-1)?.id ?? ''
-  const stickToBottom = (): void => {
+  const stickToBottom = useCallback((): void => {
     atBottom.current = true
+    place.current = null
     const element = scroller.current
     if (element) element.scrollTop = element.scrollHeight
-  }
+  }, [scroller, atBottom])
   // Stay at the bottom while new messages arrive, unless the user scrolled up
   useEffect(() => {
     if (atBottom.current) stickToBottom()
-  }, [messages.length, lastId])
+  }, [messages.length, lastId, stickToBottom])
+
+  // Where the reader is, kept for the next time the room opens (in memory)
+  const opened = useRef(false)
+  const leave = useCallback((): void => {
+    const element = scroller.current
+    if (!opened.current || !element || element.clientHeight === 0) return
+    savePosition(
+      roomId,
+      atBottom.current ? 'bottom' : (readPosition(element) ?? 'bottom')
+    )
+  }, [roomId, scroller])
+  // Layout: the list is still in the page, which a passive cleanup no
+  // longer finds
+  useLayoutEffect(() => leave, [leave])
+
+  const putBack = useCallback(
+    (messageId: string, offset: number): void => {
+      const element = scroller.current
+      if (!element) return
+      atBottom.current = false
+      place.current = { messageId, offset }
+      placeMessage(element, messageId, offset)
+    },
+    [scroller, atBottom]
+  )
+  // Open where the reader left, else at the first unread, else at the
+  // bottom; a link (`?event=`) has its own effect below
+  useEffect(() => {
+    const element = scroller.current
+    if (opened.current || isHidden || !element || messages.length === 0) return
+    if (element.clientHeight === 0) return
+    opened.current = true
+    const opening = chooseOpening({
+      focusEventId,
+      saved: savedPosition(roomId),
+      firstUnreadId,
+      isLoaded: id => messages.some(message => message.id === id)
+    })
+    if (opening.kind === 'anchor') {
+      putBack(opening.messageId, opening.offset)
+    } else if (opening.kind === 'unread') {
+      const target = document.getElementById(`message-${opening.messageId}`)
+      const top = element.getBoundingClientRect().top
+      // Already in view at the bottom: nothing to go up to
+      if (!target || target.getBoundingClientRect().top >= top) return
+      // Under its « New messages » separator
+      const divider = target.previousElementSibling
+      const offset =
+        divider?.getAttribute('role') === 'separator'
+          ? target.getBoundingClientRect().top -
+            divider.getBoundingClientRect().top
+          : 0
+      putBack(opening.messageId, offset)
+    }
+    // `opened` makes it run once; the rest only follows the render
+  }, [
+    messages,
+    isHidden,
+    focusEventId,
+    firstUnreadId,
+    roomId,
+    scroller,
+    putBack
+  ])
+  // A list shown again after a thread: back to where it was put away
+  const wasHidden = useRef(isHidden)
+  useLayoutEffect(() => {
+    if (wasHidden.current && !isHidden) {
+      const saved = savedPosition(roomId)
+      if (saved === 'bottom' || !saved) stickToBottom()
+      else putBack(saved.messageId, saved.offset)
+    }
+    wasHidden.current = isHidden
+  }, [isHidden, roomId, putBack, stickToBottom])
 
   // The last message the reader saw at the bottom, once they left it
   const [leftAtId, setLeftAtId] = useState<string | null>(null)
@@ -127,6 +230,7 @@ export function useTimelineHistory({
       const element = scroller.current
       const before = element?.scrollHeight ?? 0
       atBottom.current = false
+      place.current = null
       await app.messages.loadOlderMessages(roomId, 'pointer')
       await queryClient.invalidateQueries({
         queryKey: chatKeys.chatView(accountKey, roomId)
@@ -165,9 +269,19 @@ export function useTimelineHistory({
     if (!focusEventId) return
     if (isFocusLoaded) {
       atBottom.current = false
+      place.current = null
       document
         .getElementById(`message-${focusEventId}`)
         ?.scrollIntoView({ block: 'center' })
+      // Done: the address no longer holds the jump, so Back does not repeat
+      // it. A search keeps its message there (`q`)
+      setSearchParams(
+        params => {
+          if (!params.has('q')) params.delete('event')
+          return params
+        },
+        { replace: true }
+      )
       return
     }
     if (
@@ -185,7 +299,8 @@ export function useTimelineHistory({
     isFocusLoaded,
     view?.hasOlderMessages,
     loadOlder.isPending,
-    loadOlder.mutate
+    loadOlder.mutate,
+    setSearchParams
   ])
 
   // « Go to a date »: read the history back to that day, then show its
@@ -244,6 +359,14 @@ export function useTimelineHistory({
     loadOlder,
     stickToBottom,
     atBottom,
+    leave,
+    keepPlace: () => {
+      const kept = place.current
+      const element = scroller.current
+      if (kept && element && !atBottom.current) {
+        placeMessage(element, kept.messageId, kept.offset)
+      }
+    },
     isAway: leftAtId !== null,
     newBelow,
     onScroll: isAtBottom => {
