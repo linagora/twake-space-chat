@@ -436,6 +436,9 @@ export function ChatPane({
     onSending: history.stickToBottom
   })
   const { attachments } = uploads
+  // A file going up, or that failed, is in the timeline: no card of an empty
+  // conversation over it (D513)
+  const isEmpty = messages.length === 0 && attachments.outgoing === null
   const voice = useVoiceMessage(roomId, setProblem)
   const [isPollOpen, setIsPollOpen] = useState(false)
   const [, setSearchParams] = useSearchParams()
@@ -966,7 +969,7 @@ export function ChatPane({
                 />
               ) : null}
               {isLanding || isWaiting ? null : view &&
-                messages.length === 0 &&
+                isEmpty &&
                 listedRoom &&
                 isBroadcast ? (
                 isEmbedded ? (
@@ -992,11 +995,8 @@ export function ChatPane({
               ) : view && !isEmbedded && assistant.isRoom(roomId) ? (
                 // The assistant of the user keeps its card at the top, its
                 // messages under it (D153)
-                <AssistantOnboarding
-                  roomId={roomId}
-                  isInline={messages.length > 0}
-                />
-              ) : view && messages.length === 0 ? (
+                <AssistantOnboarding roomId={roomId} isInline={!isEmpty} />
+              ) : view && isEmpty ? (
                 isEmbedded ? (
                   <EmptyState
                     data-testid="empty-conversation"
