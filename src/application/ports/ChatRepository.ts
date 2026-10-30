@@ -63,6 +63,12 @@ export interface TypingPerson {
 /** `initial`: the first sync has not answered yet, lists are not complete. */
 export type SyncState = 'initial' | 'ready'
 
+/** The session the media worker streams with. */
+export interface MediaAuth {
+  homeserverUrl: string
+  accessToken: string
+}
+
 export interface MediaContent {
   data: Uint8Array
   mimeType: string
@@ -143,6 +149,16 @@ export interface ChatRepository {
     messageId: string,
     thumbnail?: boolean
   ): Promise<AttachmentContentResult>
+  /**
+   * The homeserver URL of the file of an unencrypted message, which a
+   * service worker can stream with the token; null when encrypted or absent.
+   */
+  fetchAttachmentStreamUrl(
+    roomId: string,
+    messageId: string
+  ): Promise<string | null>
+  /** The homeserver and the token of the session, for the media worker. */
+  fetchMediaAuth(): Promise<MediaAuth | null>
   fetchPins(roomId: string): Promise<RoomPins>
   /** Pins or unpins the messages in one update of the pinned list. */
   savePinned(

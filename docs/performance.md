@@ -30,6 +30,15 @@ keeps no copy of a download and hands its buffer to the tab (transfer, not
 copy; `rpc.ts`). Before D525 every blob lived for the whole session: a room
 of many videos could hold more than a gigabyte.
 
+In an unencrypted room the video is not downloaded by the page at all: its
+`<video src>` is the homeserver media URL and the service worker
+(`public/push-sw.js`, rules in `public/media-auth.js`) adds the token, so the
+browser streams it with its own media cache. Encrypted videos (decrypted in
+the page), images and avatars keep the blob path. Without a controlling
+worker, or when the stream fails, the video is downloaded as before. Synapse
+(1.163) does not answer `Range` on media: it sends the whole file with a 200,
+so a seek past the buffered part waits for the download.
+
 ## Time to the room list on a reload
 
 `e2e/tests/perf.e2e.ts`: the mark `twake-chat:room-list` on the demo

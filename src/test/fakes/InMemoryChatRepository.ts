@@ -4,6 +4,7 @@ import {
   type AttachmentContentResult,
   type FetchOlderMessagesError,
   type LinkPreview,
+  type MediaAuth,
   type MediaContent,
   type RoomListItem,
   type SyncState,
@@ -387,6 +388,20 @@ export class InMemoryChatRepository
     return Promise.resolve(
       data ? { ok: true, data } : { ok: false, error: 'not_found' }
     )
+  }
+
+  /** Set by the tests: the media URLs of unencrypted messages. */
+  readonly streamUrls = new Map<string, string>()
+
+  fetchAttachmentStreamUrl(
+    _roomId: string,
+    messageId: string
+  ): Promise<string | null> {
+    return Promise.resolve(this.streamUrls.get(messageId) ?? null)
+  }
+
+  fetchMediaAuth(): Promise<MediaAuth | null> {
+    return Promise.resolve(null)
   }
 
   saveNotificationLevel(

@@ -5,7 +5,7 @@
  * wrote, never what. The tabs show their own notifications through this
  * registration too, so that both share one tag per message (D70).
  */
-self.importScripts('/push-display.js')
+self.importScripts('/push-display.js', '/media-auth.js')
 
 /** Sent to a tab: open this room. Read by BrowserNotifier. */
 const OPEN_ROOM = 'twake-chat.open-room'
@@ -13,6 +13,11 @@ const OPEN_ROOM = 'twake-chat.open-room'
 // A new version replaces the old one at once, not when every tab is closed
 self.addEventListener('install', () => {
   self.skipWaiting()
+})
+
+// The first page load is controlled too, so that its media stream at once
+self.addEventListener('activate', event => {
+  event.waitUntil(self.clients.claim())
 })
 
 const listWindows = () =>
@@ -94,4 +99,75 @@ self.addEventListener('notificationclick', event => {
       return target.focus()
     })
   )
+})
+
+// The media of the homeserver (D525+): a <video src> points at the media URL
+// and the browser streams it; the worker adds the token to that request
+// (media-auth.js). Tokens stay in memory, for the origin that gave them.
+const mediaTokens = new Map()
+const TOKEN_WAIT_MS = 1500
+
+self.addEventListener('message', event => {
+  self.applyMediaTokenMessage(mediaTokens, event.data)
+})
+
+// Asks the tabs for the token of an origin: they answer only for their own
+// homeserver. Null when none answers in time.
+const askTabs = origin =>
+  self.clients.matchAll({ type: 'window' }).then(
+    windows =>
+      new Promise(resolve => {
+        let waiting = windows.length
+        if (waiting === 0) return resolve(null)
+        const timer = setTimeout(() => resolve(null), TOKEN_WAIT_MS)
+        for (const tab of windows) {
+          const channel = new MessageChannel()
+          channel.port1.onmessage = answer => {
+            const token = answer.data && answer.data.token
+            if (typeof token === 'string' && token !== '') {
+              clearTimeout(timer)
+              mediaTokens.set(origin, token)
+              resolve(token)
+            } else if (--waiting === 0) {
+              clearTimeout(timer)
+              resolve(null)
+            }
+          }
+          tab.postMessage({ type: self.MEDIA_TOKEN_REQUEST, origin }, [
+            channel.port2
+          ])
+        }
+      })
+  )
+
+// Only the token and the range cross: no cookie, no other header of the
+// page. A redirect to another origin loses the Authorization header (Fetch
+// removes it); nothing is cached here.
+const fetchWithToken = (request, token) => {
+  const headers = new Headers({ Authorization: `Bearer ${token}` })
+  const range = request.headers.get('range')
+  if (range) headers.set('Range', range)
+  return fetch(request.url, {
+    headers,
+    mode: 'cors',
+    credentials: 'omit',
+    redirect: 'follow'
+  })
+}
+
+const answerMedia = async (request, origin) => {
+  const token = mediaTokens.get(origin) || (await askTabs(origin))
+  // No token: the request goes out as the page made it (a 401 falls back)
+  if (!token) return fetch(request)
+  const response = await fetchWithToken(request, token)
+  if (response.status !== 401) return response
+  // Renewed or revoked: once more with what the tabs hold now
+  mediaTokens.delete(origin)
+  const fresh = await askTabs(origin)
+  return fresh && fresh !== token ? fetchWithToken(request, fresh) : response
+}
+
+self.addEventListener('fetch', event => {
+  const origin = self.planMediaRequest(event.request.url, event.request.method)
+  if (origin) event.respondWith(answerMedia(event.request, origin))
 })

@@ -1,6 +1,7 @@
 import {
   createContext,
   useContext,
+  useEffect,
   type ReactElement,
   type ReactNode
 } from 'react'
@@ -8,6 +9,8 @@ import {
 import { type Sdk } from '@linagora/twake-sdk'
 
 import { type ChatApp } from '@/app/createChatApp'
+
+import { startMediaWorker } from './mediaWorker'
 
 interface ChatAppContextValue {
   app: ChatApp
@@ -38,6 +41,9 @@ export function ChatAppProvider({
   value: ChatAppContextValue
   children: ReactNode
 }): ReactElement {
+  // The media worker gets the token of this account, and forgets it with it
+  const { fetchMediaAuth } = value.app.attachments
+  useEffect(() => startMediaWorker(fetchMediaAuth), [fetchMediaAuth])
   return (
     <ChatAppContext.Provider value={value}>{children}</ChatAppContext.Provider>
   )

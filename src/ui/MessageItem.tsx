@@ -595,11 +595,14 @@ function MessageItemView({
   const attachment = isHiddenGif ? null : message.attachment
   // A video is downloaded when the user asks for it (D525), not on render
   const [isVideoWanted, setIsVideoWanted] = useState(false)
+  // The stream of an unencrypted video failed: it is downloaded instead
+  const [isStreamOff, setIsStreamOff] = useState(false)
   const preview = useAttachmentPreview(
     roomId,
     message.id,
     attachment,
-    isVideoWanted
+    isVideoWanted,
+    isStreamOff
   )
   const videoPoster = useVideoPoster(roomId, message.id, attachment)
   const [isViewerOpen, setIsViewerOpen] = useState(false)
@@ -962,7 +965,9 @@ function MessageItemView({
           {...fitPreview(attachment.dimensions, PREVIEW_SIDE, 16 / 9)}
           label={t('chat.video', { name: attachment.name })}
           onError={() => {
-            setIsVideoBroken(true)
+            if (preview && !preview.startsWith('blob:') && !isStreamOff) {
+              setIsStreamOff(true)
+            } else setIsVideoBroken(true)
           }}
           labels={{
             play: t('chat.videoPlayer.play', { name: attachment.name }),
