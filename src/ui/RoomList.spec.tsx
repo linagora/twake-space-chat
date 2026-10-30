@@ -150,7 +150,7 @@ async function renderList(): Promise<QueryClient> {
 }
 
 describe('RoomList', () => {
-  it('shows a skeleton, no row, until the first sync is read (Dxxx)', async () => {
+  it('shows a skeleton, no row, until the first sync is read (D518)', async () => {
     const client = new QueryClient({
       defaultOptions: { queries: { staleTime: Infinity } }
     })

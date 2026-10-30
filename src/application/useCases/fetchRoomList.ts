@@ -38,7 +38,7 @@ export function makeFetchRoomList(deps: {
   return async () => {
     // Until the first sync is read whole, with its receipts, the counts are
     // wrong (everything unread) and the rows half drawn: no list, so that the
-    // screen shows its skeleton and no total counts (Dxxx)
+    // screen shows its skeleton and no total counts (D518)
     if ((await chatRepository.fetchSyncState()) === 'initial') return []
     const [all, deleted, names] = await Promise.all([
       readRoomList(roomList),

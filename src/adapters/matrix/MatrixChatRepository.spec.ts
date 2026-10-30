@@ -127,7 +127,7 @@ const RESPONSE: MSC3575SlidingSyncResponse = {
 }
 
 describe('MatrixChatRepository', () => {
-  it('is ready, and tells the screens, only once the whole response is read (Dxxx)', async () => {
+  it('is ready, and tells the screens, only once the whole response is read (D518)', async () => {
     const { repository, slidingSync } = setup()
     const register = jest.spyOn(slidingSync, 'registerExtension')
     repository.watchResponses()

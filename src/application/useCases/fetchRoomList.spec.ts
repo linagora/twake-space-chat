@@ -63,7 +63,7 @@ describe('fetchRoomList', () => {
     expect(entry?.unread).toEqual({ unreadCount: 1, mentionCount: 0 })
   })
 
-  it('lists nothing, and keeps nothing, until the first sync is read whole (Dxxx)', async () => {
+  it('lists nothing, and keeps nothing, until the first sync is read whole (D518)', async () => {
     const chatRepository = new InMemoryChatRepository({
       rooms: [makeRoom('!a')]
     })

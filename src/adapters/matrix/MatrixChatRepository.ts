@@ -77,7 +77,7 @@ export class MatrixChatRepository implements ChatRepository {
   /** By room, then by thread (`main` included): the receipts this device sent. */
   readonly #readMarks = new Map<string, Map<string, string>>()
   #isNotifyScheduled = false
-  /** A response is being read: the receipts may not be held yet (Dxxx). */
+  /** A response is being read: the receipts may not be held yet (D518). */
   #isResponseOpen = false
   /** The room open on screen, subscribed to with the rooms caught up. */
   #openRoomId: string | null = null
@@ -133,7 +133,7 @@ export class MatrixChatRepository implements ChatRepository {
     if (searchIndex) feedSearchIndex(client, searchIndex)
     // The SDK reads the receipts after it said Complete, in the extensions of
     // its last stage: from a response to its last extension, nothing tells the
-    // screens (Dxxx)
+    // screens (D518)
     slidingSync.on(SlidingSyncEvent.Lifecycle, (state, _response, error) => {
       if (state === SlidingSyncState.RequestFinished && !error)
         this.#isResponseOpen = true
@@ -299,7 +299,7 @@ export class MatrixChatRepository implements ChatRepository {
   /**
    * Registered once the client started, so that it comes after the extensions
    * of the SDK (receipts included): the sync is `ready`, and the screens told,
-   * only once a whole response is read (Dxxx). Called by the composition root.
+   * only once a whole response is read (D518). Called by the composition root.
    */
   watchResponses(): void {
     this.#slidingSync.registerExtension({

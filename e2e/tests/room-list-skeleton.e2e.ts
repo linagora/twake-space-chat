@@ -1,5 +1,5 @@
 // While the first sync is read (rooms and their receipts), the room list is a
-// skeleton shimmer: no row, no counter, then the real list at once (DECISION.md Dxxx).
+// skeleton shimmer: no row, no counter, then the real list at once (DECISION.md D518).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
