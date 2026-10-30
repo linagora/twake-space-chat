@@ -29,8 +29,12 @@ function renderTimeline(count: number | null, onClick = jest.fn()): void {
 }
 
 describe('Timeline', () => {
-  // jsdom lays nothing out
+  // jsdom lays nothing out: a list 100 px high (0 is a list put away)
   beforeAll(() => {
+    Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
+      configurable: true,
+      value: 100
+    })
     globalThis.ResizeObserver = class {
       observe = jest.fn()
       unobserve = jest.fn()
@@ -83,10 +87,42 @@ describe('Timeline', () => {
       </Timeline>
     )
 
-    // jsdom lays nothing out: every size is 0, the bottom is at hand
+    // jsdom lays nothing out: the content is 0 high, the bottom is at hand
     resized()
 
     expect(onScroll).toHaveBeenCalledWith(true)
+  })
+
+  it('does not take a list put away for a reader at the bottom', () => {
+    let resized = (): void => undefined
+    globalThis.ResizeObserver = class {
+      constructor(callback: ResizeObserverCallback) {
+        resized = () => {
+          callback([], this)
+        }
+      }
+      observe = jest.fn()
+      unobserve = jest.fn()
+      disconnect = jest.fn()
+    }
+    const onScroll = jest.fn()
+    const scroller = createRef<HTMLDivElement>()
+    renderWithTheme(
+      <Timeline
+        label="Messages"
+        scroller={scroller}
+        atBottom={{ current: false }}
+        onScroll={onScroll}
+      >
+        <p>hello</p>
+      </Timeline>
+    )
+    // display: none
+    Object.defineProperty(scroller.current, 'clientHeight', { value: 0 })
+
+    resized()
+
+    expect(onScroll).not.toHaveBeenCalled()
   })
 
   it('stays at the bottom when its content grows before the scroll event of its own pin', () => {
