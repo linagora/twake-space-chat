@@ -145,7 +145,6 @@ describe('Composer', () => {
       formatting: {
         label: 'Formatting',
         labelFor: f => f,
-        moreLabel: 'More formats',
         onFormat,
         codeLabel: 'Code',
         removeCodeLabel: 'Remove the code block',
@@ -165,12 +164,9 @@ describe('Composer', () => {
     // Always shown, no tab to unfold it
     expect(screen.queryByRole('button', { name: 'Formatting' })).toBeNull()
     expect(screen.getByRole('toolbar', { name: 'Formatting' })).toBeTruthy()
-    // The main formats on one line; the arrow unfolds the others
-    expect(screen.queryByRole('button', { name: 'quote' })).toBeNull()
-    const more = screen.getByRole('button', { name: 'More formats' })
-    fireEvent.click(more)
-    expect(more.getAttribute('aria-expanded')).toBe('true')
+    // Every format at once, no arrow to unfold them
     expect(screen.getByRole('button', { name: 'quote' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'More formats' })).toBeNull()
 
     typeInto(input, 'hello')
     selectIn(input, 0, 5)
@@ -205,7 +201,6 @@ describe('Composer', () => {
       formatting: {
         label: 'Formatting',
         labelFor: f => f,
-        moreLabel: 'More formats',
         codeLabel: 'Code',
         removeCodeLabel: 'Remove the code block',
         linkDialog: {
@@ -245,7 +240,6 @@ describe('Composer', () => {
       formatting: {
         label: 'Formatting',
         labelFor: f => f,
-        moreLabel: 'More formats',
         codeLabel: 'Code',
         removeCodeLabel: 'Remove the code block',
         linkDialog: {
@@ -364,7 +358,6 @@ describe('Composer', () => {
       formatting: {
         label: 'Formatting',
         labelFor: f => f,
-        moreLabel: 'More formats',
         codeLabel: 'Code',
         removeCodeLabel: 'Remove the code block',
         linkDialog: {

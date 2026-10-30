@@ -200,7 +200,22 @@ export function AppearanceSettings(): ReactElement {
               htmlInput: { 'data-testid': 'language' },
               // The section title is the label: no second one in the field
               select: {
-                SelectDisplayProps: { 'aria-label': t('display.language') }
+                SelectDisplayProps: { 'aria-label': t('display.language') },
+                // The name, then its icon in blue at the right, inside the field
+                renderValue: value => (
+                  <Stack direction="row" gap={1} align="center">
+                    {value === 'auto'
+                      ? t('display.languageAuto')
+                      : LANGUAGE_NAMES[
+                          SUPPORTED_LANGUAGES.find(lang => lang === value) ??
+                            'en'
+                        ]}
+                    <Icon
+                      icon={value === 'auto' ? Laptop : Globe}
+                      color="primary"
+                    />
+                  </Stack>
+                )
               }
             }}
             onChange={event => {

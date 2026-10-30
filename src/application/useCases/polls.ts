@@ -16,7 +16,7 @@ export type CreatePollError = 'invalid_poll' | SavePollError
 export interface PollOptions {
   /** One may pick several answers, up to all of them. */
   isMultiple: boolean
-  /** Twake Chat hides who voted (Dxxx). */
+  /** Twake Chat hides who voted (D506). */
   isAnonymous: boolean
 }
 
