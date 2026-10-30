@@ -8202,7 +8202,7 @@ A user with thousands of rooms missed two recent direct chats that Flutter liste
 With thousands of rooms, the search of the list only found the rooms the sync had brought: the user could neither scroll to an old chat nor search it. The room index of D503 keeps the name of every room, or the names of its people for a direct chat (`name`, `heroes`). As the user stops typing, the rooms of the index whose name holds the search and that the sync has not brought, 20 at most and the most recent first, are subscribed to with the full state (`findIndexedRooms`, `saveRoomSearch`) and come to the list as any other; an empty search lets them go. Below the window, nothing is asked: every room is already there.
 
 
-## Dxxx. A room opened from Spotchat and a thread window take the typing (decided by Clément, 2026-10-30)
+## Dxxx. A room opened from Spotchat and a thread window take the typing (feedback TWAKE-CHAT-1C and 1A, issues #929 and #910, 2026-10-30)
 
 Two Sentry reports (#929, #910). Opening a room moves the focus to its title,
 and the message field takes it only when the room was opened with a mouse: a
