@@ -32,6 +32,13 @@ export interface TimelineProps {
    */
   atBottom: RefObject<boolean>
   onScroll?: (isAtBottom: boolean) => void
+  /**
+   * The list or its content changed size and the reader is not at the
+   * bottom: put the reader's place back (an image loaded above it).
+   */
+  onResize?: () => void
+  /** Put away, with its place kept by the caller (a thread shows instead). */
+  isHidden?: boolean
   /** A press anywhere in the conversation. */
   onPress?: () => void
   /**
@@ -97,6 +104,8 @@ export function Timeline({
   scroller,
   atBottom,
   onScroll,
+  onResize,
+  isHidden = false,
   onPress,
   newBelow,
   announcement,
@@ -108,6 +117,8 @@ export function Timeline({
   const pinnedTop = useRef<number | null>(null)
   const told = useRef(onScroll)
   told.current = onScroll
+  const resized = useRef(onResize)
+  resized.current = onResize
   // A message takes its height once on screen (off screen it is a box of
   // 64 px, see MessageBubble) and the list shrinks when the composer grows:
   // neither moves a reader away from the bottom
@@ -115,10 +126,14 @@ export function Timeline({
     const element = scroller.current
     if (!element || !content.current) return
     const observer = new ResizeObserver(() => {
+      // Put away (display none, a narrow screen showing the info): the
+      // reader has not moved
+      if (element.clientHeight === 0) return
       if (atBottom.current) {
         pinnedTop.current = pin(element)
         return
       }
+      resized.current?.()
       // Messages deleted or a smaller window can bring the bottom to the
       // reader with no scroll event: the button goes away
       const fromBottom =
@@ -142,7 +157,7 @@ export function Timeline({
         flex: 1,
         minHeight: 0,
         position: 'relative',
-        display: 'flex',
+        display: isHidden ? 'none' : 'flex',
         flexDirection: 'column'
       }}
     >

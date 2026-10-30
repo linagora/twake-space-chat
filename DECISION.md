@@ -8317,6 +8317,27 @@ Feedback, comparing with Twake Chat mobile: in a run of messages by the same aut
 - The tail is at the foot of the last bubble of a run, beside the avatar (D500), for the user too.
 - A direct room shows the avatar of the other person on the last message of each run; the name stays hidden (nobody else to tell apart).
 
+## D520. The « Seen » submenu opens on hover only after a rest of 300 ms (asked by Clément, 2026-10-30)
+
+Feedback: in the « … » menu of a message, the pointer on its way up to the reactions crossed the « Seen » item, which opened its list of readers at once; that submenu took the next click, so a reaction needed several. Now hover opens a submenu only when the pointer stays 300 ms on its item, and leaving it earlier cancels it (`MessageToolbarMenu`). A press and arrow right still open it at once.
+## D521. A flat video keeps a frame of 120 px at least (asked by Clément, 2026-10-30)
+
+Feedback: on a video much wider than high, the bar of the player (corner player, larger, whole screen) overlapped the controls of the browser at its foot. Now the frame of a video in a message is 120 px high at least; the video stays centred in it on black (`VideoPreview`).
+## D522. The clock of a message on its way takes the room of a tick (asked by Clément, 2026-10-30)
+
+Feedback: when the clock of a message on its way became a tick, the bubble changed height. The clock was in an inline wrapper, which took the height of a line of text, the tick sat alone in the row of the time. The clock now carries its test id itself (`ReadTicks`), without a wrapper; the e2e checks the bubble keeps its height.
+## D524. The reactions stand under the bubble (asked by Clément, 2026-10-30; updates D183)
+
+Feedback: the first reaction to a message resized its bubble: the reactions sat inside it on the line of the time, which left the line of the text. Now they stand under the bubble, past the place of the avatar, as the viewers of the footer; the time stays where it was and the bubble keeps its size. An outlined chip takes the paper of a bubble, over the wallpaper.
+## D523. A room opens where the user left it, else at its first unread (asked by Clément, 2026-10-30; updates D83)
+
+Feedback: the scroll was never where expected when switching rooms (each room remounts its timeline, nothing kept a position).
+
+- A room opens where the user left it: the first message in view and its distance from the top, or the bottom, kept in memory per tab (`ui/scrollMemory.ts`, never stored). The message keeps its place while images above it load, until the user scrolls.
+- No saved place, or one left at the bottom (messages came since), with its first unread off screen: it opens with the « New messages » divider at the top; otherwise at the bottom. Order: `?event=`, saved anchor, first unread, bottom.
+- The timeline ignores a zero-height list (the main pane is `display: none` while the info opens on a narrow screen): it no longer counts as « at the bottom ».
+- Once a `?event=` jump is done the address drops `event` (replace), so Back does not jump again; a search keeps it (`q`). The message stays highlighted until the next press.
+- In a call of a channel, the call thread hides the timeline (`isHidden`) instead of unmounting it; the place is saved before and put back after.
 ## D525. A video is downloaded when played; media leave memory once off screen (asked by Clément, 2026-10-30)
 
 Chrome held 1.4 GB on a room with many videos: every image, video and voice message was downloaded whole when it rendered, kept as a blob URL, and never freed.

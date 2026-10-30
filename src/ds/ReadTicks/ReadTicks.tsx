@@ -14,12 +14,14 @@ export interface ReadTicksProps {
   isSending?: boolean
   /** What screen readers say: « Sending… », « Sent », « Read ». */
   label: string
+  'data-testid'?: string
 }
 
 export function ReadTicks({
   isRead,
   isSending = false,
-  label
+  label,
+  'data-testid': testId = 'read-ticks'
 }: ReadTicksProps): ReactElement {
   const Tick = isSending ? Schedule : isRead ? DoneAll : Done
   return (
@@ -27,7 +29,7 @@ export function ReadTicks({
       component="span"
       role="img"
       aria-label={label}
-      data-testid="read-ticks"
+      data-testid={testId}
       data-read={isRead}
       sx={{
         display: 'inline-flex',

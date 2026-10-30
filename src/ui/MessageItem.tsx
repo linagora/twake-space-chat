@@ -840,9 +840,14 @@ function MessageItemView({
       }
       status={
         message.sendStatus === 'sending' ? (
-          <span data-testid="message-sending">
-            <ReadTicks isRead={false} isSending label={t('chat.sending')} />
-          </span>
+          // No wrapper: an inline one takes the height of a line, and the
+          // bubble shrank once the clock became a tick
+          <ReadTicks
+            isRead={false}
+            isSending
+            label={t('chat.sending')}
+            data-testid="message-sending"
+          />
         ) : message.isOwn && message.sendStatus === 'sent' ? (
           // The ticks of the room list too: one sent, two read
           <ReadTicks
