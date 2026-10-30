@@ -217,6 +217,7 @@ export async function startMatrixChat(
     threadSupport: true,
     lazyLoadMembers: true
   })
+  repository.watchResponses()
   return {
     repository,
     timelines: repository.timelines,

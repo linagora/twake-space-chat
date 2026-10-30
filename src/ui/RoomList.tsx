@@ -1033,7 +1033,11 @@ export function RoomList(): ReactElement {
             {renderRow(assistantEntry, 0, undefined, true)}
           </List>
         ) : null}
-        {isSyncing && entries.length === 0 ? <ListSkeleton count={8} /> : null}
+        {isSyncing ? (
+          <div data-testid="room-list-skeleton" aria-hidden>
+            <ListSkeleton count={8} hasSecondary />
+          </div>
+        ) : null}
         {sections.map(({ title, rows, fold }) => {
           if (rows.length === 0) return null
           if (!title)

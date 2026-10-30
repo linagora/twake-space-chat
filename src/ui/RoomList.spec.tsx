@@ -150,6 +150,32 @@ async function renderList(): Promise<QueryClient> {
 }
 
 describe('RoomList', () => {
+  it('shows a skeleton, no row, until the first sync is read (Dxxx)', async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity } }
+    })
+    // What the use case answers until the first sync is read
+    client.setQueryData(chatKeys.rooms('account'), [])
+    client.setQueryData(chatKeys.sync('account'), 'initial')
+    renderWithTheme(
+      <QueryClientProvider client={client}>
+        <RoomList />
+      </QueryClientProvider>
+    )
+
+    expect(await screen.findByTestId('room-list')).toBeTruthy()
+    expect(screen.queryAllByTestId('room-row')).toHaveLength(0)
+    expect(screen.getByTestId('room-list-skeleton')).toBeTruthy()
+
+    act(() => {
+      client.setQueryData(chatKeys.rooms('account'), copied(rooms))
+      client.setQueryData(chatKeys.sync('account'), 'ready')
+    })
+
+    expect(await screen.findAllByTestId('room-row')).toHaveLength(rooms.length)
+    expect(screen.queryByTestId('room-list-skeleton')).toBeNull()
+  })
+
   beforeEach(() => {
     // jsdom has no User Timing: the mark of the time to the room list
     performance.getEntriesByName = () => []
