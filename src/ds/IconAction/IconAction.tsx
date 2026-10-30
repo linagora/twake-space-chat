@@ -57,7 +57,7 @@ export function IconAction({
       <Box
         component="span"
         // Positioned only for the badge: a caller placing the button in
-        // absolute through `sx` places it against its own box (#935, Dxxx)
+        // absolute through `sx` places it against its own box (#935, D507)
         sx={{
           display: 'inline-flex',
           position: badge ? 'relative' : undefined
