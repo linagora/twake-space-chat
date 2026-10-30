@@ -2,6 +2,7 @@ import {
   clearDrafts,
   draftKey,
   keepUnsentAsDraft,
+  onRemoteDraft,
   readDraft,
   readDraftPicked,
   saveDraft,
@@ -88,5 +89,68 @@ describe('draft mentions', () => {
     ])
     saveDraft('!r:t', '')
     expect(readDraftPicked('!r:t')).toEqual([])
+  })
+})
+
+describe('drafts in every open tab (#930)', () => {
+  const next = (other: BroadcastChannel): Promise<unknown> =>
+    new Promise(resolve => {
+      other.onmessage = ({ data }: MessageEvent) => {
+        resolve(data)
+      }
+    })
+  const tick = (): Promise<void> =>
+    new Promise(resolve => setTimeout(resolve, 20))
+  let other: BroadcastChannel
+  beforeEach(() => {
+    other = new BroadcastChannel('twake-chat.drafts')
+  })
+  afterEach(() => {
+    other.close()
+  })
+
+  it('passes a change of this tab on to the others', async () => {
+    const sent = next(other)
+    saveDraft('!sync:t', 'Typed here')
+    await expect(sent).resolves.toEqual({
+      item: 'twake-chat.draft:@alice:example.org|!sync:t',
+      value: 'Typed here'
+    })
+  })
+
+  it('takes the change of another tab and tells the composer of it', async () => {
+    const heard: [string, string][] = []
+    const stop = onRemoteDraft((key, before) => heard.push([key, before]))
+    saveDraft('!sync:t', 'Old')
+    other.postMessage({
+      item: 'twake-chat.draft:@alice:example.org|!sync:t',
+      value: 'Typed there'
+    })
+    await tick()
+    expect(readDraft('!sync:t')).toBe('Typed there')
+    other.postMessage({
+      item: 'twake-chat.draft:@alice:example.org|!sync:t',
+      value: null
+    })
+    await tick()
+    stop()
+    expect(readDraft('!sync:t')).toBe('')
+    expect(heard).toEqual([
+      ['!sync:t', 'Old'],
+      ['!sync:t', 'Typed there']
+    ])
+  })
+
+  it('answers a new tab with its drafts', async () => {
+    saveDraft('!kept:t', 'Kept')
+    await tick()
+    const items: unknown[] = []
+    other.onmessage = ({ data }: MessageEvent) => items.push(data)
+    other.postMessage({ ask: true })
+    await tick()
+    expect(items).toContainEqual({
+      item: 'twake-chat.draft:@alice:example.org|!kept:t',
+      value: 'Kept'
+    })
   })
 })

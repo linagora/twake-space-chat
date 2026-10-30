@@ -1,5 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useMemo, useState, type ReactElement } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactElement
+} from 'react'
 import { useNavigate } from 'react-router'
 
 import { Cross, Icon } from '@linagora/twake-icons'
@@ -31,6 +37,7 @@ import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { downloadAttachment } from './downloadAttachment'
 import {
+  onRemoteDraft,
   readDraft,
   readDraftPicked,
   saveDraft,
@@ -120,6 +127,17 @@ export function useMessageActions(
   const { app, accountKey } = useChatApp()
   const [replyTo, setReplyTo] = useState<Message | null>(null)
   const [draftEpoch, setDraftEpoch] = useState(0)
+  // Another tab changed the draft: the composer shows it, unless the user
+  // is at work in this tab on a text of their own; a clear always shows (Dxxx)
+  useEffect(
+    () =>
+      onRemoteDraft((key, before) => {
+        const typing = document.hasFocus() && before.trim() !== ''
+        if (key !== draft || (typing && readDraft(key).trim() !== '')) return
+        setDraftEpoch(epoch => epoch + 1)
+      }),
+    [draft]
+  )
   const [messageDialog, setMessageDialog] = useState<MessageDialog>(null)
   const { data: pins } = useQuery(pinsQuery(app, accountKey, roomId))
   const canPin = pins?.canChange ?? false

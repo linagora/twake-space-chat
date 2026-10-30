@@ -8201,3 +8201,7 @@ A user with thousands of rooms missed two recent direct chats that Flutter liste
 
 With thousands of rooms, the search of the list only found the rooms the sync had brought: the user could neither scroll to an old chat nor search it. The room index of D503 keeps the name of every room, or the names of its people for a direct chat (`name`, `heroes`). As the user stops typing, the rooms of the index whose name holds the search and that the sync has not brought, 20 at most and the most recent first, are subscribed to with the full state (`findIndexedRooms`, `saveRoomSearch`) and come to the list as any other; an empty search lets them go. Below the window, nothing is asked: every room is already there.
 
+
+## Dxxx. The draft of a conversation is the same in every open tab (decided by Clément, 2026-10-30)
+
+With several Chat tabs open, the text started in a conversation shows in the same conversation of the other tabs, so the message can be finished and sent from any of them (#930). The drafts stay in the storage of each tab (D16): every change of a draft or of its mentions goes to the other tabs through a BroadcastChannel (`twake-chat.drafts`), in memory, never through `localStorage`; a new tab asks the open ones for theirs. A send or a clear forgets the draft in every tab. The composer of another tab takes the new text at once, unless the user is at work there on a text of their own (the tab has the focus and its draft is not empty): then it keeps that text, and the next change of either tab wins. A clear always shows.

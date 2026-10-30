@@ -18,6 +18,85 @@ let account = ''
 /** The account whose drafts the screens read and write. */
 export function setDraftAccount(userId: string): void {
   account = userId
+  startSync()
+}
+
+/**
+ * The other open tabs keep the same drafts (#930, Dxxx): each change goes to
+ * them through a BroadcastChannel, in memory, never through `localStorage`
+ * (D16). A new tab asks them for theirs.
+ */
+type SyncMessage = { ask: true } | { item: string; value: string | null }
+let channel: BroadcastChannel | null = null
+const remoteListeners = new Set<(key: string, before: string) => void>()
+
+function startSync(): void {
+  if (channel || typeof BroadcastChannel === 'undefined') return
+  const opened = new BroadcastChannel('twake-chat.drafts')
+  channel = opened
+  // Node (the tests) would wait on it before exiting; browsers have no unref
+  ;(opened as { unref?: () => void }).unref?.()
+  opened.onmessage = ({ data }: MessageEvent<SyncMessage>) => {
+    const store = storage()
+    if (!store) return
+    if ('ask' in data) {
+      Object.keys(store)
+        .filter(item => item.startsWith(PREFIX))
+        .forEach(item => {
+          opened.postMessage({ item, value: store.getItem(item) })
+        })
+    } else applyRemote(store, data.item, data.value)
+  }
+  opened.postMessage({ ask: true } satisfies SyncMessage)
+}
+
+/** Writes an item of this tab and passes it on to the other tabs. */
+function write(store: Storage, item: string, value: string | null): void {
+  if (value === null) store.removeItem(item)
+  else store.setItem(item, value)
+  channel?.postMessage({ item, value } satisfies SyncMessage)
+}
+
+function applyRemote(store: Storage, item: string, value: string | null): void {
+  // Every tab answers a new one: what this tab has already changes nothing
+  if (store.getItem(item) === value) return
+  const textItem = item.endsWith('#picked') ? item.slice(0, -7) : item
+  const before = store.getItem(textItem) ?? ''
+  try {
+    if (value === null) store.removeItem(item)
+    else store.setItem(item, value)
+  } catch {
+    return
+  }
+  const own = `${PREFIX}${account}|`
+  if (!textItem.startsWith(own)) return
+  if (item === textItem) toggled(before, value ?? '')
+  const key = textItem.slice(own.length)
+  remoteListeners.forEach(listener => {
+    listener(key, before)
+  })
+}
+
+/**
+ * Calls `listener` when another tab changed a draft of the account: its key,
+ * and the text this tab had before.
+ */
+export function onRemoteDraft(
+  listener: (key: string, before: string) => void
+): () => void {
+  remoteListeners.add(listener)
+  return () => {
+    remoteListeners.delete(listener)
+  }
+}
+
+/** The room list shows « Draft »: tell it when one appears or goes. */
+function toggled(before: string, after: string): void {
+  if ((before.trim() === '') === (after.trim() === '')) return
+  version += 1
+  listeners.forEach(listener => {
+    listener()
+  })
 }
 
 function itemKey(key: string): string {
@@ -56,10 +135,11 @@ export function saveDraftPicked(
   key: string,
   picked: readonly ComposerSuggestion[]
 ): void {
+  const store = storage()
+  if (!store) return
   try {
     const kept = picked.map(({ id, label, insert }) => ({ id, label, insert }))
-    if (kept.length === 0) storage()?.removeItem(pickedKey(key))
-    else storage()?.setItem(pickedKey(key), JSON.stringify(kept))
+    write(store, pickedKey(key), kept.length ? JSON.stringify(kept) : null)
   } catch {
     // A full storage only loses the mentions
   }
@@ -72,19 +152,13 @@ export function saveDraft(key: string, text: string): void {
   const before = store.getItem(itemKey(key)) ?? ''
   try {
     if (text.trim() === '') {
-      store.removeItem(itemKey(key))
-      store.removeItem(pickedKey(key))
-    } else store.setItem(itemKey(key), text)
+      write(store, pickedKey(key), null)
+      write(store, itemKey(key), null)
+    } else write(store, itemKey(key), text)
   } catch {
     // A full storage only loses the draft
   }
-  // The room list shows « Draft »: tell it when one appears or goes
-  if ((before.trim() === '') !== (text.trim() === '')) {
-    version += 1
-    listeners.forEach(listener => {
-      listener()
-    })
-  }
+  toggled(before, text)
 }
 
 /** Forgets every draft of an account: at its sign-out. */
