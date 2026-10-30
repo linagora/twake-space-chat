@@ -8317,7 +8317,7 @@ Feedback, comparing with Twake Chat mobile: in a run of messages by the same aut
 - The tail is at the foot of the last bubble of a run, beside the avatar (D500), for the user too.
 - A direct room shows the avatar of the other person on the last message of each run; the name stays hidden (nobody else to tell apart).
 
-## Dxxx. A video is downloaded when played; media leave memory once off screen (asked by Clément, 2026-10-30)
+## D525. A video is downloaded when played; media leave memory once off screen (asked by Clément, 2026-10-30)
 
 Chrome held 1.4 GB on a room with many videos: every image, video and voice message was downloaded whole when it rendered, kept as a blob URL, and never freed.
 
