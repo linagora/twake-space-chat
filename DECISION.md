@@ -8357,7 +8357,7 @@ After D525 a video was still a whole-file blob in JS memory once played.
 - Fallback to the download of D525: no worker support or control, a failed registration (frame of another site), or an error of the <video> stream.
 - `media-src` of the CSP names the homeserver. Synapse 1.163 does not answer `Range` on media (always 200).
 
-## Dxxx. The room list shows without waiting for contact names, completes itself and says so (asked by Clément, 2026-10-30; updates D302, D503)
+## D527. The room list shows without waiting for contact names, completes itself and says so (asked by Clément, 2026-10-30; updates D302, D503)
 
 Feedback on production: the list took ages after a reload, rooms came only when scrolling, and nothing said they were loading. Measured on 87 rooms: sync ready at 3.6 s, rows at 5.4 s; the gap was the first read of the address book (ToM, 1.7 s), awaited by the list.
 
