@@ -254,6 +254,9 @@ export function InfoPanel({
     view?.info && contactId !== undefined && contactEntry?.displayName
       ? { ...view.info, name: contactEntry.displayName }
       : view?.info
+  const shareLink = info?.shareAlias
+    ? roomLink(window.location.origin, info.shareAlias)
+    : null
   // A press on the picture shows it across the pane (Telegram mockup)
   const largePhoto = useMediaUrl(
     isPhotoLarge ? (info?.avatarUrl ?? null) : null,
@@ -565,17 +568,21 @@ export function InfoPanel({
                   />
                 )
               },
-              ...(info.shareAlias
+              // A link that opens the room in Chat by its address, or its
+              // preview to join it; never the bare #address (Dxxx)
+              ...(shareLink
                 ? [
                     {
                       title: t('info.shareLink'),
-                      content: info.shareAlias,
+                      content: (
+                        <span data-testid="share-link">{shareLink}</span>
+                      ),
                       action: (
                         <CopyAction
                           isCopied={isCopied}
                           testId="link"
                           onCopy={() => {
-                            void copy(info.shareAlias ?? '')
+                            void copy(shareLink)
                           }}
                         />
                       )
