@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
 
@@ -88,5 +88,47 @@ describe('MessageToolbarMenu', () => {
 
     expect(open).toHaveBeenCalledTimes(1)
     expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('opens a submenu on hover only once the pointer rests on its item', () => {
+    jest.useFakeTimers()
+    const anchor = document.createElement('button')
+    document.body.append(anchor)
+    renderWithTheme(
+      <MessageToolbarMenu
+        anchor={anchor}
+        placement="below"
+        onClose={jest.fn()}
+        items={[
+          {
+            label: '2 Seen',
+            icon: null,
+            onClick: jest.fn(),
+            submenu: {
+              label: 'Seen by',
+              rows: [
+                { key: 'a', label: 'Marie', avatar: null, onClick: jest.fn() }
+              ]
+            }
+          }
+        ]}
+      />
+    )
+    const item = screen.getByRole('menuitem', { name: '2 Seen' })
+
+    // Crossed on the way to the reactions: nothing opens
+    fireEvent.mouseEnter(item)
+    fireEvent.mouseLeave(item)
+    act(() => {
+      jest.advanceTimersByTime(1000)
+    })
+    expect(screen.queryByRole('menuitem', { name: 'Marie' })).toBeNull()
+
+    fireEvent.mouseEnter(item)
+    act(() => {
+      jest.advanceTimersByTime(300)
+    })
+    expect(screen.getByRole('menuitem', { name: 'Marie' })).toBeTruthy()
+    jest.useRealTimers()
   })
 })

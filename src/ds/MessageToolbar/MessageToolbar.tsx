@@ -3,6 +3,7 @@
 // the head of the menu: one tab stop, the arrows move between its buttons
 // (WAI-ARIA toolbar pattern). Candidate for twake-ui.
 import {
+  useEffect,
   useRef,
   useState,
   type KeyboardEvent,
@@ -174,6 +175,9 @@ export interface MessageToolbarMenuItem {
   'data-testid'?: string
 }
 
+/** How long the pointer rests on an item before its submenu opens, in ms. */
+const SUBMENU_HOVER_DELAY = 300
+
 /**
  * The menu of the « … » of a message, with the toolbar at its head.
  */
@@ -209,6 +213,16 @@ export function MessageToolbarMenu({
     item: MessageToolbarMenuItem
     anchor: HTMLElement
   } | null>(null)
+  // Hover opens a submenu only once the pointer rests on its item: one that
+  // crosses it on its way to the reactions above never opens it, whose
+  // backdrop would take the next click
+  const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(
+    () => () => {
+      clearTimeout(hoverTimer.current)
+    },
+    []
+  )
   const list = (
     <>
       <MenuList id={id} aria-label={label} dense sx={{ p: 0 }}>
@@ -234,7 +248,14 @@ export function MessageToolbarMenu({
               item.onClick()
             }}
             onMouseEnter={event => {
-              if (item.submenu) setSub({ item, anchor: event.currentTarget })
+              if (!item.submenu) return
+              const target = event.currentTarget
+              hoverTimer.current = setTimeout(() => {
+                setSub({ item, anchor: target })
+              }, SUBMENU_HOVER_DELAY)
+            }}
+            onMouseLeave={() => {
+              clearTimeout(hoverTimer.current)
             }}
             onKeyDown={event => {
               if (item.submenu && event.key === 'ArrowRight') {
