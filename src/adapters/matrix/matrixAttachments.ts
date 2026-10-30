@@ -247,36 +247,39 @@ export async function sendAttachment(
     onProgress?.(progress)
   }
 
-  // The thumbnail goes up first, in the clear or encrypted like the file
-  let thumbnailInfo: Record<string, unknown> = {}
-  if (file.thumbnail) {
-    const thumbnail = await uploadBytes(
-      client,
-      file.thumbnail.data,
-      'image/jpeg',
-      'thumbnail.jpg',
-      isRoomEncrypted,
-      { abortController }
-    )
-    thumbnailInfo = {
-      thumbnail_info: {
-        mimetype: 'image/jpeg',
-        size: file.thumbnail.data.length,
-        w: file.thumbnail.width,
-        h: file.thumbnail.height
-      },
-      ...(thumbnail.url !== undefined && { thumbnail_url: thumbnail.url }),
-      ...(thumbnail.file !== undefined && { thumbnail_file: thumbnail.file })
-    }
-  }
-  const uploaded = await uploadBytes(
-    client,
-    file.data,
-    file.mimeType,
-    file.name,
-    isRoomEncrypted,
-    { progressHandler, abortController }
-  )
+  // The thumbnail and the file go up together, in the clear or encrypted
+  // alike: the message waits for one upload, not two in a row (Dxxx)
+  const [thumbnail, uploaded] = await Promise.all([
+    file.thumbnail
+      ? uploadBytes(
+          client,
+          file.thumbnail.data,
+          'image/jpeg',
+          'thumbnail.jpg',
+          isRoomEncrypted,
+          { abortController }
+        )
+      : null,
+    uploadBytes(client, file.data, file.mimeType, file.name, isRoomEncrypted, {
+      progressHandler,
+      abortController
+    })
+  ])
+  const thumbnailInfo =
+    file.thumbnail && thumbnail
+      ? {
+          thumbnail_info: {
+            mimetype: 'image/jpeg',
+            size: file.thumbnail.data.length,
+            w: file.thumbnail.width,
+            h: file.thumbnail.height
+          },
+          ...(thumbnail.url !== undefined && { thumbnail_url: thumbnail.url }),
+          ...(thumbnail.file !== undefined && {
+            thumbnail_file: thumbnail.file
+          })
+        }
+      : {}
   await client.sendMessage(roomId, threadId, {
     ...content,
     info: { ...(base.info as object), ...thumbnailInfo },

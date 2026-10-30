@@ -8201,3 +8201,7 @@ A user with thousands of rooms missed two recent direct chats that Flutter liste
 
 With thousands of rooms, the search of the list only found the rooms the sync had brought: the user could neither scroll to an old chat nor search it. The room index of D503 keeps the name of every room, or the names of its people for a direct chat (`name`, `heroes`). As the user stops typing, the rooms of the index whose name holds the search and that the sync has not brought, 20 at most and the most recent first, are subscribed to with the full state (`findIndexedRooms`, `saveRoomSearch`) and come to the list as any other; an empty search lets them go. Below the window, nothing is asked: every room is already there.
 
+
+## Dxxx. A file going up waits for one upload, and hides the empty-chat card (decided by Clément, 2026-10-30)
+
+Follows #880. The thumbnail of an image or a video and the file itself go up together (`sendAttachment`), in the clear or encrypted alike: the message waits for the longer upload, not for both in a row. A file going up, or one that failed (D322), is in the timeline: the card of an empty conversation (« Congratulations on your new chat! », or the empty Broadcast) no longer stays over it in a new room until its message arrives. A text sent in a new room already shows at once, marked as sending, since the room's view is read again right after the send (#925).

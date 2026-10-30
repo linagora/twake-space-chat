@@ -192,6 +192,43 @@ describe('sendAttachment thumbnail', () => {
     })
   })
 
+  it('uploads the thumbnail and the file together (Dxxx)', async () => {
+    const client = createClient({ baseUrl: 'http://localhost' })
+    const answers: (() => void)[] = []
+    const upload = jest.spyOn(client, 'uploadContent').mockImplementation(
+      (_data, options) =>
+        new Promise(resolve => {
+          answers.push(() => {
+            resolve({ content_uri: `mxc://a/${options?.name ?? ''}` })
+          })
+        })
+    )
+    const sendMessage = jest
+      .spyOn(client, 'sendMessage')
+      .mockResolvedValue({ event_id: '$sent' })
+
+    const sending = sendAttachment(
+      client,
+      '!a',
+      {
+        ...FILE,
+        thumbnail: { data: new Uint8Array([9, 9]), width: 800, height: 600 }
+      },
+      false
+    )
+    await Promise.resolve()
+
+    expect(upload).toHaveBeenCalledTimes(2)
+    answers.forEach(answer => {
+      answer()
+    })
+    await sending
+    expect(sendMessage.mock.calls[0]?.[2]).toMatchObject({
+      url: 'mxc://a/photo.png',
+      info: { thumbnail_url: 'mxc://a/thumbnail.jpg' }
+    })
+  })
+
   it('has no thumbnail fields without one', async () => {
     expect(await sendInClear(FILE)).not.toHaveProperty('info.thumbnail_url')
   })
