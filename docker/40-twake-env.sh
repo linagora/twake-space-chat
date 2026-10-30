@@ -70,7 +70,7 @@ proxy_origin=$(origin "${TWAKE_PROXY_URL:-}")
 img="$img $proxy_origin"
 mkdir -p /tmp/nginx
 cat >/tmp/nginx/csp.conf <<EOF
-add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src $img; media-src 'self' blob:; font-src 'self'; connect-src $connect; worker-src 'self' blob:; frame-src $main_frame; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src $img; media-src 'self' blob: $homeserver; font-src 'self'; connect-src $connect; worker-src 'self' blob:; frame-src $main_frame; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
 EOF
 # The routes /embed/ (D39, ADR 010 of Twake Space): framed by Twake Space
 # (TWAKE_SPACE_URL) and by Chat itself, which signs in in a hidden frame
@@ -85,7 +85,7 @@ for url in ${CSP_FRAME_SRC:-}; do
   embed_frame="$embed_frame $(origin "$url")"
 done
 cat >/tmp/nginx/csp-embed.conf <<EOF
-add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src $img; media-src 'self' blob:; font-src 'self'; connect-src $connect; worker-src 'self' blob:; frame-src $embed_frame; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' $space_origin" always;
+add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src $img; media-src 'self' blob: $homeserver; font-src 'self'; connect-src $connect; worker-src 'self' blob:; frame-src $embed_frame; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' $space_origin" always;
 EOF
 if [ -z "$space_origin" ]; then
   echo "twake-chat: TWAKE_SPACE_URL unset, Twake Space cannot frame /embed/"

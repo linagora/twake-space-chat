@@ -223,6 +223,8 @@ export const STORAGE_KEYS = {
   twakeSsoTried: 'twake-chat.twake-sso-tried',
   notifications: 'twake-chat.notifications',
   openRoom: 'twake-chat.open-room',
+  mediaToken: 'twake-chat.media-token',
+  mediaTokenRequest: 'twake-chat.media-token-request',
   ring: 'twake-chat.ring'
 } as const
 

@@ -3,7 +3,8 @@ import { createClient, MatrixEvent } from 'matrix-js-sdk'
 import {
   buildCaptionEdit,
   readAttachment,
-  sendAttachment
+  sendAttachment,
+  attachmentStreamUrl
 } from './matrixAttachments'
 
 const FILE = {
@@ -304,5 +305,24 @@ describe('sendAttachment thumbnail', () => {
 
   it('has no thumbnail fields without one', async () => {
     expect(await sendInClear(FILE)).not.toHaveProperty('info.thumbnail_url')
+  })
+})
+
+describe('attachmentStreamUrl', () => {
+  const client = createClient({ baseUrl: 'https://hs.test' })
+  const event = (content: Record<string, unknown>): MatrixEvent =>
+    new MatrixEvent({ type: 'm.room.message', content })
+
+  it('gives the media URL of an unencrypted file', () => {
+    expect(
+      attachmentStreamUrl(client, event({ url: 'mxc://hs/abc' }))
+    ).toContain('https://hs.test/_matrix/client/v1/media/download/hs/abc')
+  })
+
+  it('gives none for an encrypted file or no file', () => {
+    expect(
+      attachmentStreamUrl(client, event({ file: { url: 'mxc://hs/abc' } }))
+    ).toBeNull()
+    expect(attachmentStreamUrl(client, event({}))).toBeNull()
   })
 })

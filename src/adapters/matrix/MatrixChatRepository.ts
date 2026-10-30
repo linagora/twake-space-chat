@@ -19,6 +19,7 @@ import {
   type ChatRepository,
   type AttachmentContentResult,
   type LinkPreview,
+  type MediaAuth,
   type MediaContent,
   type MediaMethod,
   type SyncState,
@@ -41,6 +42,7 @@ import { MatrixTimelines } from './MatrixTimelines'
 import { feedSearchIndex } from './feedSearchIndex'
 import { readLinkPreview } from './linkPreview'
 import {
+  attachmentStreamUrl,
   downloadAttachment,
   fetchAuthenticatedMedia
 } from './matrixAttachments'
@@ -241,6 +243,27 @@ export class MatrixChatRepository implements ChatRepository {
     } catch {
       return { ok: false, error: 'request_failed' }
     }
+  }
+
+  fetchAttachmentStreamUrl(
+    roomId: string,
+    messageId: string
+  ): Promise<string | null> {
+    const event = this.#client.getRoom(roomId)?.findEventById(messageId)
+    return Promise.resolve(
+      event && !event.isEncrypted()
+        ? attachmentStreamUrl(this.#client, event)
+        : null
+    )
+  }
+
+  fetchMediaAuth(): Promise<MediaAuth | null> {
+    const accessToken = this.#client.getAccessToken()
+    return Promise.resolve(
+      accessToken
+        ? { homeserverUrl: this.#client.getHomeserverUrl(), accessToken }
+        : null
+    )
   }
 
   fetchPins(roomId: string): Promise<RoomPins> {

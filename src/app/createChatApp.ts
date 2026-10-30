@@ -68,6 +68,8 @@ import {
 import {
   makeCancelAttachment,
   makeFetchAttachmentPreview,
+  makeFetchAttachmentStreamUrl,
+  makeFetchMediaAuth,
   makeFetchSharedContent,
   makeOpenAttachment,
   makeSendAttachment
@@ -632,6 +634,10 @@ export function createChatApp(deps: {
       cancelAttachment: makeCancelAttachment({ messageSender }),
       openAttachment: makeOpenAttachment({ chatRepository, analytics }),
       fetchAttachmentPreview: makeFetchAttachmentPreview({ chatRepository }),
+      fetchAttachmentStreamUrl: makeFetchAttachmentStreamUrl({
+        chatRepository
+      }),
+      fetchMediaAuth: makeFetchMediaAuth({ chatRepository }),
       fetchSharedContent: makeFetchSharedContent({ timelines })
     },
     threads: {

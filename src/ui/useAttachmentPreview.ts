@@ -10,6 +10,7 @@ import {
 } from '@/domain/attachment'
 
 import { useChatApp } from './chatAppContext'
+import { canStreamMedia } from './mediaWorker'
 import { chatKeys, MEDIA_GC_MS } from './queries'
 
 const SVG_TIMEOUT_MS = 5000
@@ -55,13 +56,17 @@ async function svgToPngUrl(data: Uint8Array): Promise<string | null> {
  * The image of a message as a URL an <img> can show, decrypted in an
  * encrypted room. Undefined while loading; null for what is not an image, or
  * when it fails: the message then offers the file to download. A video is
- * downloaded only once `isWanted` (the user pressed play), never before.
+ * downloaded only once `isWanted` (the user pressed play), never before. In
+ * an unencrypted room the video is not downloaded here: its URL is the
+ * media URL of the homeserver, which the browser streams through the media
+ * worker (`isStreamOff`: it failed, download it instead).
  */
 export function useAttachmentPreview(
   roomId: string,
   messageId: string,
   attachment: Attachment | null,
-  isWanted = true
+  isWanted = true,
+  isStreamOff = false
 ): string | null | undefined {
   const { app, accountKey } = useChatApp()
   // A voice message and an audio file too: their <audio> plays the
@@ -74,12 +79,22 @@ export function useAttachmentPreview(
   // eslint-disable-next-line @tanstack/query/exhaustive-deps -- The type of the file of a message never changes
   const { data, isError } = useQuery({
     // Under « media »: live updates do not refetch it (LiveUpdates)
-    queryKey: chatKeys.mediaAttachment(accountKey, roomId, messageId),
+    queryKey: [
+      ...chatKeys.mediaAttachment(accountKey, roomId, messageId),
+      isStreamOff
+    ],
     enabled: isImage && (isWanted || attachment.kind !== 'video'),
     staleTime: Infinity,
     // The blob URL is revoked with the query (revokeMediaUrls)
     gcTime: MEDIA_GC_MS,
     queryFn: async () => {
+      if (attachment?.kind === 'video' && !isStreamOff && canStreamMedia()) {
+        const url = await app.attachments.fetchAttachmentStreamUrl(
+          roomId,
+          messageId
+        )
+        if (url) return url
+      }
       const result = await app.attachments.fetchAttachmentPreview(
         roomId,
         messageId

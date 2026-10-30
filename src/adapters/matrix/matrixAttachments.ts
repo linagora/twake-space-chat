@@ -181,6 +181,30 @@ export async function fetchAuthenticatedMedia(
   })
 }
 
+/**
+ * The media URL of the file of an unencrypted message, which the browser
+ * can stream once a service worker adds the token. Null for an encrypted
+ * file (decrypted here) or a message without one.
+ */
+export function attachmentStreamUrl(
+  client: MatrixClient,
+  event: MatrixEvent
+): string | null {
+  const { url } = event.getContent()
+  if (typeof url !== 'string' || readEncryptedFile(event.getContent())) {
+    return null
+  }
+  return client.mxcUrlToHttp(
+    url,
+    undefined,
+    undefined,
+    undefined,
+    false,
+    true,
+    true
+  )
+}
+
 /** The message of an attachment without its file: type, name or caption, info. */
 function buildContent(file: AttachmentUpload): Record<string, unknown> {
   const info = {

@@ -2,6 +2,7 @@ import { type InputMethod } from '@/application/analytics/events'
 import { type Analytics } from '@/application/ports/Analytics'
 import {
   type AttachmentContentResult,
+  type MediaAuth,
   type ChatRepository,
   type SendAttachmentError
 } from '@/application/ports/ChatRepository'
@@ -143,6 +144,28 @@ export function makeFetchAttachmentPreview(deps: {
 }): FetchAttachmentPreview {
   return (roomId, messageId, thumbnail) =>
     deps.chatRepository.fetchAttachmentContent(roomId, messageId, thumbnail)
+}
+
+export type FetchAttachmentStreamUrl = (
+  roomId: string,
+  messageId: string
+) => Promise<string | null>
+
+/** Where a video of an unencrypted room can be streamed from, or null. */
+export function makeFetchAttachmentStreamUrl(deps: {
+  chatRepository: Pick<ChatRepository, 'fetchAttachmentStreamUrl'>
+}): FetchAttachmentStreamUrl {
+  return (roomId, messageId) =>
+    deps.chatRepository.fetchAttachmentStreamUrl(roomId, messageId)
+}
+
+export type FetchMediaAuth = () => Promise<MediaAuth | null>
+
+/** What the media worker needs to stream: the homeserver and the token. */
+export function makeFetchMediaAuth(deps: {
+  chatRepository: Pick<ChatRepository, 'fetchMediaAuth'>
+}): FetchMediaAuth {
+  return () => deps.chatRepository.fetchMediaAuth()
 }
 
 export type FetchSharedContent = (roomId: string) => Promise<SharedContent>

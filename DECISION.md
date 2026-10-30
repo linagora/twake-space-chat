@@ -8346,3 +8346,13 @@ Chrome held 1.4 GB on a room with many videos: every image, video and voice mess
 - Media queries (`media` keys) keep their blob URL 5 minutes after the last screen using it (`MEDIA_GC_MS`); `revokeMediaUrls` revokes it when react-query drops the entry, unless the corner player plays it.
 - The shared worker keeps no copy of a download; `rpc.ts` transfers the buffer of `fetchAttachmentContent` and `fetchMedia` instead of copying it.
 - Next, if videos stay heavy: a service worker adding the auth header so `<video>` streams with Range requests instead of a blob.
+
+## D526. Unencrypted media stream through a service worker (asked by Clément, 2026-10-30; completes D525)
+
+After D525 a video was still a whole-file blob in JS memory once played.
+
+- In an unencrypted room the `<video src>` is the homeserver media URL (`/_matrix/client/v1/media/download/...`); `public/push-sw.js` (rules in `public/media-auth.js`) adds `Authorization: Bearer` to the GETs of the media and thumbnail paths and the browser streams it with its own media cache. Only video switched; images, thumbnails and avatars keep the blob path (an `<img>` has no error fallback in each screen, and `img-src` stays closed).
+- Encrypted videos keep the blob path (decryption needs the key).
+- Tokens: in memory in the worker, by homeserver origin. The page hands its token over at start (`startMediaWorker`, in `ChatAppProvider`; `ChatApp.attachments.fetchMediaAuth`) and forgets it on cleanup; a worker without a token, or after a 401, asks the tabs by MessageChannel, and a tab answers only for its own homeserver. No answer: the request goes out unchanged.
+- Fallback to the download of D525: no worker support or control, a failed registration (frame of another site), or an error of the <video> stream.
+- `media-src` of the CSP names the homeserver. Synapse 1.163 does not answer `Range` on media (always 200).
