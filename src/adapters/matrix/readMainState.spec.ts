@@ -165,6 +165,25 @@ describe('readMainState', () => {
     expect(readMainState(room, ME).unreadCount).toBe(0)
   })
 
+  it('reads up to the furthest receipt, not the latest sent (Dxxx)', async () => {
+    const room = await makeRoom([
+      makeMessage('$1', ALICE),
+      makeMessage('$2', ALICE)
+    ])
+    room.addReceipt(
+      new MatrixEvent({
+        type: EventType.Receipt,
+        room_id: ROOM_ID,
+        content: {
+          $1: { [ReceiptType.Read]: { [ME]: { ts: 10 } } },
+          $2: { [ReceiptType.ReadPrivate]: { [ME]: { ts: 5 } } }
+        }
+      })
+    )
+
+    expect(readMainState(room, ME).unreadCount).toBe(0)
+  })
+
   it('counts nothing once the receipt reaches the last message', async () => {
     const room = await makeRoom([
       makeMessage('$1', ALICE),
