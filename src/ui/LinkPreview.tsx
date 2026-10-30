@@ -2,7 +2,11 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query'
 import { type ReactElement } from 'react'
 
 import { type LinkPreview as Preview } from '@/application/ports/ChatRepository'
-import { LinkPreviewCard } from '@/ds/LinkPreviewCard/LinkPreviewCard'
+import {
+  isWidePicture,
+  LinkPreviewCard,
+  THUMBNAIL
+} from '@/ds/LinkPreviewCard/LinkPreviewCard'
 
 import { useChatApp } from './chatAppContext'
 import { chatKeys } from './queries'
@@ -36,8 +40,14 @@ export function LinkPreview({
   href: string
 }): ReactElement | null {
   const { data } = useLinkPreview(roomId, href)
-  // Whole, not cut to a square: the card shows it at its own shape
-  const imageSrc = useMediaUrl(data?.imageMxc ?? null, 640, 'scale')
+  // A wide picture whole, on top; any other a square beside the text, the
+  // thumbnail of the Links tab, one request for both, sharp at 2x (D508)
+  const isWide = isWidePicture(data?.imageWidth, data?.imageHeight)
+  const imageSrc = useMediaUrl(
+    data?.imageMxc ?? null,
+    isWide ? 640 : THUMBNAIL * 2,
+    isWide ? 'scale' : 'crop'
+  )
   if (!data || (!data.title && !data.description && !data.imageMxc)) return null
   return (
     <LinkPreviewCard

@@ -6466,7 +6466,7 @@ a colour of the room in Chat, where every room looks the same.
 - Where: every create form of the main view (group « Create a group »,
   feed, space, broadcast, voice) and the « New folder » / « Edit folder »
   page (fields and Cancel / Save). Below 680 px nothing changes.
-## D362. The picture of a linked page, whole and at its shape (asked by Bob, 2026-10-23; updates D336)
+## D362. The picture of a linked page, whole and at its shape (asked by Bob, 2026-10-23; updates D336; updated by D508, 2026-10-30)
 
 - Feedback: « can we have also image in preview: title, description,
   image », showing Telegram's card of a GitHub link.
@@ -8201,10 +8201,80 @@ A user with thousands of rooms missed two recent direct chats that Flutter liste
 
 With thousands of rooms, the search of the list only found the rooms the sync had brought: the user could neither scroll to an old chat nor search it. The room index of D503 keeps the name of every room, or the names of its people for a direct chat (`name`, `heroes`). As the user stops typing, the rooms of the index whose name holds the search and that the sync has not brought, 20 at most and the most recent first, are subscribed to with the full state (`findIndexedRooms`, `saveRoomSearch`) and come to the list as any other; an empty search lets them go. Below the window, nothing is asked: every room is already there.
 
-
 ## D505. The language field shows its icon at the right, in blue (asked by Clément, 2026-10-30)
 
 The chosen language showed the icon of its menu item before the name, out of the field. The field now shows the name, then the globe (or the laptop for « Like the browser ») in the primary colour at its right, inside it; the menu keeps its icons.
+
+## D506. Every format in the formatting bar, no arrow (asked by Clément, 2026-10-30; updates D35 and D331)
+
+Feedback: the arrow « More formats » should not exist; the full bar at once.
+
+- The formatting bar shows every format, without the arrow that unfolded
+  the ones beyond the main formats. In a narrow column it wraps.
+- Closing the Scribe brings the formats back at their full width, fading
+  and sliding in: the composer no longer grows and shrinks for a moment.
+
+## D507. The cross of a picked person sits on its avatar (decided by Clément, 2026-10-30)
+
+The cross that takes a person out of the strip of « Add people » fell under their name, half cut by the strip (#935). Since the badge of the bell (#600, 2026-10-22), `IconAction` kept its button in a span always in `position: relative`, so a caller placing the button in absolute through `sx` placed it against that span, in the flow. The strip (#904, 2026-10-29) never worked; the close button of `IntentDialog`, shown while the Drive picker loads and on its error, regressed with #600. The span is positioned only when it holds a badge now: every caller places the button through `sx` again, as before #600.
+
+## D508. A link preview is a few lines: a wide picture capped on top, any other a small square beside the text (reported through Sentry, issue #918, 2026-10-30; updates D362, to confirm with Bob)
+
+- Feedback (Sentry, 0.6.2): « Is the link preview height to big? It takes a
+  lot of space ». The card of D362 put the picture on top, up to 200 px,
+  then the site, a title of any length and three lines of description:
+  about 300 px for one link.
+- The card now chooses by the shape the page gives (`og:image:width` /
+  `height`), as Slack, WhatsApp and Telegram do. A wide picture (1.5:1 or
+  wider, a GitHub or news card) stays whole on top, as D362 asked, cut to
+  120 px. Any other, or one of unsaid size, is a 56 px square (cover,
+  rounded 8 px) beside the text, as the Links tab.
+- The title and the description are two lines at most each.
+- A wide picture is the 640 px `scale` thumbnail; a square one the 112 px
+  crop (56 px at 2x), the request the Links tab shares.
+- Unchanged: the card is the link (D408), the picture is decorative
+  (`alt=""`) with a wave skeleton while it loads, nothing is asked in an
+  encrypted room (D211).
+
+## D509. A room opened from Spotchat and a thread window take the typing (feedback TWAKE-CHAT-1C and 1A, issues #929 and #910, 2026-10-30)
+
+Two Sentry reports (#929, #910). Opening a room moves the focus to its title,
+and the message field takes it only when the room was opened with a mouse: a
+keyboard user stays on the title (`:focus-visible`), from where they read the
+conversation. After Enter in Spotchat (Ctrl+K, ⌘K) the title counted as
+focused by the keyboard, so the field never took the focus. A room picked in
+Spotchat is a room to write in: it opens with the caret at the end of its
+message field, from the keyboard too (`navigate` state `compose`, `autoFocus`
+of `Composer`). A message picked there still opens at its place. Going back
+to that page in the history opens it the same way.
+
+The window of a thread now does as a room: its reply field takes the caret
+when the window opens with a mouse (`focusKey` of `ThreadConversation`, set by
+`ThreadPanel` only: the thread beside a call never takes the focus). Opened
+from the keyboard, the focus stays on its title.
+
+- **Unread state is unchanged**: a room read with a private receipt is not
+  unread. Receipts already sent stay public. (The own receipt was the newer
+  of the public and the private one by time; replaced by D510: the furthest
+  of them in the timeline, `ownReadEventIds`.)
+  (their last own event) is ignored (`ownReadEventIds`), so the messages
+  auto-accepted invitation (`ownReadEventIds`). In any other room the history
+
+## D510. The furthest receipt of the user counts, whatever the SDK kept (decided by Clément, 2026-10-30)
+
+After a reload, a room read to the end showed « 2 unread messages » (#710). The sliding sync brings the receipts after the timeline: by then the SDK is fetching each thread again and its timeline is empty, so it cannot order the receipt of the server against the one it made up on the last reply of the user, and keeps that older one. The unread count now looks at every receipt of the user, public, made up by the SDK (never in an auto-accepted room, D235, D248) and private, and reads up to the furthest the timeline holds (`ownReadEventIds`), in the main timeline as in a thread. It no longer picks between the public and the private receipt by their time: that is when they were sent, not what they read; this replaces that rule of D55. A receipt on an event the client does not hold still counts for nothing, as before.
+
+## D511. The Twake SSO of the platform bar is asked in a hidden frame first (decided, 2026-10-30)
+
+Amends D64, « the page goes to the Twake SSO once per load ». Standalone with a platform, every load left for the Twake SSO and came back on `/oidc/callback`: the page loaded twice, and with it `config.json`, the splash animation and the discovery of the SSO (#933, seen on chat-ng). The page now asks the SSO in a hidden frame with `prompt=none` (`startLoginSilently`, `signInInFrame`), beside the start of the Matrix accounts, and waits for it before it shows them. The frame comes back on `/oidc/callback` with a `state` starting with `embed-`, which nginx rewrites to a static relay (`public/embed/relay.html`, one small script that posts the URL on the channel, as Keycloak's `silent-check-sso.html` does): the frame never boots the app. `relayEmbedCallback`, before `loadConfig`, still does it where nginx does not serve the page (the dev server). On chat-ng, from a document under the policy of `/oidc/callback`, LemonLDAP gave a code in 259 ms and answers `login_required` at once without a session. With `prompt=none` only a frame that does not load stays silent: after 3 s, counted from the discovery of the SSO (its own timeout is 30 s), or on `login_required`, the page leaves as before, once per tab. The hidden frame only works where the browser sends the cookie of the identity provider to a third-party frame: Chrome by default, with that cookie `SameSite=None; Secure` when the SSO is on another site than Chat. Safari (ITP), Firefox (Total Cookie Protection, by default), a private window of Chrome or the policy `BlockThirdPartyCookies` get `login_required` on every load: there the page leaves as before, after one wasted frame. The lasting fix is a token that outlives the page (a refresh token with `offline_access`), against the memory-only token of D36 and D64; on the fallback the discovery of the SSO is fetched three times (frame, `startLogin`, `completeLogin`) instead of two. The `frame-src` of the main pages adds the origin of `SSO_URL` when the platform is configured (`docker/40-twake-env.sh`), else the browser refuses the frame.
+
+## D512. The draft of a conversation is the same in every open tab (asked in #930, 2026-10-30)
+
+With several Chat tabs open, the text started in a conversation shows in the same conversation of the other tabs, so the message can be finished and sent from any of them (#930). The drafts stay in the `sessionStorage` of each tab (D16), and this amends D396, which said no other tab sees them: every change of a draft or of its mentions goes to the other tabs through a BroadcastChannel (`twake-chat.drafts`), in memory, never through `localStorage`; a new tab asks the open ones for theirs, and only it takes their answers (never another open tab, which a tab restored after the browser discarded it could set back to an old text); a draft it held that no open tab knows, and that it did not change since, goes: a message sent from another tab is never offered again, at the price of a draft of a tab the browser discarded, which a tab opened meanwhile never knew. The last change wins, as in Slack: one person types, in one tab at a time, and the composer of the other tabs shows the new text at once. A send or a clear forgets the draft in every tab. A message of the channel is taken only when its key is a draft key. The composer shows a draft of another tab by mounting again; a « Mention » from a profile is inserted once, never again at such a mount.
+
+## D513. A file going up waits for one upload, and hides the empty-chat card (decided by Clément, 2026-10-30)
+
+Follows #880. The thumbnail of an image or a video and the file itself go up together (`sendAttachment`), in the clear or encrypted alike: the message waits for the longer upload, not for both in a row. A file going up, or one that failed (D322), is in the timeline: the card of an empty conversation (« Congratulations on your new chat! », or the empty Broadcast) no longer stays over it in a new room until its message arrives. Once sent, the bubble goes only after the room's view is read again with its message, so the card never comes back between them. When the thumbnail fails, the message goes without it (its fields are optional; Element does the same); when the file fails, the message fails once both have settled, never leaving the other going up unseen. A stopped upload is never sent, even when its file landed. A text sent in a new room already shows at once, marked as sending, since the room's view is read again right after the send (#925).
 
 ## Dxxx. An old emoji keeps its version, and flags drawn as letters are not offered (decided by Clément, 2026-10-30)
 

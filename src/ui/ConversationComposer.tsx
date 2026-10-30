@@ -58,7 +58,7 @@ export function ConversationComposer({
   onTextChange?: (text: string) => void
 } & Pick<
   ComposerProps,
-  'insertion' | 'focusKey' | 'voice' | 'poll'
+  'insertion' | 'focusKey' | 'autoFocus' | 'voice' | 'poll'
 >): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()

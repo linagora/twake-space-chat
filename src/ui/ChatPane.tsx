@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactElement } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 
 import { Assistant, Icon, Magnifier } from '@linagora/twake-icons'
 import {
@@ -215,6 +215,10 @@ export function ChatPane({
   // A room created by an upgrade links back to the history of the old one
   const predecessor = view?.info.predecessor ?? null
   const navigate = useNavigate()
+  // Opened from Spotchat: the caret goes to the message field even after a
+  // key, which otherwise leaves the focus on the title (D509)
+  const isToCompose =
+    (useLocation().state as { compose?: boolean } | null)?.compose === true
   // A space is no conversation: its channels are (D170). Inside Twake Space
   // the page still shows it while the space has no General room (D129)
   const isLanding = isLandingRoom(listedRoom, isEmbedded)
@@ -432,6 +436,9 @@ export function ChatPane({
     onSending: history.stickToBottom
   })
   const { attachments } = uploads
+  // A file going up, or that failed, is in the timeline: no card of an empty
+  // conversation over it (D513)
+  const isEmpty = messages.length === 0 && attachments.outgoing === null
   const voice = useVoiceMessage(roomId, setProblem)
   const [isPollOpen, setIsPollOpen] = useState(false)
   const [, setSearchParams] = useSearchParams()
@@ -962,7 +969,7 @@ export function ChatPane({
                 />
               ) : null}
               {isLanding || isWaiting ? null : view &&
-                messages.length === 0 &&
+                isEmpty &&
                 listedRoom &&
                 isBroadcast ? (
                 isEmbedded ? (
@@ -988,11 +995,8 @@ export function ChatPane({
               ) : view && !isEmbedded && assistant.isRoom(roomId) ? (
                 // The assistant of the user keeps its card at the top, its
                 // messages under it (D153)
-                <AssistantOnboarding
-                  roomId={roomId}
-                  isInline={messages.length > 0}
-                />
-              ) : view && messages.length === 0 ? (
+                <AssistantOnboarding roomId={roomId} isInline={!isEmpty} />
+              ) : view && isEmpty ? (
                 isEmbedded ? (
                   <EmptyState
                     data-testid="empty-conversation"
@@ -1097,6 +1101,8 @@ export function ChatPane({
                 hasScribe={listedRoom !== undefined && offersScribe(listedRoom)}
                 insertion={mentionInsertion}
                 focusKey={roomId}
+                // eslint-disable-next-line jsx-a11y-x/no-autofocus -- asked for: the user picked this room in Spotchat to write in it (D509)
+                autoFocus={isToCompose}
                 onTextChange={text => {
                   app.messages.notifyTyping(roomId, text.trim() !== '')
                 }}

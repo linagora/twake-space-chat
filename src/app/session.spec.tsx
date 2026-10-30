@@ -50,7 +50,7 @@ jest.mock('./wireChatApp', () => ({
 }))
 jest.mock('./twakeSso', () => ({
   completeTwakeSso: () => Promise.resolve(),
-  signInTwakeSso: () => Promise.resolve(false),
+  signInTwakeSso: () => () => Promise.resolve(false),
   twakeSsoOf: () => null,
   platformOf: () => null
 }))

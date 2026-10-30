@@ -30,6 +30,12 @@ export interface TwakeOidcSession {
    */
   startLoginInPopup: () => Promise<void>
   /**
+   * The SSO in a hidden frame, with `prompt=none`: resolves signed in while
+   * the session of the identity provider lasts, else rejects. The page
+   * neither leaves nor loads again (D511).
+   */
+  startLoginSilently: () => Promise<void>
+  /**
    * On the redirect URI: finishes the sign-in. The path to go back to, or
    * null when no sign-in was pending (e.g. a reload of that page).
    */
@@ -69,6 +75,10 @@ export function createTwakeOidcSession(
   signInInPopup: (
     authorize: (state: string) => Promise<string>
   ) => Promise<URL>,
+  /** The same in a hidden frame, for `startLoginSilently`. */
+  signInInFrame: (
+    authorize: (state: string) => Promise<string>
+  ) => Promise<URL>,
   /** Inside Twake Space (D39) the page may not leave for the SSO. */
   isPopupOnly = false
 ): TwakeOidcSession {
@@ -88,9 +98,10 @@ export function createTwakeOidcSession(
       typeof userinfo.workplaceFqdn === 'string' ? userinfo.workplaceFqdn : null
   }
 
-  // The flow of twake-oidc, with the code coming back from the popup
-  const loginInPopup = async (
-    open: (authorize: (state: string) => Promise<string>) => Promise<URL>
+  // The flow of twake-oidc, with the code coming back from a popup or frame
+  const loginThrough = async (
+    open: (authorize: (state: string) => Promise<string>) => Promise<URL>,
+    prompt?: 'none'
   ): Promise<void> => {
     const sso: { configuration?: client.Configuration } = {}
     const verifier = client.randomPKCECodeVerifier()
@@ -107,7 +118,8 @@ export function createTwakeOidcSession(
         scope: config.scope,
         code_challenge: await client.calculatePKCECodeChallenge(verifier),
         code_challenge_method: 'S256',
-        state
+        state,
+        ...(prompt ? { prompt } : {})
       }).href
     })
     const { configuration } = sso
@@ -138,8 +150,9 @@ export function createTwakeOidcSession(
       if (!isPopupOnly) await startLogin()
       return false
     },
-    startLogin: isPopupOnly ? () => loginInPopup(signInInPopup) : startLogin,
-    startLoginInPopup: () => loginInPopup(signInInPopup),
+    startLogin: isPopupOnly ? () => loginThrough(signInInPopup) : startLogin,
+    startLoginInPopup: () => loginThrough(signInInPopup),
+    startLoginSilently: () => loginThrough(signInInFrame, 'none'),
     completeLogin: async () => {
       const result = await completeLogin()
       if (!result) return null

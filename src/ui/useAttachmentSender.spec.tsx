@@ -1,5 +1,6 @@
 /** @jest-environment jsdom */
-import { act, fireEvent, screen, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { useRef, type ReactElement } from 'react'
 
 import { Composer } from '@/ds/Composer/Composer'
@@ -7,9 +8,11 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { useAttachmentSender } from './useAttachmentSender'
 
+const attachments: { sendAttachment?: jest.Mock } = {}
 jest.mock('./chatAppContext', () => ({
   useChatApp: () => ({
-    app: { tracking: { trackUiAction: jest.fn() }, attachments: {} }
+    app: { tracking: { trackUiAction: jest.fn() }, attachments },
+    accountKey: 'account'
   })
 }))
 jest.mock('./useI18n', () => ({
@@ -46,6 +49,7 @@ function Host(): ReactElement {
         focusRef={composerFocus}
       />
       {attachments.dialog}
+      {attachments.outgoing}
     </>
   )
 }
@@ -58,8 +62,12 @@ async function pickFile(): Promise<void> {
   await screen.findByTestId('attachment-dialog')
 }
 
+let queryClient: QueryClient
+
 describe('useAttachmentSender', () => {
   beforeEach(() => {
+    queryClient = new QueryClient()
+    delete attachments.sendAttachment
     window.matchMedia = jest.fn().mockReturnValue({
       matches: true,
       addListener: jest.fn(),
@@ -77,7 +85,11 @@ describe('useAttachmentSender', () => {
   ])(
     'puts the focus back on the message field once the file is %s',
     async (_, button) => {
-      renderWithTheme(<Host />)
+      renderWithTheme(
+        <QueryClientProvider client={queryClient}>
+          <Host />
+        </QueryClientProvider>
+      )
       await pickFile()
 
       act(() => {
@@ -103,7 +115,11 @@ describe('useAttachmentSender', () => {
       addEventListener: jest.fn(),
       removeEventListener: jest.fn()
     })
-    renderWithTheme(<Host />)
+    renderWithTheme(
+      <QueryClientProvider client={queryClient}>
+        <Host />
+      </QueryClientProvider>
+    )
     const opener = screen.getByRole('textbox', { name: 'Message' })
     opener.focus()
     await pickFile()
@@ -116,5 +132,49 @@ describe('useAttachmentSender', () => {
     })
 
     expect(document.activeElement).toBe(opener)
+  })
+  it("keeps the file's bubble until the room's view holds its message (D513)", async () => {
+    attachments.sendAttachment = jest.fn().mockResolvedValue({ ok: true })
+    // jsdom has no File.arrayBuffer
+    Object.defineProperty(File.prototype, 'arrayBuffer', {
+      configurable: true,
+      value: () => Promise.resolve(new ArrayBuffer(1))
+    })
+    let refreshed: () => void = () => undefined
+    const invalidate = jest
+      .spyOn(queryClient, 'invalidateQueries')
+      .mockImplementation(
+        () =>
+          new Promise<void>(resolve => {
+            refreshed = resolve
+          })
+      )
+    renderWithTheme(
+      <QueryClientProvider client={queryClient}>
+        <Host />
+      </QueryClientProvider>
+    )
+    await pickFile()
+    act(() => {
+      fireEvent.click(
+        within(screen.getByTestId('attachment-dialog')).getByRole('button', {
+          name: 'Send'
+        })
+      )
+    })
+
+    await waitFor(() => {
+      expect(invalidate).toHaveBeenCalledWith({
+        queryKey: ['chat-view', 'account', '!room']
+      })
+    })
+    expect(screen.getByTestId('outgoing-attachment')).toBeTruthy()
+    await act(async () => {
+      refreshed()
+      await Promise.resolve()
+    })
+    await waitFor(() => {
+      expect(screen.queryByTestId('outgoing-attachment')).toBeNull()
+    })
   })
 })
