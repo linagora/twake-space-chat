@@ -8185,6 +8185,6 @@ Updates D226. A text message made of one emoji and nothing else is drawn at 48 p
 
 In a run of messages by the same author, the name stays above the first bubble and the avatar moves to the foot of the last one, as in Messenger and Twake Chat mobile (`MessageBubble.isLastOfGroup`). A run of one message keeps both.
 
-## D501. « # » offers channels, groups and spaces, never people (asked by Clément, 2026-10-30)
+## D502. « # » offers channels, groups and spaces, never people (asked by Clément, 2026-10-30)
 
 After « # », the composer offers only a room with a name or an address of its own. A direct room is left out, and so is a room with no name, named after its members: a conversation with people that some clients make without `m.direct`.

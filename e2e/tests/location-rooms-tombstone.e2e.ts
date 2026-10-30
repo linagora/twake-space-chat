@@ -39,7 +39,7 @@ test('a place shared by another client links to OpenStreetMap', async fixtures =
   )
 })
 
-test('a room picked after « # » is linked and opens in the app, never a conversation with people (D501)', async fixtures => {
+test('a room picked after « # » is linked and opens in the app, never a conversation with people (D502)', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   const alias = `target${stamp}`
