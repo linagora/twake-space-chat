@@ -8235,3 +8235,20 @@ The cross that takes a person out of the strip of « Add people » fell under th
 - Unchanged: the card is the link (D408), the picture is decorative
   (`alt=""`) with a wave skeleton while it loads, nothing is asked in an
   encrypted room (D211).
+
+## D509. A room opened from Spotchat and a thread window take the typing (feedback TWAKE-CHAT-1C and 1A, issues #929 and #910, 2026-10-30)
+
+Two Sentry reports (#929, #910). Opening a room moves the focus to its title,
+and the message field takes it only when the room was opened with a mouse: a
+keyboard user stays on the title (`:focus-visible`), from where they read the
+conversation. After Enter in Spotchat (Ctrl+K, ⌘K) the title counted as
+focused by the keyboard, so the field never took the focus. A room picked in
+Spotchat is a room to write in: it opens with the caret at the end of its
+message field, from the keyboard too (`navigate` state `compose`, `autoFocus`
+of `Composer`). A message picked there still opens at its place. Going back
+to that page in the history opens it the same way.
+
+The window of a thread now does as a room: its reply field takes the caret
+when the window opens with a mouse (`focusKey` of `ThreadConversation`, set by
+`ThreadPanel` only: the thread beside a call never takes the focus). Opened
+from the keyboard, the focus stays on its title.

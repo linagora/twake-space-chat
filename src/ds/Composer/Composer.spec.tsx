@@ -440,4 +440,36 @@ describe('Composer', () => {
     expect(input.textContent).toBe('bob hello')
     expect(document.getSelection()?.focusOffset).toBe(4)
   })
+
+  // jsdom matches `:focus-visible` as `:focus`: a focused title is one a key
+  // focused, as after Enter in Spotchat
+  it('leaves a keyboard user on the title, unless it was opened to write in (D509)', async () => {
+    window.matchMedia = jest.fn().mockReturnValue({ matches: true })
+    const title = document.createElement('h1')
+    title.tabIndex = -1
+    document.body.append(title)
+    const frame = (): Promise<void> =>
+      act(
+        () =>
+          new Promise<void>(resolve => {
+            requestAnimationFrame(() => {
+              resolve()
+            })
+          })
+      )
+
+    title.focus()
+    renderComposer({ focusKey: '!a' })
+    await frame()
+    expect(document.activeElement).toBe(title)
+
+    title.focus()
+    renderComposer({ focusKey: '!b', autoFocus: true, placeholder: 'Write' })
+    await frame()
+    await frame()
+    expect(document.activeElement).toBe(
+      screen.getByRole('textbox', { name: 'Write' })
+    )
+    title.remove()
+  })
 })
