@@ -14,14 +14,21 @@ export interface LinkPreviewCardProps {
   imageSrc: string | null
   /** The page has a picture, which may still be loading. */
   hasImage?: boolean
-  /** Its size, when the page says it: the room is kept before it loads. */
-  imageWidth?: number | null
-  imageHeight?: number | null
 }
 
 const WIDTH = 320
-/** A tall or square picture is cut to this height, as Slack and Telegram. */
-const IMAGE_MAX_HEIGHT = 200
+/** The picture is a small square beside the text, as in the Links tab (Dxxx). */
+const THUMBNAIL = 56
+
+/** At most `lines` lines, then « … ». */
+const clamp = (lines: number) =>
+  ({
+    display: '-webkit-box',
+    WebkitLineClamp: lines,
+    WebkitBoxOrient: 'vertical',
+    overflow: 'hidden',
+    overflowWrap: 'anywhere'
+  }) as const
 
 export function LinkPreviewCard({
   href,
@@ -29,9 +36,7 @@ export function LinkPreviewCard({
   description,
   siteName,
   imageSrc,
-  hasImage = false,
-  imageWidth,
-  imageHeight
+  hasImage = false
 }: LinkPreviewCardProps): ReactElement {
   const [isLoaded, setIsLoaded] = useState(false)
   // The host, always: the page may say nothing of itself
@@ -51,7 +56,11 @@ export function LinkPreviewCard({
       rel="noreferrer noopener"
       data-testid="link-preview"
       sx={theme => ({
-        display: 'block',
+        // Text, then the picture beside it: a few lines, never a poster (Dxxx)
+        display: 'flex',
+        alignItems: 'flex-start',
+        gap: 1.5,
+        p: 1.5,
         color: 'inherit',
         textDecoration: 'none',
         width: WIDTH,
@@ -64,18 +73,40 @@ export function LinkPreviewCard({
         backgroundColor: theme.vars.palette.background.paper
       })}
     >
+      <Box sx={{ flex: 1, minWidth: 0, display: 'grid', gap: 0.25 }}>
+        <Typography variant="caption" color="text.secondary" noWrap>
+          {siteName ?? host}
+        </Typography>
+        <Typography
+          variant="subtitle2"
+          component="div"
+          data-testid="link-preview-title"
+          sx={{ fontWeight: 600, ...clamp(2) }}
+        >
+          {title ?? host}
+        </Typography>
+        {description ? (
+          <Typography
+            variant="caption"
+            component="div"
+            color="text.secondary"
+            data-testid="link-preview-description"
+            sx={clamp(2)}
+          >
+            {description}
+          </Typography>
+        ) : null}
+      </Box>
       {imageSrc || hasImage ? (
         <Box
+          data-testid="link-preview-thumbnail"
           sx={{
             position: 'relative',
-            width: '100%',
-            // Its own shape (Open Graph's 1.91:1 when unsaid), never taller
-            // than IMAGE_MAX_HEIGHT
-            aspectRatio:
-              imageWidth && imageHeight
-                ? `${String(imageWidth)} / ${String(imageHeight)}`
-                : '1.91 / 1',
-            maxHeight: IMAGE_MAX_HEIGHT,
+            flexShrink: 0,
+            width: THUMBNAIL,
+            height: THUMBNAIL,
+            overflow: 'hidden',
+            borderRadius: '8px',
             backgroundColor: 'action.hover'
           }}
         >
@@ -109,36 +140,6 @@ export function LinkPreviewCard({
           )}
         </Box>
       ) : null}
-      <Box sx={{ p: 1.5, display: 'grid', gap: 0.5 }}>
-        <Typography variant="caption" color="text.secondary" noWrap>
-          {siteName ?? host}
-        </Typography>
-        <Typography
-          variant="subtitle2"
-          component="div"
-          data-testid="link-preview-title"
-          sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}
-        >
-          {title ?? host}
-        </Typography>
-        {description ? (
-          <Typography
-            variant="caption"
-            component="div"
-            color="text.secondary"
-            data-testid="link-preview-description"
-            sx={{
-              display: '-webkit-box',
-              WebkitLineClamp: 3,
-              WebkitBoxOrient: 'vertical',
-              overflow: 'hidden',
-              overflowWrap: 'anywhere'
-            }}
-          >
-            {description}
-          </Typography>
-        ) : null}
-      </Box>
     </Box>
   )
 }

@@ -36,8 +36,9 @@ export function LinkPreview({
   href: string
 }): ReactElement | null {
   const { data } = useLinkPreview(roomId, href)
-  // Whole, not cut to a square: the card shows it at its own shape
-  const imageSrc = useMediaUrl(data?.imageMxc ?? null, 640, 'scale')
+  // A small square beside the text (Dxxx): the thumbnail of the Links tab,
+  // one request for both
+  const imageSrc = useMediaUrl(data?.imageMxc ?? null, 96)
   if (!data || (!data.title && !data.description && !data.imageMxc)) return null
   return (
     <LinkPreviewCard
@@ -47,8 +48,6 @@ export function LinkPreview({
       siteName={data.siteName}
       imageSrc={imageSrc}
       hasImage={Boolean(data.imageMxc)}
-      imageWidth={data.imageWidth}
-      imageHeight={data.imageHeight}
     />
   )
 }

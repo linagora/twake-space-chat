@@ -46,7 +46,8 @@ test('a user reads what a linked page is under its message, without opening it',
       }
     })
   })
-  // The picture the homeserver keeps of the page: whole, not cut square
+  // The picture the homeserver keeps of the page: a small square beside the
+  // text (Dxxx), the thumbnail the Links tab asks too
   const pictures: string[] = []
   await browser.route(
     '**/media/thumbnail/localhost/twake-preview?**',
@@ -75,7 +76,14 @@ test('a user reads what a linked page is under its message, without opening it',
   await expect(message.getByTestId('link-preview-image')).toBeVisible()
   // The shimmer of the picture is gone once it is shown
   await expect(message.getByTestId('link-preview-shimmer')).toHaveCount(0)
-  expect(pictures[0]).toBe('scale')
+  expect(pictures[0]).toBe('crop')
+  // Compact: the picture beside the text, the card a few lines tall
+  const thumbnail = await message
+    .getByTestId('link-preview-thumbnail')
+    .boundingBox()
+  expect(thumbnail?.height).toBe(56)
+  const cardBox = await message.getByTestId('link-preview').boundingBox()
+  expect(cardBox?.height ?? 0).toBeLessThan(140)
   // The whole card opens the page, in a new tab
   const card = message.getByTestId('link-preview')
   await expect(card).toHaveAttribute('href', page)
