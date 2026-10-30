@@ -69,7 +69,8 @@ const mockApp = {
     fetchSyncState: () => Promise.resolve('ready'),
     fetchPublicRooms: () => Promise.resolve([]),
     fetchSpaceChildren: () => Promise.resolve([]),
-    loadMoreRooms: () => Promise.resolve()
+    loadMoreRooms: () => Promise.resolve(),
+    searchAllRooms: () => Promise.resolve()
   }
 }
 jest.mock('./chatAppContext', () => ({

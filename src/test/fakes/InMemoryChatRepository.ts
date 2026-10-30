@@ -703,6 +703,14 @@ export class InMemoryChatRepository
     return Promise.resolve()
   }
 
+  /** What the search of the room list asked to sync. */
+  roomSearches: string[] = []
+
+  saveRoomSearch(query: string): Promise<void> {
+    this.roomSearches.push(query)
+    return Promise.resolve()
+  }
+
   saveMoreRooms(): Promise<boolean> {
     return Promise.resolve(false)
   }

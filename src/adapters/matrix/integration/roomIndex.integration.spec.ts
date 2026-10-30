@@ -24,8 +24,8 @@ async function signIn(username: string): Promise<MatrixClient> {
   })
 }
 
-describe('the rooms of the last messages', () => {
-  it('lists a recent chat that events of other rooms pushed out of the window', async () => {
+describe('the rooms past the window of the sync', () => {
+  it('lists a recent chat pushed out of the window, and finds an old room by its name', async () => {
     const stamp = String(Date.now())
     const ownerName = `rex${stamp}`
     const owner = await signIn(ownerName)
@@ -36,7 +36,8 @@ describe('the rooms of the last messages', () => {
     const groups: string[] = []
     for (let i = 0; i < GROUPS; i += 1) {
       const { room_id: roomId } = await owner.createRoom({
-        name: `group ${String(i)}`,
+        // The oldest: past the first 100 by last message, found by a search
+        name: i === 0 ? 'Zephyr archive' : `group ${String(i)}`,
         invite: [renamedId]
       })
       await renamed.joinRoom(roomId)
@@ -71,6 +72,13 @@ describe('the rooms of the last messages', () => {
         return items.find(item => item.room.id === chatId)
       })
       expect(listed.lastMessage).not.toBeNull()
+
+      await user.app.rooms.searchAllRooms('zephyr')
+      const found = await waitFor(async () => {
+        const items = await user.chat.roomList.fetchRoomList()
+        return items.find(item => item.room.id === groups[0])
+      })
+      expect(found.room.name).toBe('Zephyr archive')
     } finally {
       user.chat.stop()
     }

@@ -329,8 +329,9 @@ is abandoned at start, as one whose key is lost: a new device signs in. The reco
 the time of one verification (`RecoveryKeyHolder`), never stored. Never ask
 sliding sync for less state than `REQUIRED_STATE` of `startMatrixChat.ts`,
 except the room index (`roomIndex.ts`, D503): a connection of its own,
-without extensions, that only reads the `bump_stamp` of every room; the
-rooms it finds come through a subscription with the full state.
+without extensions, that only reads the `bump_stamp` and the name of every
+room (the search of the list, D504); the rooms it finds come through a
+subscription with the full state.
 
 ## History and recovery
 

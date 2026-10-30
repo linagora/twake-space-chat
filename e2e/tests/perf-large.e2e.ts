@@ -280,3 +280,22 @@ test(
     expect(heapMb).toBeLessThan(HEAP_AFTER_ENCRYPTED_MB)
   }
 )
+
+test(
+  'a search of the list finds a channel the sync has not brought yet (D504)',
+  { tags: ['perf'] },
+  async fixtures => {
+    skipUnlessSeeded(await hasLargeAccount(), 'seed-large.mjs')
+    const { screen } = fixtures
+    await signIn(fixtures, 'perf')
+    await expect(screen.getByTestId('room-row').first()).toBeVisible({
+      timeout: 60_000
+    })
+    // The oldest channel: past the first 100 rooms, never scrolled to
+    const oldest = screen
+      .getByTestId('room-row')
+      .filter({ hasText: 'Channel 001' })
+    await screen.getByTestId('room-list-search').fill('Channel 001')
+    await expect(oldest).toBeVisible({ timeout: 10_000 })
+  }
+)

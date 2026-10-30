@@ -7,20 +7,38 @@ import {
 
 import { MatrixChatRepository } from './MatrixChatRepository'
 import { ROOM_LIST } from './MatrixRoomListReader'
-import { pickCatchUpRooms } from './roomIndex'
+import { findIndexedRooms, pickCatchUpRooms } from './roomIndex'
+
+const index = new Map([
+  ['!old', { bumpStamp: 1, names: ['Old'] }],
+  ['!dm', { bumpStamp: 9, names: ['Lân Chi Nguyen'] }],
+  ['!known', { bumpStamp: 8, names: ['Product team'] }],
+  ['!group', { bumpStamp: 5, names: ['Design team'] }]
+])
 
 describe('pickCatchUpRooms', () => {
   it('keeps the rooms of the last messages the sync has not brought', () => {
-    const index = new Map([
-      ['!old', 1],
-      ['!dm', 9],
-      ['!known', 8],
-      ['!group', 5]
-    ])
     expect(pickCatchUpRooms(index, id => id === '!known', 3)).toEqual([
       '!dm',
       '!group'
     ])
+  })
+})
+
+describe('findIndexedRooms', () => {
+  it('finds a room the sync has not brought by its name or its people', () => {
+    expect(findIndexedRooms(index, 'lan chi', () => false)).toEqual(['!dm'])
+    expect(findIndexedRooms(index, 'TEAM', () => false)).toEqual([
+      '!known',
+      '!group'
+    ])
+    expect(findIndexedRooms(index, 'team', id => id === '!known')).toEqual([
+      '!group'
+    ])
+  })
+
+  it('finds nothing for an empty search', () => {
+    expect(findIndexedRooms(index, '  ', () => false)).toEqual([])
   })
 })
 
@@ -36,7 +54,7 @@ describe('catching up the rooms of the last messages (D503)', () => {
     index: Record<string, number>
   ): {
     askIndex: jest.SpyInstance
-    subscribe: jest.SpyInstance
+    subscribe: jest.SpyInstance<void, [Set<string>]>
     repository: MatrixChatRepository
     complete: (count: number) => void
   } => {
@@ -54,7 +72,10 @@ describe('catching up the rooms of the last messages (D503)', () => {
     const askIndex = jest.spyOn(client, 'slidingSync').mockResolvedValue({
       ...response(0),
       rooms: Object.fromEntries(
-        Object.entries(index).map(([id, bump]) => [id, { bump_stamp: bump }])
+        Object.entries(index).map(([id, bump]) => [
+          id,
+          { bump_stamp: bump, name: id }
+        ])
       )
     } as MSC3575SlidingSyncResponse)
     const subscribe = jest
@@ -95,6 +116,20 @@ describe('catching up the rooms of the last messages (D503)', () => {
     complete(151)
     await flush()
     expect(askIndex).toHaveBeenCalledTimes(1)
+  })
+
+  it('subscribes to the rooms a search finds past the first 100, and lets them go', async () => {
+    // 100 recent rooms are caught up; the search alone brings the 101st
+    const recent = Object.fromEntries(
+      Array.from({ length: 100 }, (_, i) => [`!r${String(i)}`, 100 + i])
+    )
+    const { subscribe, repository, complete } = setup({ ...recent, '!far': 1 })
+    complete(151)
+    await flush()
+    await repository.saveRoomSearch('far')
+    expect(subscribe.mock.lastCall?.[0]).toContain('!far')
+    await repository.saveRoomSearch('')
+    expect(subscribe.mock.lastCall?.[0]).not.toContain('!far')
   })
 
   it('keeps the rooms caught up when a room opens', async () => {

@@ -48,7 +48,12 @@ import {
   type SlidingSyncRoomSnapshot
 } from './normalizeSlidingSyncRoom'
 import { readActivity, readRoomThreads, type Activity } from './readActivity'
-import { fetchRoomIndex, pickCatchUpRooms } from './roomIndex'
+import {
+  fetchRoomIndex,
+  findIndexedRooms,
+  pickCatchUpRooms,
+  type IndexedRoom
+} from './roomIndex'
 import { subscribeToIncoming } from './subscribeToIncoming'
 
 /**
@@ -75,8 +80,14 @@ export class MatrixChatRepository implements ChatRepository {
   #openRoomId: string | null = null
   /** The recent rooms the window of the sync left out (D503). */
   readonly #caughtUp = new Set<string>()
+  /** The rooms the search of the list found past the window (D504). */
+  #searched = new Set<string>()
   /** Read again after the first response and after the sync starts over. */
   #isIndexStale = true
+  /** Every room of the account, once the window cannot hold them all. */
+  #index: Promise<ReadonlyMap<string, IndexedRoom>> | null = null
+  /** How many rooms the account has, past the window; 0 while all fit. */
+  #countPastWindow = 0
 
   constructor(
     client: MatrixClient,
@@ -134,7 +145,8 @@ export class MatrixChatRepository implements ChatRepository {
       const count = response?.lists[ROOM_LIST]?.count ?? 0
       const [, end = 0] = slidingSync.getListParams(ROOM_LIST)?.ranges[0] ?? []
       // Every room is in the window already: nothing to catch up
-      if (count > end + 1) void this.#catchUpRooms(count)
+      this.#countPastWindow = count > end + 1 ? count : 0
+      if (this.#countPastWindow > 0) void this.#catchUpRooms(count)
     })
     // What the client holds changes outside the sliding sync room data too:
     // timelines (thread replies too), receipts, redactions, and a message
@@ -299,8 +311,9 @@ export class MatrixChatRepository implements ChatRepository {
    * to the list as any other (D503).
    */
   async #catchUpRooms(count: number): Promise<void> {
+    this.#index = fetchRoomIndex(this.#client, count)
     try {
-      const index = await fetchRoomIndex(this.#client, count)
+      const index = await this.#index
       const missing = pickCatchUpRooms(
         index,
         roomId => this.#snapshots.has(roomId) || this.#caughtUp.has(roomId)
@@ -312,6 +325,29 @@ export class MatrixChatRepository implements ChatRepository {
     } catch {
       // ponytail: asked again at the next response of the sync, about every 30 s
       this.#isIndexStale = true
+      this.#index = null
+    }
+  }
+
+  async saveRoomSearch(query: string): Promise<void> {
+    const found = await this.#findPastWindow(query)
+    if (found.length === 0 && this.#searched.size === 0) return
+    this.#searched = new Set(found)
+    this.#saveSubscriptions()
+  }
+
+  /** The rooms named so that the search finds them, the sync has not brought. */
+  async #findPastWindow(query: string): Promise<string[]> {
+    if (query.trim() === '' || this.#countPastWindow === 0) return []
+    this.#index ??= fetchRoomIndex(this.#client, this.#countPastWindow)
+    try {
+      return findIndexedRooms(await this.#index, query, roomId =>
+        this.#snapshots.has(roomId)
+      )
+      // eslint-disable-next-line no-restricted-syntax -- expected: the search keeps the rooms already synced, and the index is asked again next time
+    } catch {
+      this.#index = null
+      return []
     }
   }
 
@@ -320,6 +356,7 @@ export class MatrixChatRepository implements ChatRepository {
     this.#slidingSync.modifyRoomSubscriptions(
       new Set([
         ...this.#caughtUp,
+        ...this.#searched,
         ...(this.#openRoomId ? [this.#openRoomId] : [])
       ])
     )
