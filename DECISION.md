@@ -8300,6 +8300,12 @@ Until now the join rule was chosen at creation only. Clément: « Public: visibl
 - **Restricted rooms** (`restricted` to a space, as the rooms made in a space, D42) are their own state: the screen says « Members of a space can join. This isn't changed here. » and offers no rule, so a change never drops it silently. The directory switch stays.
 - **Public page (D178, D388)**: while the page is on, the room must stay public and listed. « Public » and « In directory » are shown locked on, the other rules are disabled, with a line saying so; turning the page off (which unlists the room, D388) frees them. Unlisting alone never turns the page off.
 
+## D517. The share link of a room is a link (asked by Clément, 2026-10-30; updates D162)
+
+Feedback: the « Share link » of the info of a public broadcast showed its bare address (`#twake-chat-release-notes:linagora.com`).
+
+- The card shows and copies the link of the room in Chat by its address, `<origin of Chat>/rooms/%23<alias>`, which opens the room, or its preview with « Join » for someone not in it. The public web page keeps its own line (D350).
+
 ## Dxxx. The room list is a skeleton until the first sync is read whole (asked by Clément, 2026-10-30; updates D503, D510)
 
 On a large account, while the app loaded, every room showed as unread (blue counters, « @ »), names half drawn, and only later did the list settle. Cause: the SDK says `Complete` before it reads the receipts, which are in an extension of its last stage (`ExtensionReceipts`, post process), and the client counted every message after a receipt it did not hold yet; each event of the response also told the screens at once. Now `MatrixChatRepository.watchResponses` registers an extension that comes last: the sync is `ready` only when that extension ends, i.e. when the first response is read with its receipts, and the screens are told once per response, never in the middle of one (a room brought later, as by D503, does not flash either). Until then `fetchRoomList` answers no room, so the list shows a skeleton shimmer (`ListSkeleton`), and the unread total of the Chat tab and the badges of Twake Space hold at zero. The list of the last session no longer fills the rows while loading (it is still written, not read). A receipt on an event the client does not hold still counts for everything (D510). No timeout: a sync that never answers shows the skeleton, as it showed an empty list before.
