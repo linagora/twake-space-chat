@@ -139,14 +139,19 @@ export function MessageToolbarFor({
   const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null)
   // Where a right click opened the menu: under the pointer (D234)
   const [point, setPoint] = useState<{ top: number; left: number } | null>(null)
+  const { app, accountKey } = useChatApp()
+  const { data: rooms } = useQuery(roomListQuery(app, accountKey))
+  // A direct room has no « Seen » row: its avatar under the bubble says it (D501)
+  const isDirect =
+    rooms?.find(entry => entry.room.id === roomId)?.room.kind === 'direct'
   // Who has read it, asked once the menu is open (D-seen)
   const { data: readers = [] } = useMessageReaders(
     roomId,
     messageId,
-    moreAnchor !== null || point !== null
+    !isDirect && (moreAnchor !== null || point !== null)
   )
   const seen: MessageToolbarMenuItem[] =
-    readers.length > 0
+    !isDirect && readers.length > 0
       ? [
           {
             label: t('chat.seen', { smart_count: readers.length }),
