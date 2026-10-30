@@ -166,7 +166,14 @@ export function ChatPane({
   // The message a link or a search result led to stays highlighted until
   // the next press in the conversation
   const [pressedAfterId, setPressedAfterId] = useState<string | null>(null)
-  const highlightedId = focusEventId === pressedAfterId ? null : focusEventId
+  // The link leaves the address once followed: its message keeps the
+  // highlight until the next press (a search clears its own, `q`)
+  const [linkedId, setLinkedId] = useState<string | null>(null)
+  useEffect(() => {
+    if (!focusEventId) return
+    setLinkedId(focusEventId)
+    setPressedAfterId(null)
+  }, [focusEventId])
   const { data: view, isPending } = useQuery(
     chatViewQuery(app, accountKey, roomId)
   )
@@ -374,7 +381,16 @@ export function ChatPane({
     void app.rooms.markRoomAsRead(roomId, 'pointer')
   }, [app, roomId, lastId, unread, view])
 
-  const history = useTimelineHistory({ roomId, view, focusEventId, scroller })
+  const history = useTimelineHistory({
+    roomId,
+    view,
+    focusEventId,
+    firstUnreadId:
+      firstNewId ??
+      (view && unread > 0 ? findFirstUnreadId(view.messages, unread) : null),
+    isHidden: isCallThreadShown,
+    scroller
+  })
 
   const describe = (error: string): string =>
     error === 'room_not_ready'
@@ -444,6 +460,8 @@ export function ChatPane({
   const [, setSearchParams] = useSearchParams()
   // A search of the room: the bar goes from one message found to the next
   const searchMatches = useRoomSearchMatches(accountKey, roomId)
+  const shownId = focusEventId ?? (searchMatches ? null : linkedId)
+  const highlightedId = shownId === pressedAfterId ? null : shownId
   const matchIndex =
     searchMatches && focusEventId
       ? searchMatches.messageIds.indexOf(focusEventId)
@@ -814,6 +832,7 @@ export function ChatPane({
                   isShown: isCallThreadShown,
                   input: 'pointer'
                 })
+                history.leave()
                 setChannelShownFor(isCallThreadShown ? callThreadId : null)
               }}
             >
@@ -829,242 +848,246 @@ export function ChatPane({
             onProblem={setThreadProblem}
             onOpenProfile={onOpenProfile}
           />
-        ) : (
-          <>
-            {messageActions.selection.ids ? (
-              <MessageSelectionBar
-                roomId={roomId}
-                messages={messages}
-                ids={messageActions.selection.ids}
-                onDone={messageActions.selection.stop}
-                notify={messageActions.selection.notify}
-              />
-            ) : null}
-            <Timeline
-              label={t('chat.timeline')}
-              announcement={announcement}
-              isCentered={isLanding}
-              scroller={scroller}
-              atBottom={history.atBottom}
-              onScroll={history.onScroll}
-              onPress={() => {
-                setPressedAfterId(focusEventId)
-              }}
-              newBelow={
-                history.isAway
-                  ? {
-                      label: t('chat.jumpToLatest'),
+        ) : null}
+        {/* Put away, not unmounted, while the call thread shows: its place
+            is kept */}
+        {!isCallThreadShown && messageActions.selection.ids ? (
+          <MessageSelectionBar
+            roomId={roomId}
+            messages={messages}
+            ids={messageActions.selection.ids}
+            onDone={messageActions.selection.stop}
+            notify={messageActions.selection.notify}
+          />
+        ) : null}
+        <Timeline
+          label={t('chat.timeline')}
+          announcement={announcement}
+          isCentered={isLanding}
+          scroller={scroller}
+          atBottom={history.atBottom}
+          isHidden={isCallThreadShown}
+          onResize={history.keepPlace}
+          onScroll={history.onScroll}
+          onPress={() => {
+            setPressedAfterId(focusEventId)
+          }}
+          newBelow={
+            history.isAway
+              ? {
+                  label: t('chat.jumpToLatest'),
+                  count: history.newBelow,
+                  countLabel: t('chat.newBelow', {
+                    smart_count: history.newBelow
+                  }),
+                  onClick: () => {
+                    app.tracking.trackUiAction({
+                      name: 'latest_messages_shown',
+                      roomId,
                       count: history.newBelow,
-                      countLabel: t('chat.newBelow', {
-                        smart_count: history.newBelow
-                      }),
-                      onClick: () => {
-                        app.tracking.trackUiAction({
-                          name: 'latest_messages_shown',
-                          roomId,
-                          count: history.newBelow,
-                          input: 'pointer'
-                        })
-                        history.stickToBottom()
-                        // The button goes away: the focus stays in the conversation
-                        scroller.current?.focus()
-                      }
-                    }
-                  : undefined
-              }
-            >
-              {view?.hasOlderMessages && !isLanding ? (
-                <Stack align="center" paddingY={1}>
-                  <Button
-                    size="small"
-                    // Not `disabled`: the button pressed keeps the focus of the
-                    // keyboard while the page loads (WCAG 2.4.3)
-                    aria-disabled={history.loadOlder.isPending}
-                    onClick={() => {
-                      if (!history.loadOlder.isPending)
-                        history.loadOlder.mutate()
-                    }}
-                  >
-                    {t('chat.older')}
-                  </Button>
-                </Stack>
-              ) : null}
-              {view?.deletedBefore !== undefined &&
-              view.messages.length > 0 &&
-              !isLanding ? (
-                // A chat that came back after Delete chat (D186)
-                <Stack align="center" paddingY={1}>
-                  <Typography
-                    variant="body2"
-                    color="text.secondary"
-                    data-testid="chat-deleted-before"
-                  >
-                    {t('chat.deletedBefore', {
-                      date: new Intl.DateTimeFormat(lang, {
-                        dateStyle: 'long'
-                      }).format(view.deletedBefore)
-                    })}
-                  </Typography>
-                </Stack>
-              ) : null}
-              {view && !view.hasOlderMessages && predecessor && !isLanding ? (
-                // An upgraded room: its history goes on in the old one, which
-                // opens at its end, the tombstone; one the user is not in
-                // offers to join (#462)
-                <Stack
-                  direction="row"
-                  align="center"
-                  justify="center"
-                  gap={1}
-                  paddingY={1}
-                  data-testid="room-predecessor"
-                >
-                  <Typography variant="body2" color="text.secondary">
-                    {t('chat.continuesOlder')}
-                  </Typography>
-                  <Button
-                    size="small"
-                    onClick={() => {
-                      void navigate(`/rooms/${encodeURIComponent(predecessor)}`)
-                    }}
-                  >
-                    {t('chat.openPredecessor')}
-                  </Button>
-                </Stack>
-              ) : null}
-              {view === null && isSettled ? (
-                <RoomUnavailable roomId={roomId} ban={archivedRoom?.ban} />
-              ) : null}
-              {isWaiting && hasTimedOut ? (
-                <Stack
-                  padding={3}
-                  gap={1}
-                  align="center"
-                  textAlign="center"
-                  data-testid="chat-loading-failed"
-                >
-                  <Typography role="alert" variant="body2">
-                    {t('chat.loadingTooLong')}
-                  </Typography>
-                  <Button
-                    size="small"
-                    onClick={() => {
-                      window.location.reload()
-                    }}
-                  >
-                    {t('common.retry')}
-                  </Button>
-                </Stack>
-              ) : isWaiting ? (
-                <MessagesSkeleton
-                  label={t('common.loading')}
-                  data-testid="chat-loading"
-                />
-              ) : null}
-              {isLanding && view && listedRoom ? (
-                <SpaceLanding
-                  info={view.info}
-                  isOpenToAll={listedRoom.isOpenToAll === true}
-                  onOpenInfo={onToggleInfo}
-                />
-              ) : null}
-              {isLanding || isWaiting ? null : view &&
-                isEmpty &&
-                listedRoom &&
-                isBroadcast ? (
-                isEmbedded ? (
-                  <EmptyState
-                    data-testid="empty-conversation"
-                    image="/images/empty-chat.svg"
-                    title={t('chat.channelCreated', { name: listedRoom.name })}
-                  >
-                    {broadcastActions}
-                  </EmptyState>
-                ) : (
-                  <EmptyConversation
-                    hint={
-                      listedRoom.createdAt === undefined
-                        ? ''
-                        : formatShortDate(listedRoom.createdAt)
-                    }
-                    title={t('chat.channelCreated', { name: listedRoom.name })}
-                    description={t('chat.broadcastExplainer')}
-                    action={broadcastActions}
-                  />
-                )
-              ) : view && !isEmbedded && assistant.isRoom(roomId) ? (
-                // The assistant of the user keeps its card at the top, its
-                // messages under it (D153)
-                <AssistantOnboarding roomId={roomId} isInline={!isEmpty} />
-              ) : view && isEmpty ? (
-                isEmbedded ? (
-                  <EmptyState
-                    data-testid="empty-conversation"
-                    image="/images/empty-chat.svg"
-                    title={t('chat.emptyEmbed')}
-                  />
-                ) : isPeerBlocked ? (
-                  // Their messages are hidden, not a new chat (#461)
-                  <EmptyConversation title={t('header.blockedEmpty')} />
-                ) : !mayPost ? (
-                  // Nothing to invite a reader to write
-                  <EmptyConversation title={t('chat.noMessages')} />
-                ) : (
-                  <EmptyConversation
-                    title={t('header.congrats')}
-                    // Under the link to the older room, never over it
-                    isInline={predecessor !== null}
-                    // What the new conversation offers, as the Figma card;
-                    // encryption only where the room has it
-                    points={[
-                      ...(isDirect ? [] : [t('header.congratsMembers')]),
-                      t('header.congratsHistory'),
-                      ...(listedRoom?.isEncrypted === true
-                        ? [t('header.congratsEncrypted')]
-                        : []),
-                      ...(isDirect ? [] : [t('header.congratsAdmins')])
-                    ]}
-                    // A direct chat in the clear says so, and offers to
-                    // encrypt it before the first message (D397, D203)
-                    {...(isDirect &&
-                      listedRoom?.isEncrypted !== true && {
-                        description: t('header.congratsClear'),
-                        ...(permissions?.canEncrypt && {
-                          action: <EncryptDirectChat roomId={roomId} />
-                        })
-                      })}
-                  />
-                )
-              ) : null}
-              <MessageRun
-                roomId={roomId}
-                // Of the messages of a space, its landing keeps the calls:
-                // their thread is read from there (D170, D172)
-                messages={
-                  isLanding
-                    ? messages.filter(message => message.isCallThreadRoot)
-                    : messages
+                      input: 'pointer'
+                    })
+                    history.stickToBottom()
+                    // The button goes away: the focus stays in the conversation
+                    scroller.current?.focus()
+                  }
                 }
-                actionsFor={messageActions.actionsFor}
-                firstNewId={firstNewId}
-                focusEventId={highlightedId}
-                onOpenThread={onOpenThread}
-                onOpenProfile={onOpenProfile}
-                selection={messageActions.selection}
-                openQuestion={openQuestion}
-                lines={isLanding ? [] : view?.lines}
+              : undefined
+          }
+        >
+          {view?.hasOlderMessages && !isLanding ? (
+            <Stack align="center" paddingY={1}>
+              <Button
+                size="small"
+                // Not `disabled`: the button pressed keeps the focus of the
+                // keyboard while the page loads (WCAG 2.4.3)
+                aria-disabled={history.loadOlder.isPending}
+                onClick={() => {
+                  if (!history.loadOlder.isPending) history.loadOlder.mutate()
+                }}
+              >
+                {t('chat.older')}
+              </Button>
+            </Stack>
+          ) : null}
+          {view?.deletedBefore !== undefined &&
+          view.messages.length > 0 &&
+          !isLanding ? (
+            // A chat that came back after Delete chat (D186)
+            <Stack align="center" paddingY={1}>
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                data-testid="chat-deleted-before"
+              >
+                {t('chat.deletedBefore', {
+                  date: new Intl.DateTimeFormat(lang, {
+                    dateStyle: 'long'
+                  }).format(view.deletedBefore)
+                })}
+              </Typography>
+            </Stack>
+          ) : null}
+          {view && !view.hasOlderMessages && predecessor && !isLanding ? (
+            // An upgraded room: its history goes on in the old one, which
+            // opens at its end, the tombstone; one the user is not in
+            // offers to join (#462)
+            <Stack
+              direction="row"
+              align="center"
+              justify="center"
+              gap={1}
+              paddingY={1}
+              data-testid="room-predecessor"
+            >
+              <Typography variant="body2" color="text.secondary">
+                {t('chat.continuesOlder')}
+              </Typography>
+              <Button
+                size="small"
+                onClick={() => {
+                  void navigate(`/rooms/${encodeURIComponent(predecessor)}`)
+                }}
+              >
+                {t('chat.openPredecessor')}
+              </Button>
+            </Stack>
+          ) : null}
+          {view === null && isSettled ? (
+            <RoomUnavailable roomId={roomId} ban={archivedRoom?.ban} />
+          ) : null}
+          {isWaiting && hasTimedOut ? (
+            <Stack
+              padding={3}
+              gap={1}
+              align="center"
+              textAlign="center"
+              data-testid="chat-loading-failed"
+            >
+              <Typography role="alert" variant="body2">
+                {t('chat.loadingTooLong')}
+              </Typography>
+              <Button
+                size="small"
+                onClick={() => {
+                  window.location.reload()
+                }}
+              >
+                {t('common.retry')}
+              </Button>
+            </Stack>
+          ) : isWaiting ? (
+            <MessagesSkeleton
+              label={t('common.loading')}
+              data-testid="chat-loading"
+            />
+          ) : null}
+          {isLanding && view && listedRoom ? (
+            <SpaceLanding
+              info={view.info}
+              isOpenToAll={listedRoom.isOpenToAll === true}
+              onOpenInfo={onToggleInfo}
+            />
+          ) : null}
+          {isLanding || isWaiting ? null : view &&
+            isEmpty &&
+            listedRoom &&
+            isBroadcast ? (
+            isEmbedded ? (
+              <EmptyState
+                data-testid="empty-conversation"
+                image="/images/empty-chat.svg"
+                title={t('chat.channelCreated', { name: listedRoom.name })}
+              >
+                {broadcastActions}
+              </EmptyState>
+            ) : (
+              <EmptyConversation
+                hint={
+                  listedRoom.createdAt === undefined
+                    ? ''
+                    : formatShortDate(listedRoom.createdAt)
+                }
+                title={t('chat.channelCreated', { name: listedRoom.name })}
+                description={t('chat.broadcastExplainer')}
+                action={broadcastActions}
               />
-              {isEncryptedRoom ? (
-                <AssistantRequestCard
-                  roomId={roomId}
-                  consent={assistantConsent}
-                  members={roomMembers}
-                  myBotId={myBot?.userId ?? null}
-                />
-              ) : null}
-              <IdentityLines roomId={roomId} myBotId={myBot?.userId ?? null} />
-              {attachments.outgoing}
-            </Timeline>
+            )
+          ) : view && !isEmbedded && assistant.isRoom(roomId) ? (
+            // The assistant of the user keeps its card at the top, its
+            // messages under it (D153)
+            <AssistantOnboarding roomId={roomId} isInline={!isEmpty} />
+          ) : view && isEmpty ? (
+            isEmbedded ? (
+              <EmptyState
+                data-testid="empty-conversation"
+                image="/images/empty-chat.svg"
+                title={t('chat.emptyEmbed')}
+              />
+            ) : isPeerBlocked ? (
+              // Their messages are hidden, not a new chat (#461)
+              <EmptyConversation title={t('header.blockedEmpty')} />
+            ) : !mayPost ? (
+              // Nothing to invite a reader to write
+              <EmptyConversation title={t('chat.noMessages')} />
+            ) : (
+              <EmptyConversation
+                title={t('header.congrats')}
+                // Under the link to the older room, never over it
+                isInline={predecessor !== null}
+                // What the new conversation offers, as the Figma card;
+                // encryption only where the room has it
+                points={[
+                  ...(isDirect ? [] : [t('header.congratsMembers')]),
+                  t('header.congratsHistory'),
+                  ...(listedRoom?.isEncrypted === true
+                    ? [t('header.congratsEncrypted')]
+                    : []),
+                  ...(isDirect ? [] : [t('header.congratsAdmins')])
+                ]}
+                // A direct chat in the clear says so, and offers to
+                // encrypt it before the first message (D397, D203)
+                {...(isDirect &&
+                  listedRoom?.isEncrypted !== true && {
+                    description: t('header.congratsClear'),
+                    ...(permissions?.canEncrypt && {
+                      action: <EncryptDirectChat roomId={roomId} />
+                    })
+                  })}
+              />
+            )
+          ) : null}
+          <MessageRun
+            roomId={roomId}
+            // Of the messages of a space, its landing keeps the calls:
+            // their thread is read from there (D170, D172)
+            messages={
+              isLanding
+                ? messages.filter(message => message.isCallThreadRoot)
+                : messages
+            }
+            actionsFor={messageActions.actionsFor}
+            firstNewId={firstNewId}
+            focusEventId={highlightedId}
+            onOpenThread={onOpenThread}
+            onOpenProfile={onOpenProfile}
+            selection={messageActions.selection}
+            openQuestion={openQuestion}
+            lines={isLanding ? [] : view?.lines}
+          />
+          {isEncryptedRoom ? (
+            <AssistantRequestCard
+              roomId={roomId}
+              consent={assistantConsent}
+              members={roomMembers}
+              myBotId={myBot?.userId ?? null}
+            />
+          ) : null}
+          <IdentityLines roomId={roomId} myBotId={myBot?.userId ?? null} />
+          {attachments.outgoing}
+        </Timeline>
+        {isCallThreadShown ? null : (
+          <>
             {isAddingFollowers ? (
               <AddMembersDialog
                 roomId={roomId}
