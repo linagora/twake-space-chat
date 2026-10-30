@@ -63,26 +63,17 @@ describe('fetchRoomList', () => {
     expect(entry?.unread).toEqual({ unreadCount: 1, mentionCount: 0 })
   })
 
-  it('shows the list of the last session until the first sync answers, then keeps the new one', async () => {
-    const chatRepository = new InMemoryChatRepository({})
-    let kept: readonly RoomListEntry[] | null = [
-      {
-        room: makeRoom('!kept'),
-        unread: { unreadCount: 0, mentionCount: 0 },
-        lastActivityAt: 1,
-        lastMessage: null,
-        notificationLevel: 'all'
-      }
-    ]
-    const roomListCache = {
-      read: () => kept,
-      write: (entries: readonly RoomListEntry[]) => {
-        kept = entries
-      }
-    }
+  it('lists nothing, and keeps nothing, until the first sync is read whole (D518)', async () => {
+    const chatRepository = new InMemoryChatRepository({
+      rooms: [makeRoom('!a')]
+    })
+    const written: (readonly RoomListEntry[])[] = []
     const fetchRoomList = makeFetchRoomList({
       ...chatPorts(chatRepository),
-      roomListCache
+      roomListCache: {
+        read: () => null,
+        write: entries => written.push(entries)
+      }
     })
 
     chatRepository.syncState = 'initial'
@@ -90,45 +81,9 @@ describe('fetchRoomList', () => {
     chatRepository.syncState = 'ready'
     const after = await fetchRoomList()
 
-    expect(before.map(entry => entry.room.id)).toEqual(['!kept'])
-    expect(after).toEqual([])
-    expect(kept).toEqual([])
-  })
-
-  it('keeps the rows of the last session the first sync has not brought yet', async () => {
-    const chatRepository = new InMemoryChatRepository({
-      rooms: [makeRoom('!synced'), makeRoom('!deleted')],
-      messages: { '!synced': [makeMessage(30)], '!deleted': [makeMessage(5)] }
-    })
-    await chatRepository.saveDeletedChat('!deleted', 10)
-    const cachedRow = (id: string, lastActivityAt: number): RoomListEntry => ({
-      room: makeRoom(id),
-      unread: { unreadCount: 0, mentionCount: 0 },
-      lastActivityAt,
-      lastMessage: null,
-      notificationLevel: 'all'
-    })
-    const roomListCache = {
-      read: () => [
-        cachedRow('!synced', 10),
-        cachedRow('!pending', 20),
-        cachedRow('!deleted', 1)
-      ],
-      write: () => undefined
-    }
-    chatRepository.syncState = 'initial'
-
-    const list = await makeFetchRoomList({
-      ...chatPorts(chatRepository),
-      roomListCache
-    })()
-
-    expect(
-      list.map(entry => [entry.room.id, entry.lastActivityAt] as const)
-    ).toEqual([
-      ['!synced', 30],
-      ['!pending', 20]
-    ])
+    expect(before).toEqual([])
+    expect(written).toHaveLength(1)
+    expect(after.map(entry => entry.room.id)).toEqual(['!a'])
   })
 
   it('gives the last message of each room, and keeps it out of the storage', async () => {

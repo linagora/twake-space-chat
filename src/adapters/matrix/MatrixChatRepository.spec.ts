@@ -10,7 +10,9 @@ import {
 } from 'matrix-js-sdk'
 import {
   SlidingSync,
-  type MSC3575RoomData
+  SlidingSyncState,
+  type MSC3575RoomData,
+  type MSC3575SlidingSyncResponse
 } from 'matrix-js-sdk/lib/sliding-sync'
 
 import { computeRoomUnread, isUnread } from '@/domain/readState'
@@ -27,6 +29,7 @@ interface Setup {
   addThreadReply: (roomId: string) => void
   repository: MatrixChatRepository
   receive: (roomId: string, data: Partial<MSC3575RoomData>) => void
+  slidingSync: SlidingSync
 }
 
 /** The real client and the real sliding sync object: only the network is absent. */
@@ -93,6 +96,7 @@ const setup = (): Setup => {
       client.store.storeRoom(room)
     },
     repository: new MatrixChatRepository(client, slidingSync),
+    slidingSync,
     receive: (roomId, data) =>
       slidingSync.emit(
         SlidingSyncEvent.RoomData,
@@ -115,7 +119,44 @@ const stateEvent = (
   origin_server_ts: 0
 })
 
+const RESPONSE: MSC3575SlidingSyncResponse = {
+  pos: '1',
+  lists: {},
+  rooms: {},
+  extensions: {}
+}
+
 describe('MatrixChatRepository', () => {
+  it('is ready, and tells the screens, only once the whole response is read (D518)', async () => {
+    const { repository, slidingSync } = setup()
+    const register = jest.spyOn(slidingSync, 'registerExtension')
+    repository.watchResponses()
+    const extension = register.mock.calls[0]?.[0]
+    const told = jest.fn()
+    repository.subscribe(told)
+
+    // The SDK says Complete before it reads the receipts: not ready yet
+    slidingSync.emit(
+      SlidingSyncEvent.Lifecycle,
+      SlidingSyncState.RequestFinished,
+      RESPONSE
+    )
+    slidingSync.emit(
+      SlidingSyncEvent.Lifecycle,
+      SlidingSyncState.Complete,
+      RESPONSE
+    )
+    await Promise.resolve()
+    expect(await repository.fetchSyncState()).toBe('initial')
+    expect(told).not.toHaveBeenCalled()
+
+    // The last extension of the response has run
+    await extension?.onResponseComplete?.()
+    await Promise.resolve()
+    expect(await repository.fetchSyncState()).toBe('ready')
+    expect(told).toHaveBeenCalledTimes(1)
+  })
+
   it('lists the rooms of a space from the sliding sync responses', async () => {
     const { repository, receive } = setup()
 

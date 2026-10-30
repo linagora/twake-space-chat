@@ -12,7 +12,10 @@ import { readRoomUnread } from './readRoomUnread'
 
 export type FetchRoomList = () => Promise<readonly RoomListEntry[]>
 
-/** Every room of the user with its unread count, most recent first. */
+/**
+ * Every room of the user with its unread count, most recent first; none
+ * while the first sync is not read.
+ */
 export function makeFetchRoomList(deps: {
   chatRepository: Pick<ChatRepository, 'fetchSyncState'>
   roomList: Pick<
@@ -33,6 +36,10 @@ export function makeFetchRoomList(deps: {
   } = deps
 
   return async () => {
+    // Until the first sync is read whole, with its receipts, the counts are
+    // wrong (everything unread) and the rows half drawn: no list, so that the
+    // screen shows its skeleton and no total counts (D518)
+    if ((await chatRepository.fetchSyncState()) === 'initial') return []
     const [all, deleted, names] = await Promise.all([
       readRoomList(roomList),
       accountPrefs.fetchDeletedChats(),
@@ -45,17 +52,6 @@ export function makeFetchRoomList(deps: {
       ),
       names
     )
-    if ((await chatRepository.fetchSyncState()) === 'initial') {
-      // The first sync brings the rooms a few at a time: the rows it has not
-      // brought yet stay where they were, so the list does not jump
-      const synced = new Set(all.map(entry => entry.room.id))
-      const pending = (roomListCache?.read() ?? []).filter(
-        entry => !synced.has(entry.room.id)
-      )
-      return [...entries, ...pending].sort(
-        (a, b) => b.lastActivityAt - a.lastActivityAt
-      )
-    }
     // ponytail: written on each refresh; throttle if the storage shows up
     // in the profiles of large accounts
     // Room names only: a message never goes to the storage of the browser

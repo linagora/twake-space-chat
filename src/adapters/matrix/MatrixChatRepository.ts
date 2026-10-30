@@ -10,6 +10,7 @@ import {
 } from 'matrix-js-sdk'
 import { CryptoEvent } from 'matrix-js-sdk/lib/crypto-api'
 import {
+  ExtensionState,
   type SlidingSync,
   SlidingSyncState
 } from 'matrix-js-sdk/lib/sliding-sync'
@@ -76,6 +77,8 @@ export class MatrixChatRepository implements ChatRepository {
   /** By room, then by thread (`main` included): the receipts this device sent. */
   readonly #readMarks = new Map<string, Map<string, string>>()
   #isNotifyScheduled = false
+  /** A response is being read: the receipts may not be held yet (D518). */
+  #isResponseOpen = false
   /** The room open on screen, subscribed to with the rooms caught up. */
   #openRoomId: string | null = null
   /** The recent rooms the window of the sync left out (D503). */
@@ -128,14 +131,12 @@ export class MatrixChatRepository implements ChatRepository {
       }
     )
     if (searchIndex) feedSearchIndex(client, searchIndex)
-    slidingSync.on(SlidingSyncEvent.Lifecycle, state => {
-      if (
-        state === SlidingSyncState.Complete &&
-        this.#syncState === 'initial'
-      ) {
-        this.#syncState = 'ready'
-        this.#scheduleNotify()
-      }
+    // The SDK reads the receipts after it said Complete, in the extensions of
+    // its last stage: from a response to its last extension, nothing tells the
+    // screens (D518)
+    slidingSync.on(SlidingSyncEvent.Lifecycle, (state, _response, error) => {
+      if (state === SlidingSyncState.RequestFinished && !error)
+        this.#isResponseOpen = true
     })
     slidingSync.on(SlidingSyncEvent.Lifecycle, (state, response, error) => {
       // An error may have lost updates, or the server dropped the connection
@@ -203,7 +204,7 @@ export class MatrixChatRepository implements ChatRepository {
 
   /** One notification for a burst of events: listeners refetch once. */
   #scheduleNotify(): void {
-    if (this.#isNotifyScheduled) return
+    if (this.#isNotifyScheduled || this.#isResponseOpen) return
     this.#isNotifyScheduled = true
     queueMicrotask(() => {
       this.#isNotifyScheduled = false
@@ -293,6 +294,28 @@ export class MatrixChatRepository implements ChatRepository {
       // Previews switched off, site unreachable or refused by the server
       return null
     }
+  }
+
+  /**
+   * Registered once the client started, so that it comes after the extensions
+   * of the SDK (receipts included): the sync is `ready`, and the screens told,
+   * only once a whole response is read (D518). Called by the composition root.
+   */
+  watchResponses(): void {
+    this.#slidingSync.registerExtension({
+      // Never sent: an undefined request leaves the key out of the body
+      name: () => 'response_read',
+      onRequest: () => Promise.resolve(undefined),
+      onResponse: () => Promise.resolve(),
+      when: () => ExtensionState.PostProcess,
+      // Called for every response, whatever the extensions it holds
+      onResponseComplete: () => {
+        this.#isResponseOpen = false
+        this.#syncState = 'ready'
+        this.#scheduleNotify()
+        return Promise.resolve()
+      }
+    })
   }
 
   fetchSyncState(): Promise<SyncState> {
