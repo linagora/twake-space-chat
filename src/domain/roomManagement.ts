@@ -97,6 +97,19 @@ export function computeRole(powerLevel: number): MemberRole {
   return 'member'
 }
 
+/**
+ * Who can join a room: invitation only, on request (knock) or anyone. Any
+ * other rule (`restricted` to the members of a space…) is `other`: the screen
+ * shows it and never offers to replace it (Dxxx).
+ */
+export type JoinRuleChoice = 'invite' | 'knock' | 'public'
+
+export interface RoomAccess {
+  joinRule: JoinRuleChoice | 'other'
+  /** Listed in the public room directory of the homeserver. */
+  isListed: boolean
+}
+
 /** What the power levels let the user do in a room. */
 export interface RoomPermissions {
   canInvite: boolean
@@ -116,6 +129,8 @@ export interface RoomPermissions {
   canEditSettings: boolean
   /** Turn the encryption on: never in a public room (D203). */
   canEncrypt: boolean
+  /** Change who can join (`m.room.join_rules`, Dxxx). */
+  canSetJoinRules: boolean
   /** Add rooms to it, when it is a space. */
   canAddChildren: boolean
   ownPowerLevel: number
@@ -343,6 +358,7 @@ export const NO_PERMISSIONS: RoomPermissions = {
   defaultLevel: 0,
   canEditSettings: false,
   canEncrypt: false,
+  canSetJoinRules: false,
   canAddChildren: false,
   ownPowerLevel: 0,
   canMentionEveryone: false,

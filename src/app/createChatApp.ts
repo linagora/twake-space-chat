@@ -230,7 +230,9 @@ import {
   makeUnbanMember,
   makeSetMemberRole,
   makeSaveRoomAvatar,
+  makeSaveRoomAccess,
   makeSaveRoomSettings,
+  makeFetchRoomAccess,
   makeStartDirectChat
 } from '@/application/useCases/roomManagement'
 import { makeGuardedScribe } from '@/application/useCases/scribe'
@@ -472,6 +474,8 @@ export function createChatApp(deps: {
       fetchPermissions: makeFetchPermissions(manage),
       fetchActionLevels: makeFetchActionLevels(manage),
       saveRoomSettings: makeSaveRoomSettings(manage),
+      fetchRoomAccess: makeFetchRoomAccess(manage),
+      saveRoomAccess: makeSaveRoomAccess(manage),
       saveRoomAvatar: makeSaveRoomAvatar(manage),
       fetchSpaceChildren: makeFetchSpaceChildren(manage),
       fetchPublicRooms: makeFetchPublicRooms(manage),

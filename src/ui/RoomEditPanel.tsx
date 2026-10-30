@@ -13,7 +13,11 @@ import {
 import { Alert, Button, TextField, Typography } from '@linagora/twake-mui'
 
 import { type RoomInfo } from '@/domain/message'
-import { hasStaffRole, ownershipAction } from '@/domain/roomManagement'
+import {
+  hasStaffRole,
+  ownershipAction,
+  type JoinRuleChoice
+} from '@/domain/roomManagement'
 import { MAX_NAME_LENGTH } from '@/domain/text'
 import { CornerBadge } from '@/ds/CornerBadge/CornerBadge'
 import { DetailHero, DetailPage } from '@/ds/DetailPage/DetailPage'
@@ -26,6 +30,7 @@ import { Stack } from '@/ds/Stack/Stack'
 import { ToggleRow } from '@/ds/ToggleRow/ToggleRow'
 
 import { PageStyleSettings } from './PageSettings'
+import { RoomAccessSettings } from './RoomAccessSettings'
 import { useGifsSection } from './RoomGifsSection'
 import { RoomOwnershipDialog } from './RoomOwnershipDialog'
 import { RoomPermissions } from './RoomPermissions'
@@ -40,7 +45,9 @@ import {
   addressBookQuery,
   membersQuery,
   permissionsQuery,
-  refreshAccount
+  refreshAccount,
+  roomAccessQuery,
+  roomListQuery
 } from './queries'
 import { useI18n } from './useI18n'
 import { useMediaUrl } from './useMediaUrl'
@@ -93,6 +100,17 @@ export function RoomEditPanel({
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, info.roomId)
   )
+  const { data: access } = useQuery({
+    ...roomAccessQuery(app, accountKey, info.roomId),
+    enabled: !isDirect
+  })
+  const { data: rooms } = useQuery(roomListQuery(app, accountKey))
+  const hasPublicPage =
+    rooms?.find(entry => entry.room.id === info.roomId)?.room.hasPublicPage ===
+    true
+  // Chosen here, saved by « Done »; null = as the room is
+  const [chosenRule, setChosenRule] = useState<JoinRuleChoice | null>(null)
+  const [chosenListed, setChosenListed] = useState<boolean | null>(null)
   // Owners, Admins and Moderators only, as « Assign roles » lists them
   const { data: members = [] } = useQuery(
     membersQuery(app, accountKey, info.roomId)
@@ -177,6 +195,29 @@ export function RoomEditPanel({
     }
     if (encrypt && !isEncrypted) {
       results.push(await app.rooms.encryptRoom(info.roomId, 'pointer'))
+    }
+    if (!isDirect && access && permissions?.canSetJoinRules) {
+      const joinRule =
+        chosenRule !== null && chosenRule !== access.joinRule
+          ? chosenRule
+          : undefined
+      const isListed =
+        chosenListed !== null && chosenListed !== access.isListed
+          ? chosenListed
+          : undefined
+      if (joinRule !== undefined || isListed !== undefined) {
+        results.push(
+          await app.rooms.saveRoomAccess(
+            info.roomId,
+            { joinRule, isListed },
+            'pointer'
+          )
+        )
+        void queryClient.invalidateQueries({
+          queryKey: roomAccessQuery(app, accountKey, info.roomId).queryKey
+        })
+        void refreshAccount(queryClient, accountKey)
+      }
     }
     setIsSaving(false)
     const failed = results.find(result => !result.ok)
@@ -334,6 +375,21 @@ export function RoomEditPanel({
               />
             </Stack>
           </PanelSurface>
+        ) : null}
+        {!isDirect && access && permissions?.canSetJoinRules ? (
+          <RoomAccessSettings
+            access={access}
+            joinRule={chosenRule ?? access.joinRule}
+            isListed={chosenListed ?? access.isListed}
+            isEncrypted={isEncrypted}
+            hasPublicPage={hasPublicPage}
+            onJoinRule={rule => {
+              setChosenRule(rule)
+              // « Public » means listed too, which can still be turned off
+              if (rule === 'public') setChosenListed(true)
+            }}
+            onListed={setChosenListed}
+          />
         ) : null}
         {problem ? (
           <Stack paddingX={2}>

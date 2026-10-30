@@ -847,3 +847,68 @@ describe('MatrixRoomManagement.saveRoomPublicPage (D388)', () => {
     })
   })
 })
+
+describe('MatrixRoomManagement.saveRoomAccess (Dxxx)', () => {
+  const saved = async (
+    change: Parameters<MatrixRoomManagement['saveRoomAccess']>[1],
+    { directoryRefuses = false } = {}
+  ): Promise<{ result: unknown; calls: string[] }> => {
+    const fake = createClient({
+      baseUrl: 'https://matrix.twake.app',
+      userId: '@alice:t'
+    })
+    const calls: string[] = []
+    jest
+      .spyOn(fake, 'setRoomDirectoryVisibility')
+      .mockImplementation(async (_, visibility) => {
+        calls.push(`directory ${visibility}`)
+        if (directoryRefuses) {
+          throw new MatrixError({ errcode: 'M_FORBIDDEN' }, 403)
+        }
+        return Promise.resolve({})
+      })
+    jest
+      .spyOn(fake, 'sendStateEvent')
+      .mockImplementation(async (_, type, content) => {
+        calls.push(`${type} ${(content as { join_rule: string }).join_rule}`)
+        return Promise.resolve({ event_id: '$e' })
+      })
+    const result = await new MatrixRoomManagement(fake).saveRoomAccess(
+      '!r:t',
+      change
+    )
+    return { result, calls }
+  }
+
+  it('makes the room public, then lists it', async () => {
+    await expect(
+      saved({ joinRule: 'public', isListed: true })
+    ).resolves.toEqual({
+      result: { ok: true },
+      calls: ['m.room.join_rules public', 'directory public']
+    })
+  })
+
+  it('takes the room out of the directory alone', async () => {
+    await expect(saved({ isListed: false })).resolves.toEqual({
+      result: { ok: true },
+      calls: ['directory private']
+    })
+  })
+
+  it('sets a knock rule alone', async () => {
+    await expect(saved({ joinRule: 'knock' })).resolves.toEqual({
+      result: { ok: true },
+      calls: ['m.room.join_rules knock']
+    })
+  })
+
+  it('says when the server refuses to publish the room', async () => {
+    await expect(
+      saved({ isListed: true }, { directoryRefuses: true })
+    ).resolves.toEqual({
+      result: { ok: false, error: 'forbidden' },
+      calls: ['directory public']
+    })
+  })
+})

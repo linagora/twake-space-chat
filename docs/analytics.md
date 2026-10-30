@@ -351,7 +351,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `member_role_change_failed` | | `roomId`, `errorCode` |
 | `ownership_transferred` | The owner hands the room over to a member (rooms below v12, D95) | `roomId`, `input` |
 | `ownership_transfer_failed` | | `roomId`, `errorCode` |
-| `room_settings_saved` | The name, topic or picture of a room | `roomId`, `field`: `name`, `topic`, `avatar`, `input` |
+| `room_settings_saved` | The name, topic or picture of a room | `roomId`, `field`: `name`, `topic`, `avatar`, `access` (who can join, listing in the directory, Dxxx), `input` |
 | `room_settings_save_failed` | | `roomId`, `errorCode` |
 | `page_followed` | A Broadcast of the directory is followed (joined), or asked for when it is on approval (knock, D90) | `access`: `open`, `approval`, `input` |
 | `page_follow_failed` | | `errorCode` |

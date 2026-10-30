@@ -495,7 +495,7 @@ export type AnalyticsEvent =
   | {
       name: 'room_settings_saved'
       roomId: string
-      field: 'name' | 'topic' | 'avatar'
+      field: 'name' | 'topic' | 'avatar' | 'access'
       input: InputMethod
     }
   | { name: 'room_settings_save_failed'; roomId: string; errorCode: string }

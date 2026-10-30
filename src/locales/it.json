@@ -411,7 +411,19 @@
     "leaveHint": "This group will still remain after you left",
     "roomSettings": "Settings",
     "photoLarge": "Mostra la foto in grande",
-    "photoSmall": "Mostra la foto in piccolo"
+    "photoSmall": "Mostra la foto in piccolo",
+    "access": {
+      "title": "Chi può unirsi",
+      "invite": "Solo invito",
+      "knock": "Su richiesta",
+      "public": "Pubblico",
+      "help": "Pubblico: chiunque può unirsi. Su richiesta: un amministratore approva ogni richiesta.",
+      "encrypted": "Una stanza cifrata non può essere pubblica né nell’elenco.",
+      "pageOn": "La pagina web pubblica è attiva: la stanza resta pubblica e in elenco.",
+      "other": "I membri di uno spazio possono unirsi. Non viene modificato qui.",
+      "listed": "Nell’elenco",
+      "listedHelp": "Chiunque può trovare questa stanza nell’elenco pubblico."
+    }
   },
   "security": {
     "banner": "Questo dispositivo non è verificato: alcuni messaggi non sono leggibili.",

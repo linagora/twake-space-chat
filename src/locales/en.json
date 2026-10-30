@@ -411,7 +411,19 @@
     "leaveHint": "This group will still remain after you left",
     "roomSettings": "Settings",
     "photoLarge": "Show the picture large",
-    "photoSmall": "Show the picture small"
+    "photoSmall": "Show the picture small",
+    "access": {
+      "title": "Who can join",
+      "invite": "Invite only",
+      "knock": "On request",
+      "public": "Public",
+      "help": "Public: anyone can join. On request: an administrator approves each request.",
+      "encrypted": "An encrypted room can't be public or listed.",
+      "pageOn": "The public web page is on: the room stays public and listed.",
+      "other": "Members of a space can join. This isn't changed here.",
+      "listed": "In directory",
+      "listedHelp": "Anyone can find this room in the public directory."
+    }
   },
   "security": {
     "banner": "This device is not verified: some messages cannot be read.",

@@ -411,7 +411,19 @@
     "leaveHint": "This group will still remain after you left",
     "roomSettings": "Settings",
     "photoLarge": "Bild groß anzeigen",
-    "photoSmall": "Bild klein anzeigen"
+    "photoSmall": "Bild klein anzeigen",
+    "access": {
+      "title": "Wer beitreten darf",
+      "invite": "Nur Einladung",
+      "knock": "Auf Anfrage",
+      "public": "Öffentlich",
+      "help": "Öffentlich: Jeder kann beitreten. Auf Anfrage: Ein Administrator genehmigt jede Anfrage.",
+      "encrypted": "Ein verschlüsselter Raum kann weder öffentlich noch im Verzeichnis sein.",
+      "pageOn": "Die öffentliche Webseite ist aktiv: Der Raum bleibt öffentlich und gelistet.",
+      "other": "Mitglieder eines Space können beitreten. Das wird hier nicht geändert.",
+      "listed": "Im Verzeichnis",
+      "listedHelp": "Jeder kann diesen Raum im öffentlichen Verzeichnis finden."
+    }
   },
   "security": {
     "banner": "Dieses Gerät ist nicht verifiziert: Einige Nachrichten sind nicht lesbar.",

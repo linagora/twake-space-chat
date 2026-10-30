@@ -24,6 +24,8 @@ export const chatKeys = {
     ['threads', accountKey, roomId] as const,
   permissions: (accountKey: string, roomId: string) =>
     ['permissions', accountKey, roomId] as const,
+  roomAccess: (accountKey: string, roomId: string) =>
+    ['room-access', accountKey, roomId] as const,
   // The people of a room: named by the composer and the calls, managed by
   // the lists (power level)
   members: (accountKey: string, roomId: string) =>
@@ -162,6 +164,7 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   'space-badges': true,
   threads: true,
   permissions: true,
+  'room-access': false,
   members: true,
   person: false,
   ownProfile: true,
@@ -375,6 +378,16 @@ export const permissionsQuery = (
   queryOptions({
     queryKey: chatKeys.permissions(accountKey, roomId),
     queryFn: () => app.rooms.fetchPermissions(roomId)
+  })
+
+export const roomAccessQuery = (
+  app: ChatApp,
+  accountKey: string,
+  roomId: string
+) =>
+  queryOptions({
+    queryKey: chatKeys.roomAccess(accountKey, roomId),
+    queryFn: () => app.rooms.fetchRoomAccess(roomId)
   })
 
 export const actionLevelsQuery = (
