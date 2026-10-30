@@ -970,6 +970,7 @@
     "placeholder": "Search a conversation, a channel or a message",
     "joined": "Your conversations",
     "directory": "Groups you can join",
+    "people": "People",
     "messages": "Messages",
     "join": "Join · %{smart_count} member |||| Join · %{smart_count} members",
     "joinFailed": "This channel could not be joined.",

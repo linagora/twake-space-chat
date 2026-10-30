@@ -970,6 +970,7 @@
     "placeholder": "Unterhaltung, Kanal oder Nachricht suchen",
     "joined": "Ihre Unterhaltungen",
     "directory": "Gruppen zum Beitreten",
+    "people": "Personen",
     "messages": "Nachrichten",
     "join": "Beitreten · %{smart_count} Mitglied |||| Beitreten · %{smart_count} Mitglieder",
     "joinFailed": "Diesem Kanal konnte nicht beigetreten werden.",

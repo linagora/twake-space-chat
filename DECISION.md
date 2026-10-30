@@ -8279,3 +8279,12 @@ Follows #880. The thumbnail of an image or a video and the file itself go up tog
 ## D514. An old emoji keeps its version, and flags drawn as letters are not offered (decided by Clément, 2026-10-30)
 
 The table of emoji versions (D481) gave an emoji the version of its newest skin tone, so a device stopping at Emoji 12 (Windows 10) lost 🤝, 💏, 💑, 👯, 🤼 and the couples, all from Emoji 2 to 12. `scripts/gen-emoji-versions.mjs` now keeps the oldest version of each emoji, skin tones aside. Windows has no flag glyphs: 🇫🇷 is drawn as the letters F and R, wider than a cell, which took the clicks of the next one. The canvas test now also measures a flag against one of its letters; twice as wide, flags are not offered (picker, its search, « : » suggestions). A cell still cuts any glyph wider than itself, as a last guard (#906).
+
+## Dxxx. Spotchat finds people by their name (asked by Clément, 2026-10-30; updates D42)
+
+Feedback: « quentin » found nothing in Spotchat, « valmor » found the direct chats titled « Qvalmori »: Spotchat matched the titles of rooms only, and a direct room is titled by the Matrix name of the person.
+
+- Spotchat also asks the address book and the directory of ToM, as the search of the room list does (D147, `useContactChoices`): by name, e-mail or Matrix id.
+- The direct room of a person found is listed with the conversations, whatever its title.
+- A person found with no direct room shows under « People »; Enter or a click opens the direct room with them, made if need be, the caret in its field (D509).
+- « Create the channel » shows only when no room and no person matches.

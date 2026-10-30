@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen } from '@testing-library/react'
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
+import { type Contact } from '@/domain/contact'
 import { aRoom } from '@/test/builders'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
@@ -23,7 +24,14 @@ const mockApp = {
   messages: { searchAllMessages: () => Promise.resolve([]) },
   rooms: {
     fetchRoomList: () => Promise.resolve([]),
-    fetchPublicRooms: () => Promise.resolve([])
+    fetchPublicRooms: () => Promise.resolve([]),
+    startDirectChat: jest.fn(() =>
+      Promise.resolve({ ok: true as const, roomId: '!new' })
+    )
+  },
+  contacts: {
+    fetchAddressBook: null,
+    searchContacts: jest.fn((): Promise<Contact[]> => Promise.resolve([]))
   }
 }
 jest.mock('./chatAppContext', () => ({
@@ -60,6 +68,71 @@ describe('QuickSwitcher', () => {
     // ChatPane reads it: the caret goes to the message field, not the title
     await act(() => Promise.resolve())
     expect(mockNavigate).toHaveBeenCalledWith('/rooms/!general', {
+      state: { compose: true }
+    })
+  })
+
+  it('finds people by their name: their direct room, else them (Dxxx)', async () => {
+    const person = (userId: string, displayName: string): Contact => ({
+      userId,
+      displayName,
+      firstName: null,
+      lastName: null,
+      emails: [],
+      phones: [],
+      avatarUrl: null
+    })
+    mockApp.rooms.startDirectChat.mockResolvedValue({
+      ok: true,
+      roomId: '!new'
+    })
+    mockApp.contacts.searchContacts.mockResolvedValue([
+      person('@qvalmori:x', 'Quentin Valmori'),
+      person('@qbis:x', 'Quentin Bis')
+    ])
+    const direct: RoomListEntry = {
+      ...entry,
+      room: aRoom({
+        id: '!dm',
+        name: 'Qvalmori',
+        kind: 'direct',
+        directUserId: '@qvalmori:x'
+      })
+    }
+    const client = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity } }
+    })
+    client.setQueryData(chatKeys.rooms('account'), [entry, direct])
+    renderWithTheme(
+      <QueryClientProvider client={client}>
+        <QuickSwitcher />
+      </QueryClientProvider>
+    )
+    act(() => {
+      fireEvent.keyDown(document, { key: 'k', metaKey: true })
+    })
+    fireEvent.change(screen.getByRole('combobox'), {
+      target: { value: 'quentin' }
+    })
+
+    // The direct room of Quentin Valmori, titled by his Matrix name
+    expect(
+      await screen.findByText('Qvalmori', undefined, { timeout: 2000 })
+    ).toBeTruthy()
+    // The other one has no direct room: offered among the people
+    const people = await screen.findByTestId('switcher-people')
+    expect(people.textContent).toContain('Quentin Bis')
+    expect(people.textContent).not.toContain('Quentin Valmori')
+
+    const row = people.querySelector('[data-testid="switcher-option"]')
+    if (!row) throw new Error('no row')
+    fireEvent.click(row)
+    await act(() => Promise.resolve())
+    expect(mockApp.rooms.startDirectChat).toHaveBeenCalledWith(
+      '@qbis:x',
+      'pointer'
+    )
+    expect(mockNavigate).toHaveBeenLastCalledWith('/rooms/!new', {
       state: { compose: true }
     })
   })
