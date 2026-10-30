@@ -1,5 +1,5 @@
 // Writes src/domain/emojiVersions.json: the Unicode emoji version of every
-// emoji newer than Emoji 11 (older ones are always offered; skin tones and
+// emoji newer than Emoji 11, by its oldest form (older ones are always offered; skin tones and
 // FE0F left out, as the app does when it looks one up), and one coloured
 // sample emoji per version from Emoji 11 on (the canary) for the canvas test.
 // Run it after an update of emojibase-data: `node scripts/gen-emoji-versions.mjs`
@@ -14,16 +14,25 @@ const CANARY = 11 // the first sample, drawn by every device that draws emojis
 function buildEmojiVersions() {
   const byVersion = require('emojibase-data/versions/emoji.json')
   const data = require('emojibase-data/en/data.json')
-  const versions = {}
+  // The oldest version of each key: the skin tones of an old emoji came later
+  // (💏 is Emoji 2, its tones 13.1), and the emoji must not take their version.
+  const oldest = new Map()
   for (const [version, hexcodes] of Object.entries(byVersion)) {
+    for (const hexcode of hexcodes) {
+      const key = hexcode
+        .replace(/-(FE0F|1F3F[B-F])/g, '')
+        .replace(/^1F3F[B-F]-?/, '')
+      if (!oldest.has(key) || Number(version) < Number(oldest.get(key)))
+        oldest.set(key, version)
+    }
+  }
+  const versions = {}
+  for (const version of Object.keys(byVersion)) {
     if (Number(version) < MIN) continue
-    versions[version] = [
-      ...new Set(
-        hexcodes.map(hexcode =>
-          hexcode.replace(/-(FE0F|1F3F[B-F])/g, '').replace(/^1F3F[B-F]-?/, '')
-        )
-      )
-    ].join(' ')
+    versions[version] = [...oldest]
+      .filter(([, first]) => first === version)
+      .map(([key]) => key)
+      .join(' ')
   }
   const samples = {}
   for (const entry of data) {

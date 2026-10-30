@@ -19,6 +19,20 @@ describe('isEmojiDrawable', () => {
     expect(isEmojiDrawable('🏃‍➡', 15)).toBe(false)
   })
 
+  it('keeps an old emoji whose skin tones came later (D514)', () => {
+    expect(isEmojiDrawable('🤝', 12)).toBe(true) // Emoji 3, tones 14
+    expect(isEmojiDrawable('💏', 12)).toBe(true) // Emoji 2, tones 13.1
+    expect(isEmojiDrawable('👫', 11)).toBe(true) // Emoji 2, tones 12
+    expect(isEmojiDrawable('🧑‍🤝‍🧑', 11)).toBe(false) // Emoji 12
+    expect(isEmojiDrawable('🧑‍🤝‍🧑', 12)).toBe(true)
+  })
+
+  it('hides the flags of a device that draws them as letters (D514)', () => {
+    expect(isEmojiDrawable('🇫🇷', Infinity, false)).toBe(false)
+    expect(isEmojiDrawable('🏴‍☠️', Infinity, false)).toBe(true)
+    expect(isEmojiDrawable('🇫🇷', Infinity, true)).toBe(true)
+  })
+
   it('draws the N.1 sequences once N + 1 is drawn', () => {
     expect(isEmojiDrawable('😶‍🌫️', 13)).toBe(false) // Emoji 13.1
     expect(isEmojiDrawable('😶‍🌫️', 14)).toBe(true)
