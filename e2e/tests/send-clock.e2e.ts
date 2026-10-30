@@ -39,10 +39,14 @@ test('a message on its way shows a clock, then one tick once the server has it',
   await expect(message.getByRole('img', { name: 'Sending…' })).toBeVisible({
     timeout: 10_000
   })
+  const bubble = message.getByTestId('message-bubble')
+  const sendingHeight = (await bubble.boundingBox())?.height
 
   release()
   await expect(message.getByTestId('message-sending')).toHaveCount(0, {
     timeout: 30_000
   })
   await expect(message.getByRole('img', { name: 'Sent' })).toBeVisible()
+  // The clock and the tick take the same room: the bubble keeps its height
+  expect((await bubble.boundingBox())?.height).toBe(sendingHeight)
 })
