@@ -69,12 +69,12 @@ export interface MessageBubbleProps {
    * Null keeps their place: the bubble does not move once they come.
    */
   toolbar?: ReactNode
-  /** Reactions: at the foot of the bubble, left of the time (D183). */
+  /** Reactions: under the bubble, which keeps its size once one comes. */
   reactions?: ReactNode
   /** The message is pinned: a pin before the time; `pinnedLabel` names it. */
   isPinned?: boolean
   pinnedLabel?: string
-  /** Under the bubble: what is not a reaction (a viewer). */
+  /** Under the reactions: what is not a reaction (a viewer). */
   footer?: ReactNode
   /** Attachment, thread card... under the text. */
   children?: ReactNode
@@ -207,7 +207,8 @@ export function MessageBubble({
     : palette.background.paper
   // Under an image, a GIF or a poll, the time closes the bubble
   const hasChildren = Children.toArray(children).length > 0
-  const hasBottomRow = hasChildren || Boolean(reactions)
+  // The reactions stand under the bubble: adding one never resizes it
+  const hasBottomRow = hasChildren
   const meta = (
     <Typography
       variant="caption"
@@ -605,7 +606,6 @@ export function MessageBubble({
                     mt: 0.5
                   }}
                 >
-                  {reactions}
                   {meta}
                 </Box>
               ) : null}
@@ -633,6 +633,16 @@ export function MessageBubble({
               </Box>
             )}
           </Box>
+          {reactions ? (
+            <Box
+              sx={{
+                // Under the bubble, past the place of the avatar
+                ml: onRight ? 0 : `${String(AVATAR_SIZE + AVATAR_GAP)}px`
+              }}
+            >
+              {reactions}
+            </Box>
+          ) : null}
           {footer ? (
             <Box
               sx={{

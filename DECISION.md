@@ -8316,3 +8316,7 @@ Feedback, comparing with Twake Chat mobile: in a run of messages by the same aut
 
 - The tail is at the foot of the last bubble of a run, beside the avatar (D500), for the user too.
 - A direct room shows the avatar of the other person on the last message of each run; the name stays hidden (nobody else to tell apart).
+
+## Dxxx. The reactions stand under the bubble (asked by Clément, 2026-10-30; updates D183)
+
+Feedback: the first reaction to a message resized its bubble: the reactions sat inside it on the line of the time, which left the line of the text. Now they stand under the bubble, past the place of the avatar, as the viewers of the footer; the time stays where it was and the bubble keeps its size. An outlined chip takes the paper of a bubble, over the wallpaper.
