@@ -173,7 +173,7 @@ test('Spotchat finds people by their name and writes to them', async fixtures =>
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
-  // The address book and the directory, not only the titles of rooms (Dxxx):
+  // The address book and the directory, not only the titles of rooms (D515):
   // bob's direct room if alice has one, else bob among the people
   await browser.keyboard.press('Control+k')
   await screen.getByTestId('switcher-input').fill('bob')

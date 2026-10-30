@@ -8280,7 +8280,7 @@ Follows #880. The thumbnail of an image or a video and the file itself go up tog
 
 The table of emoji versions (D481) gave an emoji the version of its newest skin tone, so a device stopping at Emoji 12 (Windows 10) lost 🤝, 💏, 💑, 👯, 🤼 and the couples, all from Emoji 2 to 12. `scripts/gen-emoji-versions.mjs` now keeps the oldest version of each emoji, skin tones aside. Windows has no flag glyphs: 🇫🇷 is drawn as the letters F and R, wider than a cell, which took the clicks of the next one. The canvas test now also measures a flag against one of its letters; twice as wide, flags are not offered (picker, its search, « : » suggestions). A cell still cuts any glyph wider than itself, as a last guard (#906).
 
-## Dxxx. Spotchat finds people by their name (asked by Clément, 2026-10-30; updates D42)
+## D515. Spotchat finds people by their name (asked by Clément, 2026-10-30; updates D42)
 
 Feedback: « quentin » found nothing in Spotchat, « valmor » found the direct chats titled « Qvalmori »: Spotchat matched the titles of rooms only, and a direct room is titled by the Matrix name of the person.
 

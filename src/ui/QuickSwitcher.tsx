@@ -38,7 +38,7 @@ type Option =
  * conversations of the user first, then, as soon as something is typed, the
  * channels of the homeserver anyone may join (D42) and the messages this
  * device has read (the local index, D21), and the people of the address
- * book and the directory found by their name (Dxxx). Enter opens the room,
+ * book and the directory found by their name (D515). Enter opens the room,
  * joining it on the way, the message at its place, or the direct room with
  * the person, made if need be.
  */

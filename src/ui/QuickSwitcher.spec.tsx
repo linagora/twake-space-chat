@@ -72,7 +72,7 @@ describe('QuickSwitcher', () => {
     })
   })
 
-  it('finds people by their name: their direct room, else them (Dxxx)', async () => {
+  it('finds people by their name: their direct room, else them (D515)', async () => {
     const person = (userId: string, displayName: string): Contact => ({
       userId,
       displayName,

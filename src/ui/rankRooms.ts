@@ -24,7 +24,7 @@ export function matchesRoom(
 /**
  * The unread rooms first, then the most recent: what Slack offers. `people`:
  * the ids of the people the directory found by their name, whose direct room
- * comes too, though its title is their Matrix name (Dxxx).
+ * comes too, though its title is their Matrix name (D515).
  */
 export function rankRooms(
   entries: readonly RoomListEntry[],
