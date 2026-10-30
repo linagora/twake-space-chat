@@ -91,7 +91,6 @@
     "emptyView": "Nothing here.",
     "emptySearch": "No conversation found.",
     "loadingMore": "Loading %{smart_count} more conversation… |||| Loading %{smart_count} more conversations…",
-    "loadMore": "Load more",
     "found": "%{smart_count} conversation found |||| %{smart_count} conversations found",
     "draft": "Draft: %{text}",
     "orderChoice": {

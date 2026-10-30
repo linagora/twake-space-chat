@@ -64,7 +64,7 @@ What changed (the room list shows without waiting for contact names):
 - The list widens by itself after the first response, 100 rooms per step
   (about 0.4 to 0.6 s and 820 KB each on 300 local rooms), one step at a time,
   250 ms apart and never while a room is opening, up to 500 rooms
-  (`ROOM_LIST_AUTO_MAX`); past that, scrolling or the « Load more » button
+  (`ROOM_LIST_AUTO_MAX`); past that, scrolling 80 % of the list, or its footer coming into view,
   widens it. The first paint waits for none of it. The skeleton stays until
   the first rooms are in, and a footer under the list says how many are still
   loading. Not measured: the cost of decrypting the previews of each step on

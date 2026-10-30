@@ -30,7 +30,7 @@ export interface StackProps {
   sticky?: boolean
   textAlign?: 'left' | 'center' | 'right'
   component?: ElementType
-  /** With `scroll`: called when the reader nears the end. */
+  /** With `scroll`: called once the reader has scrolled 80 % of it. */
   onNearEnd?: () => void
   /** With `component="form"`. */
   onSubmit?: ComponentProps<'form'>['onSubmit']
@@ -40,7 +40,7 @@ export interface StackProps {
   'data-testid'?: string
 }
 
-const NEAR_END_PX = 200
+const NEAR_END = 0.8
 
 const FLEX: Record<string, string> = {
   start: 'flex-start',
@@ -83,10 +83,8 @@ export function Stack({
           ? (event: UIEvent<HTMLDivElement>) => {
               const element = event.currentTarget
               if (
-                element.scrollHeight -
-                  element.scrollTop -
-                  element.clientHeight <
-                NEAR_END_PX
+                element.scrollTop + element.clientHeight >=
+                element.scrollHeight * NEAR_END
               ) {
                 onNearEnd()
               }

@@ -1,22 +1,36 @@
 // Local design system: the line under a list that is still filling, said
-// politely to a screen reader: a spinner and its text while it loads, a
-// button once it waits for the reader. Candidate for twake-ui.
-import { type ReactElement } from 'react'
+// politely to a screen reader: a spinner and its text. Candidate for twake-ui.
+import { type ReactElement, useEffect, useRef } from 'react'
 
-import { Box, Button, CircularProgress, Typography } from '@linagora/twake-mui'
+import { Box, CircularProgress, Typography } from '@linagora/twake-mui'
 
 export function ListFooter({
   text,
-  action,
+  onVisible,
   'data-testid': testId
 }: {
   text: string
-  /** Instead of the spinner: a press loads more. */
-  action?: { label: string; onClick: () => void }
+  /** Called when the line comes into view: a list too short to scroll. */
+  onVisible?: () => void
   'data-testid'?: string
 }): ReactElement {
+  const box = useRef<HTMLDivElement>(null)
+  const latest = useRef(onVisible)
+  latest.current = onVisible
+  useEffect(() => {
+    const el = box.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) latest.current?.()
+    })
+    observer.observe(el)
+    return () => {
+      observer.disconnect()
+    }
+  }, [])
   return (
     <Box
+      ref={box}
       role="status"
       aria-live="polite"
       data-testid={testId}
@@ -28,18 +42,10 @@ export function ListFooter({
         p: 2
       }}
     >
-      {action ? (
-        <Button size="small" onClick={action.onClick}>
-          {action.label}
-        </Button>
-      ) : (
-        <>
-          <CircularProgress size={16} aria-hidden />
-          <Typography variant="body2" color="text.secondary">
-            {text}
-          </Typography>
-        </>
-      )}
+      <CircularProgress size={16} aria-hidden />
+      <Typography variant="body2" color="text.secondary">
+        {text}
+      </Typography>
     </Box>
   )
 }

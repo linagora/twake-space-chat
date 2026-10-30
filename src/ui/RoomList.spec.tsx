@@ -180,6 +180,29 @@ describe('RoomList', () => {
   })
 
   it('keeps the skeleton while the window holds no room, then says what is still loading', async () => {
+    const observed: IntersectionObserverCallback[] = []
+    const original = globalThis.IntersectionObserver
+    globalThis.IntersectionObserver = class implements IntersectionObserver {
+      readonly root = null
+      readonly rootMargin = '0px'
+      readonly scrollMargin = '0px'
+      readonly thresholds = [0]
+      constructor(callback: IntersectionObserverCallback) {
+        observed.push(callback)
+      }
+      observe(): void {
+        // the test says when it is in view
+      }
+      unobserve(): void {
+        // nothing observed for real
+      }
+      disconnect(): void {
+        // nothing observed for real
+      }
+      takeRecords(): IntersectionObserverEntry[] {
+        return []
+      }
+    }
     const client = new QueryClient({
       defaultOptions: { queries: { staleTime: Infinity } }
     })
@@ -210,21 +233,19 @@ describe('RoomList', () => {
     const footer = screen.getByTestId('room-list-more')
     expect(footer.getAttribute('role')).toBe('status')
     expect(footer.textContent).toContain('rooms.loadingMore')
-    expect(screen.queryByRole('button', { name: 'rooms.loadMore' })).toBeNull()
+    expect(footer.querySelector('button')).toBeNull()
 
-    // The list stopped widening by itself: a button, in any view
+    // A view too short to scroll: the line in view loads the next rooms
     act(() => {
-      client.setQueryData(chatKeys.roomListProgress('account'), {
-        shown: 100,
-        total: 120,
-        isLoadingMore: false
+      observed.forEach(callback => {
+        callback(
+          [{ isIntersecting: true } as IntersectionObserverEntry],
+          {} as IntersectionObserver
+        )
       })
     })
-    const more = await screen.findByRole('button', { name: 'rooms.loadMore' })
-    act(() => {
-      more.click()
-    })
-    expect(mockLoadMore).toHaveBeenCalledTimes(1)
+    expect(mockLoadMore).toHaveBeenCalled()
+    globalThis.IntersectionObserver = original
   })
 
   beforeEach(() => {

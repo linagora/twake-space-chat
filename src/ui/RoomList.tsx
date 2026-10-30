@@ -1113,22 +1113,16 @@ export function RoomList(): ReactElement {
                   : ''
           }
         />
-        {/* After the lists: a list holds list items only. Loading, then once
-            the list stopped widening by itself, a button, in every view */}
+        {/* After the lists: a list holds list items only. Past the rooms the
+            list loads by itself, 80 % of the scroll or this line in view
+            loads the next ones, in every view */}
         {!isSyncing && progress && progress.shown < progress.total ? (
           <ListFooter
             data-testid="room-list-more"
             text={t('rooms.loadingMore', {
               smart_count: progress.total - progress.shown
             })}
-            action={
-              progress.isLoadingMore
-                ? undefined
-                : {
-                    label: t('rooms.loadMore'),
-                    onClick: () => void app.rooms.loadMoreRooms()
-                  }
-            }
+            onVisible={() => void app.rooms.loadMoreRooms()}
           />
         ) : null}
         {!isSyncing && isEmpty ? (

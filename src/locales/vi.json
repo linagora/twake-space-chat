@@ -91,7 +91,6 @@
     "emptyView": "Không có gì ở đây.",
     "emptySearch": "Không tìm thấy cuộc trò chuyện nào.",
     "loadingMore": "Đang tải thêm %{smart_count} cuộc trò chuyện…",
-    "loadMore": "Tải thêm",
     "found": "Tìm thấy %{smart_count} cuộc trò chuyện",
     "draft": "Bản nháp: %{text}",
     "orderChoice": {
