@@ -39,7 +39,7 @@ export function ThreadConversation({
   problem: string | null
   onProblem: (problem: string | null) => void
   onOpenProfile: (userId: string, source: 'author' | 'mention') => void
-  /** Each new value puts the caret in the reply field (the window, Dxxx). */
+  /** Each new value puts the caret in the reply field (the window, D509). */
   focusKey?: string
 }): ReactElement {
   const { t } = useI18n()

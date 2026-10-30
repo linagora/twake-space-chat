@@ -42,7 +42,7 @@ audit by an independent auditor gives the compliance rate the law asks for.
   message field instead, as Slack does; opened with the keyboard, or on a
   touch screen, it stays on the title. A room picked in Spotchat (Ctrl+K)
   is one to write in: its message field takes the focus, from the keyboard
-  too (DECISION.md Dxxx).
+  too (DECISION.md D509).
 - A new message of someone else is announced in a hidden status (« bob:
   hello »); the timeline (`role="log"`) is silent, so that a page of older
   messages is not read whole. « is typing », « Link copied », the count of

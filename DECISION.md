@@ -8236,7 +8236,7 @@ The cross that takes a person out of the strip of « Add people » fell under th
   (`alt=""`) with a wave skeleton while it loads, nothing is asked in an
   encrypted room (D211).
 
-## Dxxx. A room opened from Spotchat and a thread window take the typing (feedback TWAKE-CHAT-1C and 1A, issues #929 and #910, 2026-10-30)
+## D509. A room opened from Spotchat and a thread window take the typing (feedback TWAKE-CHAT-1C and 1A, issues #929 and #910, 2026-10-30)
 
 Two Sentry reports (#929, #910). Opening a room moves the focus to its title,
 and the message field takes it only when the room was opened with a mouse: a

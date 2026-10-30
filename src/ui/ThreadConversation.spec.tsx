@@ -54,7 +54,7 @@ describe('ThreadConversation', () => {
     }
   })
 
-  it('hands its focus key to the reply field (Dxxx)', () => {
+  it('hands its focus key to the reply field (D509)', () => {
     renderWithTheme(
       <QueryClientProvider client={new QueryClient()}>
         <ThreadConversation

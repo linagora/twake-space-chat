@@ -216,7 +216,7 @@ export function ChatPane({
   const predecessor = view?.info.predecessor ?? null
   const navigate = useNavigate()
   // Opened from Spotchat: the caret goes to the message field even after a
-  // key, which otherwise leaves the focus on the title (Dxxx)
+  // key, which otherwise leaves the focus on the title (D509)
   const isToCompose =
     (useLocation().state as { compose?: boolean } | null)?.compose === true
   // A space is no conversation: its channels are (D170). Inside Twake Space
@@ -1101,7 +1101,7 @@ export function ChatPane({
                 hasScribe={listedRoom !== undefined && offersScribe(listedRoom)}
                 insertion={mentionInsertion}
                 focusKey={roomId}
-                // eslint-disable-next-line jsx-a11y-x/no-autofocus -- asked for: the user picked this room in Spotchat to write in it (Dxxx)
+                // eslint-disable-next-line jsx-a11y-x/no-autofocus -- asked for: the user picked this room in Spotchat to write in it (D509)
                 autoFocus={isToCompose}
                 onTextChange={text => {
                   app.messages.notifyTyping(roomId, text.trim() !== '')

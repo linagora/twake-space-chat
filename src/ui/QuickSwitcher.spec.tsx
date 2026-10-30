@@ -40,7 +40,7 @@ const entry: RoomListEntry = {
 }
 
 describe('QuickSwitcher', () => {
-  it('opens a room picked with the keyboard to write in it (Dxxx)', async () => {
+  it('opens a room picked with the keyboard to write in it (D509)', async () => {
     const client = new QueryClient({
       defaultOptions: { queries: { staleTime: Infinity } }
     })

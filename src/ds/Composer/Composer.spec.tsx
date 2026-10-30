@@ -443,7 +443,7 @@ describe('Composer', () => {
 
   // jsdom matches `:focus-visible` as `:focus`: a focused title is one a key
   // focused, as after Enter in Spotchat
-  it('leaves a keyboard user on the title, unless it was opened to write in (Dxxx)', async () => {
+  it('leaves a keyboard user on the title, unless it was opened to write in (D509)', async () => {
     window.matchMedia = jest.fn().mockReturnValue({ matches: true })
     const title = document.createElement('h1')
     title.tabIndex = -1
