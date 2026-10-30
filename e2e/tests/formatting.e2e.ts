@@ -23,11 +23,10 @@ test('a user formats a message from the toolbar and sends a code block', async f
   // Always shown, no tab to unfold it
   await expect(screen.getByTestId('composer-formatting')).toBeVisible()
   await expect(screen.getByTestId('composer-formatting-toggle')).toHaveCount(0)
-  // The main formats on one line, code block beside code as in Slack; the
-  // arrow unfolds the others
+  // Every format at once, no arrow to unfold them (D506)
   await expect(screen.getByTestId('format-code_block')).toBeVisible()
-  await expect(screen.getByTestId('format-quote')).toBeHidden()
-  await screen.getByTestId('composer-formatting-more').click()
+  await expect(screen.getByTestId('format-quote')).toBeVisible()
+  await expect(screen.getByTestId('composer-formatting-more')).toHaveCount(0)
   // Nothing selected: the marks go around the caret
   await input.click()
   await screen.getByTestId('format-bold').click()

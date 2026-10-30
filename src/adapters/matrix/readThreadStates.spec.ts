@@ -115,6 +115,38 @@ describe('readThreadStates', () => {
     expect(thread?.unreadCount).toBe(0)
   })
 
+  it('reads up to the receipt that came while the SDK reloaded the thread', () => {
+    // After a reload the SDK fetches each thread again: it empties the
+    // timeline of the thread, and the receipt the sliding sync brings in
+    // the meantime cannot be ordered against the receipt it made up on the
+    // reply of the user. It keeps that one, which is older (#710)
+    const room = setup(ALICE)
+    addReplies(room, [ME, ALICE, ALICE])
+    const thread = room.getThread('$root')
+    const replies = thread?.events.filter(event => event.getId() !== '$root')
+    thread?.timelineSet.resetLiveTimeline()
+    room.addReceipt(makeReceipt('$r2', '$root'))
+    thread?.timelineSet.addEventsToTimeline(
+      [...(replies ?? [])].reverse(),
+      true,
+      false,
+      thread.liveTimeline
+    )
+
+    // The receipt the SDK made up on the reply of the user shadows the one
+    // of the server
+    expect(thread?.getReadReceiptForUserId(ME)?.eventId).toBe('$r0')
+    expect(readThreadStates(room, ME)[0]?.unreadCount).toBe(0)
+  })
+
+  it('still reads up to the reply of the user while the receipt points to an event not held', () => {
+    const room = setup(ALICE)
+    addReplies(room, [ME, ALICE])
+    room.addReceipt(makeReceipt('$elsewhere', '$root'))
+
+    expect(readThreadStates(room, ME)[0]?.unreadCount).toBe(1)
+  })
+
   it('reads what came before a reply of the user', () => {
     const room = setup()
     addReplies(room, [ALICE, ME, ALICE])

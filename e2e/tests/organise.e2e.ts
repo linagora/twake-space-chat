@@ -152,6 +152,8 @@ test('Ctrl+K opens a conversation from the keyboard', async fixtures => {
     'found by its name',
     { timeout: 30_000 }
   )
+  // Picked with a key, and still ready to type (D509)
+  await expect(screen.getByTestId('composer-input')).toBeFocused()
 })
 
 test('Spotchat finds a message this device has read and opens it at its place', async fixtures => {
