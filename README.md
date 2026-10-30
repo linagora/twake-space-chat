@@ -58,13 +58,13 @@
 <sub>Source: [`docs/architecture.puml`](docs/architecture.puml) (PlantUML).</sub>
 
 1. **Sign-in** — Synapse SSO, delegated to the Twake identity provider. The Matrix session lives in the `sessionStorage` of the tab; the device id is kept to reuse its keys.
-2. **Discovery** — the `.well-known` of the homeserver gives ToM, identity servers, LiveKit and Meet. Matrix works without any of them.
+2. **Discovery** — the `.well-known` of the homeserver gives ToM, identity servers, twake-chat-side-service (calls, assistants, analytics) and Meet. Matrix works without any of them.
 3. **Sync** — Sliding Sync streams rooms; unread counts are computed by the client (main timeline + threads you take part in).
 4. **Unlock** — after sign-in, the recovery key comes from ToM and unlocks history on the new device.
 5. **Calls** — media connects first through LiveKit, then you are announced in the call.
 6. **Assistant**: the assistants are served by twake-harness, through twake-chat-side-service, which Chat calls with a Matrix OpenID token at `side_service.base_url` of the well-known (or the former `assistants.base_url`, D405). Chat reads the assistant (`GET /assistants/me`), and « Activate my assistant » creates it (`PUT`). The harness returns the master key of the bot: Chat opens an encrypted direct room and trusts the bot on the word of the harness. The assistant then listens to `!commands` there and answers.
 
-Architecture: `src/ui` → `src/application` → `src/domain`, with every protocol behind `src/adapters`. Product decisions live in [`DECISION.md`](DECISION.md).
+Architecture: `src/ui` → `src/application` → `src/domain`, with every protocol behind `src/adapters`. Product decisions live in [`DECISION.md`](DECISION.md). The calls, the assistants and the public pages, service by service: [`docs/services.md`](docs/services.md).
 
 ---
 
