@@ -22,7 +22,7 @@ export function setDraftAccount(userId: string): void {
 }
 
 /**
- * The other open tabs keep the same drafts (#930, Dxxx): each change goes to
+ * The other open tabs keep the same drafts (#930, D512): each change goes to
  * them through a BroadcastChannel, in memory, never through `localStorage`
  * (D16). A new tab asks them for theirs. The last change wins.
  */

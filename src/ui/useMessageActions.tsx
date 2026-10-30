@@ -128,7 +128,7 @@ export function useMessageActions(
   const [replyTo, setReplyTo] = useState<Message | null>(null)
   const [draftEpoch, setDraftEpoch] = useState(0)
   // Another tab changed the draft: the composer shows it, the last change
-  // wins (Dxxx)
+  // wins (D512)
   useEffect(
     () =>
       onRemoteDraft(key => {

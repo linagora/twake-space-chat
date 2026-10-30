@@ -25,7 +25,7 @@ jest.mock('./useMyBot', () => ({
 }))
 jest.mock('@/app/embedSignIn', () => ({ isEmbedded: () => false }))
 
-describe('the composer of a conversation (#930, Dxxx)', () => {
+describe('the composer of a conversation (#930, D512)', () => {
   let other: NodeChannel
   beforeAll(() => {
     // jsdom has none: the one of Node, as the tabs of a browser

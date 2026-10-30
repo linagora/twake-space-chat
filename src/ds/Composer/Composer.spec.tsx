@@ -455,7 +455,7 @@ describe('Composer', () => {
         <Composer key="a" {...props} />
       </ThemeProvider>
     )
-    // A draft changed in another tab mounts the composer again (Dxxx)
+    // A draft changed in another tab mounts the composer again (D512)
     rerender(
       <ThemeProvider theme={theme}>
         <Composer

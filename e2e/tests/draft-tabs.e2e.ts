@@ -1,4 +1,4 @@
-// The draft of a conversation is the same in every open tab (#930, Dxxx):
+// The draft of a conversation is the same in every open tab (#930, D512):
 // passed between the tabs, never written to localStorage (D16).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
