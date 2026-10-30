@@ -290,7 +290,7 @@ test('a user picks the language of the interface, kept on reload', async fixture
   await expect(
     screen.getByRole('heading', { name: 'Personnalisation', level: 1 })
   ).toBeVisible()
-  // The field shows the name, its icon at the right, inside it
+  // The field shows the name alone, its icon at the right, out of it
   await expect(screen.getByRole('combobox', { name: 'Langue' })).toHaveText(
     'Français'
   )

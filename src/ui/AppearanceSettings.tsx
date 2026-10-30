@@ -189,63 +189,63 @@ export function AppearanceSettings(): ReactElement {
             {t('display.languageShared')} <CommonSettingsLink />
           </SettingHelper>
         )}
-        {/* As wide as its choice, not the whole pane */}
+        {/* As wide as its choice, not the whole pane; its icon in blue at
+            the right, out of the field (D505) */}
         <Stack align="start">
-          <TextField
-            select
-            size={size}
-            value={display.language}
-            disabled={Boolean(sharedLanguage)}
-            slotProps={{
-              htmlInput: { 'data-testid': 'language' },
-              // The section title is the label: no second one in the field
-              select: {
-                SelectDisplayProps: { 'aria-label': t('display.language') },
-                // The name, then its icon in blue at the right, inside the field
-                renderValue: value => (
-                  <Stack direction="row" gap={1} align="center">
-                    {value === 'auto'
+          <Stack direction="row" gap={1} align="center">
+            <TextField
+              select
+              size={size}
+              value={display.language}
+              disabled={Boolean(sharedLanguage)}
+              slotProps={{
+                htmlInput: { 'data-testid': 'language' },
+                // The section title is the label: no second one in the field
+                select: {
+                  SelectDisplayProps: { 'aria-label': t('display.language') },
+                  // The name alone: the icon of the menu item stays out
+                  renderValue: value =>
+                    value === 'auto'
                       ? t('display.languageAuto')
                       : LANGUAGE_NAMES[
                           SUPPORTED_LANGUAGES.find(lang => lang === value) ??
                             'en'
-                        ]}
-                    <Icon
-                      icon={value === 'auto' ? Laptop : Globe}
-                      color="primary"
-                    />
-                  </Stack>
-                )
-              }
-            }}
-            onChange={event => {
-              const value = event.target.value
-              const language =
-                SUPPORTED_LANGUAGES.find(lang => lang === value) ?? 'auto'
-              saveDisplayPreferences({ language })
-              app.tracking.trackUiAction({
-                name: 'display_setting_changed',
-                setting: 'language',
-                value: language,
-                input: 'pointer'
-              })
-            }}
-          >
-            <MenuItem value="auto">
-              <ListItemIcon>
-                <Icon icon={Laptop} />
-              </ListItemIcon>
-              {t('display.languageAuto')}
-            </MenuItem>
-            {SUPPORTED_LANGUAGES.map(lang => (
-              <MenuItem key={lang} value={lang} lang={lang}>
+                        ]
+                }
+              }}
+              onChange={event => {
+                const value = event.target.value
+                const language =
+                  SUPPORTED_LANGUAGES.find(lang => lang === value) ?? 'auto'
+                saveDisplayPreferences({ language })
+                app.tracking.trackUiAction({
+                  name: 'display_setting_changed',
+                  setting: 'language',
+                  value: language,
+                  input: 'pointer'
+                })
+              }}
+            >
+              <MenuItem value="auto">
                 <ListItemIcon>
-                  <Icon icon={Globe} />
+                  <Icon icon={Laptop} />
                 </ListItemIcon>
-                {LANGUAGE_NAMES[lang]}
+                {t('display.languageAuto')}
               </MenuItem>
-            ))}
-          </TextField>
+              {SUPPORTED_LANGUAGES.map(lang => (
+                <MenuItem key={lang} value={lang} lang={lang}>
+                  <ListItemIcon>
+                    <Icon icon={Globe} />
+                  </ListItemIcon>
+                  {LANGUAGE_NAMES[lang]}
+                </MenuItem>
+              ))}
+            </TextField>
+            <Icon
+              icon={display.language === 'auto' ? Laptop : Globe}
+              color="primary"
+            />
+          </Stack>
         </Stack>
       </SettingsSection>
       <SettingsSection title={t('display.density')}>
