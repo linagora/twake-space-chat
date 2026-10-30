@@ -86,27 +86,29 @@ export function PickedStrip({
                 </Typography>
               </Box>
             </Tooltip>
-            <IconAction
-              label={item.removeLabel}
-              data-testid={`${testId}-remove`}
-              onClick={event => {
-                onRemove(item.id, event)
-              }}
-              sx={theme => ({
-                position: 'absolute',
-                top: -4,
-                right: 0,
-                width: 24,
-                height: 24,
-                p: 0,
-                bgcolor: theme.vars.palette.background.paper,
-                border: 1,
-                borderColor: theme.vars.palette.divider,
-                '&:hover': { bgcolor: theme.vars.palette.action.hover }
-              })}
-            >
-              <Icon icon={Cross} size={14} />
-            </IconAction>
+            {/* The box is placed, not the button: IconAction keeps its
+                button in a positioned span, which would take the place and
+                drop the cross under the name, cut by the strip (#935, Dxxx) */}
+            <Box sx={{ position: 'absolute', top: -4, right: 0 }}>
+              <IconAction
+                label={item.removeLabel}
+                data-testid={`${testId}-remove`}
+                onClick={event => {
+                  onRemove(item.id, event)
+                }}
+                sx={theme => ({
+                  width: 24,
+                  height: 24,
+                  p: 0,
+                  bgcolor: theme.vars.palette.background.paper,
+                  border: 1,
+                  borderColor: theme.vars.palette.divider,
+                  '&:hover': { bgcolor: theme.vars.palette.action.hover }
+                })}
+              >
+                <Icon icon={Cross} size={14} />
+              </IconAction>
+            </Box>
           </Box>
         ))}
       </Box>

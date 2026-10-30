@@ -56,4 +56,24 @@ describe('PickedStrip', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove c' }))
     expect(onRemove).toHaveBeenCalledWith('c', expect.anything())
   })
+
+  it('places each cross on the corner of its person, not under the name (#935)', () => {
+    renderWithTheme(
+      <PickedStrip testId="s" items={[item('a')]} onRemove={jest.fn()} />
+    )
+    const person = screen.getByTestId('s-person')
+    // The box placed in absolute must have the person as its first
+    // positioned ancestor: a positioned box between them takes the place
+    // and the cross falls under the name, cut by the strip
+    let box: HTMLElement | null = screen.getByTestId('s-remove')
+    while (box && getComputedStyle(box).position !== 'absolute')
+      box = box.parentElement
+    expect(box).not.toBeNull()
+    let up = box?.parentElement ?? null
+    while (up && up !== person) {
+      expect(getComputedStyle(up).position).toBe('static')
+      up = up.parentElement
+    }
+    expect(up).toBe(person)
+  })
 })
