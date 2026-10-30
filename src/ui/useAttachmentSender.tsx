@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import {
   useEffect,
   useRef,
@@ -28,6 +29,7 @@ import { describeError } from './describeError'
 import { readDraft } from './drafts'
 import { formatFileSize } from './format'
 import { pickedMentions } from './pickedMentions'
+import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
 import { useMemberSuggestions } from './useMemberSuggestions'
 
@@ -172,7 +174,8 @@ export function useAttachmentSender(
   outgoing: ReactElement | null
 } {
   const { t, lang } = useI18n()
-  const { app } = useChatApp()
+  const { app, accountKey } = useChatApp()
+  const queryClient = useQueryClient()
   const suggestMembers = useMemberSuggestions(roomId)
   const triggers: ComposerTrigger[] = [
     {
@@ -228,8 +231,14 @@ export function useAttachmentSender(
         }
       }
     )
-    // Sent (its message is in the timeline by now), stopped, or refused
-    // whatever is tried again: the bubble goes
+    // Its message is in the timeline: the room's view is read again before
+    // the bubble goes, so that nothing (an empty-chat card) shows between
+    // them until the refresh of the whole account (LiveUpdates, Dxxx)
+    if (result.ok)
+      await queryClient.invalidateQueries({
+        queryKey: chatKeys.chatView(accountKey, roomId)
+      })
+    // Sent, stopped, or refused whatever is tried again: the bubble goes
     if (
       result.ok ||
       result.error === 'cancelled' ||

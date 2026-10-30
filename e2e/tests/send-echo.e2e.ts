@@ -77,9 +77,25 @@ test('the first file sent in a new room shows at once, without the empty card (D
   })
   await expect(screen.getByTestId('empty-conversation')).toHaveCount(0)
 
+  // Any frame where the card comes back, between the bubble and its message
+  await browser.evaluate(() => {
+    const seen = window as unknown as { emptyCardShown?: boolean }
+    seen.emptyCardShown = false
+    new MutationObserver(() => {
+      if (document.querySelector('[data-testid="empty-conversation"]'))
+        seen.emptyCardShown = true
+    }).observe(document.body, { childList: true, subtree: true })
+  })
   release()
   await expect(screen.getByTestId('outgoing-attachment')).toHaveCount(0, {
     timeout: 30_000
   })
-  await expect(screen.getByTestId('empty-conversation')).toHaveCount(0)
+  await expect(screen.getByTestId('message')).toHaveCount(1)
+  expect(
+    await browser.evaluate(
+      () =>
+        (window as unknown as { emptyCardShown?: boolean }).emptyCardShown ===
+        true
+    )
+  ).toBe(false)
 })

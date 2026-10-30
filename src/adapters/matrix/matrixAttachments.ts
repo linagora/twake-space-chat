@@ -249,7 +249,9 @@ export async function sendAttachment(
 
   // The thumbnail and the file go up together, in the clear or encrypted
   // alike: the message waits for one upload, not two in a row (Dxxx)
-  const [thumbnail, uploaded] = await Promise.all([
+  // Both settle before the message fails: one failing never leaves the other
+  // going up unseen, its progress written over that of the next file
+  const [thumbnailResult, fileResult] = await Promise.allSettled([
     file.thumbnail
       ? uploadBytes(
           client,
@@ -265,6 +267,10 @@ export async function sendAttachment(
       abortController
     })
   ])
+  if (thumbnailResult.status === 'rejected') throw thumbnailResult.reason
+  if (fileResult.status === 'rejected') throw fileResult.reason
+  const thumbnail = thumbnailResult.value
+  const uploaded = fileResult.value
   const thumbnailInfo =
     file.thumbnail && thumbnail
       ? {
