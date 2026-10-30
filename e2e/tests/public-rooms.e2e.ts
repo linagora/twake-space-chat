@@ -72,7 +72,7 @@ test('the address of a channel in a message previews it and joins it', async fix
     screen.getByRole('heading', { level: 1, name: channel })
   ).toBeVisible({ timeout: 30_000 })
 
-  // Its info shares a link that opens it in Chat, not the bare #address (Dxxx)
+  // Its info shares a link that opens it in Chat, not the bare #address (D517)
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('share-link')).toHaveText(
     new RegExp(`^https?://[^/]+/rooms/%23forum-${stamp}%3Alocalhost$`)

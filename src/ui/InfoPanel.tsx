@@ -569,7 +569,7 @@ export function InfoPanel({
                 )
               },
               // A link that opens the room in Chat by its address, or its
-              // preview to join it; never the bare #address (Dxxx)
+              // preview to join it; never the bare #address (D517)
               ...(shareLink
                 ? [
                     {

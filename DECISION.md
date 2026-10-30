@@ -8300,7 +8300,7 @@ Until now the join rule was chosen at creation only. Clément: « Public: visibl
 - **Restricted rooms** (`restricted` to a space, as the rooms made in a space, D42) are their own state: the screen says « Members of a space can join. This isn't changed here. » and offers no rule, so a change never drops it silently. The directory switch stays.
 - **Public page (D178, D388)**: while the page is on, the room must stay public and listed. « Public » and « In directory » are shown locked on, the other rules are disabled, with a line saying so; turning the page off (which unlists the room, D388) frees them. Unlisting alone never turns the page off.
 
-## Dxxx. The share link of a room is a link (asked by Clément, 2026-10-30; updates D162)
+## D517. The share link of a room is a link (asked by Clément, 2026-10-30; updates D162)
 
 Feedback: the « Share link » of the info of a public broadcast showed its bare address (`#twake-chat-release-notes:linagora.com`).
 
