@@ -8316,3 +8316,7 @@ Feedback, comparing with Twake Chat mobile: in a run of messages by the same aut
 
 - The tail is at the foot of the last bubble of a run, beside the avatar (D500), for the user too.
 - A direct room shows the avatar of the other person on the last message of each run; the name stays hidden (nobody else to tell apart).
+
+## Dxxx. The clock of a message on its way takes the room of a tick (asked by Clément, 2026-10-30)
+
+Feedback: when the clock of a message on its way became a tick, the bubble changed height. The clock was in an inline wrapper, which took the height of a line of text, the tick sat alone in the row of the time. The clock now carries its test id itself (`ReadTicks`), without a wrapper; the e2e checks the bubble keeps its height.
