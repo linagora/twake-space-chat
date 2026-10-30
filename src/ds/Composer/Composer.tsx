@@ -157,6 +157,10 @@ export interface ComposerProps {
   }
 }
 
+// The `id` of each insertion done, for the life of the page
+// ponytail: one number per « Mention » click, never pruned
+const inserted = new Set<number>()
+
 export function Composer({
   plain = false,
   allowEmpty = false,
@@ -290,16 +294,16 @@ export function Composer({
   }
   const insertionId = insertion?.id
   useEffect(() => {
-    if (!insertion) return
-    const inserted = `${insertion.suggestion.label} `
+    // A composer mounted again (a draft changed in another tab, a new room)
+    // never inserts the same mention twice
+    if (!insertion || inserted.has(insertion.id)) return
+    inserted.add(insertion.id)
+    const label = `${insertion.suggestion.label} `
     const at = Math.min(caret, text.length)
-    changeText(
-      text.slice(0, at) + inserted + text.slice(at),
-      at + inserted.length
-    )
+    changeText(text.slice(0, at) + label + text.slice(at), at + label.length)
     setPicked(current => [...current, insertion.suggestion])
     // The caret after the name, ready to write on
-    focusField(editing, at + inserted.length)
+    focusField(editing, at + label.length)
     // Only a new insertion, not a new caret, inserts again
   }, [insertionId])
 

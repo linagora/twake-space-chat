@@ -18,6 +18,121 @@ let account = ''
 /** The account whose drafts the screens read and write. */
 export function setDraftAccount(userId: string): void {
   account = userId
+  startSync()
+}
+
+/**
+ * The other open tabs keep the same drafts (#930, D512): each change goes to
+ * them through a BroadcastChannel, in memory, never through `localStorage`
+ * (D16). A new tab asks them for theirs. The last change wins.
+ */
+let channel: BroadcastChannel | null = null
+const remoteListeners = new Set<(key: string) => void>()
+
+function startSync(): void {
+  if (channel || typeof BroadcastChannel === 'undefined') return
+  const opened = new BroadcastChannel('twake-chat.drafts')
+  channel = opened
+  // Only the tab that asked takes the answers: a stale tab (restored after
+  // Chrome discarded it) must never overwrite the composer of an open one
+  const asker = Math.random().toString(36).slice(2)
+  // What this tab held when it asked: an item no open tab has any more was
+  // sent or cleared meanwhile, unless this tab changed it since
+  let held: Record<string, string | null> | null = draftItems(storage())
+  opened.onmessage = ({ data }: MessageEvent<unknown>) => {
+    const store = storage()
+    if (!store || typeof data !== 'object' || data === null) return
+    if ('ask' in data) {
+      opened.postMessage({ to: data.ask, drafts: draftItems(store) })
+      return
+    }
+    if ('to' in data) {
+      const { to, drafts } = data as { to?: unknown; drafts?: unknown }
+      if (to !== asker || typeof drafts !== 'object' || drafts === null) return
+      Object.entries(held ?? {}).forEach(([item, value]) => {
+        if (!(item in drafts) && store.getItem(item) === value)
+          applyRemote(store, item, null)
+      })
+      held = null
+      Object.entries(drafts).forEach(([item, value]) => {
+        take(store, item, value)
+      })
+      return
+    }
+    const { item, value } = data as { item?: unknown; value?: unknown }
+    take(store, item, value)
+  }
+  opened.postMessage({ ask: asker })
+}
+
+function draftItems(store: Storage | null): Record<string, string | null> {
+  return Object.fromEntries(
+    Object.keys(store ?? {})
+      .filter(item => item.startsWith(PREFIX))
+      .map(item => [item, store?.getItem(item) ?? null])
+  )
+}
+
+function take(store: Storage, item: unknown, value: unknown): void {
+  // Only a draft item: the same origin keeps the session in this storage
+  if (typeof item !== 'string' || !item.startsWith(PREFIX)) return
+  if (value !== null && typeof value !== 'string') return
+  applyRemote(store, item, value)
+}
+
+/** Closes the channel to the other tabs (the tests). */
+export function stopDraftSync(): void {
+  channel?.close()
+  channel = null
+}
+
+/** Writes an item of this tab and passes it on to the other tabs. */
+function write(store: Storage, item: string, value: string | null): void {
+  if (value === null) store.removeItem(item)
+  else store.setItem(item, value)
+  channel?.postMessage({ item, value })
+}
+
+function applyRemote(store: Storage, item: string, value: string | null): void {
+  // Several tabs answer a new one: what this tab has already changes nothing
+  if (store.getItem(item) === value) return
+  const isText = !item.endsWith('#picked')
+  const textItem = isText ? item : item.slice(0, -7)
+  const before = store.getItem(textItem) ?? ''
+  try {
+    if (value !== null) store.setItem(item, value)
+    else {
+      store.removeItem(item)
+      // A cleared text takes its mentions with it, in one message
+      if (isText) store.removeItem(`${item}#picked`)
+    }
+  } catch {
+    return
+  }
+  const own = `${PREFIX}${account}|`
+  if (!textItem.startsWith(own)) return
+  if (isText) toggled(before, value ?? '')
+  const key = textItem.slice(own.length)
+  remoteListeners.forEach(listener => {
+    listener(key)
+  })
+}
+
+/** Calls `listener` with its key when another tab changed a draft of the account. */
+export function onRemoteDraft(listener: (key: string) => void): () => void {
+  remoteListeners.add(listener)
+  return () => {
+    remoteListeners.delete(listener)
+  }
+}
+
+/** The room list shows « Draft »: tell it when one appears or goes. */
+function toggled(before: string, after: string): void {
+  if ((before.trim() === '') === (after.trim() === '')) return
+  version += 1
+  listeners.forEach(listener => {
+    listener()
+  })
 }
 
 function itemKey(key: string): string {
@@ -56,10 +171,11 @@ export function saveDraftPicked(
   key: string,
   picked: readonly ComposerSuggestion[]
 ): void {
+  const store = storage()
+  if (!store) return
   try {
     const kept = picked.map(({ id, label, insert }) => ({ id, label, insert }))
-    if (kept.length === 0) storage()?.removeItem(pickedKey(key))
-    else storage()?.setItem(pickedKey(key), JSON.stringify(kept))
+    write(store, pickedKey(key), kept.length ? JSON.stringify(kept) : null)
   } catch {
     // A full storage only loses the mentions
   }
@@ -72,19 +188,14 @@ export function saveDraft(key: string, text: string): void {
   const before = store.getItem(itemKey(key)) ?? ''
   try {
     if (text.trim() === '') {
-      store.removeItem(itemKey(key))
+      // The other tabs drop the mentions with the text (applyRemote)
       store.removeItem(pickedKey(key))
-    } else store.setItem(itemKey(key), text)
+      write(store, itemKey(key), null)
+    } else write(store, itemKey(key), text)
   } catch {
     // A full storage only loses the draft
   }
-  // The room list shows « Draft »: tell it when one appears or goes
-  if ((before.trim() === '') !== (text.trim() === '')) {
-    version += 1
-    listeners.forEach(listener => {
-      listener()
-    })
-  }
+  toggled(before, text)
 }
 
 /** Forgets every draft of an account: at its sign-out. */
