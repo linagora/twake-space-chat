@@ -53,11 +53,12 @@ describe('WorkplaceStack', () => {
       })
     )
     global.fetch = exchange as never
+    let idToken: string | null = 'id'
     try {
       const stack = new WorkplaceStack(
         'https://{workplaceFqdn}',
         {
-          getIdToken: () => 'id',
+          getIdToken: () => idToken,
           getEmail: () => 'alice@twake.app',
           getWorkplaceFqdn: () => 'alice.twake.app',
           startLoginInPopup: () => Promise.resolve()
@@ -68,6 +69,10 @@ describe('WorkplaceStack', () => {
       expect(await stack.sdk()).toBe(first)
       expect(second).toBe(first)
       expect(exchange).toHaveBeenCalledTimes(1)
+      // The ID token expired: the stack's own token still serves
+      idToken = null
+      expect(stack.isSignedIn()).toBe(true)
+      expect(await stack.sdk()).toBe(first)
     } finally {
       global.fetch = realFetch
     }

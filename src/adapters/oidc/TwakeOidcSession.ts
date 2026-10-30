@@ -45,7 +45,8 @@ export interface TwakeOidcSession {
   getSubject: () => string | null
   /**
    * The ID token of this sign-in, which other Twake services (Drive) take in
-   * exchange for theirs; null before sign-in. Kept in memory only.
+   * exchange for theirs; null before sign-in or once it expired (a tab open
+   * for hours), so that the user signs in again. Kept in memory only.
    */
   getIdToken: () => string | null
   /** The e-mail of the signed-in user; null before sign-in or without one. */
@@ -58,6 +59,22 @@ export interface TwakeOidcSession {
   logout: () => Promise<void>
   /** Calls back when another tab signs out. Returns the unsubscribe. */
   onSessionEndedElsewhere: (onEnded: () => void) => () => void
+}
+
+/** Kept off an ID token about to end: the exchange takes a moment */
+const EXPIRY_MARGIN_MS = 60_000
+
+/** When a JWT ends (`exp`, in ms); 0 when it cannot be read. */
+function expiresAt(jwt: string): number {
+  try {
+    const payload = jwt.split('.')[1] ?? ''
+    const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/'))
+    const { exp } = JSON.parse(json) as { exp?: unknown }
+    return typeof exp === 'number' ? exp * 1000 : 0
+    // eslint-disable-next-line no-restricted-syntax -- expected: not a JWT, read as expired
+  } catch {
+    return 0
+  }
 }
 
 /**
@@ -97,6 +114,11 @@ export function createTwakeOidcSession(
     workplaceFqdn =
       typeof userinfo.workplaceFqdn === 'string' ? userinfo.workplaceFqdn : null
   }
+  // An expired ID token is refused by the stack (`invalid token`)
+  const freshIdToken = (): string | null =>
+    idToken !== null && expiresAt(idToken) > Date.now() + EXPIRY_MARGIN_MS
+      ? idToken
+      : null
 
   // The flow of twake-oidc, with the code coming back from a popup or frame
   const loginThrough = async (
@@ -161,7 +183,7 @@ export function createTwakeOidcSession(
     },
     isAuthenticated: () => getAccessToken() !== undefined,
     getSubject: () => subject,
-    getIdToken: () => idToken,
+    getIdToken: freshIdToken,
     getEmail: () => email,
     getWorkplaceFqdn: () => workplaceFqdn,
     logout: async () => {
