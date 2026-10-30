@@ -7,7 +7,7 @@ import {
   readAssistantConsent
 } from './assistantConsent'
 import { isMention, isMessage } from './isShownMessage'
-import { ownReadEventId } from './ownReadReceipt'
+import { ownReadEventIds } from './ownReadReceipt'
 
 /**
  * The read state of the main timeline, computed by the client: Synapse sends
@@ -48,7 +48,6 @@ export function readMainState(
   const messages = events.filter(
     event => isMessage(event) || isPendingRequest(event)
   )
-  const lastReadEventId = ownReadEventId(room, userId)
   const lastOwnIndex = events.findLastIndex(
     event => isMessage(event) && event.getSender() === userId
   )
@@ -57,10 +56,12 @@ export function readMainState(
   // by another client), and the server may echo the receipt late: the
   // receipt this device sent counts, whichever is further. Searched among
   // every event: another client may put it on a reaction or an edit, and
-  // the whole window, old mentions too, would count as unread
+  // the whole window, old mentions too, would count as unread. Of the
+  // receipts of the user, the furthest held counts (Dxxx)
   const receiptIndex = Math.max(
-    events.findIndex(event => event.getId() === lastReadEventId),
-    events.findIndex(event => event.getId() === markedEventId)
+    ...[...ownReadEventIds(room, userId), markedEventId].map(id =>
+      events.findIndex(event => event.getId() === id)
+    )
   )
   const unread = events
     .slice(Math.max(lastOwnIndex, receiptIndex) + 1)

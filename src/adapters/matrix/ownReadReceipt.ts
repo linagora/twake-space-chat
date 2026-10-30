@@ -19,31 +19,25 @@ function isAcceptedInvite(room: Room): boolean {
 }
 
 /**
- * The event the user read up to, from their public or private receipt,
- * whichever is newer: with private receipts on, the unread state must still
- * count what the user marked as read.
+ * The events the user read up to: their public receipt, the receipt the SDK
+ * made up at their last event, and their private receipt. The caller keeps
+ * the furthest it holds. The SDK keeps the one it made up over the one the
+ * server sent when it cannot order them (the receipt came while the thread
+ * was being fetched again after a reload), though it is older (Dxxx); and the
+ * time of a receipt says when it was sent, not what it reads.
  */
-export function ownReadEventId(
+export function ownReadEventIds(
   target: Room | Thread,
   userId: string
-): string | undefined {
+): string[] {
   // In an accepted room, never the receipt the SDK invents at the last event of
   // the user, as their join of the room they were invited to (auto-accepted,
   // D235, D248): what came before it is not read. In any other room a room
   // just joined counts its earlier history as read.
   const room = target instanceof Thread ? target.room : target
-  const publicReceipt = target.getReadReceiptForUserId(
-    userId,
-    isAcceptedInvite(room)
-  )
-  const privateReceipt = target.getReadReceiptForUserId(
-    userId,
-    false,
-    ReceiptType.ReadPrivate
-  )
-  if (!privateReceipt) return publicReceipt?.eventId
-  if (!publicReceipt) return privateReceipt.eventId
-  return privateReceipt.data.ts >= publicReceipt.data.ts
-    ? privateReceipt.eventId
-    : publicReceipt.eventId
+  return [
+    target.getReadReceiptForUserId(userId, true),
+    isAcceptedInvite(room) ? null : target.getReadReceiptForUserId(userId),
+    target.getReadReceiptForUserId(userId, false, ReceiptType.ReadPrivate)
+  ].flatMap(receipt => (receipt ? [receipt.eventId] : []))
 }

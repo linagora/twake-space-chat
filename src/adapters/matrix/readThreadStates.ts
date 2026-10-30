@@ -5,7 +5,7 @@ import { resolveThreadFollow, type ThreadPref } from '@/domain/threadFollow'
 
 import { isShownMessage } from './isShownMessage'
 import { isMention } from './isShownMessage'
-import { ownReadEventId } from './ownReadReceipt'
+import { ownReadEventIds } from './ownReadReceipt'
 
 function readThread(
   room: Room,
@@ -22,12 +22,13 @@ function readThread(
       !isIgnored(event.getSender() ?? '') &&
       isShownMessage(event)
   )
-  const lastReadEventId = ownReadEventId(thread, userId)
-  // As readMainState: what this device read counts, whatever the SDK kept
-  // A reply of the user reads what came before it, as in readMainState
+  // As readMainState: the furthest receipt held, and what this device read,
+  // whatever the SDK kept (Dxxx). A reply of the user reads what came before
+  // it, as in readMainState
   const readIndex = Math.max(
-    thread.events.findIndex(event => event.getId() === lastReadEventId),
-    thread.events.findIndex(event => event.getId() === markedEventId),
+    ...[...ownReadEventIds(thread, userId), markedEventId].map(id =>
+      thread.events.findIndex(event => event.getId() === id)
+    ),
     thread.events.findLastIndex(
       event =>
         event.getId() !== thread.id &&
