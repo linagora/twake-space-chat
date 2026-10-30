@@ -8317,7 +8317,7 @@ Feedback, comparing with Twake Chat mobile: in a run of messages by the same aut
 - The tail is at the foot of the last bubble of a run, beside the avatar (D500), for the user too.
 - A direct room shows the avatar of the other person on the last message of each run; the name stays hidden (nobody else to tell apart).
 
-## Dxxx. A room opens where the user left it, else at its first unread (asked by Clément, 2026-10-30; updates D83)
+## D523. A room opens where the user left it, else at its first unread (asked by Clément, 2026-10-30; updates D83)
 
 Feedback: the scroll was never where expected when switching rooms (each room remounts its timeline, nothing kept a position).
 
