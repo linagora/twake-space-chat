@@ -8323,3 +8323,6 @@ Feedback: in the « … » menu of a message, the pointer on its way up to the r
 ## D521. A flat video keeps a frame of 120 px at least (asked by Clément, 2026-10-30)
 
 Feedback: on a video much wider than high, the bar of the player (corner player, larger, whole screen) overlapped the controls of the browser at its foot. Now the frame of a video in a message is 120 px high at least; the video stays centred in it on black (`VideoPreview`).
+## D522. The clock of a message on its way takes the room of a tick (asked by Clément, 2026-10-30)
+
+Feedback: when the clock of a message on its way became a tick, the bubble changed height. The clock was in an inline wrapper, which took the height of a line of text, the tick sat alone in the row of the time. The clock now carries its test id itself (`ReadTicks`), without a wrapper; the e2e checks the bubble keeps its height.
