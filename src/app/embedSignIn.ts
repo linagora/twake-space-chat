@@ -18,6 +18,9 @@ const STATE_PREFIX = 'embed-'
 // The SSO of Synapse cannot be asked for `prompt=none`: a portal that waits
 // for the user, blocked in the hidden frame, is only told by its silence
 const SILENT_TIMEOUT_MS = 10_000
+// With `prompt=none` the identity provider answers at once, even « no »:
+// only a frame that does not load (refused, offline) stays silent (Dxxx)
+export const PROMPT_NONE_TIMEOUT_MS = 3_000
 /** The window of a sign-in, or of a re-authentication of the SSO. */
 export const POPUP_FEATURES = 'popup,width=520,height=680'
 
@@ -78,14 +81,16 @@ function redirectUrl(state: string): string {
 /**
  * Signs in in a hidden frame: `authorize` gives the URL of the SSO for a
  * `state`, whose callback comes back here; a rejection when the SSO does
- * not answer in time (it waits for the user, or refuses the frame).
+ * not answer within `timeoutMs` (it waits for the user, or the frame is
+ * refused).
  */
 export async function signInInFrame(
-  authorize: (state: string) => Promise<string> | string
+  authorize: (state: string) => Promise<string> | string,
+  timeoutMs = SILENT_TIMEOUT_MS
 ): Promise<URL> {
   const state = STATE_PREFIX + crypto.randomUUID()
   const src = await authorize(state)
-  const answer = callbackFor(state, SILENT_TIMEOUT_MS)
+  const answer = callbackFor(state, timeoutMs)
   const frame = document.createElement('iframe')
   frame.hidden = true
   frame.src = src

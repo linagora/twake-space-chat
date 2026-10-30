@@ -31,6 +31,7 @@ describe('the sign-in of the Twake SSO for the platform bar (D64)', () => {
     })
     sso.isAuthenticated.mockReturnValue(false)
     sso.startLogin.mockResolvedValue()
+    sso.startLoginSilently.mockClear()
   })
 
   // #933: leaving for the SSO loaded the page, config.json, the splash
@@ -38,16 +39,19 @@ describe('the sign-in of the Twake SSO for the platform bar (D64)', () => {
   it('stays on the page while the session of the identity provider lasts', async () => {
     sso.startLoginSilently.mockResolvedValue()
 
-    expect(await signInTwakeSso(CONFIG)).toBe(false)
+    const leave = signInTwakeSso(CONFIG)
+    // The frame starts at once, beside the Matrix accounts
+    expect(sso.startLoginSilently).toHaveBeenCalledTimes(1)
+    expect(await leave()).toBe(false)
     expect(sso.startLogin).not.toHaveBeenCalled()
   })
 
   it('leaves for the SSO, once in the tab, when the hidden frame gets no session', async () => {
     sso.startLoginSilently.mockRejectedValue(new Error('login_required'))
 
-    expect(await signInTwakeSso(CONFIG)).toBe(true)
+    expect(await signInTwakeSso(CONFIG)()).toBe(true)
     expect(sso.startLogin).toHaveBeenCalledTimes(1)
-    expect(await signInTwakeSso(CONFIG)).toBe(false)
+    expect(await signInTwakeSso(CONFIG)()).toBe(false)
     expect(sso.startLogin).toHaveBeenCalledTimes(1)
   })
 })
