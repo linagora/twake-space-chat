@@ -123,17 +123,14 @@ export function IntentDialog({
         }}
       />
       {closeButton?.isShown ? (
-        // The box is placed, not the button: IconAction keeps its button in
-        // a positioned span (#935, Dxxx)
-        <Box sx={{ position: 'absolute', top: 8, right: 8, zIndex: 1 }}>
-          <IconAction
-            label={closeButton.label}
-            data-testid={`${name}-close`}
-            onClick={onClose}
-          >
-            <Icon icon={Cross} />
-          </IconAction>
-        </Box>
+        <IconAction
+          label={closeButton.label}
+          data-testid={`${name}-close`}
+          onClick={onClose}
+          sx={{ position: 'absolute', top: 8, right: 8, zIndex: 1 }}
+        >
+          <Icon icon={Cross} />
+        </IconAction>
       ) : null}
     </Dialog>
   )

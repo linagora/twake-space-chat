@@ -1,9 +1,7 @@
 // Local design system: a button drawn as an icon, named by a tooltip that
 // shows on hover and on keyboard focus, stays while the pointer is over it
 // and closes on Escape (WCAG 1.4.13), where the native `title` shows on
-// hover only. The button sits in a positioned span: to place it in absolute,
-// place a box around it, never the button through `sx` (#935, Dxxx).
-// Candidate for twake-ui.
+// hover only. Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
 import {
@@ -58,7 +56,12 @@ export function IconAction({
           box added only then would make a new button and lose the focus */}
       <Box
         component="span"
-        sx={{ display: 'inline-flex', position: 'relative' }}
+        // Positioned only for the badge: a caller placing the button in
+        // absolute through `sx` places it against its own box (#935, Dxxx)
+        sx={{
+          display: 'inline-flex',
+          position: badge ? 'relative' : undefined
+        }}
       >
         <IconButton aria-label={label} {...props} />
         {badge && badge.count > 0 ? (

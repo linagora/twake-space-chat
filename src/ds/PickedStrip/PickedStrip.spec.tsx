@@ -62,18 +62,17 @@ describe('PickedStrip', () => {
       <PickedStrip testId="s" items={[item('a')]} onRemove={jest.fn()} />
     )
     const person = screen.getByTestId('s-person')
-    // The box placed in absolute must have the person as its first
-    // positioned ancestor: a positioned box between them takes the place
-    // and the cross falls under the name, cut by the strip
+    // The cross is placed in absolute against the first positioned box
+    // above it: that box must be its person, not a box in the flow under
+    // the name, cut by the strip
+    const positioned = (el: HTMLElement): boolean =>
+      /relative|absolute|fixed|sticky/.test(getComputedStyle(el).position)
     let box: HTMLElement | null = screen.getByTestId('s-remove')
     while (box && getComputedStyle(box).position !== 'absolute')
       box = box.parentElement
     expect(box).not.toBeNull()
     let up = box?.parentElement ?? null
-    while (up && up !== person) {
-      expect(getComputedStyle(up).position).toBe('static')
-      up = up.parentElement
-    }
+    while (up && !positioned(up)) up = up.parentElement
     expect(up).toBe(person)
   })
 })
