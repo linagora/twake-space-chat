@@ -8,6 +8,8 @@
  * its `opener` on the way, a channel does not). The sign-in of the Twake SSO
  * (Drive, D36) goes through a popup the same way, back on its own redirect
  * URI: a `state` starting with STATE_PREFIX marks a callback to hand over.
+ * Standalone, the Twake SSO of the platform bar (D64) is tried in a hidden
+ * frame first, the same way, so that the page is not loaded twice (Dxxx).
  */
 const EMBED_PREFIX = '/embed/'
 const EMBED_CALLBACK_PATH = '/embed/callback'
@@ -73,21 +75,33 @@ function redirectUrl(state: string): string {
   return `${window.location.origin}${EMBED_CALLBACK_PATH}?state=${state}`
 }
 
-/** Signs in through the SSO of Synapse in a hidden frame: the callback URL. */
-export async function signInSilently(
-  ssoLoginUrl: (redirectUrl: string) => string
+/**
+ * Signs in in a hidden frame: `authorize` gives the URL of the SSO for a
+ * `state`, whose callback comes back here; a rejection when the SSO does
+ * not answer in time (it waits for the user, or refuses the frame).
+ */
+export async function signInInFrame(
+  authorize: (state: string) => Promise<string> | string
 ): Promise<URL> {
   const state = STATE_PREFIX + crypto.randomUUID()
+  const src = await authorize(state)
   const answer = callbackFor(state, SILENT_TIMEOUT_MS)
   const frame = document.createElement('iframe')
   frame.hidden = true
-  frame.src = ssoLoginUrl(redirectUrl(state))
+  frame.src = src
   document.body.append(frame)
   try {
     return await answer
   } finally {
     frame.remove()
   }
+}
+
+/** Signs in through the SSO of Synapse in a hidden frame: the callback URL. */
+export function signInSilently(
+  ssoLoginUrl: (redirectUrl: string) => string
+): Promise<URL> {
+  return signInInFrame(state => ssoLoginUrl(redirectUrl(state)))
 }
 
 /**
