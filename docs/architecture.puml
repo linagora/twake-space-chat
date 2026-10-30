@@ -19,15 +19,7 @@ skinparam database {
   BackgroundColor #EEF3FF
 }
 
-rectangle "Browser · Twake Chat (React)" as browser #F5F8FF;line:0055FF {
-  rectangle "ui" as ui #0055FF;text:white
-  rectangle "application" as app #0055FF;text:white
-  rectangle "domain" as domain #0055FF;text:white
-  rectangle "adapters\nmatrix · livekit · meet · sideService\noidc · tom · analytics" as adapters #0055FF;text:white
-}
-ui --> app
-app --> domain
-app --> adapters
+rectangle "Browser, Twake Chat" as browser #0055FF;text:white
 
 database "Synapse\nMatrix homeserver" as synapse
 database "LDAP\ndirectory" as ldap
@@ -39,16 +31,16 @@ rectangle "twake-chat-side-service\ncall tokens · assistants\npublic pages · a
 rectangle "Visitor\nsearch engine" as visitor
 rectangle "twake-harness\napplication service\n@bot_<user>" as harness #F3E8FF;line:7C3AED
 
-adapters --> synapse : Sliding Sync + E2EE
+browser --> synapse : Sliding Sync + E2EE
 synapse --> idp : SSO
 idp --> ldap : login · attributes
-adapters --> livekit : call media
-adapters --> tom : contacts · recovery key
-adapters --> meet : recording · captions\nraised hands
+browser --> livekit : call media
+browser --> tom : contacts · recovery key
+browser --> meet : recording · captions\nraised hands
 tom --> ldap : users (search)
 tom --> synapse : OpenID check · client + admin API\nreads its database
 
-adapters --> side : POST /sfu/get · /assistants/me · /analytics\n(master key of the bot\nfrom the harness)
+browser --> side : POST /sfu/get · /assistants/me · /analytics\n(master key of the bot\nfrom the harness)
 side --> synapse : OpenID check · is_joined\nrooms open to all, read only
 side --> ldap : e-mail
 side --> meet : Meet room\nLiveKit token

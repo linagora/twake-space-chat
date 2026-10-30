@@ -1,3 +1,5 @@
+import * as client from 'openid-client'
+
 import * as oidc from '@linagora/twake-oidc'
 
 import { createTwakeOidcSession } from './TwakeOidcSession'
@@ -10,6 +12,12 @@ jest.mock('@linagora/twake-oidc', () => ({
   getAccessToken: jest.fn(),
   logOut: jest.fn(),
   onSessionEndedElsewhere: jest.fn()
+}))
+
+// The discovery of the SSO is a request: the rest of the client is real
+jest.mock('openid-client', () => ({
+  ...jest.requireActual<object>('openid-client'),
+  discovery: jest.fn()
 }))
 
 const mocked = jest.mocked(oidc)
@@ -25,6 +33,8 @@ const CONFIG = {
 
 // The popup of the SSO: the specs here never finish its sign-in
 const popup = jest.fn<Promise<URL>, [unknown]>()
+// The hidden frame of the SSO
+const frame = jest.fn<Promise<URL>, [(state: string) => Promise<string>]>()
 
 const makeLoginResult = (
   sub: string,
@@ -37,13 +47,13 @@ const makeLoginResult = (
 
 describe('createTwakeOidcSession', () => {
   it('configures the package with the given settings', () => {
-    createTwakeOidcSession(CONFIG, popup)
+    createTwakeOidcSession(CONFIG, popup, frame)
 
     expect(mocked.configureAuth).toHaveBeenCalledWith(CONFIG)
   })
 
   it('gives the access token as a bearer header, null when signed out', async () => {
-    const session = createTwakeOidcSession(CONFIG, popup)
+    const session = createTwakeOidcSession(CONFIG, popup, frame)
     mocked.getAccessToken.mockReturnValueOnce('tok-1')
     mocked.getAccessToken.mockReturnValueOnce(undefined)
 
@@ -52,7 +62,7 @@ describe('createTwakeOidcSession', () => {
   })
 
   it('knows whether a session is held in this tab', () => {
-    const session = createTwakeOidcSession(CONFIG, popup)
+    const session = createTwakeOidcSession(CONFIG, popup, frame)
     mocked.getAccessToken.mockReturnValueOnce('tok-1')
 
     expect(session.isAuthenticated()).toBe(true)
@@ -60,7 +70,7 @@ describe('createTwakeOidcSession', () => {
   })
 
   it('keeps the subject and the return path once the sign-in completes', async () => {
-    const session = createTwakeOidcSession(CONFIG, popup)
+    const session = createTwakeOidcSession(CONFIG, popup, frame)
     mocked.completeLogin.mockResolvedValueOnce(
       makeLoginResult('alice-sub', '/rooms/!a')
     )
@@ -72,7 +82,7 @@ describe('createTwakeOidcSession', () => {
   })
 
   it('has no subject and no return path when no sign-in was pending', async () => {
-    const session = createTwakeOidcSession(CONFIG, popup)
+    const session = createTwakeOidcSession(CONFIG, popup, frame)
     mocked.completeLogin.mockResolvedValueOnce(null)
 
     expect(await session.completeLogin()).toBe(null)
@@ -80,14 +90,14 @@ describe('createTwakeOidcSession', () => {
   })
 
   it('goes back to the SSO on a 401: there is nothing to renew with', async () => {
-    const session = createTwakeOidcSession(CONFIG, popup)
+    const session = createTwakeOidcSession(CONFIG, popup, frame)
 
     expect(await session.onUnauthorized()).toBe(false)
     expect(mocked.startLogin).toHaveBeenCalledTimes(1)
   })
 
   it('forgets the subject when another tab signs out', async () => {
-    const session = createTwakeOidcSession(CONFIG, popup)
+    const session = createTwakeOidcSession(CONFIG, popup, frame)
     mocked.completeLogin.mockResolvedValueOnce(
       makeLoginResult('alice-sub', '/')
     )
@@ -107,7 +117,7 @@ describe('createTwakeOidcSession', () => {
   })
 
   it('forgets the subject on logout', async () => {
-    const session = createTwakeOidcSession(CONFIG, popup)
+    const session = createTwakeOidcSession(CONFIG, popup, frame)
     mocked.completeLogin.mockResolvedValueOnce(
       makeLoginResult('alice-sub', '/')
     )
@@ -120,7 +130,7 @@ describe('createTwakeOidcSession', () => {
   })
 
   it('leaves for the SSO on startLogin, and opens a popup on startLoginInPopup', async () => {
-    const session = createTwakeOidcSession(CONFIG, popup)
+    const session = createTwakeOidcSession(CONFIG, popup, frame)
 
     await session.startLogin()
     expect(mocked.startLogin).toHaveBeenCalledTimes(1)
@@ -131,5 +141,30 @@ describe('createTwakeOidcSession', () => {
     await expect(session.startLoginInPopup()).rejects.toThrow('popup_blocked')
     expect(popup).toHaveBeenCalledTimes(1)
     expect(mocked.startLogin).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks the SSO in a hidden frame without a prompt, and never leaves the page', async () => {
+    jest.mocked(client.discovery).mockResolvedValueOnce(
+      new client.Configuration(
+        {
+          issuer: CONFIG.ssoUrl,
+          authorization_endpoint: `${CONFIG.ssoUrl}/authorize`
+        },
+        CONFIG.clientId
+      )
+    )
+    const session = createTwakeOidcSession(CONFIG, popup, frame)
+    const asked: URL[] = []
+    // The identity provider wants the user: no answer in the frame
+    frame.mockImplementationOnce(async authorize => {
+      asked.push(new URL(await authorize('embed-1')))
+      throw new Error('no answer from the SSO')
+    })
+
+    await expect(session.startLoginSilently()).rejects.toThrow('no answer')
+
+    expect(asked[0]?.searchParams.get('prompt')).toBe('none')
+    expect(asked[0]?.searchParams.get('state')).toBe('embed-1')
+    expect(mocked.startLogin).not.toHaveBeenCalled()
   })
 })

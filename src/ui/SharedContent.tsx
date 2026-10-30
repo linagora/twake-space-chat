@@ -71,7 +71,8 @@ function SharedLinkRow({
 }): ReactElement {
   const { app } = useChatApp()
   const { data } = useLinkPreview(roomId, link.url)
-  const imageSrc = useMediaUrl(data?.imageMxc ?? null, 96)
+  // Sharp at 2x, the request the timeline shares (D508)
+  const imageSrc = useMediaUrl(data?.imageMxc ?? null, 112)
   return (
     <LinkRow
       href={link.url}
