@@ -182,7 +182,7 @@ test('in a broadcast channel made before D54, a poll of a moderator lets everyon
   await expect(poll.getByTestId('poll-summary')).toHaveText('1 vote')
 })
 
-test('a poll shows who voted unless anonymous; only its author ends it (Dxxx)', async fixtures => {
+test('a poll shows who voted unless anonymous; only its author ends it (D506)', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   const name = `Poll voters ${stamp}`

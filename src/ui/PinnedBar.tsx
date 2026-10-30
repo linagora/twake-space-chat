@@ -19,7 +19,7 @@ import { useI18n } from './useI18n'
 /**
  * The pinned messages of a room under its header: one shown; a click goes
  * to it, or, when several are pinned and `onShowAll` is given, opens them
- * all in the side pane (Dxxx); without it, each click shows the next (as the
+ * all in the side pane (D506); without it, each click shows the next (as the
  * Flutter Twake Chat). The list icon lists them all. With a `threadId`,
  * only the pins of that thread (D438).
  */

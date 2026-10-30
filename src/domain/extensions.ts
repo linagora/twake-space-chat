@@ -138,7 +138,7 @@ export const POLL_UNDISCLOSED = 'org.matrix.msc3381.poll.undisclosed'
 export const POLL_TEXT = 'org.matrix.msc1767.text'
 /**
  * Key of a poll start (beside `kind`): `true` when Twake Chat hides who voted
- * (Dxxx). Other clients ignore it; the sender of a vote stays visible to
+ * (D506). Other clients ignore it; the sender of a vote stays visible to
  * the members.
  */
 export const POLL_ANONYMOUS_KEY = 'app.twake.chat.anonymous'
