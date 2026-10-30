@@ -33,6 +33,8 @@ test('a user starts a thread on a message, and finds it under its room', async f
   await screen.getByTestId('message-start-thread').click()
   const panel = screen.getByTestId('thread-panel')
   await expect(panel).toContainText(root)
+  // Ready to type in the window (Dxxx)
+  await expect(panel.getByTestId('composer-input')).toBeFocused()
   // Closed without a reply: no thread, no card
   await panel.getByRole('button', { name: 'Close' }).click()
   await expect(panel).toHaveCount(0)

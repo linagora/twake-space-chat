@@ -38,9 +38,11 @@ audit by an independent auditor gives the compliance rate the law asks for.
 - The conversation is one tab stop; the arrows, Home and End move from
   message to message; the actions of a message are one stop, arrows inside.
 - Opening a view moves the focus to its title; the tab title names the view (a room, Activity, a section of the settings, Create).
-  A conversation opened with a mouse puts it in its message field instead,
-  as Slack does; opened with the keyboard, or on a touch screen, it stays on
-  the title.
+  A conversation or a thread window opened with a mouse puts it in its
+  message field instead, as Slack does; opened with the keyboard, or on a
+  touch screen, it stays on the title. A room picked in Spotchat (Ctrl+K)
+  is one to write in: its message field takes the focus, from the keyboard
+  too (DECISION.md Dxxx).
 - A new message of someone else is announced in a hidden status (« bob:
   hello »); the timeline (`role="log"`) is silent, so that a page of older
   messages is not read whole. « is typing », « Link copied », the count of

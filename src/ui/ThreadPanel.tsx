@@ -259,6 +259,8 @@ export function ThreadPanel({
         problem={problem}
         onProblem={setProblem}
         onOpenProfile={onOpenProfile}
+        // Opened with a mouse, the window takes the typing (Dxxx)
+        focusKey={threadId}
       />
     </>
   )

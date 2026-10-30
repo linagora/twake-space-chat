@@ -31,13 +31,16 @@ export function ThreadConversation({
   threadId,
   problem,
   onProblem,
-  onOpenProfile
+  onOpenProfile,
+  focusKey
 }: {
   roomId: string
   threadId: string
   problem: string | null
   onProblem: (problem: string | null) => void
   onOpenProfile: (userId: string, source: 'author' | 'mention') => void
+  /** Each new value puts the caret in the reply field (the window, Dxxx). */
+  focusKey?: string
 }): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
@@ -170,6 +173,7 @@ export function ThreadConversation({
           messages={messages ?? []}
           report={onProblem}
           hasScribe={hasScribe}
+          focusKey={focusKey}
         />
         {messageActions.dialog}
         {uploads.dialogs}

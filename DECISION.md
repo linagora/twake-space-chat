@@ -8201,3 +8201,20 @@ A user with thousands of rooms missed two recent direct chats that Flutter liste
 
 With thousands of rooms, the search of the list only found the rooms the sync had brought: the user could neither scroll to an old chat nor search it. The room index of D503 keeps the name of every room, or the names of its people for a direct chat (`name`, `heroes`). As the user stops typing, the rooms of the index whose name holds the search and that the sync has not brought, 20 at most and the most recent first, are subscribed to with the full state (`findIndexedRooms`, `saveRoomSearch`) and come to the list as any other; an empty search lets them go. Below the window, nothing is asked: every room is already there.
 
+
+## Dxxx. A room opened from Spotchat and a thread window take the typing (decided by Clément, 2026-10-30)
+
+Two Sentry reports (#929, #910). Opening a room moves the focus to its title,
+and the message field takes it only when the room was opened with a mouse: a
+keyboard user stays on the title (`:focus-visible`), from where they read the
+conversation. After Enter in Spotchat (Ctrl+K, ⌘K) the title counted as
+focused by the keyboard, so the field never took the focus. A room picked in
+Spotchat is a room to write in: it opens with the caret at the end of its
+message field, from the keyboard too (`navigate` state `compose`, `autoFocus`
+of `Composer`). A message picked there still opens at its place. Going back
+to that page in the history opens it the same way.
+
+The window of a thread now does as a room: its reply field takes the caret
+when the window opens with a mouse (`focusKey` of `ThreadConversation`, set by
+`ThreadPanel` only: the thread beside a call never takes the focus). Opened
+from the keyboard, the focus stays on its title.

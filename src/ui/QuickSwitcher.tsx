@@ -183,7 +183,10 @@ export function QuickSwitcher(): ReactElement | null {
       option.kind === 'message'
         ? `?event=${encodeURIComponent(option.message.messageId)}&q=${encodeURIComponent(term)}`
         : ''
-    void navigate(`/rooms/${encodeURIComponent(option.roomId)}${at}`)
+    // A room picked here is one to write in, even from the keyboard (Dxxx)
+    void navigate(`/rooms/${encodeURIComponent(option.roomId)}${at}`, {
+      state: option.kind === 'message' ? null : { compose: true }
+    })
   }
 
   const row = (option: Option, index: number): ReactElement => {
