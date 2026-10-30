@@ -133,7 +133,7 @@ test('a folder takes in a kind of chats, new ones too, and keeps out the exclude
   await createRoom(later, 'three')
   await expect(rowOf(later)).toBeVisible({ timeout: 30_000 })
 
-  // Its « ⋮ » edits this folder only, no « Edit folders » beside (D506);
+  // Its « ⋮ » edits this folder only, no « Edit folders » beside (Dxxx);
   // Settings › Folders deletes it
   await chip.getByTestId('room-view-menu').click()
   await expect(screen.getByTestId('folder-rename')).toHaveText('Edit folder')

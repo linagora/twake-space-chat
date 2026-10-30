@@ -132,7 +132,7 @@ export function InfoPanel({
   isSide?: boolean
   /** Opened by the search of the header: the search is already shown. */
   startsSearching?: boolean
-  /** Opened by the pinned bar of several pins: their full view (D506). */
+  /** Opened by the pinned bar of several pins: their full view (Dxxx). */
   startsWithPins?: boolean
   /** The tab shown first (« Medias » of the header); `members` falls back to `media` in a direct message. */
   initialTab?: InfoTab
@@ -353,7 +353,7 @@ export function InfoPanel({
       />
     )
   }
-  // The pinned bar of several pins opens them all, each in full (D506)
+  // The pinned bar of several pins opens them all, each in full (Dxxx)
   if (isShowingPins) {
     return (
       <DetailPage data-testid="info-panel" header={null} isInScroller>
