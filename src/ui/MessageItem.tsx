@@ -545,9 +545,9 @@ function SeenByLine({
                 time => formatTime(time, lang, display.clock),
                 onOpenProfile
               ),
-              onOpen: () => {
-                setIsOpen(true)
-              }
+              // Closed, the query leaves the refetch of each sync, which
+              // would also count as an opening (`message_readers_opened`)
+              onOpenChange: setIsOpen
             }
           : undefined
       }

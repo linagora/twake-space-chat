@@ -25,9 +25,10 @@ const MAX_AVATARS = 5
 export interface SeenByList {
   /** Names the list for screen readers. */
   label: string
-  /** Everyone who read the message; `onOpen` lets the caller fetch them. */
+  /** Everyone who read the message. */
   rows: readonly MessageToolbarSubmenuRow[]
-  onOpen: () => void
+  /** Lets the caller fetch the rows while the list is open. */
+  onOpenChange: (isOpen: boolean) => void
 }
 
 export interface SeenByProps {
@@ -49,6 +50,10 @@ export function SeenBy({
   list
 }: SeenByProps): ReactElement {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  const toggle = (next: HTMLElement | null): void => {
+    setAnchor(next)
+    list?.onOpenChange(next !== null)
+  }
   const rest = avatars.length - MAX_AVATARS
   const content =
     variant === 'names' ? (
@@ -94,8 +99,7 @@ export function SeenBy({
               aria-haspopup="menu"
               aria-expanded={anchor !== null}
               onClick={event => {
-                setAnchor(event.currentTarget)
-                list.onOpen()
+                toggle(event.currentTarget)
               }}
               sx={{
                 display: 'inline-flex',
@@ -114,7 +118,7 @@ export function SeenBy({
             anchorEl={anchor}
             open={anchor !== null}
             onClose={() => {
-              setAnchor(null)
+              toggle(null)
             }}
             // Through the portal, a right click would still reach the bubble
             // and open the menu of the message
@@ -139,7 +143,7 @@ export function SeenBy({
                 key={row.key}
                 data-testid="seen-by-row"
                 onClick={() => {
-                  setAnchor(null)
+                  toggle(null)
                   row.onClick()
                 }}
               >
