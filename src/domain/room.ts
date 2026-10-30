@@ -19,7 +19,7 @@ export interface Room {
   directUserId?: string
   /**
    * The room has an `m.room.name` of its own: the name of a contact does not
-   * replace it. Set on direct rooms only.
+   * replace it. Without it, a room is named after its members.
    */
   hasName?: boolean
   /**

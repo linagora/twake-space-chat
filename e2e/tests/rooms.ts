@@ -1767,3 +1767,33 @@ export async function bobInAliceAddressBook(): Promise<void> {
     })
   })
 }
+
+/**
+ * A room of alice and bob with no name and no `m.direct`, as some clients
+ * make a direct conversation: it is named after bob, called `peerName` there.
+ */
+export async function createUnnamedRoomWithBob(
+  peerName: string
+): Promise<string> {
+  const alice = await login('alice')
+  const bob = await login('bob')
+  const roomId = (
+    await call('POST', '/_matrix/client/v3/createRoom', alice, {
+      invite: ['@bob:localhost']
+    })
+  ).room_id as string
+  await call(
+    'POST',
+    `/_matrix/client/v3/join/${encodeURIComponent(roomId)}`,
+    bob,
+    {}
+  )
+  await call(
+    'PUT',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/state/m.room.member/${encodeURIComponent('@bob:localhost')}`,
+    bob,
+    { membership: 'join', displayname: peerName }
+  )
+  await send(bob, roomId, 'hello')
+  return roomId
+}
