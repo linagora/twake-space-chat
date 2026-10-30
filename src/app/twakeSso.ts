@@ -62,11 +62,22 @@ export function signInTwakeSso(config: AppConfig): () => Promise<boolean> {
   ) {
     return () => Promise.resolve(false)
   }
-  // The page stays: config.json and the rest are not loaded twice (Dxxx)
-  const silent = sso.startLoginSilently().then(
-    () => true,
-    () => false
-  )
+  // The page stays: config.json and the rest are not loaded twice (Dxxx).
+  // The cap covers the discovery of the SSO too, whose own timeout is 30 s
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const silent = Promise.race([
+    sso.startLoginSilently(),
+    new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(reject, PROMPT_NONE_TIMEOUT_MS)
+    })
+  ])
+    .then(
+      () => true,
+      () => false
+    )
+    .finally(() => {
+      clearTimeout(timer)
+    })
   return async () => {
     if (await silent) return false
     sessionStorage.setItem(TWAKE_SSO_TRIED_KEY, '1')

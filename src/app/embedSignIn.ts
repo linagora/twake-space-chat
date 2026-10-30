@@ -13,6 +13,7 @@
  */
 const EMBED_PREFIX = '/embed/'
 const EMBED_CALLBACK_PATH = '/embed/callback'
+// Also in public/embed/relay.js, which nginx serves on /oidc/callback (Dxxx)
 const CHANNEL = 'twake-chat:embed-sso'
 const STATE_PREFIX = 'embed-'
 // The SSO of Synapse cannot be asked for `prompt=none`: a portal that waits

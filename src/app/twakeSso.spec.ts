@@ -54,4 +54,16 @@ describe('the sign-in of the Twake SSO for the platform bar (D64)', () => {
     expect(await signInTwakeSso(CONFIG)()).toBe(false)
     expect(sso.startLogin).toHaveBeenCalledTimes(1)
   })
+
+  // A blackholed SSO host: the discovery alone would wait 30 s
+  it('leaves after 3 s when the SSO does not answer at all', async () => {
+    jest.useFakeTimers()
+    // Never settles
+    sso.startLoginSilently.mockReturnValue(new Promise<void>(jest.fn()))
+
+    const left = signInTwakeSso(CONFIG)()
+    await jest.advanceTimersByTimeAsync(3_000)
+    expect(await left).toBe(true)
+    jest.useRealTimers()
+  })
 })
