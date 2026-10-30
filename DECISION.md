@@ -8320,3 +8320,6 @@ Feedback, comparing with Twake Chat mobile: in a run of messages by the same aut
 ## D520. The « Seen » submenu opens on hover only after a rest of 300 ms (asked by Clément, 2026-10-30)
 
 Feedback: in the « … » menu of a message, the pointer on its way up to the reactions crossed the « Seen » item, which opened its list of readers at once; that submenu took the next click, so a reaction needed several. Now hover opens a submenu only when the pointer stays 300 ms on its item, and leaving it earlier cancels it (`MessageToolbarMenu`). A press and arrow right still open it at once.
+## D521. A flat video keeps a frame of 120 px at least (asked by Clément, 2026-10-30)
+
+Feedback: on a video much wider than high, the bar of the player (corner player, larger, whole screen) overlapped the controls of the browser at its foot. Now the frame of a video in a message is 120 px high at least; the video stays centred in it on black (`VideoPreview`).
