@@ -58,7 +58,7 @@ export interface MessageBubbleProps {
   isFirstOfGroup?: boolean
   /** Last message of a run by the same author: shows the avatar, at its foot. */
   isLastOfGroup?: boolean
-  /** One-to-one room: nobody to tell apart, no name; the avatar stays (Dxxx). */
+  /** One-to-one room: nobody to tell apart, no name; the avatar stays (D519). */
   isHideAuthor?: boolean
   /** The message this one answers, shown above the text; a click goes to it. */
   quote?: { author: string; text: string; onClick?: () => void } | null
@@ -461,7 +461,7 @@ export function MessageBubble({
               }}
             >
               {/* On the last bubble of a group, beside the avatar, as
-                  Twake Chat mobile (Dxxx) */}
+                  Twake Chat mobile (D519) */}
               {isLastOfGroup && !jumboEmoji ? (
                 <BubbleTail color={bubbleColor} onRight={onRight} />
               ) : null}

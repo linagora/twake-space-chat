@@ -132,7 +132,7 @@ test('in a run of messages, the avatar stands at the last one, the name at the f
   await expect(message('First').getByTestId('message-author')).toHaveCount(1)
 })
 
-test('in a direct room too, the last message of a run has the avatar and the tail (Dxxx)', async fixtures => {
+test('in a direct room too, the last message of a run has the avatar and the tail (D519)', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   const name = `Tail run ${stamp}`
