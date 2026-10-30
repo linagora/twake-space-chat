@@ -11,18 +11,6 @@ import {
   type TextFormat
 } from './applyFormat'
 
-// On one line with the Scribe, the arrow unfolds the others; code and code
-// block side by side, as in Slack
-const MAIN_FORMATS: ReadonlySet<TextFormat> = new Set([
-  'bold',
-  'italic',
-  'strike',
-  'link',
-  'bullet_list',
-  'code',
-  'code_block'
-])
-
 export const IS_MAC =
   typeof navigator !== 'undefined' &&
   /Mac|iPhone|iPad/.test(navigator.userAgent)
@@ -33,8 +21,6 @@ export interface Formatting {
   isScribeBusy: boolean
   toggleScribe: () => void
   pickScribe: (prompt: string) => void
-  hasAllFormats: boolean
-  toggleAllFormats: () => void
   shownFormats: typeof FORMATS
   activeFormat: number
   setActiveFormat: (index: number) => void
@@ -79,11 +65,8 @@ export function useFormatting({
   // Open, its options in place of the formats, folded away to the left
   const [isScribeOpen, setIsScribeOpen] = useState(false)
   const [isScribeBusy, setIsScribeBusy] = useState(false)
-  // The main formats only, until the arrow unfolds them all
-  const [hasAllFormats, setHasAllFormats] = useState(false)
-  const shownFormats = hasAllFormats
-    ? FORMATS
-    : FORMATS.filter(({ format: each }) => MAIN_FORMATS.has(each))
+  // Every format at once, no arrow to unfold them (Dxxx)
+  const shownFormats = FORMATS
   // The toolbar is one tab stop; the arrows move between its buttons
   const [activeFormat, setActiveFormat] = useState(0)
   const buttons = useRef<(HTMLButtonElement | null)[]>([])
@@ -165,11 +148,6 @@ export function useFormatting({
         .finally(() => {
           setIsScribeBusy(false)
         })
-    },
-    hasAllFormats,
-    toggleAllFormats: (): void => {
-      setHasAllFormats(!hasAllFormats)
-      setActiveFormat(0)
     },
     shownFormats,
     activeFormat,

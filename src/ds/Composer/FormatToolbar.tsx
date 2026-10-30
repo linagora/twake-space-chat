@@ -2,17 +2,13 @@
 // the field that unfolds the bar of formats (and the Scribe) over the text.
 import { type ReactElement } from 'react'
 
-import { Icon } from '@linagora/twake-icons'
 import { Box, IconButton, Tooltip, useTheme } from '@linagora/twake-mui'
-
-import { IconAction } from '@/ds/IconAction/IconAction'
 
 import { ScribeBar, type ScribeBarProps } from './ScribeBar'
 import { type FormatShortcut, type TextFormat } from './applyFormat'
 import { FORMAT_ICONS } from './formatIcons'
 import { IS_MAC, type Formatting } from './useFormatting'
 import { KEY_STEPS } from '../MessageToolbar/MessageToolbar'
-import { ExpandMore } from '../icons'
 import { arriving, EASE_OUT } from '../motion'
 
 /** What the toolbar says; the `formatting` prop of the composer. */
@@ -20,8 +16,6 @@ export interface FormattingLabels {
   /** Names the toolbar: « Formatting ». */
   label: string
   labelFor: (format: TextFormat) => string
-  /** The arrow that unfolds the formats beyond the main ones. */
-  moreLabel: string
 }
 
 export type ScribeProps = Omit<
@@ -66,13 +60,8 @@ export function FormatToolbar({
 }): ReactElement {
   const theme = useTheme()
   const palette = theme.vars.palette
-  const {
-    isScribeOpen,
-    hasAllFormats,
-    shownFormats,
-    activeFormat,
-    setActiveFormat
-  } = formatting
+  const { isScribeOpen, shownFormats, activeFormat, setActiveFormat } =
+    formatting
   return (
     <Box
       id={formatting.id}
@@ -98,9 +87,10 @@ export function FormatToolbar({
         />
       ) : null}
       <Box
-        // The formats fold to the left behind the Scribe: their
-        // column shrinks to nothing while they slide and fade out,
-        // and they leave the tab order and the accessibility tree
+        // The formats fold to the left behind the Scribe: they slide and
+        // fade out, and leave the tab order and the accessibility tree.
+        // Their column changes width at once: grown back over 200 ms, the
+        // formats wrapped one per line and the composer jumped (Dxxx)
         inert={isScribeOpen}
         sx={{
           display: 'grid',
@@ -110,7 +100,7 @@ export function FormatToolbar({
           opacity: isScribeOpen ? 0 : 1,
           transform: isScribeOpen ? 'translateX(-16px)' : 'none',
           visibility: isScribeOpen ? 'hidden' : 'visible',
-          transition: `grid-template-columns 200ms ${EASE_OUT}, opacity 200ms ${EASE_OUT}, transform 200ms ${EASE_OUT}, visibility 0s linear ${isScribeOpen ? '200ms' : '0s'}`
+          transition: `opacity 200ms ${EASE_OUT}, transform 200ms ${EASE_OUT}, visibility 0s linear ${isScribeOpen ? '200ms' : '0s'}`
         }}
       >
         <Box
@@ -127,9 +117,8 @@ export function FormatToolbar({
           }}
           sx={{
             display: 'flex',
-            // One line with the main formats; all of them wrap in a
-            // narrow column (beside a call), never widen it
-            flexWrap: hasAllFormats && !isScribeOpen ? 'wrap' : 'nowrap',
+            // Wrap in a narrow column (beside a call), never widen it
+            flexWrap: isScribeOpen ? 'nowrap' : 'wrap',
             alignItems: 'center',
             gap: 0.25,
             minWidth: 0,
@@ -219,31 +208,6 @@ export function FormatToolbar({
           })}
         </Box>
       </Box>
-      {isScribeOpen ? null : (
-        <IconAction
-          size="small"
-          label={labels.moreLabel}
-          aria-expanded={hasAllFormats}
-          data-testid="composer-formatting-more"
-          onMouseDown={event => {
-            event.preventDefault()
-          }}
-          onClick={formatting.toggleAllFormats}
-          sx={{
-            ml: 'auto',
-            alignSelf: 'flex-start',
-            width: 32,
-            height: 32,
-            color: 'text.secondary',
-            '& svg': {
-              transform: hasAllFormats ? 'rotate(180deg)' : 'none',
-              transition: `transform 200ms ${EASE_OUT}`
-            }
-          }}
-        >
-          <Icon icon={ExpandMore} size={20} />
-        </IconAction>
-      )}
     </Box>
   )
 }
