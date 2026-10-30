@@ -303,9 +303,9 @@ export class MatrixChatRepository implements ChatRepository {
    */
   watchResponses(): void {
     this.#slidingSync.registerExtension({
-      // Not a key the server knows: it ignores it
+      // Never sent: an undefined request leaves the key out of the body
       name: () => 'response_read',
-      onRequest: () => Promise.resolve({}),
+      onRequest: () => Promise.resolve(undefined),
       onResponse: () => Promise.resolve(),
       when: () => ExtensionState.PostProcess,
       // Called for every response, whatever the extensions it holds
