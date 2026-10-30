@@ -47,7 +47,7 @@ test('a user reads what a linked page is under its message, without opening it',
     })
   })
   // The picture the homeserver keeps of the page: wide, so whole on top,
-  // capped (Dxxx)
+  // capped (D508)
   const pictures: string[] = []
   await browser.route(
     '**/media/thumbnail/localhost/twake-preview?**',

@@ -22,12 +22,12 @@ export interface LinkPreviewCardProps {
 const WIDTH = 320
 /** A small or square picture: a square beside the text, as the Links tab. */
 export const THUMBNAIL = 56
-/** A wide picture on top, cut to this height (Dxxx). */
+/** A wide picture on top, cut to this height (D508). */
 const BANNER_MAX_HEIGHT = 120
 
 /**
  * A wide picture (a banner, Open Graph's 1.91:1) goes on top of the card,
- * any other beside the text, as Slack and WhatsApp choose (Dxxx). Unsaid,
+ * any other beside the text, as Slack and WhatsApp choose (D508). Unsaid,
  * it is the small one: the card stays compact.
  */
 export function isWidePicture(
@@ -77,7 +77,7 @@ export function LinkPreviewCard({
       data-testid="link-preview"
       sx={theme => ({
         // A few lines and a picture beside them, or a wide one capped on
-        // top: never a poster (Dxxx)
+        // top: never a poster (D508)
         display: 'flex',
         flexDirection: isWide ? 'column-reverse' : 'row',
         alignItems: isWide ? 'stretch' : 'flex-start',

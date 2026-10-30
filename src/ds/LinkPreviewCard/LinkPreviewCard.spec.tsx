@@ -6,7 +6,7 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { LinkPreviewCard } from './LinkPreviewCard'
 
 describe('LinkPreviewCard', () => {
-  it('keeps a small or unsized picture a square beside text cut to two lines (Dxxx)', () => {
+  it('keeps a small or unsized picture a square beside text cut to two lines (D508)', () => {
     renderWithTheme(
       <LinkPreviewCard
         href="https://example.org/twake"
@@ -38,7 +38,7 @@ describe('LinkPreviewCard', () => {
     )
   })
 
-  it('puts a wide picture on top, capped at 120 px (Dxxx)', () => {
+  it('puts a wide picture on top, capped at 120 px (D508)', () => {
     renderWithTheme(
       <LinkPreviewCard
         href="https://github.com/linagora/twake"
