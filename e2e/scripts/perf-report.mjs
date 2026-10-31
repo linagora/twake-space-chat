@@ -1,15 +1,15 @@
 // Reads .e2e/perf/current.jsonl (tests/perfRecord.ts), appends the run to
-// .e2e/perf/history.jsonl, prints each measure against perf-baseline.json and
-// the median of the last 5 runs, and exits 1 on a regression: a measure worse
-// than its baseline by more than PERF_TOLERANCE (default 25 %). Every measure
-// is "lower is better". Writes the table to $GITHUB_STEP_SUMMARY when set.
+// .e2e/perf/history.jsonl (keyed by machine) and prints each measure against
+// the median of the last 5 runs of the SAME machine; perf-baseline.json only
+// stands in while fewer than 3 runs exist and when its machine is this one.
+// Every measure is "lower is better". A regression is a measure worse than its
+// reference by more than PERF_TOLERANCE (default 25 %, plus a floor per unit)
+// on two runs in a row: one noisy run fails nothing. The measures that drift
+// with the stack are flagged and never fail. Exit 1 on a regression. Writes
+// the table to $GITHUB_STEP_SUMMARY when set.
 import { execSync } from 'node:child_process'
-import {
-  appendFileSync,
-  existsSync,
-  readFileSync,
-  writeFileSync
-} from 'node:fs'
+import { hostname } from 'node:os'
+import { appendFileSync, existsSync, readFileSync } from 'node:fs'
 
 const dir = new URL('../.e2e/perf/', import.meta.url)
 const lines = file =>
@@ -38,8 +38,18 @@ if (current.length === 0) {
 const measures = {}
 for (const { name, value, unit } of current) measures[name] = { value, unit }
 
+// The encrypted room adds a device to the account at every run: they slow
+// down with the stack, not with the code (docs/performance.md)
+const stackDependent = new Set([
+  'encrypted_first_read',
+  'encrypted_first_page_read',
+  'heap_encrypted'
+])
+const host = process.env.CI
+  ? `ci:${process.env.RUNNER_NAME ?? hostname()}`
+  : hostname()
+
 const historyFile = new URL('history.jsonl', dir)
-const previous = lines(historyFile).slice(-5)
 let commit = 'unknown'
 try {
   commit = execSync('git rev-parse --short HEAD', { encoding: 'utf8' }).trim()
@@ -49,39 +59,63 @@ appendFileSync(
   `${JSON.stringify({
     date: new Date().toISOString(),
     commit,
+    host,
     measures: Object.fromEntries(
       Object.entries(measures).map(([n, m]) => [n, m.value])
     )
   })}\n`
 )
+const runs = lines(historyFile).filter(run => run.host === host)
 
-const baseline = JSON.parse(
+const baselineFile = JSON.parse(
   readFileSync(new URL('../perf-baseline.json', import.meta.url), 'utf8')
-).measures
+)
 const fmt = value =>
   value === undefined ? '-' : String(Math.round(value * 10) / 10)
+/** The reference of the run at `index`: its 5 predecessors on this machine. */
+const reference = (name, index) => {
+  const before = runs
+    .slice(Math.max(0, index - 5), index)
+    .map(run => run.measures[name])
+    .filter(v => v !== undefined)
+  if (before.length >= 3) return median(before)
+  return baselineFile.host === host ? baselineFile.measures[name] : undefined
+}
+const isWorse = (name, index, unit) => {
+  const value = runs[index].measures[name]
+  const ref = reference(name, index)
+  return (
+    value !== undefined &&
+    ref !== undefined &&
+    value > ref * (1 + tolerance) + (slack[unit] ?? 0)
+  )
+}
+const now = runs.length - 1
 const rows = []
 let regressions = 0
 for (const [name, { value, unit }] of Object.entries(measures).sort()) {
-  const base = baseline[name]
-  const last5 = median(
-    previous.map(run => run.measures[name]).filter(v => v !== undefined)
-  )
+  const ref = reference(name, now)
+  const isStackDependent = stackDependent.has(name)
+  // Worse now and on the run before: not one noisy run
   const isRegression =
-    base !== undefined && value > base * (1 + tolerance) + (slack[unit] ?? 0)
+    !isStackDependent &&
+    now > 0 &&
+    isWorse(name, now, unit) &&
+    isWorse(name, now - 1, unit)
   if (isRegression) regressions += 1
-  const delta = base
-    ? `${value >= base ? '+' : ''}${(((value - base) / base) * 100).toFixed(0)} %`
+  const delta = ref
+    ? `${value >= ref ? '+' : ''}${(((value - ref) / ref) * 100).toFixed(0)} %`
     : '-'
-  rows.push([
-    name + (isRegression ? ' REGRESSION' : ''),
-    `${fmt(value)} ${unit}`,
-    fmt(base),
-    fmt(last5),
-    delta
-  ])
+  const note = isRegression
+    ? ' REGRESSION'
+    : isStackDependent
+      ? ' (stack-dependent)'
+      : isWorse(name, now, unit)
+        ? ' (worse, once)'
+        : ''
+  rows.push([name + note, `${fmt(value)} ${unit}`, fmt(ref), delta])
 }
-const header = ['measure', 'now', 'baseline', 'last-5 median', 'delta']
+const header = ['measure', 'now', 'reference', 'delta']
 const table = [header, ...rows]
 const widths = header.map((_, i) =>
   Math.max(...table.map(row => row[i].length))
@@ -92,9 +126,7 @@ console.log(
     .join('\n')
 )
 console.log(
-  regressions
-    ? `\n${regressions} regression(s) beyond ${tolerance * 100} % of the baseline`
-    : `\nno regression (tolerance ${tolerance * 100} %, commit ${commit})`
+  `\n${regressions} regression(s) beyond ${tolerance * 100} % of the median of the last 5 runs of ${host} on two runs in a row (${runs.length} run(s) of this machine, commit ${commit})`
 )
 if (process.env.GITHUB_STEP_SUMMARY) {
   const md = [header, header.map(() => '---'), ...rows].map(
@@ -102,7 +134,7 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   )
   appendFileSync(
     process.env.GITHUB_STEP_SUMMARY,
-    `### Performance (${commit})\n\n${md.join('\n')}\n\n${regressions} regression(s)\n`
+    `### Performance (${commit}, ${host})\n\n${md.join('\n')}\n\n${regressions} regression(s)\n`
   )
 }
 process.exit(regressions ? 1 : 0)

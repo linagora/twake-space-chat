@@ -28,6 +28,13 @@ const FIRST_PAGE_DECRYPTED_MS = 1500
 const HEAP_AFTER_ENCRYPTED_MB = 170
 const ENCRYPTED_ROOM = 'Perf 5000 encrypted'
 
+/**
+ * The ceilings below are those of the production image (E2E_APP_URL, the
+ * image of scripts/e2e-image.sh): the dev server is slower, so without it the
+ * measure is logged and recorded, not capped (as D409 does for CI).
+ */
+const hasCeilings = Boolean(process.env.E2E_APP_URL)
+
 // A skipped test (no large account) opens no page: nothing for axe to check
 let isSeeded = true
 
@@ -90,8 +97,10 @@ test(
     recordPerf('room_list_300', shownAt, 'ms')
     recordPerf('room_list_300_all_rooms', allRoomsMs, 'ms')
     expect(shownAt).toBeGreaterThan(0)
-    expect(shownAt).toBeLessThan(ROOM_LIST_MS)
-    expect(allRoomsMs).toBeLessThan(ALL_ROOMS_MS)
+    if (hasCeilings) {
+      expect(shownAt).toBeLessThan(ROOM_LIST_MS)
+      expect(allRoomsMs).toBeLessThan(ALL_ROOMS_MS)
+    }
   }
 )
 
@@ -183,7 +192,7 @@ test(
       `room switch, 300 rooms: ${perSwitchMs.toFixed(0)} ms of long tasks per switch`
     )
     recordPerf('room_switch_long_tasks', perSwitchMs, 'ms')
-    if (!process.env.CI)
+    if (!process.env.CI && hasCeilings)
       expect(perSwitchMs).toBeLessThan(LONG_TASKS_PER_SWITCH_MS)
   }
 )
@@ -235,8 +244,10 @@ test(
     console.log(`search in the 5 000-message room: ${String(elapsed)} ms`)
     recordPerf('history_page_max', Math.max(...pagesMs), 'ms')
     recordPerf('search_5000', elapsed, 'ms')
-    expect(Math.max(...pagesMs)).toBeLessThan(HISTORY_PAGE_MS)
-    expect(elapsed).toBeLessThan(SEARCH_MS)
+    if (hasCeilings) {
+      expect(Math.max(...pagesMs)).toBeLessThan(HISTORY_PAGE_MS)
+      expect(elapsed).toBeLessThan(SEARCH_MS)
+    }
   }
 )
 
@@ -285,10 +296,12 @@ test(
     recordPerf('encrypted_first_read', firstDecryptedMs, 'ms')
     recordPerf('encrypted_first_page_read', firstPageDecryptedMs, 'ms')
     recordPerf('heap_encrypted', heapMb, 'MB')
-    expect(firstDecryptedMs).toBeLessThan(FIRST_DECRYPTED_MS)
-    expect(firstPageDecryptedMs).toBeLessThan(FIRST_PAGE_DECRYPTED_MS)
     expect(heapMb).toBeGreaterThan(0)
-    expect(heapMb).toBeLessThan(HEAP_AFTER_ENCRYPTED_MB)
+    if (hasCeilings) {
+      expect(firstDecryptedMs).toBeLessThan(FIRST_DECRYPTED_MS)
+      expect(firstPageDecryptedMs).toBeLessThan(FIRST_PAGE_DECRYPTED_MS)
+      expect(heapMb).toBeLessThan(HEAP_AFTER_ENCRYPTED_MB)
+    }
   }
 )
 

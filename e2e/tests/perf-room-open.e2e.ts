@@ -3,7 +3,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { signIn } from './flows'
-import { openRoomInPage, recordPerf } from './perfRecord'
+import { openRoomMedian, recordPerf } from './perfRecord'
 import { findRoomId } from './rooms'
 
 /**
@@ -46,7 +46,7 @@ async function openedInMs(
     .poll(() => rows.count(), { timeout: 60_000 })
     .toBeGreaterThanOrEqual(ROOM_COUNT + 1)
   await new Promise(resolve => setTimeout(resolve, 3000))
-  const opened = await openRoomInPage(fixtures, name)
+  const opened = await openRoomMedian(fixtures, name)
   await expect(screen.getByTestId('message').first()).toBeVisible({
     timeout: 30_000
   })

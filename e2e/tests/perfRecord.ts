@@ -85,3 +85,27 @@ export async function pageWeight({
         ) / 1024
   }))
 }
+
+const median = (xs: number[]): number =>
+  [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? -1
+
+/**
+ * `openRoomInPage` three times (from another room each time, so that the
+ * messages are drawn again) and the median of each measure: one noisy open
+ * does not move the history.
+ */
+export async function openRoomMedian(
+  fixtures: Pick<Fixtures, 'browser'>,
+  name: string,
+  other = 'Channel 290'
+): Promise<{ firstMessageMs: number; longTasksMs: number }> {
+  const runs = []
+  for (let run = 0; run < 3; run += 1) {
+    if (run > 0) await openRoomInPage(fixtures, other)
+    runs.push(await openRoomInPage(fixtures, name))
+  }
+  return {
+    firstMessageMs: median(runs.map(r => r.firstMessageMs)),
+    longTasksMs: median(runs.map(r => r.longTasksMs))
+  }
+}
