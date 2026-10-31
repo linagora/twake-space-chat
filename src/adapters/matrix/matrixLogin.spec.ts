@@ -81,6 +81,12 @@ describe('buildSsoLoginUrl', () => {
     )
   })
 
+  it('ignores a trailing slash of the homeserver', () => {
+    const url = buildSsoLoginUrl('https://matrix.twake.app/', 'https://c/cb')
+
+    expect(new URL(url).pathname).toBe('/_matrix/client/v3/login/sso/redirect')
+  })
+
   it('picks the identity provider when one is given', () => {
     const url = buildSsoLoginUrl(
       'https://matrix.twake.app',
