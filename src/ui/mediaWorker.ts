@@ -17,6 +17,42 @@ export function canStreamMedia(): boolean {
   return Boolean(serviceWorker()?.controller)
 }
 
+// Media URLs an <img> failed to load through the worker: they use the blob
+// path instead. A set and a version, read with useSyncExternalStore.
+const failedUrls = new Set<string>()
+const failedListeners = new Set<() => void>()
+let failedVersion = 0
+
+export const isStreamFailed = (url: string): boolean => failedUrls.has(url)
+export const subscribeStreamFailures = (listener: () => void): (() => void) => {
+  failedListeners.add(listener)
+  return () => failedListeners.delete(listener)
+}
+export const streamFailureVersion = (): number => failedVersion
+
+/** Notes an <img> of the homeserver media that failed (capture: errors do not bubble). */
+function watchImageErrors(): () => void {
+  if (typeof document === 'undefined') return () => undefined
+  const onError = (event: Event): void => {
+    const target = event.target
+    if (
+      !(target instanceof HTMLImageElement) ||
+      !target.src.includes('/_matrix/client/v1/media/')
+    ) {
+      return
+    }
+    failedUrls.add(target.src)
+    failedVersion++
+    failedListeners.forEach(listener => {
+      listener()
+    })
+  }
+  document.addEventListener('error', onError, true)
+  return () => {
+    document.removeEventListener('error', onError, true)
+  }
+}
+
 /**
  * Registers the media worker and keeps it supplied with the token of the
  * session: given at the start, asked back when the worker restarted or the
@@ -29,6 +65,7 @@ export function startMediaWorker(
 ): () => void {
   const container = serviceWorker()
   if (!container) return () => undefined
+  const unwatch = watchImageErrors()
   let origin: string | null = null
   const hand = async (): Promise<string | null> => {
     const auth = await fetchMediaAuth()
@@ -37,7 +74,8 @@ export function startMediaWorker(
     container.controller?.postMessage({
       type: MEDIA_TOKEN,
       origin,
-      token: auth.accessToken
+      token: auth.accessToken,
+      userId: auth.userId
     })
     return auth.accessToken
   }
@@ -53,14 +91,13 @@ export function startMediaWorker(
     const [port] = event.ports
     void fetchMediaAuth()
       .then(auth =>
-        port?.postMessage({
-          token:
-            auth &&
+        port?.postMessage(
+          auth &&
             new URL(auth.homeserverUrl).origin ===
               (data as { origin?: unknown }).origin
-              ? auth.accessToken
-              : null
-        })
+            ? { token: auth.accessToken, userId: auth.userId }
+            : { token: null }
+        )
       )
       .catch(() => port?.postMessage({ token: null }))
   }
@@ -75,6 +112,7 @@ export function startMediaWorker(
   }
   container.addEventListener('controllerchange', onControl)
   return () => {
+    unwatch()
     container.removeEventListener('message', onMessage)
     container.removeEventListener('controllerchange', onControl)
     if (origin) {

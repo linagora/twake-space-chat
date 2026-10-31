@@ -98,6 +98,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `ui_clicked` | Any click or key activation on a button, link, tab, menu item, option, switch, checkbox, radio, summary or text field (autocapture). Sends the static test id only: never the text, label, value, link or an id | `target`: the `data-testid` or `unknown`, `role`: `button`, `link`, `menuitem`, `tab`, `option`, `switch`, `checkbox`, `radio`, `summary`, `textbox`, `view`, `input` |
 | `page_left` | A screen is left (route change) or the page is hidden: the visible time on it, a hidden tab not counted | `view`, `durationMs` |
 | `session_started` | Once per page load, after consent | — |
+| `performance_measured` | A speed measure, once consent is given: the Web Vitals of the page (`web-vitals`, loaded after the first paint; each reported once, when the page is hidden or the value is final), `room_list` (time to the room list, reported when the page is hidden), `room_open` (route to first message or empty state; one opening in 10) | `metric`: `INP`, `LCP`, `CLS`, `FCP`, `TTFB`, `room_list`, `room_open`; `value`: ms, rounded (CLS: score times 1000); `sampleRate`: 1, or 10 for `room_open` (multiply counts by it) |
 | `session_ended` | The page is hidden: visible time since the last report | `activeMs` |
 | `room_opened` | A conversation is opened | `roomId`, `input` |
 | `more_rooms_requested` | The room list asks for its next rooms | — |

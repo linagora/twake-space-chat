@@ -1,5 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useId, useRef, useState, type ReactElement } from 'react'
+import {
+  useDeferredValue,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactElement
+} from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
 import { Alert, Box, Button } from '@linagora/twake-mui'
@@ -51,6 +58,8 @@ export function QuickSwitcher(): ReactElement | null {
   const { pathname } = useLocation()
   const [isOpen, setIsOpen] = useState(false)
   const [query, setQuery] = useState('')
+  // The results follow the field a render behind: typing stays smooth
+  const deferredQuery = useDeferredValue(query)
   const [term, setTerm] = useState('')
   const [active, setActive] = useState(0)
   const [hasJoinFailed, setHasJoinFailed] = useState(false)
@@ -125,10 +134,10 @@ export function QuickSwitcher(): ReactElement | null {
     />
   ) : null
   if (!isOpen) return shortcuts
-  const found = query.trim() === '' ? [] : people
+  const found = deferredQuery.trim() === '' ? [] : people
   const joined: Option[] = rankRooms(
     entries,
-    query,
+    deferredQuery,
     new Set(found.map(contact => contact.userId))
   ).map(entry => ({
     kind: 'joined',
@@ -138,14 +147,14 @@ export function QuickSwitcher(): ReactElement | null {
   const joinedIds = new Set(entries.map(entry => entry.room.id))
   // A stale answer of the directory never shows once the field is cleared
   const directory: Option[] =
-    query.trim() === ''
+    deferredQuery.trim() === ''
       ? []
       : publicRooms
           .filter(room => !joinedIds.has(room.roomId))
           .map(room => ({ kind: 'directory', roomId: room.roomId, room }))
   // Only in the rooms still joined: a room left keeps its messages in the index
   const messages: Option[] =
-    query.trim() === ''
+    deferredQuery.trim() === ''
       ? []
       : foundMessages
           .filter(message => joinedIds.has(message.roomId))
@@ -242,7 +251,7 @@ export function QuickSwitcher(): ReactElement | null {
           key={message.messageId}
           {...shared}
           name={roomNames.get(message.roomId) ?? message.roomId}
-          previewQuery={query}
+          previewQuery={deferredQuery}
           time={new Date(message.sentAt).toLocaleDateString(lang)}
           preview={`${message.senderName}: ${message.text}`}
           kind="channel"
@@ -285,7 +294,7 @@ export function QuickSwitcher(): ReactElement | null {
           key={option.roomId}
           {...shared}
           name={room.name}
-          query={query}
+          query={deferredQuery}
           preview={room.topic ? `${members} · ${room.topic}` : members}
           kind="channel"
           unreadCount={0}
@@ -300,7 +309,7 @@ export function QuickSwitcher(): ReactElement | null {
         key={option.roomId}
         {...shared}
         name={roomLabel(entry)}
-        query={query}
+        query={deferredQuery}
         time={describeTime(entry, lang, clock)}
         {...describeLastMessage(entry, t, lang)}
         kind={roomBadgeKind(entry.room)}

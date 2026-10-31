@@ -16,6 +16,14 @@ server). Measures of 2026-10-06.
 `npm run budget` (`scripts/budget.mjs`): the JavaScript of the first page,
 before sign-in, and the crypto WASM after it. See `docs/release.md`.
 
+## The first room opened
+
+The first room after a load paid 0.5 – 2 s of style work (emotion, `useSlot`)
+for what was closed. Menus and dialogs are built at their first opening
+(`ds/useOpenedOnce`), a room without a call mounts no call view, and the call
+view, poll, Create pages, viewers and emoji picker are chunks of
+`ui/lazyPanels.tsx`, fetched on idle. Initial JavaScript: 906 → 900 kB
+gzip (DECISION.md D534). Do not import those modules elsewhere.
 ## Fonts and compression
 
 Inter is a woff2 (344 kB, was an 859 kB TTF), preloaded in `index.html`,
@@ -40,9 +48,21 @@ of many videos could hold more than a gigabyte.
 In an unencrypted room the video is not downloaded by the page at all: its
 `<video src>` is the homeserver media URL and the service worker
 (`public/push-sw.js`, rules in `public/media-auth.js`) adds the token, so the
-browser streams it with its own media cache. Encrypted videos (decrypted in
-the page), images and avatars keep the blob path. Without a controlling
-worker, or when the stream fails, the video is downloaded as before. Synapse
+browser streams it with its own media cache. Since D528 the same holds for unencrypted
+images (not SVG) and avatars: the `<img src>` is the media URL, with
+`loading="lazy"` and `decoding="async"`. Encrypted media (decrypted in the
+page) keep the blob path. Without a controlling worker, or when the URL fails
+(a capture listener notes the failed `<img>`, `mediaWorker.ts`), the media is
+downloaded as before. Avatars ask two thumbnail sizes only (96 px up to 48,
+320 px above, `avatarThumbnailSize`), so a person is fetched once for the
+lists and the messages. The worker keeps thumbnails (not full downloads) in the
+Cache API (`twake-chat.thumbnails:<userId>`): cache first, keyed by URL without the
+token, 300 entries of at most 160 kB (48 MB), oldest out, cleared by
+`forgetAccount` for that account only. One store per account, never shared:
+the page hands the worker its user id with the token, the worker opens the
+store of the account whose token it adds, and caches nothing for an origin
+without a known account. `img-src` of the
+CSP names the homeserver. Synapse
 (1.163) does not answer `Range` on media: it sends the whole file with a 200,
 so a seek past the buffered part waits for the download.
 
@@ -89,6 +109,47 @@ from the composer of a room (`src/ui/sendTiming.ts`):
 `twake-chat:send-shown` from Enter to its bubble on screen, and
 `twake-chat:send-sent` to its bubble marked sent by the server. Their
 difference is the round trip to the homeserver.
+
+## Time to open a room, and the Web Vitals
+
+`twake-chat:room-open` (DevTools, Performance, Timings; `src/ui/roomOpenTiming.ts`)
+runs from the first render of the route naming a room (mark
+`twake-chat:room-open-start`) to the commit that shows its first message or
+its empty state (`ChatPane`). Only the last one is kept. It is the number
+the « Main thread of a room switch » row below still lacks.
+
+With the analytics consent, `performance_measured` carries it to the
+server, with the Web Vitals (INP, LCP, CLS, FCP, TTFB, from the
+`web-vitals` package, loaded after the first paint) and `room_list`. One
+room opening in 10 is sent (`sampleRate: 10`; multiply the count by it),
+the rest once per page. The room switch and the filters are React
+transitions: the router sets its location in `startTransition`, and the
+room list and the quick switcher read their field through
+`useDeferredValue`.
+
+`public/preconnect.js` opens the connections to the homeserver and the SSO
+(`preconnect`, `dns-prefetch`) from the runtime configuration, before the
+bundle runs. The service worker routes navigations to the network
+(`addRoutes`), so that it does not wake for a page.
+## The room list of a large account
+
+Up to 500 rows are mounted (D527). `RoomRow` carries `content-visibility:
+auto` with an intrinsic size (56 px, 44 px compact or in a space), as the
+message bubbles do: the browser neither lays out nor paints the rows far from
+the view, and find-in-page, keyboard focus and the list semantics stay. The
+avatar of a row (`DeferredAvatar`) shows the initials until the row is within
+one screen of the scroll container (`useNearViewport`, one shared
+`IntersectionObserver` per container); only then does it fetch its picture and,
+for a direct room, its presence, and it keeps them. A virtualiser
+(`@tanstack/react-virtual`) was left out: it would take over focus, scroll to
+the active row, find-in-page and the 80 % load, for a cost that these two
+changes already cut; reconsider if the production benchmark with 500 rows
+still shows mounting (React commit) as the main cost.
+
+Estimate for 500 rows with a picture each: about 15 avatar downloads and
+presence reads at mount (one screen of rows plus one screen of margin)
+instead of 500; layout and paint of about 30 rows instead of 500. To verify on
+the production image.
 
 ## A large account: 300 rooms, 5 000 messages
 

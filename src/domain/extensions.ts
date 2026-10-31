@@ -227,5 +227,6 @@ export const STORAGE_KEYS = {
   openRoom: 'twake-chat.open-room',
   mediaToken: 'twake-chat.media-token',
   mediaTokenRequest: 'twake-chat.media-token-request',
+  thumbnailCache: 'twake-chat.thumbnails:',
   ring: 'twake-chat.ring'
 } as const

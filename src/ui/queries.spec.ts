@@ -86,6 +86,7 @@ describe('the registry of keys and the sync', () => {
   // What the former denylist held: everything else was refreshed
   const NOT_FROM_SYNC = [
     'media',
+    'mediaOrigin',
     'contacts',
     'addressBook',
     'sentInvitations',

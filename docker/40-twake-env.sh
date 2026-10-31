@@ -42,6 +42,9 @@ dsn_origin() {
 # file of the image, or the one the infrastructure mounts over it)
 file_homeserver=$(sed -n 's/.*"homeserver" *: *"\([^"]*\)".*/\1/p' /usr/share/nginx/html/config.json 2>/dev/null | head -n 1)
 homeserver=$(origin "${HOMESERVER_URL:-${file_homeserver:-https://matrix.linagora.com}}")
+# The homeserver the app will use, for the preconnect of public/preconnect.js
+# (the one of config.json when HOMESERVER_URL is unset)
+[ -n "$homeserver" ] && printf 'window.HOMESERVER_ORIGIN = %s\n' "$(js_string "$homeserver")" >>"$out"
 connect="'self' https: wss: $homeserver $(origin "${ANALYTICS_URL:-}") $(origin "${TWAKE_PROXY_URL:-}") $(dsn_origin "${SENTRY_DSN:-}")"
 for url in ${CSP_CONNECT_SRC:-}; do
   connect="$connect $(origin "$url")"
@@ -63,7 +66,7 @@ main_frame=$frame
 # The Twake SSO of the platform bar (D64) is asked in a hidden frame (D511)
 [ -n "$drive_origin" ] && main_frame="$main_frame $(origin "${SSO_URL:-}")"
 # The bar of the platform (D64) shows its home icon and the avatar of the user
-img="'self' blob: data:"
+img="'self' blob: data: $homeserver"
 [ -n "$drive_origin" ] && img="$img $drive_origin"
 # The previews of the GIF picker (D63) load from twake-common-proxy
 proxy_origin=$(origin "${TWAKE_PROXY_URL:-}")

@@ -8406,6 +8406,43 @@ Performance audit of 2026-10-30 (`docs/research/perf-audit-2026-10-30.md`, findi
 
 A first attempt (the probe kept but no longer awaited, the empty window paged in the background) was measured slower on the local stack: the late answer refetched every query of the sync and the empty room painted empty first; it was dropped.
 
+## D533. The room list skips rows far from the view and loads their avatars late (asked by Clément, 2026-10-31; updates D527)
+
+With up to 500 rows mounted (D527), each row fetched its avatar (a blob, so `loading="lazy"` cannot apply) and, for a direct room, its presence, seen or not.
+
+- `RoomRow` has `content-visibility: auto` and `contain-intrinsic-size`, as the bubbles: the browser skips the layout and paint of far rows; find-in-page, keyboard focus and the list semantics are kept. No virtualiser: it would take over focus, scroll to the active row and the 80 % load for little more.
+- `DeferredAvatar` (`ui/DeferredAvatar.tsx`) draws the initials until its row is within one screen of the scroll container (`useNearViewport`, one shared `IntersectionObserver` per container), then mounts `PersonAvatar` (picture, presence) for good. The assistant's icon needs no fetch and shows at once; without `IntersectionObserver` everything starts at once.
+- Next, if the benchmark of 500 rows still shows mounting: a virtualiser.
+
+## D534. What is closed or unused is not built when a room opens (asked by Clément, 2026-10-31)
+
+The first room opened after a load cost 0.5 – 2 s of main thread, 60 % in the MUI / emotion style engine; every later room took 60 – 100 ms.
+
+- `useOpenedOnce` (`ds/`): menus and dialogs are built at their first opening and stay for the exit animation. `ConfirmDialog` (about fifteen closed on a screen), `MessageToolbarMenu` (one per message, the room row, the attach « + »), `JumpToDate` and the reaction picker of a message no longer mount while closed.
+- `ui/lazyPanels.tsx`: call view, poll dialog, space landing, Create pages, PDF and image viewers and the emoji picker panel are `lazy()` chunks (no fallback, they are modals or follow a click), fetched on idle after the room list shows (`prefetchPanels`). Only this file may import them.
+- A room without a call mounts no `CallView`.
+- The format toolbar is always shown with the composer (Slack style, no hidden state): left as is.
+- Initial JavaScript 628 → 622 kB gzip (after D529); budget 650 → 640 kB. Measured on the production image (300-room account, headless): JS heap after four rooms 68 → 57 MB; main-thread blocking on the first room opened 85 → 77 ms.
+
+## D535. Speed is measured in the app: room open, Web Vitals; connections open early (asked by Clément, 2026-10-31)
+
+Performance audit of 2026-10-30, « Practices of 2026 not in place ».
+
+- `twake-chat:room-open` measures the route to the first message or the empty state; with the consent, `performance_measured` sends it (one in 10, `sampleRate`), the time to the room list and the Web Vitals (`web-vitals`, loaded after the first paint).
+- The room list filter and the quick switcher read their field through `useDeferredValue`. The room switch needs no `startTransition` of ours: `BrowserRouter` sets the location in one.
+- `public/preconnect.js` preconnects to the homeserver (`HOMESERVER_ORIGIN` written by `40-twake-env.sh`, the one of `config.json` by default) and to the SSO. No preload of `/config.json`: it is read with `cache: 'no-store'`, which a preload never serves. No `modulepreload`: rsbuild already writes the entry scripts in the HTML.
+- The service worker routes navigations to the network (`addRoutes`); its handler answers media only, so a navigation preload would help nothing. Media routing is unchanged.
+- React Compiler measured, not shipped: the entry chunk goes from 748 kB to 1 006 kB (+ 111 kB gzip), over the budget.
+
+## D536. Images and avatars stream through the service worker, thumbnails are cached (asked by Clément, 2026-10-31; extends D526)
+
+Audit findings 23 and 24: images and avatars were downloaded again after 5 minutes or a reload and lived as blobs; one avatar was fetched once per drawn size.
+
+- Avatars ask a thumbnail of 96 px up to 48 px drawn, 320 px above (`avatarThumbnailSize`): one download per person for the lists and the messages.
+- Unencrypted images (not SVG) and avatars use the homeserver media URL as `<img src>`, the worker adds the token (same rules as D526), `loading="lazy"` `decoding="async"`. Encrypted media, no controlling worker, or a failed `<img>`: the blob path.
+- The worker caches thumbnails only (cache first, key without token, 300 entries of 160 kB at most, oldest out), one store per account (`twake-chat.thumbnails:<userId>`, never shared; Clément): the page hands the worker its user id with the token, the worker uses the store of the account whose token it adds, nothing is cached without a known account; `forgetAccount` deletes only that account's store. Never decrypted content.
+- `img-src` of the CSP names the homeserver (as `media-src` since D526); `connect-src` already allows any `https:`.
+
 ## Dxxx. A change tells its room and its kind; the sync no longer reads the open room again for another room (asked by Clément, 2026-10-31; updates D518)
 
 Performance audit of 2026-10-30 (`docs/research/perf-audit-2026-10-30.md`, findings 15, 16, 18, 19, 25, 26).
@@ -8416,4 +8453,3 @@ Performance audit of 2026-10-30 (`docs/research/perf-audit-2026-10-30.md`, findi
 - `readMessages` builds one `ReadLookup` (events by id, references by target) for the quotes and the polls; `readThreadStates` finds the position of a reply in a map.
 - A bubble no longer subscribes to the whole room list: it selects `{ isDirect, isEncrypted }` of its room, so a message in another room redraws none.
 - The search index saves the messages of 100 ms in one write; the common settings of ToM are asked every 5 minutes, not in a hidden tab.
-

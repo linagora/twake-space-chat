@@ -67,6 +67,8 @@ export type SyncState = 'initial' | 'ready'
 export interface MediaAuth {
   homeserverUrl: string
   accessToken: string
+  /** Whose token it is: the media worker caches thumbnails per account. */
+  userId: string
 }
 
 export interface MediaContent {

@@ -89,3 +89,31 @@ describe('applyMediaTokenMessage', () => {
     expect(tokens.size).toBe(0)
   })
 })
+
+describe('thumbnail cache rules', () => {
+  const { thumbnailCacheKey, isCacheableThumbnail } =
+    globalThis as typeof globalThis & {
+      thumbnailCacheKey: (url: string, method: string) => string | null
+      isCacheableThumbnail: (status: number, length: number) => boolean
+    }
+
+  it('keys a thumbnail by its URL, and nothing else', () => {
+    const url = `${HS}/_matrix/client/v1/media/thumbnail/hs/abc?width=96&height=96`
+    expect(thumbnailCacheKey(url, 'GET')).toBe(url)
+    expect(thumbnailCacheKey(`${url}#x`, 'GET')).toBe(url)
+    expect(thumbnailCacheKey(url, 'POST')).toBeNull()
+    // A full download is never cached
+    expect(
+      thumbnailCacheKey(`${HS}/_matrix/client/v1/media/download/hs/abc`, 'GET')
+    ).toBeNull()
+    expect(thumbnailCacheKey('nope', 'GET')).toBeNull()
+  })
+
+  it('keeps only small full answers', () => {
+    expect(isCacheableThumbnail(200, 30_000)).toBe(true)
+    expect(isCacheableThumbnail(200, 500_000)).toBe(false)
+    expect(isCacheableThumbnail(206, 30_000)).toBe(false)
+    expect(isCacheableThumbnail(404, 100)).toBe(false)
+    expect(isCacheableThumbnail(200, 0)).toBe(false)
+  })
+})

@@ -1,6 +1,10 @@
 import { canStreamMedia, startMediaWorker } from './mediaWorker'
 
-const AUTH = { homeserverUrl: 'https://matrix.test/', accessToken: 'secret' }
+const AUTH = {
+  homeserverUrl: 'https://matrix.test/',
+  accessToken: 'secret',
+  userId: '@a:matrix.test'
+}
 
 function fakeServiceWorker(controller: boolean): {
   posted: unknown[]
@@ -62,7 +66,8 @@ describe('startMediaWorker', () => {
       {
         type: 'twake-chat.media-token',
         origin: 'https://matrix.test',
-        token: 'secret'
+        token: 'secret',
+        userId: '@a:matrix.test'
       }
     ])
     stop()
@@ -92,7 +97,10 @@ describe('startMediaWorker', () => {
       await flush()
       return answers[0]
     }
-    expect(await ask('https://matrix.test')).toEqual({ token: 'secret' })
+    expect(await ask('https://matrix.test')).toEqual({
+      token: 'secret',
+      userId: '@a:matrix.test'
+    })
     expect(await ask('https://evil.test')).toEqual({ token: null })
   })
 
