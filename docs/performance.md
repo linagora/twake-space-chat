@@ -151,6 +151,45 @@ presence reads at mount (one screen of rows plus one screen of margin)
 instead of 500; layout and paint of about 30 rows instead of 500. To verify on
 the production image.
 
+## Every e2e run measures the performance
+
+`e2e/scripts/run.sh [files / options]` (`npm test` in `e2e/`) runs the
+requested tests, then always `--tag perf --workers 1` alone on the machine
+with `PERF_RECORD=1`, then `scripts/perf-report.mjs`. The perf tests record
+`{name, value, unit}` lines in `e2e/.e2e/perf/current.jsonl`
+(`tests/perfRecord.ts`). The room open, long tasks, heap and JavaScript loaded
+are measured inside the page (rAF, `PerformanceObserver`, `performance.memory`,
+resource timing), not through the round trips of the driver; a room open is
+repeated 3 times in its test (from another room) and the median is recorded.
+
+The report adds one line `{date, commit, host, measures}` to
+`e2e/.e2e/perf/history.jsonl` and compares each measure with the median of the
+last 5 runs of the same machine (`os.hostname()`, or `ci:<runner name>`).
+`e2e/perf-baseline.json` stands in only while that machine has fewer than 3
+runs and only if the baseline names the same machine; on another machine (a CI
+runner with no history yet) the report shows the table and never fails. A
+regression is a measure worse than its reference by more than
+`PERF_TOLERANCE` (25 % by default, plus a floor per unit: 10 ms, 2 MB, 5 kB)
+on two runs in a row: one noisy run fails nothing. The nightly keeps the
+history across nights (cache) and uploads `e2e/.e2e/perf/` (90 days).
+
+Measures that drift with the stack, not with the code, are marked
+`(stack-dependent)` in the table and never fail: the encrypted room
+(`encrypted_first_read`, `encrypted_first_page_read`, `heap_encrypted`) adds a
+device to the account at every run. Judge them on a fresh stack
+(`stop.sh`, then `start.sh`).
+
+The ceilings of `perf-large.e2e.ts` are those of the production image: they
+apply only with `E2E_APP_URL` (`scripts/e2e-image.sh`). On the dev server the
+measure is logged and recorded without its ceiling, as with `CI` (D409). The
+ceilings of the production image are not loosened.
+
+To refresh the fallback baseline after a wanted change: run
+`scripts/run.sh --tag perf` on a quiet machine on the seeded stack
+(`SEED_LARGE=1 scripts/start.sh`, `node scripts/seed-empty-window.mjs`) and
+write `host` and the measures of a typical line of `history.jsonl` into
+`perf-baseline.json`.
+
 ## A large account: 300 rooms, 5 000 messages
 
 `e2e/tests/perf-large.e2e.ts` (tag `perf`), on the account `perf` seeded by

@@ -1,0 +1,27 @@
+{
+  "host": "MacBook-Pro-de-Clement.local",
+  "machine": "MacBook Pro de Clément, dev server on :3100, local e2e stack; first run of scripts/run.sh status after the median-of-3 change, 2026-10-31",
+  "measures": {
+    "room_list_300": 1432.8,
+    "room_list_300_all_rooms": 2294,
+    "heap_rest_300": 132.6,
+    "long_tasks_rest_300": 0,
+    "room_switch_long_tasks": 217.2,
+    "history_page_max": 1428,
+    "search_5000": 1128,
+    "encrypted_first_read": 1487,
+    "encrypted_first_page_read": 1638,
+    "heap_encrypted": 168.8,
+    "room_open_normal": 237.7,
+    "room_open_normal_long_tasks": 94,
+    "room_open_empty_window": 171.4,
+    "room_open_empty_window_long_tasks": 100,
+    "thread_reply_shown_clear": 1214,
+    "thread_reply_confirmed_clear": 1217,
+    "thread_reply_shown_encrypted": 907,
+    "thread_reply_confirmed_encrypted": 910,
+    "room_list_reload_demo": 891.3,
+    "js_loaded": 3192.7,
+    "heap_demo_after_reload": 149.7
+  }
+}

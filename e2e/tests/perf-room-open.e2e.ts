@@ -2,7 +2,8 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, signIn } from './flows'
+import { signIn } from './flows'
+import { openRoomMedian, recordPerf } from './perfRecord'
 import { findRoomId } from './rooms'
 
 /**
@@ -25,10 +26,11 @@ afterEach(async ({ browser }) => {
   if (isSeeded) await expectNoAxeViolations(browser)
 })
 
+/** Measured in the page (perfRecord.ts), not through the driver. */
 async function openedInMs(
   fixtures: Parameters<Parameters<typeof test>[1]>[0],
   name: string
-): Promise<number> {
+): Promise<{ firstMessageMs: number; longTasksMs: number }> {
   const { browser, screen } = fixtures
   await signIn(fixtures, 'perf')
   const rows = screen.getByTestId('room-row')
@@ -43,12 +45,12 @@ async function openedInMs(
   await expect
     .poll(() => rows.count(), { timeout: 60_000 })
     .toBeGreaterThanOrEqual(ROOM_COUNT + 1)
-  const startedAt = Date.now()
-  await openRoom(fixtures, name)
+  await new Promise(resolve => setTimeout(resolve, 3000))
+  const opened = await openRoomMedian(fixtures, name)
   await expect(screen.getByTestId('message').first()).toBeVisible({
     timeout: 30_000
   })
-  return Date.now() - startedAt
+  return opened
 }
 
 test(
@@ -58,8 +60,14 @@ test(
     isSeeded =
       (await findRoomId('Perf space', 'perf').catch(() => null)) !== null
     test.skip(!isSeeded, 'run scripts/seed-large.mjs first')
-    const ms = await openedInMs(fixtures, NORMAL_ROOM)
-    console.log(`normal room: first message in ${String(ms)} ms`)
+    const { firstMessageMs: ms, longTasksMs } = await openedInMs(
+      fixtures,
+      NORMAL_ROOM
+    )
+    console.log(`normal room: first message in ${ms.toFixed(0)} ms`)
+    recordPerf('room_open_normal', ms, 'ms')
+    recordPerf('room_open_normal_long_tasks', longTasksMs, 'ms')
+    expect(ms).toBeGreaterThan(0)
     expect(ms).toBeLessThan(NORMAL_OPEN_MS)
   }
 )
@@ -71,10 +79,16 @@ test(
     const roomId = await findRoomId(EMPTY_WINDOW_ROOM, 'perf').catch(() => null)
     isSeeded = roomId !== null
     test.skip(!isSeeded, 'run scripts/seed-empty-window.mjs first')
-    const ms = await openedInMs(fixtures, EMPTY_WINDOW_ROOM)
-    console.log(
-      `room with 30 state events last: first message in ${String(ms)} ms`
+    const { firstMessageMs: ms, longTasksMs } = await openedInMs(
+      fixtures,
+      EMPTY_WINDOW_ROOM
     )
+    console.log(
+      `room with 30 state events last: first message in ${ms.toFixed(0)} ms`
+    )
+    recordPerf('room_open_empty_window', ms, 'ms')
+    recordPerf('room_open_empty_window_long_tasks', longTasksMs, 'ms')
+    expect(ms).toBeGreaterThan(0)
     expect(ms).toBeLessThan(EMPTY_WINDOW_OPEN_MS)
   }
 )

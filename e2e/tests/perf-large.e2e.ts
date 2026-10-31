@@ -3,6 +3,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, showRoomInfo, signIn } from './flows'
+import { recordPerf } from './perfRecord'
 import { findRoomId } from './rooms'
 
 /**
@@ -26,6 +27,13 @@ const FIRST_DECRYPTED_MS = 1000
 const FIRST_PAGE_DECRYPTED_MS = 1500
 const HEAP_AFTER_ENCRYPTED_MB = 170
 const ENCRYPTED_ROOM = 'Perf 5000 encrypted'
+
+/**
+ * The ceilings below are those of the production image (E2E_APP_URL, the
+ * image of scripts/e2e-image.sh): the dev server is slower, so without it the
+ * measure is logged and recorded, not capped (as D409 does for CI).
+ */
+const hasCeilings = Boolean(process.env.E2E_APP_URL)
 
 // A skipped test (no large account) opens no page: nothing for axe to check
 let isSeeded = true
@@ -86,9 +94,13 @@ test(
     console.log(
       `time to the room list, 300 rooms: ${shownAt.toFixed(0)} ms; every room scrolled to in ${String(allRoomsMs)} ms more`
     )
+    recordPerf('room_list_300', shownAt, 'ms')
+    recordPerf('room_list_300_all_rooms', allRoomsMs, 'ms')
     expect(shownAt).toBeGreaterThan(0)
-    expect(shownAt).toBeLessThan(ROOM_LIST_MS)
-    expect(allRoomsMs).toBeLessThan(ALL_ROOMS_MS)
+    if (hasCeilings) {
+      expect(shownAt).toBeLessThan(ROOM_LIST_MS)
+      expect(allRoomsMs).toBeLessThan(ALL_ROOMS_MS)
+    }
   }
 )
 
@@ -134,6 +146,8 @@ test(
     console.log(
       `at rest, 300 rooms: heap ${measured.heapMb.toFixed(0)} MB, long tasks ${measured.longTasksMs.toFixed(0)} ms / 5 s, timer lag ${measured.lagMs.toFixed(0)} ms / 5 s`
     )
+    recordPerf('heap_rest_300', measured.heapMb, 'MB')
+    recordPerf('long_tasks_rest_300', measured.longTasksMs, 'ms')
     expect(measured.heapMb).toBeGreaterThan(0)
     expect(measured.heapMb).toBeLessThan(HEAP_AT_REST_MB)
     expect(measured.longTasksMs).toBeLessThan(LONG_TASKS_AT_REST_MS)
@@ -177,7 +191,8 @@ test(
     console.log(
       `room switch, 300 rooms: ${perSwitchMs.toFixed(0)} ms of long tasks per switch`
     )
-    if (!process.env.CI)
+    recordPerf('room_switch_long_tasks', perSwitchMs, 'ms')
+    if (!process.env.CI && hasCeilings)
       expect(perSwitchMs).toBeLessThan(LONG_TASKS_PER_SWITCH_MS)
   }
 )
@@ -227,8 +242,12 @@ test(
     const elapsed = Date.now() - startedAt
 
     console.log(`search in the 5 000-message room: ${String(elapsed)} ms`)
-    expect(Math.max(...pagesMs)).toBeLessThan(HISTORY_PAGE_MS)
-    expect(elapsed).toBeLessThan(SEARCH_MS)
+    recordPerf('history_page_max', Math.max(...pagesMs), 'ms')
+    recordPerf('search_5000', elapsed, 'ms')
+    if (hasCeilings) {
+      expect(Math.max(...pagesMs)).toBeLessThan(HISTORY_PAGE_MS)
+      expect(elapsed).toBeLessThan(SEARCH_MS)
+    }
   }
 )
 
@@ -274,10 +293,15 @@ test(
     console.log(
       `encrypted room on a new device: first message read in ${String(firstDecryptedMs)} ms, the 20 of the sync in ${String(firstPageDecryptedMs)} ms, ${String(await readable.count())} readable after a page of history, heap ${heapMb.toFixed(0)} MB`
     )
-    expect(firstDecryptedMs).toBeLessThan(FIRST_DECRYPTED_MS)
-    expect(firstPageDecryptedMs).toBeLessThan(FIRST_PAGE_DECRYPTED_MS)
+    recordPerf('encrypted_first_read', firstDecryptedMs, 'ms')
+    recordPerf('encrypted_first_page_read', firstPageDecryptedMs, 'ms')
+    recordPerf('heap_encrypted', heapMb, 'MB')
     expect(heapMb).toBeGreaterThan(0)
-    expect(heapMb).toBeLessThan(HEAP_AFTER_ENCRYPTED_MB)
+    if (hasCeilings) {
+      expect(firstDecryptedMs).toBeLessThan(FIRST_DECRYPTED_MS)
+      expect(firstPageDecryptedMs).toBeLessThan(FIRST_PAGE_DECRYPTED_MS)
+      expect(heapMb).toBeLessThan(HEAP_AFTER_ENCRYPTED_MB)
+    }
   }
 )
 

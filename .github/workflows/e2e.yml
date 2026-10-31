@@ -63,12 +63,36 @@ jobs:
       # mirror of Docker Hub, as for the image: Docker Hub rate-limits the
       # runners
       - run: e2e/scripts/pull-from-mirror.sh
+      # The large account too: the perf pass of every run needs it
       - run: e2e/scripts/start.sh
+        env:
+          SEED_LARGE: '1'
+      - run: node scripts/seed-empty-window.mjs
+        working-directory: e2e
+      # The perf history of the earlier nights, to compare with
+      - uses: actions/cache/restore@v4
+        with:
+          path: e2e/.e2e/perf/history.jsonl
+          key: e2e-perf-history-${{ github.run_id }}
+          restore-keys: e2e-perf-history-
       # $FILES unquoted on purpose: one argument per file
-      - run: npx e2e run --reporter list $FILES
+      # Then always the perf tests, alone, and the report: it fails on a regression
+      - run: scripts/run.sh --reporter list $FILES
         working-directory: e2e
         env:
           FILES: ${{ inputs.files }}
+      - if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: e2e/.e2e/perf/history.jsonl
+          key: e2e-perf-history-${{ github.run_id }}
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-perf
+          path: e2e/.e2e/perf/
+          include-hidden-files: true
+          retention-days: 90
       - if: failure()
         uses: actions/upload-artifact@v7
         with:

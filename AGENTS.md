@@ -268,7 +268,7 @@ name shows in a tooltip on hover and keyboard focus, never in a native
 
 Every feature has an `e2e` test (DECISION.md D9, https://tester.army/e2e) in
 the separate `e2e/` package. A Claude Code hook blocks a commit that changes
-`src/ui/` without one. Run them with `cd e2e && npx e2e run`, on the stack of
+`src/ui/` without one. Run them with `cd e2e && scripts/run.sh [files]` (`npx e2e run` behind it, then always the perf tests alone and their report, `docs/performance.md`), on the stack of
 `e2e/scripts/start.sh`, which also seeds the demo data (`e2e/scripts/seed.mjs`,
 once). Integration specs create their own users and rooms: never reuse the
 names of the demo data. The stack builds ToM and Meet from local clones:

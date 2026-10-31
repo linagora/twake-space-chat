@@ -8461,3 +8461,9 @@ On a long list (many categories, a large account) the capped box of a category (
 ## D539. Only what the user writes reads a room, not a space link (asked by Clément, 2026-10-31)
 
 A room with unread messages lost its count as soon as the user put it in a space. The SDK makes up a read receipt at every event the user sends, a state event as well (`m.space.parent`, a new name, topic or power levels), and `ownReadEventIds` took it as a real one. Now that made-up receipt counts only when it points at a message the user wrote (`isShownMessage`); the real receipts, public and private, are unchanged. A state event of the user reads nothing, in the main timeline and in the threads.
+
+## D540. Every e2e run measures the performance (asked by Clément, 2026-10-31)
+
+- `e2e/scripts/run.sh` is the one entry point of an e2e run: the requested tests, then always the tests tagged `perf` alone (one worker, after the others), then `scripts/perf-report.mjs`. It fails when either run failed or a measure regresses.
+- The perf tests record their measures in the page (not the driver) in `.e2e/perf/current.jsonl`, a room open as the median of 3; the report keeps a history keyed by machine and compares with the median of the last 5 runs of that machine (tolerance 25 %, two runs in a row; the committed `e2e/perf-baseline.json` only as a fallback for the same machine; the encrypted room measures are reported, never failing). The ceilings of `perf-large` apply with `E2E_APP_URL` (production image) only.
+- The nightly keeps the history across nights, uploads it for 90 days and fails on a regression: that is the monitoring signal.
