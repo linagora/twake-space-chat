@@ -8442,3 +8442,14 @@ Audit findings 23 and 24: images and avatars were downloaded again after 5 minut
 - Unencrypted images (not SVG) and avatars use the homeserver media URL as `<img src>`, the worker adds the token (same rules as D526), `loading="lazy"` `decoding="async"`. Encrypted media, no controlling worker, or a failed `<img>`: the blob path.
 - The worker caches thumbnails only (cache first, key without token, 300 entries of 160 kB at most, oldest out), one store per account (`twake-chat.thumbnails:<userId>`, never shared; Clément): the page hands the worker its user id with the token, the worker uses the store of the account whose token it adds, nothing is cached without a known account; `forgetAccount` deletes only that account's store. Never decrypted content.
 - `img-src` of the CSP names the homeserver (as `media-src` since D526); `connect-src` already allows any `https:`.
+
+## D537. A change tells its room and its kind; the sync no longer reads the open room again for another room (asked by Clément, 2026-10-31; updates D518)
+
+Performance audit of 2026-10-30 (`docs/research/perf-audit-2026-10-30.md`, findings 15, 16, 18, 19, 25, 26).
+
+- `ChatRepository.subscribe` gives the listener the changes of a burst: `{ kind, roomId? }` (`timeline`, `decrypted`, `receipt`, `typing`, `state`, `account`, `crypto`, `sync`, `all`). One call per burst and one per sync response stay (D518): what changes during a response is kept and told when it closes. A caller that does not say what changed is `all`.
+- `LiveUpdates` reads again (`refreshChanges`, `isAffectedBy` in `ui/queries.ts`) the queries of the changed room, the room list and its neighbours, and, for state, account and crypto changes, the others. A typing reads the typing queries of its room at once and the room list at most once a second; a receipt or a message in room B leaves the chat view of room A alone. Any change without a room, or of an unknown kind, still reads everything.
+- Readers: `makeIsReadByOthers` asks the SDK once per member for the furthest event of the live timeline they read (a bisection: what is read is a prefix) and compares positions per message, in place of `hasUserReadEvent` per message and member. Thread roots and events outside the live timeline keep the old function. A receipt on an event the room does not hold counts as not read, as before.
+- `readMessages` builds one `ReadLookup` (events by id, references by target) for the quotes and the polls; `readThreadStates` finds the position of a reply in a map.
+- A bubble no longer subscribes to the whole room list: it selects `{ isDirect, isEncrypted }` of its room, so a message in another room redraws none.
+- The search index saves the messages of 100 ms in one write; the common settings of ToM are asked every 5 minutes, not in a hidden tab.

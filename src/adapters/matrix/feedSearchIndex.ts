@@ -7,16 +7,32 @@ import {
 } from 'matrix-js-sdk'
 
 import { type SearchIndex } from '@/application/ports/SearchIndex'
-import { toIndexedMessage } from '@/domain/search'
+import { toIndexedMessage, type IndexedMessage } from '@/domain/search'
 
 import { isShownMessage } from './isShownMessage'
 import { toMessage } from './readMessages'
+
+/** Entries wait this long to be saved together: one transaction, not many. */
+const SAVE_DELAY_MS = 100
 
 /** Feeds the search index with every message the client reads. */
 export function feedSearchIndex(
   client: MatrixClient,
   searchIndex: SearchIndex
 ): void {
+  // By message id: an edit within the delay replaces the text it waits with
+  const waiting = new Map<string, IndexedMessage>()
+  let timer: ReturnType<typeof setTimeout> | null = null
+  // The writes go one after the other, a deletion after the save before it
+  let writing: Promise<unknown> = Promise.resolve()
+  const flush = (): void => {
+    timer = null
+    const entries = [...waiting.values()]
+    waiting.clear()
+    writing = writing
+      .then(() => searchIndex.saveEntries(entries))
+      .catch(() => undefined)
+  }
   const index = (event: MatrixEvent): void => {
     const room = client.getRoom(event.getRoomId())
     const userId = client.getUserId()
@@ -38,7 +54,9 @@ export function feedSearchIndex(
       room.roomId,
       toMessage(target, room, userId, null)
     )
-    if (entry) searchIndex.saveEntries([entry]).catch(() => undefined)
+    if (!entry) return
+    waiting.set(entry.messageId, entry)
+    timer ??= setTimeout(flush, SAVE_DELAY_MS)
   }
   client.on(RoomEvent.Timeline, index)
   // A message sent from here is indexed once the server gave its real id
@@ -50,7 +68,10 @@ export function feedSearchIndex(
   client.on(RoomEvent.Redaction, event => {
     const redacted: unknown = event.event.redacts ?? event.getContent().redacts
     if (typeof redacted === 'string') {
-      searchIndex.deleteEntry(redacted).catch(() => undefined)
+      waiting.delete(redacted)
+      writing = writing
+        .then(() => searchIndex.deleteEntry(redacted))
+        .catch(() => undefined)
     }
   })
 }

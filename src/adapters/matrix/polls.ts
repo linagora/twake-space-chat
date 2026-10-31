@@ -13,6 +13,7 @@ import { isRecord } from '@/domain/json'
 import { tallyPoll, type Poll, type PollAnswer } from '@/domain/poll'
 
 import { liveState } from './liveState'
+import { type ReadLookup } from './readLookup'
 
 // MSC3381 (DECISION.md D54): read under both names, sent under the unstable
 // ones, which Element reads. Raw content, not the extensible events of the
@@ -100,27 +101,31 @@ function mayEnd(room: Room, start: MatrixEvent, userId: string): boolean {
  * The poll a start event opens, with the responses and the end the timeline
  * holds; null for any other event.
  *
- * ponytail: scans the loaded timeline for each poll; an index of the
- * references if rooms hold many polls and long histories
+ * A read of many messages passes its `lookup`; alone, the loaded timeline is
+ * scanned.
  */
 export function readPoll(
   event: MatrixEvent,
   room: Room,
-  userId: string
+  userId: string,
+  lookup?: ReadLookup
 ): Poll | null {
   if (!isPollStart(event)) return null
   const start = readPollStart(event.getContent())
   if (!start) return null
   const startId = event.getId()
-  const related = room
-    .getLiveTimeline()
-    .getEvents()
-    .filter(
-      candidate =>
-        candidate.isRelation(RelationType.Reference) &&
-        candidate.getRelation()?.event_id === startId &&
-        !candidate.isRedacted()
-    )
+  const related =
+    lookup && startId
+      ? lookup.referencesTo(startId)
+      : room
+          .getLiveTimeline()
+          .getEvents()
+          .filter(
+            candidate =>
+              candidate.isRelation(RelationType.Reference) &&
+              candidate.getRelation()?.event_id === startId &&
+              !candidate.isRedacted()
+          )
   const ends = related.filter(
     candidate =>
       END_TYPES.includes(candidate.getType()) &&

@@ -35,7 +35,7 @@ function toThemeMode(value: string | null): ThemeMode {
 
 const NO_SHARED_SETTINGS: SharedSettings = { theme: null, language: null }
 
-const SHARED_SETTINGS_REFRESH_MS = 60_000
+const SHARED_SETTINGS_REFRESH_MS = 5 * 60_000
 
 /**
  * The common settings of the user (D38, D67), the same for every Twake app;
@@ -52,7 +52,9 @@ export function useSharedSettings(): SharedSettings | undefined {
     staleTime: Number.POSITIVE_INFINITY,
     refetchOnWindowFocus: 'always',
     refetchOnReconnect: 'always',
-    refetchInterval: SHARED_SETTINGS_REFRESH_MS
+    refetchInterval: SHARED_SETTINGS_REFRESH_MS,
+    // Not while the tab is hidden: it asks again on focus
+    refetchIntervalInBackground: false
   })
   return data
 }

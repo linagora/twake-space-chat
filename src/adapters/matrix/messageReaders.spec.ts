@@ -6,7 +6,7 @@ import {
   type RoomMember
 } from 'matrix-js-sdk'
 
-import { lastReadersOf, readersOf } from './messageReaders'
+import { lastReadersOf, makeIsReadByOthers, readersOf } from './messageReaders'
 import { makeEvent, makeRoom, ME } from './testing'
 
 const PIERRE = '@pierre:twake.app'
@@ -110,5 +110,84 @@ describe('lastReadersOf', () => {
         id => id === ALICE
       )
     ).toEqual(new Map())
+  })
+})
+
+describe('makeIsReadByOthers', () => {
+  const BOB = '@bob:twake.app'
+  const MEMBERS = [ME, PIERRE, ALICE, BOB]
+  // A small deterministic generator: the same timelines at every run
+  const generator = (start: number) => {
+    let seed = start
+    return (): number => {
+      seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648
+      return seed / 2_147_483_648
+    }
+  }
+
+  // The one pass and the SDK, event by event
+  const answers = (
+    room: Room,
+    userId: string | null
+  ): { onePass: [string, boolean][]; sdk: [string, boolean][] } => {
+    const isRead = makeIsReadByOthers(room, userId)
+    const listed = room.getLiveTimeline().getEvents()
+    return {
+      onePass: listed.map(e => [e.getId() ?? '', isRead(e)]),
+      sdk: listed.map(e => [
+        e.getId() ?? '',
+        readersOf(room, e, userId).length > 0
+      ])
+    }
+  }
+
+  const build = async (random: () => number): Promise<Room> => {
+    const room = makeRoom()
+    const count = 3 + Math.floor(random() * 12)
+    await room.addLiveEvents(
+      Array.from({ length: count }, (_, i) =>
+        makeEvent(
+          '$' + String(i),
+          MEMBERS[Math.floor(random() * MEMBERS.length)] ?? ME,
+          'm' + String(i),
+          undefined,
+          i + 1
+        )
+      ),
+      { addToState: false }
+    )
+    jest
+      .spyOn(room, 'getJoinedMembers')
+      .mockReturnValue(MEMBERS.map(userId => ({ userId }) as RoomMember))
+    for (const userId of [PIERRE, ALICE, BOB]) {
+      // Some receipts on a held event, some on an event the room never held
+      if (random() < 0.6)
+        receipt(room, '$' + String(Math.floor(random() * count)), userId)
+      if (random() < 0.15) receipt(room, '$unknown', userId)
+    }
+    return room
+  }
+
+  it('answers as readersOf for varied timelines and receipts', async () => {
+    const random = generator(42)
+    for (let round = 0; round < 60; round++) {
+      const room = await build(random)
+      expect(answers(room, ME).onePass).toEqual(answers(room, ME).sdk)
+      expect(answers(room, null).onePass).toEqual(answers(room, null).sdk)
+      expect(answers(room, PIERRE).onePass).toEqual(answers(room, PIERRE).sdk)
+    }
+  })
+
+  it('answers as readersOf for a thread root and its replies', async () => {
+    const room = await setup()
+    await room.addLiveEvents([makeEvent('$r1', ALICE, 'in thread', '$1', 4)], {
+      addToState: false
+    })
+    receipt(room, '$2', PIERRE)
+    expect(answers(room, ME).onePass).toEqual(answers(room, ME).sdk)
+    const isRead = makeIsReadByOthers(room, ME)
+    expect(isRead(event(room, '$1'))).toBe(
+      readersOf(room, event(room, '$1'), ME).length > 0
+    )
   })
 })

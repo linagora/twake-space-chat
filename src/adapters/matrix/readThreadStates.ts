@@ -1,4 +1,9 @@
-import { type Room, type Thread, THREAD_RELATION_TYPE } from 'matrix-js-sdk'
+import {
+  type MatrixEvent,
+  type Room,
+  type Thread,
+  THREAD_RELATION_TYPE
+} from 'matrix-js-sdk'
 
 import { type ThreadReadState } from '@/domain/readState'
 import { resolveThreadFollow, type ThreadPref } from '@/domain/threadFollow'
@@ -38,10 +43,14 @@ function readThread(
   )
   // Without a receipt, or with one the thread does not hold, every reply by
   // someone else is unread
+  const positions = new Map<MatrixEvent, number>()
+  thread.events.forEach((event, index) => {
+    if (!positions.has(event)) positions.set(event, index)
+  })
   const unreadReplies =
     readIndex === -1
       ? replies
-      : replies.filter(event => thread.events.indexOf(event) > readIndex)
+      : replies.filter(event => (positions.get(event) ?? -1) > readIndex)
 
   const { isFollowing, isMuted } = resolveThreadFollow(
     // The author of the root follows the thread without having replied. A

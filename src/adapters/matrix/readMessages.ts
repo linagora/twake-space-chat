@@ -43,6 +43,7 @@ import { displayNameOf } from './members'
 import { lastReadersOf, readersOf, toReader } from './messageReaders'
 import { START_TYPES, isPollStart, readPoll, readPollStart } from './polls'
 import { readBody } from './readBody'
+import { makeReadLookup, type ReadLookup } from './readLookup'
 import { readThreadSummaries } from './readThreadSummaries'
 
 /**
@@ -162,10 +163,16 @@ function readText(event: MatrixEvent): string {
   return readReplyId(event) ? stripReplyFallback(body) : body
 }
 
-function readQuote(event: MatrixEvent, room: Room): Message['replyTo'] {
+function readQuote(
+  event: MatrixEvent,
+  room: Room,
+  lookup?: ReadLookup
+): Message['replyTo'] {
   const messageId = readReplyId(event)
   if (!messageId) return null
-  const quoted = room.findEventById(messageId)
+  const quoted = lookup
+    ? lookup.findEvent(messageId)
+    : room.findEventById(messageId)
   if (!quoted) return { messageId, senderName: null, text: '' }
   const senderId = quoted.getSender()
   return {
@@ -318,13 +325,16 @@ export function toMessage(
   thread: ThreadSummary | null,
   // The ignore list as synced; MatrixTimelines passes the one just saved
   isIgnored: (userId: string) => boolean = id =>
-    room.client.getIgnoredUsers().includes(id)
+    room.client.getIgnoredUsers().includes(id),
+  // Indexes of the whole read; without them each message scans the room
+  lookup?: ReadLookup
 ): Message {
   const senderId = event.getSender() ?? ''
   const undecryptable = readUndecryptableReason(event)
   const notice = readNotice(event, undecryptable)
   const attachment = undecryptable || notice ? null : readAttachment(event)
-  const poll = undecryptable || notice ? null : readPoll(event, room, userId)
+  const poll =
+    undecryptable || notice ? null : readPoll(event, room, userId, lookup)
   const location = undecryptable || notice ? null : readLocation(event)
   const question = undecryptable || notice ? null : readAssistantQuestion(event)
   return {
@@ -366,9 +376,11 @@ export function toMessage(
     attachment,
     sentAt: event.getTs(),
     isOwn: senderId === userId,
-    isReadByOthers: readersOf(room, event, userId).length > 0,
+    isReadByOthers: lookup
+      ? lookup.isReadByOthers(event)
+      : readersOf(room, event, userId).length > 0,
     thread,
-    replyTo: readQuote(event, room),
+    replyTo: readQuote(event, room, lookup),
     isEdited: event.replacingEventId() !== undefined,
     reactions: readReactions(event, room, userId, isIgnored),
     sendStatus: readSendStatus(event)
@@ -555,13 +567,15 @@ export function readMessages(
     userId,
     isIgnored
   )
+  const lookup = makeReadLookup(room, userId)
   return events.map(event => {
     const message = toMessage(
       event,
       room,
       userId,
       threads.get(event.getId() ?? '') ?? null,
-      isIgnored
+      isIgnored,
+      lookup
     )
     const readers = lastReaders.get(message.id)
     return readers
