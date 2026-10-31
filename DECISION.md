@@ -8376,3 +8376,11 @@ On chat-ng the Inter TTF (859 kB) went out uncompressed, the 7.8 MB crypto WASM 
 - The font is not hashed, so it is cached 30 days (not `immutable`); a new font gets a new file name.
 - `npm run build` ends with `scripts/precompress.mjs`, which writes a `.gz` next to every text file of `dist/`; nginx has `gzip_static on`, `gzip_comp_level 6`, `gzip_vary on` and the font types in `gzip_types`. The WASM goes from 7.4 MB to 2.0 MB without any CPU at request time.
 - No brotli: the `nginx-unprivileged` image has no such module.
+
+## D529. The Matrix SDK stays out of the page bundle (asked by Clément, 2026-10-31; updates D19)
+
+The client runs in the shared worker, yet the first JavaScript of the page held `matrix-js-sdk` (906 kB gzip). Measured after the change: 628 kB; the budget goes from 920 to 650 kB.
+
+- `accountTarget` lives in `app/rpc.ts`, `DEVICE_KEYS_DIVERGED` next to `REKEY_MESSAGE` in `adapters/matrix/storeKey.ts` (still re-exported by `startMatrixChat`): the page no longer imports the worker or the client to read a constant.
+- `discoverHomeserver` and `matrixLogin` load the SDK with `import()` where a discovery or a login runs, so the sign-in screen fetches it on demand. `buildSsoLoginUrl` builds the URL by hand (same URL as the SDK) and stays synchronous.
+- Without a shared worker the page still runs the client through `import('./matrixSession')`, as before.

@@ -41,8 +41,7 @@ import {
   readRetryAfterSeconds,
   signOutCredentials
 } from '@/adapters/matrix/sessionStore'
-import { DEVICE_KEYS_DIVERGED } from '@/adapters/matrix/startMatrixChat'
-import { REKEY_MESSAGE } from '@/adapters/matrix/storeKey'
+import { DEVICE_KEYS_DIVERGED, REKEY_MESSAGE } from '@/adapters/matrix/storeKey'
 import { discoverTwakeServices } from '@/adapters/tom/discoverTwakeServices'
 import { clearDrafts } from '@/ui/drafts'
 
