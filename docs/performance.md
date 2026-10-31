@@ -33,9 +33,18 @@ of many videos could hold more than a gigabyte.
 In an unencrypted room the video is not downloaded by the page at all: its
 `<video src>` is the homeserver media URL and the service worker
 (`public/push-sw.js`, rules in `public/media-auth.js`) adds the token, so the
-browser streams it with its own media cache. Encrypted videos (decrypted in
-the page), images and avatars keep the blob path. Without a controlling
-worker, or when the stream fails, the video is downloaded as before. Synapse
+browser streams it with its own media cache. Since D528 the same holds for unencrypted
+images (not SVG) and avatars: the `<img src>` is the media URL, with
+`loading="lazy"` and `decoding="async"`. Encrypted media (decrypted in the
+page) keep the blob path. Without a controlling worker, or when the URL fails
+(a capture listener notes the failed `<img>`, `mediaWorker.ts`), the media is
+downloaded as before. Avatars ask two thumbnail sizes only (96 px up to 48,
+320 px above, `avatarThumbnailSize`), so a person is fetched once for the
+lists and the messages. The worker keeps thumbnails (not full downloads) in the
+Cache API (`twake-chat.thumbnails`): cache first, keyed by URL without the
+token, 300 entries of at most 160 kB (48 MB), oldest out, cleared by
+`forgetAccount`. It is shared by the accounts of the browser. `img-src` of the
+CSP names the homeserver. Synapse
 (1.163) does not answer `Range` on media: it sends the whole file with a 200,
 so a seek past the buffered part waits for the download.
 

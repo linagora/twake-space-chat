@@ -63,7 +63,7 @@ main_frame=$frame
 # The Twake SSO of the platform bar (D64) is asked in a hidden frame (D511)
 [ -n "$drive_origin" ] && main_frame="$main_frame $(origin "${SSO_URL:-}")"
 # The bar of the platform (D64) shows its home icon and the avatar of the user
-img="'self' blob: data:"
+img="'self' blob: data: $homeserver"
 [ -n "$drive_origin" ] && img="$img $drive_origin"
 # The previews of the GIF picker (D63) load from twake-common-proxy
 proxy_origin=$(origin "${TWAKE_PROXY_URL:-}")

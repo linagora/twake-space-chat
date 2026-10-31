@@ -8367,3 +8367,13 @@ Feedback on production: the list took ages after a reload, rooms came only when 
 - The skeleton stays until the first rooms are in the window. A footer under the list (outside the `<ul>`, `role="status"`) says « Loading N more conversations… » while it widens.
 - The list container does not set `overflow-anchor`: the browser's scroll anchoring keeps the rows in view when others are inserted above; no script.
 - Not measured: the cost of decrypting each step of 100 rooms on an encrypted account.
+
+## Dxxx. Images and avatars stream through the service worker, thumbnails are cached (asked by Clément, 2026-10-31; extends D526)
+
+Audit findings 23 and 24: images and avatars were downloaded again after 5 minutes or a reload and lived as blobs; one avatar was fetched once per drawn size.
+
+- Avatars ask a thumbnail of 96 px up to 48 px drawn, 320 px above (`avatarThumbnailSize`): one download per person for the lists and the messages.
+- Unencrypted images (not SVG) and avatars use the homeserver media URL as `<img src>`, the worker adds the token (same rules as D526), `loading="lazy"` `decoding="async"`. Encrypted media, no controlling worker, or a failed `<img>`: the blob path.
+- The worker caches thumbnails only (`twake-chat.thumbnails`, cache first, key without token, 300 entries of 160 kB at most, oldest out); `forgetAccount` deletes it. Never decrypted content.
+- `img-src` of the CSP names the homeserver (as `media-src` since D526); `connect-src` already allows any `https:`.
+

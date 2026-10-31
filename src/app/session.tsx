@@ -71,6 +71,7 @@ import { connectSharedSession } from './sharedSession'
 import { openSsoFallbackWindow } from './ssoFallbackWindow'
 import { newSsoState, takeSsoState } from './ssoState'
 import { holdStoreLock } from './storeLock'
+import { clearThumbnailCache } from './thumbnailCache'
 import { getTwakeSpace } from './twakeSpace'
 import {
   completeTwakeSso,
@@ -240,6 +241,8 @@ async function forgetAccount(
   clearRoomListCache(localStorage, credentials.userId)
   clearContactNamesCache(localStorage, credentials.userId)
   clearDrafts(sessionStorage, credentials.userId)
+  // Shared by the accounts of this browser: the next sign-in refills it
+  await clearThumbnailCache()
 }
 
 function readyState(

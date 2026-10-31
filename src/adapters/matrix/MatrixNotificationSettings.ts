@@ -11,14 +11,14 @@ import {
 import { type RoomRequestError } from '@/application/ports/ChatRepository'
 import { type NotificationRules } from '@/application/ports/NotificationRules'
 import {
-  type NotificationLevel,
-  type NotificationSettings
-} from '@/domain/notifications'
-import {
   ASSISTANT_REQUEST_RULE,
   CALL_RING_LEGACY_RULE,
   CALL_RING_RULE
 } from '@/domain/extensions'
+import {
+  type NotificationLevel,
+  type NotificationSettings
+} from '@/domain/notifications'
 import { type Result } from '@/domain/result'
 
 import { ASSISTANT_REQUEST_TYPE } from './assistantConsent'

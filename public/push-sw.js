@@ -142,7 +142,7 @@ const askTabs = origin =>
 
 // Only the token and the range cross: no cookie, no other header of the
 // page. A redirect to another origin loses the Authorization header (Fetch
-// removes it); nothing is cached here.
+// removes it).
 const fetchWithToken = (request, token) => {
   const headers = new Headers({ Authorization: `Bearer ${token}` })
   const range = request.headers.get('range')
@@ -155,7 +155,34 @@ const fetchWithToken = (request, token) => {
   })
 }
 
+// Thumbnails are immutable by MXC id: cache first, bounded (media-auth.js).
+// The Cache API holds the answer under the URL, never the token. Oldest out.
+const keepThumbnail = async (key, response) => {
+  const length = Number(response.headers.get('content-length'))
+  if (!self.isCacheableThumbnail(response.status, length)) return
+  const cache = await caches.open(self.THUMBNAIL_CACHE)
+  await cache.put(key, response)
+  const keys = await cache.keys()
+  for (const old of keys.slice(0, keys.length - self.THUMBNAIL_MAX_ENTRIES)) {
+    await cache.delete(old)
+  }
+}
+
 const answerMedia = async (request, origin) => {
+  const key = self.thumbnailCacheKey(request.url, request.method)
+  if (key) {
+    const hit = await (await caches.open(self.THUMBNAIL_CACHE)).match(key)
+    if (hit) return hit
+  }
+  const response = await answerWithToken(request, origin)
+  if (key) {
+    // Not awaited: the page gets its answer first; a failed put is no error
+    keepThumbnail(key, response.clone()).catch(() => undefined)
+  }
+  return response
+}
+
+const answerWithToken = async (request, origin) => {
   const token = mediaTokens.get(origin) || (await askTabs(origin))
   // No token: the request goes out as the page made it (a 401 falls back)
   if (!token) return fetch(request)

@@ -52,6 +52,41 @@ function applyMediaTokenMessage(tokens, data) {
   }
 }
 
+/** The cache of the thumbnails (avatars, image thumbnails), cleared at sign-out. */
+const THUMBNAIL_CACHE = 'twake-chat.thumbnails'
+/** Bound: 300 entries of at most 160 kB, so 48 MB at worst. */
+const THUMBNAIL_MAX_ENTRIES = 300
+const THUMBNAIL_MAX_BYTES = 160 * 1024
+const THUMBNAIL_PATH = /^\/_matrix\/client\/v1\/media\/thumbnail\//
+
+/**
+ * The key a thumbnail is cached under: its URL, which never holds the token
+ * (it travels in a header). Null for anything else, a full download too. A
+ * media is immutable by its MXC id, so the entry never goes stale.
+ */
+function thumbnailCacheKey(url, method) {
+  if (method !== 'GET') return null
+  try {
+    const parsed = new URL(url)
+    return THUMBNAIL_PATH.test(parsed.pathname)
+      ? parsed.origin + parsed.pathname + parsed.search
+      : null
+  } catch {
+    return null
+  }
+}
+
+/** Whether an answer is kept: a full 200 that is small (the bound above). */
+function isCacheableThumbnail(status, contentLength) {
+  return (
+    status === 200 && contentLength > 0 && contentLength <= THUMBNAIL_MAX_BYTES
+  )
+}
+
+globalThis.THUMBNAIL_CACHE = THUMBNAIL_CACHE
+globalThis.THUMBNAIL_MAX_ENTRIES = THUMBNAIL_MAX_ENTRIES
+globalThis.thumbnailCacheKey = thumbnailCacheKey
+globalThis.isCacheableThumbnail = isCacheableThumbnail
 globalThis.MEDIA_TOKEN = MEDIA_TOKEN
 globalThis.MEDIA_TOKEN_REQUEST = MEDIA_TOKEN_REQUEST
 globalThis.MEDIA_TOKEN_CLEAR = MEDIA_TOKEN_CLEAR
