@@ -5,7 +5,6 @@ import { expectNoAxeViolations } from './a11y'
 import { signIn } from './flows'
 import {
   aliceFilesLowPriority,
-  bobSays,
   createRoom,
   createSpaceWithChannel,
   putInSpace
@@ -138,11 +137,10 @@ test('a folded space counts the unread of its rooms', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   const space = `Counted space ${stamp}`
-  // The room is put in the space first (alice's own event), then bob writes
-  // in it: unread for alice
-  const roomId = await createRoom(`Counted leaf ${stamp}`, 'Opening')
+  // Bob's message is already there when alice files the room in the space:
+  // filing it reads nothing
+  const roomId = await createRoom(`Counted leaf ${stamp}`, 'Unread in a space')
   await putInSpace(space, roomId)
-  await bobSays(roomId, 'Unread in a space')
   await signIn(fixtures, 'alice', { sections: true })
   const row = screen.getByTestId('room-row').filter({ hasText: space })
   await expect(row).toBeVisible({ timeout: 30_000 })

@@ -1,5 +1,6 @@
 import { ReceiptType, type Room, Thread } from 'matrix-js-sdk'
 
+import { isShownMessage } from './isShownMessage'
 import { readDirectRooms } from './roomFlags'
 
 /**
@@ -35,9 +36,16 @@ export function ownReadEventIds(
   // D235, D248): what came before it is not read. In any other room a room
   // just joined counts its earlier history as read.
   const room = target instanceof Thread ? target.room : target
+  // The SDK makes that receipt up at any event of the user, a space link or a
+  // new topic as well: only what the user writes reads the room
+  const synthesized = isAcceptedInvite(room)
+    ? null
+    : target.getReadReceiptForUserId(userId)
+  const event = synthesized && room.findEventById(synthesized.eventId)
+  const isWritten = event ? isShownMessage(event) : false
   return [
     target.getReadReceiptForUserId(userId, true),
-    isAcceptedInvite(room) ? null : target.getReadReceiptForUserId(userId),
+    isWritten ? synthesized : null,
     target.getReadReceiptForUserId(userId, false, ReceiptType.ReadPrivate)
   ].flatMap(receipt => (receipt ? [receipt.eventId] : []))
 }

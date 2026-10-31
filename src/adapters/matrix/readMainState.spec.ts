@@ -244,6 +244,15 @@ describe('readMainState', () => {
     expect(readMainState(room, ME).unreadCount).toBe(1)
   })
 
+  it('keeps the unread messages when the user links the room to a space', async () => {
+    const room = await makeRoomWithState([
+      makeMessage('$1', ALICE),
+      makeStateEvent('$link', ME, 'm.space.parent', { via: ['twake.app'] }, 3)
+    ])
+
+    expect(readMainState(room, ME).unreadCount).toBe(1)
+  })
+
   it('counts a message that names the user, or the room, as a mention', async () => {
     const room = await makeRoom([
       makeMessage('$1', ALICE, { 'm.mentions': { user_ids: [ME] } }),
