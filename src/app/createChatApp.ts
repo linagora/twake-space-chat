@@ -30,7 +30,6 @@ import { type PushPusher } from '@/application/ports/PushPusher'
 import { type PushSubscriber } from '@/application/ports/PushSubscriber'
 import { type RecoveryVault } from '@/application/ports/RecoveryVault'
 import { type RoomList } from '@/application/ports/RoomList'
-import { type RoomListCache } from '@/application/ports/RoomListCache'
 import { type RoomManagement } from '@/application/ports/RoomManagement'
 import { type Scribe } from '@/application/ports/Scribe'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
@@ -301,8 +300,6 @@ export function createChatApp(deps: {
   /** Absent in tests: no card for the question of the assistant (D193). */
   assistantQuestions?: AssistantQuestions
   commonSettingsUrl?: string | null
-  /** Absent in tests: no head start on reload. */
-  roomListCache?: RoomListCache
   /** Absent in tests: the names of the contacts are read at each start. */
   contactNamesCache?: ContactNamesCache
   /** The messages read on this device, for the search of encrypted rooms. */
@@ -365,7 +362,6 @@ export function createChatApp(deps: {
     assistantSuggestions,
     assistantQuestions,
     commonSettingsUrl = null,
-    roomListCache,
     contactNamesCache,
     consentStore,
     consentScope,
@@ -503,7 +499,6 @@ export function createChatApp(deps: {
         chatRepository,
         roomList,
         accountPrefs,
-        roomListCache,
         contactNames: contactNames.readQuick
       }),
       fetchSyncState: makeFetchSyncState({ chatRepository }),

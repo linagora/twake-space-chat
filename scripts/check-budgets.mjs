@@ -4,13 +4,12 @@
 import { readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 
-// twake-mui 12 brings 35 kB of its own: its index keeps every component;
-// twake-mui 18 adds 29 kB more (859 → 888 kB, measured 2026-10-28);
-// the features of 2026-10-29 reach 901 kB; the panels of a room (call view,
-// poll, Create, viewers, emoji picker) in their own chunks: 900 kB (2026-10-31)
-// ponytail: raised, not cut; lazy-load what twake-mui 18 pulls in (its
-// markdown parser) to win it back
-const INITIAL_JS_GZIP_KB = 910
+// The page does not carry matrix-js-sdk (the shared worker does, D529):
+// 628 kB measured on 2026-10-31; the panels of a room (call view, poll,
+// Create, viewers, emoji picker) in their own chunks: 622 kB, plus 3 %.
+// twake-mui brings a good part of the rest (its index keeps every
+// component, and its markdown parser)
+const INITIAL_JS_GZIP_KB = 640
 
 const html = readFileSync('dist/index.html', 'utf8')
 const scripts = [...html.matchAll(/<script[^>]+src="(\/static\/[^"]+)"/g)].map(

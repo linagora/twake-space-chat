@@ -24,6 +24,12 @@ for what was closed. Menus and dialogs are built at their first opening
 view, poll, Create pages, viewers and emoji picker are chunks of
 `ui/lazyPanels.tsx`, fetched on idle. Initial JavaScript: 906 → 900 kB
 gzip (DECISION.md Dxxx). Do not import those modules elsewhere.
+## Fonts and compression
+
+Inter is a woff2 (344 kB, was an 859 kB TTF), preloaded in `index.html`,
+cached 30 days. `npm run build` writes a `.gz` (level 9) next to each text
+file (`scripts/precompress.mjs`) and nginx serves it with `gzip_static`; the
+rest is gzipped on the fly at level 6. The nginx image has no brotli.
 
 ## Memory of the media
 
@@ -91,6 +97,26 @@ from the composer of a room (`src/ui/sendTiming.ts`):
 `twake-chat:send-shown` from Enter to its bubble on screen, and
 `twake-chat:send-sent` to its bubble marked sent by the server. Their
 difference is the round trip to the homeserver.
+
+## The room list of a large account
+
+Up to 500 rows are mounted (D527). `RoomRow` carries `content-visibility:
+auto` with an intrinsic size (56 px, 44 px compact or in a space), as the
+message bubbles do: the browser neither lays out nor paints the rows far from
+the view, and find-in-page, keyboard focus and the list semantics stay. The
+avatar of a row (`DeferredAvatar`) shows the initials until the row is within
+one screen of the scroll container (`useNearViewport`, one shared
+`IntersectionObserver` per container); only then does it fetch its picture and,
+for a direct room, its presence, and it keeps them. A virtualiser
+(`@tanstack/react-virtual`) was left out: it would take over focus, scroll to
+the active row, find-in-page and the 80 % load, for a cost that these two
+changes already cut; reconsider if the production benchmark with 500 rows
+still shows mounting (React commit) as the main cost.
+
+Estimate for 500 rows with a picture each: about 15 avatar downloads and
+presence reads at mount (one screen of rows plus one screen of margin)
+instead of 500; layout and paint of about 30 rows instead of 500. To verify on
+the production image.
 
 ## A large account: 300 rooms, 5 000 messages
 

@@ -1,4 +1,5 @@
-import { AutoDiscovery, AutoDiscoveryAction, createClient } from 'matrix-js-sdk'
+// The SDK is loaded by `import()` where a discovery runs: it stays out of
+// the first bundle of the page.
 
 /** An identity provider of the SSO of a homeserver. */
 export interface IdentityProvider {
@@ -99,6 +100,7 @@ async function findLacks(baseUrl: string): Promise<VersionWarning[]> {
  * homeserver: the server name they typed is tried as one.
  */
 async function findHomeserver(server: string): Promise<string> {
+  const { AutoDiscovery, AutoDiscoveryAction } = await import('matrix-js-sdk')
   const config = await AutoDiscovery.findClientConfig(server)
   const homeserver = config['m.homeserver']
   if (homeserver.state === AutoDiscoveryAction.SUCCESS && homeserver.base_url) {
@@ -124,6 +126,7 @@ export async function discoverLogin(input: string): Promise<LoginChoices> {
   if (protocol !== 'https:' && !LOOPBACK.has(hostname)) {
     fail('insecure_homeserver')
   }
+  const { createClient } = await import('matrix-js-sdk')
   let timer: ReturnType<typeof setTimeout> | undefined
   const { flows } = await Promise.race([
     createClient({ baseUrl: homeserverUrl }).loginFlows(),

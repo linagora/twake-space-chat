@@ -585,6 +585,10 @@ export function RoomRow({
       sx={{
         listStyle: 'none',
         position: 'relative',
+        // Off-screen rows are neither laid out nor painted (a list of 500
+        // rooms); native, so find-in-page and keyboard focus still reach them
+        contentVisibility: 'auto',
+        containIntrinsicSize: `auto ${depth > 0 || isDense ? '44' : '56'}px`,
         // A line across the list between two conversations at the top, also
         // after an open space (its rooms are the item before); none between
         // a space and its rooms, nor in the reduced view (Figma)

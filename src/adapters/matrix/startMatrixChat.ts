@@ -33,6 +33,7 @@ import { MatrixVerification } from './MatrixVerification'
 import { nameRoomsAfterPeople } from './botCommands'
 import { type MatrixCredentials } from './matrixLogin'
 import { quietLogger } from './quietLogger'
+import { DEVICE_KEYS_DIVERGED } from './storeKey'
 
 /**
  * The state of every room the client asks for. `m.room.encryption` and the
@@ -91,7 +92,7 @@ export function cryptoDatabasePrefix(credentials: MatrixCredentials): string {
  * keys are refused for good, and every upload of keys after: the device is
  * abandoned for a new one.
  */
-export const DEVICE_KEYS_DIVERGED = 'device_keys_diverged'
+export { DEVICE_KEYS_DIVERGED }
 
 /** Whether the server holds other keys for this device than the store. */
 async function hasDivergedKeys(client: MatrixClient): Promise<boolean> {
