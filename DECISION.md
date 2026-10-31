@@ -8368,12 +8368,49 @@ Feedback on production: the list took ages after a reload, rooms came only when 
 - The list container does not set `overflow-anchor`: the browser's scroll anchoring keeps the rows in view when others are inserted above; no script.
 - Not measured: the cost of decrypting each step of 100 rooms on an encrypted account.
 
+## D528. The font is a woff2 and the build is pre-compressed (asked by Clément, 2026-10-31)
+
+On chat-ng the Inter TTF (859 kB) went out uncompressed, the 7.8 MB crypto WASM was gzipped again at every request, and nothing preloaded the font.
+
+- `public/fonts/InterVariable.woff2` (344 kB, full variable font, all scripts) replaces the TTF: every browser Chat supports reads woff2, so there is no TTF fallback. `index.html` preloads it; `font-display: swap` was already there.
+- The font is not hashed, so it is cached 30 days (not `immutable`); a new font gets a new file name.
+- `npm run build` ends with `scripts/precompress.mjs`, which writes a `.gz` next to every text file of `dist/`; nginx has `gzip_static on`, `gzip_comp_level 6`, `gzip_vary on` and the font types in `gzip_types`. The WASM goes from 7.4 MB to 2.0 MB without any CPU at request time.
+- No brotli: the `nginx-unprivileged` image has no such module.
+
+## D529. The Matrix SDK stays out of the page bundle (asked by Clément, 2026-10-31; updates D19)
+
+The client runs in the shared worker, yet the first JavaScript of the page held `matrix-js-sdk` (906 kB gzip). Measured after the change: 628 kB; the budget goes from 920 to 650 kB.
+
+- `accountTarget` lives in `app/rpc.ts`, `DEVICE_KEYS_DIVERGED` next to `REKEY_MESSAGE` in `adapters/matrix/storeKey.ts` (still re-exported by `startMatrixChat`): the page no longer imports the worker or the client to read a constant.
+- `discoverHomeserver` and `matrixLogin` load the SDK with `import()` where a discovery or a login runs, so the sign-in screen fetches it on demand. `buildSsoLoginUrl` builds the URL by hand (same URL as the SDK) and stays synchronous.
+- Without a shared worker the page still runs the client through `import('./matrixSession')`, as before.
+
+## D530. Sentry loads beside config.json; the platform bar still waits for the Twake SSO (asked by Clément, 2026-10-31; keeps D64, D511)
+
+Audit findings 5 and 9 of the start of the page.
+
+- The Sentry chunk is requested before `loadConfig()` and awaited after it, so the two downloads overlap instead of following each other. Errors are not lost: the first render still waits for the handlers, as the feedback button reads them synchronously (`getFeedbackService`). A deployment without a DSN downloads the chunk for nothing.
+- `ready` still waits for the hidden frame of the Twake SSO (D511), and this is kept on purpose. It starts beside the accounts, so it costs time only when it answers after them; the common case (an SSO session, a frame answering in a few hundred ms) is hidden behind the start of the accounts. The case it would shorten is a frame that never loads (3 s cap). Showing the room list first would turn the failure into a worse one: where the hidden frame gets `login_required` (Safari, Firefox, private windows), the page leaves for the SSO right after the accounts start, and would do it from a list the user began to use, losing drafts and scroll. The other choice (no redirect after `ready`) would leave those browsers without the platform bar, against D64.
+
+## D531. A sync refetches neither the presence nor the link previews; no room list in the storage (asked by Clément, 2026-10-31; updates D54, D518)
+
+Performance audit of 2026-10-30 (`docs/research/perf-audit-2026-10-30.md`, findings 4, 17, 20).
+
+- The presence of a person is set by the poll that `LiveUpdates` listens to (D54); every sync also refetched every presence query on screen: a `GET /presence/{id}/status` per direct room row and per person shown, at each message, receipt or typing of any room. Now the sync leaves it (`FOLLOWS_SYNC.presence: false`), and a row mounted again within 15 s reads no one again (`staleTime`).
+- A link preview does not change; the sync refetched it anyway, and the SDK keeps its own cache per minute only: one `/preview_url` per link and per minute. Now it is read once (`'link-preview': false`).
+- The room list was still written to `localStorage` at every refresh (a `JSON.stringify` of the list on the main thread), but read by nothing since D518. It is no longer written; the copy an older version left is removed at start and at sign-out.
+
+## D532. Opening a room asks the server nothing to know if older messages wait (asked by Clément, 2026-10-31)
+
+Performance audit of 2026-10-30 (`docs/research/perf-audit-2026-10-30.md`, finding 14). The first opening of every room waited for a `/messages` of one event, a probe telling whether a message lies behind the sync window, so that « Load earlier messages » never led nowhere. Since the timeline loads older pages by itself at 80 % of the scroll (no button), a page that finds nothing costs the same request, and only when the user scrolls up. Now the backward token tells (with the creation of the room in the timeline meaning none): no round trip on the first paint. A page that reaches only setup events ends the history as before (the SDK drops the token at the creation).
+
+A first attempt (the probe kept but no longer awaited, the empty window paged in the background) was measured slower on the local stack: the late answer refetched every query of the sync and the empty room painted empty first; it was dropped.
+
 ## Dxxx. Images and avatars stream through the service worker, thumbnails are cached (asked by Clément, 2026-10-31; extends D526)
 
 Audit findings 23 and 24: images and avatars were downloaded again after 5 minutes or a reload and lived as blobs; one avatar was fetched once per drawn size.
 
 - Avatars ask a thumbnail of 96 px up to 48 px drawn, 320 px above (`avatarThumbnailSize`): one download per person for the lists and the messages.
 - Unencrypted images (not SVG) and avatars use the homeserver media URL as `<img src>`, the worker adds the token (same rules as D526), `loading="lazy"` `decoding="async"`. Encrypted media, no controlling worker, or a failed `<img>`: the blob path.
-- The worker caches thumbnails only (`twake-chat.thumbnails`, cache first, key without token, 300 entries of 160 kB at most, oldest out); `forgetAccount` deletes it. Never decrypted content.
+- The worker caches thumbnails only (cache first, key without token, 300 entries of 160 kB at most, oldest out), one store per account (`twake-chat.thumbnails:<userId>`, never shared; Clément): the page hands the worker its user id with the token, the worker uses the store of the account whose token it adds, nothing is cached without a known account; `forgetAccount` deletes only that account's store. Never decrypted content.
 - `img-src` of the CSP names the homeserver (as `media-src` since D526); `connect-src` already allows any `https:`.
-

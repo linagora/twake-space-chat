@@ -8,6 +8,9 @@ import { formatAge } from './format'
 import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
 
+// The pace of the poll of the presence (`MatrixPresence`)
+const PRESENCE_STALE_MS = 15_000
+
 /** The person is read again (LiveUpdates) only while a screen shows them. */
 function useWatched(userId: string | null): void {
   const { app } = useChatApp()
@@ -28,6 +31,8 @@ export function usePresence(userId: string | null): PresenceState | null {
   const { data } = useQuery({
     queryKey: chatKeys.presence(accountKey, userId),
     enabled: userId !== null && app.profile.fetchPresence !== null,
+    // Kept live by LiveUpdates: a row mounted again reads no one again
+    staleTime: PRESENCE_STALE_MS,
     queryFn: () =>
       userId === null ? null : (app.profile.fetchPresence?.(userId) ?? null)
   })

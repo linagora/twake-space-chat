@@ -264,7 +264,11 @@ export class MatrixChatRepository implements ChatRepository {
     const accessToken = this.#client.getAccessToken()
     return Promise.resolve(
       accessToken
-        ? { homeserverUrl: this.#client.getHomeserverUrl(), accessToken }
+        ? {
+            homeserverUrl: this.#client.getHomeserverUrl(),
+            accessToken,
+            userId: this.#client.getSafeUserId()
+          }
         : null
     )
   }

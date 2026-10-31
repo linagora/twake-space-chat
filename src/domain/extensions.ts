@@ -198,7 +198,7 @@ export const WELL_KNOWN_RTC_FOCI = 'org.matrix.msc4143.rtc_foci'
  * Nothing here is shared with another service.
  */
 export const STORAGE_KEYS = {
-  /** The room list of an account, per account: `{ v, rooms }` */
+  /** The room list an older version kept, per account: removed (D518) */
   rooms: 'twake-chat.rooms:',
   /** The names the user gave their contacts, per account (D302) */
   contactNames: 'twake-chat.contact-names:',
@@ -227,12 +227,6 @@ export const STORAGE_KEYS = {
   openRoom: 'twake-chat.open-room',
   mediaToken: 'twake-chat.media-token',
   mediaTokenRequest: 'twake-chat.media-token-request',
-  thumbnailCache: 'twake-chat.thumbnails',
+  thumbnailCache: 'twake-chat.thumbnails:',
   ring: 'twake-chat.ring'
 } as const
-
-/**
- * The version of the room list cache. A list written under another version
- * is ignored, never read: bump it when a field of a room changes meaning.
- */
-export const ROOM_LIST_CACHE_VERSION = 1

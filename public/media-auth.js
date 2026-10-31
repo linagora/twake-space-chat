@@ -31,10 +31,11 @@ function planMediaRequest(url, method) {
 }
 
 /** Applies a message of a tab to the map of tokens. */
-function applyMediaTokenMessage(tokens, data) {
+function applyMediaTokenMessage(tokens, data, accounts) {
   if (!data || typeof data !== 'object') return
   if (data.type === MEDIA_TOKEN_CLEAR) {
     tokens.clear()
+    if (accounts) accounts.clear()
     return
   }
   if (data.type !== MEDIA_TOKEN || typeof data.origin !== 'string') return
@@ -47,17 +48,36 @@ function applyMediaTokenMessage(tokens, data) {
   if (origin !== data.origin || !/^https?:/.test(origin)) return
   if (typeof data.token === 'string' && data.token !== '') {
     tokens.set(origin, data.token)
+    // Whose token it is: the account whose thumbnails are cached apart
+    if (accounts) {
+      if (typeof data.userId === 'string' && data.userId !== '') {
+        accounts.set(origin, data.userId)
+      } else {
+        accounts.delete(origin)
+      }
+    }
   } else {
     tokens.delete(origin)
+    if (accounts) accounts.delete(origin)
   }
 }
 
-/** The cache of the thumbnails (avatars, image thumbnails), cleared at sign-out. */
-const THUMBNAIL_CACHE = 'twake-chat.thumbnails'
+/** Prefix of the cache of an account's thumbnails, deleted at its sign-out. */
+const THUMBNAIL_CACHE = 'twake-chat.thumbnails:'
 /** Bound: 300 entries of at most 160 kB, so 48 MB at worst. */
 const THUMBNAIL_MAX_ENTRIES = 300
 const THUMBNAIL_MAX_BYTES = 160 * 1024
 const THUMBNAIL_PATH = /^\/_matrix\/client\/v1\/media\/thumbnail\//
+
+/**
+ * The store of an account, never shared with another. Null without a known
+ * account: nothing is read from or kept in a store.
+ */
+function thumbnailStoreName(userId) {
+  return typeof userId === 'string' && userId !== ''
+    ? THUMBNAIL_CACHE + userId
+    : null
+}
 
 /**
  * The key a thumbnail is cached under: its URL, which never holds the token
@@ -83,7 +103,7 @@ function isCacheableThumbnail(status, contentLength) {
   )
 }
 
-globalThis.THUMBNAIL_CACHE = THUMBNAIL_CACHE
+globalThis.thumbnailStoreName = thumbnailStoreName
 globalThis.THUMBNAIL_MAX_ENTRIES = THUMBNAIL_MAX_ENTRIES
 globalThis.thumbnailCacheKey = thumbnailCacheKey
 globalThis.isCacheableThumbnail = isCacheableThumbnail

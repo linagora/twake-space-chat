@@ -97,7 +97,10 @@ describe('the registry of keys and the sync', () => {
     'myBot',
     'spaceChildren',
     // The directory listing is not in the sync: Edit reads it, a save refreshes it (D516)
-    'room-access'
+    'room-access',
+    // Set by the poll of LiveUpdates; a preview does not change (D531)
+    'presence',
+    'link-preview'
   ]
   const keys = Object.values(chatKeys).map(make =>
     (make as (...args: string[]) => readonly unknown[])(

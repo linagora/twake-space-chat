@@ -74,7 +74,8 @@ export function startMediaWorker(
     container.controller?.postMessage({
       type: MEDIA_TOKEN,
       origin,
-      token: auth.accessToken
+      token: auth.accessToken,
+      userId: auth.userId
     })
     return auth.accessToken
   }
@@ -90,14 +91,13 @@ export function startMediaWorker(
     const [port] = event.ports
     void fetchMediaAuth()
       .then(auth =>
-        port?.postMessage({
-          token:
-            auth &&
+        port?.postMessage(
+          auth &&
             new URL(auth.homeserverUrl).origin ===
               (data as { origin?: unknown }).origin
-              ? auth.accessToken
-              : null
-        })
+            ? { token: auth.accessToken, userId: auth.userId }
+            : { token: null }
+        )
       )
       .catch(() => port?.postMessage({ token: null }))
   }

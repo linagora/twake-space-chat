@@ -16,6 +16,13 @@ server). Measures of 2026-10-06.
 `npm run budget` (`scripts/budget.mjs`): the JavaScript of the first page,
 before sign-in, and the crypto WASM after it. See `docs/release.md`.
 
+## Fonts and compression
+
+Inter is a woff2 (344 kB, was an 859 kB TTF), preloaded in `index.html`,
+cached 30 days. `npm run build` writes a `.gz` (level 9) next to each text
+file (`scripts/precompress.mjs`) and nginx serves it with `gzip_static`; the
+rest is gzipped on the fly at level 6. The nginx image has no brotli.
+
 ## Memory of the media
 
 A video is not downloaded when it is shown: the message holds its still (the
@@ -41,9 +48,12 @@ page) keep the blob path. Without a controlling worker, or when the URL fails
 downloaded as before. Avatars ask two thumbnail sizes only (96 px up to 48,
 320 px above, `avatarThumbnailSize`), so a person is fetched once for the
 lists and the messages. The worker keeps thumbnails (not full downloads) in the
-Cache API (`twake-chat.thumbnails`): cache first, keyed by URL without the
+Cache API (`twake-chat.thumbnails:<userId>`): cache first, keyed by URL without the
 token, 300 entries of at most 160 kB (48 MB), oldest out, cleared by
-`forgetAccount`. It is shared by the accounts of the browser. `img-src` of the
+`forgetAccount` for that account only. One store per account, never shared:
+the page hands the worker its user id with the token, the worker opens the
+store of the account whose token it adds, and caches nothing for an origin
+without a known account. `img-src` of the
 CSP names the homeserver. Synapse
 (1.163) does not answer `Range` on media: it sends the whole file with a 200,
 so a seek past the buffered part waits for the download.

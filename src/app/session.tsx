@@ -41,8 +41,7 @@ import {
   readRetryAfterSeconds,
   signOutCredentials
 } from '@/adapters/matrix/sessionStore'
-import { DEVICE_KEYS_DIVERGED } from '@/adapters/matrix/startMatrixChat'
-import { REKEY_MESSAGE } from '@/adapters/matrix/storeKey'
+import { DEVICE_KEYS_DIVERGED, REKEY_MESSAGE } from '@/adapters/matrix/storeKey'
 import { discoverTwakeServices } from '@/adapters/tom/discoverTwakeServices'
 import { clearDrafts } from '@/ui/drafts'
 
@@ -241,8 +240,8 @@ async function forgetAccount(
   clearRoomListCache(localStorage, credentials.userId)
   clearContactNamesCache(localStorage, credentials.userId)
   clearDrafts(sessionStorage, credentials.userId)
-  // Shared by the accounts of this browser: the next sign-in refills it
-  await clearThumbnailCache()
+  // Its own store: the other accounts of this browser keep theirs
+  await clearThumbnailCache(credentials.userId)
 }
 
 function readyState(
