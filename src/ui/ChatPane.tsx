@@ -65,19 +65,17 @@ import { MessageRun } from './MessageRun'
 import { MessageSelectionBar } from './MessageSelectionBar'
 import { PersonAvatar } from './PersonAvatar'
 import { PinnedBar } from './PinnedBar'
-import { PollDialog } from './PollDialog'
 import { RoomHeaderMenu } from './RoomHeaderMenu'
 import { RoomReplaced } from './RoomReplaced'
 import { RoomUnavailable } from './RoomUnavailable'
-import { SpaceLanding } from './SpaceLanding'
 import { ThreadConversation } from './ThreadConversation'
 import { CallButton, OngoingCallBanner } from './calls/CallEntry'
-import { CallView } from './calls/CallView'
 import { useIsInCall } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { draftKey, keepUnsentAsDraft } from './drafts'
 import { describeTyping, formatShortDate } from './format'
+import { CallView, PollDialog, SpaceLanding } from './lazyPanels'
 import {
   archiveQuery,
   chatKeys,
@@ -800,7 +798,12 @@ export function ChatPane({
         isActive={isInCall}
         // Twake Space draws a call in a small window over its page (D91)
         isAloneWhenNarrow={isEmbedded}
-        call={<CallView roomId={roomId} fills={isEmbedded ? 'always' : true} />}
+        // A room without a call mounts no call view (its own chunk)
+        call={
+          isInCall ? (
+            <CallView roomId={roomId} fills={isEmbedded ? 'always' : true} />
+          ) : null
+        }
         above={header}
       >
         {callThreadId ? (

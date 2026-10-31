@@ -23,11 +23,11 @@ import {
 import { findMentionQuery } from '@/ds/Composer/findMentionQuery'
 import { OutgoingAttachment } from '@/ds/OutgoingAttachment/OutgoingAttachment'
 
-import { EmojiPickerPanel } from './EmojiPickerPanel'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { readDraft } from './drafts'
 import { formatFileSize } from './format'
+import { EmojiPickerPanel } from './lazyPanels'
 import { pickedMentions } from './pickedMentions'
 import { chatKeys } from './queries'
 import { useI18n } from './useI18n'

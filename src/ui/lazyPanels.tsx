@@ -1,0 +1,84 @@
+import {
+  lazy,
+  Suspense,
+  type ComponentProps,
+  type ComponentType,
+  type ReactElement
+} from 'react'
+
+// What a room does not need to show itself: each has its own chunk, loaded at
+// its first use and fetched on idle after the first paint (`prefetchPanels`),
+// so that the first use does not wait on the network (D5xx). Only these
+// wrappers may import them: any other import brings them back in the first page.
+const loaders = {
+  CallView: () =>
+    import('./calls/CallView').then(module => ({ default: module.CallView })),
+  PollDialog: () =>
+    import('./PollDialog').then(module => ({ default: module.PollDialog })),
+  SpaceLanding: () =>
+    import('./SpaceLanding').then(module => ({
+      default: module.SpaceLanding
+    })),
+  CreatePage: () =>
+    import('./CreatePage').then(module => ({ default: module.CreatePage })),
+  CreateRoomScreen: () =>
+    import('./CreateRoomScreen').then(module => ({
+      default: module.CreateRoomScreen
+    })),
+  CreateRoomView: () =>
+    import('./CreateRoomScreen').then(module => ({
+      default: module.CreateRoomView
+    })),
+  RoomPdfViewer: () =>
+    import('./RoomPdfViewer').then(module => ({
+      default: module.RoomPdfViewer
+    })),
+  RoomImageViewer: () =>
+    import('./RoomImageViewer').then(module => ({
+      default: module.RoomImageViewer
+    })),
+  EmojiPickerPanel: () =>
+    import('./EmojiPickerPanel').then(module => ({
+      default: module.EmojiPickerPanel
+    }))
+}
+
+function panel<P extends object>(
+  load: () => Promise<{ default: ComponentType<P> }>
+): (props: P) => ReactElement {
+  const Lazy = lazy(load)
+  return function Panel(props: P): ReactElement {
+    return (
+      <Suspense fallback={null}>
+        <Lazy {...(props as ComponentProps<typeof Lazy>)} />
+      </Suspense>
+    )
+  }
+}
+
+export const CallView = panel(loaders.CallView)
+export const PollDialog = panel(loaders.PollDialog)
+export const SpaceLanding = panel(loaders.SpaceLanding)
+export const CreatePage = panel(loaders.CreatePage)
+export const CreateRoomScreen = panel(loaders.CreateRoomScreen)
+export const CreateRoomView = panel(loaders.CreateRoomView)
+export const RoomPdfViewer = panel(loaders.RoomPdfViewer)
+export const RoomImageViewer = panel(loaders.RoomImageViewer)
+export const EmojiPickerPanel = panel(loaders.EmojiPickerPanel)
+
+/** Fetches the chunks once the browser is idle; a failure is the first use's. */
+export function prefetchPanels(): () => void {
+  const run = (): void => {
+    for (const load of Object.values(loaders)) void load().catch(() => null)
+  }
+  if (typeof requestIdleCallback !== 'function') {
+    const timer = setTimeout(run, 2000)
+    return () => {
+      clearTimeout(timer)
+    }
+  }
+  const handle = requestIdleCallback(run, { timeout: 5000 })
+  return () => {
+    cancelIdleCallback(handle)
+  }
+}

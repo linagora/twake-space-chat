@@ -8413,3 +8413,13 @@ With up to 500 rows mounted (D527), each row fetched its avatar (a blob, so `loa
 - `RoomRow` has `content-visibility: auto` and `contain-intrinsic-size`, as the bubbles: the browser skips the layout and paint of far rows; find-in-page, keyboard focus and the list semantics are kept. No virtualiser: it would take over focus, scroll to the active row and the 80 % load for little more.
 - `DeferredAvatar` (`ui/DeferredAvatar.tsx`) draws the initials until its row is within one screen of the scroll container (`useNearViewport`, one shared `IntersectionObserver` per container), then mounts `PersonAvatar` (picture, presence) for good. The assistant's icon needs no fetch and shows at once; without `IntersectionObserver` everything starts at once.
 - Next, if the benchmark of 500 rows still shows mounting: a virtualiser.
+
+## D534. What is closed or unused is not built when a room opens (asked by Clément, 2026-10-31)
+
+The first room opened after a load cost 0.5 – 2 s of main thread, 60 % in the MUI / emotion style engine; every later room took 60 – 100 ms.
+
+- `useOpenedOnce` (`ds/`): menus and dialogs are built at their first opening and stay for the exit animation. `ConfirmDialog` (about fifteen closed on a screen), `MessageToolbarMenu` (one per message, the room row, the attach « + »), `JumpToDate` and the reaction picker of a message no longer mount while closed.
+- `ui/lazyPanels.tsx`: call view, poll dialog, space landing, Create pages, PDF and image viewers and the emoji picker panel are `lazy()` chunks (no fallback, they are modals or follow a click), fetched on idle after the room list shows (`prefetchPanels`). Only this file may import them.
+- A room without a call mounts no `CallView`.
+- The format toolbar is always shown with the composer (Slack style, no hidden state): left as is.
+- Initial JavaScript 628 → 622 kB gzip (after D529); budget 650 → 640 kB. Measured on the production image (300-room account, headless): JS heap after four rooms 68 → 57 MB; main-thread blocking on the first room opened 85 → 77 ms.

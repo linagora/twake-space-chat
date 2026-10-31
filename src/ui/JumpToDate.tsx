@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router'
 import { Button, Popover, TextField } from '@linagora/twake-mui'
 
 import { Stack } from '@/ds/Stack/Stack'
+import { useOpenedOnce } from '@/ds/useOpenedOnce'
 
 import { useChatApp } from './chatAppContext'
 import { useI18n } from './useI18n'
@@ -20,13 +21,14 @@ export function JumpToDate({
   roomId: string
   anchor: HTMLElement | null
   onClose: () => void
-}): ReactElement {
+}): ReactElement | null {
   const { t } = useI18n()
   const { app } = useChatApp()
   const [, setSearchParams] = useSearchParams()
   // YYYY-MM-DD in the time zone of the user (the format of Sweden is ISO)
   const today = new Date().toLocaleDateString('sv')
   const [date, setDate] = useState(today)
+  if (!useOpenedOnce(anchor !== null)) return null
 
   return (
     <Popover anchorEl={anchor} open={anchor !== null} onClose={onClose}>

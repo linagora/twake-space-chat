@@ -8,6 +8,8 @@ import {
   DialogContentText
 } from '@linagora/twake-mui'
 
+import { useOpenedOnce } from '@/ds/useOpenedOnce'
+
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 
 /** « Leave this room? »: an action that cannot be undone alone. */
@@ -28,8 +30,10 @@ export function ConfirmDialog({
   onClose: () => void
   /** `primary` for an action that gives something back (unblock). */
   confirmColor?: 'error' | 'primary'
-}): ReactElement {
+}): ReactElement | null {
   const titleId = useId()
+  // Built at its first opening: a screen holds several, closed
+  if (!useOpenedOnce(open)) return null
   return (
     <Dialog
       open={open}
