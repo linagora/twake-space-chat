@@ -48,6 +48,8 @@ export function ImagePreview({
         {src ? (
           <Box
             component="img"
+            loading="lazy"
+            decoding="async"
             src={src}
             alt={alt}
             onLoad={() => {

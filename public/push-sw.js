@@ -119,10 +119,12 @@ self.addEventListener('notificationclick', event => {
 // and the browser streams it; the worker adds the token to that request
 // (media-auth.js). Tokens stay in memory, for the origin that gave them.
 const mediaTokens = new Map()
+// The account each token is of, by origin (its thumbnails have their own store)
+const mediaAccounts = new Map()
 const TOKEN_WAIT_MS = 1500
 
 self.addEventListener('message', event => {
-  self.applyMediaTokenMessage(mediaTokens, event.data)
+  self.applyMediaTokenMessage(mediaTokens, event.data, mediaAccounts)
 })
 
 // Asks the tabs for the token of an origin: they answer only for their own
@@ -141,6 +143,7 @@ const askTabs = origin =>
             if (typeof token === 'string' && token !== '') {
               clearTimeout(timer)
               mediaTokens.set(origin, token)
+              mediaAccounts.set(origin, answer.data.userId)
               resolve(token)
             } else if (--waiting === 0) {
               clearTimeout(timer)
@@ -156,7 +159,7 @@ const askTabs = origin =>
 
 // Only the token and the range cross: no cookie, no other header of the
 // page. A redirect to another origin loses the Authorization header (Fetch
-// removes it); nothing is cached here.
+// removes it).
 const fetchWithToken = (request, token) => {
   const headers = new Headers({ Authorization: `Bearer ${token}` })
   const range = request.headers.get('range')
@@ -169,7 +172,38 @@ const fetchWithToken = (request, token) => {
   })
 }
 
+// Thumbnails are immutable by MXC id: cache first, bounded (media-auth.js).
+// The Cache API holds the answer under the URL, never the token. Oldest out.
+const keepThumbnail = async (store, key, response) => {
+  const length = Number(response.headers.get('content-length'))
+  if (!self.isCacheableThumbnail(response.status, length)) return
+  const cache = await caches.open(store)
+  await cache.put(key, response)
+  const keys = await cache.keys()
+  for (const old of keys.slice(0, keys.length - self.THUMBNAIL_MAX_ENTRIES)) {
+    await cache.delete(old)
+  }
+}
+
 const answerMedia = async (request, origin) => {
+  const key = self.thumbnailCacheKey(request.url, request.method)
+  // The store of the account whose token goes with this origin; none when
+  // the worker restarted and has not asked the tabs yet: no read, no write
+  const known = self.thumbnailStoreName(mediaAccounts.get(origin))
+  if (key && known) {
+    const hit = await (await caches.open(known)).match(key)
+    if (hit) return hit
+  }
+  const response = await answerWithToken(request, origin)
+  const store = self.thumbnailStoreName(mediaAccounts.get(origin))
+  if (key && store) {
+    // Not awaited: the page gets its answer first; a failed put is no error
+    keepThumbnail(store, key, response.clone()).catch(() => undefined)
+  }
+  return response
+}
+
+const answerWithToken = async (request, origin) => {
   const token = mediaTokens.get(origin) || (await askTabs(origin))
   // No token: the request goes out as the page made it (a 401 falls back)
   if (!token) return fetch(request)
@@ -177,6 +211,7 @@ const answerMedia = async (request, origin) => {
   if (response.status !== 401) return response
   // Renewed or revoked: once more with what the tabs hold now
   mediaTokens.delete(origin)
+  mediaAccounts.delete(origin)
   const fresh = await askTabs(origin)
   return fresh && fresh !== token ? fetchWithToken(request, fresh) : response
 }

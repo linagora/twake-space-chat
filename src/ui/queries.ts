@@ -129,6 +129,8 @@ export const chatKeys = {
   contactNames: (accountKey: string) => ['contactNames', accountKey] as const,
   // Pictures and files: every media of the account, then one of them
   mediaAll: (accountKey: string) => ['media', accountKey] as const,
+  // Not under « media »: its data is no blob URL to revoke
+  mediaOrigin: (accountKey: string) => ['mediaOrigin', accountKey] as const,
   mediaUrl: (
     accountKey: string,
     mxcUrl: string | null,
@@ -237,7 +239,8 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   addressBook: false,
   sentInvitations: false,
   contactNames: true,
-  media: false
+  media: false,
+  mediaOrigin: false
 }
 
 /**

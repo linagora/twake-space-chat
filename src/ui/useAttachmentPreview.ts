@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
 
 import {
   blobSafeMimeType,
@@ -10,7 +11,11 @@ import {
 } from '@/domain/attachment'
 
 import { useChatApp } from './chatAppContext'
-import { canStreamMedia } from './mediaWorker'
+import {
+  canStreamMedia,
+  isStreamFailed,
+  subscribeStreamFailures
+} from './mediaWorker'
 import { chatKeys, MEDIA_GC_MS } from './queries'
 
 const SVG_TIMEOUT_MS = 5000
@@ -76,19 +81,26 @@ export function useAttachmentPreview(
     (isPreviewable(attachment) ||
       attachment.voice !== undefined ||
       isPlayableAudio(attachment))
+  // A streamed image whose <img> failed: download it instead
+  const [isImageStreamOff, setImageStreamOff] = useState(false)
+  const isOff = isStreamOff || isImageStreamOff
   // eslint-disable-next-line @tanstack/query/exhaustive-deps -- The type of the file of a message never changes
   const { data, isError } = useQuery({
     // Under « media »: live updates do not refetch it (LiveUpdates)
     queryKey: [
       ...chatKeys.mediaAttachment(accountKey, roomId, messageId),
-      isStreamOff
+      isOff
     ],
     enabled: isImage && (isWanted || attachment.kind !== 'video'),
     staleTime: Infinity,
     // The blob URL is revoked with the query (revokeMediaUrls)
     gcTime: MEDIA_GC_MS,
     queryFn: async () => {
-      if (attachment?.kind === 'video' && !isStreamOff && canStreamMedia()) {
+      // An unencrypted video or image (not an SVG, redrawn as a PNG) streams
+      const isStreamable =
+        attachment?.kind === 'video' ||
+        (attachment?.kind === 'image' && !isSvg(attachment.mimeType))
+      if (isStreamable && !isOff && canStreamMedia()) {
         const url = await app.attachments.fetchAttachmentStreamUrl(
           roomId,
           messageId
@@ -111,6 +123,14 @@ export function useAttachmentPreview(
         : null
     }
   })
+  useEffect(() => {
+    if (typeof data !== 'string') return
+    const check = (): void => {
+      if (isStreamFailed(data)) setImageStreamOff(true)
+    }
+    check()
+    return subscribeStreamFailures(check)
+  }, [data])
   return isImage && !isError ? data : null
 }
 

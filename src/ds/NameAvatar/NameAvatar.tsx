@@ -23,7 +23,13 @@ export function NameAvatar({
 }): ReactElement {
   const initials = getInitials(name)
   return (
-    <Avatar size={size} color={nameToColor(name)} src={src} alt="">
+    <Avatar
+      size={size}
+      color={nameToColor(name)}
+      src={src}
+      alt=""
+      slotProps={{ img: { loading: 'lazy', decoding: 'async' } }}
+    >
       {inButton ? (
         <Box
           component="span"

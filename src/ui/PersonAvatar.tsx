@@ -1,5 +1,6 @@
 import { type ReactElement } from 'react'
 
+import { avatarThumbnailSize } from '@/domain/mediaUrl'
 import { AssistantAvatar } from '@/ds/AssistantAvatar/AssistantAvatar'
 import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
 import { PresenceBadge } from '@/ds/PresenceBadge/PresenceBadge'
@@ -54,7 +55,10 @@ export function PersonAvatar({
   /** The person whose presence dot shows on the avatar. */
   presenceOf?: string | null
 }): ReactElement {
-  const src = useMediaUrl(isAssistant ? null : mxcUrl, size * 2)
+  const src = useMediaUrl(
+    isAssistant ? null : mxcUrl,
+    avatarThumbnailSize(size)
+  )
   const avatar = isAssistant ? (
     <AssistantAvatar size={size} />
   ) : (
