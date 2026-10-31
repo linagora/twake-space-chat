@@ -8,10 +8,21 @@ import { type Room } from '@/domain/room'
 
 import { type RoomListItem, type RoomRequestError } from './ChatRepository'
 
+/** How much of the room list the sync has brought. */
+export interface RoomListProgress {
+  /** Rooms held, at most `total`. */
+  shown: number
+  /** Rooms the user has joined, as the server counts them; 0 before the sync. */
+  total: number
+  /** The list is widening: a step was asked and its response is not in. */
+  isLoadingMore: boolean
+}
+
 /** The rooms the user is in, how they are filed and read. */
 export interface RoomList {
   /** Widens the window of the room list; false when every room is in it. */
   saveMoreRooms(): Promise<boolean>
+  fetchRoomListProgress(): Promise<RoomListProgress>
   /** Every room the user is in, spaces and direct rooms included. */
   fetchRoomList(): Promise<readonly RoomListItem[]>
   /** The rooms and sub-spaces that are direct children of the space. */

@@ -8,6 +8,7 @@ import {
   type ReactNode
 } from 'react'
 
+import { clearContactNamesCache } from '@/adapters/browser/StorageContactNamesCache'
 import { clearRoomListCache } from '@/adapters/browser/StorageRoomListCache'
 import { WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
 import {
@@ -237,6 +238,7 @@ async function forgetAccount(
   await forgetPersistentSession(sessionVault, credentials.userId)
   if (!keepDevice) forgetDeviceId(localStorage, credentials)
   clearRoomListCache(localStorage, credentials.userId)
+  clearContactNamesCache(localStorage, credentials.userId)
   clearDrafts(sessionStorage, credentials.userId)
 }
 

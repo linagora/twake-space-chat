@@ -51,6 +51,26 @@ export function LiveUpdates(): null {
     }
   }, [app, accountKey, queryClient])
 
+  // The lists and views answered with Matrix names if ToM was slow to give
+  // the names of the contacts (D302): read again once they are in
+  useEffect(() => {
+    let isCurrent = true
+    void app.contacts
+      .fetchContactNames()
+      .then(() => {
+        if (!isCurrent) return undefined
+        return Promise.all(
+          (['rooms', 'chat-view', 'contactNames'] as const).map(head =>
+            queryClient.invalidateQueries({ queryKey: [head, accountKey] })
+          )
+        )
+      })
+      .catch(() => undefined)
+    return () => {
+      isCurrent = false
+    }
+  }, [app, accountKey, queryClient])
+
   // Someone joined or left a call: the queries of the calls are read again,
   // once for every screen that shows one
   useEffect(

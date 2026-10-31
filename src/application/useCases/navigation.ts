@@ -4,7 +4,10 @@ import {
   type ChatRepository,
   type SyncState
 } from '@/application/ports/ChatRepository'
-import { type RoomList } from '@/application/ports/RoomList'
+import {
+  type RoomList,
+  type RoomListProgress
+} from '@/application/ports/RoomList'
 
 export type OpenRoom = (roomId: string, input: InputMethod) => Promise<void>
 
@@ -43,6 +46,15 @@ export function makeLoadMoreRooms(deps: {
     deps.analytics.track({ name: 'more_rooms_requested' })
     return deps.roomList.saveMoreRooms()
   }
+}
+
+export type FetchRoomListProgress = () => Promise<RoomListProgress>
+
+/** How many rooms the list holds of those the user has, and whether it widens. */
+export function makeFetchRoomListProgress(deps: {
+  roomList: Pick<RoomList, 'fetchRoomListProgress'>
+}): FetchRoomListProgress {
+  return () => deps.roomList.fetchRoomListProgress()
 }
 
 export type FetchSyncState = () => Promise<SyncState>

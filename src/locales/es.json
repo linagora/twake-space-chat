@@ -90,6 +90,7 @@
     "viewBroadcasts": "Difusión",
     "emptyView": "No hay nada aquí.",
     "emptySearch": "No se encontró ninguna conversación.",
+    "loadingMore": "Cargando %{smart_count} conversación más… |||| Cargando %{smart_count} conversaciones más…",
     "found": "%{smart_count} conversación encontrada |||| %{smart_count} conversaciones encontradas",
     "draft": "Borrador: %{text}",
     "orderChoice": {

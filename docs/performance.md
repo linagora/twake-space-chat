@@ -48,6 +48,32 @@ took 0 to 51 ms of long tasks.
 `e2e/tests/perf.e2e.ts`: the mark `twake-chat:room-list` on the demo
 account (a handful of rooms), after a reload. Budget 3 000 ms.
 
+Measured on production (87 rooms), a reload took about 5.4 s to the first
+rows: page and OIDC about 1 s, then the worker (crypto and the first sliding
+sync, 1 to 3.7 s on the server), the sync `ready` at 3.6 s, and the rows only
+at 5.4 s. In the worker `fetchRoomList` answers in 3 to 4 ms; the 1.8 s gap
+was the first read of the address book, which ran only after `ready` and
+which the list awaited (ToM `/_twake/addressbook` took 1.7 s, and a request
+times out at 15 s).
+
+What changed (the room list shows without waiting for contact names):
+
+- The names are read when the ChatApp is created, in parallel with the crypto
+  and the sync, kept on the device (`twake-chat.contact-names:<account>`) and
+  served at once on the next reload. Without a kept copy (first sign-in), the
+  list and the chat view wait for them 300 ms at most
+  (`FIRST_NAMES_WAIT_MS`), then answer with Matrix names; `LiveUpdates` reads
+  the rooms and chat views again when the names land.
+- The names and the contacts screen share one address book request.
+- The list widens by itself after the first response, 100 rooms per step
+  (about 0.4 to 0.6 s and 820 KB each on 300 local rooms), one step at a time,
+  250 ms apart and never while a room is opening, up to 500 rooms
+  (`ROOM_LIST_AUTO_MAX`); past that, scrolling 80 % of the list, or its footer coming into view,
+  widens it. The first paint waits for none of it. The skeleton stays until
+  the first rooms are in, and a footer under the list says how many are still
+  loading. Not measured: the cost of decrypting the previews of each step on
+  an encrypted account.
+
 ## Time to send a message
 
 Two measures of the page, in DevTools (Performance, Timings) or the

@@ -3,6 +3,7 @@ import { matchMembers, mentionText } from '@/domain/mention'
 import { type Message } from '@/domain/message'
 
 import {
+  FIRST_NAMES_WAIT_MS,
   makeContactNames,
   renameEntries,
   renamePeople,
@@ -60,8 +61,7 @@ describe('makeContactNames when the names are stale', () => {
     await names.read()
     expect(fetchAddressBook).toHaveBeenCalledTimes(2)
     release([contact('@a:x', 'Anna', 'c1')])
-    await Promise.resolve()
-    await Promise.resolve()
+    await jest.advanceTimersByTimeAsync(0)
     expect((await names.read()).get('@a:x')).toBe('Anna')
   })
 })
@@ -167,5 +167,52 @@ describe('renameSenders and renameEntries', () => {
     const [unnamed, named] = renameEntries([entry(false), entry(true)], names)
     expect(unnamed?.room.name).toBe('Ann')
     expect(named?.room.name).toBe('Plans')
+  })
+})
+
+describe('makeContactNames without delay for the lists', () => {
+  afterEach(() => jest.useRealTimers())
+
+  it('answers with no names within the cap when ToM is slow, then the names land', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask'] })
+    let release: (book: Contact[]) => void = () => undefined
+    const names = makeContactNames({
+      directory: {
+        fetchAddressBook: () =>
+          new Promise<Contact[]>(resolve => (release = resolve))
+      } as never
+    })
+    void names.read() // the prefetch
+    const quick = names.readQuick()
+    await jest.advanceTimersByTimeAsync(FIRST_NAMES_WAIT_MS)
+    expect((await quick).size).toBe(0)
+
+    release([contact('@a:x', 'Ann', 'c1')])
+    expect((await names.read()).get('@a:x')).toBe('Ann')
+  })
+
+  it('shares one request between the names and the address book', async () => {
+    const fetchAddressBook = jest.fn(() =>
+      Promise.resolve([contact('@a:x', 'Ann', 'c1')])
+    )
+    const names = makeContactNames({ directory: { fetchAddressBook } as never })
+    const [book] = await Promise.all([names.fetchBook(), names.read()])
+    expect(book).toHaveLength(1)
+    expect(fetchAddressBook).toHaveBeenCalledTimes(1)
+  })
+
+  it('serves the names kept on the device at once, and keeps the fresh ones', async () => {
+    const write = jest.fn()
+    const names = makeContactNames({
+      directory: {
+        fetchAddressBook: () => Promise.resolve([contact('@a:x', 'Anna', 'c1')])
+      } as never,
+      cache: { read: () => new Map([['@a:x', 'Ann']]), write }
+    })
+    // No wait, no timer: the kept names answer
+    expect((await names.readQuick()).get('@a:x')).toBe('Ann')
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(write).toHaveBeenCalledWith(new Map([['@a:x', 'Anna']]))
+    expect((await names.read()).get('@a:x')).toBe('Anna')
   })
 })

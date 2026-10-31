@@ -46,6 +46,7 @@ import {
 import { CappedList } from '@/ds/CappedList/CappedList'
 import { FilterChips } from '@/ds/FilterChips/FilterChips'
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { ListFooter } from '@/ds/ListFooter/ListFooter'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { MenuAction } from '@/ds/MenuAction/MenuAction'
 import { RoomRow, roomAvatarSize } from '@/ds/RoomRow/RoomRow'
@@ -80,6 +81,7 @@ import {
   chatKeys,
   permissionsQuery,
   roomListQuery,
+  roomListProgressQuery,
   syncStateQuery
 } from './queries'
 import { matchesRoom, roomLabel } from './rankRooms'
@@ -199,7 +201,10 @@ export function RoomList(): ReactElement {
   const { data: syncState = 'initial' } = useQuery(
     syncStateQuery(app, accountKey)
   )
-  const isSyncing = syncState === 'initial'
+  // Ready, but the first rooms are not in the window yet: the skeleton stays
+  const { data: progress } = useQuery(roomListProgressQuery(app, accountKey))
+  const isSyncing =
+    syncState === 'initial' || (progress?.shown === 0 && progress.total > 0)
 
   // A folder deleted, or a built-in hidden, gives way to « All »
   const shownView: RoomListView = folders.some(
@@ -1021,11 +1026,7 @@ export function RoomList(): ReactElement {
         scroll
         data-testid="room-list"
         onNearEnd={() => {
-          // ponytail: the other views filter the rooms synced so far; a
-          // favourite past the window shows once All has scrolled to it
-          // (a sliding sync list filtered by tag if users miss some)
-          if (needle === '' && shownView === 'all')
-            void app.rooms.loadMoreRooms()
+          void app.rooms.loadMoreRooms()
         }}
       >
         {assistantEntry ? (
@@ -1112,6 +1113,18 @@ export function RoomList(): ReactElement {
                   : ''
           }
         />
+        {/* After the lists: a list holds list items only. Past the rooms the
+            list loads by itself, 80 % of the scroll or this line in view
+            loads the next ones, in every view */}
+        {!isSyncing && progress && progress.shown < progress.total ? (
+          <ListFooter
+            data-testid="room-list-more"
+            text={t('rooms.loadingMore', {
+              smart_count: progress.total - progress.shown
+            })}
+            onVisible={() => void app.rooms.loadMoreRooms()}
+          />
+        ) : null}
         {!isSyncing && isEmpty ? (
           <Stack padding={2}>
             <Typography variant="body2" color="text.secondary">

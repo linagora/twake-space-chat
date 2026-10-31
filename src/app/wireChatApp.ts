@@ -3,6 +3,7 @@ import { HttpAnalytics } from '@/adapters/analytics/HttpAnalytics'
 import { TwakeScribe } from '@/adapters/assistant/TwakeScribe'
 import { BrowserNotifier } from '@/adapters/browser/BrowserNotifier'
 import { BrowserPushSubscriber } from '@/adapters/browser/BrowserPushSubscriber'
+import { StorageContactNamesCache } from '@/adapters/browser/StorageContactNamesCache'
 import { StorageRoomListCache } from '@/adapters/browser/StorageRoomListCache'
 import { pausedWhileHidden } from '@/adapters/browser/pausedWhileHidden'
 import { TwakeDrivePicker } from '@/adapters/drive/TwakeDrivePicker'
@@ -153,6 +154,10 @@ export function wireChatApp(
       ? commonSettingsUrlFor(services.commonSettings, credentials.userId)
       : null,
     roomListCache: new StorageRoomListCache(localStorage, credentials.userId),
+    contactNamesCache: new StorageContactNamesCache(
+      localStorage,
+      credentials.userId
+    ),
     notifier: new SpaceNotifier(
       new BrowserNotifier(localStorage, credentials.userId)
     ),

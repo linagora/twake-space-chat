@@ -18,7 +18,10 @@ import {
 } from '@/application/ports/ChatRepository'
 import { type MessageSender } from '@/application/ports/MessageSender'
 import { type NotificationRules } from '@/application/ports/NotificationRules'
-import { type RoomList } from '@/application/ports/RoomList'
+import {
+  type RoomList,
+  type RoomListProgress
+} from '@/application/ports/RoomList'
 import { type Timelines } from '@/application/ports/Timelines'
 import {
   type ActivityMention,
@@ -728,6 +731,11 @@ export class InMemoryChatRepository
 
   saveMoreRooms(): Promise<boolean> {
     return Promise.resolve(false)
+  }
+
+  fetchRoomListProgress(): Promise<RoomListProgress> {
+    const total = this.#rooms.length
+    return Promise.resolve({ shown: total, total, isLoadingMore: false })
   }
 
   fetchRoomList(): Promise<readonly RoomListItem[]> {
