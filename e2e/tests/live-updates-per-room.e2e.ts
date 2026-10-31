@@ -1,4 +1,4 @@
-// A change carries its room (DECISION.md Dxxx): a typing in another room
+// A change carries its room (DECISION.md D537): a typing in another room
 // leaves the open room as it was, and the next message of the open room still
 // arrives (no view is left stale).
 import { afterEach, test } from '@e2e-dev/web'

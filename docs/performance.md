@@ -227,7 +227,7 @@ shows as « cannot be read yet » rather than empty.
 
 ## What a sync refetches
 
-A change of the client carries its room and its kind (DECISION.md Dxxx):
+A change of the client carries its room and its kind (DECISION.md D537):
 a typing, a receipt or a message in room B leaves the chat view, the threads
 and the members of the open room A alone; the room list is read again once
 per burst, and once a second at most for typing. A change without a room is

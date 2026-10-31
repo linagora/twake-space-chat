@@ -8443,7 +8443,7 @@ Audit findings 23 and 24: images and avatars were downloaded again after 5 minut
 - The worker caches thumbnails only (cache first, key without token, 300 entries of 160 kB at most, oldest out), one store per account (`twake-chat.thumbnails:<userId>`, never shared; Clément): the page hands the worker its user id with the token, the worker uses the store of the account whose token it adds, nothing is cached without a known account; `forgetAccount` deletes only that account's store. Never decrypted content.
 - `img-src` of the CSP names the homeserver (as `media-src` since D526); `connect-src` already allows any `https:`.
 
-## Dxxx. A change tells its room and its kind; the sync no longer reads the open room again for another room (asked by Clément, 2026-10-31; updates D518)
+## D537. A change tells its room and its kind; the sync no longer reads the open room again for another room (asked by Clément, 2026-10-31; updates D518)
 
 Performance audit of 2026-10-30 (`docs/research/perf-audit-2026-10-30.md`, findings 15, 16, 18, 19, 25, 26).
 
