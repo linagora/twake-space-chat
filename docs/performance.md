@@ -46,6 +46,10 @@ worker, or when the stream fails, the video is downloaded as before. Synapse
 (1.163) does not answer `Range` on media: it sends the whole file with a 200,
 so a seek past the buffered part waits for the download.
 
+Audit of 2026-10-30 (measures on chat-ng, 26 findings ranked):
+`docs/research/perf-audit-2026-10-30.md`. On that account a room switch
+took 0 to 51 ms of long tasks.
+
 ## Time to the room list on a reload
 
 `e2e/tests/perf.e2e.ts`: the mark `twake-chat:room-list` on the demo
