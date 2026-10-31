@@ -8434,7 +8434,7 @@ Performance audit of 2026-10-30, « Practices of 2026 not in place ».
 - The service worker routes navigations to the network (`addRoutes`); its handler answers media only, so a navigation preload would help nothing. Media routing is unchanged.
 - React Compiler measured, not shipped: the entry chunk goes from 748 kB to 1 006 kB (+ 111 kB gzip), over the budget.
 
-## Dxxx. Images and avatars stream through the service worker, thumbnails are cached (asked by Clément, 2026-10-31; extends D526)
+## D536. Images and avatars stream through the service worker, thumbnails are cached (asked by Clément, 2026-10-31; extends D526)
 
 Audit findings 23 and 24: images and avatars were downloaded again after 5 minutes or a reload and lived as blobs; one avatar was fetched once per drawn size.
 
