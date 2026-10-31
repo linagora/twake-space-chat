@@ -8367,3 +8367,12 @@ Feedback on production: the list took ages after a reload, rooms came only when 
 - The skeleton stays until the first rooms are in the window. A footer under the list (outside the `<ul>`, `role="status"`) says « Loading N more conversations… » while it widens.
 - The list container does not set `overflow-anchor`: the browser's scroll anchoring keeps the rows in view when others are inserted above; no script.
 - Not measured: the cost of decrypting each step of 100 rooms on an encrypted account.
+
+## Dxxx. The room list skips rows far from the view and loads their avatars late (asked by Clément, 2026-10-31; updates D527)
+
+With up to 500 rows mounted (D527), each row fetched its avatar (a blob, so `loading="lazy"` cannot apply) and, for a direct room, its presence, seen or not.
+
+- `RoomRow` has `content-visibility: auto` and `contain-intrinsic-size`, as the bubbles: the browser skips the layout and paint of far rows; find-in-page, keyboard focus and the list semantics are kept. No virtualiser: it would take over focus, scroll to the active row and the 80 % load for little more.
+- `DeferredAvatar` (`ui/DeferredAvatar.tsx`) draws the initials until its row is within one screen of the scroll container (`useNearViewport`, one shared `IntersectionObserver` per container), then mounts `PersonAvatar` (picture, presence) for good. The assistant's icon needs no fetch and shows at once; without `IntersectionObserver` everything starts at once.
+- Next, if the benchmark of 500 rows still shows mounting: a virtualiser.
+

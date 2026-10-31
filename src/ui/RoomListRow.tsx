@@ -7,7 +7,7 @@ import { type CallView } from '@/application/useCases/calls'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { RoomRow, roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 
-import { PersonAvatar } from './PersonAvatar'
+import { DeferredAvatar } from './DeferredAvatar'
 import { RoomRowMenu } from './RoomRowMenu'
 import { VoiceParticipants } from './VoiceRooms'
 import { type ClockFormat } from './displayPreferences'
@@ -92,7 +92,7 @@ export const RoomListRow = memo(function RoomListRow({
         isAssistant ||
         room.avatarUrl ||
         (room.kind === 'direct' && room.directUserId) ? (
-          <PersonAvatar
+          <DeferredAvatar
             name={name}
             mxcUrl={room.avatarUrl ?? null}
             size={roomAvatarSize(depth, isDense)}
