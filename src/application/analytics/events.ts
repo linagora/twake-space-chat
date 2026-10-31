@@ -38,6 +38,15 @@ export type UiActionEvent =
     }
   | { name: 'page_left'; view: string; durationMs: number }
   | { name: 'session_started' }
+  | {
+      name: 'performance_measured'
+      /** The Web Vitals of the page, then the two measures of the app. */
+      metric: 'INP' | 'LCP' | 'CLS' | 'FCP' | 'TTFB' | 'room_list' | 'room_open'
+      /** Milliseconds, rounded; CLS is its score times 1000. */
+      value: number
+      /** One report in `sampleRate` sends it; 1: every one. */
+      sampleRate: number
+    }
   | { name: 'session_ended'; activeMs: number }
   | { name: 'page_link_copied'; roomId: string; input: InputMethod }
   | { name: 'room_link_copied'; roomId: string; input: InputMethod }

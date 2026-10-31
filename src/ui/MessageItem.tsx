@@ -74,18 +74,17 @@ import { ThreadCard } from '@/ds/ThreadCard/ThreadCard'
 import { VideoPreview } from '@/ds/VideoPreview/VideoPreview'
 import { VoicePlayer } from '@/ds/VoicePlayer/VoicePlayer'
 import { DoneAll, ExpandMore, Forward } from '@/ds/icons'
+import { useOpenedOnce } from '@/ds/useOpenedOnce'
 
-import { EmojiPickerPanel } from './EmojiPickerPanel'
 import { LinkPreview } from './LinkPreview'
 import { PersonAvatar } from './PersonAvatar'
 import { PollMessage } from './PollMessage'
 import { QuestionAnswers } from './QuestionAnswers'
-import { RoomImageViewer } from './RoomImageViewer'
-import { RoomPdfViewer } from './RoomPdfViewer'
 import { useChatApp } from './chatAppContext'
 import { useDisplayPreferences } from './displayPreferences'
 import { downloadAttachment } from './downloadAttachment'
 import { formatAge, formatFileSize, formatTime } from './format'
+import { EmojiPickerPanel, RoomImageViewer, RoomPdfViewer } from './lazyPanels'
 import { messageLabel, shortQuote } from './messageLabel'
 import {
   chatKeys,
@@ -136,6 +135,7 @@ export function MessageToolbarFor({
   const { t, lang } = useI18n()
   const display = useDisplayPreferences()
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
+  const isPickerBuilt = useOpenedOnce(menuAnchor !== null)
   const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null)
   // Where a right click opened the menu: under the pointer (D234)
   const [point, setPoint] = useState<{ top: number; left: number } | null>(null)
@@ -398,33 +398,35 @@ export function MessageToolbarFor({
           setPoint(null)
         }}
       />
-      <Popover
-        anchorEl={menuAnchor}
-        open={menuAnchor !== null}
-        anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
-        transformOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-        onClose={() => {
-          setMenuAnchor(null)
-        }}
-        slotProps={{
-          transition: {
-            // The search field has the keyboard once the popover has entered
-            onEntered: (element: HTMLElement) => {
-              element.querySelector('input')?.focus()
-            }
-          }
-        }}
-      >
-        <EmojiPickerPanel
-          label={t('chat.moreReactions')}
-          recent={recent}
-          labelFor={emoji => t('chat.react', { emoji })}
-          onPick={emoji => {
+      {isPickerBuilt ? (
+        <Popover
+          anchorEl={menuAnchor}
+          open={menuAnchor !== null}
+          anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+          transformOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+          onClose={() => {
             setMenuAnchor(null)
-            react(emoji)
           }}
-        />
-      </Popover>
+          slotProps={{
+            transition: {
+              // The search field has the keyboard once the popover has entered
+              onEntered: (element: HTMLElement) => {
+                element.querySelector('input')?.focus()
+              }
+            }
+          }}
+        >
+          <EmojiPickerPanel
+            label={t('chat.moreReactions')}
+            recent={recent}
+            labelFor={emoji => t('chat.react', { emoji })}
+            onPick={emoji => {
+              setMenuAnchor(null)
+              react(emoji)
+            }}
+          />
+        </Popover>
+      ) : null}
     </>
   )
 }

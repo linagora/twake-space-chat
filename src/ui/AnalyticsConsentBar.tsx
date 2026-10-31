@@ -14,6 +14,7 @@ import {
   resolveClickTarget
 } from './analyticsCapture'
 import { useChatApp } from './chatAppContext'
+import { usePerformanceReport } from './performanceReport'
 import { chatKeys, syncStateQuery } from './queries'
 import { useI18n } from './useI18n'
 
@@ -123,6 +124,7 @@ export function PageViews(): null {
     createVisibleClock(() => performance.now(), isVisible)
   )
   const isStarted = useRef(false)
+  usePerformanceReport(app, isGranted)
   // Another room is another view shown, under the same pattern
   useEffect(() => {
     app.tracking.trackPage(view)
