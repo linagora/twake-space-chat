@@ -1,4 +1,3 @@
-import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { type Message } from '@/domain/message'
 import { type Room } from '@/domain/room'
 import { aMessage, aRoom } from '@/test/builders'
@@ -63,18 +62,11 @@ describe('fetchRoomList', () => {
     expect(entry?.unread).toEqual({ unreadCount: 1, mentionCount: 0 })
   })
 
-  it('lists nothing, and keeps nothing, until the first sync is read whole (D518)', async () => {
+  it('lists nothing until the first sync is read whole (D518)', async () => {
     const chatRepository = new InMemoryChatRepository({
       rooms: [makeRoom('!a')]
     })
-    const written: (readonly RoomListEntry[])[] = []
-    const fetchRoomList = makeFetchRoomList({
-      ...chatPorts(chatRepository),
-      roomListCache: {
-        read: () => null,
-        write: entries => written.push(entries)
-      }
-    })
+    const fetchRoomList = makeFetchRoomList({ ...chatPorts(chatRepository) })
 
     chatRepository.syncState = 'initial'
     const before = await fetchRoomList()
@@ -82,30 +74,18 @@ describe('fetchRoomList', () => {
     const after = await fetchRoomList()
 
     expect(before).toEqual([])
-    expect(written).toHaveLength(1)
     expect(after.map(entry => entry.room.id)).toEqual(['!a'])
   })
 
-  it('gives the last message of each room, and keeps it out of the storage', async () => {
+  it('gives the last message of each room', async () => {
     const chatRepository = new InMemoryChatRepository({
       rooms: [makeRoom('!a')],
       messages: { '!a': [makeMessage(10), makeMessage(20)] }
     })
-    let kept: readonly RoomListEntry[] = []
-    const roomListCache = {
-      read: () => null,
-      write: (entries: readonly RoomListEntry[]) => {
-        kept = entries
-      }
-    }
 
-    const [entry] = await makeFetchRoomList({
-      ...chatPorts(chatRepository),
-      roomListCache
-    })()
+    const [entry] = await makeFetchRoomList({ ...chatPorts(chatRepository) })()
 
     expect(entry?.lastMessage).toMatchObject({ kind: 'text', sentAt: 20 })
-    expect(kept.map(cached => cached.lastMessage)).toEqual([null])
   })
 
   it('tells a muted room', async () => {

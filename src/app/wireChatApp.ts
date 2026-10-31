@@ -4,7 +4,7 @@ import { TwakeScribe } from '@/adapters/assistant/TwakeScribe'
 import { BrowserNotifier } from '@/adapters/browser/BrowserNotifier'
 import { BrowserPushSubscriber } from '@/adapters/browser/BrowserPushSubscriber'
 import { StorageContactNamesCache } from '@/adapters/browser/StorageContactNamesCache'
-import { StorageRoomListCache } from '@/adapters/browser/StorageRoomListCache'
+import { clearRoomListCache } from '@/adapters/browser/StorageRoomListCache'
 import { pausedWhileHidden } from '@/adapters/browser/pausedWhileHidden'
 import { TwakeDrivePicker } from '@/adapters/drive/TwakeDrivePicker'
 import { type WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
@@ -78,6 +78,8 @@ export function wireChatApp(
   services: TwakeServices,
   { workplace, isDeployment, isLastAccount, leaveOtherCalls }: WireOptions
 ): { app: ChatApp; stop: () => Promise<void> } {
+  // ponytail: drop once every device has started after D518 (Dxxx)
+  clearRoomListCache(localStorage, credentials.userId)
   const getAuthorizationHeader = (): string =>
     `Bearer ${credentials.accessToken}`
   const tomUrl = services.tomServerUrl
@@ -153,7 +155,6 @@ export function wireChatApp(
     commonSettingsUrl: services.commonSettings
       ? commonSettingsUrlFor(services.commonSettings, credentials.userId)
       : null,
-    roomListCache: new StorageRoomListCache(localStorage, credentials.userId),
     contactNamesCache: new StorageContactNamesCache(
       localStorage,
       credentials.userId

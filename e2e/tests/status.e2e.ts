@@ -233,3 +233,26 @@ test('alice sees that bob is online in his profile', async fixtures => {
     { timeout: 30_000 }
   )
 })
+
+test('the presence of bob stays shown while messages arrive, set by its poll only (Dxxx)', async fixtures => {
+  const { screen } = fixtures
+  const name = `Presence sync ${String(Date.now())}`
+  const roomId = await createRoom(name, 'Here?')
+  await bobSetsStatus('')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await screen
+    .getByRole('button', { name: /^View the profile of / })
+    .first()
+    .click()
+  await expect(screen.getByTestId('profile-presence')).toHaveText('Online', {
+    timeout: 30_000
+  })
+
+  // Each message is a sync, which no longer reads the presence again
+  await bobSays(roomId, 'One')
+  await bobSays(roomId, 'Two')
+  await expect(screen.getByText('Two', { exact: true }).first()).toBeVisible()
+  await expect(screen.getByTestId('profile-presence')).toHaveText('Online')
+})

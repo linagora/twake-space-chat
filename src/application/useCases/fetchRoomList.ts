@@ -1,10 +1,7 @@
 import { type AccountPrefs } from '@/application/ports/AccountPrefs'
 import { type ChatRepository } from '@/application/ports/ChatRepository'
 import { type RoomList } from '@/application/ports/RoomList'
-import {
-  type RoomListCache,
-  type RoomListEntry
-} from '@/application/ports/RoomListCache'
+import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { isChatHidden } from '@/domain/deletedChats'
 
 import { renameEntries, type ContactNames } from './contactNames'
@@ -23,17 +20,10 @@ export function makeFetchRoomList(deps: {
     'fetchRoomFlags' | 'fetchRoomList' | 'fetchRoomReadState'
   >
   accountPrefs: Pick<AccountPrefs, 'fetchDeletedChats'>
-  roomListCache?: RoomListCache
   /** What the user calls their contacts (D238); none when absent. */
   contactNames?: () => Promise<ContactNames>
 }): FetchRoomList {
-  const {
-    chatRepository,
-    roomList,
-    accountPrefs,
-    roomListCache,
-    contactNames
-  } = deps
+  const { chatRepository, roomList, accountPrefs, contactNames } = deps
 
   return async () => {
     // Until the first sync is read whole, with its receipts, the counts are
@@ -51,16 +41,6 @@ export function makeFetchRoomList(deps: {
         entry => !isChatHidden(deleted, entry.room.id, entry.lastActivityAt)
       ),
       names
-    )
-    // ponytail: written on each refresh; throttle if the storage shows up
-    // in the profiles of large accounts
-    // Room names only: a message never goes to the storage of the browser
-    roomListCache?.write(
-      entries.map(({ typing: _typing, ...entry }) => ({
-        ...entry,
-        lastMessage: null,
-        lastReaction: null
-      }))
     )
     return entries
   }

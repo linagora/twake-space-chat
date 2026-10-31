@@ -167,9 +167,10 @@ export type KeyHead = {
 /**
  * Whether `refreshAccount` refetches the queries of a key at each sync. A
  * new key must choose (the type fails without an entry). The ones that do
- * not follow the sync: the status (D54) is fetched each time a person is
- * shown, and the assistant (D27) once per page: each refetch would ask ToM
- * again. The address book and the invitations are ToM's too, read again by
+ * not follow the sync: the status and the presence (D54), set by the poll
+ * that `LiveUpdates` listens to (a request per person and per sync before);
+ * the preview of a link, which does not change (Dxxx); the assistant (D27),
+ * once per page: each refetch would ask ToM again. The address book and the invitations are ToM's too, read again by
  * their screens and after each change. The children of a space are a request
  * to the server (`/hierarchy`), one per space: at each sync they flooded it
  * until it refused the user's requests (429); they keep their own stale time.
@@ -204,7 +205,7 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   webPush: true,
   spaceChildren: false,
   status: false,
-  presence: true,
+  presence: false,
   thread: true,
   'thread-resolution': true,
   'thread-follow': true,
@@ -218,7 +219,7 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   messageReaders: true,
   messageVersions: true,
   identityWarnings: true,
-  'link-preview': true,
+  'link-preview': false,
   botCommands: true,
   activity: true,
   followRequests: true,
