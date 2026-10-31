@@ -8405,3 +8405,11 @@ Performance audit of 2026-10-30 (`docs/research/perf-audit-2026-10-30.md`, findi
 Performance audit of 2026-10-30 (`docs/research/perf-audit-2026-10-30.md`, finding 14). The first opening of every room waited for a `/messages` of one event, a probe telling whether a message lies behind the sync window, so that « Load earlier messages » never led nowhere. Since the timeline loads older pages by itself at 80 % of the scroll (no button), a page that finds nothing costs the same request, and only when the user scrolls up. Now the backward token tells (with the creation of the room in the timeline meaning none): no round trip on the first paint. A page that reaches only setup events ends the history as before (the SDK drops the token at the creation).
 
 A first attempt (the probe kept but no longer awaited, the empty window paged in the background) was measured slower on the local stack: the late answer refetched every query of the sync and the empty room painted empty first; it was dropped.
+
+## D533. The room list skips rows far from the view and loads their avatars late (asked by Clément, 2026-10-31; updates D527)
+
+With up to 500 rows mounted (D527), each row fetched its avatar (a blob, so `loading="lazy"` cannot apply) and, for a direct room, its presence, seen or not.
+
+- `RoomRow` has `content-visibility: auto` and `contain-intrinsic-size`, as the bubbles: the browser skips the layout and paint of far rows; find-in-page, keyboard focus and the list semantics are kept. No virtualiser: it would take over focus, scroll to the active row and the 80 % load for little more.
+- `DeferredAvatar` (`ui/DeferredAvatar.tsx`) draws the initials until its row is within one screen of the scroll container (`useNearViewport`, one shared `IntersectionObserver` per container), then mounts `PersonAvatar` (picture, presence) for good. The assistant's icon needs no fetch and shows at once; without `IntersectionObserver` everything starts at once.
+- Next, if the benchmark of 500 rows still shows mounting: a virtualiser.
