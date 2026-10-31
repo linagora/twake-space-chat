@@ -102,7 +102,7 @@ export class MatrixTimelines implements Timelines {
   fetchHasOlderMessages(roomId: string): Promise<boolean> {
     const timeline = this.#client.getRoom(roomId)?.getLiveTimeline()
     // The token tells, without a round trip: a page that finds only setup
-    // events reaches the creation and ends the history (Dxxx)
+    // events reaches the creation and ends the history (D532)
     return Promise.resolve(timeline ? hasHistoryBeyond(timeline) : false)
   }
 

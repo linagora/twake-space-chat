@@ -374,7 +374,7 @@ describe('MatrixChatRepository', () => {
       )
     })
 
-    it('has some when the timeline stops before the creation and a token is left, without asking the server (Dxxx)', async () => {
+    it('has some when the timeline stops before the creation and a token is left, without asking the server (D532)', async () => {
       const { repository, addRoom, client } = setup()
       await addRoom(EventType.RoomMessage, 'p1')
       const ask = jest.spyOn(client, 'createMessagesRequest')

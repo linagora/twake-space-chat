@@ -8400,7 +8400,7 @@ Performance audit of 2026-10-30 (`docs/research/perf-audit-2026-10-30.md`, findi
 - A link preview does not change; the sync refetched it anyway, and the SDK keeps its own cache per minute only: one `/preview_url` per link and per minute. Now it is read once (`'link-preview': false`).
 - The room list was still written to `localStorage` at every refresh (a `JSON.stringify` of the list on the main thread), but read by nothing since D518. It is no longer written; the copy an older version left is removed at start and at sign-out.
 
-## Dxxx. Opening a room asks the server nothing to know if older messages wait (asked by Clément, 2026-10-31)
+## D532. Opening a room asks the server nothing to know if older messages wait (asked by Clément, 2026-10-31)
 
 Performance audit of 2026-10-30 (`docs/research/perf-audit-2026-10-30.md`, finding 14). The first opening of every room waited for a `/messages` of one event, a probe telling whether a message lies behind the sync window, so that « Load earlier messages » never led nowhere. Since the timeline loads older pages by itself at 80 % of the scroll (no button), a page that finds nothing costs the same request, and only when the user scrolls up. Now the backward token tells (with the creation of the room in the timeline meaning none): no round trip on the first paint. A page that reaches only setup events ends the history as before (the SDK drops the token at the creation).
 
