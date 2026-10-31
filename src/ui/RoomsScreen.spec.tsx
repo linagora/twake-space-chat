@@ -171,6 +171,12 @@ function renderAt(path: string): void {
   renderWithTheme(<RoomsScreen />)
 }
 
+// jsdom has no User Timing: the mark of the time to open a room
+beforeEach(() => {
+  performance.mark = () => ({}) as PerformanceMark
+  performance.clearMarks = () => undefined
+})
+
 describe('RoomsScreen feedback button', () => {
   beforeEach(() => {
     jest.mocked(getFeedbackService).mockReturnValue({

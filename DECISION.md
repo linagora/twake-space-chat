@@ -8405,3 +8405,13 @@ Performance audit of 2026-10-30 (`docs/research/perf-audit-2026-10-30.md`, findi
 Performance audit of 2026-10-30 (`docs/research/perf-audit-2026-10-30.md`, finding 14). The first opening of every room waited for a `/messages` of one event, a probe telling whether a message lies behind the sync window, so that « Load earlier messages » never led nowhere. Since the timeline loads older pages by itself at 80 % of the scroll (no button), a page that finds nothing costs the same request, and only when the user scrolls up. Now the backward token tells (with the creation of the room in the timeline meaning none): no round trip on the first paint. A page that reaches only setup events ends the history as before (the SDK drops the token at the creation).
 
 A first attempt (the probe kept but no longer awaited, the empty window paged in the background) was measured slower on the local stack: the late answer refetched every query of the sync and the empty room painted empty first; it was dropped.
+
+## Dxxx. Speed is measured in the app: room open, Web Vitals; connections open early (asked by Clément, 2026-10-31)
+
+Performance audit of 2026-10-30, « Practices of 2026 not in place ».
+
+- `twake-chat:room-open` measures the route to the first message or the empty state; with the consent, `performance_measured` sends it (one in 10, `sampleRate`), the time to the room list and the Web Vitals (`web-vitals`, loaded after the first paint).
+- The room list filter and the quick switcher read their field through `useDeferredValue`. The room switch needs no `startTransition` of ours: `BrowserRouter` sets the location in one.
+- `public/preconnect.js` preconnects to the homeserver (`HOMESERVER_ORIGIN` written by `40-twake-env.sh`, the one of `config.json` by default) and to the SSO. No preload of `/config.json`: it is read with `cache: 'no-store'`, which a preload never serves. No `modulepreload`: rsbuild already writes the entry scripts in the HTML.
+- The service worker routes navigations to the network (`addRoutes`); its handler answers media only, so a navigation preload would help nothing. Media routing is unchanged.
+- React Compiler measured, not shipped: the entry chunk goes from 748 kB to 1 006 kB (+ 111 kB gzip), over the budget.

@@ -90,6 +90,28 @@ from the composer of a room (`src/ui/sendTiming.ts`):
 `twake-chat:send-sent` to its bubble marked sent by the server. Their
 difference is the round trip to the homeserver.
 
+## Time to open a room, and the Web Vitals
+
+`twake-chat:room-open` (DevTools, Performance, Timings; `src/ui/roomOpenTiming.ts`)
+runs from the first render of the route naming a room (mark
+`twake-chat:room-open-start`) to the commit that shows its first message or
+its empty state (`ChatPane`). Only the last one is kept. It is the number
+the « Main thread of a room switch » row below still lacks.
+
+With the analytics consent, `performance_measured` carries it to the
+server, with the Web Vitals (INP, LCP, CLS, FCP, TTFB, from the
+`web-vitals` package, loaded after the first paint) and `room_list`. One
+room opening in 10 is sent (`sampleRate: 10`; multiply the count by it),
+the rest once per page. The room switch and the filters are React
+transitions: the router sets its location in `startTransition`, and the
+room list and the quick switcher read their field through
+`useDeferredValue`.
+
+`public/preconnect.js` opens the connections to the homeserver and the SSO
+(`preconnect`, `dns-prefetch`) from the runtime configuration, before the
+bundle runs. The service worker routes navigations to the network
+(`addRoutes`), so that it does not wake for a page.
+
 ## A large account: 300 rooms, 5 000 messages
 
 `e2e/tests/perf-large.e2e.ts` (tag `perf`), on the account `perf` seeded by
