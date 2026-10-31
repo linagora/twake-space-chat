@@ -8384,3 +8384,10 @@ The client runs in the shared worker, yet the first JavaScript of the page held 
 - `accountTarget` lives in `app/rpc.ts`, `DEVICE_KEYS_DIVERGED` next to `REKEY_MESSAGE` in `adapters/matrix/storeKey.ts` (still re-exported by `startMatrixChat`): the page no longer imports the worker or the client to read a constant.
 - `discoverHomeserver` and `matrixLogin` load the SDK with `import()` where a discovery or a login runs, so the sign-in screen fetches it on demand. `buildSsoLoginUrl` builds the URL by hand (same URL as the SDK) and stays synchronous.
 - Without a shared worker the page still runs the client through `import('./matrixSession')`, as before.
+
+## D530. Sentry loads beside config.json; the platform bar still waits for the Twake SSO (asked by Clément, 2026-10-31; keeps D64, D511)
+
+Audit findings 5 and 9 of the start of the page.
+
+- The Sentry chunk is requested before `loadConfig()` and awaited after it, so the two downloads overlap instead of following each other. Errors are not lost: the first render still waits for the handlers, as the feedback button reads them synchronously (`getFeedbackService`). A deployment without a DSN downloads the chunk for nothing.
+- `ready` still waits for the hidden frame of the Twake SSO (D511), and this is kept on purpose. It starts beside the accounts, so it costs time only when it answers after them; the common case (an SSO session, a frame answering in a few hundred ms) is hidden behind the start of the accounts. The case it would shorten is a frame that never loads (3 s cap). Showing the room list first would turn the failure into a worse one: where the hidden frame gets `login_required` (Safari, Firefox, private windows), the page leaves for the SSO right after the accounts start, and would do it from a list the user began to use, losing drafts and scroll. The other choice (no redirect after `ready`) would leave those browsers without the platform bar, against D64.
