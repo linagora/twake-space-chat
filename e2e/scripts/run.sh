@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The one entry point of an e2e run (DECISION.md Dxxx): the requested tests,
+# The one entry point of an e2e run (DECISION.md D540): the requested tests,
 # then ALWAYS the perf tests alone on the machine (one worker, after the
 # others so that nothing disturbs the measures), then the report.
 #   scripts/run.sh [files / options of `e2e run`]
