@@ -8406,7 +8406,7 @@ Performance audit of 2026-10-30 (`docs/research/perf-audit-2026-10-30.md`, findi
 
 A first attempt (the probe kept but no longer awaited, the empty window paged in the background) was measured slower on the local stack: the late answer refetched every query of the sync and the empty room painted empty first; it was dropped.
 
-## Dxxx. The room list skips rows far from the view and loads their avatars late (asked by Clément, 2026-10-31; updates D527)
+## D533. The room list skips rows far from the view and loads their avatars late (asked by Clément, 2026-10-31; updates D527)
 
 With up to 500 rows mounted (D527), each row fetched its avatar (a blob, so `loading="lazy"` cannot apply) and, for a direct room, its presence, seen or not.
 
