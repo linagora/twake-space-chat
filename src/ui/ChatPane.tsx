@@ -86,6 +86,7 @@ import {
   roomListQuery,
   syncStateQuery
 } from './queries'
+import { markRoomOpenShown } from './roomOpenTiming'
 import { setRoomSearchMatches, useRoomSearchMatches } from './roomSearchMatches'
 import { markSendSubmitted } from './sendTiming'
 import { useCommandSuggestions } from './useCommandSuggestions'
@@ -270,6 +271,10 @@ export function ChatPane({
     isPending ||
     (!view && !isSettled) ||
     (messages.length === 0 && !isSyncReady && !isLanding)
+  // The first message, or the empty state, is on screen
+  useEffect(() => {
+    if (!isWaiting) markRoomOpenShown(roomId)
+  }, [isWaiting, roomId])
   const [hasTimedOut, setHasTimedOut] = useState(false)
   useEffect(() => {
     if (!isWaiting) return

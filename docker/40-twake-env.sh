@@ -42,6 +42,9 @@ dsn_origin() {
 # file of the image, or the one the infrastructure mounts over it)
 file_homeserver=$(sed -n 's/.*"homeserver" *: *"\([^"]*\)".*/\1/p' /usr/share/nginx/html/config.json 2>/dev/null | head -n 1)
 homeserver=$(origin "${HOMESERVER_URL:-${file_homeserver:-https://matrix.linagora.com}}")
+# The homeserver the app will use, for the preconnect of public/preconnect.js
+# (the one of config.json when HOMESERVER_URL is unset)
+[ -n "$homeserver" ] && printf 'window.HOMESERVER_ORIGIN = %s\n' "$(js_string "$homeserver")" >>"$out"
 connect="'self' https: wss: $homeserver $(origin "${ANALYTICS_URL:-}") $(origin "${TWAKE_PROXY_URL:-}") $(dsn_origin "${SENTRY_DSN:-}")"
 for url in ${CSP_CONNECT_SRC:-}; do
   connect="$connect $(origin "$url")"

@@ -11,8 +11,22 @@ self.importScripts('/push-display.js', '/media-auth.js')
 const OPEN_ROOM = 'twake-chat.open-room'
 
 // A new version replaces the old one at once, not when every tab is closed
-self.addEventListener('install', () => {
+self.addEventListener('install', event => {
   self.skipWaiting()
+  // Page navigations go straight to the network, without waking this worker:
+  // its fetch handler only answers the media of the homeserver, and a
+  // navigation preload would help only a handler that answers pages
+  // (static routing API, Chrome 123+; ignored elsewhere)
+  if (event.addRoutes) {
+    event.waitUntil(
+      event
+        .addRoutes({
+          condition: { requestMode: 'navigate' },
+          source: 'network'
+        })
+        .catch(() => undefined)
+    )
+  }
 })
 
 // The first page load is controlled too, so that its media stream at once

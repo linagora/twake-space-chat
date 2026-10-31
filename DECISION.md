@@ -8423,3 +8423,13 @@ The first room opened after a load cost 0.5 – 2 s of main thread, 60 % in the 
 - A room without a call mounts no `CallView`.
 - The format toolbar is always shown with the composer (Slack style, no hidden state): left as is.
 - Initial JavaScript 628 → 622 kB gzip (after D529); budget 650 → 640 kB. Measured on the production image (300-room account, headless): JS heap after four rooms 68 → 57 MB; main-thread blocking on the first room opened 85 → 77 ms.
+
+## D535. Speed is measured in the app: room open, Web Vitals; connections open early (asked by Clément, 2026-10-31)
+
+Performance audit of 2026-10-30, « Practices of 2026 not in place ».
+
+- `twake-chat:room-open` measures the route to the first message or the empty state; with the consent, `performance_measured` sends it (one in 10, `sampleRate`), the time to the room list and the Web Vitals (`web-vitals`, loaded after the first paint).
+- The room list filter and the quick switcher read their field through `useDeferredValue`. The room switch needs no `startTransition` of ours: `BrowserRouter` sets the location in one.
+- `public/preconnect.js` preconnects to the homeserver (`HOMESERVER_ORIGIN` written by `40-twake-env.sh`, the one of `config.json` by default) and to the SSO. No preload of `/config.json`: it is read with `cache: 'no-store'`, which a preload never serves. No `modulepreload`: rsbuild already writes the entry scripts in the HTML.
+- The service worker routes navigations to the network (`addRoutes`); its handler answers media only, so a navigation preload would help nothing. Media routing is unchanged.
+- React Compiler measured, not shipped: the entry chunk goes from 748 kB to 1 006 kB (+ 111 kB gzip), over the budget.

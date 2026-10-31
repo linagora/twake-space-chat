@@ -78,3 +78,21 @@ test(
     expect(ms).toBeLessThan(EMPTY_WINDOW_OPEN_MS)
   }
 )
+
+test('opening a room records the twake-chat:room-open measure', async fixtures => {
+  const { browser, screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-row').first()).toBeVisible({
+    timeout: 30_000
+  })
+  await screen.getByTestId('room-row').first().click()
+  await expect
+    .poll(
+      () =>
+        browser.evaluate(
+          () => performance.getEntriesByName('twake-chat:room-open').length
+        ),
+      { timeout: 30_000 }
+    )
+    .toBeGreaterThan(0)
+})

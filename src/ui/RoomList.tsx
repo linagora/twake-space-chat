@@ -7,6 +7,7 @@ import {
 import {
   Fragment,
   useEffect,
+  useDeferredValue,
   useLayoutEffect,
   useRef,
   useState,
@@ -141,6 +142,8 @@ export function RoomList(): ReactElement {
     ? decodeURIComponent(match.params.roomId)
     : null
   const [filter, setFilter] = useState('')
+  // The list is drawn from the filter a render behind: typing stays smooth
+  const deferredFilter = useDeferredValue(filter)
   const [isBrowsingPublic, setIsBrowsingPublic] = useState(false)
   const location = useLocation()
   const backState = location.state as { folderCreated?: string } | null
@@ -212,13 +215,13 @@ export function RoomList(): ReactElement {
   )
     ? view
     : 'all'
-  const needle = normalizeForSearch(filter.trim())
+  const needle = normalizeForSearch(deferredFilter.trim())
   // A word closed with a space matches that whole word only (D392)
-  const isWhole = isClosedQuery(filter)
+  const isWhole = isClosedQuery(deferredFilter)
   // The people of the directory a search finds, under the rooms (D147)
-  const contactQuery = filter.trim()
+  const contactQuery = deferredFilter.trim()
   // The messages keep the trailing space: it closes the last word
-  const messageQuery = filter.trimStart()
+  const messageQuery = deferredFilter.trimStart()
   const { data: contacts = [] } = useQuery({
     queryKey: chatKeys.contacts(accountKey, contactQuery),
     enabled: app.contacts.searchContacts !== null && contactQuery.length >= 2,
@@ -446,7 +449,7 @@ export function RoomList(): ReactElement {
       entry={entry}
       depth={depth}
       isDense={isDense}
-      query={filter}
+      query={deferredFilter}
       time={describeTime(entry, lang, display.clock)}
       clock={display.clock}
       detail={
@@ -517,7 +520,7 @@ export function RoomList(): ReactElement {
               key={child.roomId}
               data-testid="joinable-subspace-row"
               name={child.name}
-              query={filter}
+              query={deferredFilter}
               preview={t('switcher.join', { smart_count: child.memberCount })}
               isDense={isDense}
               kind="space"
@@ -685,7 +688,7 @@ export function RoomList(): ReactElement {
           key={contact.userId}
           data-testid="contact-row"
           name={contact.displayName}
-          query={filter}
+          query={deferredFilter}
           preview={contact.userId}
           isDense={isDense}
           avatar={
@@ -755,7 +758,7 @@ export function RoomList(): ReactElement {
   sections.push(contactSection)
   // Only under « All » and « Direct » (contacts), « All » (public rooms)
   const directory =
-    filter.trim() === '' || shownView !== 'all'
+    deferredFilter.trim() === '' || shownView !== 'all'
       ? []
       : publicRooms.filter(room => !joinedIds.has(room.roomId))
   sections.push({
@@ -770,7 +773,7 @@ export function RoomList(): ReactElement {
           key={room.roomId}
           data-testid="directory-row"
           name={room.name}
-          query={filter}
+          query={deferredFilter}
           preview={room.topic ? `${members} · ${room.topic}` : members}
           isDense={isDense}
           kind="channel"

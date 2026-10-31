@@ -58,6 +58,7 @@ import {
   prefetchPanels
 } from './lazyPanels'
 import { roomListQuery } from './queries'
+import { markRoomOpenStart } from './roomOpenTiming'
 import { useFolders } from './useFolders'
 import { useI18n } from './useI18n'
 import { useMyAssistantRoomId } from './useMyBot'
@@ -144,6 +145,8 @@ function RoomScreen({
   // conversation beside it, whichever room it is (D195)
   const callRoomId = useCallRoomId()
   const id = isEmbedded && callRoomId !== null ? callRoomId : frameId
+  // Idempotent: the render of a transition may run more than once
+  markRoomOpenStart(id)
   const isAwayFromFrame = id !== frameId
   // A room opens on its conversation: the info panel waits for its button
   // or for the search of the header, which opens it on its search,
