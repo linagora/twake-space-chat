@@ -8391,3 +8391,11 @@ Audit findings 5 and 9 of the start of the page.
 
 - The Sentry chunk is requested before `loadConfig()` and awaited after it, so the two downloads overlap instead of following each other. Errors are not lost: the first render still waits for the handlers, as the feedback button reads them synchronously (`getFeedbackService`). A deployment without a DSN downloads the chunk for nothing.
 - `ready` still waits for the hidden frame of the Twake SSO (D511), and this is kept on purpose. It starts beside the accounts, so it costs time only when it answers after them; the common case (an SSO session, a frame answering in a few hundred ms) is hidden behind the start of the accounts. The case it would shorten is a frame that never loads (3 s cap). Showing the room list first would turn the failure into a worse one: where the hidden frame gets `login_required` (Safari, Firefox, private windows), the page leaves for the SSO right after the accounts start, and would do it from a list the user began to use, losing drafts and scroll. The other choice (no redirect after `ready`) would leave those browsers without the platform bar, against D64.
+
+## D531. A sync refetches neither the presence nor the link previews; no room list in the storage (asked by Clément, 2026-10-31; updates D54, D518)
+
+Performance audit of 2026-10-30 (`docs/research/perf-audit-2026-10-30.md`, findings 4, 17, 20).
+
+- The presence of a person is set by the poll that `LiveUpdates` listens to (D54); every sync also refetched every presence query on screen: a `GET /presence/{id}/status` per direct room row and per person shown, at each message, receipt or typing of any room. Now the sync leaves it (`FOLLOWS_SYNC.presence: false`), and a row mounted again within 15 s reads no one again (`staleTime`).
+- A link preview does not change; the sync refetched it anyway, and the SDK keeps its own cache per minute only: one `/preview_url` per link and per minute. Now it is read once (`'link-preview': false`).
+- The room list was still written to `localStorage` at every refresh (a `JSON.stringify` of the list on the main thread), but read by nothing since D518. It is no longer written; the copy an older version left is removed at start and at sign-out.
