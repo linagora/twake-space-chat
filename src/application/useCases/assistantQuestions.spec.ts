@@ -34,7 +34,9 @@ function setUp(messages: readonly Message[]): {
   const questions = makeAssistantQuestions({
     chatRepository: {
       subscribe: listener => {
-        notify = listener
+        notify = () => {
+          listener([{ kind: 'all' }])
+        }
         return () => undefined
       },
       fetchRoomThreads: () => Promise.resolve([])
@@ -145,7 +147,9 @@ describe('watching the questions of the assistant', () => {
       },
       chatRepository: {
         subscribe: listener => {
-          notify = listener
+          notify = () => {
+            listener([{ kind: 'all' }])
+          }
           return () => undefined
         }
       },

@@ -1,4 +1,5 @@
 import {
+  ClientEvent,
   createClient,
   Direction,
   EventType,
@@ -6,6 +7,7 @@ import {
   MatrixEvent,
   Room,
   RoomEvent,
+  RoomMemberEvent,
   SlidingSyncEvent
 } from 'matrix-js-sdk'
 import {
@@ -297,7 +299,9 @@ describe('MatrixChatRepository', () => {
     // The notice of the sync goes first
     await Promise.resolve()
     const refreshed = new Promise<void>(resolve => {
-      repository.subscribe(resolve)
+      repository.subscribe(() => {
+        resolve()
+      })
     })
 
     const before = await repository.roomList.fetchRoomList()
@@ -314,13 +318,76 @@ describe('MatrixChatRepository', () => {
   it('tells the screens a room was named again, its members once loaded', async () => {
     const { client, repository } = setup()
     const room = new Room(ROOM_ID, client, '@alice:twake.app')
-    const refreshed = new Promise<void>(resolve => {
+    const refreshed = new Promise<unknown>(resolve => {
       repository.subscribe(resolve)
     })
 
     client.emit(RoomEvent.Name, room)
 
-    await expect(refreshed).resolves.toBeUndefined()
+    await expect(refreshed).resolves.toEqual([
+      { kind: 'state', roomId: ROOM_ID }
+    ])
+  })
+
+  it('tells which room and what changed, a burst in one call', async () => {
+    const { client, repository } = setup()
+    const told = jest.fn()
+    repository.subscribe(told)
+
+    client.emit(
+      RoomMemberEvent.Typing,
+      {} as never,
+      {
+        roomId: '!other:twake.app'
+      } as never
+    )
+    client.emit(
+      RoomMemberEvent.Typing,
+      {} as never,
+      {
+        roomId: '!other:twake.app'
+      } as never
+    )
+    client.emit(ClientEvent.AccountData, {} as never)
+    await Promise.resolve()
+
+    expect(told).toHaveBeenCalledTimes(1)
+    expect(told).toHaveBeenCalledWith([
+      { kind: 'typing', roomId: '!other:twake.app' },
+      { kind: 'account', roomId: undefined }
+    ])
+  })
+
+  it('keeps what changed during a response and tells it once the response is read (D518)', async () => {
+    const { client, repository, slidingSync } = setup()
+    const register = jest.spyOn(slidingSync, 'registerExtension')
+    repository.watchResponses()
+    const extension = register.mock.calls[0]?.[0]
+    const told = jest.fn()
+    repository.subscribe(told)
+
+    slidingSync.emit(
+      SlidingSyncEvent.Lifecycle,
+      SlidingSyncState.RequestFinished,
+      RESPONSE
+    )
+    client.emit(
+      RoomMemberEvent.Typing,
+      {} as never,
+      {
+        roomId: '!other:twake.app'
+      } as never
+    )
+    await Promise.resolve()
+    expect(told).not.toHaveBeenCalled()
+
+    await extension?.onResponseComplete?.()
+    await Promise.resolve()
+
+    expect(told).toHaveBeenCalledWith([
+      { kind: 'typing', roomId: '!other:twake.app' },
+      { kind: 'sync', roomId: undefined }
+    ])
   })
 
   it('knows nothing of a room the sync did not send', async () => {

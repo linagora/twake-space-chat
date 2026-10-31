@@ -24,7 +24,8 @@ import {
   type MediaMethod,
   type SyncState,
   type SaveReadReceiptsError,
-  type RoomRequestError
+  type RoomRequestError,
+  type Change
 } from '@/application/ports/ChatRepository'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
 import { type RoomPins } from '@/domain/message'
@@ -75,7 +76,9 @@ export class MatrixChatRepository implements ChatRepository {
   readonly #pins: MatrixPins
   readonly roomList: MatrixRoomListReader
   #syncState: SyncState = 'initial'
-  readonly #listeners = new Set<() => void>()
+  readonly #listeners = new Set<(changes: readonly Change[]) => void>()
+  /** What changed since the last notification, by kind and room. */
+  readonly #pending = new Map<string, Change>()
   /** By room, then by thread (`main` included): the receipts this device sent. */
   readonly #readMarks = new Map<string, Map<string, string>>()
   #isNotifyScheduled = false
@@ -157,38 +160,60 @@ export class MatrixChatRepository implements ChatRepository {
     // What the client holds changes outside the sliding sync room data too:
     // timelines (thread replies too), receipts, redactions, and a message
     // sent from here getting its server id
-    const notify = (): void => {
-      this.#scheduleNotify()
+    const note = (kind: Change['kind'], roomId?: string): void => {
+      this.#scheduleNotify({ kind, roomId })
     }
-    client.on(RoomEvent.Timeline, notify)
+    client.on(RoomEvent.Timeline, (_event, room) => {
+      note('timeline', room?.roomId)
+    })
     // A message read late, once its key came from the backup or a device
-    client.on(MatrixEventEvent.Decrypted, notify)
-    client.on(RoomEvent.Receipt, notify)
-    client.on(RoomEvent.Redaction, notify)
+    client.on(MatrixEventEvent.Decrypted, event => {
+      note('decrypted', event.getRoomId())
+    })
+    client.on(RoomEvent.Receipt, (_event, room) => {
+      note('receipt', room.roomId)
+    })
+    client.on(RoomEvent.Redaction, (_event, room) => {
+      note('timeline', room.roomId)
+    })
     // A thread marked resolved by someone else (D56)
-    client.on(RoomStateEvent.Events, notify)
+    client.on(RoomStateEvent.Events, event => {
+      note('state', event.getRoomId())
+    })
     // Push rules (mute) and room account data (marked unread)
-    client.on(ClientEvent.AccountData, notify)
-    client.on(RoomEvent.AccountData, notify)
-    client.on(RoomMemberEvent.Typing, notify)
+    client.on(ClientEvent.AccountData, () => {
+      note('account')
+    })
+    client.on(RoomEvent.AccountData, (_event, room) => {
+      note('account', room.roomId)
+    })
+    client.on(RoomMemberEvent.Typing, (_event, member) => {
+      note('typing', member.roomId)
+    })
     // A name made of members, named again once they are loaded (D144)
-    client.on(RoomEvent.Name, notify)
+    client.on(RoomEvent.Name, room => {
+      note('state', room.roomId)
+    })
     // Trust moves with the sync too: a device signed elsewhere, a new device
-    client.on(CryptoEvent.UserTrustStatusChanged, notify)
-    client.on(CryptoEvent.DevicesUpdated, notify)
-    client.on(RoomEvent.LocalEchoUpdated, (event, _room, oldEventId) => {
+    client.on(CryptoEvent.UserTrustStatusChanged, () => {
+      note('crypto')
+    })
+    client.on(CryptoEvent.DevicesUpdated, () => {
+      note('crypto')
+    })
+    client.on(RoomEvent.LocalEchoUpdated, (event, room, oldEventId) => {
       const eventId = event.getId()
       if (oldEventId && eventId && oldEventId !== eventId) {
         this.messageSender.recordServerId(oldEventId, eventId)
       }
-      this.#scheduleNotify()
+      note('timeline', room.roomId)
     })
     slidingSync.on(SlidingSyncEvent.RoomData, (roomId, roomData) => {
       this.#snapshots.set(
         roomId,
         normalizeSlidingSyncRoom(roomId, roomData, this.#snapshots.get(roomId))
       )
-      this.#scheduleNotify()
+      this.#scheduleNotify({ kind: 'timeline', roomId })
     })
   }
 
@@ -200,21 +225,30 @@ export class MatrixChatRepository implements ChatRepository {
     )
   }
 
-  subscribe(listener: () => void): () => void {
+  subscribe(listener: (changes: readonly Change[]) => void): () => void {
     this.#listeners.add(listener)
     return () => {
       this.#listeners.delete(listener)
     }
   }
 
-  /** One notification for a burst of events: listeners refetch once. */
-  #scheduleNotify(): void {
+  /**
+   * One notification for a burst of events: listeners refetch once. What
+   * changed is kept even while a response is open (D518), and told when it
+   * closes. A call without a change is unknown: everything is read again.
+   */
+  #scheduleNotify(change: Change = { kind: 'all' }): void {
+    this.#pending.set(`${change.kind}:${change.roomId ?? ''}`, change)
     if (this.#isNotifyScheduled || this.#isResponseOpen) return
     this.#isNotifyScheduled = true
     queueMicrotask(() => {
       this.#isNotifyScheduled = false
+      const changes = this.#pending.has('all:')
+        ? [{ kind: 'all' as const }]
+        : [...this.#pending.values()]
+      this.#pending.clear()
       this.#listeners.forEach(listener => {
-        listener()
+        listener(changes)
       })
     })
   }
@@ -341,7 +375,7 @@ export class MatrixChatRepository implements ChatRepository {
         this.#isOpening = false
         this.#syncState = 'ready'
         this.roomList.continueFilling()
-        this.#scheduleNotify()
+        this.#scheduleNotify({ kind: 'sync' })
         return Promise.resolve()
       }
     })

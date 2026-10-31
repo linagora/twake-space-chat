@@ -14,7 +14,8 @@ import {
   type OutgoingMessageOptions,
   type SendMessageError,
   type SendMessageResult,
-  type TypingPerson
+  type TypingPerson,
+  type Change
 } from '@/application/ports/ChatRepository'
 import { type MessageSender } from '@/application/ports/MessageSender'
 import { type NotificationRules } from '@/application/ports/NotificationRules'
@@ -110,7 +111,7 @@ export class InMemoryChatRepository
     command: BotCommand | null
     isEmote: boolean
   }[] = []
-  readonly #listeners = new Set<() => void>()
+  readonly #listeners = new Set<(changes: readonly Change[]) => void>()
   #sendError: SendMessageError | null = null
   #saveError: SaveReadReceiptsError | null = null
 
@@ -143,7 +144,7 @@ export class InMemoryChatRepository
     this.#saveError = error
   }
 
-  subscribe(listener: () => void): () => void {
+  subscribe(listener: (changes: readonly Change[]) => void): () => void {
     this.#listeners.add(listener)
     return () => {
       this.#listeners.delete(listener)
@@ -151,9 +152,9 @@ export class InMemoryChatRepository
   }
 
   /** Tells the listeners something changed, as the real repository does. */
-  notifyChange(): void {
+  notifyChange(changes: readonly Change[] = [{ kind: 'all' }]): void {
     this.#listeners.forEach(listener => {
-      listener()
+      listener(changes)
     })
   }
 

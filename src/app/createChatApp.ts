@@ -7,7 +7,10 @@ import { type AssistantSuggestions } from '@/application/ports/AssistantSuggesti
 import { type BotProvisioning } from '@/application/ports/BotProvisioning'
 import { type CallMedia } from '@/application/ports/CallMedia'
 import { type Calls } from '@/application/ports/Calls'
-import { type ChatRepository } from '@/application/ports/ChatRepository'
+import {
+  type Change,
+  type ChatRepository
+} from '@/application/ports/ChatRepository'
 import { type ConsentStore } from '@/application/ports/ConsentStore'
 import { type ContactNamesCache } from '@/application/ports/ContactNamesCache'
 import { type ContactsVisibilityStore } from '@/application/ports/ContactsVisibility'
@@ -456,8 +459,9 @@ export function createChatApp(deps: {
     mailComposer: mailComposer ?? null,
     /** GIFs through twake-common-proxy (D63); null without it. */
     gifs: gifs ?? null,
-    /** Calls the listener after any change; returns the unsubscribe function. */
-    subscribe: (listener: () => void) => chatRepository.subscribe(listener),
+    /** Calls the listener after any change, with what changed; returns the unsubscribe function. */
+    subscribe: (listener: (changes: readonly Change[]) => void) =>
+      chatRepository.subscribe(listener),
     rooms: {
       createRoom: makeCreateRoom({ ...manage, suggestionsUserId }),
       finishNewRoom: makeFinishNewRoom(manage),

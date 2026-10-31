@@ -1,11 +1,15 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 
+import { type Change } from '@/application/ports/ChatRepository'
+
 import { useChatApp } from './chatAppContext'
-import { chatKeys, refreshAccount } from './queries'
+import { chatKeys, refreshAccount, refreshChanges } from './queries'
 import { myBotKey, useMyAssistantRoomId, useMyBot } from './useMyBot'
 
 const REFETCH_DELAY_MS = 150
+/** The room list shows who types: read again at this pace for a typing. */
+const TYPING_LIST_DELAY_MS = 1_000
 
 /**
  * Refetches what the screens show when the client says something changed
@@ -38,16 +42,29 @@ export function LiveUpdates(): null {
         })
     }
     acceptInvites()
-    const unsubscribe = app.subscribe(() => {
+    // What changed since the last refetch; a call without it is unknown
+    let pending: Change[] = []
+    let typingTimer: ReturnType<typeof setTimeout> | null = null
+    const unsubscribe = app.subscribe((changes?: readonly Change[]) => {
       acceptInvites()
+      pending.push(...(changes ?? [{ kind: 'all' }]))
+      if (changes?.some(change => change.kind === 'typing')) {
+        typingTimer ??= setTimeout(() => {
+          typingTimer = null
+          void refreshChanges(queryClient, accountKey, [{ kind: 'sync' }])
+        }, TYPING_LIST_DELAY_MS)
+      }
       timer ??= setTimeout(() => {
         timer = null
-        void refreshAccount(queryClient, accountKey)
+        const changed = pending
+        pending = []
+        void refreshChanges(queryClient, accountKey, changed)
       }, REFETCH_DELAY_MS)
     })
     return () => {
       unsubscribe()
       if (timer) clearTimeout(timer)
+      if (typingTimer) clearTimeout(typingTimer)
     }
   }, [app, accountKey, queryClient])
 

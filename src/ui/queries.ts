@@ -5,6 +5,7 @@ import {
 } from '@tanstack/react-query'
 
 import { type ChatApp } from '@/app/createChatApp'
+import { type Change } from '@/application/ports/ChatRepository'
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { type CallView } from '@/application/useCases/calls'
 import { type ChatView } from '@/application/useCases/fetchChatView'
@@ -255,6 +256,83 @@ export function refreshAccount(
       (FOLLOWS_SYNC as Partial<Record<string, boolean>>)[
         String(query.queryKey[0])
       ] === true
+  })
+}
+
+// Queries keyed by the room they show, at [2]
+const ROOM_SCOPED: ReadonlySet<string> = new Set([
+  'chat-view',
+  'shared',
+  'threads',
+  'permissions',
+  'members',
+  'pins',
+  'thread',
+  'thread-resolution',
+  'thread-follow',
+  'messageReaders',
+  'messageVersions',
+  'identityWarnings',
+  'botCommands',
+  'followRequests',
+  'pageStyle',
+  'typing'
+])
+// What the room list and its neighbours show
+const LIST_LEVEL: ReadonlySet<string> = new Set([
+  'rooms',
+  'roomListProgress',
+  'space-badges',
+  'activity',
+  'roomListMessages',
+  'spotchatMessages',
+  'sync'
+])
+// The kinds that move the queries of neither a room nor the list
+const MOVES_OTHERS: ReadonlySet<Change['kind']> = new Set([
+  'state',
+  'account',
+  'crypto',
+  'all'
+])
+
+/** Whether a change moves a query that follows the sync. */
+export function isAffectedBy(
+  queryKey: readonly unknown[],
+  change: Change
+): boolean {
+  const { kind, roomId } = change
+  if (kind === 'all') return true
+  const head = String(queryKey[0])
+  // A change of a room without a room, or of a kind unknown here: all
+  if (roomId === undefined && !['account', 'crypto', 'sync'].includes(kind))
+    return true
+  // The room list shows who types too: `LiveUpdates` reads it, slowly
+  if (kind === 'typing') return head === 'typing'
+  if (LIST_LEVEL.has(head)) return true
+  if (ROOM_SCOPED.has(head)) {
+    return kind !== 'sync' && (roomId === undefined || queryKey[2] === roomId)
+  }
+  return MOVES_OTHERS.has(kind)
+}
+
+/**
+ * Refetches the queries that depend on what changed (a typing in another
+ * room leaves the open one alone); a change of an unknown kind refetches
+ * everything `refreshAccount` does.
+ */
+export function refreshChanges(
+  queryClient: QueryClient,
+  accountKey: string,
+  changes: readonly Change[]
+): Promise<void> {
+  return queryClient.invalidateQueries({
+    predicate: query =>
+      query.queryKey[1] === accountKey &&
+      (FOLLOWS_SYNC as Partial<Record<string, boolean>>)[
+        String(query.queryKey[0])
+      ] === true &&
+      changes.some(change => isAffectedBy(query.queryKey, change))
   })
 }
 

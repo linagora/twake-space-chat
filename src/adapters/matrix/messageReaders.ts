@@ -25,6 +25,76 @@ export function readersOf(
     )
 }
 
+/**
+ * `readersOf(...).length > 0` for many events of one room, from one pass: the
+ * furthest event of the live timeline each other member has read, found by
+ * a bisection (what they have read is a prefix of the timeline), asked to
+ * the SDK so that its rules stay (receipts, own messages, threads). The
+ * answer then is a comparison of positions. An event outside the live
+ * timeline, a thread root or a thread reply goes through `readersOf`.
+ */
+export function makeIsReadByOthers(
+  room: Room,
+  userId: string | null
+): (event: MatrixEvent) => boolean {
+  const events = room.getLiveTimeline().getEvents()
+  const positions = new Map<string, number>()
+  events.forEach((event, index) => {
+    const id = event.getId()
+    if (id && !positions.has(id)) positions.set(id, index)
+  })
+  // The two furthest, so that the sender of a message can be left out
+  let best: { id: string; upTo: number } | null = null
+  let second: { id: string; upTo: number } | null = null
+  for (const { userId: id } of room.getJoinedMembers()) {
+    if (id === userId) continue
+    const upTo = furthestRead(room, events, id)
+    if (!best || upTo > best.upTo) {
+      second = best
+      best = { id, upTo }
+    } else if (!second || upTo > second.upTo) {
+      second = { id, upTo }
+    }
+  }
+  return event => {
+    const position = positions.get(event.getId() ?? '')
+    if (
+      position === undefined ||
+      event.isThreadRoot ||
+      event.threadRootId !== undefined
+    ) {
+      return readersOf(room, event, userId).length > 0
+    }
+    const other = best?.id === event.getSender() ? second : best
+    return other !== null && other.upTo >= position
+  }
+}
+
+/** The position of the last event of the list the member has read; -1: none. */
+function furthestRead(
+  room: Room,
+  events: readonly MatrixEvent[],
+  memberId: string
+): number {
+  const hasRead = (index: number): boolean => {
+    const id = events[index]?.getId()
+    return !!id && room.hasUserReadEvent(memberId, id)
+  }
+  let low = 0
+  let high = events.length - 1
+  let found = -1
+  while (low <= high) {
+    const middle = (low + high) >> 1
+    if (hasRead(middle)) {
+      found = middle
+      low = middle + 1
+    } else {
+      high = middle - 1
+    }
+  }
+  return found
+}
+
 export function toReader(room: Room, userId: string): MessageReader {
   return {
     userId,

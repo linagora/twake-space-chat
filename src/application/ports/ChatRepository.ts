@@ -129,10 +129,11 @@ export interface ChatRepository {
   saveRoomSearch(query: string): Promise<void>
   /**
    * Calls the listener after any change of what the repository serves (new
-   * message, read state, thread, room). The listener refetches what it shows.
-   * Returns the function that stops listening.
+   * message, read state, thread, room), with what changed: a burst is one
+   * call. The listener refetches what depends on it. Returns the function
+   * that stops listening.
    */
-  subscribe(listener: () => void): () => void
+  subscribe(listener: (changes: readonly Change[]) => void): () => void
   /**
    * Calls the listener for each message of others that arrives live, once
    * readable (decrypted), never for the history of the first sync.
@@ -181,4 +182,25 @@ export interface ChatRepository {
     roomId: string,
     targets: readonly ReceiptTarget[]
   ): Promise<Result<SaveReadReceiptsError>>
+}
+
+/**
+ * What a change touched. `all` is unknown: everything is read again. `sync`
+ * is the end of a response (the room list).
+ */
+export type ChangeKind =
+  | 'timeline'
+  | 'decrypted'
+  | 'receipt'
+  | 'typing'
+  | 'state'
+  | 'account'
+  | 'crypto'
+  | 'sync'
+  | 'all'
+
+export interface Change {
+  kind: ChangeKind
+  /** The room it happened in; absent for what is not a room's */
+  roomId?: string
 }

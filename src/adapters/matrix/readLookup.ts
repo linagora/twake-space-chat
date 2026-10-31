@@ -1,0 +1,38 @@
+import { RelationType, type MatrixEvent, type Room } from 'matrix-js-sdk'
+
+import { makeIsReadByOthers } from './messageReaders'
+
+/**
+ * What the messages of one room read from one another, indexed once for a
+ * whole read: the SDK scans the timeline (then the threads) for each one.
+ */
+export interface ReadLookup {
+  findEvent(eventId: string): MatrixEvent | undefined
+  /** The events that refer to this one (a poll's responses and end). */
+  referencesTo(eventId: string): readonly MatrixEvent[]
+  isReadByOthers(event: MatrixEvent): boolean
+}
+
+export function makeReadLookup(room: Room, userId: string): ReadLookup {
+  const byId = new Map<string, MatrixEvent>()
+  const references = new Map<string, MatrixEvent[]>()
+  for (const event of room.getLiveTimeline().getEvents()) {
+    const id = event.getId()
+    if (id) byId.set(id, event)
+    const target = event.getRelation()?.event_id
+    if (
+      target &&
+      event.isRelation(RelationType.Reference) &&
+      !event.isRedacted()
+    ) {
+      references.set(target, [...(references.get(target) ?? []), event])
+    }
+  }
+  const isReadByOthers = makeIsReadByOthers(room, userId)
+  return {
+    // An event of a thread is not in the live timeline: the SDK finds it
+    findEvent: eventId => byId.get(eventId) ?? room.findEventById(eventId),
+    referencesTo: eventId => references.get(eventId) ?? [],
+    isReadByOthers
+  }
+}

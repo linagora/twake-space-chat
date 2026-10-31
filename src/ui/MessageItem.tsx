@@ -119,6 +119,29 @@ const voiceBars = (waveform: readonly number[]): number[] =>
         value => value / MAX_WAVEFORM_VALUE
       )
 
+/**
+ * What a bubble needs of its room. The selection is a small stable object: a
+ * message in another room redraws no bubble of this one.
+ */
+function useRoomFacts(roomId: string): {
+  isDirect: boolean
+  isEncrypted: boolean
+} {
+  const { app, accountKey } = useChatApp()
+  return (
+    useQuery({
+      ...roomListQuery(app, accountKey),
+      select: rooms => {
+        const room = rooms.find(entry => entry.room.id === roomId)?.room
+        return {
+          isDirect: room?.kind === 'direct',
+          isEncrypted: room?.isEncrypted === true
+        }
+      }
+    }).data ?? { isDirect: false, isEncrypted: false }
+  )
+}
+
 export function MessageToolbarFor({
   roomId,
   messageId,
@@ -139,11 +162,8 @@ export function MessageToolbarFor({
   const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null)
   // Where a right click opened the menu: under the pointer (D234)
   const [point, setPoint] = useState<{ top: number; left: number } | null>(null)
-  const { app, accountKey } = useChatApp()
-  const { data: rooms } = useQuery(roomListQuery(app, accountKey))
   // A direct room has no « Seen » row: its avatar under the bubble says it (D501)
-  const isDirect =
-    rooms?.find(entry => entry.room.id === roomId)?.room.kind === 'direct'
+  const { isDirect } = useRoomFacts(roomId)
   // Who has read it, asked once the menu is open (D-seen)
   const { data: readers = [] } = useMessageReaders(
     roomId,
@@ -540,15 +560,14 @@ function MessageItemView({
   const { t, lang } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
-  const { data: rooms } = useQuery(roomListQuery(app, accountKey))
+  const { isDirect: isDirectRoom, isEncrypted: isEncryptedRoom } =
+    useRoomFacts(roomId)
   const { data: contactNames } = useQuery(contactNamesQuery(app, accountKey))
   // Asked for an unreadable message only: the help depends on the device
   const { data: security } = useQuery({
     ...deviceSecurityQuery(app, accountKey),
     enabled: message.undecryptable !== null
   })
-  const listedRoom = rooms?.find(entry => entry.room.id === roomId)?.room
-  const isEncryptedRoom = listedRoom?.isEncrypted === true
   // A link by alias opens a room of the list; an unknown one opens its
   // preview, to join it
   const parseLink = (href: string): ParsedPermalink | null => {
@@ -672,7 +691,7 @@ function MessageItemView({
       isOwn={message.isOwn}
       isFirstOfGroup={isFirstOfGroup}
       isLastOfGroup={isLastOfGroup}
-      isHideAuthor={listedRoom?.kind === 'direct'}
+      isHideAuthor={isDirectRoom}
       author={message.senderName}
       anchorId={`message-${message.id}`}
       isHighlighted={isHighlighted}
@@ -693,7 +712,7 @@ function MessageItemView({
           size={AVATAR_SIZE}
           isAssistant={assistant.isUser(message.senderId)}
           // In a group only: a direct message has it in its header
-          presenceOf={listedRoom?.kind === 'direct' ? null : message.senderId}
+          presenceOf={isDirectRoom ? null : message.senderId}
         />
       }
       content={
