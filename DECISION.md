@@ -8424,7 +8424,7 @@ The first room opened after a load cost 0.5 – 2 s of main thread, 60 % in the 
 - The format toolbar is always shown with the composer (Slack style, no hidden state): left as is.
 - Initial JavaScript 628 → 622 kB gzip (after D529); budget 650 → 640 kB. Measured on the production image (300-room account, headless): JS heap after four rooms 68 → 57 MB; main-thread blocking on the first room opened 85 → 77 ms.
 
-## Dxxx. Speed is measured in the app: room open, Web Vitals; connections open early (asked by Clément, 2026-10-31)
+## D535. Speed is measured in the app: room open, Web Vitals; connections open early (asked by Clément, 2026-10-31)
 
 Performance audit of 2026-10-30, « Practices of 2026 not in place ».
 
