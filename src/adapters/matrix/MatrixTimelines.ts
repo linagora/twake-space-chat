@@ -31,7 +31,7 @@ import { decryptShown } from './decryptShown'
 import { liveState } from './liveState'
 import { readersOf, toReader } from './messageReaders'
 import {
-  hasMessagesBeyond,
+  hasHistoryBeyond,
   readMessages,
   readRoomInfo,
   readThreadMessages,
@@ -101,9 +101,9 @@ export class MatrixTimelines implements Timelines {
 
   fetchHasOlderMessages(roomId: string): Promise<boolean> {
     const timeline = this.#client.getRoom(roomId)?.getLiveTimeline()
-    return timeline
-      ? hasMessagesBeyond(this.#client, roomId, timeline)
-      : Promise.resolve(false)
+    // The token tells, without a round trip: a page that finds only setup
+    // events reaches the creation and ends the history (D532)
+    return Promise.resolve(timeline ? hasHistoryBeyond(timeline) : false)
   }
 
   async saveOlderMessages(
