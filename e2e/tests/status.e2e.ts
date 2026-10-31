@@ -234,7 +234,7 @@ test('alice sees that bob is online in his profile', async fixtures => {
   )
 })
 
-test('the presence of bob stays shown while messages arrive, set by its poll only (Dxxx)', async fixtures => {
+test('the presence of bob stays shown while messages arrive, set by its poll only (D531)', async fixtures => {
   const { screen } = fixtures
   const name = `Presence sync ${String(Date.now())}`
   const roomId = await createRoom(name, 'Here?')

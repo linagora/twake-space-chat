@@ -169,7 +169,7 @@ export type KeyHead = {
  * new key must choose (the type fails without an entry). The ones that do
  * not follow the sync: the status and the presence (D54), set by the poll
  * that `LiveUpdates` listens to (a request per person and per sync before);
- * the preview of a link, which does not change (Dxxx); the assistant (D27),
+ * the preview of a link, which does not change (D531); the assistant (D27),
  * once per page: each refetch would ask ToM again. The address book and the invitations are ToM's too, read again by
  * their screens and after each change. The children of a space are a request
  * to the server (`/hierarchy`), one per space: at each sync they flooded it

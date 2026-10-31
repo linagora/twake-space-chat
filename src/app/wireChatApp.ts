@@ -78,7 +78,7 @@ export function wireChatApp(
   services: TwakeServices,
   { workplace, isDeployment, isLastAccount, leaveOtherCalls }: WireOptions
 ): { app: ChatApp; stop: () => Promise<void> } {
-  // ponytail: drop once every device has started after D518 (Dxxx)
+  // ponytail: drop once every device has started after D518 (D531)
   clearRoomListCache(localStorage, credentials.userId)
   const getAuthorizationHeader = (): string =>
     `Bearer ${credentials.accessToken}`

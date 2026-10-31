@@ -8392,7 +8392,7 @@ Audit findings 5 and 9 of the start of the page.
 - The Sentry chunk is requested before `loadConfig()` and awaited after it, so the two downloads overlap instead of following each other. Errors are not lost: the first render still waits for the handlers, as the feedback button reads them synchronously (`getFeedbackService`). A deployment without a DSN downloads the chunk for nothing.
 - `ready` still waits for the hidden frame of the Twake SSO (D511), and this is kept on purpose. It starts beside the accounts, so it costs time only when it answers after them; the common case (an SSO session, a frame answering in a few hundred ms) is hidden behind the start of the accounts. The case it would shorten is a frame that never loads (3 s cap). Showing the room list first would turn the failure into a worse one: where the hidden frame gets `login_required` (Safari, Firefox, private windows), the page leaves for the SSO right after the accounts start, and would do it from a list the user began to use, losing drafts and scroll. The other choice (no redirect after `ready`) would leave those browsers without the platform bar, against D64.
 
-## Dxxx. A sync refetches neither the presence nor the link previews; no room list in the storage (asked by Clément, 2026-10-31; updates D54, D518)
+## D531. A sync refetches neither the presence nor the link previews; no room list in the storage (asked by Clément, 2026-10-31; updates D54, D518)
 
 Performance audit of 2026-10-30 (`docs/research/perf-audit-2026-10-30.md`, findings 4, 17, 20).
 
