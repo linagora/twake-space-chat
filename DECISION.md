@@ -8367,3 +8367,11 @@ Feedback on production: the list took ages after a reload, rooms came only when 
 - The skeleton stays until the first rooms are in the window. A footer under the list (outside the `<ul>`, `role="status"`) says « Loading N more conversations… » while it widens.
 - The list container does not set `overflow-anchor`: the browser's scroll anchoring keeps the rows in view when others are inserted above; no script.
 - Not measured: the cost of decrypting each step of 100 rooms on an encrypted account.
+
+## Dxxx. Sentry loads beside config.json; the platform bar still waits for the Twake SSO (asked by Clément, 2026-10-31; keeps D64, D511)
+
+Audit findings 5 and 9 of the start of the page.
+
+- The Sentry chunk is requested before `loadConfig()` and awaited after it, so the two downloads overlap instead of following each other. Errors are not lost: the first render still waits for the handlers, as the feedback button reads them synchronously (`getFeedbackService`). A deployment without a DSN downloads the chunk for nothing.
+- `ready` still waits for the hidden frame of the Twake SSO (D511), and this is kept on purpose. It starts beside the accounts, so it costs time only when it answers after them; the common case (an SSO session, a frame answering in a few hundred ms) is hidden behind the start of the accounts. The case it would shorten is a frame that never loads (3 s cap). Showing the room list first would turn the failure into a worse one: where the hidden frame gets `login_required` (Safari, Firefox, private windows), the page leaves for the SSO right after the accounts start, and would do it from a list the user began to use, losing drafts and scroll. The other choice (no redirect after `ready`) would leave those browsers without the platform bar, against D64.
+
