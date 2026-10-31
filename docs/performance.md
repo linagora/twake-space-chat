@@ -16,6 +16,15 @@ server). Measures of 2026-10-06.
 `npm run budget` (`scripts/budget.mjs`): the JavaScript of the first page,
 before sign-in, and the crypto WASM after it. See `docs/release.md`.
 
+## The first room opened
+
+The first room after a load paid 0.5 – 2 s of style work (emotion, `useSlot`)
+for what was closed. Menus and dialogs are built at their first opening
+(`ds/useOpenedOnce`), a room without a call mounts no call view, and the call
+view, poll, Create pages, viewers and emoji picker are chunks of
+`ui/lazyPanels.tsx`, fetched on idle. Initial JavaScript: 906 → 900 kB
+gzip (DECISION.md Dxxx). Do not import those modules elsewhere.
+
 ## Memory of the media
 
 A video is not downloaded when it is shown: the message holds its still (the

@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 
-import { renderWithTheme } from '@/test/renderWithTheme'
+import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
 import { MessageToolbarMenu } from './MessageToolbar'
 
@@ -130,5 +130,23 @@ describe('MessageToolbarMenu', () => {
     })
     expect(screen.getByRole('menuitem', { name: 'Marie' })).toBeTruthy()
     jest.useRealTimers()
+  })
+})
+
+describe('MessageToolbarMenu, closed', () => {
+  it('builds no menu until it has an anchor', () => {
+    const anchor = document.createElement('button')
+    document.body.append(anchor)
+    const items = [{ label: 'Leave', icon: null, onClick: jest.fn() }]
+    const { rerender } = renderWithTheme(
+      <MessageToolbarMenu anchor={null} onClose={jest.fn()} items={items} />
+    )
+    expect(screen.queryByRole('menuitem')).toBeNull()
+    rerender(
+      themed(
+        <MessageToolbarMenu anchor={anchor} onClose={jest.fn()} items={items} />
+      )
+    )
+    expect(screen.getByRole('menuitem', { name: 'Leave' })).toBeTruthy()
   })
 })

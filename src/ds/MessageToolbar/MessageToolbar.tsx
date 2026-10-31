@@ -24,6 +24,7 @@ import {
 
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ExpandMore } from '@/ds/icons'
+import { useOpenedOnce } from '@/ds/useOpenedOnce'
 
 export interface MessageToolbarAction {
   label: string
@@ -207,8 +208,10 @@ export function MessageToolbarMenu({
   placement?: 'above' | 'below'
   /** The edge of the anchor the menu lines up with. */
   align?: 'left' | 'right'
-}): ReactElement {
+}): ReactElement | null {
   const isAbove = placement === 'above'
+  // One per message: built at its first opening only
+  const isBuilt = useOpenedOnce(anchor !== null || !!point)
   const [sub, setSub] = useState<{
     item: MessageToolbarMenuItem
     anchor: HTMLElement
@@ -223,6 +226,7 @@ export function MessageToolbarMenu({
     },
     []
   )
+  if (!isBuilt) return null
   const list = (
     <>
       <MenuList id={id} aria-label={label} dense sx={{ p: 0 }}>

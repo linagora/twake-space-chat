@@ -37,9 +37,9 @@ import {
 import { SidebarHeader } from '@/ds/SidebarHeader/SidebarHeader'
 import { Stack } from '@/ds/Stack/Stack'
 
-import { EmojiPickerPanel } from './EmojiPickerPanel'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
+import { EmojiPickerPanel } from './lazyPanels'
 import { BUILTIN_LABELS, folderLabel } from './useFolders'
 import { useI18n } from './useI18n'
 

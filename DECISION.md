@@ -8367,3 +8367,14 @@ Feedback on production: the list took ages after a reload, rooms came only when 
 - The skeleton stays until the first rooms are in the window. A footer under the list (outside the `<ul>`, `role="status"`) says « Loading N more conversations… » while it widens.
 - The list container does not set `overflow-anchor`: the browser's scroll anchoring keeps the rows in view when others are inserted above; no script.
 - Not measured: the cost of decrypting each step of 100 rooms on an encrypted account.
+
+## Dxxx. What is closed or unused is not built when a room opens (asked by Clément, 2026-10-31)
+
+The first room opened after a load cost 0.5 – 2 s of main thread, 60 % in the MUI / emotion style engine; every later room took 60 – 100 ms.
+
+- `useOpenedOnce` (`ds/`): menus and dialogs are built at their first opening and stay for the exit animation. `ConfirmDialog` (about fifteen closed on a screen), `MessageToolbarMenu` (one per message, the room row, the attach « + »), `JumpToDate` and the reaction picker of a message no longer mount while closed.
+- `ui/lazyPanels.tsx`: call view, poll dialog, space landing, Create pages, PDF and image viewers and the emoji picker panel are `lazy()` chunks (no fallback, they are modals or follow a click), fetched on idle after the room list shows (`prefetchPanels`). Only this file may import them.
+- A room without a call mounts no `CallView`.
+- The format toolbar is always shown with the composer (Slack style, no hidden state): left as is.
+- Initial JavaScript 906 → 900 kB gzip; budget 920 → 910 kB. The cost of the first open is for the production image to confirm.
+
