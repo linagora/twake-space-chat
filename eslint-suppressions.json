@@ -119,11 +119,6 @@
       "count": 9
     }
   },
-  "src/adapters/matrix/readMessages.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "src/adapters/matrix/rekeyDevice.ts": {
     "no-restricted-syntax": {
       "count": 3
