@@ -8453,3 +8453,7 @@ Performance audit of 2026-10-30 (`docs/research/perf-audit-2026-10-30.md`, findi
 - `readMessages` builds one `ReadLookup` (events by id, references by target) for the quotes and the polls; `readThreadStates` finds the position of a reply in a map.
 - A bubble no longer subscribes to the whole room list: it selects `{ isDirect, isEncrypted }` of its room, so a message in another room redraws none.
 - The search index saves the messages of 100 ms in one write; the common settings of ToM are asked every 5 minutes, not in a hidden tab.
+
+## D538. A category of the room list never shrinks below its fifth of the screen (asked by Clément, 2026-10-31; fixes D471)
+
+On a long list (many categories, a large account) the capped box of a category (`ds/CappedList`, `overflow: hidden`) was a flex item of the scrolling column and shrank to nothing: its rooms were gone from the screen, only « Show more » stayed, and a click on a room hit the button. The box now keeps its size (`flexShrink: 0`): a fifth of the screen at most, never less than its rooms up to that.

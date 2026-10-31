@@ -46,7 +46,8 @@ test('the owner of a room notifies everyone with « @room »', async fixtures =>
     })
   // « @room » is a pill in the bubble, not a link
   const sent = screen.getByTestId('message').filter({ hasText: stamp })
-  await expect(sent.locator('[data-mention-room]')).toHaveText('@room')
+  await expect(sent.getByText('@room', { exact: true })).toBeVisible()
+  await expect(sent.getByRole('link', { name: '@room' })).toHaveCount(0)
 })
 
 test('a mention stays a mention after an edit and in a draft', async fixtures => {

@@ -44,7 +44,14 @@ export function CappedList({
       <Box
         ref={ref}
         data-testid="capped-list"
-        sx={{ maxHeight: isOpen ? 'none' : '20vh', overflow: 'hidden' }}
+        sx={{
+          maxHeight: isOpen ? 'none' : '20vh',
+          overflow: 'hidden',
+          // In the scrolling column of the list (a flex column) a box with
+          // overflow hidden would shrink to nothing once the sections pass
+          // the screen, its rooms unreachable
+          flexShrink: 0
+        }}
       >
         {children}
       </Box>

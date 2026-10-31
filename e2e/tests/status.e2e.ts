@@ -127,9 +127,16 @@ test('in a run of messages, the avatar stands at the last one, the name at the f
   await expect(message('Second').getByTestId('presence-dot')).toBeVisible({
     timeout: 30_000
   })
-  await expect(message('Second').getByTestId('message-author')).toHaveCount(1)
+  // Bob's opening message and the two others make one run (D500): the name
+  // stands on the opening one, the avatar on the last, nothing in between
+  const opener = screen
+    .getByTestId('message')
+    .filter({ hasText: 'Who writes twice?' })
+  await expect(opener.getByTestId('message-author')).toHaveCount(1)
+  await expect(opener.getByTestId('presence-dot')).toHaveCount(0)
   await expect(message('First').getByTestId('presence-dot')).toHaveCount(0)
-  await expect(message('First').getByTestId('message-author')).toHaveCount(1)
+  await expect(message('First').getByTestId('message-author')).toHaveCount(0)
+  await expect(message('Second').getByTestId('message-author')).toHaveCount(1)
 })
 
 test('in a direct room too, the last message of a run has the avatar and the tail (D519)', async fixtures => {

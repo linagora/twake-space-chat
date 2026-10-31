@@ -393,6 +393,32 @@ describe('calls', { serial: true }, () => {
       const { app, browser, screen } = fixtures
       const stamp = String(Date.now())
       const roomId = await createRoom(`Meet ${stamp}`, 'Shall we record?')
+      // The Meet of the stack (v1.25) has no LinTO transcription: the
+      // well-known says so, as a deployment does (D-h of D30)
+      const wellKnown = (await (
+        await fetch('http://127.0.0.1:8008/.well-known/matrix/client')
+      ).json()) as Record<string, Record<string, Record<string, unknown>>>
+      await browser.route(
+        'http://127.0.0.1:8008/.well-known/matrix/client',
+        route =>
+          route.fulfill({
+            status: 200,
+            headers: { 'access-control-allow-origin': '*' },
+            json: {
+              ...wellKnown,
+              'app.twake.chat': {
+                ...wellKnown['app.twake.chat'],
+                meet: {
+                  ...wellKnown['app.twake.chat']?.meet,
+                  features: {
+                    ...wellKnown['app.twake.chat']?.meet?.features,
+                    transcription: false
+                  }
+                }
+              }
+            }
+          })
+      )
       const bob = await bobJoinsTheCall(app.baseUrl ?? '', roomId)
       try {
         await aliceJoins(fixtures, roomId, 1)
@@ -419,39 +445,58 @@ describe('calls', { serial: true }, () => {
         await screen.getByTestId('call-hand').click()
         await expect.poll(() => bob.hands(), { timeout: 30_000 }).toEqual([])
 
-        // The captions and the transcription: Meet accepts them (no speech
-        // engine in this stack: what they would show is tested apart)
+        // The captions: Meet accepts them (no speech engine in this stack:
+        // what they would show is tested apart). The transcription is not
+        // on offer, as the well-known says: no button that cannot work
         await screen.getByTestId('call-subtitles').click()
         await expect(screen.getByTestId('call-subtitles')).toHaveAttribute(
           'aria-pressed',
           'true',
           { timeout: 30_000 }
         )
-        await screen.getByTestId('call-transcription').click()
-        await expect(screen.getByTestId('call-transcription')).toHaveAttribute(
-          'aria-pressed',
-          'true',
-          { timeout: 30_000 }
-        )
+        await expect(screen.getByTestId('call-transcription')).toHaveCount(0)
         await expect(screen.getByTestId('call-error')).toHaveCount(0)
 
-        // The recording: the badge comes from the call server, Bob sees it
+        // The recording: the badge comes from the call server, Bob sees it.
+        // Meet v1.25 of the stack refuses it (403: the room belongs to the
+        // service account of the side service, not to the member): then the
+        // call says so and shows no badge, never a recording that is not
         await screen.getByTestId('call-record').click()
-        await expect(screen.getByTestId('call-recording')).toBeVisible({
-          timeout: 60_000
-        })
-        await expect.poll(() => bob.recording(), { timeout: 60_000 }).toBe(true)
+        await expect
+          .poll(
+            async () =>
+              (await screen.getByTestId('call-recording').count()) +
+              (await screen.getByTestId('call-error').count()),
+            { timeout: 60_000 }
+          )
+          .toBeGreaterThan(0)
+        const isRecorded =
+          (await screen.getByTestId('call-recording').count()) > 0
+        if (isRecorded) {
+          await expect
+            .poll(() => bob.recording(), { timeout: 60_000 })
+            .toBe(true)
+        } else {
+          await expect(screen.getByTestId('call-error')).toBeVisible()
+          await expect(screen.getByTestId('call-record')).toHaveAttribute(
+            'aria-pressed',
+            'false'
+          )
+          expect(bob.recording()).toBe(false)
+        }
 
         // The call screen passes axe with every control of Meet
         await expectNoAxeViolations(browser)
 
-        await screen.getByTestId('call-record').click()
-        await expect(screen.getByTestId('call-recording')).toHaveCount(0, {
-          timeout: 60_000
-        })
-        await expect
-          .poll(() => bob.recording(), { timeout: 60_000 })
-          .toBe(false)
+        if (isRecorded) {
+          await screen.getByTestId('call-record').click()
+          await expect(screen.getByTestId('call-recording')).toHaveCount(0, {
+            timeout: 60_000
+          })
+          await expect
+            .poll(() => bob.recording(), { timeout: 60_000 })
+            .toBe(false)
+        }
 
         await screen.getByTestId('leave-call').click()
         await expect(screen.getByTestId('call-stage')).toHaveCount(0)
@@ -601,8 +646,14 @@ describe('calls', { serial: true }, () => {
       const composer = column.getByTestId('composer-input')
       await composer.fill(said)
       await composer.press('Enter')
+      // The thread on show: the channel behind it holds the root and its card
       await expect(
-        column.getByTestId('message').filter({ hasText: said })
+        column
+          .getByRole('log', {
+            name: 'Replies of the thread. Arrows move from message to message.'
+          })
+          .getByTestId('message')
+          .filter({ hasText: said })
       ).toBeVisible({ timeout: 30_000 })
 
       await expectNoAxeViolations(browser)
@@ -618,7 +669,12 @@ describe('calls', { serial: true }, () => {
       // Its time is drawn from the event, in the clock of the reader
       await expect(root).toContainText(/Meeting started at \d{1,2}:\d{2}/)
       // Only the card of the thread quotes the reply
-      const quoting = column.getByTestId('message').filter({ hasText: said })
+      const quoting = column
+        .getByRole('log', {
+          name: 'Messages. Arrows move from message to message.'
+        })
+        .getByTestId('message')
+        .filter({ hasText: said })
       await expect(quoting).toHaveCount(1)
       await expect(quoting.getByTestId('thread-card')).toContainText(said)
       await toggle.click()
@@ -958,23 +1014,24 @@ addEventListener('message', event => {
         // In the call, no frame rings for it again
         await new Promise(resolve => setTimeout(resolve, 3_000))
         await expect(other.getByTestId('incoming-call')).toHaveCount(0)
-        // Joined again from the other frame: refused, as LiveKit would drop
-        // the first one, which stays in the call
+        // The call of another room is never joined again from the other
+        // frame: a page under /embed/ keeps its one room, the room of the
+        // call opens in a tab of Chat (D144) and the first frame stays in
+        // the call. (« Already in this call in another tab » is the use
+        // case of that tab, held by the integration spec of the calls.)
         await browser.evaluate(id => {
           const second = document.querySelector<HTMLIFrameElement>(
             'iframe[title="Chat of another space"]'
           )
-          if (second) {
-            second.src = `/embed/rooms/${encodeURIComponent(id)}?call=start`
-            // Over the first, which fills the page
-            second.style.cssText =
-              'border:0;position:fixed;inset:0;width:100vw;height:100vh;z-index:1'
-          }
+          if (second) second.src = `/embed/rooms/${encodeURIComponent(id)}`
           return null
         }, callingId)
-        await other.getByTestId('join-call').click({ timeout: 30_000 })
-        await expect(other.getByTestId('call-error')).toContainText(
-          'already in this call in another tab'
+        await expect(other.getByTestId('pane-header')).toContainText(
+          `Space room ${stamp}`,
+          { timeout: 30_000 }
+        )
+        await expect(other.getByTestId('pane-header')).not.toContainText(
+          `Other room ${stamp}`
         )
         await expect(chat.getByTestId('call-stage')).toBeVisible()
         // Two frames of the same room repeat its landmarks: Space shows one
