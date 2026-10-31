@@ -3,6 +3,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, showRoomInfo, signIn } from './flows'
+import { recordPerf } from './perfRecord'
 import { findRoomId } from './rooms'
 
 /**
@@ -86,6 +87,8 @@ test(
     console.log(
       `time to the room list, 300 rooms: ${shownAt.toFixed(0)} ms; every room scrolled to in ${String(allRoomsMs)} ms more`
     )
+    recordPerf('room_list_300', shownAt, 'ms')
+    recordPerf('room_list_300_all_rooms', allRoomsMs, 'ms')
     expect(shownAt).toBeGreaterThan(0)
     expect(shownAt).toBeLessThan(ROOM_LIST_MS)
     expect(allRoomsMs).toBeLessThan(ALL_ROOMS_MS)
@@ -134,6 +137,8 @@ test(
     console.log(
       `at rest, 300 rooms: heap ${measured.heapMb.toFixed(0)} MB, long tasks ${measured.longTasksMs.toFixed(0)} ms / 5 s, timer lag ${measured.lagMs.toFixed(0)} ms / 5 s`
     )
+    recordPerf('heap_rest_300', measured.heapMb, 'MB')
+    recordPerf('long_tasks_rest_300', measured.longTasksMs, 'ms')
     expect(measured.heapMb).toBeGreaterThan(0)
     expect(measured.heapMb).toBeLessThan(HEAP_AT_REST_MB)
     expect(measured.longTasksMs).toBeLessThan(LONG_TASKS_AT_REST_MS)
@@ -177,6 +182,7 @@ test(
     console.log(
       `room switch, 300 rooms: ${perSwitchMs.toFixed(0)} ms of long tasks per switch`
     )
+    recordPerf('room_switch_long_tasks', perSwitchMs, 'ms')
     if (!process.env.CI)
       expect(perSwitchMs).toBeLessThan(LONG_TASKS_PER_SWITCH_MS)
   }
@@ -227,6 +233,8 @@ test(
     const elapsed = Date.now() - startedAt
 
     console.log(`search in the 5 000-message room: ${String(elapsed)} ms`)
+    recordPerf('history_page_max', Math.max(...pagesMs), 'ms')
+    recordPerf('search_5000', elapsed, 'ms')
     expect(Math.max(...pagesMs)).toBeLessThan(HISTORY_PAGE_MS)
     expect(elapsed).toBeLessThan(SEARCH_MS)
   }
@@ -274,6 +282,9 @@ test(
     console.log(
       `encrypted room on a new device: first message read in ${String(firstDecryptedMs)} ms, the 20 of the sync in ${String(firstPageDecryptedMs)} ms, ${String(await readable.count())} readable after a page of history, heap ${heapMb.toFixed(0)} MB`
     )
+    recordPerf('encrypted_first_read', firstDecryptedMs, 'ms')
+    recordPerf('encrypted_first_page_read', firstPageDecryptedMs, 'ms')
+    recordPerf('heap_encrypted', heapMb, 'MB')
     expect(firstDecryptedMs).toBeLessThan(FIRST_DECRYPTED_MS)
     expect(firstPageDecryptedMs).toBeLessThan(FIRST_PAGE_DECRYPTED_MS)
     expect(heapMb).toBeGreaterThan(0)

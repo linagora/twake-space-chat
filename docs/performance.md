@@ -151,6 +151,28 @@ presence reads at mount (one screen of rows plus one screen of margin)
 instead of 500; layout and paint of about 30 rows instead of 500. To verify on
 the production image.
 
+## Every e2e run measures the performance
+
+`e2e/scripts/run.sh [files / options]` (`npm test` in `e2e/`) runs the
+requested tests, then always `--tag perf --workers 1` alone on the machine
+with `PERF_RECORD=1`, then `scripts/perf-report.mjs`. The perf tests record
+`{name, value, unit}` lines in `e2e/.e2e/perf/current.jsonl`
+(`tests/perfRecord.ts`); the room open, long tasks, heap and JavaScript loaded
+are measured inside the page (rAF, `PerformanceObserver`, `performance.memory`,
+resource timing), not through the round trips of the driver. The report adds
+one line `{date, commit, measures}` to `e2e/.e2e/perf/history.jsonl`, prints
+each measure against `e2e/perf-baseline.json` and the median of the last 5
+runs, and fails when a measure is worse than its baseline by more than
+`PERF_TOLERANCE` (25 % by default, plus a small noise floor per unit). The
+nightly keeps the history across nights (cache) and uploads
+`e2e/.e2e/perf/` (90 days).
+
+The baseline is the median of runs on one machine (named in the file). To
+refresh it after a wanted change: run `scripts/run.sh --tag perf` three times
+on a quiet machine on the seeded stack (`SEED_LARGE=1 scripts/start.sh`,
+`node scripts/seed-empty-window.mjs`) and write the medians of
+`history.jsonl` into `perf-baseline.json`.
+
 ## A large account: 300 rooms, 5 000 messages
 
 `e2e/tests/perf-large.e2e.ts` (tag `perf`), on the account `perf` seeded by

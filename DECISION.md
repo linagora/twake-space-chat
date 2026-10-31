@@ -8457,3 +8457,9 @@ Performance audit of 2026-10-30 (`docs/research/perf-audit-2026-10-30.md`, findi
 ## D538. A category of the room list never shrinks below its fifth of the screen (asked by Clément, 2026-10-31; fixes D471)
 
 On a long list (many categories, a large account) the capped box of a category (`ds/CappedList`, `overflow: hidden`) was a flex item of the scrolling column and shrank to nothing: its rooms were gone from the screen, only « Show more » stayed, and a click on a room hit the button. The box now keeps its size (`flexShrink: 0`): a fifth of the screen at most, never less than its rooms up to that.
+
+## Dxxx. Every e2e run measures the performance (asked by Clément, 2026-10-31)
+
+- `e2e/scripts/run.sh` is the one entry point of an e2e run: the requested tests, then always the tests tagged `perf` alone (one worker, after the others), then `scripts/perf-report.mjs`. It fails when either run failed or a measure regresses.
+- The perf tests record their measures in the page (not the driver) in `.e2e/perf/current.jsonl`; the report keeps a history, compares with the committed `e2e/perf-baseline.json` (tolerance 25 %) and the last 5 runs.
+- The nightly keeps the history across nights, uploads it for 90 days and fails on a regression: that is the monitoring signal.

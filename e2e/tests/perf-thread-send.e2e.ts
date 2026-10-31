@@ -8,6 +8,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
+import { recordPerf } from './perfRecord'
 import { createRoom } from './rooms'
 
 afterEach(async ({ browser }) => {
@@ -15,52 +16,59 @@ afterEach(async ({ browser }) => {
 })
 
 for (const encrypted of [false, true]) {
-  test(`a thread reply shows and is confirmed as fast as a room message (${encrypted ? 'encrypted' : 'clear'})`, async fixtures => {
-    const { screen } = fixtures
-    const stamp = String(Date.now())
-    const name = `Thread speed ${stamp}`
-    await createRoom(name, `Root ${stamp}`, [`First ${stamp}`], { encrypted })
-    await signIn(fixtures)
-    await openRoom(fixtures, name)
+  test(
+    `a thread reply shows and is confirmed as fast as a room message (${encrypted ? 'encrypted' : 'clear'})`,
+    { tags: ['perf'] },
+    async fixtures => {
+      const { screen } = fixtures
+      const stamp = String(Date.now())
+      const name = `Thread speed ${stamp}`
+      await createRoom(name, `Root ${stamp}`, [`First ${stamp}`], { encrypted })
+      await signIn(fixtures)
+      await openRoom(fixtures, name)
 
-    /** ms from the click on Send to the bubble, and to its confirmation. */
-    const measure = async (
-      scope: typeof screen,
-      text: string
-    ): Promise<{ shown: number; confirmed: number }> => {
-      await scope.getByTestId('composer-input').fill(text)
-      const bubble = scope.getByTestId('message').filter({ hasText: text })
-      const start = Date.now()
-      await scope.getByTestId('composer-send').click()
-      await expect(bubble).toHaveCount(1, { timeout: 30_000 })
-      const shown = Date.now() - start
-      await expect(bubble.getByTestId('message-sending')).toHaveCount(0, {
+      /** ms from the click on Send to the bubble, and to its confirmation. */
+      const measure = async (
+        scope: typeof screen,
+        text: string
+      ): Promise<{ shown: number; confirmed: number }> => {
+        await scope.getByTestId('composer-input').fill(text)
+        const bubble = scope.getByTestId('message').filter({ hasText: text })
+        const start = Date.now()
+        await scope.getByTestId('composer-send').click()
+        await expect(bubble).toHaveCount(1, { timeout: 30_000 })
+        const shown = Date.now() - start
+        await expect(bubble.getByTestId('message-sending')).toHaveCount(0, {
+          timeout: 30_000
+        })
+        return { shown, confirmed: Date.now() - start }
+      }
+
+      const room = await measure(screen, `Room ${stamp}`)
+      await screen
+        .getByTestId('timeline')
+        .first()
+        .getByTestId('thread-card')
+        .click({ timeout: 30_000 })
+      const threadWindow = screen.getByTestId('thread-panel')
+      await expect(threadWindow).toContainText(`First ${stamp}`, {
         timeout: 30_000
       })
-      return { shown, confirmed: Date.now() - start }
+      const first = await measure(threadWindow, `Reply one ${stamp}`)
+      const second = await measure(threadWindow, `Reply two ${stamp}`)
+      console.log(
+        `PERF ${encrypted ? 'encrypted' : 'clear'} room=${JSON.stringify(room)} thread1=${JSON.stringify(first)} thread2=${JSON.stringify(second)}`
+      )
+      const kind = encrypted ? 'encrypted' : 'clear'
+      recordPerf(`thread_reply_shown_${kind}`, second.shown, 'ms')
+      recordPerf(`thread_reply_confirmed_${kind}`, second.confirmed, 'ms')
+      // The budgets are those of a developer machine: the CI runner is slower
+      if (!process.env.CI) {
+        expect(second.shown).toBeLessThan(1000)
+        expect(second.confirmed).toBeLessThan(3000)
+      }
     }
-
-    const room = await measure(screen, `Room ${stamp}`)
-    await screen
-      .getByTestId('timeline')
-      .first()
-      .getByTestId('thread-card')
-      .click({ timeout: 30_000 })
-    const threadWindow = screen.getByTestId('thread-panel')
-    await expect(threadWindow).toContainText(`First ${stamp}`, {
-      timeout: 30_000
-    })
-    const first = await measure(threadWindow, `Reply one ${stamp}`)
-    const second = await measure(threadWindow, `Reply two ${stamp}`)
-    console.log(
-      `PERF ${encrypted ? 'encrypted' : 'clear'} room=${JSON.stringify(room)} thread1=${JSON.stringify(first)} thread2=${JSON.stringify(second)}`
-    )
-    // The budgets are those of a developer machine: the CI runner is slower
-    if (!process.env.CI) {
-      expect(second.shown).toBeLessThan(1000)
-      expect(second.confirmed).toBeLessThan(3000)
-    }
-  })
+  )
 }
 
 test('a thread reply shows while the server has not answered, then is confirmed once', async fixtures => {
