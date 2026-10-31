@@ -1,4 +1,11 @@
-import { createClient, MatrixError, type LoginResponse } from 'matrix-js-sdk'
+import { type LoginResponse, type MatrixClient } from 'matrix-js-sdk'
+
+// The SDK is loaded when a sign-in needs it: the page does not run the
+// client (the shared worker does), so it stays out of the first bundle.
+async function sdkClient(homeserverUrl: string): Promise<MatrixClient> {
+  const { createClient } = await import('matrix-js-sdk')
+  return createClient({ baseUrl: homeserverUrl })
+}
 
 /**
  * Where the device id of an account lives: it is public, unlike the access
@@ -110,11 +117,10 @@ export function buildSsoLoginUrl(
   redirectUrl: string,
   idpId?: string
 ): string {
-  return createClient({ baseUrl: homeserverUrl }).getSsoLoginUrl(
-    redirectUrl,
-    'sso',
-    idpId
-  )
+  const path = `/_matrix/client/v3/login/sso/redirect${idpId ? `/${idpId}` : ''}`
+  const url = new URL(homeserverUrl.replace(/\/+$/, '') + path)
+  url.searchParams.set('redirectUrl', redirectUrl)
+  return url.href
 }
 
 /** The `loginToken` the homeserver put in the callback URL, or null. */
@@ -149,7 +155,9 @@ export async function loginWithToken(
   loginToken: string,
   options: LoginOptions = {}
 ): Promise<MatrixCredentials> {
-  const response = await createClient({ baseUrl: homeserverUrl }).loginRequest({
+  const response = await (
+    await sdkClient(homeserverUrl)
+  ).loginRequest({
     type: 'm.login.token',
     token: loginToken,
     ...deviceFields(options)
@@ -172,6 +180,7 @@ export async function claimLoginToken(
   try {
     return await loginWithToken(homeserverUrl, loginToken)
   } catch (error) {
+    const { MatrixError } = await import('matrix-js-sdk')
     if (error instanceof MatrixError && error.httpStatus === 403) return null
     throw error
   }
@@ -187,7 +196,9 @@ export async function loginWithPassword(
   password: string,
   options: LoginOptions = {}
 ): Promise<MatrixCredentials> {
-  const response = await createClient({ baseUrl: homeserverUrl }).loginRequest({
+  const response = await (
+    await sdkClient(homeserverUrl)
+  ).loginRequest({
     type: 'm.login.password',
     identifier: { type: 'm.id.user', user },
     password,

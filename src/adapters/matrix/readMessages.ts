@@ -465,46 +465,6 @@ export async function fetchLastMessage(
 }
 
 /**
- * Whether a message waits beyond the timeline. A sync window that stops
- * before the creation of a room leaves a token, though what lies behind may
- * be setup events alone: ask the server for one message, and drop the token
- * when there is none, so that no « Load earlier messages » leads nowhere.
- */
-const probed = new WeakMap<EventTimeline, { token: string; has: boolean }>()
-
-export async function hasMessagesBeyond(
-  client: MatrixClient,
-  roomId: string,
-  timeline: EventTimeline
-): Promise<boolean> {
-  const token = timeline.getPaginationToken(Direction.Backward) ?? null
-  if (token === null || !hasHistoryBeyond(timeline)) return false
-  // One probe for each token: the view is read again at every change
-  const known = probed.get(timeline)
-  if (known?.token === token) return known.has
-  const filter = new Filter(client.getUserId())
-  filter.setDefinition({ room: { timeline: { types: MESSAGE_TYPES } } })
-  try {
-    const { chunk } = await client.createMessagesRequest(
-      roomId,
-      token,
-      1,
-      Direction.Backward,
-      filter
-    )
-    if (chunk.length > 0) {
-      probed.set(timeline, { token, has: true })
-      return true
-    }
-  } catch {
-    // ponytail: a failed probe keeps the button; the page it loads says why
-    return true
-  }
-  timeline.setPaginationToken(null, Direction.Backward)
-  return false
-}
-
-/**
  * A message as the room list shows it. Lighter than `toMessage`: it runs for
  * every room at each change, and reads neither reactions nor quotes.
  */

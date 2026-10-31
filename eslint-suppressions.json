@@ -4,11 +4,6 @@
       "count": 7
     }
   },
-  "src/adapters/browser/StorageRoomListCache.ts": {
-    "no-restricted-syntax": {
-      "count": 2
-    }
-  },
   "src/adapters/drive/WorkplaceStack.ts": {
     "no-restricted-syntax": {
       "count": 1
@@ -117,11 +112,6 @@
   "src/adapters/matrix/persistentSession.ts": {
     "no-restricted-syntax": {
       "count": 9
-    }
-  },
-  "src/adapters/matrix/readMessages.ts": {
-    "no-restricted-syntax": {
-      "count": 1
     }
   },
   "src/adapters/matrix/rekeyDevice.ts": {
