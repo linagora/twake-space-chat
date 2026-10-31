@@ -8385,7 +8385,7 @@ The client runs in the shared worker, yet the first JavaScript of the page held 
 - `discoverHomeserver` and `matrixLogin` load the SDK with `import()` where a discovery or a login runs, so the sign-in screen fetches it on demand. `buildSsoLoginUrl` builds the URL by hand (same URL as the SDK) and stays synchronous.
 - Without a shared worker the page still runs the client through `import('./matrixSession')`, as before.
 
-## Dxxx. Sentry loads beside config.json; the platform bar still waits for the Twake SSO (asked by Clément, 2026-10-31; keeps D64, D511)
+## D530. Sentry loads beside config.json; the platform bar still waits for the Twake SSO (asked by Clément, 2026-10-31; keeps D64, D511)
 
 Audit findings 5 and 9 of the start of the page.
 
