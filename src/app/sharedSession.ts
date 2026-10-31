@@ -1,11 +1,10 @@
 import { reportDiagnostic } from './errorReporting'
 import { type MatrixServices } from './matrixSession'
 import {
-  accountTarget,
   type SharedSessionControl,
   type SharedSessionTab
 } from './matrixWorker'
-import { connectRpc } from './rpc'
+import { accountTarget, connectRpc } from './rpc'
 import { openSsoFallbackWindow } from './ssoFallbackWindow'
 
 interface SharedSession {
