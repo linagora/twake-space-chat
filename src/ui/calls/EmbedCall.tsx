@@ -3,7 +3,7 @@ import { useLocation } from 'react-router'
 
 import { CallCover } from '@/ds/CallLayout/CallLayout'
 
-import { CallView } from './CallView'
+import { CallView } from '../lazyPanels'
 import { IncomingCallBanner } from './IncomingCallBanner'
 import { useCallRoomId, useFullPage } from './useCall'
 

@@ -33,8 +33,6 @@ import { FramedShell } from './AppFrame'
 import { AssistantQuestionHost } from './AssistantQuestionHost'
 import { ChatPane } from './ChatPane'
 import { ContactsList, ContactsScreen } from './ContactsScreen'
-import { CreatePage } from './CreatePage'
-import { CreateRoomScreen, CreateRoomView } from './CreateRoomScreen'
 import { DeletedChatNotice } from './DeletedChatNotice'
 import { DeviceVerificationDialog } from './DeviceVerificationDialog'
 import { EmbedBadges } from './EmbedBadges'
@@ -53,6 +51,12 @@ import { IncomingCallBanner } from './calls/IncomingCallBanner'
 import { useCallRoomId, useIsInCall } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
 import { asCreateKind } from './createPath'
+import {
+  CreatePage,
+  CreateRoomScreen,
+  CreateRoomView,
+  prefetchPanels
+} from './lazyPanels'
 import { roomListQuery } from './queries'
 import { markRoomOpenStart } from './roomOpenTiming'
 import { useFolders } from './useFolders'
@@ -580,6 +584,8 @@ export function RoomsScreen(): ReactElement {
     }
   }, [isPathEmbedded, location.pathname, location.search])
   const { app } = useChatApp()
+  // The panels a room opens later: fetched while the browser is idle
+  useEffect(prefetchPanels, [])
   const navigate = useNavigate()
   const [, setSearchParams] = useSearchParams()
   // Above the routes: the window stays open while the user moves around the

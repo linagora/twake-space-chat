@@ -2,7 +2,7 @@ import { useState, type ReactElement } from 'react'
 
 import { FilterChips } from '@/ds/FilterChips/FilterChips'
 
-import { EmojiPickerPanel } from './EmojiPickerPanel'
+import { EmojiPickerPanel } from './lazyPanels'
 import { type useGifPicker } from './useGifPicker'
 import { useI18n } from './useI18n'
 
