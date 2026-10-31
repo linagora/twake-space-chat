@@ -8368,7 +8368,7 @@ Feedback on production: the list took ages after a reload, rooms came only when 
 - The list container does not set `overflow-anchor`: the browser's scroll anchoring keeps the rows in view when others are inserted above; no script.
 - Not measured: the cost of decrypting each step of 100 rooms on an encrypted account.
 
-## Dxxx. The font is a woff2 and the build is pre-compressed (asked by Clément, 2026-10-31)
+## D528. The font is a woff2 and the build is pre-compressed (asked by Clément, 2026-10-31)
 
 On chat-ng the Inter TTF (859 kB) went out uncompressed, the 7.8 MB crypto WASM was gzipped again at every request, and nothing preloaded the font.
 
