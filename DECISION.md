@@ -8367,3 +8367,12 @@ Feedback on production: the list took ages after a reload, rooms came only when 
 - The skeleton stays until the first rooms are in the window. A footer under the list (outside the `<ul>`, `role="status"`) says « Loading N more conversations… » while it widens.
 - The list container does not set `overflow-anchor`: the browser's scroll anchoring keeps the rows in view when others are inserted above; no script.
 - Not measured: the cost of decrypting each step of 100 rooms on an encrypted account.
+
+## D528. The font is a woff2 and the build is pre-compressed (asked by Clément, 2026-10-31)
+
+On chat-ng the Inter TTF (859 kB) went out uncompressed, the 7.8 MB crypto WASM was gzipped again at every request, and nothing preloaded the font.
+
+- `public/fonts/InterVariable.woff2` (344 kB, full variable font, all scripts) replaces the TTF: every browser Chat supports reads woff2, so there is no TTF fallback. `index.html` preloads it; `font-display: swap` was already there.
+- The font is not hashed, so it is cached 30 days (not `immutable`); a new font gets a new file name.
+- `npm run build` ends with `scripts/precompress.mjs`, which writes a `.gz` next to every text file of `dist/`; nginx has `gzip_static on`, `gzip_comp_level 6`, `gzip_vary on` and the font types in `gzip_types`. The WASM goes from 7.4 MB to 2.0 MB without any CPU at request time.
+- No brotli: the `nginx-unprivileged` image has no such module.
