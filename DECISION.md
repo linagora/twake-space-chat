@@ -8458,6 +8458,6 @@ Performance audit of 2026-10-30 (`docs/research/perf-audit-2026-10-30.md`, findi
 
 On a long list (many categories, a large account) the capped box of a category (`ds/CappedList`, `overflow: hidden`) was a flex item of the scrolling column and shrank to nothing: its rooms were gone from the screen, only « Show more » stayed, and a click on a room hit the button. The box now keeps its size (`flexShrink: 0`): a fifth of the screen at most, never less than its rooms up to that.
 
-## Dxxx. Only what the user writes reads a room, not a space link (asked by Clément, 2026-10-31)
+## D539. Only what the user writes reads a room, not a space link (asked by Clément, 2026-10-31)
 
 A room with unread messages lost its count as soon as the user put it in a space. The SDK makes up a read receipt at every event the user sends, a state event as well (`m.space.parent`, a new name, topic or power levels), and `ownReadEventIds` took it as a real one. Now that made-up receipt counts only when it points at a message the user wrote (`isShownMessage`); the real receipts, public and private, are unchanged. A state event of the user reads nothing, in the main timeline and in the threads.
