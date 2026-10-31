@@ -4,11 +4,6 @@
       "count": 7
     }
   },
-  "src/adapters/browser/StorageRoomListCache.ts": {
-    "no-restricted-syntax": {
-      "count": 2
-    }
-  },
   "src/adapters/drive/WorkplaceStack.ts": {
     "no-restricted-syntax": {
       "count": 1

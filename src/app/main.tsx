@@ -35,6 +35,11 @@ import { connectChatOverlay, connectTwakeSpace } from './twakeSpace'
 // « you can close this window » text if users report it
 if (relayEmbedCallback()) await new Promise(() => undefined)
 followSystemByDefault()
+// The Sentry chunk downloads while config.json does: the DSN only decides
+// whether it is used. Without a DSN it is fetched for nothing
+const sentryChunk = import('@/adapters/sentry/SentryReporting')
+// A chunk that fails is read (and warned about) by startErrorReporting
+sentryChunk.catch(() => undefined)
 const config = await loadConfig()
 // Framed by Twake Space: the contract of ADR 010 (history, sign-in, overlay)
 connectTwakeSpace()
@@ -46,7 +51,10 @@ const theme =
   overlay === null
     ? ACCESSIBLE_THEME
     : withThemeOptions(ACCESSIBLE_THEME, overlayThemeOptions(overlay))
-const errorHandlers = await startErrorReporting(config.sentry)
+const errorHandlers = await startErrorReporting(
+  config.sentry,
+  () => sentryChunk
+)
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } }
 })

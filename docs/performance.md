@@ -16,6 +16,13 @@ server). Measures of 2026-10-06.
 `npm run budget` (`scripts/budget.mjs`): the JavaScript of the first page,
 before sign-in, and the crypto WASM after it. See `docs/release.md`.
 
+## Fonts and compression
+
+Inter is a woff2 (344 kB, was an 859 kB TTF), preloaded in `index.html`,
+cached 30 days. `npm run build` writes a `.gz` (level 9) next to each text
+file (`scripts/precompress.mjs`) and nginx serves it with `gzip_static`; the
+rest is gzipped on the fly at level 6. The nginx image has no brotli.
+
 ## Memory of the media
 
 A video is not downloaded when it is shown: the message holds its still (the
@@ -38,6 +45,10 @@ the page), images and avatars keep the blob path. Without a controlling
 worker, or when the stream fails, the video is downloaded as before. Synapse
 (1.163) does not answer `Range` on media: it sends the whole file with a 200,
 so a seek past the buffered part waits for the download.
+
+Audit of 2026-10-30 (measures on chat-ng, 26 findings ranked):
+`docs/research/perf-audit-2026-10-30.md`. On that account a room switch
+took 0 to 51 ms of long tasks.
 
 ## Time to the room list on a reload
 
