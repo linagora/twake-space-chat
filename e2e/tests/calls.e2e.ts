@@ -886,6 +886,75 @@ addEventListener('message', event => {
       await chat.getByRole('button', { name: 'Close' }).click()
     }
   )
+  // The user in a call in one tab opens the same room in another tab of the
+  // browser (D110 updated by D144: a page under /embed/ keeps its one room,
+  // the room of the call opens in a tab of Chat). The call stays in the first
+  // tab; the second says so and rings for nothing.
+  test(
+    'in a call in one tab, the same call is not joined again from another tab',
+    { timeout: 300_000 },
+    async fixtures => {
+      const { app, browser, screen } = fixtures
+      const stamp = String(Date.now())
+      const roomId = await createRoom(`Two tabs ${stamp}`, 'Call me')
+      const bob = await bobJoinsTheCall(app.baseUrl ?? '', roomId)
+      try {
+        await aliceJoins(fixtures, roomId, 1)
+        // The second tab of the same browser shares the session
+        await browser.evaluate(id => {
+          ;(window as unknown as { callTab?: Window | null }).callTab =
+            window.open(`/rooms/${encodeURIComponent(id)}`, '_blank')
+        }, roomId)
+        const pressed = (testId: string): Promise<boolean | null> =>
+          browser.evaluate(id => {
+            const tab = (window as unknown as { callTab?: Window | null })
+              .callTab
+            const button = tab?.document.querySelector<HTMLElement>(
+              `[data-testid="${id}"]`
+            )
+            button?.click()
+            return button ? true : null
+          }, testId)
+        // The call goes on in the second tab too: Alice can ask to join it
+        await expect
+          .poll(() => pressed('start-call'), { timeout: 60_000 })
+          .toBe(true)
+        await expect
+          .poll(() => pressed('join-call'), { timeout: 30_000 })
+          .toBe(true)
+        // Refused with words, never a second Alice in the call
+        await expect
+          .poll(
+            () =>
+              browser.evaluate(
+                () =>
+                  (
+                    window as unknown as { callTab?: Window | null }
+                  ).callTab?.document.querySelector(
+                    '[data-testid="call-error"]'
+                  )?.textContent ?? null
+              ),
+            { timeout: 30_000 }
+          )
+          .toContain('You are already in this call in another tab')
+        // The first tab stays in the call, with Bob, and Bob sees one Alice
+        await expect(screen.getByTestId('call-stage')).toBeVisible()
+        await expect(screen.getByTestId('call-tile')).toHaveCount(2)
+        await new Promise(resolve => setTimeout(resolve, 3_000))
+        await expect.poll(() => bob.tiles()).toBe(2)
+        await expect(screen.getByTestId('incoming-call')).toHaveCount(0)
+
+        await expectNoAxeViolations(browser)
+        await browser.evaluate(() => {
+          ;(window as unknown as { callTab?: Window | null }).callTab?.close()
+        })
+        await screen.getByTestId('leave-call').click()
+        await expect(screen.getByTestId('call-stage')).toHaveCount(0)
+      } finally {
+        bob.stop()
+      }
+    }
+  )
   // Last: Bob leaves without a word, and his call rings on for a while
   test(
     'inside Twake Space, a call of another room rings, and is answered in place (D110)',
