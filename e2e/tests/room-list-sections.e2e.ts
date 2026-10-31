@@ -5,6 +5,7 @@ import { expectNoAxeViolations } from './a11y'
 import { signIn } from './flows'
 import {
   aliceFilesLowPriority,
+  bobSays,
   createRoom,
   createSpaceWithChannel,
   putInSpace
@@ -137,9 +138,11 @@ test('a folded space counts the unread of its rooms', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   const space = `Counted space ${stamp}`
-  // Bob wrote in a room of the space: unread for alice
-  const roomId = await createRoom(`Counted leaf ${stamp}`, 'Unread in a space')
+  // The room is put in the space first (alice's own event), then bob writes
+  // in it: unread for alice
+  const roomId = await createRoom(`Counted leaf ${stamp}`, 'Opening')
   await putInSpace(space, roomId)
+  await bobSays(roomId, 'Unread in a space')
   await signIn(fixtures, 'alice', { sections: true })
   const row = screen.getByTestId('room-row').filter({ hasText: space })
   await expect(row).toBeVisible({ timeout: 30_000 })
@@ -192,15 +195,21 @@ test('the list shows every room most recent first, each space with its rooms, th
   // Written after: the most recent of the three
   await createRoom(room, 'Newest')
   await signIn(fixtures)
-  const list = screen.getByTestId('room-list')
   const row = (name: string) =>
-    screen.getByTestId('room-row').filter({ hasText: name })
+    screen.getByTestId('room-row').filter({ hasText: name }).first()
   await expect(row(room)).toBeVisible({ timeout: 30_000 })
   await expect(row(channel)).toBeVisible({ timeout: 30_000 })
-  const isFirst = async (first: string, then: string): Promise<boolean> => {
-    const text = (await list.textContent()) ?? ''
-    return text.indexOf(first) < text.indexOf(then)
+  // Where they stand on the screen: the text of the list leaves out what a
+  // category holds back under « Show more » or below the fold
+  const top = async (name: string): Promise<number> => {
+    const target =
+      name === 'New messages'
+        ? screen.getByRole('heading', { name })
+        : row(name)
+    return (await target.boundingBox())?.y ?? Number.NaN
   }
+  const isFirst = async (first: string, then: string): Promise<boolean> =>
+    (await top(first)) < (await top(then))
   // The Figma list: no titles, the newest room first, the channel under
   // its space, with the badge of its kind
   await expect.poll(() => isFirst(room, space)).toBe(true)
