@@ -8,6 +8,9 @@ import {
 /** The error of a start that moved the device: the caller signs in again. */
 export const REKEY_MESSAGE = 'rekey'
 
+/** Kept here, free of the SDK, so that the page can name the error. */
+export const DEVICE_KEYS_DIVERGED = 'device_keys_diverged'
+
 export function deleteDatabase(name: string): Promise<void> {
   return new Promise(resolve => {
     const request = indexedDB.deleteDatabase(name)

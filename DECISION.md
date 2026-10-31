@@ -8367,3 +8367,12 @@ Feedback on production: the list took ages after a reload, rooms came only when 
 - The skeleton stays until the first rooms are in the window. A footer under the list (outside the `<ul>`, `role="status"`) says « Loading N more conversations… » while it widens.
 - The list container does not set `overflow-anchor`: the browser's scroll anchoring keeps the rows in view when others are inserted above; no script.
 - Not measured: the cost of decrypting each step of 100 rooms on an encrypted account.
+
+## Dxxx. The Matrix SDK stays out of the page bundle (asked by Clément, 2026-10-31; updates D19)
+
+The client runs in the shared worker, yet the first JavaScript of the page held `matrix-js-sdk` (906 kB gzip). Measured after the change: 628 kB; the budget goes from 920 to 650 kB.
+
+- `accountTarget` lives in `app/rpc.ts`, `DEVICE_KEYS_DIVERGED` next to `REKEY_MESSAGE` in `adapters/matrix/storeKey.ts` (still re-exported by `startMatrixChat`): the page no longer imports the worker or the client to read a constant.
+- `discoverHomeserver` and `matrixLogin` load the SDK with `import()` where a discovery or a login runs, so the sign-in screen fetches it on demand. `buildSsoLoginUrl` builds the URL by hand (same URL as the SDK) and stays synchronous.
+- Without a shared worker the page still runs the client through `import('./matrixSession')`, as before.
+

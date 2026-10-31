@@ -24,14 +24,6 @@ import { createWorkerDiagnostics } from './workerDiagnostics'
  */
 export type SharedSessionEvent = SessionEnd | 'taken-over' | 'started'
 
-/**
- * The rpc target of a port of an account: the name of the port, a space,
- * the user id (a space is in no user id).
- */
-export function accountTarget(service: string, userId: string): string {
-  return `${service} ${userId}`
-}
-
 /** What the worker serves to a tab under `control`. */
 export interface SharedSessionControl {
   /**

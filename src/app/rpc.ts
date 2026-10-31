@@ -215,3 +215,11 @@ export function connectRpc<Remote>(
     }
   }
 }
+
+/**
+ * The rpc target of a port of an account: the name of the port, a space,
+ * the user id (a space is in no user id).
+ */
+export function accountTarget(service: string, userId: string): string {
+  return `${service} ${userId}`
+}
