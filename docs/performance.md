@@ -23,7 +23,7 @@ for what was closed. Menus and dialogs are built at their first opening
 (`ds/useOpenedOnce`), a room without a call mounts no call view, and the call
 view, poll, Create pages, viewers and emoji picker are chunks of
 `ui/lazyPanels.tsx`, fetched on idle. Initial JavaScript: 906 → 900 kB
-gzip (DECISION.md Dxxx). Do not import those modules elsewhere.
+gzip (DECISION.md D534). Do not import those modules elsewhere.
 ## Fonts and compression
 
 Inter is a woff2 (344 kB, was an 859 kB TTF), preloaded in `index.html`,

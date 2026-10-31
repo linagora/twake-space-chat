@@ -8414,7 +8414,7 @@ With up to 500 rows mounted (D527), each row fetched its avatar (a blob, so `loa
 - `DeferredAvatar` (`ui/DeferredAvatar.tsx`) draws the initials until its row is within one screen of the scroll container (`useNearViewport`, one shared `IntersectionObserver` per container), then mounts `PersonAvatar` (picture, presence) for good. The assistant's icon needs no fetch and shows at once; without `IntersectionObserver` everything starts at once.
 - Next, if the benchmark of 500 rows still shows mounting: a virtualiser.
 
-## Dxxx. What is closed or unused is not built when a room opens (asked by Clément, 2026-10-31)
+## D534. What is closed or unused is not built when a room opens (asked by Clément, 2026-10-31)
 
 The first room opened after a load cost 0.5 – 2 s of main thread, 60 % in the MUI / emotion style engine; every later room took 60 – 100 ms.
 
