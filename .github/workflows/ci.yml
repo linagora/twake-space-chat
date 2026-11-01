@@ -25,8 +25,9 @@ jobs:
     runs-on: linagora
     timeout-minutes: 20
     env:
-      # The type-aware rules of ESLint need about 1.2 GB of heap; a runner
-      # has 2 GiB in all (cgroup), so a 2 GB heap got it killed (exit 137)
+      # A runner has 2 GiB in all (cgroup): a 2 GB heap got Node killed
+      # (exit 137). The lint runs Oxlint (type-aware, in Go), then ESLint
+      # without the types
       NODE_OPTIONS: --max-old-space-size=1536
     steps:
       - uses: actions/checkout@v7

@@ -3,6 +3,7 @@ import { defineConfig } from 'eslint/config'
 import cozyBasics from 'eslint-config-cozy-app/basics'
 import jest from 'eslint-plugin-jest'
 import jsxA11y from 'eslint-plugin-jsx-a11y-x'
+import oxlint from 'eslint-plugin-oxlint'
 // eslint-disable-next-line import/no-extraneous-dependencies -- comes with eslint-config-cozy-app; an explicit devDependency fails npm's peer check on ESLint 10
 import reactHooks from 'eslint-plugin-react-hooks'
 import tseslint from 'typescript-eslint'
@@ -152,16 +153,9 @@ export default defineConfig(
 
   {
     files: ['**/*.{ts,tsx}'],
-    extends: [
-      ...tseslint.configs.strictTypeChecked,
-      ...tseslint.configs.stylisticTypeChecked
-    ],
-    languageOptions: {
-      parserOptions: {
-        projectService: true,
-        tsconfigRootDir: import.meta.dirname
-      }
-    },
+    // The type-aware rules run in Oxlint (.oxlintrc.json): ESLint parses
+    // without the types, which took it four minutes in the CI
+    extends: [...tseslint.configs.strict, ...tseslint.configs.stylistic],
     rules: {
       // The TypeScript rule replaces the core one
       'no-unused-vars': 'off',
@@ -382,5 +376,12 @@ export default defineConfig(
     // Helpers of the integration specs start the whole app, as specs do
     files: ['src/adapters/**/integration/*.ts'],
     rules: { 'no-restricted-imports': 'off' }
-  }
+  },
+
+  // Oxlint runs first (npm run lint) and owns every rule it implements;
+  // ESLint keeps the rest: no-restricted-syntax, no-restricted-imports by
+  // folder, react-hooks/exhaustive-deps and its baseline, import order
+  ...oxlint.buildFromOxlintConfigFile('./.oxlintrc.json'),
+  // A disable comment may serve Oxlint alone
+  { linterOptions: { reportUnusedDisableDirectives: 'off' } }
 )

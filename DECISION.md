@@ -8467,3 +8467,12 @@ A room with unread messages lost its count as soon as the user put it in a space
 - `e2e/scripts/run.sh` is the one entry point of an e2e run: the requested tests, then always the tests tagged `perf` alone (one worker, after the others), then `scripts/perf-report.mjs`. It fails when either run failed or a measure regresses.
 - The perf tests record their measures in the page (not the driver) in `.e2e/perf/current.jsonl`, a room open as the median of 3; the report keeps a history keyed by machine and compares with the median of the last 5 runs of that machine (tolerance 25 %, two runs in a row; the committed `e2e/perf-baseline.json` only as a fallback for the same machine; the encrypted room measures are reported, never failing). The ceilings of `perf-large` apply with `E2E_APP_URL` (production image) only.
 - The nightly keeps the history across nights, uploads it for 90 days and fails on a regression: that is the monitoring signal.
+
+## D541. Oxlint runs the type-aware lint, ESLint the rest (asked by Clément, 2026-11-01)
+
+The lint took 4 min 15 of the 5 min 30 of a pull request check: the type-aware rules of typescript-eslint parse the whole project.
+
+- `npm run lint` runs Oxlint (`.oxlintrc.json`, type-aware through `oxlint-tsgolint`), then ESLint. Oxlint takes every rule it implements, `no-unnecessary-condition` and `prefer-optional-chain` included; Prettier and the TanStack Query rules run in it as JS plugins.
+- ESLint parses without the types and keeps what Oxlint lacks: `no-restricted-syntax`, `no-restricted-imports` by folder (Oxlint takes no `ignores` in an override), `react-hooks/exhaustive-deps` with its baseline `eslint-suppressions.json` (#742), and the import order. `eslint-plugin-oxlint` turns off in ESLint what Oxlint runs.
+- Locally: about 6 s for Oxlint and 10 s for ESLint, in place of 4 minutes.
+- Oxlint now sees one deprecated option, `e2ee` of livekit-client: kept, as `encryption` also encrypts the data channel of the call.
