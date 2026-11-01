@@ -85,6 +85,7 @@ export class LiveKitCallMedia implements CallMedia {
       adaptiveStream: true,
       dynacast: true,
       ...(keyProvider && {
+        // oxlint-disable-next-line typescript/no-deprecated -- `encryption` also encrypts the data channel: a change of the call, not of the lint
         e2ee: {
           keyProvider,
           worker: new Worker(
