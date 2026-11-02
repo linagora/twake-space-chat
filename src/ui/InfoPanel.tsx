@@ -3,7 +3,6 @@ import { useState, type ReactElement } from 'react'
 import { useSearchParams } from 'react-router'
 
 import {
-  Assistant,
   Bell,
   CalendarToday,
   Check,
@@ -36,7 +35,6 @@ import {
 
 import { type NotificationLevel } from '@/domain/notifications'
 import { roomLink } from '@/domain/permalink'
-import { isRoomOwner } from '@/domain/roomManagement'
 import { Arriving } from '@/ds/Arriving/Arriving'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import {
@@ -86,7 +84,7 @@ import {
 import { useCopy } from './useCopy'
 import { useI18n } from './useI18n'
 import { useMediaUrl } from './useMediaUrl'
-import { useMyBot, useIsMyAssistant } from './useMyBot'
+import { useIsMyAssistant } from './useMyBot'
 import { usePublicLink } from './usePublicLink'
 import { usePresenceText } from './useStatus'
 
@@ -160,7 +158,6 @@ export function InfoPanel({
   const [isPhotoLarge, setIsPhotoLarge] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [isFailure, setIsFailure] = useState(false)
-  const myBot = useMyBot()
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, roomId)
   )
