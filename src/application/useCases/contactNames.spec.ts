@@ -28,13 +28,13 @@ const contact = (
 describe('makeContactNames', () => {
   it('keeps the names of the address book entries only, and reads again after a reset', async () => {
     let book = [contact('@a:x', 'Ann', 'c1'), contact('@b:x', 'Org Bob')]
-    const fetchAddressBook = jest.fn(() => Promise.resolve(book))
+    const fetchOwnContacts = jest.fn(() => Promise.resolve(book))
     const names = makeContactNames({
-      directory: { fetchAddressBook } as never
+      directory: { fetchOwnContacts } as never
     })
     expect([...(await names.read())]).toEqual([['@a:x', 'Ann']])
     await names.read()
-    expect(fetchAddressBook).toHaveBeenCalledTimes(1)
+    expect(fetchOwnContacts).toHaveBeenCalledTimes(1)
     book = [contact('@a:x', 'Anna', 'c1')]
     names.reset()
     expect((await names.read()).get('@a:x')).toBe('Anna')
@@ -47,19 +47,19 @@ describe('makeContactNames when the names are stale', () => {
   it('returns the old names at once, then the new ones once the refresh is done', async () => {
     jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask'] })
     let release: (book: Contact[]) => void = () => undefined
-    const fetchAddressBook = jest
+    const fetchOwnContacts = jest
       .fn()
       .mockResolvedValueOnce([contact('@a:x', 'Ann', 'c1')])
       .mockImplementationOnce(
         () => new Promise<Contact[]>(resolve => (release = resolve))
       )
-    const names = makeContactNames({ directory: { fetchAddressBook } as never })
+    const names = makeContactNames({ directory: { fetchOwnContacts } as never })
     await names.read()
     jest.advanceTimersByTime(61_000)
     // The refresh is pending: the read does not wait for it
     expect((await names.read()).get('@a:x')).toBe('Ann')
     await names.read()
-    expect(fetchAddressBook).toHaveBeenCalledTimes(2)
+    expect(fetchOwnContacts).toHaveBeenCalledTimes(2)
     release([contact('@a:x', 'Anna', 'c1')])
     await jest.advanceTimersByTimeAsync(0)
     expect((await names.read()).get('@a:x')).toBe('Anna')
@@ -178,7 +178,7 @@ describe('makeContactNames without delay for the lists', () => {
     let release: (book: Contact[]) => void = () => undefined
     const names = makeContactNames({
       directory: {
-        fetchAddressBook: () =>
+        fetchOwnContacts: () =>
           new Promise<Contact[]>(resolve => (release = resolve))
       } as never
     })
@@ -191,21 +191,26 @@ describe('makeContactNames without delay for the lists', () => {
     expect((await names.read()).get('@a:x')).toBe('Ann')
   })
 
-  it('shares one request between the names and the address book', async () => {
-    const fetchAddressBook = jest.fn(() =>
-      Promise.resolve([contact('@a:x', 'Ann', 'c1')])
-    )
-    const names = makeContactNames({ directory: { fetchAddressBook } as never })
-    const [book] = await Promise.all([names.fetchBook(), names.read()])
-    expect(book).toHaveLength(1)
-    expect(fetchAddressBook).toHaveBeenCalledTimes(1)
+  it('keeps the names it has when ToM fails', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask'] })
+    const fetchOwnContacts = jest
+      .fn()
+      .mockResolvedValueOnce([contact('@a:x', 'Ann', 'c1')])
+      .mockRejectedValueOnce(new Error('ToM answered 503'))
+    const names = makeContactNames({ directory: { fetchOwnContacts } as never })
+    await names.read()
+    jest.advanceTimersByTime(61_000)
+    await names.read() // starts the refresh that fails
+    await new Promise(process.nextTick)
+    expect(fetchOwnContacts).toHaveBeenCalledTimes(2)
+    expect((await names.read()).get('@a:x')).toBe('Ann')
   })
 
   it('serves the names kept on the device at once, and keeps the fresh ones', async () => {
     const write = jest.fn()
     const names = makeContactNames({
       directory: {
-        fetchAddressBook: () => Promise.resolve([contact('@a:x', 'Anna', 'c1')])
+        fetchOwnContacts: () => Promise.resolve([contact('@a:x', 'Anna', 'c1')])
       } as never,
       cache: { read: () => new Map([['@a:x', 'Ann']]), write }
     })

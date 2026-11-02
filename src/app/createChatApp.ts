@@ -696,12 +696,7 @@ export function createChatApp(deps: {
         ? makeSearchContacts({ directory, analytics })
         : null,
       /** Null without ToM: no contacts screen to fill. */
-      fetchAddressBook: directory
-        ? makeFetchAddressBook({
-            directory,
-            fetchBook: contactNames.fetchBook
-          })
-        : null,
+      fetchAddressBook: directory ? makeFetchAddressBook({ directory }) : null,
       fetchPerson: directory ? makeFetchPerson({ directory }) : null,
       addContact: directory
         ? renames(makeAddContact({ directory, analytics }))
