@@ -3166,10 +3166,10 @@ ADR 010 of Twake Space sets how an app fills the tab Space gives it.
 - The backdrop stays the default of MUI: its colour is an open question of
   the ADR.
 
-## D159. The README shows the architecture as an animation, above its diagram (asked by Clément, 2026-10-11; updated by D386, 2026-10-23)
+## D159. The README shows the architecture as an animation, above its diagram (asked by Clément, 2026-10-11; updated by D386, 2026-10-23, and Dxxx, 2026-11-02)
 
 > Since D386 the agent the animation shows is gone: the assistants run on
-> twake-harness.
+> twake-harness. Since D550 the animation is gone too: the diagram stays.
 
 « How it works » of the README opens with `docs/architecture.gif`: a bench
 where each service is a machine with its name (the browser and its four
@@ -7443,7 +7443,9 @@ encrypted event. It stays in the clear only where the user may vote but not
 post, in a broadcast channel: the server checks the type of the event
 against the power levels, which an encrypted event hides.
 
-## D423. The e2e stack runs the side service, as production does (asked by Clément, 2026-10-28; follows D418)
+## D423. The e2e stack runs the side service, as production does (asked by Clément, 2026-10-28; follows D418; updated by D551, 2026-11-02)
+
+> Since D551 its assistants are configured wherever a clone of twake-harness is.
 
 The stack of the end-to-end tests served the call tokens and the public
 pages from ToM, a copy production no longer runs (D387, D388): the tests
@@ -8536,3 +8538,21 @@ The tags v1.23 to v1.25 of linto-ai/meet no longer have the routes `linto/prepar
 
 - Chat changes nothing: the transcription button shows only when `app.twake.chat.meet.features.transcription` is true in the well-known. Neither dev nor chat-ng names `meet` there today (read on 2026-11-02), so recording and captions do not show either.
 - **Limit**: turning on `transcription` against a Meet of this line gives a button that answers 404: leave it off until Meet has the routes.
+## D550. The docs no longer describe the bots of ToM (asked by Clément, issue #676, 2026-11-02; updates D159)
+
+ToM keeps no assistant since D386, and the docs still described its bots.
+
+- **`docs/architecture.gif` goes** (reverses the animation of D159, validated by Clément): it showed the Hermes agent and ToM, and its build script is not in the repository. The diagram stays the reference, already up to date.
+- **`docs/bots-tom-guide.md` goes**, with its link in the README; the bots entry of `TODO.md` describes the harness.
+
+## D551. The e2e stack runs twake-harness, and the tests of a real assistant ask the side service (issue #676, 2026-11-02; updates D423)
+
+The tests of a real assistant skipped on a constant, so nothing ran the side service against a harness (D386).
+
+- **Presence, not a constant**: `e2e/scripts/start.sh` runs the harness (profile `harness`, `HARNESS_SRC`, branch `main`) wherever its clone is, and only then gives the side service its `ASSISTANTS_*`; the QA environment leaves it out. A harness that fails to start spares the rest of the suite: the side service keeps its address, and the tests of a real assistant fail on a 502. A 404 skips outside the CI only: in the CI it is an error, so that they cannot go quiet. `STACK_HAS_HARNESS` goes: a `PUT /assistants/me` that answers 404 says the side service has no harness, and the test skips. Built from a clone, as ToM, Meet and the side service: its registry is private, its repository public. The nightly pins a commit.
+- **MSC2409 and MSC3202** (D418): the harness encrypts without a sync, through to-device messages pushed to the application service (MSC2409) and device masquerading with its transaction extensions (MSC3202), each read from its registration and turned on in `homeserver.yaml` under their unstable names, as Synapse has them. The registration keeps `de.sorunome.msc2409.push_ephemeral` and `org.matrix.msc3202`, what the harness prints.
+- **Two roles and a stand-in**: `api` answers the side service, `matrix` makes the accounts and the devices. `e2e/docker/harness/gateway.mjs` stands in for APISIX on its one route the tests need, `/matrix/`. No model: `/help` needs none, a turn ends on a notice, and the tests read neither. The client of the side service is a static client of Dex; `PROVISIONER_CLIENT_IDS` holds the subject Dex encodes for it (read from a real token), not its id.
+- **`@bot_twake_<user>`, not `@bot_<user>`**: the harness has any member of its namespace that is not the assistant of the inviter leave the room, and `assistant-privacy.e2e.ts` plays assistants with `@bot_…` accounts. The longer prefix leaves them outside and keeps the namespace exclusive, as in production. Risk: production uses `bot_`, so the stack does not check that exact id.
+- **`dana` owns the real assistant**: an assistant stays once made, and would show in every later test of alice. She is a user of the stack, alone with it.
+- **The rule of D367 stays, and so does the button**: « Invite my assistant » stays in the rooms in the clear. The harness of today leaves them (`src/matrix/role.ts`, verdict `not_encrypted`, notice `directRoomsOnly`): a bug of the harness, to correct on its side (`fix/stay-in-clear-room`, not in the pinned commit). Until the pinned commit has it, the test of the invitation covers the offer and the member who shows with a stand-in account, and says so in a comment. It no longer skips.
+- **What nothing reads goes**: `e2e/scripts/hermes-identity.mjs`, the `bots:` of ToM's configuration and the profiles of `hermes-commands.mjs`. The Hermes demo bot stays: `bots.integration.spec.ts` uses it.

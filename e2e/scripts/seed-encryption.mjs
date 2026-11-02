@@ -14,7 +14,7 @@ import {
 
 const HOMESERVER = 'http://127.0.0.1:8008'
 const TOM = 'http://127.0.0.1:3001'
-const USERS = ['alice', 'bob']
+const USERS = ['alice', 'bob', 'dana']
 
 async function call(method, path, token, body) {
   const response = await fetch(HOMESERVER + path, {
