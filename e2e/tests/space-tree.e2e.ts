@@ -209,15 +209,21 @@ test('a space opens on what it is and what to do there, not on a conversation', 
   await browser.keyboard.press('Escape')
   await expect(screen.getByTestId('add-members-submit')).toHaveCount(0)
 
+  // Its channels show on its card
+  await expect(landing.getByTestId('space-channels')).toContainText(
+    `Chan ${stamp}`,
+    { timeout: 30_000 }
+  )
+
   // Its info, with its channels
   await landing.getByTestId('space-open-info').click()
-  await expect(screen.getByTestId('space-channels')).toContainText(
+  const info = screen.getByTestId('info-panel')
+  await expect(info.getByTestId('space-channels')).toContainText(
     `Chan ${stamp}`,
     { timeout: 30_000 }
   )
   // A space is no conversation: no Message, no Video, no GIFs; Search and
   // More stay, and one leaves a space
-  const info = screen.getByTestId('info-panel')
   await expect(info.getByTestId('info-search')).toBeVisible()
   await expect(info.getByTestId('info-more')).toBeVisible()
   await expect(info.getByTestId('info-message')).toHaveCount(0)
@@ -234,11 +240,10 @@ test('a space opens on what it is and what to do there, not on a conversation', 
   await expect.poll(() => browser.url()).toContain('/new/')
   expect(decodeURIComponent(await browser.url())).toContain(spaceId)
 
-  // A channel of its info opens from its row, as a chat in common: no
+  // A channel of its card opens from its row, as a chat in common: no
   // « Open » button
   await openRoom(fixtures, space)
-  await landing.getByTestId('space-open-info').click()
-  const channels = screen.getByTestId('space-channels')
+  const channels = landing.getByTestId('space-channels')
   await expect(channels.getByRole('button', { name: 'Open' })).toHaveCount(0)
   await channels
     .getByTestId('space-channel')

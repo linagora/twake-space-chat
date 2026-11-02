@@ -1375,8 +1375,19 @@ test('a new user creates a space and a channel, invites a contact found through 
   await screen.getByTestId('create-space').click()
   await screen.getByTestId('create-name').fill(`Space ${stamp}`)
   await screen.getByTestId('create-submit').click()
+  // It comes with a first channel, on its card, which opens from there
+  const landing = screen.getByTestId('space-landing')
+  const general = landing
+    .getByTestId('space-channel')
+    .filter({ hasText: 'General' })
+  await expect(general).toBeVisible({ timeout: 30_000 })
+  await general.click()
+  await expect(
+    screen.getByRole('heading', { level: 1, name: 'General' })
+  ).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('composer-input')).toBeVisible()
+  await openRoom(fixtures, `Space ${stamp}`)
   await showRoomInfo(fixtures)
-  // No channel yet: the space shows no « Channels » card
   await expect(screen.getByTestId('info-panel')).toBeVisible({
     timeout: 30_000
   })

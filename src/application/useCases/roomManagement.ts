@@ -40,6 +40,9 @@ export type CreateRoomError =
   | 'invalid_address'
   | RoomManagementError
 
+/** As the bridge of Twake Space names it; a room has one name for all (D129). */
+const GENERAL_ROOM_NAME = 'General'
+
 export type CreateRoom = (
   room: NewRoom,
   input: InputMethod
@@ -50,6 +53,18 @@ export function makeCreateRoom({
   analytics,
   suggestionsUserId = null
 }: Deps & { suggestionsUserId?: string | null }): CreateRoom {
+  // On by default (D74, D102): the app creates rooms in the clear only, so any
+  // room it creates here, in a space or not, is one the listener reads.
+  // Removing it is the switch of the room; a failed invitation is that switch
+  // still off, never a failed creation (never in an encrypted one, which it
+  // could not read, D187). Not waited for: the room opens as soon as it exists
+  const inviteListener = (roomId: string, isEncrypted?: boolean): void => {
+    if (suggestionsUserId && !isEncrypted) {
+      void roomManagement
+        .saveMemberInvite(roomId, suggestionsUserId)
+        .catch(() => undefined)
+    }
+  }
   return (room, input) =>
     tracked(
       analytics,
@@ -77,16 +92,21 @@ export function makeCreateRoom({
           // A Broadcast is never in a space (D90)
           ...(page ? { parentSpaceId: null } : {})
         })
-        // On by default (D74, D102): the app creates rooms in the clear
-        // only, so any room it creates here, in a space or not, is one the
-        // listener reads. Removing it is the switch of the room; a failed
-        // invitation is that switch still off, never a failed creation
-        // (never in an encrypted one, which it could not read, D187). Not
-        // waited for: the room opens as soon as it exists
-        if (created.ok && suggestionsUserId && !room.isEncrypted) {
-          void roomManagement
-            .saveMemberInvite(created.roomId, suggestionsUserId)
-            .catch(() => undefined)
+        if (!created.ok) return created
+        inviteListener(created.roomId, room.isEncrypted)
+        // A space is no conversation (D170): a new one comes with its first
+        // channel, open to its members. A failure leaves the space, whose
+        // card offers a new group chat
+        if (room.kind === 'space') {
+          const general = await roomManagement.saveRoom({
+            name: GENERAL_ROOM_NAME,
+            topic: '',
+            kind: 'discussion',
+            parentSpaceId: created.roomId,
+            isSuggested: true,
+            ...(room.isEncrypted ? { isEncrypted: true } : {})
+          })
+          if (general.ok) inviteListener(general.roomId, room.isEncrypted)
         }
         return created
       },

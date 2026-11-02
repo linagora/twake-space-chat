@@ -84,7 +84,7 @@ point) are in `DECISION.md`: read it first.
   DECISION.md D215).
 - **Sync**: Simplified Sliding Sync (MSC4186). Homeserver target: Synapse.
 - **Channels**: a room inside a space, or outside any. A space is no
-  conversation in Chat alone: its row opens a card (`ui/SpaceLanding`, D170). `Room.isSpace` says it contains
+  conversation in Chat alone: its row opens a card with its channels (`ui/SpaceLanding`, D170, D542), and one created in Chat comes with « General ». `Room.isSpace` says it contains
   rooms, `Room.kind` (`discussion`, `broadcast`, `direct`) says who can post. A
   broadcast room is one where posting needs more than the default power level.
 - **Unread**: computed by the client, not by the server (Synapse sends none
