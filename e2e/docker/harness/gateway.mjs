@@ -10,6 +10,9 @@ const SYNAPSE = {
 }
 
 createServer((incoming, outgoing) => {
+  // Headers gone: all that is left to say is that the answer is cut
+  const fail = () =>
+    outgoing.headersSent ? outgoing.destroy() : outgoing.writeHead(502).end()
   if (!incoming.url.startsWith(`${PREFIX}/`)) {
     outgoing.writeHead(404).end()
     return
@@ -22,10 +25,11 @@ createServer((incoming, outgoing) => {
       headers: incoming.headers
     },
     answer => {
+      answer.on('error', fail)
       outgoing.writeHead(answer.statusCode, answer.headers)
       answer.pipe(outgoing)
     }
   )
-  upstream.on('error', () => outgoing.writeHead(502).end())
+  upstream.on('error', fail)
   incoming.pipe(upstream)
 }).listen(8080)

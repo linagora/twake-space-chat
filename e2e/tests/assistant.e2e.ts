@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 
-import { afterEach, test } from '@e2e-dev/web'
+import { afterEach, beforeEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
@@ -56,6 +56,10 @@ const READY_WAIT_MS = 240_000
 // A skipped test (no assistant) opens no page: nothing for axe to check
 let hasAssistant = true
 
+beforeEach(() => {
+  hasAssistant = true
+})
+
 afterEach(async ({ browser }) => {
   if (hasAssistant) await expectNoAxeViolations(browser)
 })
@@ -79,7 +83,13 @@ async function myBot(): Promise<MyBot | null> {
   const ask = (): ReturnType<typeof askMyAssistant> =>
     askMyAssistant(HOMESERVER, `@${OWNER}:localhost`, token)
   let answer = await ask()
-  if (answer.status === 404) return null
+  if (answer.status === 404) {
+    // The nightly checks the harness out: there, three tests must not go
+    // quiet night after night
+    if (process.env.CI)
+      throw new Error('The side service of the CI has no twake-harness')
+    return null
+  }
   const deadline = Date.now() + READY_WAIT_MS
   while (!answer.bot) {
     if (Date.now() > deadline)
@@ -169,8 +179,12 @@ test('a user opens the encrypted conversation with their assistant, verified by 
   )
   await screen.getByTestId('command-suggestion').first().click()
   await composer.press('Enter')
+  // Its answer to `help`, not the greeting, which also says « assistant »
   await expect(
-    screen.getByTestId('message').filter({ hasText: 'assistant' }).first()
+    screen
+      .getByTestId('message')
+      .filter({ hasText: 'Write to me as you would to a person' })
+      .first()
   ).toBeVisible({ timeout: 120_000 })
 
   // The bot is the assistant the harness attested: shown as such on its profile
@@ -184,12 +198,11 @@ test('a user opens the encrypted conversation with their assistant, verified by 
   })
 })
 
-test('the owner of a room invites their assistant; a guest cannot', async fixtures => {
+test('Chat offers the invitation of the assistant to the owner of a room in the clear, not to a guest nor in an encrypted channel', async fixtures => {
   const { screen } = fixtures
-  // A test skipped before this one must not switch the axe check off
-  hasAssistant = true
-  // A new user plays the assistant, answered here: a real one leaves any room
-  // with someone else in it, its owner's too (provisioning API of the harness)
+  // A new user plays the assistant, answered here: what is tested is where
+  // Chat offers the invitation. A real one declines a room that is not direct,
+  // but an encrypted room of its owner where everyone accepted it
   const { strangerId } = await registerStranger('bot_invited')
   const assistantName = strangerId.slice(1, strangerId.indexOf(':'))
   await answerAsAssistant(fixtures, {
@@ -345,8 +358,6 @@ test('an assistant whose identity the agent lost is recovered from the settings'
 
 test('a user without an assistant activates it from the settings, and again once it is deleted', async fixtures => {
   const { screen, browser } = fixtures
-  // A test skipped before this one must not switch the axe check off
-  hasAssistant = true
   // The harness, answered here: bob has none, the first activation fails, the
   // second gives an assistant with a real identity, which Chat checks before
   // it trusts its device (D212), until it is deleted

@@ -305,7 +305,8 @@ need an assistant answer `/assistants/me` in its place
 (`e2e/tests/sideService.ts`). Those that need a real one
 (`e2e/tests/assistant.e2e.ts`) ask the side service as `dana`, whom no other
 test uses, and skip when it answers 404: `start.sh` found no clone of
-twake-harness (Dxxx). Its assistants are `@bot_twake_<user>`, its model is not
+twake-harness, or the QA environment left it out (Dxxx); in the CI, a 404 fails
+them, and a harness that did not start fails them on a 502. Its assistants are `@bot_twake_<user>`, its model is not
 wired: commands answer, a turn ends on a notice.
 
 With `OPENROUTER_API_KEY` in `e2e/.env`, the stack still runs a demo bot,

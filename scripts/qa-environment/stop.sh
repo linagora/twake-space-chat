@@ -13,7 +13,7 @@ for pid in $(pgrep -f 'scripts/hermes-commands.mjs' || true); do
   [ "$(readlink "/proc/$pid/cwd" 2>/dev/null)" = "$E2E_DIR" ] && kill "$pid" 2>/dev/null || true
 done
 
-compose --profile bots --profile harness down -v --remove-orphans
+compose --profile bots down -v --remove-orphans
 # The data belongs to the container user: removed through Docker
 if [ -d "$E2E_DIR/.data" ]; then
   docker run --rm -v "$E2E_DIR/.data:/data" mirror.gcr.io/library/alpine sh -c 'rm -rf /data/*' >/dev/null

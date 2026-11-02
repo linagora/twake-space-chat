@@ -9,8 +9,11 @@ export TOM_SRC="${TOM_SRC:-$PWD/../../ToM-Server}" MEET_SRC="${MEET_SRC:-$PWD/..
   SIDE_SRC="${SIDE_SRC:-$PWD/../../twake-chat-side-service}" \
   HARNESS_SRC="${HARNESS_SRC:-$PWD/../../twake-harness}"
 # The assistants run where a clone of twake-harness is: without one, the side
-# service answers 404 on them and the tests of a real assistant skip (Dxxx)
-if [ -d "$HARNESS_SRC" ]; then export E2E_HARNESS_URL=http://harness-api:8080; fi
+# service answers 404 on them and the tests of a real assistant skip (Dxxx).
+# The QA environment leaves them out (E2E_NO_HARNESS, its common.sh)
+if [ -z "${E2E_NO_HARNESS:-}" ] && [ -d "$HARNESS_SRC" ]; then
+  export E2E_HARNESS_URL=http://harness-api:8080
+fi
 DATA=.data/synapse
 IMAGE=ghcr.io/element-hq/synapse:v1.162.0
 
@@ -91,9 +94,12 @@ for attempt in $(seq 1 90); do
   [ "$attempt" = 90 ] && { echo "Meet did not start" >&2; docker compose -f docker/docker-compose.yaml logs meet | tail -30; exit 1; }
   sleep 2
 done
-# The assistants (D386), before the side service that relays to them
+# The assistants (D386), before the side service that relays to them. A
+# failure here spares the rest of the suite: the side service keeps their
+# address, so the tests of a real assistant fail on its 502, in plain sight
 if [ -n "${E2E_HARNESS_URL:-}" ]; then
-  docker compose -f docker/docker-compose.yaml up -d --build --wait harness-api harness-matrix
+  docker compose -f docker/docker-compose.yaml up -d --build --wait harness-api harness-matrix ||
+    { echo "The harness did not start: its tests will fail" >&2; docker compose -f docker/docker-compose.yaml logs harness-api harness-matrix | tail -40 || true; }
 fi
 # The side service (D387, D388): call tokens, public pages, assistants
 docker compose -f docker/docker-compose.yaml up -d --build side-service

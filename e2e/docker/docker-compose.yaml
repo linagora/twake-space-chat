@@ -8,7 +8,7 @@ x-harness: &harness
     context: ${HARNESS_SRC:-../../../twake-harness}
   image: twake-chat-e2e-harness
   profiles: ['harness']
-  depends_on:
+  depends_on: &harness-depends
     postgres:
       condition: service_healthy
     dex:
@@ -93,9 +93,6 @@ services:
   dex:
     image: dexidp/dex:latest
     command: ['dex', 'serve', '/etc/dex/config.yaml']
-    environment:
-      # The token of the side service for the harness (Dxxx)
-      DEX_CLIENT_CREDENTIAL_GRANT_ENABLED_BY_DEFAULT: 'true'
     volumes:
       - ./dex/config.yaml:/etc/dex/config.yaml:ro
     ports:
@@ -230,6 +227,12 @@ services:
     environment:
       <<: *harness-env
       HARNESS_ROLE: matrix
+    # After the api: the first step of the migrations of each role, the creation
+    # of their table, runs outside their lock
+    depends_on:
+      <<: *harness-depends
+      harness-api:
+        condition: service_healthy
     tmpfs:
       - /data/crypto:uid=10000
 

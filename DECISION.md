@@ -3166,10 +3166,10 @@ ADR 010 of Twake Space sets how an app fills the tab Space gives it.
 - The backdrop stays the default of MUI: its colour is an open question of
   the ADR.
 
-## D159. The README shows the architecture as an animation, above its diagram (asked by Clément, 2026-10-11; updated by D386, 2026-10-23, and Dxxx, 2026-11-02)
+## D159. The README shows the architecture as an animation, above its diagram (asked by Clément, 2026-10-11; updated by D386, 2026-10-23)
 
 > Since D386 the agent the animation shows is gone: the assistants run on
-> twake-harness. Since Dxxx the animation is gone too: the diagram stays.
+> twake-harness.
 
 « How it works » of the README opens with `docs/architecture.gif`: a bench
 where each service is a machine with its name (the browser and its four
@@ -8532,13 +8532,14 @@ Only in the list by category, outside a search, as before: `ds/CappedList` shows
 - **Limit**: at its first opening the people of the book come a moment after the rooms, 1.7 s on a directory of 437.
 - **Limit**: a direct message (`DirectBanners`), the info of a room and the profile panel still read the whole book.
 
-## Dxxx. The e2e stack runs twake-harness, and the tests of a real assistant ask the side service (issue #676, 2026-11-02; updates D159, D423)
+## Dxxx. The e2e stack runs twake-harness, and the tests of a real assistant ask the side service (issue #676, 2026-11-02; updates D423)
 
-The tests of a real assistant skipped on a constant, and the docs still described the bots of ToM (D386).
+The tests of a real assistant skipped on a constant, so nothing ran the side service against a harness (D386).
 
-- **Presence, not a constant**: `e2e/scripts/start.sh` runs the harness (profile `harness`, `HARNESS_SRC`, branch `main`) wherever its clone is, and only then gives the side service its `ASSISTANTS_*`. `STACK_HAS_HARNESS` goes: a `PUT /assistants/me` that answers 404 says the side service has no harness, and the test skips. Built from a clone, as ToM, Meet and the side service: its registry is private, its repository public.
+- **Presence, not a constant**: `e2e/scripts/start.sh` runs the harness (profile `harness`, `HARNESS_SRC`, branch `main`) wherever its clone is, and only then gives the side service its `ASSISTANTS_*`; the QA environment leaves it out. A harness that fails to start spares the rest of the suite: the side service keeps its address, and the tests of a real assistant fail on a 502. A 404 skips outside the CI only: in the CI it is an error, so that they cannot go quiet. `STACK_HAS_HARNESS` goes: a `PUT /assistants/me` that answers 404 says the side service has no harness, and the test skips. Built from a clone, as ToM, Meet and the side service: its registry is private, its repository public. The nightly pins a commit.
+- **MSC2409 and MSC3202** (D418): the harness encrypts without a sync, through to-device messages pushed to the application service (MSC2409) and device masquerading with its transaction extensions (MSC3202), each read from its registration and turned on in `homeserver.yaml` under their unstable names, as Synapse has them. The registration keeps `de.sorunome.msc2409.push_ephemeral` and `org.matrix.msc3202`, what the harness prints.
 - **Two roles and a stand-in**: `api` answers the side service, `matrix` makes the accounts and the devices. `e2e/docker/harness/gateway.mjs` stands in for APISIX on its one route the tests need, `/matrix/`. No model: `/help` needs none, a turn ends on a notice, and the tests read neither. The client of the side service is a static client of Dex; `PROVISIONER_CLIENT_IDS` holds the subject Dex encodes for it (read from a real token), not its id.
-- **`@bot_twake_<user>`, not `@bot_<user>`**: the harness has any member of its namespace that is not the assistant of the inviter leave the room, and `assistant-privacy.e2e.ts` plays assistants with `@bot_…` accounts. The longer prefix leaves them outside and keeps the namespace exclusive, as in production. Risk: the id differs from the one a user meets if production uses `bot_`.
+- **`@bot_twake_<user>`, not `@bot_<user>`**: the harness has any member of its namespace that is not the assistant of the inviter leave the room, and `assistant-privacy.e2e.ts` plays assistants with `@bot_…` accounts. The longer prefix leaves them outside and keeps the namespace exclusive, as in production. Risk: production uses `bot_`, so the stack does not check that exact id.
 - **`dana` owns the real assistant**: an assistant stays once made, and would show in every later test of alice. She is a user of the stack, alone with it.
-- **The owner's invitation is answered in place of the harness**: a real assistant leaves any room with someone else in it (provisioning API of the harness), so « the owner of a room invites their assistant » uses a stand-in account and no longer skips.
-- **`docs/architecture.gif` and `docs/bots-tom-guide.md` go** (reverses the animation of D159): the first showed the Hermes agent and ToM, and its build script is not in the repository; the diagram stays the reference. `e2e/scripts/hermes-identity.mjs` and the `bots:` of ToM's configuration go, as nothing reads them. The Hermes demo bot stays: `bots.integration.spec.ts` uses it.
+- **Where Chat offers the invitation is tested with a stand-in**: a real assistant declines a room that is not direct, except an encrypted room of its owner where everyone accepted it (`src/matrix/role.ts` of the harness at `2e39b95`, lines 1036-1075), so the test uses a stand-in account, says so in its name and no longer skips. The owner of a channel in the clear is still offered an invitation the assistant declines: a question for Clément.
+- **What nothing reads goes**: `e2e/scripts/hermes-identity.mjs`, the `bots:` of ToM's configuration and the profiles of `hermes-commands.mjs`. The Hermes demo bot stays: `bots.integration.spec.ts` uses it.
