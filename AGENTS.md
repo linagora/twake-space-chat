@@ -218,7 +218,7 @@ point) are in `DECISION.md`: read it first.
   with the focus, every minute without (D474); a visible tab keeps the user
   online (`MatrixPresence`); a person
   shows a presence dot on the avatar (`ds/PresenceBadge`) and `status ·
-  presence` under the name of a direct message (`ds/StatusLine`, D543); never a
+  presence` under the name of a direct message (`ds/StatusLine`, Dxxx); never a
   second `/sync`: it would take the to-device messages of the sliding sync; votes are sent in the clear in an
   encrypted room.
 - **GIFs** (DECISION.md D63): through twake-common-proxy (`TWAKE_PROXY_URL`,
