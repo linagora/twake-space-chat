@@ -8550,3 +8550,10 @@ The tests of a real assistant skipped on a constant, so nothing ran the side ser
 - **`dana` owns the real assistant**: an assistant stays once made, and would show in every later test of alice. She is a user of the stack, alone with it.
 - **The rule of D367 stays, and so does the button**: « Invite my assistant » stays in the rooms in the clear. The harness of today leaves them (`src/matrix/role.ts`, verdict `not_encrypted`, notice `directRoomsOnly`): a bug of the harness, to correct on its side (`fix/stay-in-clear-room`, not in the pinned commit). Until the pinned commit has it, the test of the invitation covers the offer and the member who shows with a stand-in account, and says so in a comment. It no longer skips.
 - **What nothing reads goes**: `e2e/scripts/hermes-identity.mjs`, the `bots:` of ToM's configuration and the profiles of `hermes-commands.mjs`. The Hermes demo bot stays: `bots.integration.spec.ts` uses it.
+
+## D552. Meet stays on v1.25, without the LinTO transcription (decided by Clément, 2026-11-02; updates D30)
+
+The tags v1.23 to v1.25 of linto-ai/meet no longer have the routes `linto/prepare`, `started` and `stopped` that Chat calls; v1.20 to v1.22 and `v1.26-live` have them. Dev and staging run v1.25, and Clément keeps that tag rather than moving to `v1.26-live`.
+
+- Chat changes nothing: the transcription button shows only when `app.twake.chat.meet.features.transcription` is true in the well-known. Neither dev nor chat-ng names `meet` there today (read on 2026-11-02), so recording and captions do not show either.
+- **Limit**: turning on `transcription` against a Meet of this line gives a button that answers 404: leave it off until Meet has the routes.
