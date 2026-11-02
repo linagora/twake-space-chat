@@ -1,5 +1,4 @@
 import {
-  asksForAssistantConsent,
   isDirectRoom,
   isEncryptedConversation,
   isLandingRoom,
@@ -134,16 +133,5 @@ describe('encryption rules', () => {
     [undefined, false]
   ])('isEncryptedConversation %o -> %s', (r, expected) => {
     expect(isEncryptedConversation(r)).toBe(expected)
-  })
-  it.each([
-    [{ isEncrypted: true, isSpace: false, kind: 'discussion' as const }, true],
-    [{ isEncrypted: false, isSpace: false, kind: 'direct' as const }, true],
-    [
-      { isEncrypted: false, isSpace: false, kind: 'discussion' as const },
-      false
-    ],
-    [undefined, false]
-  ])('asksForAssistantConsent %o -> %s', (r, expected) => {
-    expect(asksForAssistantConsent(r)).toBe(expected)
   })
 })

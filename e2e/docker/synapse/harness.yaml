@@ -1,0 +1,17 @@
+# Registration of twake-harness, what its `npm run matrix:registration` prints
+# for the environment of the stack (x-harness-env of docker-compose.yaml),
+# copied into the data of Synapse by scripts/start.sh
+id: twake-harness
+as_token: e2e-harness-as-token
+hs_token: e2e-harness-hs-token
+url: http://harness-matrix:8080
+sender_localpart: twake-space-assistant
+namespaces:
+  users:
+    - exclusive: true
+      regex: '@(?:bot_twake_.*|twake-space-assistant|twake-assistant):localhost'
+  rooms: []
+  aliases: []
+rate_limited: false
+de.sorunome.msc2409.push_ephemeral: true
+org.matrix.msc3202: true

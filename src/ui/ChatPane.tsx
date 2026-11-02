@@ -13,13 +13,11 @@ import {
 
 import {
   assistantConsentStatus,
-  canInviteAssistant,
   peopleOf,
   presentRequest
 } from '@/domain/assistantConsent'
 import { findCallThread } from '@/domain/call'
 import {
-  asksForAssistantConsent,
   isDirectRoom,
   isEncryptedConversation,
   isLandingRoom,
@@ -501,29 +499,15 @@ export function ChatPane({
           myBot.userId,
           peopleOf(roomMembers, assistantConsent)
         ).kind
-  // A direct conversation in the clear asks the other person too (D203)
-  const asksForConsent = asksForAssistantConsent(listedRoom)
+  // Only where nothing else reads: in the clear the listener does (D553)
   const mayAskForAssistant =
-    asksForConsent &&
+    isEncryptedRoom &&
     myBot !== null &&
     permissions !== undefined &&
     isRoomOwner(permissions) &&
     !roomMembers.some(member => member.userId === myBot.userId)
   const canAskForAssistant =
     mayAskForAssistant && (ownRequest === 'none' || ownRequest === 'refused')
-  // A group or channel in the clear takes it straight in, warned all the
-  // same (D367): the same rule as the info (D27)
-  const invitesAssistantDirectly =
-    myBot !== null &&
-    listedRoom !== undefined &&
-    app.assistant.inviteMyAssistant !== null &&
-    permissions !== undefined &&
-    canInviteAssistant({
-      isOwner: isRoomOwner(permissions),
-      isEncrypted: listedRoom.isEncrypted === true,
-      isDirect,
-      hasAssistant: roomMembers.some(member => member.userId === myBot.userId)
-    })
   const isAssistantPending = mayAskForAssistant && ownRequest === 'pending'
   const [isAssistantPrivacyOpen, setIsAssistantPrivacyOpen] = useState(false)
   // An assistant someone brought in reads along: its mark beside the name
@@ -545,12 +529,11 @@ export function ChatPane({
     })
     setIsAssistantPrivacyOpen(true)
   }
-  const assistantAction =
-    canAskForAssistant || invitesAssistantDirectly
-      ? { label: t('chat.inviteAssistant'), onClick: openAssistantPrivacy }
-      : isAssistantPending
-        ? { label: t('chat.assistantConsent.pending'), onClick: null }
-        : null
+  const assistantAction = canAskForAssistant
+    ? { label: t('chat.inviteAssistant'), onClick: openAssistantPrivacy }
+    : isAssistantPending
+      ? { label: t('chat.assistantConsent.pending'), onClick: null }
+      : null
   const paneHeader = (
     <PaneHeader
       level={1}
@@ -615,7 +598,7 @@ export function ChatPane({
       }
       actions={
         <>
-          {/* Invited by choice, after a warning (D128, D367): the sparkle of
+          {/* Invited by choice, after a warning (D128, D553): the sparkle of
               the mockup */}
           {assistantAction && !isInMenu ? (
             <IconAction
@@ -685,7 +668,7 @@ export function ChatPane({
 
   // One bar of notices under the header, the most urgent first (D356)
   const consentBanners = useAssistantConsentBanners({
-    isOn: asksForConsent,
+    isOn: isEncryptedRoom,
     roomId,
     consent: assistantConsent,
     members: roomMembers,
@@ -723,7 +706,6 @@ export function ChatPane({
       {isAssistantPrivacyOpen ? (
         <AssistantPrivacyDialog
           roomId={roomId}
-          invitesDirectly={invitesAssistantDirectly}
           onClose={() => {
             setIsAssistantPrivacyOpen(false)
           }}

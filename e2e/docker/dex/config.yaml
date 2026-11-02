@@ -8,6 +8,7 @@ web:
 
 oauth2:
   skipApprovalScreen: true
+  grantTypes: [authorization_code, refresh_token, client_credentials]
 
 enablePasswordDB: true
 
@@ -17,9 +18,14 @@ staticClients:
     secret: e2e-synapse-secret
     redirectURIs:
       - http://localhost:8008/_synapse/client/oidc/callback
+  # The side service, as the provisioner of the harness (D551)
+  - id: twake-chat-side-service
+    name: Side service
+    secret: e2e-side-service-harness-secret
 
 # Password of every user: `password`. `perf` owns the large account of the
-# perf tests (scripts/seed-large.mjs), `stranded` an account nothing unlocks
+# perf tests (scripts/seed-large.mjs), `stranded` an account nothing unlocks,
+# `dana` the real assistant (tests/assistant.e2e.ts)
 staticPasswords:
   - email: alice@twake.test
     hash: '$2a$10$2b2cU8CPhOTaGrs1HRQuAueS7JTT5ZHsHSzYiFPm1leZck7Mc8T4W'
@@ -38,3 +44,7 @@ staticPasswords:
     hash: '$2a$10$2b2cU8CPhOTaGrs1HRQuAueS7JTT5ZHsHSzYiFPm1leZck7Mc8T4W'
     username: stranded
     userID: 6d5c0b0e-0000-4000-8000-000000000004
+  - email: dana@twake.test
+    hash: '$2a$10$2b2cU8CPhOTaGrs1HRQuAueS7JTT5ZHsHSzYiFPm1leZck7Mc8T4W'
+    username: dana
+    userID: 6d5c0b0e-0000-4000-8000-000000000005

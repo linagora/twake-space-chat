@@ -30,6 +30,7 @@ jobs:
       TOM_SRC: ${{ github.workspace }}/e2e/.deps/ToM-Server
       MEET_SRC: ${{ github.workspace }}/e2e/.deps/meet
       SIDE_SRC: ${{ github.workspace }}/e2e/.deps/twake-chat-side-service
+      HARNESS_SRC: ${{ github.workspace }}/e2e/.deps/twake-harness
     steps:
       - uses: actions/checkout@v7
       - uses: actions/checkout@v7
@@ -49,6 +50,13 @@ jobs:
           repository: linagora/twake-chat-side-service
           ref: main
           path: e2e/.deps/twake-chat-side-service
+      # The assistants behind the side service (D551), pinned: a commit of its
+      # main must not turn the nightly red by itself
+      - uses: actions/checkout@v7
+        with:
+          repository: linagora/twake-harness
+          ref: 2e39b957a36db2d5359f6aa19bcd21510c5c5b70
+          path: e2e/.deps/twake-harness
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -81,6 +89,10 @@ jobs:
         working-directory: e2e
         env:
           FILES: ${{ inputs.files }}
+      # What the harness did: healthy says only that it answers /health
+      - if: always()
+        run: docker compose -f docker/docker-compose.yaml --profile harness logs --no-color harness-api harness-matrix side-service > .e2e/harness.log 2>&1 || true
+        working-directory: e2e
       - if: always()
         uses: actions/cache/save@v4
         with:

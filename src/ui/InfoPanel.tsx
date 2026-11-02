@@ -3,7 +3,6 @@ import { useState, type ReactElement } from 'react'
 import { useSearchParams } from 'react-router'
 
 import {
-  Assistant,
   Bell,
   CalendarToday,
   Check,
@@ -34,10 +33,8 @@ import {
   Snackbar
 } from '@linagora/twake-mui'
 
-import { canInviteAssistant } from '@/domain/assistantConsent'
 import { type NotificationLevel } from '@/domain/notifications'
 import { roomLink } from '@/domain/permalink'
-import { isRoomOwner } from '@/domain/roomManagement'
 import { Arriving } from '@/ds/Arriving/Arriving'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import {
@@ -87,7 +84,7 @@ import {
 import { useCopy } from './useCopy'
 import { useI18n } from './useI18n'
 import { useMediaUrl } from './useMediaUrl'
-import { useMyBot, useIsMyAssistant } from './useMyBot'
+import { useIsMyAssistant } from './useMyBot'
 import { usePublicLink } from './usePublicLink'
 import { usePresenceText } from './useStatus'
 
@@ -161,7 +158,6 @@ export function InfoPanel({
   const [isPhotoLarge, setIsPhotoLarge] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [isFailure, setIsFailure] = useState(false)
-  const myBot = useMyBot()
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, roomId)
   )
@@ -198,27 +194,6 @@ export function InfoPanel({
   const [blockProblem, setBlockProblem] = useState<string | null>(null)
   // The owner of a group in the clear invites their assistant (D27, D367),
   // as from the header; elsewhere the header asks first (D128, D203)
-  const canInvite =
-    myBot !== null &&
-    listedRoom !== undefined &&
-    app.assistant.inviteMyAssistant !== null &&
-    permissions !== undefined &&
-    canInviteAssistant({
-      isOwner: isRoomOwner(permissions),
-      isEncrypted: listedRoom.isEncrypted === true,
-      isDirect,
-      hasAssistant: members.some(member => member.userId === myBot.userId)
-    })
-  const inviteAssistant = useMutation({
-    mutationFn: async () => {
-      const result = await app.assistant.inviteMyAssistant?.(roomId, 'pointer')
-      if (!result?.ok) throw new Error(result?.error ?? 'no_assistant')
-    },
-    onSuccess: () =>
-      queryClient.invalidateQueries({
-        queryKey: chatKeys.members(accountKey, roomId)
-      })
-  })
   // Encryption goes on for good, from the card of the contact (D203, D299)
   const encryptRoom = useMutation({
     mutationFn: async () => {
@@ -749,21 +724,6 @@ export function InfoPanel({
                 publicLink.isCopied ? t('info.copied') : t('info.publicLink')
               }
             />
-          </MenuItem>
-        ) : null}
-        {canInvite ? (
-          <MenuItem
-            data-testid="invite-assistant"
-            disabled={inviteAssistant.isPending}
-            onClick={() => {
-              setMoreMenu(null)
-              inviteAssistant.mutate()
-            }}
-          >
-            <ListItemIcon>
-              <Icon icon={Assistant} />
-            </ListItemIcon>
-            <ListItemText primary={t('assistant.invite')} />
           </MenuItem>
         ) : null}
         {contactEmail ? (
