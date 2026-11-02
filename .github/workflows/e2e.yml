@@ -89,6 +89,10 @@ jobs:
         working-directory: e2e
         env:
           FILES: ${{ inputs.files }}
+      # What the harness did: healthy says only that it answers /health
+      - if: always()
+        run: docker compose -f docker/docker-compose.yaml --profile harness logs --no-color harness-api harness-matrix side-service > .e2e/harness.log 2>&1 || true
+        working-directory: e2e
       - if: always()
         uses: actions/cache/save@v4
         with:
