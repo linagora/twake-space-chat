@@ -1,71 +1,44 @@
-// Local design system: a list held to a fifth of the screen, with a button
-// that shows the rest (the categories of the room list). Candidate for
-// twake-ui.
-import {
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ReactElement,
-  type ReactNode
-} from 'react'
+// Local design system: a list that shows its first rows, with a button that
+// shows more (the categories of the room list). Candidate for twake-ui.
+import { useState, type ReactElement, type ReactNode } from 'react'
 
-import { Box, Button } from '@linagora/twake-mui'
+import { Button, List } from '@linagora/twake-mui'
+
+const FIRST_ROWS = 5
+const MORE_ROWS = 10
 
 export interface CappedListProps {
-  children: ReactNode
-  /** « Show more », then « Show less » once open. */
+  rows: readonly ReactNode[]
+  /** How many rows stay shown at least: up to the room that is open. */
+  keepRows?: number
+  /** « Show more », then « Show less » once all are shown. */
   labels: { more: string; less: string }
 }
 
 export function CappedList({
-  children,
+  rows,
+  keepRows = 0,
   labels
 }: CappedListProps): ReactElement {
-  const ref = useRef<HTMLDivElement>(null)
-  const [isOpen, setIsOpen] = useState(false)
-  const [isCut, setIsCut] = useState(false)
-  useLayoutEffect(() => {
-    const box = ref.current
-    if (!box || isOpen) return
-    const update = (): void => {
-      setIsCut(box.scrollHeight > box.clientHeight + 1)
-    }
-    update()
-    const observer =
-      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update)
-    observer?.observe(box)
-    if (box.firstElementChild) observer?.observe(box.firstElementChild)
-    return () => {
-      observer?.disconnect()
-    }
-  }, [isOpen])
+  const least = Math.max(FIRST_ROWS, keepRows)
+  const [shown, setShown] = useState(least)
+  // Grows with the open room, and stays: opening another one moves no row
+  if (shown < keepRows) setShown(keepRows)
+  const isAllShown = shown >= rows.length
   return (
     <>
-      <Box
-        ref={ref}
-        data-testid="capped-list"
-        sx={{
-          maxHeight: isOpen ? 'none' : '20vh',
-          overflow: 'hidden',
-          // In the scrolling column of the list (a flex column) a box with
-          // overflow hidden would shrink to nothing once the sections pass
-          // the screen, its rooms unreachable
-          flexShrink: 0
-        }}
-      >
-        {children}
-      </Box>
-      {isCut || isOpen ? (
+      <List dense>{rows.slice(0, shown)}</List>
+      {!isAllShown || least < rows.length ? (
         <Button
           size="small"
-          aria-expanded={isOpen}
+          aria-expanded={isAllShown}
           data-testid="capped-list-toggle"
           onClick={() => {
-            setIsOpen(open => !open)
+            setShown(isAllShown ? least : shown + MORE_ROWS)
           }}
           sx={{ mx: 1 }}
         >
-          {isOpen ? labels.less : labels.more}
+          {isAllShown ? labels.less : labels.more}
         </Button>
       ) : null}
     </>

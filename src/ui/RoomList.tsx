@@ -6,6 +6,7 @@ import {
 } from '@tanstack/react-query'
 import {
   Fragment,
+  isValidElement,
   useEffect,
   useDeferredValue,
   useLayoutEffect,
@@ -562,6 +563,11 @@ export function RoomList(): ReactElement {
   ]
   const lowPriority = visible.filter(entry => entry.tag === 'low_priority')
   const isNew = (entry: RoomListEntry): boolean => isUnread(entry.unread)
+  // One row of a category, however many rooms it holds: a page of the
+  // category never parts a space from its channels
+  const spaceRow = (node: SpaceNode<RoomListEntry>): ReactElement => (
+    <Fragment key={node.item.room.id}>{renderSpace(node, 0)}</Fragment>
+  )
   const favouriteRows = visible
     .filter(entry => entry.tag === 'favourite' && !entry.room.isSpace)
     .map(entry =>
@@ -574,14 +580,14 @@ export function RoomList(): ReactElement {
   const treeSpaces = arranged.spaces.filter(
     node => node.item.tag !== 'favourite'
   )
-  const pinnedRows = [
-    ...favouriteRows,
-    ...pinnedSpaces.flatMap(node => renderSpace(node, 0))
-  ]
+  const pinnedRows = [...favouriteRows, ...pinnedSpaces.map(spaceRow)]
   // A space sits where its most recent room would: an active channel does
   // not sink with a quiet space
   const placeOf = (node: SpaceNode<RoomListEntry>): number =>
     Math.min(...inSpace(node).map(entry => visible.indexOf(entry)))
+  const selectedSpaceId = arranged.spaces.find(node =>
+    inSpace(node).some(entry => entry.room.id === selectedId)
+  )?.item.room.id
   const roomSections: {
     /** None for the list of the Figma mockups: one list, no titles */
     title?: string
@@ -651,7 +657,7 @@ export function RoomList(): ReactElement {
             },
             {
               title: t('rooms.spaces'),
-              rows: treeSpaces.flatMap(node => renderSpace(node, 0)),
+              rows: treeSpaces.map(spaceRow),
               fold: {
                 section: 'spaces',
                 entries: treeSpaces.flatMap(inSpace)
@@ -1051,17 +1057,23 @@ export function RoomList(): ReactElement {
                 {rows}
               </List>
             )
-          // A category of the sections takes a fifth of the screen at most
+          // A category of the sections shows its first rooms, and the open one
           const list =
             display.roomOrder === 'sections' && needle === '' ? (
               <CappedList
+                rows={rows}
+                keepRows={
+                  rows.findIndex(
+                    row =>
+                      isValidElement(row) &&
+                      (row.key === selectedId || row.key === selectedSpaceId)
+                  ) + 1
+                }
                 labels={{
                   more: t('roomLine.showMore'),
                   less: t('roomLine.showLess')
                 }}
-              >
-                <List dense>{rows}</List>
-              </CappedList>
+              />
             ) : (
               <List dense>{rows}</List>
             )
