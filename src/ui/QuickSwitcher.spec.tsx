@@ -136,4 +136,29 @@ describe('QuickSwitcher', () => {
       state: { compose: true }
     })
   })
+
+  it('reads the address book only once it is opened', async () => {
+    const fetchAddressBook = jest.fn((): Promise<Contact[]> =>
+      Promise.resolve([])
+    )
+    const contacts = mockApp.contacts as { fetchAddressBook: unknown }
+    contacts.fetchAddressBook = fetchAddressBook
+    try {
+      renderWithTheme(
+        <QueryClientProvider client={new QueryClient()}>
+          <QuickSwitcher />
+        </QueryClientProvider>
+      )
+      await act(() => Promise.resolve())
+      expect(fetchAddressBook).not.toHaveBeenCalled()
+
+      act(() => {
+        fireEvent.keyDown(document, { key: 'k', metaKey: true })
+      })
+      await act(() => Promise.resolve())
+      expect(fetchAddressBook).toHaveBeenCalledTimes(1)
+    } finally {
+      contacts.fetchAddressBook = null
+    }
+  })
 })

@@ -68,6 +68,13 @@ export class TomDirectory implements Directory {
     }
   }
 
+  /** Fails rather than answers empty: the names kept stay when ToM is down. */
+  async fetchOwnContacts(): Promise<readonly Contact[]> {
+    const response = await this.#request('/_twake/addressbook?personal=true')
+    if (!response.ok) throw new Error(`ToM answered ${String(response.status)}`)
+    return parseAddressBook(await response.json())
+  }
+
   async saveContact(person: {
     userId: string
     displayName: string

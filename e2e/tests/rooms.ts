@@ -73,12 +73,18 @@ export async function createRoom(
   name: string,
   rootText: string,
   replies: readonly string[] = [],
-  options: { encrypted?: boolean; alias?: string; roomVersion?: string } = {}
+  options: {
+    encrypted?: boolean
+    alias?: string
+    roomVersion?: string
+    /** Who creates the room, alice unless said. */
+    owner?: string
+  } = {}
 ): Promise<string> {
-  const alice = await login('alice')
+  const owner = await login(options.owner ?? 'alice')
   const bob = await login('bob')
   const roomId = (
-    await call('POST', '/_matrix/client/v3/createRoom', alice, {
+    await call('POST', '/_matrix/client/v3/createRoom', owner, {
       name,
       invite: ['@bob:localhost'],
       ...(options.alias && { room_alias_name: options.alias }),
@@ -804,16 +810,21 @@ export async function aliceMarksDirectWithBob(roomId: string): Promise<void> {
 }
 
 /** The direct room of alice with a user, from her `m.direct`; null if none. */
-export async function aliceDirectRoomWith(
+export async function directRoomOf(
+  owner: string,
   userId: string
 ): Promise<string | null> {
-  const alice = await login('alice')
+  const token = await login(owner)
   const direct = (await call(
     'GET',
-    '/_matrix/client/v3/user/%40alice%3Alocalhost/account_data/m.direct',
-    alice
+    `/_matrix/client/v3/user/${encodeURIComponent(`@${owner}:localhost`)}/account_data/m.direct`,
+    token
   ).catch(() => ({}))) as Record<string, string[]>
   return direct[userId]?.[0] ?? null
+}
+
+export function aliceDirectRoomWith(userId: string): Promise<string | null> {
+  return directRoomOf('alice', userId)
 }
 
 /**

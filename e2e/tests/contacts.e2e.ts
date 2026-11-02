@@ -285,6 +285,22 @@ test('the tabs of the left column share the title, rows and avatars of the room 
 
 // The address book comes from ToM, not from the sync: a message of someone
 // else must not ask for it again
+test('the room list does not read the whole address book, the search of everything does', async fixtures => {
+  const { screen, browser } = fixtures
+  let wholeBook = 0
+  await browser.route('**/_twake/addressbook**', route => {
+    const { method, url } = route.request
+    if (method === 'GET' && !url.includes('personal=true')) wholeBook += 1
+    return route.continue()
+  })
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  expect(wholeBook).toBe(0)
+
+  await screen.getByTestId('nav-contacts').click()
+  await expect.poll(() => wholeBook).toBeGreaterThan(0)
+})
+
 test('a new message does not fetch the address book again', async fixtures => {
   const { screen, browser } = fixtures
   const name = `Book ${Date.now()}`

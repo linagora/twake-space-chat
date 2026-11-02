@@ -276,7 +276,6 @@
     "assistantPrivacy": {
       "title": "Bring your assistant into this conversation?",
       "reads": "This conversation is encrypted end to end. Your assistant would become one of its members: it would read the messages sent once it is in, to propose actions to you alone, such as a meeting. It never writes here.",
-      "readsClear": "Your assistant would become one of the members of this conversation: it would read the messages sent once it is in, to propose actions to you alone, such as a meeting. It never writes here.",
       "visible": "The other members see it among the members, and any of you can remove it at any time.",
       "consent": "The other members decide first: the assistant comes in only once each of them accepts, and never if one refuses.",
       "alternative": "Without it, “%{action}” in the menu of a message sends only that message to your assistant.",
@@ -935,7 +934,6 @@
   },
   "assistant": {
     "open": "My assistant",
-    "invite": "Invite my assistant",
     "verifiedByTwake": "Verified by Twake",
     "recover": "Recover my assistant",
     "recoverFailed": "My assistant could not be recovered, try again",

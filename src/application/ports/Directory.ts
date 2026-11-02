@@ -17,6 +17,8 @@ export interface Directory {
   fetchContacts(query: string): Promise<readonly Contact[]>
   /** The address book of the user: their contacts and their organisation. */
   fetchAddressBook(): Promise<readonly Contact[]>
+  /** Their contacts alone, without reading the organisation. */
+  fetchOwnContacts(): Promise<readonly Contact[]>
   /** Adds a person to the address book of the user. */
   saveContact(person: {
     userId: string

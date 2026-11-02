@@ -13,6 +13,9 @@ if [ "$*" = "--tag perf" ]; then
   PERF_RECORD=1 npx e2e run --tag perf --workers 1 || status=1
 else
   npx e2e run "$@" || status=1
+  # The perf pass replaces .e2e/results: the traces of a failure are kept
+  rm -rf .e2e/results-tests
+  [ -d .e2e/results ] && cp -R .e2e/results .e2e/results-tests
   PERF_RECORD=1 npx e2e run --tag perf --workers 1 || status=1
 fi
 node scripts/perf-report.mjs || status=1

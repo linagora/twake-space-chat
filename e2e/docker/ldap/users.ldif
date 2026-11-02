@@ -20,6 +20,15 @@ givenName: Bob
 mail: bob@twake.test
 mobile: +33600000002
 
+dn: uid=dana,ou=users,dc=twake,dc=test
+objectClass: inetOrgPerson
+uid: dana
+cn: Dana Petit
+sn: Petit
+givenName: Dana
+mail: dana@twake.test
+mobile: +33600000005
+
 dn: uid=perf,ou=users,dc=twake,dc=test
 objectClass: inetOrgPerson
 uid: perf

@@ -1,6 +1,5 @@
 import {
   assistantConsentStatus,
-  canInviteAssistant,
   peopleOf,
   presentRequest,
   requestsWaitingFor,
@@ -78,25 +77,5 @@ describe('presentRequest', () => {
     expect(
       presentRequest({ requests: [], answers: [] }, [member])
     ).toBeUndefined()
-  })
-})
-
-describe('canInviteAssistant', () => {
-  const group = {
-    isOwner: true,
-    isEncrypted: false,
-    isDirect: false,
-    hasAssistant: false
-  }
-
-  it('lets the owner of a group in the clear invite it', () => {
-    expect(canInviteAssistant(group)).toBe(true)
-  })
-
-  it('asks first elsewhere, and never twice', () => {
-    expect(canInviteAssistant({ ...group, isOwner: false })).toBe(false)
-    expect(canInviteAssistant({ ...group, isEncrypted: true })).toBe(false)
-    expect(canInviteAssistant({ ...group, isDirect: true })).toBe(false)
-    expect(canInviteAssistant({ ...group, hasAssistant: true })).toBe(false)
   })
 })

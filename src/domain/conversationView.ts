@@ -102,10 +102,3 @@ export function isEncryptedConversation(
 ): boolean {
   return room?.isEncrypted === true && !room.isSpace
 }
-
-/** A direct conversation in the clear asks the other person too (D203). */
-export function asksForAssistantConsent(
-  room: Pick<Room, 'isEncrypted' | 'isSpace' | 'kind'> | undefined
-): boolean {
-  return isEncryptedConversation(room) || room?.kind === 'direct'
-}

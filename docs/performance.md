@@ -91,7 +91,9 @@ What changed (the room list shows without waiting for contact names):
   list and the chat view wait for them 300 ms at most
   (`FIRST_NAMES_WAIT_MS`), then answer with Matrix names; `LiveUpdates` reads
   the rooms and chat views again when the names land.
-- The names and the contacts screen share one address book request.
+- The names ask ToM for the contacts of the user alone
+  (`/_twake/addressbook?personal=true`), without reading the organisation; the
+  contacts screen and the other lists read the whole book (D546).
 - The list widens by itself after the first response, 100 rooms per step
   (about 0.4 to 0.6 s and 820 KB each on 300 local rooms), one step at a time,
   250 ms apart and never while a room is opening, up to 500 rooms

@@ -33,8 +33,7 @@ const { access_token: token, user_id: userId } = await login.json()
 mkdirSync(dir, { recursive: true })
 // The container is in the network of Synapse: 127.0.0.1 is the homeserver.
 // Anyone may talk to the demo bot (test stack only). E2EE on, with the
-// stable device HERMESDEMO that hermes-identity.mjs signs: the direct room
-// with the assistant is encrypted (D27).
+// stable device HERMESDEMO.
 writeFileSync(
   join(dir, '.env'),
   [
