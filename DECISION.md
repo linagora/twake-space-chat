@@ -3166,10 +3166,10 @@ ADR 010 of Twake Space sets how an app fills the tab Space gives it.
 - The backdrop stays the default of MUI: its colour is an open question of
   the ADR.
 
-## D159. The README shows the architecture as an animation, above its diagram (asked by Clément, 2026-10-11; updated by D386, 2026-10-23)
+## D159. The README shows the architecture as an animation, above its diagram (asked by Clément, 2026-10-11; updated by D386, 2026-10-23, and D550, 2026-11-02)
 
 > Since D386 the agent the animation shows is gone: the assistants run on
-> twake-harness.
+> twake-harness. Since D550 the animation is gone too: the diagram stays.
 
 « How it works » of the README opens with `docs/architecture.gif`: a bench
 where each service is a machine with its name (the browser and its four
@@ -6541,6 +6541,8 @@ plays it once, with its sound. The animated images (GIFs) keep their own
 autoplay setting.
 ## D367. The assistant is invited from the header of a group too (asked by Bob and Clément, 2026-10-23; updates D128, D107)
 
+> Reversed by D553: no invitation in a room in the clear.
+
 - The ✦ « Invite the assistant » button of the header of a conversation
   shows in a group or channel too, under the rule of the « … » of the info
   (D27): the user owns the room, it is in the clear, they have an assistant
@@ -7443,7 +7445,9 @@ encrypted event. It stays in the clear only where the user may vote but not
 post, in a broadcast channel: the server checks the type of the event
 against the power levels, which an encrypted event hides.
 
-## D423. The e2e stack runs the side service, as production does (asked by Clément, 2026-10-28; follows D418)
+## D423. The e2e stack runs the side service, as production does (asked by Clément, 2026-10-28; follows D418; updated by D551, 2026-11-02)
+
+> Since D551 its assistants are configured wherever a clone of twake-harness is.
 
 The stack of the end-to-end tests served the call tokens and the public
 pages from ToM, a copy production no longer runs (D387, D388): the tests
@@ -8538,3 +8542,55 @@ Federation with matrix.org is wanted (Quentin). matrix.org takes anyone, and eve
 - **Screen**: `ui/InvitesSection`, above the room list and hidden during a search, with Join and Decline. It names the inviter by the Matrix id: a display name can be copied, and the id tells the server.
 - **Not on the server**: `m.invite_permission_config` of the spec blocks every invitation, colleagues too. Refusing all of them with `federated_user_may_invite` goes against the federation wanted. MSC4155 could filter by server later: it is open and experimental in Synapse.
 - **Limits**: a colleague of another Twake server also waits for an answer. The frame of Twake Space has no room list, so the answer is given in Chat. Requests can still arrive; the person declines them or ignores the sender. The e2e stack has one server, so unit tests cover this path alone.
+## D550. The docs no longer describe the bots of ToM (asked by Clément, issue #676, 2026-11-02; updates D159)
+
+ToM keeps no assistant since D386, and the docs still described its bots.
+
+- **`docs/architecture.gif` goes** (reverses the animation of D159, validated by Clément): it showed the Hermes agent and ToM, and its build script is not in the repository. The diagram stays the reference, already up to date.
+- **`docs/bots-tom-guide.md` goes**, with its link in the README; the bots entry of `TODO.md` describes the harness.
+
+## D551. The e2e stack runs twake-harness, and the tests of a real assistant ask the side service (issue #676, 2026-11-02; updates D423)
+
+The tests of a real assistant skipped on a constant, so nothing ran the side service against a harness (D386).
+
+- **Presence, not a constant**: `e2e/scripts/start.sh` runs the harness (profile `harness`, `HARNESS_SRC`, branch `main`) wherever its clone is, and only then gives the side service its `ASSISTANTS_*`; the QA environment leaves it out. A harness that fails to start spares the rest of the suite: the side service keeps its address, and the tests of a real assistant fail on a 502. A 404 skips outside the CI only: in the CI it is an error, so that they cannot go quiet. `STACK_HAS_HARNESS` goes: a `PUT /assistants/me` that answers 404 says the side service has no harness, and the test skips. Built from a clone, as ToM, Meet and the side service: its registry is private, its repository public. The nightly pins a commit.
+- **MSC2409 and MSC3202** (D418): the harness encrypts without a sync, through to-device messages pushed to the application service (MSC2409) and device masquerading with its transaction extensions (MSC3202), each read from its registration and turned on in `homeserver.yaml` under their unstable names, as Synapse has them. The registration keeps `de.sorunome.msc2409.push_ephemeral` and `org.matrix.msc3202`, what the harness prints.
+- **Two roles and a stand-in**: `api` answers the side service, `matrix` makes the accounts and the devices. `e2e/docker/harness/gateway.mjs` stands in for APISIX on its one route the tests need, `/matrix/`. No model: `/help` needs none, a turn ends on a notice, and the tests read neither. The client of the side service is a static client of Dex; `PROVISIONER_CLIENT_IDS` holds the subject Dex encodes for it (read from a real token), not its id.
+- **`@bot_twake_<user>`, not `@bot_<user>`**: the harness has any member of its namespace that is not the assistant of the inviter leave the room, and `assistant-privacy.e2e.ts` plays assistants with `@bot_…` accounts. The longer prefix leaves them outside and keeps the namespace exclusive, as in production. Risk: production uses `bot_`, so the stack does not check that exact id.
+- **`dana` owns the real assistant**: an assistant stays once made, and would show in every later test of alice. She is a user of the stack, alone with it.
+- **What nothing reads goes**: `e2e/scripts/hermes-identity.mjs`, the `bots:` of ToM's configuration and the profiles of `hermes-commands.mjs`. The Hermes demo bot stays: `bots.integration.spec.ts` uses it.
+
+## D552. Meet stays on v1.25, without the LinTO transcription (decided by Clément, 2026-11-02; updates D30)
+
+The tags v1.23 to v1.25 of linto-ai/meet no longer have the routes `linto/prepare`, `started` and `stopped` that Chat calls; v1.20 to v1.22 and `v1.26-live` have them. Dev and staging run v1.25, and Clément keeps that tag rather than moving to `v1.26-live`.
+
+- Chat changes nothing: the transcription button shows only when `app.twake.chat.meet.features.transcription` is true in the well-known. Neither dev nor chat-ng names `meet` there today (read on 2026-11-02), so recording and captions do not show either.
+- **Limit**: turning on `transcription` against a Meet of this line gives a button that answers 404: leave it off until Meet has the routes.
+
+## D553. No invitation of the assistant in a room in the clear (decided by Clément, 2026-11-02; reverses D367, updates D203)
+
+The listener reads a room in the clear on its own, and proposes to the two people who talk (D102): an assistant invited there brings nothing. The harness leaves such a room anyway (`src/matrix/role.ts` of twake-harness, verdict `not_encrypted`), after the warning promised it would read.
+
+- « Invite the assistant » shows only in an encrypted room, direct or not, where nothing else reads, for its owner and with the agreement of every other member (D128, D132, D142). The direct invitation of a group goes, with its entry in the « … » of the info and its texts.
+- A direct conversation in the clear offers it no more either: neither the listener nor the harness reads it, and « Ask my assistant » stays.
+- **Risk**: nothing tells an owner why the button is gone. Reads in a room in the clear stay with the listener, whose switch stays in the info of the room.
+
+## D554. Every fix and feature follows ub-mode (asked by Clément, 2026-11-02)
+
+Every fix and every feature follows [ub-mode](https://github.com/unclebob/ub-mode), in this repository and all others: make it work, with the failing test first, then make it right, with `crapper` (CRAP under 10), `dryer` (duplication under 0.8) and `mutator`. The rule lives in the user's global `~/.claude/CLAUDE.md`, not in this repository.
+
+The tools run on the changed files only, with the coverage of the Jest spec of each file.
+
+- **Local rules win**: ub-mode pushes to the main line at the end; here a change goes through a branch and a PR, merged on request. It asks for tests first; the e2e tests are still written and not run (D411).
+- **Limit**: Twake Chat keeps its own rule on tests (D9), and a function above CRAP 10 elsewhere in a file stays until a change touches it.
+
+## D555. We want federation with matrix.org (Quentin, relayed by Clément, 2026-11-02; updates D544)
+
+Quentin: « On veut être fédéré à matrix.org ». Then, as « un truc du genre », still to confirm: Prod LNG (`linagora.com`) with `twake.app`, the other Twake domains and matrix.org; Prod B2C (`twake.app`) with `linagora.com` and matrix.org; Prod B2B with no server (he first said `linagora.com`, then corrected it). For LNG, the Synapse of ng too: « laisse cette liste ». Clément keeps it commented out, so it takes every server: activating it would cut the rooms of other servers its users are in. The module of D543 protects its public rooms, D549 its users.
+
+- **Whitelists**: a whitelist without `matrix.org` cuts it off. It is in neither the list of `twake` (5 domains) nor the `[twake.app]` the control plane plans for `saas-a`, so D544 cannot apply that value as it stands. The list of ng is commented out: nothing to add there.
+- **`saas-a`**: it is a namespace on dev, staging and prod, not a tenant (Khaled, correcting D544). The tenant of D544 is `chat-org-twakespaceibbc4a` on dev. Khaled counted `[]` on 20 tenants of prod, all open today, and on 3 of staging, 4 with `[twake.app]`, and 2 without the key.
+- **Order**: fixing the chart makes `[]` real, which cuts matrix.org and every other server in both directions. The tenants that must reach matrix.org need their value first. For Prod B2B `[]` is the right value, so the fix can go once Khaled has checked that no tenant of prod federates today. Synapse applies the list in both directions (`transport/server/_base.py`). With `[]` applied, the module of D543 is redundant on Prod B2B, and is not being prepared there.
+- **D543 stands**: a public room still allows its own server alone. An account of matrix.org comes on invitation, in a room that is not public.
+- **Public rooms of ng with an outsider** (Clément, on Khaled's count: 16 public rooms, 4 with an outsider): TWP Users Feedback, Internal launch and Twake applications with Cozy wrapper move to invite, their members stay; helo gets the ACL, which cuts its account of matrix.org. Asked of Khaled, as `@cguyon` is in none of them.
+- **Risk, open**: matrix.org takes anyone, and `makeAcceptInvites` joins every invitation but those of an ignored person, whatever the server (D248). Once it is reachable, any account of matrix.org can put one of our users in a room.

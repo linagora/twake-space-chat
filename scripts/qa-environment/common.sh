@@ -26,6 +26,9 @@ GATEWAY="${QA_PROJECT}-gateway-1"
 QA_CACHE="${QA_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/twake-chat-qa}"
 export TOM_SRC="${TOM_SRC:-$QA_CACHE/ToM-Server}" MEET_SRC="${MEET_SRC:-$QA_CACHE/meet}" \
   SIDE_SRC="${SIDE_SRC:-$QA_CACHE/twake-chat-side-service}"
+# No assistants here: `compose up` below would recreate the side service without
+# the address start.sh gives it
+export E2E_NO_HARNESS=1
 TOM_REPO="${TOM_REPO:-https://github.com/linagora/ToM-Server.git}"
 TOM_REF="${TOM_REF:-feat/twake-chat-calls}"
 MEET_REPO="${MEET_REPO:-https://github.com/linto-ai/meet.git}"
