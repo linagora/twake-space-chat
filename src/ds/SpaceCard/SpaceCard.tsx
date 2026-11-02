@@ -13,7 +13,8 @@ export function SpaceCard({
   isOpenToAll,
   members,
   description,
-  actions
+  actions,
+  children
 }: {
   avatar: ReactNode
   name: string
@@ -26,6 +27,8 @@ export function SpaceCard({
   description?: string | null
   /** The buttons under the description. */
   actions: ReactNode
+  /** Under the actions, across the card: its channels. */
+  children?: ReactNode
 }): ReactElement {
   return (
     <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
@@ -36,6 +39,7 @@ export function SpaceCard({
           flexDirection: 'column',
           alignItems: 'center',
           gap: 1.5,
+          width: '100%',
           maxWidth: 420,
           p: 4,
           borderRadius: '16px',
@@ -74,6 +78,9 @@ export function SpaceCard({
         >
           {actions}
         </Box>
+        {children ? (
+          <Box sx={{ width: '100%', textAlign: 'start' }}>{children}</Box>
+        ) : null}
       </Box>
     </Box>
   )

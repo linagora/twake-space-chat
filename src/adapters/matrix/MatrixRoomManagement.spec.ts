@@ -291,6 +291,19 @@ describe('MatrixRoomManagement.saveRoom in a space', () => {
     })
     expect(leave).not.toHaveBeenCalled()
   })
+
+  it('marks the room suggested in its space only when asked', async () => {
+    const send = jest.fn(() => Promise.resolve({}))
+    const { rooms } = client(send)
+
+    await rooms.saveRoom(room)
+    await rooms.saveRoom({ ...room, isSuggested: true })
+
+    expect(send.mock.calls.map(call => (call as unknown[])[2])).toEqual([
+      { via: ['twake.app'] },
+      { via: ['twake.app'], suggested: true }
+    ])
+  })
 })
 
 describe('transfer of ownership (D95)', () => {

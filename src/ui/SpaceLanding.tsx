@@ -11,6 +11,7 @@ import { SpaceCard } from '@/ds/SpaceCard/SpaceCard'
 
 import { AddMembersDialog } from './AddMembersDialog'
 import { PersonAvatar } from './PersonAvatar'
+import { SpaceChannels } from './SpaceChannels'
 import { useChatApp } from './chatAppContext'
 import { createPath } from './createPath'
 import { chatKeys, membersQuery, permissionsQuery } from './queries'
@@ -19,7 +20,8 @@ import { useI18n } from './useI18n'
 /**
  * What a space shows in place of a conversation (D170): a space is no
  * conversation, its channels are. Its name, who may come in, what it is for,
- * and the three things to do there: invite, make a channel, open its info.
+ * the three things to do there (invite, make a channel, open its info) and
+ * its channels, where the conversations are.
  */
 export function SpaceLanding({
   info,
@@ -92,7 +94,9 @@ export function SpaceLanding({
             </IconAction>
           </>
         }
-      />
+      >
+        <SpaceChannels spaceId={info.roomId} />
+      </SpaceCard>
       {isAdding ? (
         <AddMembersDialog
           roomId={info.roomId}
