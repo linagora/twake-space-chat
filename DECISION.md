@@ -8514,3 +8514,11 @@ Only in the list by category, outside a search, as before: `ds/CappedList` shows
 
 - **Limit**: a category no longer has a height cap: 5 spaces with their channels open can pass a fifth of the screen.
 - **Limit**: the search of the browser no longer finds a room not shown yet; the search of the list is never cut.
+
+## D546. The contact names read the contacts of the user alone (asked by Clément, 2026-11-02; updates D302)
+
+`GET /_twake/addressbook` took 1.4 to 1.9 s on chat-ng, nearly all of it waiting for ToM, for 437 contacts. Of those, the names of D302 keep only the contacts of the user: 1 on the measured account. The names now ask for `?personal=true` (ToM #120). The contacts screen and the other lists still read the whole book, in a request of their own: the two no longer share one.
+
+- A ToM without the option sends the whole book, and the names still keep only those contacts.
+- When ToM fails, the names kept stay, instead of an empty list replacing them.
+- **Limit**: the screens that need the whole book still wait for it; ToM #121 removes one of its two reads of the directory, its gain not measured yet.

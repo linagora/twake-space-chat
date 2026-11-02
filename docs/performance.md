@@ -93,7 +93,7 @@ What changed (the room list shows without waiting for contact names):
   the rooms and chat views again when the names land.
 - The names ask ToM for the contacts of the user alone
   (`/_twake/addressbook?personal=true`), without reading the organisation; the
-  contacts screen and the other lists read the whole book (Dxxx).
+  contacts screen and the other lists read the whole book (D546).
 - The list widens by itself after the first response, 100 rooms per step
   (about 0.4 to 0.6 s and 820 KB each on 300 local rooms), one step at a time,
   250 ms apart and never while a room is opening, up to 500 rooms
