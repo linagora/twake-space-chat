@@ -105,20 +105,3 @@ export function presentRequest(
     )
   )
 }
-
-/**
- * The owner of a group or channel in the clear brings their assistant
- * straight in (D27, D367): from the header and from the info. In a direct
- * conversation or an encrypted room they ask the others first (D128, D132,
- * D203). Once it is a member, no entry.
- */
-export function canInviteAssistant(room: {
-  isOwner: boolean
-  isEncrypted: boolean
-  isDirect: boolean
-  hasAssistant: boolean
-}): boolean {
-  return (
-    room.isOwner && !room.isEncrypted && !room.isDirect && !room.hasAssistant
-  )
-}

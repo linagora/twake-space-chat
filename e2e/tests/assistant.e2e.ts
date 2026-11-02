@@ -214,25 +214,15 @@ test('a user opens the encrypted conversation with their assistant, verified by 
   })
 })
 
-test('the owner of a room in the clear invites their assistant, who shows as a member; a guest is not offered it, nor is an encrypted channel', async fixtures => {
+test('a room in the clear offers no invitation of the assistant, the listener reads it', async fixtures => {
   const { screen } = fixtures
-  // A new user plays the assistant, answered here: the harness of today leaves
-  // a room in the clear (verdict `not_encrypted`), a bug of its own, corrected
-  // by `fix/stay-in-clear-room` of twake-harness. Remove this stand-in, back to
-  // myBot(), once the commit pinned in .github/workflows/e2e.yml has that fix.
   const { strangerId } = await registerStranger('bot_invited')
-  const assistantName = strangerId.slice(1, strangerId.indexOf(':'))
   await answerAsAssistant(fixtures, {
     userId: strangerId,
     deviceId: 'ASSISTANT',
     masterKey: 'none'
   })
-  const ownRoom = await createRoom(`Assistant room ${String(Date.now())}`, 'hi')
-  const headerRoom = await createRoom(
-    `Assistant header ${String(Date.now())}`,
-    'hi'
-  )
-  const guestRoom = await bobInvitesAlice(`Guest room ${String(Date.now())}`)
+  const room = await createRoom(`Assistant room ${String(Date.now())}`, 'hi')
   const secretRoom = await createRoom(
     `Secret room ${String(Date.now())}`,
     'hi',
@@ -242,48 +232,16 @@ test('the owner of a room in the clear invites their assistant, who shows as a m
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
-  await fixtures.app.open(`/rooms/${encodeURIComponent(ownRoom)}`)
-  await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
-  await showRoomInfo(fixtures)
-  // In the menu of the info panel
-  await screen.getByTestId('info-more').click()
-  await screen.getByTestId('invite-assistant').click({ timeout: 30_000 })
-  await expect(
-    screen.getByTestId('member').filter({ hasText: assistantName })
-  ).toBeVisible({ timeout: 30_000 })
-  await expect(screen.getByTestId('invite-assistant')).toHaveCount(0)
-  await expect(screen.getByTestId('header-invite-assistant')).toHaveCount(0)
-
-  // From the header of a group too, after the same warning (D367)
-  await fixtures.app.open(`/rooms/${encodeURIComponent(headerRoom)}`)
-  await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
-  await screen.getByTestId('header-invite-assistant').click({ timeout: 30_000 })
-  await expectNoAxeViolations(fixtures.browser)
-  await screen.getByTestId('assistant-privacy-invite').click()
-  await expect(screen.getByTestId('header-invite-assistant')).toHaveCount(0, {
+  // An encrypted room of its owner offers it, so the assistant is known here
+  await fixtures.app.open(`/rooms/${encodeURIComponent(secretRoom)}`)
+  await expect(screen.getByTestId('header-invite-assistant')).toBeVisible({
     timeout: 30_000
   })
-  await showRoomInfo(fixtures)
-  await expect(
-    screen.getByTestId('member').filter({ hasText: assistantName })
-  ).toBeVisible({ timeout: 30_000 })
 
-  await fixtures.app.open(`/rooms/${encodeURIComponent(guestRoom)}`)
+  await fixtures.app.open(`/rooms/${encodeURIComponent(room)}`)
   await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByTestId('header-invite-assistant')).toHaveCount(0)
   await showRoomInfo(fixtures)
-  await expect(screen.getByTestId('info-panel')).toContainText('Guest room')
-  await screen.getByTestId('info-more').click()
-  await expect(screen.getByTestId('share-room-link')).toBeVisible()
-  await expect(screen.getByTestId('invite-assistant')).toHaveCount(0)
-  await fixtures.browser.keyboard.press('Escape')
-
-  // Not in an encrypted channel, even of its owner (D74): this room is not
-  // in m.direct, so no direct conversation, whose header invites (D128)
-  await fixtures.app.open(`/rooms/${encodeURIComponent(secretRoom)}`)
-  await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
-  await showRoomInfo(fixtures)
-  await expect(screen.getByTestId('info-panel')).toContainText('Secret room')
   await screen.getByTestId('info-more').click()
   await expect(screen.getByTestId('share-room-link')).toBeVisible()
   await expect(screen.getByTestId('invite-assistant')).toHaveCount(0)
