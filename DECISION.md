@@ -7443,9 +7443,9 @@ encrypted event. It stays in the clear only where the user may vote but not
 post, in a broadcast channel: the server checks the type of the event
 against the power levels, which an encrypted event hides.
 
-## D423. The e2e stack runs the side service, as production does (asked by Clément, 2026-10-28; follows D418; updated by Dxxx, 2026-11-02)
+## D423. The e2e stack runs the side service, as production does (asked by Clément, 2026-10-28; follows D418; updated by D551, 2026-11-02)
 
-> Since Dxxx its assistants are configured wherever a clone of twake-harness is.
+> Since D551 its assistants are configured wherever a clone of twake-harness is.
 
 The stack of the end-to-end tests served the call tokens and the public
 pages from ToM, a copy production no longer runs (D387, D388): the tests
@@ -8532,7 +8532,7 @@ Only in the list by category, outside a search, as before: `ds/CappedList` shows
 - **Limit**: at its first opening the people of the book come a moment after the rooms, 1.7 s on a directory of 437.
 - **Limit**: a direct message (`DirectBanners`), the info of a room and the profile panel still read the whole book.
 
-## Dxxx. The e2e stack runs twake-harness, and the tests of a real assistant ask the side service (issue #676, 2026-11-02; updates D423)
+## D551. The e2e stack runs twake-harness, and the tests of a real assistant ask the side service (issue #676, 2026-11-02; updates D423)
 
 The tests of a real assistant skipped on a constant, so nothing ran the side service against a harness (D386).
 

@@ -18,7 +18,7 @@ staticClients:
     secret: e2e-synapse-secret
     redirectURIs:
       - http://localhost:8008/_synapse/client/oidc/callback
-  # The side service, as the provisioner of the harness (Dxxx)
+  # The side service, as the provisioner of the harness (D551)
   - id: twake-chat-side-service
     name: Side service
     secret: e2e-side-service-harness-secret

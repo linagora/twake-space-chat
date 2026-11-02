@@ -9,7 +9,7 @@ export TOM_SRC="${TOM_SRC:-$PWD/../../ToM-Server}" MEET_SRC="${MEET_SRC:-$PWD/..
   SIDE_SRC="${SIDE_SRC:-$PWD/../../twake-chat-side-service}" \
   HARNESS_SRC="${HARNESS_SRC:-$PWD/../../twake-harness}"
 # The assistants run where a clone of twake-harness is: without one, the side
-# service answers 404 on them and the tests of a real assistant skip (Dxxx).
+# service answers 404 on them and the tests of a real assistant skip (D551).
 # The QA environment leaves them out (E2E_NO_HARNESS, its common.sh)
 if [ -z "${E2E_NO_HARNESS:-}" ] && [ -d "$HARNESS_SRC" ]; then
   export E2E_HARNESS_URL=http://harness-api:8080

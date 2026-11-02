@@ -2,7 +2,7 @@
 # Every port is bound to 127.0.0.1 (twake-react-app section 11).
 name: twake-chat-e2e
 
-# twake-harness (Dxxx): one image, one role per service, as in production
+# twake-harness (D551): one image, one role per service, as in production
 x-harness: &harness
   build:
     context: ${HARNESS_SRC:-../../../twake-harness}

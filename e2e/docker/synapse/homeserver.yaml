@@ -42,7 +42,7 @@ media_store_path: /data/media_store
 signing_key_path: /data/localhost.signing.key
 registration_shared_secret: e2e-registration-secret
 enable_registration: false
-# twake-chat-side-service (D387, D388) and twake-harness (Dxxx): their
+# twake-chat-side-service (D387, D388) and twake-harness (D551): their
 # registrations, copied next to this file by scripts/start.sh, `is_joined` of
 # MSC4502 the first asks, and what the second needs to encrypt without a sync.
 # Without a harness on the stack, nothing is in its namespace: no push to it.

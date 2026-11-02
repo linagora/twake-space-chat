@@ -50,7 +50,7 @@ jobs:
           repository: linagora/twake-chat-side-service
           ref: main
           path: e2e/.deps/twake-chat-side-service
-      # The assistants behind the side service (Dxxx), pinned: a commit of its
+      # The assistants behind the side service (D551), pinned: a commit of its
       # main must not turn the nightly red by itself
       - uses: actions/checkout@v7
         with:

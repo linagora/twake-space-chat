@@ -30,7 +30,7 @@ import {
 // The assistant of the user (DECISION.md D27, D98), provisioned by the
 // harness through the side service (`/assistants/me`, announced by the
 // well-known of the stack). Most tests answer in its place. Those that need a
-// real assistant ask the side service, and skip when it has no harness (Dxxx).
+// real assistant ask the side service, and skip when it has no harness (D551).
 // They sign in as dana, whom no other test uses: an assistant stays once made,
 // and would show in every later test of its owner.
 const OWNER = 'dana'

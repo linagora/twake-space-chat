@@ -284,7 +284,7 @@ names of the demo data. The stack builds ToM and Meet from local clones:
 It builds twake-chat-side-service from `../twake-chat-side-service`, branch
 `main` (`SIDE_SRC`), as in production: the call tokens, the public pages
 (port 3003, D387, D388) and the assistants, relayed to twake-harness, built
-from `../twake-harness`, branch `main` (`HARNESS_SRC`, profile `harness`, Dxxx).
+from `../twake-harness`, branch `main` (`HARNESS_SRC`, profile `harness`, D551).
 Synapse is pinned. `seed-encryption.mjs` sets the encryption of alice,
 bob and dana up (key at ToM): every browser of the suite is a later device. A stack that has run many suites piles up devices
 of alice and slows down: judge a failing test on a fresh stack
@@ -305,7 +305,7 @@ need an assistant answer `/assistants/me` in its place
 (`e2e/tests/sideService.ts`). Those that need a real one
 (`e2e/tests/assistant.e2e.ts`) ask the side service as `dana`, whom no other
 test uses, and skip when it answers 404: `start.sh` found no clone of
-twake-harness, or the QA environment left it out (Dxxx); in the CI, a 404 fails
+twake-harness, or the QA environment left it out (D551); in the CI, a 404 fails
 them, and a harness that did not start fails them on a 502. Its assistants are `@bot_twake_<user>`, its model is not
 wired: commands answer, a turn ends on a notice.
 
