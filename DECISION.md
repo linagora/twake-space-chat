@@ -8532,6 +8532,13 @@ Only in the list by category, outside a search, as before: `ds/CappedList` shows
 - **Limit**: at its first opening the people of the book come a moment after the rooms, 1.7 s on a directory of 437.
 - **Limit**: a direct message (`DirectBanners`), the info of a room and the profile panel still read the whole book.
 
+## D550. The docs no longer describe the bots of ToM (asked by Clément, issue #676, 2026-11-02; updates D159)
+
+ToM keeps no assistant since D386, and the docs still described its bots.
+
+- **`docs/architecture.gif` goes** (reverses the animation of D159, validated by Clément): it showed the Hermes agent and ToM, and its build script is not in the repository. The diagram stays the reference, already up to date.
+- **`docs/bots-tom-guide.md` goes**, with its link in the README; the bots entry of `TODO.md` describes the harness.
+
 ## D551. The e2e stack runs twake-harness, and the tests of a real assistant ask the side service (issue #676, 2026-11-02; updates D423)
 
 The tests of a real assistant skipped on a constant, so nothing ran the side service against a harness (D386).
@@ -8543,9 +8550,3 @@ The tests of a real assistant skipped on a constant, so nothing ran the side ser
 - **`dana` owns the real assistant**: an assistant stays once made, and would show in every later test of alice. She is a user of the stack, alone with it.
 - **The rule of D367 stays, and so does the button**: « Invite my assistant » stays in the rooms in the clear. The harness of today leaves them (`src/matrix/role.ts`, verdict `not_encrypted`, notice `directRoomsOnly`): a bug of the harness, to correct on its side (`fix/stay-in-clear-room`, not in the pinned commit). Until the pinned commit has it, the test of the invitation covers the offer and the member who shows with a stand-in account, and says so in a comment. It no longer skips.
 - **What nothing reads goes**: `e2e/scripts/hermes-identity.mjs`, the `bots:` of ToM's configuration and the profiles of `hermes-commands.mjs`. The Hermes demo bot stays: `bots.integration.spec.ts` uses it.
-## D550. The docs no longer describe the bots of ToM (asked by Clément, issue #676, 2026-11-02; updates D159)
-
-ToM keeps no assistant since D386, and the docs still described its bots.
-
-- **`docs/architecture.gif` goes** (reverses the animation of D159, validated by Clément): it showed the Hermes agent and ToM, and its build script is not in the repository. The diagram stays the reference, already up to date.
-- **`docs/bots-tom-guide.md` goes**, with its link in the README; the bots entry of `TODO.md` describes the harness.
