@@ -48,10 +48,6 @@
 ## ✦ How it works
 
 <p align="center">
-  <img src="docs/architecture.gif" alt="Animated walk through the architecture of Twake Chat: the browser talks to ToM, LiveKit, Meet and Synapse, and a message travels end-to-end encrypted to the assistant and back" width="760" />
-</p>
-
-<p align="center">
   <img src="docs/architecture.svg" alt="Architecture of Twake Chat: the React client, Synapse, ToM, twake-chat-side-service, LiveKit, Meet and the assistant (twake-harness)" width="760" />
 </p>
 
@@ -157,7 +153,7 @@ Every feature ships with its e2e test. Every user action is an analytics event d
 
 ### 📚 Docs
 
-[`DECISION.md`](DECISION.md) · [`docs/implementation-plan.md`](docs/implementation-plan.md) · [`docs/accessibility.md`](docs/accessibility.md) · [`docs/performance.md`](docs/performance.md) · [`docs/bots-tom-guide.md`](docs/bots-tom-guide.md) · [`docs/release.md`](docs/release.md)
+[`DECISION.md`](DECISION.md) · [`docs/implementation-plan.md`](docs/implementation-plan.md) · [`docs/accessibility.md`](docs/accessibility.md) · [`docs/performance.md`](docs/performance.md) · [`docs/release.md`](docs/release.md)
 
 ---
 

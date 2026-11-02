@@ -3166,10 +3166,10 @@ ADR 010 of Twake Space sets how an app fills the tab Space gives it.
 - The backdrop stays the default of MUI: its colour is an open question of
   the ADR.
 
-## D159. The README shows the architecture as an animation, above its diagram (asked by Clément, 2026-10-11; updated by D386, 2026-10-23)
+## D159. The README shows the architecture as an animation, above its diagram (asked by Clément, 2026-10-11; updated by D386, 2026-10-23, and Dxxx, 2026-11-02)
 
 > Since D386 the agent the animation shows is gone: the assistants run on
-> twake-harness.
+> twake-harness. Since D550 the animation is gone too: the diagram stays.
 
 « How it works » of the README opens with `docs/architecture.gif`: a bench
 where each service is a machine with its name (the browser and its four
@@ -8543,3 +8543,9 @@ The tests of a real assistant skipped on a constant, so nothing ran the side ser
 - **`dana` owns the real assistant**: an assistant stays once made, and would show in every later test of alice. She is a user of the stack, alone with it.
 - **The rule of D367 stays, and so does the button**: « Invite my assistant » stays in the rooms in the clear. The harness of today leaves them (`src/matrix/role.ts`, verdict `not_encrypted`, notice `directRoomsOnly`): a bug of the harness, to correct on its side (`fix/stay-in-clear-room`, not in the pinned commit). Until the pinned commit has it, the test of the invitation covers the offer and the member who shows with a stand-in account, and says so in a comment. It no longer skips.
 - **What nothing reads goes**: `e2e/scripts/hermes-identity.mjs`, the `bots:` of ToM's configuration and the profiles of `hermes-commands.mjs`. The Hermes demo bot stays: `bots.integration.spec.ts` uses it.
+## D550. The docs no longer describe the bots of ToM (asked by Clément, issue #676, 2026-11-02; updates D159)
+
+ToM keeps no assistant since D386, and the docs still described its bots.
+
+- **`docs/architecture.gif` goes** (reverses the animation of D159, validated by Clément): it showed the Hermes agent and ToM, and its build script is not in the repository. The diagram stays the reference, already up to date.
+- **`docs/bots-tom-guide.md` goes**, with its link in the README; the bots entry of `TODO.md` describes the harness.

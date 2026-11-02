@@ -16,20 +16,11 @@ by who can do it. Updated 2026-10-06, image `0.1.0-5a2f048` published.
 
 ## Bots (D27, started 2026-10-06)
 
-Done: « / » menu of the commands bots announce (MSC4332), sent as `!command`
-for Hermes, « Bot » badge, state right for bots in new rooms; a Hermes
-profile in the e2e stack (`@hermes_demo`), with a publisher of its commands,
-and the round trip proven in integration (invite, join, commands offered,
-`!help` answered); « My assistant » (encrypted direct room with the bot ToM
-gives, its device verified on the word of ToM), « Invite my assistant » for
-the owner of a room, commands offered to the owner of the bot only.
-
-- [x] ToM team: `POST /_twake/v1/bots/me` (D27), done in ToM-Server branch
-      `feat/bots` (module `bots`, `docs/bots-tom-guide.md`): to review, merge
-      and deploy.
-- [ ] Infra: the shared Hermes agent (`gateway.multiplex_profiles: true`,
-      its `profiles` volume shared with ToM; it serves a new profile within
-      30 s, no restart), its model key, `bots:` in the config of ToM.
+Done: « / » menu of the commands bots announce (MSC4332), sent as `!command`,
+« Bot » badge, state right for bots in new rooms; « My assistant » (encrypted
+direct room with the bot twake-harness gives through the side service, its
+device verified on the key the harness attests, D386), « Invite my assistant »
+for the owner of a room, commands offered to the owner of the bot only.
 
 ## ToM team
 
