@@ -198,11 +198,12 @@ test('a user opens the encrypted conversation with their assistant, verified by 
   })
 })
 
-test('Chat offers the invitation of the assistant to the owner of a room in the clear, not to a guest nor in an encrypted channel', async fixtures => {
+test('the owner of a room in the clear invites their assistant, who shows as a member; a guest is not offered it, nor is an encrypted channel', async fixtures => {
   const { screen } = fixtures
-  // A new user plays the assistant, answered here: what is tested is where
-  // Chat offers the invitation. A real one declines a room that is not direct,
-  // but an encrypted room of its owner where everyone accepted it
+  // A new user plays the assistant, answered here: the harness of today leaves
+  // a room in the clear (verdict `not_encrypted`), a bug of its own, corrected
+  // by `fix/stay-in-clear-room` of twake-harness. Remove this stand-in, back to
+  // myBot(), once the commit pinned in .github/workflows/e2e.yml has that fix.
   const { strangerId } = await registerStranger('bot_invited')
   const assistantName = strangerId.slice(1, strangerId.indexOf(':'))
   await answerAsAssistant(fixtures, {

@@ -285,8 +285,8 @@ It builds twake-chat-side-service from `../twake-chat-side-service`, branch
 `main` (`SIDE_SRC`), as in production: the call tokens, the public pages
 (port 3003, D387, D388) and the assistants, relayed to twake-harness, built
 from `../twake-harness`, branch `main` (`HARNESS_SRC`, profile `harness`, Dxxx).
-Synapse is pinned. `seed-encryption.mjs` sets the encryption of alice
-and bob up (key at ToM): every browser of the suite is a later device. A stack that has run many suites piles up devices
+Synapse is pinned. `seed-encryption.mjs` sets the encryption of alice,
+bob and dana up (key at ToM): every browser of the suite is a later device. A stack that has run many suites piles up devices
 of alice and slows down: judge a failing test on a fresh stack
 (`stop.sh`, then `start.sh`). The perf budgets of a large account
 (`tests/perf-large.e2e.ts`, tag `perf`) need `scripts/seed-large.mjs` and
