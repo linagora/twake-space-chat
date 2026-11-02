@@ -5,6 +5,7 @@ import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import {
   makeAcceptInvites,
   makeAnswerInvite,
+  makeFetchInvites,
   makeBanMember,
   makeReportRoom,
   makeSetMemberReadOnly,
@@ -138,7 +139,8 @@ describe('answerInvite', () => {
       {
         roomId: '!r',
         name: 'R',
-        inviterName: 'Bob',
+        inviterId: '@bob:t',
+        isExternal: false,
         isSpace: false,
         isDirect: false
       }
@@ -154,12 +156,19 @@ describe('answerInvite', () => {
 })
 
 describe('acceptInvites', () => {
-  it('joins every invitation, direct, group or space, but not from ignored people (D186)', async () => {
+  const base = {
+    name: 'x',
+    inviterId: '@bob:t',
+    isExternal: false,
+    isSpace: false,
+    isDirect: false
+  }
+
+  it('joins every invitation of the own server, direct, group or space, but not from ignored people (D186)', async () => {
     const { roomManagement } = setup()
-    const base = { name: 'x', inviterName: null, isSpace: false }
     roomManagement.invites = [
       { ...base, roomId: '!dm', isDirect: true },
-      { ...base, roomId: '!group', isDirect: false },
+      { ...base, roomId: '!group' },
       { ...base, roomId: '!space', isDirect: true, isSpace: true },
       { ...base, roomId: '!blocked', isDirect: true, isIgnored: true }
     ]
@@ -172,6 +181,37 @@ describe('acceptInvites', () => {
       { roomId: '!group', accept: true },
       { roomId: '!space', accept: true }
     ])
+  })
+
+  it('leaves an invitation from another server to the person, direct, group or space', async () => {
+    const { roomManagement } = setup()
+    const far = { ...base, isExternal: true }
+    roomManagement.invites = [
+      { ...far, roomId: '!dm', isDirect: true },
+      { ...far, roomId: '!group' },
+      { ...far, roomId: '!space', isSpace: true }
+    ]
+
+    const count = await makeAcceptInvites({ roomManagement })()
+
+    expect(count).toBe(0)
+    expect(roomManagement.answers).toEqual([])
+    expect(
+      (await makeFetchInvites({ roomManagement })()).map(i => i.roomId)
+    ).toEqual(['!dm', '!group', '!space'])
+  })
+
+  it('asks the person only about invitations from another server, never from ignored people', async () => {
+    const { roomManagement } = setup()
+    roomManagement.invites = [
+      { ...base, roomId: '!near' },
+      { ...base, roomId: '!far', isExternal: true },
+      { ...base, roomId: '!blocked', isExternal: true, isIgnored: true }
+    ]
+
+    const invites = await makeFetchInvites({ roomManagement })()
+
+    expect(invites.map(invite => invite.roomId)).toEqual(['!far'])
   })
 })
 

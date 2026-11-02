@@ -1,4 +1,5 @@
 import {
+  isOnOtherServer,
   assignableRoles,
   canChangeRole,
   canManageMember,
@@ -328,5 +329,20 @@ describe('ownershipAction (D95, D346)', () => {
       canTakeOwnership(member(Infinity, { isCreator: true }), v12, false)
     ).toBe(false)
     expect(canTakeOwnership(member(0), v12, true)).toBe(false)
+  })
+})
+
+describe('isOnOtherServer', () => {
+  it('tells apart the server part of two Matrix ids', () => {
+    expect(isOnOtherServer('@a:linagora.com', '@b:linagora.com')).toBe(false)
+    expect(isOnOtherServer('@a:matrix.org', '@b:linagora.com')).toBe(true)
+  })
+
+  it('keeps the port in the server part', () => {
+    expect(isOnOtherServer('@a:host:8448', '@b:host')).toBe(true)
+  })
+
+  it('takes an unknown inviter for someone of another server', () => {
+    expect(isOnOtherServer(null, '@b:linagora.com')).toBe(true)
   })
 })

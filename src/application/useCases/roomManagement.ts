@@ -140,18 +140,23 @@ export function makeStartDirectChat({
     )
 }
 
+/** The invitations the person answers: from another server (D556). */
 export type FetchInvites = () => Promise<readonly RoomInvite[]>
 
 export function makeFetchInvites({
   roomManagement
 }: Pick<Deps, 'roomManagement'>): FetchInvites {
-  return () => roomManagement.fetchInvites()
+  return async () =>
+    (await roomManagement.fetchInvites()).filter(
+      invite => invite.isExternal && !invite.isIgnored
+    )
 }
 
 /**
- * Every invitation (direct, group, space) is accepted at once, so that the
- * room shows as news and not as an invitation. Never from someone the user
- * ignores or blocked (D186). Returns how many were joined.
+ * Every invitation of the own server (direct, group, space) is accepted at
+ * once, so that the room shows as news and not as an invitation. Never from
+ * someone the user ignores or blocked (D186), nor from another server, where
+ * anyone could put the user in a room (D556). Returns how many were joined.
  */
 export type AcceptInvites = () => Promise<number>
 
@@ -160,7 +165,7 @@ export function makeAcceptInvites({
 }: Pick<Deps, 'roomManagement'>): AcceptInvites {
   return async () => {
     const invites = (await roomManagement.fetchInvites()).filter(
-      invite => !invite.isIgnored
+      invite => !invite.isIgnored && !invite.isExternal
     )
     const results = await Promise.all(
       invites.map(invite =>

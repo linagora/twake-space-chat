@@ -109,6 +109,7 @@ jest.mock('./VoiceRooms', () => ({
 jest.mock('./PersonAvatar', () => ({ PersonAvatar: () => null }))
 jest.mock('./RoomRowMenu', () => ({ RoomRowMenu: () => null }))
 jest.mock('./QuickSwitcher', () => ({ QuickSwitcher: () => null }))
+jest.mock('./InvitesSection', () => ({ InvitesSection: () => null }))
 // Its search field needs the i18n of twake-mui; the rows are under test
 jest.mock('@/ds/SidebarHeader/SidebarHeader', () => ({
   SidebarHeader: () => null

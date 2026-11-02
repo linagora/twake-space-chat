@@ -14,6 +14,7 @@ import { computeSpaceBadges } from '@/domain/spaceBadges'
 // Keys start with the feature, then the account (twake-react-app section 4)
 export const chatKeys = {
   rooms: (accountKey: string) => ['rooms', accountKey] as const,
+  invites: (accountKey: string) => ['invites', accountKey] as const,
   chatView: (accountKey: string, roomId: string) =>
     ['chat-view', accountKey, roomId] as const,
   shared: (accountKey: string, roomId: string) =>
@@ -180,6 +181,7 @@ export type KeyHead = {
  */
 export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   rooms: true,
+  invites: true,
   'chat-view': true,
   roomListProgress: true,
   shared: true,
@@ -284,6 +286,7 @@ const ROOM_SCOPED: ReadonlySet<string> = new Set([
 // What the room list and its neighbours show
 const LIST_LEVEL: ReadonlySet<string> = new Set([
   'rooms',
+  'invites',
   'roomListProgress',
   'space-badges',
   'activity',
@@ -351,6 +354,14 @@ export const roomListQuery = (app: ChatApp, accountKey: string) =>
     queryFn: () => app.rooms.fetchRoomList(),
     networkMode: LOCAL_READ,
     structuralSharing: keepUnchangedRooms
+  })
+
+/** The invitations from another server, which the person answers (D556). */
+export const invitesQuery = (app: ChatApp, accountKey: string) =>
+  queryOptions({
+    queryKey: chatKeys.invites(accountKey),
+    queryFn: () => app.rooms.fetchInvites(),
+    networkMode: LOCAL_READ
   })
 
 /**

@@ -52,12 +52,23 @@ export const ADMIN_LEVEL = 100
 export type CreateRoomResult<E extends string> =
   { ok: true; roomId: string } | { ok: false; error: E }
 
+/** Whether a Matrix id is of another server; an unknown one counts as such. */
+export function isOnOtherServer(
+  userId: string | null,
+  ownUserId: string
+): boolean {
+  const serverOf = (id: string): string => id.slice(id.indexOf(':') + 1)
+  return userId === null || serverOf(userId) !== serverOf(ownUserId)
+}
+
 /** An invitation the user received and has not answered. */
 export interface RoomInvite {
   roomId: string
   name: string
-  /** Who invited, when the server says. */
-  inviterName: string | null
+  /** Who invited, when the server says: the id, as a name can be copied. */
+  inviterId: string | null
+  /** Not joined by itself: the person answers (D556). */
+  isExternal: boolean
   isSpace: boolean
   isDirect: boolean
   /** The inviter is on the ignore list of the user (D186). */

@@ -54,6 +54,7 @@ import {
   type PublicRoom,
   type RoomAccess,
   type RoomInvite,
+  isOnOtherServer,
   type RoomMemberDetail,
   type RoomPermissions,
   type SpaceChild
@@ -202,7 +203,7 @@ import {
 } from './assistantConsent'
 import { BOT_COMMANDS_TYPES, isBotMember } from './botCommands'
 import { liveState } from './liveState'
-import { displayNameOf, roomLabel, toPerson } from './members'
+import { roomLabel, toPerson } from './members'
 import { POLL_RESPONSE } from './polls'
 import { readPowerLevel } from './powerLevels'
 import { readRoomAvatar } from './readMessages'
@@ -582,7 +583,8 @@ export class MatrixRoomManagement implements RoomManagement {
           return {
             roomId: room.roomId,
             name: room.name,
-            inviterName: inviterId ? displayNameOf(room, inviterId) : null,
+            inviterId,
+            isExternal: isOnOtherServer(inviterId, userId),
             isSpace: room.isSpaceRoom(),
             isDirect: own?.getContent().is_direct === true,
             isIgnored: inviterId ? this.#client.isUserIgnored(inviterId) : false
