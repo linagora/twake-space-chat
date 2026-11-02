@@ -8532,7 +8532,7 @@ Only in the list by category, outside a search, as before: `ds/CappedList` shows
 
 ## D548. We want federation with matrix.org (Quentin, relayed by Clément, 2026-11-02; updates D544)
 
-Quentin: « On veut être fédéré à matrix.org ». Then, as « un truc du genre », still to confirm: Prod LNG (`linagora.com`) with `twake.app`, the other Twake domains and matrix.org; Prod B2C (`twake.app`) with `linagora.com` and matrix.org; Prod B2B with no server (he first said `linagora.com`, then corrected it). For LNG: « laisse cette liste », its list is not touched for now.
+Quentin: « On veut être fédéré à matrix.org ». Then, as « un truc du genre », still to confirm: Prod LNG (`linagora.com`) with `twake.app`, the other Twake domains and matrix.org; Prod B2C (`twake.app`) with `linagora.com` and matrix.org; Prod B2B with no server (he first said `linagora.com`, then corrected it). For LNG, the Synapse of ng too: « laisse cette liste ». Clément keeps it commented out, so it takes every server: activating it would cut the rooms of other servers its users are in. The module of D543 protects its public rooms, D549 its users.
 
 - **Whitelists**: a whitelist without `matrix.org` cuts it off. It is in neither the list of `twake` (5 domains) nor the `[twake.app]` the control plane plans for `saas-a`, so D544 cannot apply that value as it stands. The list of ng is commented out: nothing to add there.
 - **`saas-a`**: it is a namespace on dev, staging and prod, not a tenant (Khaled, correcting D544). The tenant of D544 is `chat-org-twakespaceibbc4a` on dev. Khaled counted `[]` on 20 tenants of prod, all open today, and on 3 of staging, 4 with `[twake.app]`, and 2 without the key.
