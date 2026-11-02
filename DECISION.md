@@ -8477,7 +8477,7 @@ The lint took 4 min 15 of the 5 min 30 of a pull request check: the type-aware r
 - Locally: about 6 s for Oxlint and 10 s for ESLint, in place of 4 minutes.
 - Oxlint now sees one deprecated option, `e2ee` of livekit-client: kept, as `encryption` also encrypts the data channel of the call.
 
-## Dxxx. The card of a space lists its channels, and a new space comes with General (asked by Clément, 2026-11-02; completes D170)
+## D542. The card of a space lists its channels, and a new space comes with General (asked by Clément, 2026-11-02; completes D170)
 
 « Y'a rien, on peut pas parler dedans, ça sert pas à grand chose » : the card of a space led nowhere. A space stays no conversation, as D170 and the spec ask (`m.room.message` is discouraged in a space).
 
