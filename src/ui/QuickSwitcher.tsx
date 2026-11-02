@@ -98,7 +98,7 @@ export function QuickSwitcher(): ReactElement | null {
   })
 
   // Found by their name, not only by the Matrix name of their direct room
-  const people = useContactChoices(isOpen ? term : '')
+  const people = useContactChoices(isOpen ? term : '', isOpen)
 
   useEffect(() => {
     const toggle = (event: KeyboardEvent): void => {
