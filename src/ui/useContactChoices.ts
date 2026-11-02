@@ -13,33 +13,47 @@ export const contactSearchKey = chatKeys.contacts
 /**
  * The people a search of the Create flow offers (D187): the address book of
  * ToM filtered by what is typed, then the directory for who it does not hold.
+ * Off (`isOn`), for a component always mounted, the book is not read: it is
+ * the slowest request of ToM.
  */
-export function useContactChoices(query: string): Contact[] {
+export function useContactChoices(query: string, isOn = true): Contact[] {
   const { app, accountKey, userId } = useChatApp()
-  const { data: book = [] } = useQuery(addressBookQuery(app, accountKey))
+  const bookQuery = addressBookQuery(app, accountKey)
+  const { data: book = [] } = useQuery({
+    ...bookQuery,
+    enabled: isOn && bookQuery.enabled
+  })
   const text = query.trim()
   const { data: found = [] } = useQuery({
     queryKey: contactSearchKey(accountKey, text),
     enabled: app.contacts.searchContacts !== null && text.length >= 2,
     queryFn: () => app.contacts.searchContacts?.(text, 'keyboard') ?? []
   })
+  return pickChoices(book, found, text, userId)
+}
+
+/**
+ * Who the book holds for `text`, then who only the directory found: one row
+ * per person, never the user.
+ */
+export function pickChoices(
+  book: readonly Contact[],
+  found: readonly Contact[],
+  text: string,
+  userId: string
+): Contact[] {
   const needle = normalizeForSearch(text)
-  const shown: Contact[] = []
-  // One row per person, even when the book holds them twice
-  for (const contact of book) {
-    if (
-      !shown.some(each => each.userId === contact.userId) &&
-      normalizeForSearch(
-        [contact.displayName, contact.userId, ...contact.emails].join(' ')
-      ).includes(needle)
-    )
-      shown.push(contact)
+  const matching = book.filter(contact =>
+    normalizeForSearch(
+      [contact.displayName, contact.userId, ...contact.emails].join(' ')
+    ).includes(needle)
+  )
+  const byPerson = new Map<string, Contact>()
+  for (const contact of [...matching, ...found]) {
+    if (!byPerson.has(contact.userId)) byPerson.set(contact.userId, contact)
   }
-  for (const contact of found) {
-    if (!shown.some(each => each.userId === contact.userId)) shown.push(contact)
-  }
-  // Never the user
-  return shown.filter(contact => contact.userId !== userId)
+  byPerson.delete(userId)
+  return [...byPerson.values()]
 }
 
 /**
