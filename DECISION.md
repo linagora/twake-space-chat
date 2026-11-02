@@ -8529,3 +8529,11 @@ Only in the list by category, outside a search, as before: `ds/CappedList` shows
 
 - **Limit**: at its first opening the people of the book come a moment after the rooms, 1.7 s on a directory of 437.
 - **Limit**: a direct message (`DirectBanners`), the info of a room and the profile panel still read the whole book.
+
+## D548. We want federation with matrix.org (Quentin, relayed by Clément, 2026-11-02; updates D544)
+
+Quentin: « On veut être fédéré à matrix.org ». The servers it covers were not stated.
+
+- **Whitelists**: a whitelist without `matrix.org` cuts it off. It is in neither the list of `twake` (5 domains) nor the `[twake.app]` the control plane plans for `saas-a`, so D544 cannot apply that value as it stands. The list of ng is commented out: nothing to add there.
+- **D543 stands**: a public room still allows its own server alone. An account of matrix.org comes on invitation, in a room that is not public.
+- **Risk, open**: matrix.org takes anyone, and `makeAcceptInvites` joins every invitation but those of an ignored person, whatever the server (D248). Once it is reachable, any account of matrix.org can put one of our users in a room.
