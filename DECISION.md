@@ -8532,7 +8532,7 @@ Only in the list by category, outside a search, as before: `ds/CappedList` shows
 - **Limit**: at its first opening the people of the book come a moment after the rooms, 1.7 s on a directory of 437.
 - **Limit**: a direct message (`DirectBanners`), the info of a room and the profile panel still read the whole book.
 
-## D549. Meet stays on v1.25, without the LinTO transcription (decided by Clément, 2026-11-02; updates D30)
+## D552. Meet stays on v1.25, without the LinTO transcription (decided by Clément, 2026-11-02; updates D30)
 
 The tags v1.23 to v1.25 of linto-ai/meet no longer have the routes `linto/prepare`, `started` and `stopped` that Chat calls; v1.20 to v1.22 and `v1.26-live` have them. Dev and staging run v1.25, and Clément keeps that tag rather than moving to `v1.26-live`.
 
