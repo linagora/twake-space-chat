@@ -41,6 +41,12 @@ export class InMemoryDirectory implements Directory {
     return Promise.resolve(this.#contacts)
   }
 
+  fetchOwnContacts(): Promise<readonly Contact[]> {
+    return Promise.resolve(
+      this.#contacts.filter(contact => contact.contactId !== undefined)
+    )
+  }
+
   saveContact(person: {
     userId: string
     displayName: string

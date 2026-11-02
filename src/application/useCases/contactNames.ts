@@ -1,7 +1,6 @@
 import { type ContactNamesCache } from '@/application/ports/ContactNamesCache'
 import { type Directory } from '@/application/ports/Directory'
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
-import { type Contact } from '@/domain/contact'
 import { type Message } from '@/domain/message'
 import { type ThreadSummary } from '@/domain/thread'
 
@@ -25,8 +24,9 @@ export const FIRST_NAMES_WAIT_MS = 300
  * read waits for ToM (`readQuick`: at most `FIRST_NAMES_WAIT_MS`). The read
  * after `reset` (a change to the address book) waits as well. Empty without
  * ToM or when it fails (a failed refresh keeps the old names): Matrix names
- * then show. The address book fetched here is shared (`fetchBook`): one
- * request at a time, whoever asks.
+ * then show. Only the contacts of the user carry such a name: the people of
+ * the organisation, slow to read at ToM, are left out of the request. A ToM
+ * without that option sends them anyway, and they are dropped here.
  */
 export function makeContactNames(deps: {
   directory: Directory | null
@@ -35,24 +35,13 @@ export function makeContactNames(deps: {
   read: () => Promise<ContactNames>
   /** Like `read`, but without names past `FIRST_NAMES_WAIT_MS` of waiting. */
   readQuick: () => Promise<ContactNames>
-  fetchBook: () => Promise<readonly Contact[]>
   reset: () => void
 } {
   // Served at once, refreshed on the first read (at = 0: older than FRESH_MS)
   let last: ContactNames | null = deps.cache?.read() ?? null
   let at = 0
   let pending: Promise<ContactNames> | null = null
-  let book: Promise<readonly Contact[]> | null = null
   let generation = 0
-  const fetchBook = (): Promise<readonly Contact[]> => {
-    const { directory } = deps
-    if (!directory) return Promise.resolve([])
-    if (book) return book
-    const mine = (book = directory.fetchAddressBook().finally(() => {
-      if (book === mine) book = null
-    }))
-    return mine
-  }
   const refresh = (): Promise<ContactNames> => {
     const mine = generation
     const keep = (names: ContactNames): ContactNames => {
@@ -64,7 +53,9 @@ export function makeContactNames(deps: {
       }
       return names
     }
-    return (pending = fetchBook()
+    return (pending = (
+      deps.directory?.fetchOwnContacts() ?? Promise.resolve([])
+    )
       .then(contacts => {
         const names = new Map(
           contacts.flatMap(({ userId, contactId, displayName }) =>
@@ -100,11 +91,9 @@ export function makeContactNames(deps: {
         })
       })
     },
-    fetchBook,
     reset: () => {
       last = null
       pending = null
-      book = null
       generation += 1
     }
   }
