@@ -8529,3 +8529,12 @@ Only in the list by category, outside a search, as before: `ds/CappedList` shows
 
 - **Limit**: at its first opening the people of the book come a moment after the rooms, 1.7 s on a directory of 437.
 - **Limit**: a direct message (`DirectBanners`), the info of a room and the profile panel still read the whole book.
+
+## D549. An invitation from another server waits for an answer (recommended by CoolClaude, approved by Clément, 2026-11-02; narrows D248)
+
+Federation with matrix.org is wanted (Quentin). matrix.org takes anyone, and every invitation was joined at once: any account there could put one of our users in a room.
+
+- **Rule**: `acceptInvites` joins an invitation only when the inviter is on the server of the user. Any other waits, and so does one whose inviter is unknown. Ignored people stay hidden (D186).
+- **Screen**: `ui/InvitesSection`, above the room list and hidden during a search, with Join and Decline. It names the inviter by the Matrix id: a display name can be copied, and the id tells the server.
+- **Not on the server**: `m.invite_permission_config` of the spec blocks every invitation, colleagues too. Refusing all of them with `federated_user_may_invite` goes against the federation wanted. MSC4155 could filter by server later: it is open and experimental in Synapse.
+- **Limits**: a colleague of another Twake server also waits for an answer. The frame of Twake Space has no room list, so the answer is given in Chat. Requests can still arrive; the person declines them or ignores the sender. The e2e stack has one server, so unit tests cover this path alone.

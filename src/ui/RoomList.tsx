@@ -62,6 +62,7 @@ import { EditSquare } from '@/ds/icons'
 import { EASE_OUT } from '@/ds/motion'
 
 import { ConfirmDialog } from './ConfirmDialog'
+import { InvitesSection } from './InvitesSection'
 import { PersonAvatar } from './PersonAvatar'
 import { PublicRoomsDialog } from './PublicRoomsDialog'
 import { QuickSwitcher } from './QuickSwitcher'
@@ -1038,6 +1039,7 @@ export function RoomList(): ReactElement {
           void app.rooms.loadMoreRooms()
         }}
       >
+        {needle === '' ? <InvitesSection /> : null}
         {assistantEntry ? (
           <List disablePadding data-testid="assistant-room">
             {renderRow(assistantEntry, 0, undefined, true)}
