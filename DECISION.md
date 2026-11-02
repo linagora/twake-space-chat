@@ -8497,3 +8497,11 @@ Clément: as a company, nobody outside our server should join a channel of our s
 - **Existing rooms**: `synapse-module/close-public-rooms.mjs`, dry run by default. A room with a member of another server is listed and left as it is: the ACL would silence that member, which someone decides.
 - **Not chosen**: `federation_domain_whitelist` restricts all federation of a server, and a listed server still joins a public room. It stays a separate choice.
 - **Risk**: an admin can still change the ACL by hand; the module closes it again. In a room where no local member has the power, the module logs an error and the migration lists it. Chat does not warn that inviting someone of another server to a public room leads nowhere.
+
+## D544. The federation whitelist applies on the tenant saas-a, and hiding a room is not closing it (decided by Clément, 2026-11-02; completes D543)
+
+Clément: the tenant `saas-a` having no whitelist makes no sense, it must apply. And `allow_public_rooms_over_federation` off is a good option, but it only hides the problem: whoever finds the link could still join.
+
+- **Both stay**: `allow_public_rooms_over_federation` stays off, and only the ACL of D543 refuses someone who has the link.
+- **`saas-a`**: its pod has no `federation_domain_whitelist`, while the control plane plans `[twake.app]`, or `[]` for no federation. The `with` of the chart `twake` 0.8.22 renders nothing for `[]`, so such a tenant has no restriction. Sent to Khaled, who owns the control plane.
+- **Limit**: the values of `saas-a` were not read (API of the cluster down). The whitelist of ng is a separate choice, still open.
