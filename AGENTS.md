@@ -282,9 +282,10 @@ names of the demo data. The stack builds ToM and Meet from local clones:
 `v1.25`, the first with the LiveKit token route of the calls), or `TOM_SRC` /
 `MEET_SRC` in the environment.
 It builds twake-chat-side-service from `../twake-chat-side-service`, branch
-`main` (`SIDE_SRC`), as in production: the call tokens and the public pages
-(port 3003, D387, D388); its assistants are not configured, the tests
-answer in its place (`tests/sideService.ts`). Synapse is pinned. `seed-encryption.mjs` sets the encryption of alice
+`main` (`SIDE_SRC`), as in production: the call tokens, the public pages
+(port 3003, D387, D388) and the assistants, relayed to twake-harness, built
+from `../twake-harness`, branch `main` (`HARNESS_SRC`, profile `harness`, Dxxx).
+Synapse is pinned. `seed-encryption.mjs` sets the encryption of alice
 and bob up (key at ToM): every browser of the suite is a later device. A stack that has run many suites piles up devices
 of alice and slows down: judge a failing test on a fresh stack
 (`stop.sh`, then `start.sh`). The perf budgets of a large account
@@ -297,22 +298,22 @@ anonymous pulls from Docker Hub hit its rate limit (429) on the runners. An
 image added to the stack is found by it; a new base of a build goes in its
 list.
 
-The well-known of the stack names a side service (`side_service.base_url`,
+The well-known of the stack names the side service (`side_service.base_url`,
 and the former `assistants.base_url` until D405 retires it,
-`http://127.0.0.1:3003`, `e2e/docker/synapse/homeserver.yaml`) that does not
-exist: the tests that need an assistant answer its routes in its place
-(`e2e/tests/sideService.ts`, `/assistants/me`). The tests that need a real
-assistant (`e2e/tests/assistant.e2e.ts`, `STACK_HAS_HARNESS`) skip until the
-stack runs a harness and the side service.
+`http://127.0.0.1:3003`, `e2e/docker/synapse/homeserver.yaml`). Most tests that
+need an assistant answer `/assistants/me` in its place
+(`e2e/tests/sideService.ts`). Those that need a real one
+(`e2e/tests/assistant.e2e.ts`) ask the side service as `dana`, whom no other
+test uses, and skip when it answers 404: `start.sh` found no clone of
+twake-harness (Dxxx). Its assistants are `@bot_twake_<user>`, its model is not
+wired: commands answer, a turn ends on a notice.
 
 With `OPENROUTER_API_KEY` in `e2e/.env`, the stack still runs a demo bot,
 left from before the harness: a profile on `@hermes_demo:localhost`
 (`e2e/docker/docker-compose.yaml`, profile `bots`; its `.env` written by
 `e2e/scripts/hermes-env.mjs`) and `e2e/scripts/hermes-commands.mjs`, which
-announces its commands in every room it joins (MSC4332).
-`e2e/scripts/hermes-identity.mjs` gives the bot an identity, signs its
-device and writes `e2e/.data/hermes/bot.json`: the « / » test serves it as
-the assistant. Without the key the bot tests skip.
+announces its commands in every room it joins (MSC4332). Without the key the
+bot tests skip.
 
 ## Encryption
 

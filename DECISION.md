@@ -3166,10 +3166,10 @@ ADR 010 of Twake Space sets how an app fills the tab Space gives it.
 - The backdrop stays the default of MUI: its colour is an open question of
   the ADR.
 
-## D159. The README shows the architecture as an animation, above its diagram (asked by Clément, 2026-10-11; updated by D386, 2026-10-23)
+## D159. The README shows the architecture as an animation, above its diagram (asked by Clément, 2026-10-11; updated by D386, 2026-10-23, and Dxxx, 2026-11-02)
 
 > Since D386 the agent the animation shows is gone: the assistants run on
-> twake-harness.
+> twake-harness. Since Dxxx the animation is gone too: the diagram stays.
 
 « How it works » of the README opens with `docs/architecture.gif`: a bench
 where each service is a machine with its name (the browser and its four
@@ -7443,7 +7443,9 @@ encrypted event. It stays in the clear only where the user may vote but not
 post, in a broadcast channel: the server checks the type of the event
 against the power levels, which an encrypted event hides.
 
-## D423. The e2e stack runs the side service, as production does (asked by Clément, 2026-10-28; follows D418)
+## D423. The e2e stack runs the side service, as production does (asked by Clément, 2026-10-28; follows D418; updated by Dxxx, 2026-11-02)
+
+> Since Dxxx its assistants are configured wherever a clone of twake-harness is.
 
 The stack of the end-to-end tests served the call tokens and the public
 pages from ToM, a copy production no longer runs (D387, D388): the tests
@@ -8529,3 +8531,14 @@ Only in the list by category, outside a search, as before: `ds/CappedList` shows
 
 - **Limit**: at its first opening the people of the book come a moment after the rooms, 1.7 s on a directory of 437.
 - **Limit**: a direct message (`DirectBanners`), the info of a room and the profile panel still read the whole book.
+
+## Dxxx. The e2e stack runs twake-harness, and the tests of a real assistant ask the side service (issue #676, 2026-11-02; updates D159, D423)
+
+The tests of a real assistant skipped on a constant, and the docs still described the bots of ToM (D386).
+
+- **Presence, not a constant**: `e2e/scripts/start.sh` runs the harness (profile `harness`, `HARNESS_SRC`, branch `main`) wherever its clone is, and only then gives the side service its `ASSISTANTS_*`. `STACK_HAS_HARNESS` goes: a `PUT /assistants/me` that answers 404 says the side service has no harness, and the test skips. Built from a clone, as ToM, Meet and the side service: its registry is private, its repository public.
+- **Two roles and a stand-in**: `api` answers the side service, `matrix` makes the accounts and the devices. `e2e/docker/harness/gateway.mjs` stands in for APISIX on its one route the tests need, `/matrix/`. No model: `/help` needs none, a turn ends on a notice, and the tests read neither. The client of the side service is a static client of Dex; `PROVISIONER_CLIENT_IDS` holds the subject Dex encodes for it (read from a real token), not its id.
+- **`@bot_twake_<user>`, not `@bot_<user>`**: the harness has any member of its namespace that is not the assistant of the inviter leave the room, and `assistant-privacy.e2e.ts` plays assistants with `@bot_…` accounts. The longer prefix leaves them outside and keeps the namespace exclusive, as in production. Risk: the id differs from the one a user meets if production uses `bot_`.
+- **`dana` owns the real assistant**: an assistant stays once made, and would show in every later test of alice. She is a user of the stack, alone with it.
+- **The owner's invitation is answered in place of the harness**: a real assistant leaves any room with someone else in it (provisioning API of the harness), so « the owner of a room invites their assistant » uses a stand-in account and no longer skips.
+- **`docs/architecture.gif` and `docs/bots-tom-guide.md` go** (reverses the animation of D159): the first showed the Hermes agent and ToM, and its build script is not in the repository; the diagram stays the reference. `e2e/scripts/hermes-identity.mjs` and the `bots:` of ToM's configuration go, as nothing reads them. The Hermes demo bot stays: `bots.integration.spec.ts` uses it.
