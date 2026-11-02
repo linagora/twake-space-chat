@@ -201,7 +201,9 @@ describe('makeContactNames without delay for the lists', () => {
     await names.read()
     jest.advanceTimersByTime(61_000)
     await names.read() // starts the refresh that fails
-    await new Promise(process.nextTick)
+    await new Promise(resolve => {
+      process.nextTick(resolve)
+    })
     expect(fetchOwnContacts).toHaveBeenCalledTimes(2)
     expect((await names.read()).get('@a:x')).toBe('Ann')
   })
