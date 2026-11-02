@@ -8505,3 +8505,12 @@ Clément: the tenant `saas-a` having no whitelist makes no sense, it must apply.
 - **Both stay**: `allow_public_rooms_over_federation` stays off, and only the ACL of D543 refuses someone who has the link.
 - **`saas-a`**: its pod has no `federation_domain_whitelist`, while the control plane plans `[twake.app]`, or `[]` for no federation. The `with` of the chart `twake` 0.8.22 renders nothing for `[]`, so such a tenant has no restriction. Sent to Khaled, who owns the control plane.
 - **Limit**: the values of `saas-a` were not read (API of the cluster down). The whitelist of ng is a separate choice, still open.
+
+## D545. A category of the room list shows its first rooms, then pages (asked by Clément, 2026-11-02; replaces the height of D471 and D538)
+
+The category was held at 20 % of the height of the screen, a height that falls anywhere in a row: a piece of the next room showed above « Show more ». Rounding that height to whole rows was refused: it measures the page, and every row stays mounted.
+
+Only in the list by category, outside a search, as before: `ds/CappedList` shows 5 rows, each click on « Show more » adds 10, and « Show less » goes back once all are shown. A space and its open channels count as one row, so that a page never parts them. The open room stays shown, its link past the first rows included, and the list keeps those rows when another room opens.
+
+- **Limit**: a category no longer has a height cap: 5 spaces with their channels open can pass a fifth of the screen.
+- **Limit**: the search of the browser no longer finds a room not shown yet; the search of the list is never cut.
