@@ -8522,3 +8522,10 @@ Only in the list by category, outside a search, as before: `ds/CappedList` shows
 - A ToM without the option sends the whole book, and the names still keep only those contacts.
 - When ToM fails, the names kept stay, instead of an empty list replacing them.
 - **Limit**: the screens that need the whole book still wait for it; ToM #121 removes one of its two reads of the directory, its gain not measured yet.
+
+## D547. The search of everything reads the address book only when opened (asked by Clément, 2026-11-02; completes D546)
+
+`ui/QuickSwitcher` is always mounted and read the whole book closed, so every page load still sent `GET /_twake/addressbook`, right after the `?personal=true` of D546 (measured on the dev). It now reads it when opened.
+
+- **Limit**: at its first opening the people of the book come a moment after the rooms, 1.7 s on a directory of 437.
+- **Limit**: a direct message (`DirectBanners`), the info of a room and the profile panel still read the whole book.
