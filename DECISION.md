@@ -8534,16 +8534,6 @@ Only in the list by category, outside a search, as before: `ds/CappedList` shows
 - **Limit**: at its first opening the people of the book come a moment after the rooms, 1.7 s on a directory of 437.
 - **Limit**: a direct message (`DirectBanners`), the info of a room and the profile panel still read the whole book.
 
-## D548. We want federation with matrix.org (Quentin, relayed by Clément, 2026-11-02; updates D544)
-
-Quentin: « On veut être fédéré à matrix.org ». Then, as « un truc du genre », still to confirm: Prod LNG (`linagora.com`) with `twake.app`, the other Twake domains and matrix.org; Prod B2C (`twake.app`) with `linagora.com` and matrix.org; Prod B2B with no server (he first said `linagora.com`, then corrected it). For LNG, the Synapse of ng too: « laisse cette liste ». Clément keeps it commented out, so it takes every server: activating it would cut the rooms of other servers its users are in. The module of D543 protects its public rooms, D549 its users.
-
-- **Whitelists**: a whitelist without `matrix.org` cuts it off. It is in neither the list of `twake` (5 domains) nor the `[twake.app]` the control plane plans for `saas-a`, so D544 cannot apply that value as it stands. The list of ng is commented out: nothing to add there.
-- **`saas-a`**: it is a namespace on dev, staging and prod, not a tenant (Khaled, correcting D544). The tenant of D544 is `chat-org-twakespaceibbc4a` on dev. Khaled counted `[]` on 20 tenants of prod, all open today, and on 3 of staging, 4 with `[twake.app]`, and 2 without the key.
-- **Order**: fixing the chart makes `[]` real, which cuts matrix.org and every other server in both directions. The tenants that must reach matrix.org need their value first. For Prod B2B `[]` is the right value, so the fix can go once Khaled has checked that no tenant of prod federates today. Synapse applies the list in both directions (`transport/server/_base.py`). With `[]` applied, the module of D543 is redundant on Prod B2B, and is not being prepared there.
-- **D543 stands**: a public room still allows its own server alone. An account of matrix.org comes on invitation, in a room that is not public.
-- **Public rooms of ng with an outsider** (Clément, on Khaled's count: 16 public rooms, 4 with an outsider): TWP Users Feedback, Internal launch and Twake applications with Cozy wrapper move to invite, their members stay; helo gets the ACL, which cuts its account of matrix.org. Asked of Khaled, as `@cguyon` is in none of them.
-- **Risk, open**: matrix.org takes anyone, and `makeAcceptInvites` joins every invitation but those of an ignored person, whatever the server (D248). Once it is reachable, any account of matrix.org can put one of our users in a room.
 ## D550. The docs no longer describe the bots of ToM (asked by Clément, issue #676, 2026-11-02; updates D159)
 
 ToM keeps no assistant since D386, and the docs still described its bots.
@@ -8585,3 +8575,14 @@ The tools run on the changed files only, with the coverage of the Jest spec of e
 
 - **Local rules win**: ub-mode pushes to the main line at the end; here a change goes through a branch and a PR, merged on request. It asks for tests first; the e2e tests are still written and not run (D411).
 - **Limit**: Twake Chat keeps its own rule on tests (D9), and a function above CRAP 10 elsewhere in a file stays until a change touches it.
+
+## D555. We want federation with matrix.org (Quentin, relayed by Clément, 2026-11-02; updates D544)
+
+Quentin: « On veut être fédéré à matrix.org ». Then, as « un truc du genre », still to confirm: Prod LNG (`linagora.com`) with `twake.app`, the other Twake domains and matrix.org; Prod B2C (`twake.app`) with `linagora.com` and matrix.org; Prod B2B with no server (he first said `linagora.com`, then corrected it). For LNG, the Synapse of ng too: « laisse cette liste ». Clément keeps it commented out, so it takes every server: activating it would cut the rooms of other servers its users are in. The module of D543 protects its public rooms, D549 its users.
+
+- **Whitelists**: a whitelist without `matrix.org` cuts it off. It is in neither the list of `twake` (5 domains) nor the `[twake.app]` the control plane plans for `saas-a`, so D544 cannot apply that value as it stands. The list of ng is commented out: nothing to add there.
+- **`saas-a`**: it is a namespace on dev, staging and prod, not a tenant (Khaled, correcting D544). The tenant of D544 is `chat-org-twakespaceibbc4a` on dev. Khaled counted `[]` on 20 tenants of prod, all open today, and on 3 of staging, 4 with `[twake.app]`, and 2 without the key.
+- **Order**: fixing the chart makes `[]` real, which cuts matrix.org and every other server in both directions. The tenants that must reach matrix.org need their value first. For Prod B2B `[]` is the right value, so the fix can go once Khaled has checked that no tenant of prod federates today. Synapse applies the list in both directions (`transport/server/_base.py`). With `[]` applied, the module of D543 is redundant on Prod B2B, and is not being prepared there.
+- **D543 stands**: a public room still allows its own server alone. An account of matrix.org comes on invitation, in a room that is not public.
+- **Public rooms of ng with an outsider** (Clément, on Khaled's count: 16 public rooms, 4 with an outsider): TWP Users Feedback, Internal launch and Twake applications with Cozy wrapper move to invite, their members stay; helo gets the ACL, which cuts its account of matrix.org. Asked of Khaled, as `@cguyon` is in none of them.
+- **Risk, open**: matrix.org takes anyone, and `makeAcceptInvites` joins every invitation but those of an ignored person, whatever the server (D248). Once it is reachable, any account of matrix.org can put one of our users in a room.
