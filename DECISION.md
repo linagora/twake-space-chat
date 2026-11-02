@@ -8514,3 +8514,12 @@ Only in the list by category, outside a search, as before: `ds/CappedList` shows
 
 - **Limit**: a category no longer has a height cap: 5 spaces with their channels open can pass a fifth of the screen.
 - **Limit**: the search of the browser no longer finds a room not shown yet; the search of the list is never cut.
+
+## D546. Every fix and feature follows ub-mode (asked by Clément, 2026-11-02)
+
+Every fix and every feature follows [ub-mode](https://github.com/unclebob/ub-mode), in this repository and all others: make it work, with the failing test first, then make it right, with `crapper` (CRAP under 10), `dryer` (duplication under 0.8) and `mutator`. The rule lives in the user's global `~/.claude/CLAUDE.md`, not in this repository.
+
+The tools run on the changed files only, with the coverage of the Jest spec of each file.
+
+- **Local rules win**: ub-mode pushes to the main line at the end; here a change goes through a branch and a PR, merged on request. It asks for tests first; the e2e tests are still written and not run (D411).
+- **Limit**: Twake Chat keeps its own rule on tests (D9), and a function above CRAP 10 elsewhere in a file stays until a change touches it.
