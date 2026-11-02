@@ -8476,3 +8476,16 @@ The lint took 4 min 15 of the 5 min 30 of a pull request check: the type-aware r
 - ESLint parses without the types and keeps what Oxlint lacks: `no-restricted-syntax`, `no-restricted-imports` by folder (Oxlint takes no `ignores` in an override), `react-hooks/exhaustive-deps` with its baseline `eslint-suppressions.json` (#742), and the import order. `eslint-plugin-oxlint` turns off in ESLint what Oxlint runs.
 - Locally: about 6 s for Oxlint and 10 s for ESLint, in place of 4 minutes.
 - Oxlint now sees one deprecated option, `e2ee` of livekit-client: kept, as `encryption` also encrypts the data channel of the call.
+
+## D543. A public room stays on its server (asked by Clément, 2026-11-02; completes D388, D516)
+
+Clément: as a company, nobody outside our server should join a channel of our server. The directory does not protect a room: it hides it, while its address or id still lets another server join.
+
+- **Three separate things**: the join rule says who may join, the directory says who sees the room in the list, federation says which servers take part. `allow_public_rooms_over_federation` stays off (Synapse default, absent from the pods of dev read on 2026-11-02, same chart as ng): other servers do not list the directory.
+- **`m.room.server_acl`, from the spec, no deviation (D418)**: a room with the join rule `public` allows its own server alone, with no IP literal. Synapse checks it on `make_join`, `send_join` and every event from another server. It is a state event, so it reaches existing rooms, and rooms made public later. `m.federate: false` is rejected: it is fixed at creation.
+- **`synapse-module/twake_public_rooms.py`**, for every client: on `on_new_event` of `m.room.join_rules` or `m.room.server_acl`, in a room created on this server. A room no longer public gets `allow: ["*"]` back, only if its ACL was ours. The sender is a local member with enough power: the default keeps the ACL to 100, above who may change the join rule. Synapse runs no module callback on a join over federation (`check_event_allowed` only on a knock, `user_may_join_room` only for local users), so no module can refuse one directly.
+- **Rule for people of another server**: on invitation only, in a room that is not public. A public room refuses them even when invited. A room on request or restricted to a space keeps its own rule.
+- **The public page does not change (D388)**: its room stays `public`, for the accounts of the server, and visitors read it on the web. Forcing it on invitation would close it to colleagues too.
+- **Existing rooms**: `synapse-module/close-public-rooms.mjs`, dry run by default. A room with a member of another server is listed and left as it is: the ACL would silence that member, which someone decides.
+- **Not chosen**: `federation_domain_whitelist` restricts all federation of a server, and a listed server still joins a public room. It stays a separate choice.
+- **Risk**: an admin can still change the ACL by hand; the module closes it again. In a room where no local member has the power, the module logs an error and the migration lists it. Chat does not warn that inviting someone of another server to a public room leads nowhere.

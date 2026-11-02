@@ -191,6 +191,11 @@ point) are in `DECISION.md`: read it first.
   Each user turns the suggestions off for themselves in the Settings (D139,
   `ui/AssistantSuggestionsSetting`): `GET` / `PUT` on
   `/assistants/me/suggestions` of the side service.
+- **Public rooms** (DECISION.md D543): a room with the join rule `public` allows
+  its own server alone (`m.room.server_acl`, set by `synapse-module/twake_public_rooms.py`
+  for every client, `close-public-rooms.mjs` for the older ones, proved between two
+  servers by `check-federation.sh`). People of another server come on invitation, in a
+  room that is not public. The directory hides a room, it does not protect it.
 - **Broadcasts** (DECISION.md D90): a room typed `app.twake.chat.page` in
   its `m.room.create` (`Room.isPage`), listed with the discussions, under
   their filter « Broadcasts » with the channels where only moderators post
@@ -213,7 +218,7 @@ point) are in `DECISION.md`: read it first.
   with the focus, every minute without (D474); a visible tab keeps the user
   online (`MatrixPresence`); a person
   shows a presence dot on the avatar (`ds/PresenceBadge`) and `status ·
-  presence` under the name of a direct message (`ds/StatusLine`, Dxxx); never a
+  presence` under the name of a direct message (`ds/StatusLine`, D543); never a
   second `/sync`: it would take the to-device messages of the sliding sync; votes are sent in the clear in an
   encrypted room.
 - **GIFs** (DECISION.md D63): through twake-common-proxy (`TWAKE_PROXY_URL`,
