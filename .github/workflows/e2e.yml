@@ -30,6 +30,7 @@ jobs:
       TOM_SRC: ${{ github.workspace }}/e2e/.deps/ToM-Server
       MEET_SRC: ${{ github.workspace }}/e2e/.deps/meet
       SIDE_SRC: ${{ github.workspace }}/e2e/.deps/twake-chat-side-service
+      HARNESS_SRC: ${{ github.workspace }}/e2e/.deps/twake-harness
     steps:
       - uses: actions/checkout@v7
       - uses: actions/checkout@v7
@@ -49,6 +50,12 @@ jobs:
           repository: linagora/twake-chat-side-service
           ref: main
           path: e2e/.deps/twake-chat-side-service
+      # The assistants behind the side service (Dxxx)
+      - uses: actions/checkout@v7
+        with:
+          repository: linagora/twake-harness
+          ref: main
+          path: e2e/.deps/twake-harness
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc

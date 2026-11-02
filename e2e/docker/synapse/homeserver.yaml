@@ -42,12 +42,18 @@ media_store_path: /data/media_store
 signing_key_path: /data/localhost.signing.key
 registration_shared_secret: e2e-registration-secret
 enable_registration: false
-# twake-chat-side-service (D387, D388): its registration, copied next to
-# this file by scripts/start.sh, and `is_joined` of MSC4502 it asks
+# twake-chat-side-service (D387, D388) and twake-harness (Dxxx): their
+# registrations, copied next to this file by scripts/start.sh, `is_joined` of
+# MSC4502 the first asks, and what the second needs to encrypt without a sync.
+# Without a harness on the stack, nothing is in its namespace: no push to it.
 app_service_config_files:
   - /data/side-service.yaml
+  - /data/harness.yaml
 experimental_features:
   msc4502_enabled: true
+  msc2409_to_device_messages_enabled: true
+  msc3202_device_masquerading: true
+  msc3202_transaction_extensions: true
 
 # Anyone may publish a room in the directory, as Spotchat lists it (D42):
 # Synapse lets no one by default
@@ -120,9 +126,9 @@ extra_well_known_client_content:
         subtitles: true
         # Meet v1.25 has no LinTO transcription: no button for it
         transcription: false
-    # twake-chat-side-service (service `side-service`): the call tokens and
-    # the public pages; no assistants nor analytics here, the tests that need
-    # them answer in its place (tests/sideService.ts)
+    # twake-chat-side-service (service `side-service`): the call tokens, the
+    # public pages and, with a harness, the assistants; no analytics here. The
+    # tests that need no real assistant answer in its place (tests/sideService.ts)
     side_service:
       base_url: http://127.0.0.1:3003
     # The former key, published until every environment has the new one

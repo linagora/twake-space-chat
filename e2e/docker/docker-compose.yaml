@@ -2,6 +2,52 @@
 # Every port is bound to 127.0.0.1 (twake-react-app section 11).
 name: twake-chat-e2e
 
+# twake-harness (Dxxx): one image, one role per service, as in production
+x-harness: &harness
+  build:
+    context: ${HARNESS_SRC:-../../../twake-harness}
+  image: twake-chat-e2e-harness
+  profiles: ['harness']
+  depends_on:
+    postgres:
+      condition: service_healthy
+    dex:
+      condition: service_started
+    harness-gateway:
+      condition: service_started
+  healthcheck:
+    test:
+      [
+        'CMD',
+        'node',
+        '-e',
+        "fetch('http://localhost:8080/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+      ]
+    interval: 3s
+    timeout: 3s
+    retries: 40
+
+x-harness-env: &harness-env
+  DATABASE_URL: postgres://harness:e2e-db-password@postgres:5432/harness
+  AUTH_JWKS_URL: http://dex.localhost:5556/dex/keys
+  AUTH_ISSUER: http://dex.localhost:5556/dex
+  # A client credentials token of Dex has the client as its audience
+  AUTH_AUDIENCE: twake-chat-side-service
+  # Its subject is not the client id but what Dex encodes it to: the id, read
+  # back from a token of the client
+  PROVISIONER_CLIENT_IDS: Chd0d2FrZS1jaGF0LXNpZGUtc2VydmljZQ
+  APISIX_BASE_URL: http://harness-gateway:8080
+  APISIX_CONSUMER_KEY: e2e-harness-consumer-key
+  MATRIX_SERVER_NAME: localhost
+  # Not the bare `bot_` of the id Chat knows: the harness has any other member
+  # of its namespace leave the rooms, and the tests make such members
+  # (assistant-privacy.e2e.ts)
+  MATRIX_ASSISTANT_PREFIX: bot_twake_
+  MATRIX_AS_TOKEN: e2e-harness-as-token
+  MATRIX_HS_TOKEN: e2e-harness-hs-token
+  # The suite runs at night: the assistant still speaks
+  QUIET_HOURS_DEFAULT: none
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -47,6 +93,9 @@ services:
   dex:
     image: dexidp/dex:latest
     command: ['dex', 'serve', '/etc/dex/config.yaml']
+    environment:
+      # The token of the side service for the harness (Dxxx)
+      DEX_CLIENT_CREDENTIAL_GRANT_ENABLED_BY_DEFAULT: 'true'
     volumes:
       - ./dex/config.yaml:/etc/dex/config.yaml:ro
     ports:
@@ -108,11 +157,8 @@ services:
       ldap:
         condition: service_healthy
     volumes:
-      # Written by scripts/start.sh from docker/tom/config.yaml (the key of
-      # the model of the assistants and the key of Klipy come from the environment)
+      # Copied by scripts/start.sh from docker/tom/config.yaml
       - ../.data/tom/config.yaml:/data/config.yaml:ro
-      # The profiles of the assistants, read by the Hermes agent (D27)
-      - ../.data/hermes:/data/hermes
 
   # twake-chat-side-service (D387, D388): the token service of the calls and
   # the public pages, as in production. Built from a local clone of
@@ -139,6 +185,12 @@ services:
       LDAP_BIND_PASSWORD: e2e-ldap-password
       PUBLIC_PAGES_URL: http://127.0.0.1:3003
       CHAT_URL: http://127.0.0.1:3100
+      # With a harness only (scripts/start.sh); empty counts as unset, and the
+      # assistant routes then answer 404
+      ASSISTANTS_URL: ${E2E_HARNESS_URL:-}
+      ASSISTANTS_TOKEN_URL: ${E2E_HARNESS_URL:+http://dex.localhost:5556/dex/token}
+      ASSISTANTS_CLIENT_ID: ${E2E_HARNESS_URL:+twake-chat-side-service}
+      ASSISTANTS_CLIENT_SECRET: ${E2E_HARNESS_URL:+e2e-side-service-harness-secret}
     ports:
       - '127.0.0.1:3003:8080'
     depends_on:
@@ -150,6 +202,36 @@ services:
         condition: service_healthy
       meet:
         condition: service_started
+
+  # What APISIX is to the harness, for what the tests need of it: its way to
+  # Synapse. The other routes answer 404, which it takes as they come: no
+  # contract, and a notice in the room for a turn that needs the model.
+  harness-gateway:
+    image: node:24-slim
+    profiles: ['harness']
+    command: ['node', '/gateway.mjs']
+    volumes:
+      - ./harness/gateway.mjs:/gateway.mjs:ro
+    depends_on:
+      synapse:
+        condition: service_healthy
+
+  # Answers the side service (provisioning)
+  harness-api:
+    <<: *harness
+    environment:
+      <<: *harness-env
+      HARNESS_ROLE: api
+
+  # The application service (docker/synapse/harness.yaml): the accounts, devices
+  # and rooms of the assistants. Its store dies with the container, as the stack does.
+  harness-matrix:
+    <<: *harness
+    environment:
+      <<: *harness-env
+      HARNESS_ROLE: matrix
+    tmpfs:
+      - /data/crypto:uid=10000
 
   # Calls (phase 7, D30): the LiveKit SFU, in the network of Synapse: the
   # browsers reach it on 127.0.0.1 as they reach Synapse. The MatrixRTC token
@@ -239,7 +321,7 @@ services:
   # by scripts/start.sh (token of the account, model key); the container is
   # started only when a model key is there. Data under .data/hermes.
   hermes:
-    # v0.21.5: it serves a profile ToM writes within 30 s, with no restart
+    # v0.21.5
     image: nousresearch/hermes-agent@sha256:d4da4a40cd7a28aba983775d9fd31d94cbf153eeb0cb9e844d6d0f612b7c24db
     profiles: ['bots']
     network_mode: 'service:synapse'

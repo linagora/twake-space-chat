@@ -13,12 +13,14 @@ import {
   bobInvitesAlice,
   bobSays,
   createRoom,
+  directRoomOf,
   leaveAs,
   login,
   registerStranger
 } from './rooms'
 import {
   acceptHomeRoom,
+  answerAsAssistant,
   askMyAssistant,
   type MyBot,
   myAssistant,
@@ -27,11 +29,11 @@ import {
 
 // The assistant of the user (DECISION.md D27, D98), provisioned by the
 // harness through the side service (`/assistants/me`, announced by the
-// well-known of the stack). The stack has neither: the tests answer in their
-// place.
-// Those that need a real assistant skip until the stack runs a harness
-// (STACK_HAS_HARNESS); they read the assistant from the side service.
-const STACK_HAS_HARNESS = false
+// well-known of the stack). Most tests answer in its place. Those that need a
+// real assistant ask the side service, and skip when it has no harness (Dxxx).
+// They sign in as dana, whom no other test uses: an assistant stays once made,
+// and would show in every later test of its owner.
+const OWNER = 'dana'
 const HOMESERVER = 'http://127.0.0.1:8008'
 
 type Fixtures = Parameters<Parameters<typeof test>[1]>[0]
@@ -63,20 +65,19 @@ function skipUnlessAssistant(bot: unknown): void {
   hasAssistant = Boolean(bot)
   test.skip(
     !hasAssistant,
-    'No real assistant on the stack: it has no twake-harness yet'
+    'No real assistant on the stack: the side service has no twake-harness'
   )
 }
 
 /**
- * The assistant of alice, from the side service. A first call provisions it
- * and answers 503 until the agent serves the new profile and publishes the
- * keys of the bot. Null when the harness has none (404).
+ * The assistant of dana, from the side service. A first call provisions it
+ * and answers 503 until the harness has signed the device of the bot. Null
+ * when the side service has no harness: only then does a PUT answer 404.
  */
 async function myBot(): Promise<MyBot | null> {
-  if (!STACK_HAS_HARNESS) return null
-  const token = await login('alice')
+  const token = await login(OWNER)
   const ask = (): ReturnType<typeof askMyAssistant> =>
-    askMyAssistant(HOMESERVER, '@alice:localhost', token)
+    askMyAssistant(HOMESERVER, `@${OWNER}:localhost`, token)
   let answer = await ask()
   if (answer.status === 404) return null
   const deadline = Date.now() + READY_WAIT_MS
@@ -96,8 +97,8 @@ test('a user opens the encrypted conversation with their assistant, verified by 
   const bot = await myBot()
   skipUnlessAssistant(bot)
   if (!bot) return
-  expect(bot.userId).toBe('@bot_alice:localhost')
-  await signIn(fixtures)
+  expect(bot.userId).toBe(`@bot_twake_${OWNER}:localhost`)
+  await signIn(fixtures, OWNER)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByTestId('device-unlocked')).toBeAttached({
     timeout: 60_000
@@ -110,15 +111,15 @@ test('a user opens the encrypted conversation with their assistant, verified by 
   await expect(screen.getByTestId('timeline')).toBeVisible({ timeout: 30_000 })
   // No call with the assistant
   await expect(screen.getByTestId('start-call')).toHaveCount(0)
-  // ToM names the bot after its owner
+  // The harness names the bot after its owner
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('info-panel')).toContainText(
-    'alice — assistant',
+    `${OWNER}'s assistant`,
     { timeout: 30_000 }
   )
   // Its conversation sits at the top of the list, above the sections
   await expect(screen.getByTestId('assistant-room')).toContainText(
-    'alice — assistant',
+    `${OWNER}'s assistant`,
     { timeout: 30_000 }
   )
   // A regular row (no shimmering border, no badge), its avatar of 48 px
@@ -155,8 +156,8 @@ test('a user opens the encrypted conversation with their assistant, verified by 
   ).toEqual([true, true])
   await screen.getByTestId('info-back').click()
 
-  // The commands announced for the bot (scripts/hermes-commands.mjs) are offered after « / », and the
-  // bot answers
+  // The commands the harness announces for the bot are offered after « / »,
+  // and it answers them itself, with no model
   const composer = screen.getByTestId('composer-input')
   await composer.click()
   await composer.fill('/hel')
@@ -172,8 +173,8 @@ test('a user opens the encrypted conversation with their assistant, verified by 
     screen.getByTestId('message').filter({ hasText: 'assistant' }).first()
   ).toBeVisible({ timeout: 120_000 })
 
-  // The bot is the assistant ToM attested: shown as such on its profile
-  const roomId = await aliceDirectRoomWith(bot.userId)
+  // The bot is the assistant the harness attested: shown as such on its profile
+  const roomId = await directRoomOf(OWNER, bot.userId)
   if (!roomId) throw new Error('No direct room with the bot')
   await fixtures.app.open(
     `/rooms/${encodeURIComponent(roomId)}?user=${encodeURIComponent(bot.userId)}`
@@ -185,9 +186,17 @@ test('a user opens the encrypted conversation with their assistant, verified by 
 
 test('the owner of a room invites their assistant; a guest cannot', async fixtures => {
   const { screen } = fixtures
-  const bot = await myBot()
-  skipUnlessAssistant(bot)
-  if (!bot) return
+  // A test skipped before this one must not switch the axe check off
+  hasAssistant = true
+  // A new user plays the assistant, answered here: a real one leaves any room
+  // with someone else in it, its owner's too (provisioning API of the harness)
+  const { strangerId } = await registerStranger('bot_invited')
+  const assistantName = strangerId.slice(1, strangerId.indexOf(':'))
+  await answerAsAssistant(fixtures, {
+    userId: strangerId,
+    deviceId: 'ASSISTANT',
+    masterKey: 'none'
+  })
   const ownRoom = await createRoom(`Assistant room ${String(Date.now())}`, 'hi')
   const headerRoom = await createRoom(
     `Assistant header ${String(Date.now())}`,
@@ -210,7 +219,7 @@ test('the owner of a room invites their assistant; a guest cannot', async fixtur
   await screen.getByTestId('info-more').click()
   await screen.getByTestId('invite-assistant').click({ timeout: 30_000 })
   await expect(
-    screen.getByTestId('member').filter({ hasText: 'alice — assistant' })
+    screen.getByTestId('member').filter({ hasText: assistantName })
   ).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByTestId('invite-assistant')).toHaveCount(0)
   await expect(screen.getByTestId('header-invite-assistant')).toHaveCount(0)
@@ -226,7 +235,7 @@ test('the owner of a room invites their assistant; a guest cannot', async fixtur
   })
   await showRoomInfo(fixtures)
   await expect(
-    screen.getByTestId('member').filter({ hasText: 'alice — assistant' })
+    screen.getByTestId('member').filter({ hasText: assistantName })
   ).toBeVisible({ timeout: 30_000 })
 
   await fixtures.app.open(`/rooms/${encodeURIComponent(guestRoom)}`)
@@ -535,8 +544,8 @@ test('a user sends one message to their assistant, quoted as data, from the menu
   if (!bot) return
   const stamp = String(Date.now())
   const name = `Ask ${stamp}`
-  await createRoom(name, `/shrug lunch at noon ${stamp}`)
-  await signIn(fixtures)
+  await createRoom(name, `/shrug lunch at noon ${stamp}`, [], { owner: OWNER })
+  await signIn(fixtures, OWNER)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await openRoom(fixtures, name)
   const message = screen.getByTestId('message').filter({
@@ -570,8 +579,8 @@ test('a user asks their assistant to create a meeting from the menu of a message
   if (!bot) return
   const stamp = String(Date.now())
   const name = `Meeting ${stamp}`
-  await createRoom(name, `sync on the roadmap ${stamp}`)
-  await signIn(fixtures)
+  await createRoom(name, `sync on the roadmap ${stamp}`, [], { owner: OWNER })
+  await signIn(fixtures, OWNER)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await openRoom(fixtures, name)
   const message = screen.getByTestId('message').filter({

@@ -12,10 +12,11 @@ cd "$(dirname "$0")/.."
 SERVICES=$(docker compose -f docker/docker-compose.yaml config --format json |
   node -e 'const { services } = JSON.parse(require("fs").readFileSync(0, "utf8"))
 for (const service of Object.values(services)) if (!service.build) console.log(service.image)')
-# The bases of the builds, from their Dockerfiles: ToM, and Meet (its target
-# backend-development); then the image stop.sh runs. The Dockerfile of Chat
-# names mirror.gcr.io itself.
-BASES='oven/bun:debian debian:stable-slim python:3.13.5-alpine3.21 alpine'
+# The bases of the builds, from their Dockerfiles: ToM, Meet (its target
+# backend-development), and the harness, which the gateway of its profile runs
+# too; then the image stop.sh runs. The Dockerfile of Chat names mirror.gcr.io
+# itself.
+BASES='oven/bun:debian debian:stable-slim python:3.13.5-alpine3.21 node:24-slim alpine'
 
 for image in $SERVICES $BASES; do
   name=${image#docker.io/}

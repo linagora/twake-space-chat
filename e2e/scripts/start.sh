@@ -6,7 +6,11 @@ cd "$(dirname "$0")/.."
 export E2E_UID="$(id -u)" E2E_GID="$(id -g)"
 # The local clones ToM and Meet are built from (docker-compose.yaml)
 export TOM_SRC="${TOM_SRC:-$PWD/../../ToM-Server}" MEET_SRC="${MEET_SRC:-$PWD/../../meet}" \
-  SIDE_SRC="${SIDE_SRC:-$PWD/../../twake-chat-side-service}"
+  SIDE_SRC="${SIDE_SRC:-$PWD/../../twake-chat-side-service}" \
+  HARNESS_SRC="${HARNESS_SRC:-$PWD/../../twake-harness}"
+# The assistants run where a clone of twake-harness is: without one, the side
+# service answers 404 on them and the tests of a real assistant skip (Dxxx)
+if [ -d "$HARNESS_SRC" ]; then export E2E_HARNESS_URL=http://harness-api:8080; fi
 DATA=.data/synapse
 IMAGE=ghcr.io/element-hq/synapse:v1.162.0
 
@@ -28,7 +32,7 @@ if [ ! -f "$DATA/tls.crt" ]; then
     -out "$DATA/tls.crt" >/dev/null 2>&1
   chmod 644 "$DATA/tls.key"
 fi
-cp docker/synapse/homeserver.yaml docker/synapse/side-service.yaml "$DATA/"
+cp docker/synapse/homeserver.yaml docker/synapse/side-service.yaml docker/synapse/harness.yaml "$DATA/"
 
 # ToM logs in to Synapse as an admin: Synapse and its users come first
 docker compose -f docker/docker-compose.yaml up -d --wait postgres mailpit dex ldap synapse
@@ -60,35 +64,19 @@ ADMIN_TOKEN=$(curl -fsS -X POST http://127.0.0.1:8008/_matrix/client/v3/login \
   -H 'Content-Type: application/json' \
   -d '{"type":"m.login.password","identifier":{"type":"m.id.user","user":"tomadmin"},"password":"tomadmin-password"}' \
   | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p')
-for user in alice bob perf; do
+for user in alice bob perf dana; do
   curl -fsS -X PUT "http://127.0.0.1:8008/_synapse/admin/v2/users/@$user:localhost" \
     -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
     -d "{\"password\":\"password\",\"admin\":false,\"logout_devices\":false,\"threepids\":[{\"medium\":\"email\",\"address\":\"$user@twake.test\"}]}" >/dev/null
 done
-# The configuration of ToM, with the assistants (D27) when a model key is
-# there: ToM writes their Hermes profiles under .data/hermes/profiles
+# The model of the demo bot, when a key is there
 OPENROUTER_API_KEY="${OPENROUTER_API_KEY:-$(grep -s '^OPENROUTER_API_KEY=' .env | cut -d= -f2- || true)}"
 OPENROUTER_BASE_URL="${OPENROUTER_BASE_URL:-$(grep -s '^OPENROUTER_BASE_URL=' .env | cut -d= -f2- || true)}"
 OPENROUTER_BASE_URL="${OPENROUTER_BASE_URL:-https://ai-api.linagora.com/v1}"
 E2E_AGENT_MODEL="${E2E_AGENT_MODEL:-$(grep -s '^E2E_AGENT_MODEL=' .env | cut -d= -f2- || true)}"
 E2E_AGENT_MODEL="${E2E_AGENT_MODEL:-kimi-k3}"
-mkdir -p .data/tom .data/hermes/profiles
+mkdir -p .data/tom
 cp docker/tom/config.yaml .data/tom/config.yaml
-if [ -n "$OPENROUTER_API_KEY" ]; then
-  cat >>.data/tom/config.yaml <<TOM_BOTS
-
-bots:
-  enabled: true
-  hermes_profiles_dir: /data/hermes/profiles
-  hermes_homeserver_url: http://127.0.0.1:8008
-  model:
-    provider: custom
-    name: $E2E_AGENT_MODEL
-    base_url: $OPENROUTER_BASE_URL
-    api_key: $OPENROUTER_API_KEY
-  publish_interval_ms: 5000
-TOM_BOTS
-fi
 # ToM, and the calls (D30): LiveKit, Meet behind ToM, Egress and MinIO for
 # the recordings
 docker compose -f docker/docker-compose.yaml up -d --build tom livekit meet egress
@@ -103,7 +91,11 @@ for attempt in $(seq 1 90); do
   [ "$attempt" = 90 ] && { echo "Meet did not start" >&2; docker compose -f docker/docker-compose.yaml logs meet | tail -30; exit 1; }
   sleep 2
 done
-# The side service (D387, D388): call tokens and public pages
+# The assistants (D386), before the side service that relays to them
+if [ -n "${E2E_HARNESS_URL:-}" ]; then
+  docker compose -f docker/docker-compose.yaml up -d --build --wait harness-api harness-matrix
+fi
+# The side service (D387, D388): call tokens, public pages, assistants
 docker compose -f docker/docker-compose.yaml up -d --build side-service
 for attempt in $(seq 1 60); do
   curl -fsS http://127.0.0.1:3003/health/ready >/dev/null 2>&1 && break
@@ -140,10 +132,6 @@ if [ -n "$OPENROUTER_API_KEY" ]; then
   # The bot announces its commands in every room it is in (MSC4332); Hermes
   # does not do it itself
   node scripts/hermes-commands.mjs >.data/hermes-commands.log 2>&1 &
-  # What ToM will do for the assistant of a user (D27): an identity for the
-  # bot, its device signed, and the answer of `bots/me` in .data/hermes/bot.json
-  # for the tests. Waits for Hermes to publish its keys: in the background
-  node scripts/hermes-identity.mjs .data/hermes >.data/hermes-identity.log 2>&1 &
   echo "Bot @hermes_demo:localhost: Hermes gateway started"
 fi
 echo "Synapse :8008, ToM :3001, Meet :8071, Dex dex.localhost:5556, mails :8025: ready"
