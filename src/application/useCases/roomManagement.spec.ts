@@ -183,14 +183,22 @@ describe('acceptInvites', () => {
     ])
   })
 
-  it('leaves an invitation from another server to the person', async () => {
+  it('leaves an invitation from another server to the person, direct, group or space', async () => {
     const { roomManagement } = setup()
-    roomManagement.invites = [{ ...base, roomId: '!far', isExternal: true }]
+    const far = { ...base, isExternal: true }
+    roomManagement.invites = [
+      { ...far, roomId: '!dm', isDirect: true },
+      { ...far, roomId: '!group' },
+      { ...far, roomId: '!space', isSpace: true }
+    ]
 
     const count = await makeAcceptInvites({ roomManagement })()
 
     expect(count).toBe(0)
     expect(roomManagement.answers).toEqual([])
+    expect(
+      (await makeFetchInvites({ roomManagement })()).map(i => i.roomId)
+    ).toEqual(['!dm', '!group', '!space'])
   })
 
   it('asks the person only about invitations from another server, never from ignored people', async () => {
