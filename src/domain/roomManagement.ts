@@ -29,6 +29,8 @@ export interface NewRoom {
   kind: NewRoomKind
   /** Created inside this space (a channel or a sub-space, D2b). */
   parentSpaceId: string | null
+  /** Marked `suggested` in its space (`m.space.child`): the General of a new space. */
+  isSuggested?: boolean
   /**
    * Anyone of the homeserver finds it in the public directory (Spotchat)
    * and may join it. Off unless the user asks (D42).

@@ -337,11 +337,61 @@ describe('suggestions of a channel (D74)', () => {
       'pointer'
     )
 
+    // The space, its General, then the two others
     expect(deps.roomManagement.invited).toEqual([
       { roomId: '!new1', userId: listener },
       { roomId: '!new2', userId: listener },
-      { roomId: '!new3', userId: listener }
+      { roomId: '!new3', userId: listener },
+      { roomId: '!new4', userId: listener }
     ])
+  })
+
+  it('gives a new space a suggested General, open to its members', async () => {
+    const deps = setup()
+
+    const result = await makeCreateRoom(deps)(
+      { name: 'Team', topic: '', kind: 'space', parentSpaceId: null },
+      'pointer'
+    )
+
+    expect(result).toEqual({ ok: true, roomId: '!new1' })
+    expect(deps.roomManagement.created[1]).toEqual({
+      name: 'General',
+      topic: '',
+      kind: 'discussion',
+      parentSpaceId: '!new1',
+      isSuggested: true
+    })
+  })
+
+  it('gives another room no General', async () => {
+    const deps = setup()
+
+    await makeCreateRoom(deps)(
+      { name: 'Dev', topic: '', kind: 'discussion', parentSpaceId: null },
+      'pointer'
+    )
+
+    expect(deps.roomManagement.created).toHaveLength(1)
+  })
+
+  it('keeps the new space when its General fails', async () => {
+    const deps = setup()
+    const save = deps.roomManagement.saveRoom.bind(deps.roomManagement)
+    let calls = 0
+    deps.roomManagement.saveRoom = room => {
+      calls += 1
+      return calls === 1
+        ? save(room)
+        : Promise.resolve({ ok: false, error: 'forbidden' })
+    }
+
+    const result = await makeCreateRoom(deps)(
+      { name: 'Team', topic: '', kind: 'space', parentSpaceId: null },
+      'pointer'
+    )
+
+    expect(result).toEqual({ ok: true, roomId: '!new1' })
   })
 
   it('invites nobody without a listener, nor for a direct chat, nor when the creation fails', async () => {

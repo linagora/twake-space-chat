@@ -8477,6 +8477,14 @@ The lint took 4 min 15 of the 5 min 30 of a pull request check: the type-aware r
 - Locally: about 6 s for Oxlint and 10 s for ESLint, in place of 4 minutes.
 - Oxlint now sees one deprecated option, `e2ee` of livekit-client: kept, as `encryption` also encrypts the data channel of the call.
 
+## D542. The card of a space lists its channels, and a new space comes with General (asked by Clément, 2026-11-02; completes D170)
+
+« Y'a rien, on peut pas parler dedans, ça sert pas à grand chose » : the card of a space led nowhere. A space stays no conversation, as D170 and the spec ask (`m.room.message` is discouraged in a space).
+
+- The card shows the channels of the space under its actions, each row opening or joining its room (`SpaceChannels`, also in the info).
+- A space created in Chat, a sub-space too, comes with a room « General »: restricted to its members, `suggested: true` in its `m.space.child`, and the same name for everyone, as the General of the bridge (D129). One creation event only, the space's. A failed General leaves the space and says nothing: its card offers « New group chat ».
+- The children of a space are read in the order of the spec (« Ordering of children within a space »): valid `order`, then time of `m.space.child`, then room id. A `suggested` room is not moved: the spec fixes that order for a summary view, `suggested` being a rendering hint. The room list keeps its own order, as the spec allows.
+
 ## D543. A public room stays on its server (asked by Clément, 2026-11-02; completes D388, D516)
 
 Clément: as a company, nobody outside our server should join a channel of our server. The directory does not protect a room: it hides it, while its address or id still lets another server join.

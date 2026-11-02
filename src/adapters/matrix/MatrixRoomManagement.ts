@@ -211,6 +211,7 @@ import {
   readDirectFromInvites,
   readDirectRooms
 } from './roomFlags'
+import { orderSpaceChildren } from './spaceChildrenOrder'
 import { THREAD_RESOLVED } from './threadResolved'
 
 /**
@@ -450,7 +451,10 @@ export class MatrixRoomManagement implements RoomManagement {
           await this.#client.sendStateEvent(
             parent,
             EventType.SpaceChild,
-            { via: viaFor(roomId, this.#client.getDomain()) },
+            {
+              via: viaFor(roomId, this.#client.getDomain()),
+              ...(room.isSuggested ? { suggested: true } : {})
+            },
             roomId
           )
         } catch (error) {
@@ -1173,21 +1177,19 @@ export class MatrixRoomManagement implements RoomManagement {
   async fetchSpaceChildren(spaceId: string): Promise<readonly SpaceChild[]> {
     try {
       const { rooms } = await this.#client.getRoomHierarchy(spaceId, 100, 1)
-      return rooms
-        .filter(room => room.room_id !== spaceId)
-        .map(room => ({
-          roomId: room.room_id,
-          name: roomLabel(room),
-          topic: room.topic ?? null,
-          avatarUrl: room.avatar_url ?? null,
-          memberCount: room.num_joined_members,
-          isSpace: room.room_type === RoomType.Space,
-          isJoined:
-            this.#client.getRoom(room.room_id)?.getMyMembership() === 'join',
-          isJoinable: [JoinRule.Public, JoinRule.Restricted].includes(
-            room.join_rule as JoinRule
-          )
-        }))
+      return orderSpaceChildren(rooms, spaceId).map(room => ({
+        roomId: room.room_id,
+        name: roomLabel(room),
+        topic: room.topic ?? null,
+        avatarUrl: room.avatar_url ?? null,
+        memberCount: room.num_joined_members,
+        isSpace: room.room_type === RoomType.Space,
+        isJoined:
+          this.#client.getRoom(room.room_id)?.getMyMembership() === 'join',
+        isJoinable: [JoinRule.Public, JoinRule.Restricted].includes(
+          room.join_rule as JoinRule
+        )
+      }))
     } catch {
       return []
     }
