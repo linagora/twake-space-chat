@@ -356,7 +356,7 @@ export const roomListQuery = (app: ChatApp, accountKey: string) =>
     structuralSharing: keepUnchangedRooms
   })
 
-/** The invitations from another server, which the person answers (D549). */
+/** The invitations from another server, which the person answers (D556). */
 export const invitesQuery = (app: ChatApp, accountKey: string) =>
   queryOptions({
     queryKey: chatKeys.invites(accountKey),

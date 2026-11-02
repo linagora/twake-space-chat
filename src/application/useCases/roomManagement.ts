@@ -140,7 +140,7 @@ export function makeStartDirectChat({
     )
 }
 
-/** The invitations the person answers: from another server (D549). */
+/** The invitations the person answers: from another server (D556). */
 export type FetchInvites = () => Promise<readonly RoomInvite[]>
 
 export function makeFetchInvites({
@@ -156,7 +156,7 @@ export function makeFetchInvites({
  * Every invitation of the own server (direct, group, space) is accepted at
  * once, so that the room shows as news and not as an invitation. Never from
  * someone the user ignores or blocked (D186), nor from another server, where
- * anyone could put the user in a room (D549). Returns how many were joined.
+ * anyone could put the user in a room (D556). Returns how many were joined.
  */
 export type AcceptInvites = () => Promise<number>
 

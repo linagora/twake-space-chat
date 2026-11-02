@@ -13,7 +13,7 @@ import { useI18n } from './useI18n'
 
 /**
  * The invitations from another server, above the room list: the person joins
- * or declines them, those of the own server are joined at once (D549).
+ * or declines them, those of the own server are joined at once (D556).
  */
 export function InvitesSection(): ReactElement | null {
   const { t } = useI18n()

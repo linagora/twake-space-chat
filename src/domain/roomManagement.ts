@@ -67,7 +67,7 @@ export interface RoomInvite {
   name: string
   /** Who invited, when the server says: the id, as a name can be copied. */
   inviterId: string | null
-  /** Not joined by itself: the person answers (D549). */
+  /** Not joined by itself: the person answers (D556). */
   isExternal: boolean
   isSpace: boolean
   isDirect: boolean
