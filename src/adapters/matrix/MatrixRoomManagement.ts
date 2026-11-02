@@ -203,7 +203,7 @@ import {
 } from './assistantConsent'
 import { BOT_COMMANDS_TYPES, isBotMember } from './botCommands'
 import { liveState } from './liveState'
-import { displayNameOf, roomLabel, toPerson } from './members'
+import { roomLabel, toPerson } from './members'
 import { POLL_RESPONSE } from './polls'
 import { readPowerLevel } from './powerLevels'
 import { readRoomAvatar } from './readMessages'
