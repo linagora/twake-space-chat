@@ -1,17 +1,18 @@
 /** @jest-environment jsdom */
 import { fireEvent, screen } from '@testing-library/react'
+import { type ReactElement } from 'react'
 
 import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
 import { CappedList } from './CappedList'
 
 const labels = { more: 'Show more', less: 'Show less' }
-const rows = (count: number) =>
+const rows = (count: number): ReactElement[] =>
   Array.from({ length: count }, (_, index) => (
     <li key={index}>{`Room ${String(index)}`}</li>
   ))
-const shown = () => screen.queryAllByRole('listitem').length
-const toggle = () => screen.getByTestId('capped-list-toggle')
+const shown = (): number => screen.queryAllByRole('listitem').length
+const toggle = (): HTMLElement => screen.getByTestId('capped-list-toggle')
 
 describe('CappedList', () => {
   it('shows every row, without a button, when they fit', () => {
