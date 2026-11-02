@@ -3166,7 +3166,7 @@ ADR 010 of Twake Space sets how an app fills the tab Space gives it.
 - The backdrop stays the default of MUI: its colour is an open question of
   the ADR.
 
-## D159. The README shows the architecture as an animation, above its diagram (asked by Clément, 2026-10-11; updated by D386, 2026-10-23, and Dxxx, 2026-11-02)
+## D159. The README shows the architecture as an animation, above its diagram (asked by Clément, 2026-10-11; updated by D386, 2026-10-23, and D550, 2026-11-02)
 
 > Since D386 the agent the animation shows is gone: the assistants run on
 > twake-harness. Since D550 the animation is gone too: the diagram stays.
@@ -6541,6 +6541,8 @@ plays it once, with its sound. The animated images (GIFs) keep their own
 autoplay setting.
 ## D367. The assistant is invited from the header of a group too (asked by Bob and Clément, 2026-10-23; updates D128, D107)
 
+> Reversed by D553: no invitation in a room in the clear.
+
 - The ✦ « Invite the assistant » button of the header of a conversation
   shows in a group or channel too, under the rule of the « … » of the info
   (D27): the user owns the room, it is in the clear, they have an assistant
@@ -8548,7 +8550,6 @@ The tests of a real assistant skipped on a constant, so nothing ran the side ser
 - **Two roles and a stand-in**: `api` answers the side service, `matrix` makes the accounts and the devices. `e2e/docker/harness/gateway.mjs` stands in for APISIX on its one route the tests need, `/matrix/`. No model: `/help` needs none, a turn ends on a notice, and the tests read neither. The client of the side service is a static client of Dex; `PROVISIONER_CLIENT_IDS` holds the subject Dex encodes for it (read from a real token), not its id.
 - **`@bot_twake_<user>`, not `@bot_<user>`**: the harness has any member of its namespace that is not the assistant of the inviter leave the room, and `assistant-privacy.e2e.ts` plays assistants with `@bot_…` accounts. The longer prefix leaves them outside and keeps the namespace exclusive, as in production. Risk: production uses `bot_`, so the stack does not check that exact id.
 - **`dana` owns the real assistant**: an assistant stays once made, and would show in every later test of alice. She is a user of the stack, alone with it.
-- **The rule of D367 stays, and so does the button**: « Invite my assistant » stays in the rooms in the clear. The harness of today leaves them (`src/matrix/role.ts`, verdict `not_encrypted`, notice `directRoomsOnly`): a bug of the harness, to correct on its side (`fix/stay-in-clear-room`, not in the pinned commit). Until the pinned commit has it, the test of the invitation covers the offer and the member who shows with a stand-in account, and says so in a comment. It no longer skips.
 - **What nothing reads goes**: `e2e/scripts/hermes-identity.mjs`, the `bots:` of ToM's configuration and the profiles of `hermes-commands.mjs`. The Hermes demo bot stays: `bots.integration.spec.ts` uses it.
 
 ## D552. Meet stays on v1.25, without the LinTO transcription (decided by Clément, 2026-11-02; updates D30)
@@ -8557,3 +8558,11 @@ The tags v1.23 to v1.25 of linto-ai/meet no longer have the routes `linto/prepar
 
 - Chat changes nothing: the transcription button shows only when `app.twake.chat.meet.features.transcription` is true in the well-known. Neither dev nor chat-ng names `meet` there today (read on 2026-11-02), so recording and captions do not show either.
 - **Limit**: turning on `transcription` against a Meet of this line gives a button that answers 404: leave it off until Meet has the routes.
+
+## D553. No invitation of the assistant in a room in the clear (decided by Clément, 2026-11-02; reverses D367, updates D203)
+
+The listener reads a room in the clear on its own, and proposes to the two people who talk (D102): an assistant invited there brings nothing. The harness leaves such a room anyway (`src/matrix/role.ts` of twake-harness, verdict `not_encrypted`), after the warning promised it would read.
+
+- « Invite the assistant » shows only in an encrypted room, direct or not, where nothing else reads, for its owner and with the agreement of every other member (D128, D132, D142). The direct invitation of a group goes, with its entry in the « … » of the info and its texts.
+- A direct conversation in the clear offers it no more either: neither the listener nor the harness reads it, and « Ask my assistant » stays.
+- **Risk**: nothing tells an owner why the button is gone. Reads in a room in the clear stay with the listener, whose switch stays in the info of the room.

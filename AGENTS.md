@@ -160,7 +160,7 @@ point) are in `DECISION.md`: read it first.
   (`Encryption.saveTrustedDevice`, only if the key the harness attests signed
   the device, D212). When its devices or identity
   change, `watchMyAssistantKeys` (in `LiveUpdates`) asks the harness again and
-  trusts, and approves, only what the harness attests. The owner of a room invites
+  trusts, and approves, only what the harness attests. The owner of an encrypted room asks for
   it (where only another member's assistant reads, a band offers it, D193); the commands of a bot are offered to its owner only, and those of the
   creator of the platform (`ASSISTANT_CREATOR_USER_ID`) to everyone (D151,
   `offersCommandsOf`).
