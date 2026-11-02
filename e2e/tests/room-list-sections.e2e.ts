@@ -154,33 +154,35 @@ test('a folded space counts the unread of its rooms', async fixtures => {
   )
 })
 
-test('a category takes a fifth of the screen at most, « Show more » shows the rest', async fixtures => {
-  const { browser, screen } = fixtures
+test('a category shows its first rooms, whole, « Show more » shows the rest, and the open room stays shown', async fixtures => {
+  const { app, screen } = fixtures
   const stamp = String(Date.now())
-  const rooms = ['A', 'B', 'C', 'D', 'E', 'F'].map(
-    letter => `Capped ${letter} ${stamp}`
-  )
-  for (const room of rooms) {
-    const roomId = await createRoom(room, 'Filed low')
+  const roomIds: string[] = []
+  for (const letter of ['A', 'B', 'C', 'D', 'E', 'F']) {
+    const roomId = await createRoom(`Capped ${letter} ${stamp}`, 'Filed low')
     await aliceFilesLowPriority(roomId)
+    roomIds.push(roomId)
   }
-  await browser.setViewport({ width: 1280, height: 600 })
   await signIn(fixtures, 'alice', { sections: true })
   const lowPriority = screen
     .getByTestId('section-expander')
     .filter({ hasText: 'Low priority' })
   await expect(lowPriority).toBeVisible({ timeout: 30_000 })
-  const capped = screen.getByTestId('capped-list').last()
+  const rows = screen.getByTestId('room-row').filter({ hasText: stamp })
   const toggle = screen.getByTestId('capped-list-toggle').last()
   await expect(toggle).toHaveText('Show more')
-  const height = async (): Promise<number> =>
-    (await capped.boundingBox())?.height ?? 0
-  expect(await height()).toBeLessThanOrEqual(120 + 1)
+  await expect(rows).toHaveCount(5)
 
   await toggle.click()
   await expect(toggle).toHaveText('Show less')
-  await expect.poll(height).toBeGreaterThan(120 + 1)
-  await browser.setViewport({ width: 1280, height: 720 })
+  await expect(rows).toHaveCount(6)
+
+  await toggle.click()
+  await expect(rows).toHaveCount(5)
+
+  // A room past the first ones, opened by its link, shows in the list
+  await app.open(`/rooms/${encodeURIComponent(roomIds[0] ?? '')}`)
+  await expect(rows).toHaveCount(6, { timeout: 30_000 })
 })
 
 test('the list shows every room most recent first, each space with its rooms, then by category', async fixtures => {

@@ -88,7 +88,7 @@
   },
   "CappedList": {
     "status": "no-figma",
-    "note": "Behaviour of the room list by category: a fifth of the screen, then « Show more »"
+    "note": "Behaviour of the room list by category: its first rooms, then « Show more »"
   },
   "CenteredState": {
     "status": "mapped",
