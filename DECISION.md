@@ -8566,3 +8566,12 @@ The listener reads a room in the clear on its own, and proposes to the two peopl
 - « Invite the assistant » shows only in an encrypted room, direct or not, where nothing else reads, for its owner and with the agreement of every other member (D128, D132, D142). The direct invitation of a group goes, with its entry in the « … » of the info and its texts.
 - A direct conversation in the clear offers it no more either: neither the listener nor the harness reads it, and « Ask my assistant » stays.
 - **Risk**: nothing tells an owner why the button is gone. Reads in a room in the clear stay with the listener, whose switch stays in the info of the room.
+
+## D554. Every fix and feature follows ub-mode (asked by Clément, 2026-11-02)
+
+Every fix and every feature follows [ub-mode](https://github.com/unclebob/ub-mode), in this repository and all others: make it work, with the failing test first, then make it right, with `crapper` (CRAP under 10), `dryer` (duplication under 0.8) and `mutator`. The rule lives in the user's global `~/.claude/CLAUDE.md`, not in this repository.
+
+The tools run on the changed files only, with the coverage of the Jest spec of each file.
+
+- **Local rules win**: ub-mode pushes to the main line at the end; here a change goes through a branch and a PR, merged on request. It asks for tests first; the e2e tests are still written and not run (D411).
+- **Limit**: Twake Chat keeps its own rule on tests (D9), and a function above CRAP 10 elsewhere in a file stays until a change touches it.
