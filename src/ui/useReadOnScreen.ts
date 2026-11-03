@@ -34,7 +34,19 @@ function subscribe(listener: () => void): () => void {
     expiry = setTimeout(listener, STILL_THERE_MS)
     listener()
   }
-  const uses = isEmbedded() ? USE_EVENTS : []
+  // Off to another tab of Space: the frame stays mounted, and visible to
+  // itself. A finger always leaves: a tap counts until the delay ends
+  const onLeave = (event: PointerEvent): void => {
+    if (event.pointerType === 'touch') return
+    lastUse = Number.NEGATIVE_INFINITY
+    clearTimeout(expiry)
+    listener()
+  }
+  const isFrame = isEmbedded()
+  const uses = isFrame ? USE_EVENTS : []
+  if (isFrame) {
+    document.documentElement.addEventListener('pointerleave', onLeave)
+  }
   document.addEventListener('visibilitychange', listener)
   window.addEventListener('focus', listener)
   window.addEventListener('blur', listener)
@@ -43,6 +55,7 @@ function subscribe(listener: () => void): () => void {
   })
   return () => {
     clearTimeout(expiry)
+    document.documentElement.removeEventListener('pointerleave', onLeave)
     document.removeEventListener('visibilitychange', listener)
     window.removeEventListener('focus', listener)
     window.removeEventListener('blur', listener)
@@ -51,6 +64,20 @@ function subscribe(listener: () => void): () => void {
     })
   }
 }
+
+interface NewSince {
+  roomId: string
+  messageId: string | null
+}
+
+const messageIn = (since: NewSince | null, roomId: string): string | null =>
+  since?.roomId === roomId ? since.messageId : null
+
+/** The same object when nothing moved: no render for it. */
+const movedTo = (current: NewSince | null, next: NewSince): NewSince =>
+  current?.roomId === next.roomId && current.messageId === next.messageId
+    ? current
+    : next
 
 /**
  * Reads the open room while the user is there, once per new message: a window
@@ -71,31 +98,38 @@ export function useReadOnScreen({
   unread: number
   /** Undefined until the messages are in. */
   messages: readonly Message[] | undefined
-  markRoomAsRead: (roomId: string, input: 'pointer') => unknown
+  markRoomAsRead: (
+    roomId: string,
+    input: 'pointer'
+  ) => Promise<{ readonly ok: boolean }>
 }): string | null {
   const isThere = useSyncExternalStore(subscribe, isUserThere)
   const lastMarked = useRef('')
-  const [newSince, setNewSince] = useState<{
-    roomId: string
-    messageId: string | null
-  } | null>(null)
+  const [newSince, setNewSince] = useState<NewSince | null>(null)
 
   useEffect(() => {
     if (!messages || unread === 0) return
-    const firstUnread = {
+    const key = `${lastId}:${String(unread)}`
+    const isNew = lastMarked.current !== key
+    const next = {
       roomId,
       messageId: findFirstUnreadId(messages, unread)
     }
     if (!isThere) {
-      setNewSince(firstUnread)
+      // What came during the absence; a room marked unread by hand has nothing
+      if (isNew) setNewSince(current => movedTo(current, next))
       return
     }
-    const key = `${lastId}:${String(unread)}`
-    if (lastMarked.current === key) return
+    if (!isNew) return
     lastMarked.current = key
-    setNewSince(current => (current?.roomId === roomId ? current : firstUnread))
-    void markRoomAsRead(roomId, 'pointer')
+    setNewSince(current => (current?.roomId === roomId ? current : next))
+    const read = async (): Promise<void> => {
+      const { ok } = await markRoomAsRead(roomId, 'pointer')
+      // Tried again at the next message, or the return of the user
+      if (!ok) lastMarked.current = ''
+    }
+    void read()
   }, [markRoomAsRead, roomId, lastId, unread, messages, isThere])
 
-  return newSince?.roomId === roomId ? newSince.messageId : null
+  return messageIn(newSince, roomId)
 }

@@ -43,7 +43,7 @@ const setPage = (page: { hidden?: boolean; focused?: boolean }): void => {
 function setup(
   first: Shown
 ): RenderHookResult<string | null, Shown> & { markRoomAsRead: jest.Mock } {
-  const markRoomAsRead = jest.fn()
+  const markRoomAsRead = jest.fn().mockResolvedValue({ ok: true })
   const hook = renderHook(
     (shown: Shown) =>
       useReadOnScreen({ roomId: ROOM, markRoomAsRead, ...shown }),
@@ -138,6 +138,28 @@ describe('the user is on something else', () => {
   })
 })
 
+describe('a read that failed', () => {
+  it('goes out again on the return after a refusal', async () => {
+    const markRoomAsRead = jest
+      .fn()
+      .mockResolvedValueOnce({ ok: false, error: 'request_failed' })
+      .mockResolvedValue({ ok: true })
+    renderHook(() =>
+      useReadOnScreen({
+        roomId: ROOM,
+        markRoomAsRead,
+        ...opened(['a', 'b'], 1)
+      })
+    )
+    await act(async () => {
+      await Promise.resolve()
+    })
+    setPage({ focused: false })
+    setPage({ focused: true })
+    expect(markRoomAsRead).toHaveBeenCalledTimes(2)
+  })
+})
+
 describe('the « New messages » separator', () => {
   it('stays where it was as the room is read', () => {
     const { result, rerender } = setup(opened(['a', 'b'], 1))
@@ -164,8 +186,38 @@ describe('the « New messages » separator', () => {
     expect(result.current).toBe('b')
   })
 
+  it('stays on leaving a room marked unread by hand, nothing new in it', () => {
+    const { result, rerender } = setup(opened(['a', 'b'], 2))
+    expect(result.current).toBe('a')
+    rerender(opened(['a', 'b'], 0))
+    rerender(opened(['a', 'b', 'c'], 1))
+    rerender(opened(['a', 'b', 'c'], 0))
+    // « Mark as unread » counts one, on the message already read
+    rerender(opened(['a', 'b', 'c'], 1))
+    setPage({ focused: false })
+    expect(result.current).toBe('a')
+  })
+
+  it('draws nothing more for what changes while the user is away', () => {
+    let renders = 0
+    const markRoomAsRead = jest.fn().mockResolvedValue({ ok: true })
+    const { rerender } = renderHook(
+      (shown: Shown) => {
+        renders += 1
+        return useReadOnScreen({ roomId: ROOM, markRoomAsRead, ...shown })
+      },
+      { initialProps: opened(['a', 'b'], 1) }
+    )
+    setPage({ focused: false })
+    // A reaction: new messages, the same first unread
+    rerender(opened(['a', 'b'], 1))
+    const before = renders
+    rerender(opened(['a', 'b'], 1))
+    expect(renders - before).toBe(1)
+  })
+
   it('belongs to one room', () => {
-    const markRoomAsRead = jest.fn()
+    const markRoomAsRead = jest.fn().mockResolvedValue({ ok: true })
     const { result, rerender } = renderHook(
       ({ roomId, ...shown }: Shown & { roomId: string }) =>
         useReadOnScreen({ roomId, markRoomAsRead, ...shown }),
@@ -227,6 +279,32 @@ describe('in the frame of Twake Space', () => {
     use(new Event('pointermove'))
     first.unmount()
     const { markRoomAsRead } = setup(opened(['x'], 1))
+    expect(markRoomAsRead).toHaveBeenCalledTimes(1)
+  })
+
+  it('stops reading as the pointer leaves the frame for the page of Space', () => {
+    const { markRoomAsRead, rerender } = setup(opened(['a'], 0))
+    use(new Event('pointermove'))
+    act(() => {
+      document.documentElement.dispatchEvent(
+        Object.assign(new Event('pointerleave'), { pointerType: 'mouse' })
+      )
+    })
+    rerender(opened(['a', 'b'], 1))
+    expect(markRoomAsRead).not.toHaveBeenCalled()
+    use(new Event('pointermove'))
+    expect(markRoomAsRead).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps reading after a tap, whose finger always leaves', () => {
+    const { markRoomAsRead, rerender } = setup(opened(['a'], 0))
+    use(new Event('touchstart'))
+    act(() => {
+      document.documentElement.dispatchEvent(
+        Object.assign(new Event('pointerleave'), { pointerType: 'touch' })
+      )
+    })
+    rerender(opened(['a', 'b'], 1))
     expect(markRoomAsRead).toHaveBeenCalledTimes(1)
   })
 
