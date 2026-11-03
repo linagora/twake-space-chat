@@ -213,6 +213,19 @@ async function sendOnce(
   return ok
 }
 
+/**
+ * What this timeline asks, to ask it once; the count may come after the
+ * messages, and asks again. Null with nothing to ask: nothing shown, off the end.
+ */
+function keyToAsk(
+  { shownId, isAtEnd }: ShownNow,
+  unread: number,
+  isOpening: boolean
+): string | null {
+  if (shownId === null && !isAtEnd && !isOpening) return null
+  return `${String(shownId)}:${String(isAtEnd)}:${String(unread)}`
+}
+
 /** Something new, or the same once refused long enough ago. */
 function canAsk(key: string, asked: string | null, refusedAt: number): boolean {
   return key !== asked || Date.now() - refusedAt >= RETRY_MS
