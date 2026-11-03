@@ -8613,8 +8613,9 @@ frame or as the frame loses the focus, since Space keeps a tab it hides mounted
 and visible to itself. The frame reads less than the user does: shown and never
 touched, read for over 30 s without a move, or read with the pointer on the page
 of Space after a click there, nothing goes out until the next move. And more:
-up to 30 s after a tap that gives the frame no focus; on a pointer passing over
-the frame of a window left behind, should the browser report it; and for as long
+up to 30 s after a use of the frame that gave it no focus, such as a tap or a
+wheel before Cmd+Tab; on a pointer passing over the frame of a window left
+behind, should the browser report it; and for as long
 as a tab hides without a click in Space (the Back button, a link of the frame),
 since the frame then keeps the focus and receives no `blur` (measured in
 Chromium). Only Space can close these, by telling the frame it is active, not

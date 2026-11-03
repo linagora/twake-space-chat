@@ -348,6 +348,20 @@ describe('in the frame of Twake Space', () => {
     expect(markRoomAsRead).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps that place across a change of room', () => {
+    const at = (screenX: number): Event =>
+      Object.assign(new Event('pointermove'), { screenX, screenY: 7 })
+    const first = setup(opened(['a'], 0))
+    use(at(20))
+    first.unmount()
+    act(() => {
+      jest.advanceTimersByTime(30_000)
+    })
+    const { markRoomAsRead } = setup(opened(['x'], 1))
+    use(at(20))
+    expect(markRoomAsRead).not.toHaveBeenCalled()
+  })
+
   it.each(['touch', 'pen'])(
     'keeps reading after a %s lifts: it always leaves',
     pointerType => {

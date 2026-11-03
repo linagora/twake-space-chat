@@ -14,6 +14,7 @@ const USE_EVENTS = [
 const STILL_THERE_MS = 30_000
 
 let lastUse = Number.NEGATIVE_INFINITY
+let place = ''
 
 /**
  * Whether the user is there to read. In the frame of Twake Space the focus is
@@ -27,7 +28,6 @@ const isUserThere = (): boolean =>
     (isEmbedded() && Date.now() - lastUse < STILL_THERE_MS))
 
 function subscribe(listener: () => void): () => void {
-  let place = ''
   const onUse = (event: Event): void => {
     if ('screenX' in event && 'screenY' in event) {
       // A page moving under a pointer at rest may report a move, as Element

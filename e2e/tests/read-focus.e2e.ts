@@ -127,6 +127,7 @@ test('in Twake Space, leaving by a click for a tab it hides reads nothing', asyn
   })
 
   const eventId = await bobSays(roomId, 'Written behind another tab')
+  await expect(chat.getByText('Written behind another tab')).toHaveCount(1)
   await new Promise(resolve => setTimeout(resolve, 3000))
   expect(await aliceThreadReceipt(roomId, eventId)).toBeNull()
 })
