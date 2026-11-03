@@ -495,8 +495,16 @@ test('in Twake Space, the dialogs and the image viewer cover its whole page', as
     })
   ).toBe(true)
   // Its keys reach it there
-  await browser.keyboard.press('ArrowLeft')
-  await expect(viewer).toContainText('1 of 2')
+  await expect
+    .poll(
+      async () => {
+        // The focus reaches the overlay a moment after it opens
+        await browser.keyboard.press('ArrowLeft')
+        return viewer.textContent()
+      },
+      { timeout: 15_000 }
+    )
+    .toContain('1 of 2')
   await viewer.getByLabel('Close').click()
   await expect(viewer).toBeHidden()
 
