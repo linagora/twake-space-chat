@@ -94,7 +94,7 @@ import { useMessageActions } from './useMessageActions'
 import { useIsMyAssistant, useMyBot } from './useMyBot'
 import { useOpenQuestion } from './useOpenQuestion'
 import { usePublicLink } from './usePublicLink'
-import { useReadOnScreen } from './useReadOnScreen'
+import { useReadLanding, useReadOnScreen } from './useReadOnScreen'
 import { usePresenceText, useStatus } from './useStatus'
 import { useTimelineHistory } from './useTimelineHistory'
 import { useVoiceMessage } from './useVoiceMessage'
@@ -205,7 +205,7 @@ export function ChatPane({
   const archivedRoom = archived?.find(entry => entry.roomId === roomId)
   const listed = rooms?.find(entry => entry.room.id === roomId)
   // The count its row shows: a muted room counts nothing but shows its
-  // messages in grey, and opening it reads them too
+  // messages in grey, and what it shows reads them too
   const unread = listed
     ? listed.unread.unreadCount || (listed.silentCount ?? 0)
     : 0
@@ -362,6 +362,7 @@ export function ChatPane({
     void app.rooms.openRoom(roomId, 'pointer')
   }, [app, roomId])
 
+  useReadLanding(isLanding, roomId, unread, app.rooms.markRoomAsRead)
   const firstNewId = useReadOnScreen({
     roomId,
     unread,

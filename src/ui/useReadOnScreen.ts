@@ -38,91 +38,118 @@ const isUserThere = (): boolean =>
   Date.now() - lastUse < STILL_THERE_MS &&
   (document.hasFocus() || isEmbedded())
 
-function subscribe(listener: () => void): () => void {
-  const onUse = (event: Event): void => {
-    if ('screenX' in event && 'screenY' in event) {
-      // A page moving under a pointer at rest may report a move, as Element
-      // guards against: a new message is no sign of the user
-      const here = `${String(event.screenX)}:${String(event.screenY)}`
-      if (event.type === 'pointermove' && here === place) return
-      place = here
-    }
+// One set of listeners for every timeline open: a room and its threads
+const listeners = new Set<() => void>()
+const notify = (): void => {
+  listeners.forEach(listener => {
+    listener()
+  })
+}
+
+const onUse = (event: Event): void => {
+  if ('screenX' in event && 'screenY' in event) {
+    // A page moving under a pointer at rest may report a move, as Element
+    // guards against: a new message is no sign of the user
+    const here = `${String(event.screenX)}:${String(event.screenY)}`
+    if (event.type === 'pointermove' && here === place) return
+    place = here
+  }
+  lastUse = Date.now()
+  notify()
+}
+// The user arrives by the focus, with no other event: a link, a notification
+const onFocus = (): void => {
+  lastUse = Date.now()
+  notify()
+}
+const onVisibility = (): void => {
+  if (document.visibilityState === 'visible' && document.hasFocus()) {
     lastUse = Date.now()
-    listener()
   }
-  // The user arrives by the focus, with no other event: a link, a notification
-  const onFocus = (): void => {
-    lastUse = Date.now()
-    listener()
-  }
-  const onVisibility = (): void => {
-    if (document.visibilityState === 'visible' && document.hasFocus()) {
-      lastUse = Date.now()
-    }
-    listener()
-  }
-  const endUse = (): void => {
-    lastUse = Number.NEGATIVE_INFINITY
-    listener()
-  }
-  // Off to another tab of Space: the frame stays mounted, and visible to
-  // itself. A finger or a pen always leaves: it counts until the delay ends
-  const onLeave = (event: PointerEvent): void => {
-    if (event.pointerType === 'mouse') endUse()
-  }
-  const root = document.documentElement
-  if (isEmbedded()) root.addEventListener('pointerleave', onLeave)
-  // A room that opens with the focus was just asked for
-  if (document.hasFocus()) lastUse = Date.now()
+  notify()
+}
+const endUse = (): void => {
+  lastUse = Number.NEGATIVE_INFINITY
+  notify()
+}
+// Off to another tab of Space: the frame stays mounted, and visible to
+// itself. A finger or a pen always leaves: it counts until the delay ends
+const onLeave = (event: PointerEvent): void => {
+  if (isEmbedded() && event.pointerType === 'mouse') endUse()
+}
+
+function listen(): void {
+  document.documentElement.addEventListener('pointerleave', onLeave)
   document.addEventListener('visibilitychange', onVisibility)
   window.addEventListener('focus', onFocus)
   window.addEventListener('blur', endUse)
   USE_EVENTS.forEach(type => {
     window.addEventListener(type, onUse, { capture: true, passive: true })
   })
+}
+
+function stopListening(): void {
+  document.documentElement.removeEventListener('pointerleave', onLeave)
+  document.removeEventListener('visibilitychange', onVisibility)
+  window.removeEventListener('focus', onFocus)
+  window.removeEventListener('blur', endUse)
+  USE_EVENTS.forEach(type => {
+    window.removeEventListener(type, onUse, { capture: true })
+  })
+}
+
+function subscribe(listener: () => void): () => void {
+  if (listeners.size === 0) listen()
+  // A room that opens with the focus was just asked for
+  if (document.hasFocus()) lastUse = Date.now()
+  listeners.add(listener)
   return () => {
-    root.removeEventListener('pointerleave', onLeave)
-    document.removeEventListener('visibilitychange', onVisibility)
-    window.removeEventListener('focus', onFocus)
-    window.removeEventListener('blur', endUse)
-    USE_EVENTS.forEach(type => {
-      window.removeEventListener(type, onUse, { capture: true })
-    })
+    listeners.delete(listener)
+    if (listeners.size === 0) stopListening()
   }
 }
 
 // ponytail: no timer at the end of the delay. Any new message renders, and a
 // render reads `isUserThere` again
 
-/**
- * The last of these messages whose whole height is on screen, as Element does
- * (`getLastDisplayedEventIndex`).
- */
-function findLastOnScreen(
-  ids: readonly string[],
-  scroller: HTMLElement
-): string | null {
-  const bottom = scroller.getBoundingClientRect().bottom
+function isOnScreen(id: string, scroller: HTMLElement): boolean {
+  const element = document.getElementById(`message-${id}`)
   return (
-    ids.findLast(id => {
-      const element = document.getElementById(`message-${id}`)
-      return (
-        element !== null &&
-        scroller.contains(element) &&
-        element.getBoundingClientRect().bottom <= bottom + 1
-      )
-    }) ?? null
+    element !== null &&
+    scroller.contains(element) &&
+    element.getBoundingClientRect().bottom <=
+      scroller.getBoundingClientRect().bottom + 1
   )
 }
 
-/** What the timeline shows, when it is laid out and has messages. */
+/** A dialog, or a thread over the whole phone: the user sees that instead. */
+function isCovered(scroller: HTMLElement): boolean {
+  const { left, top, width, height } = scroller.getBoundingClientRect()
+  const hit = document.elementFromPoint(left + width / 2, top + height / 2)
+  return hit !== null && !scroller.contains(hit)
+}
+
+interface ShownNow {
+  orderedIds: string[]
+  /** The last message of others fully on screen, as Element's. */
+  shownId: string | null
+  isAtEnd: boolean
+}
+
+/** What the timeline shows, when it is laid out, in view, and has messages. */
 function readShown(
   messages: readonly Message[] | undefined,
   element: HTMLElement | null
-): { orderedIds: string[]; shownId: string | null } | null {
+): ShownNow | null {
   if (!messages || !element || element.clientHeight === 0) return null
+  if (isCovered(element)) return null
   const orderedIds = messages.filter(m => !m.isOwn).map(m => m.id)
-  return { orderedIds, shownId: findLastOnScreen(orderedIds, element) }
+  const last = messages.at(-1)
+  return {
+    orderedIds,
+    shownId: orderedIds.findLast(id => isOnScreen(id, element)) ?? null,
+    isAtEnd: last === undefined || isOnScreen(last.id, element)
+  }
 }
 
 interface NewSince {
@@ -165,9 +192,23 @@ async function sendOnce(
   asked: RefObject<string | null>,
   key: string,
   send: () => Promise<{ readonly ok: boolean }>
-): Promise<void> {
+): Promise<boolean> {
   const { ok } = await send().catch(() => ({ ok: false }))
   if (!ok && asked.current === key) asked.current = null
+  return ok
+}
+
+/**
+ * What this timeline asks, to ask it once; the count may come after the
+ * messages, and asks again. Null with nothing to ask: nothing shown, off the end.
+ */
+function keyToAsk(
+  { shownId, isAtEnd }: ShownNow,
+  unread: number,
+  isOpening: boolean
+): string | null {
+  if (shownId === null && !isAtEnd && !isOpening) return null
+  return `${String(shownId)}:${String(isAtEnd)}:${String(unread)}`
 }
 
 /** Runs the latest `action` once things have stopped moving. */
@@ -216,27 +257,30 @@ function useReadShown(
 ): void {
   const { roomId, threadId, unread, messages, scroller, read } = shown
   const asked = useRef<string | null>(null)
+  const isOpening = useRef(true)
   const readNow = (): void => {
     if (!isUserThere()) return
     const timeline = readShown(messages, scroller.current)
     if (!timeline) return
     seenLastId.current = messages?.at(-1)?.id
-    const { orderedIds, shownId } = timeline
-    if (unread === 0 || shownId === null) return
-    // The count may come after the messages: it asks again
-    const key = `${shownId}:${String(unread)}`
-    if (key !== asked.current) {
-      asked.current = key
-      void sendOnce(asked, key, () =>
-        read(roomId, { threadId, shownId, orderedIds })
+    const key = keyToAsk(timeline, unread, isOpening.current)
+    if (key === null || key === asked.current) return
+    asked.current = key
+    const send = async (): Promise<void> => {
+      const isSent = await sendOnce(asked, key, () =>
+        read(roomId, { threadId, ...timeline, isOpening: isOpening.current })
       )
+      if (isSent) isOpening.current = false
     }
+    void send()
   }
   const settle = useSettled(readNow)
 
   useEffect(() => {
     if (messages && isThere) settle()
   }, [settle, messages, unread, isThere])
+  // A use may show what was hidden or covered: a thread unfolded, a call ended
+  useEffect(() => subscribe(settle), [settle])
 
   useScrollOf(scroller, settle)
 }
@@ -252,7 +296,7 @@ export function useReadOnScreen(shown: {
   roomId: string
   /** The thread this timeline shows; the main timeline without one. */
   threadId?: string
-  /** What the room counts unread: nothing is asked without it. */
+  /** What the room counts: asked again as it changes, for the separator. */
   unread: number
   /** Undefined until the messages are in. */
   messages: readonly Message[] | undefined
@@ -273,4 +317,21 @@ export function useReadOnScreen(shown: {
     isThere,
     seenLastId
   )
+}
+
+/**
+ * A room that shows no timeline, the card of a space, is read whole by being
+ * opened: nothing else ever could, and its row would stay unread for good.
+ */
+export function useReadLanding(
+  isLanding: boolean,
+  roomId: string,
+  unread: number,
+  markRoomAsRead: (roomId: string, input: 'pointer') => unknown
+): void {
+  const isThere = useSyncExternalStore(subscribe, isUserThere)
+  useEffect(() => {
+    if (isLanding && unread > 0 && isThere)
+      void markRoomAsRead(roomId, 'pointer')
+  }, [isLanding, roomId, unread, isThere, markRoomAsRead])
 }

@@ -92,8 +92,9 @@ point) are in `DECISION.md`: read it first.
   takes part in (`src/domain/readState.ts`). « Mark as read » sends a receipt for
   the main timeline and for every unread thread. On its own a timeline reads
   only what it shows (`useReadOnScreen`, D558, D559): up to the last message
-  fully on screen, a thread only from its window, while the page is visible,
-  used in the last 30 s and focused (in the frame of Twake Space, used alone).
+  fully on screen, to its latest event at its end, a thread only from its window,
+  while the page is visible, used in the last 30 s and focused (in the frame of
+  Twake Space, used alone).
 - **Create** (DECISION.md D187, D208, updates D75): the pen of the room list opens
   the Create page `/new` (`/rooms/:id/new` from a room, which stays open in the centre while Create replaces the list) (`ui/CreatePage`: group chat, feed, space, broadcast,
   then the contacts A to Z, each opening its direct room); the folder opens

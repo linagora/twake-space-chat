@@ -98,3 +98,30 @@ test('a reader up in the history reads nothing of what comes below', async fixtu
     .poll(() => aliceThreadReceipt(roomId, below), { timeout: 15_000 })
     .toBe('main')
 })
+
+test('a thread not followed is read from its window, as its card says', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Not followed ${stamp}`
+  const roomId = await createRoom(name, 'Hello')
+  const rootId = await bobSays(roomId, `Root ${stamp}`)
+  const reply = await bobSays(roomId, `Reply ${stamp}`, rootId)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const card = screen
+    .getByTestId('timeline')
+    .first()
+    .getByTestId('message')
+    .filter({ hasText: `Root ${stamp}` })
+    .getByTestId('thread-card')
+  await expect(card).toContainText('1 unread message', { timeout: 30_000 })
+  await new Promise(resolve => setTimeout(resolve, 1000))
+  expect(await aliceThreadReceipt(roomId, reply)).toBeNull()
+
+  await card.click()
+
+  await expect
+    .poll(() => aliceThreadReceipt(roomId, reply), { timeout: 15_000 })
+    .toBe(rootId)
+  await expect(card).not.toContainText('unread')
+})

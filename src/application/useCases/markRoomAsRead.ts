@@ -9,6 +9,7 @@ import { type RoomList } from '@/application/ports/RoomList'
 import {
   chooseReceiptEvent,
   computeReceiptTargets,
+  isUnread,
   MAIN_TIMELINE
 } from '@/domain/readState'
 import { type Result } from '@/domain/result'
@@ -20,7 +21,7 @@ export type MarkRoomAsUnread = (
   input: InputMethod
 ) => Promise<Result<RoomRequestError>>
 
-/** « Mark as unread »: the room shows unread until it is opened again. */
+/** « Mark as unread »: the room shows unread until it is opened again (`makeReadOnScreen`). */
 export function makeMarkRoomAsUnread(deps: {
   roomList: Pick<RoomList, 'saveMarkedUnread'>
   analytics: Analytics
@@ -70,7 +71,7 @@ export function makeMarkRoomAsRead(deps: {
       return { ok: false, error: 'room_not_found' }
     }
 
-    // Opening a room marked unread is reading it
+    // Read whole: no mark « unread » stays
     const flags = await roomList.fetchRoomFlags(roomId)
     if (flags.isMarkedUnread) {
       await roomList.saveMarkedUnread(roomId, false)
@@ -102,6 +103,10 @@ export interface ShownTimeline {
   shownId: string | null
   /** Oldest first, what the user wrote left out. */
   orderedIds: readonly string[]
+  /** Its last message is on screen, whoever wrote it. */
+  isAtEnd: boolean
+  /** The first time it shows since it opened. */
+  isOpening: boolean
 }
 
 export type ReadOnScreen = (
@@ -111,8 +116,9 @@ export type ReadOnScreen = (
 
 /**
  * The user was shown a timeline up to a message: reads that timeline up to it,
- * never further and never back (the spec: « read up to »). A mark « unread »
- * goes with the last message of the room, as the spec asks of a receipt.
+ * never further and never back (the spec: « read up to »). At its end, up to
+ * its latest event, which may be no message: a request of an assistant (D268).
+ * A mark « unread » goes as the room opens, as the spec asks.
  */
 export function makeReadOnScreen(deps: {
   chatRepository: Pick<ChatRepository, 'saveReadReceipts'>
@@ -124,12 +130,15 @@ export function makeReadOnScreen(deps: {
 }): ReadOnScreen {
   const { chatRepository, roomList, analytics } = deps
 
-  return async (roomId, { threadId, shownId, orderedIds }) => {
+  return async (
+    roomId,
+    { threadId, shownId, orderedIds, isAtEnd, isOpening }
+  ) => {
     const readState = await roomList.fetchRoomReadState(roomId)
     if (!readState) return { ok: false, error: 'room_not_found' }
 
     const isMain = threadId === MAIN_TIMELINE
-    if (isMain && shownId !== null && shownId === orderedIds.at(-1)) {
+    if (isMain && isOpening) {
       const flags = await roomList.fetchRoomFlags(roomId)
       if (flags.isMarkedUnread) await roomList.saveMarkedUnread(roomId, false)
     }
@@ -137,11 +146,11 @@ export function makeReadOnScreen(deps: {
     const timeline = isMain
       ? readState.main
       : readState.threads.find(thread => thread.threadId === threadId)
-    const eventId = chooseReceiptEvent(
-      orderedIds,
-      timeline?.unreadCount ?? 0,
-      shownId
-    )
+    if (!timeline) return { ok: true }
+    const eventId =
+      isAtEnd && isUnread(timeline)
+        ? timeline.latestEventId
+        : chooseReceiptEvent(orderedIds, timeline.unreadCount, shownId)
     if (eventId === null) return { ok: true }
 
     analytics.track({ name: 'room_marked_read', roomId, input: 'pointer' })

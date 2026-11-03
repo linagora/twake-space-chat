@@ -5,7 +5,7 @@ import { type RefObject } from 'react'
 import { type Message } from '@/domain/message'
 import { aMessage } from '@/test/builders'
 
-import { useReadOnScreen } from './useReadOnScreen'
+import { useReadLanding, useReadOnScreen } from './useReadOnScreen'
 
 const ROOM = '!room:localhost'
 const IN_FRAME = '/embed/rooms/room'
@@ -30,6 +30,7 @@ let isFocused = true
 // Where the fake layout puts each message; on screen unless said
 const bottoms = new Map<string, number>()
 let now = Date.now()
+let covering: Element | null = null
 
 const settle = (ms = SETTLED_MS): void => {
   act(() => {
@@ -132,6 +133,8 @@ beforeEach(() => {
     .spyOn(document, 'visibilityState', 'get')
     .mockImplementation(() => (isHidden ? 'hidden' : 'visible'))
   jest.spyOn(document, 'hasFocus').mockImplementation(() => isFocused)
+  covering = null
+  document.elementFromPoint = () => covering
   jest
     .spyOn(Element.prototype, 'getBoundingClientRect')
     .mockImplementation(function (this: Element) {
@@ -156,7 +159,9 @@ describe('what is on screen', () => {
     expect(read).toHaveBeenCalledWith(ROOM, {
       threadId: 'main',
       shownId: 'b',
-      orderedIds: ['a', 'b', 'c', 'd']
+      orderedIds: ['a', 'b', 'c', 'd'],
+      isAtEnd: false,
+      isOpening: true
     })
   })
 
@@ -176,6 +181,7 @@ describe('what is on screen', () => {
   it('waits for the scroll to settle', () => {
     bottoms.set('a', 900)
     const { read, scroller } = setup(opened(['a'], 1))
+    read.mockClear()
     bottoms.set('a', 400)
     for (let frame = 0; frame < 5; frame += 1) {
       act(() => {
@@ -203,7 +209,9 @@ describe('what is on screen', () => {
     expect(read).toHaveBeenCalledWith(ROOM, {
       threadId: 'main',
       shownId: 'a',
-      orderedIds: ['a']
+      orderedIds: ['a'],
+      isAtEnd: true,
+      isOpening: true
     })
   })
 
@@ -217,7 +225,7 @@ describe('what is on screen', () => {
   it('says nothing is shown when every message is below', () => {
     bottoms.set('a', 900)
     const { read } = setup(opened(['a'], 1))
-    expect(read).not.toHaveBeenCalled()
+    expect(lastShown(read)).toBeNull()
   })
 
   it('reads nothing of a timeline with no height: hidden behind a call', () => {
@@ -237,7 +245,9 @@ describe('what is on screen', () => {
     expect(read).toHaveBeenCalledWith(ROOM, {
       threadId: '$root',
       shownId: 'r1',
-      orderedIds: ['r1']
+      orderedIds: ['r1'],
+      isAtEnd: true,
+      isOpening: true
     })
   })
 
@@ -258,6 +268,7 @@ describe('what is on screen', () => {
   it('stops following the scroll at unmount', () => {
     bottoms.set('a', 900)
     const { read, unmount, scroller } = setup(opened(['a'], 1))
+    read.mockClear()
     const element = scroller.current
     unmount()
     bottoms.set('a', 400)
@@ -275,10 +286,165 @@ describe('what is on screen', () => {
     expect(read).toHaveBeenCalledTimes(1)
   })
 
-  it('asks nothing while nothing is unread', () => {
-    const { read, rerender } = setup(opened(['a'], 0))
-    rerender(opened(['a', 'b'], 0))
+  it('asks even with nothing counted: a thread not followed counts nothing', () => {
+    const { read, rerender } = setup(opened(['r1'], 0), '$root')
+    read.mockClear()
+    rerender(opened(['r1', 'r2'], 0))
+    expect(lastShown(read)).toBe('r2')
+  })
+
+  it('says the opening once, after it went through', async () => {
+    const { read, rerender } = setup(opened(['a'], 1))
+    await act(async () => {
+      await Promise.resolve()
+    })
+    rerender(opened(['a', 'b'], 2))
+    const calls = read.mock.calls as [string, { isOpening: boolean }][]
+    expect(calls.map(([, shown]) => shown.isOpening)).toEqual([true, false])
+  })
+
+  it('says the opening again after it was refused', async () => {
+    const read = jest
+      .fn()
+      .mockResolvedValueOnce({ ok: false, error: 'room_not_found' })
+      .mockResolvedValue({ ok: true })
+    const scroller = aScroller()
+    const first = opened(['a'], 1)
+    lay(scroller, first)
+    const { rerender } = renderHook(
+      (shown: Shown) =>
+        useReadOnScreen({ roomId: ROOM, read, scroller, ...shown }),
+      { initialProps: first }
+    )
+    settle()
+    await act(async () => {
+      await Promise.resolve()
+    })
+    rerender(opened(['a'], 2))
+    settle()
+    const calls = read.mock.calls as [string, { isOpening: boolean }][]
+    expect(calls.map(([, shown]) => shown.isOpening)).toEqual([true, true])
+  })
+
+  it('opens a timeline with nothing of others: the mark « unread » goes', () => {
+    const read = jest.fn().mockResolvedValue({ ok: true })
+    const scroller = aScroller()
+    const shown = { unread: 1, messages: [message('mine', true)] }
+    lay(scroller, shown)
+    renderHook(() =>
+      useReadOnScreen({ roomId: ROOM, read, scroller, ...shown })
+    )
+    settle()
+    expect(read).toHaveBeenCalledWith(ROOM, {
+      threadId: 'main',
+      shownId: null,
+      orderedIds: [],
+      isAtEnd: true,
+      isOpening: true
+    })
+  })
+
+  it('asks nothing more with nothing shown, off the end', async () => {
+    bottoms.set('a', 900)
+    const { read, rerender } = setup(opened(['a'], 1))
+    await act(async () => {
+      await Promise.resolve()
+    })
+    read.mockClear()
+    rerender(opened(['a'], 2))
     expect(read).not.toHaveBeenCalled()
+  })
+
+  it('says the end is not reached while the last message is below', () => {
+    bottoms.set('mine', 900)
+    const read = jest.fn().mockResolvedValue({ ok: true })
+    const scroller = aScroller()
+    const shown = {
+      unread: 1,
+      messages: [message('a'), message('mine', true)]
+    }
+    lay(scroller, shown)
+    renderHook(() =>
+      useReadOnScreen({ roomId: ROOM, read, scroller, ...shown })
+    )
+    settle()
+    expect(read).toHaveBeenCalledWith(
+      ROOM,
+      expect.objectContaining({ shownId: 'a', isAtEnd: false })
+    )
+  })
+
+  it('reads nothing under what covers the timeline, then reads on the next use', () => {
+    const { read, rerender } = setup(opened(['a'], 0))
+    read.mockClear()
+    covering = document.body.appendChild(document.createElement('div'))
+    rerender(opened(['a', 'b'], 1))
+    expect(read).not.toHaveBeenCalled()
+    covering = null
+    use(new Event('pointerdown'))
+    expect(lastShown(read)).toBe('b')
+  })
+
+  it('looks at the middle of the timeline to see what covers it', () => {
+    const elementFromPoint = jest.fn<null, [number, number]>(() => null)
+    document.elementFromPoint = elementFromPoint
+    const { scroller } = setup(opened(['a'], 1))
+    jest.spyOn(scroller.current, 'getBoundingClientRect').mockReturnValue({
+      left: 10,
+      top: 100,
+      width: 200,
+      height: 400,
+      bottom: VIEW_BOTTOM
+    } as DOMRect)
+    use(new Event('pointerdown'))
+    expect(elementFromPoint).toHaveBeenLastCalledWith(110, 300)
+  })
+
+  it('reads a timeline shown again on the use that showed it', () => {
+    const read = jest.fn().mockResolvedValue({ ok: true })
+    const element = document.createElement('div')
+    element.dataset.scroller = 'yes'
+    let height = 0
+    Object.defineProperty(element, 'clientHeight', { get: () => height })
+    document.body.append(element)
+    const shown = opened(['a'], 1)
+    lay({ current: element }, shown)
+    renderHook(() =>
+      useReadOnScreen({
+        roomId: ROOM,
+        read,
+        scroller: { current: element },
+        ...shown
+      })
+    )
+    settle()
+    expect(read).not.toHaveBeenCalled()
+    height = 300
+    use(new Event('pointerdown'))
+    expect(read).toHaveBeenCalledTimes(1)
+  })
+
+  it('tells every timeline open of a move: a room and its thread', () => {
+    const room = setup(opened(['a'], 0))
+    const thread = setup(opened(['r1'], 0), '$root')
+    room.read.mockClear()
+    thread.read.mockClear()
+    settle(40_000)
+    room.rerender(opened(['a', 'b'], 1))
+    thread.rerender(opened(['r1', 'r2'], 1))
+    use(moveTo(70))
+    expect(lastShown(room.read)).toBe('b')
+    expect(lastShown(thread.read)).toBe('r2')
+  })
+
+  it('reads on the use after a message that came as the delay ended', () => {
+    const { read, rerender } = setup(opened(['a'], 0))
+    read.mockClear()
+    settle(29_900)
+    rerender(opened(['a', 'b'], 1))
+    expect(read).not.toHaveBeenCalled()
+    use(new Event('pointerdown'))
+    expect(lastShown(read)).toBe('b')
   })
 
   it('stops at unmount', () => {
@@ -666,5 +832,33 @@ describe('in the frame of Twake Space', () => {
     isFocused = true
     const { read } = setup(opened(['a'], 1))
     expect(read).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('a room that shows no timeline: the card of a space', () => {
+  const landing = (isLanding: boolean, unread: number): jest.Mock => {
+    const markRoomAsRead = jest.fn().mockResolvedValue({ ok: true })
+    renderHook(() => {
+      useReadLanding(isLanding, ROOM, unread, markRoomAsRead)
+    })
+    return markRoomAsRead
+  }
+
+  it('reads it whole: nothing else ever could', () => {
+    const markRoomAsRead = landing(true, 2)
+    expect(markRoomAsRead).toHaveBeenCalledWith(ROOM, 'pointer')
+  })
+
+  it('leaves a room with a timeline to it', () => {
+    expect(landing(false, 2)).not.toHaveBeenCalled()
+  })
+
+  it('has nothing to read with nothing unread', () => {
+    expect(landing(true, 0)).not.toHaveBeenCalled()
+  })
+
+  it('waits for the user', () => {
+    isFocused = false
+    expect(landing(true, 2)).not.toHaveBeenCalled()
   })
 })

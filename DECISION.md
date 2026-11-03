@@ -8654,16 +8654,29 @@ by someone who did not see.
   scroll or a new message. Opened at its first unread, a long room stays unread
   until the reader scrolls down; a reader up in the history reads nothing of what
   comes below. A timeline with no height, behind a call, reads nothing.
+- **At its end.** With its last message on screen, a receipt goes to the latest
+  event of the timeline, which may be no message: a request of an assistant
+  (D268), as Element moves its receipt past events without a tile. A room whose
+  last message is the user's own is read the same way.
 - **Threads.** A thread reads only from its window (`ThreadConversation`), not
-  from its room. A followed thread keeps the room unread until it is opened, and
-  its card says so. Risk: a thread whose root is far up leaves the badge with no
-  sign in view; « Mark as read » still clears all. `critiques-element.md` lists
-  stuck counters among the first complaints: watch for it.
+  from its room, followed or not: the count of a thread not followed shows on its
+  card only, so asking does not depend on the count of the room. A followed
+  thread keeps the room unread until it is opened, and its card says so. Risk: a
+  thread whose root is far up leaves the badge with no sign in view; « Mark as
+  read » still clears it, where the menu offers it (not in a « mentions only »
+  room). `critiques-element.md` lists stuck counters among the first complaints:
+  watch for it. A thread opens at its bottom: its replies are read at once.
 - **Activity.** A focused page counts for 30 s after a use (`STILL_THERE_MS`, the
   delay of the frame in D558): pointer, wheel, key, touch, the focus coming back,
-  the tab showing again. Element is tighter on receipts (about a second).
-- **Room marked unread.** The mark goes when the last message of the room is
-  shown, as the spec asks of a receipt on the last event.
+  the tab showing again. Element is tighter on receipts (about a second). Every
+  use asks again, which also reads what it showed: a thread unfolded, a call
+  ended. Without a use, nothing is read until the next one.
+- **Covered.** A timeline under a dialog, or under a thread over the whole phone,
+  reads nothing: the middle of the timeline must be the timeline.
+- **No timeline.** The card of a space is read whole on opening (`useReadLanding`):
+  nothing else could read it.
+- **Room marked unread.** The mark goes as the room opens, as the spec asks, and
+  stays when the user marks the open room.
 - **Stays as it was.** « Mark as read » and Delete chat read all at once: the user
   said so. `m.fully_read` still moves with the receipt of the main timeline.
 
