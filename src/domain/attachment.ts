@@ -149,18 +149,42 @@ const VIDEO_TYPES_BY_EXTENSION: Record<string, string> = {
   avi: 'video/x-msvideo'
 }
 
+/** Images a browser shows without running anything: never an SVG. */
+const IMAGE_TYPES_BY_EXTENSION: Record<string, string> = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  avif: 'image/avif',
+  bmp: 'image/bmp'
+}
+
+const UNKNOWN_TYPE = 'application/octet-stream'
+
+/**
+ * Where the extension of a file decides its type, null where its sender said.
+ * The Flutter client types `file/video` or `file/image` a media outside its
+ * own list; the others leave it empty or send octet-stream.
+ */
+function typesByExtension(mimeType: string): Record<string, string> | null {
+  if (mimeType === 'file/image') return IMAGE_TYPES_BY_EXTENSION
+  return mimeType === '' ||
+    mimeType === UNKNOWN_TYPE ||
+    mimeType === 'file/video'
+    ? VIDEO_TYPES_BY_EXTENSION
+    : null
+}
+
 /**
  * The type of a file whose sender gave none (a browser leaves it empty for
- * a .mov on some systems, other clients send octet-stream): a video by its
- * extension, so that it goes as a video.
+ * a .mov on some systems): a media by its extension, so that it goes as one.
  */
 export function inferMimeType(name: string, mimeType: string): string {
-  if (mimeType && mimeType !== 'application/octet-stream') return mimeType
+  const types = typesByExtension(mimeType)
+  if (!types) return mimeType
   const extension = name.split('.').pop()?.toLowerCase() ?? ''
-  return (
-    VIDEO_TYPES_BY_EXTENSION[extension] ??
-    (mimeType || 'application/octet-stream')
-  )
+  return types[extension] ?? UNKNOWN_TYPE
 }
 
 function baseType(mimeType: string): string {

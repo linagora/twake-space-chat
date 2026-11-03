@@ -91,7 +91,7 @@ point) are in `DECISION.md`: read it first.
   with sliding sync): one count per room, main timeline plus the threads the user
   takes part in (`src/domain/readState.ts`). Marking a room as read sends a
   receipt for the main timeline and for every unread thread. The open room
-  is read only while the user is there (`useReadOnScreen`, D557): visible and
+  is read only while the user is there (`useReadOnScreen`, D558): visible and
   focused, in the frame of Twake Space visible and used in the last 30 s.
 - **Create** (DECISION.md D187, D208, updates D75): the pen of the room list opens
   the Create page `/new` (`/rooms/:id/new` from a room, which stays open in the centre while Create replaces the list) (`ui/CreatePage`: group chat, feed, space, broadcast,

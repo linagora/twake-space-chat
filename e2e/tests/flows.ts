@@ -97,7 +97,7 @@ export async function openRoomEdit(
 
 /**
  * The user goes to another window. Playwright keeps every page focused, so
- * the page is told, as a window left behind sees it (D557).
+ * the page is told, as a window left behind sees it (D558).
  */
 export async function userGoesAway({ browser }: Fixtures): Promise<void> {
   await browser.evaluate(() => {
@@ -106,7 +106,7 @@ export async function userGoesAway({ browser }: Fixtures): Promise<void> {
   })
 }
 
-/** The user is back on the page, where a room on screen reads (D557). */
+/** The user is back on the page, where a room on screen reads (D558). */
 export async function userComesBack({ browser }: Fixtures): Promise<void> {
   await browser.evaluate(() => {
     document.hasFocus = () => true
