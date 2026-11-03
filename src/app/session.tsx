@@ -672,18 +672,20 @@ async function validOthers(
   except: string
 ): Promise<MatrixCredentials[]> {
   const running = (await connectSharedSession()?.control.running()) ?? []
+  const others = accounts.filter(account => account.userId !== except)
   // At once: each account would add a round trip before anything starts
   const checked = await Promise.all(
-    accounts
-      .filter(account => account.userId !== except)
-      .map(async account => {
-        const live = running.find(other => other.userId === account.userId)
-        if (live) return live
-        if (await isSessionValid(account)) return account
-        await forgetPersistentSession(sessionVault, account.userId)
-        return null
-      })
+    others.map(
+      account =>
+        running.find(other => other.userId === account.userId) ??
+        isSessionValid(account).then(isValid => (isValid ? account : null))
+    )
   )
+  // One after the other: each rewrites the list of accounts in the vault
+  for (const [index, account] of others.entries()) {
+    if (checked[index]) continue
+    await forgetPersistentSession(sessionVault, account.userId)
+  }
   return checked.filter(account => account !== null)
 }
 
