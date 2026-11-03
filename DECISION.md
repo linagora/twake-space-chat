@@ -8595,3 +8595,12 @@ Federation with matrix.org is wanted (Quentin). matrix.org takes anyone, and eve
 - **Screen**: `ui/InvitesSection`, above the room list and hidden during a search, with Join and Decline. It names the inviter by the Matrix id: a display name can be copied, and the id tells the server.
 - **Not on the server**: `m.invite_permission_config` of the spec blocks every invitation, colleagues too. Refusing all of them with `federated_user_may_invite` goes against the federation wanted. MSC4155 could filter by server later: it is open and experimental in Synapse.
 - **Limits**: a colleague of another Twake server also waits for an answer. The frame of Twake Space has no room list, so the answer is given in Chat. Requests can still arrive; the person declines them or ignores the sender. The e2e stack has one server, so unit tests cover this path alone.
+
+## D557. A video the Flutter client typed `file/video` plays, and a file chip is spaced from its text (asked by Clément, 2026-11-03; updates D312)
+
+A `.webm` of 650 kB, sent with a caption, showed as a chip to download. Its event: `msgtype: m.file`, `info.mimetype: file/video`.
+
+- **Cause**: the Flutter client (`mime_type_uitls.dart`) types `file/video` or `file/image` a video or an image outside its own list. Neither is a real type. Chat kept it, so the file was no video.
+- **Rule**: `inferMimeType` reads these two placeholders as no type given: the extension decides, as for `application/octet-stream` (D312). The table also knows .webp, .avif and .bmp. An unknown extension is an opaque file, a chip.
+- **Chip**: 8 px above it (`ds/FileChip`), so that it no longer touches the words of its message.
+- **Unchanged**: a file other than an image, a video, an audio or a PDF has no viewer and downloads.

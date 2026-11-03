@@ -1,5 +1,5 @@
 // The Flutter client types a video it does not know « file/video », as an
-// `m.file` (DECISION.md Dxxx): Chat plays it. A file stays a chip, spaced
+// `m.file` (DECISION.md D557): Chat plays it. A file stays a chip, spaced
 // from the words of its message.
 import { readFileSync } from 'node:fs'
 
