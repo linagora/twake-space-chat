@@ -464,6 +464,10 @@ test('in Twake Space, the dialogs and the image viewer cover its whole page', as
     ).toBeVisible({ timeout: 30_000 })
   }
 
+  // Sent: the message of the echo is replaced, and a click on it would be lost
+  await expect(
+    chat.getByRole('article', { name: /Second photo.*Sent$/ })
+  ).toHaveCount(1, { timeout: 30_000 })
   await chat.getByTestId('image-preview').last().click()
   const viewer = overlay.getByTestId('image-viewer')
   await expect(viewer.getByRole('img', { name: 'Second photo' })).toBeVisible()
@@ -702,8 +706,9 @@ addEventListener('message', event => {
   if (event.origin !== location.origin) return
   if (event.data?.type === 'twake-embed:ready' && event.source) hello(event.source)
   if (event.data?.type === 'twake-embed:notification') {
-    document.body.dataset.notification = event.data.title + ' - ' + event.data.body
-    document.body.dataset.resource = event.data.resourceId ?? ''
+    // All of them: another test may write to this user at the same time
+    document.body.dataset.notification = (document.body.dataset.notification ?? '') + event.data.title + ' - ' + event.data.body + ' | '
+    document.body.dataset.resource = (document.body.dataset.resource ?? '') + (event.data.resourceId ?? '') + ' | '
   }
 })
 </script>
@@ -729,12 +734,12 @@ addEventListener('message', event => {
   // Space shows it, with the space of the room to open on a click
   await expect(browser.locator('body')).toHaveAttribute(
     'data-notification',
-    new RegExp(`Elsewhere ${stamp} - news ${stamp}$`),
+    new RegExp(`Elsewhere ${stamp} - news ${stamp}`),
     { timeout: 30_000 }
   )
   await expect(browser.locator('body')).toHaveAttribute(
     'data-resource',
-    otherSpaceId
+    new RegExp(otherSpaceId.replace(/[.*+?^$\{}()|[\]\\]/g, '\\$&'))
   )
 })
 

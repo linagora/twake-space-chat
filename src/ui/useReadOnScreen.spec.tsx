@@ -1,5 +1,6 @@
 /** @jest-environment jsdom */
 import { act, renderHook, type RenderHookResult } from '@testing-library/react'
+import { type RefObject } from 'react'
 
 import { type Message } from '@/domain/message'
 import { aMessage } from '@/test/builders'
@@ -9,23 +10,32 @@ import { useReadOnScreen } from './useReadOnScreen'
 const ROOM = '!room:localhost'
 const IN_FRAME = '/embed/rooms/room'
 const ALONE = '/rooms/room'
+const SETTLED_MS = 200
+const VIEW_BOTTOM = 500
 
-const message = (id: string): Message => aMessage({ id, isOwn: false })
+const message = (id: string, isOwn = false): Message => aMessage({ id, isOwn })
 
 interface Shown {
-  lastId: string
   unread: number
   messages: readonly Message[] | undefined
 }
 
 const opened = (ids: string[], unread: number): Shown => ({
-  lastId: ids.at(-1) ?? '',
   unread,
-  messages: ids.map(message)
+  messages: ids.map(id => message(id))
 })
 
 let isHidden = false
 let isFocused = true
+// Where the fake layout puts each message; on screen unless said
+const bottoms = new Map<string, number>()
+let now = Date.now()
+
+const settle = (ms = SETTLED_MS): void => {
+  act(() => {
+    jest.advanceTimersByTime(ms)
+  })
+}
 
 const setPage = (page: { hidden?: boolean; focused?: boolean }): void => {
   act(() => {
@@ -38,28 +48,98 @@ const setPage = (page: { hidden?: boolean; focused?: boolean }): void => {
       window.dispatchEvent(new Event(page.focused ? 'focus' : 'blur'))
     }
   })
+  settle()
 }
 
-function setup(
-  first: Shown
-): RenderHookResult<string | null, Shown> & { markRoomAsRead: jest.Mock } {
-  const markRoomAsRead = jest.fn().mockResolvedValue({ ok: true })
+const use = (event: Event): void => {
+  act(() => {
+    window.dispatchEvent(event)
+  })
+  settle()
+}
+
+const moveTo = (screenX: number, screenY = 5): Event =>
+  Object.assign(new Event('pointermove'), { screenX, screenY })
+
+const leaveWith = (pointerType: string): void => {
+  act(() => {
+    document.documentElement.dispatchEvent(
+      Object.assign(new Event('pointerleave'), { pointerType })
+    )
+  })
+  settle()
+}
+
+/** The timeline: an element of the height given, its messages inside. */
+function aScroller(height = VIEW_BOTTOM): RefObject<HTMLDivElement> {
+  const element = document.createElement('div')
+  element.dataset.scroller = 'yes'
+  Object.defineProperty(element, 'clientHeight', { value: height })
+  document.body.append(element)
+  return { current: element }
+}
+
+function lay(scroller: RefObject<HTMLDivElement>, shown: Shown): void {
+  for (const { id } of shown.messages ?? []) {
+    const anchor = `message-${id}`
+    if (document.getElementById(anchor)) continue
+    const element = document.createElement('div')
+    element.id = anchor
+    scroller.current.append(element)
+  }
+}
+
+type Setup = RenderHookResult<string | null, Shown> & {
+  read: jest.Mock
+  scroller: RefObject<HTMLDivElement>
+}
+
+function setup(first: Shown, threadId?: string): Setup {
+  const read = jest.fn().mockResolvedValue({ ok: true })
+  const scroller = aScroller()
+  lay(scroller, first)
   const hook = renderHook(
     (shown: Shown) =>
-      useReadOnScreen({ roomId: ROOM, markRoomAsRead, ...shown }),
+      useReadOnScreen({ roomId: ROOM, read, scroller, threadId, ...shown }),
     { initialProps: first }
   )
-  return { markRoomAsRead, ...hook }
+  settle()
+  return {
+    ...hook,
+    read,
+    scroller,
+    rerender: (shown: Shown = first) => {
+      lay(scroller, shown)
+      hook.rerender(shown)
+      settle()
+    }
+  }
 }
+
+const lastShown = (read: jest.Mock): unknown =>
+  (read.mock.calls as [string, { shownId: unknown }][]).at(-1)?.[1].shownId
 
 beforeEach(() => {
   isHidden = false
   isFocused = true
+  bottoms.clear()
+  document.body.innerHTML = ''
   window.history.pushState(null, '', ALONE)
+  // The last use outlives a mounted room: each test comes long after the last
+  now += 3_600_000
+  jest.useFakeTimers({ now })
   jest
     .spyOn(document, 'visibilityState', 'get')
     .mockImplementation(() => (isHidden ? 'hidden' : 'visible'))
   jest.spyOn(document, 'hasFocus').mockImplementation(() => isFocused)
+  jest
+    .spyOn(Element.prototype, 'getBoundingClientRect')
+    .mockImplementation(function (this: Element) {
+      const bottom = this.id
+        ? (bottoms.get(this.id.replace('message-', '')) ?? 100)
+        : VIEW_BOTTOM
+      return { bottom, top: 0 } as DOMRect
+    })
 })
 
 afterEach(() => {
@@ -67,110 +147,284 @@ afterEach(() => {
   jest.restoreAllMocks()
 })
 
-describe('a room on screen, the page with the focus', () => {
-  it('reads what is unread as the room opens', () => {
-    const { markRoomAsRead } = setup(opened(['a', 'b'], 1))
-    expect(markRoomAsRead).toHaveBeenCalledTimes(1)
-    expect(markRoomAsRead).toHaveBeenCalledWith(ROOM, 'pointer')
+describe('what is on screen', () => {
+  it('reads up to the last message on screen, what is below it unread', () => {
+    bottoms.set('c', 600)
+    bottoms.set('d', 700)
+    const { read } = setup(opened(['a', 'b', 'c', 'd'], 3))
+    expect(read).toHaveBeenCalledTimes(1)
+    expect(read).toHaveBeenCalledWith(ROOM, {
+      threadId: 'main',
+      shownId: 'b',
+      orderedIds: ['a', 'b', 'c', 'd']
+    })
   })
 
-  it('reads a new message once', () => {
-    const { markRoomAsRead, rerender } = setup(opened(['a'], 0))
-    expect(markRoomAsRead).not.toHaveBeenCalled()
-    rerender(opened(['a', 'b'], 1))
-    rerender(opened(['a', 'b'], 1))
-    expect(markRoomAsRead).toHaveBeenCalledTimes(1)
+  it('reads further as the user scrolls down', () => {
+    bottoms.set('b', 600)
+    const { read, scroller } = setup(opened(['a', 'b'], 2))
+    expect(lastShown(read)).toBe('a')
+    bottoms.set('b', 450)
+    act(() => {
+      scroller.current.dispatchEvent(new Event('scroll'))
+    })
+    settle()
+    expect(read).toHaveBeenCalledTimes(2)
+    expect(lastShown(read)).toBe('b')
+  })
+
+  it('waits for the scroll to settle', () => {
+    bottoms.set('a', 900)
+    const { read, scroller } = setup(opened(['a'], 1))
+    bottoms.set('a', 400)
+    for (let frame = 0; frame < 5; frame += 1) {
+      act(() => {
+        scroller.current.dispatchEvent(new Event('scroll'))
+        jest.advanceTimersByTime(SETTLED_MS - 1)
+      })
+    }
+    expect(read).not.toHaveBeenCalled()
+    settle()
+    expect(read).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves out what the user wrote', () => {
+    const read = jest.fn().mockResolvedValue({ ok: true })
+    const scroller = aScroller()
+    const shown = {
+      unread: 1,
+      messages: [message('a'), message('mine', true)]
+    }
+    lay(scroller, shown)
+    renderHook(() =>
+      useReadOnScreen({ roomId: ROOM, read, scroller, ...shown })
+    )
+    settle()
+    expect(read).toHaveBeenCalledWith(ROOM, {
+      threadId: 'main',
+      shownId: 'a',
+      orderedIds: ['a']
+    })
+  })
+
+  it('counts a message that ends within a pixel of the bottom', () => {
+    bottoms.set('a', VIEW_BOTTOM + 1)
+    bottoms.set('b', VIEW_BOTTOM + 2)
+    const { read } = setup(opened(['a', 'b'], 2))
+    expect(lastShown(read)).toBe('a')
+  })
+
+  it('says nothing is shown when every message is below', () => {
+    bottoms.set('a', 900)
+    const { read } = setup(opened(['a'], 1))
+    expect(read).not.toHaveBeenCalled()
+  })
+
+  it('reads nothing of a timeline with no height: hidden behind a call', () => {
+    const read = jest.fn().mockResolvedValue({ ok: true })
+    const scroller = aScroller(0)
+    const shown = opened(['a'], 1)
+    lay(scroller, shown)
+    renderHook(() =>
+      useReadOnScreen({ roomId: ROOM, read, scroller, ...shown })
+    )
+    settle()
+    expect(read).not.toHaveBeenCalled()
+  })
+
+  it('tells the thread it shows', () => {
+    const { read } = setup(opened(['r1'], 1), '$root')
+    expect(read).toHaveBeenCalledWith(ROOM, {
+      threadId: '$root',
+      shownId: 'r1',
+      orderedIds: ['r1']
+    })
   })
 
   it('waits for the messages to be in', () => {
-    const { markRoomAsRead } = setup({
-      lastId: '',
-      unread: 2,
-      messages: undefined
+    const { read } = setup({ unread: 2, messages: undefined })
+    expect(read).not.toHaveBeenCalled()
+  })
+
+  it('reads a new message once', () => {
+    const { read, rerender } = setup(opened(['a'], 0))
+    read.mockClear()
+    rerender(opened(['a', 'b'], 1))
+    rerender(opened(['a', 'b'], 1))
+    expect(read).toHaveBeenCalledTimes(1)
+    expect(lastShown(read)).toBe('b')
+  })
+
+  it('stops following the scroll at unmount', () => {
+    bottoms.set('a', 900)
+    const { read, unmount, scroller } = setup(opened(['a'], 1))
+    const element = scroller.current
+    unmount()
+    bottoms.set('a', 400)
+    act(() => {
+      element.dispatchEvent(new Event('scroll'))
     })
-    expect(markRoomAsRead).not.toHaveBeenCalled()
+    settle()
+    expect(read).not.toHaveBeenCalled()
+  })
+
+  it('asks again when the count comes after the messages', () => {
+    const { read, rerender } = setup(opened(['a'], 1))
+    read.mockClear()
+    rerender(opened(['a'], 2))
+    expect(read).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks nothing while nothing is unread', () => {
+    const { read, rerender } = setup(opened(['a'], 0))
+    rerender(opened(['a', 'b'], 0))
+    expect(read).not.toHaveBeenCalled()
+  })
+
+  it('stops at unmount', () => {
+    const { read, unmount, rerender } = setup(opened(['a'], 0))
+    read.mockClear()
+    rerender(opened(['a', 'b'], 1))
+    read.mockClear()
+    unmount()
+    settle()
+    expect(read).not.toHaveBeenCalled()
   })
 })
 
 describe('the user is on something else', () => {
   it('reads nothing while another window has the focus', () => {
-    const { markRoomAsRead, rerender } = setup(opened(['a'], 0))
+    const { read, rerender } = setup(opened(['a'], 0))
+    read.mockClear()
     setPage({ focused: false })
     rerender(opened(['a', 'b'], 1))
-    expect(markRoomAsRead).not.toHaveBeenCalled()
+    expect(read).not.toHaveBeenCalled()
   })
 
   it('reads nothing while the tab is hidden', () => {
-    const { markRoomAsRead, rerender } = setup(opened(['a'], 0))
+    const { read, rerender } = setup(opened(['a'], 0))
+    read.mockClear()
     setPage({ hidden: true })
     rerender(opened(['a', 'b'], 1))
-    expect(markRoomAsRead).not.toHaveBeenCalled()
+    expect(read).not.toHaveBeenCalled()
   })
 
   it('reads nothing of a room opened in a tab in the background', () => {
     isHidden = true
     isFocused = false
-    const { markRoomAsRead } = setup(opened(['a'], 1))
-    expect(markRoomAsRead).not.toHaveBeenCalled()
+    const { read } = setup(opened(['a'], 1))
+    expect(read).not.toHaveBeenCalled()
   })
 
   it('reads them once the user is back', () => {
-    const { markRoomAsRead, rerender } = setup(opened(['a'], 0))
+    const { read, rerender } = setup(opened(['a'], 0))
+    read.mockClear()
     setPage({ focused: false })
     rerender(opened(['a', 'b'], 1))
     setPage({ focused: true })
-    expect(markRoomAsRead).toHaveBeenCalledTimes(1)
+    expect(read).toHaveBeenCalledTimes(1)
+    expect(lastShown(read)).toBe('b')
+  })
+
+  it('reads them on the tab showing again with the focus', () => {
+    const { read, rerender } = setup(opened(['a'], 0))
+    read.mockClear()
+    setPage({ hidden: true })
+    rerender(opened(['a', 'b'], 1))
+    settle(31_000)
+    setPage({ hidden: false })
+    expect(lastShown(read)).toBe('b')
   })
 
   it('still reads nothing when the tab shows again without the focus', () => {
-    const { markRoomAsRead, rerender } = setup(opened(['a'], 0))
+    const { read, rerender } = setup(opened(['a'], 0))
+    read.mockClear()
     setPage({ hidden: true, focused: false })
     rerender(opened(['a', 'b'], 1))
     setPage({ hidden: false })
-    expect(markRoomAsRead).not.toHaveBeenCalled()
+    expect(read).not.toHaveBeenCalled()
   })
 
   it('reads nothing more on coming back with nothing new', () => {
-    const { markRoomAsRead } = setup(opened(['a', 'b'], 1))
+    const { read } = setup(opened(['a', 'b'], 1))
     setPage({ focused: false })
     setPage({ focused: true })
-    expect(markRoomAsRead).toHaveBeenCalledTimes(1)
+    expect(read).toHaveBeenCalledTimes(1)
   })
+
+  it('never counts a move: the pointer may rest on a window left behind', () => {
+    isFocused = false
+    const { read } = setup(opened(['a'], 1))
+    use(new Event('pointermove'))
+    expect(read).not.toHaveBeenCalled()
+  })
+})
+
+describe('the user walked away from a page left with the focus', () => {
+  it('reads what comes for 30 s after the last use', () => {
+    const { read, rerender } = setup(opened(['a'], 0))
+    read.mockClear()
+    settle(29_000)
+    rerender(opened(['a', 'b'], 1))
+    expect(read).toHaveBeenCalledTimes(1)
+  })
+
+  it('reads nothing after that', () => {
+    const { read, rerender } = setup(opened(['a'], 0))
+    read.mockClear()
+    settle(30_000)
+    rerender(opened(['a', 'b'], 1))
+    expect(read).not.toHaveBeenCalled()
+  })
+
+  it.each(['pointermove', 'pointerdown', 'wheel', 'keydown', 'touchstart'])(
+    'reads on a %s of the user back',
+    type => {
+      const { read, rerender } = setup(opened(['a'], 0))
+      read.mockClear()
+      settle(30_000)
+      rerender(opened(['a', 'b'], 1))
+      use(new Event(type))
+      expect(read).toHaveBeenCalledTimes(1)
+    }
+  )
 })
 
 describe('a read that failed', () => {
-  it('goes out again on the return after a refusal', async () => {
-    const markRoomAsRead = jest
-      .fn()
-      .mockResolvedValueOnce({ ok: false, error: 'request_failed' })
-      .mockResolvedValue({ ok: true })
-    renderHook(() =>
-      useReadOnScreen({
-        roomId: ROOM,
-        markRoomAsRead,
-        ...opened(['a', 'b'], 1)
-      })
-    )
-    await act(async () => {
-      await Promise.resolve()
-    })
-    setPage({ focused: false })
-    setPage({ focused: true })
-    expect(markRoomAsRead).toHaveBeenCalledTimes(2)
-  })
-})
-
-describe('a read that failed late', () => {
-  const settle = async (): Promise<void> => {
+  const flush = async (): Promise<void> => {
     await act(async () => {
       await Promise.resolve()
     })
   }
 
+  it('goes out again on the return after a refusal', async () => {
+    const { read, rerender } = setup(opened(['a'], 0))
+    read.mockClear()
+    read.mockResolvedValueOnce({ ok: false, error: 'request_failed' })
+    rerender(opened(['a', 'b'], 1))
+    await flush()
+    setPage({ focused: false })
+    setPage({ focused: true })
+    expect(read).toHaveBeenCalledTimes(2)
+  })
+
+  it('goes out again after a request that threw', async () => {
+    const { read, rerender } = setup(opened(['a'], 0))
+    read.mockClear()
+    read.mockRejectedValueOnce(new Error('worker gone'))
+    rerender(opened(['a', 'b'], 1))
+    await flush()
+    await flush()
+    setPage({ focused: false })
+    setPage({ focused: true })
+    expect(read).toHaveBeenCalledTimes(2)
+  })
+
   it('does not undo a newer read that went through', async () => {
     let refuse: (result: { ok: boolean }) => void = () => undefined
-    const { markRoomAsRead, rerender } = setup(opened(['a'], 0))
-    markRoomAsRead.mockReturnValueOnce(
+    const { read, rerender } = setup(opened(['a'], 0))
+    read.mockClear()
+    read.mockReturnValueOnce(
       new Promise(resolve => {
         refuse = resolve
       })
@@ -178,26 +432,15 @@ describe('a read that failed late', () => {
     rerender(opened(['a', 'b'], 1))
     rerender(opened(['a', 'b', 'c'], 2))
     refuse({ ok: false })
-    await settle()
+    await flush()
     // A reaction: the messages change, nothing new to read
     rerender(opened(['a', 'b', 'c'], 2))
-    expect(markRoomAsRead).toHaveBeenCalledTimes(2)
-  })
-
-  it('goes out again after a request that threw', async () => {
-    const { markRoomAsRead, rerender } = setup(opened(['a'], 0))
-    markRoomAsRead.mockRejectedValueOnce(new Error('worker gone'))
-    rerender(opened(['a', 'b'], 1))
-    await settle()
-    await settle()
-    setPage({ focused: false })
-    setPage({ focused: true })
-    expect(markRoomAsRead).toHaveBeenCalledTimes(2)
+    expect(read).toHaveBeenCalledTimes(2)
   })
 })
 
 describe('the « New messages » separator', () => {
-  it('stays where it was as the room is read', () => {
+  it('goes over what was unread as the room opened', () => {
     const { result, rerender } = setup(opened(['a', 'b'], 1))
     expect(result.current).toBe('b')
     rerender(opened(['a', 'b'], 0))
@@ -236,11 +479,12 @@ describe('the « New messages » separator', () => {
 
   it('draws nothing more for what changes while the user is away', () => {
     let renders = 0
-    const markRoomAsRead = jest.fn().mockResolvedValue({ ok: true })
+    const read = jest.fn().mockResolvedValue({ ok: true })
+    const scroller = aScroller()
     const { rerender } = renderHook(
       (shown: Shown) => {
         renders += 1
-        return useReadOnScreen({ roomId: ROOM, markRoomAsRead, ...shown })
+        return useReadOnScreen({ roomId: ROOM, read, scroller, ...shown })
       },
       { initialProps: opened(['a'], 0) }
     )
@@ -253,10 +497,11 @@ describe('the « New messages » separator', () => {
   })
 
   it('belongs to one room', () => {
-    const markRoomAsRead = jest.fn().mockResolvedValue({ ok: true })
+    const read = jest.fn().mockResolvedValue({ ok: true })
+    const scroller = aScroller()
     const { result, rerender } = renderHook(
       ({ roomId, ...shown }: Shown & { roomId: string }) =>
-        useReadOnScreen({ roomId, markRoomAsRead, ...shown }),
+        useReadOnScreen({ roomId, read, scroller, ...shown }),
       { initialProps: { roomId: ROOM, ...opened(['a', 'b'], 1) } }
     )
     expect(result.current).toBe('b')
@@ -268,37 +513,27 @@ describe('the « New messages » separator', () => {
 // The focus of the frame of Twake Space is often in the page of Space, which
 // a frame cannot see (D474): there, using the frame counts as being there
 describe('in the frame of Twake Space', () => {
-  // The last use outlives a mounted room: each test comes long after the last
-  let now = Date.now()
   beforeEach(() => {
     window.history.pushState(null, '', IN_FRAME)
     isFocused = false
-    now += 3_600_000
-    jest.useFakeTimers({ now })
   })
 
-  const use = (event: Event): void => {
-    act(() => {
-      window.dispatchEvent(event)
-    })
-  }
-
   it('reads nothing before the user uses the frame', () => {
-    const { markRoomAsRead } = setup(opened(['a'], 1))
-    expect(markRoomAsRead).not.toHaveBeenCalled()
+    const { read } = setup(opened(['a'], 1))
+    expect(read).not.toHaveBeenCalled()
   })
 
   it.each(['pointermove', 'pointerdown', 'wheel', 'keydown', 'touchstart'])(
     'reads on a %s, the focus staying in the page of Space',
     type => {
-      const { markRoomAsRead } = setup(opened(['a'], 1))
+      const { read } = setup(opened(['a'], 1))
       use(new Event(type))
-      expect(markRoomAsRead).toHaveBeenCalledTimes(1)
+      expect(read).toHaveBeenCalledTimes(1)
     }
   )
 
   it('counts a use on a control that keeps its events to itself', () => {
-    const { markRoomAsRead } = setup(opened(['a'], 1))
+    const { read } = setup(opened(['a'], 1))
     const control = document.body.appendChild(document.createElement('button'))
     control.addEventListener('pointerdown', event => {
       event.stopPropagation()
@@ -306,147 +541,130 @@ describe('in the frame of Twake Space', () => {
     act(() => {
       control.dispatchEvent(new Event('pointerdown', { bubbles: true }))
     })
-    control.remove()
-    expect(markRoomAsRead).toHaveBeenCalledTimes(1)
+    settle()
+    expect(read).toHaveBeenCalledTimes(1)
   })
 
   it('remembers a use across a change of room', () => {
     const first = setup(opened(['a'], 0))
     use(new Event('pointermove'))
     first.unmount()
-    const { markRoomAsRead } = setup(opened(['x'], 1))
-    expect(markRoomAsRead).toHaveBeenCalledTimes(1)
-  })
-
-  it('stops reading as the pointer leaves the frame for the page of Space', () => {
-    const { markRoomAsRead, rerender } = setup(opened(['a'], 0))
-    use(new Event('pointermove'))
-    act(() => {
-      document.documentElement.dispatchEvent(
-        Object.assign(new Event('pointerleave'), { pointerType: 'mouse' })
-      )
-    })
-    rerender(opened(['a', 'b'], 1))
-    expect(markRoomAsRead).not.toHaveBeenCalled()
-    use(Object.assign(new Event('pointermove'), { screenX: 1, screenY: 1 }))
-    expect(markRoomAsRead).toHaveBeenCalledTimes(1)
+    const { read } = setup(opened(['x'], 1))
+    expect(read).toHaveBeenCalledTimes(1)
   })
 
   it('ignores a move the pointer did not make: a page moving under it', () => {
-    const at = (screenX: number): Event =>
-      Object.assign(new Event('pointermove'), { screenX, screenY: 5 })
-    const { markRoomAsRead, rerender } = setup(opened(['a'], 0))
-    use(at(10))
-    act(() => {
-      jest.advanceTimersByTime(30_000)
-    })
+    const { read, rerender } = setup(opened(['a'], 0))
+    use(moveTo(10))
+    settle(30_000)
     // The new message moves the page: the browser reports the same place
-    use(at(10))
+    use(moveTo(10))
+    read.mockClear()
     rerender(opened(['a', 'b'], 1))
-    expect(markRoomAsRead).not.toHaveBeenCalled()
-    use(at(11))
-    expect(markRoomAsRead).toHaveBeenCalledTimes(1)
+    expect(read).not.toHaveBeenCalled()
+    use(moveTo(11))
+    expect(read).toHaveBeenCalledTimes(1)
   })
 
   it('keeps that place across a change of room', () => {
-    const at = (screenX: number): Event =>
-      Object.assign(new Event('pointermove'), { screenX, screenY: 7 })
     const first = setup(opened(['a'], 0))
-    use(at(20))
+    use(moveTo(20, 7))
     first.unmount()
-    act(() => {
-      jest.advanceTimersByTime(30_000)
-    })
-    const { markRoomAsRead } = setup(opened(['x'], 1))
-    use(at(20))
-    expect(markRoomAsRead).not.toHaveBeenCalled()
+    settle(30_000)
+    const { read } = setup(opened(['x'], 1))
+    use(moveTo(20, 7))
+    expect(read).not.toHaveBeenCalled()
+  })
+
+  it('reads what comes while the user is using it', () => {
+    const { read, rerender } = setup(opened(['a'], 0))
+    use(new Event('pointermove'))
+    settle(29_000)
+    read.mockClear()
+    rerender(opened(['a', 'b'], 1))
+    expect(read).toHaveBeenCalledTimes(1)
+  })
+
+  it('stops reading 30 s after the last use', () => {
+    const { read, rerender } = setup(opened(['a'], 0))
+    use(new Event('pointermove'))
+    settle(30_000)
+    read.mockClear()
+    rerender(opened(['a', 'b'], 1))
+    expect(read).not.toHaveBeenCalled()
+  })
+
+  it('reads again on the next use', () => {
+    const { read, rerender } = setup(opened(['a'], 0))
+    use(new Event('pointermove'))
+    settle(31_000)
+    read.mockClear()
+    rerender(opened(['a', 'b'], 1))
+    use(new Event('wheel'))
+    expect(read).toHaveBeenCalledTimes(1)
+  })
+
+  it('stops reading as the pointer leaves the frame for the page of Space', () => {
+    const { read, rerender } = setup(opened(['a'], 0))
+    use(moveTo(1))
+    leaveWith('mouse')
+    read.mockClear()
+    rerender(opened(['a', 'b'], 1))
+    expect(read).not.toHaveBeenCalled()
+    use(moveTo(2))
+    expect(read).toHaveBeenCalledTimes(1)
+  })
+
+  it('stops reading as the frame loses the focus, the pointer at rest on it', () => {
+    isFocused = true
+    const { read, rerender } = setup(opened(['a'], 0))
+    use(new Event('pointerdown'))
+    setPage({ focused: false })
+    read.mockClear()
+    rerender(opened(['a', 'b'], 1))
+    expect(read).not.toHaveBeenCalled()
   })
 
   it.each(['touch', 'pen'])(
     'keeps reading after a %s lifts: it always leaves',
     pointerType => {
-      const { markRoomAsRead, rerender } = setup(opened(['a'], 0))
+      const { read, rerender } = setup(opened(['a'], 0))
       use(new Event('pointerdown'))
-      act(() => {
-        document.documentElement.dispatchEvent(
-          Object.assign(new Event('pointerleave'), { pointerType })
-        )
-      })
+      leaveWith(pointerType)
+      read.mockClear()
       rerender(opened(['a', 'b'], 1))
-      expect(markRoomAsRead).toHaveBeenCalledTimes(1)
+      expect(read).toHaveBeenCalledTimes(1)
     }
   )
-
-  it('stops reading as the frame loses the focus, the pointer at rest on it', () => {
-    isFocused = true
-    const { markRoomAsRead, rerender } = setup(opened(['a'], 0))
-    use(new Event('pointerdown'))
-    setPage({ focused: false })
-    rerender(opened(['a', 'b'], 1))
-    expect(markRoomAsRead).not.toHaveBeenCalled()
-  })
 
   it('stops listening with the room gone', () => {
     const { unmount } = setup(opened(['a'], 0))
     unmount()
     use(new Event('pointermove'))
-    const { markRoomAsRead } = setup(opened(['a'], 1))
-    expect(markRoomAsRead).not.toHaveBeenCalled()
-  })
-
-  it('reads what comes while the user is using it', () => {
-    const { markRoomAsRead, rerender } = setup(opened(['a'], 0))
-    use(new Event('pointermove'))
-    act(() => {
-      jest.advanceTimersByTime(29_000)
-    })
-    rerender(opened(['a', 'b'], 1))
-    expect(markRoomAsRead).toHaveBeenCalledTimes(1)
-  })
-
-  it('stops reading 30 s after the last use', () => {
-    const { markRoomAsRead, rerender } = setup(opened(['a'], 0))
-    use(new Event('pointermove'))
-    act(() => {
-      jest.advanceTimersByTime(30_000)
-    })
-    rerender(opened(['a', 'b'], 1))
-    expect(markRoomAsRead).not.toHaveBeenCalled()
-  })
-
-  it('reads again on the next use', () => {
-    const { markRoomAsRead, rerender } = setup(opened(['a'], 0))
-    use(new Event('pointermove'))
-    act(() => {
-      jest.advanceTimersByTime(31_000)
-    })
-    rerender(opened(['a', 'b'], 1))
-    use(new Event('wheel'))
-    expect(markRoomAsRead).toHaveBeenCalledTimes(1)
+    const { read } = setup(opened(['a'], 1))
+    expect(read).not.toHaveBeenCalled()
   })
 
   it('reads nothing of a hidden frame, even used a moment ago', () => {
-    const { markRoomAsRead, rerender } = setup(opened(['a'], 0))
+    const { read, rerender } = setup(opened(['a'], 0))
     use(new Event('pointermove'))
     setPage({ hidden: true })
+    read.mockClear()
     rerender(opened(['a', 'b'], 1))
-    expect(markRoomAsRead).not.toHaveBeenCalled()
+    expect(read).not.toHaveBeenCalled()
+  })
+
+  it('reads nothing as the frame shows again without the focus', () => {
+    const { read, rerender } = setup(opened(['a'], 0))
+    setPage({ hidden: true })
+    rerender(opened(['a', 'b'], 1))
+    setPage({ hidden: false })
+    expect(read).not.toHaveBeenCalled()
   })
 
   it('reads with the focus in the frame, without any move', () => {
     isFocused = true
-    const { markRoomAsRead } = setup(opened(['a'], 1))
-    expect(markRoomAsRead).toHaveBeenCalledTimes(1)
-  })
-})
-
-describe('out of the frame', () => {
-  it('never counts a move: the pointer may rest on a window left behind', () => {
-    isFocused = false
-    const { markRoomAsRead } = setup(opened(['a'], 1))
-    act(() => {
-      window.dispatchEvent(new Event('pointermove'))
-    })
-    expect(markRoomAsRead).not.toHaveBeenCalled()
+    const { read } = setup(opened(['a'], 1))
+    expect(read).toHaveBeenCalledTimes(1)
   })
 })

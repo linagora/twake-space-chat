@@ -1347,6 +1347,53 @@ export async function aliceReceiptTypes(roomId: string): Promise<string[]> {
   return [...types]
 }
 
+/** The event alice's receipt of the main timeline is on, as the server keeps it. */
+export async function aliceMainReceiptEvent(
+  roomId: string
+): Promise<string | null> {
+  const filter = JSON.stringify({
+    room: {
+      rooms: [roomId],
+      timeline: { limit: 1 },
+      state: { types: [] },
+      ephemeral: { types: ['m.receipt'] }
+    },
+    presence: { types: [] },
+    account_data: { types: [] }
+  })
+  sequence += 1
+  const json = await call(
+    'GET',
+    `/_matrix/client/v3/sync?timeout=${String(sequence)}&filter=${encodeURIComponent(filter)}`,
+    await login('alice')
+  )
+  const room = (
+    json.rooms as {
+      join?: Record<
+        string,
+        {
+          ephemeral?: {
+            events?: {
+              content?: Record<
+                string,
+                Record<string, Record<string, { thread_id?: string }>>
+              >
+            }[]
+          }
+        }
+      >
+    }
+  ).join?.[roomId]
+  for (const event of room?.ephemeral?.events ?? []) {
+    for (const [eventId, byType] of Object.entries(event.content ?? {})) {
+      for (const users of Object.values(byType)) {
+        if (users['@alice:localhost']?.thread_id === 'main') return eventId
+      }
+    }
+  }
+  return null
+}
+
 /**
  * The thread of alice's read receipt (public or private) on the event, as
  * the server keeps it: `main` for the main timeline, `null` for none.

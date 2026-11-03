@@ -1,4 +1,5 @@
 import {
+  chooseReceiptEvent,
   computeReceiptTargets,
   computeRoomUnread,
   computeSilentUnread,
@@ -206,5 +207,31 @@ describe('computeSilentUnread', () => {
   it('holds nothing in a room that counts them or says nothing', () => {
     expect(computeSilentUnread(state, flags('all'))).toBe(0)
     expect(computeSilentUnread(state, flags('none'))).toBe(0)
+  })
+})
+
+describe('chooseReceiptEvent', () => {
+  const others = ['$a', '$b', '$c', '$d']
+
+  it('reads up to what is shown, when it is unread', () => {
+    expect(chooseReceiptEvent(others, 2, '$c')).toBe('$c')
+    expect(chooseReceiptEvent(others, 2, '$d')).toBe('$d')
+  })
+
+  it('never goes back to what was read', () => {
+    expect(chooseReceiptEvent(others, 2, '$b')).toBeNull()
+  })
+
+  it('has nothing to do with nothing unread, or nothing shown', () => {
+    expect(chooseReceiptEvent(others, 0, '$d')).toBeNull()
+    expect(chooseReceiptEvent(others, 2, null)).toBeNull()
+  })
+
+  it('takes every message held when more are unread than held', () => {
+    expect(chooseReceiptEvent(others, 9, '$a')).toBe('$a')
+  })
+
+  it('ignores a message it does not hold', () => {
+    expect(chooseReceiptEvent(others, 9, '$gone')).toBeNull()
   })
 })

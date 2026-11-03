@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, type ReactElement } from 'react'
+import { useEffect, useMemo, useRef, type ReactElement } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 
 import { Alert } from '@linagora/twake-mui'
@@ -16,11 +16,12 @@ import { useOffersScribe } from './RoomScribeSection'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { draftKey } from './drafts'
-import { chatKeys, LOCAL_READ } from './queries'
+import { chatKeys, LOCAL_READ, roomListQuery } from './queries'
 import { useCommandSuggestions } from './useCommandSuggestions'
 import { useConversationUploads } from './useConversationUploads'
 import { useI18n } from './useI18n'
 import { useMessageActions } from './useMessageActions'
+import { useReadOnScreen } from './useReadOnScreen'
 
 /**
  * The replies of a thread and its composer: in the window of a thread (D3),
@@ -64,6 +65,22 @@ export function ThreadConversation({
       element.scrollTop = element.scrollHeight
     }
   }, [lastId])
+
+  // What the window shows reads the thread, its root left to the main timeline
+  const replies = useMemo(
+    () => messages?.filter(message => message.id !== threadId),
+    [messages, threadId]
+  )
+  const { data: rooms } = useQuery(roomListQuery(app, accountKey))
+  const listed = rooms?.find(entry => entry.room.id === roomId)
+  useReadOnScreen({
+    roomId,
+    threadId,
+    unread: listed ? listed.unread.unreadCount || (listed.silentCount ?? 0) : 0,
+    messages: replies,
+    scroller,
+    read: app.rooms.readOnScreen
+  })
 
   // A link to a reply of this thread (`?thread=` and `?event=`, a pinned
   // reply): scrolled to and highlighted

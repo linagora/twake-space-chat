@@ -131,6 +131,22 @@ export function computeReceiptTargets(state: RoomReadState): ReceiptTarget[] {
   )
 }
 
+/**
+ * The event a receipt goes to, once the user was shown `shownId`: only one of
+ * the `unreadCount` last messages of `orderedIds`, as a receipt never goes
+ * back. Null when nothing is to be sent.
+ */
+export function chooseReceiptEvent(
+  orderedIds: readonly string[],
+  unreadCount: number,
+  shownId: string | null
+): string | null {
+  if (unreadCount <= 0 || shownId === null) return null
+  const firstUnread =
+    orderedIds.length - Math.min(unreadCount, orderedIds.length)
+  return orderedIds.lastIndexOf(shownId) >= firstUnread ? shownId : null
+}
+
 /** A room the sync has not described yet: nothing known unread. */
 export function emptyReadState(roomId: string): RoomReadState {
   return {

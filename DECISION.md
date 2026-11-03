@@ -8641,3 +8641,29 @@ one. The spec defines `m.read` as « has read up to » and says nothing of the
 focus. Element goes further than this decision: it sends a receipt only within
 a moment of an activity, and up to the last message on screen. Here a focused
 page reads the whole room, also when the user has walked away or scrolled up.
+
+## Dxxx. A timeline reads what it shows, while the user is there (asked by Clément, 2026-11-03; updates D558)
+
+D558 stopped a room left behind from reading, and recorded where Element Web goes
+further. Clément asked for the same here, as both are the same report: « seen »
+by someone who did not see.
+
+- **Up to what is shown.** A receipt goes to the last message of others fully on
+  screen (`findLastOnScreen`, as `getLastDisplayedEventIndex` of Element), never
+  back (`chooseReceiptEvent`), once the timeline has settled for 200 ms: after a
+  scroll or a new message. Opened at its first unread, a long room stays unread
+  until the reader scrolls down; a reader up in the history reads nothing of what
+  comes below. A timeline with no height, behind a call, reads nothing.
+- **Threads.** A thread reads only from its window (`ThreadConversation`), not
+  from its room. A followed thread keeps the room unread until it is opened, and
+  its card says so. Risk: a thread whose root is far up leaves the badge with no
+  sign in view; « Mark as read » still clears all. `critiques-element.md` lists
+  stuck counters among the first complaints: watch for it.
+- **Activity.** A focused page counts for 30 s after a use (`STILL_THERE_MS`, the
+  delay of the frame in D558): pointer, wheel, key, touch, the focus coming back,
+  the tab showing again. Element is tighter on receipts (about a second).
+- **Room marked unread.** The mark goes when the last message of the room is
+  shown, as the spec asks of a receipt on the last event.
+- **Stays as it was.** « Mark as read » and Delete chat read all at once: the user
+  said so. `m.fully_read` still moves with the receipt of the main timeline.
+

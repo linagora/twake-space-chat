@@ -364,10 +364,10 @@ export function ChatPane({
 
   const firstNewId = useReadOnScreen({
     roomId,
-    lastId,
     unread,
     messages: view?.messages,
-    markRoomAsRead: app.rooms.markRoomAsRead
+    scroller,
+    read: app.rooms.readOnScreen
   })
 
   const history = useTimelineHistory({

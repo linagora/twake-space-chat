@@ -15,7 +15,13 @@ jest.mock('./useI18n', () => ({
 }))
 jest.mock('./chatAppContext', () => ({
   useChatApp: () => ({
-    app: { threads: { fetchThreadMessages: () => Promise.resolve([]) } },
+    app: {
+      threads: { fetchThreadMessages: () => Promise.resolve([]) },
+      rooms: {
+        fetchRoomList: () => Promise.resolve([]),
+        readOnScreen: () => Promise.resolve({ ok: true })
+      }
+    },
     accountKey: 'account'
   })
 }))

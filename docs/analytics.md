@@ -248,7 +248,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 
 | Event | When | Properties |
 |---|---|---|
-| `room_marked_read` | A room is marked as read (opened, or from its menu) | `roomId`, `input` |
+| `room_marked_read` | A room is marked as read (what it shows, or all of it from its menu) | `roomId`, `input` |
 | `room_marked_read_succeeded` | | `roomId`, `receiptCount`: number |
 | `room_marked_read_failed` | | `roomId`, `errorCode` |
 | `room_marked_unread` | « Mark as unread » | `roomId`, `input` |

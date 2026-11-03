@@ -2,7 +2,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, signIn, userComesBack, userGoesAway } from './flows'
+import { openRoom, signIn } from './flows'
 import { aliceSays, aliceThreadReceipt, bobSays, createRoom } from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
@@ -97,8 +97,12 @@ test('a reply of someone else in my thread shows live, makes the room unread, an
 
   // Live in the open window
   await card.click({ timeout: 30_000 })
-  await bobSays(roomId, `Live ${stamp}`, rootId)
+  const live = await bobSays(roomId, `Live ${stamp}`, rootId)
   await expect(panel).toContainText(`Live ${stamp}`, { timeout: 30_000 })
+  // Shown in the window: read, as the user sees it for a moment
+  await expect
+    .poll(() => aliceThreadReceipt(roomId, live), { timeout: 15_000 })
+    .toBe(rootId)
   await panel.getByRole('button', { name: 'Close' }).click()
 
   // Only her thread counts: one, not two
@@ -110,13 +114,11 @@ test('a reply of someone else in my thread shows live, makes the room unread, an
     timeout: 30_000
   })
 
-  // The card says which thread. It lasts until the room is read: the room is
-  // opened away from the page, or the read may come before the assertion
-  await userGoesAway(fixtures)
+  // The card says which thread, and the room stays unread until it is shown
   await openRoom(fixtures, room)
   await expect(card).toContainText('1 unread message', { timeout: 30_000 })
-  await userComesBack(fixtures)
-  // Reading it reads the room
+  // The pointer rests on the row, whose hover hides the badge from sight
+  await expect(row.getByTestId('unread-badge')).toHaveCount(1)
   await card.click()
   await expect(panel).toContainText(`Flights? ${stamp}`)
   await panel.getByRole('button', { name: 'Close' }).click()
