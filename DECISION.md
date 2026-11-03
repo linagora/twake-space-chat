@@ -8601,6 +8601,7 @@ Federation with matrix.org is wanted (Quentin). matrix.org takes anyone, and eve
 A `.webm` of 650 kB, sent with a caption, showed as a chip to download. Its event: `msgtype: m.file`, `info.mimetype: file/video`.
 
 - **Cause**: the Flutter client (`mime_type_uitls.dart`) types `file/video` or `file/image` a video or an image outside its own list. Neither is a real type. Chat kept it, so the file was no video.
-- **Rule**: `inferMimeType` reads these two placeholders as no type given: the extension decides, as for `application/octet-stream` (D312). The table also knows .webp, .avif and .bmp. An unknown extension is an opaque file, a chip.
-- **Chip**: 8 px above it (`ds/FileChip`), so that it no longer touches the words of its message.
+- **Rule**: `inferMimeType` reads `file/video` as a video by its extension and `file/image` as an image by its extension (.jpg, .jpeg, .png, .gif, .webp, .avif, .bmp; never an SVG). Any other extension is an opaque file, a chip. An empty type or `application/octet-stream` only ever gives a video, as in D312.
+- **Chip**: 8 px above it when the message has words (`ds/FileChip`), nothing more without them.
+- **Still of the video**: the Flutter client sends neither a still nor the size of the video, so it shows as the dark box of D525 with a play button, at 16/9.
 - **Unchanged**: a file other than an image, a video, an audio or a PDF has no viewer and downloads.

@@ -1027,6 +1027,7 @@ function MessageItemView({
         />
       ) : attachment ? (
         <FileChip
+          isBelowText={shown.text !== ''}
           action={t(isPdf ? 'chat.openImage' : 'chat.download', {
             name: attachment.name
           })}

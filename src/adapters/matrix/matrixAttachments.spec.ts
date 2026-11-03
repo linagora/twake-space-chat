@@ -31,6 +31,28 @@ const sendInClear = async (
   return sendMessage.mock.calls[0]?.[2]
 }
 
+describe('readAttachment, a file of the Flutter client', () => {
+  it('reads the m.file typed file/video as a video', () => {
+    const event = new MatrixEvent({
+      type: 'm.room.message',
+      content: {
+        msgtype: 'm.file',
+        body: 'Look at this',
+        filename: 'Capture.webm',
+        url: 'mxc://a/b',
+        info: { mimetype: 'file/video', size: 650356 }
+      }
+    })
+
+    expect(readAttachment(event)).toMatchObject({
+      kind: 'video',
+      mimeType: 'video/webm',
+      name: 'Capture.webm',
+      size: 650356
+    })
+  })
+})
+
 describe('sendAttachment', () => {
   it('answers the quoted message', async () => {
     const content = await sendInClear(FILE, '$quoted')
