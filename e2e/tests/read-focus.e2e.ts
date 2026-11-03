@@ -90,4 +90,13 @@ test('in Twake Space, using the frame reads, the focus staying in the page of Sp
   await expect
     .poll(() => aliceThreadReceipt(roomId, eventId), { timeout: 15_000 })
     .toBe('main')
+
+  // Off to another tab of Space: the frame stays mounted, visible to itself
+  await screen.getByRole('heading', { name: 'Space' }).hover()
+  const afterLeaving = await bobSays(roomId, 'Written after leaving')
+  await expect(chat.getByTestId('timeline')).toContainText(
+    'Written after leaving'
+  )
+  await new Promise(resolve => setTimeout(resolve, 3000))
+  expect(await aliceThreadReceipt(roomId, afterLeaving)).toBeNull()
 })

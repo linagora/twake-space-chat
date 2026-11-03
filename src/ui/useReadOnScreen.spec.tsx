@@ -160,6 +160,42 @@ describe('a read that failed', () => {
   })
 })
 
+describe('a read that failed late', () => {
+  const settle = async (): Promise<void> => {
+    await act(async () => {
+      await Promise.resolve()
+    })
+  }
+
+  it('does not undo a newer read that went through', async () => {
+    let refuse: (result: { ok: boolean }) => void = () => undefined
+    const { markRoomAsRead, rerender } = setup(opened(['a'], 0))
+    markRoomAsRead.mockReturnValueOnce(
+      new Promise(resolve => {
+        refuse = resolve
+      })
+    )
+    rerender(opened(['a', 'b'], 1))
+    rerender(opened(['a', 'b', 'c'], 2))
+    refuse({ ok: false })
+    await settle()
+    // A reaction: the messages change, nothing new to read
+    rerender(opened(['a', 'b', 'c'], 2))
+    expect(markRoomAsRead).toHaveBeenCalledTimes(2)
+  })
+
+  it('goes out again after a request that threw', async () => {
+    const { markRoomAsRead, rerender } = setup(opened(['a'], 0))
+    markRoomAsRead.mockRejectedValueOnce(new Error('worker gone'))
+    rerender(opened(['a', 'b'], 1))
+    await settle()
+    await settle()
+    setPage({ focused: false })
+    setPage({ focused: true })
+    expect(markRoomAsRead).toHaveBeenCalledTimes(2)
+  })
+})
+
 describe('the « New messages » separator', () => {
   it('stays where it was as the room is read', () => {
     const { result, rerender } = setup(opened(['a', 'b'], 1))
@@ -296,17 +332,20 @@ describe('in the frame of Twake Space', () => {
     expect(markRoomAsRead).toHaveBeenCalledTimes(1)
   })
 
-  it('keeps reading after a tap, whose finger always leaves', () => {
-    const { markRoomAsRead, rerender } = setup(opened(['a'], 0))
-    use(new Event('touchstart'))
-    act(() => {
-      document.documentElement.dispatchEvent(
-        Object.assign(new Event('pointerleave'), { pointerType: 'touch' })
-      )
-    })
-    rerender(opened(['a', 'b'], 1))
-    expect(markRoomAsRead).toHaveBeenCalledTimes(1)
-  })
+  it.each(['touch', 'pen'])(
+    'keeps reading after a %s lifts: it always leaves',
+    pointerType => {
+      const { markRoomAsRead, rerender } = setup(opened(['a'], 0))
+      use(new Event('pointerdown'))
+      act(() => {
+        document.documentElement.dispatchEvent(
+          Object.assign(new Event('pointerleave'), { pointerType })
+        )
+      })
+      rerender(opened(['a', 'b'], 1))
+      expect(markRoomAsRead).toHaveBeenCalledTimes(1)
+    }
+  )
 
   it('stops listening with the room gone', () => {
     const { unmount } = setup(opened(['a'], 0))

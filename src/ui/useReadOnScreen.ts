@@ -35,9 +35,9 @@ function subscribe(listener: () => void): () => void {
     listener()
   }
   // Off to another tab of Space: the frame stays mounted, and visible to
-  // itself. A finger always leaves: a tap counts until the delay ends
+  // itself. A finger or a pen always leaves: it counts until the delay ends
   const onLeave = (event: PointerEvent): void => {
-    if (event.pointerType === 'touch') return
+    if (event.pointerType !== 'mouse') return
     lastUse = Number.NEGATIVE_INFINITY
     clearTimeout(expiry)
     listener()
@@ -124,9 +124,11 @@ export function useReadOnScreen({
     lastMarked.current = key
     setNewSince(current => (current?.roomId === roomId ? current : next))
     const read = async (): Promise<void> => {
-      const { ok } = await markRoomAsRead(roomId, 'pointer')
-      // Tried again at the next message, or the return of the user
-      if (!ok) lastMarked.current = ''
+      const { ok } = await markRoomAsRead(roomId, 'pointer').catch(() => ({
+        ok: false
+      }))
+      // Tried again at the next change of the timeline or return of the user
+      if (!ok && lastMarked.current === key) lastMarked.current = ''
     }
     void read()
   }, [markRoomAsRead, roomId, lastId, unread, messages, isThere])
