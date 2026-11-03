@@ -8595,3 +8595,21 @@ Federation with matrix.org is wanted (Quentin). matrix.org takes anyone, and eve
 - **Screen**: `ui/InvitesSection`, above the room list and hidden during a search, with Join and Decline. It names the inviter by the Matrix id: a display name can be copied, and the id tells the server.
 - **Not on the server**: `m.invite_permission_config` of the spec blocks every invitation, colleagues too. Refusing all of them with `federated_user_may_invite` goes against the federation wanted. MSC4155 could filter by server later: it is open and experimental in Synapse.
 - **Limits**: a colleague of another Twake server also waits for an answer. The frame of Twake Space has no room list, so the answer is given in Chat. Requests can still arrive; the person declines them or ignores the sender. The e2e stack has one server, so unit tests cover this path alone.
+
+## Dxxx. A room left behind reads nothing (reported by a user, 2026-11-03; D474 on the frame)
+
+A room open in a window or a tab left behind sent a read receipt for every
+message that came: the others saw it as read, and the user lost the unread
+count and the separator. `ChatPane` marked the room on any new message and
+never looked at the page. It now reads (`useReadOnScreen`) only while the page
+is visible and has the focus, what `isRoomOnScreen` of the notifications
+already says, and reads on the return of the user. The « New messages »
+separator moves to what came during the absence.
+
+In the frame of Twake Space the focus is often in the page of Space, which a
+frame cannot see (D474): there, a use of the frame (pointer, wheel, key, touch)
+in the last 30 s counts as being there. A frame shown and never touched reads
+nothing until the first move, and a move over a frame of a window left behind
+still reads: Space could close both by telling the frame its focus, not asked
+yet. Reading itself stays the whole room at once; nothing looks at what the
+scroll shows.

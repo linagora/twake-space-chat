@@ -94,6 +94,7 @@ import { useMessageActions } from './useMessageActions'
 import { useIsMyAssistant, useMyBot } from './useMyBot'
 import { useOpenQuestion } from './useOpenQuestion'
 import { usePublicLink } from './usePublicLink'
+import { useReadOnScreen } from './useReadOnScreen'
 import { usePresenceText, useStatus } from './useStatus'
 import { useTimelineHistory } from './useTimelineHistory'
 import { useVoiceMessage } from './useVoiceMessage'
@@ -261,7 +262,6 @@ export function ChatPane({
   const peerPresence = usePresenceText(peerId)
   const [problem, setProblem] = useState<string | null>(null)
   const scroller = useRef<HTMLDivElement>(null)
-  const lastMarked = useRef<string>('')
 
   const messages = view?.messages ?? []
   // The room has not come yet, or its messages: no empty state meanwhile
@@ -362,25 +362,13 @@ export function ChatPane({
     void app.rooms.openRoom(roomId, 'pointer')
   }, [app, roomId])
 
-  // What was unread when the room opened keeps its separator after reading
-  const [newSince, setNewSince] = useState<{
-    roomId: string
-    messageId: string | null
-  } | null>(null)
-  const firstNewId = newSince?.roomId === roomId ? newSince.messageId : null
-
-  // Read what is on screen: once per new message, once the messages are in
-  useEffect(() => {
-    const key = `${lastId}:${String(unread)}`
-    if (!view || unread === 0 || lastMarked.current === key) return
-    lastMarked.current = key
-    setNewSince(current =>
-      current?.roomId === roomId
-        ? current
-        : { roomId, messageId: findFirstUnreadId(view.messages, unread) }
-    )
-    void app.rooms.markRoomAsRead(roomId, 'pointer')
-  }, [app, roomId, lastId, unread, view])
+  const firstNewId = useReadOnScreen({
+    roomId,
+    lastId,
+    unread,
+    messages: view?.messages,
+    markRoomAsRead: app.rooms.markRoomAsRead
+  })
 
   const history = useTimelineHistory({
     roomId,

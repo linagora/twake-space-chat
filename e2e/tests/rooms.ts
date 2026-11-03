@@ -1354,9 +1354,12 @@ export async function aliceThreadReceipt(
     presence: { types: [] },
     account_data: { types: [] }
   })
+  // Synapse answers the same /sync again from its cache for 2 minutes; the
+  // timeout, ignored by a first sync, makes each read a new request
+  sequence += 1
   const json = await call(
     'GET',
-    `/_matrix/client/v3/sync?filter=${encodeURIComponent(filter)}`,
+    `/_matrix/client/v3/sync?timeout=${String(sequence)}&filter=${encodeURIComponent(filter)}`,
     await login('alice')
   )
   const room = (
