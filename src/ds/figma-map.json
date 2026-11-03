@@ -189,6 +189,10 @@
     "status": "no-figma",
     "note": "Layout helper: holds a floating button (ghost Button of twake-mui) in a scrolling panel, with its shadow"
   },
+  "FileChip": {
+    "status": "todo",
+    "note": "File of a message as a chip; Figma component not looked up yet"
+  },
   "FilterChips": {
     "status": "mapped",
     "figma": {
