@@ -125,3 +125,27 @@ test('a thread not followed is read from its window, as its card says', async fi
     .toBe(rootId)
   await expect(card).not.toContainText('unread')
 })
+
+test('a thread window over the conversation leaves it read', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Window over ${stamp}`
+  const roomId = await createRoom(name, 'Hello')
+  const rootId = await bobSays(roomId, `Root ${stamp}`)
+  await bobSays(roomId, `Reply ${stamp}`, rootId)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await screen
+    .getByTestId('timeline')
+    .first()
+    .getByTestId('thread-card')
+    .click({ timeout: 30_000 })
+  await expect(screen.getByTestId('thread-panel')).toContainText(
+    `Reply ${stamp}`
+  )
+
+  const beside = await bobSays(roomId, `Beside the window ${stamp}`)
+  await expect
+    .poll(() => aliceThreadReceipt(roomId, beside), { timeout: 15_000 })
+    .toBe('main')
+})

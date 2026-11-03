@@ -121,14 +121,13 @@ test('a reply of someone else in my thread shows live, makes the room unread, an
   await expect(row.getByTestId('unread-badge')).toHaveCount(1)
   await card.click()
   await expect(panel).toContainText(`Flights? ${stamp}`)
-  await panel.getByRole('button', { name: 'Close' }).click()
-  await expect(row.getByTestId('unread-badge')).toHaveCount(0)
-
   // Read for good: the receipt of the thread is on the server, and a reload
   // keeps the room read
   await expect
     .poll(() => aliceThreadReceipt(roomId, last), { timeout: 30_000 })
     .toBe(rootId)
+  await panel.getByRole('button', { name: 'Close' }).click()
+  await expect(row.getByTestId('unread-badge')).toHaveCount(0)
   await openRoom(fixtures, elsewhere)
   await app.open('/')
   await expect(row.getByTestId('room-preview')).toContainText(stamp, {

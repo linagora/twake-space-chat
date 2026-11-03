@@ -8649,7 +8649,7 @@ further. Clément asked for the same here, as both are the same report: « seen 
 by someone who did not see.
 
 - **Up to what is shown.** A receipt goes to the last message of others fully on
-  screen (`findLastOnScreen`, as `getLastDisplayedEventIndex` of Element), never
+  screen (`readShown`, as `getLastDisplayedEventIndex` of Element), never
   back (`chooseReceiptEvent`), once the timeline has settled for 200 ms: after a
   scroll or a new message. Opened at its first unread, a long room stays unread
   until the reader scrolls down; a reader up in the history reads nothing of what
@@ -8672,7 +8672,11 @@ by someone who did not see.
   use asks again, which also reads what it showed: a thread unfolded, a call
   ended. Without a use, nothing is read until the next one.
 - **Covered.** A timeline under a dialog, or under a thread over the whole phone,
-  reads nothing: the middle of the timeline must be the timeline.
+  reads nothing: its middle and its left quarter must not both be taken (a thread
+  window takes the right). In the frame of Twake Space a dialog is on the overlay,
+  in another document: only the end of the use (D558) stops the read there.
+- **Refused.** A read refused goes out again with anything new, or after 30 s: a
+  use comes with every move.
 - **No timeline.** The card of a space is read whole on opening (`useReadLanding`):
   nothing else could read it.
 - **Room marked unread.** The mark goes as the room opens, as the spec asks, and

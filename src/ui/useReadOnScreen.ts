@@ -23,6 +23,8 @@ const USE_EVENTS = [
 const STILL_THERE_MS = 30_000
 /** After a scroll or a new message, once the timeline is placed. */
 const SETTLED_MS = 200
+/** Before the same read again, once refused: a use comes with every move. */
+const RETRY_MS = 30_000
 
 let lastUse = Number.NEGATIVE_INFINITY
 let place = ''
@@ -112,21 +114,31 @@ function subscribe(listener: () => void): () => void {
 // ponytail: no timer at the end of the delay. Any new message renders, and a
 // render reads `isUserThere` again
 
-function isOnScreen(id: string, scroller: HTMLElement): boolean {
+function isOnScreen(
+  id: string,
+  scroller: HTMLElement,
+  bottom: number
+): boolean {
   const element = document.getElementById(`message-${id}`)
   return (
     element !== null &&
     scroller.contains(element) &&
-    element.getBoundingClientRect().bottom <=
-      scroller.getBoundingClientRect().bottom + 1
+    element.getBoundingClientRect().bottom <= bottom + 1
   )
 }
 
-/** A dialog, or a thread over the whole phone: the user sees that instead. */
-function isCovered(scroller: HTMLElement): boolean {
-  const { left, top, width, height } = scroller.getBoundingClientRect()
-  const hit = document.elementFromPoint(left + width / 2, top + height / 2)
-  return hit !== null && !scroller.contains(hit)
+/**
+ * A dialog, or a thread over the whole phone: the user sees that instead. A
+ * thread window takes the right of the timeline and leaves it read: the middle
+ * and the left quarter must both be taken. Out of reach: a dialog of the overlay
+ * of Twake Space, in another document.
+ */
+function isCovered(scroller: HTMLElement, box: DOMRect): boolean {
+  const y = box.top + box.height / 2
+  return [box.left + box.width / 2, box.left + box.width / 4].every(x => {
+    const hit = document.elementFromPoint(x, y)
+    return hit !== null && !scroller.contains(hit)
+  })
 }
 
 interface ShownNow {
@@ -142,13 +154,15 @@ function readShown(
   element: HTMLElement | null
 ): ShownNow | null {
   if (!messages || !element || element.clientHeight === 0) return null
-  if (isCovered(element)) return null
+  const box = element.getBoundingClientRect()
+  if (isCovered(element, box)) return null
   const orderedIds = messages.filter(m => !m.isOwn).map(m => m.id)
   const last = messages.at(-1)
   return {
     orderedIds,
-    shownId: orderedIds.findLast(id => isOnScreen(id, element)) ?? null,
-    isAtEnd: last === undefined || isOnScreen(last.id, element)
+    shownId:
+      orderedIds.findLast(id => isOnScreen(id, element, box.bottom)) ?? null,
+    isAtEnd: last === undefined || isOnScreen(last.id, element, box.bottom)
   }
 }
 
@@ -187,28 +201,21 @@ function useSeparator(
   return messageIn(newSince, roomId)
 }
 
-/** A refusal asks again at the next change of the timeline or return. */
+/** A refusal asks again at the next change, or after `RETRY_MS`. */
 async function sendOnce(
   asked: RefObject<string | null>,
   key: string,
+  refused: RefObject<number>,
   send: () => Promise<{ readonly ok: boolean }>
 ): Promise<boolean> {
   const { ok } = await send().catch(() => ({ ok: false }))
-  if (!ok && asked.current === key) asked.current = null
+  if (!ok && asked.current === key) refused.current = Date.now()
   return ok
 }
 
-/**
- * What this timeline asks, to ask it once; the count may come after the
- * messages, and asks again. Null with nothing to ask: nothing shown, off the end.
- */
-function keyToAsk(
-  { shownId, isAtEnd }: ShownNow,
-  unread: number,
-  isOpening: boolean
-): string | null {
-  if (shownId === null && !isAtEnd && !isOpening) return null
-  return `${String(shownId)}:${String(isAtEnd)}:${String(unread)}`
+/** Something new, or the same once refused long enough ago. */
+function canAsk(key: string, asked: string | null, refusedAt: number): boolean {
+  return key !== asked || Date.now() - refusedAt >= RETRY_MS
 }
 
 /** Runs the latest `action` once things have stopped moving. */
@@ -258,16 +265,18 @@ function useReadShown(
   const { roomId, threadId, unread, messages, scroller, read } = shown
   const asked = useRef<string | null>(null)
   const isOpening = useRef(true)
+  const refused = useRef(Number.POSITIVE_INFINITY)
   const readNow = (): void => {
     if (!isUserThere()) return
     const timeline = readShown(messages, scroller.current)
     if (!timeline) return
     seenLastId.current = messages?.at(-1)?.id
     const key = keyToAsk(timeline, unread, isOpening.current)
-    if (key === null || key === asked.current) return
+    if (key === null || !canAsk(key, asked.current, refused.current)) return
     asked.current = key
+    refused.current = Number.POSITIVE_INFINITY
     const send = async (): Promise<void> => {
-      const isSent = await sendOnce(asked, key, () =>
+      const isSent = await sendOnce(asked, key, refused, () =>
         read(roomId, { threadId, ...timeline, isOpening: isOpening.current })
       )
       if (isSent) isOpening.current = false

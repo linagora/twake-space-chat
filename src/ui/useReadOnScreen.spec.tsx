@@ -385,9 +385,28 @@ describe('what is on screen', () => {
     expect(lastShown(read)).toBe('b')
   })
 
-  it('looks at the middle of the timeline to see what covers it', () => {
-    const elementFromPoint = jest.fn<null, [number, number]>(() => null)
-    document.elementFromPoint = elementFromPoint
+  it('reads beside what covers its right half: a thread window', () => {
+    const { read, scroller, rerender } = setup(opened(['a'], 0))
+    read.mockClear()
+    jest.spyOn(scroller.current, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      width: 800,
+      height: 400,
+      bottom: VIEW_BOTTOM
+    } as DOMRect)
+    const windowOver = document.body.appendChild(document.createElement('div'))
+    document.elementFromPoint = x => (x >= 400 ? windowOver : scroller.current)
+    rerender(opened(['a', 'b'], 1))
+    expect(lastShown(read)).toBe('b')
+  })
+
+  it('looks at the middle and at the left quarter, to see what covers it', () => {
+    const points: number[][] = []
+    document.elementFromPoint = (x, y) => {
+      points.push([x, y])
+      return document.body
+    }
     const { scroller } = setup(opened(['a'], 1))
     jest.spyOn(scroller.current, 'getBoundingClientRect').mockReturnValue({
       left: 10,
@@ -396,8 +415,12 @@ describe('what is on screen', () => {
       height: 400,
       bottom: VIEW_BOTTOM
     } as DOMRect)
+    points.length = 0
     use(new Event('pointerdown'))
-    expect(elementFromPoint).toHaveBeenLastCalledWith(110, 300)
+    expect(points).toEqual([
+      [110, 300],
+      [60, 300]
+    ])
   })
 
   it('reads a timeline shown again on the use that showed it', () => {
@@ -569,8 +592,54 @@ describe('a read that failed', () => {
     read.mockResolvedValueOnce({ ok: false, error: 'request_failed' })
     rerender(opened(['a', 'b'], 1))
     await flush()
+    settle(30_000)
     setPage({ focused: false })
     setPage({ focused: true })
+    expect(read).toHaveBeenCalledTimes(2)
+  })
+
+  it('waits 30 s before asking the same again: no request per move', async () => {
+    const { read, rerender } = setup(opened(['a'], 0))
+    read.mockClear()
+    read.mockResolvedValue({ ok: false, error: 'request_failed' })
+    rerender(opened(['a', 'b'], 1))
+    await flush()
+    use(moveTo(31))
+    use(moveTo(32))
+    expect(read).toHaveBeenCalledTimes(1)
+    settle(30_000)
+    use(moveTo(33))
+    expect(read).toHaveBeenCalledTimes(2)
+    await flush()
+    use(moveTo(34))
+    expect(read).toHaveBeenCalledTimes(2)
+  })
+
+  it('leaves a newer read alone when an older one is refused', async () => {
+    let refuse: (result: { ok: boolean }) => void = () => undefined
+    const { read, rerender } = setup(opened(['a'], 0))
+    read.mockClear()
+    read.mockReturnValueOnce(
+      new Promise(resolve => {
+        refuse = resolve
+      })
+    )
+    rerender(opened(['a', 'b'], 1))
+    rerender(opened(['a', 'b', 'c'], 2))
+    refuse({ ok: false })
+    await flush()
+    settle(30_000)
+    use(moveTo(41))
+    expect(read).toHaveBeenCalledTimes(2)
+  })
+
+  it('asks at once for what is new, after a refusal', async () => {
+    const { read, rerender } = setup(opened(['a'], 0))
+    read.mockClear()
+    read.mockResolvedValueOnce({ ok: false, error: 'request_failed' })
+    rerender(opened(['a', 'b'], 1))
+    await flush()
+    rerender(opened(['a', 'b', 'c'], 2))
     expect(read).toHaveBeenCalledTimes(2)
   })
 
@@ -581,6 +650,7 @@ describe('a read that failed', () => {
     rerender(opened(['a', 'b'], 1))
     await flush()
     await flush()
+    settle(30_000)
     setPage({ focused: false })
     setPage({ focused: true })
     expect(read).toHaveBeenCalledTimes(2)
