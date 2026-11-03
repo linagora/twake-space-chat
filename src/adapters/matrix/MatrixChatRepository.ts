@@ -156,7 +156,7 @@ export class MatrixChatRepository implements ChatRepository {
       if (state !== SlidingSyncState.Complete || !this.#isIndexStale) return
       const count = response?.lists[ROOM_LIST]?.count ?? 0
       const [, end = 0] = slidingSync.getListParams(ROOM_LIST)?.ranges[0] ?? []
-      // The small first window (Dxxx) widens by itself: asked after that
+      // The small first window (D559) widens by itself: asked after that
       if (end + 1 < Math.min(count, ROOM_LIST_STEP)) return
       this.#isIndexStale = false
       // Every room is in the window already: nothing to catch up

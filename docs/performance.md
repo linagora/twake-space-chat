@@ -135,7 +135,7 @@ The LCP of a signed-in reload is the first message, so the first response of
 the sliding sync: the page itself paints in about 500 ms on chat-ng (cold,
 anonymous). That request asked for 100 rooms with 20 messages each, and not
 for the room on screen, which the page only names once it is `ready`. It now
-asks for 30 rooms and the open room (Dxxx); the list widens by itself after it.
+asks for 30 rooms and the open room (D559); the list widens by itself after it.
 
 Measured on the large account (302 rooms, the e2e stack, production build,
 headless, 2 × 5 reloads per build, median per series), to the first message

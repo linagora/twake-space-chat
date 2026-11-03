@@ -137,7 +137,7 @@ export interface MatrixChat {
 
 /**
  * The first response of the sync decides when the first message shows: 100
- * rooms cost as much again to read as to fetch (Dxxx). The list widens by
+ * rooms cost as much again to read as to fetch (D559). The list widens by
  * itself after it.
  */
 const FIRST_WINDOW_END = 29
@@ -160,7 +160,7 @@ export async function startMatrixChat(
     reauthenticate?: UIAuthCallback<void>
     /** Fed with every message read here, for the search of encrypted rooms. */
     searchIndex?: SearchIndex
-    /** The room on screen: in the first request of the sync (Dxxx). */
+    /** The room on screen: in the first request of the sync (D559). */
     openRoomId?: string
   } = {}
 ): Promise<MatrixChat> {
