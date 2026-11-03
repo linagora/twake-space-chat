@@ -8596,7 +8596,7 @@ Federation with matrix.org is wanted (Quentin). matrix.org takes anyone, and eve
 - **Not on the server**: `m.invite_permission_config` of the spec blocks every invitation, colleagues too. Refusing all of them with `federated_user_may_invite` goes against the federation wanted. MSC4155 could filter by server later: it is open and experimental in Synapse.
 - **Limits**: a colleague of another Twake server also waits for an answer. The frame of Twake Space has no room list, so the answer is given in Chat. Requests can still arrive; the person declines them or ignores the sender. The e2e stack has one server, so unit tests cover this path alone.
 
-## Dxxx. A room left behind reads nothing (reported by a user, 2026-11-03; D474 on the frame)
+## D557. A room left behind reads nothing (reported by a user, 2026-11-03; D474 on the frame)
 
 A room open in a window or a tab left behind sent a read receipt for every
 message that came: the others saw it as read, and the user lost the unread

@@ -91,7 +91,7 @@ point) are in `DECISION.md`: read it first.
   with sliding sync): one count per room, main timeline plus the threads the user
   takes part in (`src/domain/readState.ts`). Marking a room as read sends a
   receipt for the main timeline and for every unread thread. The open room
-  is read only while the user is there (`useReadOnScreen`, Dxxx): visible and
+  is read only while the user is there (`useReadOnScreen`, D557): visible and
   focused, in the frame of Twake Space visible and used in the last 30 s.
 - **Create** (DECISION.md D187, D208, updates D75): the pen of the room list opens
   the Create page `/new` (`/rooms/:id/new` from a room, which stays open in the centre while Create replaces the list) (`ui/CreatePage`: group chat, feed, space, broadcast,
@@ -220,7 +220,7 @@ point) are in `DECISION.md`: read it first.
   with the focus, every minute without (D474); a visible tab keeps the user
   online (`MatrixPresence`); a person
   shows a presence dot on the avatar (`ds/PresenceBadge`) and `status ·
-  presence` under the name of a direct message (`ds/StatusLine`, Dxxx); never a
+  presence` under the name of a direct message (`ds/StatusLine`, D557); never a
   second `/sync`: it would take the to-device messages of the sliding sync; votes are sent in the clear in an
   encrypted room.
 - **GIFs** (DECISION.md D63): through twake-common-proxy (`TWAKE_PROXY_URL`,

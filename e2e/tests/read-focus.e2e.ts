@@ -1,4 +1,4 @@
-// A message is read only by a user who is there (DECISION.md Dxxx): the room
+// A message is read only by a user who is there (DECISION.md D557): the room
 // open in a window or a tab left behind sends no read receipt, for the others
 // see « read » and the user would lose the unread count.
 import { afterEach, test } from '@e2e-dev/web'
