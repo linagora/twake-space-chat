@@ -189,6 +189,25 @@ function useSettled(action: () => void): () => void {
   }, [])
 }
 
+/** On the document: the timeline may come after this hook, with its messages. */
+function useScrollOf(
+  scroller: RefObject<HTMLElement | null>,
+  onScroll: () => void
+): void {
+  useEffect(() => {
+    const listener = (event: Event): void => {
+      if (event.target === scroller.current) onScroll()
+    }
+    document.addEventListener('scroll', listener, {
+      capture: true,
+      passive: true
+    })
+    return () => {
+      document.removeEventListener('scroll', listener, { capture: true })
+    }
+  }, [scroller, onScroll])
+}
+
 /** Sends what the timeline shows, once it is placed. */
 function useReadShown(
   shown: Parameters<typeof useReadOnScreen>[0] & { threadId: string },
@@ -219,19 +238,7 @@ function useReadShown(
     if (messages && isThere) settle()
   }, [settle, messages, unread, isThere])
 
-  // On the document: the timeline may come after this hook, with its messages
-  useEffect(() => {
-    const onScroll = (event: Event): void => {
-      if (event.target === scroller.current) settle()
-    }
-    document.addEventListener('scroll', onScroll, {
-      capture: true,
-      passive: true
-    })
-    return () => {
-      document.removeEventListener('scroll', onScroll, { capture: true })
-    }
-  }, [scroller, settle])
+  useScrollOf(scroller, settle)
 }
 
 /**
