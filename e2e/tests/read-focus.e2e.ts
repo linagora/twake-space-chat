@@ -5,7 +5,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, signIn } from './flows'
+import { openRoom, signIn, userComesBack, userGoesAway } from './flows'
 import { aliceThreadReceipt, bobSays, createRoom } from './rooms'
 import { SPACE_PAGE, spacePage } from './space'
 
@@ -14,18 +14,14 @@ afterEach(async ({ browser }) => {
 })
 
 test('a room open without the focus reads nothing until the user is back', async fixtures => {
-  const { browser, screen } = fixtures
+  const { screen } = fixtures
   const name = `Away ${String(Date.now())}`
   const roomId = await createRoom(name, 'Before leaving')
   await signIn(fixtures)
   await openRoom(fixtures, name)
   await expect(screen.getByTestId('timeline')).toContainText('Before leaving')
 
-  // Playwright keeps every page focused: the user goes to another window
-  await browser.evaluate(() => {
-    document.hasFocus = () => false
-    window.dispatchEvent(new Event('blur'))
-  })
+  await userGoesAway(fixtures)
 
   const eventId = await bobSays(roomId, 'While you were away')
   await expect(screen.getByTestId('timeline')).toContainText(
@@ -39,10 +35,7 @@ test('a room open without the focus reads nothing until the user is back', async
   expect(await aliceThreadReceipt(roomId, eventId)).toBeNull()
   await expect(row.getByTestId('unread-badge')).toHaveCount(1)
 
-  await browser.evaluate(() => {
-    document.hasFocus = () => true
-    window.dispatchEvent(new Event('focus'))
-  })
+  await userComesBack(fixtures)
 
   await expect
     .poll(() => aliceThreadReceipt(roomId, eventId), { timeout: 15_000 })

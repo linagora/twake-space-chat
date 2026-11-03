@@ -95,6 +95,25 @@ export async function openRoomEdit(
   if (toPermissions) await screen.getByTestId('edit-assign-roles').click()
 }
 
+/**
+ * The user goes to another window. Playwright keeps every page focused, so
+ * the page is told, as a window left behind sees it (D557).
+ */
+export async function userGoesAway({ browser }: Fixtures): Promise<void> {
+  await browser.evaluate(() => {
+    document.hasFocus = () => false
+    window.dispatchEvent(new Event('blur'))
+  })
+}
+
+/** The user is back on the page, where a room on screen reads (D557). */
+export async function userComesBack({ browser }: Fixtures): Promise<void> {
+  await browser.evaluate(() => {
+    document.hasFocus = () => true
+    window.dispatchEvent(new Event('focus'))
+  })
+}
+
 /** Starts the call of the open room: its button left of the search (D315). */
 export async function startCall({ screen }: Fixtures): Promise<void> {
   await screen.getByTestId('start-call').click({ timeout: 30_000 })

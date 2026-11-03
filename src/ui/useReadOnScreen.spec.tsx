@@ -328,7 +328,23 @@ describe('in the frame of Twake Space', () => {
     })
     rerender(opened(['a', 'b'], 1))
     expect(markRoomAsRead).not.toHaveBeenCalled()
-    use(new Event('pointermove'))
+    use(Object.assign(new Event('pointermove'), { screenX: 1, screenY: 1 }))
+    expect(markRoomAsRead).toHaveBeenCalledTimes(1)
+  })
+
+  it('ignores a move the pointer did not make: a page moving under it', () => {
+    const at = (screenX: number): Event =>
+      Object.assign(new Event('pointermove'), { screenX, screenY: 5 })
+    const { markRoomAsRead, rerender } = setup(opened(['a'], 0))
+    use(at(10))
+    act(() => {
+      jest.advanceTimersByTime(30_000)
+    })
+    // The new message moves the page: the browser reports the same place
+    use(at(10))
+    rerender(opened(['a', 'b'], 1))
+    expect(markRoomAsRead).not.toHaveBeenCalled()
+    use(at(11))
     expect(markRoomAsRead).toHaveBeenCalledTimes(1)
   })
 

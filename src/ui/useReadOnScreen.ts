@@ -28,7 +28,15 @@ const isUserThere = (): boolean =>
 
 function subscribe(listener: () => void): () => void {
   let expiry: ReturnType<typeof setTimeout> | undefined
-  const onUse = (): void => {
+  let place = ''
+  const onUse = (event: Event): void => {
+    if ('screenX' in event && 'screenY' in event) {
+      // A page moving under a pointer at rest may report a move, as Element
+      // guards against: a new message is no sign of the user
+      const here = `${String(event.screenX)}:${String(event.screenY)}`
+      if (event.type === 'pointermove' && here === place) return
+      place = here
+    }
     lastUse = Date.now()
     clearTimeout(expiry)
     expiry = setTimeout(listener, STILL_THERE_MS)

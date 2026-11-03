@@ -8621,4 +8621,11 @@ shows.
 A read refused by the server goes out again at the next change of the timeline
 or return of the user, where it waited for the next message alone.
 
+A pointer move at the same place of the screen counts for nothing, as in
+`UserActivity` of Element Web: a page moving under a pointer at rest may report
+one. The spec defines `m.read` as « has read up to » and says nothing of the
+focus. Element goes further than this decision: it sends a receipt only within
+a moment of an activity, and up to the last message on screen. Here a focused
+page reads the whole room, also when the user has walked away or scrolled up.
+
 

@@ -2,7 +2,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, signIn } from './flows'
+import { openRoom, signIn, userComesBack, userGoesAway } from './flows'
 import { aliceSays, aliceThreadReceipt, bobSays, createRoom } from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
@@ -110,9 +110,13 @@ test('a reply of someone else in my thread shows live, makes the room unread, an
     timeout: 30_000
   })
 
-  // The card says which thread; reading it reads the room
+  // The card says which thread. It lasts until the room is read: the room is
+  // opened away from the page, or the read may come before the assertion
+  await userGoesAway(fixtures)
   await openRoom(fixtures, room)
   await expect(card).toContainText('1 unread message', { timeout: 30_000 })
+  await userComesBack(fixtures)
+  // Reading it reads the room
   await card.click()
   await expect(panel).toContainText(`Flights? ${stamp}`)
   await panel.getByRole('button', { name: 'Close' }).click()
