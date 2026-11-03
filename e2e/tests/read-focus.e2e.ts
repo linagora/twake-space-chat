@@ -93,3 +93,40 @@ test('in Twake Space, using the frame reads, the focus staying in the page of Sp
   await new Promise(resolve => setTimeout(resolve, 3000))
   expect(await aliceThreadReceipt(roomId, afterLeaving)).toBeNull()
 })
+
+test('in Twake Space, leaving by a click for a tab it hides reads nothing', async fixtures => {
+  const { app, browser, screen } = fixtures
+  const name = `Framed hidden ${String(Date.now())}`
+  const roomId = await createRoom(name, 'Before hiding')
+  await browser.route(`**${SPACE_PAGE}`, route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: spacePage(roomId)
+    })
+  )
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await app.open(SPACE_PAGE)
+  const chat = browser.frameLocator('iframe[title="Chat"]')
+  await expect(chat.getByTestId('timeline')).toContainText('Before hiding', {
+    timeout: 30_000
+  })
+  await chat.getByTestId('composer-input').click()
+
+  // A click on the page of Space, then what its KeptAlive does to a tab it leaves
+  await screen.getByRole('heading', { name: 'Space' }).click()
+  await browser.evaluate(() => {
+    const frame = document.querySelector<HTMLIFrameElement>(
+      'iframe[title="Chat"]'
+    )
+    if (!frame) throw new Error('No frame')
+    frame.style.visibility = 'hidden'
+    frame.style.pointerEvents = 'none'
+    frame.inert = true
+  })
+
+  const eventId = await bobSays(roomId, 'Written behind another tab')
+  await new Promise(resolve => setTimeout(resolve, 3000))
+  expect(await aliceThreadReceipt(roomId, eventId)).toBeNull()
+})

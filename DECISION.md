@@ -8609,14 +8609,17 @@ separator moves to what came during the absence.
 In the frame of Twake Space the focus is often in the page of Space, which a
 frame cannot see (D474): there, a use of the frame (pointer, wheel, key, touch)
 in the last 30 s counts as being there, and ends as the pointer leaves the
-frame, since Space keeps a tab it hides mounted and visible to itself. The
-frame reads less than the user does: shown and never touched, read for over
-30 s without a move, or read with the pointer on the page of Space after a
-click there, nothing goes out until the next move. And a little more: up to
-30 s after a tap, or with the pointer resting on the frame of a window left
-behind. Space could close these by telling the frame its focus, not asked yet.
-Reading itself stays the whole room at once; nothing looks at what the scroll
-shows.
+frame or as the frame loses the focus, since Space keeps a tab it hides mounted
+and visible to itself. The frame reads less than the user does: shown and never
+touched, read for over 30 s without a move, or read with the pointer on the page
+of Space after a click there, nothing goes out until the next move. And more:
+up to 30 s after a tap that gives the frame no focus; on a pointer passing over
+the frame of a window left behind, should the browser report it; and for as long
+as a tab hides without a click in Space (the Back button, a link of the frame),
+since the frame then keeps the focus and receives no `blur` (measured in
+Chromium). Only Space can close these, by telling the frame it is active, not
+asked yet. Reading itself stays the whole room at once; nothing looks at what
+the scroll shows.
 
 A read refused by the server goes out again at the next change of the timeline
 or return of the user, where it waited for the next message alone.

@@ -27,7 +27,6 @@ const isUserThere = (): boolean =>
     (isEmbedded() && Date.now() - lastUse < STILL_THERE_MS))
 
 function subscribe(listener: () => void): () => void {
-  let expiry: ReturnType<typeof setTimeout> | undefined
   let place = ''
   const onUse = (event: Event): void => {
     if ('screenX' in event && 'screenY' in event) {
@@ -38,17 +37,16 @@ function subscribe(listener: () => void): () => void {
       place = here
     }
     lastUse = Date.now()
-    clearTimeout(expiry)
-    expiry = setTimeout(listener, STILL_THERE_MS)
+    listener()
+  }
+  const endUse = (): void => {
+    lastUse = Number.NEGATIVE_INFINITY
     listener()
   }
   // Off to another tab of Space: the frame stays mounted, and visible to
   // itself. A finger or a pen always leaves: it counts until the delay ends
   const onLeave = (event: PointerEvent): void => {
-    if (event.pointerType !== 'mouse') return
-    lastUse = Number.NEGATIVE_INFINITY
-    clearTimeout(expiry)
-    listener()
+    if (event.pointerType === 'mouse') endUse()
   }
   const isFrame = isEmbedded()
   const uses = isFrame ? USE_EVENTS : []
@@ -57,22 +55,23 @@ function subscribe(listener: () => void): () => void {
   }
   document.addEventListener('visibilitychange', listener)
   window.addEventListener('focus', listener)
-  window.addEventListener('blur', listener)
+  window.addEventListener('blur', endUse)
   uses.forEach(type => {
     window.addEventListener(type, onUse, { capture: true, passive: true })
   })
   return () => {
-    clearTimeout(expiry)
     document.documentElement.removeEventListener('pointerleave', onLeave)
     document.removeEventListener('visibilitychange', listener)
     window.removeEventListener('focus', listener)
-    window.removeEventListener('blur', listener)
+    window.removeEventListener('blur', endUse)
     uses.forEach(type => {
       window.removeEventListener(type, onUse, { capture: true })
     })
   }
 }
 
+// ponytail: no timer at the end of the delay. Any new message renders, and a
+// render reads `isUserThere` again
 interface NewSince {
   roomId: string
   messageId: string | null

@@ -242,12 +242,12 @@ describe('the « New messages » separator', () => {
         renders += 1
         return useReadOnScreen({ roomId: ROOM, markRoomAsRead, ...shown })
       },
-      { initialProps: opened(['a', 'b'], 1) }
+      { initialProps: opened(['a'], 0) }
     )
     setPage({ focused: false })
-    // A reaction: new messages, the same first unread
     rerender(opened(['a', 'b'], 1))
     const before = renders
+    // A reaction on it: other messages, unread and separator the same
     rerender(opened(['a', 'b'], 1))
     expect(renders - before).toBe(1)
   })
@@ -363,12 +363,21 @@ describe('in the frame of Twake Space', () => {
     }
   )
 
+  it('stops reading as the frame loses the focus, the pointer at rest on it', () => {
+    isFocused = true
+    const { markRoomAsRead, rerender } = setup(opened(['a'], 0))
+    use(new Event('pointerdown'))
+    setPage({ focused: false })
+    rerender(opened(['a', 'b'], 1))
+    expect(markRoomAsRead).not.toHaveBeenCalled()
+  })
+
   it('stops listening with the room gone', () => {
     const { unmount } = setup(opened(['a'], 0))
-    use(new Event('pointermove'))
     unmount()
     use(new Event('pointermove'))
-    expect(jest.getTimerCount()).toBe(0)
+    const { markRoomAsRead } = setup(opened(['a'], 1))
+    expect(markRoomAsRead).not.toHaveBeenCalled()
   })
 
   it('reads what comes while the user is using it', () => {
