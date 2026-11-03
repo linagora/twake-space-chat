@@ -191,21 +191,11 @@ function useSettled(action: () => void): () => void {
 
 /** Sends what the timeline shows, once it is placed. */
 function useReadShown(
-  shown: Pick<
-    Parameters<typeof useReadOnScreen>[0],
-    'roomId' | 'threadId' | 'unread' | 'messages' | 'scroller' | 'read'
-  >,
+  shown: Parameters<typeof useReadOnScreen>[0] & { threadId: string },
   isThere: boolean,
   seenLastId: RefObject<string | undefined>
 ): void {
-  const {
-    roomId,
-    threadId = MAIN_TIMELINE,
-    unread,
-    messages,
-    scroller,
-    read
-  } = shown
+  const { roomId, threadId, unread, messages, scroller, read } = shown
   const asked = useRef<string | null>(null)
   const readNow = (): void => {
     if (!isUserThere()) return
@@ -264,7 +254,11 @@ export function useReadOnScreen(shown: {
 }): string | null {
   const isThere = useSyncExternalStore(subscribe, isUserThere)
   const seenLastId = useRef<string | undefined>(undefined)
-  useReadShown(shown, isThere, seenLastId)
+  useReadShown(
+    { ...shown, threadId: shown.threadId ?? MAIN_TIMELINE },
+    isThere,
+    seenLastId
+  )
   return useSeparator(
     shown.roomId,
     shown.unread,
