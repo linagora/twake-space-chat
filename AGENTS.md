@@ -91,7 +91,7 @@ point) are in `DECISION.md`: read it first.
   with sliding sync): one count per room, main timeline plus the threads the user
   takes part in (`src/domain/readState.ts`). « Mark as read » sends a receipt for
   the main timeline and for every unread thread. On its own a timeline reads
-  only what it shows (`useReadOnScreen`, D558, Dxxx): up to the last message
+  only what it shows (`useReadOnScreen`, D558, D559): up to the last message
   fully on screen, a thread only from its window, while the page is visible,
   used in the last 30 s and focused (in the frame of Twake Space, used alone).
 - **Create** (DECISION.md D187, D208, updates D75): the pen of the room list opens

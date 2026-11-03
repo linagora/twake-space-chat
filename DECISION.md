@@ -8642,7 +8642,7 @@ focus. Element goes further than this decision: it sends a receipt only within
 a moment of an activity, and up to the last message on screen. Here a focused
 page reads the whole room, also when the user has walked away or scrolled up.
 
-## Dxxx. A timeline reads what it shows, while the user is there (asked by Clément, 2026-11-03; updates D558)
+## D559. A timeline reads what it shows, while the user is there (asked by Clément, 2026-11-03; updates D558)
 
 D558 stopped a room left behind from reading, and recorded where Element Web goes
 further. Clément asked for the same here, as both are the same report: « seen »
