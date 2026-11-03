@@ -8605,3 +8605,39 @@ A `.webm` of 650 kB, sent with a caption, showed as a chip to download. Its even
 - **Chip**: 8 px above it when the message has words (`ds/FileChip`), nothing more without them.
 - **Still of the video**: the Flutter client sends neither a still nor the size of the video, so it shows as the dark box of D525 with a play button, at 16/9.
 - **Unchanged**: a file other than an image, a video, an audio or a PDF has no viewer and downloads.
+
+## D558. A room left behind reads nothing (reported by a user, 2026-11-03; D474 on the frame)
+
+A room open in a window or a tab left behind sent a read receipt for every
+message that came: the others saw it as read, and the user lost the unread
+count and the separator. `ChatPane` marked the room on any new message and
+never looked at the page. It now reads (`useReadOnScreen`) only while the page
+is visible and has the focus, what `isRoomOnScreen` of the notifications
+already says, and reads on the return of the user. The « New messages »
+separator moves to what came during the absence.
+
+In the frame of Twake Space the focus is often in the page of Space, which a
+frame cannot see (D474): there, a use of the frame (pointer, wheel, key, touch)
+in the last 30 s counts as being there, and ends as the pointer leaves the
+frame or as the frame loses the focus, since Space keeps a tab it hides mounted
+and visible to itself. The frame reads less than the user does: shown and never
+touched, read for over 30 s without a move, or read with the pointer on the page
+of Space after a click there, nothing goes out until the next move. And more:
+up to 30 s after a use of the frame that gave it no focus, such as a tap or a
+wheel before Cmd+Tab; on a pointer passing over the frame of a window left
+behind, should the browser report it; and for as long
+as a tab hides without a click in Space (the Back button, a link of the frame),
+since the frame then keeps the focus and receives no `blur` (measured in
+Chromium). Only Space can close these, by telling the frame it is active, not
+asked yet. Reading itself stays the whole room at once; nothing looks at what
+the scroll shows.
+
+A read refused by the server goes out again at the next change of the timeline
+or return of the user, where it waited for the next message alone.
+
+A pointer move at the same place of the screen counts for nothing, as in
+`UserActivity` of Element Web: a page moving under a pointer at rest may report
+one. The spec defines `m.read` as « has read up to » and says nothing of the
+focus. Element goes further than this decision: it sends a receipt only within
+a moment of an activity, and up to the last message on screen. Here a focused
+page reads the whole room, also when the user has walked away or scrolled up.

@@ -1286,6 +1286,16 @@ export async function bobBroadcastAliceJoined(name: string): Promise<string> {
   return roomId
 }
 
+/** Alice's receipts public again: a failed test may have left them private. */
+export async function aliceSendsPublicReceipts(): Promise<void> {
+  await call(
+    'PUT',
+    `/_matrix/client/v3/user/${encodeURIComponent('@alice:localhost')}/account_data/app.twake.chat.private_receipts`,
+    await login('alice'),
+    { enabled: false }
+  )
+}
+
 /**
  * The read receipts alice has in the room, by type, as the server keeps
  * them: her own sync carries her private ones too.
@@ -1302,9 +1312,10 @@ export async function aliceReceiptTypes(roomId: string): Promise<string[]> {
     presence: { types: [] },
     account_data: { types: [] }
   })
+  sequence += 1
   const json = await call(
     'GET',
-    `/_matrix/client/v3/sync?filter=${encodeURIComponent(filter)}`,
+    `/_matrix/client/v3/sync?timeout=${String(sequence)}&filter=${encodeURIComponent(filter)}`,
     alice
   )
   const room = (
@@ -1354,9 +1365,12 @@ export async function aliceThreadReceipt(
     presence: { types: [] },
     account_data: { types: [] }
   })
+  // Synapse answers the same /sync again from its cache for 2 minutes; the
+  // timeout, ignored by a first sync, makes each read a new request
+  sequence += 1
   const json = await call(
     'GET',
-    `/_matrix/client/v3/sync?filter=${encodeURIComponent(filter)}`,
+    `/_matrix/client/v3/sync?timeout=${String(sequence)}&filter=${encodeURIComponent(filter)}`,
     await login('alice')
   )
   const room = (

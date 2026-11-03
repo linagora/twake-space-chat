@@ -5,7 +5,11 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
-import { aliceReceiptTypes, createRoom } from './rooms'
+import {
+  aliceReceiptTypes,
+  aliceSendsPublicReceipts,
+  createRoom
+} from './rooms'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -18,6 +22,7 @@ test('a user sends private read receipts, then public ones again', async fixture
   const publicRoom = `Public ${stamp}`
   const privateId = await createRoom(privateRoom, 'for your eyes only')
   const publicId = await createRoom(publicRoom, 'for everyone')
+  await aliceSendsPublicReceipts()
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
