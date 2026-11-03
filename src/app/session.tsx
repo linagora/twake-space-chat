@@ -58,6 +58,7 @@ import {
 } from './embedSignIn'
 import { type MatrixServices } from './matrixSession'
 import { type SharedSessionEvent } from './matrixWorker'
+import { roomIdOfPath } from './openRoom'
 import { toLocalPath } from './returnTo'
 import {
   transition,
@@ -422,6 +423,7 @@ async function startAccountNow(
   if (shared) {
     started = await shared.control.start(credentials, {
       liveKitUrl: services.liveKitUrl,
+      openRoomId: roomIdOfPath(window.location.pathname),
       ...(isEmbedded() && { waitMs: EMBED_LOCK_WAIT_MS })
     })
     // The session another tab started, when one runs
@@ -450,7 +452,8 @@ async function startAccountNow(
     matrix = await startMatrixServices(credentials, {
       openSearchIndex: key => openDeviceSearchIndex(credentials, key),
       openSsoFallback: openSsoFallbackWindow,
-      liveKitUrl: services.liveKitUrl
+      liveKitUrl: services.liveKitUrl,
+      openRoomId: roomIdOfPath(window.location.pathname)
     })
     matrix.session.subscribeEnd(event => {
       void onSessionEvent(config, credentials, event)
@@ -669,15 +672,19 @@ async function validOthers(
   except: string
 ): Promise<MatrixCredentials[]> {
   const running = (await connectSharedSession()?.control.running()) ?? []
-  const valid: MatrixCredentials[] = []
-  for (const account of accounts) {
-    if (account.userId === except) continue
-    const live = running.find(other => other.userId === account.userId)
-    if (live) valid.push(live)
-    else if (await isSessionValid(account)) valid.push(account)
-    else await forgetPersistentSession(sessionVault, account.userId)
-  }
-  return valid
+  // At once: each account would add a round trip before anything starts
+  const checked = await Promise.all(
+    accounts
+      .filter(account => account.userId !== except)
+      .map(async account => {
+        const live = running.find(other => other.userId === account.userId)
+        if (live) return live
+        if (await isSessionValid(account)) return account
+        await forgetPersistentSession(sessionVault, account.userId)
+        return null
+      })
+  )
+  return checked.filter(account => account !== null)
 }
 
 // One bootstrap per page: the login token can be used once, and React

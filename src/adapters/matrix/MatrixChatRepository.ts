@@ -38,7 +38,11 @@ import { MatrixAccountPrefs } from './MatrixAccountPrefs'
 import { MatrixMessageSender } from './MatrixMessageSender'
 import { MatrixNotificationSettings } from './MatrixNotificationSettings'
 import { MatrixPins } from './MatrixPins'
-import { MatrixRoomListReader, ROOM_LIST } from './MatrixRoomListReader'
+import {
+  MatrixRoomListReader,
+  ROOM_LIST,
+  ROOM_LIST_STEP
+} from './MatrixRoomListReader'
 import { MatrixTimelines } from './MatrixTimelines'
 import { feedSearchIndex } from './feedSearchIndex'
 import { readLinkPreview } from './linkPreview'
@@ -150,9 +154,11 @@ export class MatrixChatRepository implements ChatRepository {
       // An error may have lost updates, or the server dropped the connection
       if (error) this.#isIndexStale = true
       if (state !== SlidingSyncState.Complete || !this.#isIndexStale) return
-      this.#isIndexStale = false
       const count = response?.lists[ROOM_LIST]?.count ?? 0
       const [, end = 0] = slidingSync.getListParams(ROOM_LIST)?.ranges[0] ?? []
+      // The small first window (Dxxx) widens by itself: asked after that
+      if (end + 1 < Math.min(count, ROOM_LIST_STEP)) return
+      this.#isIndexStale = false
       // Every room is in the window already: nothing to catch up
       this.#countPastWindow = count > end + 1 ? count : 0
       if (this.#countPastWindow > 0) void this.#catchUpRooms(count)
