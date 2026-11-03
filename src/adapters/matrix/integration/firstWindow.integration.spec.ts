@@ -29,15 +29,16 @@ describe('the first response of the sync', () => {
     }>(resolve => {
       globalThis.fetch = async (input, init) => {
         const response = await realFetch(input, init)
+        const url = input instanceof Request ? input.url : input.toString()
+        const body = typeof init?.body === 'string' ? init.body : ''
         const isSync =
-          String(input).includes('msc3575/sync') &&
-          !String(init?.body).includes('room-index')
+          url.includes('msc3575/sync') && !body.includes('room-index')
         if (isSync) {
           const { rooms = {} } = (await response.clone().json()) as {
             rooms?: Record<string, unknown>
           }
           resolve({
-            asked: JSON.parse(String(init?.body)) as {
+            asked: JSON.parse(body) as {
               room_subscriptions?: Record<string, unknown>
             },
             rooms
