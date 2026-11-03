@@ -139,28 +139,36 @@ export function computeAttachmentKind(mimeType: string): AttachmentKind {
   return 'file'
 }
 
-const VIDEO_TYPES_BY_EXTENSION: Record<string, string> = {
+const MEDIA_TYPES_BY_EXTENSION: Record<string, string> = {
   mov: 'video/quicktime',
   mp4: 'video/mp4',
   m4v: 'video/mp4',
   webm: 'video/webm',
   ogv: 'video/ogg',
   mkv: 'video/x-matroska',
-  avi: 'video/x-msvideo'
+  avi: 'video/x-msvideo',
+  webp: 'image/webp',
+  avif: 'image/avif',
+  bmp: 'image/bmp'
 }
+
+/** What says nothing: the Flutter client types a file it does not know `file/…`. */
+const NO_TYPE = new Set([
+  '',
+  'application/octet-stream',
+  'file/image',
+  'file/video'
+])
 
 /**
  * The type of a file whose sender gave none (a browser leaves it empty for
- * a .mov on some systems, other clients send octet-stream): a video by its
- * extension, so that it goes as a video.
+ * a .mov on some systems, other clients send octet-stream or a placeholder):
+ * a media by its extension, so that it goes as one.
  */
 export function inferMimeType(name: string, mimeType: string): string {
-  if (mimeType && mimeType !== 'application/octet-stream') return mimeType
+  if (!NO_TYPE.has(mimeType)) return mimeType
   const extension = name.split('.').pop()?.toLowerCase() ?? ''
-  return (
-    VIDEO_TYPES_BY_EXTENSION[extension] ??
-    (mimeType || 'application/octet-stream')
-  )
+  return MEDIA_TYPES_BY_EXTENSION[extension] ?? 'application/octet-stream'
 }
 
 function baseType(mimeType: string): string {

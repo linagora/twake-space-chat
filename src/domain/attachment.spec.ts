@@ -110,6 +110,18 @@ describe('inferMimeType', () => {
   })
 })
 
+describe('inferMimeType, placeholder of the Flutter client', () => {
+  it('reads « file/video » and « file/image » as no type given', () => {
+    expect(inferMimeType('Capture du 03-11.webm', 'file/video')).toBe(
+      'video/webm'
+    )
+    expect(inferMimeType('photo.webp', 'file/image')).toBe('image/webp')
+    expect(inferMimeType('clip.xyz', 'file/video')).toBe(
+      'application/octet-stream'
+    )
+  })
+})
+
 describe('isPreviewable, size of a video', () => {
   it('shows a video of 36 MB inline, and none above its own limit', () => {
     const video = makeAttachment('video', 'a.mov')
