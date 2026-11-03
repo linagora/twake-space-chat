@@ -110,6 +110,41 @@ describe('inferMimeType', () => {
   })
 })
 
+describe('inferMimeType, placeholder of the Flutter client', () => {
+  it('reads « file/video » as a video by its extension', () => {
+    expect(inferMimeType('Capture du 03-11.WEBM', 'file/video')).toBe(
+      'video/webm'
+    )
+    expect(inferMimeType('photo.webp', 'file/video')).toBe(
+      'application/octet-stream'
+    )
+    expect(inferMimeType('clip.xyz', 'file/video')).toBe(
+      'application/octet-stream'
+    )
+  })
+
+  it('reads « file/image » as an image by its extension', () => {
+    expect(inferMimeType('photo.webp', 'file/image')).toBe('image/webp')
+    expect(inferMimeType('dance.gif', 'file/image')).toBe('image/gif')
+    expect(inferMimeType('clip.webm', 'file/image')).toBe(
+      'application/octet-stream'
+    )
+  })
+
+  it('never makes an SVG of a placeholder: a script can hide in one', () => {
+    expect(inferMimeType('script.svg', 'file/image')).toBe(
+      'application/octet-stream'
+    )
+  })
+
+  it('leaves an image without a type a file, as before', () => {
+    expect(inferMimeType('photo.webp', 'application/octet-stream')).toBe(
+      'application/octet-stream'
+    )
+    expect(inferMimeType('photo.webp', '')).toBe('application/octet-stream')
+  })
+})
+
 describe('isPreviewable, size of a video', () => {
   it('shows a video of 36 MB inline, and none above its own limit', () => {
     const video = makeAttachment('video', 'a.mov')

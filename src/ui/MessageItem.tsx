@@ -28,7 +28,7 @@ import {
   Task,
   Trash
 } from '@linagora/twake-icons'
-import { Button, Chip, Popover, Tooltip, Typography } from '@linagora/twake-mui'
+import { Button, Popover, Typography } from '@linagora/twake-mui'
 
 import { openCallInTwakeSpace } from '@/app/twakeSpace'
 import { type OpenQuestion } from '@/domain/assistantQuestion'
@@ -52,6 +52,7 @@ import { parsePermalink, type ParsedPermalink } from '@/domain/permalink'
 import { extractLinks } from '@/domain/sharedContent'
 import { AudioPlayer } from '@/ds/AudioPlayer/AudioPlayer'
 import { AvatarStack } from '@/ds/AvatarStack/AvatarStack'
+import { FileChip } from '@/ds/FileChip/FileChip'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ImagePreview } from '@/ds/ImagePreview/ImagePreview'
 import { toPlainText } from '@/ds/InlineMarkdown/parseInlineMarkdown'
@@ -1025,33 +1026,30 @@ function MessageItemView({
           }}
         />
       ) : attachment ? (
-        <Tooltip
-          title={t(isPdf ? 'chat.openImage' : 'chat.download', {
+        <FileChip
+          isBelowText={shown.text !== ''}
+          action={t(isPdf ? 'chat.openImage' : 'chat.download', {
             name: attachment.name
           })}
-          describeChild
-        >
-          <Chip
-            icon={<Icon icon={isPdf ? File : Download} size={14} />}
-            label={
-              attachment.size === null
-                ? attachment.name
-                : `${attachment.name} · ${formatFileSize(attachment.size, lang)}`
+          icon={<Icon icon={isPdf ? File : Download} size={14} />}
+          label={
+            attachment.size === null
+              ? attachment.name
+              : `${attachment.name} · ${formatFileSize(attachment.size, lang)}`
+          }
+          onClick={() => {
+            if (!isPdf) {
+              void download()
+              return
             }
-            onClick={() => {
-              if (!isPdf) {
-                void download()
-                return
-              }
-              setIsViewerOpen(true)
-              app.tracking.trackUiAction({
-                name: 'attachment_viewed',
-                roomId,
-                input: 'pointer'
-              })
-            }}
-          />
-        </Tooltip>
+            setIsViewerOpen(true)
+            app.tracking.trackUiAction({
+              name: 'attachment_viewed',
+              roomId,
+              input: 'pointer'
+            })
+          }}
+        />
       ) : null}
       {attachment && isPdf && isViewerOpen ? (
         <RoomPdfViewer
