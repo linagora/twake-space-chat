@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import type * as ReactModule from 'react'
 import { createElement } from 'react'
 
@@ -80,7 +80,10 @@ jest.mock('./chatAppContext', () => ({
   useChatApp: () => ({ app: mockApp, accountKey: 'account' })
 }))
 jest.mock('./useMyBot', () => ({ useMyAssistantRoomId: () => null }))
-const mockFolders = { folders: [], remove: () => Promise.resolve() }
+const mockFolders = {
+  folders: [] as unknown[],
+  remove: () => Promise.resolve()
+}
 jest.mock('./useFolders', () => ({
   useFolders: () => mockFolders,
   folderLabel: () => '',
@@ -154,6 +157,10 @@ async function renderList(): Promise<QueryClient> {
 }
 
 describe('RoomList', () => {
+  afterEach(() => {
+    mockFolders.folders.length = 0
+  })
+
   it('shows a skeleton, no row, until the first sync is read (D518)', async () => {
     const client = new QueryClient({
       defaultOptions: { queries: { staleTime: Infinity } }
@@ -255,6 +262,21 @@ describe('RoomList', () => {
     performance.mark = () => ({}) as PerformanceMark
     mockRoute.path = '/rooms/!room0'
     mockDrawn.length = 0
+  })
+
+  it('lets go of the chosen folder when it is pressed again', async () => {
+    mockFolders.folders.push({ name: 'Unread', builtin: 'unread' })
+    await renderList()
+    const unread = screen.getByTestId('room-view-unread')
+
+    fireEvent.click(unread)
+    expect(unread.getAttribute('aria-pressed')).toBe('true')
+
+    fireEvent.click(unread)
+    expect(unread.getAttribute('aria-pressed')).toBe('false')
+    expect(
+      screen.getByTestId('room-view-all').getAttribute('aria-pressed')
+    ).toBe('true')
   })
 
   it('draws again only the two rows a room switch changes', async () => {

@@ -33,13 +33,12 @@ export function PinnedMessages({
   const { data: pins } = useQuery(pinsQuery(app, accountKey, roomId))
   if (!pins || pins.messages.length === 0) return null
   return (
-    <PanelSurface>
+    <PanelSurface isEdgeToEdge>
       <PanelTitle>{t('info.pinned')}</PanelTitle>
       <List dense disablePadding data-testid="pinned-messages">
         {pins.messages.map(message => (
           <ListItem key={message.id} disablePadding>
             <ListItemButton
-              disableGutters
               onClick={() => {
                 setSearchParams(pinnedLink(message))
                 app.tracking.trackUiAction({
