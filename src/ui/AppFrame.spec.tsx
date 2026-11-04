@@ -1,0 +1,407 @@
+/** @jest-environment jsdom */
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { type ReactElement } from 'react'
+
+import { type Sdk } from '@linagora/twake-sdk'
+
+import { renderWithTheme } from '@/test/renderWithTheme'
+
+import { FramedShell } from './AppFrame'
+import { chatKeys } from './queries'
+
+// react-router 8 is ES modules only, which Jest cannot run as CommonJS
+let mockPath = '/'
+const mockNavigate = jest.fn()
+const mockSetSearchParams = jest.fn()
+jest.mock('react-router', () => ({
+  useNavigate: () => mockNavigate,
+  useSearchParams: () => [new URLSearchParams(), mockSetSearchParams],
+  useMatch: (pattern: string) => {
+    const source = pattern
+      .replace(/\/\*$/, '(?:/.*)?')
+      .replace(/:(\w+)/g, '(?<$1>[^/]+)')
+    const found = new RegExp(`^${source}$`).exec(mockPath)
+    return found ? { params: found.groups ?? {} } : null
+  }
+}))
+jest.mock('./useI18n', () => ({
+  useI18n: () => ({
+    t: (key: string, values?: { name?: string }) =>
+      values?.name ? `${key} ${values.name}` : key,
+    lang: 'en'
+  })
+}))
+
+const mockSignOut = jest.fn(() => Promise.resolve())
+jest.mock('@/app/session', () => ({
+  useSession: () => ({ signOut: mockSignOut })
+}))
+jest.mock('@linagora/twake-bar', () => ({
+  SdkProvider: ({ children }: { children: ReactElement }) => children,
+  TwakeBar: ({ onLogOut }: { onLogOut: () => void }) => (
+    <button data-testid="twake-bar" onClick={onLogOut} />
+  )
+}))
+
+interface MockApp {
+  tracking: { trackUiAction: jest.Mock }
+  rooms: { fetchRoomList: () => Promise<unknown[]> }
+  profile: {
+    setStatus: (() => void) | null
+    trackProfileOpened: jest.Mock
+    fetchOwnProfile: () => Promise<null>
+  }
+  settings: { openSupport: jest.Mock | null }
+}
+let mockApp: MockApp
+let mockPlatform: Sdk | null = null
+jest.mock('./chatAppContext', () => ({
+  useChatApp: () => ({
+    app: mockApp,
+    accountKey: 'account',
+    userId: '@me:t',
+    platform: mockPlatform
+  })
+}))
+let mockPerson: { displayName: string; avatarUrl: string | null } | null = null
+jest.mock('./usePerson', () => ({ usePerson: () => mockPerson }))
+let mockOtherAccounts: [string, { unreadCount: number }][] = []
+jest.mock('./accounts', () => ({
+  useAccountsUnread: () => new Map(mockOtherAccounts)
+}))
+jest.mock('./AccountsSettings', () => ({
+  AccountMenuItems: ({ onAdd }: { onAdd: () => void }) => (
+    <button data-testid="add-account" onClick={onAdd} />
+  ),
+  SignOutAllItem: () => null
+}))
+jest.mock('./AddAccountDialog', () => ({
+  AddAccountDialog: () => <div data-testid="add-account-dialog" />
+}))
+jest.mock('./StatusDialog', () => ({
+  StatusDialog: () => <div data-testid="status-dialog" />
+}))
+jest.mock('./ShortcutsDialog', () => ({
+  ShortcutsDialog: () => <div data-testid="shortcuts-dialog" />
+}))
+jest.mock('./QuickSwitcher', () => ({
+  QuickSwitcher: () => <div data-testid="quick-switcher" />
+}))
+jest.mock('./FeedbackButton', () => ({ FeedbackButton: () => null }))
+jest.mock('./PersonalizeDialog', () => ({ PersonalizeDialog: () => null }))
+jest.mock('./OfflineBanner', () => ({ OfflineBanner: () => null }))
+jest.mock('./PersonAvatar', () => ({
+  PersonAvatar: ({ mxcUrl }: { mxcUrl: string | null }) => (
+    <i data-testid="avatar">{mxcUrl}</i>
+  )
+}))
+jest.mock('@/ds/VideoPreview/MiniPlayer', () => ({ MiniPlayer: () => null }))
+
+const ME = { name: 'Me', avatarUrl: 'mxc://me' }
+
+function renderAt(
+  path: string,
+  unreadCounts: number[] = [],
+  profile: typeof ME | null = ME
+): void {
+  mockPath = path
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity } }
+  })
+  client.setQueryData(
+    chatKeys.rooms('account'),
+    unreadCounts.map(unreadCount => ({
+      unread: { unreadCount, mentionCount: 0 }
+    }))
+  )
+  client.setQueryData(chatKeys.ownProfile('account'), profile)
+  renderWithTheme(
+    <QueryClientProvider client={client}>
+      <FramedShell
+        labels={{ start: 's', main: 'm', end: 'e' }}
+        start={<i />}
+        main={<i />}
+      />
+    </QueryClientProvider>
+  )
+}
+
+function setNarrow(isNarrow: boolean): void {
+  window.matchMedia = jest.fn().mockReturnValue({
+    matches: isNarrow,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    addListener: () => undefined,
+    removeListener: () => undefined
+  })
+}
+
+beforeEach(() => {
+  jest.clearAllMocks()
+  mockPlatform = null
+  mockOtherAccounts = []
+  mockPerson = null
+  setNarrow(false)
+  mockApp = {
+    tracking: { trackUiAction: jest.fn() },
+    rooms: { fetchRoomList: () => Promise.resolve([]) },
+    profile: {
+      setStatus: () => undefined,
+      trackProfileOpened: jest.fn(),
+      fetchOwnProfile: () => Promise.resolve(null)
+    },
+    settings: { openSupport: null }
+  }
+})
+
+const pick = (testId: string): void => {
+  fireEvent.click(screen.getByTestId(testId))
+}
+
+describe('FramedShell', () => {
+  it('holds the quick switcher on every screen', () => {
+    renderAt('/contacts')
+
+    expect(screen.getByTestId('quick-switcher')).not.toBe(null)
+  })
+
+  it('shows the bar of the platform when there is one, which signs out', () => {
+    mockPlatform = {} as Sdk
+    renderAt('/')
+
+    expect(screen.queryByTestId('app-bar-help')).toBe(null)
+    pick('twake-bar')
+    expect(mockSignOut).toHaveBeenCalled()
+  })
+})
+
+describe('the bottom bar', () => {
+  it('keeps the open room in the centre on a wide screen', () => {
+    renderAt('/rooms/!r')
+
+    pick('nav-contacts')
+    expect(mockNavigate).toHaveBeenLastCalledWith('/rooms/!r/contacts')
+    pick('nav-chat')
+    expect(mockNavigate).toHaveBeenLastCalledWith('/rooms/!r')
+  })
+
+  it('leaves the room on a phone, where one pane shows at a time', () => {
+    setNarrow(true)
+    renderAt('/rooms/!r')
+
+    pick('nav-contacts')
+    expect(mockNavigate).toHaveBeenLastCalledWith('/contacts')
+    pick('nav-chat')
+    expect(mockNavigate).toHaveBeenLastCalledWith('/')
+  })
+
+  it('opens the settings', () => {
+    renderAt('/rooms/!r')
+
+    pick('open-settings')
+
+    expect(mockNavigate).toHaveBeenLastCalledWith('/settings')
+    expect(mockApp.tracking.trackUiAction).toHaveBeenCalledWith({
+      name: 'settings_opened',
+      what: 'screen',
+      input: 'pointer'
+    })
+  })
+
+  it.each([
+    ['/rooms/!r', 'nav-chat'],
+    ['/activity', 'nav-chat'],
+    ['/contacts', 'nav-contacts'],
+    ['/rooms/!r/contacts', 'nav-contacts'],
+    ['/settings', 'open-settings'],
+    ['/settings/about', 'open-settings']
+  ])('marks the tab of %s', (path, selected) => {
+    renderAt(path)
+
+    for (const tab of ['nav-chat', 'nav-contacts', 'open-settings']) {
+      expect(screen.getByTestId(tab).getAttribute('aria-current')).toBe(
+        tab === selected ? 'page' : null
+      )
+    }
+  })
+
+  it('counts the other accounts of the browser, not this one twice', () => {
+    mockOtherAccounts = [
+      ['@me:t', { unreadCount: 100 }],
+      ['@other:t', { unreadCount: 3 }]
+    ]
+    renderAt('/', [2, 5])
+
+    expect(screen.getByTestId('nav-chat').textContent).toContain('10')
+  })
+})
+
+describe('the help menu', () => {
+  it('opens the shortcuts', () => {
+    renderAt('/')
+
+    pick('app-bar-help')
+    pick('help-shortcuts')
+
+    expect(screen.getByTestId('shortcuts-dialog')).not.toBe(null)
+    expect(mockApp.tracking.trackUiAction).toHaveBeenCalledWith({
+      name: 'shortcuts_opened',
+      source: 'help_menu',
+      input: 'pointer'
+    })
+  })
+
+  it('shows the version, until the dialog is closed', async () => {
+    renderAt('/')
+
+    pick('app-bar-help')
+    pick('help-about')
+    expect(screen.getByTestId('about-version').textContent).toBe(
+      'rooms.version'
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /close/i }))
+    await waitFor(() => {
+      expect(screen.queryByTestId('about-version')).toBe(null)
+    })
+  })
+
+  it('disables the support without a contact in the well-known', () => {
+    renderAt('/')
+
+    pick('app-bar-help')
+
+    expect(
+      screen.getByTestId('help-contact-support').getAttribute('aria-disabled')
+    ).toBe('true')
+  })
+
+  it('opens the room of the support', async () => {
+    mockApp.settings.openSupport = jest.fn(() =>
+      Promise.resolve({ ok: true, roomId: '!s:t' })
+    )
+    renderAt('/')
+
+    pick('app-bar-help')
+    pick('help-contact-support')
+
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith('/rooms/!s%3At')
+    })
+  })
+
+  it('says when the support could not be reached, until opened again', async () => {
+    mockApp.settings.openSupport = jest.fn(() =>
+      Promise.resolve({ ok: false, error: 'no_support' })
+    )
+    renderAt('/')
+
+    pick('app-bar-help')
+    pick('help-contact-support')
+
+    await screen.findByRole('alert')
+    expect(mockNavigate).not.toHaveBeenCalled()
+
+    fireEvent.keyDown(screen.getByTestId('help-about'), { key: 'Escape' })
+    pick('app-bar-help')
+    await waitFor(() => {
+      expect(screen.queryByRole('alert')).toBe(null)
+    })
+  })
+})
+
+describe('the account menu', () => {
+  it('names the user and tells that it was opened', () => {
+    renderAt('/')
+
+    pick('app-bar-account')
+
+    expect(screen.getByTestId('account-identity').textContent).toBe(
+      'rooms.account Me'
+    )
+    expect(screen.getByTestId('avatar').textContent).toBe('mxc://me')
+    expect(mockApp.tracking.trackUiAction).toHaveBeenCalledWith({
+      name: 'app_frame_used',
+      target: 'account',
+      input: 'pointer'
+    })
+  })
+
+  it('falls back on the directory, then on the id, for the name', () => {
+    mockPerson = { displayName: 'From ToM', avatarUrl: 'mxc://tom' }
+    renderAt('/', [], null)
+    pick('app-bar-account')
+    expect(screen.getByTestId('account-identity').textContent).toBe(
+      'rooms.account From ToM'
+    )
+    expect(screen.getByTestId('avatar').textContent).toBe('mxc://tom')
+  })
+
+  it('names the user by the id when nothing else is known', () => {
+    renderAt('/', [], null)
+    pick('app-bar-account')
+    expect(screen.getByTestId('account-identity').textContent).toBe(
+      'rooms.account @me:t'
+    )
+  })
+
+  it('opens the profile in the side pane of the room', () => {
+    renderAt('/rooms/!a%3Ab')
+
+    pick('app-bar-account')
+    pick('open-my-profile')
+
+    expect(mockApp.profile.trackProfileOpened).toHaveBeenCalledWith(
+      '!a:b',
+      'account_menu',
+      'pointer'
+    )
+    expect(mockSetSearchParams).toHaveBeenCalledWith({ user: '@me:t' })
+  })
+
+  it('has no profile to open outside a room', () => {
+    renderAt('/contacts')
+
+    pick('app-bar-account')
+
+    expect(
+      screen.getByTestId('open-my-profile').getAttribute('aria-disabled')
+    ).toBe('true')
+  })
+
+  it('sets a status only where the server takes one', () => {
+    renderAt('/')
+    pick('app-bar-account')
+    pick('set-my-status')
+    expect(screen.getByTestId('status-dialog')).not.toBe(null)
+  })
+
+  it('offers no status where the server takes none', () => {
+    mockApp.profile.setStatus = null
+    renderAt('/')
+
+    pick('app-bar-account')
+
+    expect(screen.queryByTestId('set-my-status')).toBe(null)
+  })
+
+  it('adds an account', () => {
+    renderAt('/')
+
+    pick('app-bar-account')
+    pick('add-account')
+
+    expect(screen.getByTestId('add-account-dialog')).not.toBe(null)
+  })
+
+  it('signs out', async () => {
+    renderAt('/')
+
+    pick('app-bar-account')
+    pick('account-sign-out')
+
+    await act(() => Promise.resolve())
+    expect(mockSignOut).toHaveBeenCalled()
+  })
+})

@@ -42,6 +42,7 @@ import { FeedbackButton } from './FeedbackButton'
 import { OfflineBanner } from './OfflineBanner'
 import { PersonAvatar } from './PersonAvatar'
 import { PersonalizeDialog } from './PersonalizeDialog'
+import { QuickSwitcher } from './QuickSwitcher'
 import { ShortcutsDialog } from './ShortcutsDialog'
 import { StatusDialog } from './StatusDialog'
 import { useAccountsUnread } from './accounts'
@@ -86,24 +87,11 @@ function PlatformBar({
   )
 }
 
-/**
- * The chat screen in the frame of Twake Chat: the app bar above and the bottom bar
- * under the list, always (DECISION.md D29). The bar is the platform's when the
- * Twake SSO named one (D64), the local one else, where a button without an
- * action of the app is shown disabled: help and the Twake apps.
- */
-export function FramedShell(
-  props: Omit<ChatShellProps, 'appBar' | 'bottomBar'>
-): ReactElement {
+/** Contacts, Chat and Settings, with the unread count on Chat. */
+function FrameBottomNav(): ReactElement {
   const { t } = useI18n()
-  const { app, userId, accountKey, platform = null } = useChatApp()
-  const { signOut } = useSession()
+  const { app, userId, accountKey } = useChatApp()
   const navigate = useNavigate()
-  const [, setSearchParams] = useSearchParams()
-  const match = useMatch('/rooms/:roomId')
-  const roomId = match?.params.roomId
-    ? decodeURIComponent(match.params.roomId)
-    : null
   // The settings are a screen of their own, beside the discussions
   const isSettings = useMatch('/settings/*') !== null
   // On a wide screen the tabs change the left pane only: an open room stays
@@ -121,150 +109,84 @@ export function FramedShell(
   for (const [other, waiting] of accountsUnread) {
     if (other !== userId) unread.unreadCount += waiting.unreadCount
   }
-  const [accountMenu, setAccountMenu] = useState<HTMLElement | null>(null)
-  const [isStatusOpen, setIsStatusOpen] = useState(false)
-  const [isAddingAccount, setIsAddingAccount] = useState(false)
-  const [helpMenu, setHelpMenu] = useState<HTMLElement | null>(null)
+  return (
+    <BottomNav
+      items={[
+        {
+          key: 'contacts',
+          icon: <Icon icon={Peoples} />,
+          label: t('frame.contacts'),
+          isSelected: isContacts,
+          'data-testid': 'nav-contacts',
+          onClick: () => {
+            app.tracking.trackUiAction({
+              name: 'app_frame_used',
+              target: 'contacts',
+              input: 'pointer'
+            })
+            void navigate(`${tabBase}/contacts`)
+          }
+        },
+        {
+          key: 'chat',
+          icon: <Icon icon={Discuss} />,
+          label: t('frame.chat'),
+          isSelected: !isSettings && !isContacts,
+          badge: {
+            count: unread.unreadCount,
+            label: t('rooms.unread', { smart_count: unread.unreadCount })
+          },
+          'data-testid': 'nav-chat',
+          onClick: () => {
+            app.tracking.trackUiAction({
+              name: 'app_frame_used',
+              target: 'discussions',
+              input: 'pointer'
+            })
+            void navigate(tabBase || '/')
+          }
+        },
+        {
+          key: 'settings',
+          icon: <Icon icon={Setting} />,
+          label: t('rooms.settings'),
+          isSelected: isSettings,
+          'data-testid': 'open-settings',
+          onClick: () => {
+            app.tracking.trackUiAction({
+              name: 'settings_opened',
+              what: 'screen',
+              input: 'pointer'
+            })
+            void navigate('/settings')
+          }
+        }
+      ]}
+    />
+  )
+}
+
+/** The help of the app bar: the shortcuts, the support contact, the version. */
+function HelpMenu({
+  anchor,
+  onClose,
+  contactSupport
+}: {
+  anchor: HTMLElement | null
+  onClose: () => void
+  contactSupport: { isPending: boolean; isError: boolean; mutate: () => void }
+}): ReactElement {
+  const { t } = useI18n()
+  const { app } = useChatApp()
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false)
   const [isAboutOpen, setIsAboutOpen] = useState(false)
-  // The direct room with the support contact of the well-known (D12)
-  const contactSupport = useMutation({
-    mutationFn: async () => {
-      const result = await app.settings.openSupport?.('pointer')
-      if (!result?.ok) throw new Error(result?.error ?? 'no_support')
-      return result.roomId
-    },
-    onSuccess: roomId => {
-      setHelpMenu(null)
-      void navigate(`/rooms/${encodeURIComponent(roomId)}`)
-    }
-  })
-  const { name, mxcUrl } = useOwnProfile()
-  const avatar = (size: number): ReactElement => (
-    <PersonAvatar name={name} mxcUrl={mxcUrl} size={size} inButton />
-  )
-  const openAccount = (anchor: HTMLElement): void => {
-    app.tracking.trackUiAction({
-      name: 'app_frame_used',
-      target: 'account',
-      input: 'pointer'
-    })
-    setAccountMenu(anchor)
-  }
-
   return (
     <>
-      <FeedbackButton />
-      {/* The first visit asks how the app should look (D261) */}
-      <PersonalizeDialog />
-      {/* The corner player of a video outlives its message and room (D394) */}
-      <MiniPlayer />
-      <ChatShell
-        {...props}
-        banner={
-          <>
-            <OfflineBanner />
-            {props.banner}
-          </>
-        }
-        labels={{
-          ...props.labels,
-          bottomBar: t('frame.rail'),
-          skip: t('frame.skip')
-        }}
-        appBar={
-          platform ? (
-            <PlatformBar platform={platform} onLogOut={() => void signOut()} />
-          ) : (
-            <AppBar
-              labels={{
-                help: t('frame.help'),
-                apps: t('frame.apps'),
-                account: t('frame.account')
-              }}
-              onHelp={event => {
-                app.tracking.trackUiAction({
-                  name: 'help_menu_opened',
-                  input: 'pointer'
-                })
-                contactSupport.reset()
-                setHelpMenu(event.currentTarget)
-              }}
-              avatar={avatar(32)}
-              isAccountOpen={accountMenu !== null}
-              onAccount={event => {
-                openAccount(event.currentTarget)
-              }}
-            />
-          )
-        }
-        bottomBar={
-          <BottomNav
-            items={[
-              {
-                key: 'contacts',
-                icon: <Icon icon={Peoples} />,
-                label: t('frame.contacts'),
-                isSelected: isContacts,
-                'data-testid': 'nav-contacts',
-                onClick: () => {
-                  app.tracking.trackUiAction({
-                    name: 'app_frame_used',
-                    target: 'contacts',
-                    input: 'pointer'
-                  })
-                  void navigate(`${tabBase}/contacts`)
-                }
-              },
-              {
-                key: 'chat',
-                icon: <Icon icon={Discuss} />,
-                label: t('frame.chat'),
-                isSelected: !isSettings && !isContacts,
-                badge: {
-                  count: unread.unreadCount,
-                  label: t('rooms.unread', { smart_count: unread.unreadCount })
-                },
-                'data-testid': 'nav-chat',
-                onClick: () => {
-                  app.tracking.trackUiAction({
-                    name: 'app_frame_used',
-                    target: 'discussions',
-                    input: 'pointer'
-                  })
-                  void navigate(tabBase || '/')
-                }
-              },
-              {
-                key: 'settings',
-                icon: <Icon icon={Setting} />,
-                label: t('rooms.settings'),
-                isSelected: isSettings,
-                'data-testid': 'open-settings',
-                onClick: () => {
-                  app.tracking.trackUiAction({
-                    name: 'settings_opened',
-                    what: 'screen',
-                    input: 'pointer'
-                  })
-                  void navigate('/settings')
-                }
-              }
-            ]}
-          />
-        }
-      />
-      <Menu
-        anchorEl={helpMenu}
-        open={helpMenu !== null}
-        onClose={() => {
-          setHelpMenu(null)
-        }}
-      >
+      <Menu anchorEl={anchor} open={anchor !== null} onClose={onClose}>
         <MenuItem
           data-testid="help-shortcuts"
           onClick={() => {
-            setHelpMenu(null)
+            onClose()
             app.tracking.trackUiAction({
               name: 'shortcuts_opened',
               source: 'help_menu',
@@ -295,7 +217,7 @@ export function FramedShell(
         <MenuItem
           data-testid="help-about"
           onClick={() => {
-            setHelpMenu(null)
+            onClose()
             setIsAboutOpen(true)
           }}
         >
@@ -331,13 +253,33 @@ export function FramedShell(
           </Typography>
         </DialogContent>
       </Dialog>
-      <Menu
-        anchorEl={accountMenu}
-        open={accountMenu !== null}
-        onClose={() => {
-          setAccountMenu(null)
-        }}
-      >
+    </>
+  )
+}
+
+/** Who is signed in, the other accounts, the profile, the status, sign out. */
+function AccountMenu({
+  anchor,
+  name,
+  onClose
+}: {
+  anchor: HTMLElement | null
+  name: string
+  onClose: () => void
+}): ReactElement {
+  const { t } = useI18n()
+  const { app, userId } = useChatApp()
+  const { signOut } = useSession()
+  const [, setSearchParams] = useSearchParams()
+  const match = useMatch('/rooms/:roomId')
+  const roomId = match?.params.roomId
+    ? decodeURIComponent(match.params.roomId)
+    : null
+  const [isStatusOpen, setIsStatusOpen] = useState(false)
+  const [isAddingAccount, setIsAddingAccount] = useState(false)
+  return (
+    <>
+      <Menu anchorEl={anchor} open={anchor !== null} onClose={onClose}>
         {/* Who is signed in: read in full colour, not faded as a disabled
             item (1.4.3), and still reached by the arrows; it does nothing */}
         <MenuItem aria-disabled data-testid="account-identity">
@@ -351,9 +293,7 @@ export function FramedShell(
         <Divider />
         {/* The accounts of the browser, and a way to add one (D373) */}
         <AccountMenuItems
-          onClose={() => {
-            setAccountMenu(null)
-          }}
+          onClose={onClose}
           onAdd={() => {
             setIsAddingAccount(true)
           }}
@@ -364,7 +304,7 @@ export function FramedShell(
           data-testid="open-my-profile"
           disabled={roomId === null}
           onClick={() => {
-            setAccountMenu(null)
+            onClose()
             if (roomId === null) return
             app.profile.trackProfileOpened(roomId, 'account_menu', 'pointer')
             setSearchParams({ user: userId })
@@ -379,7 +319,7 @@ export function FramedShell(
           <MenuItem
             data-testid="set-my-status"
             onClick={() => {
-              setAccountMenu(null)
+              onClose()
               setIsStatusOpen(true)
             }}
           >
@@ -392,7 +332,7 @@ export function FramedShell(
         <MenuItem
           data-testid="account-sign-out"
           onClick={() => {
-            setAccountMenu(null)
+            onClose()
             void signOut()
           }}
         >
@@ -401,11 +341,7 @@ export function FramedShell(
           </ListItemIcon>
           {t('rooms.signOut')}
         </MenuItem>
-        <SignOutAllItem
-          onClose={() => {
-            setAccountMenu(null)
-          }}
-        />
+        <SignOutAllItem onClose={onClose} />
       </Menu>
       {isAddingAccount ? (
         <AddAccountDialog
@@ -421,6 +357,118 @@ export function FramedShell(
           }}
         />
       ) : null}
+    </>
+  )
+}
+
+/** The bar of the app without a platform, with its help and account menus. */
+function LocalAppBar(): ReactElement {
+  const { t } = useI18n()
+  const { app } = useChatApp()
+  const navigate = useNavigate()
+  const [helpMenu, setHelpMenu] = useState<HTMLElement | null>(null)
+  const [accountMenu, setAccountMenu] = useState<HTMLElement | null>(null)
+  // The direct room with the support contact of the well-known (D12)
+  const contactSupport = useMutation({
+    mutationFn: async () => {
+      const result = await app.settings.openSupport?.('pointer')
+      if (!result?.ok) throw new Error(result?.error ?? 'no_support')
+      return result.roomId
+    },
+    onSuccess: roomId => {
+      setHelpMenu(null)
+      void navigate(`/rooms/${encodeURIComponent(roomId)}`)
+    }
+  })
+  const { name, mxcUrl } = useOwnProfile()
+  return (
+    <>
+      <AppBar
+        labels={{
+          help: t('frame.help'),
+          apps: t('frame.apps'),
+          account: t('frame.account')
+        }}
+        onHelp={event => {
+          app.tracking.trackUiAction({
+            name: 'help_menu_opened',
+            input: 'pointer'
+          })
+          contactSupport.reset()
+          setHelpMenu(event.currentTarget)
+        }}
+        avatar={<PersonAvatar name={name} mxcUrl={mxcUrl} size={32} inButton />}
+        isAccountOpen={accountMenu !== null}
+        onAccount={event => {
+          app.tracking.trackUiAction({
+            name: 'app_frame_used',
+            target: 'account',
+            input: 'pointer'
+          })
+          setAccountMenu(event.currentTarget)
+        }}
+      />
+      <HelpMenu
+        anchor={helpMenu}
+        onClose={() => {
+          setHelpMenu(null)
+        }}
+        contactSupport={contactSupport}
+      />
+      <AccountMenu
+        anchor={accountMenu}
+        name={name}
+        onClose={() => {
+          setAccountMenu(null)
+        }}
+      />
+    </>
+  )
+}
+
+/**
+ * The chat screen in the frame of Twake Chat: the app bar above and the bottom bar
+ * under the list, always (DECISION.md D29). The bar is the platform's when the
+ * Twake SSO named one (D64), the local one else, where a button without an
+ * action of the app is shown disabled: help and the Twake apps.
+ */
+export function FramedShell(
+  props: Omit<ChatShellProps, 'appBar' | 'bottomBar'>
+): ReactElement {
+  const { t } = useI18n()
+  const { platform = null } = useChatApp()
+  const { signOut } = useSession()
+  return (
+    <>
+      <FeedbackButton />
+      {/* Ctrl+K from every screen of the frame, never inside Twake Space */}
+      <QuickSwitcher />
+      {/* The first visit asks how the app should look (D261) */}
+      <PersonalizeDialog />
+      {/* The corner player of a video outlives its message and room (D394) */}
+      <MiniPlayer />
+      <ChatShell
+        {...props}
+        banner={
+          <>
+            <OfflineBanner />
+            {props.banner}
+          </>
+        }
+        labels={{
+          ...props.labels,
+          bottomBar: t('frame.rail'),
+          skip: t('frame.skip')
+        }}
+        appBar={
+          platform ? (
+            <PlatformBar platform={platform} onLogOut={() => void signOut()} />
+          ) : (
+            <LocalAppBar />
+          )
+        }
+        bottomBar={<FrameBottomNav />}
+      />
     </>
   )
 }
