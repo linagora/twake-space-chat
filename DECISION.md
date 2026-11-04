@@ -8695,7 +8695,17 @@ Asked by Clément, with screenshots.
   looked smaller than the icons beside them, in the tiles and elsewhere.
 - A folder of the room list pressed again lets go of it: the list shows « All ».
 
-## Dxxx. A panel that does not load leaves the app on screen (found by the review of #1014, asked by Clément, 2026-11-04)
+## D563. A write that replaces the address is no new link (asked by Clément, 2026-11-04; completes D560)
+
+Decision: a press or Back is a new link, even to the same message. A navigation
+that replaces the address, such as `call=start` or `search=1` beside a search,
+keeps the link, so it scrolls to nothing. The list and the thread window read
+it from one place (`useLinkKey`).
+
+Why: with the search bar still open, these writes sent a reader who had pressed
+the arrow back to the result.
+
+## D564. A panel that does not load leaves the app on screen (found by the review of #1014, asked by Clément, 2026-11-04)
 
 The chunks of the panels change with every build. A tab opened before a deployment asks for one that is gone, and the network can fail too. Nothing caught the failure, so React dropped the whole tree: opening the emoji picker left an empty page. Measured in Chromium on the real panel, with its chunk answering 404: `#root` had no child left.
 

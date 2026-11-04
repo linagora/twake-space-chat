@@ -619,6 +619,31 @@ test('a search of a conversation shows the messages found one by one, from a bar
   await expect(newest).not.toHaveAttribute('data-highlighted', 'true')
 })
 
+test('a call asked for leaves a reader who left a search result at the bottom', async fixtures => {
+  const { screen } = fixtures
+  const name = `Stay ${String(Date.now())}`
+  const roomId = await createRoom(name, 'Needle far up')
+  for (const index of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    await bobSays(roomId, `line ${String(index)}\ntwo\nthree\nfour\nfive\nsix`)
+  }
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await screen.getByTestId('header-search').click({ timeout: 30_000 })
+  const panel = screen.getByTestId('info-panel')
+  await panel.getByTestId('room-search').fill('needle')
+  await panel.getByTestId('room-search').press('Enter')
+  await expect(screen.getByTestId('search-match-bar')).toBeVisible()
+
+  const jump = screen.getByTestId('jump-to-latest')
+  await jump.click()
+  await expect(jump).toHaveCount(0)
+
+  // `call=start` joins the search still in the address
+  await screen.getByTestId('header-search').click()
+  await screen.getByTestId('info-panel').getByTestId('info-video').click()
+  await expect(jump).toHaveCount(0)
+})
+
 test('a new channel greets with the mascot and what the group offers', async fixtures => {
   const { screen } = fixtures
   await signIn(fixtures)
@@ -1025,7 +1050,7 @@ test('the emoji picker opens inside the screen while its chunk loads (D561)', as
   await browser.keyboard.press('Escape')
 })
 
-test('a panel that does not load says so, the app stays, and Retry brings it back (Dxxx)', async fixtures => {
+test('a panel that does not load says so, the app stays, and Retry brings it back (D564)', async fixtures => {
   const { screen, browser } = fixtures
   const name = `Panel failed ${String(Date.now())}`
   await createRoom(name, 'the app stays')
