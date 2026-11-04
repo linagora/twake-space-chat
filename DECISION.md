@@ -8705,3 +8705,13 @@ it from one place (`useLinkKey`).
 Why: with the search bar still open, these writes sent a reader who had pressed
 the arrow back to the result.
 
+
+## D564. The Activity counts what the bell counts, and has a way back (reported through Sentry, #1004, 2026-11-04; updates D185, D224)
+
+- The pill beside the title of the Activity showed the length of the list,
+  already read mentions and reactions included (99+), beside a bell counting
+  the unread mentions (4). It now shows the same number as the bell, the one
+  « Mark all read » clears, and nothing at zero.
+- The back arrow of the Activity shows on a wide screen too: nothing but the
+  Chat tab left it. It goes back to the room list, the open room staying in
+  the centre.
