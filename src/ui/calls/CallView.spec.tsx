@@ -44,7 +44,7 @@ function fakeControls(): {
     toggle,
     isEncrypted: () => false,
     meet: () => null,
-    media: { tiles: () => [], isRecording: () => false, captions: () => [] }
+    media: { tiles: () => [], recordingMode: () => null, captions: () => [] }
   }
   return {
     controls,

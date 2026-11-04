@@ -5,7 +5,8 @@ import {
   type CallDeviceKind,
   type CallDevices,
   type CallError,
-  type CallTile
+  type CallTile,
+  type RecordingMode
 } from '@/domain/call'
 import { type Result } from '@/domain/result'
 
@@ -34,8 +35,8 @@ export interface CallMedia {
   switchDevice(kind: CallDeviceKind, deviceId: string): Promise<boolean>
   /** The people and shared screens of the call, the user first. */
   tiles(): readonly CallTile[]
-  /** The call is being recorded, as the call server says: never assumed. */
-  isRecording(): boolean
+  /** What records the call, as the call server says: never assumed. */
+  recordingMode(): RecordingMode | null
   /** The last lines of the live captions, oldest first. */
   captions(): readonly CallCaption[]
   /** Plays the video (or audio) of a tile in an element; returns the detach. */

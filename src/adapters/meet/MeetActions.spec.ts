@@ -99,20 +99,48 @@ describe('MeetActions', () => {
     expect(sent()[0]?.body).toEqual({ mode: 'screen_recording' })
   })
 
-  it('prepares the LinTO bot, then says it started', async () => {
+  it('takes a stop of what already stopped as done: the server is late to say it', async () => {
+    status = 404
+    const actions = new MeetActions('http://meet.test')
+
+    expect(await actions.stopRecording({ token: TOKEN })).toEqual({ ok: true })
+    expect(await actions.stopTranscription({ token: TOKEN })).toEqual({
+      ok: true
+    })
+  })
+
+  it('takes a start while one runs as done: the call server shows which', async () => {
+    status = 409
+    const actions = new MeetActions('http://meet.test')
+
+    expect(await actions.startRecording({ token: TOKEN })).toEqual({ ok: true })
+    expect(await actions.startTranscription({ token: TOKEN })).toEqual({
+      ok: true
+    })
+  })
+
+  it('still fails on a start that is not found', async () => {
+    status = 404
+    const actions = new MeetActions('http://meet.test')
+
+    expect(await actions.startTranscription({ token: TOKEN })).toEqual({
+      ok: false,
+      error: 'meet_failed'
+    })
+  })
+
+  it('asks for the transcription as a recording of Meet in its own mode', async () => {
     const actions = new MeetActions('http://meet.test')
 
     await actions.startTranscription({ token: TOKEN })
+    await actions.stopTranscription({ token: TOKEN })
 
     const requests = sent()
-    expect(
-      requests.map(request => request.url.split('/').slice(-3, -1).join('/'))
-    ).toEqual(['linto/prepare', 'linto/started'])
-    const prepared = requests[0]?.body as { channel_id: string }
-    expect(requests[1]?.body).toEqual({
-      session_id: prepared.channel_id,
-      channel_id: prepared.channel_id
-    })
+    expect(requests.map(request => request.url.split('/').at(-2))).toEqual([
+      'start-recording',
+      'stop-recording'
+    ])
+    expect(requests[0]?.body).toEqual({ mode: 'transcript' })
   })
 
   it('says when Meet refuses, and when it fails', async () => {

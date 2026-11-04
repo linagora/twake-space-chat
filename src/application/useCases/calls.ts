@@ -31,6 +31,7 @@ export interface MeetView {
   canTranscribe: boolean
   canRaiseHand: boolean
   isCaptioning: boolean
+  isRecording: boolean
   isTranscribing: boolean
 }
 
@@ -118,7 +119,6 @@ export function makeCallControls(deps: {
     isEncrypted: boolean
     isCaptioning: boolean
     hasStartedSubtitles: boolean
-    isTranscribing: boolean
     isDirect: boolean
     /** Someone else was in the call: leaving it then ends a direct call. */
     hasHadPeer: boolean
@@ -146,14 +146,16 @@ export function makeCallControls(deps: {
    */
   const meet = (): MeetView | null => {
     if (!meetingActions || !features || !session) return null
-    const { isEncrypted, isCaptioning, isTranscribing } = session
+    const { isEncrypted, isCaptioning } = session
+    const running = callMedia.recordingMode()
     return {
       canRecord: features.recording && !isEncrypted,
       canCaption: features.subtitles && !isEncrypted,
       canTranscribe: features.transcription && !isEncrypted,
       canRaiseHand: true,
       isCaptioning,
-      isTranscribing
+      isRecording: running === 'screen_recording',
+      isTranscribing: running === 'transcript'
     }
   }
 
@@ -278,7 +280,6 @@ export function makeCallControls(deps: {
         isEncrypted: encrypted,
         isCaptioning: false,
         hasStartedSubtitles: false,
-        isTranscribing: false,
         isDirect,
         hasHadPeer: false
       }
@@ -365,7 +366,12 @@ export function makeCallControls(deps: {
     meet,
     toggleRecording: input =>
       act('recording', (actions, call) => {
-        const isOn = !callMedia.isRecording()
+        // Meet runs one recording in a room: the other waits for it to end
+        const running = callMedia.recordingMode()
+        if (running === 'transcript') {
+          return Promise.resolve({ ok: false, error: 'meet_failed' })
+        }
+        const isOn = running === null
         analytics.track({
           name: 'call_recording_toggled',
           roomId: call.roomId,
@@ -393,19 +399,21 @@ export function makeCallControls(deps: {
         return result
       }),
     toggleTranscription: input =>
-      act('transcription', async (actions, call) => {
-        const isOn = !call.isTranscribing
+      act('transcription', (actions, call) => {
+        const running = callMedia.recordingMode()
+        if (running === 'screen_recording') {
+          return Promise.resolve({ ok: false, error: 'meet_failed' })
+        }
+        const isOn = running === null
         analytics.track({
           name: 'call_transcription_toggled',
           roomId: call.roomId,
           isOn,
           input
         })
-        const result = isOn
-          ? await actions.startTranscription(call)
-          : await actions.stopTranscription(call)
-        if (result.ok) call.isTranscribing = isOn
-        return result
+        return isOn
+          ? actions.startTranscription(call)
+          : actions.stopTranscription(call)
       }),
     toggleHand: input =>
       act('hand', (actions, call) => {

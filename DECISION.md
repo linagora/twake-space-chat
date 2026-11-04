@@ -8800,3 +8800,15 @@ Colleagues asked to keep navigating the app during a call, as with the windows o
 - **Microphone**: the view of a call asked for it at each mount, which would have turned a muted microphone on when the call moved. It now asks once per call.
 - **Not done**: Document Picture-in-Picture, a window outside the tab, Chromium only as far as we know.
 - **Risk**: the corner player and the feedback button can sit under the window until the user moves it.
+
+## D572. The transcription of a call is the transcript mode of Meet (asked by Clément, 2026-11-04; reverses the conclusion of D552, updates D30)
+
+Clément pointed out that meet.linagora.com offers the transcription. D552 had read the missing routes `linto/*` as no transcription at all. The tag v1.25 has it as a recording in its own mode: `start-recording` with `mode: transcript`, and `stop-recording`. It also takes the LiveKit token of the call on these routes.
+
+- Chat asks for this mode, and no longer calls `linto/prepare`, `started` or `stopped`, which answer 404 on v1.25.
+- Whether the transcription runs comes from the call server, as for the recording (D8): LiveKit says a recording runs, the metadata of its room says `recording_mode`. Anyone in the call sees it, and can stop it where Meet lets them.
+- Meet runs one recording in a room (409 for a second), so the other button stays in place, inert, while one runs: hiding it could take away a button the keyboard is on.
+- A stop of what Meet already stopped (404) and a start while one runs (409) count as done: LiveKit says a recording ended only when its egress ends, and the call server then shows what runs.
+- The banner says « recording » during a transcription too: the voices are recorded to be transcribed.
+- **Limits**: nothing shows in the seconds between the press and the start of the worker, and a stopped recording still shows until its egress ends, as for a recording. The result goes where Meet sends it (`transcription_destination`), to the owner of the recording. Chat shows nothing of it.
+- **Risk**: on a Meet whose `transcript_permission` is `admin_owner`, the default, participants get a 403, as rooms belong to the service account. meet.linagora.com has `authenticated`. Side service #12 opens only the screen recording for new rooms.

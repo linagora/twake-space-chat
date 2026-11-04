@@ -201,7 +201,7 @@ sign-in (e2e).
 
 ### Phase 7 bis. Meet behind the calls (M) — local stack done (DECISION.md D30)
 
-Goal: the functions of Meet (recording, captions, LinTO transcription,
+Goal: the functions of Meet (recording, captions, transcription,
 raised hands) in the calls of Chat, with Chat's own call screen.
 
 - Done: ToM is the MatrixRTC token service (`POST /sfu/get`, MSC4195) and

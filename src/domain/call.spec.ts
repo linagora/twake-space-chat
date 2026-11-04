@@ -1,4 +1,9 @@
-import { currentDeviceId, findCallThread, shouldMirror } from './call'
+import {
+  currentDeviceId,
+  findCallThread,
+  recordingModeOf,
+  shouldMirror
+} from './call'
 import { type Message } from './message'
 
 type Line = Pick<Message, 'id' | 'sentAt' | 'isCallThreadRoot'>
@@ -65,5 +70,29 @@ describe('currentDeviceId', () => {
 
   test('no device at all: none', () => {
     expect(currentDeviceId([], 'usb')).toBeNull()
+  })
+})
+
+describe('the mode of a recording', () => {
+  it('reads the transcription in the metadata of the room', () => {
+    expect(recordingModeOf(true, '{"recording_mode":"transcript"}')).toBe(
+      'transcript'
+    )
+  })
+
+  it('reads nothing when the call server says nothing records', () => {
+    expect(recordingModeOf(false, '{"recording_mode":"transcript"}')).toBeNull()
+    expect(recordingModeOf(false, undefined)).toBeNull()
+  })
+
+  it.each([
+    undefined,
+    '',
+    'not json',
+    'null',
+    '{}',
+    '{"recording_mode":"other"}'
+  ])('takes %j for a plain recording while one runs', metadata => {
+    expect(recordingModeOf(true, metadata)).toBe('screen_recording')
   })
 })

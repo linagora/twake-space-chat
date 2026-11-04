@@ -16,7 +16,8 @@ import {
   type CallError,
   type CallMember,
   type CallTile,
-  type MeetActionError
+  type MeetActionError,
+  type RecordingMode
 } from '@/domain/call'
 import { type Result } from '@/domain/result'
 
@@ -210,14 +211,14 @@ export class InMemoryCallMedia implements CallMedia {
 
   /** What the tests put in the grid. */
   readonly tileList: CallTile[] = []
-  recording = false
+  recording: RecordingMode | null = null
   readonly captionList: CallCaption[] = []
 
   tiles(): readonly CallTile[] {
     return this.tileList
   }
 
-  isRecording(): boolean {
+  recordingMode(): RecordingMode | null {
     return this.recording
   }
 

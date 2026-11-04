@@ -387,7 +387,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `call_device_switched` | Another microphone, speaker or camera chosen during a call (the device itself is never sent) | `roomId`, `kind`: `audioinput`, `audiooutput`, `videoinput`, `input` |
 | `call_recording_toggled` | Recording asked to Meet (D30), on or off | `roomId`, `isOn`: boolean, `input` |
 | `call_subtitles_started` | Live captions asked to Meet | `roomId`, `input` |
-| `call_transcription_toggled` | LinTO transcription asked to Meet, on or off | `roomId`, `isOn`: boolean, `input` |
+| `call_transcription_toggled` | Transcription asked to Meet, on or off | `roomId`, `isOn`: boolean, `input` |
 | `call_hand_toggled` | Hand raised or lowered | `roomId`, `isRaised`: boolean, `input` |
 | `call_meet_action_failed` | Meet refused or failed an action | `roomId`, `action`: `recording`, `subtitles`, `transcription`, `hand`, `errorCode`: `meet_failed`, `meet_forbidden` |
 

@@ -124,8 +124,8 @@ extra_well_known_client_content:
       features:
         recording: true
         subtitles: true
-        # Meet v1.25 has no LinTO transcription: no button for it
-        transcription: false
+        # The transcript mode of Meet: an audio recording by the egress (D572)
+        transcription: true
     # twake-chat-side-service (service `side-service`): the call tokens, the
     # public pages and, with a harness, the assistants; no analytics here. The
     # tests that need no real assistant answer in its place (tests/sideService.ts)
