@@ -361,7 +361,11 @@ describe('calls', { serial: true }, () => {
         await expect(inputs.last()).toHaveAttribute('aria-checked', 'false')
         await inputs.last().click()
         await expect(microphone).toHaveAttribute('aria-pressed', 'true')
-        await expect(screen.getByTestId('call-error')).toBeHidden()
+        await expect(screen.getByTestId('call-error')).toHaveCount(0)
+        // The check follows once the track has restarted on the new device
+        await browser.evaluate(
+          () => new Promise(resolve => setTimeout(resolve, 1_000))
+        )
         await screen.getByTestId('call-microphone-menu').click()
         await expect(
           screen.getAllByTestId('call-device-audioinput').last()
