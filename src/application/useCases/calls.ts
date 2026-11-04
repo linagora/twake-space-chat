@@ -8,6 +8,7 @@ import {
   countCallPeople,
   isRinging,
   type CallChoice,
+  type CallDeviceKind,
   type CallError,
   type CallMediaKind,
   type CallMember,
@@ -57,6 +58,12 @@ export interface CallControls {
   toggle: (
     kind: CallMediaKind,
     isOn: boolean,
+    input: InputMethod
+  ) => Promise<boolean>
+  /** False when the browser refused the device, or outside a call. */
+  switchDevice: (
+    kind: CallDeviceKind,
+    deviceId: string,
     input: InputMethod
   ) => Promise<boolean>
   fetchCall: (roomId: string) => Promise<CallView>
@@ -304,6 +311,12 @@ export function makeCallControls(deps: {
       if (kind === 'microphone') return callMedia.setMicrophone(isOn)
       if (kind === 'camera') return callMedia.setCamera(isOn)
       return callMedia.setScreenShare(isOn)
+    },
+    switchDevice: async (kind, deviceId, input) => {
+      const roomId = session?.roomId
+      if (!roomId) return false
+      analytics.track({ name: 'call_device_switched', roomId, kind, input })
+      return callMedia.switchDevice(kind, deviceId)
     },
     fetchCall: async roomId => {
       const members = await calls.fetchCallMembers(roomId)

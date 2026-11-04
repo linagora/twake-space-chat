@@ -8,9 +8,11 @@ import {
   type ReactNode
 } from 'react'
 
-import { alpha, Box, Typography, useTheme } from '@linagora/twake-mui'
+import { Icon } from '@linagora/twake-icons'
+import { alpha, Box, Menu, Typography, useTheme } from '@linagora/twake-mui'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { ExpandMore } from '@/ds/icons'
 
 export interface CallStageTile {
   id: string
@@ -39,6 +41,73 @@ export interface CallStageControl {
   isBusy?: boolean
   onClick: () => void
   'data-testid'?: string
+  /** A small arrow beside the control, opening a menu of its options. */
+  menu?: CallStageControlMenu
+}
+
+export interface CallStageControlMenu {
+  label: string
+  'data-testid': string
+  /**
+   * Reads what the menu lists: it opens with it, in its place above the
+   * arrow; a menu that grows once open would run under the screen.
+   */
+  load: () => Promise<(close: () => void) => ReactNode>
+}
+
+/** The arrow of a control and its menu, opening above: the controls are low. */
+function ControlMenu({ menu }: { menu: CallStageControlMenu }): ReactElement {
+  const theme = useTheme()
+  const [opened, setOpened] = useState<{
+    anchor: HTMLElement
+    content: (close: () => void) => ReactNode
+  } | null>(null)
+  const close = (): void => {
+    setOpened(null)
+  }
+  return (
+    <>
+      <IconAction
+        label={menu.label}
+        aria-haspopup="menu"
+        aria-expanded={opened !== null}
+        data-testid={menu['data-testid']}
+        onClick={event => {
+          const anchor = event.currentTarget
+          void (async (): Promise<void> => {
+            const content = await menu.load()
+            setOpened({ anchor, content })
+          })()
+        }}
+        sx={{
+          width: 24,
+          height: 24,
+          color: theme.palette.common.white,
+          '&:hover': {
+            backgroundColor: alpha(theme.palette.common.white, 0.32)
+          }
+        }}
+      >
+        <Icon
+          icon={ExpandMore}
+          size={16}
+          style={{ transform: 'rotate(180deg)' }}
+        />
+      </IconAction>
+      <Menu
+        anchorEl={opened?.anchor}
+        open={opened !== null}
+        onClose={close}
+        // Its items are drawn by a component of the caller: the focus goes
+        // to the list, the arrow keys walk them
+        disableAutoFocusItem
+        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+        transformOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        {opened?.content(close)}
+      </Menu>
+    </>
+  )
 }
 
 /** The gap between two tiles, in px (`gap: 1` of the theme). */
@@ -293,41 +362,46 @@ export function CallStage({
         }}
       >
         {controls.map(control => (
-          <IconAction
+          <Box
             // Not the label: it changes with the state, and a new button
             // would lose the focus of the keyboard
             key={control['data-testid'] ?? control.label}
-            label={control.label}
-            aria-pressed={control.isPressed}
-            aria-busy={control.isBusy}
-            // Not `disabled`: the button just pressed would lose the focus
-            // of the keyboard (WCAG 2.4.3); a press while busy does nothing
-            aria-disabled={control.isBusy}
-            data-testid={control['data-testid']}
-            onClick={() => {
-              if (!control.isBusy) control.onClick()
-            }}
-            sx={{
-              width: 48,
-              height: 48,
-              color: theme.palette.common.white,
-              backgroundColor: control.isDanger
-                ? theme.palette.error.main
-                : control.isPressed === false
-                  ? alpha(theme.palette.common.white, 0.08)
-                  : alpha(theme.palette.common.white, 0.24),
-              '&:hover': {
-                backgroundColor: control.isDanger
-                  ? theme.palette.error.dark
-                  : alpha(theme.palette.common.white, 0.32)
-              },
-              '&.Mui-disabled': {
-                color: alpha(theme.palette.common.white, 0.6)
-              }
-            }}
+            sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.25 }}
           >
-            {control.icon}
-          </IconAction>
+            <IconAction
+              label={control.label}
+              aria-pressed={control.isPressed}
+              aria-busy={control.isBusy}
+              // Not `disabled`: the button just pressed would lose the focus
+              // of the keyboard (WCAG 2.4.3); a press while busy does nothing
+              aria-disabled={control.isBusy}
+              data-testid={control['data-testid']}
+              onClick={() => {
+                if (!control.isBusy) control.onClick()
+              }}
+              sx={{
+                width: 48,
+                height: 48,
+                color: theme.palette.common.white,
+                backgroundColor: control.isDanger
+                  ? theme.palette.error.main
+                  : control.isPressed === false
+                    ? alpha(theme.palette.common.white, 0.08)
+                    : alpha(theme.palette.common.white, 0.24),
+                '&:hover': {
+                  backgroundColor: control.isDanger
+                    ? theme.palette.error.dark
+                    : alpha(theme.palette.common.white, 0.32)
+                },
+                '&.Mui-disabled': {
+                  color: alpha(theme.palette.common.white, 0.6)
+                }
+              }}
+            >
+              {control.icon}
+            </IconAction>
+            {control.menu ? <ControlMenu menu={control.menu} /> : null}
+          </Box>
         ))}
       </Box>
     </Box>

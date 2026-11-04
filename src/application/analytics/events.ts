@@ -1,6 +1,6 @@
 import { type AttachmentKind } from '@/domain/attachment'
 import { type AssistantTask } from '@/domain/bot'
-import { type CallMediaKind } from '@/domain/call'
+import { type CallDeviceKind, type CallMediaKind } from '@/domain/call'
 import { type InvitationMedium } from '@/domain/contact'
 import { type NotificationLevel } from '@/domain/notifications'
 import { type RoomTag } from '@/domain/readState'
@@ -334,6 +334,12 @@ export type AnalyticsEvent =
       roomId: string
       kind: CallMediaKind
       isOn: boolean
+      input: InputMethod
+    }
+  | {
+      name: 'call_device_switched'
+      roomId: string
+      kind: CallDeviceKind
       input: InputMethod
     }
   | {

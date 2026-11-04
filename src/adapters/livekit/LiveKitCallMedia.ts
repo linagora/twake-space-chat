@@ -3,8 +3,8 @@ import {
   createKeyMaterialFromBuffer,
   Room,
   RoomEvent,
+  supportsAudioOutputSelection,
   Track,
-  type LocalParticipant,
   type Participant,
   type RemoteTrack,
   type TranscriptionSegment
@@ -15,10 +15,14 @@ import { type CallServer } from '@/application/ports/Calls'
 import {
   type CallCaption,
   type CallChoice,
+  type CallDeviceKind,
+  type CallDevices,
   type CallTile,
-  type MediaDevice
+  currentDeviceId
 } from '@/domain/call'
 import { type Result } from '@/domain/result'
+
+import { newE2eeWorker } from './e2eeWorker'
 
 /** How many lines of captions are kept: the last ones, the screen shows two. */
 const CAPTIONS_KEPT = 10
@@ -88,9 +92,7 @@ export class LiveKitCallMedia implements CallMedia {
         // oxlint-disable-next-line typescript/no-deprecated -- `encryption` also encrypts the data channel: a change of the call, not of the lint
         e2ee: {
           keyProvider,
-          worker: new Worker(
-            new URL('livekit-client/e2ee-worker', import.meta.url)
-          )
+          worker: newE2eeWorker()
         }
       })
     })
@@ -185,28 +187,28 @@ export class LiveKitCallMedia implements CallMedia {
   }
 
   setMicrophone(isOn: boolean): Promise<boolean> {
-    return this.#change(participant => participant.setMicrophoneEnabled(isOn))
+    return this.#change(room =>
+      room.localParticipant.setMicrophoneEnabled(isOn)
+    )
   }
 
   setCamera(isOn: boolean): Promise<boolean> {
-    return this.#change(participant => participant.setCameraEnabled(isOn))
+    return this.#change(room => room.localParticipant.setCameraEnabled(isOn))
   }
 
   setScreenShare(isOn: boolean): Promise<boolean> {
     // Cancelled by the user, or refused by the browser: false
-    return this.#change(participant =>
-      participant.setScreenShareEnabled(isOn, { audio: true })
+    return this.#change(room =>
+      room.localParticipant.setScreenShareEnabled(isOn, { audio: true })
     )
   }
 
   /** A change of the own media: false when the browser refused it. */
-  async #change(
-    run: (participant: LocalParticipant) => Promise<unknown>
-  ): Promise<boolean> {
-    const participant = this.#room?.localParticipant
-    if (!participant) return false
+  async #change(run: (room: Room) => Promise<unknown>): Promise<boolean> {
+    const room = this.#room
+    if (!room) return false
     try {
-      await run(participant)
+      await run(room)
       return true
     } catch {
       return false
@@ -215,26 +217,26 @@ export class LiveKitCallMedia implements CallMedia {
     }
   }
 
-  async fetchDevices(): Promise<{
-    audioInputs: readonly MediaDevice[]
-    videoInputs: readonly MediaDevice[]
-  }> {
-    const toDevice = (device: MediaDeviceInfo): MediaDevice => ({
-      id: device.deviceId,
-      label: device.label
-    })
-    try {
-      const [audio, video] = await Promise.all([
-        Room.getLocalDevices('audioinput', false),
-        Room.getLocalDevices('videoinput', false)
-      ])
-      return {
-        audioInputs: audio.map(toDevice),
-        videoInputs: video.map(toDevice)
-      }
-    } catch {
-      return { audioInputs: [], videoInputs: [] }
+  async fetchDevices(kind: CallDeviceKind): Promise<CallDevices> {
+    if (kind === 'audiooutput' && !supportsAudioOutputSelection()) {
+      return { devices: [], activeId: null }
     }
+    try {
+      // A device without an id: its permission is missing, it cannot be chosen
+      const devices = (await Room.getLocalDevices(kind))
+        .filter(device => device.deviceId !== '')
+        .map(device => ({ id: device.deviceId, label: device.label }))
+      const activeId = this.#room?.getActiveDevice(kind) ?? null
+      return { devices, activeId: currentDeviceId(devices, activeId) }
+    } catch {
+      return { devices: [], activeId: null }
+    }
+  }
+
+  switchDevice(kind: CallDeviceKind, deviceId: string): Promise<boolean> {
+    // Only a throw is a failure: the boolean it answers compares ids, and a
+    // browser may give another id to the default device
+    return this.#change(room => room.switchActiveDevice(kind, deviceId))
   }
 
   tiles(): readonly CallTile[] {
