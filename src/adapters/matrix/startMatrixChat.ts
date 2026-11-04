@@ -136,6 +136,13 @@ export interface MatrixChat {
 }
 
 /**
+ * The first response of the sync decides when the first message shows: 100
+ * rooms cost as much again to read as to fetch (D559). The list widens by
+ * itself after it.
+ */
+const FIRST_WINDOW_END = 29
+
+/**
  * Starts the Matrix client of a signed-in user with Simplified Sliding Sync
  * and thread support, and the repository that serves what it syncs.
  */
@@ -153,6 +160,8 @@ export async function startMatrixChat(
     reauthenticate?: UIAuthCallback<void>
     /** Fed with every message read here, for the search of encrypted rooms. */
     searchIndex?: SearchIndex
+    /** The room on screen: in the first request of the sync (D559). */
+    openRoomId?: string
   } = {}
 ): Promise<MatrixChat> {
   const recoveryKey = new RecoveryKeyHolder()
@@ -171,7 +180,7 @@ export async function startMatrixChat(
       [
         ROOM_LIST,
         {
-          ranges: [[0, 99]],
+          ranges: [[0, FIRST_WINDOW_END]],
           timeline_limit: TIMELINE_LIMIT,
           required_state: REQUIRED_STATE
         }
@@ -189,6 +198,8 @@ export async function startMatrixChat(
     slidingSync,
     options.searchIndex
   )
+  // Before the first request: the first message does not wait for a second
+  if (options.openRoomId) void repository.saveOpenRoom(options.openRoomId)
   const roomManagement = new MatrixRoomManagement(client)
   const useIndexedDB = options.useIndexedDB ?? true
   try {
