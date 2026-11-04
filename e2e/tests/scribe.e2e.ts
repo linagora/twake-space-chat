@@ -56,9 +56,9 @@ test('on a phone the composer has no formatting bar and the Scribe is an icon', 
   await routeTwakeServices(browser)
   const name = `Scribe phone ${String(Date.now())}`
   await createRoom(name, 'Who comes tomorrow?')
-  await browser.setViewport({ width: 390, height: 800 })
   await signIn(fixtures)
   await openRoom(fixtures, name)
+  await browser.setViewport({ width: 390, height: 800 })
 
   await expect(screen.getByTestId('composer-formatting')).toHaveCount(0)
   const toggle = screen.getByTestId('scribe-toggle')
