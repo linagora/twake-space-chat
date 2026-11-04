@@ -6,7 +6,7 @@ import { type MatrixCredentials } from '@/adapters/matrix/matrixLogin'
 
 import { type AppConfig } from './config'
 import { type SharedSessionEvent } from './matrixWorker'
-import { SessionProvider, useSession } from './session'
+import { leaveCallsOfOthers, SessionProvider, useSession } from './session'
 
 const HS = 'https://hs.test'
 const credentials = (name: string): MatrixCredentials => ({
@@ -132,5 +132,29 @@ describe('the accounts of the page', () => {
     // The last one restarted the page, as the single-account path does; the
     // state of the render, late, saw two accounts for both
     expect(sessionStorage.getItem('twake-chat.no-auto-sign-in')).toBe('1')
+  })
+})
+
+describe('changing account', () => {
+  type FakeAccount = Parameters<typeof leaveCallsOfOthers>[0][number] & {
+    leave: jest.Mock
+  }
+  const account = (userId: string, roomId: string | null): FakeAccount => {
+    const leave = jest.fn(() => Promise.resolve())
+    return {
+      userId,
+      leave,
+      app: { calls: { callControls: { currentRoomId: () => roomId, leave } } }
+    }
+  }
+
+  it('ends the call of the account left, never that of the account opened', () => {
+    const left = account('@left', '!a')
+    const opened = account('@opened', '!b')
+    const idle = account('@idle', null)
+    leaveCallsOfOthers([left, opened, idle], '@opened')
+    expect(left.leave).toHaveBeenCalledTimes(1)
+    expect(opened.leave).not.toHaveBeenCalled()
+    expect(idle.leave).not.toHaveBeenCalled()
   })
 })

@@ -21,6 +21,7 @@ import {
 
 import { isEmbedded } from '@/app/embedSignIn'
 import { findSpaceGeneral } from '@/domain/room'
+import { roomIdOfRoute } from '@/domain/roomRoute'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import { ChatShell } from '@/ds/ChatShell/ChatShell'
 import { type ComposerSuggestion } from '@/ds/Composer/Composer'
@@ -49,7 +50,8 @@ import { SecurityBanner } from './SecurityBanner'
 import { ThreadPanel } from './ThreadPanel'
 import { EmbedCall } from './calls/EmbedCall'
 import { IncomingCallBanner } from './calls/IncomingCallBanner'
-import { useCallRoomId, useIsInCall } from './calls/useCall'
+import { useIsCallInRoom } from './calls/callPlacement'
+import { useCallRoomId } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
 import { asCreateKind } from './createPath'
 import {
@@ -123,9 +125,7 @@ function useShownRoomId(routeId: string, isEmbedded: boolean): string {
   const listed = (rooms ?? []).map(({ room }) => room)
   // A link by address (#general:server) shows the room of the list it names;
   // one the user is not in shows its preview and offers to join it
-  const shownId =
-    (isAlias ? listed.find(room => room.alias === routeId)?.id : undefined) ??
-    routeId
+  const shownId = roomIdOfRoute(routeId, listed)
   if (!isEmbedded) return shownId
   return findSpaceGeneral(listed, shownId)?.id ?? shownId
 }
@@ -190,7 +190,7 @@ function RoomScreen({
   const tab = isContactsTab ? 'contacts' : isActivityTab ? 'activity' : null
   // The room list folds by itself during a call, and comes back after it;
   // what the user chose holds until the call starts or ends
-  const isInCall = useIsInCall(id)
+  const isInCall = useIsCallInRoom(id)
   const [foldChoice, setFoldChoice] = useState<{
     isInCall: boolean
     isFolded: boolean

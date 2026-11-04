@@ -68,7 +68,7 @@ import { RoomReplaced } from './RoomReplaced'
 import { RoomUnavailable } from './RoomUnavailable'
 import { ThreadConversation } from './ThreadConversation'
 import { CallButton, OngoingCallBanner } from './calls/CallEntry'
-import { useIsInCall } from './calls/useCall'
+import { detachCall, useIsCallInRoom } from './calls/callPlacement'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { draftKey, keepUnsentAsDraft } from './drafts'
@@ -159,7 +159,8 @@ export function ChatPane({
   const { app, accountKey, userId: ownUserId } = useChatApp()
   // In a call, on a large screen: the call first, the conversation in a
   // column on its right (D8)
-  const isInCall = useIsInCall(roomId)
+  // Detached, the call floats: the room is as without a call
+  const isInCall = useIsCallInRoom(roomId)
   const [isSettled, setIsSettled] = useState(false)
   // The message a link or a search result led to stays highlighted until
   // the next press in the conversation
@@ -783,7 +784,23 @@ export function ChatPane({
         // A room without a call mounts no call view (its own chunk)
         call={
           isInCall ? (
-            <CallView roomId={roomId} fills={isEmbedded ? 'always' : true} />
+            <CallView
+              roomId={roomId}
+              fills={isEmbedded ? 'always' : true}
+              onDetach={
+                isEmbedded
+                  ? undefined
+                  : () => {
+                      app.tracking.trackUiAction({
+                        name: 'call_window_changed',
+                        roomId,
+                        change: 'detached',
+                        input: 'pointer'
+                      })
+                      detachCall(roomId)
+                    }
+              }
+            />
           ) : null
         }
         above={header}

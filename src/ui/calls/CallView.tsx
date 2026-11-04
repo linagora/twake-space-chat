@@ -18,6 +18,7 @@ import {
   HandRaised,
   Mic,
   MicOff,
+  PictureInPicture,
   RecordCircle,
   ScreenShare,
   StopScreenShare,
@@ -31,6 +32,7 @@ import { useChatApp } from '../chatAppContext'
 import { membersQuery } from '../queries'
 import { useI18n, type Translate } from '../useI18n'
 import { CallDeviceMenu } from './CallDeviceMenu'
+import { takeFocusRequest } from './callPlacement'
 import { describeCallError, useCallUpdates } from './useCall'
 
 /** The controls Meet adds to a call (D30): recording, captions, transcription, hand. */
@@ -108,6 +110,23 @@ function meetControls(
   ]
 }
 
+const askedMicrophone = new WeakSet<CallControls>()
+
+/**
+ * True the first time a call asks: the view is mounted again when the call
+ * moves to its window or back, and must not turn a muted microphone on.
+ */
+function claimMicrophoneAsk(controls: CallControls, roomId: string): boolean {
+  if (askedMicrophone.has(controls)) return false
+  askedMicrophone.add(controls)
+  const stop = controls.subscribe(() => {
+    if (controls.currentRoomId() === roomId) return
+    askedMicrophone.delete(controls)
+    stop()
+  })
+  return true
+}
+
 /** The video of a tile, attached to LiveKit while it is shown. */
 function TileVideo({
   controls,
@@ -149,10 +168,13 @@ function TileVideo({
  */
 export function CallView({
   roomId,
-  fills = false
+  fills = false,
+  onDetach
 }: {
   roomId: string
   fills?: boolean | 'always'
+  /** Sends the call to its window; absent where it has none. */
+  onDetach?: () => void
 }): ReactElement | null {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
@@ -195,16 +217,16 @@ export function CallView({
   }
   // The microphone is asked for once the call shows: the browser prompts
   // over the call already there, a refusal is said in it
-  const askedFor = useRef<string | null>(null)
   useEffect(() => {
-    if (!isInThisCall) {
-      askedFor.current = null
-      return
+    if (controls && isInThisCall && claimMicrophoneAsk(controls, roomId)) {
+      toggleMedia('call-microphone', 'microphone', true)
     }
-    if (askedFor.current === roomId) return
-    askedFor.current = roomId
-    toggleMedia('call-microphone', 'microphone', true)
   })
+  useEffect(() => {
+    if (takeFocusRequest()) {
+      document.querySelector<HTMLElement>('[data-testid="call-grid"]')?.focus()
+    }
+  }, [])
   if (!controls || !isInThisCall) return null
   /** Read at each opening: one may have been plugged in since. */
   const loadDeviceMenu =
@@ -358,6 +380,16 @@ export function CallView({
               run,
               busy
             )
+          : []),
+        ...(onDetach
+          ? [
+              {
+                label: t('call.detach'),
+                icon: <Icon icon={PictureInPicture} />,
+                'data-testid': 'call-detach',
+                onClick: onDetach
+              }
+            ]
           : []),
         {
           label: t('call.leave'),

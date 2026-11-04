@@ -3,7 +3,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { bobJoinsTheCall } from './callBob'
-import { signIn, startCall } from './flows'
+import { openRoom, signIn, startCall } from './flows'
 import { bobRoomAliceReadOnly, createRoom, putInSpace } from './rooms'
 
 // The calls through ToM and Meet (DECISION.md D30): the call itself (ring,
@@ -159,6 +159,56 @@ const soundFlows = (browser: Fixtures['browser']): Promise<boolean> =>
   )
 
 describe('calls', { serial: true }, () => {
+  test(
+    'a call detached keeps going in its window across the rooms, and comes back as it was',
+    { timeout: 300_000 },
+    async fixtures => {
+      const { app, screen } = fixtures
+      const stamp = String(Date.now())
+      const callName = `Window call ${stamp}`
+      const roomId = await createRoom(callName, 'Hello')
+      const otherName = `Window other ${stamp}`
+      await createRoom(otherName, 'Elsewhere')
+      await aliceSignedIn(fixtures)
+      await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+      await startCall(fixtures)
+      await screen.getByTestId('join-call').click()
+      await expect(screen.getByTestId('call-stage')).toBeVisible({
+        timeout: 60_000
+      })
+      await expect(screen.getByTestId('call-window')).toHaveCount(0)
+
+      // Detached in its room: the conversation takes the room again
+      await screen.getByTestId('call-detach').click()
+      await expect(screen.getByTestId('call-window')).toBeVisible()
+      await expect(screen.getByTestId('composer')).toBeVisible()
+
+      // Its one button: the corners, without dragging
+      await screen.getByTestId('call-window-menu').click()
+      await screen.getByTestId('call-window-top-left').click()
+
+      // Another room: the call stays, with its controls
+      await openRoom(fixtures, otherName)
+      await expect(screen.getByTestId('call-window')).toBeVisible()
+      await expect(screen.getByTestId('leave-call')).toBeVisible()
+
+      // Back in its room: still detached, the conversation stays free. By
+      // the list: loading the page again would leave the call
+      await openRoom(fixtures, callName)
+      await expect(screen.getByTestId('call-window')).toBeVisible()
+      await expect(screen.getByTestId('composer')).toBeVisible()
+
+      // Back as it was: in its room, no larger window
+      await screen.getByTestId('call-window-menu').click()
+      await screen.getByTestId('call-window-expand').click()
+      await expect(screen.getByTestId('call-window')).toHaveCount(0)
+      await expect(screen.getByTestId('call-stage')).toBeVisible()
+
+      await screen.getByTestId('leave-call').click()
+      await expect(screen.getByTestId('call-stage')).toHaveCount(0)
+    }
+  )
+
   test(
     'in « Do not disturb », a call rings without a window: the room still says it',
     { timeout: 300_000 },

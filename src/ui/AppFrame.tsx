@@ -46,6 +46,7 @@ import { QuickSwitcher } from './QuickSwitcher'
 import { ShortcutsDialog } from './ShortcutsDialog'
 import { StatusDialog } from './StatusDialog'
 import { useAccountsUnread } from './accounts'
+import { FloatingCall } from './calls/FloatingCall'
 import { useChatApp } from './chatAppContext'
 import { ownProfileQuery, roomListQuery } from './queries'
 import { useI18n } from './useI18n'
@@ -482,6 +483,8 @@ export function FramedShell(
         banner={
           <>
             <OfflineBanner />
+            {/* The call outlives its room: in the flow on a phone, a band */}
+            <FloatingCall />
             {props.banner}
           </>
         }
