@@ -548,6 +548,8 @@ export function Composer({
           ) : null}
           {formatting && scribe && isPhone && formats.isScribeOpen ? (
             <Box
+              data-testid="scribe"
+              aria-busy={formats.isScribeBusy}
               sx={{
                 display: 'flex',
                 px: 1,

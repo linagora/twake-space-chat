@@ -466,8 +466,14 @@ describe('Composer', () => {
       typeInto(input, 'helo')
       fireEvent.click(screen.getByRole('button', { name: 'correct-grammar' }))
       expect(onPick).toHaveBeenCalledWith('correct-grammar', 'helo')
+      expect(screen.getByTestId('scribe').getAttribute('aria-busy')).toBe(
+        'true'
+      )
       await act(() => Promise.resolve())
       expect(input.textContent).toBe('Hello')
+      expect(screen.getByTestId('scribe').getAttribute('aria-busy')).toBe(
+        'false'
+      )
 
       fireEvent.click(toggle)
       expect(screen.queryByRole('group', { name: 'Scribe options' })).toBeNull()
