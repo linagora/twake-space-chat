@@ -979,3 +979,34 @@ test('the hover of a message shows the quick reactions above its top right, hidd
   await bar.getByRole('button', { name: 'React with 👍' }).click()
   await expect(message.getByTestId('reaction')).toContainText('👍')
 })
+
+test('the emoji picker opens inside the screen while its chunk loads (D560)', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Picker place ${String(Date.now())}`
+  await createRoom(name, 'pick an emoji')
+  // Every lazy chunk comes late: the picker opens before it has its content
+  await browser.route('**/static/js/async/**', async route => {
+    await new Promise(resolve => setTimeout(resolve, 500))
+    await route.continue()
+  })
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await screen.getByRole('button', { name: 'Insert an emoji' }).click()
+  await expect(screen.getByTestId('emoji-picker')).toBeVisible()
+
+  const place = await browser.evaluate(() => {
+    const picker = document.querySelector('[data-testid="emoji-picker"]')
+    if (!picker) throw new Error('no picker')
+    const { top, left, bottom, right } = picker.getBoundingClientRect()
+    return {
+      isInside:
+        top >= 0 &&
+        left >= 0 &&
+        bottom <= window.innerHeight &&
+        right <= window.innerWidth
+    }
+  })
+  expect(place.isInside).toBe(true)
+  await browser.keyboard.press('Escape')
+})
