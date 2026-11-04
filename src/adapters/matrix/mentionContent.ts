@@ -167,16 +167,14 @@ export function mentionsOfContent(content: Record<string, unknown>): Mention[] {
   const mentions: Mention[] = []
   const html =
     typeof content.formatted_body === 'string' ? content.formatted_body : ''
-  for (const link of html.matchAll(
-    /<a href="(https:\/\/matrix\.to\/#\/([^"?/]+)[^"]*)">([^<]+)<\/a>/g
+  for (const { groups } of html.matchAll(
+    /<a href="(?<href>https:\/\/matrix\.to\/#\/(?<id>[^"?/]+)[^"]*)">(?<label>[^<]+)<\/a>/g
   )) {
     // The three groups of the pattern always match
-    const [, href, id, label] = link as unknown as [
-      string,
-      string,
-      string,
+    const { href, id, label } = groups as Record<
+      'href' | 'id' | 'label',
       string
-    ]
+    >
     const mention = mentionOfLink(href, id, label)
     if (mention) mentions.push(mention)
   }
