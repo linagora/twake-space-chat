@@ -325,6 +325,15 @@ describe('ActivityScreen, its days and filters', () => {
     expect(screen.getByTestId('activity-empty').textContent).toBe(
       'activity.noMatch'
     )
+    expect(screen.getByRole('status').textContent).toBe('activity.noMatch')
+  })
+
+  it('says nothing aloud until a search or a chip changes the list', () => {
+    renderScreen({
+      activity: { mentions: [mention('$a')], threads: [], reactions: [] }
+    })
+
+    expect(screen.getByRole('status').textContent).toBe('')
   })
 
   it('finds rows by a search, and tells how many', () => {
