@@ -8674,7 +8674,7 @@ Opened for the first time on a page, the emoji picker could appear past the bott
 
 While its chunk loads, the panel now holds the box of the picker (`ds/EmojiPicker/PickerPlaceholder.tsx`, shared with the GIF picker), so the popover places the right size at once, in the composer, the reactions, the folders and the attachment dialog. Measured in Chromium on the real panel: past the screen before (bottom at 1210 px of 720), inside after, also in a window 400 px high.
 
-## D561. A round of the info panel and of profiles (2026-11-04)
+## D562. A round of the info panel and of profiles (2026-11-04)
 
 Asked by Clément, with screenshots.
 
