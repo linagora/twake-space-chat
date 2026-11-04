@@ -8734,3 +8734,11 @@ the list of members back to its top. The info now stays mounted, hidden
 
 A member is a `div` with the role of a button (`RowButton`): an avatar and a
 name are no content of a `<button>`.
+
+## D567. A panel that does not load leaves the app on screen (found by the review of #1014, asked by Clément, 2026-11-04)
+
+The chunks of the panels change with every build. A tab opened before a deployment asks for one that is gone, and the network can fail too. Nothing caught the failure, so React dropped the whole tree: opening the emoji picker left an empty page. Measured in Chromium on the real panel, with its chunk answering 404: `#root` had no child left.
+
+`orLoadFailed` (`ui/lazyPanels.tsx`) now gives the `lazy` of every panel and of the settings a notice in place of the panel that failed (`ui/PanelLoadFailed.tsx`), with « Retry », which loads the page again, since a failed `lazy` stays failed. A panel its host closes (poll, image and PDF viewers) stays a dialog, whose « Close » is that of the host, so it can be opened again. A screen, a call or a picker has no way back of its own: the notice takes its place, in the page, and the picker keeps its box. There is no error boundary: a panel that breaks once drawn is another matter, and still reaches the handlers of Sentry. The failure goes to Sentry through `reportError`, with the consent of the user as any other error.
+
+The page reloads only when the user asks: offline, a reload replaces the app with the error page of the browser, and it throws away what the user is doing. « Retry » offline does that too. PR #876, closed on 2026-10-29, offered a Reload when the emoji data failed, a failure that left the recent emojis usable; this one used to end the whole app.
