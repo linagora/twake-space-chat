@@ -770,7 +770,6 @@
     "title": "Actividad",
     "markRoomRead": "Marcar %{name} como leído",
     "markAllRead": "Marcar todo como leído",
-    "count": "%{smart_count} elemento |||| %{smart_count} elementos",
     "savedNotLoaded": "Mensaje fuera del historial cargado aquí.",
     "mentionCount": "%{smart_count} mención |||| %{smart_count} menciones",
     "filters": "Filtrar la actividad",

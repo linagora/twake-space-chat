@@ -73,3 +73,20 @@ test('the chips filter the activity, and Mark all read empties Unread', async fi
   })
   await expect(screen.getByTestId('activity-empty')).toBeVisible()
 })
+
+test('the Activity counts the mentions, and its arrow goes back to the list', async fixtures => {
+  const { screen } = fixtures
+  const stamp = Date.now().toString(36)
+  const roomId = await createRoom(`Way back ${stamp}`, `Hello ${stamp}`)
+  await bobMentionsAlice(roomId, `alice, look ${stamp}`)
+  await signIn(fixtures)
+
+  await screen.getByTestId('nav-activity').click()
+  await expect(screen.getByTestId('activity-count')).toBeVisible({
+    timeout: 30_000
+  })
+
+  await screen.getByTestId('back-to-list').click()
+  await expect(screen.getByTestId('room-list')).toBeVisible()
+  await expect(screen.getByTestId('activity')).toHaveCount(0)
+})

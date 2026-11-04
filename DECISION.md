@@ -8742,3 +8742,13 @@ The chunks of the panels change with every build. A tab opened before a deployme
 `orLoadFailed` (`ui/lazyPanels.tsx`) now gives the `lazy` of every panel and of the settings a notice in place of the panel that failed (`ui/PanelLoadFailed.tsx`), with « Retry », which loads the page again, since a failed `lazy` stays failed. A panel its host closes (poll, image and PDF viewers) stays a dialog, whose « Close » is that of the host, so it can be opened again. A screen, a call or a picker has no way back of its own: the notice takes its place, in the page, and the picker keeps its box. There is no error boundary: a panel that breaks once drawn is another matter, and still reaches the handlers of Sentry. The failure goes to Sentry through `reportError`, with the consent of the user as any other error.
 
 The page reloads only when the user asks: offline, a reload replaces the app with the error page of the browser, and it throws away what the user is doing. « Retry » offline does that too. PR #876, closed on 2026-10-29, offered a Reload when the emoji data failed, a failure that left the recent emojis usable; this one used to end the whole app.
+
+## D568. The Activity counts what the bell counts, and has a way back (reported through Sentry, #1004, 2026-11-04; updates D185, D224)
+
+- The pill beside the title of the Activity showed the length of the list,
+  already read mentions and reactions included (99+), beside a bell counting
+  the unread mentions (4). It now shows the same number as the bell, the one
+  « Mark all read » clears, and nothing at zero.
+- The back arrow of the Activity shows on a wide screen too: nothing but the
+  Chat tab left it. It goes back to the room list, the open room staying in
+  the centre.
