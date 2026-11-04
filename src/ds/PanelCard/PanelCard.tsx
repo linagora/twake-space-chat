@@ -18,6 +18,8 @@ export interface PanelSection {
   content: ReactNode
   /** A control beside the content (copy button). */
   action?: ReactNode
+  /** A control on a line of its own under the content, at the right. */
+  footer?: ReactNode
 }
 
 const oneLine = {
@@ -31,11 +33,14 @@ const oneLine = {
 export function PanelSurface({
   children,
   isFlush = false,
+  isEdgeToEdge = false,
   'data-testid': testId
 }: {
   children: ReactNode
   /** Rows that bring their own margins (`ListRows`): no padding of its own. */
   isFlush?: boolean
+  /** Rows whose hover fills the card, cut by its corners. */
+  isEdgeToEdge?: boolean
   'data-testid'?: string
 }): ReactElement {
   return (
@@ -43,8 +48,9 @@ export function PanelSurface({
       data-testid={testId}
       sx={{
         mx: 2,
-        px: isFlush ? 0 : 2,
+        px: isFlush || isEdgeToEdge ? 0 : 2,
         py: isFlush ? 1 : 0,
+        overflow: isEdgeToEdge ? 'hidden' : undefined,
         borderRadius: 3,
         backgroundColor: 'background.paper',
         'html[data-embedded] &': { border: 1, borderColor: 'divider' }
@@ -160,6 +166,11 @@ export function PanelCard({
                 </Box>
                 {section.action}
               </Box>
+              {section.footer ? (
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  {section.footer}
+                </Box>
+              ) : null}
             </Box>
           </Box>
         </Fragment>
@@ -212,14 +223,14 @@ export function ClampedText({
   )
 }
 
-/** A title above a list inside the white surface. */
+/** A title above the rows of an `isEdgeToEdge` surface. */
 export function PanelTitle({
   children
 }: {
   children: ReactNode
 }): ReactElement {
   return (
-    <Box sx={{ pt: 1.75 }}>
+    <Box sx={{ pt: 1.75, px: 2 }}>
       <Typography variant="body2" color="text.secondary" component="h3">
         {children}
       </Typography>

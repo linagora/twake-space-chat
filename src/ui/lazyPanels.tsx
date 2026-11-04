@@ -1,10 +1,16 @@
 import {
+  Fragment,
   lazy,
   Suspense,
   type ComponentProps,
   type ComponentType,
-  type ReactElement
+  type ReactElement,
+  type ReactNode
 } from 'react'
+
+import { PickerPlaceholder } from '@/ds/EmojiPicker/PickerPlaceholder'
+
+import { PanelLoadFailed } from './PanelLoadFailed'
 
 // What a room does not need to show itself: each has its own chunk, loaded at
 // its first use and fetched on idle after the first paint (`prefetchPanels`),
@@ -43,13 +49,36 @@ const loaders = {
     }))
 }
 
+/**
+ * A chunk that does not load (a tab older than the deployment, the network)
+ * would take the whole page with it: nothing above catches it, and React drops
+ * the tree. Only the load is caught: a panel that breaks once drawn is a bug.
+ */
+export function orLoadFailed<P extends object>(
+  load: () => Promise<{ default: ComponentType<P> }>,
+  Frame: ComponentType<{ children?: ReactNode }> = Fragment
+): () => Promise<{ default: ComponentType<P> }> {
+  return () =>
+    load().catch((error: unknown) => {
+      reportError(error)
+      return {
+        default: (({ onClose }: { onClose?: () => void }) => (
+          <Frame>
+            <PanelLoadFailed onClose={onClose} />
+          </Frame>
+        )) as ComponentType<P>
+      }
+    })
+}
+
 function panel<P extends object>(
-  load: () => Promise<{ default: ComponentType<P> }>
+  load: () => Promise<{ default: ComponentType<P> }>,
+  Frame: ComponentType<{ children?: ReactNode }> = Fragment
 ): (props: P) => ReactElement {
-  const Lazy = lazy(load)
+  const Lazy = lazy(orLoadFailed(load, Frame))
   return function Panel(props: P): ReactElement {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<Frame />}>
         <Lazy {...(props as ComponentProps<typeof Lazy>)} />
       </Suspense>
     )
@@ -64,7 +93,10 @@ export const CreateRoomScreen = panel(loaders.CreateRoomScreen)
 export const CreateRoomView = panel(loaders.CreateRoomView)
 export const RoomPdfViewer = panel(loaders.RoomPdfViewer)
 export const RoomImageViewer = panel(loaders.RoomImageViewer)
-export const EmojiPickerPanel = panel(loaders.EmojiPickerPanel)
+export const EmojiPickerPanel = panel(
+  loaders.EmojiPickerPanel,
+  PickerPlaceholder
+)
 
 /** Fetches the chunks once the browser is idle; a failure is the first use's. */
 export function prefetchPanels(): () => void {

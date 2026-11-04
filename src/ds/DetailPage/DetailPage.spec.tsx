@@ -1,9 +1,10 @@
 /** @jest-environment jsdom */
-import { screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
+import { type ReactElement } from 'react'
 
-import { renderWithTheme } from '@/test/renderWithTheme'
+import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
-import { DetailPage } from './DetailPage'
+import { DetailPage, KeptPage } from './DetailPage'
 
 function bodyOverflow(isInScroller: boolean): string {
   renderWithTheme(
@@ -33,5 +34,60 @@ describe('DetailPage', () => {
     const header = screen.getByText('Head').parentElement
     // MUI puts the labels of text fields and the badges at 1
     expect(Number(header && getComputedStyle(header).zIndex)).toBeGreaterThan(1)
+  })
+})
+
+describe('KeptPage', () => {
+  function renderKept(isHidden: boolean): {
+    scroller: HTMLElement
+    rerender: (isHidden: boolean) => void
+  } {
+    const page = (hidden: boolean): ReactElement => (
+      <div data-testid="scroller" style={{ overflowY: 'auto' }}>
+        <KeptPage isHidden={hidden}>
+          <input data-testid="kept" />
+        </KeptPage>
+      </div>
+    )
+    const { rerender } = renderWithTheme(page(isHidden))
+    return {
+      scroller: screen.getByTestId('scroller'),
+      rerender: hidden => {
+        rerender(themed(page(hidden)))
+      }
+    }
+  }
+
+  it('keeps what it holds while hidden, out of sight', () => {
+    const { rerender } = renderKept(false)
+    const kept = screen.getByTestId<HTMLInputElement>('kept')
+    fireEvent.change(kept, { target: { value: 'typed' } })
+
+    rerender(true)
+    expect(kept.isConnected).toBe(true)
+    expect(getComputedStyle(kept.parentElement as Element).display).toBe('none')
+
+    rerender(false)
+    expect(screen.getByTestId<HTMLInputElement>('kept').value).toBe('typed')
+    expect(getComputedStyle(kept.parentElement as Element).display).toBe(
+      'contents'
+    )
+  })
+
+  it('leaves the top of the pane to what replaces it, and finds its place again', () => {
+    const { scroller, rerender } = renderKept(false)
+    expect(scroller.scrollTop).toBe(0)
+    scroller.scrollTop = 400
+    fireEvent.scroll(scroller)
+
+    rerender(true)
+    expect(scroller.scrollTop).toBe(0)
+
+    // The page shown in its place scrolls: not the place of this one
+    scroller.scrollTop = 50
+    fireEvent.scroll(scroller)
+
+    rerender(false)
+    expect(scroller.scrollTop).toBe(400)
   })
 })

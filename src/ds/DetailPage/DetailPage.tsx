@@ -1,7 +1,12 @@
 // Local design system: a page that takes the place of the conversation (the
 // info of a room, as in the Flutter Twake Chat): its header stays, its body
 // scrolls. Candidate for twake-ui.
-import { type ReactElement, type ReactNode } from 'react'
+import {
+  useLayoutEffect,
+  useRef,
+  type ReactElement,
+  type ReactNode
+} from 'react'
 
 import { Box } from '@linagora/twake-mui'
 
@@ -64,6 +69,51 @@ export function DetailPage({
       >
         {children}
       </Box>
+    </Box>
+  )
+}
+
+function scrollerOf(element: HTMLElement | null): HTMLElement | null {
+  let parent = element?.parentElement ?? null
+  while (parent && getComputedStyle(parent).overflowY !== 'auto') {
+    parent = parent.parentElement
+  }
+  return parent
+}
+
+/**
+ * A page of a scrolling pane that another page covers for a moment: it stays
+ * mounted, with its tab and its dialogs, and finds its place in the scroll
+ * again when it shows. `contents`: its page stays a child of the pane.
+ */
+export function KeptPage({
+  isHidden,
+  children
+}: {
+  isHidden: boolean
+  children: ReactNode
+}): ReactElement {
+  const root = useRef<HTMLElement>(null)
+  const place = useRef(0)
+  useLayoutEffect(() => {
+    const scroller = scrollerOf(root.current)
+    if (!scroller) return
+    if (isHidden) {
+      scroller.scrollTop = 0
+      return
+    }
+    scroller.scrollTop = place.current
+    const remember = (): void => {
+      place.current = scroller.scrollTop
+    }
+    scroller.addEventListener('scroll', remember, { passive: true })
+    return () => {
+      scroller.removeEventListener('scroll', remember)
+    }
+  }, [isHidden])
+  return (
+    <Box ref={root} sx={{ display: isHidden ? 'none' : 'contents' }}>
+      {children}
     </Box>
   )
 }

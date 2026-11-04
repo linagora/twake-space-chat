@@ -5,6 +5,7 @@ import { type ReactElement, type ReactNode } from 'react'
 
 import { Box, Button, ButtonBase, Typography } from '@linagora/twake-mui'
 
+import { PICKER_SIZE } from '../EmojiPicker/PickerPlaceholder'
 import { SearchField } from '../SearchField/SearchField'
 
 export interface GifPickerItem {
@@ -52,9 +53,7 @@ export function GifPicker({
       aria-label={label}
       data-testid="gif-dialog"
       sx={{
-        p: 1,
-        width: 352,
-        height: 'min(552px, calc(100dvh - 32px))',
+        ...PICKER_SIZE,
         display: 'flex',
         flexDirection: 'column'
       }}
