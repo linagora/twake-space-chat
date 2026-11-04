@@ -8654,3 +8654,17 @@ Feedback: an LCP of 5.85 s on a reload, against a target of 2 s. The page paints
 Measured on `matrix.linagora.com` (94 rooms, without VPN, the request alone): 1.0 to 5.2 s and 1 613 KB for 100 rooms, 0.57 to 1.54 s and 615 KB for 30 and the open room.
 
 Not changed: the wait for the Twake SSO frame before `ready` (D511), for want of a measure on a signed-in reload of production.
+
+## D560. A search closed, or left by the arrow, no longer moves the conversation (reported by a user, 2026-11-04)
+
+Decision: a link or a search result moves the reader once. A page of history
+that arrives, a sync or the search kept in the address never brings them back
+to it; only a new link does. Pressing the arrow to the latest message, or
+sending, gives up a link still being read back, and a page that arrives then
+leaves the reader at the bottom. Closing the bar of a search takes `event` and
+`q` out of the address and ends the highlight.
+
+Why: the user pressed the arrow, reached the bottom, then was sent back to the
+result seconds later, with the bar already closed. The effect of the link ran
+again on each change of its dependencies, as `event` stayed in the address.
+
