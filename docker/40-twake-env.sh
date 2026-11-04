@@ -59,6 +59,12 @@ fi
 # blob: the viewer of a PDF of a message, a frame of the decrypted file
 frame="'self' blob:"
 [ -n "$drive_origin" ] && frame="$frame $drive_origin"
+# CSP_FRAME_SRC (space separated): where a frame goes through besides the
+# origins named here: the identity provider Synapse sends the user to, or the
+# OIDC callback of the stack, when the Drive picker lands on its sign-in
+for url in ${CSP_FRAME_SRC:-}; do
+  frame="$frame $(origin "$url")"
+done
 # Twake Mail (D65): the stack sends the intent of its composer there. Not in
 # Twake Space (/embed/), where « Send an e-mail » opens a tab
 main_frame=$frame
@@ -84,9 +90,6 @@ EOF
 # on that document after the sign in: the bar needs the same images
 space_origin=$(origin "${TWAKE_SPACE_URL:-}")
 embed_frame="$frame $(origin "${HOMESERVER_URL:-${file_homeserver:-https://matrix.linagora.com}}") $(origin "${SSO_URL:-}")"
-for url in ${CSP_FRAME_SRC:-}; do
-  embed_frame="$embed_frame $(origin "$url")"
-done
 cat >/tmp/nginx/csp-embed.conf <<EOF
 add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src $img; media-src 'self' blob: $homeserver; font-src 'self'; connect-src $connect; worker-src 'self' blob:; frame-src $embed_frame; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' $space_origin" always;
 EOF

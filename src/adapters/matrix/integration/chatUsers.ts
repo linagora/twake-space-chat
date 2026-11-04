@@ -47,6 +47,8 @@ export async function startUser(
     refusesReauthentication?: boolean
     /** How long the user takes to prove who they are (an SSO popup). */
     proofDelayMs?: number
+    /** The room on screen when the page starts. */
+    openRoomId?: string
   } = {}
 ): Promise<ChatUser> {
   if (!options.isNewDevice) await registerUser(HOMESERVER, username, PASSWORD)
@@ -66,6 +68,7 @@ export async function startUser(
     {
       useIndexedDB: false,
       searchIndex,
+      ...(options.openRoomId && { openRoomId: options.openRoomId }),
       // The test users have a password: it proves who they are again
       reauthenticate: async makeRequest => {
         try {

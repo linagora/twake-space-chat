@@ -129,6 +129,33 @@ transitions: the router sets its location in `startTransition`, and the
 room list and the quick switcher read their field through
 `useDeferredValue`.
 
+## The first response of the sync
+
+The LCP of a signed-in reload is the first message, so the first response of
+the sliding sync: the page itself paints in about 500 ms on chat-ng (cold,
+anonymous). That request asked for 100 rooms with 20 messages each, and not
+for the room on screen, which the page only names once it is `ready`. It now
+asks for 30 rooms and the open room (D559); the list widens by itself after it.
+
+Measured on the large account (302 rooms, the e2e stack, production build,
+headless, 2 × 5 reloads per build, median per series), to the first message
+on screen:
+
+| Room opened by the URL | Before | After |
+| ---------------------- | ------------ | ---------- |
+| Recent | 1.31–1.85 s | 0.60–0.74 s |
+| Far past the window | 1.09–1.83 s | 0.63–0.70 s |
+
+On the real homeserver (`matrix.linagora.com`, an account of 94 rooms, without
+VPN, 4 alternated requests, without the `to_device` and `e2ee` extensions), the
+request alone: `[0, 99]` 1.0 to 5.2 s and 1 613 KB; `[0, 29]` and a room past
+the window 0.57 to 1.54 s and 615 KB.
+
+Raw request on the same stack: 110 ms and 592 KB for `[0, 99]`, 30 ms and
+199 KB for `[0, 19]`: on this stack most of the time was the client reading
+the response. Not measured: the same reload on production with the Twake SSO
+frame, which `ready` also waits for (D511, 3 s at most).
+
 `public/preconnect.js` opens the connections to the homeserver and the SSO
 (`preconnect`, `dns-prefetch`) from the runtime configuration, before the
 bundle runs. The service worker routes navigations to the network

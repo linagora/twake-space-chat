@@ -612,6 +612,11 @@ test('a search of a conversation shows the messages found one by one, from a bar
 
   await screen.getByTestId('search-match-close').click()
   await expect(screen.getByTestId('search-match-bar')).toHaveCount(0)
+  // The search is over: nothing of it holds the conversation
+  await expect
+    .poll(async () => (await fixtures.browser.url()).includes('event='))
+    .toBe(false)
+  await expect(newest).not.toHaveAttribute('data-highlighted', 'true')
 })
 
 test('a new channel greets with the mascot and what the group offers', async fixtures => {
@@ -980,7 +985,7 @@ test('the hover of a message shows the quick reactions above its top right, hidd
   await expect(message.getByTestId('reaction')).toContainText('👍')
 })
 
-test('the emoji picker opens inside the screen while its chunk loads (D560)', async fixtures => {
+test('the emoji picker opens inside the screen while its chunk loads (D561)', async fixtures => {
   const { screen, browser } = fixtures
   const name = `Picker place ${String(Date.now())}`
   await createRoom(name, 'pick an emoji')
