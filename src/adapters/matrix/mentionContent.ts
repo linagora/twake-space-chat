@@ -131,6 +131,7 @@ const unescapeHtml = (html: string): string =>
 const decoded = (text: string): string | null => {
   try {
     return decodeURIComponent(text)
+    // eslint-disable-next-line no-restricted-syntax -- expected: a text that is no percent-encoding, as « 100% »
   } catch {
     return null
   }
