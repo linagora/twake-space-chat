@@ -21,7 +21,7 @@ import {
   toForwardedContent,
   toMessage
 } from './readMessages'
-import { makeEvent, makeRoom, ME, ROOM_ID } from './testing'
+import { makeEvent, makeRoom, makeSpaceRoom, ME, ROOM_ID } from './testing'
 
 const PIERRE = '@pierre:twake.app'
 
@@ -930,6 +930,20 @@ describe('readRoomInfo', () => {
       .mockReturnValue('#twake-space-0f3a-general:twake.app')
 
     expect(readRoomInfo(room, 'all').shareAlias).toBe(null)
+  })
+
+  it('does not count the bridge of Twake Space among the members', () => {
+    const room = makeSpaceRoom('@matrixadmin:twake.app', [ME])
+    jest.spyOn(room, 'getJoinedMemberCount').mockReturnValue(2)
+
+    expect(readRoomInfo(room, 'all').memberCount).toBe(1)
+  })
+
+  it('counts every member of a room without the bridge', () => {
+    const room = makeRoom()
+    jest.spyOn(room, 'getJoinedMemberCount').mockReturnValue(2)
+
+    expect(readRoomInfo(room, 'all').memberCount).toBe(2)
   })
 
   it('has no description nor alias when the room sets none', () => {

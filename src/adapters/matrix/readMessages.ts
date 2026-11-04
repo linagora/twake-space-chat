@@ -31,7 +31,7 @@ import { stripBidi } from '@/domain/text'
 import { type ThreadSummary } from '@/domain/thread'
 import { type ThreadPref } from '@/domain/threadFollow'
 
-import { isSpaceManaged } from './MatrixRoomManagement'
+import { isSpaceManaged, spaceBridgeOf } from './MatrixRoomManagement'
 import { readAssistantConsent } from './assistantConsent'
 import { readAssistantQuestion } from './assistantQuestion'
 import { isBotMember, peopleOfRoom } from './botCommands'
@@ -684,7 +684,10 @@ export function readRoomInfo(
     roomId: room.roomId,
     name: readRoomName(room, room.name),
     avatarUrl: readRoomAvatar(room),
-    memberCount: room.getJoinedMemberCount(),
+    memberCount: Math.max(
+      0,
+      room.getJoinedMemberCount() - (spaceBridgeOf(room) === null ? 0 : 1)
+    ),
     description: typeof topic === 'string' && topic !== '' ? topic : null,
     // The alias the bridge of Twake Space gives is no link to share (D162)
     shareAlias: isSpaceManaged(alias) ? null : alias,

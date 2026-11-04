@@ -1,5 +1,11 @@
 // Helpers of the specs of this folder: nothing in production imports them.
-import { createClient, EventType, MatrixEvent, Room } from 'matrix-js-sdk'
+import {
+  createClient,
+  EventTimeline,
+  EventType,
+  MatrixEvent,
+  Room
+} from 'matrix-js-sdk'
 
 export const ME = '@me:twake.app'
 export const ROOM_ID = '!room:twake.app'
@@ -52,4 +58,38 @@ export const memoryStorage = (): Pick<
       items.delete(key)
     }
   }
+}
+
+/** A room the bridge of Twake Space created, with these people joined. */
+export function makeSpaceRoom(
+  bridge: string,
+  members: readonly string[] = []
+): Room {
+  const room = makeRoom()
+  const state = (
+    type: string,
+    stateKey: string,
+    content: object
+  ): MatrixEvent =>
+    new MatrixEvent({
+      type,
+      state_key: stateKey,
+      sender: bridge,
+      event_id: `$${type}${stateKey}`,
+      room_id: ROOM_ID,
+      content
+    })
+  room
+    .getLiveTimeline()
+    .getState(EventTimeline.FORWARDS)
+    ?.setStateEvents([
+      state(EventType.RoomCreate, '', { creator: bridge }),
+      state(EventType.RoomCanonicalAlias, '', {
+        alias: '#twake-space-0f3a:twake.app'
+      }),
+      ...[bridge, ...members].map(id =>
+        state(EventType.RoomMember, id, { membership: 'join' })
+      )
+    ])
+  return room
 }

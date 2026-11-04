@@ -227,6 +227,17 @@ export function isSpaceManaged(alias: string | null): boolean {
 }
 
 /**
+ * The account of the bridge in a room it holds, no person: the creator of
+ * the room, as each deployment names it (`matrixadmin` on some). Null in any
+ * other room.
+ */
+export function spaceBridgeOf(room: Room): string | null {
+  if (!isSpaceManaged(room.getCanonicalAlias())) return null
+  const create = liveState(room)?.getStateEvents(EventType.RoomCreate, '')
+  return create?.getSender() ?? null
+}
+
+/**
  * The options of `createRoom` for a new room (DECISION.md D17): a channel
  * and a space are in the clear unless the creator asks (D187).
  */
@@ -840,12 +851,14 @@ export class MatrixRoomManagement implements RoomManagement {
     await room.loadMembersIfNeeded().catch(() => undefined)
     const eventsDefault = readPowerLevel(powerLevelsOf(room), 'events_default')
     const creators = creatorsOf(room)
+    const bridge = spaceBridgeOf(room)
     return room
       .getMembers()
       .filter(
         member =>
-          member.membership === KnownMembership.Join ||
-          member.membership === KnownMembership.Invite
+          member.userId !== bridge &&
+          (member.membership === KnownMembership.Join ||
+            member.membership === KnownMembership.Invite)
       )
       .map(member => ({
         ...toPerson(member),
