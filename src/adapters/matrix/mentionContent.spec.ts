@@ -257,6 +257,52 @@ describe('mentionsOfContent', () => {
   })
 })
 
+describe('buildEditContent, who is told', () => {
+  it('tells nobody new for a message that was never one', () => {
+    const edit = buildEditContent('plain', undefined, [], false)
+
+    expect(edit['m.mentions']).toEqual({})
+    expect(edit.body).toBe('* plain')
+  })
+
+  it('tells the room only the first time', () => {
+    const everyone = { userId: '@room', name: '@room' }
+    const quiet = buildTextContent('hi', [])
+
+    expect(
+      buildEditContent('hi @room', quiet, [everyone], false)['m.mentions']
+    ).toEqual({ room: true })
+    expect(
+      buildEditContent(
+        'hi @room',
+        buildTextContent('@room', [everyone]),
+        [everyone],
+        false
+      )['m.mentions']
+    ).toEqual({})
+  })
+
+  it('tells a person added beside someone already named', () => {
+    const jean = { userId: '@jean:t', name: 'Jean' }
+    const lea = { userId: '@lea:t', name: 'Léa' }
+
+    const edit = buildEditContent(
+      'Jean Léa',
+      buildTextContent('Jean', [jean]),
+      [lea],
+      false
+    )
+
+    expect(edit['m.mentions']).toEqual({ user_ids: ['@lea:t'] })
+  })
+
+  it('keeps the kind of message', () => {
+    expect(buildEditContent('waves', undefined, [], true).msgtype).toBe(
+      'm.emote'
+    )
+  })
+})
+
 describe('buildEditContent of a person named « httpbin »', () => {
   it('keeps the pill and the mention, and notifies nobody again', () => {
     const original = buildTextContent('Hi httpbin', [

@@ -13,6 +13,56 @@ function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
+const WORD = /[\p{L}\p{N}_]/u
+
+/** A name to link, never glued to a word. */
+function namePattern(name: string): string {
+  const before = WORD.test(name.charAt(0)) ? '(?<![\\p{L}\\p{N}_])' : ''
+  const after = WORD.test(name.charAt(name.length - 1))
+    ? '(?![\\p{L}\\p{N}_])'
+    : ''
+  return before + escapeRegExp(name) + after
+}
+
+const permalinkOf = (userId: string, name: string): string =>
+  isRoomMention({ userId, name })
+    ? roomPermalink(userId)
+    : userPermalink(userId)
+
+/** How deep a tag leaves the text in a link or in code. */
+function depthAfter(tag: string, depth: number): number {
+  if (/^<(a|code|pre)[\s>]/.test(tag)) return depth + 1
+  return /^<\/(a|code|pre)>/.test(tag) ? depth - 1 : depth
+}
+
+/** The formatted body with each name as a matrix.to link. */
+function linkNames(formatted: string, linked: readonly Mention[]): string {
+  const byName = new Map(
+    linked.map(mention => [escapeHtml(mention.name), mention.userId])
+  )
+  // Longest names first, in one pass: « Jean Lepierre » is not linked as
+  // « Jean » followed by text. A tag or a character reference is matched
+  // whole and kept: a name is only linked in the text, never glued to a word.
+  // ponytail: in text without spaces (Chinese, Japanese) a name glued to
+  // other letters is not linked; positions from the composer if it matters
+  const names = [...byName.keys()]
+    .sort((a, b) => b.length - a.length)
+    .map(namePattern)
+    .join('|')
+  const pattern = new RegExp(`(<[^>]*>)|${names}|&[#\\w]+;`, 'gu')
+  // Not inside a link, nor in code: a link in a link is invalid HTML
+  let inside = 0
+  return formatted.replace(pattern, (match, tag?: string) => {
+    if (tag !== undefined) {
+      inside = depthAfter(tag, inside)
+      return tag
+    }
+    const userId = byName.get(match)
+    if (userId === undefined || inside > 0) return match
+    return `<a href="${permalinkOf(userId, match)}">${match}</a>`
+  })
+}
+
 /**
  * The content of a text message (spec v1.7+): `m.mentions` always, so that
  * servers never guess mentions from the body; with Markdown or mentions, a
@@ -42,53 +92,11 @@ export function buildTextContent(
   const markdown = markdownToHtml(text)
   if (linked.length === 0 && markdown === null) return content
   const formatted = markdown ?? escapeHtml(text).replace(/\n/g, '<br>')
-  if (linked.length === 0) {
-    return {
-      ...content,
-      format: 'org.matrix.custom.html',
-      formatted_body: formatted
-    }
-  }
-
-  const byName = new Map(
-    linked.map(mention => [escapeHtml(mention.name), mention.userId])
-  )
-  // Longest names first, in one pass: « Jean Lepierre » is not linked as
-  // « Jean » followed by text. A tag or a character reference is matched
-  // whole and kept: a name is only linked in the text, never glued to a word.
-  // ponytail: in text without spaces (Chinese, Japanese) a name glued to
-  // other letters is not linked; positions from the composer if it matters
-  const isWord = /[\p{L}\p{N}_]/u
-  const names = [...byName.keys()]
-    .sort((a, b) => b.length - a.length)
-    .map(name => {
-      const before = isWord.test(name.charAt(0)) ? '(?<![\\p{L}\\p{N}_])' : ''
-      const after = isWord.test(name.charAt(name.length - 1))
-        ? '(?![\\p{L}\\p{N}_])'
-        : ''
-      return before + escapeRegExp(name) + after
-    })
-    .join('|')
-  const pattern = new RegExp(`(<[^>]*>)|${names}|&[#\\w]+;`, 'gu')
-  // Not inside a link, nor in code: a link in a link is invalid HTML
-  let inside = 0
-  const html = formatted.replace(pattern, (match, tag?: string) => {
-    if (tag !== undefined) {
-      if (/^<(a|code|pre)[\s>]/.test(tag)) inside += 1
-      else if (/^<\/(a|code|pre)>/.test(tag)) inside -= 1
-      return tag
-    }
-    const userId = byName.get(match)
-    if (userId === undefined || inside > 0) return match
-    const href = isRoomMention({ userId, name: match })
-      ? roomPermalink(userId)
-      : userPermalink(userId)
-    return `<a href="${href}">${match}</a>`
-  })
   return {
     ...content,
     format: 'org.matrix.custom.html',
-    formatted_body: html
+    formatted_body:
+      linked.length === 0 ? formatted : linkNames(formatted, linked)
   }
 }
 
@@ -159,16 +167,41 @@ export function mentionsOfContent(content: Record<string, unknown>): Mention[] {
   const mentions: Mention[] = []
   const html =
     typeof content.formatted_body === 'string' ? content.formatted_body : ''
-  for (const [, href, id, label] of html.matchAll(
+  for (const link of html.matchAll(
     /<a href="(https:\/\/matrix\.to\/#\/([^"?/]+)[^"]*)">([^<]+)<\/a>/g
   )) {
-    const mention = mentionOfLink(href ?? '', id ?? '', label ?? '')
+    // The three groups of the pattern always match
+    const [, href, id, label] = link as unknown as [
+      string,
+      string,
+      string,
+      string
+    ]
+    const mention = mentionOfLink(href, id, label)
     if (mention) mentions.push(mention)
   }
   if ((content['m.mentions'] as { room?: boolean } | undefined)?.room) {
     mentions.push(EVERYONE_MENTION)
   }
   return mentions
+}
+
+interface MentionsField {
+  user_ids?: string[]
+  room?: boolean
+}
+
+/** Who the correction names and the original did not: only they are told. */
+function newlyMentioned(
+  before: MentionsField,
+  now: MentionsField
+): MentionsField {
+  const told = before.user_ids ?? []
+  const added = (now.user_ids ?? []).filter(id => !told.includes(id))
+  return {
+    ...(added.length > 0 ? { user_ids: added } : {}),
+    ...(now.room && !before.room ? { room: true } : {})
+  }
 }
 
 /**
@@ -183,10 +216,7 @@ export function buildEditContent(
   picked: readonly Mention[],
   isEmote: boolean
 ): Record<string, unknown> {
-  const before = (original?.['m.mentions'] ?? {}) as {
-    user_ids?: string[]
-    room?: boolean
-  }
+  const before = (original?.['m.mentions'] ?? {}) as MentionsField
   const corrected = buildTextContent(
     text,
     keepPresentMentions(text, [
@@ -195,18 +225,14 @@ export function buildEditContent(
     ]),
     isEmote
   )
-  const now = corrected['m.mentions'] as { user_ids?: string[]; room?: boolean }
-  const added = (now.user_ids ?? []).filter(
-    id => !(before.user_ids ?? []).includes(id)
-  )
   return {
     msgtype: corrected.msgtype,
     // What clients without edits show
     body: `* ${text}`,
-    'm.mentions': {
-      ...(added.length > 0 ? { user_ids: added } : {}),
-      ...(now.room && !before.room ? { room: true } : {})
-    },
+    'm.mentions': newlyMentioned(
+      before,
+      corrected['m.mentions'] as MentionsField
+    ),
     'm.new_content': corrected
   }
 }
