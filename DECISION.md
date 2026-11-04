@@ -8668,7 +8668,7 @@ Why: the user pressed the arrow, reached the bottom, then was sent back to the
 result seconds later, with the bar already closed. The effect of the link ran
 again on each change of its dependencies, as `event` stayed in the address.
 
-## Dxxx. A row's button never covers its text (reported by a user, 2026-11-04)
+## D561. A row's button never covers its text (reported by a user, 2026-11-04)
 
 On a phone, the « + » of a space sat on its date, and « Add » of the recommended
 folders on its description. Two causes:
