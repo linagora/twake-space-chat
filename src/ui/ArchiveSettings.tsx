@@ -106,37 +106,9 @@ export function ArchiveSettings(): ReactElement {
           </Typography>
         ) : null}
         {rooms.map(({ roomId, name, avatarUrl }) => (
-          <ListItem
-            key={roomId}
-            data-testid="archived-room"
-            divider
-            secondaryAction={
-              <Stack direction="row" gap={1} align="center">
-                <Button
-                  variant="outlined"
-                  size="small"
-                  data-testid="archive-rejoin"
-                  onClick={() => {
-                    once(() => rejoin.mutateAsync(roomId))
-                  }}
-                >
-                  {t('archive.rejoin')}
-                </Button>
-                <IconAction
-                  label={t('archive.forget')}
-                  color="error"
-                  data-testid="archive-forget"
-                  onClick={() => {
-                    setForgetting({ roomId, name })
-                  }}
-                >
-                  <Icon icon={Trash} />
-                </IconAction>
-              </Stack>
-            }
-          >
+          <ListItem key={roomId} data-testid="archived-room" divider>
             {/* Taller than the buttons beside it, so two rows never touch */}
-            <Stack direction="row" align="center" gap={1.5} paddingY={1.5}>
+            <Stack direction="row" align="center" gap={1.5} paddingY={1.5} grow>
               {/* Its picture when it was left, its initials before */}
               <PersonAvatar
                 name={name || roomId}
@@ -147,6 +119,28 @@ export function ArchiveSettings(): ReactElement {
                 primary={name || roomId}
                 slotProps={{ primary: { noWrap: true, title: name || roomId } }}
               />
+            </Stack>
+            <Stack direction="row" gap={1} align="center">
+              <Button
+                variant="outlined"
+                size="small"
+                data-testid="archive-rejoin"
+                onClick={() => {
+                  once(() => rejoin.mutateAsync(roomId))
+                }}
+              >
+                {t('archive.rejoin')}
+              </Button>
+              <IconAction
+                label={t('archive.forget')}
+                color="error"
+                data-testid="archive-forget"
+                onClick={() => {
+                  setForgetting({ roomId, name })
+                }}
+              >
+                <Icon icon={Trash} />
+              </IconAction>
             </Stack>
           </ListItem>
         ))}

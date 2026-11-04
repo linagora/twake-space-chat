@@ -8641,3 +8641,15 @@ one. The spec defines `m.read` as « has read up to » and says nothing of the
 focus. Element goes further than this decision: it sends a receipt only within
 a moment of an activity, and up to the last message on screen. Here a focused
 page reads the whole room, also when the user has walked away or scrolled up.
+
+## Dxxx. A row's button never covers its text (reported by a user, 2026-11-04)
+
+On a phone, the « + » of a space sat on its date, and « Add » of the recommended
+folders on its description. Two causes:
+
+- The « … » of a row, hidden on a touch screen, kept its width and pushed the
+  « + » out of the room the row keeps for it. It now leaves the flow.
+- `secondaryAction` of a list item is absolute, with room for one icon only. A
+  button with a label now sits in the flow of its row, as the devices of the
+  security settings do: recommended folders, archived rooms, banned members,
+  blocked people. The description of a recommended folder wraps, read in full.

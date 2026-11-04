@@ -228,6 +228,20 @@ test('a built-in filter is a folder: moved, renamed, deleted, added back; All st
 
     // « Add » brings Spaces back, last
     await fixtures.app.open('/settings/folders')
+    // On a phone its text ends before the button, never under it (Dxxx)
+    await fixtures.browser.setViewport({ width: 390, height: 844 })
+    await expect(screen.getByTestId('folder-add-spaces')).toBeVisible()
+    const gap = await fixtures.browser.evaluate(() => {
+      const row = document.querySelector(
+        '[data-testid="folder-recommended-spaces"]'
+      )!
+      return (
+        row.querySelector('button')!.getBoundingClientRect().left -
+        row.querySelector('.MuiListItemText-root')!.getBoundingClientRect()
+          .right
+      )
+    })
+    expect(gap).toBeGreaterThanOrEqual(0)
     await screen.getByTestId('folder-add-spaces').click()
     await expect(rowOf(/^Spaces/)).toBeVisible({ timeout: 30_000 })
     await expect(screen.getByTestId('folder-recommended-spaces')).toHaveCount(0)

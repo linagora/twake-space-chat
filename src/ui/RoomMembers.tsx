@@ -224,27 +224,7 @@ export function RoomMembers({
           </Stack>
           <List dense={isDense}>
             {banned.map(member => (
-              <ListItem
-                key={member.userId}
-                data-testid="banned-member"
-                divider
-                secondaryAction={
-                  permissions?.canBan ? (
-                    <Button
-                      size="small"
-                      aria-label={t('members.unbanName', { name: member.name })}
-                      onClick={() => {
-                        setProblem(null)
-                        void app.members
-                          .unbanMember(roomId, member.userId, 'pointer')
-                          .then(report)
-                      }}
-                    >
-                      {t('members.unban')}
-                    </Button>
-                  ) : null
-                }
-              >
+              <ListItem key={member.userId} data-testid="banned-member" divider>
                 <Stack direction="row" align="center" gap={2} grow>
                   <PersonAvatar
                     name={member.name}
@@ -256,6 +236,20 @@ export function RoomMembers({
                     <MemberName member={member} />
                   </Stack>
                 </Stack>
+                {permissions?.canBan ? (
+                  <Button
+                    size="small"
+                    aria-label={t('members.unbanName', { name: member.name })}
+                    onClick={() => {
+                      setProblem(null)
+                      void app.members
+                        .unbanMember(roomId, member.userId, 'pointer')
+                        .then(report)
+                    }}
+                  >
+                    {t('members.unban')}
+                  </Button>
+                ) : null}
               </ListItem>
             ))}
           </List>
