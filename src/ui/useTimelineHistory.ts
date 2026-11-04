@@ -266,12 +266,25 @@ export function useTimelineHistory({
   // The link the reader reached or left: only a new one moves them again,
   // never a page, a sync or the search that keeps it in the address
   const endedLink = useRef<string | null>(null)
+  const isSearchShown = searchParams.has('q')
+  // The address no longer holds the jump, so Back and a reload do not repeat
+  // it. A search keeps its message there (`q`)
+  const leaveAddress = useCallback((): void => {
+    if (isSearchShown) return
+    setSearchParams(
+      params => {
+        params.delete('event')
+        return params
+      },
+      { replace: true }
+    )
+  }, [isSearchShown, setSearchParams])
   const stickToBottom = useCallback((): void => {
     endedLink.current = link
     focusTarget.current = null
+    if (link) leaveAddress()
     toBottom()
-  }, [link, toBottom])
-  const isSearchShown = searchParams.has('q')
+  }, [link, leaveAddress, toBottom])
   const focusTries = useRef(0)
   const isFocusLoaded = focusEventId
     ? messages.some(message => message.id === focusEventId)
@@ -281,6 +294,8 @@ export function useTimelineHistory({
     focusTarget.current = null
   }, [focusEventId, linkKey])
   useEffect(() => {
+    // Gone from the address: Back to it is a link again
+    if (!focusEventId) endedLink.current = null
     if (!focusEventId || endedLink.current === link) return
     if (isFocusLoaded) {
       endedLink.current = link
@@ -289,17 +304,7 @@ export function useTimelineHistory({
       document
         .getElementById(`message-${focusEventId}`)
         ?.scrollIntoView({ block: 'center' })
-      // Done: the address no longer holds the jump, so Back does not repeat
-      // it. A search keeps its message there (`q`)
-      if (!isSearchShown) {
-        setSearchParams(
-          params => {
-            params.delete('event')
-            return params
-          },
-          { replace: true }
-        )
-      }
+      leaveAddress()
       return
     }
     if (
@@ -314,12 +319,11 @@ export function useTimelineHistory({
   }, [
     focusEventId,
     link,
-    isSearchShown,
+    leaveAddress,
     isFocusLoaded,
     view?.hasOlderMessages,
     loadOlder.isPending,
-    loadOlder.mutate,
-    setSearchParams
+    loadOlder.mutate
   ])
 
   // « Go to a date »: read the history back to that day, then show its

@@ -15,7 +15,10 @@ import { ChatAppProvider } from './chatAppContext'
 import { useTimelineHistory } from './useTimelineHistory'
 
 // react-router ships as ES modules only
-const mockSetSearchParams = jest.fn()
+const mockSetSearchParams = jest.fn<
+  undefined,
+  [(params: URLSearchParams) => URLSearchParams, { replace: boolean }]
+>()
 let mockAddress = ''
 const mockLocation = { pathname: '/', search: '', state: null, key: 'k1' }
 jest.mock('react-router', () => ({
@@ -127,15 +130,18 @@ describe('useTimelineHistory', () => {
           </ChatAppProvider>
         </QueryClientProvider>
       )
+      const initialProps: { focusEventId: string | null } = {
+        focusEventId: 'found'
+      }
       const { result, rerender } = renderHook(
-        ({ focusEventId }: { focusEventId: string | null }) =>
+        ({ focusEventId }) =>
           useTimelineHistory({
             roomId: '!r:x',
             view: opened,
             focusEventId,
             scroller
           }),
-        { wrapper, initialProps: { focusEventId: 'found' as string | null } }
+        { wrapper, initialProps }
       )
       expect(scroller.current.scrollTop).toBe(FOUND_TOP)
       return {
@@ -143,6 +149,24 @@ describe('useTimelineHistory', () => {
         history: result,
         setFocus: focusEventId => {
           rerender({ focusEventId })
+        }
+      }
+    }
+
+    /** The next page of history comes when the test says so. */
+    function holdNextPage(): {
+      load: jest.SpyInstance
+      finish: () => void
+    } {
+      const page = Promise.withResolvers<never>()
+      const load = jest
+        .spyOn(app.messages, 'loadOlderMessages')
+        .mockClear()
+        .mockReturnValue(page.promise)
+      return {
+        load,
+        finish: () => {
+          page.resolve(undefined as never)
         }
       }
     }
@@ -155,18 +179,7 @@ describe('useTimelineHistory', () => {
       })
 
     it('leaves a reader sent to the bottom there when a page of history arrives', async () => {
-      let finish = (): void => {}
-      const load = jest
-        .spyOn(app.messages, 'loadOlderMessages')
-        .mockClear()
-        .mockImplementation(
-          () =>
-            new Promise(resolve => {
-              finish = () => {
-                resolve(undefined as never)
-              }
-            })
-        )
+      const { load, finish } = holdNextPage()
       const { scroller, history } = openOnFound()
       // The reader went up, which asks for a page, and pressed the arrow
       scroller.current.scrollTop = 0
@@ -188,18 +201,7 @@ describe('useTimelineHistory', () => {
     })
 
     it('gives up reading back to a message when the reader asks for the bottom', async () => {
-      let finish = (): void => {}
-      const load = jest
-        .spyOn(app.messages, 'loadOlderMessages')
-        .mockClear()
-        .mockImplementation(
-          () =>
-            new Promise(resolve => {
-              finish = () => {
-                resolve(undefined as never)
-              }
-            })
-        )
+      const { load, finish } = holdNextPage()
       const { scroller, history, setFocus } = openOnFound()
       // A message not loaded yet: the history is read back to it
       setFocus('older')
@@ -232,27 +234,16 @@ describe('useTimelineHistory', () => {
       mockAddress = 'event=found'
       openOnFound(false)
       mockAddress = ''
-      const [update, options] = mockSetSearchParams.mock.calls[0]
+      const call = mockSetSearchParams.mock.calls.at(0)
       // So that Back does not repeat the jump
-      expect(options).toEqual({ replace: true })
-      expect(update(new URLSearchParams('event=found')).has('event')).toBe(
+      expect(call?.[1]).toEqual({ replace: true })
+      expect(call?.[0](new URLSearchParams('event=found')).has('event')).toBe(
         false
       )
     })
 
     it('does not go back to the message when the page it asked for arrives', async () => {
-      let finish = (): void => {}
-      jest
-        .spyOn(app.messages, 'loadOlderMessages')
-        .mockClear()
-        .mockImplementation(
-          () =>
-            new Promise(resolve => {
-              finish = () => {
-                resolve(undefined as never)
-              }
-            })
-        )
+      const { finish } = holdNextPage()
       const { scroller } = openOnFound()
       // The reader goes on reading, up to the next page, and below it
       scroller.current.scrollTop = 0
@@ -269,6 +260,34 @@ describe('useTimelineHistory', () => {
         await nextFrame()
       })
       expect(shown).not.toHaveBeenCalled()
+    })
+
+    it('goes back to the message when Back restores its address', () => {
+      const { scroller, history, setFocus } = openOnFound(false)
+      act(() => {
+        history.current.stickToBottom()
+      })
+      // The bar closed, then Back: the same location comes again
+      setFocus(null)
+      setFocus('found')
+      expect(scroller.current.scrollTop).toBe(FOUND_TOP)
+    })
+
+    it('takes out of the address a link the reader left for the bottom', async () => {
+      const { load } = holdNextPage()
+      const { history, setFocus } = openOnFound()
+      setFocus('older')
+      await waitFor(() => {
+        expect(load).toHaveBeenCalledTimes(1)
+      })
+      mockSetSearchParams.mockClear()
+      act(() => {
+        history.current.stickToBottom()
+      })
+      const call = mockSetSearchParams.mock.calls.at(0)
+      expect(call?.[0](new URLSearchParams('event=older')).has('event')).toBe(
+        false
+      )
     })
 
     it('goes back to the message when it is linked again', () => {
