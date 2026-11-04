@@ -1,15 +1,9 @@
 import { type ReactElement } from 'react'
 
-import { Icon } from '@linagora/twake-icons'
-import {
-  ListItemIcon,
-  ListItemText,
-  ListSubheader,
-  MenuItem
-} from '@linagora/twake-mui'
+import { ListSubheader, MenuItem } from '@linagora/twake-mui'
 
 import { type CallDeviceKind, type CallDevices } from '@/domain/call'
-import { Done } from '@/ds/icons'
+import { MenuRadio } from '@/ds/MenuRadio/MenuRadio'
 
 import { useI18n } from '../useI18n'
 
@@ -43,32 +37,18 @@ export function CallDeviceMenu({
           <ListSubheader key={kind} component="div" role="presentation">
             {title}
           </ListSubheader>,
-          ...devices.map((device, rank) => {
-            const isCurrent = device.id === activeId
-            return (
-              <MenuItem
-                key={`${kind}-${device.id}`}
-                role="menuitemradio"
-                aria-checked={isCurrent}
-                selected={isCurrent}
-                data-testid={`call-device-${kind}`}
-                onClick={() => {
-                  onPick(kind, device.id)
-                }}
-              >
-                {/* Always there: the names of a list stay aligned */}
-                <ListItemIcon
-                  sx={{ visibility: isCurrent ? 'visible' : 'hidden' }}
-                >
-                  <Icon icon={Done} />
-                </ListItemIcon>
-                {/* Without the permission a device has no name */}
-                <ListItemText
-                  primary={device.label || `${title} ${String(rank + 1)}`}
-                />
-              </MenuItem>
-            )
-          }),
+          ...devices.map((device, rank) => (
+            <MenuRadio
+              key={`${kind}-${device.id}`}
+              // Without the permission a device has no name
+              label={device.label || `${title} ${String(rank + 1)}`}
+              isChecked={device.id === activeId}
+              data-testid={`call-device-${kind}`}
+              onClick={() => {
+                onPick(kind, device.id)
+              }}
+            />
+          )),
           isEmpty ? (
             <MenuItem key={`${kind}-none`} disabled>
               {t('call.noDevice')}
