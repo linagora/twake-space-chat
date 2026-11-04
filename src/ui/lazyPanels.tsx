@@ -3,8 +3,11 @@ import {
   Suspense,
   type ComponentProps,
   type ComponentType,
-  type ReactElement
+  type ReactElement,
+  type ReactNode
 } from 'react'
+
+import { PickerPlaceholder } from '@/ds/EmojiPicker/PickerPlaceholder'
 
 // What a room does not need to show itself: each has its own chunk, loaded at
 // its first use and fetched on idle after the first paint (`prefetchPanels`),
@@ -44,12 +47,13 @@ const loaders = {
 }
 
 function panel<P extends object>(
-  load: () => Promise<{ default: ComponentType<P> }>
+  load: () => Promise<{ default: ComponentType<P> }>,
+  fallback: ReactNode = null
 ): (props: P) => ReactElement {
   const Lazy = lazy(load)
   return function Panel(props: P): ReactElement {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={fallback}>
         <Lazy {...(props as ComponentProps<typeof Lazy>)} />
       </Suspense>
     )
@@ -64,7 +68,10 @@ export const CreateRoomScreen = panel(loaders.CreateRoomScreen)
 export const CreateRoomView = panel(loaders.CreateRoomView)
 export const RoomPdfViewer = panel(loaders.RoomPdfViewer)
 export const RoomImageViewer = panel(loaders.RoomImageViewer)
-export const EmojiPickerPanel = panel(loaders.EmojiPickerPanel)
+export const EmojiPickerPanel = panel(
+  loaders.EmojiPickerPanel,
+  <PickerPlaceholder />
+)
 
 /** Fetches the chunks once the browser is idle; a failure is the first use's. */
 export function prefetchPanels(): () => void {

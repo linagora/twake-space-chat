@@ -82,6 +82,14 @@ test('a user adds members to a room from its info, checking them in a list', asy
   await expect(
     panel.getByTestId('member').filter({ hasText: '@bob:localhost' })
   ).toContainText('Invited', { timeout: 30_000 })
+
+  // Every member opens their profile, e-mail known or not
+  await panel
+    .getByTestId('member')
+    .filter({ hasText: '@bob:localhost' })
+    .getByTestId('member-open')
+    .click()
+  await expect(screen.getByTestId('profile-panel')).toBeVisible()
 })
 
 test('a user finds the pictures of a room in a grid and opens one in the viewer', async fixtures => {

@@ -14,6 +14,7 @@ import {
 
 import { Box, ButtonBase, Typography } from '@linagora/twake-mui'
 
+import { PICKER_SIZE } from './PickerPlaceholder'
 import { SearchField } from '../SearchField/SearchField'
 
 export interface EmojiCategory {
@@ -154,10 +155,7 @@ export function EmojiPicker({
       aria-label={label}
       data-testid="emoji-picker"
       sx={{
-        p: 1,
-        // 352 × 552 (D276), inside the window of a short frame
-        width: 352,
-        height: 'min(552px, calc(100dvh - 32px))',
+        ...PICKER_SIZE,
         display: 'flex',
         flexDirection: 'column'
       }}

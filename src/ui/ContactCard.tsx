@@ -58,23 +58,19 @@ export function ContactCard({
               {
                 title: t('profile.email'),
                 icon: <Icon icon={Email} />,
-                content: (
-                  <>
-                    {email}
-                    <div>
-                      <Button
-                        size="small"
-                        data-testid="profile-email-send"
-                        onClick={() => {
-                          composeMail(email)
-                        }}
-                      >
-                        {t('profile.sendEmail')}
-                      </Button>
-                    </div>
-                  </>
-                ),
-                action: <CopyAction text={email} field="email" />
+                content: email,
+                action: <CopyAction text={email} field="email" />,
+                footer: (
+                  <Button
+                    size="small"
+                    data-testid="profile-email-send"
+                    onClick={() => {
+                      composeMail(email)
+                    }}
+                  >
+                    {t('profile.sendEmail')}
+                  </Button>
+                )
               }
             ]
           : []),
