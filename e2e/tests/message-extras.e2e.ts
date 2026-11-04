@@ -1050,7 +1050,7 @@ test('the emoji picker opens inside the screen while its chunk loads (D561)', as
   await browser.keyboard.press('Escape')
 })
 
-test('a panel that does not load says so, the app stays, and Retry brings it back (D564)', async fixtures => {
+test('a panel that does not load says so, the app stays, and Retry brings it back (D567)', async fixtures => {
   const { screen, browser } = fixtures
   const name = `Panel failed ${String(Date.now())}`
   await createRoom(name, 'the app stays')

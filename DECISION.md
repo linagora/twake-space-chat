@@ -8705,7 +8705,37 @@ it from one place (`useLinkKey`).
 Why: with the search bar still open, these writes sent a reader who had pressed
 the arrow back to the result.
 
-## D564. A panel that does not load leaves the app on screen (found by the review of #1014, asked by Clément, 2026-11-04)
+## D564. No formatting bar on a phone, the Scribe an icon (feedback relayed by Clément, 2026-11-04; narrows D490)
+
+Feedback: on a phone the « Scribe » chip covered the formats, and the open bar over the text was noise.
+
+- Below 769 px (the phone layout) the composer has no formatting bar. Formats stay reachable by Markdown and by the shortcuts of a hardware keyboard.
+- The Scribe is an icon on the line of the text, beside the emoji. Pressed, its options show on one line over the text, in the place of the bar, and scroll sideways.
+- From 769 px up the bar stays as in D490. In a narrow column (beside a call) the closed chip keeps its width and the formats wrap beside it: it shrank and overflowed over them, the cause of the overlap.
+
+## D565. A row's button never covers its text (reported by a user, 2026-11-04)
+
+On a phone, the « + » of a space sat on its date, and « Add » of the recommended
+folders on its description. Two causes:
+
+- The « … » of a row, hidden on a touch screen, kept its width and pushed the
+  « + » out of the room the row keeps for it. It now leaves the flow.
+- `secondaryAction` of a list item is absolute, with room for one icon only. A
+  button with a label now sits in the flow of its row, as the devices of the
+  security settings do: recommended folders, archived rooms, banned members,
+  blocked people. The description of a recommended folder wraps, read in full.
+
+## D566. The info waits under a profile opened from it (2026-11-04)
+
+Asked by Clément, after the review of D562. A profile used to replace the info
+of the room, which lost its tab and its place in the scroll: closing it brought
+the list of members back to its top. The info now stays mounted, hidden
+(`KeptPage`), for as long as it is open, and finds its place again.
+
+A member is a `div` with the role of a button (`RowButton`): an avatar and a
+name are no content of a `<button>`.
+
+## D567. A panel that does not load leaves the app on screen (found by the review of #1014, asked by Clément, 2026-11-04)
 
 The chunks of the panels change with every build. A tab opened before a deployment asks for one that is gone, and the network can fail too. Nothing caught the failure, so React dropped the whole tree: opening the emoji picker left an empty page. Measured in Chromium on the real panel, with its chunk answering 404: `#root` had no child left.
 

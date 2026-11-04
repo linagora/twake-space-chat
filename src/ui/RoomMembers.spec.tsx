@@ -118,6 +118,21 @@ describe('RoomMembers', () => {
     })
   })
 
+  it('makes a member a keyboard button, around a picture and a name', async () => {
+    setup({ members: [aMember('@swann:localhost')] })
+
+    const open = await screen.findByTestId('member-open')
+    // Holds block elements (the avatar, the name): never a <button>
+    expect(open.tagName).toBe('DIV')
+    expect(open.getAttribute('role')).toBe('button')
+    open.focus()
+    fireEvent.keyDown(open, { key: 'Enter' })
+
+    expect(mockSetSearchParams).toHaveBeenCalledWith({
+      user: '@swann:localhost'
+    })
+  })
+
   it('says what sets a member apart, and nothing for a plain member', async () => {
     setup({
       members: [

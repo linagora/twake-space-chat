@@ -35,7 +35,9 @@ export function RowButton({
   'data-testid'?: string
 }): ReactElement {
   return (
+    // A div: what it holds (an avatar, a name) has no place in a <button>
     <ButtonBase
+      component="div"
       data-testid={testId}
       onClick={onClick}
       sx={{

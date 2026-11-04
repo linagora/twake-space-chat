@@ -569,19 +569,22 @@ function IgnoredPeople({
               key={userId}
               data-testid="ignored-person"
               gutters="disabled"
-              secondaryAction={
-                <Button
-                  size="small"
-                  disabled={unignore.isPending}
-                  onClick={() => {
-                    unignore.mutate(userId)
-                  }}
-                >
-                  {t('profile.unignore')}
-                </Button>
-              }
             >
-              <ListItemText primary={userId} />
+              <Stack grow>
+                <ListItemText
+                  primary={userId}
+                  slotProps={{ primary: { noWrap: true, title: userId } }}
+                />
+              </Stack>
+              <Button
+                size="small"
+                disabled={unignore.isPending}
+                onClick={() => {
+                  unignore.mutate(userId)
+                }}
+              >
+                {t('profile.unignore')}
+              </Button>
             </ListItem>
           ))}
         </List>

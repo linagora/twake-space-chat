@@ -24,6 +24,7 @@ import { findSpaceGeneral } from '@/domain/room'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import { ChatShell } from '@/ds/ChatShell/ChatShell'
 import { type ComposerSuggestion } from '@/ds/Composer/Composer'
+import { KeptPage } from '@/ds/DetailPage/DetailPage'
 import { FloatingWindowStack } from '@/ds/FloatingWindow/FloatingWindow'
 import { MainColumn } from '@/ds/MainColumn/MainColumn'
 
@@ -366,26 +367,33 @@ function RoomScreen({
         )
       }
       end={
-        createMatch ? undefined : profileId ? (
-          <ProfilePanel
-            key={profileId}
-            roomId={id}
-            userId={profileId}
-            onClose={closeProfile}
-            onMention={person => {
-              setMention({
-                id: Date.now(),
-                suggestion: {
-                  id: person.userId,
-                  label: person.name,
-                  detail: person.userId
-                }
-              })
-            }}
-          />
-        ) : isInfoOpen ? (
-          infoView
-        ) : undefined
+        createMatch || (!profileId && !isInfoOpen) ? undefined : (
+          <>
+            {/* The info waits under a profile opened from it: same tab, same
+                place in the scroll when the profile closes */}
+            {isInfoOpen ? (
+              <KeptPage isHidden={profileId !== null}>{infoView}</KeptPage>
+            ) : null}
+            {profileId ? (
+              <ProfilePanel
+                key={profileId}
+                roomId={id}
+                userId={profileId}
+                onClose={closeProfile}
+                onMention={person => {
+                  setMention({
+                    id: Date.now(),
+                    suggestion: {
+                      id: person.userId,
+                      label: person.name,
+                      detail: person.userId
+                    }
+                  })
+                }}
+              />
+            ) : null}
+          </>
+        )
       }
     />
   )

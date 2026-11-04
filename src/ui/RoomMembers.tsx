@@ -208,29 +208,23 @@ function BannedMembers({
       </Stack>
       <List dense={isDense}>
         {members.map(member => (
-          <ListItem
-            key={member.userId}
-            data-testid="banned-member"
-            divider
-            secondaryAction={
-              canUnban ? (
-                <Button
-                  size="small"
-                  aria-label={t('members.unbanName', { name: member.name })}
-                  onClick={() => {
-                    onUnban(member)
-                  }}
-                >
-                  {t('members.unban')}
-                </Button>
-              ) : null
-            }
-          >
+          <ListItem key={member.userId} data-testid="banned-member" divider>
             <MemberIdentity
               member={member}
               roomId={roomId}
               isAssistant={false}
             />
+            {canUnban ? (
+              <Button
+                size="small"
+                aria-label={t('members.unbanName', { name: member.name })}
+                onClick={() => {
+                  onUnban(member)
+                }}
+              >
+                {t('members.unban')}
+              </Button>
+            ) : null}
           </ListItem>
         ))}
       </List>

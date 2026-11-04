@@ -51,6 +51,28 @@ test('a user corrects their message with the Scribe of Twake Assistant', async f
   expect(services.asked).toContain('Correct the grammar')
 })
 
+test('on a phone the composer has no formatting bar and the Scribe is an icon', async fixtures => {
+  const { browser, screen } = fixtures
+  await routeTwakeServices(browser)
+  const name = `Scribe phone ${String(Date.now())}`
+  await createRoom(name, 'Who comes tomorrow?')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await browser.setViewport({ width: 390, height: 800 })
+
+  await expect(screen.getByTestId('composer-formatting')).toHaveCount(0)
+  const toggle = screen.getByTestId('scribe-toggle')
+  await expect(toggle).toHaveText('')
+  await expect(screen.getByTestId('scribe-correct-grammar')).toHaveCount(0)
+
+  await screen.getByTestId('composer-input').fill('helo every one')
+  await toggle.click()
+  await screen.getByTestId('scribe-correct-grammar').click()
+  await expect(screen.getByTestId('composer-input')).toHaveText(
+    'Hello everyone.'
+  )
+})
+
 test('no Scribe in a private encrypted conversation', async fixtures => {
   const { screen } = fixtures
   await routeTwakeServices(fixtures.browser)
