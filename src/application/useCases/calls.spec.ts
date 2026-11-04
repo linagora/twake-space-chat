@@ -344,6 +344,44 @@ describe('callControls with Meet behind the call (D30)', () => {
     expect(changes).toBe(afterJoin)
   })
 
+  it('switches a device of the call, its id kept out of the analytics', async () => {
+    const { callMedia, analytics, controls } = setup()
+    await controls.join('!team', CHOICE, false, 'pointer')
+
+    expect(
+      await controls.switchDevice('audiooutput', 'speaker', 'pointer')
+    ).toBe(true)
+
+    expect(callMedia.switches).toEqual(['audiooutput:speaker'])
+    expect(analytics.events.at(-1)).toEqual({
+      name: 'call_device_switched',
+      roomId: '!team',
+      kind: 'audiooutput',
+      input: 'pointer'
+    })
+  })
+
+  it('says when the browser refuses the device', async () => {
+    const { callMedia, controls } = setup()
+    await controls.join('!team', CHOICE, false, 'pointer')
+    callMedia.devicesRefused = true
+
+    expect(await controls.switchDevice('audioinput', 'usb', 'pointer')).toBe(
+      false
+    )
+  })
+
+  it('switches nothing outside a call', async () => {
+    const { callMedia, analytics, controls } = setup()
+
+    expect(await controls.switchDevice('videoinput', 'usb', 'pointer')).toBe(
+      false
+    )
+
+    expect(callMedia.switches).toEqual([])
+    expect(analytics.events).toEqual([])
+  })
+
   it('asks a new token of the call when Meet no longer takes the first', async () => {
     const { calls, meetingActions, controls } = setup('all')
     await controls.join('!team', CHOICE, false, 'pointer')

@@ -5,6 +5,7 @@ import { Icon } from '@linagora/twake-icons'
 
 import { type CallControls, type MeetView } from '@/application/useCases/calls'
 import {
+  type CallDeviceKind,
   type CallError,
   type MeetActionError,
   shouldMirror
@@ -29,6 +30,7 @@ import { PersonAvatar } from '../PersonAvatar'
 import { useChatApp } from '../chatAppContext'
 import { membersQuery } from '../queries'
 import { useI18n, type Translate } from '../useI18n'
+import { CallDeviceMenu } from './CallDeviceMenu'
 import { describeCallError, useCallUpdates } from './useCall'
 
 /** The controls Meet adds to a call (D30): recording, captions, transcription, hand. */
@@ -204,6 +206,30 @@ export function CallView({
     toggleMedia('call-microphone', 'microphone', true)
   })
   if (!controls || !isInThisCall) return null
+  /** Read at each opening: one may have been plugged in since. */
+  const loadDeviceMenu =
+    (kinds: readonly CallDeviceKind[]) =>
+    async (): Promise<(close: () => void) => ReactElement> => {
+      const lists = await Promise.all(
+        kinds.map(async kind => ({
+          kind,
+          ...(await controls.media.fetchDevices(kind))
+        }))
+      )
+      return close => (
+        <CallDeviceMenu
+          lists={lists}
+          onPick={(kind, deviceId) => {
+            close()
+            run('call-device', async () =>
+              (await controls.switchDevice(kind, deviceId, 'pointer'))
+                ? { ok: true }
+                : { ok: false, error: 'media_failed' }
+            )
+          }}
+        />
+      )
+    }
   const tiles = controls.media.tiles()
   const self = tiles.find(tile => tile.isLocal && !tile.isScreen)
   const isSharing = tiles.some(tile => tile.isLocal && tile.isScreen)
@@ -290,6 +316,11 @@ export function CallView({
           'data-testid': 'call-microphone',
           onClick: () => {
             toggleMedia('call-microphone', 'microphone', isMuted)
+          },
+          menu: {
+            label: t('call.microphoneOptions'),
+            'data-testid': 'call-microphone-menu',
+            load: loadDeviceMenu(['audioinput', 'audiooutput'])
           }
         },
         {
@@ -301,6 +332,11 @@ export function CallView({
           'data-testid': 'call-camera',
           onClick: () => {
             toggleMedia('call-camera', 'camera', !hasCamera)
+          },
+          menu: {
+            label: t('call.cameraOptions'),
+            'data-testid': 'call-camera-menu',
+            load: loadDeviceMenu(['videoinput'])
           }
         },
         {

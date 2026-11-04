@@ -91,6 +91,28 @@ export interface MediaDevice {
   label: string
 }
 
+/** The devices a call can choose from; the names of the browser. */
+export type CallDeviceKind = 'audioinput' | 'audiooutput' | 'videoinput'
+
+export interface CallDevices {
+  devices: readonly MediaDevice[]
+  /** The one in use; null without any device. */
+  activeId: string | null
+}
+
+/**
+ * The device in use. None known, or one unplugged: the first, which the
+ * browser lists as its default.
+ */
+export function currentDeviceId(
+  devices: readonly MediaDevice[],
+  activeId: string | null
+): string | null {
+  return devices.some(device => device.id === activeId)
+    ? activeId
+    : (devices[0]?.id ?? null)
+}
+
 /**
  * The people of a call, one entry per user, not per device: a user in the
  * call from two devices is one person in the call.

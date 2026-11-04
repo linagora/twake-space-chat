@@ -11,11 +11,12 @@ import {
 import {
   type CallCaption,
   type CallChoice,
+  type CallDeviceKind,
+  type CallDevices,
   type CallError,
   type CallMember,
   type CallTile,
-  type MeetActionError,
-  type MediaDevice
+  type MeetActionError
 } from '@/domain/call'
 import { type Result } from '@/domain/result'
 
@@ -196,11 +197,15 @@ export class InMemoryCallMedia implements CallMedia {
     return Promise.resolve(!this.screenRefused)
   }
 
-  fetchDevices(): Promise<{
-    audioInputs: readonly MediaDevice[]
-    videoInputs: readonly MediaDevice[]
-  }> {
-    return Promise.resolve({ audioInputs: [], videoInputs: [] })
+  fetchDevices(): Promise<CallDevices> {
+    return Promise.resolve({ devices: [], activeId: null })
+  }
+
+  readonly switches: string[] = []
+
+  switchDevice(kind: CallDeviceKind, deviceId: string): Promise<boolean> {
+    this.switches.push(`${kind}:${deviceId}`)
+    return Promise.resolve(!this.devicesRefused)
   }
 
   /** What the tests put in the grid. */

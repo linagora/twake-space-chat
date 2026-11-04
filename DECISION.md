@@ -8767,3 +8767,20 @@ The page reloads only when the user asks: offline, a reload replaces the app wit
 - Risk: the count takes one off without reading the membership of the bridge,
   which Sliding Sync may not have loaded. A bridge that left would read one
   too few.
+
+## D570. The devices of a call are chosen during the call (asked by Clément, 2026-11-04)
+
+- An arrow beside the microphone opens the microphones and the speakers; one
+  beside the camera opens the cameras. The one in use is checked, a pick takes
+  over at once, a refusal of the browser is said in the call.
+- The list is read at each opening, before the menu opens: a device plugged in
+  during the call shows, and the menu keeps its place above the arrow. A device
+  still without a name asks the browser for the permission, the camera too.
+- A device the browser cannot open: LiveKit has already stopped the track, so
+  the call goes back to the device it was using, or turns the input off and
+  shows it off, never a dead one shown as on.
+- A browser that cannot choose its output (Safari) shows no speakers.
+- The arrow sits beside the button, not over it: both stay targets of WCAG 2.2.
+- The choice lasts for the call: the next call starts on the default devices.
+  Risk: someone with a usual headset picks it at each call.
+- The analytics say the kind of device, never which one.

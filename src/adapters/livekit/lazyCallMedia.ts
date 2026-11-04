@@ -55,8 +55,10 @@ export function lazyCallMedia(
       loaded().then(loadedMedia => loadedMedia.setCamera(isOn)),
     setScreenShare: isOn =>
       loaded().then(loadedMedia => loadedMedia.setScreenShare(isOn)),
-    fetchDevices: () =>
-      loaded().then(loadedMedia => loadedMedia.fetchDevices()),
+    fetchDevices: kind =>
+      loaded().then(loadedMedia => loadedMedia.fetchDevices(kind)),
+    switchDevice: (kind, deviceId) =>
+      loaded().then(loadedMedia => loadedMedia.switchDevice(kind, deviceId)),
     tiles: () => media?.tiles() ?? [],
     isRecording: () => media?.isRecording() ?? false,
     captions: () => media?.captions() ?? [],

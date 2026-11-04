@@ -4,6 +4,28 @@
 ;(() => {
   const devices = navigator.mediaDevices
   if (!devices) return
+  // Two microphones, an output and a camera, already allowed: they have names
+  const device = (kind, deviceId, label) => ({
+    kind,
+    deviceId,
+    label,
+    groupId: deviceId
+  })
+  devices.enumerateDevices = () =>
+    Promise.resolve([
+      device('audioinput', 'default', 'Fake microphone'),
+      device('audioinput', 'fake-usb', 'Fake USB microphone'),
+      device('audiooutput', 'default', 'Fake speaker'),
+      device('videoinput', 'fake-camera', 'Fake camera')
+    ])
+  /** Says the device asked for, as a real track does. */
+  const answerDevice = (track, constraint, fallback) => {
+    const asked = constraint && constraint.deviceId
+    const deviceId = (asked && asked.exact) || asked || fallback
+    const getSettings = track.getSettings.bind(track)
+    track.getSettings = () => ({ ...getSettings(), deviceId })
+    return track
+  }
   devices.getUserMedia = constraints => {
     const stream = new MediaStream()
     if (constraints && constraints.audio) {
@@ -12,7 +34,11 @@
       const out = audio.createMediaStreamDestination()
       tone.connect(out)
       tone.start()
-      out.stream.getAudioTracks().forEach(track => stream.addTrack(track))
+      out.stream
+        .getAudioTracks()
+        .forEach(track =>
+          stream.addTrack(answerDevice(track, constraints.audio, 'default'))
+        )
     }
     if (constraints && constraints.video) {
       const canvas = document.createElement('canvas')
@@ -28,7 +54,9 @@
       canvas
         .captureStream(10)
         .getVideoTracks()
-        .forEach(track => stream.addTrack(track))
+        .forEach(track =>
+          stream.addTrack(answerDevice(track, constraints.video, 'fake-camera'))
+        )
     }
     return Promise.resolve(stream)
   }

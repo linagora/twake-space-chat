@@ -353,6 +353,26 @@ describe('calls', { serial: true }, () => {
         await expect(microphone).toHaveAttribute('aria-pressed', 'true', {
           timeout: 15_000
         })
+        // The arrow of the microphone lists the devices, the one in use
+        // checked; another one takes over at once, the call goes on
+        await screen.getByTestId('call-microphone-menu').click()
+        const inputs = screen.getByTestId('call-device-audioinput')
+        await expect(inputs).toHaveCount(2, { timeout: 15_000 })
+        await expect(inputs.first()).toHaveAttribute('aria-checked', 'true')
+        await expect(inputs.last()).toHaveAttribute('aria-checked', 'false')
+        await expectNoAxeViolations(browser)
+        await inputs.last().click()
+        await expect(microphone).toHaveAttribute('aria-pressed', 'true')
+        await expect(screen.getByTestId('call-error')).toHaveCount(0)
+        // The check follows once the track has restarted on the new device
+        await browser.evaluate(
+          () => new Promise(resolve => setTimeout(resolve, 1_000))
+        )
+        await screen.getByTestId('call-microphone-menu').click()
+        await expect(inputs.last()).toHaveAttribute('aria-checked', 'true', {
+          timeout: 15_000
+        })
+        await browser.keyboard.press('Escape')
         // A camera the browser refuses: said, never silent, and still off
         await browser.evaluate(() => {
           navigator.mediaDevices.getUserMedia = () =>

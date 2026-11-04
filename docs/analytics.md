@@ -383,6 +383,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `call_failed` | | `roomId`, `errorCode`: `no_focus`, `no_permission`, `room_not_found`, `token_failed`, `media_failed`, `connection_failed` |
 | `call_left` | The user hangs up | `roomId`, `input` |
 | `call_media_toggled` | Microphone, camera or screen sharing | `roomId`, `kind`: `microphone`, `camera`, `screen`, `isOn`: boolean, `input` |
+| `call_device_switched` | Another microphone, speaker or camera chosen during a call (the device itself is never sent) | `roomId`, `kind`: `audioinput`, `audiooutput`, `videoinput`, `input` |
 | `call_recording_toggled` | Recording asked to Meet (D30), on or off | `roomId`, `isOn`: boolean, `input` |
 | `call_subtitles_started` | Live captions asked to Meet | `roomId`, `input` |
 | `call_transcription_toggled` | LinTO transcription asked to Meet, on or off | `roomId`, `isOn`: boolean, `input` |
