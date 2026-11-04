@@ -242,6 +242,7 @@ test('a built-in filter is a folder: moved, renamed, deleted, added back; All st
       )
     })
     expect(gap).toBeGreaterThanOrEqual(0)
+    await fixtures.browser.setViewport({ width: 1280, height: 720 })
     await screen.getByTestId('folder-add-spaces').click()
     await expect(rowOf(/^Spaces/)).toBeVisible({ timeout: 30_000 })
     await expect(screen.getByTestId('folder-recommended-spaces')).toHaveCount(0)
