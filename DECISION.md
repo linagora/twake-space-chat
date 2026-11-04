@@ -8694,3 +8694,14 @@ Asked by Clément, with screenshots.
 - The camera icons are framed tighter (`viewBox` 2 2 20 20): wide and low, they
   looked smaller than the icons beside them, in the tiles and elsewhere.
 - A folder of the room list pressed again lets go of it: the list shows « All ».
+
+## Dxxx. The info waits under a profile opened from it (2026-11-04)
+
+Asked by Clément, after the review of D562. A profile used to replace the info
+of the room, which lost its tab and its place in the scroll: closing it brought
+the list of members back to its top. The info now stays mounted, hidden
+(`KeptPage`), for as long as it is open, and finds its place again.
+
+A member is a `div` with the role of a button (`RowButton`): an avatar and a
+name are no content of a `<button>`.
+
