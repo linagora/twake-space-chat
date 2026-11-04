@@ -146,7 +146,9 @@ function mentionOfLink(
   const userId = decoded(id)
   if (userId === null || !/^[@#!]/.test(userId)) return null
   const name = unescapeHtml(label)
-  return decoded(name) === decoded(unescapeHtml(href)) ? null : { userId, name }
+  const shown = decoded(name)
+  const isAddress = shown !== null && shown === decoded(unescapeHtml(href))
+  return isAddress ? null : { userId, name }
 }
 
 /**

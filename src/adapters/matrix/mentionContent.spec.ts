@@ -231,6 +231,15 @@ describe('mentionsOfContent', () => {
     ).toEqual([{ userId: '@h:x', name: '100% sure' }])
   })
 
+  it('keeps such a person when the link has a bad encoding too', () => {
+    expect(
+      mentionsOfContent({
+        formatted_body:
+          '<a href="https://matrix.to/#/%40h%3Ax?via=a%">100% sure</a>'
+      })
+    ).toEqual([{ userId: '@h:x', name: '100% sure' }])
+  })
+
   it('skips a link to anything but a person or a room', () => {
     expect(
       mentionsOfContent({
