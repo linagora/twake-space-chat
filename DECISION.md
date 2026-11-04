@@ -8752,3 +8752,18 @@ The page reloads only when the user asks: offline, a reload replaces the app wit
 - The back arrow of the Activity shows on a wide screen too: nothing but the
   Chat tab left it. It goes back to the room list, the open room staying in
   the centre.
+
+## D569. The bridge of Twake Space is no member on screen (asked by Clément, 2026-11-04)
+
+- `@matrixadmin`, the account of the bridge on ng and dev, showed as the Owner
+  of the spaces of Twake Space, and counted among their members.
+- In a room the bridge holds (alias `#twake-space-*`, `isSpaceManaged`), its
+  creator is the bridge, whatever the name of the account in this deployment
+  (`spaceBridgeOf`). The list of members, the count of the info and the lines
+  of the history leave it out.
+- It stays in the room with its rights: the bridge manages the members with
+  them. Other Matrix clients still show it: this hides nothing from anyone.
+- `@twakespace`, when it has joined, stays listed: it is not the creator.
+- Risk: the count takes one off without reading the membership of the bridge,
+  which Sliding Sync may not have loaded. A bridge that left would read one
+  too few.

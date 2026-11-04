@@ -31,6 +31,21 @@ test('the members of a room of Twake Space are managed in Twake Space', async fi
   await expect(screen.getByRole('button', { name: /^Remove / })).toHaveCount(0)
 })
 
+test('the bridge of Twake Space is no member of its room', async fixtures => {
+  const { screen } = fixtures
+  const room = `Space bridge ${String(Date.now())}`
+  // Created by bob: he stands for the bridge, the creator of such a room
+  await spaceRoomAliceMember(room)
+  await signIn(fixtures)
+  await openRoom(fixtures, room)
+  await showRoomInfo(fixtures)
+
+  const members = screen.getByTestId('room-members')
+  await expect(members).toContainText('@alice:localhost', { timeout: 30_000 })
+  await expect(members).not.toContainText('@bob:localhost')
+  await expect(screen.getByText('1 member').first()).toBeVisible()
+})
+
 test('a member of a room of Twake Space joins its call', async fixtures => {
   const { screen } = fixtures
   const room = `Space call ${String(Date.now())}`

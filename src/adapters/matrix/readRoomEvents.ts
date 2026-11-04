@@ -3,6 +3,7 @@ import { type MatrixEvent, type Room } from 'matrix-js-sdk'
 import { type RoomEvent } from '@/domain/roomLine'
 import { stripBidi } from '@/domain/text'
 
+import { spaceBridgeOf } from './MatrixRoomManagement'
 import { displayNameOf } from './members'
 
 /** What a membership event changed, null for a new picture or name. */
@@ -19,43 +20,61 @@ function memberKind(event: MatrixEvent): RoomEvent['kind'] | null {
   return isSelf ? 'left' : 'removed'
 }
 
+/** The new name of a renaming; the first name is part of the creation. */
+function renamedTo(event: MatrixEvent): string | null {
+  const name: unknown = event.getContent().name
+  const isNamed = event.getPrevContent().name !== undefined
+  return isNamed && typeof name === 'string' && name !== ''
+    ? stripBidi(name)
+    : null
+}
+
+/** The line of one state event, null when it draws none. */
+function toRoomEvent(
+  room: Room,
+  event: MatrixEvent,
+  stateKey: string
+): RoomEvent | null {
+  const actorId = event.getSender() ?? ''
+  const base = {
+    id: event.getId() ?? '',
+    at: event.getTs(),
+    actorId,
+    actorName: stripBidi(displayNameOf(room, actorId))
+  }
+  const type = event.getType()
+  if (type === 'm.room.create') return { ...base, kind: 'created' }
+  if (type === 'm.room.name') {
+    const name = renamedTo(event)
+    return name === null ? null : { ...base, kind: 'renamed', name }
+  }
+  if (type !== 'm.room.member') return null
+  const kind = memberKind(event)
+  return kind
+    ? {
+        ...base,
+        kind,
+        targetId: stateKey,
+        targetName: stripBidi(displayNameOf(room, stateKey))
+      }
+    : null
+}
+
 /**
  * The creation, the renamings and the changes of members the main timeline
  * holds, oldest first (UX-1). Reads the events already loaded, nothing more.
+ * None for the bridge of Twake Space, whatever its name in this deployment.
  */
 export function readRoomEvents(room: Room): RoomEvent[] {
-  const events: RoomEvent[] = []
-  for (const event of room.getLiveTimeline().getEvents()) {
-    const type = event.getType()
-    const stateKey = event.getStateKey()
-    if (stateKey === undefined || event.isRedacted()) continue
-    const actorId = event.getSender() ?? ''
-    const base = {
-      id: event.getId() ?? '',
-      at: event.getTs(),
-      actorId,
-      actorName: stripBidi(displayNameOf(room, actorId))
-    }
-    if (type === 'm.room.create') {
-      events.push({ ...base, kind: 'created' })
-    } else if (type === 'm.room.name') {
-      const name: unknown = event.getContent().name
-      // The first name is part of the creation
-      const isNamed = event.getPrevContent().name !== undefined
-      if (isNamed && typeof name === 'string' && name !== '') {
-        events.push({ ...base, kind: 'renamed', name: stripBidi(name) })
-      }
-    } else if (type === 'm.room.member') {
-      const kind = memberKind(event)
-      if (kind) {
-        events.push({
-          ...base,
-          kind,
-          targetId: stateKey,
-          targetName: stripBidi(displayNameOf(room, stateKey))
-        })
-      }
-    }
-  }
-  return events
+  const bridge = spaceBridgeOf(room)
+  return room
+    .getLiveTimeline()
+    .getEvents()
+    .flatMap(event => {
+      const stateKey = event.getStateKey()
+      if (stateKey === undefined || event.isRedacted()) return []
+      if (event.getSender() === bridge || stateKey === bridge) return []
+      const line = toRoomEvent(room, event, stateKey)
+      return line ? [line] : []
+    })
 }
