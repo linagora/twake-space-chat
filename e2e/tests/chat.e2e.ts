@@ -1549,8 +1549,15 @@ test('a user opens the profile of an author, mentions them and writes to them', 
   await expect(screen.getByTestId('profile-email')).toBeVisible()
   await expect(screen.getByTestId('profile-mention')).toHaveCount(0)
   await fixtures.browser.keyboard.press('Escape')
-  // The e-mail row has its own « Send an e-mail » button, beside the copy
-  await expect(screen.getByTestId('profile-email-send')).toBeVisible()
+  // The e-mail row has its own « Send an e-mail » button, at the right under
+  // the address
+  const sendEmail = screen.getByTestId('profile-email-send')
+  await expect(sendEmail).toBeVisible()
+  const sendBox = await sendEmail.boundingBox()
+  const panelBox = await screen.getByTestId('profile-panel').boundingBox()
+  expect((sendBox?.x ?? 0) + (sendBox?.width ?? 0)).toBeGreaterThan(
+    (panelBox?.x ?? 0) + (panelBox?.width ?? 0) / 2
+  )
   // There, Search opens the search of that room in place of the profile
   await screen.getByTestId('profile-search').click()
   await expect(screen.getByTestId('profile-panel')).toHaveCount(0)

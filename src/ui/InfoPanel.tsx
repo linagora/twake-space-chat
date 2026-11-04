@@ -334,15 +334,13 @@ export function InfoPanel({
   // The pinned bar of several pins opens them all, each in full (Dxxx)
   if (isShowingPins) {
     return (
-      <DetailPage data-testid="info-panel" header={null} isInScroller>
-        <PinnedView
-          roomId={roomId}
-          onShown={isPaneAlone ? onClose : () => undefined}
-          onBack={() => {
-            setIsShowingPins(false)
-          }}
-        />
-      </DetailPage>
+      <PinnedView
+        roomId={roomId}
+        onShown={isPaneAlone ? onClose : () => undefined}
+        onBack={() => {
+          setIsShowingPins(false)
+        }}
+      />
     )
   }
   // The Search tile turns the panel into the search of the room (D-search):

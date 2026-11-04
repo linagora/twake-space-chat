@@ -918,10 +918,12 @@ export function RoomList(): ReactElement {
         ]}
         value={shownView}
         onChange={value => {
-          setView(value)
+          // The chosen folder pressed again lets go of it
+          const next = value === shownView ? 'all' : value
+          setView(next)
           app.tracking.trackUiAction({
             name: 'room_list_view_chosen',
-            view: isFolderView(value) ? 'folder' : value,
+            view: isFolderView(next) ? 'folder' : next,
             input: 'pointer'
           })
         }}

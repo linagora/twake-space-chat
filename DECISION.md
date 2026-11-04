@@ -8641,3 +8641,24 @@ one. The spec defines `m.read` as « has read up to » and says nothing of the
 focus. Element goes further than this decision: it sends a receipt only within
 a moment of an activity, and up to the last message on screen. Here a focused
 page reads the whole room, also when the user has walked away or scrolled up.
+
+## Dxxx. A round of the info panel and of profiles (2026-11-04)
+
+Asked by Clément, with screenshots.
+
+- A press on any member opens their profile in the side pane (`?user=`),
+  avatar and name alike. It replaces the twake-mui `ContactPopover`, which
+  draws initials only (no prop for a picture) and needs an e-mail: members
+  ToM has no e-mail for could not be pressed. The profile holds what the card
+  offered, with the picture. To be reversed if the small card must come back:
+  twake-mui would then need a picture and an optional e-mail.
+- « Send an e-mail » stands at the right, under the address and its copy
+  (`PanelSection.footer`), not under the address at the left (updates D370).
+- « Remove » of a profile comes just before « Block », not first.
+- The rows of « Pinned messages » fill their card on hover, cut by its corners
+  (`PanelSurface isEdgeToEdge`).
+- « All pinned messages » has the `PaneHeader` of the side pane: its bar, its
+  line.
+- The camera icons are framed tighter (`viewBox` 2 2 20 20): wide and low, they
+  looked smaller than the icons beside them, in the tiles and elsewhere.
+- A folder of the room list pressed again lets go of it: the list shows « All ».

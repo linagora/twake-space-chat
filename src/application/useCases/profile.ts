@@ -11,7 +11,13 @@ import { tracked } from './tracked'
 
 export type TrackProfileOpened = (
   roomId: string,
-  source: 'author' | 'mention' | 'warning' | 'account_menu' | 'header_menu',
+  source:
+    | 'author'
+    | 'mention'
+    | 'warning'
+    | 'account_menu'
+    | 'header_menu'
+    | 'member',
   input: InputMethod
 ) => void
 

@@ -490,6 +490,10 @@ export function ProfilePanel({
               : []
           }
         >
+          {isSelf ? null : (
+            <VerifyAction userId={userId} onFailed={setProblem} />
+          )}
+          {isSelf ? null : <ShareContactAction userId={userId} name={name} />}
           {canManage ? (
             <PanelAction
               data-testid="profile-remove"
@@ -501,10 +505,6 @@ export function ProfilePanel({
               }}
             />
           ) : null}
-          {isSelf ? null : (
-            <VerifyAction userId={userId} onFailed={setProblem} />
-          )}
-          {isSelf ? null : <ShareContactAction userId={userId} name={name} />}
           {isSelf ? null : (
             <BlockAction
               data-testid="profile-ignore"

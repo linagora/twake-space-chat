@@ -1,11 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
+import { useSearchParams } from 'react-router'
 
 import { Forbidden, Icon, Trash } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
-  ContactPopover,
   List,
   ListItem,
   ListItemButton,
@@ -13,7 +13,6 @@ import {
   Typography
 } from '@linagora/twake-mui'
 
-import { userPermalink } from '@/domain/permalink'
 import {
   canBanMember,
   canManageMember,
@@ -21,8 +20,7 @@ import {
 } from '@/domain/roomManagement'
 import { AddRowContent } from '@/ds/AddRowContent/AddRowContent'
 import { useDense } from '@/ds/Density/Density'
-import { FitWidth } from '@/ds/FitWidth/FitWidth'
-import { HoverRow, Reveal } from '@/ds/HoverRow/HoverRow'
+import { HoverRow, Reveal, RowButton } from '@/ds/HoverRow/HoverRow'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { Stack } from '@/ds/Stack/Stack'
@@ -41,46 +39,57 @@ import {
 } from './queries'
 import { useI18n } from './useI18n'
 import { useIsMyAssistant } from './useMyBot'
-import { usePerson } from './usePerson'
 
-function MemberName({ member }: { member: RoomMemberDetail }): ReactElement {
-  // The person card needs an e-mail: ToM knows it, Matrix does not
-  const person = usePerson(member.userId)
-  const email = person?.emails[0]
-  const text = (
-    <ListItemText
-      primary={member.name}
-      secondary={member.userId}
-      slotProps={{
-        // Cut by an ellipsis, whole on hover
-        primary: {
-          className: capitalisedName(member.name),
-          variant: 'body1',
-          color: 'text.primary',
-          noWrap: true,
-          title: member.name
-        },
-        secondary: {
-          variant: 'body2',
-          color: 'text.secondary',
-          noWrap: true,
-          title: member.userId
-        }
+/** The picture and name of a member: a press opens their profile. */
+function MemberIdentity({
+  member,
+  roomId,
+  isAssistant
+}: {
+  member: RoomMemberDetail
+  roomId: string
+  isAssistant: boolean
+}): ReactElement {
+  const { app } = useChatApp()
+  const isDense = useDense()
+  const [, setSearchParams] = useSearchParams()
+  return (
+    <RowButton
+      data-testid="member-open"
+      onClick={() => {
+        app.profile.trackProfileOpened(roomId, 'member', 'pointer')
+        setSearchParams({ user: member.userId })
       }}
-    />
-  )
-  return email ? (
-    <FitWidth>
-      <ContactPopover name={member.name} email={email}>
-        <ContactPopover.Actions>
-          <ContactPopover.EmailAction url={`mailto:${email}`} />
-          <ContactPopover.ChatAction url={userPermalink(member.userId)} />
-        </ContactPopover.Actions>
-        {text}
-      </ContactPopover>
-    </FitWidth>
-  ) : (
-    text
+    >
+      <PersonAvatar
+        name={member.name}
+        mxcUrl={member.avatarUrl}
+        size={roomAvatarSize(0, isDense)}
+        inButton
+        isAssistant={isAssistant}
+        presenceOf={member.userId}
+      />
+      <ListItemText
+        primary={member.name}
+        secondary={member.userId}
+        slotProps={{
+          // Cut by an ellipsis, whole on hover
+          primary: {
+            className: capitalisedName(member.name),
+            variant: 'body1',
+            color: 'text.primary',
+            noWrap: true,
+            title: member.name
+          },
+          secondary: {
+            variant: 'body2',
+            color: 'text.secondary',
+            noWrap: true,
+            title: member.userId
+          }
+        }}
+      />
+    </RowButton>
   )
 }
 
@@ -159,16 +168,11 @@ export function RoomMembers({
         {members.map(member => (
           <ListItem key={member.userId} data-testid="member" divider>
             <HoverRow>
-              <PersonAvatar
-                name={member.name}
-                mxcUrl={member.avatarUrl}
-                size={roomAvatarSize(0, isDense)}
+              <MemberIdentity
+                member={member}
+                roomId={roomId}
                 isAssistant={assistant.isUser(member.userId)}
-                presenceOf={member.userId}
               />
-              <Stack grow>
-                <MemberName member={member} />
-              </Stack>
               {member.role === 'member' &&
               !member.isInvited &&
               !member.isReadOnly ? null : (
@@ -245,17 +249,11 @@ export function RoomMembers({
                   ) : null
                 }
               >
-                <Stack direction="row" align="center" gap={2} grow>
-                  <PersonAvatar
-                    name={member.name}
-                    mxcUrl={member.avatarUrl}
-                    size={roomAvatarSize(0, isDense)}
-                    presenceOf={member.userId}
-                  />
-                  <Stack grow>
-                    <MemberName member={member} />
-                  </Stack>
-                </Stack>
+                <MemberIdentity
+                  member={member}
+                  roomId={roomId}
+                  isAssistant={false}
+                />
               </ListItem>
             ))}
           </List>

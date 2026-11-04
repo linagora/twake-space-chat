@@ -3,7 +3,7 @@
 // Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
-import { Box } from '@linagora/twake-mui'
+import { Box, ButtonBase } from '@linagora/twake-mui'
 
 export function HoverRow({ children }: { children: ReactNode }): ReactElement {
   return (
@@ -21,6 +21,33 @@ export function HoverRow({ children }: { children: ReactNode }): ReactElement {
     >
       {children}
     </Box>
+  )
+}
+
+/** The main part of the row, pressed as one: picture and name of a person. */
+export function RowButton({
+  children,
+  onClick,
+  'data-testid': testId
+}: {
+  children: ReactNode
+  onClick: () => void
+  'data-testid'?: string
+}): ReactElement {
+  return (
+    <ButtonBase
+      data-testid={testId}
+      onClick={onClick}
+      sx={{
+        flex: 1,
+        minWidth: 0,
+        gap: 2,
+        justifyContent: 'flex-start',
+        textAlign: 'start'
+      }}
+    >
+      {children}
+    </ButtonBase>
   )
 }
 
