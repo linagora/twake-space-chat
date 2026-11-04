@@ -4,7 +4,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react'
 
 import { I18n } from 'twake-i18n'
 
-import { type Activity } from '@/domain/activity'
+import { type Activity, type ActivityMention } from '@/domain/activity'
 import { aMessage, aThread } from '@/test/builders'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
@@ -48,7 +48,7 @@ jest.mock('./displayPreferences', () => ({
 }))
 
 const NOW = new Date(2026, 10, 4, 12).getTime()
-const mention = (id: string, overrides = {}) => ({
+const mention = (id: string, overrides = {}): ActivityMention => ({
   roomId: '!r',
   roomName: 'Room',
   message: aMessage({
@@ -59,11 +59,21 @@ const mention = (id: string, overrides = {}) => ({
     ...overrides
   })
 })
-const room = (id: string, unreadCount: number, mentionCount: number) => ({
+const room = (
+  id: string,
+  unreadCount: number,
+  mentionCount: number
+): unknown => ({
   room: { id, name: `Room ${id}` },
   unread: { unreadCount, mentionCount },
   lastMessage: { sentAt: NOW, senderName: 'Bob', text: 'hello' }
 })
+
+function firstOf(elements: HTMLElement[]): HTMLElement {
+  const [element] = elements
+  if (!element) throw new Error('no element')
+  return element
+}
 
 let client: QueryClient
 function renderScreen({
@@ -152,10 +162,8 @@ describe('ActivityScreen, its rows', () => {
   it('opens an unread room and marks it read, one or all', () => {
     renderScreen({ rooms: [room('!a', 2, 0), room('!b', 1, 0)] })
 
-    const [first] = screen.getAllByTestId('inbox-room')
-    fireEvent.click(
-      within(first as HTMLElement).getAllByRole('button')[0] as HTMLElement
-    )
+    const first = firstOf(screen.getAllByTestId('inbox-room'))
+    fireEvent.click(firstOf(within(first).getAllByRole('button')))
     expect(mockNavigate).toHaveBeenCalledWith('/rooms/!a')
     expect(mockApp.tracking.trackUiAction).toHaveBeenCalledWith({
       name: 'inbox_room_opened',
@@ -163,7 +171,7 @@ describe('ActivityScreen, its rows', () => {
       input: 'pointer'
     })
 
-    fireEvent.click(within(first as HTMLElement).getByTestId('inbox-mark-read'))
+    fireEvent.click(within(first).getByTestId('inbox-mark-read'))
     expect(mockApp.rooms.markRoomAsRead).toHaveBeenCalledWith('!a', 'pointer')
 
     jest.clearAllMocks()
@@ -175,7 +183,7 @@ describe('ActivityScreen, its rows', () => {
     renderScreen()
 
     expect(
-      (screen.getByTestId('inbox-mark-all-read') as HTMLButtonElement).disabled
+      screen.getByTestId('inbox-mark-all-read').hasAttribute('disabled')
     ).toBe(true)
   })
 
@@ -244,7 +252,7 @@ describe('ActivityScreen, its rows', () => {
     expect(row.textContent).toContain('Plan · Room')
     // A message the device cannot read says so
     expect(row.textContent).toContain('chat.undecryptable')
-    fireEvent.click(within(row).getAllByRole('button')[0] as HTMLElement)
+    fireEvent.click(firstOf(within(row).getAllByRole('button')))
     expect(mockNavigate).toHaveBeenCalledWith('/rooms/!r?thread=%24t')
   })
 
