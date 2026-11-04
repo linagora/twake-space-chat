@@ -152,6 +152,9 @@ jest.mock('./NotificationsWatcher', () => ({
 }))
 jest.mock('./ProfilePanel', () => ({ ProfilePanel: () => null }))
 jest.mock('./RoomList', () => ({ RoomList: () => null }))
+jest.mock('./QuickSwitcher', () => ({
+  QuickSwitcher: () => <div data-testid="quick-switcher" />
+}))
 jest.mock('./SecurityBanner', () => ({ SecurityBanner: () => null }))
 jest.mock('./SettingsScreen', () => ({ SettingsScreen: () => null }))
 jest.mock('./ThreadPanel', () => ({ ThreadPanel: () => null }))
@@ -192,11 +195,18 @@ describe('RoomsScreen feedback button', () => {
     expect(screen.getByTestId('twake-feedback-button')).not.toBe(null)
   })
 
+  it('the frame holds the quick switcher, whatever replaces the list', () => {
+    renderAt('/rooms/!room:localhost')
+
+    expect(screen.getByTestId('quick-switcher')).not.toBe(null)
+  })
+
   it('is never in the room embedded in Twake Space, which has its own', () => {
     renderAt('/embed/rooms/!room:localhost')
 
     expect(screen.getByTestId('chat-pane')).not.toBe(null)
     expect(screen.queryByTestId('twake-feedback-button')).toBe(null)
+    expect(screen.queryByTestId('quick-switcher')).toBe(null)
   })
 })
 

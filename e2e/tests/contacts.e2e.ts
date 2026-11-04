@@ -167,6 +167,16 @@ test('the search of the room list finds contacts too, and writes to them', async
   await expect(screen.getByTestId('room-list-search')).toHaveValue('')
 })
 
+test('Spotchat opens from the Contacts tab', async fixtures => {
+  const { screen, browser } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await screen.getByTestId('nav-contacts').click()
+  await browser.keyboard.press('Control+k')
+  await expect(screen.getByTestId('switcher-input')).toBeVisible()
+})
+
 test('Spotchat finds people by their name and writes to them', async fixtures => {
   const { screen, browser } = fixtures
   await bobInAliceAddressBook()
