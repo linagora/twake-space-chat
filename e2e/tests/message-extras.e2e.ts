@@ -612,6 +612,11 @@ test('a search of a conversation shows the messages found one by one, from a bar
 
   await screen.getByTestId('search-match-close').click()
   await expect(screen.getByTestId('search-match-bar')).toHaveCount(0)
+  // The search is over: nothing of it holds the conversation
+  await expect
+    .poll(async () => (await fixtures.browser.url()).includes('event='))
+    .toBe(false)
+  await expect(newest).not.toHaveAttribute('data-highlighted', 'true')
 })
 
 test('a new channel greets with the mascot and what the group offers', async fixtures => {
@@ -978,4 +983,44 @@ test('the hover of a message shows the quick reactions above its top right, hidd
   await message.getByTestId('message-hover').hover()
   await bar.getByRole('button', { name: 'React with 👍' }).click()
   await expect(message.getByTestId('reaction')).toContainText('👍')
+})
+
+test('the emoji picker opens inside the screen while its chunk loads (D561)', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Picker place ${String(Date.now())}`
+  await createRoom(name, 'pick an emoji')
+  // No prefetch on idle: the chunk of the picker comes with its first opening
+  await browser.addInitScript('window.requestIdleCallback = () => 0')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  let release = (): void => undefined
+  const held = new Promise<void>(resolve => {
+    release = resolve
+  })
+  await browser.route('**/static/js/async/**', async route => {
+    await held
+    await route.continue()
+  })
+
+  // The popover opens, and places itself, before the picker exists
+  await screen.getByTestId('composer-emoji').click()
+  await expect(screen.getByTestId('emoji-picker')).toHaveCount(0)
+  release()
+  await expect(screen.getByTestId('emoji-picker')).toBeVisible()
+
+  // offset*: the popover grows in by a transform, which they do not count
+  const isInside = await browser.evaluate(() => {
+    const paper = document.querySelector(
+      '[data-testid="emoji-picker"]'
+    )?.parentElement
+    if (!paper) throw new Error('no picker')
+    return (
+      paper.offsetTop >= 0 &&
+      paper.offsetLeft >= 0 &&
+      paper.offsetTop + paper.offsetHeight <= window.innerHeight &&
+      paper.offsetLeft + paper.offsetWidth <= window.innerWidth
+    )
+  })
+  expect(isInside).toBe(true)
+  await browser.keyboard.press('Escape')
 })

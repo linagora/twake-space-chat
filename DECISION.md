@@ -8642,6 +8642,38 @@ focus. Element goes further than this decision: it sends a receipt only within
 a moment of an activity, and up to the last message on screen. Here a focused
 page reads the whole room, also when the user has walked away or scrolled up.
 
+## D559. The first sync asks for 30 rooms and the open room (asked by Clément, 2026-11-03; updates D503)
+
+Feedback: an LCP of 5.85 s on a reload, against a target of 2 s. The page paints in about 500 ms; the LCP is the first message, so the first response of the sliding sync, measured at 1 to 3.7 s on the server for 87 rooms (`docs/performance.md`). That request asked for 100 rooms with 20 messages each, and not for the room on screen: the page names it only once it is `ready`.
+
+- The first window is 30 rooms, enough to fill a screen; the list widens by itself by steps of 100, as it did past 100 rooms. The rows and the unread count of the Chat tab now fill over these steps on every account of more than 30 rooms, not only above 100.
+- The tab that starts the client names the room of its URL (`roomIdOfPath`), subscribed in the first request (`room_subscriptions` of MSC4186). A room the user is not in brings nothing and stops nothing.
+- The catch-up of D503 waits for the list to reach 100 rooms: below that, it would ask the index for rooms the next step brings anyway.
+- The other sessions of the browser are checked at once, not one round trip after the other.
+
+Measured on `matrix.linagora.com` (94 rooms, without VPN, the request alone): 1.0 to 5.2 s and 1 613 KB for 100 rooms, 0.57 to 1.54 s and 615 KB for 30 and the open room.
+
+Not changed: the wait for the Twake SSO frame before `ready` (D511), for want of a measure on a signed-in reload of production.
+
+## D560. A search closed, or left by the arrow, no longer moves the conversation (reported by a user, 2026-11-04)
+
+Decision: a link or a search result moves the reader once. A page of history
+that arrives, a sync or the search kept in the address never brings them back
+to it; only a new link does. Pressing the arrow to the latest message, or
+sending, gives up a link still being read back, and a page that arrives then
+leaves the reader at the bottom. Closing the bar of a search takes `event` and
+`q` out of the address and ends the highlight.
+
+Why: the user pressed the arrow, reached the bottom, then was sent back to the
+result seconds later, with the bar already closed. The effect of the link ran
+again on each change of its dependencies, as `event` stayed in the address.
+
+## D561. The emoji picker opens inside the screen (reported to Clément, 2026-11-04)
+
+Opened for the first time on a page, the emoji picker could appear past the bottom right of the screen, out of sight. Its chunk loads on demand (`ui/lazyPanels.tsx`) and showed nothing meanwhile: the popover measured an empty box, placed itself once on the button, and the picker then grew from there.
+
+While its chunk loads, the panel now holds the box of the picker (`ds/EmojiPicker/PickerPlaceholder.tsx`, shared with the GIF picker), so the popover places the right size at once, in the composer, the reactions, the folders and the attachment dialog. Measured in Chromium on the real panel: past the screen before (bottom at 1210 px of 720), inside after, also in a window 400 px high.
+
 ## D561. A round of the info panel and of profiles (2026-11-04)
 
 Asked by Clément, with screenshots.

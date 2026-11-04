@@ -56,6 +56,8 @@ export interface SharedSessionControl {
 
 export interface StartOptions {
   liveKitUrl: string | null
+  /** The room on screen in the tab that starts the client. */
+  openRoomId?: string | null
   /**
    * How long to wait for the keys store while another owner holds it, in
    * ms, before taking it; without it, not at all. Twake Space replaces the frame of Chat when
@@ -140,7 +142,8 @@ async function startRunning(
         lastTab
           ? lastTab.openSsoFallback(url)
           : Promise.reject(new Error('reauthentication_cancelled')),
-      liveKitUrl: options.liveKitUrl
+      liveKitUrl: options.liveKitUrl,
+      openRoomId: options.openRoomId ?? null
     })
   } catch (error) {
     lock.release()
