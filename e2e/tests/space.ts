@@ -29,6 +29,7 @@ export const spacePage = (roomId: string): string =>
   window.regions = []
   window.pips = []
   window.metadata = []
+  window.loginRequired = 0
   const hello = target => target.postMessage({ type: 'twake-embed:hello' }, location.origin)
   const clipPath = region =>
     region === 'full' ? 'none'
@@ -47,6 +48,7 @@ export const spacePage = (roomId: string): string =>
   addEventListener('message', event => {
     if (event.origin === location.origin && event.data?.type === 'twake-embed:ready' && event.source) hello(event.source)
     if (event.origin === location.origin && event.data?.type === 'twake-embed:path') window.paths.push(event.data)
+    if (event.origin === location.origin && event.data?.type === 'twake-embed:login-required') window.loginRequired += 1
     if (event.origin === location.origin && event.data?.type === 'twake-embed:metadata') window.metadata.push(event.data.metadata)
     if (event.origin === location.origin && event.data?.type === 'twake-embed:pip') window.pips.push(event.data.url)
     if (event.origin === location.origin && event.data?.type === 'twake-embed:overlay-region') {
