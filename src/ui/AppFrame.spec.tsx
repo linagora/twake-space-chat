@@ -77,13 +77,19 @@ jest.mock('./AccountsSettings', () => ({
   SignOutAllItem: () => null
 }))
 jest.mock('./AddAccountDialog', () => ({
-  AddAccountDialog: () => <div data-testid="add-account-dialog" />
+  AddAccountDialog: ({ onClose }: { onClose: () => void }) => (
+    <button data-testid="add-account-dialog" onClick={onClose} />
+  )
 }))
 jest.mock('./StatusDialog', () => ({
-  StatusDialog: () => <div data-testid="status-dialog" />
+  StatusDialog: ({ onClose }: { onClose: () => void }) => (
+    <button data-testid="status-dialog" onClick={onClose} />
+  )
 }))
 jest.mock('./ShortcutsDialog', () => ({
-  ShortcutsDialog: () => <div data-testid="shortcuts-dialog" />
+  ShortcutsDialog: ({ onClose }: { onClose: () => void }) => (
+    <button data-testid="shortcuts-dialog" onClick={onClose} />
+  )
 }))
 jest.mock('./QuickSwitcher', () => ({
   QuickSwitcher: () => <div data-testid="quick-switcher" />
@@ -234,6 +240,50 @@ describe('the bottom bar', () => {
     renderAt('/', [2, 5])
 
     expect(screen.getByTestId('nav-chat').textContent).toContain('10')
+  })
+})
+
+describe('the menus and dialogs of the frame', () => {
+  it('are all closed at first', () => {
+    renderAt('/')
+
+    for (const testId of [
+      'help-about',
+      'about-version',
+      'shortcuts-dialog',
+      'account-identity',
+      'status-dialog',
+      'add-account-dialog'
+    ]) {
+      expect(screen.queryByTestId(testId)).toBe(null)
+    }
+    expect(
+      screen.getByTestId('app-bar-account').getAttribute('aria-expanded')
+    ).not.toBe('true')
+  })
+
+  it('say that the account menu is open', () => {
+    renderAt('/')
+
+    pick('app-bar-account')
+
+    expect(
+      screen.getByTestId('app-bar-account').getAttribute('aria-expanded')
+    ).toBe('true')
+  })
+
+  it.each([
+    ['app-bar-help', 'help-shortcuts', 'shortcuts-dialog'],
+    ['app-bar-account', 'set-my-status', 'status-dialog'],
+    ['app-bar-account', 'add-account', 'add-account-dialog']
+  ])('%s › %s opens a dialog that closes', (menu, item, dialog) => {
+    renderAt('/')
+
+    pick(menu)
+    pick(item)
+    pick(dialog)
+
+    expect(screen.queryByTestId(dialog)).toBe(null)
   })
 })
 
