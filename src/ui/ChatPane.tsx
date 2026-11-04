@@ -758,6 +758,13 @@ export function ChatPane({
           }
           onClose={() => {
             setRoomSearchMatches(accountKey, roomId, null)
+            // The search ends: its message no longer holds the conversation
+            setLinkedId(null)
+            setSearchParams(params => {
+              params.delete('event')
+              params.delete('q')
+              return params
+            })
           }}
         />
       ) : null}

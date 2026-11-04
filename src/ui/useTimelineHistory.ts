@@ -86,7 +86,7 @@ export function useTimelineHistory({
 } {
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
-  const [, setSearchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const atBottom = useRef(true)
   // When the reader last moved the page themself: only their own scrolling
   // asks for older messages, never the reader put back where they were
@@ -126,7 +126,7 @@ export function useTimelineHistory({
 
   const messages = view?.messages ?? []
   const lastId = messages.at(-1)?.id ?? ''
-  const stickToBottom = useCallback((): void => {
+  const toBottom = useCallback((): void => {
     atBottom.current = true
     place.current = null
     const element = scroller.current
@@ -134,8 +134,8 @@ export function useTimelineHistory({
   }, [scroller, atBottom])
   // Stay at the bottom while new messages arrive, unless the user scrolled up
   useEffect(() => {
-    if (atBottom.current) stickToBottom()
-  }, [messages.length, lastId, stickToBottom])
+    if (atBottom.current) toBottom()
+  }, [messages.length, lastId, toBottom])
 
   // Where the reader is, kept for the next time the room opens (in memory)
   const opened = useRef(false)
@@ -205,11 +205,11 @@ export function useTimelineHistory({
   useLayoutEffect(() => {
     if (wasHidden.current && !isHidden) {
       const saved = savedPosition(roomId)
-      if (saved === 'bottom' || !saved) stickToBottom()
+      if (saved === 'bottom' || !saved) toBottom()
       else putBack(saved.messageId, saved.offset)
     }
     wasHidden.current = isHidden
-  }, [isHidden, roomId, putBack, stickToBottom])
+  }, [isHidden, roomId, putBack, toBottom])
 
   // The last message the reader saw at the bottom, once they left it
   const [leftAtId, setLeftAtId] = useState<string | null>(null)
@@ -247,6 +247,11 @@ export function useTimelineHistory({
           target.scrollIntoView({ block: 'center' })
           return
         }
+        // Sent to the bottom while the page came: they stay there
+        if (atBottom.current) {
+          toBottom()
+          return
+        }
         // Keep the reader where they were
         element.scrollTop = element.scrollHeight - before
       })
@@ -257,6 +262,16 @@ export function useTimelineHistory({
   // Each link counts, even to the message already linked (a pinned message
   // pressed again after the reader went down)
   const { key: linkKey } = useLocation()
+  const link = focusEventId && `${linkKey}\n${focusEventId}`
+  // The link the reader reached or left: only a new one moves them again,
+  // never a page, a sync or the search that keeps it in the address
+  const endedLink = useRef<string | null>(null)
+  const stickToBottom = useCallback((): void => {
+    endedLink.current = link
+    focusTarget.current = null
+    toBottom()
+  }, [link, toBottom])
+  const isSearchShown = searchParams.has('q')
   const focusTries = useRef(0)
   const isFocusLoaded = focusEventId
     ? messages.some(message => message.id === focusEventId)
@@ -266,8 +281,9 @@ export function useTimelineHistory({
     focusTarget.current = null
   }, [focusEventId, linkKey])
   useEffect(() => {
-    if (!focusEventId) return
+    if (!focusEventId || endedLink.current === link) return
     if (isFocusLoaded) {
+      endedLink.current = link
       atBottom.current = false
       place.current = null
       document
@@ -275,13 +291,15 @@ export function useTimelineHistory({
         ?.scrollIntoView({ block: 'center' })
       // Done: the address no longer holds the jump, so Back does not repeat
       // it. A search keeps its message there (`q`)
-      setSearchParams(
-        params => {
-          if (!params.has('q')) params.delete('event')
-          return params
-        },
-        { replace: true }
-      )
+      if (!isSearchShown) {
+        setSearchParams(
+          params => {
+            params.delete('event')
+            return params
+          },
+          { replace: true }
+        )
+      }
       return
     }
     if (
@@ -295,7 +313,8 @@ export function useTimelineHistory({
     }
   }, [
     focusEventId,
-    linkKey,
+    link,
+    isSearchShown,
     isFocusLoaded,
     view?.hasOlderMessages,
     loadOlder.isPending,
@@ -305,7 +324,6 @@ export function useTimelineHistory({
 
   // « Go to a date »: read the history back to that day, then show its
   // first message as a linked one (`?event=`)
-  const [searchParams] = useSearchParams()
   const focusDate = searchParams.get('date')
   const dateTries = useRef(0)
   useEffect(() => {

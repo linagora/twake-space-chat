@@ -8641,3 +8641,17 @@ one. The spec defines `m.read` as « has read up to » and says nothing of the
 focus. Element goes further than this decision: it sends a receipt only within
 a moment of an activity, and up to the last message on screen. Here a focused
 page reads the whole room, also when the user has walked away or scrolled up.
+
+## Dxxx. A search closed, or left by the arrow, no longer moves the conversation (reported by a user, 2026-11-04)
+
+Decision: a link or a search result moves the reader once. A page of history
+that arrives, a sync or the search kept in the address never brings them back
+to it; only a new link does. Pressing the arrow to the latest message, or
+sending, gives up a link still being read back, and a page that arrives then
+leaves the reader at the bottom. Closing the bar of a search takes `event` and
+`q` out of the address and ends the highlight.
+
+Why: the user pressed the arrow, reached the bottom, then was sent back to the
+result seconds later, with the bar already closed. The effect of the link ran
+again on each change of its dependencies, as `event` stayed in the address.
+

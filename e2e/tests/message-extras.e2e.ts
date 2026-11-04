@@ -612,6 +612,11 @@ test('a search of a conversation shows the messages found one by one, from a bar
 
   await screen.getByTestId('search-match-close').click()
   await expect(screen.getByTestId('search-match-bar')).toHaveCount(0)
+  // The search is over: nothing of it holds the conversation
+  await expect
+    .poll(async () => (await fixtures.browser.url()).includes('event='))
+    .toBe(false)
+  await expect(newest).not.toHaveAttribute('data-highlighted', 'true')
 })
 
 test('a new channel greets with the mascot and what the group offers', async fixtures => {
