@@ -8651,4 +8651,6 @@ Feedback: an LCP of 5.85 s on a reload, against a target of 2 s. The page paints
 - The catch-up of D503 waits for the list to reach 100 rooms: below that, it would ask the index for rooms the next step brings anyway.
 - The other sessions of the browser are checked at once, not one round trip after the other.
 
+Measured on `matrix.linagora.com` (94 rooms, without VPN, the request alone): 1.0 to 5.2 s and 1 613 KB for 100 rooms, 0.57 to 1.54 s and 615 KB for 30 and the open room.
+
 Not changed: the wait for the Twake SSO frame before `ready` (D511), for want of a measure on a signed-in reload of production.
