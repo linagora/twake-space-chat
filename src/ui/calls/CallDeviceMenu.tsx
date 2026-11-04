@@ -56,12 +56,11 @@ export function CallDeviceMenu({
                   onPick(kind, device.id)
                 }}
               >
-                <ListItemIcon>
-                  {/* Always there: the names of a list stay aligned */}
-                  <Icon
-                    icon={Done}
-                    style={{ visibility: isCurrent ? 'visible' : 'hidden' }}
-                  />
+                {/* Always there: the names of a list stay aligned */}
+                <ListItemIcon
+                  sx={{ visibility: isCurrent ? 'visible' : 'hidden' }}
+                >
+                  <Icon icon={Done} />
                 </ListItemIcon>
                 {/* Without the permission a device has no name */}
                 <ListItemText
