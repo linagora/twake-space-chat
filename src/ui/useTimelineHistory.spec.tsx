@@ -20,13 +20,16 @@ const mockSetSearchParams = jest.fn<
   [(params: URLSearchParams) => URLSearchParams, { replace: boolean }]
 >()
 let mockAddress = ''
+let mockNavigationType = 'POP'
 const mockLocation = { pathname: '/', search: '', state: null, key: 'k1' }
 jest.mock('react-router', () => ({
   useSearchParams: () => [
     new URLSearchParams(mockAddress),
     mockSetSearchParams
   ],
-  useLocation: () => mockLocation
+  useLocation: () => mockLocation,
+  useNavigationType: () => mockNavigationType,
+  NavigationType: { Replace: 'REPLACE' }
 }))
 
 const app = createChatApp({
@@ -288,6 +291,20 @@ describe('useTimelineHistory', () => {
       expect(call?.[0](new URLSearchParams('event=older')).has('event')).toBe(
         false
       )
+    })
+
+    it('leaves the reader at the bottom when another write replaces the address', () => {
+      const { scroller, history, setFocus } = openOnFound(false)
+      act(() => {
+        history.current.stickToBottom()
+      })
+      // A call asked for: `call=start` joins the search in the address
+      mockLocation.key = 'k3'
+      mockNavigationType = 'REPLACE'
+      setFocus('found')
+      mockLocation.key = 'k1'
+      mockNavigationType = 'POP'
+      expect(scroller.current.scrollTop).toBe(BOTTOM)
     })
 
     it('goes back to the message when it is linked again', () => {
