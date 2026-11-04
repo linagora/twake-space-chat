@@ -43,6 +43,8 @@ describe('findIndexedRooms', () => {
 })
 
 describe('catching up the rooms of the last messages (D503)', () => {
+  let widenTo: (end: number) => void = () => undefined
+
   const response = (count: number): MSC3575SlidingSyncResponse => ({
     pos: '1',
     lists: { [ROOM_LIST]: { count } },
@@ -51,7 +53,8 @@ describe('catching up the rooms of the last messages (D503)', () => {
   })
 
   const setup = (
-    index: Record<string, number>
+    index: Record<string, number>,
+    windowEnd = 99
   ): {
     askIndex: jest.SpyInstance
     subscribe: jest.SpyInstance<void, [Set<string>]>
@@ -64,7 +67,7 @@ describe('catching up the rooms of the last messages (D503)', () => {
     })
     const slidingSync = new SlidingSync(
       'https://matrix.twake.app',
-      new Map([[ROOM_LIST, { ranges: [[0, 99]] }]]),
+      new Map([[ROOM_LIST, { ranges: [[0, windowEnd]] }]]),
       {},
       client,
       30_000
@@ -82,6 +85,9 @@ describe('catching up the rooms of the last messages (D503)', () => {
       .spyOn(slidingSync, 'modifyRoomSubscriptions')
       .mockImplementation(() => undefined)
     const repository = new MatrixChatRepository(client, slidingSync)
+    widenTo = (end: number): void => {
+      slidingSync.setListRanges(ROOM_LIST, [[0, end]])
+    }
     const complete = (count: number): void => {
       slidingSync.emit(
         SlidingSyncEvent.Lifecycle,
@@ -106,6 +112,25 @@ describe('catching up the rooms of the last messages (D503)', () => {
   it('asks nothing while every room fits in the window', async () => {
     const { askIndex, complete } = setup({ '!dm': 9 })
     complete(80)
+    await flush()
+    expect(askIndex).not.toHaveBeenCalled()
+  })
+
+  it('waits for the list to pass its small first window before it asks', async () => {
+    const { askIndex, subscribe, complete } = setup({ '!dm': 9 }, 29)
+    complete(151)
+    await flush()
+    expect(askIndex).not.toHaveBeenCalled()
+    widenTo(129)
+    complete(151)
+    await flush()
+    expect(askIndex).toHaveBeenCalledTimes(1)
+    expect(subscribe).toHaveBeenLastCalledWith(new Set(['!dm']))
+  })
+
+  it('asks nothing when every room fits in the small first window', async () => {
+    const { askIndex, complete } = setup({ '!dm': 9 }, 29)
+    complete(12)
     await flush()
     expect(askIndex).not.toHaveBeenCalled()
   })
