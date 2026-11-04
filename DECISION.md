@@ -8724,3 +8724,13 @@ folders on its description. Two causes:
   button with a label now sits in the flow of its row, as the devices of the
   security settings do: recommended folders, archived rooms, banned members,
   blocked people. The description of a recommended folder wraps, read in full.
+
+## D566. The info waits under a profile opened from it (2026-11-04)
+
+Asked by Clément, after the review of D562. A profile used to replace the info
+of the room, which lost its tab and its place in the scroll: closing it brought
+the list of members back to its top. The info now stays mounted, hidden
+(`KeptPage`), for as long as it is open, and finds its place again.
+
+A member is a `div` with the role of a button (`RowButton`): an avatar and a
+name are no content of a `<button>`.
