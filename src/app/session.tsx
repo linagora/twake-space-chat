@@ -675,11 +675,11 @@ async function validOthers(
   const others = accounts.filter(account => account.userId !== except)
   // At once: each account would add a round trip before anything starts
   const checked = await Promise.all(
-    others.map(
-      account =>
-        running.find(other => other.userId === account.userId) ??
-        isSessionValid(account).then(isValid => (isValid ? account : null))
-    )
+    others.map(async account => {
+      const live = running.find(other => other.userId === account.userId)
+      if (live) return live
+      return (await isSessionValid(account)) ? account : null
+    })
   )
   // One after the other: each rewrites the list of accounts in the vault
   for (const [index, account] of others.entries()) {
