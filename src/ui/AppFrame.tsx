@@ -361,13 +361,15 @@ function AccountMenu({
   )
 }
 
-/** The bar of the app without a platform, with its help and account menus. */
-function LocalAppBar(): ReactElement {
-  const { t } = useI18n()
+/**
+ * The menus of the bar of the app. They render beside `ChatShell`, never in it:
+ * React events cross portals, and its F6 would reach them.
+ */
+function useLocalBarMenus() {
   const { app } = useChatApp()
   const navigate = useNavigate()
-  const [helpMenu, setHelpMenu] = useState<HTMLElement | null>(null)
-  const [accountMenu, setAccountMenu] = useState<HTMLElement | null>(null)
+  const [help, setHelp] = useState<HTMLElement | null>(null)
+  const [account, setAccount] = useState<HTMLElement | null>(null)
   // The direct room with the support contact of the well-known (D12)
   const contactSupport = useMutation({
     mutationFn: async () => {
@@ -376,50 +378,66 @@ function LocalAppBar(): ReactElement {
       return result.roomId
     },
     onSuccess: roomId => {
-      setHelpMenu(null)
+      setHelp(null)
       void navigate(`/rooms/${encodeURIComponent(roomId)}`)
     }
   })
+  return { help, setHelp, account, setAccount, contactSupport }
+}
+
+type LocalBarMenus = ReturnType<typeof useLocalBarMenus>
+
+/** The bar of the app without a platform. */
+function LocalAppBar({ menus }: { menus: LocalBarMenus }): ReactElement {
+  const { t } = useI18n()
+  const { app } = useChatApp()
   const { name, mxcUrl } = useOwnProfile()
   return (
+    <AppBar
+      labels={{
+        help: t('frame.help'),
+        apps: t('frame.apps'),
+        account: t('frame.account')
+      }}
+      onHelp={event => {
+        app.tracking.trackUiAction({
+          name: 'help_menu_opened',
+          input: 'pointer'
+        })
+        menus.contactSupport.reset()
+        menus.setHelp(event.currentTarget)
+      }}
+      avatar={<PersonAvatar name={name} mxcUrl={mxcUrl} size={32} inButton />}
+      isAccountOpen={menus.account !== null}
+      onAccount={event => {
+        app.tracking.trackUiAction({
+          name: 'app_frame_used',
+          target: 'account',
+          input: 'pointer'
+        })
+        menus.setAccount(event.currentTarget)
+      }}
+    />
+  )
+}
+
+/** The menus the local bar opens, its own dialogs with them. */
+function LocalMenus({ menus }: { menus: LocalBarMenus }): ReactElement {
+  const { name } = useOwnProfile()
+  return (
     <>
-      <AppBar
-        labels={{
-          help: t('frame.help'),
-          apps: t('frame.apps'),
-          account: t('frame.account')
-        }}
-        onHelp={event => {
-          app.tracking.trackUiAction({
-            name: 'help_menu_opened',
-            input: 'pointer'
-          })
-          contactSupport.reset()
-          setHelpMenu(event.currentTarget)
-        }}
-        avatar={<PersonAvatar name={name} mxcUrl={mxcUrl} size={32} inButton />}
-        isAccountOpen={accountMenu !== null}
-        onAccount={event => {
-          app.tracking.trackUiAction({
-            name: 'app_frame_used',
-            target: 'account',
-            input: 'pointer'
-          })
-          setAccountMenu(event.currentTarget)
-        }}
-      />
       <HelpMenu
-        anchor={helpMenu}
+        anchor={menus.help}
         onClose={() => {
-          setHelpMenu(null)
+          menus.setHelp(null)
         }}
-        contactSupport={contactSupport}
+        contactSupport={menus.contactSupport}
       />
       <AccountMenu
-        anchor={accountMenu}
+        anchor={menus.account}
         name={name}
         onClose={() => {
-          setAccountMenu(null)
+          menus.setAccount(null)
         }}
       />
     </>
@@ -438,6 +456,7 @@ export function FramedShell(
   const { t } = useI18n()
   const { platform = null } = useChatApp()
   const { signOut } = useSession()
+  const menus = useLocalBarMenus()
   return (
     <>
       <FeedbackButton />
@@ -464,11 +483,12 @@ export function FramedShell(
           platform ? (
             <PlatformBar platform={platform} onLogOut={() => void signOut()} />
           ) : (
-            <LocalAppBar />
+            <LocalAppBar menus={menus} />
           )
         }
         bottomBar={<FrameBottomNav />}
       />
+      {platform ? null : <LocalMenus menus={menus} />}
     </>
   )
 }

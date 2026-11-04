@@ -287,6 +287,18 @@ describe('the menus and dialogs of the frame', () => {
   })
 })
 
+describe('the keys of the shell', () => {
+  it('leaves F6 to an open menu of the bar', () => {
+    renderAt('/')
+    pick('app-bar-help')
+    const item = screen.getByTestId('help-about')
+
+    const isDefaultKept = fireEvent.keyDown(item, { key: 'F6' })
+
+    expect(isDefaultKept).toBe(true)
+  })
+})
+
 describe('the help menu', () => {
   it('opens the shortcuts', () => {
     renderAt('/')
