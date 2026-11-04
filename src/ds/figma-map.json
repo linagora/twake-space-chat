@@ -358,6 +358,10 @@
     "status": "no-figma",
     "note": "Text button with a chevron that opens a menu (role of a member)"
   },
+  "MenuRadio": {
+    "status": "no-figma",
+    "note": "A choice among others in a menu, the current one checked (the devices of a call)"
+  },
   "MessageBubble": {
     "status": "no-figma",
     "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
