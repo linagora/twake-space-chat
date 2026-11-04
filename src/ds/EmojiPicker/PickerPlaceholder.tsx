@@ -1,4 +1,4 @@
-import { type ReactElement } from 'react'
+import { type ReactElement, type ReactNode } from 'react'
 
 import { Box } from '@linagora/twake-mui'
 
@@ -13,7 +13,11 @@ export const PICKER_SIZE = {
   height: 'min(552px, calc(100dvh - 32px))'
 }
 
-/** Holds the room of a picker whose chunk is still loading. */
-export function PickerPlaceholder(): ReactElement {
-  return <Box sx={PICKER_SIZE} />
+/** Holds the room of a picker whose chunk is loading, or did not load. */
+export function PickerPlaceholder({
+  children
+}: {
+  children?: ReactNode
+}): ReactElement {
+  return <Box sx={PICKER_SIZE}>{children}</Box>
 }

@@ -1,29 +1,35 @@
 /** @jest-environment jsdom */
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { type ReactElement } from 'react'
 
 import { createTheme, ThemeProvider } from '@linagora/twake-mui'
 import { I18n } from 'twake-i18n'
 
-import { PollDialog } from './lazyPanels'
+import { CreatePage, PollDialog } from './lazyPanels'
 import en from '../locales/en.json'
 
-// A tab older than the deployment asks for a chunk that is gone
+// A tab older than the deployment asks for chunks that are gone
 jest.mock('./PollDialog', () => {
   throw new Error('Loading chunk failed')
 })
+jest.mock('./CreatePage', () => {
+  throw new Error('Loading chunk failed')
+})
 
+const MESSAGE = 'This part of the app could not load.'
 const theme = createTheme({ cssVariables: true })
-
 const reported = jest.fn()
 
 beforeEach(() => {
   reported.mockClear()
   globalThis.reportError = reported
-  jest.spyOn(console, 'error').mockImplementation(() => undefined)
 })
 
-const renderFailingPanel = (): void => {
-  const props = {} as Parameters<typeof PollDialog>[0]
+afterEach(() => {
+  Reflect.deleteProperty(globalThis, 'reportError')
+})
+
+const renderInApp = (panel: ReactElement): void => {
   render(
     <I18n
       lang="en"
@@ -34,30 +40,43 @@ const renderFailingPanel = (): void => {
     >
       <ThemeProvider theme={theme}>
         <main>the rest of the app</main>
-        <PollDialog {...props} />
+        {panel}
       </ThemeProvider>
     </I18n>
   )
 }
 
-test('a panel that does not load says so, and the app stays on screen', async () => {
-  renderFailingPanel()
+const pollDialog = (onClose: () => void): ReactElement => (
+  <PollDialog roomId="!room" onClose={onClose} onFailed={jest.fn()} />
+)
 
-  await screen.findByRole('dialog', {
-    name: 'This part of the app could not load.'
-  })
-  screen.getByText('the rest of the app')
+test('a dialog that does not load says so, and the app stays on screen', async () => {
+  renderInApp(pollDialog(jest.fn()))
+
+  await screen.findByRole('dialog', { name: MESSAGE })
   screen.getByRole('button', { name: 'Retry' })
+  screen.getByText('the rest of the app')
   expect(reported).toHaveBeenCalledWith(expect.any(Error))
 })
 
-test('the user closes the notice and goes on', async () => {
-  renderFailingPanel()
+// The host keeps it open otherwise, and it could never be opened again
+test('closing the notice closes the dialog for its host', async () => {
+  const onClose = jest.fn()
+  renderInApp(pollDialog(onClose))
 
   fireEvent.click(await screen.findByRole('button', { name: 'Close' }))
 
-  await waitFor(() => {
-    expect(screen.queryByRole('dialog')).toBeNull()
-  })
-  screen.getByText('the rest of the app')
+  expect(onClose).toHaveBeenCalledTimes(1)
+})
+
+// A screen has nothing to go back to: the notice takes its place, and the rest
+// of the app stays usable around it
+test('a screen that does not load says so in its place, with no dialog', async () => {
+  renderInApp(<CreatePage />)
+
+  expect((await screen.findByRole('alert')).textContent).toBe(MESSAGE)
+  screen.getByRole('button', { name: 'Retry' })
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Close' })).toBeNull()
+  expect(reported).toHaveBeenCalledWith(expect.any(Error))
 })

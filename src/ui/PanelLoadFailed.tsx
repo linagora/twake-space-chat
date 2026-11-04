@@ -1,45 +1,69 @@
-import { useId, useState, type ReactElement } from 'react'
+import { useId, type ReactElement } from 'react'
 
-import { Button, Dialog, DialogActions, DialogTitle } from '@linagora/twake-mui'
+import {
+  Button,
+  Dialog,
+  DialogActions,
+  DialogTitle,
+  Typography
+} from '@linagora/twake-mui'
+
+import { Stack } from '@/ds/Stack/Stack'
 
 import { useI18n } from './useI18n'
 
 /**
- * Stands for a panel whose chunk did not load. A dialog, as a panel can be
- * anywhere: a popover, the main pane, nothing on screen yet. Only a new page
- * gets the chunk back: a failed `lazy` stays failed.
+ * Stands for a panel whose chunk did not load; only a new page gets it back, a
+ * failed `lazy` stays failed. A panel its host closes (`onClose`) stays a
+ * dialog, and its Close is the host's. A screen, a call or a picker has no such
+ * way back: the notice takes its place, in the page.
  */
-export function PanelLoadFailed(): ReactElement {
+export function PanelLoadFailed({
+  onClose
+}: {
+  onClose?: () => void
+}): ReactElement {
   const { t } = useI18n()
   const titleId = useId()
-  const [isOpen, setIsOpen] = useState(true)
+  const retry = (
+    <Button
+      size="small"
+      data-testid="panel-load-retry"
+      onClick={() => {
+        window.location.reload()
+      }}
+    >
+      {t('common.retry')}
+    </Button>
+  )
+  if (!onClose)
+    return (
+      <Stack
+        padding={3}
+        gap={1}
+        align="center"
+        textAlign="center"
+        data-testid="panel-load-failed"
+      >
+        <Typography role="alert" variant="body2">
+          {t('common.panelLoadFailed')}
+        </Typography>
+        {retry}
+      </Stack>
+    )
   return (
     <Dialog
-      open={isOpen}
+      open
       aria-labelledby={titleId}
       data-testid="panel-load-failed"
-      onClose={() => {
-        setIsOpen(false)
-      }}
+      onClose={onClose}
     >
       <DialogTitle id={titleId}>{t('common.panelLoadFailed')}</DialogTitle>
       <DialogActions>
-        <Button
-          data-testid="panel-load-close"
-          onClick={() => {
-            setIsOpen(false)
-          }}
-        >
+        <Button size="small" data-testid="panel-load-close" onClick={onClose}>
           {t('common.close')}
         </Button>
-        <Button
-          data-testid="panel-load-retry"
-          onClick={() => {
-            window.location.reload()
-          }}
-        >
-          {t('common.retry')}
-        </Button>
+        {retry}
       </DialogActions>
     </Dialog>
   )

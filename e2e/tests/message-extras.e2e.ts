@@ -1064,11 +1064,11 @@ test('a panel that does not load says so, the app stays, and Retry brings it bac
     isGone ? route.abort() : route.continue()
   )
 
+  // In the place of the picker, inside its popover
   await screen.getByTestId('composer-emoji').click()
   await expect(screen.getByTestId('panel-load-failed')).toBeVisible()
-  await screen.getByTestId('panel-load-close').click()
-  await expect(screen.getByTestId('panel-load-failed')).toHaveCount(0)
   await browser.keyboard.press('Escape')
+  await expect(screen.getByTestId('panel-load-failed')).toHaveCount(0)
   await expect(screen.getByTestId('message').first()).toBeVisible()
 
   // A failed chunk stays failed until the page loads again
