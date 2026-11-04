@@ -10,20 +10,23 @@ import { Menu, MenuOpen } from '@/ds/icons'
 import { useI18n } from './useI18n'
 
 /**
- * On a phone, where one pane shows at a time: back to the list. The list of
- * conversations, unless another one is given (the sections of the settings).
+ * On a phone, where one pane shows at a time: back to the list, or on every
+ * screen with `isAlways`. The list of conversations, unless another one is
+ * given (the sections of the settings).
  */
 export function BackToList({
   to = '/',
-  label
+  label,
+  isAlways = false
 }: {
   to?: string
   label?: string
+  isAlways?: boolean
 }): ReactElement | null {
   const { t } = useI18n()
   const navigate = useNavigate()
   const isNarrow = useMediaQuery(useTheme().breakpoints.down('md'))
-  if (!isNarrow) return null
+  if (!isNarrow && !isAlways) return null
   return (
     <IconAction
       label={label ?? t('regions.back')}

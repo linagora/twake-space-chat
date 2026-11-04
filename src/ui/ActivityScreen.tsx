@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 
 import { CheckCircle, Icon, Star } from '@linagora/twake-icons'
 import { Button, List, Typography } from '@linagora/twake-mui'
@@ -13,7 +13,7 @@ import {
   type FeedFilter,
   type FeedItem
 } from '@/domain/activityFeed'
-import { isUnread } from '@/domain/readState'
+import { computeTotalUnread, isUnread } from '@/domain/readState'
 import { ActivityDay, ActivityItem } from '@/ds/ActivityItem/ActivityItem'
 import { useDense } from '@/ds/Density/Density'
 import { FilterChips } from '@/ds/FilterChips/FilterChips'
@@ -46,17 +46,216 @@ const roomPath = (item: FeedItem): string => {
     : `${base}?thread=${encodeURIComponent(item.target.thread)}`
 }
 
+/** The action of a row on hover: mark its room read, or unsave the message. */
+function RowAction({ item }: { item: FeedItem }): ReactElement | null {
+  const { t } = useI18n()
+  const { app, accountKey } = useChatApp()
+  const queryClient = useQueryClient()
+  if (item.kind === 'unread') {
+    return (
+      <IconAction
+        size="small"
+        label={t('activity.markRoomRead', { name: item.roomName })}
+        data-testid="inbox-mark-read"
+        onClick={() => {
+          void app.rooms.markRoomAsRead(item.roomId, 'pointer')
+        }}
+      >
+        <Icon icon={CheckCircle} size={20} />
+      </IconAction>
+    )
+  }
+  if (item.kind !== 'saved') return null
+  return (
+    <IconAction
+      size="small"
+      label={t('chat.unsave')}
+      data-testid="saved-unsave"
+      onClick={() => {
+        const target = item.target
+        if (target === null || !('event' in target)) return
+        void app.messages
+          .setSaved(item.roomId, target.event, false, 'pointer')
+          .then(() =>
+            queryClient.invalidateQueries({
+              queryKey: chatKeys.saved(accountKey)
+            })
+          )
+      }}
+    >
+      <Icon icon={Star} size={20} />
+    </IconAction>
+  )
+}
+
+const ROW_TEST_IDS: Partial<Record<FeedItem['kind'], string>> = {
+  unread: 'inbox-room',
+  saved: 'saved-message'
+}
+
+const OPEN_EVENTS = {
+  unread: 'inbox_room_opened',
+  saved: 'saved_message_opened',
+  reaction: 'activity_reaction_opened'
+} as const
+
+type Translate = ReturnType<typeof useI18n>['t']
+
+const actionText = (item: FeedItem, t: Translate): string =>
+  item.kind === 'unread'
+    ? t('rooms.unread', { smart_count: item.count })
+    : t(`activity.action.${item.kind}`, { emoji: item.emoji ?? '' })
+
+const roomText = (item: FeedItem): string =>
+  item.threadTitle
+    ? `${toPlainText(item.threadTitle)} · ${item.roomName}`
+    : item.roomName
+
+function quoteText(item: FeedItem, t: Translate): string | null {
+  if (item.quote !== null) return item.quote || t('chat.undecryptable')
+  return item.kind === 'saved' ? t('activity.savedNotLoaded') : null
+}
+
+function ActivityRow({ item }: { item: FeedItem }): ReactElement {
+  const { t, lang } = useI18n()
+  const isDense = useDense()
+  const { app } = useChatApp()
+  const navigate = useNavigate()
+  // The clock of the settings, as the times of the conversations
+  const { clock } = useDisplayPreferences()
+  const open = (): void => {
+    if (item.kind in OPEN_EVENTS) {
+      app.tracking.trackUiAction({
+        name: OPEN_EVENTS[item.kind as keyof typeof OPEN_EVENTS],
+        roomId: item.roomId,
+        input: 'pointer'
+      })
+    }
+    void navigate(roomPath(item))
+  }
+  return (
+    <HoverActionItem
+      data-testid={ROW_TEST_IDS[item.kind] ?? `activity-${item.kind}`}
+      action={<RowAction item={item} />}
+    >
+      <ListRowButton alignItems="flex-start" onClick={open}>
+        <ActivityItem
+          avatar={
+            <PersonAvatar
+              name={item.actorName ?? item.roomName}
+              mxcUrl={item.actorAvatarUrl}
+              size={roomAvatarSize(0, isDense)}
+            />
+          }
+          actor={item.actorName}
+          action={
+            <>
+              {actionText(item, t)}
+              {item.isResolved ? (
+                <ResolvedMark label={t('chat.threadResolved')} />
+              ) : null}
+            </>
+          }
+          time={formatTime(item.at, lang, clock)}
+          room={roomText(item)}
+          quote={quoteText(item, t)}
+        />
+      </ListRowButton>
+    </HoverActionItem>
+  )
+}
+
+/** Two blue ticks and the words in the colour of the text (Figma). */
+function MarkAllRead({ roomIds }: { roomIds: string[] }): ReactElement {
+  const { t } = useI18n()
+  const { app } = useChatApp()
+  const isEmpty = roomIds.length === 0
+  return (
+    <Button
+      size="small"
+      color="inherit"
+      data-testid="inbox-mark-all-read"
+      disabled={isEmpty}
+      startIcon={
+        <DoneAll
+          width={16}
+          height={16}
+          fill={isEmpty ? 'currentColor' : 'var(--twake-palette-primary-main)'}
+          aria-hidden
+        />
+      }
+      onClick={() => {
+        roomIds.forEach(roomId => {
+          void app.rooms.markRoomAsRead(roomId, 'pointer')
+        })
+      }}
+    >
+      {t('activity.markAllRead')}
+    </Button>
+  )
+}
+
+/** The rows by day, or why there are none. */
+function ActivityBody({
+  shown,
+  filter,
+  query
+}: {
+  shown: FeedItem[]
+  filter: FeedFilter
+  query: string
+}): ReactElement {
+  const { t, lang } = useI18n()
+  const dayLabel = (day: 'today' | 'yesterday' | number): string => {
+    if (day === 'today') return t('activity.today')
+    if (day === 'yesterday') return t('activity.yesterday')
+    return new Intl.DateTimeFormat(lang, { dateStyle: 'long' }).format(day)
+  }
+  const hasSearch = query.trim() !== ''
+  const emptyText = hasSearch
+    ? t('activity.noMatch')
+    : t(`activity.empty.${filter}`)
+  const statusText =
+    shown.length === 0
+      ? emptyText
+      : t('activity.found', { smart_count: shown.length })
+  return (
+    <Stack grow scroll paddingY={1} gap={2}>
+      {/* What a search or a chip leaves, said when it changes (WCAG 4.1.3) */}
+      <LiveStatus text={!hasSearch && filter === 'all' ? '' : statusText} />
+      {shown.length === 0 ? (
+        <Stack padding={2} data-testid="activity-empty">
+          <Typography variant="body2" color="text.secondary">
+            {emptyText}
+          </Typography>
+        </Stack>
+      ) : null}
+      {groupByDay(shown, Date.now()).map(({ day, items }) => (
+        <Stack key={String(day)} component="section">
+          <Stack paddingX={2}>
+            <ActivityDay>{dayLabel(day)}</ActivityDay>
+          </Stack>
+          {/* No line between the rows, as the mockup (D224) */}
+          <List dense disablePadding>
+            {items.map(item => (
+              <ActivityRow key={item.id} item={item} />
+            ))}
+          </List>
+        </Stack>
+      ))}
+    </Stack>
+  )
+}
+
 /**
  * The Activity (D179), in the left column: what asks for the user across the
  * rooms (unread rooms, mentions, reactions to their messages, threads they
  * follow) and their saved messages, as one list by day that the chips filter.
  */
 export function ActivityScreen(): ReactElement {
-  const { t, lang } = useI18n()
-  const isDense = useDense()
+  const { t } = useI18n()
   const { app, accountKey } = useChatApp()
-  const navigate = useNavigate()
-  const queryClient = useQueryClient()
+  const { pathname } = useLocation()
   const [filter, setFilter] = useState<FeedFilter>('all')
   const [query, setQuery] = useState('')
   const { data: activity } = useQuery({
@@ -66,6 +265,8 @@ export function ActivityScreen(): ReactElement {
   const { data: saved = [] } = useQuery(savedQuery(app, accountKey))
   const { data: rooms = [] } = useQuery(roomListQuery(app, accountKey))
   const inbox = rooms.filter(entry => isUnread(entry.unread))
+  // What the bell of the room list counts, and « Mark all as read » clears
+  const { mentionCount } = computeTotalUnread(rooms.map(e => e.unread))
   const feed = buildFeed(
     activity,
     inbox.map(({ room, unread, lastMessage }) => ({
@@ -77,84 +278,32 @@ export function ActivityScreen(): ReactElement {
     saved
   )
   const shown = searchFeed(filterFeed(feed, filter), query)
-  const now = Date.now()
-  const dayFormat = new Intl.DateTimeFormat(lang, { dateStyle: 'long' })
-  // The clock of the settings, as the times of the conversations
-  const { clock } = useDisplayPreferences()
-
-  const open = (item: FeedItem): void => {
-    if (item.kind === 'unread') {
-      app.tracking.trackUiAction({
-        name: 'inbox_room_opened',
-        roomId: item.roomId,
-        input: 'pointer'
-      })
-    } else if (item.kind === 'saved') {
-      app.tracking.trackUiAction({
-        name: 'saved_message_opened',
-        roomId: item.roomId,
-        input: 'pointer'
-      })
-    } else if (item.kind === 'reaction') {
-      app.tracking.trackUiAction({
-        name: 'activity_reaction_opened',
-        roomId: item.roomId,
-        input: 'pointer'
-      })
-    }
-    void navigate(roomPath(item))
-  }
-  const actionText = (item: FeedItem): string =>
-    item.kind === 'unread'
-      ? t('rooms.unread', { smart_count: item.count })
-      : t(`activity.action.${item.kind}`, { emoji: item.emoji ?? '' })
 
   return (
     <Stack grow data-testid="activity">
       <SidebarHeader
         focusKey="activity"
-        navigation={<BackToList />}
+        navigation={
+          // Back to the room list, the open room staying in the centre
+          <BackToList
+            to={pathname.replace(/\/activity$/, '') || '/'}
+            isAlways
+          />
+        }
         title={t('activity.title')}
         titleBadge={
           // A grey pill, as the muted count of the room list (D224)
-          <UnreadBadge
-            count={filterFeed(feed, 'all').length}
-            hasMention={false}
-            isMuted
-            label={t('activity.count', {
-              smart_count: filterFeed(feed, 'all').length
-            })}
-            data-testid="activity-count"
-          />
+          mentionCount > 0 ? (
+            <UnreadBadge
+              count={mentionCount}
+              hasMention={false}
+              isMuted
+              label={t('activity.mentionCount', { smart_count: mentionCount })}
+              data-testid="activity-count"
+            />
+          ) : undefined
         }
-        actions={
-          // Two blue ticks and the words in the colour of the text (Figma)
-          <Button
-            size="small"
-            color="inherit"
-            data-testid="inbox-mark-all-read"
-            disabled={inbox.length === 0}
-            startIcon={
-              <DoneAll
-                width={16}
-                height={16}
-                fill={
-                  inbox.length === 0
-                    ? 'currentColor'
-                    : 'var(--twake-palette-primary-main)'
-                }
-                aria-hidden
-              />
-            }
-            onClick={() => {
-              inbox.forEach(({ room }) => {
-                void app.rooms.markRoomAsRead(room.id, 'pointer')
-              })
-            }}
-          >
-            {t('activity.markAllRead')}
-          </Button>
-        }
+        actions={<MarkAllRead roomIds={inbox.map(({ room }) => room.id)} />}
         search={{
           placeholder: t('rooms.search'),
           value: query,
@@ -190,136 +339,7 @@ export function ActivityScreen(): ReactElement {
           setFilter(value)
         }}
       />
-      <Stack grow scroll paddingY={1} gap={2}>
-        {/* What a search or a chip leaves, said when it changes (WCAG 4.1.3) */}
-        <LiveStatus
-          text={
-            query.trim() === '' && filter === 'all'
-              ? ''
-              : shown.length === 0
-                ? query.trim()
-                  ? t('activity.noMatch')
-                  : t(`activity.empty.${filter}`)
-                : t('activity.found', { smart_count: shown.length })
-          }
-        />
-        {shown.length === 0 ? (
-          <Stack padding={2} data-testid="activity-empty">
-            <Typography variant="body2" color="text.secondary">
-              {query.trim()
-                ? t('activity.noMatch')
-                : t(`activity.empty.${filter}`)}
-            </Typography>
-          </Stack>
-        ) : null}
-        {groupByDay(shown, now).map(({ day, items }) => (
-          <Stack key={String(day)} component="section">
-            <Stack paddingX={2}>
-              <ActivityDay>
-                {day === 'today'
-                  ? t('activity.today')
-                  : day === 'yesterday'
-                    ? t('activity.yesterday')
-                    : dayFormat.format(day)}
-              </ActivityDay>
-            </Stack>
-            {/* No line between the rows, as the mockup (D224) */}
-            <List dense disablePadding>
-              {items.map(item => (
-                <HoverActionItem
-                  key={item.id}
-                  data-testid={
-                    item.kind === 'unread'
-                      ? 'inbox-room'
-                      : item.kind === 'saved'
-                        ? 'saved-message'
-                        : `activity-${item.kind}`
-                  }
-                  action={
-                    item.kind === 'unread' ? (
-                      <IconAction
-                        size="small"
-                        label={t('activity.markRoomRead', {
-                          name: item.roomName
-                        })}
-                        data-testid="inbox-mark-read"
-                        onClick={() => {
-                          void app.rooms.markRoomAsRead(item.roomId, 'pointer')
-                        }}
-                      >
-                        <Icon icon={CheckCircle} size={20} />
-                      </IconAction>
-                    ) : item.kind === 'saved' ? (
-                      <IconAction
-                        size="small"
-                        label={t('chat.unsave')}
-                        data-testid="saved-unsave"
-                        onClick={() => {
-                          const target = item.target
-                          if (target === null || !('event' in target)) return
-                          void app.messages
-                            .setSaved(
-                              item.roomId,
-                              target.event,
-                              false,
-                              'pointer'
-                            )
-                            .then(() =>
-                              queryClient.invalidateQueries({
-                                queryKey: chatKeys.saved(accountKey)
-                              })
-                            )
-                        }}
-                      >
-                        <Icon icon={Star} size={20} />
-                      </IconAction>
-                    ) : null
-                  }
-                >
-                  <ListRowButton
-                    alignItems="flex-start"
-                    onClick={() => {
-                      open(item)
-                    }}
-                  >
-                    <ActivityItem
-                      avatar={
-                        <PersonAvatar
-                          name={item.actorName ?? item.roomName}
-                          mxcUrl={item.actorAvatarUrl}
-                          size={roomAvatarSize(0, isDense)}
-                        />
-                      }
-                      actor={item.actorName}
-                      action={
-                        <>
-                          {actionText(item)}
-                          {item.isResolved ? (
-                            <ResolvedMark label={t('chat.threadResolved')} />
-                          ) : null}
-                        </>
-                      }
-                      time={formatTime(item.at, lang, clock)}
-                      room={
-                        item.threadTitle
-                          ? `${toPlainText(item.threadTitle)} · ${item.roomName}`
-                          : item.roomName
-                      }
-                      quote={
-                        item.quote === null
-                          ? item.kind === 'saved'
-                            ? t('activity.savedNotLoaded')
-                            : null
-                          : item.quote || t('chat.undecryptable')
-                      }
-                    />
-                  </ListRowButton>
-                </HoverActionItem>
-              ))}
-            </List>
-          </Stack>
-        ))}
-      </Stack>
+      <ActivityBody shown={shown} filter={filter} query={query} />
     </Stack>
   )
 }
