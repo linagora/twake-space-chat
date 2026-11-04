@@ -122,6 +122,32 @@ const UNESCAPED: Record<string, string> = {
   '&#39;': "'"
 }
 
+const unescapeHtml = (html: string): string =>
+  html.replace(
+    /&(?:amp|lt|gt|quot|#39);/g,
+    entity => UNESCAPED[entity] ?? entity
+  )
+
+const decoded = (text: string): string | null => {
+  try {
+    return decodeURIComponent(text)
+  } catch {
+    return null
+  }
+}
+
+/** The mention a matrix.to link holds; a pasted link shows its address and names nobody. */
+function mentionOfLink(
+  href: string,
+  id: string,
+  label: string
+): Mention | null {
+  const userId = decoded(id)
+  if (userId === null || !/^[@#!]/.test(userId)) return null
+  const name = unescapeHtml(label)
+  return decoded(name) === decoded(unescapeHtml(href)) ? null : { userId, name }
+}
+
 /**
  * The mentions a message holds: its matrix.to links to a person or a room
  * (the link text is the name) and its « @room ». An edit starts from them.
@@ -130,17 +156,11 @@ export function mentionsOfContent(content: Record<string, unknown>): Mention[] {
   const mentions: Mention[] = []
   const html =
     typeof content.formatted_body === 'string' ? content.formatted_body : ''
-  for (const [, href, label] of html.matchAll(
-    /<a href="https:\/\/matrix\.to\/#\/([^"?/]+)[^"]*">([^<]+)<\/a>/g
+  for (const [, href, id, label] of html.matchAll(
+    /<a href="(https:\/\/matrix\.to\/#\/([^"?/]+)[^"]*)">([^<]+)<\/a>/g
   )) {
-    const userId = decodeURIComponent(href ?? '')
-    if (!/^[@#!]/.test(userId)) continue
-    const name = (label ?? '').replace(
-      /&(?:amp|lt|gt|quot|#39);/g,
-      entity => UNESCAPED[entity] ?? entity
-    )
-    // A pasted link shows its address, nobody was named by it
-    if (!name.startsWith('http')) mentions.push({ userId, name })
+    const mention = mentionOfLink(href ?? '', id ?? '', label ?? '')
+    if (mention) mentions.push(mention)
   }
   if ((content['m.mentions'] as { room?: boolean } | undefined)?.room) {
     mentions.push(EVERYONE_MENTION)

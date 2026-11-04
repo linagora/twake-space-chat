@@ -3,6 +3,7 @@ import { EVERYONE_MENTION } from '@/domain/mention'
 import {
   buildEditContent,
   buildTextContent,
+  mentionsOfContent,
   mentionRepliedAuthor
 } from './mentionContent'
 
@@ -167,5 +168,95 @@ describe('buildEditContent', () => {
       'm.mentions': { user_ids: ['@lea:t'] }
     })
     expect(edit['m.mentions']).toEqual({ user_ids: ['@lea:t'] })
+  })
+})
+
+describe('mentionsOfContent', () => {
+  it('reads a person whose name starts with « http »', () => {
+    const original = buildTextContent('Hi httpbin', [
+      { userId: '@h:x', name: 'httpbin' }
+    ])
+
+    expect(mentionsOfContent(original)).toEqual([
+      { userId: '@h:x', name: 'httpbin' }
+    ])
+  })
+
+  it('reads a person named like an address, with another address', () => {
+    const name = 'https://matrix.to/#/'
+    const original = buildTextContent(`Hi ${name}`, [{ userId: '@h:x', name }])
+
+    expect(mentionsOfContent(original)).toEqual([{ userId: '@h:x', name }])
+  })
+
+  it('ignores a pasted matrix.to address, encoded or not', () => {
+    for (const address of [
+      'https://matrix.to/#/@h:x',
+      'https://matrix.to/#/%40h%3Ax',
+      'https://matrix.to/#/@h:x?via=y'
+    ]) {
+      expect(
+        mentionsOfContent({
+          formatted_body: `<a href="${address}">${address}</a>`
+        })
+      ).toEqual([])
+    }
+  })
+
+  it('ignores an address shown decoded under an encoded link', () => {
+    expect(
+      mentionsOfContent({
+        formatted_body:
+          '<a href="https://matrix.to/#/%40h%3Ax">https://matrix.to/#/@h:x</a>'
+      })
+    ).toEqual([])
+  })
+
+  it('reads an escaped name, and an escaped address as an address', () => {
+    const address = 'https://matrix.to/#/@h:x?via=a&amp;via=b'
+    expect(
+      mentionsOfContent({
+        formatted_body:
+          '<a href="https://matrix.to/#/%40h%3Ax">A &amp; B</a> ' +
+          `<a href="${address}">https://matrix.to/#/@h:x?via=a&via=b</a>`
+      })
+    ).toEqual([{ userId: '@h:x', name: 'A & B' }])
+  })
+
+  it('keeps a person whose name is not valid percent-encoding', () => {
+    expect(
+      mentionsOfContent({
+        formatted_body: '<a href="https://matrix.to/#/%40h%3Ax">100% sure</a>'
+      })
+    ).toEqual([{ userId: '@h:x', name: '100% sure' }])
+  })
+
+  it('skips a link to anything but a person or a room', () => {
+    expect(
+      mentionsOfContent({
+        formatted_body: '<a href="https://matrix.to/#/jean">Jean</a>'
+      })
+    ).toEqual([])
+  })
+
+  it('skips a link whose id is not valid percent-encoding', () => {
+    expect(
+      mentionsOfContent({
+        formatted_body: '<a href="https://matrix.to/#/%40%zz">Jean</a>'
+      })
+    ).toEqual([])
+  })
+})
+
+describe('buildEditContent of a person named « httpbin »', () => {
+  it('keeps the pill and the mention, and notifies nobody again', () => {
+    const original = buildTextContent('Hi httpbin', [
+      { userId: '@h:x', name: 'httpbin' }
+    ])
+
+    const edit = buildEditContent('Hi httpbin', original, [], false)
+
+    expect(edit['m.new_content']).toEqual(original)
+    expect(edit['m.mentions']).toEqual({})
   })
 })
