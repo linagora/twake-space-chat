@@ -228,7 +228,7 @@ test('a built-in filter is a folder: moved, renamed, deleted, added back; All st
 
     // « Add » brings Spaces back, last
     await fixtures.app.open('/settings/folders')
-    // On a phone its text ends before the button, never under it (D561)
+    // On a phone its text ends before the button, never under it (D563)
     await fixtures.browser.setViewport({ width: 390, height: 844 })
     await expect(screen.getByTestId('folder-add-spaces')).toBeVisible()
     const gap = await fixtures.browser.evaluate(() => {

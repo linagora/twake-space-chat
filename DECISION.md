@@ -8695,7 +8695,7 @@ Asked by Clément, with screenshots.
   looked smaller than the icons beside them, in the tiles and elsewhere.
 - A folder of the room list pressed again lets go of it: the list shows « All ».
 
-## D561. A row's button never covers its text (reported by a user, 2026-11-04)
+## D563. A row's button never covers its text (reported by a user, 2026-11-04)
 
 On a phone, the « + » of a space sat on its date, and « Add » of the recommended
 folders on its description. Two causes:
