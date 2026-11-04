@@ -8655,7 +8655,7 @@ Measured on `matrix.linagora.com` (94 rooms, without VPN, the request alone): 1.
 
 Not changed: the wait for the Twake SSO frame before `ready` (D511), for want of a measure on a signed-in reload of production.
 
-## D559. A search closed, or left by the arrow, no longer moves the conversation (reported by a user, 2026-11-04)
+## D560. A search closed, or left by the arrow, no longer moves the conversation (reported by a user, 2026-11-04)
 
 Decision: a link or a search result moves the reader once. A page of history
 that arrives, a sync or the search kept in the address never brings them back
