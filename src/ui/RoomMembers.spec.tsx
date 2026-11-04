@@ -1,9 +1,15 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
+import {
+  NO_PERMISSIONS,
+  type RoomMemberDetail,
+  type RoomPermissions
+} from '@/domain/roomManagement'
+import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
@@ -13,46 +19,329 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { RoomMembers } from './RoomMembers'
 import { ChatAppProvider } from './chatAppContext'
 
-const setSearchParams = jest.fn()
+const mockSetSearchParams = jest.fn()
 jest.mock('react-router', () => ({
-  useSearchParams: () => [new URLSearchParams(), setSearchParams]
+  useSearchParams: () => [new URLSearchParams(), mockSetSearchParams]
 }))
 jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
+jest.mock('./AddMembersDialog', () => ({
+  AddMembersDialog: ({
+    memberIds,
+    onClose
+  }: {
+    memberIds: ReadonlySet<string>
+    onClose: () => void
+  }) => (
+    <button data-testid="add-dialog" onClick={onClose}>
+      {[...memberIds].join(',')}
+    </button>
+  )
+}))
+
+const ROOM = '!r'
+const ME = '@me:localhost'
+
+const aMember = (
+  userId: string,
+  overrides: Partial<RoomMemberDetail> = {}
+): RoomMemberDetail => ({
+  userId,
+  name: userId,
+  avatarUrl: null,
+  powerLevel: 0,
+  role: 'member',
+  isInvited: false,
+  isBot: false,
+  isReadOnly: false,
+  isCreator: false,
+  ...overrides
+})
+
+function setup({
+  members = [],
+  banned = [],
+  permissions = {},
+  bansEnabled = false
+}: {
+  members?: RoomMemberDetail[]
+  banned?: RoomMemberDetail[]
+  permissions?: Partial<RoomPermissions>
+  bansEnabled?: boolean
+}): InMemoryRoomManagement {
+  const rooms = new InMemoryRoomManagement(ME)
+  rooms.members.set(ROOM, members)
+  rooms.bannedMembers.set(ROOM, banned)
+  rooms.permissions.set(ROOM, {
+    ...NO_PERMISSIONS,
+    ownPowerLevel: 100,
+    ...permissions
+  })
+  const app = createChatApp({
+    ...chatPorts(new InMemoryChatRepository({})),
+    roomManagement: rooms,
+    encryption: new InMemoryEncryption({ validKey: 'k' }),
+    verification: new InMemoryEncryption({ validKey: 'k' }),
+    analytics: new InMemoryAnalytics(),
+    bansEnabled
+  })
+  renderWithTheme(
+    <QueryClientProvider client={new QueryClient()}>
+      <ChatAppProvider value={{ app, accountKey: ME, userId: ME }}>
+        <RoomMembers roomId={ROOM} />
+      </ChatAppProvider>
+    </QueryClientProvider>
+  )
+  return rooms
+}
+
+const memberRow = async (name: string): Promise<HTMLElement> => {
+  const rows = await screen.findAllByTestId('member')
+  const row = rows.find(candidate => candidate.textContent.includes(name))
+  if (!row) throw new Error(name)
+  return row
+}
 
 describe('RoomMembers', () => {
+  beforeEach(() => {
+    mockSetSearchParams.mockClear()
+  })
+
   it('opens the profile of a member whose e-mail nobody knows', async () => {
-    const rooms = new InMemoryRoomManagement('@a:localhost')
-    rooms.members.set('!r', [
-      {
-        userId: '@swann:localhost',
-        name: 'Swann',
-        avatarUrl: null,
-        powerLevel: 0,
-        role: 'member',
-        isInvited: false
-      }
-    ] as never)
-    const app = createChatApp({
-      ...chatPorts(new InMemoryChatRepository({})),
-      roomManagement: rooms,
-      encryption: new InMemoryEncryption({ validKey: 'k' }),
-      verification: new InMemoryEncryption({ validKey: 'k' }),
-      analytics: new InMemoryAnalytics()
-    })
-    renderWithTheme(
-      <QueryClientProvider client={new QueryClient()}>
-        <ChatAppProvider
-          value={{ app, accountKey: '@a:localhost', userId: '@a:localhost' }}
-        >
-          <RoomMembers roomId="!r" />
-        </ChatAppProvider>
-      </QueryClientProvider>
-    )
+    setup({ members: [aMember('@swann:localhost')] })
 
     fireEvent.click(await screen.findByTestId('member-open'))
 
-    expect(setSearchParams).toHaveBeenCalledWith({ user: '@swann:localhost' })
+    expect(mockSetSearchParams).toHaveBeenCalledWith({
+      user: '@swann:localhost'
+    })
+  })
+
+  it('says what sets a member apart, and nothing for a plain member', async () => {
+    setup({
+      members: [
+        aMember('@plain:localhost'),
+        aMember('@invited:localhost', { isInvited: true, powerLevel: 100 }),
+        aMember('@silent:localhost', { isReadOnly: true }),
+        aMember('@admin:localhost', { powerLevel: 100, role: 'admin' })
+      ]
+    })
+
+    const plain = await memberRow('@plain:localhost')
+    expect(plain.textContent).not.toContain('members.')
+    expect((await memberRow('@invited:localhost')).textContent).toContain(
+      'members.invited'
+    )
+    expect((await memberRow('@silent:localhost')).textContent).toContain(
+      'members.readOnly'
+    )
+    expect((await memberRow('@admin:localhost')).textContent).toContain(
+      'members.role.admin'
+    )
+  })
+
+  it('keeps a long name and id on one line, ending in an ellipsis', async () => {
+    setup({ members: [aMember('@bob:localhost', { name: 'Bob' })] })
+
+    const row = await memberRow('@bob:localhost')
+    expect(within(row).getByText('Bob').className).toContain(
+      'MuiTypography-noWrap'
+    )
+    expect(within(row).getByText('@bob:localhost').className).toContain(
+      'MuiTypography-noWrap'
+    )
+  })
+
+  it('draws a member at the size of a room of the list', async () => {
+    setup({ members: [aMember('@bob:localhost')] })
+
+    const row = await memberRow('@bob:localhost')
+    const avatar = row.querySelector('.MuiAvatar-root')
+    if (!avatar) throw new Error('no avatar')
+    expect(getComputedStyle(avatar).width).toBe(
+      `${String(roomAvatarSize(0, false))}px`
+    )
+  })
+
+  it('shows no banned section while nobody is banned', async () => {
+    setup({
+      members: [aMember('@bob:localhost')],
+      permissions: { canBan: true },
+      bansEnabled: true
+    })
+
+    await memberRow('@bob:localhost')
+    expect(screen.queryByTestId('banned-members')).toBeNull()
+  })
+
+  it('asks the question of the action chosen', async () => {
+    setup({
+      members: [aMember('@bob:localhost', { name: 'Bob' })],
+      permissions: { canRemove: true }
+    })
+
+    fireEvent.click(await screen.findByTestId('member-remove'))
+
+    expect(screen.getByRole('dialog').textContent).toContain(
+      'members.removeTitle'
+    )
+  })
+
+  it('removes a member below the user once confirmed', async () => {
+    const rooms = setup({
+      members: [aMember('@bob:localhost')],
+      permissions: { canRemove: true }
+    })
+
+    fireEvent.click(await screen.findByTestId('member-remove'))
+    expect(screen.getByText('members.removeText')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('confirm'))
+
+    await waitFor(() => {
+      expect(rooms.removed).toEqual([
+        { roomId: ROOM, userId: '@bob:localhost' }
+      ])
+    })
+    await waitFor(() => {
+      expect(screen.queryByTestId('member')).toBeNull()
+    })
+  })
+
+  it('removes nobody when the confirmation is left', async () => {
+    const rooms = setup({
+      members: [aMember('@bob:localhost')],
+      permissions: { canRemove: true }
+    })
+
+    fireEvent.click(await screen.findByTestId('member-remove'))
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('confirm')).toBeNull()
+    })
+    expect(rooms.removed).toEqual([])
+  })
+
+  it('says why a removal failed', async () => {
+    const rooms = setup({
+      members: [aMember('@bob:localhost')],
+      permissions: { canRemove: true }
+    })
+    rooms.failWith('request_failed')
+
+    fireEvent.click(await screen.findByTestId('member-remove'))
+    fireEvent.click(screen.getByTestId('confirm'))
+
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'members.failed'
+    )
+  })
+
+  it('offers no removal of the user, nor of someone not below', async () => {
+    setup({
+      members: [
+        aMember(ME, { powerLevel: 100 }),
+        aMember('@peer:localhost', { powerLevel: 100 })
+      ],
+      permissions: { canRemove: true, canBan: true },
+      bansEnabled: true
+    })
+
+    await memberRow('@peer:localhost')
+    expect(screen.queryByTestId('member-remove')).toBeNull()
+    expect(screen.queryByTestId('member-ban')).toBeNull()
+  })
+
+  it('bans once confirmed, where bans are on', async () => {
+    const rooms = setup({
+      members: [aMember('@bob:localhost')],
+      permissions: { canBan: true },
+      bansEnabled: true
+    })
+
+    fireEvent.click(await screen.findByTestId('member-ban'))
+    expect(screen.getByText('members.banText')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('confirm'))
+
+    await waitFor(() => {
+      expect(rooms.banned).toEqual([{ roomId: ROOM, userId: '@bob:localhost' }])
+    })
+  })
+
+  it('shows neither ban nor banned people where bans are off', async () => {
+    setup({
+      members: [aMember('@bob:localhost')],
+      banned: [aMember('@out:localhost')],
+      permissions: { canBan: true },
+      bansEnabled: false
+    })
+
+    await memberRow('@bob:localhost')
+    expect(screen.queryByTestId('member-ban')).toBeNull()
+    expect(screen.queryByTestId('banned-members')).toBeNull()
+  })
+
+  it('lets a moderator unban, and opens the profile of a banned person', async () => {
+    const rooms = setup({
+      banned: [aMember('@out:localhost')],
+      permissions: { canBan: true },
+      bansEnabled: true
+    })
+
+    const row = await screen.findByTestId('banned-member')
+    // A banned person is never drawn as the assistant
+    expect(row.querySelector('.MuiAvatar-root svg')).toBeNull()
+    fireEvent.click(within(row).getByTestId('member-open'))
+    expect(mockSetSearchParams).toHaveBeenCalledWith({ user: '@out:localhost' })
+
+    fireEvent.click(within(row).getByRole('button', { name: /unban/i }))
+    await waitFor(() => {
+      expect(rooms.unbanned).toEqual([
+        { roomId: ROOM, userId: '@out:localhost' }
+      ])
+    })
+  })
+
+  it('offers no unban without the right to ban', async () => {
+    setup({
+      banned: [aMember('@out:localhost')],
+      permissions: { canBan: false },
+      bansEnabled: true
+    })
+
+    const row = await screen.findByTestId('banned-member')
+    expect(within(row).queryByRole('button', { name: /unban/i })).toBeNull()
+  })
+
+  it('adds members only with the right to, and knows who is there', async () => {
+    setup({
+      members: [aMember('@bob:localhost')],
+      permissions: { canInvite: true }
+    })
+
+    const invite = await screen.findByTestId('invite-member')
+    expect(screen.queryByTestId('add-dialog')).toBeNull()
+    fireEvent.click(invite)
+    await memberRow('@bob:localhost')
+    const dialog = await screen.findByTestId('add-dialog')
+    await waitFor(() => {
+      expect(dialog.textContent).toBe('@bob:localhost')
+    })
+    fireEvent.click(dialog)
+    expect(screen.queryByTestId('add-dialog')).toBeNull()
+  })
+
+  it('offers no adding without the right to', async () => {
+    setup({ members: [aMember('@bob:localhost')] })
+
+    await memberRow('@bob:localhost')
+    expect(screen.queryByTestId('invite-member')).toBeNull()
+  })
+
+  it('says when Twake Space manages the members', async () => {
+    setup({ permissions: { isManagedBySpace: true } })
+
+    expect(await screen.findByTestId('members-from-space')).toBeTruthy()
   })
 })
