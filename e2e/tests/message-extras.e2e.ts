@@ -1024,3 +1024,35 @@ test('the emoji picker opens inside the screen while its chunk loads (D561)', as
   expect(isInside).toBe(true)
   await browser.keyboard.press('Escape')
 })
+
+test('a panel that does not load says so, the app stays, and Retry brings it back (Dxxx)', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Panel failed ${String(Date.now())}`
+  await createRoom(name, 'the app stays')
+  // No prefetch on idle: the chunk of the picker comes with its first opening,
+  // gone as in a tab older than the deployment
+  await browser.addInitScript('window.requestIdleCallback = () => 0')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  let isGone = true
+  await browser.route('**/static/js/async/**', route =>
+    isGone ? route.abort() : route.continue()
+  )
+
+  await screen.getByTestId('composer-emoji').click()
+  await expect(screen.getByTestId('panel-load-failed')).toBeVisible()
+  await screen.getByTestId('panel-load-close').click()
+  await expect(screen.getByTestId('panel-load-failed')).toHaveCount(0)
+  await browser.keyboard.press('Escape')
+  await expect(screen.getByTestId('message').first()).toBeVisible()
+
+  // A failed chunk stays failed until the page loads again
+  await screen.getByTestId('composer-emoji').click()
+  await expect(screen.getByTestId('panel-load-failed')).toBeVisible()
+  isGone = false
+  await screen.getByTestId('panel-load-retry').click()
+  await expect(screen.getByTestId('panel-load-failed')).toHaveCount(0)
+  await screen.getByTestId('composer-emoji').click({ timeout: 30_000 })
+  await expect(screen.getByTestId('emoji-picker')).toBeVisible()
+  await browser.keyboard.press('Escape')
+})

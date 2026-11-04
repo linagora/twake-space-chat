@@ -4,6 +4,7 @@
     "title": "Twake Chat"
   },
   "common": {
+    "panelLoadFailed": "This part of the app could not load.",
     "retry": "Retry",
     "loading": "Loading…",
     "cancel": "Cancel",

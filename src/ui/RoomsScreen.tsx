@@ -55,6 +55,7 @@ import {
   CreatePage,
   CreateRoomScreen,
   CreateRoomView,
+  orLoadFailed,
   prefetchPanels
 } from './lazyPanels'
 import { roomListQuery } from './queries'
@@ -64,10 +65,12 @@ import { useI18n } from './useI18n'
 import { useMyAssistantRoomId } from './useMyBot'
 
 // The settings stay out of the first page: their own chunk, once opened
-const SettingsScreen = lazy(() =>
-  import('./SettingsScreen').then(module => ({
-    default: module.SettingsScreen
-  }))
+const SettingsScreen = lazy(
+  orLoadFailed<object>(() =>
+    import('./SettingsScreen').then(module => ({
+      default: module.SettingsScreen
+    }))
+  )
 )
 // Loaded under /embed/, this document is the frame of Twake Space: it shows
 // the room alone and never the frame of Chat, whatever a link asks (D39)

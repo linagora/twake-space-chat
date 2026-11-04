@@ -8694,3 +8694,11 @@ Asked by Clément, with screenshots.
 - The camera icons are framed tighter (`viewBox` 2 2 20 20): wide and low, they
   looked smaller than the icons beside them, in the tiles and elsewhere.
 - A folder of the room list pressed again lets go of it: the list shows « All ».
+
+## Dxxx. A panel that does not load leaves the app on screen (found by the review of #1014, asked by Clément, 2026-11-04)
+
+The chunks of the panels change with every build. A tab opened before a deployment asks for one that is gone, and the network can fail too. Nothing caught the failure, so React dropped the whole tree: opening the emoji picker left an empty page. Measured in Chromium on the real panel, with its chunk answering 404: `#root` had no child left.
+
+`orLoadFailed` (`ui/lazyPanels.tsx`) now gives the `lazy` of every panel and of the settings a dialog in place of the panel that failed (`ui/PanelLoadFailed.tsx`): a message, « Close » and « Retry », which loads the page again, since a failed `lazy` stays failed. There is no error boundary: a panel that breaks once drawn is another matter, and still reaches the handlers of Sentry. The failure goes to Sentry through `reportError`.
+
+The page is never reloaded alone: offline, that would replace the app with the error page of the browser, and it would throw away what the user is doing. PR #876, closed on 2026-10-29, offered a Reload when the emoji data failed, a failure that left the recent emojis usable; this one used to end the whole app.
