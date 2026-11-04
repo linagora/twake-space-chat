@@ -142,7 +142,7 @@ export interface ComposerProps {
   }
   /**
    * The formatting toolbar over the text, as in Slack (bold, lists, code
-   * blocks…), always shown but on a phone (D562); absent: none. The
+   * blocks…), always shown but on a phone (D564); absent: none. The
    * Markdown it writes is sent as HTML.
    */
   formatting?: FormattingLabels & {

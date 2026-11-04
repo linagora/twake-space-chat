@@ -8705,7 +8705,7 @@ it from one place (`useLinkKey`).
 Why: with the search bar still open, these writes sent a reader who had pressed
 the arrow back to the result.
 
-## D562. No formatting bar on a phone, the Scribe an icon (feedback relayed by Clément, 2026-11-04; narrows D490)
+## D564. No formatting bar on a phone, the Scribe an icon (feedback relayed by Clément, 2026-11-04; narrows D490)
 
 Feedback: on a phone the « Scribe » chip covered the formats, and the open bar over the text was noise.
 
