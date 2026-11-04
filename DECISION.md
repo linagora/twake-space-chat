@@ -8642,7 +8642,7 @@ focus. Element goes further than this decision: it sends a receipt only within
 a moment of an activity, and up to the last message on screen. Here a focused
 page reads the whole room, also when the user has walked away or scrolled up.
 
-## D559. A round of the info panel and of profiles (2026-11-04)
+## D561. A round of the info panel and of profiles (2026-11-04)
 
 Asked by Clément, with screenshots.
 
