@@ -8642,7 +8642,7 @@ focus. Element goes further than this decision: it sends a receipt only within
 a moment of an activity, and up to the last message on screen. Here a focused
 page reads the whole room, also when the user has walked away or scrolled up.
 
-## Dxxx. A search closed, or left by the arrow, no longer moves the conversation (reported by a user, 2026-11-04)
+## D559. A search closed, or left by the arrow, no longer moves the conversation (reported by a user, 2026-11-04)
 
 Decision: a link or a search result moves the reader once. A page of history
 that arrives, a sync or the search kept in the address never brings them back
