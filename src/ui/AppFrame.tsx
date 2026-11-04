@@ -361,11 +361,24 @@ function AccountMenu({
   )
 }
 
+interface LocalBarMenus {
+  help: HTMLElement | null
+  setHelp: (anchor: HTMLElement | null) => void
+  account: HTMLElement | null
+  setAccount: (anchor: HTMLElement | null) => void
+  contactSupport: {
+    isPending: boolean
+    isError: boolean
+    mutate: () => void
+    reset: () => void
+  }
+}
+
 /**
  * The menus of the bar of the app. They render beside `ChatShell`, never in it:
  * React events cross portals, and its F6 would reach them.
  */
-function useLocalBarMenus() {
+function useLocalBarMenus(): LocalBarMenus {
   const { app } = useChatApp()
   const navigate = useNavigate()
   const [help, setHelp] = useState<HTMLElement | null>(null)
@@ -384,8 +397,6 @@ function useLocalBarMenus() {
   })
   return { help, setHelp, account, setAccount, contactSupport }
 }
-
-type LocalBarMenus = ReturnType<typeof useLocalBarMenus>
 
 /** The bar of the app without a platform. */
 function LocalAppBar({ menus }: { menus: LocalBarMenus }): ReactElement {
