@@ -8668,3 +8668,13 @@ Why: the user pressed the arrow, reached the bottom, then was sent back to the
 result seconds later, with the bar already closed. The effect of the link ran
 again on each change of its dependencies, as `event` stayed in the address.
 
+## Dxxx. A write that replaces the address is no new link (asked by Clément, 2026-11-04; completes D560)
+
+Decision: a press or Back is a new link, even to the same message. A navigation
+that replaces the address, such as `call=start` or `search=1` beside a search,
+keeps the link, so it scrolls to nothing. The list and the thread window read
+it from one place (`useLinkKey`).
+
+Why: with the search bar still open, these writes sent a reader who had pressed
+the arrow back to the result.
+

@@ -7,7 +7,7 @@ import {
   useState,
   type RefObject
 } from 'react'
-import { useLocation, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 
 import { type ChatView } from '@/application/useCases/fetchChatView'
 
@@ -20,6 +20,7 @@ import {
   savedPosition,
   savePosition
 } from './scrollMemory'
+import { useLinkKey } from './useLinkKey'
 
 /** Pages of history read back at most to reach a linked message. */
 const MAX_FOCUS_PAGES = 10
@@ -261,7 +262,7 @@ export function useTimelineHistory({
   // A linked message out of what is loaded: read the history back to it.
   // Each link counts, even to the message already linked (a pinned message
   // pressed again after the reader went down)
-  const { key: linkKey } = useLocation()
+  const linkKey = useLinkKey()
   const link = focusEventId && `${linkKey}\n${focusEventId}`
   // The link the reader reached or left: only a new one moves them again,
   // never a page, a sync or the search that keeps it in the address
