@@ -4,6 +4,7 @@
     "title": "Twake Chat"
   },
   "common": {
+    "panelLoadFailed": "Không thể tải phần này của ứng dụng.",
     "retry": "Thử lại",
     "loading": "Đang tải…",
     "cancel": "Hủy",

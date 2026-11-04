@@ -28,6 +28,7 @@ import { folderView, isInView } from '@/domain/roomListView'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ListRowButton, ListRows } from '@/ds/ListRow/ListRow'
 import { MenuAction } from '@/ds/MenuAction/MenuAction'
+import { Stack } from '@/ds/Stack/Stack'
 import {
   SettingHelper,
   SettingsSection
@@ -183,60 +184,59 @@ export function FolderSettings(): ReactElement {
               <ListItem
                 key={builtin}
                 data-testid={`folder-recommended-${builtin}`}
-                secondaryAction={
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    data-testid={`folder-add-${builtin}`}
-                    onClick={() => {
-                      void run(
-                        save([
-                          ...folders,
-                          { builtin, name: '', include: [], exclude: [] }
-                        ])
-                      )
-                    }}
-                  >
-                    {t('folders.add')}
-                  </Button>
-                }
               >
-                <ListItemText
-                  primary={t(BUILTIN_LABELS[builtin])}
-                  secondary={t(`folders.rule.${builtin}`)}
-                />
+                <Stack grow>
+                  <ListItemText
+                    primary={t(BUILTIN_LABELS[builtin])}
+                    secondary={t(`folders.rule.${builtin}`)}
+                    slotProps={{ secondary: { noWrap: false } }}
+                  />
+                </Stack>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  data-testid={`folder-add-${builtin}`}
+                  onClick={() => {
+                    void run(
+                      save([
+                        ...folders,
+                        { builtin, name: '', include: [], exclude: [] }
+                      ])
+                    )
+                  }}
+                >
+                  {t('folders.add')}
+                </Button>
               </ListItem>
             ))}
             {recommended.map(type => (
-              <ListItem
-                key={type}
-                data-testid={`folder-recommended-${type}`}
-                secondaryAction={
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    data-testid={`folder-add-${type}`}
-                    onClick={() => {
-                      void run(
-                        save([
-                          ...folders,
-                          {
-                            name: t(`folders.type.${type}`),
-                            include: [type],
-                            exclude: []
-                          }
-                        ])
-                      )
-                    }}
-                  >
-                    {t('folders.add')}
-                  </Button>
-                }
-              >
-                <ListItemText
-                  primary={t(`folders.type.${type}`)}
-                  secondary={t(`folders.recommend.${type}`)}
-                />
+              <ListItem key={type} data-testid={`folder-recommended-${type}`}>
+                <Stack grow>
+                  <ListItemText
+                    primary={t(`folders.type.${type}`)}
+                    secondary={t(`folders.recommend.${type}`)}
+                    slotProps={{ secondary: { noWrap: false } }}
+                  />
+                </Stack>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  data-testid={`folder-add-${type}`}
+                  onClick={() => {
+                    void run(
+                      save([
+                        ...folders,
+                        {
+                          name: t(`folders.type.${type}`),
+                          include: [type],
+                          exclude: []
+                        }
+                      ])
+                    )
+                  }}
+                >
+                  {t('folders.add')}
+                </Button>
               </ListItem>
             ))}
           </ListRows>
