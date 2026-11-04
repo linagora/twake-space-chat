@@ -984,29 +984,38 @@ test('the emoji picker opens inside the screen while its chunk loads (D560)', as
   const { screen, browser } = fixtures
   const name = `Picker place ${String(Date.now())}`
   await createRoom(name, 'pick an emoji')
-  // Every lazy chunk comes late: the picker opens before it has its content
-  await browser.route('**/static/js/async/**', async route => {
-    await new Promise(resolve => setTimeout(resolve, 500))
-    await route.continue()
-  })
+  // No prefetch on idle: the chunk of the picker comes with its first opening
+  await browser.addInitScript('window.requestIdleCallback = () => 0')
   await signIn(fixtures)
   await openRoom(fixtures, name)
+  let release = (): void => undefined
+  const held = new Promise<void>(resolve => {
+    release = resolve
+  })
+  await browser.route('**/static/js/async/**', async route => {
+    await held
+    await route.continue()
+  })
 
-  await screen.getByRole('button', { name: 'Insert an emoji' }).click()
+  // The popover opens, and places itself, before the picker exists
+  await screen.getByTestId('composer-emoji').click()
+  await expect(screen.getByTestId('emoji-picker')).toHaveCount(0)
+  release()
   await expect(screen.getByTestId('emoji-picker')).toBeVisible()
 
-  const place = await browser.evaluate(() => {
-    const picker = document.querySelector('[data-testid="emoji-picker"]')
-    if (!picker) throw new Error('no picker')
-    const { top, left, bottom, right } = picker.getBoundingClientRect()
-    return {
-      isInside:
-        top >= 0 &&
-        left >= 0 &&
-        bottom <= window.innerHeight &&
-        right <= window.innerWidth
-    }
+  // offset*: the popover grows in by a transform, which they do not count
+  const isInside = await browser.evaluate(() => {
+    const paper = document.querySelector(
+      '[data-testid="emoji-picker"]'
+    )?.parentElement
+    if (!paper) throw new Error('no picker')
+    return (
+      paper.offsetTop >= 0 &&
+      paper.offsetLeft >= 0 &&
+      paper.offsetTop + paper.offsetHeight <= window.innerHeight &&
+      paper.offsetLeft + paper.offsetWidth <= window.innerWidth
+    )
   })
-  expect(place.isInside).toBe(true)
+  expect(isInside).toBe(true)
   await browser.keyboard.press('Escape')
 })

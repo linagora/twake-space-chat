@@ -37,6 +37,7 @@ test('the emoji picker takes its full size while its chunk loads', async () => {
   if (!loading) throw new Error('nothing holds the room of the picker')
   const reserved = sizeOf(loading)
   expect(reserved.width).toBe('352px')
+  expect(reserved.height).toContain('552px')
 
   expect(sizeOf(await screen.findByTestId('emoji-picker'))).toEqual(reserved)
 })
