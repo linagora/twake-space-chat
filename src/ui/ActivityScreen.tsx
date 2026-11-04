@@ -31,6 +31,7 @@ import { DoneAll } from '@/ds/icons'
 import { BackToList } from './BackToList'
 import { PersonAvatar } from './PersonAvatar'
 import { useChatApp } from './chatAppContext'
+import { createBase } from './createPath'
 import { useDisplayPreferences } from './displayPreferences'
 import { formatTime } from './format'
 import { chatKeys, roomListQuery, savedQuery } from './queries'
@@ -285,10 +286,7 @@ export function ActivityScreen(): ReactElement {
         focusKey="activity"
         navigation={
           // Back to the room list, the open room staying in the centre
-          <BackToList
-            to={pathname.replace(/\/activity$/, '') || '/'}
-            isAlways
-          />
+          <BackToList wideTo={createBase(pathname) || '/'} />
         }
         title={t('activity.title')}
         titleBadge={

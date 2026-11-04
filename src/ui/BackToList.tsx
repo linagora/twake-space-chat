@@ -10,29 +10,29 @@ import { Menu, MenuOpen } from '@/ds/icons'
 import { useI18n } from './useI18n'
 
 /**
- * On a phone, where one pane shows at a time: back to the list, or on every
- * screen with `isAlways`. The list of conversations, unless another one is
- * given (the sections of the settings).
+ * On a phone, where one pane shows at a time: back to the list. The list of
+ * conversations, unless another one is given (the sections of the settings).
+ * On a large screen only with `wideTo`, where the arrow goes there.
  */
 export function BackToList({
   to = '/',
   label,
-  isAlways = false
+  wideTo
 }: {
   to?: string
   label?: string
-  isAlways?: boolean
+  wideTo?: string
 }): ReactElement | null {
   const { t } = useI18n()
   const navigate = useNavigate()
   const isNarrow = useMediaQuery(useTheme().breakpoints.down('md'))
-  if (!isNarrow && !isAlways) return null
+  if (!isNarrow && wideTo === undefined) return null
   return (
     <IconAction
       label={label ?? t('regions.back')}
       data-testid="back-to-list"
       onClick={() => {
-        void navigate(to)
+        void navigate(isNarrow ? to : (wideTo ?? to))
       }}
     >
       <Icon icon={Previous} />

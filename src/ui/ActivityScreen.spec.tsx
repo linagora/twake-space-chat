@@ -75,6 +75,16 @@ function firstOf(elements: HTMLElement[]): HTMLElement {
   return element
 }
 
+function setNarrow(isNarrow: boolean): void {
+  window.matchMedia = jest.fn().mockReturnValue({
+    matches: isNarrow,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    addListener: () => undefined,
+    removeListener: () => undefined
+  })
+}
+
 let client: QueryClient
 function renderScreen({
   activity = { mentions: [], threads: [], reactions: [] },
@@ -108,6 +118,7 @@ function renderScreen({
 
 beforeEach(() => {
   jest.clearAllMocks()
+  setNarrow(false)
   mockApp.messages.setSaved.mockImplementation(() => Promise.resolve())
   mockPathname = '/activity'
   jest.useFakeTimers({ now: NOW, doNotFake: ['queueMicrotask'] })
@@ -142,6 +153,25 @@ describe('ActivityScreen, its count', () => {
 describe('ActivityScreen, the way back', () => {
   it('goes back to the room list, the open room staying in the centre', () => {
     mockPathname = '/rooms/!r/activity'
+    renderScreen()
+
+    fireEvent.click(screen.getByTestId('back-to-list'))
+
+    expect(mockNavigate).toHaveBeenCalledWith('/rooms/!r')
+  })
+
+  it('goes back to the list on a phone, not to the open room', () => {
+    setNarrow(true)
+    mockPathname = '/rooms/!r/activity'
+    renderScreen()
+
+    fireEvent.click(screen.getByTestId('back-to-list'))
+
+    expect(mockNavigate).toHaveBeenCalledWith('/')
+  })
+
+  it('leaves a trailing slash out of the way back', () => {
+    mockPathname = '/rooms/!r/activity/'
     renderScreen()
 
     fireEvent.click(screen.getByTestId('back-to-list'))
