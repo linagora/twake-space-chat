@@ -143,7 +143,7 @@ export function ScribeBar({
   )
 }
 
-/** The Scribe on a phone: an icon beside the text (Dxxx). */
+/** The Scribe on a phone: an icon beside the text (D562). */
 export function ScribeIcon({
   label,
   isOpen,

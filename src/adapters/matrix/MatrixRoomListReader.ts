@@ -61,7 +61,7 @@ import {
 
 /** The list of `startSlidingSync`, widened by this many rooms at a time. */
 export const ROOM_LIST = 'all'
-const ROOM_LIST_STEP = 100
+export const ROOM_LIST_STEP = 100
 /**
  * The list widens by itself, a step after the other, up to this many rooms;
  * past it, only scrolling (or « Load more ») widens it. A step is a

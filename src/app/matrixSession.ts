@@ -145,6 +145,8 @@ export async function startMatrixServices(
     openSsoFallback: OpenSsoFallback
     /** The LiveKit server of the calls, from the well-known. */
     liveKitUrl: string | null
+    /** The room on screen when the page starts. */
+    openRoomId?: string | null
   }
 ): Promise<MatrixServices> {
   const vault = indexedDbSessionVault()
@@ -164,6 +166,7 @@ export async function startMatrixServices(
   const chat = await startMatrixChat(credentials, {
     ...(storeKey && { storageKey: storeKey }),
     searchIndex: searchIndex.index,
+    ...(options.openRoomId && { openRoomId: options.openRoomId }),
     reauthenticate: makeSsoReauthenticate(
       credentials.homeserverUrl,
       options.openSsoFallback
