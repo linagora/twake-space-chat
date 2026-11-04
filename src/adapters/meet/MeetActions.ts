@@ -51,11 +51,11 @@ export class MeetActions implements MeetingActions {
   }
 
   startRecording(call: MeetCall): Promise<Result<MeetActionError>> {
-    return this.#post(call, 'start-recording', { mode: 'screen_recording' })
+    return this.#startRecording(call, 'screen_recording')
   }
 
   stopRecording(call: MeetCall): Promise<Result<MeetActionError>> {
-    return this.#post(call, 'stop-recording')
+    return this.#stopRecording(call)
   }
 
   startSubtitles(call: MeetCall): Promise<Result<MeetActionError>> {
@@ -63,24 +63,15 @@ export class MeetActions implements MeetingActions {
   }
 
   /**
-   * The LinTO transcription of Meet: `prepare` gives the bot its way into
-   * the call, `started` records that it runs. The bot itself is driven by
-   * the LinTO Studio SDK of Meet's screen: not in Chat yet (D30, lot 5).
+   * The transcription of Meet is a recording in its own mode, from v1.25 on
+   * (D572): one at a time in a room, the same route to stop it.
    */
-  async startTranscription(call: MeetCall): Promise<Result<MeetActionError>> {
-    const channelId = crypto.randomUUID()
-    const prepared = await this.#post(call, 'linto/prepare', {
-      channel_id: channelId
-    })
-    if (!prepared.ok) return prepared
-    return this.#post(call, 'linto/started', {
-      session_id: channelId,
-      channel_id: channelId
-    })
+  startTranscription(call: MeetCall): Promise<Result<MeetActionError>> {
+    return this.#startRecording(call, 'transcript')
   }
 
   stopTranscription(call: MeetCall): Promise<Result<MeetActionError>> {
-    return this.#post(call, 'linto/stopped')
+    return this.#stopRecording(call)
   }
 
   setHandRaised(
@@ -90,10 +81,27 @@ export class MeetActions implements MeetingActions {
     return this.#post(call, 'toggle-hand', { raised: isRaised })
   }
 
+  /** A recording runs already (409): the call server shows which. */
+  #startRecording(
+    call: MeetCall,
+    mode: 'screen_recording' | 'transcript'
+  ): Promise<Result<MeetActionError>> {
+    return this.#post(call, 'start-recording', { mode }, [409])
+  }
+
+  /**
+   * None runs any more (404): LiveKit says so only when its egress ends, so
+   * the button can still offer to stop what Meet already stopped.
+   */
+  #stopRecording(call: MeetCall): Promise<Result<MeetActionError>> {
+    return this.#post(call, 'stop-recording', {}, [404])
+  }
+
   async #post(
     call: MeetCall,
     action: string,
-    body: Record<string, unknown> = {}
+    body: Record<string, unknown> = {},
+    alreadyDone: readonly number[] = []
   ): Promise<Result<MeetActionError>> {
     const roomId = meetRoomOf(call.token)
     if (!roomId) return { ok: false, error: 'meet_failed' }
@@ -110,7 +118,9 @@ export class MeetActions implements MeetingActions {
           signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
         }
       )
-      if (response.ok) return { ok: true }
+      if (response.ok || alreadyDone.includes(response.status)) {
+        return { ok: true }
+      }
       return {
         ok: false,
         error:

@@ -84,6 +84,35 @@ export interface CallCaption {
  * What Meet answered to an action in a call (D30): `meet_forbidden` when it
  * refused it to this participant, `meet_failed` otherwise.
  */
+/** What Meet records in a room: one at a time. */
+export type RecordingMode = 'screen_recording' | 'transcript'
+
+/**
+ * What records the call: the call server says whether something does, the
+ * metadata of the room, as Meet writes it, says what. Without it, a plain
+ * recording: one runs, and it must show as stoppable.
+ */
+export function recordingModeOf(
+  isRecording: boolean,
+  metadata: string | undefined
+): RecordingMode | null {
+  if (!isRecording) return null
+  try {
+    const parsed: unknown = JSON.parse(metadata ?? '')
+    if (
+      typeof parsed === 'object' &&
+      parsed !== null &&
+      'recording_mode' in parsed &&
+      parsed.recording_mode === 'transcript'
+    ) {
+      return 'transcript'
+    }
+  } catch {
+    // Not what Meet writes: a plain recording
+  }
+  return 'screen_recording'
+}
+
 export type MeetActionError = 'meet_failed' | 'meet_forbidden'
 
 export interface MediaDevice {

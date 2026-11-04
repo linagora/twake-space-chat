@@ -60,7 +60,7 @@ export function lazyCallMedia(
     switchDevice: (kind, deviceId) =>
       loaded().then(loadedMedia => loadedMedia.switchDevice(kind, deviceId)),
     tiles: () => media?.tiles() ?? [],
-    isRecording: () => media?.isRecording() ?? false,
+    recordingMode: () => media?.recordingMode() ?? null,
     captions: () => media?.captions() ?? [],
     attach: (tileId, element) =>
       media ? media.attach(tileId, element) : () => undefined,

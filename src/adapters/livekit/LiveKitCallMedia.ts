@@ -18,7 +18,9 @@ import {
   type CallDeviceKind,
   type CallDevices,
   type CallTile,
-  currentDeviceId
+  currentDeviceId,
+  recordingModeOf,
+  type RecordingMode
 } from '@/domain/call'
 import { type Result } from '@/domain/result'
 
@@ -170,6 +172,7 @@ export class LiveKitCallMedia implements CallMedia {
       RoomEvent.Disconnected,
       // What Meet does in the call (D30): the recording, the raised hands
       RoomEvent.RecordingStatusChanged,
+      RoomEvent.RoomMetadataChanged,
       RoomEvent.ParticipantAttributesChanged
     ]) {
       room.on(event, notify)
@@ -332,8 +335,9 @@ export class LiveKitCallMedia implements CallMedia {
     }
   }
 
-  isRecording(): boolean {
-    return this.#room?.isRecording ?? false
+  recordingMode(): RecordingMode | null {
+    const room = this.#room
+    return recordingModeOf(room?.isRecording ?? false, room?.metadata)
   }
 
   captions(): readonly CallCaption[] {

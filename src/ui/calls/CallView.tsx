@@ -47,7 +47,7 @@ function meetControls(
   ) => void,
   busy: ReadonlySet<string>
 ): CallStageControl[] {
-  const isRecording = controls.media.isRecording()
+  const { isRecording, isTranscribing } = meet
   return [
     ...(meet.canRecord
       ? [
@@ -55,7 +55,9 @@ function meetControls(
             label: isRecording ? t('call.recordStop') : t('call.record'),
             icon: <Icon icon={RecordCircle} />,
             isPressed: isRecording,
-            isBusy: busy.has('call-record'),
+            // Meet runs one recording in a room. In place, not hidden: the
+            // other button may just have been pressed, and keeps the focus
+            isBusy: busy.has('call-record') || isTranscribing,
             'data-testid': 'call-record',
             onClick: () => {
               run('call-record', () => controls.toggleRecording('pointer'))
@@ -82,12 +84,12 @@ function meetControls(
     ...(meet.canTranscribe
       ? [
           {
-            label: meet.isTranscribing
+            label: isTranscribing
               ? t('call.transcriptionStop')
               : t('call.transcription'),
             icon: <Icon icon={Transcript} />,
-            isPressed: meet.isTranscribing,
-            isBusy: busy.has('call-transcription'),
+            isPressed: isTranscribing,
+            isBusy: busy.has('call-transcription') || isRecording,
             'data-testid': 'call-transcription',
             onClick: () => {
               run('call-transcription', () =>
@@ -270,7 +272,7 @@ export function CallView({
         // last two lines of the captions
         <CallBanner
           recordingLabel={
-            controls.media.isRecording() ? t('call.recording') : null
+            controls.media.recordingMode() ? t('call.recording') : null
           }
           captionsLabel={t('call.captions')}
           captions={(meet && !meet.isCaptioning

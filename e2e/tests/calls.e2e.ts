@@ -463,32 +463,6 @@ describe('calls', { serial: true }, () => {
       const { app, browser, screen } = fixtures
       const stamp = String(Date.now())
       const roomId = await createRoom(`Meet ${stamp}`, 'Shall we record?')
-      // The Meet of the stack (v1.25) has no LinTO transcription: the
-      // well-known says so, as a deployment does (D-h of D30)
-      const wellKnown = (await (
-        await fetch('http://127.0.0.1:8008/.well-known/matrix/client')
-      ).json()) as Record<string, Record<string, Record<string, unknown>>>
-      await browser.route(
-        'http://127.0.0.1:8008/.well-known/matrix/client',
-        route =>
-          route.fulfill({
-            status: 200,
-            headers: { 'access-control-allow-origin': '*' },
-            json: {
-              ...wellKnown,
-              'app.twake.chat': {
-                ...wellKnown['app.twake.chat'],
-                meet: {
-                  ...wellKnown['app.twake.chat']?.meet,
-                  features: {
-                    ...wellKnown['app.twake.chat']?.meet?.features,
-                    transcription: false
-                  }
-                }
-              }
-            }
-          })
-      )
       const bob = await bobJoinsTheCall(app.baseUrl ?? '', roomId)
       try {
         await aliceJoins(fixtures, roomId, 1)
@@ -516,15 +490,13 @@ describe('calls', { serial: true }, () => {
         await expect.poll(() => bob.hands(), { timeout: 30_000 }).toEqual([])
 
         // The captions: Meet accepts them (no speech engine in this stack:
-        // what they would show is tested apart). The transcription is not
-        // on offer, as the well-known says: no button that cannot work
+        // what they would show is tested apart)
         await screen.getByTestId('call-subtitles').click()
         await expect(screen.getByTestId('call-subtitles')).toHaveAttribute(
           'aria-pressed',
           'true',
           { timeout: 30_000 }
         )
-        await expect(screen.getByTestId('call-transcription')).toHaveCount(0)
         await expect(screen.getByTestId('call-error')).toHaveCount(0)
 
         // The recording: the badge comes from the call server, Bob sees it.
@@ -566,6 +538,36 @@ describe('calls', { serial: true }, () => {
           await expect
             .poll(() => bob.recording(), { timeout: 60_000 })
             .toBe(false)
+        }
+
+        // The transcription: a recording in its own mode of Meet (D572),
+        // which Meet may refuse as it does the recording above
+        await screen.getByTestId('call-transcription').click()
+        await expect
+          .poll(
+            async () =>
+              (await screen.getByTestId('call-recording').count()) +
+              (await screen.getByTestId('call-error').count()),
+            { timeout: 60_000 }
+          )
+          .toBeGreaterThan(0)
+        if ((await screen.getByTestId('call-recording').count()) > 0) {
+          await expect(
+            screen.getByTestId('call-transcription')
+          ).toHaveAttribute('aria-pressed', 'true')
+          // One recording in a room: the other waits, in its place
+          await expect(screen.getByTestId('call-record')).toHaveAttribute(
+            'aria-disabled',
+            'true'
+          )
+          await screen.getByTestId('call-transcription').click()
+          await expect(screen.getByTestId('call-recording')).toHaveCount(0, {
+            timeout: 60_000
+          })
+        } else {
+          await expect(
+            screen.getByTestId('call-transcription')
+          ).toHaveAttribute('aria-pressed', 'false')
         }
 
         await screen.getByTestId('leave-call').click()
