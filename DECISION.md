@@ -8705,7 +8705,7 @@ it from one place (`useLinkKey`).
 Why: with the search bar still open, these writes sent a reader who had pressed
 the arrow back to the result.
 
-## Dxxx. The info waits under a profile opened from it (2026-11-04)
+## D565. The info waits under a profile opened from it (2026-11-04)
 
 Asked by Clément, after the review of D562. A profile used to replace the info
 of the room, which lost its tab and its place in the scroll: closing it brought
