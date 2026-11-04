@@ -8695,6 +8695,16 @@ Asked by Clément, with screenshots.
   looked smaller than the icons beside them, in the tiles and elsewhere.
 - A folder of the room list pressed again lets go of it: the list shows « All ».
 
+## D563. A write that replaces the address is no new link (asked by Clément, 2026-11-04; completes D560)
+
+Decision: a press or Back is a new link, even to the same message. A navigation
+that replaces the address, such as `call=start` or `search=1` beside a search,
+keeps the link, so it scrolls to nothing. The list and the thread window read
+it from one place (`useLinkKey`).
+
+Why: with the search bar still open, these writes sent a reader who had pressed
+the arrow back to the result.
+
 ## Dxxx. The info waits under a profile opened from it (2026-11-04)
 
 Asked by Clément, after the review of D562. A profile used to replace the info
