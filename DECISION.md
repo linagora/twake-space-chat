@@ -8705,7 +8705,7 @@ it from one place (`useLinkKey`).
 Why: with the search bar still open, these writes sent a reader who had pressed
 the arrow back to the result.
 
-## D563. A row's button never covers its text (reported by a user, 2026-11-04)
+## D564. A row's button never covers its text (reported by a user, 2026-11-04)
 
 On a phone, the « + » of a space sat on its date, and « Add » of the recommended
 folders on its description. Two causes:
