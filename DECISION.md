@@ -8641,3 +8641,11 @@ one. The spec defines `m.read` as « has read up to » and says nothing of the
 focus. Element goes further than this decision: it sends a receipt only within
 a moment of an activity, and up to the last message on screen. Here a focused
 page reads the whole room, also when the user has walked away or scrolled up.
+
+## Dxxx. No formatting bar on a phone, the Scribe an icon (feedback relayed by Clément, 2026-11-04; narrows D490)
+
+Feedback: on a phone the « Scribe » chip covered the formats, and the open bar over the text was noise.
+
+- Below 769 px (the phone layout) the composer has no formatting bar. Formats stay reachable by Markdown and by the shortcuts of a hardware keyboard.
+- The Scribe is an icon on the line of the text, beside the emoji. Pressed, its options show on one line over the text, in the place of the bar, and scroll sideways.
+- From 769 px up the bar stays as in D490. In a narrow column (beside a call) the closed chip keeps its width and the formats wrap beside it: it shrank and overflowed over them, the cause of the overlap.

@@ -15,6 +15,7 @@ import {
   useTheme
 } from '@linagora/twake-mui'
 
+import { IconAction } from '../IconAction/IconAction'
 import { arriving } from '../motion'
 
 /** An option of the scribe: a prompt, or a menu of prompts. */
@@ -58,6 +59,11 @@ const item = {
   '&.Mui-disabled': { color: 'text.disabled' }
 } as const
 
+// Keeps the selection of the text while clicking
+const keepFocus = (event: { preventDefault: () => void }): void => {
+  event.preventDefault()
+}
+
 export function ScribeBar({
   options,
   label,
@@ -73,14 +79,6 @@ export function ScribeBar({
 }: ScribeBarProps): ReactElement {
   const theme = useTheme()
   const optionsId = useId()
-  const [menu, setMenu] = useState<{
-    anchor: HTMLElement
-    options: readonly ScribeOption[]
-  } | null>(null)
-  // Keeps the selection of the text while clicking
-  const keepFocus = (event: { preventDefault: () => void }): void => {
-    event.preventDefault()
-  }
 
   return (
     <Box
@@ -93,6 +91,9 @@ export function ScribeBar({
         // the composer taller for a moment and the whole page jumped
         flexWrap: 'nowrap',
         minWidth: 0,
+        // Closed, the chip keeps its width and the formats wrap beside it:
+        // shrunk, it overflowed over them in a narrow column
+        flexShrink: isOpen ? 1 : 0,
         gap: 0.25,
         borderRadius: '16px',
         p: '2px',
@@ -126,60 +127,132 @@ export function ScribeBar({
         {label}
       </ButtonBase>
       {isOpen ? (
-        <Box
+        <ScribeOptions
           id={optionsId}
-          role="group"
-          aria-label={optionsLabel}
-          // Unfolds from the chip
+          options={options}
+          optionsLabel={optionsLabel}
+          labelFor={labelFor}
+          iconFor={iconFor}
+          disabled={disabled}
+          isBusy={isBusy}
+          onPick={onPick}
+          notice={notice}
+        />
+      ) : null}
+    </Box>
+  )
+}
+
+/** The Scribe on a phone: an icon beside the text (Dxxx). */
+export function ScribeIcon({
+  label,
+  isOpen,
+  isBusy,
+  onToggle,
+  optionsId
+}: Pick<ScribeBarProps, 'label' | 'isOpen' | 'isBusy' | 'onToggle'> & {
+  optionsId: string
+}): ReactElement {
+  return (
+    <IconAction
+      size="small"
+      label={label}
+      aria-expanded={isOpen}
+      aria-controls={isOpen ? optionsId : undefined}
+      data-testid="scribe-toggle"
+      onMouseDown={keepFocus}
+      onClick={onToggle}
+      sx={{ color: 'primary.main' }}
+    >
+      {isBusy ? (
+        <CircularProgress size={20} data-testid="scribe-busy" />
+      ) : (
+        <Icon icon={Assistant} size={24} />
+      )}
+    </IconAction>
+  )
+}
+
+/** What the Scribe offers: on one line, a menu for an option that has some. */
+export function ScribeOptions({
+  id,
+  options,
+  optionsLabel,
+  labelFor,
+  iconFor,
+  disabled,
+  isBusy,
+  onPick,
+  notice
+}: Pick<
+  ScribeBarProps,
+  | 'options'
+  | 'optionsLabel'
+  | 'labelFor'
+  | 'iconFor'
+  | 'disabled'
+  | 'isBusy'
+  | 'onPick'
+  | 'notice'
+> & { id: string }): ReactElement {
+  const [menu, setMenu] = useState<{
+    anchor: HTMLElement
+    options: readonly ScribeOption[]
+  } | null>(null)
+
+  return (
+    <Box
+      id={id}
+      role="group"
+      aria-label={optionsLabel}
+      // Unfolds from the chip
+      sx={{
+        ...arriving('translateX(-16px)', 200),
+        display: 'flex',
+        flexWrap: 'nowrap',
+        alignItems: 'center',
+        gap: 0.25,
+        // A narrow composer scrolls them sideways (the focus brings each
+        // into view) rather than growing taller
+        minWidth: 0,
+        overflowX: 'auto',
+        scrollbarWidth: 'none'
+      }}
+    >
+      {options.map(option => (
+        <ButtonBase
+          key={option.name}
+          disabled={disabled || isBusy}
+          data-testid={`scribe-${option.name}`}
+          aria-haspopup={'options' in option ? 'menu' : undefined}
+          onMouseDown={keepFocus}
+          onClick={event => {
+            if ('options' in option) {
+              setMenu({
+                anchor: event.currentTarget,
+                options: option.options
+              })
+            } else {
+              onPick(option.name)
+            }
+          }}
+          sx={item}
+        >
+          {labelFor(option.name)}
+          {'options' in option ? <Icon icon={Bottom} size={14} /> : null}
+        </ButtonBase>
+      ))}
+      {notice ? (
+        <Box
+          component="span"
           sx={{
-            ...arriving('translateX(-16px)', 200),
-            display: 'flex',
-            flexWrap: 'nowrap',
-            alignItems: 'center',
-            gap: 0.25,
-            // A narrow composer scrolls them sideways (the focus brings each
-            // into view) rather than growing taller
-            minWidth: 0,
-            overflowX: 'auto',
-            scrollbarWidth: 'none'
+            typography: 'caption',
+            color: 'text.secondary',
+            whiteSpace: 'nowrap',
+            px: 1
           }}
         >
-          {options.map(option => (
-            <ButtonBase
-              key={option.name}
-              disabled={disabled || isBusy}
-              data-testid={`scribe-${option.name}`}
-              aria-haspopup={'options' in option ? 'menu' : undefined}
-              onMouseDown={keepFocus}
-              onClick={event => {
-                if ('options' in option) {
-                  setMenu({
-                    anchor: event.currentTarget,
-                    options: option.options
-                  })
-                } else {
-                  onPick(option.name)
-                }
-              }}
-              sx={item}
-            >
-              {labelFor(option.name)}
-              {'options' in option ? <Icon icon={Bottom} size={14} /> : null}
-            </ButtonBase>
-          ))}
-          {notice ? (
-            <Box
-              component="span"
-              sx={{
-                typography: 'caption',
-                color: 'text.secondary',
-                whiteSpace: 'nowrap',
-                px: 1
-              }}
-            >
-              {notice}
-            </Box>
-          ) : null}
+          {notice}
         </Box>
       ) : null}
       <Menu

@@ -25,6 +25,12 @@ const typeInto = (
   fireEvent.input(field)
 }
 
+const everyMedia = {
+  matches: true,
+  addEventListener: () => undefined,
+  removeEventListener: () => undefined
+}
+
 const renderComposer = (
   props: Partial<Parameters<typeof Composer>[0]> = {}
 ): void => {
@@ -406,6 +412,91 @@ describe('Composer', () => {
     expect(screen.getByRole('toolbar', { name: 'Formatting' })).toBeTruthy()
   })
 
+  describe('on a phone', () => {
+    const matchMedia = window.matchMedia
+    beforeEach(() => {
+      window.matchMedia = jest.fn().mockReturnValue(everyMedia)
+    })
+    afterEach(() => {
+      window.matchMedia = matchMedia
+    })
+
+    it('has no formatting bar, and the Scribe is an icon that opens its options', async () => {
+      const onPick = jest.fn<Promise<string | null>, [string, string]>(() =>
+        Promise.resolve('Hello')
+      )
+      renderComposer({
+        formatting: {
+          label: 'Formatting',
+          labelFor: f => f,
+          codeLabel: 'Code',
+          removeCodeLabel: 'Remove the code block',
+          linkDialog: {
+            title: 'Add a link',
+            textLabel: 'Text',
+            urlLabel: 'Address',
+            invalidLabel: 'Not a web address',
+            confirmLabel: 'Add',
+            cancelLabel: 'Cancel'
+          }
+        },
+        scribe: {
+          label: 'Scribe',
+          optionsLabel: 'Scribe options',
+          options: [{ name: 'correct-grammar' }],
+          labelFor: name => name,
+          iconFor: () => null,
+          onPick
+        }
+      })
+      expect(screen.queryByRole('toolbar', { name: 'Formatting' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'bold' })).toBeNull()
+
+      const toggle = screen.getByRole('button', { name: 'Scribe' })
+      // An icon, its name is no text on the screen
+      expect(toggle.textContent).toBe('')
+      expect(toggle.getAttribute('aria-expanded')).toBe('false')
+      expect(screen.queryByRole('group', { name: 'Scribe options' })).toBeNull()
+
+      fireEvent.click(toggle)
+      expect(toggle.getAttribute('aria-expanded')).toBe('true')
+      expect(screen.getByRole('group', { name: 'Scribe options' })).toBeTruthy()
+
+      const input = screen.getByRole('textbox', { name: 'Message' })
+      typeInto(input, 'helo')
+      fireEvent.click(screen.getByRole('button', { name: 'correct-grammar' }))
+      expect(onPick).toHaveBeenCalledWith('correct-grammar', 'helo')
+      await act(() => Promise.resolve())
+      expect(input.textContent).toBe('Hello')
+
+      fireEvent.click(toggle)
+      expect(screen.queryByRole('group', { name: 'Scribe options' })).toBeNull()
+      // Still no bar once the Scribe is closed
+      expect(screen.queryByRole('toolbar', { name: 'Formatting' })).toBeNull()
+    })
+
+    it('shows no row over the text without a Scribe', () => {
+      renderComposer({
+        formatting: {
+          label: 'Formatting',
+          labelFor: f => f,
+          codeLabel: 'Code',
+          removeCodeLabel: 'Remove the code block',
+          linkDialog: {
+            title: 'Add a link',
+            textLabel: 'Text',
+            urlLabel: 'Address',
+            invalidLabel: 'Not a web address',
+            confirmLabel: 'Add',
+            cancelLabel: 'Cancel'
+          }
+        }
+      })
+      expect(screen.queryByRole('toolbar', { name: 'Formatting' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Scribe' })).toBeNull()
+    })
+  })
+
   it('puts the caret after a name inserted from outside, ready to write on', async () => {
     const props = {
       placeholder: 'Message',
@@ -475,7 +566,7 @@ describe('Composer', () => {
   // jsdom matches `:focus-visible` as `:focus`: a focused title is one a key
   // focused, as after Enter in Spotchat
   it('leaves a keyboard user on the title, unless it was opened to write in (D509)', async () => {
-    window.matchMedia = jest.fn().mockReturnValue({ matches: true })
+    window.matchMedia = jest.fn().mockReturnValue(everyMedia)
     const title = document.createElement('h1')
     title.tabIndex = -1
     document.body.append(title)
