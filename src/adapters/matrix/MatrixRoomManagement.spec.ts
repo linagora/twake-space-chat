@@ -929,7 +929,7 @@ describe('MatrixRoomManagement.saveRoomAccess (D516)', () => {
 })
 
 describe('fetchMembers', () => {
-  const namesIn = async (room: Room) => {
+  const namesIn = async (room: Room): Promise<string[]> => {
     const fake = createClient({ baseUrl: 'https://matrix.test' })
     jest.spyOn(fake, 'getRoom').mockReturnValue(room)
     jest.spyOn(room, 'loadMembersIfNeeded').mockResolvedValue(true)

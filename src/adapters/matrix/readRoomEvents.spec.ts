@@ -1,5 +1,6 @@
 import { EventType, MatrixEvent } from 'matrix-js-sdk'
 
+import { liveState } from './liveState'
 import { readRoomEvents } from './readRoomEvents'
 import { makeRoom, makeSpaceRoom, ROOM_ID } from './testing'
 
@@ -111,11 +112,12 @@ describe('readRoomEvents of the room itself', () => {
 })
 
 describe('readRoomEvents in a room of the bridge of Twake Space', () => {
-  const read = (...events: MatrixEvent[]) => {
+  const read = (...events: MatrixEvent[]): string[] => {
     const room = makeSpaceRoom('@matrixadmin:x')
+    const state = liveState(room)
     jest.spyOn(room, 'getLiveTimeline').mockReturnValue({
       getEvents: () => events,
-      getState: () => room.currentState
+      getState: () => state
     } as never)
     return readRoomEvents(room).map(line => line.kind)
   }
