@@ -166,7 +166,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `activity_filter_changed` | A chip of the activity view chosen (D179) | `filter`, `input` |
 | `display_setting_changed` | A display setting of this device: clock, compact layout | `setting`: `clock`, `density`, `room_order` (the order of the room list), `text_size` (`small`, `normal`, `large`), `bubble_align` (`own-right`, `left`), `language`, `do_not_disturb` (no window for an incoming call), `wallpaper` (`default`, `none`), `seen_style` (who has read, under the messages: `avatars`, `names`, `ticks`), `grayscale` (the app in shades of grey), `high_contrast` (the high-contrast palette), `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `recent`, `sections`, a language code, a wallpaper, `true`, `false`), `input` |
 | `attachment_discarded` | The files about to be sent are given up, in the dialog shown before sending, or a file going up is stopped, or one that failed is dropped | `roomId`, `input` |
-| `profile_opened` | The profile of a person is opened | `roomId`, `source`: `author`, `mention`, `warning`, `account_menu` (« My profile »), `header_menu` (« View contact »), `input` |
+| `profile_opened` | The profile of a person is opened | `roomId`, `source`: `author`, `mention`, `warning`, `account_menu` (« My profile »), `header_menu` (« View contact »), `member` (the members of a room), `input` |
 | `analytics_consent_given` | The user says yes to the measurement | `input` |
 
 ### Messages

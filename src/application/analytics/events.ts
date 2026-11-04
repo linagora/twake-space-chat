@@ -652,7 +652,13 @@ export type AnalyticsEvent =
       name: 'profile_opened'
       roomId: string
       input: InputMethod
-      source: 'author' | 'mention' | 'warning' | 'account_menu' | 'header_menu'
+      source:
+        | 'author'
+        | 'mention'
+        | 'warning'
+        | 'account_menu'
+        | 'header_menu'
+        | 'member'
     }
   | {
       name: 'member_role_changed'

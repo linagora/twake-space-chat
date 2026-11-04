@@ -8673,3 +8673,24 @@ again on each change of its dependencies, as `event` stayed in the address.
 Opened for the first time on a page, the emoji picker could appear past the bottom right of the screen, out of sight. Its chunk loads on demand (`ui/lazyPanels.tsx`) and showed nothing meanwhile: the popover measured an empty box, placed itself once on the button, and the picker then grew from there.
 
 While its chunk loads, the panel now holds the box of the picker (`ds/EmojiPicker/PickerPlaceholder.tsx`, shared with the GIF picker), so the popover places the right size at once, in the composer, the reactions, the folders and the attachment dialog. Measured in Chromium on the real panel: past the screen before (bottom at 1210 px of 720), inside after, also in a window 400 px high.
+
+## D562. A round of the info panel and of profiles (2026-11-04)
+
+Asked by Clément, with screenshots.
+
+- A press on any member opens their profile in the side pane (`?user=`),
+  avatar and name alike. It replaces the twake-mui `ContactPopover`, which
+  draws initials only (no prop for a picture) and needs an e-mail: members
+  ToM has no e-mail for could not be pressed. The profile holds what the card
+  offered, with the picture. To be reversed if the small card must come back:
+  twake-mui would then need a picture and an optional e-mail.
+- « Send an e-mail » stands at the right, under the address and its copy
+  (`PanelSection.footer`), not under the address at the left (updates D370).
+- « Remove » of a profile comes just before « Block », not first.
+- The rows of « Pinned messages » fill their card on hover, cut by its corners
+  (`PanelSurface isEdgeToEdge`).
+- « All pinned messages » has the `PaneHeader` of the side pane: its bar, its
+  line.
+- The camera icons are framed tighter (`viewBox` 2 2 20 20): wide and low, they
+  looked smaller than the icons beside them, in the tiles and elsewhere.
+- A folder of the room list pressed again lets go of it: the list shows « All ».
