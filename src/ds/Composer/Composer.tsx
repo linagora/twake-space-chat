@@ -12,7 +12,13 @@ import {
 } from 'react'
 
 import { Cross, Icon, Send } from '@linagora/twake-icons'
-import { Box, InputBase, Popover, useTheme } from '@linagora/twake-mui'
+import {
+  Box,
+  InputBase,
+  Popover,
+  useMediaQuery,
+  useTheme
+} from '@linagora/twake-mui'
 
 import { useDense } from '@/ds/Density/Density'
 import { IconAction } from '@/ds/IconAction/IconAction'
@@ -27,6 +33,7 @@ import {
 import { LinkDialog, type LinkDialogLabels } from './LinkDialog'
 import { MarkdownField, type FieldHandle } from './MarkdownField'
 import { RoundButton } from './RoundButton'
+import { ScribeIcon, ScribeOptions } from './ScribeBar'
 import { SuggestionList } from './SuggestionList'
 import { pasteLink, type TextFormat } from './applyFormat'
 import { isInCodeBlock } from './isInCodeBlock'
@@ -135,7 +142,8 @@ export interface ComposerProps {
   }
   /**
    * The formatting toolbar over the text, as in Slack (bold, lists, code
-   * blocks…), always shown; absent: none. The Markdown it writes is sent as HTML.
+   * blocks…), always shown but on a phone (D564); absent: none. The
+   * Markdown it writes is sent as HTML.
    */
   formatting?: FormattingLabels & {
     /** Each format applied, by a button or a shortcut. */
@@ -191,6 +199,7 @@ export function Composer({
 }: ComposerProps): ReactElement {
   const theme = useTheme()
   const isDense = useDense()
+  const isPhone = useMediaQuery(theme.breakpoints.down('md'))
   // With the toolbar, a code block is a card of its own (as in Slack): the
   // message is text and cards; `text` is the text being written in
   const [segments, setSegments] = useState<Segment[]>(() =>
@@ -528,7 +537,7 @@ export function Composer({
               onCancel={formats.closeLink}
             />
           ) : null}
-          {formatting ? (
+          {formatting && !isPhone ? (
             <FormatToolbar
               labels={formatting}
               scribe={scribe}
@@ -536,6 +545,27 @@ export function Composer({
               disabled={disabled}
               isScribeDisabled={message.trim() === ''}
             />
+          ) : null}
+          {formatting && scribe && isPhone && formats.isScribeOpen ? (
+            <Box
+              data-testid="scribe"
+              aria-busy={formats.isScribeBusy}
+              sx={{
+                display: 'flex',
+                px: 1,
+                py: '3px',
+                borderBottom: 1,
+                borderColor: 'divider'
+              }}
+            >
+              <ScribeOptions
+                {...scribe}
+                id={formats.id}
+                disabled={disabled || message.trim() === ''}
+                isBusy={formats.isScribeBusy}
+                onPick={formats.pickScribe}
+              />
+            </Box>
           ) : null}
           <Box
             sx={{
@@ -676,6 +706,15 @@ export function Composer({
                 )
               )}
             </Box>
+            {formatting && scribe && isPhone ? (
+              <ScribeIcon
+                label={scribe.label}
+                isOpen={formats.isScribeOpen}
+                isBusy={formats.isScribeBusy}
+                onToggle={formats.toggleScribe}
+                optionsId={formats.id}
+              />
+            ) : null}
             {emoji ? (
               <>
                 <IconAction

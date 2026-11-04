@@ -133,7 +133,7 @@ test('a folder takes in a kind of chats, new ones too, and keeps out the exclude
   await createRoom(later, 'three')
   await expect(rowOf(later)).toBeVisible({ timeout: 30_000 })
 
-  // Its « ⋮ » edits this folder only, no « Edit folders » beside (Dxxx);
+  // Its « ⋮ » edits this folder only, no « Edit folders » beside (D561);
   // Settings › Folders deletes it
   await chip.getByTestId('room-view-menu').click()
   await expect(screen.getByTestId('folder-rename')).toHaveText('Edit folder')
@@ -228,6 +228,21 @@ test('a built-in filter is a folder: moved, renamed, deleted, added back; All st
 
     // « Add » brings Spaces back, last
     await fixtures.app.open('/settings/folders')
+    // On a phone its text ends before the button, never under it (D565)
+    await fixtures.browser.setViewport({ width: 390, height: 844 })
+    await expect(screen.getByTestId('folder-add-spaces')).toBeVisible()
+    const gap = await fixtures.browser.evaluate(() => {
+      const row = document.querySelector(
+        '[data-testid="folder-recommended-spaces"]'
+      )!
+      return (
+        row.querySelector('button')!.getBoundingClientRect().left -
+        row.querySelector('.MuiListItemText-root')!.getBoundingClientRect()
+          .right
+      )
+    })
+    expect(gap).toBeGreaterThanOrEqual(0)
+    await fixtures.browser.setViewport({ width: 1280, height: 720 })
     await screen.getByTestId('folder-add-spaces').click()
     await expect(rowOf(/^Spaces/)).toBeVisible({ timeout: 30_000 })
     await expect(screen.getByTestId('folder-recommended-spaces')).toHaveCount(0)
