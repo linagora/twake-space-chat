@@ -1,11 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
+import { useSearchParams } from 'react-router'
 
 import { Forbidden, Icon, Trash } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
-  ContactPopover,
   List,
   ListItem,
   ListItemButton,
@@ -13,16 +13,16 @@ import {
   Typography
 } from '@linagora/twake-mui'
 
-import { userPermalink } from '@/domain/permalink'
 import {
   canBanMember,
   canManageMember,
-  type RoomMemberDetail
+  NO_PERMISSIONS,
+  type RoomMemberDetail,
+  type RoomPermissions
 } from '@/domain/roomManagement'
 import { AddRowContent } from '@/ds/AddRowContent/AddRowContent'
 import { useDense } from '@/ds/Density/Density'
-import { FitWidth } from '@/ds/FitWidth/FitWidth'
-import { HoverRow, Reveal } from '@/ds/HoverRow/HoverRow'
+import { HoverRow, Reveal, RowButton } from '@/ds/HoverRow/HoverRow'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { Stack } from '@/ds/Stack/Stack'
@@ -39,48 +39,275 @@ import {
   membersQuery,
   permissionsQuery
 } from './queries'
-import { useI18n } from './useI18n'
+import { useI18n, type Translate } from './useI18n'
 import { useIsMyAssistant } from './useMyBot'
-import { usePerson } from './usePerson'
 
-function MemberName({ member }: { member: RoomMemberDetail }): ReactElement {
-  // The person card needs an e-mail: ToM knows it, Matrix does not
-  const person = usePerson(member.userId)
-  const email = person?.emails[0]
-  const text = (
-    <ListItemText
-      primary={member.name}
-      secondary={member.userId}
-      slotProps={{
-        // Cut by an ellipsis, whole on hover
-        primary: {
-          className: capitalisedName(member.name),
-          variant: 'body1',
-          color: 'text.primary',
-          noWrap: true,
-          title: member.name
-        },
-        secondary: {
-          variant: 'body2',
-          color: 'text.secondary',
-          noWrap: true,
-          title: member.userId
-        }
+/** The picture and name of a member: a press opens their profile. */
+function MemberIdentity({
+  member,
+  roomId,
+  isAssistant
+}: {
+  member: RoomMemberDetail
+  roomId: string
+  isAssistant: boolean
+}): ReactElement {
+  const { app } = useChatApp()
+  const isDense = useDense()
+  const [, setSearchParams] = useSearchParams()
+  return (
+    <RowButton
+      data-testid="member-open"
+      onClick={() => {
+        app.profile.trackProfileOpened(roomId, 'member', 'pointer')
+        setSearchParams({ user: member.userId })
+      }}
+    >
+      <PersonAvatar
+        name={member.name}
+        mxcUrl={member.avatarUrl}
+        size={roomAvatarSize(0, isDense)}
+        inButton
+        isAssistant={isAssistant}
+        presenceOf={member.userId}
+      />
+      <ListItemText
+        primary={member.name}
+        secondary={member.userId}
+        slotProps={{
+          // Cut by an ellipsis, whole on hover
+          primary: {
+            className: capitalisedName(member.name),
+            variant: 'body1',
+            color: 'text.primary',
+            noWrap: true,
+            title: member.name
+          },
+          secondary: {
+            variant: 'body2',
+            color: 'text.secondary',
+            noWrap: true,
+            title: member.userId
+          }
+        }}
+      />
+    </RowButton>
+  )
+}
+
+/** What sets a member apart, beside their name; a plain member has none. */
+function memberBadge(member: RoomMemberDetail, t: Translate): string | null {
+  if (member.isInvited) return t('members.invited')
+  if (member.isReadOnly) return t('members.readOnly')
+  return member.role === 'member' ? null : t(`members.role.${member.role}`)
+}
+
+/** A control of a member's row, shown on hover. */
+function MemberAction({
+  label,
+  icon,
+  onClick,
+  'data-testid': testId
+}: {
+  label: string
+  icon: typeof Trash
+  onClick: () => void
+  'data-testid': string
+}): ReactElement {
+  return (
+    <Reveal>
+      <IconAction
+        size="small"
+        label={label}
+        data-testid={testId}
+        onClick={onClick}
+      >
+        <Icon icon={icon} size={14} />
+      </IconAction>
+    </Reveal>
+  )
+}
+
+function MemberRow({
+  member,
+  roomId,
+  permissions,
+  onBan,
+  onRemove
+}: {
+  member: RoomMemberDetail
+  roomId: string
+  permissions: RoomPermissions
+  onBan: (member: RoomMemberDetail) => void
+  onRemove: (member: RoomMemberDetail) => void
+}): ReactElement {
+  const assistant = useIsMyAssistant()
+  const { t } = useI18n()
+  const { app, userId } = useChatApp()
+  const isSelf = member.userId === userId
+  const badge = memberBadge(member, t)
+  const canBan = app.bansEnabled && canBanMember(member, permissions, isSelf)
+  const canRemove = canManageMember(member, permissions, isSelf)
+  return (
+    <ListItem data-testid="member" divider>
+      <HoverRow>
+        <MemberIdentity
+          member={member}
+          roomId={roomId}
+          isAssistant={assistant.isUser(member.userId)}
+        />
+        {badge ? (
+          <Typography variant="caption" color="text.secondary" noWrap>
+            {badge}
+          </Typography>
+        ) : null}
+        {canBan ? (
+          <MemberAction
+            label={t('members.banName', { name: member.name })}
+            data-testid="member-ban"
+            icon={Forbidden}
+            onClick={() => {
+              onBan(member)
+            }}
+          />
+        ) : null}
+        {canRemove ? (
+          <MemberAction
+            label={t('members.remove', { name: member.name })}
+            data-testid="member-remove"
+            icon={Trash}
+            onClick={() => {
+              onRemove(member)
+            }}
+          />
+        ) : null}
+      </HoverRow>
+    </ListItem>
+  )
+}
+
+function BannedMembers({
+  members,
+  roomId,
+  canUnban,
+  onUnban
+}: {
+  members: readonly RoomMemberDetail[]
+  roomId: string
+  canUnban: boolean
+  onUnban: (member: RoomMemberDetail) => void
+}): ReactElement {
+  const { t } = useI18n()
+  const isDense = useDense()
+  return (
+    <Stack data-testid="banned-members">
+      <Stack paddingX={2} paddingY={1}>
+        <Typography variant="subtitle2" component="h3">
+          {t('members.banned')}
+        </Typography>
+      </Stack>
+      <List dense={isDense}>
+        {members.map(member => (
+          <ListItem key={member.userId} data-testid="banned-member" divider>
+            <MemberIdentity
+              member={member}
+              roomId={roomId}
+              isAssistant={false}
+            />
+            {canUnban ? (
+              <Button
+                size="small"
+                aria-label={t('members.unbanName', { name: member.name })}
+                onClick={() => {
+                  onUnban(member)
+                }}
+              >
+                {t('members.unban')}
+              </Button>
+            ) : null}
+          </ListItem>
+        ))}
+      </List>
+    </Stack>
+  )
+}
+
+/** What the list has to say above its rows. */
+function MembersNotices({
+  isManagedBySpace,
+  problem
+}: {
+  isManagedBySpace: boolean
+  problem: string | null
+}): ReactElement {
+  const { t } = useI18n()
+  return (
+    <>
+      {isManagedBySpace ? (
+        <Stack paddingX={2} paddingY={1}>
+          <Alert severity="info" data-testid="members-from-space">
+            {t('members.fromSpace')}
+          </Alert>
+        </Stack>
+      ) : null}
+      {problem ? (
+        <Alert severity="error" role="alert">
+          {problem}
+        </Alert>
+      ) : null}
+    </>
+  )
+}
+
+function AddMembersRow({ onClick }: { onClick: () => void }): ReactElement {
+  const { t } = useI18n()
+  return (
+    <ListItem disablePadding divider>
+      <ListItemButton data-testid="invite-member" onClick={onClick}>
+        <AddRowContent label={t('members.add')} />
+      </ListItemButton>
+    </ListItem>
+  )
+}
+
+const CONFIRM_KEYS = {
+  ban: {
+    title: 'members.banTitle',
+    text: 'members.banText',
+    confirm: 'members.ban'
+  },
+  remove: {
+    title: 'members.removeTitle',
+    text: 'members.removeText',
+    confirm: 'members.removeConfirm'
+  }
+} as const
+
+/** Asks before banning or removing `member`; closed without one. */
+function ConfirmMember({
+  action,
+  member,
+  onClose,
+  onConfirm
+}: {
+  action: keyof typeof CONFIRM_KEYS
+  member: RoomMemberDetail | null
+  onClose: () => void
+  onConfirm: (member: RoomMemberDetail) => void
+}): ReactElement {
+  const { t } = useI18n()
+  const keys = CONFIRM_KEYS[action]
+  return (
+    <ConfirmDialog
+      open={member !== null}
+      title={t(keys.title, { name: member?.name ?? '' })}
+      text={t(keys.text)}
+      confirmLabel={t(keys.confirm)}
+      onClose={onClose}
+      onConfirm={() => {
+        if (member) onConfirm(member)
       }}
     />
-  )
-  return email ? (
-    <FitWidth>
-      <ContactPopover name={member.name} email={email}>
-        <ContactPopover.Actions>
-          <ContactPopover.EmailAction url={`mailto:${email}`} />
-          <ContactPopover.ChatAction url={userPermalink(member.userId)} />
-        </ContactPopover.Actions>
-        {text}
-      </ContactPopover>
-    </FitWidth>
-  ) : (
-    text
   )
 }
 
@@ -96,9 +323,8 @@ export function RoomMembers({
   /** The space of the room, whose members « Add members » offers. */
   spaceId?: string
 }): ReactElement {
-  const assistant = useIsMyAssistant()
   const { t } = useI18n()
-  const { app, accountKey, userId } = useChatApp()
+  const { app, accountKey } = useChatApp()
   const { bansEnabled } = app
   // The avatars of the room list, Comfortable or Compact (D328)
   const isDense = useDense()
@@ -112,7 +338,8 @@ export function RoomMembers({
     ...bannedQuery(app, accountKey, roomId),
     enabled: bansEnabled
   })
-  const { data: permissions } = useQuery(
+  // Until they are read, the user may do nothing
+  const { data: permissions = NO_PERMISSIONS } = useQuery(
     permissionsQuery(app, accountKey, roomId)
   )
   const refresh = (): void => {
@@ -130,130 +357,42 @@ export function RoomMembers({
 
   return (
     <Stack data-testid="room-members">
-      {permissions?.isManagedBySpace ? (
-        <Stack paddingX={2} paddingY={1}>
-          <Alert severity="info" data-testid="members-from-space">
-            {t('members.fromSpace')}
-          </Alert>
-        </Stack>
-      ) : null}
-      {problem ? (
-        <Alert severity="error" role="alert">
-          {problem}
-        </Alert>
-      ) : null}
+      <MembersNotices
+        isManagedBySpace={permissions.isManagedBySpace}
+        problem={problem}
+      />
       <List dense={isDense}>
-        {permissions?.canInvite ? (
-          <ListItem disablePadding divider>
-            <ListItemButton
-              data-testid="invite-member"
-              onClick={() => {
-                setProblem(null)
-                setIsAdding(true)
-              }}
-            >
-              <AddRowContent label={t('members.add')} />
-            </ListItemButton>
-          </ListItem>
+        {permissions.canInvite ? (
+          <AddMembersRow
+            onClick={() => {
+              setProblem(null)
+              setIsAdding(true)
+            }}
+          />
         ) : null}
         {members.map(member => (
-          <ListItem key={member.userId} data-testid="member" divider>
-            <HoverRow>
-              <PersonAvatar
-                name={member.name}
-                mxcUrl={member.avatarUrl}
-                size={roomAvatarSize(0, isDense)}
-                isAssistant={assistant.isUser(member.userId)}
-                presenceOf={member.userId}
-              />
-              <Stack grow>
-                <MemberName member={member} />
-              </Stack>
-              {member.role === 'member' &&
-              !member.isInvited &&
-              !member.isReadOnly ? null : (
-                <Typography variant="caption" color="text.secondary" noWrap>
-                  {member.isInvited
-                    ? t('members.invited')
-                    : member.isReadOnly
-                      ? t('members.readOnly')
-                      : t(`members.role.${member.role}`)}
-                </Typography>
-              )}
-              {bansEnabled &&
-              permissions &&
-              canBanMember(member, permissions, member.userId === userId) ? (
-                <Reveal>
-                  <IconAction
-                    size="small"
-                    label={t('members.banName', { name: member.name })}
-                    data-testid="member-ban"
-                    onClick={() => {
-                      setBanning(member)
-                    }}
-                  >
-                    <Icon icon={Forbidden} size={14} />
-                  </IconAction>
-                </Reveal>
-              ) : null}
-              {permissions &&
-              canManageMember(member, permissions, member.userId === userId) ? (
-                <Reveal>
-                  <IconAction
-                    size="small"
-                    label={t('members.remove', { name: member.name })}
-                    data-testid="member-remove"
-                    onClick={() => {
-                      setRemoving(member)
-                    }}
-                  >
-                    <Icon icon={Trash} size={14} />
-                  </IconAction>
-                </Reveal>
-              ) : null}
-            </HoverRow>
-          </ListItem>
+          <MemberRow
+            key={member.userId}
+            member={member}
+            roomId={roomId}
+            permissions={permissions}
+            onBan={setBanning}
+            onRemove={setRemoving}
+          />
         ))}
       </List>
       {bansEnabled && banned.length > 0 ? (
-        <Stack data-testid="banned-members">
-          <Stack paddingX={2} paddingY={1}>
-            <Typography variant="subtitle2" component="h3">
-              {t('members.banned')}
-            </Typography>
-          </Stack>
-          <List dense={isDense}>
-            {banned.map(member => (
-              <ListItem key={member.userId} data-testid="banned-member" divider>
-                <Stack direction="row" align="center" gap={2} grow>
-                  <PersonAvatar
-                    name={member.name}
-                    mxcUrl={member.avatarUrl}
-                    size={roomAvatarSize(0, isDense)}
-                    presenceOf={member.userId}
-                  />
-                  <Stack grow>
-                    <MemberName member={member} />
-                  </Stack>
-                </Stack>
-                {permissions?.canBan ? (
-                  <Button
-                    size="small"
-                    aria-label={t('members.unbanName', { name: member.name })}
-                    onClick={() => {
-                      setProblem(null)
-                      void app.members
-                        .unbanMember(roomId, member.userId, 'pointer')
-                        .then(report)
-                    }}
-                  >
-                    {t('members.unban')}
-                  </Button>
-                ) : null}
-              </ListItem>
-            ))}
-          </List>
-        </Stack>
+        <BannedMembers
+          members={banned}
+          roomId={roomId}
+          canUnban={permissions.canBan}
+          onUnban={member => {
+            setProblem(null)
+            void app.members
+              .unbanMember(roomId, member.userId, 'pointer')
+              .then(report)
+          }}
+        />
       ) : null}
       {isAdding ? (
         <AddMembersDialog
@@ -266,39 +405,28 @@ export function RoomMembers({
           onInvited={refresh}
         />
       ) : null}
-      <ConfirmDialog
-        open={banning !== null}
-        title={t('members.banTitle', { name: banning?.name ?? '' })}
-        text={t('members.banText')}
-        confirmLabel={t('members.ban')}
+      <ConfirmMember
+        action="ban"
+        member={banning}
         onClose={() => {
           setBanning(null)
         }}
-        onConfirm={() => {
-          const target = banning
-          if (!target) return
+        onConfirm={member => {
           void app.members
-            .banMember(roomId, target.userId, 'pointer')
+            .banMember(roomId, member.userId, 'pointer')
             .then(report)
         }}
       />
-      <ConfirmDialog
-        open={removing !== null}
-        title={t('members.removeTitle', { name: removing?.name ?? '' })}
-        text={t('members.removeText')}
-        confirmLabel={t('members.removeConfirm')}
+      <ConfirmMember
+        action="remove"
+        member={removing}
         onClose={() => {
           setRemoving(null)
         }}
-        onConfirm={() => {
-          const target = removing
-          if (!target) return
+        onConfirm={member => {
           void app.members
-            .removeMember(roomId, target.userId, 'pointer')
-            .then(result => {
-              report(result)
-              return result
-            })
+            .removeMember(roomId, member.userId, 'pointer')
+            .then(report)
         }}
       />
     </Stack>

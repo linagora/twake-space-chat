@@ -5,16 +5,23 @@ import { type ReactElement, type SVGAttributes } from 'react'
 export type SvgIcon = (props: SVGAttributes<SVGSVGElement>) => ReactElement
 
 export const icon =
-  (path: string): SvgIcon =>
+  (path: string, viewBox = '0 0 24 24'): SvgIcon =>
   props => (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" {...props}>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox={viewBox} {...props}>
       <path d={path} />
     </svg>
   )
 
+/**
+ * Framed tighter than the others: the camera is wide and low, and looked
+ * smaller than the icons beside it.
+ */
+const CAMERA_VIEW_BOX = '2 2 20 20'
+
 /** A camera with its lens on the side: a video call. */
 export const Videocam = icon(
-  'M15 8v8H5V8h10m1-2H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4V7c0-.55-.45-1-1-1z'
+  'M15 8v8H5V8h10m1-2H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4V7c0-.55-.45-1-1-1z',
+  CAMERA_VIEW_BOX
 )
 
 /** A plus in a circle: attach a file. */
@@ -110,7 +117,8 @@ export const MicOff = icon(
 
 /** A crossed-out camera: the camera is off. */
 export const VideocamOff = icon(
-  'M21 6.5l-4 4V7c0-.55-.45-1-1-1H9.82L21 17.18V6.5zM3.27 2 2 3.27 4.73 6H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.21 0 .39-.08.54-.18L19.73 21 21 19.73 3.27 2z'
+  'M21 6.5l-4 4V7c0-.55-.45-1-1-1H9.82L21 17.18V6.5zM3.27 2 2 3.27 4.73 6H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.21 0 .39-.08.54-.18L19.73 21 21 19.73 3.27 2z',
+  CAMERA_VIEW_BOX
 )
 
 /** A screen with an arrow: share the screen. */
