@@ -8776,6 +8776,9 @@ The page reloads only when the user asks: offline, a reload replaces the app wit
 - The list is read at each opening, before the menu opens: a device plugged in
   during the call shows, and the menu keeps its place above the arrow. A device
   still without a name asks the browser for the permission, the camera too.
+- A device the browser cannot open: LiveKit has already stopped the track, so
+  the call goes back to the device it was using, or turns the input off and
+  shows it off, never a dead one shown as on.
 - A browser that cannot choose its output (Safari) shows no speakers.
 - The arrow sits beside the button, not over it: both stay targets of WCAG 2.2.
 - The choice lasts for the call: the next call starts on the default devices.

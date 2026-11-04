@@ -6,6 +6,8 @@ import { LiveKitCallMedia } from './LiveKitCallMedia'
 const mockGetLocalDevices = jest.fn<Promise<MediaDeviceInfo[]>, [string]>()
 const mockGetActiveDevice = jest.fn<string | undefined, [string]>()
 const mockSwitchActiveDevice = jest.fn<Promise<boolean>, [string, string]>()
+const mockSetMicrophoneEnabled = jest.fn<Promise<void>, [boolean]>()
+const mockSetCameraEnabled = jest.fn<Promise<void>, [boolean]>()
 let mockCanChooseOutput = false
 
 // livekit-client does not load in jsdom (no TextEncoder): what the adapter
@@ -22,6 +24,10 @@ jest.mock('livekit-client', () => ({
     }
     getActiveDevice = mockGetActiveDevice
     switchActiveDevice = mockSwitchActiveDevice
+    localParticipant = {
+      setMicrophoneEnabled: mockSetMicrophoneEnabled,
+      setCameraEnabled: mockSetCameraEnabled
+    }
     on = (): void => undefined
     connect = (): Promise<void> => Promise.resolve()
     disconnect = (): Promise<void> => Promise.resolve()
@@ -125,6 +131,64 @@ describe('the devices of a call', () => {
     const media = await inCall()
 
     expect(await media.switchDevice('audioinput', 'usb')).toBe(false)
+  })
+
+  describe('a device the browser could not open: LiveKit has stopped the track', () => {
+    const refuseDevice = (device: string, ...others: string[]): void => {
+      mockSwitchActiveDevice.mockImplementation((_kind, id) =>
+        id === device || others.includes(id)
+          ? Promise.reject(new Error('NotReadableError'))
+          : Promise.resolve(true)
+      )
+    }
+
+    test('goes back to the device it was using, and says it failed', async () => {
+      mockGetActiveDevice.mockReturnValue('mac')
+      refuseDevice('usb')
+      const media = await inCall()
+
+      expect(await media.switchDevice('audioinput', 'usb')).toBe(false)
+
+      expect(mockSwitchActiveDevice).toHaveBeenLastCalledWith(
+        'audioinput',
+        'mac'
+      )
+      expect(mockSetMicrophoneEnabled).not.toHaveBeenCalled()
+    })
+
+    test('that one gone too: the microphone shows off, as it is', async () => {
+      mockGetActiveDevice.mockReturnValue('mac')
+      refuseDevice('usb', 'mac')
+      const media = await inCall()
+
+      expect(await media.switchDevice('audioinput', 'usb')).toBe(false)
+
+      expect(mockSetMicrophoneEnabled).toHaveBeenCalledWith(false)
+      expect(mockSetCameraEnabled).not.toHaveBeenCalled()
+    })
+
+    test('no device known before: the camera shows off', async () => {
+      refuseDevice('usb')
+      const media = await inCall()
+
+      expect(await media.switchDevice('videoinput', 'usb')).toBe(false)
+
+      expect(mockSwitchActiveDevice).toHaveBeenCalledTimes(1)
+      expect(mockSetCameraEnabled).toHaveBeenCalledWith(false)
+      expect(mockSetMicrophoneEnabled).not.toHaveBeenCalled()
+    })
+
+    test('an output stops no track: nothing to put back', async () => {
+      mockGetActiveDevice.mockReturnValue('default')
+      refuseDevice('hp')
+      const media = await inCall()
+
+      expect(await media.switchDevice('audiooutput', 'hp')).toBe(false)
+
+      expect(mockSwitchActiveDevice).toHaveBeenCalledTimes(1)
+      expect(mockSetMicrophoneEnabled).not.toHaveBeenCalled()
+      expect(mockSetCameraEnabled).not.toHaveBeenCalled()
+    })
   })
 
   test('outside a call, nothing to switch', async () => {

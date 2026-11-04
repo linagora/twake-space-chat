@@ -57,6 +57,29 @@ class MatrixKeyProvider extends BaseKeyProvider {
 }
 
 /**
+ * LiveKit stops an input before it opens the new device: a device it could
+ * not open leaves the track dead, and still shown as on. Back to the one in
+ * use, or off, as it really is.
+ */
+async function recoverInput(
+  room: Room,
+  kind: CallDeviceKind,
+  previousId: string | undefined
+): Promise<void> {
+  if (kind === 'audiooutput') return
+  const isBack =
+    previousId !== undefined &&
+    (await room.switchActiveDevice(kind, previousId).then(
+      () => true,
+      () => false
+    ))
+  if (isBack) return
+  if (kind === 'audioinput')
+    await room.localParticipant.setMicrophoneEnabled(false)
+  else await room.localParticipant.setCameraEnabled(false)
+}
+
+/**
  * The media of a call through LiveKit (livekit-client). The sound of the
  * others plays by itself, in hidden audio elements; video goes where the
  * screens attach it.
@@ -236,7 +259,15 @@ export class LiveKitCallMedia implements CallMedia {
   switchDevice(kind: CallDeviceKind, deviceId: string): Promise<boolean> {
     // Only a throw is a failure: the boolean it answers compares ids, and a
     // browser may give another id to the default device
-    return this.#change(room => room.switchActiveDevice(kind, deviceId))
+    return this.#change(async room => {
+      const previousId = room.getActiveDevice(kind)
+      try {
+        await room.switchActiveDevice(kind, deviceId)
+      } catch (error) {
+        await recoverInput(room, kind, previousId)
+        throw error
+      }
+    })
   }
 
   tiles(): readonly CallTile[] {
