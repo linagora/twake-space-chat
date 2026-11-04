@@ -56,6 +56,7 @@ interface MockApp {
 }
 let mockApp: MockApp
 let mockPlatform: Sdk | null = null
+jest.mock('./calls/FloatingCall', () => ({ FloatingCall: () => null }))
 jest.mock('./chatAppContext', () => ({
   useChatApp: () => ({
     app: mockApp,

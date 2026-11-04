@@ -202,6 +202,10 @@
     },
     "note": "Drawn as the 🔷 chip (232:14205) of the List table of ❖ Chat / sidebar (18718:42072): outlined pills, the chosen one light blue"
   },
+  "CallWindow": {
+    "status": "no-figma",
+    "note": "Window of a call that left its room"
+  },
   "FloatingWindow": {
     "status": "no-figma",
     "note": "Window of a thread"

@@ -124,6 +124,12 @@ point) are in `DECISION.md`: read it first.
   of the files, not of the whole profile, and outlives the tabs (DECISION.md D72); the device id is kept so
   that the next sign-in reuses the device and its end-to-end keys. `adapters/oidc/` (the Twake SSO
   itself) is for the identity of the user and the other Twake services.
+- **Call window** (D571): leaving the room of a call, or its « Detach », sends
+  the call to `ui/calls/FloatingCall` (`ds/CallWindow`), over every screen of
+  the frame: dragged and resized freely up to the edges of the screen, its one
+  button a menu of the corners, the sizes and « Full screen », which goes back
+  to the call in its room. Over the thread windows. A band on a phone, none
+  inside Twake Space. Changing account ends the call.
 - **Calls**: MatrixRTC with LiveKit, own UI. No Element Call. `MatrixCalls`
   (signalling, token service of the well-known) and `LiveKitCallMedia`
   (media); only `adapters/livekit/` touches `livekit-client`. The media is

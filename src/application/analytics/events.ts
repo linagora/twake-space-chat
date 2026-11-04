@@ -73,6 +73,13 @@ export type UiActionEvent =
       input: InputMethod
     }
   | {
+      name: 'call_window_changed'
+      roomId: string
+      /** Sent to its window, back to the room, moved or resized there. */
+      change: 'detached' | 'expanded' | 'moved' | 'resized'
+      input: InputMethod
+    }
+  | {
       name: 'call_channel_shown'
       roomId: string
       /** The channel in place of the thread of the call; false: back to it. */

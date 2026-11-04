@@ -350,6 +350,32 @@ async function onSessionEvent(
 
 let isListeningToWorker = false
 const workerAccounts = new Map<string, MatrixCredentials>()
+/**
+ * A change of account ends the call of the others (D571); an answered call of
+ * the account opened stays.
+ */
+export function leaveCallsOfOthers(
+  accounts: readonly {
+    userId: string
+    app: {
+      calls: {
+        callControls?: {
+          currentRoomId: () => string | null
+          leave: (input: 'pointer') => Promise<unknown>
+        } | null
+      }
+    }
+  }[],
+  userId: string
+): void {
+  accounts.forEach(account => {
+    const controls = account.app.calls.callControls
+    if (account.userId !== userId && controls?.currentRoomId()) {
+      void controls.leave('pointer')
+    }
+  })
+}
+
 // The accounts this page is starting
 const starting = new Set<string>()
 
@@ -971,6 +997,7 @@ export function SessionProvider({
       },
       switchAccount: (userId, path = '/') => {
         if (!accounts.some(account => account.userId === userId)) return
+        leaveCallsOfOthers(accounts, userId)
         void saveActiveSession(sessionVault, userId)
         // The router of the account starts there
         window.history.pushState(null, '', path)

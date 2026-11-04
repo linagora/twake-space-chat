@@ -8784,3 +8784,19 @@ The page reloads only when the user asks: offline, a reload replaces the app wit
 - The choice lasts for the call: the next call starts on the default devices.
   Risk: someone with a usual headset picks it at each call.
 - The analytics say the kind of device, never which one.
+
+## D571. A call goes on in a floating window (asked by Clément, 2026-11-04; updates D105, D195)
+
+Colleagues asked to keep navigating the app during a call, as with the windows of the threads.
+
+- **When**: leaving the room of the call detaches it, and so does « Detach the call » in its controls. Coming back to the room leaves it detached, so the conversation can be read at full width; only « Full screen » brings it back.
+- **Window**: free placement up to the edges of the screen, with no magnet; resized by its edges and corners; the grid of the call follows the size of the window. It starts at the bottom right, above the composer, and the browser keeps its last place.
+- **Its bar** has one button, which opens a menu as the green button of macOS does: « Full screen », the four corners, three sizes. The menu is also the way without dragging (WCAG 2.5.7). « Full screen » means the call as it shows in its room, not a larger window.
+- **Over the thread windows** and the corner player, under the menus and dialogs. Clément chose the bottom right knowing it covers the windows of the threads; the window moves.
+- **Call thread** (D105): detached, the room shows the channel and its toggle hides. To write in the thread, the user brings the call back.
+- **Phone**: a band with the room name; a press brings the call back.
+- **Twake Space**: nothing changes. Its own call window already follows the tabs (ADR 012).
+- **Accounts**: changing account ends the call of the account left. An answered call of the account opened stays.
+- **Microphone**: the view of a call asked for it at each mount, which would have turned a muted microphone on when the call moved. It now asks once per call.
+- **Not done**: Document Picture-in-Picture, a window outside the tab, Chromium only as far as we know.
+- **Risk**: the corner player and the feedback button can sit under the window until the user moves it.
