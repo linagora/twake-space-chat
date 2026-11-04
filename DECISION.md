@@ -8725,7 +8725,7 @@ folders on its description. Two causes:
   security settings do: recommended folders, archived rooms, banned members,
   blocked people. The description of a recommended folder wraps, read in full.
 
-## D565. The info waits under a profile opened from it (2026-11-04)
+## D566. The info waits under a profile opened from it (2026-11-04)
 
 Asked by Clément, after the review of D562. A profile used to replace the info
 of the room, which lost its tab and its place in the scroll: closing it brought
