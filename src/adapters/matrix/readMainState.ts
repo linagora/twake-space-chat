@@ -7,6 +7,7 @@ import {
   readAssistantConsent
 } from './assistantConsent'
 import { isMention, isMessage } from './isShownMessage'
+import { readMissedCalls } from './missedCalls'
 import { ownReadEventIds } from './ownReadReceipt'
 
 /**
@@ -45,9 +46,13 @@ export function readMainState(
         answer.assistantId === event.getContent().assistant_id &&
         answer.at >= event.getTs()
     )
-  const messages = events.filter(
-    event => isMessage(event) || isPendingRequest(event)
+  // A missed call is read like a message and tells like a mention (Dxxx)
+  const missedCalls = new Set(
+    readMissedCalls(room, userId).map(missed => missed.event)
   )
+  const isListed = (event: MatrixEvent): boolean =>
+    isMessage(event) || isPendingRequest(event) || missedCalls.has(event)
+  const messages = events.filter(isListed)
   const lastOwnIndex = events.findLastIndex(
     event => isMessage(event) && event.getSender() === userId
   )
@@ -67,7 +72,7 @@ export function readMainState(
     .slice(Math.max(lastOwnIndex, receiptIndex) + 1)
     .filter(
       event =>
-        (isMessage(event) || isPendingRequest(event)) &&
+        isListed(event) &&
         event.getSender() !== userId &&
         !isIgnored(event.getSender() ?? '')
     )
@@ -75,7 +80,10 @@ export function readMainState(
   return {
     unreadCount: unread.length,
     mentionCount: unread.filter(
-      event => isPendingRequest(event) || isMention(room, event, userId)
+      event =>
+        isPendingRequest(event) ||
+        missedCalls.has(event) ||
+        isMention(room, event, userId)
     ).length,
     latestEventId: messages.at(-1)?.getId() ?? null
   }

@@ -129,7 +129,8 @@
     "notice": {
       "deleted": "Messaggio eliminato",
       "unsupported": "Questo tipo di messaggio non può essere mostrato qui.",
-      "legacyCall": "Chiamata da un’app che Twake Chat non supporta"
+      "legacyCall": "Chiamata da un’app che Twake Chat non supporta",
+      "missedCall": "Chiamata persa"
     },
     "thread": "Thread",
     "messageCount": "%{smart_count} messaggio |||| %{smart_count} messaggi",
@@ -791,7 +792,9 @@
     },
     "noMatch": "Nessun risultato.",
     "found": "%{smart_count} elemento mostrato |||| %{smart_count} elementi mostrati",
+    "callBack": "Richiama",
     "action": {
+      "missed_call": "ha chiamato, nessuna risposta",
       "mention": "ti ha menzionato",
       "reaction": "ha reagito con %{emoji} al tuo messaggio",
       "thread": "nuovi messaggi in un thread che segui",

@@ -44,6 +44,7 @@ import {
   ROOM_LIST_STEP
 } from './MatrixRoomListReader'
 import { MatrixTimelines } from './MatrixTimelines'
+import { readRing } from './callRing'
 import { feedSearchIndex } from './feedSearchIndex'
 import { readLinkPreview } from './linkPreview'
 import {
@@ -63,6 +64,9 @@ import {
   type IndexedRoom
 } from './roomIndex'
 import { subscribeToIncoming } from './subscribeToIncoming'
+
+/** After the end of a ring: its end must have passed when the screens read it. */
+const RING_END_MARGIN_MS = 1000
 
 /**
  * Chat data read from a Simplified Sliding Sync connection of matrix-js-sdk.
@@ -169,8 +173,18 @@ export class MatrixChatRepository implements ChatRepository {
     const note = (kind: Change['kind'], roomId?: string): void => {
       this.#scheduleNotify({ kind, roomId })
     }
-    client.on(RoomEvent.Timeline, (_event, room) => {
+    client.on(RoomEvent.Timeline, (event, room) => {
       note('timeline', room?.roomId)
+      // A ring turns into a missed call with no event to say so (Dxxx)
+      const ring = readRing(event)
+      if (ring) {
+        setTimeout(
+          () => {
+            note('timeline', room?.roomId)
+          },
+          Math.max(ring.until - Date.now(), 0) + RING_END_MARGIN_MS
+        )
+      }
     })
     // A message read late, once its key came from the backup or a device
     client.on(MatrixEventEvent.Decrypted, event => {

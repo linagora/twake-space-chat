@@ -9,6 +9,7 @@ import {
 import { type AccountPrefs } from '@/application/ports/AccountPrefs'
 import { type RoomRequestError } from '@/application/ports/ChatRepository'
 import { readDeletedChats, type DeletedChats } from '@/domain/deletedChats'
+import { readDeclinedCalls, withDeclinedCall } from '@/domain/declinedCalls'
 import {
   readDismissedQuestions,
   withDismissedQuestion,
@@ -17,6 +18,7 @@ import {
 import {
   AUTOPLAY_TYPE,
   DELETED_CHATS_TYPE,
+  DECLINED_CALLS_TYPE,
   DISMISSED_QUESTIONS_TYPE,
   FOLDERS_TYPE,
   PRIVATE_RECEIPTS_TYPE,
@@ -314,6 +316,29 @@ export class MatrixAccountPrefs implements AccountPrefs {
         this.#client.getAccountData(DISMISSED_QUESTIONS_TYPE)?.getContent()
       )
     )
+  }
+
+  saveDeclinedCall(roomId: string): Promise<Result<RoomRequestError>> {
+    const run = async (): Promise<Result<RoomRequestError>> => {
+      const next = withDeclinedCall(
+        readDeclinedCalls(
+          this.#client.getAccountData(DECLINED_CALLS_TYPE)?.getContent()
+        ),
+        roomId,
+        Date.now()
+      )
+      try {
+        await this.#client.setAccountData(DECLINED_CALLS_TYPE, next)
+        // eslint-disable-next-line no-restricted-syntax -- expected: the result tells the user it was not saved
+      } catch {
+        return { ok: false, error: 'request_failed' }
+      }
+      this.#notify()
+      return { ok: true }
+    }
+    const result = this.#dismissals.then(run)
+    this.#dismissals = result
+    return result
   }
 
   /** Saves wait for each other: two quick closes both persist. */

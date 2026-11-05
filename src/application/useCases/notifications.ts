@@ -191,10 +191,11 @@ export function makeFetchActivity(deps: {
   accountPrefs: Pick<AccountPrefs, 'fetchDeletedChats'>
 }): FetchActivity {
   return async () => {
-    const [{ mentions, threads, reactions }, deleted] = await Promise.all([
-      deps.chatRepository.fetchActivity(),
-      deps.accountPrefs.fetchDeletedChats()
-    ])
+    const [{ mentions, threads, reactions, missedCalls }, deleted] =
+      await Promise.all([
+        deps.chatRepository.fetchActivity(),
+        deps.accountPrefs.fetchDeletedChats()
+      ])
     // Nothing from a chat the user deleted, before its deletion (D186)
     return buildActivity(
       mentions.filter(entry =>
@@ -209,6 +210,9 @@ export function makeFetchActivity(deps: {
       ),
       reactions.filter(entry =>
         isAfterDeletion(deleted, entry.roomId, entry.reactedAt)
+      ),
+      missedCalls.filter(entry =>
+        isAfterDeletion(deleted, entry.roomId, entry.calledAt)
       )
     )
   }

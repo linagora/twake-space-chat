@@ -752,6 +752,55 @@ describe('readRoomPreview', () => {
   })
 })
 
+describe('readMessages, a missed call', () => {
+  const ring = (eventId: string, ts: number): MatrixEvent =>
+    new MatrixEvent({
+      event_id: eventId,
+      room_id: ROOM_ID,
+      sender: PIERRE,
+      type: EventType.RTCNotification,
+      origin_server_ts: ts,
+      content: {
+        notification_type: 'ring',
+        sender_ts: ts,
+        lifetime: 90_000,
+        'm.mentions': { room: true }
+      }
+    })
+
+  it('shows a call without answer as a line, a ring that lasts as nothing', async () => {
+    const now = Date.now()
+    const room = makeRoom()
+    await room.addLiveEvents([ring('$missed', 1), ring('$ringing', now)], {
+      addToState: false
+    })
+    await room.addLiveEvents(
+      [
+        new MatrixEvent({
+          event_id: '$in',
+          room_id: ROOM_ID,
+          sender: PIERRE,
+          type: EventType.GroupCallMemberPrefix,
+          state_key: `_${PIERRE}_D`,
+          origin_server_ts: now,
+          content: {
+            application: 'm.call',
+            call_id: '',
+            device_id: 'D',
+            created_ts: now,
+            expires: 3_600_000
+          }
+        })
+      ],
+      { addToState: true }
+    )
+
+    expect(
+      readMessages(room, ME).map(({ id, notice }) => ({ id, notice }))
+    ).toEqual([{ id: '$missed', notice: 'missedCall' }])
+  })
+})
+
 describe('readMessages, a location', () => {
   const locationEvent = (
     id: string,

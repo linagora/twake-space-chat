@@ -404,4 +404,44 @@ describe('readMainState', () => {
       expect(readMainState(room, ME).unreadCount).toBe(2)
     })
   })
+
+  describe('with a missed call', () => {
+    const makeRing = (eventId: string): MatrixEvent =>
+      new MatrixEvent({
+        event_id: eventId,
+        room_id: ROOM_ID,
+        sender: ALICE,
+        type: EventType.RTCNotification,
+        origin_server_ts: 1,
+        content: {
+          notification_type: 'ring',
+          sender_ts: 1,
+          lifetime: 1000,
+          'm.mentions': { room: true }
+        }
+      })
+
+    it('counts it like a mention, as what the room reads last', async () => {
+      const room = await makeRoom([makeMessage('$m', ME), makeRing('$ring')])
+      expect(readMainState(room, ME)).toEqual({
+        unreadCount: 1,
+        mentionCount: 1,
+        latestEventId: '$ring'
+      })
+    })
+
+    it('stops counting it once read', async () => {
+      const room = await makeRoom([makeMessage('$m', ME), makeRing('$ring')])
+      room.addReceipt(makeReceipt('$ring'))
+      expect(readMainState(room, ME).mentionCount).toBe(0)
+    })
+
+    it('leaves a call the user answered out', async () => {
+      const room = await makeRoomWithState([
+        makeRing('$ring'),
+        makeStateEvent('$in', ME, EventType.GroupCallMemberPrefix, {}, 2)
+      ])
+      expect(readMainState(room, ME).unreadCount).toBe(0)
+    })
+  })
 })

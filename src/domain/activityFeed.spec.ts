@@ -83,4 +83,28 @@ describe('activity feed', () => {
       new Date(2026, 9, 1).getTime()
     ])
   })
+
+  it('lists a missed call under All, opening its ring', () => {
+    const missed = {
+      roomId: '!c',
+      roomName: 'C',
+      eventId: '$ring',
+      callerId: '@eve:x',
+      callerName: 'Eve',
+      callerAvatarUrl: null,
+      calledAt: 5000,
+      canCallBack: true
+    }
+    const feed = buildFeed(buildActivity([], [], [], [missed]), [], [])
+    expect(feed[0]).toMatchObject({
+      kind: 'missed_call',
+      roomId: '!c',
+      actorName: 'Eve',
+      at: 5000,
+      canCallBack: true,
+      target: { event: '$ring' }
+    })
+    expect(filterFeed(feed, 'all')).toHaveLength(1)
+    expect(filterFeed(feed, 'mentions')).toHaveLength(0)
+  })
 })

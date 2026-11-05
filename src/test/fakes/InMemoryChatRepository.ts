@@ -26,6 +26,7 @@ import {
 import { type Timelines } from '@/application/ports/Timelines'
 import {
   type ActivityMention,
+  type ActivityMissedCall,
   type ActivityReaction,
   type ActivityThread
 } from '@/domain/activity'
@@ -479,6 +480,15 @@ export class InMemoryChatRepository
     return Promise.resolve({ ok: true })
   }
 
+  activityMissedCalls: ActivityMissedCall[] = []
+
+  declinedCalls: readonly string[] = []
+
+  saveDeclinedCall(roomId: string): Promise<Result<RoomRequestError>> {
+    this.declinedCalls = [...this.declinedCalls, roomId]
+    return Promise.resolve({ ok: true })
+  }
+
   dismissedQuestions: DismissedQuestions = {}
 
   fetchDismissedQuestions(): Promise<DismissedQuestions> {
@@ -874,10 +884,12 @@ export class InMemoryChatRepository
     mentions: readonly ActivityMention[]
     threads: readonly ActivityThread[]
     reactions: readonly ActivityReaction[]
+    missedCalls: readonly ActivityMissedCall[]
   }> {
     return Promise.resolve({
       mentions: this.activityMentions,
       reactions: this.activityReactions,
+      missedCalls: this.activityMissedCalls,
       threads: this.#rooms.flatMap(room =>
         (this.#threads[room.id] ?? []).map(thread => ({
           roomId: room.id,

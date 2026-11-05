@@ -1,5 +1,6 @@
 import {
   type ActivityMention,
+  type ActivityMissedCall,
   type ActivityReaction,
   type ActivityThread
 } from '@/domain/activity'
@@ -179,6 +180,7 @@ export interface ChatRepository {
     mentions: readonly ActivityMention[]
     threads: readonly ActivityThread[]
     reactions: readonly ActivityReaction[]
+    missedCalls: readonly ActivityMissedCall[]
   }>
   saveReadReceipts(
     roomId: string,

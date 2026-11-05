@@ -8812,3 +8812,16 @@ Clément pointed out that meet.linagora.com offers the transcription. D552 had r
 - The banner says « recording » during a transcription too: the voices are recorded to be transcribed.
 - **Limits**: nothing shows in the seconds between the press and the start of the worker, and a stopped recording still shows until its egress ends, as for a recording. The result goes where Meet sends it (`transcription_destination`), to the owner of the recording. Chat shows nothing of it.
 - **Risk**: on a Meet whose `transcript_permission` is `admin_owner`, the default, participants get a 403, as rooms belong to the service account. meet.linagora.com has `authenticated`. Side service #12 opens only the screen recording for new rooms.
+
+## Dxxx. A missed call shows in the Activity (asked by Clément, 2026-11-05; updates D106, D185)
+
+Asked by Clément: a call he did not answer, in a room he is not in, must show somewhere.
+
+- **No event.** Neither the spec nor MSC4075 has a missed call. The client infers it (`readMissedCalls`): a ring (`org.matrix.msc4075.rtc.notification`) of someone else, aimed at the user by `m.mentions`, in a room whose push rules notify, ended, and neither joined nor declined. A ring ends with its lifetime; in a direct room, which rings as long as the other is in the call, with the end of the call.
+- **Three places, one rule.** A row of the Activity, a count on its bell until read, and a line of the conversation: the frame of Twake Space has neither bell nor Activity, only that line and the badge of its tab.
+- **Read like a message.** The ring joins what `readMainState` counts: the receipt lands on it. Without that, a ring as last event could never be read (checked on Synapse: a receipt on the message before leaves it unread).
+- **One line per call**: rings within a lifetime are one (MSC4075: coalesce).
+- **Call back** opens the screen before the call (`?call=start`), in a direct room or a call still on; else the row only opens the room: a press never rings a whole channel by surprise.
+- **Declined: `app.twake.chat.declined_calls`** (account data, room to last time), a deviation from `m.rtc.decline` of MSC4075. **Reason**: that event tells every member of a group who declined, and without MSC4354, off in our Synapse, is not delivered again after a gappy or initial sync (matrix-js-sdk `matrixrtc/types.d.ts`). The worker cannot read the `localStorage` of the ring. **Risk**: the caller and other clients do not learn of it, as today, and the other devices of the user keep ringing until the ring ends.
+- **Limits.** Only the rings the client holds count (20 events per room): one pushed out by later messages is lost on a reload. `GET /notifications?only=highlight` would find it, with `highlight` on `app.twake.chat.call_ring`, which MSC4075 does not set: a later decision if the need shows. Joining a later call of the room clears the earlier missed calls of that room. A client that sends no ring makes no missed call.
+

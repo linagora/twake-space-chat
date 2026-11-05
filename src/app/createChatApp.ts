@@ -672,6 +672,8 @@ export function createChatApp(deps: {
       )
     },
     calls: {
+      saveDeclinedCall: (roomId: string) =>
+        accountPrefs.saveDeclinedCall(roomId),
       /** Null without calls (tests): the screens hide the call button. */
       callControls:
         calls && callMedia
@@ -847,7 +849,7 @@ export function createChatApp(deps: {
       }),
       fetchActivity: named(
         makeFetchActivity({ chatRepository, accountPrefs }),
-        ({ mentions, threads, reactions }, names) => ({
+        ({ mentions, threads, reactions, missedCalls }, names) => ({
           mentions: mentions.map(entry => ({
             ...entry,
             message: renameMessage(entry.message, names)
@@ -860,6 +862,10 @@ export function createChatApp(deps: {
             ...entry,
             senderName: nameOf(names, entry.senderId, entry.senderName),
             message: renameMessage(entry.message, names)
+          })),
+          missedCalls: missedCalls.map(entry => ({
+            ...entry,
+            callerName: nameOf(names, entry.callerId, entry.callerName)
           }))
         })
       ),
