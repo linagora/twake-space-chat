@@ -4,6 +4,7 @@ import {
   MatrixEventEvent,
   Method,
   MsgType,
+  RelationType,
   RoomEvent,
   RoomStateEvent,
   SyncState,
@@ -22,17 +23,23 @@ import {
   type Calls,
   type MediaKeyListener
 } from '@/application/ports/Calls'
-import { type CallError, type CallMember } from '@/domain/call'
+import {
+  RING_MS,
+  type CallError,
+  type CallMember,
+  type CallRing
+} from '@/domain/call'
 import { CALL_MEMBER_TYPE } from '@/domain/extensions'
 import { type Result } from '@/domain/result'
 
-import { liveMemberEvents, readRing } from './callRing'
+import { liveMemberEvents, readDeclinedRing, readRing } from './callRing'
 import { chooseCallEncryption } from './callEncryption'
 import { CALL_THREAD_KEY } from './callThread'
 import { liveState } from './liveState'
 
 /** How far back the timeline of a room in a call is read for its ring. */
 const RING_SCAN = 20
+
 /**
  * The devices in the call of a room, read from its state: one membership
  * event per device (`org.matrix.msc3401.call.member`), empty once left,
@@ -59,8 +66,12 @@ export class MatrixCalls implements Calls {
   readonly #client: MatrixClient
   readonly #focusUrl: () => Promise<string | null>
   readonly #listeners = new Set<() => void>()
-  /** The rooms someone else rang for, and until when the ring lasts. */
-  readonly #rings = new Map<string, number>()
+  /** The rooms someone else rang for, the ring and until when it lasts. */
+  readonly #rings = new Map<string, { eventId: string; until: number }>()
+  /** The ring this user last sent, by room. */
+  readonly #sentRings = new Map<string, string>()
+  /** Rings the user declined, and rings of this user someone declined. */
+  readonly #declined = new Set<string>()
 
   constructor(client: MatrixClient, focusUrl: () => Promise<string | null>) {
     this.#client = client
@@ -73,11 +84,7 @@ export class MatrixCalls implements Calls {
     // Whoever starts a call rings the room (MSC4075): the others are asked.
     // In an encrypted room the ring arrives encrypted: read once decrypted
     const consider = (event: MatrixEvent, room: Room): void => {
-      if (event.getSender() === client.getUserId()) return
-      const ring = readRing(event)
-      if (!ring || ring.until <= Date.now()) return
-      this.#rings.set(room.roomId, ring.until)
-      notify()
+      if (this.#readRingEvent(event, room.roomId)) notify()
     }
     client.on(RoomEvent.Timeline, (event: MatrixEvent, room?: Room) => {
       if (!room) return
@@ -190,13 +197,15 @@ export class MatrixCalls implements Calls {
     // which an encrypted event hides, and the push worker has no keys. It
     // tells only what the clear membership of the call already tells.
     Object.assign(session, {
-      sendNotificationEvent: (content: Record<string, unknown>) =>
-        this.#client.http.authedRequest(
-          Method.Put,
-          `/rooms/${encodeURIComponent(roomId)}/send/${EventType.RTCNotification}/${this.#client.makeTxnId()}`,
-          undefined,
+      sendNotificationEvent: async (content: Record<string, unknown>) => {
+        const sent = await this.#sendInClear(
+          roomId,
+          EventType.RTCNotification,
           content
         )
+        this.#sentRings.set(roomId, sent.event_id)
+        return sent
+      }
     })
     session.on(MatrixRTCSessionEvent.MembershipsChanged, () => {
       this.#listeners.forEach(listener => {
@@ -214,7 +223,12 @@ export class MatrixCalls implements Calls {
         // An encrypted call: each device shares a media key with the others
         // (to-device, encrypted), LiveKit sees only ciphertext (D25)
         manageMediaKeys: options.isEncrypted,
-        ...(options.isRinging ? { notificationType: 'ring' as const } : {})
+        ...(options.isRinging
+          ? {
+              notificationType: 'ring' as const,
+              notificationLifetimeMs: RING_MS
+            }
+          : {})
       }
     )
     return Promise.resolve({ ok: true })
@@ -314,7 +328,59 @@ export class MatrixCalls implements Calls {
     return Promise.resolve(left.length > 0 ? Math.max(...left) : null)
   }
 
-  fetchRingingRoomIds(): Promise<readonly string[]> {
+  /** A ring, or the decline of one; true when it changes what rings. */
+  #readRingEvent(event: MatrixEvent, roomId: string): boolean {
+    const ownUserId = this.#client.getUserId()
+    const declined = readDeclinedRing(event)
+    if (declined !== null) {
+      const isHeard =
+        event.getSender() === ownUserId ||
+        this.#sentRings.get(roomId) === declined
+      if (isHeard) this.#declined.add(declined)
+      return isHeard
+    }
+    if (event.getSender() === ownUserId) return false
+    const ring = readRing(event)
+    const eventId = event.getId()
+    if (!ring || !eventId || ring.until <= Date.now()) return false
+    const known = this.#rings.get(roomId)
+    if (known && known.until >= ring.until) return false
+    this.#rings.set(roomId, { eventId, until: ring.until })
+    return true
+  }
+
+  // In the clear, even in an encrypted room (D108)
+  #sendInClear(
+    roomId: string,
+    type: string,
+    content: Record<string, unknown>
+  ): Promise<{ event_id: string }> {
+    return this.#client.http.authedRequest(
+      Method.Put,
+      `/rooms/${encodeURIComponent(roomId)}/send/${type}/${this.#client.makeTxnId()}`,
+      undefined,
+      content
+    )
+  }
+
+  async saveDecline(roomId: string): Promise<void> {
+    const ring = this.#rings.get(roomId)
+    if (!ring) return
+    this.#declined.add(ring.eventId)
+    await this.#sendInClear(roomId, EventType.RTCDecline, {
+      'm.relates_to': {
+        rel_type: RelationType.Reference,
+        event_id: ring.eventId
+      }
+    })
+  }
+
+  fetchIsRingDeclined(roomId: string): Promise<boolean> {
+    const sent = this.#sentRings.get(roomId)
+    return Promise.resolve(sent !== undefined && this.#declined.has(sent))
+  }
+
+  fetchRings(): Promise<readonly CallRing[]> {
     const now = Date.now()
     // A ring that came before this listened (the first sync of the session)
     // is still in the timeline of the room whose call goes on
@@ -324,20 +390,20 @@ export class MatrixCalls implements Calls {
         .getLiveTimeline()
         .getEvents()
         .slice(-RING_SCAN)) {
-        if (event.getSender() === this.#client.getUserId()) continue
-        const ring = readRing(event)
-        if (ring && ring.until > now) {
-          this.#rings.set(
-            room.roomId,
-            Math.max(ring.until, this.#rings.get(room.roomId) ?? 0)
-          )
-        }
+        this.#readRingEvent(event, room.roomId)
       }
     }
-    for (const [roomId, until] of this.#rings) {
+    for (const [roomId, { until }] of this.#rings) {
       if (until <= now) this.#rings.delete(roomId)
     }
-    return Promise.resolve([...this.#rings.keys()])
+    return Promise.resolve(
+      [...this.#rings].map(([roomId, { eventId, until }]) => ({
+        roomId,
+        eventId,
+        until,
+        isDeclined: this.#declined.has(eventId)
+      }))
+    )
   }
 
   subscribe(listener: () => void): () => void {

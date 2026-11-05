@@ -205,4 +205,253 @@ describe('BrowserNotifier ring', () => {
       expect.objectContaining({ silent: false })
     )
   })
+
+  it('keeps a call on screen with its button, until the worker closes it', async () => {
+    const showNotification = jest.fn(() => Promise.resolve())
+    const postMessage = jest.fn()
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: {
+        getRegistration: () =>
+          Promise.resolve({ active: { postMessage }, showNotification })
+      }
+    })
+    Object.defineProperty(window, 'Notification', {
+      configurable: true,
+      value: { permission: 'granted' }
+    })
+
+    new BrowserNotifier(localStorage).show({
+      title: 'Bob',
+      body: 'is calling you',
+      tag: 'call:!a',
+      roomId: '!a',
+      answerLabel: 'Join the call',
+      declineLabel: 'Decline',
+      ring: { eventId: '$ring', until: 4242 }
+    })
+    await new Promise(resolve => setTimeout(resolve))
+
+    expect(showNotification).toHaveBeenCalledWith(
+      'Bob',
+      expect.objectContaining({
+        requireInteraction: true,
+        actions: [
+          { action: 'answer', title: 'Join the call' },
+          { action: 'decline', title: 'Decline' }
+        ],
+        data: { roomId: '!a', userId: null, until: 4242, eventId: '$ring' }
+      })
+    )
+    expect(postMessage).toHaveBeenCalledWith({
+      type: 'twake-chat.close-call',
+      tag: 'call:!a',
+      until: 4242
+    })
+  })
+
+  it('offers no decline for a call whose ring is unknown, which lasts as a ring of ours', async () => {
+    const showNotification = jest.fn<
+      Promise<void>,
+      [string, { actions: { action: string }[]; data: { until: number } }]
+    >(() => Promise.resolve())
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: {
+        getRegistration: () =>
+          Promise.resolve({
+            active: { postMessage: jest.fn() },
+            showNotification
+          })
+      }
+    })
+    const before = Date.now()
+
+    new BrowserNotifier(localStorage).show({
+      title: 'Bob',
+      body: 'is calling you',
+      tag: 'call:!a',
+      roomId: '!a',
+      answerLabel: 'Join the call',
+      declineLabel: 'Decline'
+    })
+    await new Promise(resolve => setTimeout(resolve))
+
+    const options = showNotification.mock.calls[0]?.[1]
+    expect(options?.actions.map(({ action }) => action)).toEqual(['answer'])
+    expect(options?.data.until).toBeGreaterThanOrEqual(before + 60_000)
+    expect(options?.data.until).toBeLessThan(before + 65_000)
+  })
+
+  it('opens the room and answers the call from the button of the worker', () => {
+    const listeners: ((event: MessageEvent) => void)[] = []
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: {
+        addEventListener: (_: string, listener: (e: MessageEvent) => void) => {
+          listeners.push(listener)
+        },
+        removeEventListener: () => undefined,
+        startMessages: () => undefined
+      }
+    })
+    const opened: [string, boolean][] = []
+    new BrowserNotifier(localStorage, '@me:t').subscribeToOpen(
+      (roomId, isAnswer) => {
+        opened.push([roomId, isAnswer])
+      }
+    )
+
+    const send = (data: object): void => {
+      listeners[0]?.({ data } as MessageEvent)
+    }
+    send({ type: 'twake-chat.open-room', roomId: '!a', userId: '@me:t' })
+    send({
+      type: 'twake-chat.open-room',
+      roomId: '!b',
+      userId: '@me:t',
+      isAnswer: true
+    })
+
+    expect(opened).toEqual([
+      ['!a', false],
+      ['!b', true]
+    ])
+  })
+
+  it('stops listening to the worker with its last subscriber', () => {
+    const removed = jest.fn()
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: {
+        addEventListener: () => undefined,
+        removeEventListener: removed,
+        startMessages: () => undefined
+      }
+    })
+    const notifier = new BrowserNotifier(localStorage, '@me:t')
+    const stopFirst = notifier.subscribeToOpen(() => undefined)
+    const stopLast = notifier.subscribeToOpen(() => undefined)
+
+    stopFirst()
+    expect(removed).not.toHaveBeenCalled()
+    stopLast()
+    expect(removed).toHaveBeenCalledTimes(1)
+  })
+
+  describe('a page opened by the button of the notification', () => {
+    const NOW = 1_000_000
+    /** A store of the browser, as the push worker leaves it. */
+    const storedAnswer = (
+      request: object | null
+    ): { deleted: jest.Mock; open: jest.Mock } => {
+      let body = request === null ? null : JSON.stringify(request)
+      const deleted = jest.fn(() => {
+        const had = body !== null
+        body = null
+        return Promise.resolve(had)
+      })
+      const open = jest.fn(() =>
+        Promise.resolve({
+          match: () =>
+            Promise.resolve(
+              body === null
+                ? undefined
+                : { json: () => Promise.resolve(JSON.parse(body ?? '')) }
+            ),
+          delete: deleted
+        })
+      )
+      Object.defineProperty(globalThis, 'caches', {
+        configurable: true,
+        value: { open }
+      })
+      return { deleted, open }
+    }
+    const openedBy = async (userId: string): Promise<[string, boolean][]> => {
+      Object.defineProperty(navigator, 'serviceWorker', {
+        configurable: true,
+        value: {
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+          startMessages: () => undefined
+        }
+      })
+      const opened: [string, boolean][] = []
+      new BrowserNotifier(localStorage, userId).subscribeToOpen(
+        (roomId, isAnswer) => {
+          opened.push([roomId, isAnswer])
+        }
+      )
+      await new Promise(resolve => setTimeout(resolve))
+      return opened
+    }
+
+    beforeEach(() => {
+      jest.spyOn(Date, 'now').mockReturnValue(NOW)
+    })
+
+    afterEach(() => {
+      delete (globalThis as { caches?: unknown }).caches
+      jest.restoreAllMocks()
+    })
+
+    it('answers its call, once', async () => {
+      storedAnswer({ roomId: '!a', userId: '@me:t', until: NOW + 1 })
+
+      expect(await openedBy('@me:t')).toEqual([['!a', true]])
+      expect(await openedBy('@me:t')).toEqual([])
+    })
+
+    it('leaves the click of another account to that account', async () => {
+      const { deleted } = storedAnswer({
+        roomId: '!a',
+        userId: '@other:t',
+        until: NOW + 1
+      })
+
+      expect(await openedBy('@me:t')).toEqual([])
+      expect(deleted).not.toHaveBeenCalled()
+    })
+
+    it('forgets a click of long ago: its ring is over', async () => {
+      const { deleted } = storedAnswer({
+        roomId: '!a',
+        userId: '@me:t',
+        until: NOW
+      })
+
+      expect(await openedBy('@me:t')).toEqual([])
+      expect(deleted).toHaveBeenCalled()
+    })
+
+    it('answers nothing from a value that is not a click', async () => {
+      storedAnswer({ userId: '@me:t', until: NOW + 1 })
+
+      expect(await openedBy('@me:t')).toEqual([])
+    })
+
+    it('answers nothing without a click, or without the store', async () => {
+      storedAnswer(null)
+      expect(await openedBy('@me:t')).toEqual([])
+
+      delete (globalThis as { caches?: unknown }).caches
+      expect(await openedBy('@me:t')).toEqual([])
+    })
+
+    it('never answers from a frame: its page may not be on screen', async () => {
+      const { open } = storedAnswer({
+        roomId: '!a',
+        userId: '@me:t',
+        until: NOW + 1
+      })
+      const inFrame = jest
+        .spyOn(window, 'self', 'get')
+        .mockReturnValue({} as Window & typeof globalThis)
+
+      expect(await openedBy('@me:t')).toEqual([])
+      expect(open).not.toHaveBeenCalled()
+      inFrame.mockRestore()
+    })
+  })
 })

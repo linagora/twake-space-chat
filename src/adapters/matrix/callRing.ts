@@ -10,6 +10,18 @@ export const RING_EVENT_TYPES: ReadonlySet<string> = new Set([
   EventType.RTCNotification,
   EventType.CallNotify
 ])
+/** The decline of a ring (MSC4075): sent as the SDK names it, read under both. */
+const DECLINE_EVENT_TYPES: ReadonlySet<string> = new Set([
+  EventType.RTCDecline,
+  'm.rtc.decline'
+])
+/** The ring a decline answers, null for any other event. */
+export function readDeclinedRing(event: MatrixEvent): string | null {
+  if (!DECLINE_EVENT_TYPES.has(event.getType())) return null
+  const target = event.getContent()['m.relates_to'] as
+    { event_id?: unknown } | undefined
+  return typeof target?.event_id === 'string' ? target.event_id : null
+}
 /** The ring of a call (MSC4075), as the one who starts the call sends it. */
 export function readRing(event: MatrixEvent): { until: number } | null {
   if (!RING_EVENT_TYPES.has(event.getType())) return null
@@ -30,18 +42,6 @@ export function readRing(event: MatrixEvent): { until: number } | null {
   const lifetime =
     typeof content.lifetime === 'number' ? content.lifetime : MAX_RING_MS
   return { until: sentAt + Math.min(lifetime, MAX_RING_MS) }
-}
-
-/** When the last ring of someone else reached the server, 0 without one. */
-export function readLastRingAt(room: Room, userId: string | null): number {
-  return Math.max(
-    0,
-    ...room
-      .getLiveTimeline()
-      .getEvents()
-      .filter(event => event.getSender() !== userId && readRing(event) !== null)
-      .map(event => event.getTs())
-  )
 }
 
 /** The membership events of the devices in the call now, with their content. */

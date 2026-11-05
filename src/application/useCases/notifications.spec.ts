@@ -220,6 +220,9 @@ describe('tellIncomingCall', () => {
     roomId: '!a',
     title: 'Bob',
     body: 'is calling you',
+    answerLabel: 'Join the call',
+    declineLabel: 'Decline',
+    ring: { eventId: '$ring', until: 1000 },
     isOnScreen: false,
     isInCall: false
   }
@@ -229,7 +232,14 @@ describe('tellIncomingCall', () => {
     const stop = makeTellIncomingCall({ notifier })(CALL)
 
     expect(notifier.shown).toEqual([
-      { title: 'Bob', body: 'is calling you', tag: 'call:!a' }
+      {
+        title: 'Bob',
+        body: 'is calling you',
+        tag: 'call:!a',
+        answerLabel: 'Join the call',
+        declineLabel: 'Decline',
+        ring: { eventId: '$ring', until: 1000 }
+      }
     ])
     expect(notifier.isRinging).toBe(true)
 
@@ -263,6 +273,9 @@ describe('tellIncomingCall', () => {
         title: 'Bob',
         body: 'is calling you',
         tag: 'call:!a',
+        answerLabel: 'Join the call',
+        declineLabel: 'Decline',
+        ring: { eventId: '$ring', until: 1000 },
         spaceId: '!space'
       }
     ])

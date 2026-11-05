@@ -15,6 +15,7 @@ import {
   type CallDevices,
   type CallError,
   type CallMember,
+  type CallRing,
   type CallTile,
   type MeetActionError,
   type RecordingMode
@@ -132,8 +133,30 @@ export class InMemoryCalls implements Calls {
     return Promise.resolve(this.leftAt.get(roomId) ?? null)
   }
 
-  fetchRingingRoomIds(): Promise<readonly string[]> {
-    return Promise.resolve([...this.rung])
+  /** The rooms whose ring the user declined, from whatever device. */
+  readonly declines = new Set<string>()
+  /** The rooms where someone declined the ring of the user. */
+  readonly ownRingsDeclined = new Set<string>()
+
+  fetchRings(): Promise<readonly CallRing[]> {
+    return Promise.resolve(
+      [...this.rung].map(roomId => ({
+        roomId,
+        eventId: `$ring:${roomId}`,
+        until: Number.MAX_SAFE_INTEGER,
+        isDeclined: this.declines.has(roomId)
+      }))
+    )
+  }
+
+  saveDecline(roomId: string): Promise<void> {
+    // As the adapter: a decline points at a ring, none known sends nothing
+    if (this.rung.has(roomId)) this.declines.add(roomId)
+    return Promise.resolve()
+  }
+
+  fetchIsRingDeclined(roomId: string): Promise<boolean> {
+    return Promise.resolve(this.ownRingsDeclined.has(roomId))
   }
 
   subscribe(listener: () => void): () => void {
@@ -216,6 +239,14 @@ export class InMemoryCallMedia implements CallMedia {
 
   tiles(): readonly CallTile[] {
     return this.tileList
+  }
+
+  isAudioBlocked(): boolean {
+    return false
+  }
+
+  startAudio(): Promise<void> {
+    return Promise.resolve()
   }
 
   recordingMode(): RecordingMode | null {

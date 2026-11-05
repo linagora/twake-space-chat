@@ -42,6 +42,13 @@ export interface CallMedia {
   recordingMode(): RecordingMode | null
   /** The last lines of the live captions, oldest first. */
   captions(): readonly CallCaption[]
+  /**
+   * The browser keeps the sound of the others silent: no click on the page yet,
+   * and no microphone open (refused or off), as after a click on a notification.
+   */
+  isAudioBlocked(): boolean
+  /** Plays that sound: only from a click, the browser refuses it otherwise. */
+  startAudio(): Promise<void>
   /** Plays the video (or audio) of a tile in an element; returns the detach. */
   attach(tileId: string, element: HTMLMediaElement): () => void
   subscribe(listener: () => void): () => void

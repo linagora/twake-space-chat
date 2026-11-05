@@ -104,7 +104,9 @@ describe('pushDisplay', () => {
       ).toEqual({
         title: 'Alice',
         body: 'vous appelle',
-        until: 31_000
+        until: 31_000,
+        answer: 'Answer',
+        decline: 'Decline'
       })
     })
 
@@ -113,6 +115,9 @@ describe('pushDisplay', () => {
         pushDisplay(ring({ sender_ts: 1000, lifetime: 30_000 }), 31_000)
       ).toBeNull()
       // A lifetime beyond 2 min is cut
+      expect(
+        pushDisplay(ring({ sender_ts: 5_000_000, lifetime: 30_000 }), 2000)
+      ).toMatchObject({ until: 32_000 })
       expect(
         pushDisplay(ring({ sender_ts: 0, lifetime: 600_000 }), 119_000)
       ).not.toBeNull()

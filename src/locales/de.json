@@ -943,6 +943,9 @@
       "meet_failed": "Der Anrufdienst konnte das nicht ausführen. Versuchen Sie es gleich noch einmal.",
       "meet_forbidden": "Der Anrufdienst hat das nicht erlaubt."
     },
+    "enableSound": "Ton einschalten",
+    "soundBlocked": "Sie hören die anderen noch nicht",
+    "declinedByOther": "Anruf abgelehnt",
     "isCalling": "ruft Sie an",
     "isCallingIn": "ruft Sie in %{room} an",
     "incomingIn": "%{name} ruft Sie in %{room} an",

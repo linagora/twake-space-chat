@@ -38,8 +38,6 @@ export interface AccountPrefs {
     id: string,
     closesAt: number
   ): Promise<Result<RoomRequestError>>
-  /** The user declined the call of the room now: never a missed call (D577). */
-  saveDeclinedCall(roomId: string): Promise<Result<RoomRequestError>>
   /** The questions float over the app; null while the user never chose (on). */
   fetchQuestionPopups(): Promise<boolean | null>
   saveQuestionPopups(isEnabled: boolean): Promise<Result<RoomRequestError>>

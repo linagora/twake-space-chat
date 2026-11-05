@@ -482,13 +482,6 @@ export class InMemoryChatRepository
 
   activityMissedCalls: ActivityMissedCall[] = []
 
-  declinedCalls: readonly string[] = []
-
-  saveDeclinedCall(roomId: string): Promise<Result<RoomRequestError>> {
-    this.declinedCalls = [...this.declinedCalls, roomId]
-    return Promise.resolve({ ok: true })
-  }
-
   dismissedQuestions: DismissedQuestions = {}
 
   fetchDismissedQuestions(): Promise<DismissedQuestions> {

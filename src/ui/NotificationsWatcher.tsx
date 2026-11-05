@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { computeTotalUnread, isUnread } from '@/domain/readState'
 
 import { useAccountsUnread } from './accounts'
+import { askToAnswer } from './calls/answerRequest'
 import { useChatApp } from './chatAppContext'
 import { chatViewQuery, roomListQuery } from './queries'
 import { routeTitle } from './routeTitle'
@@ -85,13 +86,14 @@ export function NotificationsWatcher({
           document.visibilityState === 'visible' &&
           document.hasFocus() &&
           pathname.current === `/rooms/${encodeURIComponent(roomId)}`,
-        onOpen: roomId => {
+        onOpen: (roomId, isAnswer) => {
+          if (isAnswer) askToAnswer(roomId, userId)
           if (openRoom.current) openRoom.current(roomId)
           else void navigate(`/rooms/${encodeURIComponent(roomId)}`)
         },
         assistantRequestText: t('notifications.pushAssistantRequest')
       }),
-    [app, navigate, t, isBackground]
+    [app, navigate, t, isBackground, userId]
   )
 
   // Notifications with the tab closed follow this device; kept in line at
@@ -105,6 +107,8 @@ export function NotificationsWatcher({
         inRoom: t('notifications.pushInRoom'),
         encryptedBody: t('notifications.pushEncryptedBody'),
         callBody: t('call.isCalling'),
+        callAnswer: t('call.joinTitle'),
+        callDecline: t('call.decline'),
         assistantBody: t('notifications.pushAssistantRequest')
       })
     }

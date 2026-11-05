@@ -1,4 +1,4 @@
-import { type CallError, type CallMember } from '@/domain/call'
+import { type CallError, type CallMember, type CallRing } from '@/domain/call'
 import { type Result } from '@/domain/result'
 
 /** Where the media of a call go: the LiveKit server and a token for it. */
@@ -56,10 +56,14 @@ export interface Calls {
   /** The rooms where a call is going on. */
   fetchActiveCallRoomIds(): Promise<readonly string[]>
   /**
-   * The rooms where someone else rang for a call (MSC4075) and the ring
-   * still lasts: the user is asked to join, direct conversation or group.
+   * The rings of others (MSC4075) that still last: the user is asked to join,
+   * direct conversation or group, unless they declined.
    */
-  fetchRingingRoomIds(): Promise<readonly string[]>
+  fetchRings(): Promise<readonly CallRing[]>
+  /** Tells the one who rang that the user declines (MSC4075). */
+  saveDecline(roomId: string): Promise<void>
+  /** Someone declined the ring this user sent in the room. */
+  fetchIsRingDeclined(roomId: string): Promise<boolean>
   /**
    * When the user last left the call of the room, from any of their devices,
    * read from the room state; null when never or while in it.

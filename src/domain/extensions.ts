@@ -28,9 +28,6 @@ export const QUESTION_POPUPS_TYPE = 'app.twake.chat.question_popups'
 /** Account data. The questions of the assistant the user closed on their card (D193). */
 export const DISMISSED_QUESTIONS_TYPE = 'app.twake.chat.dismissed_questions'
 
-/** Account data. When the user last declined a call, by room (D577). */
-export const DECLINED_CALLS_TYPE = 'app.twake.chat.declined_calls'
-
 /** Account data. The messages the user saved, ids only (D59). */
 export const SAVED_MESSAGES_TYPE = 'app.twake.chat.saved_messages'
 export interface SavedMessagesContent {
@@ -221,6 +218,8 @@ export const STORAGE_KEYS = {
   seenDevices: 'twake-chat.seenDevices:',
   /** One per kind of device: what a call starts on (D573). */
   callDevice: 'twake-chat.call-device.',
+  /** Cache of the push worker: the button of a ring, for the page it opens (D578). */
+  answerCall: 'twake-chat.answer-call',
   ssoState: 'twake-chat.sso-state',
   returnTo: 'twake-chat.return-to',
   noAutoSignIn: 'twake-chat.no-auto-sign-in',
@@ -230,6 +229,7 @@ export const STORAGE_KEYS = {
   twakeSsoTried: 'twake-chat.twake-sso-tried',
   notifications: 'twake-chat.notifications',
   openRoom: 'twake-chat.open-room',
+  closeCall: 'twake-chat.close-call',
   mediaToken: 'twake-chat.media-token',
   mediaTokenRequest: 'twake-chat.media-token-request',
   thumbnailCache: 'twake-chat.thumbnails:',

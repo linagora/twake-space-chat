@@ -544,7 +544,7 @@ index (Seshat) on desktop only; the web has no index at all.
 - The shared-secret registration of the test stack creates a device of its
   own: a test user has one more device than it signed in.
 
-## D22. Notifications: levels in push rules, web push with the tab closed (decided, 2026-10-05; web push built 2026-10-06; updated by D62 and D70)
+## D22. Notifications: levels in push rules, web push with the tab closed (decided, 2026-10-05; web push built 2026-10-06; updated by D62 and D70; the worker reads the session since D579)
 
 A room tells **every message**, **mentions only** (« muted ») or **nothing**:
 no rule, a silent room rule, a silent override rule on the room id. Mentions
@@ -8902,14 +8902,14 @@ Clément: going back to a call from another conversation takes far too long, it 
 
 Asked by Clément: a call he did not answer, in a room he is not in, must show somewhere.
 
-- **No event.** Neither the spec nor MSC4075 has a missed call. The client infers it (`readMissedCalls`): a ring (`org.matrix.msc4075.rtc.notification`) of someone else, aimed at the user by `m.mentions`, in a room whose push rules notify, ended, and neither joined nor declined. A ring ends with its lifetime; in a direct room, which rings as long as the other is in the call, with the end of the call.
+- **No event.** Neither the spec nor MSC4075 has a missed call. The client infers it (`readMissedCalls`): a ring (`org.matrix.msc4075.rtc.notification`) of someone else, aimed at the user by `m.mentions`, in a room whose push rules notify, ended, and neither joined nor declined. A ring ends with its lifetime, or with the call if that comes first; a direct room too, since D579.
 - **Three places, one rule.** A row of the Activity, a count on its bell until read, and a line of the conversation: the frame of Twake Space has neither bell nor Activity, only that line and the badge of its tab.
 - **Read like a message.** The ring joins what `readMainState` counts: the receipt lands on it. Without that, a ring as last event could never be read (checked on Synapse: a receipt on the message before leaves it unread).
 - **One line per call**: rings within a lifetime are one (MSC4075: coalesce).
 - **Call back** opens the screen before the call (`?call=start`), in a direct room or a call still on; else the row only opens the room: a press never rings a whole channel by surprise.
-- **Declined: `app.twake.chat.declined_calls`** (account data, room to last time), a deviation from `m.rtc.decline` of MSC4075. **Reason**: that event tells every member of a group who declined, and without MSC4354, off in our Synapse, is not delivered again after a gappy or initial sync (matrix-js-sdk `matrixrtc/types.d.ts`). The worker cannot read the `localStorage` of the ring. **Risk**: the caller and other clients do not learn of it, as today, and the other devices of the user keep ringing until the ring ends.
-- **Limits.** Only the rings the client holds count (20 events per room): one pushed out by later messages is lost on a reload. `GET /notifications?only=highlight` would find it, with `highlight` on `app.twake.chat.call_ring`, which MSC4075 does not set: a later decision if the need shows. Joining a later call of the room clears the earlier missed calls of that room. A client that sends no ring makes no missed call. Two devices declining in two rooms within one sync: the last write wins, and one decline shows as missed. A room at « mentions only » whose caller may not notify rings in the app and leaves no missed call: the ring of the app does not read the push rules.
-- **The date of a decline** is the one the server gave the ring: a clock running late would make it older than the ring, so a missed call. **The date a sender writes in a ring** counts up to the date of the server: one to come would ring for ever.
+- **Declined**: the decline of MSC4075 in the live timeline, from any device or the notification (D579). It is newer than its ring, so it is held whenever the ring is. `app.twake.chat.declined_calls`, written here first, is gone before any release: its reason (a group must not learn who declined, a worker cannot write it) fell with D579, so it stayed a deviation for nothing (D418).
+- **Limits.** Only the rings the client holds count (20 events per room): one pushed out by later messages is lost on a reload. `GET /notifications?only=highlight` would find it, with `highlight` on `app.twake.chat.call_ring`, which MSC4075 does not set: a later decision if the need shows. Joining a later call of the room clears the earlier missed calls of that room. A client that sends no ring makes no missed call. A decline that does not reach the server shows as missed. A room at « mentions only » whose caller may not notify rings in the app and leaves no missed call: the ring of the app does not read the push rules.
+- **The date a sender writes in a ring** counts up to the date of the server: one to come would ring for ever.
 
 
 ## D573. The devices of a call are remembered for the next one (asked by Clément, 2026-11-05; reverses a point of D570)
@@ -8921,3 +8921,98 @@ Asked by Clément: a call he did not answer, in a room he is not in, must show s
 - The room gets the id as `exact`, after checking the device is listed: a plain id is a wish, and Chromium under test ignored it. A device gone at the start of the call: the default one, the call goes on, and the choice stays for when it comes back.
 - The list is read without asking a permission. **Limit**: a browser that hides its devices until the permission of the page starts on the default device; the menu still changes it.
 - `CallChoice.audioInputId` and `videoInputId`, never filled, are gone.
+
+## D578. The notification of a ring answers it and stays (asked by Clément, 2026-11-05; updates D47, D106; completed by D579)
+
+- The notification of a ring has a button, « Join the call », that joins at
+  once, without the screen before the call. D47 still holds for a call started
+  from Twake Space.
+- Only that click answers, never an address: answering opens the microphone, and
+  anyone can send a link (`?call=answer` was the first version, a review showed
+  that a caller who also sends a link could listen). The worker tells the open
+  tab, or, with every tab closed, leaves the request in its Cache
+  (`twake-chat.answer-call`) for the page it opens, which takes it once, at most
+  120 s later, never in a frame. `IncomingCallBanner` answers once it knows the
+  ring and its room, the ring of that notification first if two ring. The request
+  is for that ring and that account: synced with that room no longer ringing, it
+  goes, so a caller who hangs up and calls again within the delay rings as usual.
+  A date to come in `sender_ts` no longer keeps the notification on screen.
+- In « Do not disturb » the push worker still shows the notification: it knows
+  nothing of that setting. It does not ring, and a click on its button answers and
+  says how it goes.
+- It stays on screen until the ring ends, through `requireInteraction`. The
+  worker closes it at the end of the lifetime of the ring (`lifetime` of
+  MSC4075, 120 s at most, 60 s for a ring of this app, D579); a tab closes it
+  as soon as the ring stops, and one closed while it rings leaves that to the
+  worker.
+- A click on a notification is no click on the page for the browser: the sound
+  of the others stays blocked until a microphone is open. LiveKit plays it by
+  itself once the microphone opens, late included. With the microphone refused
+  it stays silent, so the call shows « Turn on sound » (`isAudioBlocked`,
+  `startAudio`), a click on the page the browser accepts.
+- Checked by hand in Chrome 156 on macOS against the stack, with a real
+  notification clicked through the system and two people talking (speech files
+  as fake microphones): tab closed, tab hidden, encrypted room, microphone late
+  and refused. The energy of the audio received and played was measured on
+  both sides, on the first version, whose click ended in an address. An e2e test
+  cannot click a system notification: it leaves the request the worker leaves.
+- Limits (MDN compatibility data): Safari shows neither the button nor keeps
+  the notification, and ignores its tag; Firefox has the button (152+) and keeps
+  it on Windows only. There, the click on the notification opens the room and
+  its ring, whose answer is a click on the page. Not tested in those browsers.
+  Quitting the browser during a ring leaves it on macOS.
+- Analytics: no new event, the sound button is a control captured by its test id.
+
+## D579. A ring is declined from anywhere, and lasts one minute (asked by Clément, 2026-11-05; reverses the « no token » of D22, updates D72, D106, D108, D240)
+
+- A ring started by this app lasts 60 s (`RING_MS`, `lifetime` of MSC4075). The
+  cap for the rings of other clients stays 120 s. A direct call rang as long as
+  the other was in it: it now rings while its ring lasts, or for 60 s from the
+  join of the other when it has none.
+- « Decline » is on the notification and in the page. It sends the decline of
+  MSC4075 under the name of the SDK (`org.matrix.msc4310.rtc.decline`), read
+  under that one and `m.rtc.decline`, as a plain event with no sticky key. The
+  ring stops on the other devices of the user from their sync. In a direct call
+  the caller leaves and sees « Call declined »; a group call goes on.
+- Deviation (D418): the decline goes out in the clear in an encrypted room, as
+  the ring (D108), because the worker has no keys. It says what the clear ring
+  and memberships already say, plus who declined. Risk: a client that drops
+  clear events in encrypted rooms keeps ringing. Not tried with other clients.
+  Giving the worker the keys was refused: a second process on the Rust store
+  (D19) that can make it diverge from the server (D282).
+- The service worker reads the session of the page while a call rings
+  (`public/call-watch.js`), for two uses only: sending the decline, and reading
+  the newest events of the call every 5 s when no tab is visible, so that the
+  notification closes when the caller hangs up, or the user answered or
+  declined on another device. It reads the session of the account the push
+  names, never logs the token, and finds nothing after sign-out.
+- Security: a script running on the origin (XSS) can already use the sealed key,
+  and the worker already holds the token in memory for the media (D525+). What
+  is new is the token used with no tab open. The worker never reads `/sync`
+  (it would take the to-device messages) nor the whole state of a room (every
+  member of a channel polls while it rings). A decline that does not reach the
+  room opens the room, whose ring declines from the page.
+- Measured in Chrome 156 on macOS, push through FCM from a real Synapse (local
+  gateway in place of Sygnal), click through the system:
+
+  | Chrome | Notification | Sound |
+  | --- | --- | --- |
+  | A window open, Chat closed | under 1 s; closes 60 s later, 8 s after a hang-up | none |
+  | No window, process alive (3 runs) | none, FCM accepts the push; shows 5 to 6 s after a window opens, if the ring still lasts | none |
+  | Quit | none; shows at the next start if the ring still lasts, dropped after | none |
+
+  Decline with Chat closed: the caller left 0.2 to 0.3 s after the click, encrypted
+  room too, no window opened.
+- So a call does not ring with the browser closed, and this cannot be fixed from
+  the web: a worker plays no sound, and Chrome on macOS asks the system for none
+  (`hasSound: false` in the log of NotificationCenter, whatever `silent` says).
+  This corrects D240, which counted on the sound of the system. Showing the
+  notification again every 5 s with `renotify` only updates it there, without a
+  new alert (`Updating existing delivered record`), so the worker does not do it.
+  Windows and Android were not tried. A real ring with the browser closed needs a
+  native app.
+- In-app « Do not disturb » lives in the storage of the page: the worker does not
+  read it, as before.
+- Analytics: `call_declined`, from the page only; the worker sends no event.
+- The caller stays in the call when the ring ends with no answer: the app does not hang up for them (Clément, 2026-11-05).
+- **Limits**: two accounts of one person in the same room share one notification, whose Decline answers for the account notified; the tag holds no account because a pusher registered before this would not send it, and the page and the worker would no longer close the same notification. A new ring of the same room arriving while the page loads after a click is answered.

@@ -4,6 +4,7 @@ import { useLocation } from 'react-router'
 import { CallCover } from '@/ds/CallLayout/CallLayout'
 
 import { CallView } from '../lazyPanels'
+import { CallDeclinedNotice } from './CallDeclinedNotice'
 import { IncomingCallBanner } from './IncomingCallBanner'
 import { useCallRoomId, useFullPage } from './useCall'
 
@@ -21,6 +22,7 @@ export function EmbedCall(): ReactElement {
   return (
     <>
       <IncomingCallBanner isEmbedded />
+      <CallDeclinedNotice />
       {callRoomId !== null && !isOnRoom ? (
         <CallCover data-testid="embed-call">
           <CallView roomId={callRoomId} fills="always" />

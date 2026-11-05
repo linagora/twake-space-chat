@@ -16,6 +16,8 @@ const mockSetCameraEnabled = jest.fn<Promise<void>, [boolean]>()
 const mockRoomConnect = jest.fn<Promise<void>, []>()
 const mockRoomDisconnect = jest.fn<Promise<void>, []>()
 let mockCanChooseOutput = false
+let mockCanPlaybackAudio = true
+const mockStartAudio = jest.fn<Promise<void>, []>()
 
 // livekit-client does not load in jsdom (no TextEncoder): what the adapter
 // asks of it stands in
@@ -35,6 +37,10 @@ jest.mock('livekit-client', () => ({
     ): Promise<MediaDeviceInfo[]> {
       return mockGetLocalDevices(kind, requestPermissions)
     }
+    get canPlaybackAudio(): boolean {
+      return mockCanPlaybackAudio
+    }
+    startAudio = mockStartAudio
     getActiveDevice = mockGetActiveDevice
     switchActiveDevice = mockSwitchActiveDevice
     localParticipant = {
@@ -414,5 +420,28 @@ describe('the devices of the next call', () => {
       read.mockRestore()
       write.mockRestore()
     }
+  })
+})
+
+describe('the sound of the others', () => {
+  afterEach(() => {
+    mockCanPlaybackAudio = true
+    mockStartAudio.mockReset()
+  })
+
+  it('is not blocked outside a call', () => {
+    mockCanPlaybackAudio = false
+    expect(new LiveKitCallMedia().isAudioBlocked()).toBe(false)
+  })
+
+  it('says when the browser keeps it silent', async () => {
+    mockCanPlaybackAudio = false
+    expect((await inCall()).isAudioBlocked()).toBe(true)
+  })
+
+  it('survives a browser that still refuses to play it', async () => {
+    mockStartAudio.mockRejectedValue(new Error('NotAllowedError'))
+    await expect((await inCall()).startAudio()).resolves.toBeUndefined()
+    expect(mockStartAudio).toHaveBeenCalledTimes(1)
   })
 })

@@ -139,6 +139,12 @@ point) are in `DECISION.md`: read it first.
   The arrows of the microphone and the camera choose the devices during the
   call (D570; `switchDevice`), and the next calls of the browser start on
   them (D573).
+  The notification of a ring stays on screen while it rings and has a button
+  that answers from the system (D578, by that click alone, never from an
+  address), with no click on the page: a browser that still blocks the sound gets « Turn on sound ». A ring
+  lasts 60 s and « Decline » tells the caller (D579). The push worker reads the
+  session while a call rings, for that alone (`public/call-watch.js`). With the
+  browser closed nothing rings: a browser with no window gets no push.
   The token service is ToM, with Meet behind it (D30): `adapters/meet/`
   asks Meet what it does in a call beyond the media (recording, captions,
   transcription, raised hands), with the LiveKit token of the call. A call
@@ -152,7 +158,7 @@ point) are in `DECISION.md`: read it first.
   thread, the channel a press away (D105, `findCallThread`).
   A ring of someone else that ended unanswered is a missed call (D577,
   `readMissedCalls`): no event says so, the client infers it from the ring,
-  the memberships and `app.twake.chat.declined_calls`. It counts as a mention
+  the memberships and the decline of MSC4075. It counts as a mention
   until read, and shows in the activity and as a line of the conversation.
 - **Bots** (DECISION.md D27): a bot is a Matrix account that announces its
   commands in the room (`org.matrix.msc4332.commands`, read by

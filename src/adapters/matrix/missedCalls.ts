@@ -1,10 +1,8 @@
 import { EventType, type MatrixEvent, type Room } from 'matrix-js-sdk'
 
-import { readDeclinedCalls } from '@/domain/declinedCalls'
-import { DECLINED_CALLS_TYPE } from '@/domain/extensions'
 import { isRecord } from '@/domain/json'
 
-import { liveMemberEvents, readRing } from './callRing'
+import { liveMemberEvents, readDeclinedRing, readRing } from './callRing'
 import { liveState } from './liveState'
 import { readDirectRooms } from './roomFlags'
 
@@ -58,12 +56,18 @@ function readRings(room: Room, userId: string): Ring[] {
 }
 
 /** The rings of one call, each two within a lifetime (MSC4075: coalesce). */
-function groupByCall(rings: readonly Ring[]): RungCall[] {
+function groupByCall(rings: readonly Ring[], declinedAt: number): RungCall[] {
   const calls: RungCall[] = []
   for (const ring of rings) {
+    const at = ring.event.getTs()
     const call = calls.at(-1)
-    if (call && ring.event.getTs() <= call.last.until) call.last = ring
-    else calls.push({ startedAt: ring.event.getTs(), last: ring })
+    // Ringing again after a decline is asking again: another call
+    const isDeclinedSince =
+      call !== undefined &&
+      call.last.event.getTs() <= declinedAt &&
+      declinedAt < at
+    if (call && at <= call.last.until && !isDeclinedSince) call.last = ring
+    else calls.push({ startedAt: at, last: ring })
   }
   return calls
 }
@@ -80,15 +84,28 @@ function readOwnCallAt(room: Room, userId: string): number {
   )
 }
 
-function readDeclinedAt(room: Room): number {
-  const content = room.client.getAccountData(DECLINED_CALLS_TYPE)?.getContent()
-  return readDeclinedCalls(content)[room.roomId] ?? 0
+/**
+ * The last time the user declined in the room, on any device or from the
+ * notification (MSC4075). Newer than its ring: held whenever the ring is.
+ */
+function readOwnDeclineAt(room: Room, userId: string): number {
+  return Math.max(
+    0,
+    ...room
+      .getLiveTimeline()
+      .getEvents()
+      .filter(
+        event =>
+          event.getSender() === userId && readDeclinedRing(event) !== null
+      )
+      .map(event => event.getTs())
+  )
 }
 
 /**
  * The calls of a room the user did not answer: no event says so (MSC4075), so
- * the client infers it from the rings, the memberships of the call and what
- * the user declined (D577). Only the rings the client holds count.
+ * the client infers it from the rings, the memberships of the call and the
+ * declines of the user (D577). Only the rings the client holds count.
  */
 export function readMissedCalls(
   room: Room,
@@ -103,11 +120,10 @@ export function readMissedCalls(
   const isDirect = Object.values(readDirectRooms(room.client))
     .flat()
     .includes(room.roomId)
-  // A direct room rings as long as the other is in the call
-  const isOver = ({ last }: RungCall): boolean =>
-    !isCallOn || (!isDirect && last.until <= now)
-  const actedAt = Math.max(readOwnCallAt(room, userId), readDeclinedAt(room))
-  return groupByCall(rings)
+  const isOver = ({ last }: RungCall): boolean => !isCallOn || last.until <= now
+  const declinedAt = readOwnDeclineAt(room, userId)
+  const actedAt = Math.max(readOwnCallAt(room, userId), declinedAt)
+  return groupByCall(rings, declinedAt)
     .filter(call => isOver(call) && actedAt < call.startedAt)
     .map(({ last }) => ({
       event: last.event,

@@ -26,7 +26,7 @@ export type WatchNotifications = (screen: {
    * sound still plays here, tab in the background or not (D240).
    */
   isShownByWorker?: () => boolean
-  onOpen: (roomId: string) => void
+  onOpen: (roomId: string, isAnswer: boolean) => void
   /** The space of a room, which Twake Space opens on a click (D114). */
   spaceOf?: (roomId: string) => string | undefined
   /** What the notification of a request to bring an assistant in says. */
@@ -98,6 +98,11 @@ export type TellIncomingCall = (call: {
   spaceId?: string
   title: string
   body: string
+  /** The names of the buttons of its notification. */
+  answerLabel: string
+  declineLabel: string
+  /** The ring told, when one is known. */
+  ring?: { eventId: string; until: number }
   isOnScreen: boolean
   isInCall: boolean
 }) => () => void
@@ -117,6 +122,9 @@ export function makeTellIncomingCall(deps: {
         body: call.body,
         tag,
         roomId: call.roomId,
+        answerLabel: call.answerLabel,
+        declineLabel: call.declineLabel,
+        ...(call.ring === undefined ? {} : { ring: call.ring }),
         ...(call.spaceId === undefined ? {} : { spaceId: call.spaceId })
       })
     }

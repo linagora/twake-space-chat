@@ -25,17 +25,25 @@ function pushDisplay(n, now = Date.now()) {
   if (n.type === RING_TYPE) {
     const ring = n.content || {}
     if (ring.notification_type !== 'ring') return null
-    const sentAt = typeof ring.sender_ts === 'number' ? ring.sender_ts : now
+    // Written by the caller: a date to come would never close the notification
+    const sentAt =
+      typeof ring.sender_ts === 'number' ? Math.min(ring.sender_ts, now) : now
     const lifetime =
       typeof ring.lifetime === 'number' ? ring.lifetime : MAX_RING_MS
     const until = sentAt + Math.min(lifetime, MAX_RING_MS)
     if (until <= now) return null
-    return { title, body: n.call_body || 'is calling you', until }
+    return {
+      title,
+      body: n.call_body || 'is calling you',
+      until,
+      answer: n.call_answer || 'Answer',
+      decline: n.call_decline || 'Decline'
+    }
   }
   if (n.type === ASSISTANT_REQUEST_TYPE) {
     return { title, body: n.assistant_body || 'Wants to bring an assistant in' }
   }
-  // An encrypted event carries ciphertext only: this worker has no keys (D16)
+  // An encrypted event carries ciphertext only: this worker has no keys
   if (n.type === 'm.room.encrypted') {
     return { title, body: n.encrypted_body || 'You have an encrypted message' }
   }

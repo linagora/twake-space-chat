@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactElement } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 
 import { Alert, Button } from '@linagora/twake-mui'
 
+import { type CallControls } from '@/application/useCases/calls'
+import { type CallRing } from '@/domain/call'
 import { spaceOfRoom } from '@/domain/room'
 import { CallInvite } from '@/ds/CallInvite/CallInvite'
 
@@ -20,6 +22,12 @@ import {
 import { readStringList, writeStringList } from '../storedList'
 import { useI18n } from '../useI18n'
 import {
+  answerAsked,
+  askToAnswer,
+  cancelAnswerRequest,
+  takeAnswerRequest
+} from './answerRequest'
+import {
   describeCallError,
   joinChoice,
   useCallUpdates,
@@ -30,10 +38,28 @@ import {
 const declinedKey = (userId: string): string =>
   `twake-chat.declined-calls:${userId}`
 
-const NO_CALLS: {
+interface Calls {
   ringing: readonly string[]
   active: readonly string[]
-} = { ringing: [], active: [] }
+  rings: readonly CallRing[]
+}
+
+const NO_CALLS: Calls = { ringing: [], active: [], rings: [] }
+
+/** A ring ends with no event to say so: read again while one rings. */
+const READ_RINGING_EVERY_MS = 5000
+
+const readCalls = async (
+  controls: CallControls | null,
+  userId: string
+): Promise<Calls> =>
+  controls
+    ? {
+        ringing: await controls.fetchIncomingCalls(userId),
+        active: await controls.fetchActiveCalls(),
+        rings: await controls.fetchRings()
+      }
+    : NO_CALLS
 
 /**
  * The rooms whose ring the user declined, until the call ends: shared by the
@@ -77,13 +103,7 @@ export function useIsRinging(): boolean {
   const { data: { ringing } = NO_CALLS } = useQuery({
     queryKey: chatKeys.incomingCalls(accountKey, syncState === 'ready'),
     enabled: controls !== null,
-    queryFn: async () =>
-      controls
-        ? {
-            ringing: await controls.fetchIncomingCalls(userId),
-            active: await controls.fetchActiveCalls()
-          }
-        : NO_CALLS
+    queryFn: () => readCalls(controls, userId)
   })
   const { doNotDisturb } = useDisplayPreferences()
   return (
@@ -101,10 +121,6 @@ export function useIsRinging(): boolean {
  * during another call is a banner, never a dialog over the call. In « Do
  * not disturb », nothing: the room still says a call goes on.
  */
-// The call answered from the ring of an account not on screen (D373): the
-// banner of that account, once on screen, answers it
-let pendingAnswer: string | null = null
-
 export function IncomingCallBanner({
   isEmbedded = false,
   onAnswer
@@ -147,16 +163,14 @@ export function IncomingCallBanner({
   // Read again once synced: the calls read before say nothing (the news of
   // the sync and of the calls may come in any order, D19)
   // eslint-disable-next-line @tanstack/query/exhaustive-deps -- controls comes from app, which accountKey already names; userId is the account's
-  const { data: { ringing, active } = NO_CALLS, isSuccess } = useQuery({
+  const { data: { ringing, active, rings } = NO_CALLS, isSuccess } = useQuery({
     queryKey: chatKeys.incomingCalls(accountKey, syncState === 'ready'),
     enabled: controls !== null,
-    queryFn: async () =>
-      controls
-        ? {
-            ringing: await controls.fetchIncomingCalls(userId),
-            active: await controls.fetchActiveCalls()
-          }
-        : NO_CALLS
+    queryFn: () => readCalls(controls, userId),
+    refetchInterval: query =>
+      (query.state.data?.ringing.length ?? 0) > 0
+        ? READ_RINGING_EVERY_MS
+        : false
   })
   const { doNotDisturb } = useDisplayPreferences()
   const { data: rooms = [] } = useQuery(roomListQuery(app, accountKey))
@@ -175,10 +189,15 @@ export function IncomingCallBanner({
   const [answering, setAnswering] = useState<string | null>(null)
   const [answerError, setAnswerError] = useState<string | null>(null)
   const isInCall = (controls?.currentRoomId() ?? null) !== null
+  // The one the user answered from its notification comes first: that click
+  // holds over a mark left by a tab closed during the call
+  const asked = answerAsked(userId)
   // The call the user is in rings no more, before the sync says so
-  const roomId = ringing.find(
-    id => !declined.includes(id) && id !== controls?.currentRoomId()
-  )
+  const stillRings = (id: string): boolean =>
+    (id === asked || !declined.includes(id)) && id !== controls?.currentRoomId()
+  const roomId =
+    ringing.find(id => id === asked && stillRings(id)) ??
+    ringing.find(stillRings)
   const ringingRoom = rooms.find(entry => entry.room.id === roomId)?.room
   // A group says who calls, and where: the first other one in the call
   const isGroup = ringingRoom !== undefined && ringingRoom.kind !== 'direct'
@@ -217,6 +236,8 @@ export function IncomingCallBanner({
     : t('call.isCalling')
   const space = useRef(spaceId)
   space.current = spaceId
+  const ring = useRef<CallRing | undefined>(undefined)
+  ring.current = rings.find(entry => entry.roomId === roomId)
   useEffect(() => {
     if (!ringingRoomId) return undefined
     return app.notifications.tellIncomingCall({
@@ -224,24 +245,56 @@ export function IncomingCallBanner({
       ...(space.current === undefined ? {} : { spaceId: space.current }),
       title: title.current || t('app.title'),
       body: body.current,
+      answerLabel: t('call.joinTitle'),
+      declineLabel: t('call.decline'),
+      ...(ring.current === undefined
+        ? {}
+        : {
+            ring: {
+              eventId: ring.current.eventId,
+              until: ring.current.until
+            }
+          }),
       isOnScreen: document.visibilityState === 'visible' && document.hasFocus(),
       isInCall
     })
   }, [app, ringingRoomId, isInCall, t])
   useFullPage(isEmbedded && ringingRoomId !== undefined)
-  // Answered from another account: the ring of this one answers it
+  // Answered from a notification or another account: the ring of this one
+  // answers, once its room says whether it is a direct call. The request comes
+  // with a navigation, which renders this banner again
   const answerOnArrival = useRef<() => void>(() => undefined)
+  const { key: navigation } = useLocation()
+  const isRoomKnown = ringingRoom !== undefined
   useEffect(() => {
-    if (roomId !== undefined && pendingAnswer === roomId && !onAnswer) {
-      pendingAnswer = null
+    if (
+      !onAnswer &&
+      roomId &&
+      isRoomKnown &&
+      takeAnswerRequest(roomId, userId)
+    ) {
       answerOnArrival.current()
     }
-  }, [roomId, onAnswer])
-  if (!controls || !roomId || doNotDisturb) return null
+  }, [roomId, isRoomKnown, onAnswer, userId, navigation])
+  // Synced, and that ring is over: the next call rings, it was not clicked on
+  const isAskedOver =
+    !onAnswer &&
+    asked !== null &&
+    isSuccess &&
+    syncState === 'ready' &&
+    !ringing.some(id => id === asked && stillRings(id))
+  useEffect(() => {
+    if (isAskedOver) cancelAnswerRequest()
+  }, [isAskedOver])
+  // That ring is over: its failure says nothing of the next one
+  useEffect(() => {
+    if (!roomId) setAnswerError(null)
+  }, [roomId])
+  if (!controls || !roomId) return null
 
   const answer = (): void => {
     if (onAnswer) {
-      pendingAnswer = roomId
+      askToAnswer(roomId, userId)
       onAnswer(roomId)
       return
     }
@@ -282,13 +335,17 @@ export function IncomingCallBanner({
     })()
   }
   answerOnArrival.current = answer
+  // Silent, but a click of the user on the notification still answers (the
+  // push worker shows it, and knows nothing of this setting), and says how it
+  // goes
+  if (doNotDisturb && roomId !== answering && answerError === null) return null
   const decline = (): void => {
     const next = [...declined, roomId]
     setAnswerError(null)
     setDeclined(next)
     saveDeclined(userId, next)
-    // Private, on every device: a declined call is no missed call (D577)
-    void app.calls.saveDeclinedCall(roomId)
+    // The caller is told when it can be: declined here in any case
+    void controls.decline(roomId, 'pointer').catch(() => undefined)
   }
 
   // Already in a call: a banner above it, the call stays usable

@@ -943,6 +943,9 @@
       "meet_failed": "Dịch vụ cuộc gọi không thực hiện được. Hãy thử lại sau giây lát.",
       "meet_forbidden": "Dịch vụ cuộc gọi không cho phép thao tác này."
     },
+    "enableSound": "Bật âm thanh",
+    "soundBlocked": "Bạn chưa nghe được người khác",
+    "declinedByOther": "Cuộc gọi bị từ chối",
     "isCalling": "đang gọi cho bạn",
     "isCallingIn": "đang gọi cho bạn trong %{room}",
     "incomingIn": "%{name} đang gọi cho bạn trong %{room}",

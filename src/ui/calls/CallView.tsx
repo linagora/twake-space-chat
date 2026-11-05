@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 
 import { Icon } from '@linagora/twake-icons'
+import { Alert, Button } from '@linagora/twake-mui'
 
 import { type CallControls, type MeetView } from '@/application/useCases/calls'
 import {
@@ -268,24 +269,43 @@ export function CallView({
       label={t('call.title')}
       controlsLabel={t('call.controls')}
       banner={
-        // The recording as the call server says it, never as asked (D8); the
-        // last two lines of the captions
-        <CallBanner
-          recordingLabel={
-            controls.media.recordingMode() ? t('call.recording') : null
-          }
-          captionsLabel={t('call.captions')}
-          captions={(meet && !meet.isCaptioning
-            ? []
-            : controls.media.captions()
-          )
-            .slice(-2)
-            .map(caption => ({
-              id: caption.id,
-              text: `${nameOf(caption.userId)}: ${caption.text}`
-            }))}
-          error={callError}
-        />
+        <>
+          {controls.media.isAudioBlocked() ? (
+            <Alert
+              severity="warning"
+              action={
+                <Button
+                  data-testid="call-enable-sound"
+                  onClick={() => {
+                    void controls.media.startAudio()
+                  }}
+                >
+                  {t('call.enableSound')}
+                </Button>
+              }
+            >
+              {t('call.soundBlocked')}
+            </Alert>
+          ) : null}
+          {/* The recording as the call server says it, never as asked (D8); the
+            last two lines of the captions */}
+          <CallBanner
+            recordingLabel={
+              controls.media.recordingMode() ? t('call.recording') : null
+            }
+            captionsLabel={t('call.captions')}
+            captions={(meet && !meet.isCaptioning
+              ? []
+              : controls.media.captions()
+            )
+              .slice(-2)
+              .map(caption => ({
+                id: caption.id,
+                text: `${nameOf(caption.userId)}: ${caption.text}`
+              }))}
+            error={callError}
+          />
+        </>
       }
       isEncrypted={controls.isEncrypted()}
       fills={fills}

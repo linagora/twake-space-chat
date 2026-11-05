@@ -943,6 +943,9 @@
       "meet_failed": "El servicio de llamadas no ha podido hacerlo. Inténtelo de nuevo en un momento.",
       "meet_forbidden": "El servicio de llamadas no lo ha permitido."
     },
+    "enableSound": "Activar el sonido",
+    "soundBlocked": "Aún no oyes a los demás",
+    "declinedByOther": "Llamada rechazada",
     "isCalling": "le está llamando",
     "isCallingIn": "le está llamando en %{room}",
     "incomingIn": "%{name} te está llamando en %{room}",

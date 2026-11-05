@@ -338,6 +338,7 @@ export type AnalyticsEvent =
   | { name: 'call_joined'; roomId: string }
   | { name: 'call_failed'; roomId: string; errorCode: string }
   | { name: 'call_left'; roomId: string; input: InputMethod }
+  | { name: 'call_declined'; roomId: string; input: InputMethod }
   | {
       name: 'call_media_toggled'
       roomId: string

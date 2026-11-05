@@ -1,4 +1,6 @@
 import { type Notifier } from '@/application/ports/Notifier'
+import { RING_MS } from '@/domain/call'
+import { STORAGE_KEYS } from '@/domain/extensions'
 import {
   type BrowserPermission,
   type NotificationPreferences
@@ -7,6 +9,13 @@ import {
 const PREFERENCES_KEY = 'twake-chat.notifications'
 /** What `public/push-sw.js` sends a tab on a click: open this room. */
 const OPEN_ROOM = 'twake-chat.open-room'
+/**
+ * Left by `public/push-sw.js` for the page it opens: only a click on the button
+ * of a ring writes it, unlike an address, which anyone can send.
+ */
+const ANSWER_ENTRY = '/answer-call'
+/** Read by `public/push-sw.js`: closes a call a closed tab leaves on screen. */
+const CLOSE_CALL = 'twake-chat.close-call'
 const MESSAGE_SOUND = '/message.ogg'
 const SOUND_BURST_MS = 1500
 const GESTURES = ['pointerdown', 'keydown'] as const
@@ -33,7 +42,9 @@ export class BrowserNotifier implements Notifier {
   #audio: AudioContext | null = null
   #message: HTMLAudioElement | null = null
   #lastSoundAt = 0
-  readonly #openListeners = new Set<(roomId: string) => void>()
+  readonly #openListeners = new Set<
+    (roomId: string, isAnswer: boolean) => void
+  >()
   /** Shown by `new Notification`, without the push worker: closed by tag. */
   readonly #shown = new Map<string, Notification>()
 
@@ -117,6 +128,9 @@ export class BrowserNotifier implements Notifier {
     body: string
     tag: string
     roomId: string
+    answerLabel?: string
+    declineLabel?: string
+    ring?: { eventId: string; until: number }
   }): void {
     if (this.fetchPermission() !== 'granted') return
     void this.#show(notice).catch(() => undefined)
@@ -132,6 +146,9 @@ export class BrowserNotifier implements Notifier {
     body: string
     tag: string
     roomId: string
+    answerLabel?: string
+    declineLabel?: string
+    ring?: { eventId: string; until: number }
   }): Promise<void> {
     // Never silent: the system plays its sound, the only one with no tab (D240)
     const options = { body: notice.body, tag: notice.tag, silent: false }
@@ -140,10 +157,38 @@ export class BrowserNotifier implements Notifier {
         ? await navigator.serviceWorker.getRegistration('/')
         : undefined
     if (registration?.active) {
+      // A ring known only from the call itself lasts as long as one of ours
+      const until = notice.ring?.until ?? Date.now() + RING_MS
       await registration.showNotification(notice.title, {
         ...options,
-        data: { roomId: notice.roomId, userId: this.#userId }
+        // Only a worker's notification takes buttons (`new Notification`
+        // refuses them)
+        ...(notice.answerLabel === undefined
+          ? {}
+          : {
+              requireInteraction: true,
+              actions: [
+                { action: 'answer', title: notice.answerLabel },
+                ...(notice.ring && notice.declineLabel !== undefined
+                  ? [{ action: 'decline', title: notice.declineLabel }]
+                  : [])
+              ]
+            }),
+        data: {
+          roomId: notice.roomId,
+          userId: this.#userId,
+          ...(notice.answerLabel === undefined
+            ? {}
+            : { until, eventId: notice.ring?.eventId })
+        }
       })
+      if (notice.answerLabel !== undefined) {
+        registration.active.postMessage({
+          type: CLOSE_CALL,
+          tag: notice.tag,
+          until
+        })
+      }
       return
     }
     const notification = new Notification(notice.title, options)
@@ -155,13 +200,17 @@ export class BrowserNotifier implements Notifier {
     }
     notification.onclick = () => {
       window.focus()
-      this.#emitOpen(notice.roomId)
+      this.#emitOpen(notice.roomId, false)
       notification.close()
     }
   }
 
-  subscribeToOpen(listener: (roomId: string) => void): () => void {
+  subscribeToOpen(
+    listener: (roomId: string, isAnswer: boolean) => void
+  ): () => void {
     this.#openListeners.add(listener)
+    // eslint-disable-next-line no-restricted-syntax -- expected: no store or a damaged entry only means the page rings
+    void this.#claimAnswer().catch(() => undefined)
     if (this.#openListeners.size === 1 && 'serviceWorker' in navigator) {
       navigator.serviceWorker.addEventListener('message', this.#onMessage)
       // Messages wait in a queue until the page asks for them
@@ -175,25 +224,54 @@ export class BrowserNotifier implements Notifier {
     }
   }
 
-  readonly #onMessage = (event: MessageEvent): void => {
-    const data: unknown = event.data
-    if (typeof data !== 'object' || data === null) return
-    const { type, roomId, userId } = data as Record<string, unknown>
-    // A notification of another account opens that one. ponytail: a push
-    // worker of before multi-account names none, and every account opens
-    // it, until the new worker takes over (skipWaiting)
-    const isMine =
-      typeof userId !== 'string' ||
-      this.#userId === null ||
-      userId === this.#userId
-    if (type === OPEN_ROOM && typeof roomId === 'string' && isMine) {
-      this.#emitOpen(roomId)
+  /** The button of a ring, with every tab closed: this page is what it opened. */
+  async #claimAnswer(): Promise<void> {
+    // A frame may not be on screen: never its microphone (D578)
+    if (window.self !== window.top || !('caches' in globalThis)) return
+    const cache = await globalThis.caches.open(STORAGE_KEYS.answerCall)
+    const entry = await cache.match(ANSWER_ENTRY)
+    if (!entry) return
+    const asked = (await entry.json()) as Record<string, unknown>
+    if (!this.#isMine(asked.userId)) return
+    const isValid =
+      typeof asked.roomId === 'string' &&
+      typeof asked.until === 'number' &&
+      Date.now() < asked.until
+    // Delete says who took it: a page has several subscribers over time
+    if ((await cache.delete(ANSWER_ENTRY)) && isValid) {
+      this.#emitOpen(asked.roomId as string, true)
     }
   }
 
-  #emitOpen(roomId: string): void {
+  /**
+   * A notification of another account opens that one. ponytail: a push worker
+   * of before multi-account names none, and every account opens it, until the
+   * new worker takes over (skipWaiting)
+   */
+  #isMine(userId: unknown): boolean {
+    return (
+      typeof userId !== 'string' ||
+      this.#userId === null ||
+      userId === this.#userId
+    )
+  }
+
+  readonly #onMessage = (event: MessageEvent): void => {
+    const data: unknown = event.data
+    if (typeof data !== 'object' || data === null) return
+    const { type, roomId, userId, isAnswer } = data as Record<string, unknown>
+    if (
+      type === OPEN_ROOM &&
+      typeof roomId === 'string' &&
+      this.#isMine(userId)
+    ) {
+      this.#emitOpen(roomId, isAnswer === true)
+    }
+  }
+
+  #emitOpen(roomId: string, isAnswer: boolean): void {
     this.#openListeners.forEach(listener => {
-      listener(roomId)
+      listener(roomId, isAnswer)
     })
   }
 
