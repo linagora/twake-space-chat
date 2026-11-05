@@ -9016,3 +9016,13 @@ Asked by Clément: a call he did not answer, in a room he is not in, must show s
 - Analytics: `call_declined`, from the page only; the worker sends no event.
 - The caller stays in the call when the ring ends with no answer: the app does not hang up for them (Clément, 2026-11-05).
 - **Limits**: two accounts of one person in the same room share one notification, whose Decline answers for the account notified; the tag holds no account because a pusher registered before this would not send it, and the page and the worker would no longer close the same notification. A new ring of the same room arriving while the page loads after a click is answered.
+
+## D580. The memory of a call: a speaker no longer redraws the room list (asked by Clément, 2026-11-05)
+
+A tab was reported crashing in a call, and slow. Measured on the e2e stack (Chromium on Metal, 4 people with cameras, 300 rooms, 10 minutes), before the change: the tab jumps between 380 and 675 MB, median 555 MB, and the whole browser takes 962 MB (medians of the last two thirds of the run). After it: a flat 329 MB, and 743 MB. On an account of 16 rooms the gain is about 5 %: what grew was the list.
+
+- **Redraw**: every change of speaker redrew the whole room list, even folded. `useCallUpdates` now follows the members of the calls; only the call itself follows its media (`useCallMediaUpdates`). The main thread goes from 3 % to 1 %.
+- **Worker**: 15 encrypted calls left 15 workers alive before #1049, which stops the worker with the call.
+- **Refused: unmounting the list a call folds.** It saves 19 MB more on 300 rooms, and loses the folder, the search, the paging and the scroll of the list at each call.
+- **Not changed**: VP9 as in Meet saves nothing (447 against 445 MB on a bare LiveKit page). Without simulcast 48 MB and a 540p capture 21 MB are saved, against quality: left to a decision.
+- **Limits**: inside Twake Space the frame has no room list, so none of this helps there (`/embed/` opened alone: no gain). The crash was not reproduced: 7 people with a screen share for 12 minutes stay flat at 760 MB, and an encrypted call of 4 for 5 minutes at 705 MB. A blank page with LiveKit already takes 445 MB in the whole browser, so half of the 962 MB before the change is out of reach for the browser as a whole. About 70 MB of GPU on the call screen remain unexplained, and a headless browser does not show every cost of real cameras and displays.
