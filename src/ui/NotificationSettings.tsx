@@ -61,6 +61,8 @@ export function NotificationSettings(): ReactElement {
         inRoom: t('notifications.pushInRoom'),
         encryptedBody: t('notifications.pushEncryptedBody'),
         callBody: t('call.isCalling'),
+        callAnswer: t('call.joinTitle'),
+        callDecline: t('call.decline'),
         assistantBody: t('notifications.pushAssistantRequest')
       })
       queryClient.setQueryData(webPushKey, isOn ?? false)
@@ -79,6 +81,8 @@ export function NotificationSettings(): ReactElement {
         inRoom: t('notifications.pushInRoom'),
         encryptedBody: t('notifications.pushEncryptedBody'),
         callBody: t('call.isCalling'),
+        callAnswer: t('call.joinTitle'),
+        callDecline: t('call.decline'),
         assistantBody: t('notifications.pushAssistantRequest')
       })) ?? false,
     enabled: app.notifications.syncWebPush !== null

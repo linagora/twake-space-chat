@@ -104,7 +104,9 @@ describe('pushDisplay', () => {
       ).toEqual({
         title: 'Alice',
         body: 'vous appelle',
-        until: 31_000
+        until: 31_000,
+        answer: 'Answer',
+        decline: 'Decline'
       })
     })
 

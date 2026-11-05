@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
 
@@ -25,7 +25,7 @@ jest.mock('../queries', () => ({
 }))
 jest.mock('../PersonAvatar', () => ({ PersonAvatar: () => null }))
 
-function fakeControls(): {
+function fakeControls(media: object = {}): {
   controls: unknown
   setRoom: (roomId: string | null) => void
   toggle: jest.Mock
@@ -44,7 +44,13 @@ function fakeControls(): {
     toggle,
     isEncrypted: () => false,
     meet: () => null,
-    media: { tiles: () => [], recordingMode: () => null, captions: () => [] }
+    media: {
+      tiles: () => [],
+      recordingMode: () => null,
+      captions: () => [],
+      isAudioBlocked: () => false,
+      ...media
+    }
   }
   return {
     controls,
@@ -70,6 +76,23 @@ function show(onDetach?: () => void): () => void {
 const settle = (): Promise<void> => act(() => Promise.resolve())
 
 describe('the view of a call', () => {
+  it('offers to turn the sound on only while the browser blocks it', async () => {
+    const startAudio = jest.fn(() => Promise.resolve())
+    const fake = fakeControls({ isAudioBlocked: () => true, startAudio })
+    mockControls = fake.controls
+    show()
+    await settle()
+    fireEvent.click(screen.getByTestId('call-enable-sound'))
+    expect(startAudio).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows no sound button while the sound plays', async () => {
+    mockControls = fakeControls().controls
+    show()
+    await settle()
+    expect(screen.queryByTestId('call-enable-sound')).toBeNull()
+  })
+
   it('asks for the microphone when the call first shows', async () => {
     const fake = fakeControls()
     mockControls = fake.controls

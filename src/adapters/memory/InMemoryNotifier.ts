@@ -18,9 +18,14 @@ export class InMemoryNotifier implements Notifier {
     body: string
     tag: string
     spaceId?: string
+    answerLabel?: string
+    declineLabel?: string
+    ring?: { eventId: string; until: number }
   }[] = []
   sounds = 0
-  readonly #openListeners = new Set<(roomId: string) => void>()
+  readonly #openListeners = new Set<
+    (roomId: string, isAnswer: boolean) => void
+  >()
 
   fetchPermission(): BrowserPermission {
     return this.permission
@@ -45,16 +50,28 @@ export class InMemoryNotifier implements Notifier {
     tag: string
     roomId: string
     spaceId?: string
+    answerLabel?: string
+    declineLabel?: string
+    ring?: { eventId: string; until: number }
   }): void {
     this.shown.push({
       title: notice.title,
       body: notice.body,
       tag: notice.tag,
-      ...(notice.spaceId === undefined ? {} : { spaceId: notice.spaceId })
+      ...(notice.spaceId === undefined ? {} : { spaceId: notice.spaceId }),
+      ...(notice.answerLabel === undefined
+        ? {}
+        : { answerLabel: notice.answerLabel }),
+      ...(notice.declineLabel === undefined
+        ? {}
+        : { declineLabel: notice.declineLabel }),
+      ...(notice.ring === undefined ? {} : { ring: notice.ring })
     })
   }
 
-  subscribeToOpen(listener: (roomId: string) => void): () => void {
+  subscribeToOpen(
+    listener: (roomId: string, isAnswer: boolean) => void
+  ): () => void {
     this.#openListeners.add(listener)
     return () => {
       this.#openListeners.delete(listener)
@@ -62,9 +79,9 @@ export class InMemoryNotifier implements Notifier {
   }
 
   /** The user clicks a notification of that room. */
-  emitOpen(roomId: string): void {
+  emitOpen(roomId: string, isAnswer = false): void {
     this.#openListeners.forEach(listener => {
-      listener(roomId)
+      listener(roomId, isAnswer)
     })
   }
 

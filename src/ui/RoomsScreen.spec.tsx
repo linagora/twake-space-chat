@@ -124,6 +124,9 @@ jest.mock('./calls/EmbedCall', () => ({ EmbedCall: () => null }))
 jest.mock('./calls/IncomingCallBanner', () => ({
   IncomingCallBanner: () => null
 }))
+jest.mock('./calls/CallDeclinedNotice', () => ({
+  CallDeclinedNotice: () => null
+}))
 let mockCallRoomId: string | null = null
 jest.mock('./calls/useCall', () => ({
   useIsInCall: () => false,

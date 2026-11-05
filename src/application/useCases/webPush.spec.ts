@@ -16,6 +16,8 @@ const CONTENT = {
   body: 'New message',
   inRoom: 'in',
   encryptedBody: 'You have an encrypted message',
+  callAnswer: 'Join the call',
+  callDecline: 'Decline',
   callBody: 'is calling you',
   assistantBody: 'wants an assistant'
 }

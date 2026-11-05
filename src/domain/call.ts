@@ -145,6 +145,40 @@ export function countCallPeople(members: readonly CallMember[]): number {
   return new Set(members.map(member => member.userId)).size
 }
 
+/** How long a ring lasts when this app starts one (D575). */
+export const RING_MS = 60_000
+
+/** The ring of a call someone else started (MSC4075). */
+export interface CallRing {
+  roomId: string
+  eventId: string
+  /** When it ends (ms). */
+  until: number
+  /** The user declined it, from any device. */
+  isDeclined: boolean
+}
+
+/**
+ * Whether a call still asks for the user. Its ring decides; a direct call
+ * started by a client that sends none asks for as long as a ring would last.
+ */
+export function ringAsks(
+  ring: CallRing | undefined,
+  members: readonly CallMember[],
+  ownUserId: string,
+  isDirect: boolean,
+  now: number
+): boolean {
+  if (ring) return !ring.isDeclined
+  return (
+    isDirect &&
+    members.some(
+      member =>
+        member.userId !== ownUserId && (member.joinedAt ?? now) + RING_MS > now
+    )
+  )
+}
+
 /**
  * The call rings for the user: someone else is in a call the user has not
  * joined, in a direct conversation, or in a group whose ring (MSC4075) still

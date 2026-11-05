@@ -21,12 +21,24 @@ export interface Notifier {
      * opens it on a click (D114). None for a direct conversation.
      */
     spaceId?: string
+    /**
+     * A ringing call: the name of its button, and it stays on screen until
+     * it is closed. Only where the browser can show them.
+     */
+    answerLabel?: string
+    /** The button that declines: only with the ring it answers. */
+    declineLabel?: string
+    /** The ring told, when one is known: its id, and when it ends. */
+    ring?: { eventId: string; until: number }
   }): void
   /**
    * A click on a notification of this app, shown by this tab, another one or
-   * the push worker (D70): the room to open. Returns the function that stops.
+   * the push worker (D70): the room to open, and whether its call is answered
+   * (its button). Returns the function that stops.
    */
-  subscribeToOpen(listener: (roomId: string) => void): () => void
+  subscribeToOpen(
+    listener: (roomId: string, isAnswer: boolean) => void
+  ): () => void
   /** Closes the notifications of this tag, whoever showed them. */
   close(tag: string): void
   playSound(): void

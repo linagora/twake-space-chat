@@ -7,11 +7,13 @@ import { type RoomList } from '@/application/ports/RoomList'
 import {
   countCallPeople,
   isRinging,
+  ringAsks,
   type CallChoice,
   type CallDeviceKind,
   type CallError,
   type CallMediaKind,
   type CallMember,
+  type CallRing,
   type MeetActionError
 } from '@/domain/call'
 import { type Result } from '@/domain/result'
@@ -70,6 +72,12 @@ export interface CallControls {
   fetchCall: (roomId: string) => Promise<CallView>
   /** The direct conversations where someone calls the user. */
   fetchIncomingCalls: (ownUserId: string) => Promise<readonly string[]>
+  /** The rings of others that still last. */
+  fetchRings: () => Promise<readonly CallRing[]>
+  /** Declines the ring of the room: the one who rang is told. */
+  decline: (roomId: string, input: InputMethod) => Promise<void>
+  /** How many direct calls of this user the other declined so far. */
+  declinedCalls: () => number
   /** The rooms where a call goes on, joined or not. */
   fetchActiveCalls: () => Promise<readonly string[]>
   /** The room of the call the user is in, null when in none. */
@@ -128,6 +136,7 @@ export function makeCallControls(deps: {
   const attended = new Set<string>()
   // Set while joining, before there is a session: the keys come first
   let stopKeys: (() => void) | null = null
+  let declinedCalls = 0
   const listeners = new Set<() => void>()
   const notify = (): void => {
     listeners.forEach(listener => {
@@ -336,30 +345,44 @@ export function makeCallControls(deps: {
         }
       }
       if (roomIds.length === 0) return []
-      // A direct conversation rings as long as the other is in the call; a
-      // group rings while the ring of whoever started the call lasts
+      // A call rings while the ring of whoever started it lasts, unless the
+      // user declined it (ringAsks)
       const directIds = new Set(
         (await roomList.fetchRoomList())
           .filter(item => item.room.kind === 'direct')
           .map(item => item.room.id)
       )
-      const rungIds = new Set(await calls.fetchRingingRoomIds())
+      const rings = await calls.fetchRings()
+      const now = Date.now()
       const ringing = await Promise.all(
-        roomIds.map(async roomId =>
-          !attended.has(roomId) &&
-          isRinging(
-            await calls.fetchCallMembers(roomId),
-            ownUserId,
-            directIds.has(roomId) || rungIds.has(roomId),
-            session?.roomId === roomId,
-            await calls.fetchLeftAt(roomId, ownUserId)
-          )
+        roomIds.map(async roomId => {
+          const members = await calls.fetchCallMembers(roomId)
+          return !attended.has(roomId) &&
+            isRinging(
+              members,
+              ownUserId,
+              ringAsks(
+                rings.find(ring => ring.roomId === roomId),
+                members,
+                ownUserId,
+                directIds.has(roomId),
+                now
+              ),
+              session?.roomId === roomId,
+              await calls.fetchLeftAt(roomId, ownUserId)
+            )
             ? roomId
             : null
-        )
+        })
       )
       return ringing.filter((roomId): roomId is string => roomId !== null)
     },
+    fetchRings: () => calls.fetchRings(),
+    decline: (roomId, input) => {
+      analytics.track({ name: 'call_declined', roomId, input })
+      return calls.saveDecline(roomId)
+    },
+    declinedCalls: () => declinedCalls,
     fetchActiveCalls: () => calls.fetchActiveCallRoomIds(),
     currentRoomId: () => session?.roomId ?? null,
     isEncrypted: () => session?.isEncrypted ?? false,
@@ -456,8 +479,19 @@ export function makeCallControls(deps: {
     void (async () => {
       const members = await calls.fetchCallMembers(current.roomId)
       if (session !== current) return
-      if (countCallPeople(members) > 1) current.hasHadPeer = true
-      else if (current.hasHadPeer) await controls.leave('auto')
+      if (countCallPeople(members) > 1) {
+        current.hasHadPeer = true
+        return
+      }
+      if (current.hasHadPeer) {
+        await controls.leave('auto')
+        return
+      }
+      // The other declined: nobody will come
+      if (!(await calls.fetchIsRingDeclined(current.roomId))) return
+      if (session !== current) return
+      declinedCalls += 1
+      await controls.leave('auto')
     })()
   })
   return controls

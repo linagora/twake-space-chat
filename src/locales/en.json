@@ -938,6 +938,9 @@
       "meet_failed": "The call service could not do that. Try again in a moment.",
       "meet_forbidden": "The call service did not allow that."
     },
+    "enableSound": "Turn on sound",
+    "soundBlocked": "You can't hear the others yet",
+    "declinedByOther": "Call declined",
     "isCalling": "is calling you",
     "isCallingIn": "is calling you in %{room}",
     "incomingIn": "%{name} is calling you in %{room}",

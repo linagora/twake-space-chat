@@ -938,6 +938,9 @@
       "meet_failed": "Il servizio di chiamata non è riuscito a farlo. Riprova tra un istante.",
       "meet_forbidden": "Il servizio di chiamata non lo ha consentito."
     },
+    "enableSound": "Attiva l’audio",
+    "soundBlocked": "Non senti ancora gli altri",
+    "declinedByOther": "Chiamata rifiutata",
     "isCalling": "ti sta chiamando",
     "isCallingIn": "ti sta chiamando in %{room}",
     "incomingIn": "%{name} ti sta chiamando in %{room}",

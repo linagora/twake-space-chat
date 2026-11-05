@@ -544,7 +544,7 @@ index (Seshat) on desktop only; the web has no index at all.
 - The shared-secret registration of the test stack creates a device of its
   own: a test user has one more device than it signed in.
 
-## D22. Notifications: levels in push rules, web push with the tab closed (decided, 2026-10-05; web push built 2026-10-06; updated by D62 and D70)
+## D22. Notifications: levels in push rules, web push with the tab closed (decided, 2026-10-05; web push built 2026-10-06; updated by D62 and D70; the worker reads the session since D575)
 
 A room tells **every message**, **mentions only** (« muted ») or **nothing**:
 no rule, a silent room rule, a silent override rule on the room id. Mentions
@@ -8825,3 +8825,84 @@ Clément pointed out that meet.linagora.com offers the transcription. D552 had r
 - The room gets the id as `exact`, after checking the device is listed: a plain id is a wish, and Chromium under test ignored it. A device gone at the start of the call: the default one, the call goes on, and the choice stays for when it comes back.
 - The list is read without asking a permission. **Limit**: a browser that hides its devices until the permission of the page starts on the default device; the menu still changes it.
 - `CallChoice.audioInputId` and `videoInputId`, never filled, are gone.
+
+## D574. The notification of a ring answers it and stays (asked by Clément, 2026-11-05; updates D47, D106; completed by D575)
+
+- The notification of a ring has a button, « Join the call », that joins at
+  once, without the screen before the call: the worker opens the room with
+  `?call=answer`, or tells the open tab, and `IncomingCallBanner` answers. D47
+  still holds for a call started from Twake Space.
+- It stays on screen until the ring ends, through `requireInteraction`. The
+  worker closes it at the end of the lifetime of the ring (`lifetime` of
+  MSC4075, 120 s at most, 60 s for a ring of this app, D575); a tab closes it
+  as soon as the ring stops, and one closed while it rings leaves that to the
+  worker.
+- A click on a notification is no click on the page for the browser: the sound
+  of the others stays blocked until a microphone is open. LiveKit plays it by
+  itself once the microphone opens, late included. With the microphone refused
+  it stays silent, so the call shows « Turn on sound » (`isAudioBlocked`,
+  `startAudio`), a click on the page the browser accepts.
+- Checked by hand in Chrome 156 on macOS against the stack, with a real
+  notification clicked through the system and two people talking (speech files
+  as fake microphones): tab closed, tab hidden, encrypted room, microphone late
+  and refused. The energy of the audio received and played was measured on
+  both sides. An e2e test cannot click a system notification: it starts from
+  `?call=answer`.
+- Limits (MDN compatibility data): Safari shows neither the button nor keeps
+  the notification, and ignores its tag; Firefox has the button (152+) and keeps
+  it on Windows only. There, the click on the notification opens the room and
+  its ring, whose answer is a click on the page. Not tested in those browsers.
+  Quitting the browser during a ring leaves it on macOS.
+- Analytics: no new event, the sound button is a control captured by its test id.
+
+## D575. A ring is declined from anywhere, and lasts one minute (asked by Clément, 2026-11-05; reverses the « no token » of D22, updates D72, D106, D108, D240)
+
+- A ring started by this app lasts 60 s (`RING_MS`, `lifetime` of MSC4075). The
+  cap for the rings of other clients stays 120 s. A direct call rang as long as
+  the other was in it: it now rings while its ring lasts, or for 60 s from the
+  join of the other when it has none.
+- « Decline » is on the notification and in the page. It sends the decline of
+  MSC4075 under the name of the SDK (`org.matrix.msc4310.rtc.decline`), read
+  under that one and `m.rtc.decline`, as a plain event with no sticky key. The
+  ring stops on the other devices of the user from their sync. In a direct call
+  the caller leaves and sees « Call declined »; a group call goes on.
+- Deviation (D418): the decline goes out in the clear in an encrypted room, as
+  the ring (D108), because the worker has no keys. It says what the clear ring
+  and memberships already say, plus who declined. Risk: a client that drops
+  clear events in encrypted rooms keeps ringing. Not tried with other clients.
+  Giving the worker the keys was refused: a second process on the Rust store
+  (D19) that can make it diverge from the server (D282).
+- The service worker reads the session of the page while a call rings
+  (`public/call-watch.js`), for two uses only: sending the decline, and reading
+  the newest events of the call every 5 s when no tab is visible, so that the
+  notification closes when the caller hangs up, or the user answered or
+  declined on another device. It reads the session of the account the push
+  names, never logs the token, and finds nothing after sign-out.
+- Security: a script running on the origin (XSS) can already use the sealed key,
+  and the worker already holds the token in memory for the media (D525+). What
+  is new is the token used with no tab open. The worker never reads `/sync`
+  (it would take the to-device messages) nor the whole state of a room (every
+  member of a channel polls while it rings). A decline that does not reach the
+  room opens the room, whose ring declines from the page.
+- Measured in Chrome 156 on macOS, push through FCM from a real Synapse (local
+  gateway in place of Sygnal), click through the system:
+
+  | Chrome | Notification | Sound |
+  | --- | --- | --- |
+  | A window open, Chat closed | under 1 s; closes 60 s later, 8 s after a hang-up | none |
+  | No window, process alive (3 runs) | none, FCM accepts the push; shows 5 to 6 s after a window opens, if the ring still lasts | none |
+  | Quit | none; shows at the next start if the ring still lasts, dropped after | none |
+
+  Decline with Chat closed: the caller left 0.2 to 0.3 s after the click, encrypted
+  room too, no window opened.
+- So a call does not ring with the browser closed, and this cannot be fixed from
+  the web: a worker plays no sound, and Chrome on macOS asks the system for none
+  (`hasSound: false` in the log of NotificationCenter, whatever `silent` says).
+  This corrects D240, which counted on the sound of the system. Showing the
+  notification again every 5 s with `renotify` only updates it there, without a
+  new alert (`Updating existing delivered record`), so the worker does not do it.
+  Windows and Android were not tried. A real ring with the browser closed needs a
+  native app.
+- In-app « Do not disturb » lives in the storage of the page: the worker does not
+  read it, as before.
+- Analytics: `call_declined`, from the page only; the worker sends no event.

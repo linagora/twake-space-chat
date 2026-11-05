@@ -48,6 +48,10 @@ function setFavicon(href: string): void {
   link.href = href
 }
 
+/** The room a notification opens; its button also answers its call. */
+export const roomPath = (roomId: string, isAnswer: boolean): string =>
+  `/rooms/${encodeURIComponent(roomId)}${isAnswer ? '?call=answer' : ''}`
+
 /**
  * Notifications of the browser for what arrives elsewhere, the count of
  * unread rooms in the title of the tab, and a dot on its icon. For an account
@@ -57,7 +61,7 @@ function setFavicon(href: string): void {
 export function NotificationsWatcher({
   onOpenRoom
 }: {
-  onOpenRoom?: (roomId: string) => void
+  onOpenRoom?: (roomId: string, isAnswer: boolean) => void
 } = {}): null {
   const { t, lang } = useI18n()
   const { app, accountKey, userId } = useChatApp()
@@ -85,9 +89,9 @@ export function NotificationsWatcher({
           document.visibilityState === 'visible' &&
           document.hasFocus() &&
           pathname.current === `/rooms/${encodeURIComponent(roomId)}`,
-        onOpen: roomId => {
-          if (openRoom.current) openRoom.current(roomId)
-          else void navigate(`/rooms/${encodeURIComponent(roomId)}`)
+        onOpen: (roomId, isAnswer) => {
+          if (openRoom.current) openRoom.current(roomId, isAnswer)
+          else void navigate(roomPath(roomId, isAnswer))
         },
         assistantRequestText: t('notifications.pushAssistantRequest')
       }),
@@ -105,6 +109,8 @@ export function NotificationsWatcher({
         inRoom: t('notifications.pushInRoom'),
         encryptedBody: t('notifications.pushEncryptedBody'),
         callBody: t('call.isCalling'),
+        callAnswer: t('call.joinTitle'),
+        callDecline: t('call.decline'),
         assistantBody: t('notifications.pushAssistantRequest')
       })
     }

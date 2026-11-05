@@ -588,16 +588,17 @@ describe('callControls.leave and incoming calls', () => {
 
   it('does not ring for a call the user left from another tab, frame or device (Bob, 2026-10-22)', async () => {
     const { calls, controls } = setup()
+    const now = Date.now()
     calls.members.set('!dm', [
-      { userId: '@bob:t', deviceId: 'B', joinedAt: 1000 }
+      { userId: '@bob:t', deviceId: 'B', joinedAt: now - 2000 }
     ])
-    calls.leftAt.set('!dm', 2000)
+    calls.leftAt.set('!dm', now - 1000)
 
     expect(await controls.fetchIncomingCalls('@me:t')).toEqual([])
 
     // Bob calls again after: a new call, it rings
     calls.members.set('!dm', [
-      { userId: '@bob:t', deviceId: 'B', joinedAt: 3000 }
+      { userId: '@bob:t', deviceId: 'B', joinedAt: now }
     ])
     expect(await controls.fetchIncomingCalls('@me:t')).toEqual(['!dm'])
   })
@@ -620,6 +621,59 @@ describe('callControls.leave and incoming calls', () => {
     expect(await controls.fetchIncomingCalls('@me:t')).toEqual(['!team'])
 
     calls.rung.delete('!team')
+    expect(await controls.fetchIncomingCalls('@me:t')).toEqual([])
+  })
+
+  it('stops ringing once the user declined, on any device, a direct call too', async () => {
+    const { calls, controls } = setup()
+    calls.members.set('!dm', [{ userId: '@bob:t', deviceId: 'B' }])
+    calls.rung.add('!dm')
+    expect(await controls.fetchIncomingCalls('@me:t')).toEqual(['!dm'])
+
+    await controls.decline('!dm', 'pointer')
+
+    expect(calls.declines.has('!dm')).toBe(true)
+    expect(await controls.fetchIncomingCalls('@me:t')).toEqual([])
+  })
+
+  it('leaves a direct call the other declined, and says so', async () => {
+    const { calls, controls } = setup()
+    calls.members.set('!dm', [{ userId: '@me:t', deviceId: 'D' }])
+    await controls.join('!dm', CHOICE, true, 'pointer')
+    expect(controls.declinedCalls()).toBe(0)
+
+    calls.ownRingsDeclined.add('!dm')
+    calls.notify()
+    await new Promise(resolve => setTimeout(resolve))
+
+    expect(controls.currentRoomId()).toBeNull()
+    expect(calls.left).toEqual(['!dm'])
+    expect(controls.declinedCalls()).toBe(1)
+  })
+
+  it('stays in a group call someone declined', async () => {
+    const { calls, controls } = setup()
+    calls.members.set('!team', [{ userId: '@me:t', deviceId: 'D' }])
+    await controls.join('!team', CHOICE, false, 'pointer')
+
+    calls.ownRingsDeclined.add('!team')
+    calls.notify()
+    await new Promise(resolve => setTimeout(resolve))
+
+    expect(controls.currentRoomId()).toBe('!team')
+    expect(controls.declinedCalls()).toBe(0)
+  })
+
+  it('stops ringing for a direct call without a ring once a ring would have ended', async () => {
+    const { calls, controls } = setup()
+    calls.members.set('!dm', [
+      { userId: '@bob:t', deviceId: 'B', joinedAt: Date.now() - 59_000 }
+    ])
+    expect(await controls.fetchIncomingCalls('@me:t')).toEqual(['!dm'])
+
+    calls.members.set('!dm', [
+      { userId: '@bob:t', deviceId: 'B', joinedAt: Date.now() - 61_000 }
+    ])
     expect(await controls.fetchIncomingCalls('@me:t')).toEqual([])
   })
 

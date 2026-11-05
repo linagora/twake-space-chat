@@ -238,6 +238,7 @@ export class LiveKitCallMedia implements CallMedia {
       // What Meet does in the call (D30): the recording, the raised hands
       RoomEvent.RecordingStatusChanged,
       RoomEvent.RoomMetadataChanged,
+      RoomEvent.AudioPlaybackStatusChanged,
       RoomEvent.ParticipantAttributesChanged
     ]) {
       room.on(event, notify)
@@ -275,6 +276,15 @@ export class LiveKitCallMedia implements CallMedia {
     this.#audio.clear()
     if (room) await room.disconnect()
     this.#notify()
+  }
+
+  isAudioBlocked(): boolean {
+    return this.#room ? !this.#room.canPlaybackAudio : false
+  }
+
+  async startAudio(): Promise<void> {
+    // eslint-disable-next-line no-restricted-syntax -- expected: the browser decides, nothing to report
+    await this.#room?.startAudio().catch(() => undefined)
   }
 
   setMicrophone(isOn: boolean): Promise<boolean> {

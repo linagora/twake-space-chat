@@ -227,6 +227,7 @@ export const STORAGE_KEYS = {
   twakeSsoTried: 'twake-chat.twake-sso-tried',
   notifications: 'twake-chat.notifications',
   openRoom: 'twake-chat.open-room',
+  closeCall: 'twake-chat.close-call',
   mediaToken: 'twake-chat.media-token',
   mediaTokenRequest: 'twake-chat.media-token-request',
   thumbnailCache: 'twake-chat.thumbnails:',

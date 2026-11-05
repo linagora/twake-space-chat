@@ -45,6 +45,7 @@ async function showCall(running: RecordingMode | null): Promise<{
     media: {
       tiles: () => [],
       recordingMode: () => running,
+      isAudioBlocked: () => false,
       captions: () => []
     },
     toggleRecording,

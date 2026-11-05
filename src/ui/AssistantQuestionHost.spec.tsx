@@ -27,6 +27,9 @@ let mockRinging = false
 jest.mock('./calls/IncomingCallBanner', () => ({
   useIsRinging: () => mockRinging
 }))
+jest.mock('./calls/CallDeclinedNotice', () => ({
+  CallDeclinedNotice: () => null
+}))
 
 jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
