@@ -150,7 +150,8 @@ export class InMemoryCalls implements Calls {
   }
 
   saveDecline(roomId: string): Promise<void> {
-    this.declines.add(roomId)
+    // As the adapter: a decline points at a ring, none known sends nothing
+    if (this.rung.has(roomId)) this.declines.add(roomId)
     return Promise.resolve()
   }
 

@@ -189,11 +189,12 @@ export function IncomingCallBanner({
   const [answering, setAnswering] = useState<string | null>(null)
   const [answerError, setAnswerError] = useState<string | null>(null)
   const isInCall = (controls?.currentRoomId() ?? null) !== null
+  // The one the user answered from its notification comes first: that click
+  // holds over a mark left by a tab closed during the call
+  const asked = answerAsked(userId)
   // The call the user is in rings no more, before the sync says so
   const stillRings = (id: string): boolean =>
-    !declined.includes(id) && id !== controls?.currentRoomId()
-  // The one the user answered from its notification comes first
-  const asked = answerAsked(userId)
+    (id === asked || !declined.includes(id)) && id !== controls?.currentRoomId()
   const roomId =
     ringing.find(id => id === asked && stillRings(id)) ??
     ringing.find(stillRings)

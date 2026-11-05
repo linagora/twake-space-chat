@@ -636,6 +636,15 @@ describe('callControls.leave and incoming calls', () => {
     expect(await controls.fetchIncomingCalls('@me:t')).toEqual([])
   })
 
+  it('tells no one of a decline when no ring is known', async () => {
+    const { calls, controls } = setup()
+    calls.members.set('!dm', [{ userId: '@bob:t', deviceId: 'B' }])
+
+    await controls.decline('!dm', 'pointer')
+
+    expect(calls.declines.has('!dm')).toBe(false)
+  })
+
   it('leaves a direct call the other declined, and says so', async () => {
     const { calls, controls } = setup()
     calls.members.set('!dm', [{ userId: '@me:t', deviceId: 'D' }])

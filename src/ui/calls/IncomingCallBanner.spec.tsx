@@ -204,6 +204,16 @@ describe('the ring of a call', () => {
     expect(answerAsked('@other:t')).toBe('!a')
   })
 
+  it('a click answers a room still marked as answered by a tab since closed', async () => {
+    localStorage.setItem('twake-chat.declined-calls:@me:t', '["!a"]')
+    askToAnswer('!a', ME)
+    show()
+
+    await waitFor(() => {
+      expect(mockJoin).toHaveBeenCalledTimes(1)
+    })
+  })
+
   it('with two rings, answers the one the notification named', async () => {
     mockRinging = ['!a', '!b']
     mockRooms = [direct('!a'), direct('!b')]
