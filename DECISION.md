@@ -9771,3 +9771,15 @@ Clément: a button on code blocks to open the message in a "windowed full screen
 - **Window**: a `Dialog size="full"` of twake-mui holding the code in a scrollable area, titled « Code block », closed by its button, Esc or a click outside. It lives with the message, not with the hover, so moving the pointer does not close it.
 - **Risk**: hover only, so the button is out of reach of the keyboard and of a finger; the code stays selectable in the message itself.
 - `src/ds/RichText/CodeExpand.tsx`, `e2e/tests/formatting.e2e.ts`.
+
+## D575. A room schedules a meeting in Twake Calendar (asked by Clément, 2026-11-05)
+
+Clément wants Chat to organise a team, with the meetings of Twake Calendar in its groups. He first proposed turning the Meet link of an event into a Chat link; his colleagues refused, so `X-OPENPAAS-VIDEOCONFERENCE` stays a Meet link. This is the first step, the one that needs nothing from Calendar.
+
+- « Schedule a meeting », in the « … » of a room or a direct message, opens `/newEvent` of Twake Calendar (`TWAKE_CALENDAR_URL`) in a tab, with the members as `attendee`. The user sets the rest in Calendar. Without the variable, no item.
+- The addresses come from the address book of ToM (`/_twake/addressbook`), one request, the same the Contacts screen shows. `/_twake/v1/user_info` is not used: it hides the address of a person who keeps it private (D78).
+- The bots and the user are left out. A member the address book does not know (another server, outside the organisation) is left out too: the form shows who is invited, and `missingCount` counts them.
+- Past 50 addresses, nobody is prefilled: a long link can be refused. **Limit**: Calendar takes attendees alone, so neither the title nor a link to the room is prefilled.
+- The tab opens during the click, then goes to Calendar once the addresses are read, since a tab opened after a request is blocked. A failed read opens the empty form.
+- Nothing is written to Matrix: no event, no state.
+

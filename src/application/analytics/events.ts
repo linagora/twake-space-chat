@@ -301,6 +301,14 @@ export type UiActionEvent =
   | { name: 'room_date_jumped'; roomId: string; input: InputMethod }
   | { name: 'room_start_jumped'; roomId: string; input: InputMethod }
   | {
+      /** « Schedule a meeting » of a room: the form of Twake Calendar (D575). */
+      name: 'meeting_form_opened'
+      /** The members prefilled, and those without an address to prefill. */
+      attendeeCount: number
+      missingCount: number
+      input: InputMethod
+    }
+  | {
       name: 'profile_email_opened'
       /** In Twake Mail; otherwise the mail app of the device (`mailto:`). */
       hasTwakeMail: boolean

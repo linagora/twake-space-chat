@@ -158,6 +158,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_date_jumped` | « Go to a date » in a conversation | `roomId`, `input` |
 | `room_start_jumped` | « Jump to the beginning » in a conversation | `roomId`, `input` |
 | `profile_email_opened` | « Send an e-mail » on a profile: a new message to that person | `hasTwakeMail`: in Twake Mail (`TWAKE_MAIL_URL`) rather than the mail app of the device, `isInWindow`: in the composer of Twake Mail in a dialog of Chat (D65) rather than a tab, `input` |
+| `meeting_form_opened` | « Schedule a meeting » of a room: the form of Twake Calendar, in a tab (D575) | `attendeeCount`: members prefilled; `missingCount`: members left out, without an address or past the limit |
 | `profile_email_closed` | The composer of Twake Mail in Chat (D65) closed | `outcome`: `sent`, `draft` (kept in the drafts of Twake Mail) or `cancelled` (closed in Twake Mail: no `input`) |
 | `quick_switcher_opened` | Spotchat, the quick switcher (Ctrl/Cmd+K) | `input` |
 | `quick_switcher_create_chosen` | No conversation matched in Spotchat: the user chose to create a channel of that name | `input` |

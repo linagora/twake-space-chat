@@ -108,6 +108,7 @@ import {
   makeResetIdentity
 } from '@/application/useCases/devices'
 import {
+  makeFetchMeetingAttendees,
   makeAddContact,
   makeFetchPerson,
   makeFetchSentInvitations,
@@ -552,6 +553,10 @@ export function createChatApp(deps: {
       fetchBannedMembers: makeFetchBannedMembers(manage),
       setMemberRole: makeSetMemberRole(manage),
       fetchMembers: named(makeFetchMembers(manage), renamePeople),
+      fetchMeetingAttendees: makeFetchMeetingAttendees({
+        roomManagement,
+        directory: directory ?? null
+      }),
       ignorePerson: makeIgnorePerson({ timelines, analytics }),
       fetchIgnoredUsers: makeFetchIgnoredUsers({ timelines })
     },

@@ -231,6 +231,7 @@ settled in silence (D620).
   Each user turns the suggestions off for themselves in the Settings (D139,
   `ui/AssistantSuggestionsSetting`): `GET` / `PUT` on
   `/assistants/me/suggestions` of the side service.
+- **Twake Calendar** (DECISION.md D575): « Schedule a meeting » in the « … » of a room opens the form of Calendar (`TWAKE_CALENDAR_URL`, `/newEvent`) in a tab, with the other members as attendees, by their address in the address book of ToM. The Meet link of an event stays a Meet link: nothing in Calendar leads to a room.
 - **Public rooms** (DECISION.md D543): a room with the join rule `public` allows
   its own server alone (`m.room.server_acl`, set by `synapse-module/twake_public_rooms.py`
   for every client, `close-public-rooms.mjs` for the older ones, proved between two

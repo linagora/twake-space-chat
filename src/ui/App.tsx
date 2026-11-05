@@ -27,8 +27,13 @@ export function App({ config }: { config: AppConfig }): ReactElement | null {
   const ready = state.status === 'ready' ? state : null
   // The account of the notice « Add it again », while its dialog is open
   const [addAgain, setAddAgain] = useState<string | null>(null)
-  const { supportUrl, twakeMailUrl, publicPagesUrl, assistantCreatorId } =
-    config
+  const {
+    supportUrl,
+    twakeMailUrl,
+    twakeCalendarUrl,
+    publicPagesUrl,
+    assistantCreatorId
+  } = config
   // One value per account while nothing changed: a new one wakes every
   // useChatApp()
   const values = useMemo(
@@ -39,11 +44,19 @@ export function App({ config }: { config: AppConfig }): ReactElement | null {
         userId: account.userId,
         supportUrl,
         twakeMailUrl,
+        twakeCalendarUrl,
         publicPagesUrl,
         assistantCreatorId,
         platform: account.platform
       })),
-    [ready, supportUrl, twakeMailUrl, publicPagesUrl, assistantCreatorId]
+    [
+      ready,
+      supportUrl,
+      twakeMailUrl,
+      twakeCalendarUrl,
+      publicPagesUrl,
+      assistantCreatorId
+    ]
   )
   const value = values.find(each => each.userId === ready?.activeUserId)
   useAccountEndedToast(ready?.endedUserId ?? null, dismissEnded, setAddAgain)

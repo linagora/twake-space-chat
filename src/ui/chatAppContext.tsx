@@ -21,6 +21,8 @@ interface ChatAppContextValue {
   supportUrl?: string | null
   /** Twake Mail, for « Send an e-mail » of a profile; absent or null: none. */
   twakeMailUrl?: string | null
+  /** Twake Calendar, for « Schedule a meeting »; absent or null: none. */
+  twakeCalendarUrl?: string | null
   /** The public pages of the Broadcasts (D90); absent or null: no link. */
   publicPagesUrl?: string | null
   /**
