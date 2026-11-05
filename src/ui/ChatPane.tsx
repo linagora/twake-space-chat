@@ -82,7 +82,8 @@ import {
   membersQuery,
   permissionsQuery,
   roomListQuery,
-  syncStateQuery
+  syncStateQuery,
+  timelineUnreadQuery
 } from './queries'
 import { markRoomOpenShown } from './roomOpenTiming'
 import { setRoomSearchMatches, useRoomSearchMatches } from './roomSearchMatches'
@@ -191,9 +192,7 @@ export function ChatPane({
       clearTimeout(timer)
     }
   }, [isSyncReady])
-  const { data: rooms, isPending: isRoomsPending } = useQuery(
-    roomListQuery(app, accountKey)
-  )
+  const { data: rooms } = useQuery(roomListQuery(app, accountKey))
   // A room that is gone: the archive may say the user was banned from it. It
   // is written after the sync, so read again until it shows (a local read),
   // ten times at most: a room that never was is not in it
@@ -213,6 +212,14 @@ export function ChatPane({
   const unread = listed
     ? listed.unread.unreadCount || (listed.silentCount ?? 0)
     : 0
+  // Read from the room itself: the list stays empty until the first sync (D518),
+  // and its count holds the threads, which the timeline does not show
+  const { data: timelineUnread } = useQuery({
+    ...timelineUnreadQuery(app, accountKey, roomId),
+    enabled: isSyncReady
+  })
+  const isUnreadKnown = isSyncReady && Boolean(timelineUnread)
+  const mainUnread = timelineUnread?.main ?? 0
   // A broadcast room: only those of the level it asks may post, the others
   // get no field the server would refuse (403)
   const listedRoom = listed?.room
@@ -369,9 +376,9 @@ export function ChatPane({
   useReadLanding(isLanding, roomId, unread, app.rooms.markRoomAsRead)
   const firstNewId = useReadOnScreen({
     roomId,
-    unread,
+    unread: mainUnread,
     // Not before the count: it opens at the bottom, and would read it all
-    messages: isRoomsPending ? undefined : view?.messages,
+    messages: isUnreadKnown ? view?.messages : undefined,
     scroller,
     read: app.rooms.readOnScreen
   })
@@ -382,9 +389,11 @@ export function ChatPane({
     focusEventId,
     firstUnreadId:
       firstNewId ??
-      (view && unread > 0 ? findFirstUnreadId(view.messages, unread) : null),
+      (view && mainUnread > 0
+        ? findFirstUnreadId(view.messages, mainUnread)
+        : null),
     isHidden: isCallThreadShown,
-    isUnreadKnown: !isRoomsPending,
+    isUnreadKnown,
     scroller
   })
 
@@ -719,11 +728,12 @@ export function ChatPane({
       {addContact.toast}
       <PinnedBar roomId={roomId} onShowAll={onShowPins} />
       <OngoingCallBanner roomId={roomId} isDirect={isDirect} />
-      <UnreadThreadBanner
-        roomId={roomId}
-        unread={unread}
-        onOpen={onOpenThread}
-      />
+      {timelineUnread?.threadId ? (
+        <UnreadThreadBanner
+          threadId={timelineUnread.threadId}
+          onOpen={onOpenThread}
+        />
+      ) : null}
       {/* A banner at the top, as the others: never between the
           conversation and the composer */}
       {problem ? (

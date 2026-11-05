@@ -8850,7 +8850,8 @@ by someone who did not see.
   review found no way out in the frame of Twake Space, which has no room list:
   `critiques-element.md` lists stuck counters among the first complaints. So a
   banner says « New replies in a thread » and opens it (`UnreadThreadBanner`),
-  rather than reading replies nobody saw. « Mark as read » also clears it, and
+  rather than reading replies nobody saw, for a mention in a thread not followed
+  too, as the row counts it. « Mark as read » also clears it, and
   shows on a « mentions only » room with a grey count. A thread opens at its
   bottom: its replies are read at once.
 - **Activity.** A focused page counts for 30 s after a use (`STILL_THERE_MS`, the
@@ -8863,8 +8864,11 @@ by someone who did not see.
   window takes the right). The same test at the foot of a message: one under a
   call window enlarged over the bottom half is not shown. In the frame of Twake Space a dialog is on the overlay,
   in another document: only the end of the use (D558) stops the read there.
-- **Count first.** Nothing opens or reads before the room list says what is
-  unread: a timeline placed before it opened at the bottom, and read it all.
+- **Count first.** Nothing opens or reads before the first sync is whole and the
+  room says what is unread (`fetchTimelineUnread`): a timeline placed before it
+  opened at the bottom, and read it all. Its count is of the main timeline alone:
+  the count of the row holds the threads, and would open a room with an unread
+  thread higher up, under a false « New messages ».
 - **Requests.** A request of an assistant counts as unread but no timeline shows
   it (`requestCount`): it does not widen what a receipt may go to, never back.
 - **Refused.** A read refused goes out again with anything new, or after 30 s: a

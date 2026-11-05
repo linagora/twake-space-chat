@@ -1,6 +1,5 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { type Message } from '@/domain/message'
-import { type ThreadReadState } from '@/domain/readState'
 import { aMessage } from '@/test/builders'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { chatPorts } from '@/test/fakes/chatPorts'
@@ -9,7 +8,6 @@ import {
   makeFetchThreadMessages,
   makeFetchThreadFollow,
   makeFetchThreadResolution,
-  makeFetchUnreadThread,
   makeReplyInThread,
   makeSaveThreadPref,
   makeSaveThreadResolved,
@@ -126,54 +124,5 @@ describe('threads', () => {
       'thread_follow_changed',
       'thread_follow_changed'
     ])
-  })
-})
-
-describe('fetchUnreadThread', () => {
-  const thread = (
-    threadId: string,
-    unreadCount: number,
-    isParticipating = true
-  ): ThreadReadState => ({
-    threadId,
-    unreadCount,
-    mentionCount: 0,
-    latestEventId: null,
-    isParticipating
-  })
-  const fetchFrom = (
-    threads: ThreadReadState[]
-  ): ReturnType<typeof makeFetchUnreadThread> =>
-    makeFetchUnreadThread({
-      roomList: {
-        fetchRoomReadState: roomId =>
-          Promise.resolve({
-            roomId,
-            main: { unreadCount: 0, mentionCount: 0, latestEventId: null },
-            threads
-          })
-      }
-    })
-
-  it('names a followed thread with unread replies', async () => {
-    const fetch = fetchFrom([
-      thread('$read', 0),
-      thread('$other', 3, false),
-      thread('$unread', 2)
-    ])
-
-    expect(await fetch('!room')).toBe('$unread')
-  })
-
-  it('names none when no thread keeps the room unread', async () => {
-    expect(await fetchFrom([thread('$other', 3, false)])('!room')).toBeNull()
-  })
-
-  it('names none for a room not known yet', async () => {
-    const fetch = makeFetchUnreadThread({
-      roomList: { fetchRoomReadState: () => Promise.resolve(null) }
-    })
-
-    expect(await fetch('!room')).toBeNull()
   })
 })

@@ -117,6 +117,7 @@ import {
   makeFetchAddressBook
 } from '@/application/useCases/directory'
 import { makeDiscardRoomSession } from '@/application/useCases/discardRoomSession'
+import { makeFetchTimelineUnread } from '@/application/useCases/readRoomUnread'
 import { makeFetchChannelThreads } from '@/application/useCases/fetchChannelThreads'
 import { makeFetchChatView } from '@/application/useCases/fetchChatView'
 import { makeFetchRoomList } from '@/application/useCases/fetchRoomList'
@@ -259,7 +260,6 @@ import { makeOpenSupport } from '@/application/useCases/support'
 import {
   makeFetchThreadMessages,
   makeFetchThreadFollow,
-  makeFetchUnreadThread,
   makeFetchThreadResolution,
   makeReplyInThread,
   makeSaveThreadPref,
@@ -516,6 +516,7 @@ export function createChatApp(deps: {
       fetchSpaceRoomSummaries: makeFetchSpaceRoomSummaries({ roomList }),
       markRoomAsRead,
       readOnScreen,
+      fetchTimelineUnread: makeFetchTimelineUnread({ roomList }),
       markRoomAsUnread: makeMarkRoomAsUnread({ roomList, analytics }),
       setNotificationLevel: makeSetNotificationLevel({
         notificationRules,
@@ -666,7 +667,6 @@ export function createChatApp(deps: {
       fetchThreadResolution: makeFetchThreadResolution({ timelines }),
       saveThreadResolved: makeSaveThreadResolved({ timelines, analytics }),
       fetchThreadFollow: makeFetchThreadFollow({ accountPrefs }),
-      fetchUnreadThread: makeFetchUnreadThread({ roomList }),
       saveThreadPref: makeSaveThreadPref({ accountPrefs, analytics }),
       fetchChannelThreads: named(
         makeFetchChannelThreads({

@@ -77,8 +77,8 @@ export const chatKeys = {
     ['thread', accountKey, roomId, threadId] as const,
   threadResolution: (accountKey: string, roomId: string, threadId: string) =>
     ['thread-resolution', accountKey, roomId, threadId] as const,
-  unreadThread: (accountKey: string, roomId: string, unread: number) =>
-    ['unread-thread', accountKey, roomId, unread] as const,
+  timelineUnread: (accountKey: string, roomId: string) =>
+    ['timeline-unread', accountKey, roomId] as const,
   threadFollow: (accountKey: string, roomId: string, threadId: string) =>
     ['thread-follow', accountKey, roomId, threadId] as const,
   contactsAll: (accountKey: string) => ['contacts', accountKey] as const,
@@ -216,7 +216,7 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   thread: true,
   'thread-resolution': true,
   'thread-follow': true,
-  'unread-thread': true,
+  'timeline-unread': true,
   contacts: false,
   roomListMessages: true,
   publicRooms: true,
@@ -278,7 +278,7 @@ const ROOM_SCOPED: ReadonlySet<string> = new Set([
   'thread',
   'thread-resolution',
   'thread-follow',
-  'unread-thread',
+  'timeline-unread',
   'messageReaders',
   'messageVersions',
   'identityWarnings',
@@ -351,6 +351,17 @@ export function refreshChanges(
  * too, or the message just sent there would show only once back online
  */
 export const LOCAL_READ = 'always'
+
+export const timelineUnreadQuery = (
+  app: ChatApp,
+  accountKey: string,
+  roomId: string
+) =>
+  queryOptions({
+    queryKey: chatKeys.timelineUnread(accountKey, roomId),
+    queryFn: () => app.rooms.fetchTimelineUnread(roomId),
+    networkMode: LOCAL_READ
+  })
 
 export const roomListQuery = (app: ChatApp, accountKey: string) =>
   queryOptions({
