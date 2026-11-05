@@ -165,6 +165,21 @@ describe('what is on screen', () => {
     })
   })
 
+  it('leaves a deleted message out: the count of the room does not hold it', () => {
+    bottoms.set('gone', 600)
+    const { read } = setup({
+      ...opened(['a'], 1),
+      messages: [message('a'), aMessage({ id: 'gone', notice: 'deleted' })]
+    })
+    expect(read).toHaveBeenCalledWith(ROOM, {
+      threadId: 'main',
+      shownId: 'a',
+      orderedIds: ['a'],
+      isAtEnd: false,
+      isOpening: true
+    })
+  })
+
   it('reads further as the user scrolls down', () => {
     bottoms.set('b', 600)
     const { read, scroller } = setup(opened(['a', 'b'], 2))

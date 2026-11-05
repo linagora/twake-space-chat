@@ -360,7 +360,10 @@ export const timelineUnreadQuery = (
   queryOptions({
     queryKey: chatKeys.timelineUnread(accountKey, roomId),
     queryFn: () => app.rooms.fetchTimelineUnread(roomId),
-    networkMode: LOCAL_READ
+    networkMode: LOCAL_READ,
+    // Not kept: a count from the last visit would open the room at its end
+    // and read what came since, unseen
+    gcTime: 0
   })
 
 export const roomListQuery = (app: ChatApp, accountKey: string) =>

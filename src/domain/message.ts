@@ -143,12 +143,16 @@ export interface MessageReader {
  * The first of the `unreadCount` last messages written by others: where the
  * « New messages » separator goes. Null when none is loaded.
  */
+/** What the count of a room holds: from others, not deleted. */
+export const countsAsUnread = (message: Message): boolean =>
+  !message.isOwn && message.notice !== 'deleted'
+
 export function findFirstUnreadId(
   messages: readonly Message[],
   unreadCount: number
 ): string | null {
   if (unreadCount <= 0) return null
-  const fromOthers = messages.filter(message => !message.isOwn)
+  const fromOthers = messages.filter(countsAsUnread)
   return fromOthers.at(-Math.min(unreadCount, fromOthers.length))?.id ?? null
 }
 

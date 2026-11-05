@@ -9,7 +9,11 @@ import {
 
 import { isEmbedded } from '@/app/embedSignIn'
 import { type ReadOnScreen } from '@/application/useCases/markRoomAsRead'
-import { findFirstUnreadId, type Message } from '@/domain/message'
+import {
+  countsAsUnread,
+  findFirstUnreadId,
+  type Message
+} from '@/domain/message'
 import { MAIN_TIMELINE } from '@/domain/readState'
 
 /** What says the user is there. */
@@ -150,7 +154,7 @@ function readShown(
   if (!messages || !element || element.clientHeight === 0) return null
   const box = element.getBoundingClientRect()
   if (isCoveredAt(element, box, box.top + box.height / 2)) return null
-  const orderedIds = messages.filter(m => !m.isOwn).map(m => m.id)
+  const orderedIds = messages.filter(countsAsUnread).map(m => m.id)
   const last = messages.at(-1)
   return {
     orderedIds,
