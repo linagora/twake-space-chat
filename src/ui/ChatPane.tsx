@@ -82,7 +82,8 @@ import {
   membersQuery,
   permissionsQuery,
   roomListQuery,
-  syncStateQuery
+  syncStateQuery,
+  timelineUnreadQuery
 } from './queries'
 import { markRoomOpenShown } from './roomOpenTiming'
 import { setRoomSearchMatches, useRoomSearchMatches } from './roomSearchMatches'
@@ -94,7 +95,8 @@ import { useMessageActions } from './useMessageActions'
 import { useIsMyAssistant, useMyBot } from './useMyBot'
 import { useOpenQuestion } from './useOpenQuestion'
 import { usePublicLink } from './usePublicLink'
-import { useReadOnScreen } from './useReadOnScreen'
+import { useReadLanding, useReadOnScreen } from './useReadOnScreen'
+import { UnreadThreadBanner } from './UnreadThreadBanner'
 import { usePresenceText, useStatus } from './useStatus'
 import { useTimelineHistory } from './useTimelineHistory'
 import { useVoiceMessage } from './useVoiceMessage'
@@ -206,10 +208,18 @@ export function ChatPane({
   const archivedRoom = archived?.find(entry => entry.roomId === roomId)
   const listed = rooms?.find(entry => entry.room.id === roomId)
   // The count its row shows: a muted room counts nothing but shows its
-  // messages in grey, and opening it reads them too
+  // messages in grey, and what it shows reads them too
   const unread = listed
     ? listed.unread.unreadCount || (listed.silentCount ?? 0)
     : 0
+  // Read from the room itself: the list stays empty until the first sync (D518),
+  // and its count holds the threads, which the timeline does not show
+  const { data: timelineUnread } = useQuery({
+    ...timelineUnreadQuery(app, accountKey, roomId),
+    enabled: isSyncReady
+  })
+  const isUnreadKnown = isSyncReady && Boolean(timelineUnread)
+  const mainUnread = timelineUnread?.main ?? 0
   // A broadcast room: only those of the level it asks may post, the others
   // get no field the server would refuse (403)
   const listedRoom = listed?.room
@@ -363,12 +373,14 @@ export function ChatPane({
     void app.rooms.openRoom(roomId, 'pointer')
   }, [app, roomId])
 
+  useReadLanding(isLanding, roomId, unread, app.rooms.markRoomAsRead)
   const firstNewId = useReadOnScreen({
     roomId,
-    lastId,
-    unread,
-    messages: view?.messages,
-    markRoomAsRead: app.rooms.markRoomAsRead
+    unread: mainUnread,
+    // Not before the count: it opens at the bottom, and would read it all
+    messages: isUnreadKnown ? view?.messages : undefined,
+    scroller,
+    read: app.rooms.readOnScreen
   })
 
   const history = useTimelineHistory({
@@ -377,8 +389,11 @@ export function ChatPane({
     focusEventId,
     firstUnreadId:
       firstNewId ??
-      (view && unread > 0 ? findFirstUnreadId(view.messages, unread) : null),
+      (view && mainUnread > 0
+        ? findFirstUnreadId(view.messages, mainUnread)
+        : null),
     isHidden: isCallThreadShown,
+    isUnreadKnown,
     scroller
   })
 
@@ -713,6 +728,12 @@ export function ChatPane({
       {addContact.toast}
       <PinnedBar roomId={roomId} onShowAll={onShowPins} />
       <OngoingCallBanner roomId={roomId} isDirect={isDirect} />
+      {timelineUnread?.threadId ? (
+        <UnreadThreadBanner
+          threadId={timelineUnread.threadId}
+          onOpen={onOpenThread}
+        />
+      ) : null}
       {/* A banner at the top, as the others: never between the
           conversation and the composer */}
       {problem ? (

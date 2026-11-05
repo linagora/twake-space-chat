@@ -147,6 +147,8 @@
       "fullscreen": "Vollbild",
       "back": "Zurück zur vorherigen Größe"
     },
+    "unreadThread": "Neue Antworten in einem Thread",
+    "unreadThreadOpen": "Öffnen",
     "sendFailed": "Die Nachricht wurde nicht gesendet. %{reason}",
     "notReady": "Der Raum wird noch geladen, versuchen Sie es gleich noch einmal.",
     "replyInThread": "Im Thread antworten",

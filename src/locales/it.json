@@ -147,6 +147,8 @@
       "fullscreen": "Schermo intero",
       "back": "Torna alla dimensione precedente"
     },
+    "unreadThread": "Nuove risposte in un thread",
+    "unreadThreadOpen": "Apri",
     "sendFailed": "Il messaggio non è stato inviato. %{reason}",
     "notReady": "La stanza è ancora in caricamento, riprova tra un momento.",
     "replyInThread": "Rispondi nel thread",

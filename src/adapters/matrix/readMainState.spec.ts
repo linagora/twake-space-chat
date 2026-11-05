@@ -86,7 +86,8 @@ describe('readMainState and a request to bring an assistant in (D268)', () => {
     expect(readMainState(room, ME)).toEqual({
       unreadCount: 1,
       mentionCount: 1,
-      latestEventId: '$req'
+      latestEventId: '$req',
+      requestCount: 1
     })
   })
 

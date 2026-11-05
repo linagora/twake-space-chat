@@ -1314,54 +1314,63 @@ export async function aliceSendsPublicReceipts(): Promise<void> {
 }
 
 /**
- * The read receipts alice has in the room, by type, as the server keeps
- * them: her own sync carries her private ones too.
+ * The receipts of a room as alice's own sync carries them, her private ones
+ * too. Sliding sync, one room: a first `/sync` reads every room of the account,
+ * seconds on a stack that has run many tests, and Synapse caches its answer.
  */
-export async function aliceReceiptTypes(roomId: string): Promise<string[]> {
-  const alice = await login('alice')
-  const filter = JSON.stringify({
-    room: {
-      rooms: [roomId],
-      timeline: { limit: 1 },
-      state: { types: [] },
-      ephemeral: { types: ['m.receipt'] }
-    },
-    presence: { types: [] },
-    account_data: { types: [] }
-  })
-  sequence += 1
+async function aliceReceipts(
+  roomId: string
+): Promise<
+  Record<string, Record<string, Record<string, { thread_id?: string }>>>
+> {
   const json = await call(
-    'GET',
-    `/_matrix/client/v3/sync?timeout=${String(sequence)}&filter=${encodeURIComponent(filter)}`,
-    alice
+    'POST',
+    '/_matrix/client/unstable/org.matrix.simplified_msc3575/sync?timeout=0',
+    await login('alice'),
+    {
+      room_subscriptions: {
+        [roomId]: { timeline_limit: 1, required_state: [] }
+      },
+      extensions: { receipts: { enabled: true, rooms: [roomId] } }
+    }
   )
-  const room = (
-    json.rooms as {
-      join?: Record<
+  const { receipts } = json.extensions as {
+    receipts?: {
+      rooms?: Record<
         string,
         {
-          ephemeral?: {
-            events?: { content?: Record<string, Record<string, unknown>> }[]
-          }
+          content?: Record<
+            string,
+            Record<string, Record<string, { thread_id?: string }>>
+          >
         }
       >
     }
-  ).join?.[roomId]
+  }
+  return receipts?.rooms?.[roomId]?.content ?? {}
+}
+
+/** The read receipts alice has in the room, by type, as the server keeps them. */
+export async function aliceReceiptTypes(roomId: string): Promise<string[]> {
   const types = new Set<string>()
-  for (const event of room?.ephemeral?.events ?? []) {
-    for (const byType of Object.values(event.content ?? {})) {
-      for (const [type, users] of Object.entries(byType)) {
-        if (
-          typeof users === 'object' &&
-          users !== null &&
-          '@alice:localhost' in users
-        ) {
-          types.add(type)
-        }
-      }
+  for (const byType of Object.values(await aliceReceipts(roomId))) {
+    for (const [type, users] of Object.entries(byType)) {
+      if ('@alice:localhost' in users) types.add(type)
     }
   }
   return [...types]
+}
+
+/** The event alice's receipt of the main timeline is on, as the server keeps it. */
+export async function aliceMainReceiptEvent(
+  roomId: string
+): Promise<string | null> {
+  for (const [eventId, byType] of Object.entries(await aliceReceipts(roomId))) {
+    for (const users of Object.values(byType)) {
+      if (users['@alice:localhost']?.thread_id === 'main') return eventId
+    }
+  }
+  return null
 }
 
 /**
@@ -1372,46 +1381,10 @@ export async function aliceThreadReceipt(
   roomId: string,
   eventId: string
 ): Promise<string | null> {
-  const filter = JSON.stringify({
-    room: {
-      rooms: [roomId],
-      timeline: { limit: 1 },
-      state: { types: [] },
-      ephemeral: { types: ['m.receipt'] }
-    },
-    presence: { types: [] },
-    account_data: { types: [] }
-  })
-  // Synapse answers the same /sync again from its cache for 2 minutes; the
-  // timeout, ignored by a first sync, makes each read a new request
-  sequence += 1
-  const json = await call(
-    'GET',
-    `/_matrix/client/v3/sync?timeout=${String(sequence)}&filter=${encodeURIComponent(filter)}`,
-    await login('alice')
-  )
-  const room = (
-    json.rooms as {
-      join?: Record<
-        string,
-        {
-          ephemeral?: {
-            events?: {
-              content?: Record<
-                string,
-                Record<string, Record<string, { thread_id?: string }>>
-              >
-            }[]
-          }
-        }
-      >
-    }
-  ).join?.[roomId]
-  for (const event of room?.ephemeral?.events ?? []) {
-    for (const byType of Object.values(event.content?.[eventId] ?? {})) {
-      const receipt = byType['@alice:localhost']
-      if (receipt?.thread_id) return receipt.thread_id
-    }
+  const byType = (await aliceReceipts(roomId))[eventId] ?? {}
+  for (const users of Object.values(byType)) {
+    const receipt = users['@alice:localhost']
+    if (receipt?.thread_id) return receipt.thread_id
   }
   return null
 }

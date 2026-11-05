@@ -117,6 +117,7 @@ import {
   makeFetchAddressBook
 } from '@/application/useCases/directory'
 import { makeDiscardRoomSession } from '@/application/useCases/discardRoomSession'
+import { makeFetchTimelineUnread } from '@/application/useCases/readRoomUnread'
 import { makeFetchChannelThreads } from '@/application/useCases/fetchChannelThreads'
 import { makeFetchChatView } from '@/application/useCases/fetchChatView'
 import { makeFetchRoomList } from '@/application/useCases/fetchRoomList'
@@ -126,6 +127,7 @@ import { makeLoadOlderMessages } from '@/application/useCases/loadOlderMessages'
 import {
   makeMarkRoomAsRead,
   makeMarkRoomAsUnread,
+  makeReadOnScreen,
   makeMarkSpaceAsRead
 } from '@/application/useCases/markRoomAsRead'
 import {
@@ -385,6 +387,7 @@ export function createChatApp(deps: {
     gifs,
     notifier = new InMemoryNotifier()
   } = deps
+  const readOnScreen = makeReadOnScreen({ chatRepository, roomList, analytics })
   const markRoomAsRead = makeMarkRoomAsRead({
     chatRepository,
     roomList,
@@ -512,6 +515,8 @@ export function createChatApp(deps: {
       searchAllRooms: makeSearchAllRooms({ chatRepository }),
       fetchSpaceRoomSummaries: makeFetchSpaceRoomSummaries({ roomList }),
       markRoomAsRead,
+      readOnScreen,
+      fetchTimelineUnread: makeFetchTimelineUnread({ roomList }),
       markRoomAsUnread: makeMarkRoomAsUnread({ roomList, analytics }),
       setNotificationLevel: makeSetNotificationLevel({
         notificationRules,

@@ -147,6 +147,8 @@
       "fullscreen": "Full screen",
       "back": "Back to the previous size"
     },
+    "unreadThread": "New replies in a thread",
+    "unreadThreadOpen": "Open",
     "sendFailed": "The message was not sent. %{reason}",
     "notReady": "The room is still loading, try again in a moment.",
     "replyInThread": "Reply in thread",

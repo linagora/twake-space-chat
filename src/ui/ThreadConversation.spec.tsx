@@ -3,9 +3,16 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { waitFor } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
+import { type Message } from '@/domain/message'
+import { aMessage } from '@/test/builders'
 import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
 import { ThreadConversation } from './ThreadConversation'
+
+const mockThread = jest.fn<Promise<Message[]>, []>().mockResolvedValue([])
+const mockReadOnScreen = jest
+  .fn<Promise<{ ok: boolean }>, unknown[]>()
+  .mockResolvedValue({ ok: true })
 
 // react-router 8 is ES modules only, which Jest cannot run as CommonJS
 let mockAddress = ''
@@ -22,7 +29,13 @@ jest.mock('./useI18n', () => ({
 }))
 jest.mock('./chatAppContext', () => ({
   useChatApp: () => ({
-    app: { threads: { fetchThreadMessages: () => Promise.resolve([]) } },
+    app: {
+      threads: { fetchThreadMessages: () => mockThread() },
+      rooms: {
+        fetchRoomList: () => Promise.resolve([]),
+        readOnScreen: (...args: unknown[]) => mockReadOnScreen(...args)
+      }
+    },
     accountKey: 'account'
   })
 }))
@@ -51,6 +64,21 @@ jest.mock('./ConversationComposer', () => ({
   ConversationComposer: (props: { focusKey?: string }) => mockComposer(props)
 }))
 
+const renderThread = (): void => {
+  renderWithTheme(
+    <QueryClientProvider client={new QueryClient()}>
+      <ThreadConversation
+        roomId="!room"
+        threadId="$root"
+        problem={null}
+        onProblem={() => undefined}
+        onOpenProfile={() => undefined}
+        focusKey="$root"
+      />
+    </QueryClientProvider>
+  )
+}
+
 describe('ThreadConversation', () => {
   // jsdom lays nothing out
   beforeAll(() => {
@@ -61,19 +89,33 @@ describe('ThreadConversation', () => {
     }
   })
 
-  it('hands its focus key to the reply field (D509)', () => {
-    renderWithTheme(
-      <QueryClientProvider client={new QueryClient()}>
-        <ThreadConversation
-          roomId="!room"
-          threadId="$root"
-          problem={null}
-          onProblem={() => undefined}
-          onOpenProfile={() => undefined}
-          focusKey="$root"
-        />
-      </QueryClientProvider>
+  it('reads what its window shows, its root left to the main timeline', async () => {
+    jest
+      .spyOn(HTMLElement.prototype, 'clientHeight', 'get')
+      .mockReturnValue(400)
+    document.elementFromPoint = () => null
+    jest.spyOn(document, 'hasFocus').mockReturnValue(true)
+    mockReadOnScreen.mockResolvedValue({ ok: true })
+    mockThread.mockResolvedValue([
+      aMessage({ id: '$root', isOwn: false }),
+      aMessage({ id: '$reply', isOwn: false })
+    ])
+    renderThread()
+
+    await waitFor(
+      () => {
+        expect(mockReadOnScreen).toHaveBeenCalledWith(
+          '!room',
+          expect.objectContaining({ threadId: '$root', orderedIds: ['$reply'] })
+        )
+      },
+      { timeout: 2000 }
     )
+    jest.restoreAllMocks()
+  })
+
+  it('hands its focus key to the reply field (D509)', () => {
+    renderThread()
 
     expect(mockComposer).toHaveBeenLastCalledWith(
       expect.objectContaining({ focusKey: '$root' })
@@ -81,6 +123,7 @@ describe('ThreadConversation', () => {
   })
 
   it('scrolls to a linked reply again on a press, not on a write that replaces the address', async () => {
+    mockThread.mockResolvedValue([])
     const reply = document.createElement('div')
     reply.id = 'message-$reply'
     const scrolled = jest.fn()
