@@ -8826,6 +8826,14 @@ Clément pointed out that meet.linagora.com offers the transcription. D552 had r
 - The list is read without asking a permission. **Limit**: a browser that hides its devices until the permission of the page starts on the default device; the menu still changes it.
 - `CallChoice.audioInputId` and `videoInputId`, never filled, are gone.
 
+## D574. A shared screen takes the whole width of the call (asked by Clément, 2026-11-05; corrects D133)
+
+- D133 asked for the screen as large as the room above the row of the people. The screen spanned the columns of that row: 200 px per person, 408 px for two people, 200 px for one, in a call 1416 px wide.
+- The row now sits between two free columns, and the screen spans them all: its width is the one of the call, whatever the number of people. Measured in Chromium, a 16:9 screen with two people, 1440 × 960: from 408 × 230 to 1343 × 756. The row is unchanged, 200 px per tile, centred, narrower when many.
+- A vertical screen takes the same room, shown whole (`object-fit: contain`), its height the limit. The people stay under it: no column at its side.
+- No button to enlarge the screen by hand: it already has all the room. The full screen of the browser stays for later (D133).
+- The e2e checked the screen was wider than two tiles, which 408 px passed by 8 px; it now checks the width of the grid.
+
 ## D575. A timeline reads what it shows, while the user is there (asked by Clément, 2026-11-03; updates D558)
 
 D558 stopped a room left behind from reading, and recorded where Element Web goes
