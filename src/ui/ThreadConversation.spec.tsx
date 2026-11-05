@@ -123,6 +123,7 @@ describe('ThreadConversation', () => {
   })
 
   it('scrolls to a linked reply again on a press, not on a write that replaces the address', async () => {
+    mockThread.mockResolvedValue([])
     const reply = document.createElement('div')
     reply.id = 'message-$reply'
     const scrolled = jest.fn()
