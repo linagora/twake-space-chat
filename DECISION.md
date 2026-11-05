@@ -8825,3 +8825,22 @@ Clément pointed out that meet.linagora.com offers the transcription. D552 had r
 - The room gets the id as `exact`, after checking the device is listed: a plain id is a wish, and Chromium under test ignored it. A device gone at the start of the call: the default one, the call goes on, and the choice stays for when it comes back.
 - The list is read without asking a permission. **Limit**: a browser that hides its devices until the permission of the page starts on the default device; the menu still changes it.
 - `CallChoice.audioInputId` and `videoInputId`, never filled, are gone.
+
+## D576. Coming back to a call is instant through its window; nothing added (asked by Clément, 2026-11-05)
+
+Clément: going back to a call from another conversation takes far too long, it should be instant or nearly so.
+
+- **Cause**: without the window of D571, leaving the room unmounts the view of the call and detaches its videos. LiveKit adaptive stream then reports the track as hidden and stops receiving it (seen in its logs: `visible=false`, dimensions 0x0, `enabled: false`). Coming back asks for it again and starts on the lowest layer.
+- **Decision**: D571 already removes this on a large screen, since the videos stay attached in the window. No code here. Adaptive stream stays on, as turning it off would cost every user bandwidth for a path that main no longer has.
+- **Measured** from the click to the video of the other person, on the local stack, production builds, headless Chromium, 2 people, 2 to 3 rounds per case:
+
+| | v0.11.6, back by the room list | main, « Full screen » of the window |
+| --- | --- | --- |
+| First frame | 97–160 ms | 65–98 ms |
+| Moving (5 frames in a row) | 346–459 ms | 314–365 ms |
+| Better layer than the lowest | 1364–1465 ms | 381–448 ms |
+| Better layer, CPU slowed 6× | 2341–2612 ms | 660–918 ms |
+
+- Encrypted rooms took the same time. On main the window stays on screen during the visit, so coming back by the list reloads nothing.
+- **Limits**: WebRTC ignores the network throttling of the browser and the call server is on the same machine, so these are floors. The wait Clément reports was not reproduced as such and was not measured on a real network. chat-ng.linagora.com has no window yet (no trace of it in the 41 chunks it serves, checked 2026-11-05), so it still takes the path of the first column.
+- **Risk**: the band of a phone mounts no view of the call, so it stays on the slow path. So does any tile a large call hides.
