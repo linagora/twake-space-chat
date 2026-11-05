@@ -143,9 +143,16 @@ export interface MessageReader {
  * The first of the `unreadCount` last messages written by others: where the
  * « New messages » separator goes. Null when none is loaded.
  */
-/** What the count of a room holds: from others, not deleted. */
+/** Shown in the timeline, but never in the count of a room. */
+const UNCOUNTED_NOTICES: ReadonlySet<MessageNotice | null> = new Set([
+  'deleted',
+  'unsupported',
+  'legacyCall'
+])
+
+/** What the count of a room holds: from others, a message it counts. */
 export const countsAsUnread = (message: Message): boolean =>
-  !message.isOwn && message.notice !== 'deleted'
+  !message.isOwn && !UNCOUNTED_NOTICES.has(message.notice)
 
 export function findFirstUnreadId(
   messages: readonly Message[],
