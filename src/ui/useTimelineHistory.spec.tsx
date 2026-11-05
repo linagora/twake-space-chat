@@ -75,6 +75,49 @@ function render(scroller: { current: HTMLDivElement }): void {
 }
 
 describe('useTimelineHistory', () => {
+  it('waits for the count of the room before it opens: at the first unread', () => {
+    const element = scrollerOf(1000, 400).current
+    const target = document.body.appendChild(document.createElement('div'))
+    target.id = 'message-$new'
+    jest.spyOn(target, 'getBoundingClientRect').mockReturnValue({
+      top: -300
+    } as DOMRect)
+    jest.spyOn(element, 'getBoundingClientRect').mockReturnValue({
+      top: 0
+    } as DOMRect)
+    // The hook reads the ids of the messages only
+    // eslint-disable-next-line no-restricted-syntax
+    const withMessages = {
+      ...view,
+      messages: [{ id: '$old' }, { id: '$new' }]
+    } as unknown as ChatView
+    const wrapper = ({ children }: { children: ReactNode }): ReactElement => (
+      <QueryClientProvider client={new QueryClient()}>
+        <ChatAppProvider value={{ app, accountKey: 'a', userId: '@me:x' }}>
+          {children}
+        </ChatAppProvider>
+      </QueryClientProvider>
+    )
+    const { rerender } = renderHook(
+      ({ firstUnreadId }: { firstUnreadId: string | null }) =>
+        useTimelineHistory({
+          roomId: '!r:x',
+          view: withMessages,
+          focusEventId: null,
+          firstUnreadId,
+          isUnreadKnown: firstUnreadId !== null,
+          scroller: { current: element }
+        }),
+      { wrapper, initialProps: { firstUnreadId: null as string | null } }
+    )
+    const atBottom = element.scrollTop
+
+    rerender({ firstUnreadId: '$new' })
+
+    expect(element.scrollTop).toBe(atBottom - 300)
+    target.remove()
+  })
+
   it('loads an older page on a wheel turn at the very top (#695)', async () => {
     const load = jest
       .spyOn(app.messages, 'loadOlderMessages')

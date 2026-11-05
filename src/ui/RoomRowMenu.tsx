@@ -14,7 +14,7 @@ import {
 import { useTheme, Snackbar } from '@linagora/twake-mui'
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
-import { isUnread, type RoomTag } from '@/domain/readState'
+import { isRoomUnread, type RoomTag } from '@/domain/readState'
 import { type Result } from '@/domain/result'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { MessageToolbarMenu } from '@/ds/MessageToolbar/MessageToolbar'
@@ -72,7 +72,7 @@ export function RoomRowMenu({
   }, [])
   const [failure, setFailure] = useState<string | null>(null)
   const [isLeaving, setIsLeaving] = useState(false)
-  const unread = isUnread(entry.unread)
+  const unread = isRoomUnread(entry.unread, entry.silentCount)
   // A direct message is deleted, never left: leaving is for groups (D225)
   const isDirect = entry.room.kind === 'direct'
   const label = t('rooms.options', { name: entry.room.name })

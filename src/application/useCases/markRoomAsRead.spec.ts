@@ -1,5 +1,9 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
-import { computeRoomUnread, type RoomReadState } from '@/domain/readState'
+import {
+  computeRoomUnread,
+  MAIN_TIMELINE,
+  type RoomReadState
+} from '@/domain/readState'
 import { aRoom } from '@/test/builders'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { chatPorts } from '@/test/fakes/chatPorts'
@@ -8,6 +12,8 @@ import {
   makeMarkRoomAsRead,
   makeMarkRoomAsUnread,
   makeMarkSpaceAsRead,
+  makeReadOnScreen,
+  type ReadOnScreen,
   type MarkRoomAsRead
 } from './markRoomAsRead'
 
@@ -187,6 +193,265 @@ describe('markSpaceAsRead', () => {
       roomId: '!s',
       roomCount: 1,
       input: 'pointer'
+    })
+  })
+})
+
+describe('readOnScreen', () => {
+  const others = ['$old', '$new', '$main']
+  const setupRead = (
+    flagged = false,
+    unreadCount = 2
+  ): {
+    chatRepository: InMemoryChatRepository
+    analytics: InMemoryAnalytics
+    saveMarkedUnread: jest.SpyInstance
+    readOnScreen: ReadOnScreen
+  } => {
+    const chatRepository = new InMemoryChatRepository({
+      readStates: [
+        { ...UNREAD_STATE, main: { ...UNREAD_STATE.main, unreadCount } }
+      ]
+    })
+    const analytics = new InMemoryAnalytics()
+    const ports = chatPorts(chatRepository)
+    const saveMarkedUnread = jest.spyOn(ports.roomList, 'saveMarkedUnread')
+    jest.spyOn(ports.roomList, 'fetchRoomFlags').mockResolvedValue({
+      notificationLevel: 'all',
+      isMarkedUnread: flagged,
+      tag: null
+    })
+    return {
+      chatRepository,
+      analytics,
+      saveMarkedUnread,
+      readOnScreen: makeReadOnScreen({ ...ports, analytics })
+    }
+  }
+
+  it('sends the receipt of the main timeline alone, up to what is shown', async () => {
+    const { chatRepository, readOnScreen } = setupRead()
+
+    const result = await readOnScreen(ROOM_ID, {
+      threadId: 'main',
+      shownId: '$new',
+      orderedIds: others,
+      isAtEnd: false,
+      isOpening: false
+    })
+
+    expect(result).toEqual({ ok: true })
+    expect(chatRepository.savedReadReceipts).toEqual([
+      { roomId: ROOM_ID, targets: [{ threadId: 'main', eventId: '$new' }] }
+    ])
+  })
+
+  it('sends the receipt of a thread alone, from its own count', async () => {
+    const { chatRepository, readOnScreen } = setupRead()
+
+    await readOnScreen(ROOM_ID, {
+      threadId: '$root',
+      shownId: '$reply',
+      orderedIds: ['$first', '$reply'],
+      isAtEnd: false,
+      isOpening: false
+    })
+
+    expect(chatRepository.savedReadReceipts).toEqual([
+      { roomId: ROOM_ID, targets: [{ threadId: '$root', eventId: '$reply' }] }
+    ])
+  })
+
+  it('sends nothing for a thread it does not know', async () => {
+    const { chatRepository, readOnScreen } = setupRead()
+
+    const result = await readOnScreen(ROOM_ID, {
+      threadId: '$gone',
+      shownId: '$reply',
+      orderedIds: ['$reply'],
+      isAtEnd: false,
+      isOpening: false
+    })
+
+    expect(result).toEqual({ ok: true })
+    expect(chatRepository.savedReadReceipts).toEqual([])
+  })
+
+  it('never goes back for a request no timeline shows (D268)', async () => {
+    const chatRepository = new InMemoryChatRepository({
+      readStates: [
+        {
+          ...UNREAD_STATE,
+          main: { ...UNREAD_STATE.main, unreadCount: 2, requestCount: 1 }
+        }
+      ]
+    })
+    const readOnScreen = makeReadOnScreen({
+      ...chatPorts(chatRepository),
+      analytics: new InMemoryAnalytics()
+    })
+
+    await readOnScreen(ROOM_ID, {
+      threadId: MAIN_TIMELINE,
+      shownId: '$new',
+      orderedIds: others,
+      isAtEnd: false,
+      isOpening: false
+    })
+
+    // Of the two unread, one is the request: only `$main` is a message unread
+    expect(chatRepository.savedReadReceipts).toEqual([])
+  })
+
+  it('sends nothing for what was read already', async () => {
+    const { chatRepository, analytics, readOnScreen } = setupRead()
+
+    const result = await readOnScreen(ROOM_ID, {
+      threadId: 'main',
+      shownId: '$older',
+      orderedIds: ['$older', ...others],
+      isAtEnd: false,
+      isOpening: false
+    })
+
+    expect(result).toEqual({ ok: true })
+    expect(chatRepository.savedReadReceipts).toEqual([])
+    expect(analytics.events).toEqual([])
+  })
+
+  it('tracks each receipt sent', async () => {
+    const { analytics, readOnScreen } = setupRead()
+
+    await readOnScreen(ROOM_ID, {
+      threadId: 'main',
+      shownId: '$new',
+      orderedIds: others,
+      isAtEnd: false,
+      isOpening: false
+    })
+
+    expect(analytics.events).toEqual([
+      { name: 'room_marked_read', roomId: ROOM_ID, input: 'pointer' },
+      { name: 'room_marked_read_succeeded', roomId: ROOM_ID, receiptCount: 1 }
+    ])
+  })
+
+  it('answers a room it does not know', async () => {
+    const { readOnScreen } = setupRead()
+
+    const result = await readOnScreen('!other:twake.app', {
+      threadId: 'main',
+      shownId: '$new',
+      orderedIds: others,
+      isAtEnd: false,
+      isOpening: false
+    })
+
+    expect(result).toEqual({ ok: false, error: 'room_not_found' })
+  })
+
+  it('answers a receipt the server refused, and tracks it', async () => {
+    const { chatRepository, analytics, readOnScreen } = setupRead()
+    chatRepository.failSavingWith('request_failed')
+
+    const result = await readOnScreen(ROOM_ID, {
+      threadId: 'main',
+      shownId: '$new',
+      orderedIds: others,
+      isAtEnd: false,
+      isOpening: false
+    })
+
+    expect(result).toEqual({ ok: false, error: 'request_failed' })
+    expect(analytics.events.at(-1)).toEqual({
+      name: 'room_marked_read_failed',
+      roomId: ROOM_ID,
+      errorCode: 'request_failed'
+    })
+  })
+
+  describe('at the end of the timeline', () => {
+    it('goes to its latest event: what has no message, a request of an assistant', async () => {
+      const { chatRepository, readOnScreen } = setupRead()
+
+      await readOnScreen(ROOM_ID, {
+        threadId: 'main',
+        shownId: '$new',
+        orderedIds: ['$old', '$new'],
+        isAtEnd: true,
+        isOpening: false
+      })
+
+      expect(chatRepository.savedReadReceipts).toEqual([
+        { roomId: ROOM_ID, targets: [{ threadId: 'main', eventId: '$main' }] }
+      ])
+    })
+
+    it('goes there with no message of others at all', async () => {
+      const { chatRepository, readOnScreen } = setupRead()
+
+      await readOnScreen(ROOM_ID, {
+        threadId: 'main',
+        shownId: null,
+        orderedIds: [],
+        isAtEnd: true,
+        isOpening: false
+      })
+
+      expect(chatRepository.savedReadReceipts).toEqual([
+        { roomId: ROOM_ID, targets: [{ threadId: 'main', eventId: '$main' }] }
+      ])
+    })
+
+    it('sends nothing with nothing unread', async () => {
+      const { chatRepository, readOnScreen } = setupRead(false, 0)
+
+      await readOnScreen(ROOM_ID, {
+        threadId: 'main',
+        shownId: '$main',
+        orderedIds: others,
+        isAtEnd: true,
+        isOpening: false
+      })
+
+      expect(chatRepository.savedReadReceipts).toEqual([])
+    })
+  })
+
+  describe('of a room marked unread', () => {
+    const opening = {
+      shownId: null,
+      orderedIds: [],
+      isAtEnd: false,
+      isOpening: true
+    }
+
+    it('clears the mark as the room opens, as the spec asks', async () => {
+      const { saveMarkedUnread, readOnScreen } = setupRead(true)
+
+      await readOnScreen(ROOM_ID, { threadId: 'main', ...opening })
+
+      expect(saveMarkedUnread).toHaveBeenCalledWith(ROOM_ID, false)
+    })
+
+    it('keeps it once open: the user just marked it', async () => {
+      const { saveMarkedUnread, readOnScreen } = setupRead(true)
+
+      await readOnScreen(ROOM_ID, {
+        threadId: 'main',
+        ...opening,
+        isOpening: false
+      })
+
+      expect(saveMarkedUnread).not.toHaveBeenCalled()
+    })
+
+    it('keeps it for a thread that opens', async () => {
+      const { saveMarkedUnread, readOnScreen } = setupRead(true)
+
+      await readOnScreen(ROOM_ID, { threadId: '$root', ...opening })
+
+      expect(saveMarkedUnread).not.toHaveBeenCalled()
     })
   })
 })
