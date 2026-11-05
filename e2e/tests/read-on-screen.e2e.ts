@@ -126,6 +126,38 @@ test('a thread not followed is read from its window, as its card says', async fi
   await expect(card).not.toContainText('unread')
 })
 
+test('a followed thread far up says so, and opens from a banner', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Followed ${stamp}`
+  const roomId = await createRoom(name, 'Hello')
+  // Alice wrote its root: she follows it
+  const rootId = await aliceSays(roomId, `Root ${stamp}`)
+  for (let index = 0; index < MESSAGES; index++) {
+    await aliceSays(roomId, `Filler ${stamp} ${String(index)}`)
+  }
+  const reply = await bobSays(roomId, `Reply ${stamp}`, rootId)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await expect(screen.getByTestId('unread-thread')).toBeVisible({
+    timeout: 30_000
+  })
+  await new Promise(resolve => setTimeout(resolve, 1000))
+  expect(await aliceThreadReceipt(roomId, reply)).toBeNull()
+
+  await screen.getByTestId('unread-thread-open').click()
+
+  await expect(screen.getByTestId('thread-panel')).toContainText(
+    `Reply ${stamp}`,
+    { timeout: 30_000 }
+  )
+  await expect
+    .poll(() => aliceThreadReceipt(roomId, reply), { timeout: 15_000 })
+    .toBe(rootId)
+  await expect(screen.getByTestId('unread-thread')).toHaveCount(0)
+})
+
 test('a thread window over the conversation leaves it read', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())

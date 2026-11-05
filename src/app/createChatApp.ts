@@ -259,6 +259,7 @@ import { makeOpenSupport } from '@/application/useCases/support'
 import {
   makeFetchThreadMessages,
   makeFetchThreadFollow,
+  makeFetchUnreadThread,
   makeFetchThreadResolution,
   makeReplyInThread,
   makeSaveThreadPref,
@@ -665,6 +666,7 @@ export function createChatApp(deps: {
       fetchThreadResolution: makeFetchThreadResolution({ timelines }),
       saveThreadResolved: makeSaveThreadResolved({ timelines, analytics }),
       fetchThreadFollow: makeFetchThreadFollow({ accountPrefs }),
+      fetchUnreadThread: makeFetchUnreadThread({ roomList }),
       saveThreadPref: makeSaveThreadPref({ accountPrefs, analytics }),
       fetchChannelThreads: named(
         makeFetchChannelThreads({

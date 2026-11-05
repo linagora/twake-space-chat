@@ -401,6 +401,43 @@ describe('what is on screen', () => {
     expect(lastShown(read)).toBe('b')
   })
 
+  it('does not read the messages a call window hides, its top half free', () => {
+    const { read, scroller, rerender } = setup(opened(['a'], 1))
+    // On the element itself: the fake layout of the messages stays
+    scroller.current.getBoundingClientRect = () =>
+      ({
+        left: 0,
+        top: 0,
+        width: 800,
+        height: 400,
+        bottom: VIEW_BOTTOM
+      }) as DOMRect
+    const windowOver = document.body.appendChild(document.createElement('div'))
+    document.elementFromPoint = (_, y) =>
+      y >= 250 ? windowOver : scroller.current
+    bottoms.set('a', 100)
+    bottoms.set('b', 300)
+    rerender(opened(['a', 'b'], 2))
+    settle()
+
+    expect(lastShown(read)).toBe('a')
+    expect((read.mock.lastCall as unknown[])[1]).toMatchObject({
+      isAtEnd: false
+    })
+  })
+
+  it('counts a message of another timeline as not shown', () => {
+    const { read, rerender } = setup(opened(['a'], 1))
+    const elsewhere = document.body.appendChild(document.createElement('div'))
+    elsewhere.id = 'message-b'
+    rerender(opened(['a', 'b'], 2))
+
+    expect(lastShown(read)).toBe('a')
+    expect((read.mock.lastCall as unknown[])[1]).toMatchObject({
+      isAtEnd: false
+    })
+  })
+
   it('looks at the middle and at the left quarter, to see what covers it', () => {
     const points: number[][] = []
     document.elementFromPoint = (x, y) => {

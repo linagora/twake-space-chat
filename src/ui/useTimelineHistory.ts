@@ -58,6 +58,7 @@ export function useTimelineHistory({
   focusEventId,
   firstUnreadId = null,
   isHidden = false,
+  isUnreadKnown = true,
   scroller
 }: {
   roomId: string
@@ -68,6 +69,8 @@ export function useTimelineHistory({
   firstUnreadId?: string | null
   /** The list is put away (a thread shows instead): its place comes back with it. */
   isHidden?: boolean
+  /** False until the room says what is unread: where it opens depends on it. */
+  isUnreadKnown?: boolean
   scroller: RefObject<HTMLDivElement | null>
 }): {
   loadOlder: { isPending: boolean; mutate: () => void }
@@ -166,7 +169,8 @@ export function useTimelineHistory({
   // bottom; a link (`?event=`) has its own effect below
   useEffect(() => {
     const element = scroller.current
-    if (opened.current || isHidden || !element || messages.length === 0) return
+    if (opened.current || isHidden || !isUnreadKnown) return
+    if (!element || messages.length === 0) return
     if (element.clientHeight === 0) return
     opened.current = true
     const opening = chooseOpening({
@@ -195,6 +199,7 @@ export function useTimelineHistory({
   }, [
     messages,
     isHidden,
+    isUnreadKnown,
     focusEventId,
     firstUnreadId,
     roomId,

@@ -114,31 +114,25 @@ function subscribe(listener: () => void): () => void {
 // ponytail: no timer at the end of the delay. Any new message renders, and a
 // render reads `isUserThere` again
 
-function isOnScreen(
-  id: string,
-  scroller: HTMLElement,
-  bottom: number
-): boolean {
-  const element = document.getElementById(`message-${id}`)
-  return (
-    element !== null &&
-    scroller.contains(element) &&
-    element.getBoundingClientRect().bottom <= bottom + 1
-  )
-}
-
 /**
- * A dialog, or a thread over the whole phone: the user sees that instead. A
- * thread window takes the right of the timeline and leaves it read: the middle
- * and the left quarter must both be taken. Out of reach: a dialog of the overlay
- * of Twake Space, in another document.
+ * Something else at this height of the timeline: a dialog, a thread over the
+ * whole phone, a call window. A thread window takes the right of the timeline
+ * and leaves it read: the middle and the left quarter must both be taken. Out of
+ * reach: a dialog of the overlay of Twake Space, in another document.
  */
-function isCovered(scroller: HTMLElement, box: DOMRect): boolean {
-  const y = box.top + box.height / 2
+function isCoveredAt(scroller: HTMLElement, box: DOMRect, y: number): boolean {
   return [box.left + box.width / 2, box.left + box.width / 4].every(x => {
     const hit = document.elementFromPoint(x, y)
     return hit !== null && !scroller.contains(hit)
   })
+}
+
+/** Fully above the bottom of the timeline, and its foot is not hidden. */
+function isOnScreen(id: string, scroller: HTMLElement, box: DOMRect): boolean {
+  const element = document.getElementById(`message-${id}`)
+  if (element === null || !scroller.contains(element)) return false
+  const { bottom } = element.getBoundingClientRect()
+  return bottom <= box.bottom + 1 && !isCoveredAt(scroller, box, bottom - 1)
 }
 
 interface ShownNow {
@@ -155,14 +149,13 @@ function readShown(
 ): ShownNow | null {
   if (!messages || !element || element.clientHeight === 0) return null
   const box = element.getBoundingClientRect()
-  if (isCovered(element, box)) return null
+  if (isCoveredAt(element, box, box.top + box.height / 2)) return null
   const orderedIds = messages.filter(m => !m.isOwn).map(m => m.id)
   const last = messages.at(-1)
   return {
     orderedIds,
-    shownId:
-      orderedIds.findLast(id => isOnScreen(id, element, box.bottom)) ?? null,
-    isAtEnd: last === undefined || isOnScreen(last.id, element, box.bottom)
+    shownId: orderedIds.findLast(id => isOnScreen(id, element, box)) ?? null,
+    isAtEnd: last === undefined || isOnScreen(last.id, element, box)
   }
 }
 

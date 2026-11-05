@@ -146,6 +146,8 @@
       "fullscreen": "Toàn màn hình",
       "back": "Quay lại kích thước trước"
     },
+    "unreadThread": "Có trả lời mới trong một chủ đề",
+    "unreadThreadOpen": "Mở",
     "sendFailed": "Tin nhắn chưa được gửi. %{reason}",
     "notReady": "Phòng vẫn đang tải, hãy thử lại sau giây lát.",
     "replyInThread": "Trả lời trong chuỗi",

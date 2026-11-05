@@ -4,6 +4,7 @@ import {
   computeRoomUnread,
   computeSilentUnread,
   computeTotalUnread,
+  isRoomUnread,
   isUnread,
   makeReadRoomState,
   type RoomFlags,
@@ -233,5 +234,16 @@ describe('chooseReceiptEvent', () => {
 
   it('ignores a message it does not hold', () => {
     expect(chooseReceiptEvent(others, 9, '$gone')).toBeNull()
+  })
+})
+
+describe('isRoomUnread', () => {
+  const none = { unreadCount: 0, mentionCount: 0 }
+
+  it('counts what the row shows, the grey of « mentions only » too', () => {
+    expect(isRoomUnread(none, undefined)).toBe(false)
+    expect(isRoomUnread(none, 0)).toBe(false)
+    expect(isRoomUnread(none, 3)).toBe(true)
+    expect(isRoomUnread({ unreadCount: 1, mentionCount: 0 }, 0)).toBe(true)
   })
 })

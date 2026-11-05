@@ -3,6 +3,7 @@ import { type AccountPrefs } from '@/application/ports/AccountPrefs'
 import { type Analytics } from '@/application/ports/Analytics'
 import { type RoomRequestError } from '@/application/ports/ChatRepository'
 import { type MessageSender } from '@/application/ports/MessageSender'
+import { type RoomList } from '@/application/ports/RoomList'
 import { type Timelines } from '@/application/ports/Timelines'
 import { prepareOutgoing } from '@/domain/botCommand'
 import { isRoomMention } from '@/domain/mention'
@@ -89,6 +90,22 @@ export function makeFetchThreadFollow(deps: {
 }): FetchThreadFollow {
   return (roomId, threadId) =>
     deps.accountPrefs.fetchThreadFollow(roomId, threadId)
+}
+
+export type FetchUnreadThread = (roomId: string) => Promise<string | null>
+
+/** A thread that keeps the room unread: read only from its window (D575). */
+export function makeFetchUnreadThread(deps: {
+  roomList: Pick<RoomList, 'fetchRoomReadState'>
+}): FetchUnreadThread {
+  return async roomId => {
+    const state = await deps.roomList.fetchRoomReadState(roomId)
+    return (
+      state?.threads.find(
+        thread => thread.isParticipating && thread.unreadCount > 0
+      )?.threadId ?? null
+    )
+  }
 }
 
 export type SaveThreadPref = (

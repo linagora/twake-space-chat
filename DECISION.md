@@ -8846,10 +8846,13 @@ by someone who did not see.
   from its room, followed or not: the count of a thread not followed shows on its
   card only, so asking does not depend on the count of the room. A followed
   thread keeps the room unread until it is opened, and its card says so. Risk: a
-  thread whose root is far up leaves the badge with no sign in view; « Mark as
-  read » still clears it, where the menu offers it (not in a « mentions only »
-  room). `critiques-element.md` lists stuck counters among the first complaints:
-  watch for it. A thread opens at its bottom: its replies are read at once.
+  thread whose root is far up would leave the badge with no sign in view, and a
+  review found no way out in the frame of Twake Space, which has no room list:
+  `critiques-element.md` lists stuck counters among the first complaints. So a
+  banner says « New replies in a thread » and opens it (`UnreadThreadBanner`),
+  rather than reading replies nobody saw. « Mark as read » also clears it, and
+  shows on a « mentions only » room with a grey count. A thread opens at its
+  bottom: its replies are read at once.
 - **Activity.** A focused page counts for 30 s after a use (`STILL_THERE_MS`, the
   delay of the frame in D558): pointer, wheel, key, touch, the focus coming back,
   the tab showing again. Element is tighter on receipts (about a second). Every
@@ -8857,8 +8860,13 @@ by someone who did not see.
   ended. Without a use, nothing is read until the next one.
 - **Covered.** A timeline under a dialog, or under a thread over the whole phone,
   reads nothing: its middle and its left quarter must not both be taken (a thread
-  window takes the right). In the frame of Twake Space a dialog is on the overlay,
+  window takes the right). The same test at the foot of a message: one under a
+  call window enlarged over the bottom half is not shown. In the frame of Twake Space a dialog is on the overlay,
   in another document: only the end of the use (D558) stops the read there.
+- **Count first.** Nothing opens or reads before the room list says what is
+  unread: a timeline placed before it opened at the bottom, and read it all.
+- **Requests.** A request of an assistant counts as unread but no timeline shows
+  it (`requestCount`): it does not widen what a receipt may go to, never back.
 - **Refused.** A read refused goes out again with anything new, or after 30 s: a
   use comes with every move.
 - **No timeline.** The card of a space is read whole on opening (`useReadLanding`):

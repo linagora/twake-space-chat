@@ -150,7 +150,11 @@ export function makeReadOnScreen(deps: {
     const eventId =
       isAtEnd && isUnread(timeline)
         ? timeline.latestEventId
-        : chooseReceiptEvent(orderedIds, timeline.unreadCount, shownId)
+        : chooseReceiptEvent(
+            orderedIds,
+            timeline.unreadCount - (timeline.requestCount ?? 0),
+            shownId
+          )
     if (eventId === null) return { ok: true }
 
     analytics.track({ name: 'room_marked_read', roomId, input: 'pointer' })

@@ -146,6 +146,8 @@
       "fullscreen": "Pantalla completa",
       "back": "Volver al tamaño anterior"
     },
+    "unreadThread": "Nuevas respuestas en un hilo",
+    "unreadThreadOpen": "Abrir",
     "sendFailed": "El mensaje no se ha enviado. %{reason}",
     "notReady": "La sala aún se está cargando, inténtalo de nuevo en un momento.",
     "replyInThread": "Responder en el hilo",

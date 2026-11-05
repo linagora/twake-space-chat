@@ -1,5 +1,9 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
-import { computeRoomUnread, type RoomReadState } from '@/domain/readState'
+import {
+  computeRoomUnread,
+  MAIN_TIMELINE,
+  type RoomReadState
+} from '@/domain/readState'
 import { aRoom } from '@/test/builders'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { chatPorts } from '@/test/fakes/chatPorts'
@@ -270,6 +274,32 @@ describe('readOnScreen', () => {
     })
 
     expect(result).toEqual({ ok: true })
+    expect(chatRepository.savedReadReceipts).toEqual([])
+  })
+
+  it('never goes back for a request no timeline shows (D268)', async () => {
+    const chatRepository = new InMemoryChatRepository({
+      readStates: [
+        {
+          ...UNREAD_STATE,
+          main: { ...UNREAD_STATE.main, unreadCount: 2, requestCount: 1 }
+        }
+      ]
+    })
+    const readOnScreen = makeReadOnScreen({
+      ...chatPorts(chatRepository),
+      analytics: new InMemoryAnalytics()
+    })
+
+    await readOnScreen(ROOM_ID, {
+      threadId: MAIN_TIMELINE,
+      shownId: '$new',
+      orderedIds: others,
+      isAtEnd: false,
+      isOpening: false
+    })
+
+    // Of the two unread, one is the request: only `$main` is a message unread
     expect(chatRepository.savedReadReceipts).toEqual([])
   })
 

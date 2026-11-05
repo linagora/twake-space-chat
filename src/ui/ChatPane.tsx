@@ -95,6 +95,7 @@ import { useIsMyAssistant, useMyBot } from './useMyBot'
 import { useOpenQuestion } from './useOpenQuestion'
 import { usePublicLink } from './usePublicLink'
 import { useReadLanding, useReadOnScreen } from './useReadOnScreen'
+import { UnreadThreadBanner } from './UnreadThreadBanner'
 import { usePresenceText, useStatus } from './useStatus'
 import { useTimelineHistory } from './useTimelineHistory'
 import { useVoiceMessage } from './useVoiceMessage'
@@ -190,7 +191,9 @@ export function ChatPane({
       clearTimeout(timer)
     }
   }, [isSyncReady])
-  const { data: rooms } = useQuery(roomListQuery(app, accountKey))
+  const { data: rooms, isPending: isRoomsPending } = useQuery(
+    roomListQuery(app, accountKey)
+  )
   // A room that is gone: the archive may say the user was banned from it. It
   // is written after the sync, so read again until it shows (a local read),
   // ten times at most: a room that never was is not in it
@@ -367,7 +370,8 @@ export function ChatPane({
   const firstNewId = useReadOnScreen({
     roomId,
     unread,
-    messages: view?.messages,
+    // Not before the count: it opens at the bottom, and would read it all
+    messages: isRoomsPending ? undefined : view?.messages,
     scroller,
     read: app.rooms.readOnScreen
   })
@@ -380,6 +384,7 @@ export function ChatPane({
       firstNewId ??
       (view && unread > 0 ? findFirstUnreadId(view.messages, unread) : null),
     isHidden: isCallThreadShown,
+    isUnreadKnown: !isRoomsPending,
     scroller
   })
 
@@ -714,6 +719,11 @@ export function ChatPane({
       {addContact.toast}
       <PinnedBar roomId={roomId} onShowAll={onShowPins} />
       <OngoingCallBanner roomId={roomId} isDirect={isDirect} />
+      <UnreadThreadBanner
+        roomId={roomId}
+        unread={unread}
+        onOpen={onOpenThread}
+      />
       {/* A banner at the top, as the others: never between the
           conversation and the composer */}
       {problem ? (
