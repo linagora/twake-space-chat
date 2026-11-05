@@ -8843,4 +8843,5 @@ Clément: going back to a call from another conversation takes far too long, it 
 
 - Encrypted rooms took the same time. On main the window stays on screen during the visit, so coming back by the list reloads nothing.
 - **Limits**: WebRTC ignores the network throttling of the browser and the call server is on the same machine, so these are floors. The wait Clément reports was not reproduced as such and was not measured on a real network. chat-ng.linagora.com has no window yet (no trace of it in the 41 chunks it serves, checked 2026-11-05), so it still takes the path of the first column.
+- **Keeping the view mounted** (asked by Clément): a hidden view gains nothing, as LiveKit also stops a video that is `hidden`, in `display: none` or off screen (read in its code, not tried). One view moved between the window and the room would save the 65–98 ms of the new video element, not the change of layer. Not built: a test on a real call decides first.
 - **Risk**: the band of a phone mounts no view of the call, so it stays on the slow path. So does any tile a large call hides.
