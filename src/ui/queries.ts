@@ -353,7 +353,7 @@ export function refreshChanges(
 export const LOCAL_READ = 'always'
 
 export const timelineUnreadQuery = (
-  app: ChatApp,
+  app: { rooms: Pick<ChatApp['rooms'], 'fetchTimelineUnread'> },
   accountKey: string,
   roomId: string
 ) =>
