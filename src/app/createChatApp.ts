@@ -677,8 +677,6 @@ export function createChatApp(deps: {
       )
     },
     calls: {
-      saveDeclinedCall: (roomId: string) =>
-        accountPrefs.saveDeclinedCall(roomId),
       /** Null without calls (tests): the screens hide the call button. */
       callControls:
         calls && callMedia

@@ -44,18 +44,6 @@ export function readRing(event: MatrixEvent): { until: number } | null {
   return { until: sentAt + Math.min(lifetime, MAX_RING_MS) }
 }
 
-/** When the last ring of someone else reached the server, 0 without one. */
-export function readLastRingAt(room: Room, userId: string | null): number {
-  return Math.max(
-    0,
-    ...room
-      .getLiveTimeline()
-      .getEvents()
-      .filter(event => event.getSender() !== userId && readRing(event) !== null)
-      .map(event => event.getTs())
-  )
-}
-
 /** The membership events of the devices in the call now, with their content. */
 export function liveMemberEvents(
   room: Room,

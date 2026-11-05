@@ -158,7 +158,7 @@ point) are in `DECISION.md`: read it first.
   thread, the channel a press away (D105, `findCallThread`).
   A ring of someone else that ended unanswered is a missed call (D577,
   `readMissedCalls`): no event says so, the client infers it from the ring,
-  the memberships and `app.twake.chat.declined_calls`. It counts as a mention
+  the memberships and the decline of MSC4075. It counts as a mention
   until read, and shows in the activity and as a line of the conversation.
 - **Bots** (DECISION.md D27): a bot is a Matrix account that announces its
   commands in the room (`org.matrix.msc4332.commands`, read by

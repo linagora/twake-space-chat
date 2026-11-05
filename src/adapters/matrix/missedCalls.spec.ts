@@ -9,8 +9,6 @@ import {
   type IPushRules
 } from 'matrix-js-sdk'
 
-import { DECLINED_CALLS_TYPE } from '@/domain/extensions'
-
 import { readMissedCalls } from './missedCalls'
 
 const ME = '@me:twake.app'
@@ -50,6 +48,18 @@ const makeRing = (
     }
   })
 }
+
+const makeDecline = (ring: MatrixEvent, at: number, sender = ME): MatrixEvent =>
+  new MatrixEvent({
+    event_id: `$decline${sender}${String(at)}`,
+    room_id: ROOM_ID,
+    sender,
+    type: EventType.RTCDecline,
+    origin_server_ts: at,
+    content: {
+      'm.relates_to': { rel_type: 'm.reference', event_id: ring.getId() }
+    }
+  })
 
 const makeMembership = (
   sender: string,
@@ -134,13 +144,11 @@ describe('a missed call', () => {
     expect(await missedIds(events)).toEqual([ring.getId()])
   })
 
-  it('waits for the end of the call in a direct room, which rings until then', async () => {
-    const events = [
-      makeMembership(ALICE, { at: RING_AT, isIn: true }),
-      makeRing()
-    ]
+  it('ends with its lifetime in a direct room too, the other still in the call', async () => {
+    const ring = makeRing()
+    const events = [makeMembership(ALICE, { at: RING_AT, isIn: true }), ring]
     const direct = { [EventType.Direct]: { [ALICE]: [ROOM_ID] } }
-    expect(await missedIds(events, AFTER_RING, direct)).toEqual([])
+    expect(await missedIds(events, AFTER_RING, direct)).toEqual([ring.getId()])
   })
 
   it('is never the call of the user', async () => {
@@ -184,13 +192,22 @@ describe('a missed call', () => {
     expect(await missedIds(events)).toEqual([ring.getId()])
   })
 
-  it('is not one once declined, on any device; the next ring is', async () => {
+  it('is not one once declined, from any device or the notification; the next ring is', async () => {
     const declined = makeRing()
     const next = makeRing({ at: RING_AT + LIFETIME * 2 })
-    const data = { [DECLINED_CALLS_TYPE]: { [ROOM_ID]: RING_AT + 1000 } }
     expect(
-      await missedIds([declined, next], RING_AT + LIFETIME * 4, data)
+      await missedIds(
+        [declined, makeDecline(declined, RING_AT + 1000), next],
+        RING_AT + LIFETIME * 4
+      )
     ).toEqual([next.getId()])
+  })
+
+  it('stays one when someone else declined', async () => {
+    const ring = makeRing()
+    expect(
+      await missedIds([ring, makeDecline(ring, RING_AT + 1000, BOB)])
+    ).toEqual([ring.getId()])
   })
 
   it('is one line for the rings of one call', async () => {
@@ -244,8 +261,8 @@ describe('a missed call', () => {
       makeMembership(ME, { at: RING_AT, isIn: false })
     ]
     expect(await missedIds(joined)).toEqual([])
-    const data = { [DECLINED_CALLS_TYPE]: { [ROOM_ID]: RING_AT } }
-    expect(await missedIds([makeRing()], AFTER_RING, data)).toEqual([])
+    const ring = makeRing()
+    expect(await missedIds([ring, makeDecline(ring, RING_AT)])).toEqual([])
   })
 
   describe('can be called back', () => {

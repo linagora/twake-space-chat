@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
 
@@ -9,6 +9,7 @@ import { answerAsked, askToAnswer, cancelAnswerRequest } from './answerRequest'
 
 const mockJoin = jest.fn<Promise<{ ok: boolean; error?: string }>, unknown[]>()
 const mockNavigate = jest.fn()
+const mockDecline = jest.fn<Promise<void>, unknown[]>()
 let mockRinging: string[] = []
 let mockRooms: { room: object }[] = []
 let mockDoNotDisturb = false
@@ -50,7 +51,8 @@ jest.mock('../chatAppContext', () => ({
           fetchRings: () => Promise.resolve([]),
           fetchCall: () =>
             Promise.resolve({ members: [], peopleCount: 1, isJoined: false }),
-          join: (...args: unknown[]) => mockJoin(...args)
+          join: (...args: unknown[]) => mockJoin(...args),
+          decline: (...args: unknown[]) => mockDecline(...args)
         }
       },
       notifications: { tellIncomingCall: () => () => undefined },
@@ -87,6 +89,8 @@ describe('the ring of a call', () => {
     mockDoNotDisturb = false
     mockSearch = ''
     mockJoin.mockResolvedValue({ ok: true })
+    mockDecline.mockReset()
+    mockDecline.mockResolvedValue(undefined)
   })
 
   afterEach(() => {
@@ -101,6 +105,18 @@ describe('the ring of a call', () => {
     await act(() => Promise.resolve())
 
     expect(mockJoin).not.toHaveBeenCalled()
+  })
+
+  it('Decline tells the room and stops ringing, even if the room cannot be told', async () => {
+    mockDecline.mockRejectedValue(new Error('offline'))
+    show()
+
+    fireEvent.click(await screen.findByTestId('decline-call'))
+
+    expect(mockDecline).toHaveBeenCalledWith('!a', 'pointer')
+    await waitFor(() => {
+      expect(screen.queryByTestId('answer-call')).toBeNull()
+    })
   })
 
   it('without a request, it only rings', async () => {
