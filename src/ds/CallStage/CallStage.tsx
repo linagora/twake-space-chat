@@ -251,9 +251,13 @@ export function CallStage({
                   maxHeight: 'none',
                   display: 'grid',
                   gridTemplateRows: 'minmax(0, 1fr) auto',
-                  gridTemplateColumns: `repeat(${String(Math.max(tiles.length - 1, 1))}, minmax(0, ${String(STRIP_TILE_WIDTH)}px))`,
-                  justifyContent: 'center',
-                  '& > li': { gridRow: 2, maxWidth: 'none' },
+                  // The row of the people between two free columns: the
+                  // screen spans them all, its width never set by the row
+                  gridTemplateColumns: `minmax(0, 1fr) repeat(${String(Math.max(tiles.length - 1, 1))}, minmax(0, ${String(STRIP_TILE_WIDTH)}px)) minmax(0, 1fr)`,
+                  '& > li': { maxWidth: 'none' },
+                  // The first of the row after the free column, the others
+                  // follow it
+                  '& > li[data-stage] + li': { gridColumnStart: 2 },
                   '& > li[data-stage]': {
                     gridRow: 1,
                     gridColumn: '1 / -1',
