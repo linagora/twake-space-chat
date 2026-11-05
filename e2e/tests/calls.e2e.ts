@@ -352,7 +352,8 @@ describe('calls', { serial: true }, () => {
             })
           )
           .toEqual({ fits: true, wide: true, measured: true })
-        // A shared screen takes the stage, the people a row under it
+        // A shared screen takes the stage, all its width, the people a row
+        // under it
         await screen.getByTestId('call-share').click()
         await expect(screen.getByTestId('call-tile')).toHaveCount(3, {
           timeout: 30_000
@@ -360,6 +361,9 @@ describe('calls', { serial: true }, () => {
         await expect
           .poll(() =>
             browser.evaluate(() => {
+              const gridWidth =
+                document.querySelector('[data-testid="call-grid"]')
+                  ?.clientWidth ?? 0
               const [stage, ...people] = [
                 ...document.querySelectorAll('[data-testid="call-tile"]')
               ].map(tile => ({
@@ -368,11 +372,8 @@ describe('calls', { serial: true }, () => {
               }))
               return (
                 !!stage?.isStage &&
-                people.every(
-                  person =>
-                    person.box.top >= stage.box.bottom &&
-                    stage.box.width > 2 * person.box.width
-                )
+                stage.box.width >= gridWidth - 1 &&
+                people.every(person => person.box.top >= stage.box.bottom)
               )
             })
           )
