@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { computeTotalUnread, isUnread } from '@/domain/readState'
 
 import { useAccountsUnread } from './accounts'
+import { askToAnswer } from './calls/answerRequest'
 import { useChatApp } from './chatAppContext'
 import { chatViewQuery, roomListQuery } from './queries'
 import { routeTitle } from './routeTitle'
@@ -48,10 +49,6 @@ function setFavicon(href: string): void {
   link.href = href
 }
 
-/** The room a notification opens; its button also answers its call. */
-export const roomPath = (roomId: string, isAnswer: boolean): string =>
-  `/rooms/${encodeURIComponent(roomId)}${isAnswer ? '?call=answer' : ''}`
-
 /**
  * Notifications of the browser for what arrives elsewhere, the count of
  * unread rooms in the title of the tab, and a dot on its icon. For an account
@@ -61,7 +58,7 @@ export const roomPath = (roomId: string, isAnswer: boolean): string =>
 export function NotificationsWatcher({
   onOpenRoom
 }: {
-  onOpenRoom?: (roomId: string, isAnswer: boolean) => void
+  onOpenRoom?: (roomId: string) => void
 } = {}): null {
   const { t, lang } = useI18n()
   const { app, accountKey, userId } = useChatApp()
@@ -90,12 +87,13 @@ export function NotificationsWatcher({
           document.hasFocus() &&
           pathname.current === `/rooms/${encodeURIComponent(roomId)}`,
         onOpen: (roomId, isAnswer) => {
-          if (openRoom.current) openRoom.current(roomId, isAnswer)
-          else void navigate(roomPath(roomId, isAnswer))
+          if (isAnswer) askToAnswer(roomId, userId)
+          if (openRoom.current) openRoom.current(roomId)
+          else void navigate(`/rooms/${encodeURIComponent(roomId)}`)
         },
         assistantRequestText: t('notifications.pushAssistantRequest')
       }),
-    [app, navigate, t, isBackground]
+    [app, navigate, t, isBackground, userId]
   )
 
   // Notifications with the tab closed follow this device; kept in line at

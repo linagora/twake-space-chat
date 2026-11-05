@@ -6,13 +6,32 @@ import { bobJoinsTheCall } from './callBob'
 import { signIn } from './flows'
 import { createRoom, login } from './rooms'
 
-// The button of the notification of a call opens its room with `?call=answer`
-// (public/push-sw.js): a system notification cannot be clicked from a test, so
-// this test starts from the address it opens. The click itself was checked by
-// hand, in a real Chrome with a real notification (DECISION.md).
+type Fixtures = Parameters<Parameters<typeof test>[2]>[0]
+
+// The button of the notification of a call (public/push-sw.js): a system
+// notification cannot be clicked from a test, so this test leaves what the
+// click leaves for the page it opens (DECISION.md D574).
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
+
+const clickedAnswer = (
+  browser: Fixtures['browser'],
+  roomId: string
+): Promise<void> =>
+  browser.evaluate(async id => {
+    const cache = await caches.open('twake-chat.answer-call')
+    await cache.put(
+      '/answer-call',
+      new Response(
+        JSON.stringify({
+          roomId: id,
+          userId: '@alice:localhost',
+          until: Date.now() + 120_000
+        })
+      )
+    )
+  }, roomId)
 
 const HOMESERVER = 'http://127.0.0.1:8008'
 const DECLINE = 'org.matrix.msc4310.rtc.decline'
@@ -64,7 +83,7 @@ describe('the button of the notification of a call', () => {
     'answers the call as the page opens, with no click on the page',
     { timeout: 300_000 },
     async fixtures => {
-      const { app, screen } = fixtures
+      const { app, browser, screen } = fixtures
       const stamp = String(Date.now())
       const roomId = await createRoom(`Notified ${stamp}`, 'Call me')
       const bob = await bobJoinsTheCall(app.baseUrl ?? '', roomId)
@@ -72,11 +91,34 @@ describe('the button of the notification of a call', () => {
         await app.open('/')
         // Rings are under test here: no « Do not disturb »
         await signIn(fixtures, 'alice', { rings: true })
-        await app.open(`/rooms/${encodeURIComponent(roomId)}?call=answer`)
+        await clickedAnswer(browser, roomId)
+        await app.open(`/rooms/${encodeURIComponent(roomId)}`)
         await expect(screen.getByTestId('call-stage')).toBeVisible({
           timeout: 60_000
         })
         await expect(screen.getByTestId('incoming-call')).toHaveCount(0)
+      } finally {
+        bob.stop()
+      }
+    }
+  )
+
+  test(
+    'a link never answers: the microphone stays closed, the call rings',
+    { timeout: 300_000 },
+    async fixtures => {
+      const { app, screen } = fixtures
+      const stamp = String(Date.now())
+      const roomId = await createRoom(`Link ${stamp}`, 'Call me')
+      const bob = await bobJoinsTheCall(app.baseUrl ?? '', roomId)
+      try {
+        await app.open('/')
+        await signIn(fixtures, 'alice', { rings: true })
+        await app.open(`/rooms/${encodeURIComponent(roomId)}?call=answer`)
+        await expect(screen.getByTestId('incoming-call')).toBeVisible({
+          timeout: 60_000
+        })
+        await expect(screen.getByTestId('call-stage')).toHaveCount(0)
       } finally {
         bob.stop()
       }
@@ -92,13 +134,11 @@ describe('the button of the notification of a call', () => {
       const roomId = await createRoom(`No call ${stamp}`, 'Nobody calls')
       await app.open('/')
       await signIn(fixtures)
-      await app.open(`/rooms/${encodeURIComponent(roomId)}?call=answer`)
+      await clickedAnswer(browser, roomId)
+      await app.open(`/rooms/${encodeURIComponent(roomId)}`)
       await expect(screen.getByTestId('room-list')).toBeVisible({
         timeout: 30_000
       })
-      await expect
-        .poll(() => new URL(browser.url()).search, { timeout: 30_000 })
-        .toBe('')
       await expect(screen.getByTestId('call-stage')).toHaveCount(0)
     }
   )

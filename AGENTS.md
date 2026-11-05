@@ -138,8 +138,8 @@ point) are in `DECISION.md`: read it first.
   call (D570; `switchDevice`), and the next calls of the browser start on
   them (D573).
   The notification of a ring stays on screen while it rings and has a button
-  that answers from the system (D574, `?call=answer`), with no click on the
-  page: a browser that still blocks the sound gets « Turn on sound ». A ring
+  that answers from the system (D574, by that click alone, never from an
+  address), with no click on the page: a browser that still blocks the sound gets « Turn on sound ». A ring
   lasts 60 s and « Decline » tells the caller (D575). The push worker reads the
   session while a call rings, for that alone (`public/call-watch.js`). With the
   browser closed nothing rings: a browser with no window gets no push.

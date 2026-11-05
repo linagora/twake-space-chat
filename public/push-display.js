@@ -25,7 +25,9 @@ function pushDisplay(n, now = Date.now()) {
   if (n.type === RING_TYPE) {
     const ring = n.content || {}
     if (ring.notification_type !== 'ring') return null
-    const sentAt = typeof ring.sender_ts === 'number' ? ring.sender_ts : now
+    // Written by the caller: a date to come would never close the notification
+    const sentAt =
+      typeof ring.sender_ts === 'number' ? Math.min(ring.sender_ts, now) : now
     const lifetime =
       typeof ring.lifetime === 'number' ? ring.lifetime : MAX_RING_MS
     const until = sentAt + Math.min(lifetime, MAX_RING_MS)

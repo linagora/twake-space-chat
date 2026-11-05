@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactElement } from 'react'
-import { useLocation, useNavigate, useSearchParams } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 
 import { Alert, Button } from '@linagora/twake-mui'
 
@@ -21,6 +21,12 @@ import {
 } from '../queries'
 import { readStringList, writeStringList } from '../storedList'
 import { useI18n } from '../useI18n'
+import {
+  answerAsked,
+  askToAnswer,
+  cancelAnswerRequest,
+  takeAnswerRequest
+} from './answerRequest'
 import {
   describeCallError,
   joinChoice,
@@ -115,10 +121,6 @@ export function useIsRinging(): boolean {
  * during another call is a banner, never a dialog over the call. In « Do
  * not disturb », nothing: the room still says a call goes on.
  */
-// The call answered from the ring of an account not on screen (D373): the
-// banner of that account, once on screen, answers it
-let pendingAnswer: string | null = null
-
 export function IncomingCallBanner({
   isEmbedded = false,
   onAnswer
@@ -188,9 +190,13 @@ export function IncomingCallBanner({
   const [answerError, setAnswerError] = useState<string | null>(null)
   const isInCall = (controls?.currentRoomId() ?? null) !== null
   // The call the user is in rings no more, before the sync says so
-  const roomId = ringing.find(
-    id => !declined.includes(id) && id !== controls?.currentRoomId()
-  )
+  const stillRings = (id: string): boolean =>
+    !declined.includes(id) && id !== controls?.currentRoomId()
+  // The one the user answered from its notification comes first
+  const asked = answerAsked(userId)
+  const roomId =
+    ringing.find(id => id === asked && stillRings(id)) ??
+    ringing.find(stillRings)
   const ringingRoom = rooms.find(entry => entry.room.id === roomId)?.room
   // A group says who calls, and where: the first other one in the call
   const isGroup = ringingRoom !== undefined && ringingRoom.kind !== 'direct'
@@ -253,42 +259,37 @@ export function IncomingCallBanner({
     })
   }, [app, ringingRoomId, isInCall, t])
   useFullPage(isEmbedded && ringingRoomId !== undefined)
-  // Answered from another account: the ring of this one answers it
+  // Answered from a notification or another account: the ring of this one
+  // answers, once its room says whether it is a direct call. The request comes
+  // with a navigation, which renders this banner again
   const answerOnArrival = useRef<() => void>(() => undefined)
+  const { key: navigation } = useLocation()
+  const isRoomKnown = ringingRoom !== undefined
   useEffect(() => {
-    if (roomId !== undefined && pendingAnswer === roomId && !onAnswer) {
-      pendingAnswer = null
+    if (
+      !onAnswer &&
+      roomId &&
+      isRoomKnown &&
+      takeAnswerRequest(roomId, userId)
+    ) {
       answerOnArrival.current()
     }
-  }, [roomId, onAnswer])
-  // The button of the notification (`?call=answer`): the room it names answers
-  // once its ring is known, and once synced, a ring gone says it is over
-  const { pathname } = useLocation()
-  const [searchParams, setSearchParams] = useSearchParams()
-  const isAnswerAsked = searchParams.get('call') === 'answer'
-  const ringsHere =
-    roomId !== undefined && pathname === `/rooms/${encodeURIComponent(roomId)}`
+  }, [roomId, isRoomKnown, onAnswer, userId, navigation])
+  // Synced, and that ring is over: the next call rings, it was not clicked on
+  const isAskedOver =
+    !onAnswer &&
+    asked !== null &&
+    isSuccess &&
+    syncState === 'ready' &&
+    !ringing.some(id => id === asked && stillRings(id))
   useEffect(() => {
-    if (!isAnswerAsked) return
-    if (ringsHere) {
-      answerOnArrival.current()
-      return
-    }
-    if (isSuccess && syncState === 'ready') {
-      setSearchParams(
-        params => {
-          params.delete('call')
-          return params
-        },
-        { replace: true }
-      )
-    }
-  }, [isAnswerAsked, ringsHere, isSuccess, syncState, setSearchParams])
-  if (!controls || !roomId || doNotDisturb) return null
+    if (isAskedOver) cancelAnswerRequest()
+  }, [isAskedOver])
+  if (!controls || !roomId) return null
 
   const answer = (): void => {
     if (onAnswer) {
-      pendingAnswer = roomId
+      askToAnswer(roomId, userId)
       onAnswer(roomId)
       return
     }
@@ -329,6 +330,10 @@ export function IncomingCallBanner({
     })()
   }
   answerOnArrival.current = answer
+  // Silent, but a click of the user on the notification still answers (the
+  // push worker shows it, and knows nothing of this setting), and says how it
+  // goes
+  if (doNotDisturb && roomId !== answering && answerError === null) return null
   const decline = (): void => {
     const next = [...declined, roomId]
     setAnswerError(null)

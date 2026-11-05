@@ -218,6 +218,8 @@ export const STORAGE_KEYS = {
   seenDevices: 'twake-chat.seenDevices:',
   /** One per kind of device: what a call starts on (D573). */
   callDevice: 'twake-chat.call-device.',
+  /** Cache of the push worker: the button of a ring, for the page it opens (D574). */
+  answerCall: 'twake-chat.answer-call',
   ssoState: 'twake-chat.sso-state',
   returnTo: 'twake-chat.return-to',
   noAutoSignIn: 'twake-chat.no-auto-sign-in',

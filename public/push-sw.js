@@ -15,6 +15,33 @@ const ANSWER_ACTION = 'answer'
 const DECLINE_ACTION = 'decline'
 /** Sent by a tab that shows a call: close it when its ring ends. */
 const CLOSE_CALL = 'twake-chat.close-call'
+/**
+ * The button of a ring, for the page this worker opens. Not in its address:
+ * anyone can send a link, and answering opens the microphone (D574). Read and
+ * deleted by BrowserNotifier; at most 120 s, the longest ring (MSC4075).
+ */
+const ANSWER_CACHE = 'twake-chat.answer-call'
+const ANSWER_ENTRY = '/answer-call'
+const ANSWER_VALID_MS = 120000
+
+/** Never in the way: without it the page opens and rings, one click from it. */
+const rememberAnswer = (roomId, userId) =>
+  caches
+    .open(ANSWER_CACHE)
+    .then(cache =>
+      cache.put(
+        ANSWER_ENTRY,
+        new Response(
+          JSON.stringify({
+            roomId,
+            // None from a tab of before multi-account: any account opens it
+            userId: userId || undefined,
+            until: Date.now() + ANSWER_VALID_MS
+          })
+        )
+      )
+    )
+    .catch(() => undefined)
 /** How often a call with no visible tab reads the room, and rings again. */
 const WATCH_EVERY_MS = 5000
 
@@ -175,10 +202,10 @@ const openRoom = async (roomId, userId, isAnswer) => {
   const target = self.windowToOpen(await listWindows())
   if (!target) {
     // `account` puts that account on screen as the page starts (D373)
-    const params = new URLSearchParams()
-    if (userId) params.set('account', userId)
-    if (isAnswer) params.set('call', 'answer')
-    const query = params.size > 0 ? `?${params.toString()}` : ''
+    const query = userId
+      ? `?${new URLSearchParams({ account: userId }).toString()}`
+      : ''
+    if (isAnswer && roomId) await rememberAnswer(roomId, userId)
     return self.clients.openWindow(
       roomId ? `/rooms/${encodeURIComponent(roomId)}${query}` : '/'
     )

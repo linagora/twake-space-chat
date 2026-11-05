@@ -116,6 +116,9 @@ describe('pushDisplay', () => {
       ).toBeNull()
       // A lifetime beyond 2 min is cut
       expect(
+        pushDisplay(ring({ sender_ts: 5_000_000, lifetime: 30_000 }), 2000)
+      ).toMatchObject({ until: 32_000 })
+      expect(
         pushDisplay(ring({ sender_ts: 0, lifetime: 600_000 }), 119_000)
       ).not.toBeNull()
       expect(

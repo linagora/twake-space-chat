@@ -1,5 +1,6 @@
 import { type Notifier } from '@/application/ports/Notifier'
 import { RING_MS } from '@/domain/call'
+import { STORAGE_KEYS } from '@/domain/extensions'
 import {
   type BrowserPermission,
   type NotificationPreferences
@@ -8,6 +9,11 @@ import {
 const PREFERENCES_KEY = 'twake-chat.notifications'
 /** What `public/push-sw.js` sends a tab on a click: open this room. */
 const OPEN_ROOM = 'twake-chat.open-room'
+/**
+ * Left by `public/push-sw.js` for the page it opens: only a click on the button
+ * of a ring writes it, unlike an address, which anyone can send.
+ */
+const ANSWER_ENTRY = '/answer-call'
 /** Read by `public/push-sw.js`: closes a call a closed tab leaves on screen. */
 const CLOSE_CALL = 'twake-chat.close-call'
 const MESSAGE_SOUND = '/message.ogg'
@@ -203,6 +209,8 @@ export class BrowserNotifier implements Notifier {
     listener: (roomId: string, isAnswer: boolean) => void
   ): () => void {
     this.#openListeners.add(listener)
+    // eslint-disable-next-line no-restricted-syntax -- expected: no store or a damaged entry only means the page rings
+    void this.#claimAnswer().catch(() => undefined)
     if (this.#openListeners.size === 1 && 'serviceWorker' in navigator) {
       navigator.serviceWorker.addEventListener('message', this.#onMessage)
       // Messages wait in a queue until the page asks for them
@@ -216,18 +224,47 @@ export class BrowserNotifier implements Notifier {
     }
   }
 
+  /** The button of a ring, with every tab closed: this page is what it opened. */
+  async #claimAnswer(): Promise<void> {
+    // A frame may not be on screen: never its microphone (D574)
+    if (window.self !== window.top || !('caches' in globalThis)) return
+    const cache = await globalThis.caches.open(STORAGE_KEYS.answerCall)
+    const entry = await cache.match(ANSWER_ENTRY)
+    if (!entry) return
+    const asked = (await entry.json()) as Record<string, unknown>
+    if (!this.#isMine(asked.userId)) return
+    const isValid =
+      typeof asked.roomId === 'string' &&
+      typeof asked.until === 'number' &&
+      Date.now() < asked.until
+    // Delete says who took it: a page has several subscribers over time
+    if ((await cache.delete(ANSWER_ENTRY)) && isValid) {
+      this.#emitOpen(asked.roomId as string, true)
+    }
+  }
+
+  /**
+   * A notification of another account opens that one. ponytail: a push worker
+   * of before multi-account names none, and every account opens it, until the
+   * new worker takes over (skipWaiting)
+   */
+  #isMine(userId: unknown): boolean {
+    return (
+      typeof userId !== 'string' ||
+      this.#userId === null ||
+      userId === this.#userId
+    )
+  }
+
   readonly #onMessage = (event: MessageEvent): void => {
     const data: unknown = event.data
     if (typeof data !== 'object' || data === null) return
     const { type, roomId, userId, isAnswer } = data as Record<string, unknown>
-    // A notification of another account opens that one. ponytail: a push
-    // worker of before multi-account names none, and every account opens
-    // it, until the new worker takes over (skipWaiting)
-    const isMine =
-      typeof userId !== 'string' ||
-      this.#userId === null ||
-      userId === this.#userId
-    if (type === OPEN_ROOM && typeof roomId === 'string' && isMine) {
+    if (
+      type === OPEN_ROOM &&
+      typeof roomId === 'string' &&
+      this.#isMine(userId)
+    ) {
       this.#emitOpen(roomId, isAnswer === true)
     }
   }

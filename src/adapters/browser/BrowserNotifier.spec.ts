@@ -318,4 +318,140 @@ describe('BrowserNotifier ring', () => {
       ['!b', true]
     ])
   })
+
+  it('stops listening to the worker with its last subscriber', () => {
+    const removed = jest.fn()
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: {
+        addEventListener: () => undefined,
+        removeEventListener: removed,
+        startMessages: () => undefined
+      }
+    })
+    const notifier = new BrowserNotifier(localStorage, '@me:t')
+    const stopFirst = notifier.subscribeToOpen(() => undefined)
+    const stopLast = notifier.subscribeToOpen(() => undefined)
+
+    stopFirst()
+    expect(removed).not.toHaveBeenCalled()
+    stopLast()
+    expect(removed).toHaveBeenCalledTimes(1)
+  })
+
+  describe('a page opened by the button of the notification', () => {
+    const NOW = 1_000_000
+    /** A store of the browser, as the push worker leaves it. */
+    const storedAnswer = (
+      request: object | null
+    ): { deleted: jest.Mock; open: jest.Mock } => {
+      let body = request === null ? null : JSON.stringify(request)
+      const deleted = jest.fn(() => {
+        const had = body !== null
+        body = null
+        return Promise.resolve(had)
+      })
+      const open = jest.fn(() =>
+        Promise.resolve({
+          match: () =>
+            Promise.resolve(
+              body === null
+                ? undefined
+                : { json: () => Promise.resolve(JSON.parse(body ?? '')) }
+            ),
+          delete: deleted
+        })
+      )
+      Object.defineProperty(globalThis, 'caches', {
+        configurable: true,
+        value: { open }
+      })
+      return { deleted, open }
+    }
+    const openedBy = async (userId: string): Promise<[string, boolean][]> => {
+      Object.defineProperty(navigator, 'serviceWorker', {
+        configurable: true,
+        value: {
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+          startMessages: () => undefined
+        }
+      })
+      const opened: [string, boolean][] = []
+      new BrowserNotifier(localStorage, userId).subscribeToOpen(
+        (roomId, isAnswer) => {
+          opened.push([roomId, isAnswer])
+        }
+      )
+      await new Promise(resolve => setTimeout(resolve))
+      return opened
+    }
+
+    beforeEach(() => {
+      jest.spyOn(Date, 'now').mockReturnValue(NOW)
+    })
+
+    afterEach(() => {
+      delete (globalThis as { caches?: unknown }).caches
+      jest.restoreAllMocks()
+    })
+
+    it('answers its call, once', async () => {
+      storedAnswer({ roomId: '!a', userId: '@me:t', until: NOW + 1 })
+
+      expect(await openedBy('@me:t')).toEqual([['!a', true]])
+      expect(await openedBy('@me:t')).toEqual([])
+    })
+
+    it('leaves the click of another account to that account', async () => {
+      const { deleted } = storedAnswer({
+        roomId: '!a',
+        userId: '@other:t',
+        until: NOW + 1
+      })
+
+      expect(await openedBy('@me:t')).toEqual([])
+      expect(deleted).not.toHaveBeenCalled()
+    })
+
+    it('forgets a click of long ago: its ring is over', async () => {
+      const { deleted } = storedAnswer({
+        roomId: '!a',
+        userId: '@me:t',
+        until: NOW
+      })
+
+      expect(await openedBy('@me:t')).toEqual([])
+      expect(deleted).toHaveBeenCalled()
+    })
+
+    it('answers nothing from a value that is not a click', async () => {
+      storedAnswer({ userId: '@me:t', until: NOW + 1 })
+
+      expect(await openedBy('@me:t')).toEqual([])
+    })
+
+    it('answers nothing without a click, or without the store', async () => {
+      storedAnswer(null)
+      expect(await openedBy('@me:t')).toEqual([])
+
+      delete (globalThis as { caches?: unknown }).caches
+      expect(await openedBy('@me:t')).toEqual([])
+    })
+
+    it('never answers from a frame: its page may not be on screen', async () => {
+      const { open } = storedAnswer({
+        roomId: '!a',
+        userId: '@me:t',
+        until: NOW + 1
+      })
+      const inFrame = jest
+        .spyOn(window, 'self', 'get')
+        .mockReturnValue({} as Window & typeof globalThis)
+
+      expect(await openedBy('@me:t')).toEqual([])
+      expect(open).not.toHaveBeenCalled()
+      inFrame.mockRestore()
+    })
+  })
 })

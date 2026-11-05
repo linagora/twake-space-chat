@@ -8829,9 +8829,21 @@ Clément pointed out that meet.linagora.com offers the transcription. D552 had r
 ## D574. The notification of a ring answers it and stays (asked by Clément, 2026-11-05; updates D47, D106; completed by D575)
 
 - The notification of a ring has a button, « Join the call », that joins at
-  once, without the screen before the call: the worker opens the room with
-  `?call=answer`, or tells the open tab, and `IncomingCallBanner` answers. D47
-  still holds for a call started from Twake Space.
+  once, without the screen before the call. D47 still holds for a call started
+  from Twake Space.
+- Only that click answers, never an address: answering opens the microphone, and
+  anyone can send a link (`?call=answer` was the first version, a review showed
+  that a caller who also sends a link could listen). The worker tells the open
+  tab, or, with every tab closed, leaves the request in its Cache
+  (`twake-chat.answer-call`) for the page it opens, which takes it once, at most
+  120 s later, never in a frame. `IncomingCallBanner` answers once it knows the
+  ring and its room, the ring of that notification first if two ring. The request
+  is for that ring and that account: synced with that room no longer ringing, it
+  goes, so a caller who hangs up and calls again within the delay rings as usual.
+  A date to come in `sender_ts` no longer keeps the notification on screen.
+- In « Do not disturb » the push worker still shows the notification: it knows
+  nothing of that setting. It does not ring, and a click on its button answers and
+  says how it goes.
 - It stays on screen until the ring ends, through `requireInteraction`. The
   worker closes it at the end of the lifetime of the ring (`lifetime` of
   MSC4075, 120 s at most, 60 s for a ring of this app, D575); a tab closes it
@@ -8846,8 +8858,8 @@ Clément pointed out that meet.linagora.com offers the transcription. D552 had r
   notification clicked through the system and two people talking (speech files
   as fake microphones): tab closed, tab hidden, encrypted room, microphone late
   and refused. The energy of the audio received and played was measured on
-  both sides. An e2e test cannot click a system notification: it starts from
-  `?call=answer`.
+  both sides, on the first version, whose click ended in an address. An e2e test
+  cannot click a system notification: it leaves the request the worker leaves.
 - Limits (MDN compatibility data): Safari shows neither the button nor keeps
   the notification, and ignores its tag; Firefox has the button (152+) and keeps
   it on Windows only. There, the click on the notification opens the room and
