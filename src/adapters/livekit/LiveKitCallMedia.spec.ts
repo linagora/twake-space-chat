@@ -3,6 +3,7 @@ import { DEFAULT_CALL_CHOICE } from '@/domain/call'
 import { STORAGE_KEYS } from '@/domain/extensions'
 
 import { LiveKitCallMedia } from './LiveKitCallMedia'
+import { newE2eeWorker } from './e2eeWorker'
 
 const mockNewRoom = jest.fn<unknown, [unknown]>()
 const mockGetLocalDevices = jest.fn<
@@ -48,6 +49,7 @@ jest.mock('livekit-client', () => ({
       setCameraEnabled: mockSetCameraEnabled
     }
     on = (): void => undefined
+    setE2EEEnabled = (): Promise<void> => Promise.resolve()
     connect = mockRoomConnect
     disconnect = mockRoomDisconnect
   }
@@ -443,5 +445,46 @@ describe('the sound of the others', () => {
     mockStartAudio.mockRejectedValue(new Error('NotAllowedError'))
     await expect((await inCall()).startAudio()).resolves.toBeUndefined()
     expect(mockStartAudio).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('the worker of an encrypted call', () => {
+  const encrypted = { ...server, isEncrypted: true }
+  const terminate = jest.fn()
+
+  beforeEach(() => {
+    jest.resetAllMocks()
+    localStorage.clear()
+    jest.mocked(newE2eeWorker).mockReturnValue({ terminate } as never)
+  })
+
+  test('lasts as long as the call', async () => {
+    const media = new LiveKitCallMedia()
+
+    await media.connect(encrypted, noMedia)
+    expect(mockNewRoom.mock.calls[0]?.[0]).toMatchObject({
+      e2ee: { worker: { terminate } }
+    })
+    expect(terminate).not.toHaveBeenCalled()
+
+    await media.disconnect()
+    expect(terminate).toHaveBeenCalledTimes(1)
+  })
+
+  test('ends with a call that could not connect', async () => {
+    mockRoomConnect.mockRejectedValue(new Error('refused'))
+
+    const outcome = await new LiveKitCallMedia().connect(encrypted, noMedia)
+
+    expect(outcome).toEqual({ ok: false, error: 'connection_failed' })
+    expect(terminate).toHaveBeenCalledTimes(1)
+  })
+
+  test('a call in the clear has none', async () => {
+    const media = await inCall()
+    await media.disconnect()
+
+    expect(newE2eeWorker).not.toHaveBeenCalled()
+    expect(terminate).not.toHaveBeenCalled()
   })
 })
