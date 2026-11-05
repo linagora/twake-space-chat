@@ -41,6 +41,18 @@ describe('findFirstUnreadId', () => {
     }
   )
 
+  it('keeps a missed call: the count of the room holds it (D577)', () => {
+    expect(
+      findFirstUnreadId(
+        [
+          makeMessage({ id: '$1', isOwn: false }),
+          makeMessage({ id: '$ring', isOwn: false, notice: 'missedCall' })
+        ],
+        1
+      )
+    ).toBe('$ring')
+  })
+
   it('stops at the oldest loaded one, and finds nothing without unread', () => {
     expect(findFirstUnreadId(messages, 10)).toBe('$1')
     expect(findFirstUnreadId(messages, 0)).toBe(null)

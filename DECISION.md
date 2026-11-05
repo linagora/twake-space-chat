@@ -8816,30 +8816,6 @@ Clément pointed out that meet.linagora.com offers the transcription. D552 had r
 - **Limits**: nothing shows in the seconds between the press and the start of the worker, and a stopped recording still shows until its egress ends, as for a recording. The result goes where Meet sends it (`transcription_destination`), to the owner of the recording. Chat shows nothing of it.
 - **Risk**: on a Meet whose `transcript_permission` is `admin_owner`, the default, participants get a 403, as rooms belong to the service account. meet.linagora.com has `authenticated`. Side service #12 opens only the screen recording for new rooms.
 
-## D577. A missed call shows in the Activity (asked by Clément, 2026-11-05; updates D106, D185)
-
-Asked by Clément: a call he did not answer, in a room he is not in, must show somewhere.
-
-- **No event.** Neither the spec nor MSC4075 has a missed call. The client infers it (`readMissedCalls`): a ring (`org.matrix.msc4075.rtc.notification`) of someone else, aimed at the user by `m.mentions`, in a room whose push rules notify, ended, and neither joined nor declined. A ring ends with its lifetime; in a direct room, which rings as long as the other is in the call, with the end of the call.
-- **Three places, one rule.** A row of the Activity, a count on its bell until read, and a line of the conversation: the frame of Twake Space has neither bell nor Activity, only that line and the badge of its tab.
-- **Read like a message.** The ring joins what `readMainState` counts: the receipt lands on it. Without that, a ring as last event could never be read (checked on Synapse: a receipt on the message before leaves it unread).
-- **One line per call**: rings within a lifetime are one (MSC4075: coalesce).
-- **Call back** opens the screen before the call (`?call=start`), in a direct room or a call still on; else the row only opens the room: a press never rings a whole channel by surprise.
-- **Declined: `app.twake.chat.declined_calls`** (account data, room to last time), a deviation from `m.rtc.decline` of MSC4075. **Reason**: that event tells every member of a group who declined, and without MSC4354, off in our Synapse, is not delivered again after a gappy or initial sync (matrix-js-sdk `matrixrtc/types.d.ts`). The worker cannot read the `localStorage` of the ring. **Risk**: the caller and other clients do not learn of it, as today, and the other devices of the user keep ringing until the ring ends.
-- **Limits.** Only the rings the client holds count (20 events per room): one pushed out by later messages is lost on a reload. `GET /notifications?only=highlight` would find it, with `highlight` on `app.twake.chat.call_ring`, which MSC4075 does not set: a later decision if the need shows. Joining a later call of the room clears the earlier missed calls of that room. A client that sends no ring makes no missed call. Two devices declining in two rooms within one sync: the last write wins, and one decline shows as missed. A room at « mentions only » whose caller may not notify rings in the app and leaves no missed call: the ring of the app does not read the push rules.
-- **The date of a decline** is the one the server gave the ring: a clock running late would make it older than the ring, so a missed call. **The date a sender writes in a ring** counts up to the date of the server: one to come would ring for ever.
-
-
-## D573. The devices of a call are remembered for the next one (asked by Clément, 2026-11-05; reverses a point of D570)
-
-- A device picked in a call is the one of the next calls: microphone, speakers and camera, each on its own, after a reload too. The camera, off at the start, opens on it when turned on later.
-- Kept in `localStorage` of the browser (`twake-chat.call-device.<kind>`), never in the account data: the id of a device holds for one browser and one site, another computer has other devices. Each account of a browser shares them: the devices are those of the machine. Inside Twake Space the browser partitions the storage, so a choice may be made once there and once in Chat alone.
-- Kept with its id and its name: Chromium gave another id after a reload in a test profile, and a browser may change them, so the name finds it again. Two devices of the same name: the first one.
-- Only a pick the browser accepted is kept.
-- The room gets the id as `exact`, after checking the device is listed: a plain id is a wish, and Chromium under test ignored it. A device gone at the start of the call: the default one, the call goes on, and the choice stays for when it comes back.
-- The list is read without asking a permission. **Limit**: a browser that hides its devices until the permission of the page starts on the default device; the menu still changes it.
-- `CallChoice.audioInputId` and `videoInputId`, never filled, are gone.
-
 ## D574. A shared screen takes the whole width of the call (asked by Clément, 2026-11-05; corrects D133)
 
 - D133 asked for the screen as large as the room above the row of the people. The screen spanned the columns of that row: 200 px per person, 408 px for two people, 200 px for one, in a call 1416 px wide.
@@ -8921,3 +8897,27 @@ Clément: going back to a call from another conversation takes far too long, it 
 - **Limits**: WebRTC ignores the network throttling of the browser and the call server is on the same machine, so these are floors. The wait Clément reports was not reproduced as such and was not measured on a real network. chat-ng.linagora.com has no window yet (no trace of it in the 41 chunks it serves, checked 2026-11-05), so it still takes the path of the first column.
 - **Keeping the view mounted** (asked by Clément): a hidden view gains nothing, as LiveKit also stops a video that is `hidden`, in `display: none` or off screen (read in its code, not tried). One view moved between the window and the room would save the 65–98 ms of the new video element, not the change of layer. Not built: a test on a real call decides first.
 - **Risk**: the band of a phone mounts no view of the call, so it stays on the slow path. So does any tile a large call hides.
+
+## D577. A missed call shows in the Activity (asked by Clément, 2026-11-05; updates D106, D185)
+
+Asked by Clément: a call he did not answer, in a room he is not in, must show somewhere.
+
+- **No event.** Neither the spec nor MSC4075 has a missed call. The client infers it (`readMissedCalls`): a ring (`org.matrix.msc4075.rtc.notification`) of someone else, aimed at the user by `m.mentions`, in a room whose push rules notify, ended, and neither joined nor declined. A ring ends with its lifetime; in a direct room, which rings as long as the other is in the call, with the end of the call.
+- **Three places, one rule.** A row of the Activity, a count on its bell until read, and a line of the conversation: the frame of Twake Space has neither bell nor Activity, only that line and the badge of its tab.
+- **Read like a message.** The ring joins what `readMainState` counts: the receipt lands on it. Without that, a ring as last event could never be read (checked on Synapse: a receipt on the message before leaves it unread).
+- **One line per call**: rings within a lifetime are one (MSC4075: coalesce).
+- **Call back** opens the screen before the call (`?call=start`), in a direct room or a call still on; else the row only opens the room: a press never rings a whole channel by surprise.
+- **Declined: `app.twake.chat.declined_calls`** (account data, room to last time), a deviation from `m.rtc.decline` of MSC4075. **Reason**: that event tells every member of a group who declined, and without MSC4354, off in our Synapse, is not delivered again after a gappy or initial sync (matrix-js-sdk `matrixrtc/types.d.ts`). The worker cannot read the `localStorage` of the ring. **Risk**: the caller and other clients do not learn of it, as today, and the other devices of the user keep ringing until the ring ends.
+- **Limits.** Only the rings the client holds count (20 events per room): one pushed out by later messages is lost on a reload. `GET /notifications?only=highlight` would find it, with `highlight` on `app.twake.chat.call_ring`, which MSC4075 does not set: a later decision if the need shows. Joining a later call of the room clears the earlier missed calls of that room. A client that sends no ring makes no missed call. Two devices declining in two rooms within one sync: the last write wins, and one decline shows as missed. A room at « mentions only » whose caller may not notify rings in the app and leaves no missed call: the ring of the app does not read the push rules.
+- **The date of a decline** is the one the server gave the ring: a clock running late would make it older than the ring, so a missed call. **The date a sender writes in a ring** counts up to the date of the server: one to come would ring for ever.
+
+
+## D573. The devices of a call are remembered for the next one (asked by Clément, 2026-11-05; reverses a point of D570)
+
+- A device picked in a call is the one of the next calls: microphone, speakers and camera, each on its own, after a reload too. The camera, off at the start, opens on it when turned on later.
+- Kept in `localStorage` of the browser (`twake-chat.call-device.<kind>`), never in the account data: the id of a device holds for one browser and one site, another computer has other devices. Each account of a browser shares them: the devices are those of the machine. Inside Twake Space the browser partitions the storage, so a choice may be made once there and once in Chat alone.
+- Kept with its id and its name: Chromium gave another id after a reload in a test profile, and a browser may change them, so the name finds it again. Two devices of the same name: the first one.
+- Only a pick the browser accepted is kept.
+- The room gets the id as `exact`, after checking the device is listed: a plain id is a wish, and Chromium under test ignored it. A device gone at the start of the call: the default one, the call goes on, and the choice stays for when it comes back.
+- The list is read without asking a permission. **Limit**: a browser that hides its devices until the permission of the page starts on the default device; the menu still changes it.
+- `CallChoice.audioInputId` and `videoInputId`, never filled, are gone.
