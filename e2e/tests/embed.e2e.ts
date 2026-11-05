@@ -31,6 +31,7 @@ type Fixtures = Parameters<Parameters<typeof test>[1]>[0]
 declare global {
   interface Window {
     secondTab?: Window | null
+    loginRequired: number
   }
 }
 
@@ -622,8 +623,9 @@ test('when the silent sign-in gets no answer, the popup signs the frame in', asy
       body: spacePage(roomId)
     })
   )
-  // The hidden frame meets the portal of the identity provider, which waits
-  // for the user; the popup, opened after, comes back signed in
+  // The hidden frame meets a page that waits for the user (the portal of the
+  // identity provider, or one of Synapse); the popup, opened after, comes
+  // back signed in
   let asked = 0
   await browser.route(SSO_REDIRECT, route => {
     asked += 1
@@ -643,6 +645,9 @@ test('when the silent sign-in gets no answer, the popup signs the frame in', asy
     timeout: 30_000
   })
   expect(asked).toBe(2)
+  // Twake Space signed the page in before it framed Chat: asking it again
+  // would only bring the page back to the same wait
+  expect(await browser.evaluate(() => window.loginRequired)).toBe(0)
 })
 
 test('the frame of Twake Space joins the client of an open tab of Chat', async fixtures => {
