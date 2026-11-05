@@ -8888,3 +8888,22 @@ by someone who did not see.
 - **Stays as it was.** « Mark as read » and Delete chat read all at once: the user
   said so. `m.fully_read` still moves with the receipt of the main timeline.
 
+## D576. Coming back to a call is instant through its window; nothing added (asked by Clément, 2026-11-05)
+
+Clément: going back to a call from another conversation takes far too long, it should be instant or nearly so.
+
+- **Cause**: without the window of D571, leaving the room unmounts the view of the call and detaches its videos. LiveKit adaptive stream then reports the track as hidden and stops receiving it (seen in its logs: `visible=false`, dimensions 0x0, `enabled: false`). Coming back asks for it again and starts on the lowest layer.
+- **Decision**: D571 already removes this on a large screen, since the videos stay attached in the window. No code here. Adaptive stream stays on, as turning it off would cost every user bandwidth for a path that main no longer has.
+- **Measured** from the click to the video of the other person, on the local stack, production builds, headless Chromium, 2 people, 2 to 3 rounds per case:
+
+| | v0.11.6, back by the room list | main, « Full screen » of the window |
+| --- | --- | --- |
+| First frame | 97–160 ms | 65–98 ms |
+| Moving (5 frames in a row) | 346–459 ms | 314–365 ms |
+| Better layer than the lowest | 1364–1465 ms | 381–448 ms |
+| Better layer, CPU slowed 6× | 2341–2612 ms | 660–918 ms |
+
+- Encrypted rooms took the same time. On main the window stays on screen during the visit, so coming back by the list reloads nothing.
+- **Limits**: WebRTC ignores the network throttling of the browser and the call server is on the same machine, so these are floors. The wait Clément reports was not reproduced as such and was not measured on a real network. chat-ng.linagora.com has no window yet (no trace of it in the 41 chunks it serves, checked 2026-11-05), so it still takes the path of the first column.
+- **Keeping the view mounted** (asked by Clément): a hidden view gains nothing, as LiveKit also stops a video that is `hidden`, in `display: none` or off screen (read in its code, not tried). One view moved between the window and the room would save the 65–98 ms of the new video element, not the change of layer. Not built: a test on a real call decides first.
+- **Risk**: the band of a phone mounts no view of the call, so it stays on the slow path. So does any tile a large call hides.
