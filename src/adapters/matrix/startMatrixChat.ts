@@ -31,7 +31,7 @@ import { MatrixRoomManagement } from './MatrixRoomManagement'
 import { type MatrixTimelines } from './MatrixTimelines'
 import { MatrixVerification } from './MatrixVerification'
 import { nameRoomsAfterPeople } from './botCommands'
-import { keepHistoryToken } from './historyToken'
+import { catchUpRemoteJoin } from './remoteJoin'
 import { type MatrixCredentials } from './matrixLogin'
 import { quietLogger } from './quietLogger'
 import { DEVICE_KEYS_DIVERGED } from './storeKey'
@@ -195,7 +195,7 @@ export async function startMatrixChat(
   // before the SDK listens to the sliding sync, to read the heroes first
   nameRoomsAfterPeople(client, slidingSync)
   // The history before the join of a room of another server
-  keepHistoryToken(client, slidingSync)
+  catchUpRemoteJoin(client, slidingSync)
   const repository = new MatrixChatRepository(
     client,
     slidingSync,
