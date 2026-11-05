@@ -11,6 +11,11 @@ export interface UnreadCount {
 export interface TimelineReadState extends UnreadCount {
   /** Latest event of the timeline, the one a read receipt points to. */
   latestEventId: string | null
+  /**
+   * Of `unreadCount`, the requests of an assistant (D268): no timeline shows
+   * them, so they say nothing of which messages are unread.
+   */
+  requestCount?: number
 }
 
 export interface ThreadReadState extends TimelineReadState {
@@ -129,6 +134,30 @@ export function computeReceiptTargets(state: RoomReadState): ReceiptTarget[] {
       ? [{ threadId: timeline.threadId, eventId: timeline.latestEventId }]
       : []
   )
+}
+
+/** What its row shows, the grey count of a « mentions only » room too. */
+export function isRoomUnread(
+  unread: UnreadCount,
+  silentCount: number | undefined
+): boolean {
+  return isUnread(unread) || (silentCount ?? 0) > 0
+}
+
+/**
+ * The event a receipt goes to, once the user was shown `shownId`: only one of
+ * the `unreadCount` last messages of `orderedIds`, as a receipt never goes
+ * back. Null when nothing is to be sent.
+ */
+export function chooseReceiptEvent(
+  orderedIds: readonly string[],
+  unreadCount: number,
+  shownId: string | null
+): string | null {
+  if (unreadCount <= 0 || shownId === null) return null
+  const firstUnread =
+    orderedIds.length - Math.min(unreadCount, orderedIds.length)
+  return orderedIds.lastIndexOf(shownId) >= firstUnread ? shownId : null
 }
 
 /** A room the sync has not described yet: nothing known unread. */

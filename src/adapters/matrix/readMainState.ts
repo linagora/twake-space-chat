@@ -72,11 +72,13 @@ export function readMainState(
         !isIgnored(event.getSender() ?? '')
     )
 
+  const requestCount = unread.filter(isPendingRequest).length
   return {
     unreadCount: unread.length,
     mentionCount: unread.filter(
       event => isPendingRequest(event) || isMention(room, event, userId)
     ).length,
-    latestEventId: messages.at(-1)?.getId() ?? null
+    latestEventId: messages.at(-1)?.getId() ?? null,
+    ...(requestCount > 0 ? { requestCount } : {})
   }
 }

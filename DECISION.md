@@ -8826,6 +8826,68 @@ Clément pointed out that meet.linagora.com offers the transcription. D552 had r
 - The list is read without asking a permission. **Limit**: a browser that hides its devices until the permission of the page starts on the default device; the menu still changes it.
 - `CallChoice.audioInputId` and `videoInputId`, never filled, are gone.
 
+## D574. A shared screen takes the whole width of the call (asked by Clément, 2026-11-05; corrects D133)
+
+- D133 asked for the screen as large as the room above the row of the people. The screen spanned the columns of that row: 200 px per person, 408 px for two people, 200 px for one, in a call 1416 px wide.
+- The row now sits between two free columns, and the screen spans them all: its width is the one of the call, whatever the number of people. Measured in Chromium, a 16:9 screen with two people, 1440 × 960: from 408 × 230 to 1343 × 756. The row is unchanged, 200 px per tile, centred, narrower when many.
+- A vertical screen takes the same room, shown whole (`object-fit: contain`), its height the limit. The people stay under it: no column at its side.
+- No button to enlarge the screen by hand: it already has all the room. The full screen of the browser stays for later (D133).
+- The e2e checked the screen was wider than two tiles, which 408 px passed by 8 px; it now checks the width of the grid.
+
+## D575. A timeline reads what it shows, while the user is there (asked by Clément, 2026-11-03; updates D558)
+
+D558 stopped a room left behind from reading, and recorded where Element Web goes
+further. Clément asked for the same here, as both are the same report: « seen »
+by someone who did not see.
+
+- **Up to what is shown.** A receipt goes to the last message of others fully on
+  screen (`readShown`, as `getLastDisplayedEventIndex` of Element), never
+  back (`chooseReceiptEvent`), once the timeline has settled for 200 ms: after a
+  scroll or a new message. Opened at its first unread, a long room stays unread
+  until the reader scrolls down; a reader up in the history reads nothing of what
+  comes below. A timeline with no height, behind a call, reads nothing.
+- **At its end.** With its last message on screen, a receipt goes to the latest
+  event of the timeline, which may be no message: a request of an assistant
+  (D268), as Element moves its receipt past events without a tile. A room whose
+  last message is the user's own is read the same way.
+- **Threads.** A thread reads only from its window (`ThreadConversation`), not
+  from its room, followed or not: the count of a thread not followed shows on its
+  card only, so asking does not depend on the count of the room. A followed
+  thread keeps the room unread until it is opened, and its card says so. Risk: a
+  thread whose root is far up would leave the badge with no sign in view, and a
+  review found no way out in the frame of Twake Space, which has no room list:
+  `critiques-element.md` lists stuck counters among the first complaints. So a
+  banner says « New replies in a thread » and opens it (`UnreadThreadBanner`),
+  rather than reading replies nobody saw, for a mention in a thread not followed
+  too, as the row counts it. « Mark as read » also clears it, and
+  shows on a « mentions only » room with a grey count. A thread opens at its
+  bottom: its replies are read at once.
+- **Activity.** A focused page counts for 30 s after a use (`STILL_THERE_MS`, the
+  delay of the frame in D558): pointer, wheel, key, touch, the focus coming back,
+  the tab showing again. Element is tighter on receipts (about a second). Every
+  use asks again, which also reads what it showed: a thread unfolded, a call
+  ended. Without a use, nothing is read until the next one.
+- **Covered.** A timeline under a dialog, or under a thread over the whole phone,
+  reads nothing: its middle and its left quarter must not both be taken (a thread
+  window takes the right). The same test at the foot of a message: one under a
+  call window enlarged over the bottom half is not shown. In the frame of Twake Space a dialog is on the overlay,
+  in another document: only the end of the use (D558) stops the read there.
+- **Count first.** Nothing opens or reads before the first sync is whole and the
+  room says what is unread (`fetchTimelineUnread`): a timeline placed before it
+  opened at the bottom, and read it all. Its count is of the main timeline alone:
+  the count of the row holds the threads, and would open a room with an unread
+  thread higher up, under a false « New messages ».
+- **Requests.** A request of an assistant counts as unread but no timeline shows
+  it (`requestCount`): it does not widen what a receipt may go to, never back.
+- **Refused.** A read refused goes out again with anything new, or after 30 s: a
+  use comes with every move.
+- **No timeline.** The card of a space is read whole on opening (`useReadLanding`):
+  nothing else could read it.
+- **Room marked unread.** The mark goes as the room opens, as the spec asks, and
+  stays when the user marks the open room.
+- **Stays as it was.** « Mark as read » and Delete chat read all at once: the user
+  said so. `m.fully_read` still moves with the receipt of the main timeline.
+
 ## D576. Coming back to a call is instant through its window; nothing added (asked by Clément, 2026-11-05)
 
 Clément: going back to a call from another conversation takes far too long, it should be instant or nearly so.

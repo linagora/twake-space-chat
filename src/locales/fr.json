@@ -146,6 +146,8 @@
       "fullscreen": "Plein écran",
       "back": "Revenir à la taille précédente"
     },
+    "unreadThread": "Nouvelles réponses dans un fil",
+    "unreadThreadOpen": "Ouvrir",
     "sendFailed": "Le message n'a pas été envoyé. %{reason}",
     "notReady": "La conversation se charge encore, réessayez dans un instant.",
     "replyInThread": "Répondre dans le fil",
