@@ -56,12 +56,18 @@ function readRings(room: Room, userId: string): Ring[] {
 }
 
 /** The rings of one call, each two within a lifetime (MSC4075: coalesce). */
-function groupByCall(rings: readonly Ring[]): RungCall[] {
+function groupByCall(rings: readonly Ring[], declinedAt: number): RungCall[] {
   const calls: RungCall[] = []
   for (const ring of rings) {
+    const at = ring.event.getTs()
     const call = calls.at(-1)
-    if (call && ring.event.getTs() <= call.last.until) call.last = ring
-    else calls.push({ startedAt: ring.event.getTs(), last: ring })
+    // Ringing again after a decline is asking again: another call
+    const isDeclinedSince =
+      call !== undefined &&
+      call.last.event.getTs() <= declinedAt &&
+      declinedAt < at
+    if (call && at <= call.last.until && !isDeclinedSince) call.last = ring
+    else calls.push({ startedAt: at, last: ring })
   }
   return calls
 }
@@ -115,11 +121,9 @@ export function readMissedCalls(
     .flat()
     .includes(room.roomId)
   const isOver = ({ last }: RungCall): boolean => !isCallOn || last.until <= now
-  const actedAt = Math.max(
-    readOwnCallAt(room, userId),
-    readOwnDeclineAt(room, userId)
-  )
-  return groupByCall(rings)
+  const declinedAt = readOwnDeclineAt(room, userId)
+  const actedAt = Math.max(readOwnCallAt(room, userId), declinedAt)
+  return groupByCall(rings, declinedAt)
     .filter(call => isOver(call) && actedAt < call.startedAt)
     .map(({ last }) => ({
       event: last.event,

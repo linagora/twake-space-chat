@@ -203,6 +203,17 @@ describe('a missed call', () => {
     ).toEqual([next.getId()])
   })
 
+  it('is one when the caller rings again after a decline, the lifetime not over', async () => {
+    const declined = makeRing()
+    const again = makeRing({ at: RING_AT + 30_000 })
+    expect(
+      await missedIds(
+        [declined, makeDecline(declined, RING_AT + 5_000), again],
+        RING_AT + LIFETIME * 2
+      )
+    ).toEqual([again.getId()])
+  })
+
   it('stays one when someone else declined', async () => {
     const ring = makeRing()
     expect(
