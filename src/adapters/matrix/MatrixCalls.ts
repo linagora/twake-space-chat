@@ -72,15 +72,16 @@ export class MatrixCalls implements Calls {
   readonly #sentRings = new Map<string, string>()
   /** Rings the user declined, and rings of this user someone declined. */
   readonly #declined = new Set<string>()
+  readonly #notify = (): void => {
+    this.#listeners.forEach(listener => {
+      listener()
+    })
+  }
 
   constructor(client: MatrixClient, focusUrl: () => Promise<string | null>) {
     this.#client = client
     this.#focusUrl = focusUrl
-    const notify = (): void => {
-      this.#listeners.forEach(listener => {
-        listener()
-      })
-    }
+    const notify = this.#notify
     // Whoever starts a call rings the room (MSC4075): the others are asked.
     // In an encrypted room the ring arrives encrypted: read once decrypted
     const consider = (event: MatrixEvent, room: Room): void => {
@@ -207,11 +208,9 @@ export class MatrixCalls implements Calls {
         return sent
       }
     })
-    session.on(MatrixRTCSessionEvent.MembershipsChanged, () => {
-      this.#listeners.forEach(listener => {
-        listener()
-      })
-    })
+    // The SDK keeps the session of a room for good: one listener, call after call
+    session.off(MatrixRTCSessionEvent.MembershipsChanged, this.#notify)
+    session.on(MatrixRTCSessionEvent.MembershipsChanged, this.#notify)
     const deviceId = this.#client.getDeviceId() ?? ''
     session.joinRTCSession(
       // The member id the token service gives LiveKit: `<user>:<device>`

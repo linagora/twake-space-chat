@@ -166,6 +166,11 @@ export class LiveKitCallMedia implements CallMedia {
   readonly #listeners = new Set<() => void>()
   readonly #audio = new Map<string, HTMLMediaElement>()
   #keyProvider: MatrixKeyProvider | null = null
+  /**
+   * The worker of `#room`, ours to end: LiveKit leaves it running. Set with the
+   * room: a leave during a connection must not take it from that connection.
+   */
+  #e2eeWorker: Worker | null = null
   /** Keys that came before the room: set once it exists. */
   #pendingKeys: [Uint8Array, number, string][] = []
   #captions: CallCaption[] = []
@@ -185,17 +190,16 @@ export class LiveKitCallMedia implements CallMedia {
     await this.disconnect()
     const keyProvider = server.isEncrypted ? new MatrixKeyProvider() : null
     this.#keyProvider = keyProvider
+    const worker = keyProvider ? newE2eeWorker() : null
     const room = new Room({
       adaptiveStream: true,
       dynacast: true,
       ...(await rememberedDevices()),
-      ...(keyProvider && {
-        // oxlint-disable-next-line typescript/no-deprecated -- `encryption` also encrypts the data channel: a change of the call, not of the lint
-        e2ee: {
-          keyProvider,
-          worker: newE2eeWorker()
-        }
-      })
+      ...(keyProvider &&
+        worker && {
+          // oxlint-disable-next-line typescript/no-deprecated -- `encryption` also encrypts the data channel: a change of the call, not of the lint
+          e2ee: { keyProvider, worker }
+        })
     })
     for (const [key, index, participantId] of this.#pendingKeys) {
       void keyProvider?.setMatrixKey(key, index, participantId)
@@ -206,9 +210,11 @@ export class LiveKitCallMedia implements CallMedia {
       if (keyProvider) await room.setE2EEEnabled(true)
       await room.connect(server.url, server.token)
     } catch {
+      worker?.terminate()
       return { ok: false, error: 'connection_failed' }
     }
     this.#room = room
+    this.#e2eeWorker = worker
     try {
       await openInputs(room, choice)
     } catch {
@@ -267,14 +273,20 @@ export class LiveKitCallMedia implements CallMedia {
 
   async disconnect(): Promise<void> {
     const room = this.#room
+    const worker = this.#e2eeWorker
     this.#room = null
+    this.#e2eeWorker = null
     this.#keyProvider = null
     this.#captions = []
     this.#audio.forEach(element => {
       element.remove()
     })
     this.#audio.clear()
-    if (room) await room.disconnect()
+    try {
+      if (room) await room.disconnect()
+    } finally {
+      worker?.terminate()
+    }
     this.#notify()
   }
 
