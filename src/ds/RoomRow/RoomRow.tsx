@@ -622,8 +622,10 @@ export function RoomRow({
         // row, a long press opens its menu
         '@media (hover: none)': {
           '& [data-row-menu]': { opacity: 1 },
+          // Out of the flow: hidden only, it kept its width and pushed the
+          // action over the time
           '& [data-row-more]:not(:has([data-open="true"]))': {
-            visibility: 'hidden'
+            display: 'none'
           },
           '&:has([data-row-action]) [data-row-text]': {
             pr: `${String(MENU_BUTTON_WIDTH)}px`

@@ -207,6 +207,7 @@ describe('callControls with Meet behind the call (D30)', () => {
       canTranscribe: false,
       canRaiseHand: true,
       isCaptioning: false,
+      isRecording: false,
       isTranscribing: false
     })
   })
@@ -251,7 +252,7 @@ describe('callControls with Meet behind the call (D30)', () => {
     await controls.join('!team', CHOICE, false, 'pointer')
 
     expect(await controls.toggleRecording('pointer')).toEqual({ ok: true })
-    callMedia.recording = true
+    callMedia.recording = 'screen_recording'
     expect(await controls.toggleRecording('keyboard')).toEqual({ ok: true })
 
     expect(meetingActions.actions).toEqual([
@@ -289,24 +290,81 @@ describe('callControls with Meet behind the call (D30)', () => {
     ])
   })
 
-  it('remembers the captions and the transcription it turned on', async () => {
+  it('remembers the captions it turned on', async () => {
     const { meetingActions, controls } = setup('all')
     await controls.join('!team', CHOICE, false, 'pointer')
 
     await controls.toggleSubtitles('pointer')
-    await controls.toggleTranscription('pointer')
-    expect(controls.meet()).toMatchObject({
-      isCaptioning: true,
-      isTranscribing: true
-    })
-    await controls.toggleTranscription('pointer')
 
+    expect(controls.meet()?.isCaptioning).toBe(true)
+    expect(meetingActions.actions).toEqual(['subtitles:start@t-!team'])
+  })
+
+  it('stops the transcription the call server says runs, started by anyone', async () => {
+    const { callMedia, meetingActions, controls } = setup('all')
+    await controls.join('!team', CHOICE, false, 'pointer')
+
+    await controls.toggleTranscription('pointer')
+    expect(meetingActions.actions).toEqual(['transcription:start@t-!team'])
+    // Asked is not running: never said before the call server says it
     expect(controls.meet()?.isTranscribing).toBe(false)
+
+    callMedia.recording = 'transcript'
+    expect(controls.meet()?.isTranscribing).toBe(true)
+    await controls.toggleTranscription('pointer')
     expect(meetingActions.actions).toEqual([
-      'subtitles:start@t-!team',
       'transcription:start@t-!team',
       'transcription:stop@t-!team'
     ])
+  })
+
+  it('says which recording runs, its buttons staying in place', async () => {
+    const { callMedia, controls } = setup('all')
+    await controls.join('!team', CHOICE, false, 'pointer')
+
+    callMedia.recording = 'transcript'
+    expect(controls.meet()).toMatchObject({
+      canRecord: true,
+      canTranscribe: true,
+      isRecording: false,
+      isTranscribing: true
+    })
+
+    callMedia.recording = 'screen_recording'
+    expect(controls.meet()).toMatchObject({
+      canRecord: true,
+      canTranscribe: true,
+      isRecording: true,
+      isTranscribing: false
+    })
+  })
+
+  it('never asks Meet for a second recording: it runs one in a room', async () => {
+    const { callMedia, meetingActions, controls } = setup('all')
+    await controls.join('!team', CHOICE, false, 'pointer')
+
+    callMedia.recording = 'transcript'
+    expect(await controls.toggleRecording('pointer')).toEqual({
+      ok: false,
+      error: 'meet_failed'
+    })
+    callMedia.recording = 'screen_recording'
+    expect(await controls.toggleTranscription('pointer')).toEqual({
+      ok: false,
+      error: 'meet_failed'
+    })
+
+    expect(meetingActions.actions).toEqual([])
+  })
+
+  it('stops the recording, not a new one, while it runs', async () => {
+    const { callMedia, meetingActions, controls } = setup('all')
+    await controls.join('!team', CHOICE, false, 'pointer')
+    callMedia.recording = 'screen_recording'
+
+    await controls.toggleRecording('pointer')
+
+    expect(meetingActions.actions).toEqual(['recording:stop@t-!team'])
   })
 
   it('hides the captions and shows them again without asking Meet twice', async () => {
@@ -342,6 +400,44 @@ describe('callControls with Meet behind the call (D30)', () => {
 
     expect(afterJoin).toBeGreaterThan(0)
     expect(changes).toBe(afterJoin)
+  })
+
+  it('switches a device of the call, its id kept out of the analytics', async () => {
+    const { callMedia, analytics, controls } = setup()
+    await controls.join('!team', CHOICE, false, 'pointer')
+
+    expect(
+      await controls.switchDevice('audiooutput', 'speaker', 'pointer')
+    ).toBe(true)
+
+    expect(callMedia.switches).toEqual(['audiooutput:speaker'])
+    expect(analytics.events.at(-1)).toEqual({
+      name: 'call_device_switched',
+      roomId: '!team',
+      kind: 'audiooutput',
+      input: 'pointer'
+    })
+  })
+
+  it('says when the browser refuses the device', async () => {
+    const { callMedia, controls } = setup()
+    await controls.join('!team', CHOICE, false, 'pointer')
+    callMedia.devicesRefused = true
+
+    expect(await controls.switchDevice('audioinput', 'usb', 'pointer')).toBe(
+      false
+    )
+  })
+
+  it('switches nothing outside a call', async () => {
+    const { callMedia, analytics, controls } = setup()
+
+    expect(await controls.switchDevice('videoinput', 'usb', 'pointer')).toBe(
+      false
+    )
+
+    expect(callMedia.switches).toEqual([])
+    expect(analytics.events).toEqual([])
   })
 
   it('asks a new token of the call when Meet no longer takes the first', async () => {

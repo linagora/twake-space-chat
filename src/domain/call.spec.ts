@@ -1,4 +1,9 @@
-import { findCallThread, shouldMirror } from './call'
+import {
+  currentDeviceId,
+  findCallThread,
+  recordingModeOf,
+  shouldMirror
+} from './call'
 import { type Message } from './message'
 
 type Line = Pick<Message, 'id' | 'sentAt' | 'isCallThreadRoot'>
@@ -45,5 +50,49 @@ describe('shouldMirror', () => {
     expect(shouldMirror({ ...tile, isLocal: false })).toBe(false)
     expect(shouldMirror({ ...tile, isScreen: true })).toBe(false)
     expect(shouldMirror({ ...tile, facingMode: 'environment' })).toBe(false)
+  })
+})
+
+describe('currentDeviceId', () => {
+  const devices = [
+    { id: 'default', label: 'Default' },
+    { id: 'usb', label: 'USB' }
+  ]
+
+  test('the device in use', () => {
+    expect(currentDeviceId(devices, 'usb')).toBe('usb')
+  })
+
+  test('none known, or one no longer plugged: the first, the default of the browser', () => {
+    expect(currentDeviceId(devices, null)).toBe('default')
+    expect(currentDeviceId(devices, 'unplugged')).toBe('default')
+  })
+
+  test('no device at all: none', () => {
+    expect(currentDeviceId([], 'usb')).toBeNull()
+  })
+})
+
+describe('the mode of a recording', () => {
+  it('reads the transcription in the metadata of the room', () => {
+    expect(recordingModeOf(true, '{"recording_mode":"transcript"}')).toBe(
+      'transcript'
+    )
+  })
+
+  it('reads nothing when the call server says nothing records', () => {
+    expect(recordingModeOf(false, '{"recording_mode":"transcript"}')).toBeNull()
+    expect(recordingModeOf(false, undefined)).toBeNull()
+  })
+
+  it.each([
+    undefined,
+    '',
+    'not json',
+    'null',
+    '{}',
+    '{"recording_mode":"other"}'
+  ])('takes %j for a plain recording while one runs', metadata => {
+    expect(recordingModeOf(true, metadata)).toBe('screen_recording')
   })
 })

@@ -8642,7 +8642,188 @@ focus. Element goes further than this decision: it sends a receipt only within
 a moment of an activity, and up to the last message on screen. Here a focused
 page reads the whole room, also when the user has walked away or scrolled up.
 
-## D559. A timeline reads what it shows, while the user is there (asked by Clément, 2026-11-03; updates D558)
+## D559. The first sync asks for 30 rooms and the open room (asked by Clément, 2026-11-03; updates D503)
+
+Feedback: an LCP of 5.85 s on a reload, against a target of 2 s. The page paints in about 500 ms; the LCP is the first message, so the first response of the sliding sync, measured at 1 to 3.7 s on the server for 87 rooms (`docs/performance.md`). That request asked for 100 rooms with 20 messages each, and not for the room on screen: the page names it only once it is `ready`.
+
+- The first window is 30 rooms, enough to fill a screen; the list widens by itself by steps of 100, as it did past 100 rooms. The rows and the unread count of the Chat tab now fill over these steps on every account of more than 30 rooms, not only above 100.
+- The tab that starts the client names the room of its URL (`roomIdOfPath`), subscribed in the first request (`room_subscriptions` of MSC4186). A room the user is not in brings nothing and stops nothing.
+- The catch-up of D503 waits for the list to reach 100 rooms: below that, it would ask the index for rooms the next step brings anyway.
+- The other sessions of the browser are checked at once, not one round trip after the other.
+
+Measured on `matrix.linagora.com` (94 rooms, without VPN, the request alone): 1.0 to 5.2 s and 1 613 KB for 100 rooms, 0.57 to 1.54 s and 615 KB for 30 and the open room.
+
+Not changed: the wait for the Twake SSO frame before `ready` (D511), for want of a measure on a signed-in reload of production.
+
+## D560. A search closed, or left by the arrow, no longer moves the conversation (reported by a user, 2026-11-04)
+
+Decision: a link or a search result moves the reader once. A page of history
+that arrives, a sync or the search kept in the address never brings them back
+to it; only a new link does. Pressing the arrow to the latest message, or
+sending, gives up a link still being read back, and a page that arrives then
+leaves the reader at the bottom. Closing the bar of a search takes `event` and
+`q` out of the address and ends the highlight.
+
+Why: the user pressed the arrow, reached the bottom, then was sent back to the
+result seconds later, with the bar already closed. The effect of the link ran
+again on each change of its dependencies, as `event` stayed in the address.
+
+## D561. The emoji picker opens inside the screen (reported to Clément, 2026-11-04)
+
+Opened for the first time on a page, the emoji picker could appear past the bottom right of the screen, out of sight. Its chunk loads on demand (`ui/lazyPanels.tsx`) and showed nothing meanwhile: the popover measured an empty box, placed itself once on the button, and the picker then grew from there.
+
+While its chunk loads, the panel now holds the box of the picker (`ds/EmojiPicker/PickerPlaceholder.tsx`, shared with the GIF picker), so the popover places the right size at once, in the composer, the reactions, the folders and the attachment dialog. Measured in Chromium on the real panel: past the screen before (bottom at 1210 px of 720), inside after, also in a window 400 px high.
+
+## D562. A round of the info panel and of profiles (2026-11-04)
+
+Asked by Clément, with screenshots.
+
+- A press on any member opens their profile in the side pane (`?user=`),
+  avatar and name alike. It replaces the twake-mui `ContactPopover`, which
+  draws initials only (no prop for a picture) and needs an e-mail: members
+  ToM has no e-mail for could not be pressed. The profile holds what the card
+  offered, with the picture. To be reversed if the small card must come back:
+  twake-mui would then need a picture and an optional e-mail.
+- « Send an e-mail » stands at the right, under the address and its copy
+  (`PanelSection.footer`), not under the address at the left (updates D370).
+- « Remove » of a profile comes just before « Block », not first.
+- The rows of « Pinned messages » fill their card on hover, cut by its corners
+  (`PanelSurface isEdgeToEdge`).
+- « All pinned messages » has the `PaneHeader` of the side pane: its bar, its
+  line.
+- The camera icons are framed tighter (`viewBox` 2 2 20 20): wide and low, they
+  looked smaller than the icons beside them, in the tiles and elsewhere.
+- A folder of the room list pressed again lets go of it: the list shows « All ».
+
+## D563. A write that replaces the address is no new link (asked by Clément, 2026-11-04; completes D560)
+
+Decision: a press or Back is a new link, even to the same message. A navigation
+that replaces the address, such as `call=start` or `search=1` beside a search,
+keeps the link, so it scrolls to nothing. The list and the thread window read
+it from one place (`useLinkKey`).
+
+Why: with the search bar still open, these writes sent a reader who had pressed
+the arrow back to the result.
+
+## D564. No formatting bar on a phone, the Scribe an icon (feedback relayed by Clément, 2026-11-04; narrows D490)
+
+Feedback: on a phone the « Scribe » chip covered the formats, and the open bar over the text was noise.
+
+- Below 769 px (the phone layout) the composer has no formatting bar. Formats stay reachable by Markdown and by the shortcuts of a hardware keyboard.
+- The Scribe is an icon on the line of the text, beside the emoji. Pressed, its options show on one line over the text, in the place of the bar, and scroll sideways.
+- From 769 px up the bar stays as in D490. In a narrow column (beside a call) the closed chip keeps its width and the formats wrap beside it: it shrank and overflowed over them, the cause of the overlap.
+
+## D565. A row's button never covers its text (reported by a user, 2026-11-04)
+
+On a phone, the « + » of a space sat on its date, and « Add » of the recommended
+folders on its description. Two causes:
+
+- The « … » of a row, hidden on a touch screen, kept its width and pushed the
+  « + » out of the room the row keeps for it. It now leaves the flow.
+- `secondaryAction` of a list item is absolute, with room for one icon only. A
+  button with a label now sits in the flow of its row, as the devices of the
+  security settings do: recommended folders, archived rooms, banned members,
+  blocked people. The description of a recommended folder wraps, read in full.
+
+## D566. The info waits under a profile opened from it (2026-11-04)
+
+Asked by Clément, after the review of D562. A profile used to replace the info
+of the room, which lost its tab and its place in the scroll: closing it brought
+the list of members back to its top. The info now stays mounted, hidden
+(`KeptPage`), for as long as it is open, and finds its place again.
+
+A member is a `div` with the role of a button (`RowButton`): an avatar and a
+name are no content of a `<button>`.
+
+## D567. A panel that does not load leaves the app on screen (found by the review of #1014, asked by Clément, 2026-11-04)
+
+The chunks of the panels change with every build. A tab opened before a deployment asks for one that is gone, and the network can fail too. Nothing caught the failure, so React dropped the whole tree: opening the emoji picker left an empty page. Measured in Chromium on the real panel, with its chunk answering 404: `#root` had no child left.
+
+`orLoadFailed` (`ui/lazyPanels.tsx`) now gives the `lazy` of every panel and of the settings a notice in place of the panel that failed (`ui/PanelLoadFailed.tsx`), with « Retry », which loads the page again, since a failed `lazy` stays failed. A panel its host closes (poll, image and PDF viewers) stays a dialog, whose « Close » is that of the host, so it can be opened again. A screen, a call or a picker has no way back of its own: the notice takes its place, in the page, and the picker keeps its box. There is no error boundary: a panel that breaks once drawn is another matter, and still reaches the handlers of Sentry. The failure goes to Sentry through `reportError`, with the consent of the user as any other error.
+
+The page reloads only when the user asks: offline, a reload replaces the app with the error page of the browser, and it throws away what the user is doing. « Retry » offline does that too. PR #876, closed on 2026-10-29, offered a Reload when the emoji data failed, a failure that left the recent emojis usable; this one used to end the whole app.
+
+## D568. The Activity counts what the bell counts, and has a way back (reported through Sentry, #1004, 2026-11-04; updates D185, D224)
+
+- The pill beside the title of the Activity showed the length of the list,
+  already read mentions and reactions included (99+), beside a bell counting
+  the unread mentions (4). It now shows the same number as the bell, the one
+  « Mark all read » clears, and nothing at zero.
+- The back arrow of the Activity shows on a wide screen too: nothing but the
+  Chat tab left it. It goes back to the room list, the open room staying in
+  the centre.
+
+## D569. The bridge of Twake Space is no member on screen (asked by Clément, 2026-11-04)
+
+- `@matrixadmin`, the account of the bridge on ng and dev, showed as the Owner
+  of the spaces of Twake Space, and counted among their members.
+- In a room the bridge holds (alias `#twake-space-*`, `isSpaceManaged`), its
+  creator is the bridge, whatever the name of the account in this deployment
+  (`spaceBridgeOf`). The list of members, the count of the info and the lines
+  of the history leave it out.
+- It stays in the room with its rights: the bridge manages the members with
+  them. Other Matrix clients still show it: this hides nothing from anyone.
+- `@twakespace`, when it has joined, stays listed: it is not the creator.
+- Risk: the count takes one off without reading the membership of the bridge,
+  which Sliding Sync may not have loaded. A bridge that left would read one
+  too few.
+
+## D570. The devices of a call are chosen during the call (asked by Clément, 2026-11-04)
+
+- An arrow beside the microphone opens the microphones and the speakers; one
+  beside the camera opens the cameras. The one in use is checked, a pick takes
+  over at once, a refusal of the browser is said in the call.
+- The list is read at each opening, before the menu opens: a device plugged in
+  during the call shows, and the menu keeps its place above the arrow. A device
+  still without a name asks the browser for the permission, the camera too.
+- A device the browser cannot open: LiveKit has already stopped the track, so
+  the call goes back to the device it was using, or turns the input off and
+  shows it off, never a dead one shown as on.
+- A browser that cannot choose its output (Safari) shows no speakers.
+- The arrow sits beside the button, not over it: both stay targets of WCAG 2.2.
+- The choice lasts for the call: the next call starts on the default devices
+  (reversed by D573).
+- The analytics say the kind of device, never which one.
+
+## D571. A call goes on in a floating window (asked by Clément, 2026-11-04; updates D105, D195)
+
+Colleagues asked to keep navigating the app during a call, as with the windows of the threads.
+
+- **When**: leaving the room of the call detaches it, and so does « Detach the call » in its controls. Coming back to the room leaves it detached, so the conversation can be read at full width; only « Full screen » brings it back.
+- **Window**: free placement up to the edges of the screen, with no magnet; resized by its edges and corners; the grid of the call follows the size of the window. It starts at the bottom right, above the composer, and the browser keeps its last place.
+- **Its bar** has one button, which opens a menu as the green button of macOS does: « Full screen », the four corners, three sizes. The menu is also the way without dragging (WCAG 2.5.7). « Full screen » means the call as it shows in its room, not a larger window.
+- **Over the thread windows** and the corner player, under the menus and dialogs. Clément chose the bottom right knowing it covers the windows of the threads; the window moves.
+- **Call thread** (D105): detached, the room shows the channel and its toggle hides. To write in the thread, the user brings the call back.
+- **Phone**: a band with the room name; a press brings the call back.
+- **Twake Space**: nothing changes. Its own call window already follows the tabs (ADR 012).
+- **Accounts**: changing account ends the call of the account left. An answered call of the account opened stays.
+- **Microphone**: the view of a call asked for it at each mount, which would have turned a muted microphone on when the call moved. It now asks once per call.
+- **Not done**: Document Picture-in-Picture, a window outside the tab, Chromium only as far as we know.
+- **Risk**: the corner player and the feedback button can sit under the window until the user moves it.
+
+## D572. The transcription of a call is the transcript mode of Meet (asked by Clément, 2026-11-04; reverses the conclusion of D552, updates D30)
+
+Clément pointed out that meet.linagora.com offers the transcription. D552 had read the missing routes `linto/*` as no transcription at all. The tag v1.25 has it as a recording in its own mode: `start-recording` with `mode: transcript`, and `stop-recording`. It also takes the LiveKit token of the call on these routes.
+
+- Chat asks for this mode, and no longer calls `linto/prepare`, `started` or `stopped`, which answer 404 on v1.25.
+- Whether the transcription runs comes from the call server, as for the recording (D8): LiveKit says a recording runs, the metadata of its room says `recording_mode`. Anyone in the call sees it, and can stop it where Meet lets them.
+- Meet runs one recording in a room (409 for a second), so the other button stays in place, inert, while one runs: hiding it could take away a button the keyboard is on.
+- A stop of what Meet already stopped (404) and a start while one runs (409) count as done: LiveKit says a recording ended only when its egress ends, and the call server then shows what runs.
+- The banner says « recording » during a transcription too: the voices are recorded to be transcribed.
+- **Limits**: nothing shows in the seconds between the press and the start of the worker, and a stopped recording still shows until its egress ends, as for a recording. The result goes where Meet sends it (`transcription_destination`), to the owner of the recording. Chat shows nothing of it.
+- **Risk**: on a Meet whose `transcript_permission` is `admin_owner`, the default, participants get a 403, as rooms belong to the service account. meet.linagora.com has `authenticated`. Side service #12 opens only the screen recording for new rooms.
+
+## D573. The devices of a call are remembered for the next one (asked by Clément, 2026-11-05; reverses a point of D570)
+
+- A device picked in a call is the one of the next calls: microphone, speakers and camera, each on its own, after a reload too. The camera, off at the start, opens on it when turned on later.
+- Kept in `localStorage` of the browser (`twake-chat.call-device.<kind>`), never in the account data: the id of a device holds for one browser and one site, another computer has other devices. Each account of a browser shares them: the devices are those of the machine. Inside Twake Space the browser partitions the storage, so a choice may be made once there and once in Chat alone.
+- Kept with its id and its name: Chromium gave another id after a reload in a test profile, and a browser may change them, so the name finds it again. Two devices of the same name: the first one.
+- Only a pick the browser accepted is kept.
+- The room gets the id as `exact`, after checking the device is listed: a plain id is a wish, and Chromium under test ignored it. A device gone at the start of the call: the default one, the call goes on, and the choice stays for when it comes back.
+- The list is read without asking a permission. **Limit**: a browser that hides its devices until the permission of the page starts on the default device; the menu still changes it.
+- `CallChoice.audioInputId` and `videoInputId`, never filled, are gone.
+
+## D575. A timeline reads what it shows, while the user is there (asked by Clément, 2026-11-03; updates D558)
 
 D558 stopped a room left behind from reading, and recorded where Element Web goes
 further. Clément asked for the same here, as both are the same report: « seen »

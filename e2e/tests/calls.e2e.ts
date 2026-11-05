@@ -3,7 +3,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { bobJoinsTheCall } from './callBob'
-import { signIn, startCall } from './flows'
+import { openRoom, signIn, startCall } from './flows'
 import { bobRoomAliceReadOnly, createRoom, putInSpace } from './rooms'
 
 // The calls through ToM and Meet (DECISION.md D30): the call itself (ring,
@@ -159,6 +159,56 @@ const soundFlows = (browser: Fixtures['browser']): Promise<boolean> =>
   )
 
 describe('calls', { serial: true }, () => {
+  test(
+    'a call detached keeps going in its window across the rooms, and comes back as it was',
+    { timeout: 300_000 },
+    async fixtures => {
+      const { app, screen } = fixtures
+      const stamp = String(Date.now())
+      const callName = `Window call ${stamp}`
+      const roomId = await createRoom(callName, 'Hello')
+      const otherName = `Window other ${stamp}`
+      await createRoom(otherName, 'Elsewhere')
+      await aliceSignedIn(fixtures)
+      await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+      await startCall(fixtures)
+      await screen.getByTestId('join-call').click()
+      await expect(screen.getByTestId('call-stage')).toBeVisible({
+        timeout: 60_000
+      })
+      await expect(screen.getByTestId('call-window')).toHaveCount(0)
+
+      // Detached in its room: the conversation takes the room again
+      await screen.getByTestId('call-detach').click()
+      await expect(screen.getByTestId('call-window')).toBeVisible()
+      await expect(screen.getByTestId('composer')).toBeVisible()
+
+      // Its one button: the corners, without dragging
+      await screen.getByTestId('call-window-menu').click()
+      await screen.getByTestId('call-window-top-left').click()
+
+      // Another room: the call stays, with its controls
+      await openRoom(fixtures, otherName)
+      await expect(screen.getByTestId('call-window')).toBeVisible()
+      await expect(screen.getByTestId('leave-call')).toBeVisible()
+
+      // Back in its room: still detached, the conversation stays free. By
+      // the list: loading the page again would leave the call
+      await openRoom(fixtures, callName)
+      await expect(screen.getByTestId('call-window')).toBeVisible()
+      await expect(screen.getByTestId('composer')).toBeVisible()
+
+      // Back as it was: in its room, no larger window
+      await screen.getByTestId('call-window-menu').click()
+      await screen.getByTestId('call-window-expand').click()
+      await expect(screen.getByTestId('call-window')).toHaveCount(0)
+      await expect(screen.getByTestId('call-stage')).toBeVisible()
+
+      await screen.getByTestId('leave-call').click()
+      await expect(screen.getByTestId('call-stage')).toHaveCount(0)
+    }
+  )
+
   test(
     'in « Do not disturb », a call rings without a window: the room still says it',
     { timeout: 300_000 },
@@ -353,6 +403,26 @@ describe('calls', { serial: true }, () => {
         await expect(microphone).toHaveAttribute('aria-pressed', 'true', {
           timeout: 15_000
         })
+        // The arrow of the microphone lists the devices, the one in use
+        // checked; another one takes over at once, the call goes on
+        await screen.getByTestId('call-microphone-menu').click()
+        const inputs = screen.getByTestId('call-device-audioinput')
+        await expect(inputs).toHaveCount(2, { timeout: 15_000 })
+        await expect(inputs.first()).toHaveAttribute('aria-checked', 'true')
+        await expect(inputs.last()).toHaveAttribute('aria-checked', 'false')
+        await expectNoAxeViolations(browser)
+        await inputs.last().click()
+        await expect(microphone).toHaveAttribute('aria-pressed', 'true')
+        await expect(screen.getByTestId('call-error')).toHaveCount(0)
+        // The check follows once the track has restarted on the new device
+        await browser.evaluate(
+          () => new Promise(resolve => setTimeout(resolve, 1_000))
+        )
+        await screen.getByTestId('call-microphone-menu').click()
+        await expect(inputs.last()).toHaveAttribute('aria-checked', 'true', {
+          timeout: 15_000
+        })
+        await browser.keyboard.press('Escape')
         // A camera the browser refuses: said, never silent, and still off
         await browser.evaluate(() => {
           navigator.mediaDevices.getUserMedia = () =>
@@ -380,6 +450,21 @@ describe('calls', { serial: true }, () => {
           timeout: 30_000
         })
         await expect(screen.getByTestId('incoming-call')).toHaveCount(0)
+
+        // The next call of this browser starts on the device picked, even
+        // after a reload; the reload also brings the real getUserMedia back
+        await fixtures.app.open(`/rooms/${encodeURIComponent(roomId)}`)
+        await screen.getByTestId('start-call').click()
+        await screen.getByTestId('join-call').click()
+        await expect(screen.getByTestId('call-tile')).toHaveCount(2, {
+          timeout: 30_000
+        })
+        await screen.getByTestId('call-microphone-menu').click()
+        await expect(inputs.last()).toHaveAttribute('aria-checked', 'true', {
+          timeout: 15_000
+        })
+        await browser.keyboard.press('Escape')
+        await screen.getByTestId('leave-call').click()
       } finally {
         bob.stop()
       }
@@ -393,32 +478,6 @@ describe('calls', { serial: true }, () => {
       const { app, browser, screen } = fixtures
       const stamp = String(Date.now())
       const roomId = await createRoom(`Meet ${stamp}`, 'Shall we record?')
-      // The Meet of the stack (v1.25) has no LinTO transcription: the
-      // well-known says so, as a deployment does (D-h of D30)
-      const wellKnown = (await (
-        await fetch('http://127.0.0.1:8008/.well-known/matrix/client')
-      ).json()) as Record<string, Record<string, Record<string, unknown>>>
-      await browser.route(
-        'http://127.0.0.1:8008/.well-known/matrix/client',
-        route =>
-          route.fulfill({
-            status: 200,
-            headers: { 'access-control-allow-origin': '*' },
-            json: {
-              ...wellKnown,
-              'app.twake.chat': {
-                ...wellKnown['app.twake.chat'],
-                meet: {
-                  ...wellKnown['app.twake.chat']?.meet,
-                  features: {
-                    ...wellKnown['app.twake.chat']?.meet?.features,
-                    transcription: false
-                  }
-                }
-              }
-            }
-          })
-      )
       const bob = await bobJoinsTheCall(app.baseUrl ?? '', roomId)
       try {
         await aliceJoins(fixtures, roomId, 1)
@@ -446,15 +505,13 @@ describe('calls', { serial: true }, () => {
         await expect.poll(() => bob.hands(), { timeout: 30_000 }).toEqual([])
 
         // The captions: Meet accepts them (no speech engine in this stack:
-        // what they would show is tested apart). The transcription is not
-        // on offer, as the well-known says: no button that cannot work
+        // what they would show is tested apart)
         await screen.getByTestId('call-subtitles').click()
         await expect(screen.getByTestId('call-subtitles')).toHaveAttribute(
           'aria-pressed',
           'true',
           { timeout: 30_000 }
         )
-        await expect(screen.getByTestId('call-transcription')).toHaveCount(0)
         await expect(screen.getByTestId('call-error')).toHaveCount(0)
 
         // The recording: the badge comes from the call server, Bob sees it.
@@ -496,6 +553,36 @@ describe('calls', { serial: true }, () => {
           await expect
             .poll(() => bob.recording(), { timeout: 60_000 })
             .toBe(false)
+        }
+
+        // The transcription: a recording in its own mode of Meet (D572),
+        // which Meet may refuse as it does the recording above
+        await screen.getByTestId('call-transcription').click()
+        await expect
+          .poll(
+            async () =>
+              (await screen.getByTestId('call-recording').count()) +
+              (await screen.getByTestId('call-error').count()),
+            { timeout: 60_000 }
+          )
+          .toBeGreaterThan(0)
+        if ((await screen.getByTestId('call-recording').count()) > 0) {
+          await expect(
+            screen.getByTestId('call-transcription')
+          ).toHaveAttribute('aria-pressed', 'true')
+          // One recording in a room: the other waits, in its place
+          await expect(screen.getByTestId('call-record')).toHaveAttribute(
+            'aria-disabled',
+            'true'
+          )
+          await screen.getByTestId('call-transcription').click()
+          await expect(screen.getByTestId('call-recording')).toHaveCount(0, {
+            timeout: 60_000
+          })
+        } else {
+          await expect(
+            screen.getByTestId('call-transcription')
+          ).toHaveAttribute('aria-pressed', 'false')
         }
 
         await screen.getByTestId('leave-call').click()

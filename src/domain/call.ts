@@ -34,17 +34,12 @@ export interface CallMember {
 export interface CallChoice {
   withCamera: boolean
   withMicrophone: boolean
-  /** Null: the default device of the browser. */
-  audioInputId: string | null
-  videoInputId: string | null
 }
 
 /** By default a call starts with the microphone only (plan, phase 7). */
 export const DEFAULT_CALL_CHOICE: CallChoice = {
   withCamera: false,
-  withMicrophone: true,
-  audioInputId: null,
-  videoInputId: null
+  withMicrophone: true
 }
 
 /** A tile of the call grid: a person, or the screen they share. */
@@ -84,11 +79,62 @@ export interface CallCaption {
  * What Meet answered to an action in a call (D30): `meet_forbidden` when it
  * refused it to this participant, `meet_failed` otherwise.
  */
+/** What Meet records in a room: one at a time. */
+export type RecordingMode = 'screen_recording' | 'transcript'
+
+/**
+ * What records the call: the call server says whether something does, the
+ * metadata of the room, as Meet writes it, says what. Without it, a plain
+ * recording: one runs, and it must show as stoppable.
+ */
+export function recordingModeOf(
+  isRecording: boolean,
+  metadata: string | undefined
+): RecordingMode | null {
+  if (!isRecording) return null
+  try {
+    const parsed: unknown = JSON.parse(metadata ?? '')
+    if (
+      typeof parsed === 'object' &&
+      parsed !== null &&
+      'recording_mode' in parsed &&
+      parsed.recording_mode === 'transcript'
+    ) {
+      return 'transcript'
+    }
+  } catch {
+    // Not what Meet writes: a plain recording
+  }
+  return 'screen_recording'
+}
+
 export type MeetActionError = 'meet_failed' | 'meet_forbidden'
 
 export interface MediaDevice {
   id: string
   label: string
+}
+
+/** The devices a call can choose from; the names of the browser. */
+export type CallDeviceKind = 'audioinput' | 'audiooutput' | 'videoinput'
+
+export interface CallDevices {
+  devices: readonly MediaDevice[]
+  /** The one in use; null without any device. */
+  activeId: string | null
+}
+
+/**
+ * The device in use. None known, or one unplugged: the first, which the
+ * browser lists as its default.
+ */
+export function currentDeviceId(
+  devices: readonly MediaDevice[],
+  activeId: string | null
+): string | null {
+  return devices.some(device => device.id === activeId)
+    ? activeId
+    : (devices[0]?.id ?? null)
 }
 
 /**

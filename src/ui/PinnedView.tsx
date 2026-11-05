@@ -11,8 +11,10 @@ import {
   Typography
 } from '@linagora/twake-mui'
 
+import { DetailPage } from '@/ds/DetailPage/DetailPage'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { InlineMarkdown } from '@/ds/InlineMarkdown/InlineMarkdown'
+import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { PersonAvatar } from './PersonAvatar'
@@ -46,67 +48,76 @@ export function PinnedView({
   const messages = pins?.messages ?? []
 
   return (
-    <Stack paddingX={2} paddingY={1} gap={1} data-testid="pinned-view">
-      <Stack direction="row" align="center" gap={1}>
-        <IconAction
-          label={t('common.back')}
-          data-testid="pinned-view-back"
-          onClick={onBack}
-        >
-          <Icon icon={Previous} />
-        </IconAction>
-        <Typography variant="h4" component="h1">
-          {t('chat.pinnedAll')}
-        </Typography>
-      </Stack>
-      <List>
-        {messages.map(message => (
-          <ListItem key={message.id} disablePadding divider>
-            <ListItemButton
-              alignItems="flex-start"
-              data-testid="pinned-view-item"
-              onClick={() => {
-                setSearchParams(pinnedLink(message))
-                app.tracking.trackUiAction({
-                  name: 'pinned_message_opened',
-                  roomId,
-                  input: 'pointer'
-                })
-                onShown()
-              }}
+    <DetailPage
+      data-testid="info-panel"
+      isInScroller
+      header={
+        <PaneHeader
+          level={1}
+          focusKey={roomId}
+          title={t('chat.pinnedAll')}
+          navigation={
+            <IconAction
+              label={t('common.back')}
+              data-testid="pinned-view-back"
+              onClick={onBack}
             >
-              <ListItemAvatar>
-                <PersonAvatar
-                  name={message.senderName}
-                  mxcUrl={message.senderAvatarUrl}
-                  size={32}
-                />
-              </ListItemAvatar>
-              <Stack gap={0.5} grow>
-                <Typography variant="caption" color="text.secondary">
-                  {`${message.senderName} · ${formatDay(
-                    message.sentAt,
-                    Date.now(),
-                    lang
-                  )} ${formatTime(message.sentAt, lang, clock)}`}
-                </Typography>
-                {/* The whole text, line by line, not its first line */}
-                {message.attachment ? (
-                  <Typography variant="body2">
-                    {message.attachment.name}
+              <Icon icon={Previous} />
+            </IconAction>
+          }
+        />
+      }
+    >
+      <Stack paddingX={2} paddingY={1} data-testid="pinned-view">
+        <List>
+          {messages.map(message => (
+            <ListItem key={message.id} disablePadding divider>
+              <ListItemButton
+                alignItems="flex-start"
+                data-testid="pinned-view-item"
+                onClick={() => {
+                  setSearchParams(pinnedLink(message))
+                  app.tracking.trackUiAction({
+                    name: 'pinned_message_opened',
+                    roomId,
+                    input: 'pointer'
+                  })
+                  onShown()
+                }}
+              >
+                <ListItemAvatar>
+                  <PersonAvatar
+                    name={message.senderName}
+                    mxcUrl={message.senderAvatarUrl}
+                    size={32}
+                  />
+                </ListItemAvatar>
+                <Stack gap={0.5} grow>
+                  <Typography variant="caption" color="text.secondary">
+                    {`${message.senderName} · ${formatDay(
+                      message.sentAt,
+                      Date.now(),
+                      lang
+                    )} ${formatTime(message.sentAt, lang, clock)}`}
                   </Typography>
-                ) : (
-                  message.text.split('\n').map((line, index) => (
-                    <Typography key={index} variant="body2">
-                      <InlineMarkdown text={line} />
+                  {/* The whole text, line by line, not its first line */}
+                  {message.attachment ? (
+                    <Typography variant="body2">
+                      {message.attachment.name}
                     </Typography>
-                  ))
-                )}
-              </Stack>
-            </ListItemButton>
-          </ListItem>
-        ))}
-      </List>
-    </Stack>
+                  ) : (
+                    message.text.split('\n').map((line, index) => (
+                      <Typography key={index} variant="body2">
+                        <InlineMarkdown text={line} />
+                      </Typography>
+                    ))
+                  )}
+                </Stack>
+              </ListItemButton>
+            </ListItem>
+          ))}
+        </List>
+      </Stack>
+    </DetailPage>
   )
 }

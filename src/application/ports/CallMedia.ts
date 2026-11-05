@@ -2,9 +2,11 @@ import { type CallServer } from '@/application/ports/Calls'
 import {
   type CallCaption,
   type CallChoice,
+  type CallDeviceKind,
+  type CallDevices,
   type CallError,
   type CallTile,
-  type MediaDevice
+  type RecordingMode
 } from '@/domain/call'
 import { type Result } from '@/domain/result'
 
@@ -23,15 +25,21 @@ export interface CallMedia {
   setCamera(isOn: boolean): Promise<boolean>
   /** False when the browser or the user refused to share a screen. */
   setScreenShare(isOn: boolean): Promise<boolean>
-  /** Microphones and cameras; labels need a permission already given. */
-  fetchDevices(): Promise<{
-    audioInputs: readonly MediaDevice[]
-    videoInputs: readonly MediaDevice[]
-  }>
+  /**
+   * The devices of a kind, read when asked: one may have been plugged in.
+   * Asks the browser for the permission their names need. No output in a
+   * browser that cannot choose one.
+   */
+  fetchDevices(kind: CallDeviceKind): Promise<CallDevices>
+  /**
+   * Changes the device during the call, and for the next calls of this browser
+   * (D573); false when the browser refused it, and nothing is kept.
+   */
+  switchDevice(kind: CallDeviceKind, deviceId: string): Promise<boolean>
   /** The people and shared screens of the call, the user first. */
   tiles(): readonly CallTile[]
-  /** The call is being recorded, as the call server says: never assumed. */
-  isRecording(): boolean
+  /** What records the call, as the call server says: never assumed. */
+  recordingMode(): RecordingMode | null
   /** The last lines of the live captions, oldest first. */
   captions(): readonly CallCaption[]
   /** Plays the video (or audio) of a tile in an element; returns the detach. */

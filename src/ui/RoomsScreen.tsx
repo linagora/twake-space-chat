@@ -21,9 +21,11 @@ import {
 
 import { isEmbedded } from '@/app/embedSignIn'
 import { findSpaceGeneral } from '@/domain/room'
+import { roomIdOfRoute } from '@/domain/roomRoute'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import { ChatShell } from '@/ds/ChatShell/ChatShell'
 import { type ComposerSuggestion } from '@/ds/Composer/Composer'
+import { KeptPage } from '@/ds/DetailPage/DetailPage'
 import { FloatingWindowStack } from '@/ds/FloatingWindow/FloatingWindow'
 import { MainColumn } from '@/ds/MainColumn/MainColumn'
 
@@ -48,13 +50,15 @@ import { SecurityBanner } from './SecurityBanner'
 import { ThreadPanel } from './ThreadPanel'
 import { EmbedCall } from './calls/EmbedCall'
 import { IncomingCallBanner } from './calls/IncomingCallBanner'
-import { useCallRoomId, useIsInCall } from './calls/useCall'
+import { useIsCallInRoom } from './calls/callPlacement'
+import { useCallRoomId } from './calls/useCall'
 import { useChatApp } from './chatAppContext'
 import { asCreateKind } from './createPath'
 import {
   CreatePage,
   CreateRoomScreen,
   CreateRoomView,
+  orLoadFailed,
   prefetchPanels
 } from './lazyPanels'
 import { roomListQuery } from './queries'
@@ -64,10 +68,12 @@ import { useI18n } from './useI18n'
 import { useMyAssistantRoomId } from './useMyBot'
 
 // The settings stay out of the first page: their own chunk, once opened
-const SettingsScreen = lazy(() =>
-  import('./SettingsScreen').then(module => ({
-    default: module.SettingsScreen
-  }))
+const SettingsScreen = lazy(
+  orLoadFailed<object>(() =>
+    import('./SettingsScreen').then(module => ({
+      default: module.SettingsScreen
+    }))
+  )
 )
 // Loaded under /embed/, this document is the frame of Twake Space: it shows
 // the room alone and never the frame of Chat, whatever a link asks (D39)
@@ -119,9 +125,7 @@ function useShownRoomId(routeId: string, isEmbedded: boolean): string {
   const listed = (rooms ?? []).map(({ room }) => room)
   // A link by address (#general:server) shows the room of the list it names;
   // one the user is not in shows its preview and offers to join it
-  const shownId =
-    (isAlias ? listed.find(room => room.alias === routeId)?.id : undefined) ??
-    routeId
+  const shownId = roomIdOfRoute(routeId, listed)
   if (!isEmbedded) return shownId
   return findSpaceGeneral(listed, shownId)?.id ?? shownId
 }
@@ -186,7 +190,7 @@ function RoomScreen({
   const tab = isContactsTab ? 'contacts' : isActivityTab ? 'activity' : null
   // The room list folds by itself during a call, and comes back after it;
   // what the user chose holds until the call starts or ends
-  const isInCall = useIsInCall(id)
+  const isInCall = useIsCallInRoom(id)
   const [foldChoice, setFoldChoice] = useState<{
     isInCall: boolean
     isFolded: boolean
@@ -363,26 +367,33 @@ function RoomScreen({
         )
       }
       end={
-        createMatch ? undefined : profileId ? (
-          <ProfilePanel
-            key={profileId}
-            roomId={id}
-            userId={profileId}
-            onClose={closeProfile}
-            onMention={person => {
-              setMention({
-                id: Date.now(),
-                suggestion: {
-                  id: person.userId,
-                  label: person.name,
-                  detail: person.userId
-                }
-              })
-            }}
-          />
-        ) : isInfoOpen ? (
-          infoView
-        ) : undefined
+        createMatch || (!profileId && !isInfoOpen) ? undefined : (
+          <>
+            {/* The info waits under a profile opened from it: same tab, same
+                place in the scroll when the profile closes */}
+            {isInfoOpen ? (
+              <KeptPage isHidden={profileId !== null}>{infoView}</KeptPage>
+            ) : null}
+            {profileId ? (
+              <ProfilePanel
+                key={profileId}
+                roomId={id}
+                userId={profileId}
+                onClose={closeProfile}
+                onMention={person => {
+                  setMention({
+                    id: Date.now(),
+                    suggestion: {
+                      id: person.userId,
+                      label: person.name,
+                      detail: person.userId
+                    }
+                  })
+                }}
+              />
+            ) : null}
+          </>
+        )
       }
     />
   )

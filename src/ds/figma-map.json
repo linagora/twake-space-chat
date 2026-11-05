@@ -202,9 +202,9 @@
     },
     "note": "Drawn as the 🔷 chip (232:14205) of the List table of ❖ Chat / sidebar (18718:42072): outlined pills, the chosen one light blue"
   },
-  "FitWidth": {
+  "CallWindow": {
     "status": "no-figma",
-    "note": "Layout only: keeps a trigger within its column"
+    "note": "Window of a call that left its room"
   },
   "FloatingWindow": {
     "status": "no-figma",
@@ -361,6 +361,10 @@
   "MenuButton": {
     "status": "no-figma",
     "note": "Text button with a chevron that opens a menu (role of a member)"
+  },
+  "MenuRadio": {
+    "status": "no-figma",
+    "note": "A choice among others in a menu, the current one checked (the devices of a call)"
   },
   "MessageBubble": {
     "status": "no-figma",

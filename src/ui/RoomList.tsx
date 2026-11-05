@@ -65,7 +65,6 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { InvitesSection } from './InvitesSection'
 import { PersonAvatar } from './PersonAvatar'
 import { PublicRoomsDialog } from './PublicRoomsDialog'
-import { QuickSwitcher } from './QuickSwitcher'
 import { RoomListRow, type RoomListRowActions } from './RoomListRow'
 import { RoomSelectionBar } from './RoomSelectionBar'
 import { useToggleVoiceRoom, useVoiceCalls } from './VoiceRooms'
@@ -918,10 +917,12 @@ export function RoomList(): ReactElement {
         ]}
         value={shownView}
         onChange={value => {
-          setView(value)
+          // The chosen folder pressed again lets go of it
+          const next = value === shownView ? 'all' : value
+          setView(next)
           app.tracking.trackUiAction({
             name: 'room_list_view_chosen',
-            view: isFolderView(value) ? 'folder' : value,
+            view: isFolderView(next) ? 'folder' : next,
             input: 'pointer'
           })
         }}
@@ -1150,7 +1151,6 @@ export function RoomList(): ReactElement {
           </Stack>
         ) : null}
       </Stack>
-      <QuickSwitcher />
     </>
   )
 }

@@ -108,6 +108,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_section_folded` | A section of the room list folded or shown again by its title | `section`: `invites`, `spaces`, `channels`, `directs`, `low_priority`, `isFolded`: boolean, `input` |
 | `info_panel_toggled` | The info panel is shown or hidden | `roomId`, `isOpen`: boolean, `input` |
 | `latest_messages_shown` | The button over the messages that takes a reader who went up down to the latest ones | `roomId`, `count`: messages of others that came below (0 for none), `input` |
+| `call_window_changed` | The call goes to its window, back to its room, or its window is moved or resized (D571) | `roomId`, `change`: `detached`, `expanded`, `moved`, `resized`, `input` |
 | `call_channel_shown` | During a call in a channel, the channel is shown in place of the thread of the call, or the thread again (D105) | `roomId`, `isShown`: boolean, `input` |
 | `thread_window_minimized` | The window of a thread is folded down to its header, or brought back | `roomId`, `isMinimized`: boolean, `input` |
 | `thread_window_expanded` | A thread leaves its window for the middle column, in place of the conversation, or goes back to its window | `roomId`, `isExpanded`: boolean, `input` |
@@ -166,7 +167,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `activity_filter_changed` | A chip of the activity view chosen (D179) | `filter`, `input` |
 | `display_setting_changed` | A display setting of this device: clock, compact layout | `setting`: `clock`, `density`, `room_order` (the order of the room list), `text_size` (`small`, `normal`, `large`), `bubble_align` (`own-right`, `left`), `language`, `do_not_disturb` (no window for an incoming call), `wallpaper` (`default`, `none`), `seen_style` (who has read, under the messages: `avatars`, `names`, `ticks`), `grayscale` (the app in shades of grey), `high_contrast` (the high-contrast palette), `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `recent`, `sections`, a language code, a wallpaper, `true`, `false`), `input` |
 | `attachment_discarded` | The files about to be sent are given up, in the dialog shown before sending, or a file going up is stopped, or one that failed is dropped | `roomId`, `input` |
-| `profile_opened` | The profile of a person is opened | `roomId`, `source`: `author`, `mention`, `warning`, `account_menu` (« My profile »), `header_menu` (« View contact »), `input` |
+| `profile_opened` | The profile of a person is opened | `roomId`, `source`: `author`, `mention`, `warning`, `account_menu` (« My profile »), `header_menu` (« View contact »), `member` (the members of a room), `input` |
 | `analytics_consent_given` | The user says yes to the measurement | `input` |
 
 ### Messages
@@ -383,9 +384,10 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `call_failed` | | `roomId`, `errorCode`: `no_focus`, `no_permission`, `room_not_found`, `token_failed`, `media_failed`, `connection_failed` |
 | `call_left` | The user hangs up | `roomId`, `input` |
 | `call_media_toggled` | Microphone, camera or screen sharing | `roomId`, `kind`: `microphone`, `camera`, `screen`, `isOn`: boolean, `input` |
+| `call_device_switched` | Another microphone, speaker or camera chosen during a call (the device itself is never sent) | `roomId`, `kind`: `audioinput`, `audiooutput`, `videoinput`, `input` |
 | `call_recording_toggled` | Recording asked to Meet (D30), on or off | `roomId`, `isOn`: boolean, `input` |
 | `call_subtitles_started` | Live captions asked to Meet | `roomId`, `input` |
-| `call_transcription_toggled` | LinTO transcription asked to Meet, on or off | `roomId`, `isOn`: boolean, `input` |
+| `call_transcription_toggled` | Transcription asked to Meet, on or off | `roomId`, `isOn`: boolean, `input` |
 | `call_hand_toggled` | Hand raised or lowered | `roomId`, `isRaised`: boolean, `input` |
 | `call_meet_action_failed` | Meet refused or failed an action | `roomId`, `action`: `recording`, `subtitles`, `transcription`, `hand`, `errorCode`: `meet_failed`, `meet_forbidden` |
 

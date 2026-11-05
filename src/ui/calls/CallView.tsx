@@ -5,6 +5,7 @@ import { Icon } from '@linagora/twake-icons'
 
 import { type CallControls, type MeetView } from '@/application/useCases/calls'
 import {
+  type CallDeviceKind,
   type CallError,
   type MeetActionError,
   shouldMirror
@@ -17,6 +18,7 @@ import {
   HandRaised,
   Mic,
   MicOff,
+  PictureInPicture,
   RecordCircle,
   ScreenShare,
   StopScreenShare,
@@ -29,6 +31,8 @@ import { PersonAvatar } from '../PersonAvatar'
 import { useChatApp } from '../chatAppContext'
 import { membersQuery } from '../queries'
 import { useI18n, type Translate } from '../useI18n'
+import { CallDeviceMenu } from './CallDeviceMenu'
+import { takeFocusRequest } from './callPlacement'
 import { describeCallError, useCallUpdates } from './useCall'
 
 /** The controls Meet adds to a call (D30): recording, captions, transcription, hand. */
@@ -43,7 +47,7 @@ function meetControls(
   ) => void,
   busy: ReadonlySet<string>
 ): CallStageControl[] {
-  const isRecording = controls.media.isRecording()
+  const { isRecording, isTranscribing } = meet
   return [
     ...(meet.canRecord
       ? [
@@ -51,7 +55,9 @@ function meetControls(
             label: isRecording ? t('call.recordStop') : t('call.record'),
             icon: <Icon icon={RecordCircle} />,
             isPressed: isRecording,
-            isBusy: busy.has('call-record'),
+            // Meet runs one recording in a room. In place, not hidden: the
+            // other button may just have been pressed, and keeps the focus
+            isBusy: busy.has('call-record') || isTranscribing,
             'data-testid': 'call-record',
             onClick: () => {
               run('call-record', () => controls.toggleRecording('pointer'))
@@ -78,12 +84,12 @@ function meetControls(
     ...(meet.canTranscribe
       ? [
           {
-            label: meet.isTranscribing
+            label: isTranscribing
               ? t('call.transcriptionStop')
               : t('call.transcription'),
             icon: <Icon icon={Transcript} />,
-            isPressed: meet.isTranscribing,
-            isBusy: busy.has('call-transcription'),
+            isPressed: isTranscribing,
+            isBusy: busy.has('call-transcription') || isRecording,
             'data-testid': 'call-transcription',
             onClick: () => {
               run('call-transcription', () =>
@@ -104,6 +110,23 @@ function meetControls(
       }
     }
   ]
+}
+
+const askedMicrophone = new WeakSet<CallControls>()
+
+/**
+ * True the first time a call asks: the view is mounted again when the call
+ * moves to its window or back, and must not turn a muted microphone on.
+ */
+function claimMicrophoneAsk(controls: CallControls, roomId: string): boolean {
+  if (askedMicrophone.has(controls)) return false
+  askedMicrophone.add(controls)
+  const stop = controls.subscribe(() => {
+    if (controls.currentRoomId() === roomId) return
+    askedMicrophone.delete(controls)
+    stop()
+  })
+  return true
 }
 
 /** The video of a tile, attached to LiveKit while it is shown. */
@@ -147,10 +170,13 @@ function TileVideo({
  */
 export function CallView({
   roomId,
-  fills = false
+  fills = false,
+  onDetach
 }: {
   roomId: string
   fills?: boolean | 'always'
+  /** Sends the call to its window; absent where it has none. */
+  onDetach?: () => void
 }): ReactElement | null {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
@@ -193,17 +219,41 @@ export function CallView({
   }
   // The microphone is asked for once the call shows: the browser prompts
   // over the call already there, a refusal is said in it
-  const askedFor = useRef<string | null>(null)
   useEffect(() => {
-    if (!isInThisCall) {
-      askedFor.current = null
-      return
+    if (controls && isInThisCall && claimMicrophoneAsk(controls, roomId)) {
+      toggleMedia('call-microphone', 'microphone', true)
     }
-    if (askedFor.current === roomId) return
-    askedFor.current = roomId
-    toggleMedia('call-microphone', 'microphone', true)
   })
+  useEffect(() => {
+    if (takeFocusRequest()) {
+      document.querySelector<HTMLElement>('[data-testid="call-grid"]')?.focus()
+    }
+  }, [])
   if (!controls || !isInThisCall) return null
+  /** Read at each opening: one may have been plugged in since. */
+  const loadDeviceMenu =
+    (kinds: readonly CallDeviceKind[]) =>
+    async (): Promise<(close: () => void) => ReactElement> => {
+      const lists = await Promise.all(
+        kinds.map(async kind => ({
+          kind,
+          ...(await controls.media.fetchDevices(kind))
+        }))
+      )
+      return close => (
+        <CallDeviceMenu
+          lists={lists}
+          onPick={(kind, deviceId) => {
+            close()
+            run('call-device', async () =>
+              (await controls.switchDevice(kind, deviceId, 'pointer'))
+                ? { ok: true }
+                : { ok: false, error: 'media_failed' }
+            )
+          }}
+        />
+      )
+    }
   const tiles = controls.media.tiles()
   const self = tiles.find(tile => tile.isLocal && !tile.isScreen)
   const isSharing = tiles.some(tile => tile.isLocal && tile.isScreen)
@@ -222,7 +272,7 @@ export function CallView({
         // last two lines of the captions
         <CallBanner
           recordingLabel={
-            controls.media.isRecording() ? t('call.recording') : null
+            controls.media.recordingMode() ? t('call.recording') : null
           }
           captionsLabel={t('call.captions')}
           captions={(meet && !meet.isCaptioning
@@ -290,6 +340,11 @@ export function CallView({
           'data-testid': 'call-microphone',
           onClick: () => {
             toggleMedia('call-microphone', 'microphone', isMuted)
+          },
+          menu: {
+            label: t('call.microphoneOptions'),
+            'data-testid': 'call-microphone-menu',
+            load: loadDeviceMenu(['audioinput', 'audiooutput'])
           }
         },
         {
@@ -301,6 +356,11 @@ export function CallView({
           'data-testid': 'call-camera',
           onClick: () => {
             toggleMedia('call-camera', 'camera', !hasCamera)
+          },
+          menu: {
+            label: t('call.cameraOptions'),
+            'data-testid': 'call-camera-menu',
+            load: loadDeviceMenu(['videoinput'])
           }
         },
         {
@@ -322,6 +382,16 @@ export function CallView({
               run,
               busy
             )
+          : []),
+        ...(onDetach
+          ? [
+              {
+                label: t('call.detach'),
+                icon: <Icon icon={PictureInPicture} />,
+                'data-testid': 'call-detach',
+                onClick: onDetach
+              }
+            ]
           : []),
         {
           label: t('call.leave'),

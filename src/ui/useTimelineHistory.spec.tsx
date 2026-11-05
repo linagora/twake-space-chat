@@ -15,9 +15,21 @@ import { ChatAppProvider } from './chatAppContext'
 import { useTimelineHistory } from './useTimelineHistory'
 
 // react-router ships as ES modules only
+const mockSetSearchParams = jest.fn<
+  undefined,
+  [(params: URLSearchParams) => URLSearchParams, { replace: boolean }]
+>()
+let mockAddress = ''
+let mockNavigationType = 'POP'
+const mockLocation = { pathname: '/', search: '', state: null, key: 'k1' }
 jest.mock('react-router', () => ({
-  useSearchParams: () => [new URLSearchParams(), jest.fn()],
-  useLocation: () => ({ pathname: '/', search: '', state: null })
+  useSearchParams: () => [
+    new URLSearchParams(mockAddress),
+    mockSetSearchParams
+  ],
+  useLocation: () => mockLocation,
+  useNavigationType: () => mockNavigationType,
+  NavigationType: { Replace: 'REPLACE' }
 }))
 
 const app = createChatApp({
@@ -87,6 +99,225 @@ describe('useTimelineHistory', () => {
     render(scrollerOf(500, 500))
     await waitFor(() => {
       expect(load).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  describe('a search result left in the address', () => {
+    const FOUND_TOP = 40
+    const BOTTOM = 1000
+
+    /** A list of a few messages, its reader on the message of `?event=`. */
+    function openOnFound(hasOlderMessages = true): {
+      scroller: { current: HTMLDivElement }
+      history: { current: ReturnType<typeof useTimelineHistory> }
+      setFocus: (focusEventId: string | null) => void
+    } {
+      const scroller = scrollerOf(BOTTOM, 500)
+      document.body.replaceChildren()
+      const found = document.createElement('div')
+      found.id = 'message-found'
+      found.scrollIntoView = () => {
+        scroller.current.scrollTop = FOUND_TOP
+      }
+      document.body.append(found)
+      // The hook reads the messages and the flag only
+      // eslint-disable-next-line no-restricted-syntax
+      const opened = {
+        messages: [{ id: 'found' }, { id: 'last' }],
+        hasOlderMessages
+      } as unknown as ChatView
+      const wrapper = ({ children }: { children: ReactNode }): ReactElement => (
+        <QueryClientProvider client={new QueryClient()}>
+          <ChatAppProvider value={{ app, accountKey: 'a', userId: '@me:x' }}>
+            {children}
+          </ChatAppProvider>
+        </QueryClientProvider>
+      )
+      const initialProps: { focusEventId: string | null } = {
+        focusEventId: 'found'
+      }
+      const { result, rerender } = renderHook(
+        ({ focusEventId }) =>
+          useTimelineHistory({
+            roomId: '!r:x',
+            view: opened,
+            focusEventId,
+            scroller
+          }),
+        { wrapper, initialProps }
+      )
+      expect(scroller.current.scrollTop).toBe(FOUND_TOP)
+      return {
+        scroller,
+        history: result,
+        setFocus: focusEventId => {
+          rerender({ focusEventId })
+        }
+      }
+    }
+
+    /** The next page of history comes when the test says so. */
+    function holdNextPage(): {
+      load: jest.SpyInstance
+      finish: () => void
+    } {
+      const page = Promise.withResolvers<never>()
+      const load = jest
+        .spyOn(app.messages, 'loadOlderMessages')
+        .mockClear()
+        .mockReturnValue(page.promise)
+      return {
+        load,
+        finish: () => {
+          page.resolve(undefined as never)
+        }
+      }
+    }
+
+    const nextFrame = (): Promise<void> =>
+      new Promise(resolve => {
+        requestAnimationFrame(() => {
+          resolve()
+        })
+      })
+
+    it('leaves a reader sent to the bottom there when a page of history arrives', async () => {
+      const { load, finish } = holdNextPage()
+      const { scroller, history } = openOnFound()
+      // The reader went up, which asks for a page, and pressed the arrow
+      scroller.current.scrollTop = 0
+      act(() => {
+        scroller.current.dispatchEvent(new Event('wheel'))
+      })
+      await waitFor(() => {
+        expect(load).toHaveBeenCalled()
+      })
+      act(() => {
+        history.current.stickToBottom()
+      })
+      await act(async () => {
+        finish()
+        await nextFrame()
+        await nextFrame()
+      })
+      expect(scroller.current.scrollTop).toBe(BOTTOM)
+    })
+
+    it('gives up reading back to a message when the reader asks for the bottom', async () => {
+      const { load, finish } = holdNextPage()
+      const { scroller, history, setFocus } = openOnFound()
+      // A message not loaded yet: the history is read back to it
+      setFocus('older')
+      await waitFor(() => {
+        expect(load).toHaveBeenCalledTimes(1)
+      })
+      act(() => {
+        history.current.stickToBottom()
+      })
+      await act(async () => {
+        finish()
+        await nextFrame()
+        await nextFrame()
+      })
+      expect(load).toHaveBeenCalledTimes(1)
+      expect(scroller.current.scrollTop).toBe(BOTTOM)
+    })
+
+    it('keeps a search in the address once its message is shown', () => {
+      mockSetSearchParams.mockClear()
+      mockAddress = 'q=hello&event=found'
+      openOnFound(false)
+      mockAddress = ''
+      // No navigation at all: a new one would count as a new link
+      expect(mockSetSearchParams).not.toHaveBeenCalled()
+    })
+
+    it('takes a link out of the address once its message is shown', () => {
+      mockSetSearchParams.mockClear()
+      mockAddress = 'event=found'
+      openOnFound(false)
+      mockAddress = ''
+      const call = mockSetSearchParams.mock.calls.at(0)
+      // So that Back does not repeat the jump
+      expect(call?.[1]).toEqual({ replace: true })
+      expect(call?.[0](new URLSearchParams('event=found')).has('event')).toBe(
+        false
+      )
+    })
+
+    it('does not go back to the message when the page it asked for arrives', async () => {
+      const { finish } = holdNextPage()
+      const { scroller } = openOnFound()
+      // The reader goes on reading, up to the next page, and below it
+      scroller.current.scrollTop = 0
+      act(() => {
+        scroller.current.dispatchEvent(new Event('wheel'))
+      })
+      const place = 300
+      scroller.current.scrollTop = place
+      const found = document.getElementById('message-found')
+      const shown = jest.fn()
+      if (found) found.scrollIntoView = shown
+      await act(async () => {
+        finish()
+        await nextFrame()
+      })
+      expect(shown).not.toHaveBeenCalled()
+    })
+
+    it('goes back to the message when Back restores its address', () => {
+      const { scroller, history, setFocus } = openOnFound(false)
+      act(() => {
+        history.current.stickToBottom()
+      })
+      // The bar closed, then Back: the same location comes again
+      setFocus(null)
+      setFocus('found')
+      expect(scroller.current.scrollTop).toBe(FOUND_TOP)
+    })
+
+    it('takes out of the address a link the reader left for the bottom', async () => {
+      const { load } = holdNextPage()
+      const { history, setFocus } = openOnFound()
+      setFocus('older')
+      await waitFor(() => {
+        expect(load).toHaveBeenCalledTimes(1)
+      })
+      mockSetSearchParams.mockClear()
+      act(() => {
+        history.current.stickToBottom()
+      })
+      const call = mockSetSearchParams.mock.calls.at(0)
+      expect(call?.[0](new URLSearchParams('event=older')).has('event')).toBe(
+        false
+      )
+    })
+
+    it('leaves the reader at the bottom when another write replaces the address', () => {
+      const { scroller, history, setFocus } = openOnFound(false)
+      act(() => {
+        history.current.stickToBottom()
+      })
+      // A call asked for: `call=start` joins the search in the address
+      mockLocation.key = 'k3'
+      mockNavigationType = 'REPLACE'
+      setFocus('found')
+      mockLocation.key = 'k1'
+      mockNavigationType = 'POP'
+      expect(scroller.current.scrollTop).toBe(BOTTOM)
+    })
+
+    it('goes back to the message when it is linked again', () => {
+      const { scroller, history, setFocus } = openOnFound(false)
+      act(() => {
+        history.current.stickToBottom()
+      })
+      expect(scroller.current.scrollTop).toBe(BOTTOM)
+      setFocus('found')
+      mockLocation.key = 'k2'
+      setFocus('found')
+      mockLocation.key = 'k1'
+      expect(scroller.current.scrollTop).toBe(FOUND_TOP)
     })
   })
 })

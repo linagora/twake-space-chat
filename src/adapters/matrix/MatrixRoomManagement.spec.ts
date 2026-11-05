@@ -1,6 +1,7 @@
 import {
   type ICreateRoomStateEvent,
   MatrixError,
+  type Room,
   RoomEvent,
   createClient
 } from 'matrix-js-sdk'
@@ -12,6 +13,7 @@ import {
   MatrixRoomManagement,
   ownershipTransferContent
 } from './MatrixRoomManagement'
+import { makeSpaceRoom } from './testing'
 
 describe('isSpaceManaged', () => {
   it('knows the rooms of the bridge of Twake Space by their alias', () => {
@@ -923,5 +925,32 @@ describe('MatrixRoomManagement.saveRoomAccess (D516)', () => {
       result: { ok: false, error: 'forbidden' },
       calls: ['directory public']
     })
+  })
+})
+
+describe('fetchMembers', () => {
+  const namesIn = async (room: Room): Promise<string[]> => {
+    const fake = createClient({ baseUrl: 'https://matrix.test' })
+    jest.spyOn(fake, 'getRoom').mockReturnValue(room)
+    jest.spyOn(room, 'loadMembersIfNeeded').mockResolvedValue(true)
+    const members = await new MatrixRoomManagement(fake).fetchMembers(
+      room.roomId
+    )
+    return members.map(member => member.userId)
+  }
+
+  it('leaves out the bridge of Twake Space, whatever its name', async () => {
+    await expect(
+      namesIn(makeSpaceRoom('@matrixadmin:t', ['@alice:t']))
+    ).resolves.toEqual(['@alice:t'])
+  })
+
+  it('keeps the creator of a room outside Twake Space', async () => {
+    const room = makeSpaceRoom('@owner:t', ['@alice:t'])
+    jest.spyOn(room, 'getCanonicalAlias').mockReturnValue('#design:t')
+
+    await expect(namesIn(room)).resolves.toEqual(
+      expect.arrayContaining(['@owner:t', '@alice:t'])
+    )
   })
 })

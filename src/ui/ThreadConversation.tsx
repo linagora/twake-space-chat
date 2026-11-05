@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, type ReactElement } from 'react'
-import { useLocation, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 
 import { Alert } from '@linagora/twake-mui'
 
@@ -20,6 +20,7 @@ import { chatKeys, LOCAL_READ, roomListQuery } from './queries'
 import { useCommandSuggestions } from './useCommandSuggestions'
 import { useConversationUploads } from './useConversationUploads'
 import { useI18n } from './useI18n'
+import { useLinkKey } from './useLinkKey'
 import { useMessageActions } from './useMessageActions'
 import { useReadOnScreen } from './useReadOnScreen'
 
@@ -89,7 +90,7 @@ export function ThreadConversation({
     searchParams.get('thread') === threadId ? searchParams.get('event') : null
   const isLoaded = messages !== undefined
   // Each link counts, even to the reply already linked
-  const { key: linkKey } = useLocation()
+  const linkKey = useLinkKey()
   useEffect(() => {
     if (!focusEventId || !isLoaded) return
     const target = document.getElementById(`message-${focusEventId}`)

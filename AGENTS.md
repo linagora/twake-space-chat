@@ -91,7 +91,7 @@ point) are in `DECISION.md`: read it first.
   with sliding sync): one count per room, main timeline plus the threads the user
   takes part in (`src/domain/readState.ts`). « Mark as read » sends a receipt for
   the main timeline and for every unread thread. On its own a timeline reads
-  only what it shows (`useReadOnScreen`, D558, D559): up to the last message
+  only what it shows (`useReadOnScreen`, D558, D575): up to the last message
   fully on screen, to its latest event at its end, a thread only from its window,
   while the page is visible, used in the last 30 s and focused (in the frame of
   Twake Space, used alone).
@@ -126,10 +126,19 @@ point) are in `DECISION.md`: read it first.
   of the files, not of the whole profile, and outlives the tabs (DECISION.md D72); the device id is kept so
   that the next sign-in reuses the device and its end-to-end keys. `adapters/oidc/` (the Twake SSO
   itself) is for the identity of the user and the other Twake services.
+- **Call window** (D571): leaving the room of a call, or its « Detach », sends
+  the call to `ui/calls/FloatingCall` (`ds/CallWindow`), over every screen of
+  the frame: dragged and resized freely up to the edges of the screen, its one
+  button a menu of the corners, the sizes and « Full screen », which goes back
+  to the call in its room. Over the thread windows. A band on a phone, none
+  inside Twake Space. Changing account ends the call.
 - **Calls**: MatrixRTC with LiveKit, own UI. No Element Call. `MatrixCalls`
   (signalling, token service of the well-known) and `LiveKitCallMedia`
   (media); only `adapters/livekit/` touches `livekit-client`. The media is
   connected before the user is announced in the call (DECISION.md D25).
+  The arrows of the microphone and the camera choose the devices during the
+  call (D570; `switchDevice`), and the next calls of the browser start on
+  them (D573).
   The token service is ToM, with Meet behind it (D30): `adapters/meet/`
   asks Meet what it does in a call beyond the media (recording, captions,
   transcription, raised hands), with the LiveKit token of the call. A call

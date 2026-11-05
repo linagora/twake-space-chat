@@ -89,7 +89,7 @@ Needs a Postgres database (`meet`) and Redis.
 | `OIDC_FALLBACK_TO_EMAIL_FOR_IDENTIFICATION` | `True` | |
 | `OIDC_USER_SUB_FIELD_IMMUTABLE` | `False` | |
 | `OIDC_OP_*`, `OIDC_RP_*`, `OIDC_RS_*` | the Twake SSO, or placeholders: nobody signs in on Meet itself | `OIDC_RP_CLIENT_SECRET` |
-| `RECORDING_ENABLE`, `ROOM_SUBTITLE_ENABLED`, `LINTO_FEATURE_ENABLED` | `True` / `False` per feature | |
+| `RECORDING_ENABLE`, `ROOM_SUBTITLE_ENABLED`, `LINTO_STUDIO_ENABLED` | `True` / `False` per feature | |
 | `AWS_S3_ENDPOINT_URL`, `AWS_STORAGE_BUCKET_NAME` | the bucket of the recordings | |
 | `AWS_S3_ACCESS_KEY_ID` / `AWS_S3_SECRET_ACCESS_KEY` | | yes |
 

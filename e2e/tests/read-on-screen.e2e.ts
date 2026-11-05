@@ -1,4 +1,4 @@
-// A receipt goes up to what the user was shown (DECISION.md D559): the last
+// A receipt goes up to what the user was shown (DECISION.md D575): the last
 // message on screen of the main timeline, and a thread only from its window.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'

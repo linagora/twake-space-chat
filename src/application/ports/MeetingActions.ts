@@ -8,7 +8,7 @@ export interface MeetCall {
 
 /**
  * What Meet does for a call beyond the media (DECISION.md D30): recording,
- * live captions, the LinTO transcription, the raised hands. Every action is
+ * live captions, the transcription, the raised hands. Every action is
  * authenticated with the LiveKit token of the call, minted by Meet.
  */
 export interface MeetingActions {

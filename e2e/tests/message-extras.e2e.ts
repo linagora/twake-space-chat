@@ -612,6 +612,36 @@ test('a search of a conversation shows the messages found one by one, from a bar
 
   await screen.getByTestId('search-match-close').click()
   await expect(screen.getByTestId('search-match-bar')).toHaveCount(0)
+  // The search is over: nothing of it holds the conversation
+  await expect
+    .poll(async () => (await fixtures.browser.url()).includes('event='))
+    .toBe(false)
+  await expect(newest).not.toHaveAttribute('data-highlighted', 'true')
+})
+
+test('a call asked for leaves a reader who left a search result at the bottom', async fixtures => {
+  const { screen } = fixtures
+  const name = `Stay ${String(Date.now())}`
+  const roomId = await createRoom(name, 'Needle far up')
+  for (const index of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    await bobSays(roomId, `line ${String(index)}\ntwo\nthree\nfour\nfive\nsix`)
+  }
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await screen.getByTestId('header-search').click({ timeout: 30_000 })
+  const panel = screen.getByTestId('info-panel')
+  await panel.getByTestId('room-search').fill('needle')
+  await panel.getByTestId('room-search').press('Enter')
+  await expect(screen.getByTestId('search-match-bar')).toBeVisible()
+
+  const jump = screen.getByTestId('jump-to-latest')
+  await jump.click()
+  await expect(jump).toHaveCount(0)
+
+  // `call=start` joins the search still in the address
+  await screen.getByTestId('header-search').click()
+  await screen.getByTestId('info-panel').getByTestId('info-video').click()
+  await expect(jump).toHaveCount(0)
 })
 
 test('a new channel greets with the mascot and what the group offers', async fixtures => {
@@ -978,4 +1008,76 @@ test('the hover of a message shows the quick reactions above its top right, hidd
   await message.getByTestId('message-hover').hover()
   await bar.getByRole('button', { name: 'React with 👍' }).click()
   await expect(message.getByTestId('reaction')).toContainText('👍')
+})
+
+test('the emoji picker opens inside the screen while its chunk loads (D561)', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Picker place ${String(Date.now())}`
+  await createRoom(name, 'pick an emoji')
+  // No prefetch on idle: the chunk of the picker comes with its first opening
+  await browser.addInitScript('window.requestIdleCallback = () => 0')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  let release = (): void => undefined
+  const held = new Promise<void>(resolve => {
+    release = resolve
+  })
+  await browser.route('**/static/js/async/**', async route => {
+    await held
+    await route.continue()
+  })
+
+  // The popover opens, and places itself, before the picker exists
+  await screen.getByTestId('composer-emoji').click()
+  await expect(screen.getByTestId('emoji-picker')).toHaveCount(0)
+  release()
+  await expect(screen.getByTestId('emoji-picker')).toBeVisible()
+
+  // offset*: the popover grows in by a transform, which they do not count
+  const isInside = await browser.evaluate(() => {
+    const paper = document.querySelector(
+      '[data-testid="emoji-picker"]'
+    )?.parentElement
+    if (!paper) throw new Error('no picker')
+    return (
+      paper.offsetTop >= 0 &&
+      paper.offsetLeft >= 0 &&
+      paper.offsetTop + paper.offsetHeight <= window.innerHeight &&
+      paper.offsetLeft + paper.offsetWidth <= window.innerWidth
+    )
+  })
+  expect(isInside).toBe(true)
+  await browser.keyboard.press('Escape')
+})
+
+test('a panel that does not load says so, the app stays, and Retry brings it back (D567)', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Panel failed ${String(Date.now())}`
+  await createRoom(name, 'the app stays')
+  // No prefetch on idle: the chunk of the picker comes with its first opening,
+  // gone as in a tab older than the deployment
+  await browser.addInitScript('window.requestIdleCallback = () => 0')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  let isGone = true
+  await browser.route('**/static/js/async/**', route =>
+    isGone ? route.abort() : route.continue()
+  )
+
+  // In the place of the picker, inside its popover
+  await screen.getByTestId('composer-emoji').click()
+  await expect(screen.getByTestId('panel-load-failed')).toBeVisible()
+  await browser.keyboard.press('Escape')
+  await expect(screen.getByTestId('panel-load-failed')).toHaveCount(0)
+  await expect(screen.getByTestId('message').first()).toBeVisible()
+
+  // A failed chunk stays failed until the page loads again
+  await screen.getByTestId('composer-emoji').click()
+  await expect(screen.getByTestId('panel-load-failed')).toBeVisible()
+  isGone = false
+  await screen.getByTestId('panel-load-retry').click()
+  await expect(screen.getByTestId('panel-load-failed')).toHaveCount(0)
+  await screen.getByTestId('composer-emoji').click({ timeout: 30_000 })
+  await expect(screen.getByTestId('emoji-picker')).toBeVisible()
+  await browser.keyboard.press('Escape')
 })
