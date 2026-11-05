@@ -17,6 +17,7 @@ import {
   type JoinRuleChoice,
   type NewRoom,
   type PublicRoom,
+  type RoomPreview,
   type RoomAccess,
   type RoomInvite,
   type RoomMemberDetail,
@@ -195,17 +196,19 @@ export function makeAnswerInvite({
     )
 }
 
+/** Joins a room, through the servers its link names (`via`). */
 export type JoinRoom = (
   roomIdOrAlias: string,
-  input: InputMethod
+  input: InputMethod,
+  via?: readonly string[]
 ) => Promise<Result<RoomManagementError>>
 
 export function makeJoinRoom({ roomManagement, analytics }: Deps): JoinRoom {
-  return (roomIdOrAlias, input) =>
+  return (roomIdOrAlias, input, via) =>
     tracked(
       analytics,
       { name: 'room_joined', input },
-      () => roomManagement.saveJoin(roomIdOrAlias),
+      () => roomManagement.saveJoin(roomIdOrAlias, via),
       errorCode => ({ name: 'room_join_failed', errorCode })
     )
 }
@@ -752,6 +755,19 @@ export function makeFetchPublicRooms({
     })
     return rooms
   }
+}
+
+/** A room by id or address, on any server: what its link shows (MSC3266). */
+export type FetchRoomPreview = (
+  roomIdOrAlias: string,
+  via: readonly string[]
+) => Promise<RoomPreview | null>
+
+export function makeFetchRoomPreview({
+  roomManagement
+}: Pick<Deps, 'roomManagement'>): FetchRoomPreview {
+  return (roomIdOrAlias, via) =>
+    roomManagement.fetchRoomPreview(roomIdOrAlias, via)
 }
 
 /** Every room of the public directory, to browse what the user may join. */

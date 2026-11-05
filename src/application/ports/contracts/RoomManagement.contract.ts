@@ -257,6 +257,39 @@ export function describeRoomManagementContract(
     )
   })
 
+  it('previews a public room, joined or not, by its id', async () => {
+    const roomId = await makeRoom({ name: 'Preview', isPublic: true })
+    // Someone stays: a room nobody of the server is in is unknown to it
+    expect(await port.saveMemberInvite(roomId, subject.otherUserId)).toEqual({
+      ok: true
+    })
+    await subject.otherJoins(roomId)
+
+    expect(await port.fetchRoomPreview(roomId, [])).toMatchObject({
+      roomId,
+      name: 'Preview',
+      isJoined: true
+    })
+
+    await port.saveLeave(roomId)
+    const left = await subject.settle(async () => {
+      const preview = await port.fetchRoomPreview(roomId, [])
+      return preview && !preview.isJoined && preview
+    })
+    expect(left).toMatchObject({ roomId, name: 'Preview', isJoined: false })
+  })
+
+  it('previews nothing at an address no room holds', async () => {
+    const server = subject.userId.split(':').slice(1).join(':')
+
+    expect(
+      await port.fetchRoomPreview(
+        `#nowhere-${String(Date.now())}:${server}`,
+        []
+      )
+    ).toBeNull()
+  })
+
   it('turns the encryption of a room on, for good', async () => {
     const roomId = await makeRoom()
     expect(await port.fetchRoomEncryption(roomId)).toBe(false)

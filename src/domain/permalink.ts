@@ -29,12 +29,18 @@ export function roomPermalink(aliasOrId: string): string {
 
 export type ParsedPermalink =
   | { kind: 'user'; userId: string }
-  | { kind: 'room'; roomId: string; eventId: string | null }
+  | {
+      kind: 'room'
+      roomId: string
+      eventId: string | null
+      /** The servers to join through, named by the link (`?via=`). */
+      via: readonly string[]
+    }
 
 const USER_LINK = /^https:\/\/matrix\.to\/#\/((?:@|%40)[^/?]+)/
 // An alias (#room:server) is resolved by whoever knows the rooms
 const ROOM_LINK =
-  /^https:\/\/matrix\.to\/#\/((?:!|%21|#|%23)[^/?]+)(?:\/((?:\$|%24)[^/?]+))?/
+  /^https:\/\/matrix\.to\/#\/((?:!|%21|#|%23)[^/?]+)(?:\/((?:\$|%24)[^/?]+))?(?:\?(.*))?/
 
 /**
  * What a href points at, ids decoded; null when it is not a link to one.
@@ -51,17 +57,19 @@ export function parsePermalink(
       return {
         kind: 'room',
         roomId: decodeURIComponent(roomId),
-        eventId: url.searchParams.get('event')
+        eventId: url.searchParams.get('event'),
+        via: url.searchParams.getAll('via')
       }
     }
   }
   const userId = USER_LINK.exec(href)?.[1]
   if (userId) return { kind: 'user', userId: decodeURIComponent(userId) }
-  const [, roomId, eventId] = ROOM_LINK.exec(href) ?? []
+  const [, roomId, eventId, query] = ROOM_LINK.exec(href) ?? []
   if (!roomId) return null
   return {
     kind: 'room',
     roomId: decodeURIComponent(roomId),
-    eventId: eventId ? decodeURIComponent(eventId) : null
+    eventId: eventId ? decodeURIComponent(eventId) : null,
+    via: new URLSearchParams(query).getAll('via')
   }
 }

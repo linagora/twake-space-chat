@@ -10,6 +10,7 @@ import {
   RoomType,
   Visibility,
   type ICreateRoomOpts,
+  type RoomSummary,
   type MatrixClient,
   type Room
 } from 'matrix-js-sdk'
@@ -52,6 +53,7 @@ import {
   type PageStyle,
   type PublicPage,
   type PublicRoom,
+  type RoomPreview,
   type RoomAccess,
   type RoomInvite,
   isOnOtherServer,
@@ -72,6 +74,9 @@ const JOIN_RULES: Record<JoinRuleChoice, JoinRule> = {
   public: JoinRule.Public
 }
 
+/** What the homeserver answers for a room it cannot describe. */
+const UNDESCRIBED = new Set([403, 404])
+
 /** Rooms of the public directory shown for one search. */
 const PUBLIC_ROOMS_LIMIT = 20
 
@@ -83,7 +88,7 @@ type DirectoryRoom = Awaited<
   ReturnType<MatrixClient['publicRooms']>
 >['chunk'][number]
 
-function toPublicRoom(room: DirectoryRoom): PublicRoom {
+function toPublicRoom(room: DirectoryRoom | RoomSummary): PublicRoom {
   return {
     roomId: room.room_id,
     alias: room.canonical_alias ?? null,
@@ -167,10 +172,21 @@ function creatorsOf(room: Room): Set<string> {
  * room id before v12, then the server of the user. A room id of v12 has no
  * server part: the spec makes room ids opaque.
  */
-function viaFor(id: string, ownServer: string | null): string[] {
+/**
+ * The servers to join a room through: those of its link, the one of its
+ * address or older id, then this one. A room id has no server since room
+ * version 12: only the link names one.
+ */
+function viaFor(
+  id: string,
+  ownServer: string | null,
+  linked: readonly string[] = []
+): string[] {
   const colon = id.indexOf(':')
   const named = colon === -1 ? null : id.slice(colon + 1)
-  return [...new Set([named, ownServer].filter(server => server !== null))]
+  return [
+    ...new Set([...linked, named, ownServer].filter(server => server !== null))
+  ]
 }
 
 function toError(error: unknown): RoomManagementError {
@@ -628,11 +644,14 @@ export class MatrixRoomManagement implements RoomManagement {
     })
   }
 
-  async saveJoin(roomIdOrAlias: string): Promise<Result<RoomManagementError>> {
+  async saveJoin(
+    roomIdOrAlias: string,
+    via: readonly string[] = []
+  ): Promise<Result<RoomManagementError>> {
     const result = await attempt(() =>
       this.#client
         .joinRoom(roomIdOrAlias, {
-          viaServers: viaFor(roomIdOrAlias, this.#client.getDomain())
+          viaServers: viaFor(roomIdOrAlias, this.#client.getDomain(), via)
         })
         .catch((error: unknown) => {
           // Synapse answers 502 « Failed to make_join » for a room nobody is
@@ -1220,6 +1239,32 @@ export class MatrixRoomManagement implements RoomManagement {
       return chunk.map(toPublicRoom)
     } catch {
       return []
+    }
+  }
+
+  async fetchRoomPreview(
+    roomIdOrAlias: string,
+    via: readonly string[]
+  ): Promise<RoomPreview | null> {
+    try {
+      // MSC3266, stable since Matrix 1.15: the homeserver asks the servers
+      // of the link for a room it is not in
+      const summary = await this.#client.getRoomSummary(
+        roomIdOrAlias,
+        viaFor(roomIdOrAlias, this.#client.getDomain(), via)
+      )
+      return {
+        ...toPublicRoom(summary),
+        isJoined: summary.membership === KnownMembership.Join
+      }
+    } catch (error) {
+      // A room the homeserver cannot describe (unknown, private): no preview
+      if (
+        error instanceof MatrixError &&
+        UNDESCRIBED.has(error.httpStatus ?? 0)
+      )
+        return null
+      throw error
     }
   }
 

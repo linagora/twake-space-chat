@@ -4,6 +4,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
+import { type ArchivedRoom } from '@/domain/roomArchive'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
@@ -17,8 +18,13 @@ jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
 
-function setup(roomId: string): { rooms: InMemoryRoomManagement } {
+function setup(
+  roomId: string,
+  via: readonly string[] = [],
+  ban?: ArchivedRoom['ban']
+): { rooms: InMemoryRoomManagement } {
   const rooms = new InMemoryRoomManagement()
+  // The rooms the homeserver can describe, its own or of another server
   rooms.publicRooms = [
     {
       roomId: '!general',
@@ -27,6 +33,24 @@ function setup(roomId: string): { rooms: InMemoryRoomManagement } {
       topic: 'Everything else',
       memberCount: 3,
       access: 'open',
+      kind: 'channel'
+    },
+    {
+      roomId: '!docs',
+      alias: '#docs-official:matrix.org',
+      name: 'Docs - Collaborative Text Editing',
+      topic: null,
+      memberCount: 654,
+      access: 'open',
+      kind: 'channel'
+    },
+    {
+      roomId: '!club',
+      alias: '#club:localhost',
+      name: 'Club',
+      topic: null,
+      memberCount: 2,
+      access: 'approval',
       kind: 'channel'
     }
   ]
@@ -42,7 +66,7 @@ function setup(roomId: string): { rooms: InMemoryRoomManagement } {
       <ChatAppProvider
         value={{ app, accountKey: '@a:localhost', userId: '@a:localhost' }}
       >
-        <RoomUnavailable roomId={roomId} />
+        <RoomUnavailable roomId={roomId} via={via} ban={ban} />
       </ChatAppProvider>
     </QueryClientProvider>
   )
@@ -62,14 +86,71 @@ describe('RoomUnavailable, a link by address', () => {
     })
   })
 
-  it('offers to join an address the directory does not list', async () => {
+  it('previews a room of another server and joins it through the link', async () => {
+    const { rooms } = setup('#docs-official:matrix.org', ['matrix.org'])
+
+    expect(
+      await screen.findByText('Docs - Collaborative Text Editing')
+    ).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'switcher.join' }))
+
+    await waitFor(() => {
+      expect(rooms.joined).toEqual(['!docs'])
+    })
+    expect(rooms.joinedVia).toEqual([['matrix.org']])
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('offers to join an address no server describes', async () => {
     const { rooms } = setup('#secret:localhost')
 
-    expect(screen.getByText('chat.unavailable')).toBeTruthy()
+    expect(await screen.findByText('chat.unavailable')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'chat.tryJoin' }))
 
     await waitFor(() => {
       expect(rooms.joined).toEqual(['#secret:localhost'])
     })
+  })
+})
+
+describe('RoomUnavailable, what stops a join', () => {
+  it('asks to join a room on approval, then says it asked', async () => {
+    const { rooms } = setup('#club:localhost')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'switcher.ask' }))
+
+    expect((await screen.findByRole('status')).textContent).toBe(
+      'switcher.asked'
+    )
+    expect(rooms.knocked).toEqual(['!club'])
+    expect(rooms.joined).toEqual([])
+  })
+
+  it('says when the join fails', async () => {
+    const { rooms } = setup('#general:localhost')
+    rooms.failWith('forbidden')
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'switcher.join' })
+    )
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'chat.joinFailed'
+    )
+  })
+
+  it('tells a banned user who banned them and why, with no join', () => {
+    setup('#general:localhost', [], { by: 'Bob', reason: 'spam' })
+
+    expect(screen.getByText('chat.bannedBy')).toBeTruthy()
+    expect(screen.getByText('chat.bannedReason')).toBeTruthy()
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('tells a banned user they were banned, without a name nor a reason', () => {
+    setup('#general:localhost', [], { by: null, reason: null })
+
+    expect(screen.getByText('chat.banned')).toBeTruthy()
+    expect(screen.queryByText('chat.bannedReason')).toBeNull()
   })
 })

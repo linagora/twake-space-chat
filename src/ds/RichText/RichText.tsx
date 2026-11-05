@@ -33,13 +33,20 @@ export interface RichTextProps {
   /** « @room » is the pill of everyone in the room: set when it was meant. */
   everyone?: boolean
   /** A click on a link to a room or a message, with their Matrix ids. */
-  onRoomLinkClick?: (roomId: string, eventId: string | null) => void
+  onRoomLinkClick?: (
+    roomId: string,
+    eventId: string | null,
+    via: readonly string[]
+  ) => void
   /** What a href points at, ids decoded; no link opens here when absent. */
-  parseLink?: (
-    href: string
-  ) =>
+  parseLink?: (href: string) =>
     | { kind: 'user'; userId: string }
-    | { kind: 'room'; roomId: string; eventId: string | null }
+    | {
+        kind: 'room'
+        roomId: string
+        eventId: string | null
+        via: readonly string[]
+      }
     | null
   /**
    * A click on a web link, before the browser follows it: true when the
@@ -256,7 +263,7 @@ export function RichText({
       onUserLinkClick(link.userId)
     } else if (link?.kind === 'room' && onRoomLinkClick) {
       event.preventDefault()
-      onRoomLinkClick(link.roomId, link.eventId)
+      onRoomLinkClick(link.roomId, link.eventId, link.via)
     } else if (
       !modifiedClick(event) &&
       webLink(event.target, parseLink) &&
