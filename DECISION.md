@@ -9026,3 +9026,12 @@ A tab was reported crashing in a call, and slow. Measured on the e2e stack (Chro
 - **Refused: unmounting the list a call folds.** It saves 19 MB more on 300 rooms, and loses the folder, the search, the paging and the scroll of the list at each call.
 - **Not changed**: VP9 as in Meet saves nothing (447 against 445 MB on a bare LiveKit page). Without simulcast 48 MB and a 540p capture 21 MB are saved, against quality: left to a decision.
 - **Limits**: inside Twake Space the frame has no room list, so none of this helps there (`/embed/` opened alone: no gain). The crash was not reproduced: 7 people with a screen share for 12 minutes stay flat at 760 MB, and an encrypted call of 4 for 5 minutes at 705 MB. A blank page with LiveKit already takes 445 MB in the whole browser, so half of the 962 MB before the change is out of reach for the browser as a whole. About 70 MB of GPU on the call screen remain unexplained, and a headless browser does not show every cost of real cameras and displays.
+
+## D581. Inside Twake Space, a call stays in the Chat tab (asked by Clément, 2026-11-05; updates D47, D91, D110)
+
+« Quand on fait une visio, qu'on détache la fenêtre, l'onglet de chat dans Space devient blanc, on devrait voir le salon. » Space has one frame of Chat, and while Chat asks for the page (`fillPage`) it moved that frame into its floating call window: the Chat tab was left empty.
+
+- On the Chat tab, Space keeps the frame in its panel: Chat draws the call beside the conversation (D195), below 769 px the call alone (D91). The floating window shows on the other tabs and pages only; it is the same frame, so the call goes on (linagora/twake-space#616).
+- Nothing changes in Chat: it still asks for the page for the whole call (D110), which keeps the frame within reach on any tab.
+- **Limits**: on the Chat tab there is no small window any more, and the dialogs of Chat during the call stay within the frame, as before.
+
