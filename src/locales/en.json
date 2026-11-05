@@ -129,7 +129,8 @@
     "notice": {
       "deleted": "Message deleted",
       "unsupported": "This kind of message cannot be shown here.",
-      "legacyCall": "Call from an app Twake Chat does not support"
+      "legacyCall": "Call from an app Twake Chat does not support",
+      "missedCall": "Missed call"
     },
     "thread": "Thread",
     "messageCount": "%{smart_count} message |||| %{smart_count} messages",
@@ -793,7 +794,9 @@
     },
     "noMatch": "Nothing matches.",
     "found": "%{smart_count} item shown |||| %{smart_count} items shown",
+    "callBack": "Call back",
     "action": {
+      "missed_call": "called you, no answer",
       "mention": "mentioned you",
       "reaction": "reacted %{emoji} to your message",
       "thread": "new messages in a thread you follow",

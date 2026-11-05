@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
-import { CheckCircle, Icon, Star } from '@linagora/twake-icons'
+import { CheckCircle, Icon, Phone, Star } from '@linagora/twake-icons'
 import { Button, List, Typography } from '@linagora/twake-mui'
 
 import {
@@ -47,6 +47,30 @@ const roomPath = (item: FeedItem): string => {
     : `${base}?thread=${encodeURIComponent(item.target.thread)}`
 }
 
+/** Opens the screen before the call of the room: nothing rings before a press there (D91). */
+function CallBackAction({ item }: { item: FeedItem }): ReactElement {
+  const { t } = useI18n()
+  const { app } = useChatApp()
+  const navigate = useNavigate()
+  return (
+    <IconAction
+      size="small"
+      label={t('activity.callBack')}
+      data-testid="missed-call-back"
+      onClick={() => {
+        app.tracking.trackUiAction({
+          name: 'activity_missed_call_back',
+          roomId: item.roomId,
+          input: 'pointer'
+        })
+        void navigate(`/rooms/${encodeURIComponent(item.roomId)}?call=start`)
+      }}
+    >
+      <Icon icon={Phone} size={20} />
+    </IconAction>
+  )
+}
+
 /** The action of a row on hover: mark its room read, or unsave the message. */
 function RowAction({ item }: { item: FeedItem }): ReactElement | null {
   const { t } = useI18n()
@@ -66,6 +90,7 @@ function RowAction({ item }: { item: FeedItem }): ReactElement | null {
       </IconAction>
     )
   }
+  if (item.canCallBack) return <CallBackAction item={item} />
   if (item.kind !== 'saved') return null
   return (
     <IconAction
@@ -97,7 +122,8 @@ const ROW_TEST_IDS: Partial<Record<FeedItem['kind'], string>> = {
 const OPEN_EVENTS = {
   unread: 'inbox_room_opened',
   saved: 'saved_message_opened',
-  reaction: 'activity_reaction_opened'
+  reaction: 'activity_reaction_opened',
+  missed_call: 'activity_missed_call_opened'
 } as const
 
 type Translate = ReturnType<typeof useI18n>['t']

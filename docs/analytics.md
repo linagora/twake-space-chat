@@ -163,6 +163,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_mention_inserted` | A room picked after « # » in the composer, linked in the text (`roomId`: the room being written in) | `roomId`, `input` |
 | `replacement_room_opened` | « Open the new room » on an upgraded room (`m.room.tombstone`) | `roomId`: the old room, `input` |
 | `inbox_room_opened` | A conversation opened from the inbox of the activity view | `roomId`, `input` |
+| `activity_missed_call_opened` | A room opened from a missed call in the activity | `roomId`, `input` |
+| `activity_missed_call_back` | The call-back button of a missed call in the activity | `roomId`, `input` |
 | `activity_reaction_opened` | A message opened from a reaction in the activity view | `roomId`, `input` |
 | `activity_filter_changed` | A chip of the activity view chosen (D179) | `filter`, `input` |
 | `display_setting_changed` | A display setting of this device: clock, compact layout | `setting`: `clock`, `density`, `room_order` (the order of the room list), `text_size` (`small`, `normal`, `large`), `bubble_align` (`own-right`, `left`), `language`, `do_not_disturb` (no window for an incoming call), `wallpaper` (`default`, `none`), `seen_style` (who has read, under the messages: `avatars`, `names`, `ticks`), `grayscale` (the app in shades of grey), `high_contrast` (the high-contrast palette), `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `recent`, `sections`, a language code, a wallpaper, `true`, `false`), `input` |

@@ -25,11 +25,26 @@ export interface ActivityReaction {
   message: Message
 }
 
-/** What asks for the user across rooms: mentions, reactions on their messages, and the threads they follow. */
+/** A call of someone else the user did not answer (D577). */
+export interface ActivityMissedCall {
+  roomId: string
+  roomName: string
+  /** The ring, where the row opens the room. */
+  eventId: string
+  callerId: string
+  callerName: string
+  callerAvatarUrl: string | null
+  calledAt: number
+  /** A press calls: a direct room, or a call others are still in. */
+  canCallBack: boolean
+}
+
+/** What asks for the user across rooms: mentions, reactions on their messages, the threads they follow and their missed calls. */
 export interface Activity {
   mentions: ActivityMention[]
   threads: ActivityThread[]
   reactions: ActivityReaction[]
+  missedCalls: ActivityMissedCall[]
 }
 
 /** How many of each the view shows. */
@@ -42,7 +57,8 @@ export const ACTIVITY_LIMIT = 50
 export function buildActivity(
   mentions: readonly ActivityMention[],
   threads: readonly ActivityThread[],
-  reactions: readonly ActivityReaction[] = []
+  reactions: readonly ActivityReaction[] = [],
+  missedCalls: readonly ActivityMissedCall[] = []
 ): Activity {
   const followed = threads.filter(
     entry =>
@@ -65,6 +81,9 @@ export function buildActivity(
       .slice(0, ACTIVITY_LIMIT),
     reactions: [...reactions]
       .sort((a, b) => b.reactedAt - a.reactedAt)
+      .slice(0, ACTIVITY_LIMIT),
+    missedCalls: [...missedCalls]
+      .sort((a, b) => b.calledAt - a.calledAt)
       .slice(0, ACTIVITY_LIMIT)
   }
 }

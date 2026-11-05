@@ -3,7 +3,8 @@ import { type RoomPreview } from './roomPreview'
 import { type SavedMessage } from './savedMessages'
 import { normalizeForSearch } from './search'
 
-export type FeedKind = 'unread' | 'mention' | 'reaction' | 'thread' | 'saved'
+export type FeedKind =
+  'unread' | 'mention' | 'reaction' | 'thread' | 'saved' | 'missed_call'
 
 /** The chips of the Activity (D179): All is every kind but the saved ones. */
 export type FeedFilter = 'all' | 'unread' | 'mentions' | 'replies' | 'saved'
@@ -26,6 +27,8 @@ export interface FeedItem {
   /** A thread: its title, and whether it is resolved. */
   threadTitle: string | null
   isResolved: boolean
+  /** A missed call a press can call back from its row. */
+  canCallBack?: true
   /** Where it opens: `event` or `thread` of the room, none for a room. */
   target: { event: string } | { thread: string } | null
 }
@@ -117,6 +120,22 @@ export function buildFeed(
         target: { thread: thread.threadId }
       })
     ),
+    ...(activity?.missedCalls ?? []).map((missed): FeedItem => ({
+      id: `missed_call:${missed.eventId}`,
+      kind: 'missed_call',
+      roomId: missed.roomId,
+      roomName: missed.roomName,
+      at: missed.calledAt,
+      actorName: missed.callerName,
+      actorAvatarUrl: missed.callerAvatarUrl,
+      quote: null,
+      count: 0,
+      emoji: null,
+      threadTitle: null,
+      isResolved: false,
+      ...(missed.canCallBack ? { canCallBack: true as const } : {}),
+      target: { event: missed.eventId }
+    })),
     ...saved.map(
       ({ roomId, roomName, eventId, savedAt, message }): FeedItem => ({
         id: `saved:${roomId}${eventId}`,
@@ -141,7 +160,7 @@ export function buildFeed(
 }
 
 const KINDS: Record<FeedFilter, readonly FeedKind[]> = {
-  all: ['unread', 'mention', 'reaction', 'thread'],
+  all: ['unread', 'mention', 'reaction', 'thread', 'missed_call'],
   unread: ['unread'],
   mentions: ['mention'],
   // Replies = the threads the user follows; replies quoting their messages are not computed

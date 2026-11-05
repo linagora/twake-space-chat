@@ -129,7 +129,8 @@
     "notice": {
       "deleted": "Nachricht gelöscht",
       "unsupported": "Diese Art von Nachricht kann hier nicht angezeigt werden.",
-      "legacyCall": "Anruf einer App, die Twake Chat nicht unterstützt"
+      "legacyCall": "Anruf einer App, die Twake Chat nicht unterstützt",
+      "missedCall": "Verpasster Anruf"
     },
     "thread": "Thread",
     "messageCount": "%{smart_count} Nachricht |||| %{smart_count} Nachrichten",
@@ -793,7 +794,9 @@
     },
     "noMatch": "Keine Treffer.",
     "found": "%{smart_count} Eintrag angezeigt |||| %{smart_count} Einträge angezeigt",
+    "callBack": "Zurückrufen",
     "action": {
+      "missed_call": "hat angerufen, keine Antwort",
       "mention": "hat dich erwähnt",
       "reaction": "hat mit %{emoji} auf deine Nachricht reagiert",
       "thread": "neue Nachrichten in einem Thread, dem du folgst",

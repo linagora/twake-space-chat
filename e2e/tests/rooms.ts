@@ -724,6 +724,23 @@ export async function bobMentionsAlice(
   return json.event_id as string
 }
 
+/** Bob rings the room (MSC4075) with no call behind: a call nobody can answer. */
+export async function bobRings(roomId: string): Promise<string> {
+  sequence += 1
+  const json = await call(
+    'PUT',
+    `/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/send/org.matrix.msc4075.rtc.notification/ring${String(sequence)}`,
+    await login('bob'),
+    {
+      notification_type: 'ring',
+      sender_ts: Date.now(),
+      lifetime: 90_000,
+      'm.mentions': { room: true }
+    }
+  )
+  return json.event_id as string
+}
+
 /** The types of the last events of the room, newest first: what the server holds. */
 export async function bobReadsEventTypes(roomId: string): Promise<string[]> {
   const bob = await login('bob')
