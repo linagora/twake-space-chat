@@ -99,6 +99,14 @@ describe('RoomUnavailable, a link by address', () => {
     })
     expect(rooms.joinedVia).toEqual([['matrix.org']])
     expect(screen.queryByRole('alert')).toBeNull()
+    // Joined: no second join while the room comes, maybe slowly over federation
+    await waitFor(() => {
+      expect(
+        screen
+          .getByRole('button', { name: 'switcher.join' })
+          .hasAttribute('disabled')
+      ).toBe(true)
+    })
   })
 
   it('offers to join an address no server describes', async () => {

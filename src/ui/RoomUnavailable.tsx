@@ -14,7 +14,7 @@ import { type RoomPreview } from '@/domain/roomManagement'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { useChatApp } from './chatAppContext'
-import { refreshAccount, roomPreviewQuery } from './queries'
+import { chatKeys, refreshAccount, roomPreviewQuery } from './queries'
 import { useI18n } from './useI18n'
 
 /**
@@ -96,16 +96,12 @@ function RoomOutside({
       ) : (
         <Button
           variant="contained"
-          disabled={join.isPending}
+          disabled={join.isPending || join.data?.ok === true}
           onClick={() => {
             join.mutate()
           }}
         >
-          {preview
-            ? t(isApproval ? 'switcher.ask' : 'switcher.join', {
-                smart_count: preview.memberCount
-              })
-            : t('chat.tryJoin')}
+          {joinLabel(t, preview)}
         </Button>
       )}
       {join.data?.ok === false ? (
@@ -134,7 +130,26 @@ function useJoin(
         ? app.pages.followPage(preview, 'pointer')
         : app.rooms.joinRoom(preview?.roomId ?? roomId, 'pointer', via),
     onSuccess: result =>
-      result.ok ? refreshAccount(queryClient, accountKey) : undefined
+      result.ok
+        ? Promise.all([
+            refreshAccount(queryClient, accountKey),
+            // Joined: the preview says so, and the room shows once it comes
+            queryClient.invalidateQueries({
+              queryKey: chatKeys.roomPreview(accountKey, roomId, via)
+            })
+          ])
+        : undefined
+  })
+}
+
+/** Join, ask to join on approval, or try an address no server describes. */
+function joinLabel(
+  t: ReturnType<typeof useI18n>['t'],
+  preview: RoomPreview | null | undefined
+): string {
+  if (!preview) return t('chat.tryJoin')
+  return t(preview.access === 'approval' ? 'switcher.ask' : 'switcher.join', {
+    smart_count: preview.memberCount
   })
 }
 

@@ -452,7 +452,15 @@ export class InMemoryRoomManagement implements RoomManagement {
         kind: 'channel'
       })
     return Promise.resolve(
-      room ? { ...room, isJoined: this.#inRooms.has(room.roomId) } : null
+      room
+        ? {
+            ...room,
+            // Joined by its id or by its address, as the adapter knows both
+            isJoined:
+              this.#inRooms.has(room.roomId) ||
+              (room.alias !== null && this.#inRooms.has(room.alias))
+          }
+        : null
     )
   }
 
