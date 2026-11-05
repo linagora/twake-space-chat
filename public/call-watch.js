@@ -1,5 +1,5 @@
 /* Twake Chat: what push-sw.js does with the session of the page while a call
- * rings, apart from it so that a spec can load it (D575, reverses the « no
+ * rings, apart from it so that a spec can load it (D579, reverses the « no
  * token » of D22). Two uses only: tell the caller the ring is declined, and
  * read whether the ring is over. The session is sealed as persistentSession.ts
  * seals it; the token is never logged nor kept after the ring.

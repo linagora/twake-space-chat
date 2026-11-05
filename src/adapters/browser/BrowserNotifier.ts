@@ -226,7 +226,7 @@ export class BrowserNotifier implements Notifier {
 
   /** The button of a ring, with every tab closed: this page is what it opened. */
   async #claimAnswer(): Promise<void> {
-    // A frame may not be on screen: never its microphone (D574)
+    // A frame may not be on screen: never its microphone (D578)
     if (window.self !== window.top || !('caches' in globalThis)) return
     const cache = await globalThis.caches.open(STORAGE_KEYS.answerCall)
     const entry = await cache.match(ANSWER_ENTRY)

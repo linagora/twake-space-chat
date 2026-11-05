@@ -2,7 +2,7 @@
  * The pusher is `full`: a push carries the sender, the room name and the
  * content of the event (push-display.js). This worker has no keys, so an
  * encrypted message shows who wrote, never what. It reads the session of the
- * page while a call rings, for that call alone (call-watch.js, D575). The tabs
+ * page while a call rings, for that call alone (call-watch.js, D579). The tabs
  * show their own notifications through this registration too, so that both
  * share one tag per message (D70).
  */
@@ -17,7 +17,7 @@ const DECLINE_ACTION = 'decline'
 const CLOSE_CALL = 'twake-chat.close-call'
 /**
  * The button of a ring, for the page this worker opens. Not in its address:
- * anyone can send a link, and answering opens the microphone (D574). Read and
+ * anyone can send a link, and answering opens the microphone (D578). Read and
  * deleted by BrowserNotifier; at most 120 s, the longest ring (MSC4075).
  */
 const ANSWER_CACHE = 'twake-chat.answer-call'
@@ -166,7 +166,7 @@ self.addEventListener('push', event => {
           // The same event, retried, sent twice or shown by a tab: shown once
           tag,
           // Never silent: a worker cannot play a file, and the system may play
-          // its sound (D240; Chrome on macOS asks for none, D575)
+          // its sound (D240; Chrome on macOS asks for none, D579)
           silent: false,
           renotify: isCall,
           // A call stays on screen while it rings, with its button

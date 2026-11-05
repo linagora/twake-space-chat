@@ -10,7 +10,7 @@ type Fixtures = Parameters<Parameters<typeof test>[2]>[0]
 
 // The button of the notification of a call (public/push-sw.js): a system
 // notification cannot be clicked from a test, so this test leaves what the
-// click leaves for the page it opens (DECISION.md D574).
+// click leaves for the page it opens (DECISION.md D578).
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })

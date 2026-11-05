@@ -145,7 +145,7 @@ export function countCallPeople(members: readonly CallMember[]): number {
   return new Set(members.map(member => member.userId)).size
 }
 
-/** How long a ring lasts when this app starts one (D575). */
+/** How long a ring lasts when this app starts one (D579). */
 export const RING_MS = 60_000
 
 /** The ring of a call someone else started (MSC4075). */

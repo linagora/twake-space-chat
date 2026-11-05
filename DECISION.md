@@ -544,7 +544,7 @@ index (Seshat) on desktop only; the web has no index at all.
 - The shared-secret registration of the test stack creates a device of its
   own: a test user has one more device than it signed in.
 
-## D22. Notifications: levels in push rules, web push with the tab closed (decided, 2026-10-05; web push built 2026-10-06; updated by D62 and D70; the worker reads the session since D575)
+## D22. Notifications: levels in push rules, web push with the tab closed (decided, 2026-10-05; web push built 2026-10-06; updated by D62 and D70; the worker reads the session since D579)
 
 A room tells **every message**, **mentions only** (« muted ») or **nothing**:
 no rule, a silent room rule, a silent override rule on the room id. Mentions
@@ -8922,7 +8922,7 @@ Asked by Clément: a call he did not answer, in a room he is not in, must show s
 - The list is read without asking a permission. **Limit**: a browser that hides its devices until the permission of the page starts on the default device; the menu still changes it.
 - `CallChoice.audioInputId` and `videoInputId`, never filled, are gone.
 
-## D574. The notification of a ring answers it and stays (asked by Clément, 2026-11-05; updates D47, D106; completed by D575)
+## D578. The notification of a ring answers it and stays (asked by Clément, 2026-11-05; updates D47, D106; completed by D579)
 
 - The notification of a ring has a button, « Join the call », that joins at
   once, without the screen before the call. D47 still holds for a call started
@@ -8942,7 +8942,7 @@ Asked by Clément: a call he did not answer, in a room he is not in, must show s
   says how it goes.
 - It stays on screen until the ring ends, through `requireInteraction`. The
   worker closes it at the end of the lifetime of the ring (`lifetime` of
-  MSC4075, 120 s at most, 60 s for a ring of this app, D575); a tab closes it
+  MSC4075, 120 s at most, 60 s for a ring of this app, D579); a tab closes it
   as soon as the ring stops, and one closed while it rings leaves that to the
   worker.
 - A click on a notification is no click on the page for the browser: the sound
@@ -8963,7 +8963,7 @@ Asked by Clément: a call he did not answer, in a room he is not in, must show s
   Quitting the browser during a ring leaves it on macOS.
 - Analytics: no new event, the sound button is a control captured by its test id.
 
-## D575. A ring is declined from anywhere, and lasts one minute (asked by Clément, 2026-11-05; reverses the « no token » of D22, updates D72, D106, D108, D240)
+## D579. A ring is declined from anywhere, and lasts one minute (asked by Clément, 2026-11-05; reverses the « no token » of D22, updates D72, D106, D108, D240)
 
 - A ring started by this app lasts 60 s (`RING_MS`, `lifetime` of MSC4075). The
   cap for the rings of other clients stays 120 s. A direct call rang as long as
