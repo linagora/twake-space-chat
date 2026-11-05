@@ -34,17 +34,12 @@ export interface CallMember {
 export interface CallChoice {
   withCamera: boolean
   withMicrophone: boolean
-  /** Null: the default device of the browser. */
-  audioInputId: string | null
-  videoInputId: string | null
 }
 
 /** By default a call starts with the microphone only (plan, phase 7). */
 export const DEFAULT_CALL_CHOICE: CallChoice = {
   withCamera: false,
-  withMicrophone: true,
-  audioInputId: null,
-  videoInputId: null
+  withMicrophone: true
 }
 
 /** A tile of the call grid: a person, or the screen they share. */

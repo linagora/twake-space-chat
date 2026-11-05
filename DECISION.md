@@ -8781,8 +8781,8 @@ The page reloads only when the user asks: offline, a reload replaces the app wit
   shows it off, never a dead one shown as on.
 - A browser that cannot choose its output (Safari) shows no speakers.
 - The arrow sits beside the button, not over it: both stay targets of WCAG 2.2.
-- The choice lasts for the call: the next call starts on the default devices.
-  Risk: someone with a usual headset picks it at each call.
+- The choice lasts for the call: the next call starts on the default devices
+  (reversed by D573).
 - The analytics say the kind of device, never which one.
 
 ## D571. A call goes on in a floating window (asked by Clément, 2026-11-04; updates D105, D195)
@@ -8812,3 +8812,13 @@ Clément pointed out that meet.linagora.com offers the transcription. D552 had r
 - The banner says « recording » during a transcription too: the voices are recorded to be transcribed.
 - **Limits**: nothing shows in the seconds between the press and the start of the worker, and a stopped recording still shows until its egress ends, as for a recording. The result goes where Meet sends it (`transcription_destination`), to the owner of the recording. Chat shows nothing of it.
 - **Risk**: on a Meet whose `transcript_permission` is `admin_owner`, the default, participants get a 403, as rooms belong to the service account. meet.linagora.com has `authenticated`. Side service #12 opens only the screen recording for new rooms.
+
+## D573. The devices of a call are remembered for the next one (asked by Clément, 2026-11-05; reverses a point of D570)
+
+- A device picked in a call is the one of the next calls: microphone, speakers and camera, each on its own, after a reload too. The camera, off at the start, opens on it when turned on later.
+- Kept in `localStorage` of the browser (`twake-chat.call-device.<kind>`), never in the account data: the id of a device holds for one browser and one site, another computer has other devices. Each account of a browser shares them: the devices are those of the machine. Inside Twake Space the browser partitions the storage, so a choice may be made once there and once in Chat alone.
+- Kept with its id and its name: Chromium gave another id after a reload in a test profile, and a browser may change them, so the name finds it again. Two devices of the same name: the first one.
+- Only a pick the browser accepted is kept.
+- The room gets the id as `exact`, after checking the device is listed: a plain id is a wish, and Chromium under test ignored it. A device gone at the start of the call: the default one, the call goes on, and the choice stays for when it comes back.
+- The list is read without asking a permission. **Limit**: a browser that hides its devices until the permission of the page starts on the default device; the menu still changes it.
+- `CallChoice.audioInputId` and `videoInputId`, never filled, are gone.

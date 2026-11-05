@@ -6,9 +6,7 @@ import { lazyCallMedia } from './lazyCallMedia'
 const server = { url: 'wss://livekit.test', token: 'token', isEncrypted: false }
 const choice: CallChoice = {
   withCamera: false,
-  withMicrophone: true,
-  audioInputId: null,
-  videoInputId: null
+  withMicrophone: true
 }
 
 describe('lazyCallMedia', () => {

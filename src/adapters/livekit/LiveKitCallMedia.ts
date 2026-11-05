@@ -7,6 +7,7 @@ import {
   Track,
   type Participant,
   type RemoteTrack,
+  type RoomOptions,
   type TranscriptionSegment
 } from 'livekit-client'
 
@@ -22,6 +23,7 @@ import {
   recordingModeOf,
   type RecordingMode
 } from '@/domain/call'
+import { STORAGE_KEYS } from '@/domain/extensions'
 import { type Result } from '@/domain/result'
 
 import { newE2eeWorker } from './e2eeWorker'
@@ -38,6 +40,70 @@ function userIdOf(identity: string): string {
 }
 
 const SCREEN_SUFFIX = '#screen'
+
+/**
+ * Keeps the id of a device and its name, for a browser that changes the ids.
+ * In this browser, not in the account: an id holds for this browser and this
+ * site alone. Blocked storage or no list: the next call starts on the defaults.
+ */
+async function rememberDevice(
+  kind: CallDeviceKind,
+  deviceId: string
+): Promise<void> {
+  try {
+    const devices = await Room.getLocalDevices(kind, false)
+    const label = devices.find(device => device.deviceId === deviceId)?.label
+    localStorage.setItem(
+      STORAGE_KEYS.callDevice + kind,
+      JSON.stringify({ id: deviceId, label })
+    )
+    // eslint-disable-next-line no-restricted-syntax -- expected: blocked storage or no list only loses the choice
+  } catch {
+    // Nothing kept
+  }
+}
+
+/**
+ * The id of the device remembered, when still there: an exact id fails on one
+ * unplugged since, and a plain id is a wish the browser may ignore (D573). Asks
+ * for no permission: without one the browser hides the devices, and the call
+ * starts on the default one.
+ */
+async function rememberedDevice(
+  kind: CallDeviceKind
+): Promise<string | undefined> {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.callDevice + kind)
+    if (!raw) return undefined
+    const { id, label } = JSON.parse(raw) as { id?: string; label?: string }
+    const devices = await Room.getLocalDevices(kind, false)
+    const device =
+      devices.find(({ deviceId }) => deviceId === id) ??
+      devices.find(known => label && known.label === label)
+    return device?.deviceId
+    // eslint-disable-next-line no-restricted-syntax -- expected: blocked storage or a damaged value reads as no choice
+  } catch {
+    return undefined
+  }
+}
+
+/** Set on the room, not on the first track: a camera turned on later uses it. */
+async function rememberedDevices(): Promise<RoomOptions> {
+  const [audioInput, videoInput, audioOutput] = await Promise.all([
+    rememberedDevice('audioinput'),
+    rememberedDevice('videoinput'),
+    rememberedDevice('audiooutput')
+  ])
+  const exactly = (
+    deviceId: string | undefined
+  ): { deviceId?: { exact: string } } =>
+    deviceId ? { deviceId: { exact: deviceId } } : {}
+  return {
+    audioCaptureDefaults: exactly(audioInput),
+    videoCaptureDefaults: exactly(videoInput),
+    audioOutput: audioOutput ? { deviceId: audioOutput } : {}
+  }
+}
 
 /** One key per participant, as MatrixRTC shares them (no ratchet). */
 class MatrixKeyProvider extends BaseKeyProvider {
@@ -81,6 +147,15 @@ async function recoverInput(
   else await room.localParticipant.setCameraEnabled(false)
 }
 
+async function openInputs(room: Room, choice: CallChoice): Promise<void> {
+  if (choice.withMicrophone) {
+    await room.localParticipant.setMicrophoneEnabled(true)
+  }
+  if (choice.withCamera) {
+    await room.localParticipant.setCameraEnabled(true)
+  }
+}
+
 /**
  * The media of a call through LiveKit (livekit-client). The sound of the
  * others plays by itself, in hidden audio elements; video goes where the
@@ -113,6 +188,7 @@ export class LiveKitCallMedia implements CallMedia {
     const room = new Room({
       adaptiveStream: true,
       dynacast: true,
+      ...(await rememberedDevices()),
       ...(keyProvider && {
         // oxlint-disable-next-line typescript/no-deprecated -- `encryption` also encrypts the data channel: a change of the call, not of the lint
         e2ee: {
@@ -134,18 +210,7 @@ export class LiveKitCallMedia implements CallMedia {
     }
     this.#room = room
     try {
-      if (choice.withMicrophone) {
-        await room.localParticipant.setMicrophoneEnabled(
-          true,
-          choice.audioInputId ? { deviceId: choice.audioInputId } : undefined
-        )
-      }
-      if (choice.withCamera) {
-        await room.localParticipant.setCameraEnabled(
-          true,
-          choice.videoInputId ? { deviceId: choice.videoInputId } : undefined
-        )
-      }
+      await openInputs(room, choice)
     } catch {
       await this.disconnect()
       return { ok: false, error: 'media_failed' }
@@ -270,6 +335,7 @@ export class LiveKitCallMedia implements CallMedia {
         await recoverInput(room, kind, previousId)
         throw error
       }
+      await rememberDevice(kind, deviceId)
     })
   }
 

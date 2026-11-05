@@ -135,7 +135,8 @@ point) are in `DECISION.md`: read it first.
   (media); only `adapters/livekit/` touches `livekit-client`. The media is
   connected before the user is announced in the call (DECISION.md D25).
   The arrows of the microphone and the camera choose the devices during the
-  call (D570; `switchDevice`).
+  call (D570; `switchDevice`), and the next calls of the browser start on
+  them (D573).
   The token service is ToM, with Meet behind it (D30): `adapters/meet/`
   asks Meet what it does in a call beyond the media (recording, captions,
   transcription, raised hands), with the LiveKit token of the call. A call

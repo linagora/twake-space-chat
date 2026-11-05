@@ -450,6 +450,21 @@ describe('calls', { serial: true }, () => {
           timeout: 30_000
         })
         await expect(screen.getByTestId('incoming-call')).toHaveCount(0)
+
+        // The next call of this browser starts on the device picked, even
+        // after a reload; the reload also brings the real getUserMedia back
+        await fixtures.app.open(`/rooms/${encodeURIComponent(roomId)}`)
+        await screen.getByTestId('start-call').click()
+        await screen.getByTestId('join-call').click()
+        await expect(screen.getByTestId('call-tile')).toHaveCount(2, {
+          timeout: 30_000
+        })
+        await screen.getByTestId('call-microphone-menu').click()
+        await expect(inputs.last()).toHaveAttribute('aria-checked', 'true', {
+          timeout: 15_000
+        })
+        await browser.keyboard.press('Escape')
+        await screen.getByTestId('leave-call').click()
       } finally {
         bob.stop()
       }
