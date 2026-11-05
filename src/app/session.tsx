@@ -72,7 +72,6 @@ import { openSsoFallbackWindow } from './ssoFallbackWindow'
 import { newSsoState, takeSsoState } from './ssoState'
 import { holdStoreLock } from './storeLock'
 import { clearThumbnailCache } from './thumbnailCache'
-import { getTwakeSpace } from './twakeSpace'
 import {
   completeTwakeSso,
   platformOf,
@@ -784,9 +783,10 @@ function bootstrap(config: AppConfig): Promise<SessionState> {
         () => null
       )
       if (callback) return signInWith(config, callback, lastUserId)
-      // Not signed in at the SSO: Twake Space signs the user in again, and
-      // the sign-in button opens a popup meanwhile
-      getTwakeSpace()?.notifyLoginRequired()
+      // No answer: a page waits for the user in the hidden frame, the portal
+      // or one of Synapse, which no frame may show. Twake Space is not asked
+      // to sign in again: it did before framing Chat, and the page would come
+      // back to the same wait. The sign-in button opens a popup.
       return { status: 'signed-out', error: null }
     }
     return empty.state

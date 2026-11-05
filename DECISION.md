@@ -1233,8 +1233,11 @@ frames (twake-space#227, #238); the contract comes from the published
   a deep link) switch the room in place, with a replace: the route parameter
   drives the screen and `ChatPane` is keyed by the room.
 - When the silent sign-in fails (the hidden frame gets no answer), the frame
-  tells Twake Space (`notifyLoginRequired`) and still shows its sign-in
-  button, which opens the popup of D39.
+  shows its sign-in button, which opens the popup of D39. It does not tell
+  Twake Space (`notifyLoginRequired`): Twake Space signed the page in at the
+  SSO before framing Chat, so a page that waits in the hidden frame (the
+  portal, or one of Synapse) would wait again after it, and the page would
+  loop through the SSO (twake-space#612).
 - `/embed/overlay.html` is an empty page of Chat's origin, which Twake Space
   frames next to the frame of the app (nginx serves the file, not the app).
   The dialogs render into it (D111).
