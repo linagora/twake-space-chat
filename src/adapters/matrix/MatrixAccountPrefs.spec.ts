@@ -1,4 +1,4 @@
-import type { MatrixClient } from 'matrix-js-sdk'
+import { EventType, MatrixEvent, type MatrixClient } from 'matrix-js-sdk'
 
 import { MatrixAccountPrefs, readIgnoredUsers } from './MatrixAccountPrefs'
 
@@ -42,6 +42,7 @@ describe('the declined calls', () => {
     // eslint-disable-next-line no-restricted-syntax -- a stub of the few calls used
     const client = {
       getAccountData: () => ({ getContent: () => ({ '!old': 1 }) }),
+      getRoom: () => null,
       setAccountData
     } as unknown as MatrixClient
     const prefs = new MatrixAccountPrefs(client, () => undefined)
@@ -55,10 +56,38 @@ describe('the declined calls', () => {
     )
   })
 
+  it('keeps the date of the ring, from the server: a late clock makes no missed call', async () => {
+    const setAccountData = jest.fn().mockResolvedValue(undefined)
+    const ring = new MatrixEvent({
+      event_id: '$ring',
+      sender: '@bob:t',
+      type: EventType.RTCNotification,
+      origin_server_ts: 1_000,
+      content: { notification_type: 'ring', sender_ts: 1_000, lifetime: 60_000 }
+    })
+    // eslint-disable-next-line no-restricted-syntax -- a stub of the few calls used
+    const client = {
+      getAccountData: () => undefined,
+      getRoom: () => ({ getLiveTimeline: () => ({ getEvents: () => [ring] }) }),
+      getUserId: () => '@me:t',
+      setAccountData
+    } as unknown as MatrixClient
+    const prefs = new MatrixAccountPrefs(client, () => undefined)
+    jest.spyOn(Date, 'now').mockReturnValue(5)
+
+    await prefs.saveDeclinedCall('!room')
+
+    expect(setAccountData).toHaveBeenCalledWith(
+      'app.twake.chat.declined_calls',
+      { '!room': 1_000 }
+    )
+  })
+
   it('says when the server refused', async () => {
     // eslint-disable-next-line no-restricted-syntax -- a stub of the few calls used
     const client = {
       getAccountData: () => undefined,
+      getRoom: () => null,
       setAccountData: jest.fn().mockRejectedValue(new Error('down'))
     } as unknown as MatrixClient
     const prefs = new MatrixAccountPrefs(client, () => undefined)

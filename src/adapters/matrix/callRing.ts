@@ -22,11 +22,26 @@ export function readRing(event: MatrixEvent): { until: number } | null {
   if ((content.notification_type ?? content.notify_type) !== 'ring') {
     return null
   }
+  // Written by the caller: a date to come would ring for ever
   const sentAt =
-    typeof content.sender_ts === 'number' ? content.sender_ts : event.getTs()
+    typeof content.sender_ts === 'number'
+      ? Math.min(content.sender_ts, event.getTs())
+      : event.getTs()
   const lifetime =
     typeof content.lifetime === 'number' ? content.lifetime : MAX_RING_MS
   return { until: sentAt + Math.min(lifetime, MAX_RING_MS) }
+}
+
+/** When the last ring of someone else reached the server, 0 without one. */
+export function readLastRingAt(room: Room, userId: string | null): number {
+  return Math.max(
+    0,
+    ...room
+      .getLiveTimeline()
+      .getEvents()
+      .filter(event => event.getSender() !== userId && readRing(event) !== null)
+      .map(event => event.getTs())
+  )
 }
 
 /** The membership events of the devices in the call now, with their content. */

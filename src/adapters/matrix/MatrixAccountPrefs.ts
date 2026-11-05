@@ -44,6 +44,7 @@ import {
   type ThreadPrefEntry
 } from '@/domain/threadFollow'
 
+import { readLastRingAt } from './callRing'
 import { isShownMessage } from './isShownMessage'
 import { localEcho, sameJson } from './localEcho'
 import { toMessage } from './readMessages'
@@ -69,6 +70,12 @@ export function readIgnoredUsers(client: MatrixClient): readonly string[] {
  * thread choices, private receipts. Each is shown as chosen here until the
  * sync echoes it.
  */
+function readDeclineDate(client: MatrixClient, roomId: string): number {
+  const room = client.getRoom(roomId)
+  const ringAt = room ? readLastRingAt(room, client.getUserId()) : 0
+  return ringAt || Date.now()
+}
+
 export class MatrixAccountPrefs implements AccountPrefs {
   readonly #client: MatrixClient
   readonly #notify: () => void
@@ -325,7 +332,9 @@ export class MatrixAccountPrefs implements AccountPrefs {
           this.#client.getAccountData(DECLINED_CALLS_TYPE)?.getContent()
         ),
         roomId,
-        Date.now()
+        // The date of the ring, as the server wrote it: compared with it, a
+        // clock running late would make a missed call of this decline
+        readDeclineDate(this.#client, roomId)
       )
       try {
         await this.#client.setAccountData(DECLINED_CALLS_TYPE, next)

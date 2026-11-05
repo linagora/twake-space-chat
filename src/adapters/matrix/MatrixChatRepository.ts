@@ -177,7 +177,11 @@ export class MatrixChatRepository implements ChatRepository {
       note('timeline', room?.roomId)
       // A ring turns into a missed call with no event to say so (D577)
       const ring = readRing(event)
-      if (ring) {
+      if (
+        ring &&
+        ring.until > Date.now() &&
+        event.getSender() !== client.getUserId()
+      ) {
         setTimeout(
           () => {
             note('timeline', room?.roomId)

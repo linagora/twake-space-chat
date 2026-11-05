@@ -129,6 +129,52 @@ const RESPONSE: MSC3575SlidingSyncResponse = {
 }
 
 describe('MatrixChatRepository', () => {
+  it.each([
+    [
+      'one already over, as the first sync loads it',
+      '@bob:twake.app',
+      -200_000
+    ],
+    ['one of the user', '@me:twake.app', 1_000]
+  ])(
+    'sets no timer for a ring that can make no missed call: %s',
+    async (_, sender, sentAt) => {
+      jest.useFakeTimers({ now: 1_000 })
+      try {
+        const { client, repository } = setup()
+        jest.spyOn(client, 'getUserId').mockReturnValue('@me:twake.app')
+        const told = jest.fn()
+        repository.subscribe(told)
+        client.emit(
+          RoomEvent.Timeline,
+          new MatrixEvent({
+            event_id: '$ring',
+            sender,
+            type: EventType.RTCNotification,
+            origin_server_ts: sentAt,
+            content: {
+              notification_type: 'ring',
+              sender_ts: sentAt,
+              lifetime: 90_000
+            }
+          }),
+          undefined,
+          undefined,
+          false,
+          { timeline: undefined as never, liveEvent: true }
+        )
+        await jest.advanceTimersByTimeAsync(0)
+        told.mockClear()
+
+        await jest.advanceTimersByTimeAsync(100_000)
+
+        expect(told).not.toHaveBeenCalled()
+      } finally {
+        jest.useRealTimers()
+      }
+    }
+  )
+
   it('tells the screens when a ring ends: no event says it is missed (D577)', async () => {
     jest.useFakeTimers({ now: 1_000 })
     try {

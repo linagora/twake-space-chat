@@ -29,6 +29,7 @@ const makeRing = (
     sender?: string
     at?: number
     mentions?: Record<string, unknown> | null
+    senderTs?: number
   } = {}
 ): MatrixEvent => {
   const at = options.at ?? RING_AT
@@ -41,7 +42,7 @@ const makeRing = (
     origin_server_ts: at,
     content: {
       notification_type: 'ring',
-      sender_ts: at,
+      sender_ts: options.senderTs ?? at,
       lifetime: LIFETIME,
       ...(options.mentions === null
         ? {}
@@ -229,6 +230,12 @@ describe('a missed call', () => {
     const ring = makeRing()
     const events = [makeMembership(ALICE, { at: RING_AT, isIn: true }), ring]
     expect(await missedIds(events, RING_AT + LIFETIME)).toEqual([ring.getId()])
+  })
+
+  it('ends on time whatever date the sender writes: a ring never lasts for ever', async () => {
+    const ring = makeRing({ senderTs: RING_AT + FAR_FUTURE })
+    const events = [makeMembership(ALICE, { at: RING_AT, isIn: true }), ring]
+    expect(await missedIds(events)).toEqual([ring.getId()])
   })
 
   it('counts an answer or a refusal in the very same millisecond', async () => {
