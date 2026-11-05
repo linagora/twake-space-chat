@@ -1,5 +1,5 @@
 // A call nobody answered shows in the activity, on its count and in the
-// conversation (DECISION.md Dxxx). Opening the room reads it.
+// conversation (DECISION.md D577). Opening the room reads it.
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 

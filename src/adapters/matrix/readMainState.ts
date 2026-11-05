@@ -46,7 +46,7 @@ export function readMainState(
         answer.assistantId === event.getContent().assistant_id &&
         answer.at >= event.getTs()
     )
-  // A missed call is read like a message and tells like a mention (Dxxx)
+  // A missed call is read like a message and tells like a mention (D577)
   const missedCalls = new Set(
     readMissedCalls(room, userId).map(missed => missed.event)
   )

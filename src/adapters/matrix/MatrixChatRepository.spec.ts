@@ -129,7 +129,7 @@ const RESPONSE: MSC3575SlidingSyncResponse = {
 }
 
 describe('MatrixChatRepository', () => {
-  it('tells the screens when a ring ends: no event says it is missed (Dxxx)', async () => {
+  it('tells the screens when a ring ends: no event says it is missed (D577)', async () => {
     jest.useFakeTimers({ now: 1_000 })
     try {
       const { client, repository } = setup()

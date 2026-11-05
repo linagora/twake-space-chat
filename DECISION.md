@@ -8816,7 +8816,7 @@ Clément pointed out that meet.linagora.com offers the transcription. D552 had r
 - **Limits**: nothing shows in the seconds between the press and the start of the worker, and a stopped recording still shows until its egress ends, as for a recording. The result goes where Meet sends it (`transcription_destination`), to the owner of the recording. Chat shows nothing of it.
 - **Risk**: on a Meet whose `transcript_permission` is `admin_owner`, the default, participants get a 403, as rooms belong to the service account. meet.linagora.com has `authenticated`. Side service #12 opens only the screen recording for new rooms.
 
-## Dxxx. A missed call shows in the Activity (asked by Clément, 2026-11-05; updates D106, D185)
+## D577. A missed call shows in the Activity (asked by Clément, 2026-11-05; updates D106, D185)
 
 Asked by Clément: a call he did not answer, in a room he is not in, must show somewhere.
 

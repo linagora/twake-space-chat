@@ -25,7 +25,7 @@ export interface ActivityReaction {
   message: Message
 }
 
-/** A call of someone else the user did not answer (Dxxx). */
+/** A call of someone else the user did not answer (D577). */
 export interface ActivityMissedCall {
   roomId: string
   roomName: string

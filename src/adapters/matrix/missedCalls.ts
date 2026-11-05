@@ -88,7 +88,7 @@ function readDeclinedAt(room: Room): number {
 /**
  * The calls of a room the user did not answer: no event says so (MSC4075), so
  * the client infers it from the rings, the memberships of the call and what
- * the user declined (Dxxx). Only the rings the client holds count.
+ * the user declined (D577). Only the rings the client holds count.
  */
 export function readMissedCalls(
   room: Room,

@@ -287,7 +287,7 @@ export function IncomingCallBanner({
     setAnswerError(null)
     setDeclined(next)
     saveDeclined(userId, next)
-    // Private, on every device: a declined call is no missed call (Dxxx)
+    // Private, on every device: a declined call is no missed call (D577)
     void app.calls.saveDeclinedCall(roomId)
   }
 

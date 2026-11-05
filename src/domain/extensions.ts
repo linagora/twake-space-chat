@@ -28,7 +28,7 @@ export const QUESTION_POPUPS_TYPE = 'app.twake.chat.question_popups'
 /** Account data. The questions of the assistant the user closed on their card (D193). */
 export const DISMISSED_QUESTIONS_TYPE = 'app.twake.chat.dismissed_questions'
 
-/** Account data. When the user last declined a call, by room (Dxxx). */
+/** Account data. When the user last declined a call, by room (D577). */
 export const DECLINED_CALLS_TYPE = 'app.twake.chat.declined_calls'
 
 /** Account data. The messages the user saved, ids only (D59). */

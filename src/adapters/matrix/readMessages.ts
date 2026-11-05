@@ -295,7 +295,7 @@ function readNotice(
   if (event.isRedacted()) return 'deleted'
   if (undecryptable) return null
   if (event.getType() === LEGACY_CALL_INVITE) return 'legacyCall'
-  // Only the rings of a missed call are listed (Dxxx)
+  // Only the rings of a missed call are listed (D577)
   if (RING_EVENT_TYPES.has(event.getType())) return 'missedCall'
   // A poll is drawn, unless its content is not one (D54)
   if (isPollStart(event))

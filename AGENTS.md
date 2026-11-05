@@ -148,7 +148,7 @@ point) are in `DECISION.md`: read it first.
   Whoever starts a call in a channel (not direct, not voice) sends a marked
   root (`app.twake.chat.call_thread`): the column beside the call is its
   thread, the channel a press away (D105, `findCallThread`).
-  A ring of someone else that ended unanswered is a missed call (Dxxx,
+  A ring of someone else that ended unanswered is a missed call (D577,
   `readMissedCalls`): no event says so, the client infers it from the ring,
   the memberships and `app.twake.chat.declined_calls`. It counts as a mention
   until read, and shows in the activity and as a line of the conversation.
