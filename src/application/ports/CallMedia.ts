@@ -31,7 +31,10 @@ export interface CallMedia {
    * browser that cannot choose one.
    */
   fetchDevices(kind: CallDeviceKind): Promise<CallDevices>
-  /** Changes the device during the call; false when the browser refused it. */
+  /**
+   * Changes the device during the call, and for the next calls of this browser
+   * (D573); false when the browser refused it, and nothing is kept.
+   */
   switchDevice(kind: CallDeviceKind, deviceId: string): Promise<boolean>
   /** The people and shared screens of the call, the user first. */
   tiles(): readonly CallTile[]
