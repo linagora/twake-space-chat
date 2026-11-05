@@ -188,6 +188,23 @@ export async function createPublicRoom(
   ).room_id as string
 }
 
+/** A public room of bob that the directory does not list, with a topic. */
+export async function bobUnlistedRoom(
+  name: string,
+  topic: string
+): Promise<string> {
+  const bob = await login('bob')
+  const roomId = (
+    await call('POST', '/_matrix/client/v3/createRoom', bob, {
+      name,
+      topic,
+      preset: 'public_chat'
+    })
+  ).room_id as string
+  await send(bob, roomId, `Welcome to ${name}`)
+  return roomId
+}
+
 /** A channel of alice in the directory that one joins on approval (knock). */
 export async function aliceKnockRoom(name: string): Promise<string> {
   return (

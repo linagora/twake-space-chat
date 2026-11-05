@@ -90,6 +90,8 @@ export const chatKeys = {
     ['publicRooms', accountKey, term] as const,
   allPublicRooms: (accountKey: string) =>
     ['allPublicRooms', accountKey] as const,
+  roomPreview: (accountKey: string, roomId: string, via: readonly string[]) =>
+    ['roomPreview', accountKey, roomId, ...via] as const,
   spotchatMessages: (accountKey: string, term: string) =>
     ['spotchatMessages', accountKey, term] as const,
   autoplay: (accountKey: string) => ['autoplay', accountKey] as const,
@@ -175,7 +177,9 @@ export type KeyHead = {
  * new key must choose (the type fails without an entry). The ones that do
  * not follow the sync: the status and the presence (D54), set by the poll
  * that `LiveUpdates` listens to (a request per person and per sync before);
- * the preview of a link, which does not change (D531); the assistant (D27),
+ * the preview of a link, which does not change (D531), and the one of a room
+ * the user is not in, which may cross to another server, read again after a
+ * join; the assistant (D27),
  * once per page: each refetch would ask ToM again. The address book and the invitations are ToM's too, read again by
  * their screens and after each change. The children of a space are a request
  * to the server (`/hierarchy`), one per space: at each sync they flooded it
@@ -220,6 +224,7 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   contacts: false,
   roomListMessages: true,
   publicRooms: true,
+  roomPreview: false,
   allPublicRooms: true,
   spotchatMessages: true,
   autoplay: true,
@@ -428,6 +433,18 @@ export const spaceBadgesQuery = (app: ChatApp, accountKey: string) =>
           count: Math.min(count, MAX_COUNT)
         }))
     }
+  })
+
+/** A room by id or address, joined or not, on any server (MSC3266). */
+export const roomPreviewQuery = (
+  app: ChatApp,
+  accountKey: string,
+  roomId: string,
+  via: readonly string[]
+) =>
+  queryOptions({
+    queryKey: chatKeys.roomPreview(accountKey, roomId, via),
+    queryFn: () => app.rooms.fetchRoomPreview(roomId, via)
   })
 
 export const chatViewQuery = (

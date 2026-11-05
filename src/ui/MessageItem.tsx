@@ -749,10 +749,15 @@ function MessageItemView({
                     }
                   : undefined
               }
-              onRoomLinkClick={(roomId, eventId) => {
+              onRoomLinkClick={(roomId, eventId, via) => {
+                // The servers of the link join a room of another server
+                const query = new URLSearchParams([
+                  ...(eventId ? [['event', eventId]] : []),
+                  ...via.map(server => ['via', server])
+                ]).toString()
                 void navigate(
                   `/rooms/${encodeURIComponent(roomId)}` +
-                    (eventId ? `?event=${encodeURIComponent(eventId)}` : '')
+                    (query ? `?${query}` : '')
                 )
               }}
             />

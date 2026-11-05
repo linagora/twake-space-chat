@@ -100,7 +100,9 @@ describe('the registry of keys and the sync', () => {
     'room-access',
     // Set by the poll of LiveUpdates; a preview does not change (D531)
     'presence',
-    'link-preview'
+    'link-preview',
+    // A room the user is not in: read once, maybe from another server
+    'roomPreview'
   ]
   const keys = Object.values(chatKeys).map(make =>
     (make as (...args: string[]) => readonly unknown[])(

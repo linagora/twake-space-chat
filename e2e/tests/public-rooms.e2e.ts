@@ -5,7 +5,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, showRoomInfo, signIn } from './flows'
-import { createPublicRoom, createRoom } from './rooms'
+import { bobUnlistedRoom, createPublicRoom, createRoom } from './rooms'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -71,10 +71,41 @@ test('the address of a channel in a message previews it and joins it', async fix
   await expect(
     screen.getByRole('heading', { level: 1, name: channel })
   ).toBeVisible({ timeout: 30_000 })
+  // The header names the preview already: joined once the preview is gone
+  await expect(screen.getByTestId('room-unavailable')).toHaveCount(0, {
+    timeout: 30_000
+  })
 
   // Its info shares a link that opens it in Chat, not the bare #address (D517)
   await showRoomInfo(fixtures)
   await expect(screen.getByTestId('share-link')).toHaveText(
     new RegExp(`^https?://[^/]+/rooms/%23forum-${stamp}%3Alocalhost$`)
   )
+})
+
+test('a matrix.to link names a room by its id and previews it at once', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const channel = `Unlisted ${stamp}`
+  // Out of the directory: only the summary of the room (MSC3266) names it;
+  // the servers of the link (via) reach a room of another server
+  const roomId = await bobUnlistedRoom(channel, `Topic ${stamp}`)
+  const link = `https://matrix.to/#/${encodeURIComponent(roomId)}?via=localhost`
+  await createRoom(`Pointer ${stamp}`, `come to ${link}`)
+  await signIn(fixtures)
+  await openRoom(fixtures, `Pointer ${stamp}`)
+
+  await screen.getByRole('link', { name: link }).click()
+
+  // Its name, topic and members before the sync settles, then the join
+  const preview = screen.getByTestId('room-unavailable')
+  await expect(preview.getByText(channel)).toBeVisible({ timeout: 10_000 })
+  await expect(preview.getByText(`Topic ${stamp}`)).toBeVisible()
+  await expectNoAxeViolations(fixtures.browser)
+  await preview.getByRole('button', { name: /Join/ }).click()
+
+  // Joined: the history of the room, which its preview never shows
+  await expect(screen.getByText(`Welcome to ${channel}`)).toBeVisible({
+    timeout: 30_000
+  })
 })

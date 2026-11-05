@@ -18,6 +18,7 @@ import {
   type PublicPage,
   type PublicRoom,
   type RoomInvite,
+  type RoomPreview,
   type RoomMemberDetail,
   type JoinRuleChoice,
   type RoomAccess,
@@ -31,6 +32,8 @@ export class InMemoryRoomManagement implements RoomManagement {
   readonly directWith: string[] = []
   readonly answers: { roomId: string; accept: boolean }[] = []
   readonly joined: string[] = []
+  /** The servers each join of `joined` went through. */
+  readonly joinedVia: (readonly string[])[] = []
   readonly left: string[] = []
   readonly forgotten: string[] = []
   archive: ArchivedRoom[] = []
@@ -126,6 +129,7 @@ export class InMemoryRoomManagement implements RoomManagement {
     }
     if (room.isEncrypted) this.encryptedRooms.push(roomId)
     this.#names.set(roomId, { name: room.name, isDirect: false })
+    this.#inRooms.add(roomId)
     return Promise.resolve({ ok: true, roomId })
   }
 
@@ -137,6 +141,8 @@ export class InMemoryRoomManagement implements RoomManagement {
 
   readonly encryptedDirects: string[] = []
   readonly #names = new Map<string, { name: string; isDirect: boolean }>()
+  /** The rooms the user created or joined, until they leave. */
+  readonly #inRooms = new Set<string>()
 
   saveDirectRoom(
     userId: string,
@@ -172,9 +178,14 @@ export class InMemoryRoomManagement implements RoomManagement {
     })
   }
 
-  saveJoin(roomIdOrAlias: string): Promise<Result<RoomManagementError>> {
+  saveJoin(
+    roomIdOrAlias: string,
+    via: readonly string[] = []
+  ): Promise<Result<RoomManagementError>> {
     return this.#write(() => {
       this.joined.push(roomIdOrAlias)
+      this.joinedVia.push(via)
+      this.#inRooms.add(roomIdOrAlias)
       this.archive = this.archive.filter(row => row.roomId !== roomIdOrAlias)
     })
   }
@@ -182,6 +193,7 @@ export class InMemoryRoomManagement implements RoomManagement {
   saveLeave(roomId: string): Promise<Result<RoomManagementError>> {
     return this.#write(() => {
       this.left.push(roomId)
+      this.#inRooms.delete(roomId)
       const room = this.#names.get(roomId)
       if (room)
         this.archive = [
@@ -420,6 +432,35 @@ export class InMemoryRoomManagement implements RoomManagement {
     const needle = term.toLowerCase()
     return Promise.resolve(
       this.publicRooms.filter(room => room.name.toLowerCase().includes(needle))
+    )
+  }
+
+  fetchRoomPreview(roomIdOrAlias: string): Promise<RoomPreview | null> {
+    const listed = this.publicRooms.find(
+      room => room.roomId === roomIdOrAlias || room.alias === roomIdOrAlias
+    )
+    const created = this.#names.get(roomIdOrAlias)
+    const room: PublicRoom | undefined =
+      listed ??
+      (created && {
+        roomId: roomIdOrAlias,
+        alias: null,
+        name: created.name,
+        topic: null,
+        memberCount: this.members.get(roomIdOrAlias)?.length ?? 0,
+        access: 'open',
+        kind: 'channel'
+      })
+    return Promise.resolve(
+      room
+        ? {
+            ...room,
+            // Joined by its id or by its address, as the adapter knows both
+            isJoined:
+              this.#inRooms.has(room.roomId) ||
+              (room.alias !== null && this.#inRooms.has(room.alias))
+          }
+        : null
     )
   }
 

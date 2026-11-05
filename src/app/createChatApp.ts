@@ -225,6 +225,7 @@ import {
   makeFetchActionLevels,
   makeFetchAllPublicRooms,
   makeFetchPublicRooms,
+  makeFetchRoomPreview,
   makeFetchSpaceChildren,
   makeInviteMember,
   makeJoinRoom,
@@ -496,6 +497,7 @@ export function createChatApp(deps: {
       saveRoomAvatar: makeSaveRoomAvatar(manage),
       fetchSpaceChildren: makeFetchSpaceChildren(manage),
       fetchPublicRooms: makeFetchPublicRooms(manage),
+      fetchRoomPreview: makeFetchRoomPreview(manage),
       fetchAllPublicRooms: makeFetchAllPublicRooms(manage),
       markSpaceAsRead: makeMarkSpaceAsRead({
         roomList,

@@ -29,7 +29,8 @@ describe('permalink', () => {
     expect(parsePermalink(link, CHAT)).toEqual({
       kind: 'room',
       roomId: '!a:twake.app',
-      eventId: '$b/c'
+      eventId: '$b/c',
+      via: []
     })
     expect(parsePermalink(link, 'https://other.twake.app')).toBeNull()
     expect(parsePermalink(`${CHAT}/settings`, CHAT)).toBeNull()
@@ -45,12 +46,14 @@ describe('permalink', () => {
     ).toEqual({
       kind: 'room',
       roomId: '!a:twake.app',
-      eventId: '$b/c'
+      eventId: '$b/c',
+      via: []
     })
     expect(parsePermalink('https://matrix.to/#/!a:t', CHAT)).toEqual({
       kind: 'room',
       roomId: '!a:t',
-      eventId: null
+      eventId: null,
+      via: []
     })
   })
 
@@ -64,12 +67,39 @@ describe('parsePermalink, a room alias', () => {
     expect(parsePermalink('https://matrix.to/#/#general:t', CHAT)).toEqual({
       kind: 'room',
       roomId: '#general:t',
-      eventId: null
+      eventId: null,
+      via: []
     })
     expect(
       parsePermalink('https://matrix.to/#/%23general%3At', CHAT)
     ).toMatchObject({
       roomId: '#general:t'
     })
+  })
+})
+
+describe('parsePermalink, the servers to join through', () => {
+  it('reads the via of a matrix.to link', () => {
+    // A room id has no server since room version 12: the link names some
+    expect(
+      parsePermalink(
+        'https://matrix.to/#/!nD4Jy1hp0We0VmIM?via=matrix.org&via=element.io',
+        CHAT
+      )
+    ).toEqual({
+      kind: 'room',
+      roomId: '!nD4Jy1hp0We0VmIM',
+      eventId: null,
+      via: ['matrix.org', 'element.io']
+    })
+    expect(
+      parsePermalink('https://matrix.to/#/!a/%24b?via=t.org', CHAT)
+    ).toMatchObject({ eventId: '$b', via: ['t.org'] })
+  })
+
+  it('reads the via of a link of Twake Chat', () => {
+    expect(
+      parsePermalink(`${CHAT}/rooms/!a?event=%24b&via=t.org`, CHAT)
+    ).toMatchObject({ roomId: '!a', eventId: '$b', via: ['t.org'] })
   })
 })

@@ -82,6 +82,7 @@ import {
   membersQuery,
   permissionsQuery,
   roomListQuery,
+  roomPreviewQuery,
   syncStateQuery,
   timelineUnreadQuery
 } from './queries'
@@ -193,6 +194,15 @@ export function ChatPane({
     }
   }, [isSyncReady])
   const { data: rooms } = useQuery(roomListQuery(app, accountKey))
+  // A room the user is not in, maybe of another server: its preview at once,
+  // asked through the servers of the link, without waiting for the sync
+  const [searchParams, setSearchParams] = useSearchParams()
+  const via = searchParams.getAll('via')
+  const { data: preview } = useQuery({
+    ...roomPreviewQuery(app, accountKey, roomId, via),
+    enabled: view === null
+  })
+  const isOutside = view === null && preview?.isJoined === false
   // A room that is gone: the archive may say the user was banned from it. It
   // is written after the sync, so read again until it shows (a local read),
   // ten times at most: a room that never was is not in it
@@ -275,11 +285,13 @@ export function ChatPane({
   const scroller = useRef<HTMLDivElement>(null)
 
   const messages = view?.messages ?? []
-  // The room has not come yet, or its messages: no empty state meanwhile
+  // The room has not come yet, or its messages: no empty state meanwhile; a
+  // room the user is not in waits for nothing, even the first sync
   const isWaiting =
-    isPending ||
-    (!view && !isSettled) ||
-    (messages.length === 0 && !isSyncReady && !isLanding)
+    !isOutside &&
+    (isPending ||
+      (!view && !isSettled) ||
+      (messages.length === 0 && !isSyncReady && !isLanding))
   // The first message, or the empty state, is on screen
   useEffect(() => {
     if (!isWaiting) markRoomOpenShown(roomId)
@@ -462,7 +474,6 @@ export function ChatPane({
   const isEmpty = messages.length === 0 && attachments.outgoing === null
   const voice = useVoiceMessage(roomId, setProblem)
   const [isPollOpen, setIsPollOpen] = useState(false)
-  const [, setSearchParams] = useSearchParams()
   // A search of the room: the bar goes from one message found to the next
   const searchMatches = useRoomSearchMatches(accountKey, roomId)
   const shownId = focusEventId ?? (searchMatches ? null : linkedId)
@@ -569,8 +580,12 @@ export function ChatPane({
       // Never an empty heading (RGAA 9.1): the name of the list, then a
       // wait, until the room is read
       title={
-        [view?.info.name, listedRoom?.name, archivedRoom?.name].find(Boolean) ??
-        t('common.loading')
+        [
+          view?.info.name,
+          listedRoom?.name,
+          archivedRoom?.name,
+          preview?.name
+        ].find(Boolean) ?? t('common.loading')
       }
       titleBadge={
         hasAssistant && !isEmbedded ? (
@@ -976,8 +991,12 @@ export function ChatPane({
               </Button>
             </Stack>
           ) : null}
-          {view === null && isSettled ? (
-            <RoomUnavailable roomId={roomId} ban={archivedRoom?.ban} />
+          {view === null && (isSettled || isOutside) ? (
+            <RoomUnavailable
+              roomId={roomId}
+              via={via}
+              ban={archivedRoom?.ban}
+            />
           ) : null}
           {isWaiting && hasTimedOut ? (
             <Stack
