@@ -285,11 +285,13 @@ export function ChatPane({
   const scroller = useRef<HTMLDivElement>(null)
 
   const messages = view?.messages ?? []
-  // The room has not come yet, or its messages: no empty state meanwhile
+  // The room has not come yet, or its messages: no empty state meanwhile; a
+  // room the user is not in waits for nothing, even the first sync
   const isWaiting =
-    isPending ||
-    (!view && !isSettled && !isOutside) ||
-    (messages.length === 0 && !isSyncReady && !isLanding)
+    !isOutside &&
+    (isPending ||
+      (!view && !isSettled) ||
+      (messages.length === 0 && !isSyncReady && !isLanding))
   // The first message, or the empty state, is on screen
   useEffect(() => {
     if (!isWaiting) markRoomOpenShown(roomId)
