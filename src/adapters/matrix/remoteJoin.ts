@@ -27,7 +27,8 @@ export const MEMBERS_TRIES = 60
  * - Members: Synapse never sends the room again once it has them all
  *   (sliding sync has no step for it, unlike `/sync`): `/joined_members`
  *   answers once it has them, asked again while a proxy cuts the wait.
- *   ponytail: remove once Synapse sends the room again (D581).
+ *   ponytail: remove once Synapse sends the room again (D581,
+ *   element-hq/synapse#20484).
  */
 export function catchUpRemoteJoin(
   client: MatrixClient,
