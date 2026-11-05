@@ -1,0 +1,183 @@
+// A receipt goes up to what the user was shown (DECISION.md D575): the last
+// message on screen of the main timeline, and a thread only from its window.
+import { afterEach, test } from '@e2e-dev/web'
+import { expect } from 'e2e'
+
+import { expectNoAxeViolations } from './a11y'
+import { openRoom, signIn } from './flows'
+import {
+  aliceMainReceiptEvent,
+  aliceSays,
+  aliceThreadReceipt,
+  bobSays,
+  createRoom
+} from './rooms'
+
+afterEach(async ({ browser }) => {
+  await expectNoAxeViolations(browser)
+})
+
+const MESSAGES = 40
+
+test('a receipt goes up to the last message on screen, then follows the scroll', async fixtures => {
+  const { browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `On screen ${stamp}`
+  const roomId = await createRoom(name, 'Before them')
+  const ids: string[] = []
+  for (let index = 0; index < MESSAGES; index += 1) {
+    ids.push(await bobSays(roomId, `Unread ${String(index)} ${stamp}`))
+  }
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await expect(screen.getByTestId('timeline')).toContainText(
+    `Unread 39 ${stamp}`,
+    {
+      timeout: 30_000
+    }
+  )
+  const last = ids.at(-1) ?? ''
+  const row = screen.getByTestId('room-row').filter({ hasText: name })
+
+  // Opened at its first unread: the end of the room is far below
+  await expect
+    .poll(
+      async () => ids.includes((await aliceMainReceiptEvent(roomId)) ?? ''),
+      { timeout: 15_000 }
+    )
+    .toBe(true)
+  await new Promise(resolve => setTimeout(resolve, 1000))
+  expect(await aliceThreadReceipt(roomId, last)).toBeNull()
+  // The pointer rests on the row, whose hover hides the badge from sight
+  await expect(row.getByTestId('unread-badge')).toHaveCount(1)
+
+  await browser.evaluate(() => {
+    const timeline = document.querySelector('[data-testid="timeline"]')
+    if (timeline) timeline.scrollTop = timeline.scrollHeight
+  })
+
+  await expect
+    .poll(() => aliceThreadReceipt(roomId, last), { timeout: 15_000 })
+    .toBe('main')
+  await expect(row.getByTestId('unread-badge')).toHaveCount(0)
+})
+
+test('a reader up in the history reads nothing of what comes below', async fixtures => {
+  const { browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Scrolled up ${stamp}`
+  const roomId = await createRoom(name, 'Top of the room')
+  for (let index = 0; index < MESSAGES; index += 1) {
+    await aliceSays(roomId, `Old ${String(index)} ${stamp}`)
+  }
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await expect(screen.getByTestId('timeline')).toContainText(
+    `Old 39 ${stamp}`,
+    {
+      timeout: 30_000
+    }
+  )
+
+  await browser.evaluate(() => {
+    const timeline = document.querySelector('[data-testid="timeline"]')
+    if (timeline) timeline.scrollTop = 0
+  })
+  const below = await bobSays(roomId, `Far below ${stamp}`)
+  await expect(screen.getByTestId('timeline')).toContainText(
+    `Far below ${stamp}`
+  )
+  await new Promise(resolve => setTimeout(resolve, 3000))
+  expect(await aliceThreadReceipt(roomId, below)).toBeNull()
+
+  await browser.evaluate(() => {
+    const timeline = document.querySelector('[data-testid="timeline"]')
+    if (timeline) timeline.scrollTop = timeline.scrollHeight
+  })
+  await expect
+    .poll(() => aliceThreadReceipt(roomId, below), { timeout: 15_000 })
+    .toBe('main')
+})
+
+test('a thread not followed is read from its window, as its card says', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Not followed ${stamp}`
+  const roomId = await createRoom(name, 'Hello')
+  const rootId = await bobSays(roomId, `Root ${stamp}`)
+  const reply = await bobSays(roomId, `Reply ${stamp}`, rootId)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const card = screen
+    .getByTestId('timeline')
+    .first()
+    .getByTestId('message')
+    .filter({ hasText: `Root ${stamp}` })
+    .getByTestId('thread-card')
+  await expect(card).toContainText('1 unread message', { timeout: 30_000 })
+  await new Promise(resolve => setTimeout(resolve, 1000))
+  expect(await aliceThreadReceipt(roomId, reply)).toBeNull()
+
+  await card.click()
+
+  await expect
+    .poll(() => aliceThreadReceipt(roomId, reply), { timeout: 15_000 })
+    .toBe(rootId)
+  await expect(card).not.toContainText('unread')
+})
+
+test('a followed thread far up says so, and opens from a banner', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Followed ${stamp}`
+  const roomId = await createRoom(name, 'Hello')
+  // Alice wrote its root: she follows it
+  const rootId = await aliceSays(roomId, `Root ${stamp}`)
+  for (let index = 0; index < MESSAGES; index++) {
+    await aliceSays(roomId, `Filler ${stamp} ${String(index)}`)
+  }
+  const reply = await bobSays(roomId, `Reply ${stamp}`, rootId)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await expect(screen.getByTestId('unread-thread')).toBeVisible({
+    timeout: 30_000
+  })
+  await new Promise(resolve => setTimeout(resolve, 1000))
+  expect(await aliceThreadReceipt(roomId, reply)).toBeNull()
+
+  await screen.getByTestId('unread-thread-open').click()
+
+  await expect(screen.getByTestId('thread-panel')).toContainText(
+    `Reply ${stamp}`,
+    { timeout: 30_000 }
+  )
+  await expect
+    .poll(() => aliceThreadReceipt(roomId, reply), { timeout: 15_000 })
+    .toBe(rootId)
+  await expect(screen.getByTestId('unread-thread')).toHaveCount(0)
+})
+
+test('a thread window over the conversation leaves it read', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Window over ${stamp}`
+  const roomId = await createRoom(name, 'Hello')
+  const rootId = await bobSays(roomId, `Root ${stamp}`)
+  await bobSays(roomId, `Reply ${stamp}`, rootId)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await screen
+    .getByTestId('timeline')
+    .first()
+    .getByTestId('thread-card')
+    .click({ timeout: 30_000 })
+  await expect(screen.getByTestId('thread-panel')).toContainText(
+    `Reply ${stamp}`
+  )
+
+  const beside = await bobSays(roomId, `Beside the window ${stamp}`)
+  await expect
+    .poll(() => aliceThreadReceipt(roomId, beside), { timeout: 15_000 })
+    .toBe('main')
+})

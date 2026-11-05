@@ -300,6 +300,8 @@ export type UiActionEvent =
   | { name: 'replacement_room_opened'; roomId: string; input: InputMethod }
   | { name: 'inbox_room_opened'; roomId: string; input: InputMethod }
   | { name: 'activity_reaction_opened'; roomId: string; input: InputMethod }
+  | { name: 'activity_missed_call_opened'; roomId: string; input: InputMethod }
+  | { name: 'activity_missed_call_back'; roomId: string; input: InputMethod }
   | {
       name: 'activity_filter_changed'
       filter: 'all' | 'unread' | 'mentions' | 'replies' | 'saved'

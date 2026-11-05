@@ -89,10 +89,12 @@ point) are in `DECISION.md`: read it first.
   broadcast room is one where posting needs more than the default power level.
 - **Unread**: computed by the client, not by the server (Synapse sends none
   with sliding sync): one count per room, main timeline plus the threads the user
-  takes part in (`src/domain/readState.ts`). Marking a room as read sends a
-  receipt for the main timeline and for every unread thread. The open room
-  is read only while the user is there (`useReadOnScreen`, D558): visible and
-  focused, in the frame of Twake Space visible and used in the last 30 s.
+  takes part in (`src/domain/readState.ts`). « Mark as read » sends a receipt for
+  the main timeline and for every unread thread. On its own a timeline reads
+  only what it shows (`useReadOnScreen`, D558, D575): up to the last message
+  fully on screen, to its latest event at its end, a thread only from its window,
+  while the page is visible, used in the last 30 s and focused (in the frame of
+  Twake Space, used alone).
 - **Create** (DECISION.md D187, D208, updates D75): the pen of the room list opens
   the Create page `/new` (`/rooms/:id/new` from a room, which stays open in the centre while Create replaces the list) (`ui/CreatePage`: group chat, feed, space, broadcast,
   then the contacts A to Z, each opening its direct room); the folder opens
@@ -154,6 +156,10 @@ point) are in `DECISION.md`: read it first.
   Whoever starts a call in a channel (not direct, not voice) sends a marked
   root (`app.twake.chat.call_thread`): the column beside the call is its
   thread, the channel a press away (D105, `findCallThread`).
+  A ring of someone else that ended unanswered is a missed call (D577,
+  `readMissedCalls`): no event says so, the client infers it from the ring,
+  the memberships and `app.twake.chat.declined_calls`. It counts as a mention
+  until read, and shows in the activity and as a line of the conversation.
 - **Bots** (DECISION.md D27): a bot is a Matrix account that announces its
   commands in the room (`org.matrix.msc4332.commands`, read by
   `adapters/matrix/botCommands.ts`) or whose id starts with `@bot_` /

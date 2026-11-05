@@ -9,6 +9,7 @@ import {
 import { type AccountPrefs } from '@/application/ports/AccountPrefs'
 import { type RoomRequestError } from '@/application/ports/ChatRepository'
 import { readDeletedChats, type DeletedChats } from '@/domain/deletedChats'
+import { readDeclinedCalls, withDeclinedCall } from '@/domain/declinedCalls'
 import {
   readDismissedQuestions,
   withDismissedQuestion,
@@ -17,6 +18,7 @@ import {
 import {
   AUTOPLAY_TYPE,
   DELETED_CHATS_TYPE,
+  DECLINED_CALLS_TYPE,
   DISMISSED_QUESTIONS_TYPE,
   FOLDERS_TYPE,
   PRIVATE_RECEIPTS_TYPE,
@@ -42,6 +44,7 @@ import {
   type ThreadPrefEntry
 } from '@/domain/threadFollow'
 
+import { readLastRingAt } from './callRing'
 import { isShownMessage } from './isShownMessage'
 import { localEcho, sameJson } from './localEcho'
 import { toMessage } from './readMessages'
@@ -67,6 +70,12 @@ export function readIgnoredUsers(client: MatrixClient): readonly string[] {
  * thread choices, private receipts. Each is shown as chosen here until the
  * sync echoes it.
  */
+function readDeclineDate(client: MatrixClient, roomId: string): number {
+  const room = client.getRoom(roomId)
+  const ringAt = room ? readLastRingAt(room, client.getUserId()) : 0
+  return ringAt || Date.now()
+}
+
 export class MatrixAccountPrefs implements AccountPrefs {
   readonly #client: MatrixClient
   readonly #notify: () => void
@@ -314,6 +323,31 @@ export class MatrixAccountPrefs implements AccountPrefs {
         this.#client.getAccountData(DISMISSED_QUESTIONS_TYPE)?.getContent()
       )
     )
+  }
+
+  saveDeclinedCall(roomId: string): Promise<Result<RoomRequestError>> {
+    const run = async (): Promise<Result<RoomRequestError>> => {
+      const next = withDeclinedCall(
+        readDeclinedCalls(
+          this.#client.getAccountData(DECLINED_CALLS_TYPE)?.getContent()
+        ),
+        roomId,
+        // The date of the ring, as the server wrote it: compared with it, a
+        // clock running late would make a missed call of this decline
+        readDeclineDate(this.#client, roomId)
+      )
+      try {
+        await this.#client.setAccountData(DECLINED_CALLS_TYPE, next)
+        // eslint-disable-next-line no-restricted-syntax -- expected: the result tells the user it was not saved
+      } catch {
+        return { ok: false, error: 'request_failed' }
+      }
+      this.#notify()
+      return { ok: true }
+    }
+    const result = this.#dismissals.then(run)
+    this.#dismissals = result
+    return result
   }
 
   /** Saves wait for each other: two quick closes both persist. */

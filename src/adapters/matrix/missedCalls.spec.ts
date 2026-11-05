@@ -1,0 +1,328 @@
+import {
+  ConditionKind,
+  createClient,
+  EventType,
+  MatrixEvent,
+  PushRuleActionName,
+  Room,
+  type IContent,
+  type IPushRules
+} from 'matrix-js-sdk'
+
+import { DECLINED_CALLS_TYPE } from '@/domain/extensions'
+
+import { readMissedCalls } from './missedCalls'
+
+const ME = '@me:twake.app'
+const ALICE = '@alice:twake.app'
+const BOB = '@bob:twake.app'
+const ROOM_ID = '!room:twake.app'
+const RING_AT = 1_000_000
+const LIFETIME = 90_000
+const AFTER_RING = RING_AT + LIFETIME + 1
+const FAR_FUTURE = 60 * 60 * 1000
+
+let counter = 0
+
+const makeRing = (
+  options: {
+    sender?: string
+    at?: number
+    mentions?: Record<string, unknown> | null
+    senderTs?: number
+  } = {}
+): MatrixEvent => {
+  const at = options.at ?? RING_AT
+  counter += 1
+  return new MatrixEvent({
+    event_id: `$ring${String(counter)}`,
+    room_id: ROOM_ID,
+    sender: options.sender ?? ALICE,
+    type: EventType.RTCNotification,
+    origin_server_ts: at,
+    content: {
+      notification_type: 'ring',
+      sender_ts: options.senderTs ?? at,
+      lifetime: LIFETIME,
+      ...(options.mentions === null
+        ? {}
+        : { 'm.mentions': options.mentions ?? { room: true } })
+    }
+  })
+}
+
+const makeMembership = (
+  sender: string,
+  options: { at: number; isIn: boolean }
+): MatrixEvent =>
+  new MatrixEvent({
+    event_id: `$member${sender}${String(options.at)}`,
+    room_id: ROOM_ID,
+    sender,
+    type: EventType.GroupCallMemberPrefix,
+    state_key: `_${sender}_DEVICE`,
+    origin_server_ts: options.at,
+    content: options.isIn
+      ? {
+          application: 'm.call',
+          call_id: '',
+          device_id: 'DEVICE',
+          created_ts: options.at,
+          expires: FAR_FUTURE
+        }
+      : {}
+  })
+
+const makeRoom = async (
+  events: MatrixEvent[],
+  accountData: Record<string, unknown> = {},
+  pushRules?: IPushRules
+): Promise<Room> => {
+  const client = createClient({
+    baseUrl: 'https://matrix.twake.app',
+    userId: ME
+  })
+  client.store.storeAccountDataEvents(
+    Object.entries(accountData).map(
+      ([type, content]) =>
+        new MatrixEvent({ type, content: content as IContent })
+    )
+  )
+  if (pushRules) client.setPushRules(pushRules)
+  const room = new Room(ROOM_ID, client, ME)
+  await room.addLiveEvents(events, { addToState: true })
+  return room
+}
+
+const missedIds = async (
+  events: MatrixEvent[],
+  now = AFTER_RING,
+  accountData: Record<string, unknown> = {},
+  pushRules?: IPushRules
+): Promise<(string | undefined)[]> =>
+  readMissedCalls(await makeRoom(events, accountData, pushRules), ME, now).map(
+    missed => missed.event.getId()
+  )
+
+describe('a missed call', () => {
+  it('is the ring of someone else that ended without an answer', async () => {
+    const ring = makeRing()
+    expect(await missedIds([ring])).toEqual([ring.getId()])
+  })
+
+  it('is not one while the ring lasts in a group', async () => {
+    const events = [
+      makeMembership(ALICE, { at: RING_AT, isIn: true }),
+      makeRing()
+    ]
+    expect(await missedIds(events, RING_AT + 1000)).toEqual([])
+  })
+
+  it('is one as soon as the caller left, the lifetime not over', async () => {
+    const ring = makeRing()
+    const events = [
+      makeMembership(ALICE, { at: RING_AT, isIn: true }),
+      ring,
+      makeMembership(ALICE, { at: RING_AT + 2000, isIn: false })
+    ]
+    expect(await missedIds(events, RING_AT + 3000)).toEqual([ring.getId()])
+  })
+
+  it('is one when the group goes on after the ring', async () => {
+    const ring = makeRing()
+    const events = [makeMembership(ALICE, { at: RING_AT, isIn: true }), ring]
+    expect(await missedIds(events)).toEqual([ring.getId()])
+  })
+
+  it('waits for the end of the call in a direct room, which rings until then', async () => {
+    const events = [
+      makeMembership(ALICE, { at: RING_AT, isIn: true }),
+      makeRing()
+    ]
+    const direct = { [EventType.Direct]: { [ALICE]: [ROOM_ID] } }
+    expect(await missedIds(events, AFTER_RING, direct)).toEqual([])
+  })
+
+  it('is never the call of the user', async () => {
+    expect(await missedIds([makeRing({ sender: ME })])).toEqual([])
+  })
+
+  it('follows the people the ring names', async () => {
+    const forBob = makeRing({ mentions: { user_ids: [BOB] } })
+    const forMe = makeRing({
+      at: RING_AT + LIFETIME * 2,
+      mentions: { user_ids: [ME, BOB] }
+    })
+    const noOne = makeRing({ at: RING_AT + LIFETIME * 4, mentions: null })
+    expect(
+      await missedIds([forBob, forMe, noOne], RING_AT + LIFETIME * 6)
+    ).toEqual([forMe.getId()])
+  })
+
+  it('is not one when the user joined after the ring, on any device', async () => {
+    const events = [
+      makeRing(),
+      makeMembership(ME, { at: RING_AT + 1000, isIn: false })
+    ]
+    expect(await missedIds(events)).toEqual([])
+  })
+
+  it('is not one while the user is in the call they joined before it', async () => {
+    const events = [
+      makeMembership(ME, { at: RING_AT - 1000, isIn: true }),
+      makeRing()
+    ]
+    expect(await missedIds(events)).toEqual([])
+  })
+
+  it('is one when the user left an earlier call', async () => {
+    const ring = makeRing()
+    const events = [
+      makeMembership(ME, { at: RING_AT - 1000, isIn: false }),
+      ring
+    ]
+    expect(await missedIds(events)).toEqual([ring.getId()])
+  })
+
+  it('is not one once declined, on any device; the next ring is', async () => {
+    const declined = makeRing()
+    const next = makeRing({ at: RING_AT + LIFETIME * 2 })
+    const data = { [DECLINED_CALLS_TYPE]: { [ROOM_ID]: RING_AT + 1000 } }
+    expect(
+      await missedIds([declined, next], RING_AT + LIFETIME * 4, data)
+    ).toEqual([next.getId()])
+  })
+
+  it('is one line for the rings of one call', async () => {
+    const first = makeRing()
+    const second = makeRing({ sender: BOB, at: RING_AT + 1000 })
+    expect(await missedIds([first, second])).toEqual([second.getId()])
+  })
+
+  it('counts a join between two rings of one call as an answer', async () => {
+    const events = [
+      makeRing(),
+      makeMembership(ME, { at: RING_AT + 500, isIn: false }),
+      makeRing({ sender: BOB, at: RING_AT + 1000 })
+    ]
+    expect(await missedIds(events)).toEqual([])
+  })
+
+  it('tells two calls apart past the lifetime of the first', async () => {
+    const first = makeRing()
+    const inTime = makeRing({ sender: BOB, at: RING_AT + LIFETIME })
+    const second = makeRing({ at: RING_AT + LIFETIME * 2 + 1 })
+    expect(
+      await missedIds([first, inTime, second], RING_AT + LIFETIME * 4)
+    ).toEqual([inTime.getId(), second.getId()])
+  })
+
+  it('joins a ring to the call before it, not to the first', async () => {
+    const first = makeRing()
+    const second = makeRing({ at: RING_AT + LIFETIME * 2 })
+    const third = makeRing({ sender: BOB, at: RING_AT + LIFETIME * 2 + 1000 })
+    expect(
+      await missedIds([first, second, third], RING_AT + LIFETIME * 4)
+    ).toEqual([first.getId(), third.getId()])
+  })
+
+  it('ends at the very end of the lifetime', async () => {
+    const ring = makeRing()
+    const events = [makeMembership(ALICE, { at: RING_AT, isIn: true }), ring]
+    expect(await missedIds(events, RING_AT + LIFETIME)).toEqual([ring.getId()])
+  })
+
+  it('ends on time whatever date the sender writes: a ring never lasts for ever', async () => {
+    const ring = makeRing({ senderTs: RING_AT + FAR_FUTURE })
+    const events = [makeMembership(ALICE, { at: RING_AT, isIn: true }), ring]
+    expect(await missedIds(events)).toEqual([ring.getId()])
+  })
+
+  it('counts an answer or a refusal in the very same millisecond', async () => {
+    const joined = [
+      makeRing(),
+      makeMembership(ME, { at: RING_AT, isIn: false })
+    ]
+    expect(await missedIds(joined)).toEqual([])
+    const data = { [DECLINED_CALLS_TYPE]: { [ROOM_ID]: RING_AT } }
+    expect(await missedIds([makeRing()], AFTER_RING, data)).toEqual([])
+  })
+
+  describe('can be called back', () => {
+    const canCallBack = async (
+      events: MatrixEvent[],
+      accountData: Record<string, unknown> = {}
+    ): Promise<boolean | undefined> =>
+      readMissedCalls(await makeRoom(events, accountData), ME, AFTER_RING)[0]
+        ?.canCallBack
+
+    it('in a direct room', async () => {
+      const direct = { [EventType.Direct]: { [ALICE]: [ROOM_ID] } }
+      expect(await canCallBack([makeRing()], direct)).toBe(true)
+    })
+
+    it('in a group whose call goes on', async () => {
+      const events = [
+        makeMembership(ALICE, { at: RING_AT, isIn: true }),
+        makeRing()
+      ]
+      expect(await canCallBack(events)).toBe(true)
+    })
+
+    it('not in a group whose call is over: it would ring everyone', async () => {
+      expect(await canCallBack([makeRing()])).toBe(false)
+    })
+  })
+
+  it('leaves the rings of someone the user ignores out', async () => {
+    const room = await makeRoom([makeRing()], {
+      [EventType.IgnoredUserList]: { ignored_users: { [ALICE]: {} } }
+    })
+    expect(readMissedCalls(room, ME, AFTER_RING)).toEqual([])
+  })
+
+  it('leaves a deleted ring out', async () => {
+    const ring = makeRing()
+    ring.makeRedacted(
+      new MatrixEvent({ type: EventType.RoomRedaction, sender: ALICE }),
+      new Room(ROOM_ID, createClient({ baseUrl: 'https://x' }), ME)
+    )
+    expect(await missedIds([ring])).toEqual([])
+  })
+
+  it('stays silent in a muted room, as its push does', async () => {
+    const ringRule = {
+      rule_id: 'ring',
+      default: false,
+      enabled: true,
+      actions: [PushRuleActionName.Notify],
+      conditions: [
+        {
+          kind: ConditionKind.EventMatch,
+          key: 'type',
+          pattern: EventType.RTCNotification
+        }
+      ]
+    }
+    const muted = {
+      rule_id: ROOM_ID,
+      default: false,
+      enabled: true,
+      actions: [],
+      conditions: [
+        { kind: ConditionKind.EventMatch, key: 'room_id', pattern: ROOM_ID }
+      ]
+    }
+    const ring = makeRing()
+    expect(
+      await missedIds([ring], AFTER_RING, {}, {
+        global: { underride: [ringRule] }
+      } as IPushRules)
+    ).toEqual([ring.getId()])
+    expect(
+      await missedIds([makeRing()], AFTER_RING, {}, {
+        global: { override: [muted], underride: [ringRule] }
+      } as IPushRules)
+    ).toEqual([])
+  })
+})

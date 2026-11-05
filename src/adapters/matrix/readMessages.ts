@@ -35,12 +35,14 @@ import { isSpaceManaged, spaceBridgeOf } from './MatrixRoomManagement'
 import { readAssistantConsent } from './assistantConsent'
 import { readAssistantQuestion } from './assistantQuestion'
 import { isBotMember, peopleOfRoom } from './botCommands'
+import { RING_EVENT_TYPES } from './callRing'
 import { isCallThreadRoot } from './callThread'
 import { isInMainTimeline, isMessage, isShownMessage } from './isShownMessage'
 import { liveState } from './liveState'
 import { hasMediaFile, readAttachment, readCaption } from './matrixAttachments'
 import { displayNameOf } from './members'
 import { lastReadersOf, readersOf, toReader } from './messageReaders'
+import { readMissedCalls } from './missedCalls'
 import { START_TYPES, isPollStart, readPoll, readPollStart } from './polls'
 import { readBody } from './readBody'
 import { makeReadLookup, type ReadLookup } from './readLookup'
@@ -293,6 +295,8 @@ function readNotice(
   if (event.isRedacted()) return 'deleted'
   if (undecryptable) return null
   if (event.getType() === LEGACY_CALL_INVITE) return 'legacyCall'
+  // Only the rings of a missed call are listed (D577)
+  if (RING_EVENT_TYPES.has(event.getType())) return 'missedCall'
   // A poll is drawn, unless its content is not one (D54)
   if (isPollStart(event))
     return readPollStart(event.getContent()) ? null : 'unsupported'
@@ -551,12 +555,16 @@ export function readMessages(
       thread
     ])
   )
+  const missedCalls = new Set(
+    readMissedCalls(room, userId).map(missed => missed.event)
+  )
   const events = room
     .getLiveTimeline()
     .getEvents()
     .filter(
       event =>
         isMessage(event) ||
+        missedCalls.has(event) ||
         ((isDeletedMessage(event) || isUnsupportedMessage(event)) &&
           isInMainTimeline(event))
     )

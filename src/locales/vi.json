@@ -129,7 +129,8 @@
     "notice": {
       "deleted": "Tin nhắn đã bị xóa",
       "unsupported": "Không thể hiển thị loại tin nhắn này ở đây.",
-      "legacyCall": "Cuộc gọi từ một ứng dụng mà Twake Chat không hỗ trợ"
+      "legacyCall": "Cuộc gọi từ một ứng dụng mà Twake Chat không hỗ trợ",
+      "missedCall": "Cuộc gọi nhỡ"
     },
     "thread": "Chuỗi",
     "messageCount": "%{smart_count} tin nhắn",
@@ -146,6 +147,8 @@
       "fullscreen": "Toàn màn hình",
       "back": "Quay lại kích thước trước"
     },
+    "unreadThread": "Có trả lời mới trong một chủ đề",
+    "unreadThreadOpen": "Mở",
     "sendFailed": "Tin nhắn chưa được gửi. %{reason}",
     "notReady": "Phòng vẫn đang tải, hãy thử lại sau giây lát.",
     "replyInThread": "Trả lời trong chuỗi",
@@ -791,7 +794,9 @@
     },
     "noMatch": "Không có kết quả.",
     "found": "Hiển thị %{smart_count} mục",
+    "callBack": "Gọi lại",
     "action": {
+      "missed_call": "đã gọi, không có trả lời",
       "mention": "đã nhắc đến bạn",
       "reaction": "đã thả %{emoji} vào tin nhắn của bạn",
       "thread": "tin nhắn mới trong chuỗi bạn theo dõi",

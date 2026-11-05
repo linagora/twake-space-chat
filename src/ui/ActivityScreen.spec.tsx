@@ -87,7 +87,7 @@ function setNarrow(isNarrow: boolean): void {
 
 let client: QueryClient
 function renderScreen({
-  activity = { mentions: [], threads: [], reactions: [] },
+  activity = { mentions: [], threads: [], reactions: [], missedCalls: [] },
   rooms = [],
   saved = []
 }: {
@@ -131,6 +131,7 @@ describe('ActivityScreen, its count', () => {
   it('shows what the bell counts, not the length of the list', () => {
     renderScreen({
       activity: {
+        missedCalls: [],
         mentions: Array.from({ length: 50 }, (_, i) =>
           mention(`$${String(i)}`)
         ),
@@ -219,7 +220,12 @@ describe('ActivityScreen, its rows', () => {
 
   it('opens a mention at its message, without counting a room opening', () => {
     renderScreen({
-      activity: { mentions: [mention('$m')], threads: [], reactions: [] }
+      activity: {
+        mentions: [mention('$m')],
+        threads: [],
+        reactions: [],
+        missedCalls: []
+      }
     })
 
     fireEvent.click(
@@ -233,6 +239,7 @@ describe('ActivityScreen, its rows', () => {
   it('opens a reaction at its message and tells it', () => {
     renderScreen({
       activity: {
+        missedCalls: [],
         mentions: [],
         threads: [],
         reactions: [
@@ -258,9 +265,63 @@ describe('ActivityScreen, its rows', () => {
     })
   })
 
+  describe('a missed call', () => {
+    const missed = {
+      roomId: '!r',
+      roomName: 'Room',
+      eventId: '$ring',
+      callerId: '@ann:x',
+      callerName: 'Ann',
+      callerAvatarUrl: null,
+      calledAt: NOW,
+      canCallBack: true
+    }
+    const show = (canCallBack: boolean): void => {
+      renderScreen({
+        activity: {
+          mentions: [],
+          threads: [],
+          reactions: [],
+          missedCalls: [{ ...missed, canCallBack }]
+        }
+      })
+    }
+
+    it('tells who called and opens the room at the call', () => {
+      show(true)
+      const row = screen.getByTestId('activity-missed_call')
+      expect(row.textContent).toContain('Ann')
+      expect(row.textContent).toContain('activity.action.missed_call')
+      fireEvent.click(within(row).getByText('Ann'))
+      expect(mockNavigate).toHaveBeenCalledWith('/rooms/!r?event=%24ring')
+      expect(mockApp.tracking.trackUiAction).toHaveBeenCalledWith({
+        name: 'activity_missed_call_opened',
+        roomId: '!r',
+        input: 'pointer'
+      })
+    })
+
+    it('calls back through the screen before the call', () => {
+      show(true)
+      fireEvent.click(screen.getByTestId('missed-call-back'))
+      expect(mockNavigate).toHaveBeenCalledWith('/rooms/!r?call=start')
+      expect(mockApp.tracking.trackUiAction).toHaveBeenCalledWith({
+        name: 'activity_missed_call_back',
+        roomId: '!r',
+        input: 'pointer'
+      })
+    })
+
+    it('offers no call back in a group whose call is over', () => {
+      show(false)
+      expect(screen.queryByTestId('missed-call-back')).toBeNull()
+    })
+  })
+
   it('opens a followed thread, with its title and its resolved mark', () => {
     renderScreen({
       activity: {
+        missedCalls: [],
         mentions: [],
         reactions: [],
         threads: [
@@ -333,6 +394,7 @@ describe('ActivityScreen, its days and filters', () => {
     const day = 24 * 3600 * 1000
     renderScreen({
       activity: {
+        missedCalls: [],
         mentions: [
           mention('$a'),
           mention('$b', { sentAt: NOW - day }),
@@ -368,7 +430,12 @@ describe('ActivityScreen, its days and filters', () => {
 
   it('says nothing aloud until a search or a chip changes the list', () => {
     renderScreen({
-      activity: { mentions: [mention('$a')], threads: [], reactions: [] }
+      activity: {
+        mentions: [mention('$a')],
+        threads: [],
+        reactions: [],
+        missedCalls: []
+      }
     })
 
     expect(screen.getByRole('status').textContent).toBe('')
@@ -377,6 +444,7 @@ describe('ActivityScreen, its days and filters', () => {
   it('finds rows by a search, and tells how many', () => {
     renderScreen({
       activity: {
+        missedCalls: [],
         mentions: [mention('$apple'), mention('$pear')],
         threads: [],
         reactions: []

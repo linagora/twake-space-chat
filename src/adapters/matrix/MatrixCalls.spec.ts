@@ -1,6 +1,6 @@
 import { MatrixEvent } from 'matrix-js-sdk'
 
-import { readDeclinedRing } from './MatrixCalls'
+import { readDeclinedRing } from './callRing'
 
 const decline = (type: string, content: Record<string, unknown>): MatrixEvent =>
   new MatrixEvent({ type, content, sender: '@bob:t', event_id: '$d' })

@@ -7,6 +7,7 @@ import {
 
 import {
   type ActivityMention,
+  type ActivityMissedCall,
   type ActivityReaction,
   type ActivityThread
 } from '@/domain/activity'
@@ -15,6 +16,7 @@ import { type ThreadPref } from '@/domain/threadFollow'
 
 import { isMention, isShownMessage } from './isShownMessage'
 import { displayNameOf } from './members'
+import { readMissedCalls } from './missedCalls'
 import { toMessage } from './readMessages'
 import { readThreadSummaries } from './readThreadSummaries'
 
@@ -22,6 +24,7 @@ export interface Activity {
   mentions: readonly ActivityMention[]
   threads: readonly ActivityThread[]
   reactions: readonly ActivityReaction[]
+  missedCalls: readonly ActivityMissedCall[]
 }
 
 /** What happened to the user in every joined room. */
@@ -95,7 +98,22 @@ export function readActivity(
           })
       )
   )
-  return { mentions, threads, reactions }
+  const missedCalls = rooms.flatMap(room =>
+    readMissedCalls(room, userId).map(({ event, canCallBack }) => {
+      const sender = event.getSender() ?? ''
+      return {
+        roomId: room.roomId,
+        roomName: room.name,
+        eventId: event.getId() ?? '',
+        callerId: sender,
+        callerName: displayNameOf(room, sender),
+        callerAvatarUrl: event.sender?.getMxcAvatarUrl() ?? null,
+        calledAt: event.getTs(),
+        canCallBack
+      }
+    })
+  )
+  return { mentions, threads, reactions, missedCalls }
 }
 
 /** The cards of the threads of one room. */

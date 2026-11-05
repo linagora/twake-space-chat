@@ -343,4 +343,27 @@ describe('fetchActivity', () => {
     ])
     expect(activity.mentions).toEqual([])
   })
+
+  it('lists the missed calls, none from before a chat was deleted', async () => {
+    const chatRepository = new InMemoryChatRepository({ rooms: [] })
+    const missed = {
+      roomId: '!a',
+      roomName: 'A',
+      eventId: '$old',
+      callerId: '@bob:x',
+      callerName: 'Bob',
+      callerAvatarUrl: null,
+      calledAt: 1000,
+      canCallBack: false
+    }
+    chatRepository.activityMissedCalls = [
+      missed,
+      { ...missed, eventId: '$new', calledAt: 3000 }
+    ]
+    chatRepository.deletedChats = { '!a': { before_ts: 2000 } }
+
+    const activity = await makeFetchActivity({ ...chatPorts(chatRepository) })()
+
+    expect(activity.missedCalls.map(call => call.eventId)).toEqual(['$new'])
+  })
 })

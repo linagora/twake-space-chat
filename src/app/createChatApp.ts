@@ -117,6 +117,7 @@ import {
   makeFetchAddressBook
 } from '@/application/useCases/directory'
 import { makeDiscardRoomSession } from '@/application/useCases/discardRoomSession'
+import { makeFetchTimelineUnread } from '@/application/useCases/readRoomUnread'
 import { makeFetchChannelThreads } from '@/application/useCases/fetchChannelThreads'
 import { makeFetchChatView } from '@/application/useCases/fetchChatView'
 import { makeFetchRoomList } from '@/application/useCases/fetchRoomList'
@@ -126,6 +127,7 @@ import { makeLoadOlderMessages } from '@/application/useCases/loadOlderMessages'
 import {
   makeMarkRoomAsRead,
   makeMarkRoomAsUnread,
+  makeReadOnScreen,
   makeMarkSpaceAsRead
 } from '@/application/useCases/markRoomAsRead'
 import {
@@ -385,6 +387,7 @@ export function createChatApp(deps: {
     gifs,
     notifier = new InMemoryNotifier()
   } = deps
+  const readOnScreen = makeReadOnScreen({ chatRepository, roomList, analytics })
   const markRoomAsRead = makeMarkRoomAsRead({
     chatRepository,
     roomList,
@@ -512,6 +515,8 @@ export function createChatApp(deps: {
       searchAllRooms: makeSearchAllRooms({ chatRepository }),
       fetchSpaceRoomSummaries: makeFetchSpaceRoomSummaries({ roomList }),
       markRoomAsRead,
+      readOnScreen,
+      fetchTimelineUnread: makeFetchTimelineUnread({ roomList }),
       markRoomAsUnread: makeMarkRoomAsUnread({ roomList, analytics }),
       setNotificationLevel: makeSetNotificationLevel({
         notificationRules,
@@ -672,6 +677,8 @@ export function createChatApp(deps: {
       )
     },
     calls: {
+      saveDeclinedCall: (roomId: string) =>
+        accountPrefs.saveDeclinedCall(roomId),
       /** Null without calls (tests): the screens hide the call button. */
       callControls:
         calls && callMedia
@@ -847,7 +854,7 @@ export function createChatApp(deps: {
       }),
       fetchActivity: named(
         makeFetchActivity({ chatRepository, accountPrefs }),
-        ({ mentions, threads, reactions }, names) => ({
+        ({ mentions, threads, reactions, missedCalls }, names) => ({
           mentions: mentions.map(entry => ({
             ...entry,
             message: renameMessage(entry.message, names)
@@ -860,6 +867,10 @@ export function createChatApp(deps: {
             ...entry,
             senderName: nameOf(names, entry.senderId, entry.senderName),
             message: renameMessage(entry.message, names)
+          })),
+          missedCalls: missedCalls.map(entry => ({
+            ...entry,
+            callerName: nameOf(names, entry.callerId, entry.callerName)
           }))
         })
       ),

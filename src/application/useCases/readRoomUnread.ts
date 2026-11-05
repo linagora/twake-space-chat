@@ -4,6 +4,7 @@ import {
   computeSilentUnread,
   emptyReadState,
   type RoomFlags,
+  type ThreadReadState,
   type UnreadCount
 } from '@/domain/readState'
 
@@ -22,5 +23,39 @@ export async function readRoomUnread(
     unread: computeRoomUnread(state, flags),
     silentCount: computeSilentUnread(state, flags),
     flags
+  }
+}
+
+/** What keeps a room unread, told apart: the row shows one count for them. */
+export interface TimelineUnread {
+  /** The messages unread in the main timeline: where it opens, its separator. */
+  main: number
+  /** A thread only its window reads (D575): none unless the row counts it. */
+  threadId: string | null
+}
+
+/** Null for a room the sync has not described yet: nothing is known of it. */
+export type FetchTimelineUnread = (
+  roomId: string
+) => Promise<TimelineUnread | null>
+
+const keepsRoomUnread = (thread: ThreadReadState): boolean =>
+  thread.mentionCount > 0 || (thread.isParticipating && thread.unreadCount > 0)
+
+export function makeFetchTimelineUnread(deps: {
+  roomList: Pick<RoomList, 'fetchRoomFlags' | 'fetchRoomReadState'>
+}): FetchTimelineUnread {
+  return async roomId => {
+    const [state, flags] = await Promise.all([
+      deps.roomList.fetchRoomReadState(roomId),
+      deps.roomList.fetchRoomFlags(roomId)
+    ])
+    if (!state) return null
+    // A room that says nothing counts nothing (`computeRoomUnread`)
+    if (flags.notificationLevel === 'none') return { main: 0, threadId: null }
+    return {
+      main: state.main.unreadCount - (state.main.requestCount ?? 0),
+      threadId: state.threads.find(keepsRoomUnread)?.threadId ?? null
+    }
   }
 }
