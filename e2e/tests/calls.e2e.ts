@@ -385,6 +385,42 @@ describe('calls', { serial: true }, () => {
         // The list comes back on demand, and goes again
         await screen.getByTestId('fold-list').click()
         await expect(screen.getByTestId('room-list')).toBeVisible()
+        // Bob's microphone plays a tone: he speaks, again and again. That
+        // redraws the call, never the list beside it. Its search field shows
+        // it: each drawing of the list writes on that field
+        await expect(screen.getByTestId('sidebar-search')).toBeVisible()
+        const changes = await browser.evaluate(
+          () =>
+            new Promise<{ list: number; call: number }>(resolve => {
+              const counts = { list: 0, call: 0 }
+              const watch = (
+                testId: string,
+                key: keyof typeof counts
+              ): MutationObserver => {
+                const observer = new MutationObserver(records => {
+                  counts[key] += records.length
+                })
+                observer.observe(
+                  document.querySelector(`[data-testid="${testId}"]`) ??
+                    document,
+                  { subtree: true, attributes: true }
+                )
+                return observer
+              }
+              const watching = [
+                watch('sidebar-search', 'list'),
+                watch('call-grid', 'call')
+              ]
+              setTimeout(() => {
+                watching.forEach(observer => {
+                  observer.disconnect()
+                })
+                resolve(counts)
+              }, 8_000)
+            })
+        )
+        expect(changes.call).toBeGreaterThan(0)
+        expect(changes.list).toBe(0)
         await screen.getByTestId('fold-list').click()
         await expect(screen.getByTestId('room-list')).toBeHidden()
 

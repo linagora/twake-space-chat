@@ -34,7 +34,7 @@ import { membersQuery } from '../queries'
 import { useI18n, type Translate } from '../useI18n'
 import { CallDeviceMenu } from './CallDeviceMenu'
 import { takeFocusRequest } from './callPlacement'
-import { describeCallError, useCallUpdates } from './useCall'
+import { describeCallError, useCallMediaUpdates } from './useCall'
 
 /** The controls Meet adds to a call (D30): recording, captions, transcription, hand. */
 function meetControls(
@@ -182,7 +182,7 @@ export function CallView({
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const controls = app.calls.callControls
-  useCallUpdates(controls)
+  useCallMediaUpdates(controls)
   const { data: members = [] } = useQuery(membersQuery(app, accountKey, roomId))
   const [callError, setCallError] = useState<string | null>(null)
   // The controls that wait for the browser or the call server

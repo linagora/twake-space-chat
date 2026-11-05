@@ -70,6 +70,13 @@ Audit of 2026-10-30 (measures on chat-ng, 26 findings ranked):
 `docs/research/perf-audit-2026-10-30.md`. On that account a room switch
 took 0 to 51 ms of long tasks.
 
+## Memory of a call
+
+A call on a bare LiveKit page takes 445 MB in the whole browser: that is the
+floor (D580). What Chat adds must not grow with the account: a screen around a
+call follows its members (`useCallUpdates`), and only the call follows its media
+(`useCallMediaUpdates`), or each change of speaker redraws the room list.
+
 ## Time to the room list on a reload
 
 `e2e/tests/perf.e2e.ts`: the mark `twake-chat:room-list` on the demo

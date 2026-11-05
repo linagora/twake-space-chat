@@ -32,11 +32,18 @@ export const describeCallError = (
 ): string => t(`call.error.${error}`)
 
 /**
- * Re-renders on every change of the calls (members, tracks, speakers). The
- * queries of the calls are fetched again when someone joins or leaves, once
- * for the app (LiveUpdates), not each time someone starts talking.
+ * Re-renders when someone joins or leaves a call, or the user does: all a
+ * screen around the call needs. The queries of the calls are fetched again
+ * then, once for the app (LiveUpdates). Never each time someone starts
+ * talking: the room list would draw again with every word.
  */
 export function useCallUpdates(controls: CallControls | null): void {
+  const [, refresh] = useReducer((count: number) => count + 1, 0)
+  useEffect(() => controls?.subscribeMembers(refresh), [controls])
+}
+
+/** Re-renders on every change of the media too: tracks, speakers, captions. */
+export function useCallMediaUpdates(controls: CallControls | null): void {
   const [, refresh] = useReducer((count: number) => count + 1, 0)
   useEffect(() => controls?.subscribe(refresh), [controls])
 }
