@@ -285,6 +285,10 @@ export function IncomingCallBanner({
   useEffect(() => {
     if (isAskedOver) cancelAnswerRequest()
   }, [isAskedOver])
+  // That ring is over: its failure says nothing of the next one
+  useEffect(() => {
+    if (!roomId) setAnswerError(null)
+  }, [roomId])
   if (!controls || !roomId) return null
 
   const answer = (): void => {

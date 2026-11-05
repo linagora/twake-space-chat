@@ -69,9 +69,9 @@ const direct = (id: string): { room: object } => ({
   room: { id, name: id, kind: 'direct', isSpace: false, parentSpaceIds: [] }
 })
 
-const show = (): void => {
+const show = (client = new QueryClient()): void => {
   renderWithTheme(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <IncomingCallBanner />
     </QueryClientProvider>
   )
@@ -151,6 +151,26 @@ describe('the ring of a call', () => {
     show()
 
     expect(await screen.findByText('failed')).not.toBeNull()
+  })
+
+  it('in « Do not disturb », an old failure does not bring the next ring up', async () => {
+    mockDoNotDisturb = true
+    mockJoin.mockResolvedValue({ ok: false, error: 'media_failed' })
+    askToAnswer('!a', ME)
+    const client = new QueryClient()
+    show(client)
+    await screen.findByText('failed')
+
+    mockRinging = []
+    await act(() => client.invalidateQueries())
+    await waitFor(() => {
+      expect(screen.queryByText('failed')).toBeNull()
+    })
+    mockRinging = ['!a']
+    await act(() => client.invalidateQueries())
+    await act(() => Promise.resolve())
+
+    expect(screen.queryByTestId('answer-call')).toBeNull()
   })
 
   it('in « Do not disturb », without a click, stays silent', async () => {
