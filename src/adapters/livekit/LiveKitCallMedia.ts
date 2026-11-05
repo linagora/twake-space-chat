@@ -166,7 +166,10 @@ export class LiveKitCallMedia implements CallMedia {
   readonly #listeners = new Set<() => void>()
   readonly #audio = new Map<string, HTMLMediaElement>()
   #keyProvider: MatrixKeyProvider | null = null
-  /** Ours to end: LiveKit leaves the worker it is given running. */
+  /**
+   * The worker of `#room`, ours to end: LiveKit leaves it running. Set with the
+   * room: a leave during a connection must not take it from that connection.
+   */
   #e2eeWorker: Worker | null = null
   /** Keys that came before the room: set once it exists. */
   #pendingKeys: [Uint8Array, number, string][] = []
@@ -188,7 +191,6 @@ export class LiveKitCallMedia implements CallMedia {
     const keyProvider = server.isEncrypted ? new MatrixKeyProvider() : null
     this.#keyProvider = keyProvider
     const worker = keyProvider ? newE2eeWorker() : null
-    this.#e2eeWorker = worker
     const room = new Room({
       adaptiveStream: true,
       dynacast: true,
@@ -208,10 +210,11 @@ export class LiveKitCallMedia implements CallMedia {
       if (keyProvider) await room.setE2EEEnabled(true)
       await room.connect(server.url, server.token)
     } catch {
-      await this.disconnect()
+      worker?.terminate()
       return { ok: false, error: 'connection_failed' }
     }
     this.#room = room
+    this.#e2eeWorker = worker
     try {
       await openInputs(room, choice)
     } catch {
@@ -279,8 +282,11 @@ export class LiveKitCallMedia implements CallMedia {
       element.remove()
     })
     this.#audio.clear()
-    if (room) await room.disconnect()
-    worker?.terminate()
+    try {
+      if (room) await room.disconnect()
+    } finally {
+      worker?.terminate()
+    }
     this.#notify()
   }
 

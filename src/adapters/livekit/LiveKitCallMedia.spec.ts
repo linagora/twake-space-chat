@@ -480,6 +480,36 @@ describe('the worker of an encrypted call', () => {
     expect(terminate).toHaveBeenCalledTimes(1)
   })
 
+  test('outlives a leave while the call still connects', async () => {
+    let connected = (): void => undefined
+    mockRoomConnect.mockReturnValue(
+      new Promise<void>(resolve => {
+        connected = resolve
+      })
+    )
+    const media = new LiveKitCallMedia()
+    const connecting = media.connect(encrypted, noMedia)
+    while (mockRoomConnect.mock.calls.length === 0) await Promise.resolve()
+
+    await media.disconnect()
+    expect(terminate).not.toHaveBeenCalled()
+
+    connected()
+    await connecting
+    await media.disconnect()
+    expect(terminate).toHaveBeenCalledTimes(1)
+  })
+
+  test('ends even when leaving the room fails', async () => {
+    mockRoomDisconnect.mockRejectedValue(new Error('offline'))
+    const media = new LiveKitCallMedia()
+    await media.connect(encrypted, noMedia)
+
+    await expect(media.disconnect()).rejects.toThrow('offline')
+
+    expect(terminate).toHaveBeenCalledTimes(1)
+  })
+
   test('a call in the clear has none', async () => {
     const media = await inCall()
     await media.disconnect()
