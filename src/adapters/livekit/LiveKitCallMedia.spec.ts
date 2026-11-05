@@ -1,13 +1,20 @@
 /** @jest-environment jsdom */
 import { DEFAULT_CALL_CHOICE } from '@/domain/call'
+import { STORAGE_KEYS } from '@/domain/extensions'
 
 import { LiveKitCallMedia } from './LiveKitCallMedia'
 
-const mockGetLocalDevices = jest.fn<Promise<MediaDeviceInfo[]>, [string]>()
+const mockNewRoom = jest.fn<unknown, [unknown]>()
+const mockGetLocalDevices = jest.fn<
+  Promise<MediaDeviceInfo[]>,
+  [string, boolean?]
+>()
 const mockGetActiveDevice = jest.fn<string | undefined, [string]>()
 const mockSwitchActiveDevice = jest.fn<Promise<boolean>, [string, string]>()
 const mockSetMicrophoneEnabled = jest.fn<Promise<void>, [boolean]>()
 const mockSetCameraEnabled = jest.fn<Promise<void>, [boolean]>()
+const mockRoomConnect = jest.fn<Promise<void>, []>()
+const mockRoomDisconnect = jest.fn<Promise<void>, []>()
 let mockCanChooseOutput = false
 
 // livekit-client does not load in jsdom (no TextEncoder): what the adapter
@@ -19,8 +26,14 @@ jest.mock('livekit-client', () => ({
   Track: { Kind: {}, Source: {} },
   supportsAudioOutputSelection: () => mockCanChooseOutput,
   Room: class {
-    static getLocalDevices(kind: string): Promise<MediaDeviceInfo[]> {
-      return mockGetLocalDevices(kind)
+    constructor(options: unknown) {
+      mockNewRoom(options)
+    }
+    static getLocalDevices(
+      kind: string,
+      requestPermissions?: boolean
+    ): Promise<MediaDeviceInfo[]> {
+      return mockGetLocalDevices(kind, requestPermissions)
     }
     getActiveDevice = mockGetActiveDevice
     switchActiveDevice = mockSwitchActiveDevice
@@ -29,8 +42,8 @@ jest.mock('livekit-client', () => ({
       setCameraEnabled: mockSetCameraEnabled
     }
     on = (): void => undefined
-    connect = (): Promise<void> => Promise.resolve()
-    disconnect = (): Promise<void> => Promise.resolve()
+    connect = mockRoomConnect
+    disconnect = mockRoomDisconnect
   }
 }))
 
@@ -52,6 +65,7 @@ const inCall = async (): Promise<LiveKitCallMedia> => {
 describe('the devices of a call', () => {
   beforeEach(() => {
     jest.resetAllMocks()
+    localStorage.clear()
     mockCanChooseOutput = false
   })
 
@@ -195,5 +209,210 @@ describe('the devices of a call', () => {
     expect(await new LiveKitCallMedia().switchDevice('audioinput', 'usb')).toBe(
       false
     )
+  })
+})
+
+describe('joining a call', () => {
+  beforeEach(() => {
+    jest.resetAllMocks()
+    localStorage.clear()
+  })
+
+  test('opens only the inputs the user chose', async () => {
+    expect(
+      await new LiveKitCallMedia().connect(server, {
+        withMicrophone: true,
+        withCamera: false
+      })
+    ).toEqual({ ok: true })
+    expect(mockSetMicrophoneEnabled).toHaveBeenCalledWith(true)
+    expect(mockSetCameraEnabled).not.toHaveBeenCalled()
+
+    await new LiveKitCallMedia().connect(server, {
+      withMicrophone: false,
+      withCamera: true
+    })
+
+    expect(mockSetCameraEnabled).toHaveBeenCalledWith(true)
+    expect(mockSetMicrophoneEnabled).toHaveBeenCalledTimes(1)
+  })
+
+  test('a server it cannot reach is a connection failure', async () => {
+    mockRoomConnect.mockRejectedValue(new Error('offline'))
+
+    expect(await new LiveKitCallMedia().connect(server, noMedia)).toEqual({
+      ok: false,
+      error: 'connection_failed'
+    })
+  })
+
+  test('an input refused leaves the call, as a media failure', async () => {
+    mockSetMicrophoneEnabled.mockRejectedValue(new Error('NotAllowedError'))
+
+    expect(
+      await new LiveKitCallMedia().connect(server, {
+        withMicrophone: true,
+        withCamera: false
+      })
+    ).toEqual({ ok: false, error: 'media_failed' })
+    expect(mockRoomDisconnect).toHaveBeenCalled()
+  })
+})
+
+describe('the devices of the next call', () => {
+  /** What the room of the next call is told to use. */
+  const nextCallOptions = async (): Promise<unknown> => {
+    await inCall()
+    return mockNewRoom.mock.lastCall?.[0]
+  }
+
+  beforeEach(() => {
+    jest.resetAllMocks()
+    localStorage.clear()
+    mockGetLocalDevices.mockResolvedValue([
+      info('usb', 'USB'),
+      info('webcam', 'Webcam'),
+      info('headset', 'Headset')
+    ])
+  })
+
+  test('nothing picked: the defaults of the browser', async () => {
+    expect(await nextCallOptions()).toMatchObject({
+      audioCaptureDefaults: {},
+      videoCaptureDefaults: {},
+      audioOutput: {}
+    })
+  })
+
+  test('starts on the devices picked in an earlier call', async () => {
+    const media = await inCall()
+    await media.switchDevice('audioinput', 'usb')
+    await media.switchDevice('videoinput', 'webcam')
+    await media.switchDevice('audiooutput', 'headset')
+
+    expect(await nextCallOptions()).toMatchObject({
+      audioCaptureDefaults: { deviceId: { exact: 'usb' } },
+      videoCaptureDefaults: { deviceId: { exact: 'webcam' } },
+      audioOutput: { deviceId: 'headset' }
+    })
+  })
+
+  test('never asks for a permission to read the devices', async () => {
+    const media = await inCall()
+    await media.switchDevice('videoinput', 'webcam')
+    await inCall()
+
+    expect(mockGetLocalDevices).toHaveBeenCalled()
+    for (const [, requestPermissions] of mockGetLocalDevices.mock.calls) {
+      expect(requestPermissions).toBe(false)
+    }
+  })
+
+  test('a device unplugged since: the default one, the call goes on', async () => {
+    const media = await inCall()
+    await media.switchDevice('audioinput', 'usb')
+    await media.switchDevice('audiooutput', 'headset')
+    mockGetLocalDevices.mockResolvedValue([info('mac', 'Mac')])
+
+    const options = (await nextCallOptions()) as {
+      audioCaptureDefaults: object
+      audioOutput: object
+    }
+
+    expect(options.audioCaptureDefaults).toEqual({})
+    expect(options.audioOutput).toEqual({})
+  })
+
+  test('a browser that changed the ids: found by its name', async () => {
+    const media = await inCall()
+    await media.switchDevice('audioinput', 'usb')
+    mockGetLocalDevices.mockResolvedValue([
+      info('other', 'Mac'),
+      info('new-id', 'USB')
+    ])
+
+    expect(await nextCallOptions()).toMatchObject({
+      audioCaptureDefaults: { deviceId: { exact: 'new-id' } }
+    })
+  })
+
+  test('a device without a name never matches another by its name', async () => {
+    mockGetLocalDevices.mockResolvedValue([info('usb', '')])
+    const media = await inCall()
+    await media.switchDevice('audioinput', 'usb')
+    mockGetLocalDevices.mockResolvedValue([info('hidden', '')])
+
+    await inCall()
+
+    expect(mockNewRoom.mock.lastCall?.[0]).toMatchObject({
+      audioCaptureDefaults: {}
+    })
+    expect(
+      (mockNewRoom.mock.lastCall?.[0] as { audioCaptureDefaults: object })
+        .audioCaptureDefaults
+    ).toEqual({})
+  })
+
+  test('something else under the key: the defaults', async () => {
+    localStorage.setItem(`${STORAGE_KEYS.callDevice}audioinput`, 'not json')
+
+    expect(
+      ((await nextCallOptions()) as { audioCaptureDefaults: object })
+        .audioCaptureDefaults
+    ).toEqual({})
+  })
+
+  test('devices the browser will not list: the default ones', async () => {
+    const media = await inCall()
+    await media.switchDevice('audioinput', 'usb')
+    mockGetLocalDevices.mockRejectedValue(new Error('NotAllowedError'))
+
+    expect(await nextCallOptions()).toMatchObject({ audioCaptureDefaults: {} })
+    expect(
+      (mockNewRoom.mock.lastCall?.[0] as { audioCaptureDefaults: object })
+        .audioCaptureDefaults
+    ).toEqual({})
+  })
+
+  test('a pick the list does not show yet is kept by its id', async () => {
+    const media = await inCall()
+    await media.switchDevice('audioinput', 'just-plugged')
+    mockGetLocalDevices.mockResolvedValue([info('just-plugged', 'New')])
+
+    expect(await nextCallOptions()).toMatchObject({
+      audioCaptureDefaults: { deviceId: { exact: 'just-plugged' } }
+    })
+  })
+
+  test('the last pick wins, a refused one is not kept', async () => {
+    const media = await inCall()
+    await media.switchDevice('audioinput', 'usb')
+    mockSwitchActiveDevice.mockRejectedValueOnce(new Error('NotFoundError'))
+    await media.switchDevice('audioinput', 'broken')
+
+    expect(await nextCallOptions()).toMatchObject({
+      audioCaptureDefaults: { deviceId: { exact: 'usb' } }
+    })
+  })
+
+  test('a browser without storage still switches and joins', async () => {
+    const refuse = (): never => {
+      throw new DOMException('Blocked', 'SecurityError')
+    }
+    const read = jest
+      .spyOn(Storage.prototype, 'getItem')
+      .mockImplementation(refuse)
+    const write = jest
+      .spyOn(Storage.prototype, 'setItem')
+      .mockImplementation(refuse)
+    try {
+      const media = await inCall()
+
+      expect(await media.switchDevice('audioinput', 'usb')).toBe(true)
+      expect(mockNewRoom).toHaveBeenCalled()
+    } finally {
+      read.mockRestore()
+      write.mockRestore()
+    }
   })
 })

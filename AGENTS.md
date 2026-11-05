@@ -46,7 +46,7 @@ its one room: another room opens in a tab of Chat (D144, `StayInFrame`). The fra
 SSO: `src/app/embedSignIn.ts` signs in in a hidden frame, then a popup.
 Only `/embed/` may be framed (`docker/nginx/embed-headers.conf`), and
 `/oidc/callback`, whose popup Twake Space sandboxes: no COOP there. The
-history, the login request and the overlay page (`/embed/overlay.html`) come
+history and the overlay page (`/embed/overlay.html`) come
 from `@linagora/twake-embed` through `src/app/twakeSpace.ts` (D43); the
 dialogs render on that overlay, over the whole page of Twake Space, through
 `SpaceOverlay` of twake-mui (D111), those of the cozy intents too, their
@@ -135,7 +135,8 @@ point) are in `DECISION.md`: read it first.
   (media); only `adapters/livekit/` touches `livekit-client`. The media is
   connected before the user is announced in the call (DECISION.md D25).
   The arrows of the microphone and the camera choose the devices during the
-  call (D570; `switchDevice`).
+  call (D570; `switchDevice`), and the next calls of the browser start on
+  them (D573).
   The token service is ToM, with Meet behind it (D30): `adapters/meet/`
   asks Meet what it does in a call beyond the media (recording, captions,
   transcription, raised hands), with the LiveKit token of the call. A call

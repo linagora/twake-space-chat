@@ -78,7 +78,7 @@ jobs:
       - run: node scripts/seed-empty-window.mjs
         working-directory: e2e
       # The perf history of the earlier nights, to compare with
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v6
         with:
           path: e2e/.e2e/perf/history.jsonl
           key: e2e-perf-history-${{ github.run_id }}
@@ -94,7 +94,7 @@ jobs:
         run: docker compose -f docker/docker-compose.yaml --profile harness logs --no-color harness-api harness-matrix side-service > .e2e/harness.log 2>&1 || true
         working-directory: e2e
       - if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: e2e/.e2e/perf/history.jsonl
           key: e2e-perf-history-${{ github.run_id }}

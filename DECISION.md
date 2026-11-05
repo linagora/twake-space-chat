@@ -1233,8 +1233,11 @@ frames (twake-space#227, #238); the contract comes from the published
   a deep link) switch the room in place, with a replace: the route parameter
   drives the screen and `ChatPane` is keyed by the room.
 - When the silent sign-in fails (the hidden frame gets no answer), the frame
-  tells Twake Space (`notifyLoginRequired`) and still shows its sign-in
-  button, which opens the popup of D39.
+  shows its sign-in button, which opens the popup of D39. It does not tell
+  Twake Space (`notifyLoginRequired`): Twake Space signed the page in at the
+  SSO before framing Chat, so a page that waits in the hidden frame (the
+  portal, or one of Synapse) would wait again after it, and the page would
+  loop through the SSO (twake-space#612).
 - `/embed/overlay.html` is an empty page of Chat's origin, which Twake Space
   frames next to the frame of the app (nginx serves the file, not the app).
   The dialogs render into it (D111).
@@ -8781,8 +8784,8 @@ The page reloads only when the user asks: offline, a reload replaces the app wit
   shows it off, never a dead one shown as on.
 - A browser that cannot choose its output (Safari) shows no speakers.
 - The arrow sits beside the button, not over it: both stay targets of WCAG 2.2.
-- The choice lasts for the call: the next call starts on the default devices.
-  Risk: someone with a usual headset picks it at each call.
+- The choice lasts for the call: the next call starts on the default devices
+  (reversed by D573).
 - The analytics say the kind of device, never which one.
 
 ## D571. A call goes on in a floating window (asked by Clément, 2026-11-04; updates D105, D195)
@@ -8825,3 +8828,13 @@ Asked by Clément: a call he did not answer, in a room he is not in, must show s
 - **Declined: `app.twake.chat.declined_calls`** (account data, room to last time), a deviation from `m.rtc.decline` of MSC4075. **Reason**: that event tells every member of a group who declined, and without MSC4354, off in our Synapse, is not delivered again after a gappy or initial sync (matrix-js-sdk `matrixrtc/types.d.ts`). The worker cannot read the `localStorage` of the ring. **Risk**: the caller and other clients do not learn of it, as today, and the other devices of the user keep ringing until the ring ends.
 - **Limits.** Only the rings the client holds count (20 events per room): one pushed out by later messages is lost on a reload. `GET /notifications?only=highlight` would find it, with `highlight` on `app.twake.chat.call_ring`, which MSC4075 does not set: a later decision if the need shows. Joining a later call of the room clears the earlier missed calls of that room. A client that sends no ring makes no missed call.
 
+
+## D573. The devices of a call are remembered for the next one (asked by Clément, 2026-11-05; reverses a point of D570)
+
+- A device picked in a call is the one of the next calls: microphone, speakers and camera, each on its own, after a reload too. The camera, off at the start, opens on it when turned on later.
+- Kept in `localStorage` of the browser (`twake-chat.call-device.<kind>`), never in the account data: the id of a device holds for one browser and one site, another computer has other devices. Each account of a browser shares them: the devices are those of the machine. Inside Twake Space the browser partitions the storage, so a choice may be made once there and once in Chat alone.
+- Kept with its id and its name: Chromium gave another id after a reload in a test profile, and a browser may change them, so the name finds it again. Two devices of the same name: the first one.
+- Only a pick the browser accepted is kept.
+- The room gets the id as `exact`, after checking the device is listed: a plain id is a wish, and Chromium under test ignored it. A device gone at the start of the call: the default one, the call goes on, and the choice stays for when it comes back.
+- The list is read without asking a permission. **Limit**: a browser that hides its devices until the permission of the page starts on the default device; the menu still changes it.
+- `CallChoice.audioInputId` and `videoInputId`, never filled, are gone.

@@ -141,7 +141,7 @@ export const POLL_UNDISCLOSED = 'org.matrix.msc3381.poll.undisclosed'
 export const POLL_TEXT = 'org.matrix.msc1767.text'
 /**
  * Key of a poll start (beside `kind`): `true` when Twake Chat hides who voted
- * (Dxxx). Other clients ignore it; the sender of a vote stays visible to
+ * (D573). Other clients ignore it; the sender of a vote stays visible to
  * the members.
  */
 export const POLL_ANONYMOUS_KEY = 'app.twake.chat.anonymous'
@@ -219,6 +219,8 @@ export const STORAGE_KEYS = {
   recentEmojis: 'twake-chat.recent-emojis',
   personalized: 'twake-chat.personalized',
   seenDevices: 'twake-chat.seenDevices:',
+  /** One per kind of device: what a call starts on (D573). */
+  callDevice: 'twake-chat.call-device.',
   ssoState: 'twake-chat.sso-state',
   returnTo: 'twake-chat.return-to',
   noAutoSignIn: 'twake-chat.no-auto-sign-in',
