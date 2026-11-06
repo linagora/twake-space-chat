@@ -1,4 +1,6 @@
 // Runs against the stack of e2e/docker: `e2e/scripts/start.sh` first.
+import { EventTimeline } from 'matrix-js-sdk'
+
 import { describeRoomManagementContract } from '@/application/ports/contracts/RoomManagement.contract'
 
 import { startUser, waitFor, type ChatUser } from './chatUsers'
@@ -29,6 +31,23 @@ describe('MatrixRoomManagement', () => {
           )
         )
         await other.chat.roomManagement.saveInviteAnswer(roomId, true)
+      },
+      setDefaultLevels: async (roomId, { usersDefault, eventsDefault }) => {
+        const powerLevels = me.chat.client
+          .getRoom(roomId)
+          ?.getLiveTimeline()
+          .getState(EventTimeline.FORWARDS)
+          ?.getStateEvents('m.room.power_levels', '')
+          ?.getContent()
+        await me.chat.client.sendStateEvent(
+          roomId,
+          'm.room.power_levels' as never,
+          {
+            ...powerLevels,
+            users_default: usersDefault,
+            events_default: eventsDefault
+          } as never
+        )
       },
       settle: waitFor
     }

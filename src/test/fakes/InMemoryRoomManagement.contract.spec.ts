@@ -1,4 +1,5 @@
 import { describeRoomManagementContract } from '@/application/ports/contracts/RoomManagement.contract'
+import { NO_PERMISSIONS } from '@/domain/roomManagement'
 
 import { InMemoryRoomManagement } from './InMemoryRoomManagement'
 
@@ -14,6 +15,13 @@ describe('InMemoryRoomManagement', () => {
       unknownUserId: '@nobody:test',
       otherJoins: roomId => {
         fake.memberJoins(roomId, '@other:test')
+        return Promise.resolve()
+      },
+      setDefaultLevels: (roomId, { usersDefault }) => {
+        fake.permissions.set(roomId, {
+          ...(fake.permissions.get(roomId) ?? NO_PERMISSIONS),
+          defaultLevel: usersDefault
+        })
         return Promise.resolve()
       },
       settle: async read => {

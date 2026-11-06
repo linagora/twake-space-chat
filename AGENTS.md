@@ -37,7 +37,8 @@ which shows its General room (`findSpaceGeneral`, D129; the space while it
 has none): the room alone, without that frame or the room list; its info opens in
 the side pane, beside the conversation (D103). Its call asks for the
 page of Twake Space (`fillPage` of `@linagora/twake-embed`, D47), which draws
-it in a call window; below 769 px the call shows alone, and `?call=start`
+it in a call window on its other tabs, while on the Chat tab the frame
+stays in place (D593); below 769 px the call shows alone, and `?call=start`
 opens the screen before the call (D91). While a call lasts, the frame
 shows the room of the call, under its name, its conversation beside it,
 whichever room it is (D195). It is a route,

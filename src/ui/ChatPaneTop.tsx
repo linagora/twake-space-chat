@@ -125,7 +125,8 @@ export function useAddContact(
   const { userId: ownUserId } = useChatApp()
   const { view, peerId } = room
   const isNarrow = useMediaQuery(useTheme().breakpoints.down('md'))
-  const isInMenu = isNarrow && !isEmbedded && view !== null
+  // A pending view (undefined) has no « … » menu yet: keep the header actions
+  const isInMenu = isNarrow && !isEmbedded && Boolean(view)
   const banner = useAddContactBanner({
     isOn: offersAddContact({
       isDirect: room.isDirect,

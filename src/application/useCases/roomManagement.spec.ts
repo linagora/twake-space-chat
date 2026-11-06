@@ -1,5 +1,5 @@
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
-import { type RoomMemberDetail } from '@/domain/roomManagement'
+import { NO_PERMISSIONS, type RoomMemberDetail } from '@/domain/roomManagement'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 
 import {
@@ -9,6 +9,7 @@ import {
   makeBanMember,
   makeReportRoom,
   makeSetMemberReadOnly,
+  makeSetMemberRole,
   makeTransferOwnership,
   makeCreateRoom,
   makeFinishNewRoom,
@@ -298,6 +299,77 @@ describe('moderation', () => {
     await makeSetMemberReadOnly(deps)('!r', '@bob:t', false, levels, 'pointer')
 
     expect(deps.roomManagement.levels.map(l => l.powerLevel)).toEqual([-1, 0])
+  })
+})
+
+describe('setMemberRole', () => {
+  /** A room made by another client: members post from level 10 (users_default 10). */
+  const roomWithDefault10 = (): ReturnType<typeof setup> => {
+    const deps = setup()
+    deps.roomManagement.permissions.set('!r', {
+      ...NO_PERMISSIONS,
+      defaultLevel: 10
+    })
+    deps.roomManagement.memberJoins('!r', '@bob:t')
+    return deps
+  }
+
+  const bobIn = async (
+    deps: ReturnType<typeof setup>
+  ): Promise<RoomMemberDetail | undefined> =>
+    (await deps.roomManagement.fetchMembers('!r')).find(
+      member => member.userId === '@bob:t'
+    )
+
+  it('gives « Member » the level of the room, never 0', async () => {
+    const deps = roomWithDefault10()
+    const setMemberRole = makeSetMemberRole(deps)
+
+    await setMemberRole('!r', '@bob:t', 'moderator', 'pointer')
+    expect(await setMemberRole('!r', '@bob:t', 'member', 'pointer')).toEqual({
+      ok: true
+    })
+
+    expect(await bobIn(deps)).toMatchObject({ powerLevel: 10, role: 'member' })
+  })
+
+  it('asks for the room default for « Member », not a level of its own', async () => {
+    const deps = setup()
+
+    await makeSetMemberRole(deps)('!r', '@bob:t', 'member', 'pointer')
+
+    expect(deps.roomManagement.levels).toEqual([
+      { roomId: '!r', userId: '@bob:t', powerLevel: null }
+    ])
+  })
+
+  it('still gives a moderator 50 and an admin 100', async () => {
+    const deps = roomWithDefault10()
+    const setMemberRole = makeSetMemberRole(deps)
+
+    await setMemberRole('!r', '@bob:t', 'moderator', 'pointer')
+    expect(await bobIn(deps)).toMatchObject({
+      powerLevel: 50,
+      role: 'moderator'
+    })
+
+    await setMemberRole('!r', '@bob:t', 'admin', 'pointer')
+    expect(await bobIn(deps)).toMatchObject({ powerLevel: 100, role: 'admin' })
+  })
+
+  it('tracks the role given', async () => {
+    const deps = roomWithDefault10()
+
+    await makeSetMemberRole(deps)('!r', '@bob:t', 'member', 'keyboard')
+
+    expect(deps.analytics.events).toEqual([
+      {
+        name: 'member_role_changed',
+        roomId: '!r',
+        role: 'member',
+        input: 'keyboard'
+      }
+    ])
   })
 })
 

@@ -8,7 +8,7 @@ import { type ReactElement, type ReactNode } from 'react'
 import { Box } from '@linagora/twake-mui'
 
 /** The side of a square tile, in pixels: two make the width of an image. */
-export const ALBUM_TILE = 158
+const ALBUM_TILE = 158
 const GAP = 4
 
 /** The size of the image of a tile. */

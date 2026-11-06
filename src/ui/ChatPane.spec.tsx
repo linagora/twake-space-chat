@@ -162,6 +162,8 @@ interface Seed {
   memberIds?: readonly string[]
   ignoredUsers?: readonly string[]
   syncState?: 'initial' | 'ready'
+  /** The view of the room is still being read: its query never answers. */
+  isViewPending?: boolean
   deletedBefore?: number
   bot?: MyBot
   publicPagesUrl?: string
@@ -213,6 +215,9 @@ function renderPane(seed: Seed, props: PaneProps = {}): Pane {
     olderPages: seed.olderPages ? { [ROOM]: seed.olderPages } : {}
   })
   repository.syncState = seed.syncState ?? 'ready'
+  if (seed.isViewPending) {
+    repository.fetchRoomInfo = () => new Promise(() => undefined)
+  }
   repository.ignoredUsers = seed.ignoredUsers ?? []
   repository.roomEvents[ROOM] = seed.events ?? []
   if (seed.deletedBefore !== undefined) {
@@ -678,6 +683,14 @@ describe('ChatPane', () => {
       expect(screen.queryByTestId('empty-conversation')).toBeNull()
       // Today the composer is there before the room has come
       expect(composerField()).toBeTruthy()
+    })
+
+    it('keeps the search in the header on a phone, the « … » not ready yet', async () => {
+      atWidth(PHONE)
+      renderPane({ room: channel(), info: anInfo(), isViewPending: true })
+
+      expect(await screen.findByTestId('chat-loading')).toBeTruthy()
+      expect(screen.getByTestId('header-search')).toBeTruthy()
     })
 
     it('says something is wrong after 30 s, with a retry', async () => {

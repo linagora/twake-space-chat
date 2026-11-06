@@ -19,7 +19,7 @@ import { IconAction } from '../IconAction/IconAction'
 import { arriving } from '../motion'
 
 /** An option of the scribe: a prompt, or a menu of prompts. */
-export type ScribeOption =
+type ScribeOption =
   { name: string } | { name: string; options: readonly ScribeOption[] }
 
 export interface ScribeBarProps {

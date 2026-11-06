@@ -253,23 +253,35 @@ function useRoomRouteViews(): {
  * The room list, folded or not.
  *
  * It folds by itself during a call in the room and comes back after it: the
- * choice of the user is a `useState` kept with the call state it was made in.
- * Used by: RoomScreen.
+ * choice of the user is a `useState` kept with the call it was made in (the
+ * room of the user's call, null outside one) and whether the room on screen
+ * showed that call. Used by: RoomScreen.
  */
 function useListFold(id: string): {
   isListFolded: boolean
   toggleList: () => void
 } {
   const { app } = useChatApp()
-  // The room list folds by itself during a call, and comes back after it;
-  // what the user chose holds until the call starts or ends
+  // The room list folds by itself when a call starts, and comes back after
+  // it; what the user chose holds for that call only: every new call folds
+  // it again, in another room or in the same one after the last ended (D591)
   const isInCall = useIsCallInRoom(id)
+  const callRoomId = useCallRoomId()
   const [foldChoice, setFoldChoice] = useState<{
+    call: string | null
     isInCall: boolean
     isFolded: boolean
   } | null>(null)
+  // The only identity of a call is its room: a new call in the same room
+  // comes after a render without a call, where a choice made in the last
+  // call is forgotten; one made outside a call comes back after the call
+  // (react.dev, « Adjusting some state when a prop changes »)
+  const choice = foldChoice?.call === callRoomId ? foldChoice : null
+  if (choice === null && foldChoice !== null && foldChoice.call !== null) {
+    setFoldChoice(null)
+  }
   const isListFolded =
-    foldChoice?.isInCall === isInCall ? foldChoice.isFolded : isInCall
+    choice?.isInCall === isInCall ? choice.isFolded : isInCall
   const toggleList = (): void => {
     app.tracking.trackUiAction({
       name: 'room_list_folded',
@@ -277,7 +289,7 @@ function useListFold(id: string): {
       isFolded: !isListFolded,
       input: 'pointer'
     })
-    setFoldChoice({ isInCall, isFolded: !isListFolded })
+    setFoldChoice({ call: callRoomId, isInCall, isFolded: !isListFolded })
   }
   return { isListFolded, toggleList }
 }

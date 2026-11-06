@@ -20,7 +20,7 @@ import {
 import { useDense } from '@/ds/Density/Density'
 import { SidebarHeader } from '@/ds/SidebarHeader/SidebarHeader'
 
-export interface SettingsSection {
+interface SettingsSection {
   id: string
   label: string
   icon: ReactNode
