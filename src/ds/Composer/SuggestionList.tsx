@@ -1,12 +1,22 @@
 // The list over the field that offers people, commands or emojis while the
 // caret is in their word. The text keeps the focus; the list is a listbox.
-import { type ReactElement } from 'react'
+import { type ReactElement, useEffect, useRef } from 'react'
 
 import { Box, Paper } from '@linagora/twake-mui'
 
 import { type ComposerSuggestion } from './types'
 import { Highlight } from '../Highlight/Highlight'
 
+/**
+ * The listbox of suggestions over the composer field.
+ *
+ * Purpose: offers people, rooms, commands or emojis while the caret is in
+ * their word; the arrows of the field move `activeIndex`.
+ * How it works: a capped, scrolling Paper; an Effect brings the active option
+ * into view inside it each time `activeIndex` changes (an Effect, as it
+ * synchronises with the scroll position of the DOM, outside React).
+ * Used by: Composer.
+ */
 export function SuggestionList({
   id,
   kind,
@@ -25,8 +35,19 @@ export function SuggestionList({
   activeIndex: number
   onPick: (suggestion: ComposerSuggestion) => void
 }): ReactElement {
+  const list = useRef<HTMLDivElement>(null)
+  // The highlighted row stays in view as the arrows move it. `nearest`
+  // scrolls no further than needed: the list moves, the page stays put while
+  // the list is on screen.
+  useEffect(() => {
+    // jsdom has no scrollIntoView
+    const option: Partial<Element> | null | undefined =
+      list.current?.querySelector('[aria-selected="true"]')
+    option?.scrollIntoView?.({ block: 'nearest' })
+  }, [activeIndex])
   return (
     <Paper
+      ref={list}
       id={id}
       role="listbox"
       aria-label={label}
@@ -41,8 +62,11 @@ export function SuggestionList({
         maxWidth: '100%',
         py: 0.5,
         borderRadius: 3,
-        // The highlighted row stays inside the rounded corners
-        overflow: 'hidden'
+        // About seven rows, less on a short window, so that the list never
+        // runs past the top of the screen; it scrolls inside its rounded
+        // corners
+        maxHeight: 'min(360px, 50vh)',
+        overflowY: 'auto'
       }}
     >
       {suggestions.map((suggestion, index) => (

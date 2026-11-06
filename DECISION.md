@@ -9199,3 +9199,12 @@ The code card of D35 opened only on « ``` » alone on its line, then Enter: ```
 - A row of a room no longer has 8 px of margin on each side: the 8 px are padding inside the row. Its grey of selection and of hover goes from one edge of the list to the other.
 - The avatar, the name, the time, the menu and the chevron stay where they were. `src/ds/RoomRow/RoomRow.tsx`, so every list of rooms (room list, quick switcher, public rooms, preview of the settings).
 - Risk: none seen; a list that drew the row on a card now draws it to the card's edges.
+
+## D606. The arrows keep the highlighted suggestion in view (bug relayed by Clément, 2026-11-06; completes D27)
+
+> « quand on fait @ on a le menu qui s'ouvre avec les gens, et quand on fait fleche vers le haut, ca navigue mais ca scroll pas »
+
+The list over the composer (people after « @ », rooms, commands, emojis) had no height limit and clipped what ran past it: the arrows moved the highlight to a row out of view.
+
+- The list holds about seven rows at most (`min(360px, 50vh)`) and scrolls inside its rounded corners.
+- Each move of the arrows brings the highlighted row into view, scrolling the list no further than needed (`block: 'nearest'`), never the page. `src/ds/Composer/SuggestionList.tsx`.
