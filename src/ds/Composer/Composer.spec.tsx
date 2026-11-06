@@ -531,6 +531,87 @@ describe('Composer', () => {
     })
   })
 
+  // Report of 2026-11-06: after « @ », the arrows move the highlighted
+  // person out of sight, the list does not follow
+  describe('a long list of people after « @ »', () => {
+    const people = ['Ada', 'Bob', 'Carol', 'Dana', 'Eve', 'Fay', 'Gus']
+    const mentions: ComposerTrigger = {
+      kind: 'mention',
+      label: 'People',
+      find: (text, caret) => {
+        const match = /(?:^|\s)@(\w*)$/.exec(text.slice(0, caret))
+        if (!match) return null
+        const query = match[1] ?? ''
+        return { start: caret - query.length - 1, query }
+      },
+      suggest: () =>
+        people.map(name => ({ id: `@${name.toLowerCase()}:x`, label: name }))
+    }
+    let scrolled: jest.Mock<undefined, [ScrollIntoViewOptions?]>
+    beforeEach(() => {
+      // jsdom has no scrollIntoView: the browser brings the element in view
+      scrolled = jest.fn((_options?: ScrollIntoViewOptions) => undefined)
+      Element.prototype.scrollIntoView = scrolled
+    })
+    afterEach(() => {
+      delete (Element.prototype as Partial<Element>).scrollIntoView
+    })
+    const openList = (): HTMLElement => {
+      renderComposer({ triggers: [mentions] })
+      const input = screen.getByRole('textbox', { name: 'Message' })
+      typeInto(input, '@')
+      expect(screen.getAllByRole('option')).toHaveLength(people.length)
+      scrolled.mockClear()
+      return input
+    }
+    const selected = (): HTMLElement => {
+      const option = screen
+        .getAllByRole('option')
+        .find(each => each.getAttribute('aria-selected') === 'true')
+      if (!option) throw new Error('no highlighted option')
+      return option
+    }
+    // The last scroll brought the highlighted row in, as little as it could
+    const expectHighlightedBroughtIntoView = (): void => {
+      expect(scrolled.mock.contexts.at(-1)).toBe(selected())
+      expect(scrolled.mock.calls.at(-1)?.[0]).toMatchObject({
+        block: 'nearest'
+      })
+    }
+
+    it('brings the person highlighted by ↓ into view, moving the list as little as it can', () => {
+      const input = openList()
+      for (let step = 0; step < 4; step += 1) {
+        fireEvent.keyDown(input, { key: 'ArrowDown' })
+      }
+      expect(selected().textContent).toBe('Eve')
+      expectHighlightedBroughtIntoView()
+    })
+
+    it('brings the person highlighted by ↑ into view, the last one too once ↑ wraps around', () => {
+      const input = openList()
+      // From the first person, ↑ goes round to the last one
+      fireEvent.keyDown(input, { key: 'ArrowUp' })
+      expect(selected().textContent).toBe('Gus')
+      expectHighlightedBroughtIntoView()
+
+      for (let step = 0; step < 5; step += 1) {
+        fireEvent.keyDown(input, { key: 'ArrowUp' })
+      }
+      expect(selected().textContent).toBe('Bob')
+      expectHighlightedBroughtIntoView()
+    })
+
+    it('scrolls inside its own box instead of growing past the screen', () => {
+      openList()
+      const list = getComputedStyle(
+        screen.getByRole('listbox', { name: 'People' })
+      )
+      expect(['auto', 'scroll']).toContain(list.overflowY)
+      expect(['', 'none']).not.toContain(list.maxHeight)
+    })
+  })
+
   it('unfolds the Scribe in place of the formats, and replaces the text with its answer', async () => {
     const onPick = jest.fn<Promise<string | null>, [string, string]>(() =>
       Promise.resolve('Bonjour le monde\n')

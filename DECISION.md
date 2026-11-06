@@ -9231,3 +9231,12 @@ The edit of the caption of a file dropped `format`, `formatted_body` and `m.ment
 
 - An edited caption keeps, as a new caption does, a matrix.to link for every person it still names: those of the message and those picked while editing (spec v1.7, « Mentions of an edit », as the text path). The top-level `m.mentions` tells only who the message did not name yet.
 - Emptied, the caption gives back the file name, without mentions. `src/adapters/matrix/matrixAttachments.ts` (`buildCaptionEdit`), `MatrixMessageSender.saveEdit`.
+
+## D607. The arrows keep the highlighted suggestion in view (bug relayed by Clément, 2026-11-06; completes D27)
+
+> « quand on fait @ on a le menu qui s'ouvre avec les gens, et quand on fait fleche vers le haut, ca navigue mais ca scroll pas »
+
+The list over the composer (people after « @ », rooms, commands, emojis) had no height limit and clipped what ran past it: the arrows moved the highlight to a row out of view.
+
+- The list holds about seven rows at most (`min(360px, 50vh)`) and scrolls inside its rounded corners.
+- Each move of the arrows brings the highlighted row into view, scrolling the list no further than needed (`block: 'nearest'`), never the page. `src/ds/Composer/SuggestionList.tsx`.
