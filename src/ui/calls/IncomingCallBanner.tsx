@@ -1,5 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, useState, type ReactElement } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactElement
+} from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
 import { Alert, Button } from '@linagora/twake-mui'
@@ -69,9 +75,62 @@ function readDeclined(userId: string): string[] {
   return readStringList(localStorage, declinedKey(userId))
 }
 
-// Not kept when the storage is blocked: a reload rings again
+/** What the storage holds, undefined when it cannot be read. */
+function readStored(userId: string): string | null | undefined {
+  try {
+    return localStorage.getItem(declinedKey(userId))
+  } catch {
+    return undefined
+  }
+}
+
+// One list per account for the whole page, the banner and useIsRinging alike,
+// with the stored text it was read from: the same array while that text stays
+// (useSyncExternalStore re-renders on a new one), and the page keeps a decline
+// its storage refused (only a reload rings again then)
+const declinedRooms = new Map<
+  string,
+  { stored: string | null | undefined; rooms: readonly string[] }
+>()
+const declinedListeners = new Set<() => void>()
+
+function declinedSnapshot(userId: string): readonly string[] {
+  const stored = readStored(userId)
+  const kept = declinedRooms.get(userId)
+  if (kept && (stored === undefined || stored === kept.stored)) {
+    return kept.rooms
+  }
+  const rooms = stored === undefined ? [] : readDeclined(userId)
+  declinedRooms.set(userId, { stored, rooms })
+  return rooms
+}
+
+// This tab is told by the write, the others by the storage event; the
+// snapshot ignores the events of other keys
+function subscribeDeclined(onChange: () => void): () => void {
+  declinedListeners.add(onChange)
+  window.addEventListener('storage', onChange)
+  return () => {
+    declinedListeners.delete(onChange)
+    window.removeEventListener('storage', onChange)
+  }
+}
+
 function saveDeclined(userId: string, roomIds: readonly string[]): void {
   writeStringList(localStorage, declinedKey(userId), roomIds)
+  declinedRooms.set(userId, { stored: readStored(userId), rooms: roomIds })
+  declinedListeners.forEach(onChange => {
+    onChange()
+  })
+}
+
+/**
+ * The rooms declined by the user, the same reading in every component of
+ * the page: subscribes with useSyncExternalStore to the writes of this tab
+ * and to the storage events of the others.
+ */
+function useDeclined(userId: string): readonly string[] {
+  return useSyncExternalStore(subscribeDeclined, () => declinedSnapshot(userId))
 }
 
 /**
@@ -82,20 +141,7 @@ export function useIsRinging(): boolean {
   const { app, accountKey, userId } = useChatApp()
   const controls = app.calls.callControls
   useCallUpdates(controls)
-  const [declined, setDeclined] = useState<readonly string[]>(() =>
-    readDeclined(userId)
-  )
-  useEffect(() => {
-    const onStorage = (event: StorageEvent): void => {
-      if (event.key === declinedKey(userId)) {
-        setDeclined(readDeclined(userId))
-      }
-    }
-    window.addEventListener('storage', onStorage)
-    return () => {
-      window.removeEventListener('storage', onStorage)
-    }
-  }, [userId])
+  const declined = useDeclined(userId)
   const { data: syncState = 'initial' } = useQuery(
     syncStateQuery(app, accountKey)
   )
@@ -141,21 +187,8 @@ export function IncomingCallBanner({
   const controls = app.calls.callControls
   const navigate = useNavigate()
   useCallUpdates(controls)
-  const [declined, setDeclined] = useState<readonly string[]>(() =>
-    readDeclined(userId)
-  )
-  // Declined in another tab or frame
-  useEffect(() => {
-    const onStorage = (event: StorageEvent): void => {
-      if (event.key === declinedKey(userId)) {
-        setDeclined(readDeclined(userId))
-      }
-    }
-    window.addEventListener('storage', onStorage)
-    return () => {
-      window.removeEventListener('storage', onStorage)
-    }
-  }, [userId])
+  // Declined here, or in another tab or frame
+  const declined = useDeclined(userId)
   // Before the first sync no call is known yet: nothing is forgotten then
   const { data: syncState = 'initial' } = useQuery(
     syncStateQuery(app, accountKey)
@@ -175,16 +208,13 @@ export function IncomingCallBanner({
   const { doNotDisturb } = useDisplayPreferences()
   const { data: rooms = [] } = useQuery(roomListQuery(app, accountKey))
   // A call that ended is forgotten: the next one rings again. Not before:
-  // left while others stay, it would ring again in the other pages
-  const stillOn = declined.filter(id => active.includes(id))
-  if (
-    isSuccess &&
-    syncState === 'ready' &&
-    stillOn.length !== declined.length
-  ) {
-    setDeclined(stillOn)
-    saveDeclined(userId, stillOn)
-  }
+  // left while others stay, it would ring again in the other pages. An Effect:
+  // the write tells the other components, never during a render
+  useEffect(() => {
+    if (!isSuccess || syncState !== 'ready') return
+    const stillOn = declined.filter(id => active.includes(id))
+    if (stillOn.length !== declined.length) saveDeclined(userId, stillOn)
+  }, [declined, active, isSuccess, syncState, userId])
   // Answered: the ring stops at once, the call takes seconds to connect
   const [answering, setAnswering] = useState<string | null>(null)
   const [answerError, setAnswerError] = useState<string | null>(null)
@@ -192,9 +222,11 @@ export function IncomingCallBanner({
   // The one the user answered from its notification comes first: that click
   // holds over a mark left by a tab closed during the call
   const asked = answerAsked(userId)
-  // The call the user is in rings no more, before the sync says so
+  // The call the user is in rings no more, before the sync says so. The one
+  // being answered stays, marked declined only to quiet the other pages
   const stillRings = (id: string): boolean =>
-    (id === asked || !declined.includes(id)) && id !== controls?.currentRoomId()
+    (id === asked || id === answering || !declined.includes(id)) &&
+    id !== controls?.currentRoomId()
   const roomId =
     ringing.find(id => id === asked && stillRings(id)) ??
     ringing.find(stillRings)
@@ -299,33 +331,28 @@ export function IncomingCallBanner({
       return
     }
     // The other tabs and frames go quiet first, or one of them takes the
-    // ring over while this one connects (D108)
+    // ring over while this one connects (D108); this one shows « connecting »
+    // until answering is over, then forgets the ring (ended or answered)
+    setAnswering(roomId)
     saveDeclined(userId, [...declined, roomId])
     if (!isEmbedded) void navigate(`/rooms/${encodeURIComponent(roomId)}`)
-    setAnswering(roomId)
     setAnswerError(null)
     void (async () => {
       try {
         // Ended before the click: answering would start a call of its own,
         // ringing everyone
-        if ((await controls.fetchCall(roomId)).peopleCount === 0) {
-          setDeclined(readDeclined(userId))
-          return
-        }
+        if ((await controls.fetchCall(roomId)).peopleCount === 0) return
         const result = await controls.join(
           roomId,
           joinChoice(),
           ringingRoom?.kind === 'direct',
           'pointer'
         )
-        if (result.ok) {
-          // Forgotten here too once the call stops ringing
-          setDeclined(readDeclined(userId))
-        } else {
+        if (!result.ok) {
           // The others ring again: the call was not answered
           saveDeclined(
             userId,
-            readDeclined(userId).filter(id => id !== roomId)
+            declinedSnapshot(userId).filter(id => id !== roomId)
           )
           setAnswerError(describeCallError(result.error, t))
         }
@@ -340,10 +367,8 @@ export function IncomingCallBanner({
   // goes
   if (doNotDisturb && roomId !== answering && answerError === null) return null
   const decline = (): void => {
-    const next = [...declined, roomId]
     setAnswerError(null)
-    setDeclined(next)
-    saveDeclined(userId, next)
+    saveDeclined(userId, [...declined, roomId])
     // The caller is told when it can be: declined here in any case
     void controls.decline(roomId, 'pointer').catch(() => undefined)
   }
