@@ -9060,3 +9060,4 @@ Every space created in Chat comes with its « General », so the list of the For
 
 - **Label**: a channel inside a space reads « General (Projet Alpha) ». The space is the first parent of the room that the room list holds as a space (`parentSpaceOf`, the rule of the room list). A direct room, a room outside any space, or one whose space is not in the list reads its name alone.
 - **Same label everywhere in the dialog**: the row, the notice once forwarded (« Forwarded to General (Projet Alpha) ») and the search: typing the name of the space lists its channels.
+- **Cost**: `parentSpaceOf`, which the room list also asks for every room, searched the whole list for each parent: 16 ms a pass for 2 000 rooms, 1.4 s for 30 000. It now builds the rooms of a list by id once per list (a `WeakMap` keyed by the array, which is never changed in place): 0.2 ms and 5 ms (Node 24, medians of 7, spaces at the end of the list).
