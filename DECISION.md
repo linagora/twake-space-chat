@@ -9211,7 +9211,7 @@ A feature video posted to the release-notes rooms showed a black box: the script
 - These scripts cannot encrypt: before anything, they read `m.room.encryption` of each room and stop on an encrypted room, or on a state they cannot read (fail closed). The two rooms are public, `world_readable` and in the clear.
 - Risk kept: a thumbnail is the sender's word and may differ from the video, as for every Matrix client.
 
-## D605. The unread count goes back to the right end of the row, centred on it (asked by Clément, 2026-11-06; reverses the placement of D589)
+## D605. The unread count goes back to the right end of the row, centred on it (asked by Clément, 2026-11-06; reverses the placement of D589, updates D601)
 
 > « remet le badge rouge de notif à droite des tiles, on les voit mal à la place des icons de type de room […] quand le badge est présent l'heure pas affichée, et le badge est centré verticalement »
 
