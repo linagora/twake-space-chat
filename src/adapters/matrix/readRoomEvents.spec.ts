@@ -26,7 +26,10 @@ function kindsOf(event: MatrixEvent): string[] {
   const room = makeRoom()
   jest
     .spyOn(room, 'getLiveTimeline')
-    .mockReturnValue({ getEvents: () => [event] } as never)
+    .mockReturnValue({
+      getEvents: () => [event],
+      getNeighbouringTimeline: () => null
+    } as never)
   return readRoomEvents(room).map(line => line.kind)
 }
 
@@ -117,7 +120,8 @@ describe('readRoomEvents in a room of the bridge of Twake Space', () => {
     const state = liveState(room)
     jest.spyOn(room, 'getLiveTimeline').mockReturnValue({
       getEvents: () => events,
-      getState: () => state
+      getState: () => state,
+      getNeighbouringTimeline: () => null
     } as never)
     return readRoomEvents(room).map(line => line.kind)
   }
