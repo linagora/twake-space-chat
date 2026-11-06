@@ -33,6 +33,9 @@ function memoryStore(initial: string[] | null = null): SeenDevices & {
 
 const flush = (): Promise<void> => new Promise(resolve => setTimeout(resolve))
 
+const noted = (store: { ids: readonly string[] | null }): string[] =>
+  [...(store.ids ?? [])].sort()
+
 describe('newDevices', () => {
   it('only notes the devices on the first run, this one too', async () => {
     const encryption = new InMemoryEncryption({ validKey: 'k' })
@@ -56,13 +59,33 @@ describe('newDevices', () => {
       seen.push(d)
     )
     await flush()
-    expect(store.ids).toEqual(['OLD', 'ME'])
+    expect(noted(store)).toEqual(['ME', 'OLD'])
 
     // The app signed this browser in again as a new device (D282)
     encryption.devices = [device('ME'), device('OLD'), device('ME2', true)]
     encryption.changeIdentity('@a:x')
     await flush()
     expect(seen.at(-1)).toEqual([])
+    stop()
+  })
+
+  it('never announces anything on the device that just signed in, even with a stale list', async () => {
+    const encryption = new InMemoryEncryption({ validKey: 'k' })
+    // This browser signed in again as a new device (ME); its list is from
+    // before, OTHER was signed in meanwhile
+    encryption.devices = [device('ME', true), device('OLD'), device('OTHER')]
+    const store = memoryStore(['OLD'])
+    const seen: (readonly Device[])[] = []
+    const stop = makeWatchNewDevices({ encryption })('@a:x', store, d =>
+      seen.push(d)
+    )
+    await flush()
+    expect(seen.flat().map(d => d.id)).not.toContain('OTHER')
+
+    encryption.devices = [...encryption.devices, device('NEW')]
+    encryption.changeIdentity('@a:x')
+    await flush()
+    expect(seen.at(-1)?.map(d => d.id)).toEqual(['NEW'])
     stop()
   })
 
@@ -89,7 +112,7 @@ describe('newDevices', () => {
       true,
       'pointer'
     )
-    expect(store.ids).toEqual(['OLD', 'ME', 'NEW'])
+    expect(noted(store)).toEqual(['ME', 'NEW', 'OLD'])
     expect(analytics.events).toContainEqual({
       name: 'new_device_answered',
       wasMe: true,

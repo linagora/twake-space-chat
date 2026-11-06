@@ -9161,3 +9161,11 @@ Two gaps found while pinning ChatPane before its split (#1080 and the slice afte
 - **« @ » alone**: someone named the user, the badge shows « @ » and no count, wherever it shows (the corner of the avatar of a row, a folded section of the list). Without a mention, the count as before.
 - **Red**: the badge on the corner of the avatar of a row is red (`error.main`), count or « @ ». A muted room keeps its grey badge (D187). The badge of a folded section stays blue; the bottom bar was already red.
 - Risk: a room with a mention no longer says how many messages are unread on its row; opening it shows them.
+
+## D600. The « new device » notice never shows on the device that just signed in (Clément, 2026-11-06; updates D457)
+
+> « Je pense que la bannière "Nouvel appareil connecté : Twake Chat (Chrome on macOS). Est-ce vous ?" ne devrait pas apparaitre sur le nouvel appareil en question mais seulement les autres »
+
+- The list of the devices this browser has seen outlives a sign-out. Signed in again, the browser is a new device with an old list: every device signed in meanwhile was announced on it.
+- A browser whose current device is not in its list (a new sign-in, or a move to a new device, D218, D282) starts its list again with every device of the account and announces nothing. The older devices announce the new one.
+- Risk: a device that signs in while this browser moves to a new device is not announced here; the other devices still announce it.
