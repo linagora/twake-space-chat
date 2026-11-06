@@ -9083,3 +9083,7 @@ Asked by Clément: a Russian reader of a French message picks « Translate » in
 - The translation replaces the text in italics, « Translated by Scribe » and « Show original » under it; « Translating… » while the AI works. A failure keeps the original and says so.
 - For the reader alone, held in the state of the bubble: nothing goes to the room, no Matrix event, gone with the bubble (another room, a reload). A message edited since shows its new original.
 - Analytics: `message_translated` (`roomId`, `prompt`, `input`).
+
+## D588. The unread count takes the corner of the avatar, in place of the kind badge (asked by Clément, 2026-11-06; updates D191 and the kind badge)
+
+The blue count at the right end of a row of the room list moves to the bottom-right corner of the avatar, where the badge of the kind (« # », people, megaphone…) sits: while something is unread the count replaces that badge, and the right end of the row stays empty. Once read, the kind badge and the read ticks of the user's last message come back as before. The count keeps its name for screen readers (`unread-badge`), its grey in a muted room and its « @ » on a mention; a row without a kind (the assistant) gets it on the avatar too. `ds/RoomRow`.
