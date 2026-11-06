@@ -111,17 +111,25 @@ test('the compact view keeps the last message beside a smaller avatar', async fi
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   await expect(row.getByTestId('room-preview')).toBeVisible({ timeout: 30_000 })
 
-  /** The height of the row and the weight of its name. */
-  const measure = (): Promise<{ height: number; weight: string }> =>
+  /** The height of the row, the weight of its name, the size of its last message. */
+  const measure = (): Promise<{
+    height: number
+    weight: string
+    previewSize: number
+  }> =>
     browser.evaluate((room: string) => {
       const found = [
         ...document.querySelectorAll('[data-testid="room-row"]')
       ].find(element => element.textContent.includes(room))
       const title = found?.querySelector('[data-testid="room-name"]')
+      const preview = found?.querySelector('[data-testid="room-preview"]')
       if (!found || !title) throw new Error('no row')
       return {
         height: Math.round(found.getBoundingClientRect().height),
-        weight: getComputedStyle(title).fontWeight
+        weight: getComputedStyle(title).fontWeight,
+        previewSize: preview
+          ? parseFloat(getComputedStyle(preview).fontSize)
+          : Number.NaN
       }
     }, name)
   const full = await measure()
@@ -141,6 +149,9 @@ test('the compact view keeps the last message beside a smaller avatar', async fi
   const reduced = await measure()
   expect(reduced.height).toBeLessThan(full.height)
   expect(reduced.weight).toBe('500')
+  // The last message 2 px smaller than in the comfortable view: the name
+  // stands out (Clément, 2026-11-06)
+  expect(full.previewSize - reduced.previewSize).toBe(2)
 
   // The choice is kept on this device
   await openRoom(fixtures, name)
