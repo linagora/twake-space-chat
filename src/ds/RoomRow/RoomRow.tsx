@@ -80,7 +80,7 @@ export interface RoomRowProps {
   /** An assistant was brought in: its mark beside the name, named so. */
   assistantLabel?: string
   unreadCount: number
-  /** Someone named the user: « @ » beside the badge. */
+  /** Someone named the user: « @ » alone in the badge, without the count. */
   hasMention: boolean
   isSelected: boolean
   onOpen: () => void
@@ -148,9 +148,26 @@ export const roomAvatarSize = (depth: number, isDense: boolean): number => {
   return depth > 0 ? sizes.child : sizes.top
 }
 
+// The text colour of each background, in both schemes: white on the light
+// blue of the dark theme was 1.7:1. A muted room stays grey, even red (D187)
+const BADGE_TONES = {
+  muted: {
+    color: 'text.primary',
+    backgroundColor: 'action.disabledBackground'
+  },
+  alert: { color: 'error.contrastText', backgroundColor: 'error.main' },
+  primary: { color: 'primary.contrastText', backgroundColor: 'primary.main' }
+} as const
+
 /**
- * The unread count of a room, or of a folded section of the list: « @ »
- * beside it when someone named the user.
+ * The unread badge of a room, of a folded section of the list, of the bottom
+ * bar and of the activity: one pill holding the count (99+ at most), or
+ * « @ » alone when someone named the user, the count then left out
+ * (Clément, 2026-11-06). The pill is grey when muted, red as an alert, blue
+ * otherwise, whatever it holds.
+ *
+ * Used by: RoomRow (the corner of the avatar), SectionTitle, BottomNav,
+ * IconAction, ActivityScreen.
  */
 export function UnreadBadge({
   count,
@@ -162,26 +179,15 @@ export function UnreadBadge({
 }: {
   count: number
   hasMention: boolean
-  /** A muted room: a grey count in place of the blue one (D187). */
+  /** A muted room: grey in place of blue or red; it wins over isAlert (D187). */
   isMuted?: boolean
-  /** The red count of the bottom bar (Library Twake « bottom nav »). */
+  /** Red: the bottom bar (Library Twake « bottom nav ») and the room list. */
   isAlert?: boolean
   /** Accessible label (« 3 unread messages »). */
   label: string
   'data-testid'?: string
 }): ReactElement {
-  const pill = {
-    flexShrink: 0,
-    minWidth: 16,
-    height: 16,
-    px: 0.5,
-    borderRadius: 8,
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    fontSize: 10,
-    fontWeight: 500
-  } as const
+  const tone = isMuted ? 'muted' : isAlert ? 'alert' : 'primary'
   return (
     <Box
       component="span"
@@ -191,44 +197,22 @@ export function UnreadBadge({
       aria-label={label}
       data-testid={testId}
       data-gives-way
-      sx={{ display: 'inline-flex', flexShrink: 0, gap: 0.5 }}
+      sx={{
+        ...BADGE_TONES[tone],
+        flexShrink: 0,
+        minWidth: 16,
+        height: 16,
+        px: 0.5,
+        borderRadius: 8,
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontSize: 10,
+        fontWeight: 500
+      }}
     >
-      {/* « @ » before the count, in the same blue (Figma): someone named
-          the user */}
-      {hasMention ? (
-        <Box
-          component="span"
-          sx={{
-            ...pill,
-            color: 'primary.contrastText',
-            backgroundColor: 'primary.main'
-          }}
-        >
-          @
-        </Box>
-      ) : null}
-      {count > 0 || !hasMention ? (
-        <Box
-          component="span"
-          // The text colour of each background, in both schemes: white on
-          // the light blue of the dark theme was 1.7:1. Grey when muted
-          sx={{
-            ...pill,
-            color: isMuted
-              ? 'text.primary'
-              : isAlert
-                ? 'error.contrastText'
-                : 'primary.contrastText',
-            backgroundColor: isMuted
-              ? 'action.disabledBackground'
-              : isAlert
-                ? 'error.main'
-                : 'primary.main'
-          }}
-        >
-          {count > 99 ? '99+' : count}
-        </Box>
-      ) : null}
+      {/* Being named says more than the count: « @ » alone */}
+      {hasMention ? '@' : count > 99 ? '99+' : count}
     </Box>
   )
 }
@@ -295,7 +279,9 @@ export function RoomRow({
       <UnreadBadge
         count={unreadCount}
         hasMention={hasMention}
+        // Red as the bottom bar (Clément, 2026-11-06); grey when muted
         isMuted={Boolean(mutedLabel)}
+        isAlert
         label={unreadLabel}
         data-testid="unread-badge"
       />
