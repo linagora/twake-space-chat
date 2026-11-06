@@ -1,7 +1,8 @@
 // Local design system: a conversation in a list, as the Flutter Twake Chat
 // draws it: avatar, name and time, then who wrote last and what, with the
-// unread count (or the ticks of the last message of the user) under the
-// time. Candidate for twake-ui.
+// ticks of the last message of the user under the time. The unread count
+// sits on the corner of the avatar, in place of the badge of the kind.
+// Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
 import {
@@ -138,6 +139,8 @@ const MENU_BUTTON_WIDTH = 32
 /** The avatar of a row at the top and of a room of a space, airy or compact. */
 const AVATAR_SIZE = { top: 48, child: 32 }
 const DENSE_AVATAR_SIZE = { top: 32, child: 24 }
+/** The bottom-right corner of the avatar, a little past its edge. */
+const CORNER = { position: 'absolute', right: -2, bottom: -2 } as const
 
 /** The size of the avatar of a row: 48 px as Figma, 32 px under a space. */
 export const roomAvatarSize = (depth: number, isDense: boolean): number => {
@@ -277,14 +280,49 @@ export function RoomRow({
   const hasDetails =
     Boolean(detail ?? sender ?? preview) || Boolean(participants)
 
-  const badge = isUnread ? (
-    <UnreadBadge
-      count={unreadCount}
-      hasMention={hasMention}
-      isMuted={Boolean(mutedLabel)}
-      label={unreadLabel}
-      data-testid="unread-badge"
-    />
+  // One corner of the avatar, one thing in it: the unread count while
+  // something is unread, else the kind of the room (D588)
+  const corner = isUnread ? (
+    <Box
+      sx={{
+        ...CORNER,
+        display: 'flex',
+        borderRadius: 8,
+        // A ring of the page colour parts the count from the picture
+        boxShadow: `0 0 0 2px ${palette.background.paper}`
+      }}
+    >
+      <UnreadBadge
+        count={unreadCount}
+        hasMention={hasMention}
+        isMuted={Boolean(mutedLabel)}
+        label={unreadLabel}
+        data-testid="unread-badge"
+      />
+    </Box>
+  ) : kind ? (
+    // The kind, at a glance, in the bottom-right corner of every row:
+    // 20 px on the avatar of 48 px, as the Figma list (Clément,
+    // 2026-10-20); 14 px on the smaller ones (D191), 16 px in compact
+    <Box
+      aria-hidden
+      data-testid="room-kind-badge"
+      data-kind={kind}
+      sx={{
+        ...CORNER,
+        width: badgeSize,
+        height: badgeSize,
+        borderRadius: '50%',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        color: 'text.secondary',
+        backgroundColor: 'background.paper',
+        boxShadow: `0 0 0 1px ${palette.divider}`
+      }}
+    >
+      <Icon icon={KIND_ICONS[kind]} size={badgeIconSize} />
+    </Box>
   ) : null
 
   const row = (
@@ -314,7 +352,7 @@ export function RoomRow({
         // indented under it
         mx: 1,
         pl: 1 + depth * LEVEL_INDENT,
-        // Room kept for the chevron of a space: time and badge end before it
+        // Room kept for the chevron of a space: the time ends before it
         pr: expander && !selection ? 5 : 1,
         // Compact keeps a little air between two rooms (Clément, 2026-10-28)
         py: 0.5,
@@ -329,36 +367,14 @@ export function RoomRow({
         '&.Mui-selected:hover': { backgroundColor: palette.action.focus }
       }}
     >
-      <Box sx={{ position: 'relative', flexShrink: 0, display: 'flex' }}>
+      <Box
+        data-testid="room-avatar"
+        sx={{ position: 'relative', flexShrink: 0, display: 'flex' }}
+      >
         {avatar ?? (
           <NameAvatar size={roomAvatarSize(depth, isDense)} name={name} />
         )}
-        {kind ? (
-          // The kind, at a glance, in the bottom-right corner of every row:
-          // 20 px on the avatar of 48 px, as the Figma list (Clément,
-          // 2026-10-20); 14 px on the smaller ones (D191), 16 px in compact
-          <Box
-            aria-hidden
-            data-testid="room-kind-badge"
-            data-kind={kind}
-            sx={{
-              position: 'absolute',
-              right: -2,
-              bottom: -2,
-              width: badgeSize,
-              height: badgeSize,
-              borderRadius: '50%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: 'text.secondary',
-              backgroundColor: 'background.paper',
-              boxShadow: `0 0 0 1px ${palette.divider}`
-            }}
-          >
-            <Icon icon={KIND_ICONS[kind]} size={badgeIconSize} />
-          </Box>
-        ) : null}
+        {corner}
       </Box>
       <Box data-row-text sx={{ flex: 1, minWidth: 0 }}>
         <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1 }}>
@@ -376,7 +392,7 @@ export function RoomRow({
               // A capital first, whatever its owner typed (D209)
               '&::first-letter': { textTransform: 'uppercase' },
               color: 'text.primary',
-              // Its marks right of it, the badge pushed right on its own
+              // Nothing under it: centred on the row with its marks
               ...(!hasDetails && { alignSelf: 'center' })
             }}
           >
@@ -459,20 +475,6 @@ export function RoomRow({
               {time}
             </Typography>
           ) : null}
-          {/* Nothing under the name (« Activity »): the badge beside it,
-              not alone on an empty second line */}
-          {badge && !hasDetails ? (
-            <Box
-              component="span"
-              sx={{
-                display: 'flex',
-                alignSelf: 'center',
-                ml: time ? 0 : 'auto'
-              }}
-            >
-              {badge}
-            </Box>
-          ) : null}
         </Box>
         {hasDetails ? (
           <Box
@@ -507,6 +509,9 @@ export function RoomRow({
                   sx={{
                     fontWeight: 500,
                     color: palette.text.secondary,
+                    // Compact: 2 px under the caption so the name stands out
+                    // (D589); rem() keeps the text size setting (D261)
+                    ...(isDense && { fontSize: rem(10) }),
                     // The author starts with a capital, as the name (D209);
                     // the line, not its inline span, takes ::first-letter
                     ...(sender && {
@@ -553,7 +558,6 @@ export function RoomRow({
                 <ReadTicks {...tick} />
               </Box>
             ) : null}
-            {badge}
           </Box>
         ) : null}
       </Box>
@@ -607,9 +611,10 @@ export function RoomRow({
         '& [data-row-menu]': { opacity: 0 },
         '& [data-row-menu]:has(:focus-visible), & [data-row-menu]:has([data-open="true"])':
           { opacity: 1, pointerEvents: 'auto' },
-        // The menu takes the place of the time, the count and the ticks,
+        // The menu takes the place of the time and the ticks,
         // which give way; nothing else moves
-        '&:has([data-row-menu] :focus-visible) [data-gives-way], &:has([data-row-menu] [data-open="true"]) [data-gives-way]':
+        // The count on the avatar is never under it: only the text gives way
+        '&:has([data-row-menu] :focus-visible) [data-row-text] [data-gives-way], &:has([data-row-menu] [data-open="true"]) [data-row-text] [data-gives-way]':
           { visibility: 'hidden' },
         // The name and the last message end before the menu, never under it
         '&:has([data-row-menu] :focus-visible) [data-row-text], &:has([data-row-menu] [data-open="true"]) [data-row-text]':
@@ -633,7 +638,7 @@ export function RoomRow({
         },
         '@media (hover: hover)': {
           '&:hover [data-row-menu]': { opacity: 1 },
-          '&:hover:has([data-row-menu]) [data-gives-way]': {
+          '&:hover:has([data-row-menu]) [data-row-text] [data-gives-way]': {
             visibility: 'hidden'
           },
           '&:hover:has([data-row-menu]) [data-row-text]': { pr: menuRoom }

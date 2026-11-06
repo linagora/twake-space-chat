@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useId, useState, type ReactElement } from 'react'
+import { useEffect, useId, useRef, useState, type ReactElement } from 'react'
 
 import {
   Button,
@@ -97,13 +97,17 @@ function ReportDialog({
   const send = useMutation({
     mutationFn: () =>
       app.messages.reportMessage(roomId, message.id, reason, 'pointer'),
+    // A failure keeps the dialog and its reason so that the user can try
+    // again; the error goes out as a toast, never inside the dialog.
     onSuccess: result => {
+      if (!result.ok) {
+        onDone(
+          t('chat.actionFailed', { reason: describeError(t, result.error) })
+        )
+        return
+      }
       onClose()
-      onDone(
-        result.ok
-          ? t('chat.reported')
-          : t('chat.actionFailed', { reason: describeError(t, result.error) })
-      )
+      onDone(t('chat.reported'))
     }
   })
   return (
@@ -256,19 +260,46 @@ async function forwardAll(
   return { ok: true }
 }
 
+/**
+ * Calls `close` once, the first time `failed` is true.
+ *
+ * How it works: an Effect, since the failure is learnt from a query result
+ * (TanStack Query v5 has no `onError` on `useQuery`); a ref remembers that it
+ * ran, so that the double run of StrictMode or a later render never closes
+ * twice. Used by: VersionsDialog.
+ */
+function useCloseOnceFailed(failed: boolean, close: () => void): void {
+  const closed = useRef(false)
+  useEffect(() => {
+    if (!failed || closed.current) return
+    closed.current = true
+    close()
+  }, [failed, close])
+}
+
+/**
+ * The « Edit history » of a message, newest first. It closes with a toast
+ * when the history cannot be loaded, or comes back empty (the server no
+ * longer knows the message). Used by: MessageDialogs.
+ */
 function VersionsDialog({
   roomId,
   message,
-  onClose
+  onClose,
+  onDone
 }: DialogProps): ReactElement {
   const { t, lang } = useI18n()
   const { app, accountKey } = useChatApp()
   const { clock } = useDisplayPreferences()
   const titleId = useId()
-  const { data: versions } = useQuery({
+  const { data: versions, isError } = useQuery({
     queryKey: chatKeys.messageVersions(accountKey, roomId, message.id),
     queryFn: () =>
       app.messages.fetchMessageVersions(roomId, message.id, 'pointer')
+  })
+  useCloseOnceFailed(isError || versions?.length === 0, () => {
+    onClose()
+    onDone(t('chat.versionsFailed'))
   })
   return (
     <Dialog open size="small" aria-labelledby={titleId} onClose={onClose}>

@@ -235,6 +235,7 @@
     "pinnedOf": "Messaggio fissato %{index} di %{count}",
     "versions": "Cronologia modifiche",
     "versionsTitle": "Cronologia modifiche",
+    "versionsFailed": "Impossibile caricare la cronologia delle modifiche.",
     "currentVersion": "attuale",
     "seenBy": "Visto da",
     "seenByNames": "Visto da %{names}",

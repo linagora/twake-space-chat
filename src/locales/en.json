@@ -235,6 +235,7 @@
     "pinnedOf": "Pinned message %{index} of %{count}",
     "versions": "Edit history",
     "versionsTitle": "Edit history",
+    "versionsFailed": "The edit history could not be loaded.",
     "currentVersion": "current",
     "seenBy": "Seen by",
     "seenByNames": "Seen by %{names}",
