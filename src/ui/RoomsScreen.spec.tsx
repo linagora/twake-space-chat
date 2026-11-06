@@ -169,12 +169,11 @@ jest.mock('./calls/IncomingCallBanner', () => ({
 jest.mock('./calls/CallDeclinedNotice', () => ({
   CallDeclinedNotice: () => null
 }))
-// The room of the call the user is in; `mockIsInCall` puts them in the call
-// of whichever room is on screen
+// The room of the call the user is in, null outside one: being in the call of
+// a room follows from it, as in the app
 let mockCallRoomId: string | null = null
-let mockIsInCall = false
 jest.mock('./calls/useCall', () => ({
-  useIsInCall: (roomId: string) => mockIsInCall || mockCallRoomId === roomId,
+  useIsInCall: (roomId: string) => mockCallRoomId === roomId,
   useCallRoomId: () => mockCallRoomId
 }))
 jest.mock('./AssistantQuestionHost', () => ({
@@ -541,7 +540,6 @@ describe('RoomsScreen in a room', () => {
     mockInfoAskedFor.length = 0
   })
   afterEach(() => {
-    mockIsInCall = false
     mockCallRoomId = null
     window.matchMedia = noMatchMedia
   })
@@ -805,7 +803,7 @@ describe('RoomsScreen in a room', () => {
   })
 
   it('folds the room list by itself during a call', () => {
-    mockIsInCall = true
+    mockCallRoomId = '!a:localhost'
 
     renderAt('/rooms/!a:localhost')
 
@@ -817,7 +815,7 @@ describe('RoomsScreen in a room', () => {
   })
 
   it('keeps the room list the user brought back during a call, and says so to the analytics', () => {
-    mockIsInCall = true
+    mockCallRoomId = '!a:localhost'
     const goTo = renderAt('/rooms/!a:localhost')
 
     fireEvent.click(screen.getByRole('button', { name: 'Hide the room list' }))
@@ -837,12 +835,12 @@ describe('RoomsScreen in a room', () => {
   })
 
   it('brings the room list back when the call ends, whatever the user chose during it', () => {
-    mockIsInCall = true
+    mockCallRoomId = '!a:localhost'
     const goTo = renderAt('/rooms/!a:localhost')
     fireEvent.click(screen.getByRole('button', { name: 'Hide the room list' }))
     fireEvent.click(screen.getByRole('button', { name: 'Hide the room list' }))
 
-    mockIsInCall = false
+    mockCallRoomId = null
     stay(goTo)
 
     expect(

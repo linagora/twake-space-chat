@@ -235,8 +235,21 @@ describe('calls', { serial: true }, () => {
       await expect(screen.getByTestId('call-stage')).toHaveCount(0)
       await expect(screen.getByTestId('room-list')).toBeVisible()
 
-      // Another call, in another room opened by the list (a reload would
-      // forget the choice): the list folds again
+      // A new call in the same room, without a reload (it would forget the
+      // choice): the list folds again; she brings it back once more
+      await startCall(fixtures)
+      await screen.getByTestId('join-call').click()
+      await expect(screen.getByTestId('call-stage')).toBeVisible({
+        timeout: 60_000
+      })
+      await expect(screen.getByTestId('room-list')).toBeHidden()
+      await screen.getByTestId('fold-list').click()
+      await expect(screen.getByTestId('room-list')).toBeVisible()
+      await screen.getByTestId('leave-call').click()
+      await expect(screen.getByTestId('call-stage')).toHaveCount(0)
+      await expect(screen.getByTestId('room-list')).toBeVisible()
+
+      // Another call, in another room opened by the list: it folds again
       await openRoom(fixtures, secondName)
       await startCall(fixtures)
       await screen.getByTestId('join-call').click()
