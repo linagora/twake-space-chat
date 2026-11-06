@@ -9200,7 +9200,7 @@ The code card of D35 opened only on « ``` » alone on its line, then Enter: ```
 - The avatar, the name, the time, the menu and the chevron stay where they were. `src/ds/RoomRow/RoomRow.tsx`, so every list of rooms (room list, quick switcher, public rooms, preview of the settings).
 - Risk: none seen; a list that drew the row on a card now draws it to the card's edges.
 
-## DXXX. The release-note scripts send only to rooms in the clear, and a video with its thumbnail (asked by Clément, 2026-11-06)
+## D604. The release-note scripts send only to rooms in the clear, and a video with its thumbnail (asked by Clément, 2026-11-06)
 
 > « pas de soucis de secu avec ça ? » … « alors fais le fix et la pr »
 
