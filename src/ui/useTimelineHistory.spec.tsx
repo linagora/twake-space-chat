@@ -258,6 +258,27 @@ describe('useTimelineHistory', () => {
     expect(load).toHaveBeenCalledTimes(1)
   })
 
+  // Without a shared worker the page runs the client: a page it holds
+  // answers at once (Clément, 2026-11-06)
+  it('keeps asking for pages below until a view far back fills the timeline, even when each page comes at once', async () => {
+    let pagesIn = 0
+    const element = document.createElement('div')
+    // Two pages below fill the timeline
+    Object.defineProperty(element, 'scrollHeight', {
+      get: () => (pagesIn >= 2 ? 1000 : 500)
+    })
+    Object.defineProperty(element, 'clientHeight', { value: 500 })
+    const load = jest
+      .spyOn(app.messages, 'loadNewerMessages')
+      .mockImplementation(() => {
+        pagesIn += 1
+        return Promise.resolve(undefined as never)
+      })
+    renderFarBack({ current: element }, { anchorEventId: '$far' })
+    await pageArrived()
+    expect(load).toHaveBeenCalledTimes(2)
+  })
+
   it('asks for no page below once a view far back meets the latest messages', async () => {
     const load = newerPages()
     renderFarBack(scrollerOf(500, 500), {
