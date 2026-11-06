@@ -1,4 +1,4 @@
-// An unencrypted video streams: its <video> points at the media URL of the
+// An unencrypted video streams: the <video> of the viewer points at the media URL of the
 // homeserver (a service worker adds the token), not at a blob. An encrypted
 // one is decrypted in the page and keeps the blob.
 import { afterEach, test } from '@e2e-dev/web'
@@ -18,7 +18,10 @@ const videoSource = (fixtures: {
   browser: { evaluate: <T>(fn: () => T) => Promise<T> }
 }): Promise<string> =>
   fixtures.browser.evaluate(
-    () => document.querySelector('video')?.currentSrc ?? ''
+    () =>
+      document.querySelector<HTMLVideoElement>(
+        '[data-testid="image-viewer"] video'
+      )?.currentSrc ?? ''
   )
 
 test('a video of an unencrypted room streams from the homeserver', async fixtures => {
@@ -44,11 +47,16 @@ test('a video of an unencrypted room streams from the homeserver', async fixture
     timeout: 30_000
   })
   await screen.getByTestId('video-play').click()
-  await expect(screen.getByTestId('video-box')).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('image-viewer')).toBeVisible({
+    timeout: 30_000
+  })
   await expect
     .poll(() =>
       fixtures.browser.evaluate(
-        () => document.querySelector('video')?.videoWidth ?? 0
+        () =>
+          document.querySelector<HTMLVideoElement>(
+            '[data-testid="image-viewer"] video'
+          )?.videoWidth ?? 0
       )
     )
     .toBeGreaterThan(0)
@@ -76,7 +84,10 @@ test('a video of an encrypted room still plays from a blob', async fixtures => {
     .poll(
       () =>
         fixtures.browser.evaluate(
-          () => document.querySelector('video')?.videoWidth ?? 0
+          () =>
+            document.querySelector<HTMLVideoElement>(
+              '[data-testid="image-viewer"] video'
+            )?.videoWidth ?? 0
         ),
       { timeout: 30_000 }
     )

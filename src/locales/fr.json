@@ -139,14 +139,11 @@
     "sendFileTitle": "Envoyer %{name}",
     "sendFilesTitle": "Envoyer %{smart_count} fichier |||| Envoyer %{smart_count} fichiers",
     "caption": "Ajouter une légende",
-    "video": "Vidéo %{name}",
     "videoPlayer": {
       "play": "Lire %{name}",
-      "compact": "Mini-lecteur",
-      "expand": "Agrandir",
-      "fullscreen": "Plein écran",
-      "back": "Revenir à la taille précédente"
+      "compact": "Mini-lecteur"
     },
+    "videoUnplayable": "Cette vidéo ne peut pas être lue ici. Téléchargez-la pour la regarder.",
     "unreadThread": "Nouvelles réponses dans un fil",
     "unreadThreadOpen": "Ouvrir",
     "sendFailed": "Le message n'a pas été envoyé. %{reason}",
@@ -274,8 +271,8 @@
     "bulkDeleteOthersText": "Vos messages et, en tant que modérateur, ceux des autres sont supprimés, pour tout le monde dans la conversation.",
     "phoneCall": "Appeler %{number}",
     "phoneCopy": "Copier le numéro",
-    "previousImage": "Image précédente",
-    "nextImage": "Image suivante",
+    "previousImage": "Précédent",
+    "nextImage": "Suivant",
     "imagePosition": "%{index} sur %{count}",
     "inviteAssistant": "Inviter l'assistant",
     "assistantPrivacy": {

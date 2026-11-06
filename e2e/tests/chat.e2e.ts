@@ -710,7 +710,7 @@ test('a user sends an image with a caption, sees it in the timeline and opens it
   await expect(viewer).toBeHidden()
 })
 
-test('a user sends a video and sees it play in place, with its length', async fixtures => {
+test('a user sends a video, sees its tile with its length, and plays it in the viewer', async fixtures => {
   const { screen, browser } = fixtures
   const stamp = String(Date.now())
   await createRoom(`Video ${stamp}`, 'Show me the clip')
@@ -725,27 +725,42 @@ test('a user sends a video and sees it play in place, with its length', async fi
     .getByTestId('composer-send')
     .click()
 
-  // Played in place, at its own size (64 × 48), decoded from the bytes of
-  // the server; its length read by the sender from the file (1.2 s)
+  // A tile: its length read by the sender from the file (1.2 s), a play
+  // button, and no player in the message: being in view never starts it
+  // (D366, reverses D227)
   const preview = screen.getByTestId('video-preview')
-  await expect(preview.getByLabel('Video clip.mp4')).toBeVisible({
+  await expect(preview.getByTestId('video-play')).toBeVisible({
     timeout: 30_000
   })
   await expect(preview.getByTestId('video-duration')).toHaveText('0:01')
-  // It waits for the user, loaded but paused, its sound on for the play
-  // button: being in view never starts it (D366, reverses D227)
-  await expect
-    .poll(() =>
-      browser.evaluate(() => {
-        const v = document.querySelector('[data-testid="video-preview"] video')
-        return v instanceof HTMLVideoElement && v.readyState >= 1
-          ? [v.muted, v.loop, v.paused]
-          : null
-      })
+  expect(
+    await browser.evaluate(
+      () =>
+        document.querySelectorAll('[data-testid="video-preview"] video').length
     )
-    .toEqual([false, false, true])
+  ).toBe(0)
   // The upload is over: the progress bar is gone
   await expect(screen.getByTestId('upload-progress')).toBeHidden()
+
+  // Played in the viewer, at its own size (64 × 48), decoded from the bytes
+  // of the server, its sound on, not looping
+  await preview.getByTestId('video-play').click()
+  const viewer = screen.getByTestId('image-viewer')
+  await expect(viewer).toBeVisible({ timeout: 30_000 })
+  await expect
+    .poll(
+      () =>
+        browser.evaluate(() => {
+          const v = document.querySelector('[data-testid="image-viewer"] video')
+          return v instanceof HTMLVideoElement && v.readyState >= 1
+            ? [v.videoWidth, v.videoHeight, v.muted, v.loop, v.controls]
+            : null
+        }),
+      { timeout: 30_000 }
+    )
+    .toEqual([64, 48, false, false, true])
+  await viewer.getByLabel('Close').click()
+  await expect(viewer).toBeHidden()
 
   // Its tile in the media of the room shows its first frame, not a blank
   await showRoomInfo(fixtures)
@@ -824,12 +839,12 @@ test('a video going up shows its first frame and its progress, and stops on canc
   await expect(outgoing).toBeHidden()
 })
 
-test('a video goes expanded, full screen and back, keeping its position, and folds into the corner', async fixtures => {
+test('a video of the viewer folds into the corner of the page, where it was (D394)', async fixtures => {
   const { screen, browser } = fixtures
   const stamp = String(Date.now())
-  await createRoom(`Video sizes ${stamp}`, 'Show me the clip')
+  await createRoom(`Video corner ${stamp}`, 'Show me the clip')
   await signIn(fixtures)
-  await openRoom(fixtures, `Video sizes ${stamp}`)
+  await openRoom(fixtures, `Video corner ${stamp}`)
   await screen
     .getByTestId('composer-file')
     .setInputFiles(new URL('../fixtures/clip.mp4', import.meta.url).pathname)
@@ -837,13 +852,14 @@ test('a video goes expanded, full screen and back, keeping its position, and fol
     .getByTestId('attachment-dialog')
     .getByTestId('composer-send')
     .click()
-  const box = screen.getByTestId('video-box')
-  await expect(box).toBeVisible({ timeout: 30_000 })
+  await screen.getByTestId('video-play').click({ timeout: 30_000 })
+  const viewer = screen.getByTestId('image-viewer')
+  await expect(viewer).toBeVisible({ timeout: 30_000 })
   // Stopped half-way: a position that the loop would not keep by chance
   await expect
     .poll(() =>
       browser.evaluate(() => {
-        const v = document.querySelector('[data-testid="video-box"] video')
+        const v = document.querySelector('[data-testid="image-viewer"] video')
         if (!(v instanceof HTMLVideoElement) || v.readyState < 1) return false
         v.pause()
         v.currentTime = 0.5
@@ -851,54 +867,26 @@ test('a video goes expanded, full screen and back, keeping its position, and fol
       })
     )
     .toBe(true)
-  const state = (): Promise<[number, boolean] | null> =>
-    browser.evaluate(() => {
-      const v = document.querySelector('[data-testid="video-box"] video')
-      return v instanceof HTMLVideoElement ? [v.currentTime, v.paused] : null
-    })
-  const expectKept = async (): Promise<void> => {
-    await expect.poll(state).toEqual([0.5, true])
-  }
 
-  await box.hover()
-  await screen.getByTestId('video-expand').click()
-  await expect(box).toHaveAttribute('data-size', 'expanded')
-  await expect(screen.getByTestId('video-backdrop')).toBeVisible()
-  await expectKept()
-  const expanded = await box.boundingBox()
-  const viewport = await browser.evaluate(() => ({
-    width: window.innerWidth,
-    height: window.innerHeight
-  }))
-  expect(Math.abs(expanded!.width / expanded!.height - 64 / 48)).toBeLessThan(
-    0.05
-  )
+  await viewer.getByTestId('video-viewer-compact').click()
 
-  await screen.getByTestId('video-fullscreen').click()
-  await expect(box).toHaveAttribute('data-size', 'full')
-  await expectKept()
-  await expect
-    .poll(async () => (await box.boundingBox())!.width)
-    .toBe(viewport.width)
-
-  // Closing the full screen returns to the expanded player, then to the message
-  await screen.getByTestId('video-back').click()
-  await expect(box).toHaveAttribute('data-size', 'expanded')
-  await screen.getByTestId('video-back').click()
-  await expect(box).toHaveAttribute('data-size', 'inline')
-  await expectKept()
-  await expect(screen.getByTestId('video-poster')).toBeHidden()
-
-  // Folded, the video goes on in the corner of the page (D394); the message
-  // keeps its own player, paused where it was
-  await box.hover()
-  await screen.getByTestId('video-compact').click()
+  // The viewer gives way to the corner player, which goes on from 0.5 s
+  await expect(viewer).toBeHidden()
   const mini = screen.getByTestId('video-mini')
   await expect(mini).toBeVisible()
-  await expect(box).toHaveAttribute('data-size', 'inline')
-  await expectKept()
+  await expect
+    .poll(() =>
+      browser.evaluate(
+        () =>
+          document.querySelector<HTMLVideoElement>(
+            '[data-testid="video-mini"] video'
+          )?.currentTime ?? 0
+      )
+    )
+    .toBeGreaterThanOrEqual(0.5)
+  const viewport = await browser.evaluate(() => window.innerWidth)
   const corner = await mini.boundingBox()
-  expect(corner!.x + corner!.width).toBeGreaterThan(viewport.width - 40)
+  expect(corner!.x + corner!.width).toBeGreaterThan(viewport - 40)
   await expectNoAxeViolations(browser)
 })
 

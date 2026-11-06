@@ -1,0 +1,439 @@
+/** @jest-environment jsdom */
+// A video of a message opens in the viewer of Chat and plays there; it never
+// turns into a file to download (Clément, 2026-11-06: « on clique dessus ça
+// ouvre le viewer dans Chat et je peux regarder la vidéo dans Chat »).
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+
+import { type Attachment } from '@/domain/attachment'
+import { type Message } from '@/domain/message'
+import { MiniPlayer } from '@/ds/VideoPreview/MiniPlayer'
+import { aMessage, aRoom } from '@/test/builders'
+import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { renderInChatApp, stubMediaBrowser } from '@/test/renderInChatApp'
+
+import { MessageItem } from './MessageItem'
+
+jest.mock('react-router', () => ({
+  useSearchParams: () => [new URLSearchParams(), () => undefined],
+  useNavigate: () => () => undefined
+}))
+jest.mock('./useI18n', () => ({
+  useI18n: () => ({
+    // The position says where it is; the other labels are their keys
+    t: (key: string, params?: { index?: number; count?: number }) =>
+      key === 'chat.imagePosition'
+        ? `${String(params?.index)} of ${String(params?.count)}`
+        : key,
+    lang: 'en'
+  })
+}))
+// jsdom has no service worker: a spec says when the media URL streams
+let mockStreams = false
+jest.mock('./mediaWorker', () => ({
+  ...jest.requireActual<object>('./mediaWorker'),
+  canStreamMedia: () => mockStreams
+}))
+
+const ROOM = '!r'
+const STREAM = 'https://hs.test/_matrix/client/v1/media/download/hs.test/clip'
+
+const clip: Attachment = {
+  kind: 'video',
+  name: 'clip.mp4',
+  mimeType: 'video/mp4',
+  size: 1000,
+  isEncrypted: false,
+  dimensions: { width: 320, height: 180 },
+  duration: 13_000
+}
+const photo: Attachment = {
+  ...clip,
+  kind: 'image',
+  name: 'photo.png',
+  mimeType: 'image/png',
+  duration: null
+}
+const aVideo = (overrides: Partial<Message> = {}): Message =>
+  aMessage({ id: '$v', text: '', attachment: clip, sentAt: 2, ...overrides })
+const anImage = (overrides: Partial<Message> = {}): Message =>
+  aMessage({ id: '$i', text: '', attachment: photo, sentAt: 1, ...overrides })
+const aGif = (): Message =>
+  aMessage({
+    id: '$g',
+    text: '',
+    attachment: { ...photo, name: 'dance.gif', mimeType: 'image/gif' },
+    sentAt: 1.5
+  })
+
+let media: ReturnType<typeof stubMediaBrowser>
+beforeEach(() => {
+  mockStreams = false
+  media = stubMediaBrowser()
+})
+
+/**
+ * The messages of the room, each drawn; `served` are those whose file the
+ * homeserver gives (the others fail to download), `streamed` those whose
+ * media URL streams, `listed` those the client holds for the room (its
+ * Media tab), `gifsOff` a room whose owner turned its GIFs off (D146).
+ */
+function renderRoom(
+  messages: Message[],
+  {
+    served = messages,
+    streamed = [] as Message[],
+    listed = messages,
+    gifsOff = false
+  } = {}
+): InMemoryChatRepository {
+  const repository = new InMemoryChatRepository({
+    rooms: [aRoom({ id: ROOM, gifsOff })],
+    messages: { [ROOM]: listed }
+  })
+  served.forEach(message => {
+    repository.attachmentContents.set(message.id, new Uint8Array([1, 2, 3]))
+  })
+  streamed.forEach(message => {
+    repository.streamUrls.set(message.id, STREAM)
+  })
+  mockStreams = streamed.length > 0
+  renderInChatApp(
+    <>
+      <MiniPlayer />
+      {messages.map(message => (
+        <MessageItem
+          key={message.id}
+          roomId={ROOM}
+          message={message}
+          isFirstOfGroup
+          isLastOfGroup
+        />
+      ))}
+    </>,
+    repository
+  )
+  return repository
+}
+
+const pressPlay = (): void => {
+  fireEvent.click(screen.getByRole('button', { name: 'chat.videoPlayer.play' }))
+}
+
+/** The <video> of the open viewer, once it plays `src`. */
+async function viewerVideo(src: string): Promise<HTMLVideoElement | null> {
+  const viewer = await screen.findByTestId('image-viewer')
+  return waitFor(() => {
+    const video = viewer.querySelector('video')
+    expect(video?.getAttribute('src')).toBe(src)
+    return video
+  })
+}
+
+/** Every <video> on the screen that plays `src` fails, as a codec it lacks. */
+async function failVideos(src: string): Promise<void> {
+  const videos = await waitFor(() => {
+    const found = [
+      ...document.querySelectorAll<HTMLVideoElement>(`video[src="${src}"]`)
+    ]
+    expect(found.length).toBeGreaterThan(0)
+    return found
+  })
+  videos.forEach(video => fireEvent.error(video))
+}
+
+const closeViewerIfOpen = (): void => {
+  const viewer = screen.queryByTestId('image-viewer')
+  if (!viewer) return
+  fireEvent.click(within(viewer).getByRole('button', { name: 'common.close' }))
+}
+
+it('shows a video as its still, its duration and a play button', async () => {
+  renderRoom([aVideo({ attachment: { ...clip, hasThumbnail: true } })])
+
+  expect(
+    screen.getByRole('button', { name: 'chat.videoPlayer.play' })
+  ).toBeTruthy()
+  expect(screen.getByTestId('video-duration').textContent).toBe('0:13')
+  await waitFor(() => {
+    expect(screen.getByTestId('video-still').getAttribute('src')).toBe(
+      'blob:image/jpeg'
+    )
+  })
+})
+
+it('opens the viewer of Chat at a press on play, where the video plays with its controls', async () => {
+  renderRoom([aVideo()])
+
+  pressPlay()
+
+  const video = await viewerVideo('blob:video/mp4')
+  expect(video?.controls).toBe(true)
+  expect(
+    video?.autoplay === true ||
+      media.play.mock.contexts.some(played => played === video)
+  ).toBe(true)
+})
+
+it('opens the viewer at a press on the still of the video too', async () => {
+  renderRoom([aVideo({ attachment: { ...clip, hasThumbnail: true } })])
+  const still = await screen.findByTestId('video-still')
+
+  fireEvent.click(still)
+
+  await viewerVideo('blob:video/mp4')
+})
+
+it('streams a video of an unencrypted room in the viewer, and plays its file once the stream fails', async () => {
+  const video = aVideo()
+  renderRoom([video], { streamed: [video] })
+
+  pressPlay()
+  await viewerVideo(STREAM)
+  await failVideos(STREAM)
+
+  await viewerVideo('blob:video/mp4')
+})
+
+it('says in the viewer that a video cannot be played here, and still downloads it', async () => {
+  const video = aVideo()
+  renderRoom([video], { streamed: [video] })
+
+  pressPlay()
+  await failVideos(STREAM)
+  await failVideos('blob:video/mp4')
+
+  const viewer = await screen.findByTestId('image-viewer')
+  expect(await within(viewer).findByText('chat.videoUnplayable')).toBeTruthy()
+  fireEvent.click(within(viewer).getByTestId('image-viewer-download'))
+  await waitFor(() => {
+    expect(media.downloads).toHaveBeenCalled()
+  })
+})
+
+it('says in the viewer that a video cannot be played when its file does not download', async () => {
+  renderRoom([aVideo()], { served: [] })
+
+  pressPlay()
+
+  const viewer = await screen.findByTestId('image-viewer')
+  expect(await within(viewer).findByText('chat.videoUnplayable')).toBeTruthy()
+  expect(within(viewer).getByTestId('image-viewer-download')).toBeTruthy()
+})
+
+// The report: « y'a eu la preview, j'ai cliqué dessus, ça s'est transformé
+// en ligne, j'ai cliqué dessus ça a téléchargé la vidéo »
+it('never turns a video whose stream and file both fail into a line that downloads it', async () => {
+  const video = aVideo()
+  renderRoom([video], { streamed: [video] })
+
+  pressPlay()
+  await failVideos(STREAM)
+  await failVideos('blob:video/mp4')
+  closeViewerIfOpen()
+
+  expect(screen.queryByRole('button', { name: /clip\.mp4/ })).toBeNull()
+  pressPlay()
+  expect(await screen.findByTestId('image-viewer')).toBeTruthy()
+  expect(media.downloads).not.toHaveBeenCalled()
+})
+
+it('gives back the video tile when the viewer is closed', async () => {
+  renderRoom([aVideo()])
+  pressPlay()
+  await viewerVideo('blob:video/mp4')
+
+  closeViewerIfOpen()
+
+  await waitFor(() => {
+    expect(screen.queryByTestId('image-viewer')).toBeNull()
+  })
+  expect(
+    screen.getByRole('button', { name: 'chat.videoPlayer.play' })
+  ).toBeTruthy()
+})
+
+it('steps from an image to the newer video of the room, the newest last', async () => {
+  renderRoom([anImage(), aVideo()])
+  // The image opens once it is there
+  await waitFor(() => {
+    expect(document.querySelector('img[src="blob:image/png"]')).not.toBeNull()
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'chat.openImage' }))
+  const viewer = await screen.findByTestId('image-viewer')
+
+  fireEvent.click(await within(viewer).findByTestId('image-viewer-next'))
+
+  await viewerVideo('blob:video/mp4')
+  expect(
+    screen.getByTestId('image-viewer-next').getAttribute('aria-disabled')
+  ).toBe('true')
+})
+
+it('steps from a video back to the older image of the room', async () => {
+  renderRoom([anImage(), aVideo()])
+  pressPlay()
+  const viewer = await screen.findByTestId('image-viewer')
+
+  fireEvent.click(await within(viewer).findByTestId('image-viewer-previous'))
+
+  await waitFor(() => {
+    const shown = screen.getByTestId('image-viewer')
+    expect(shown.querySelector('img')?.getAttribute('src')).toBe(
+      'blob:image/png'
+    )
+    expect(shown.querySelector('video')).toBeNull()
+  })
+})
+
+it('folds the video of the viewer to the corner player (D394)', async () => {
+  renderRoom([aVideo()])
+  pressPlay()
+  await viewerVideo('blob:video/mp4')
+
+  fireEvent.click(screen.getByTestId('video-viewer-compact'))
+
+  expect(await screen.findByTestId('video-mini')).toBeTruthy()
+})
+
+it('says in the viewer that a video which does not stream (an encrypted room) cannot be played as soon as its file fails', async () => {
+  renderRoom([aVideo({ attachment: { ...clip, isEncrypted: true } })])
+
+  pressPlay()
+  await viewerVideo('blob:video/mp4')
+  await failVideos('blob:video/mp4')
+
+  const viewer = screen.getByTestId('image-viewer')
+  expect(await within(viewer).findByText('chat.videoUnplayable')).toBeTruthy()
+})
+
+it('does not download the file of a video again once it cannot be played', async () => {
+  const repository = renderRoom([aVideo()])
+  const downloads = jest.spyOn(repository, 'fetchAttachmentContent')
+
+  pressPlay()
+  await viewerVideo('blob:video/mp4')
+  await failVideos('blob:video/mp4')
+  await screen.findByText('chat.videoUnplayable')
+  // Leave a refetch the time to start
+  await act(async () => {
+    await new Promise(resolve => setTimeout(resolve, 20))
+  })
+
+  expect(
+    downloads.mock.calls.filter(([, messageId]) => messageId === '$v')
+  ).toHaveLength(1)
+})
+
+it('skips the GIFs of a room that has them off when stepping (D146)', async () => {
+  renderRoom([anImage(), aGif(), aVideo()], { gifsOff: true })
+  pressPlay()
+  const viewer = await screen.findByTestId('image-viewer')
+
+  fireEvent.click(await within(viewer).findByTestId('image-viewer-previous'))
+
+  await waitFor(() => {
+    expect(
+      screen
+        .getByTestId('image-viewer')
+        .querySelector('img')
+        ?.getAttribute('src')
+    ).toBe('blob:image/png')
+  })
+})
+
+it('steps through the GIFs of a room that has them on', async () => {
+  renderRoom([anImage(), aGif(), aVideo()])
+  pressPlay()
+  const viewer = await screen.findByTestId('image-viewer')
+
+  fireEvent.click(await within(viewer).findByTestId('image-viewer-previous'))
+
+  await waitFor(() => {
+    expect(
+      screen
+        .getByTestId('image-viewer')
+        .querySelector('img')
+        ?.getAttribute('src')
+    ).toBe('blob:image/gif')
+  })
+})
+
+it('shows the video opened even when the room list of media does not hold it yet', async () => {
+  const video = aVideo()
+  renderRoom([video], { listed: [anImage()], served: [video, anImage()] })
+
+  pressPlay()
+
+  await viewerVideo('blob:video/mp4')
+})
+
+it('describes the image opened by its caption, and the others by their name', async () => {
+  const sunset = anImage({ text: 'Sunset over the port' })
+  const later = aMessage({
+    id: '$i2',
+    text: '',
+    attachment: { ...photo, name: 'later.png' },
+    sentAt: 3
+  })
+  renderRoom([sunset, later])
+  await waitFor(() => {
+    expect(document.querySelectorAll('img[src="blob:image/png"]')).toHaveLength(
+      2
+    )
+  })
+  const [first] = screen.getAllByRole('button', { name: 'chat.openImage' })
+  if (!first) throw new Error('no image to open')
+  fireEvent.click(first)
+  const viewer = await screen.findByTestId('image-viewer')
+  await waitFor(() => {
+    expect(viewer.querySelector('img')?.getAttribute('alt')).toBe(
+      'Sunset over the port'
+    )
+  })
+
+  fireEvent.click(await within(viewer).findByTestId('image-viewer-next'))
+
+  await waitFor(() => {
+    expect(
+      screen
+        .getByTestId('image-viewer')
+        .querySelector('img')
+        ?.getAttribute('alt')
+    ).toBe('later.png')
+  })
+})
+
+it('says where the video opened stands among the media of the room', async () => {
+  renderRoom([anImage(), aVideo()])
+
+  pressPlay()
+
+  const viewer = await screen.findByTestId('image-viewer')
+  expect(await within(viewer).findByText('2 of 2')).toBeTruthy()
+})
+
+/** Opens the video in the viewer, then folds it into the corner. */
+async function foldPlaying(isPlaying: boolean): Promise<HTMLVideoElement> {
+  renderRoom([aVideo()])
+  pressPlay()
+  const video = await viewerVideo('blob:video/mp4')
+  Object.defineProperty(video, 'paused', { value: !isPlaying })
+  media.play.mockClear()
+  fireEvent.click(screen.getByTestId('video-viewer-compact'))
+  const mini = (await screen.findByTestId('video-mini')).querySelector('video')
+  if (!mini) throw new Error('no video in the corner')
+  fireEvent.loadedMetadata(mini)
+  return mini
+}
+
+it('goes on playing in the corner when the video of the viewer was playing (D394)', async () => {
+  const mini = await foldPlaying(true)
+
+  expect(media.play.mock.contexts).toContain(mini)
+})
+
+it('stays paused in the corner when the video of the viewer was paused (D394)', async () => {
+  const mini = await foldPlaying(false)
+
+  expect(media.play.mock.contexts).not.toContain(mini)
+})

@@ -53,7 +53,7 @@ async function bobSends(
   if (!send.ok) throw new Error(`send ${String(send.status)}`)
 }
 
-test('a .webm the Flutter client typed « file/video » plays in its message', async fixtures => {
+test('a .webm the Flutter client typed « file/video » plays in the viewer', async fixtures => {
   const { screen, browser } = fixtures
   const name = `Placeholder video ${String(Date.now())}`
   const roomId = await createRoom(name, 'Here comes a video')
@@ -65,12 +65,16 @@ test('a .webm the Flutter client typed « file/video » plays in its message', a
     timeout: 30_000
   })
   await screen.getByTestId('video-play').click()
-  await expect(screen.getByTestId('video-box')).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('image-viewer')).toBeVisible({
+    timeout: 30_000
+  })
   await expect
     .poll(
       () =>
         browser.evaluate(() => {
-          const video = document.querySelector('video')
+          const video = document.querySelector<HTMLVideoElement>(
+            '[data-testid="image-viewer"] video'
+          )
           return video !== null && video.error === null && video.readyState >= 2
         }),
       { timeout: 15_000 }

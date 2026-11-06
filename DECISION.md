@@ -9073,7 +9073,18 @@ Two bugs of the same screen. A conversation with no message yet drew its card (`
 - **One decision for every empty card** (`isCardInline` of `ChatPane`): when the timeline already shows something, its room lines or the link to the older room, the card is in the flow, after them, near the composer (the timeline is bottom-anchored); with nothing in it, it stays centred over it. It applies to every variant: new chat, Broadcast, blocked, read-only, inside Twake Space (`ds/EmptyState` gets `isInline` too) and the assistant's empty room. The assistant's card keeps its place above its messages once it has some (D153).
 - **On a phone** (`isInMenu`, below `md`, D473), no « Add X to contacts » banner: the « … » of a direct message holds « Add X to contacts » (`menu-add-contact`, icon `PersonAdd`) right after the person's info, under the same conditions as the banner. `useAddContactBanner` keeps one state and one mutation and gives either the banner or the menu action, never both. The same toast says the contact was added; a failure shows in a toast that stays until closed (WCAG 2.2.1). Desktop keeps the banner.
 
-## D587. Translate a message with the Scribe, for the reader alone (asked by Clément, 2026-11-06; completes D53, D73, D215)
+## D587. A video opens in the viewer, where it plays; it never becomes a file (asked by Clément, 2026-11-06; updates D300, D312, D341, D394, D366)
+
+Clément pressed the tile of an mp4: « y'a eu la preview, j'ai cliqué dessus, ça s'est transformé en ligne, j'ai cliqué dessus ça a téléchargé la vidéo ». A playback error of the inline `<video>` (the stream, then the downloaded file) turned the message into a file chip, and the chip downloads.
+
+- **The tile**: a video message shows its still (or the dark box), a play button and its duration (D525), nothing else: no inline `<video>`, no resize bar, no frame left behind (D300, D341 retired). A press on the tile or on play opens the viewer of Chat (`attachment_viewed`); the tile is never replaced by a chip.
+- **The viewer** (`ds/ImageViewer`, `ui/RoomImageViewer`) plays it: `<video controls autoPlay playsInline>`, started by the press of the user (D366 holds: nothing plays on its own in the timeline). Its arrows step through the images and videos of the room, oldest first. An unencrypted video streams; a failed stream plays the downloaded file; a failed file, or one that does not download, says « This video cannot be played here. Download it to watch it. » with the Download button of the viewer. No Fullscreen API: the viewer already fills the screen.
+- **The corner player** (D394) now starts from the viewer: its button hands the video, at its second and play state, to `MiniPlayer`, and closes the viewer.
+- **The Media tab** of the info opens a video in the viewer too, instead of jumping to its message.
+- **Over 100 MB** (`MAX_VIDEO_PREVIEW_BYTES`, D312): the file is never downloaded for playback, so such a video shows its tile and the viewer says it cannot be played here, with Download (it was a file chip). Streaming a large unencrypted video in the viewer is left to decide.
+- **A failed video** logs its `MediaError` code (`[video] playback failed`: 1 aborted, 2 network, 3 decode, 4 source not supported), so the next report tells a codec from the network.
+- **Risk, inside Twake Space**: the viewer is drawn on the overlay of Space (D111), not in the frame of Chat. Not tried there: the media worker may not serve the overlay (the stream fails, the file plays after it), and the frame may refuse `autoPlay` with sound (the video waits for its play button).
+## D588. Translate a message with the Scribe, for the reader alone (asked by Clément, 2026-11-06; completes D53, D73, D215)
 
 Asked by Clément: a Russian reader of a French message picks « Translate » in the menu of the message, then the language, and reads the translation in the bubble, as a browser shows a page it translated.
 
@@ -9084,25 +9095,25 @@ Asked by Clément: a Russian reader of a French message picks « Translate » in
 - For the reader alone, held in the state of the bubble: nothing goes to the room, no Matrix event, gone with the bubble (another room, a reload). A message edited since shows its new original.
 - Analytics: `message_translated` (`roomId`, `prompt`, `input`).
 
-## D588. The unread count takes the corner of the avatar, in place of the kind badge (asked by Clément, 2026-11-06; updates D191 and the kind badge)
+## D589. The unread count takes the corner of the avatar, in place of the kind badge (asked by Clément, 2026-11-06; updates D191 and the kind badge)
 
 The blue count at the right end of a row of the room list moves to the bottom-right corner of the avatar, where the badge of the kind (« # », people, megaphone…) sits: while something is unread the count replaces that badge, and the right end of the row stays empty. Once read, the kind badge and the read ticks of the user's last message come back as before. The count keeps its name for screen readers (`unread-badge`), its grey in a muted room and its « @ » on a mention; a row without a kind (the assistant) gets it on the avatar too. `ds/RoomRow`.
 
-## D589. The compact list: the last message 2 px smaller than in the comfortable one (asked by Clément, 2026-11-06)
+## D590. The compact list: the last message 2 px smaller than in the comfortable one (asked by Clément, 2026-11-06)
 
 In the compact view of the room list, the line under the name (« author : start of the last message ») is 10 px instead of the 12 px of the theme's caption, so that the name (14 px) stands out. A first step, to be tuned once seen. The comfortable view, the italic detail line (draft, typing) and the participants keep their size; the size goes through `rem()`, so the text size of the settings (D261) still scales it. `src/ds/RoomRow/RoomRow.tsx`.
 
-## D590. A failed report keeps its dialog; errors of the message dialogs are toasts (asked by Clément, 2026-11-06)
+## D591. A failed report keeps its dialog; errors of the message dialogs are toasts (asked by Clément, 2026-11-06)
 
 - **Report**: when the server refuses a report, the dialog stays open with its reason and its button enabled, so that the user tries again; the error is the toast « The action failed… », never a block inside the dialog. A report that goes through closes with « Message reported ».
 - **Edit history**: when the versions of a message cannot be loaded, or come back empty (the message is no longer known), the dialog closes with the toast « The edit history could not be loaded. » instead of an empty list. The adapter already falls back to the latest edit it holds when the server does not answer, so this is rare.
 - **Reason**: stays optional. The Matrix spec takes an event report without one (`reason` optional in `report_content.yaml`); the DSA (art. 16(2)(a)) asks a host to enable a substantiated explanation for illegal content, not to require it, and recital 14 keeps private messaging out of the online platforms. Clément turned down a « Illegal content » category with a mandatory reason.
 
-## D591. Every new call folds the room list again (decided by Clément, 2026-11-06; completes D8)
+## D592. Every new call folds the room list again (decided by Clément, 2026-11-06; completes D8)
 
 A call folds the room list by itself (D8). The list the user brings back during a call now stays only for that call: the next call folds it again, in another room or in the same room after the first one ended. Before, the choice held for « in a call » as a whole, so a list reopened once stayed open for every later call. Coming back to the room of the same call keeps the user's choice.
 
-## D592. « Member » gives the room's default level, never 0 (bug relayed by Clément, 2026-11-06; fixes D236, D421)
+## D593. « Member » gives the room's default level, never 0 (bug relayed by Clément, 2026-11-06; fixes D236, D421)
 
 In « Twake Chat Dream Team » (`!YwRERjQBlcBNiuWhSv:linagora.com`, made by another client, `users_default` 10, `events_default` 10), members given « Member » from Chat could no longer post: Chat wrote their level as 0, below `events_default`. Rooms made by Chat have both at 0, which hid it.
 
@@ -9110,7 +9121,7 @@ In « Twake Chat Dream Team » (`!YwRERjQBlcBNiuWhSv:linagora.com`, made by anot
 - « Read only » stays the level below `events_default`, and letting a read-only member post again gives `users_default`, as before.
 - Risk: none for rooms made by Chat (0 either way). A room whose `users_default` is 50 or more makes its plain members moderators; Chat follows the room.
 
-## D593. Inside Twake Space, a call stays in the Chat tab (asked by Clément, 2026-11-05; updates D47, D91, D110)
+## D594. Inside Twake Space, a call stays in the Chat tab (asked by Clément, 2026-11-05; updates D47, D91, D110)
 
 « Quand on fait une visio, qu'on détache la fenêtre, l'onglet de chat dans Space devient blanc, on devrait voir le salon. » Space has one frame of Chat, and while Chat asks for the page (`fillPage`) it moved that frame into its floating call window: the Chat tab was left empty.
 
@@ -9118,7 +9129,7 @@ In « Twake Chat Dream Team » (`!YwRERjQBlcBNiuWhSv:linagora.com`, made by anot
 - Nothing changes in Chat: it still asks for the page for the whole call (D110), which keeps the frame within reach on any tab.
 - **Limits**: on the Chat tab there is no small window any more, and the dialogs of Chat during the call stay within the frame, as before.
 
-## D594. A tab on an older build offers a reload (asked by Clément, 2026-11-06; follows D124)
+## D595. A tab on an older build offers a reload (asked by Clément, 2026-11-06; follows D124)
 
 A user's message in a thread never left; a hard refresh fixed it. The tab most likely ran a build older than the one deployed (not proven: the Sentry release of that session would tell). Nothing told the user, so it looked like a bug. PR #876 (a reload button in the emoji picker alone) was closed on 2026-10-29; this is the general case.
 
@@ -9136,7 +9147,7 @@ A person who set a picture after writing kept their initials on their messages, 
 - A message, its quote and the preview of the room list take the name and picture of the member now in the room (`authorOf`, `src/adapters/matrix/members.ts`), else those the event carries.
 - Risk: an old message shows the current name, not the one its author had then; a renamed person stays recognisable, as in WhatsApp or Slack.
 
-## D595. A screen reader hears the first message of an empty chat; a press clears a linked highlight (asked by Clément, 2026-11-06)
+## D597. A screen reader hears the first message of an empty chat; a press clears a linked highlight (asked by Clément, 2026-11-06)
 
 Two gaps found while pinning ChatPane before its split (#1080 and the slice after it), both older than the split; Clément asked to fix them.
 

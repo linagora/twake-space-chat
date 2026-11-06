@@ -2,7 +2,11 @@ import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 
 import { isGif, type Attachment } from '@/domain/attachment'
-import { ImageViewer } from '@/ds/ImageViewer/ImageViewer'
+import {
+  ImageViewer,
+  type ImageViewerProps
+} from '@/ds/ImageViewer/ImageViewer'
+import { setMiniVideo } from '@/ds/VideoPreview/MiniPlayer'
 
 import { useGifsOff } from './RoomGifsSection'
 import { useChatApp } from './chatAppContext'
@@ -17,9 +21,18 @@ interface GalleryImage {
 }
 
 /**
- * The image viewer of a room: it steps through the images of this room only,
- * oldest first, as an album reads: « 1 of 5 » is the oldest and → goes to the
- * next newer one. Those it knows are the messages the client holds.
+ * The media viewer of a room: it steps through the images and videos of
+ * this room only, oldest first, as an album reads: « 1 of 5 » is the oldest
+ * and → goes to the next newer one. Those it knows are the messages the
+ * client holds.
+ *
+ * How it works: the list comes from the shared-content query of the room
+ * (TanStack Query); the shown item is an id in state, so a step never
+ * remounts the dialog. A video streams first (unencrypted room), then plays
+ * its downloaded file once the stream fails, and says it cannot be played
+ * when that fails too (D587): it never turns into a file to download.
+ *
+ * Used by: MessageItem, SharedContent (both through lazyPanels).
  */
 export function RoomImageViewer({
   roomId,
@@ -38,40 +51,19 @@ export function RoomImageViewer({
   const { data } = useQuery(sharedContentQuery(app, accountKey, roomId))
   const [currentId, setCurrentId] = useState(start.messageId)
   const gifsOff = useGifsOff(roomId)
-  // Oldest first (the Media tab lists the newest first). The one opened is always there, even before the list is
-  const images: GalleryImage[] = (data?.media ?? []).filter(
-    item =>
-      item.attachment.kind === 'image' && !(gifsOff && isGif(item.attachment))
-  )
-  images.reverse()
-  if (!images.some(image => image.messageId === start.messageId)) {
-    images.push(start)
-  }
+  const images = galleryOf(data?.media ?? [], start, gifsOff)
   const index = Math.max(
     0,
     images.findIndex(image => image.messageId === currentId)
   )
   const current = images[index] ?? start
-  const src = useAttachmentPreview(
-    roomId,
-    current.messageId,
-    current.attachment
-  )
-  const step = (to: number, direction: 'previous' | 'next') => {
-    return (input: 'pointer' | 'keyboard') => {
-      setCurrentId(images[to]?.messageId ?? start.messageId)
-      app.tracking.trackUiAction({
-        name: 'attachment_stepped',
-        roomId,
-        direction,
-        input
-      })
-    }
-  }
+  const { src, video } = useShownMedia(roomId, current, onClose)
+  const steps = useGallerySteps(roomId, images, index, setCurrentId)
   const { name } = current.attachment
   return (
     <ImageViewer
-      src={src ?? null}
+      src={src}
+      video={video}
       alt={current.messageId === start.messageId && alt ? alt : name}
       title={name}
       downloadLabel={t('chat.download', { name })}
@@ -85,21 +77,153 @@ export function RoomImageViewer({
         )
       }}
       onClose={onClose}
-      steps={
-        images.length > 1
-          ? {
-              previousLabel: t('chat.previousImage'),
-              nextLabel: t('chat.nextImage'),
-              positionLabel: t('chat.imagePosition', {
-                index: index + 1,
-                count: images.length
-              }),
-              // Older to the left
-              onPrevious: index > 0 ? step(index - 1, 'previous') : null,
-              onNext: index < images.length - 1 ? step(index + 1, 'next') : null
-            }
-          : undefined
-      }
+      steps={steps}
     />
   )
+}
+
+/**
+ * The images and videos of the room, oldest first (the Media tab lists the
+ * newest first), without the GIFs of a room that has them off (D146). The
+ * one opened is always there, even before the list is.
+ */
+function galleryOf(
+  media: GalleryImage[],
+  start: GalleryImage,
+  gifsOff: boolean
+): GalleryImage[] {
+  const items = media.filter(item => !(gifsOff && isGif(item.attachment)))
+  items.reverse()
+  if (!items.some(item => item.messageId === start.messageId)) items.push(start)
+  return items
+}
+
+/**
+ * How far a video fell back: its stream failed (it plays its file), its
+ * file failed (it plays nothing). Only the stream changes the query key: a
+ * file judged unplayable is never downloaded again.
+ */
+interface Fallback {
+  isStreamOff: boolean
+  isUnplayable: boolean
+}
+const NO_FALLBACK: Fallback = { isStreamOff: false, isUnplayable: false }
+
+/** A downloaded file (a blob URL), not the stream of the homeserver. */
+const isFile = (src: string | null): boolean =>
+  src?.startsWith('blob:') === true
+
+/**
+ * The arrows of the viewer, absent for a lone item: older to the left.
+ * Each step is tracked (`attachment_stepped`).
+ */
+function useGallerySteps(
+  roomId: string,
+  images: GalleryImage[],
+  index: number,
+  show: (messageId: string) => void
+): ImageViewerProps['steps'] {
+  const { t } = useI18n()
+  const { app } = useChatApp()
+  if (images.length < 2) return undefined
+  const step = (
+    to: GalleryImage | undefined,
+    direction: 'previous' | 'next'
+  ): NonNullable<ImageViewerProps['steps']>['onNext'] =>
+    to
+      ? (input: 'pointer' | 'keyboard'): void => {
+          show(to.messageId)
+          app.tracking.trackUiAction({
+            name: 'attachment_stepped',
+            roomId,
+            direction,
+            input
+          })
+        }
+      : null
+  return {
+    previousLabel: t('chat.previousImage'),
+    nextLabel: t('chat.nextImage'),
+    positionLabel: t('chat.imagePosition', {
+      index: index + 1,
+      count: images.length
+    }),
+    onPrevious: step(images[index - 1], 'previous'),
+    onNext: step(images[index + 1], 'next')
+  }
+}
+
+/** The video goes on in the corner player, from where it is now (D394). */
+function foldToCorner(
+  src: string,
+  attachment: Attachment,
+  player: HTMLVideoElement,
+  closeLabel: string
+): void {
+  const { dimensions } = attachment
+  setMiniVideo({
+    src,
+    label: attachment.name,
+    ratio: dimensions ? dimensions.width / dimensions.height : 16 / 9,
+    time: player.currentTime,
+    playing: !player.paused,
+    closeLabel
+  })
+}
+
+/**
+ * The file of the item shown and, for a video, how it plays: its stream
+ * first, its downloaded file once the stream fails, then « cannot be played
+ * here » once that fails too (D587). What failed is kept by message id, so
+ * each item has its own fallback without an Effect to reset it.
+ */
+function useShownMedia(
+  roomId: string,
+  item: GalleryImage,
+  onClose: () => void
+): { src: string | null; video: ImageViewerProps['video'] } {
+  const { t } = useI18n()
+  // How far each video of this viewer fell back, by message id
+  const [failures, setFailures] = useState<Record<string, Fallback>>({})
+  const fallback = failures[item.messageId] ?? NO_FALLBACK
+  const src = useAttachmentPreview(
+    roomId,
+    item.messageId,
+    item.attachment,
+    true,
+    fallback.isStreamOff
+  )
+  const shown = src ?? null
+  if (item.attachment.kind !== 'video') return { src: shown, video: undefined }
+  return {
+    src: shown,
+    video: {
+      // Null is a file that did not download; undefined still loads
+      unplayableLabel:
+        src === null || fallback.isUnplayable
+          ? t('chat.videoUnplayable')
+          : null,
+      compactLabel: t('chat.videoPlayer.compact'),
+      onError: player => {
+        // The MediaError code tells a codec (3, 4) from the network (2)
+        console.warn('[video] playback failed', {
+          code: player.error?.code,
+          message: player.error?.message,
+          stream: !isFile(shown)
+        })
+        // A failed stream falls back to the file, a failed file stops there
+        setFailures({
+          ...failures,
+          [item.messageId]: isFile(shown)
+            ? { ...fallback, isUnplayable: true }
+            : { isStreamOff: true, isUnplayable: false }
+        })
+      },
+      onCompact: player => {
+        if (!shown) return
+        foldToCorner(shown, item.attachment, player, t('common.close'))
+        onClose()
+      }
+    }
+  }
 }

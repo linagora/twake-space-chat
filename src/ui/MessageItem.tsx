@@ -653,29 +653,27 @@ function MessageItemView({
   const isHiddenGif =
     gifsOff && message.attachment !== null && isGif(message.attachment)
   const attachment = isHiddenGif ? null : message.attachment
-  // A video is downloaded when the user asks for it (D525), not on render
-  const [isVideoWanted, setIsVideoWanted] = useState(false)
-  // The stream of an unencrypted video failed: it is downloaded instead
-  const [isStreamOff, setIsStreamOff] = useState(false)
-  const preview = useAttachmentPreview(
-    roomId,
-    message.id,
-    attachment,
-    isVideoWanted,
-    isStreamOff
-  )
+  // A video is never downloaded here (D525): the viewer plays it (D587)
+  const preview = useAttachmentPreview(roomId, message.id, attachment, false)
   const videoPoster = useVideoPoster(roomId, message.id, attachment)
   const [isViewerOpen, setIsViewerOpen] = useState(false)
   // A PDF opens in the viewer where the browser shows one, else downloads
   const isPdf =
     attachment !== null && isViewablePdf(attachment, navigator.pdfViewerEnabled)
-  // A video the browser cannot decode shows as the file to download
-  const [isVideoBroken, setIsVideoBroken] = useState(false)
   const isAutoplay = useAutoplay()
   const still = useStillFrame(
     preview ?? null,
     !isAutoplay && attachment?.mimeType === 'image/gif'
   )
+
+  const openViewer = (): void => {
+    setIsViewerOpen(true)
+    app.tracking.trackUiAction({
+      name: 'attachment_viewed',
+      roomId,
+      input: 'pointer'
+    })
+  }
 
   const download = async (): Promise<void> => {
     if (attachment) {
@@ -1029,50 +1027,27 @@ function MessageItemView({
             void download()
           }}
         />
-      ) : attachment &&
-        preview !== null &&
-        attachment.kind === 'video' &&
-        !isVideoBroken ? (
+      ) : attachment?.kind === 'video' ? (
+        // Never a file chip: the viewer plays it, or says it cannot (D587)
         <VideoPreview
-          src={preview ?? null}
           poster={videoPoster}
-          onRequest={() => {
-            setIsVideoWanted(true)
-          }}
           {...fitPreview(attachment.dimensions, PREVIEW_SIDE, 16 / 9)}
-          label={t('chat.video', { name: attachment.name })}
-          onError={() => {
-            if (preview && !preview.startsWith('blob:') && !isStreamOff) {
-              setIsStreamOff(true)
-            } else setIsVideoBroken(true)
-          }}
-          labels={{
-            play: t('chat.videoPlayer.play', { name: attachment.name }),
-            compact: t('chat.videoPlayer.compact'),
-            expand: t('chat.videoPlayer.expand'),
-            fullscreen: t('chat.videoPlayer.fullscreen'),
-            back: t('chat.videoPlayer.back')
-          }}
+          playLabel={t('chat.videoPlayer.play', { name: attachment.name })}
+          onOpen={openViewer}
           durationLabel={
             attachment.duration === null
               ? null
               : formatDuration(attachment.duration)
           }
         />
-      ) : attachment && preview !== null && !isVideoBroken ? (
+      ) : attachment && preview !== null ? (
         <ImagePreview
           src={still}
           alt={message.text || attachment.name}
           {...fitPreview(attachment.dimensions, PREVIEW_SIDE)}
           label={t('chat.openImage', { name: attachment.name })}
           onClick={() => {
-            if (!preview) return
-            setIsViewerOpen(true)
-            app.tracking.trackUiAction({
-              name: 'attachment_viewed',
-              roomId,
-              input: 'pointer'
-            })
+            if (preview) openViewer()
           }}
         />
       ) : attachment ? (
@@ -1088,16 +1063,8 @@ function MessageItemView({
               : `${attachment.name} · ${formatFileSize(attachment.size, lang)}`
           }
           onClick={() => {
-            if (!isPdf) {
-              void download()
-              return
-            }
-            setIsViewerOpen(true)
-            app.tracking.trackUiAction({
-              name: 'attachment_viewed',
-              roomId,
-              input: 'pointer'
-            })
+            if (isPdf) openViewer()
+            else void download()
           }}
         />
       ) : null}
@@ -1111,7 +1078,7 @@ function MessageItemView({
           }}
         />
       ) : null}
-      {attachment && preview && isViewerOpen ? (
+      {attachment && !isPdf && isViewerOpen ? (
         <RoomImageViewer
           roomId={roomId}
           start={{ messageId: message.id, attachment }}

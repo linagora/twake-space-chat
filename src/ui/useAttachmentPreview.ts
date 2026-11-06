@@ -61,7 +61,7 @@ async function svgToPngUrl(data: Uint8Array): Promise<string | null> {
  * The image of a message as a URL an <img> can show, decrypted in an
  * encrypted room. Undefined while loading; null for what is not an image, or
  * when it fails: the message then offers the file to download. A video is
- * downloaded only once `isWanted` (the user pressed play), never before. In
+ * downloaded only once `isWanted` (the viewer plays it), never before. In
  * an unencrypted room the video is not downloaded here: its URL is the
  * media URL of the homeserver, which the browser streams through the media
  * worker (`isStreamOff`: it failed, download it instead).

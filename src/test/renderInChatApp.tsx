@@ -1,0 +1,81 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { type ReactElement } from 'react'
+
+import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { createChatApp, type ChatApp } from '@/app/createChatApp'
+import { ChatAppProvider } from '@/ui/chatAppContext'
+
+import { type InMemoryChatRepository } from './fakes/InMemoryChatRepository'
+import { InMemoryEncryption } from './fakes/InMemoryEncryption'
+import { InMemoryRoomManagement } from './fakes/InMemoryRoomManagement'
+import { chatPorts } from './fakes/chatPorts'
+import { renderWithTheme } from './renderWithTheme'
+
+/** Renders a screen in a ChatApp served by the in-memory fakes. */
+export function renderInChatApp(
+  ui: ReactElement,
+  repository: InMemoryChatRepository
+): ChatApp {
+  const app = createChatApp({
+    ...chatPorts(repository),
+    roomManagement: new InMemoryRoomManagement(),
+    encryption: new InMemoryEncryption({ validKey: 'k' }),
+    verification: new InMemoryEncryption({ validKey: 'k' }),
+    analytics: new InMemoryAnalytics()
+  })
+  renderWithTheme(
+    <QueryClientProvider client={new QueryClient()}>
+      <ChatAppProvider
+        value={{ app, accountKey: '@a:localhost', userId: '@a:localhost' }}
+      >
+        {ui}
+      </ChatAppProvider>
+    </QueryClientProvider>
+  )
+  return app
+}
+
+/**
+ * What jsdom lacks to show media: blob URLs (named after their type, so a
+ * spec tells the file from its still), matchMedia, the observers and
+ * `play()`. Returns the spies of `play()` and of the link a download clicks.
+ */
+export function stubMediaBrowser(): {
+  play: jest.SpyInstance
+  downloads: jest.SpyInstance
+} {
+  URL.createObjectURL = (blob: Blob) => `blob:${blob.type}`
+  URL.revokeObjectURL = () => undefined
+  window.matchMedia = ((query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    addListener: () => undefined,
+    removeListener: () => undefined
+  })) as never
+  class NoObserver {
+    observe(): void {
+      // jsdom lays nothing out
+    }
+    unobserve(): void {
+      // nothing observed
+    }
+    disconnect(): void {
+      // nothing observed
+    }
+    takeRecords(): [] {
+      return []
+    }
+  }
+  globalThis.ResizeObserver = NoObserver
+  globalThis.IntersectionObserver = NoObserver as never
+  return {
+    play: jest
+      .spyOn(HTMLMediaElement.prototype, 'play')
+      .mockResolvedValue(undefined),
+    downloads: jest
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined)
+  }
+}
