@@ -9045,3 +9045,7 @@ Agents and people could add long files and tangled functions without anything fa
 - **max-lines 300** code lines (blank and comment lines skipped): the ESLint default, also the value of the Airbnb base, which keeps it off. 54 files frozen. Known ceiling: the rule reports once per file, so a frozen file can still grow; a new file is held at 300.
 - **Freeze**: `eslint . --suppress-rule complexity --suppress-rule max-lines` into `eslint-suppressions.json`. `scripts/check-suppressions.mjs` lets a rule enter once, then its count may only shrink (`eslint . --prune-suppressions` after a fix).
 - **knip** (`npm run knip`, in the check job, pull requests too): unused files, unused dependencies and unlisted dependencies only; 2 s and 270 MB. Unused exports (22) and exported types (51) are not gated yet: a React file is for react-dev, and they are a list to work through before the gate can include them.
+
+## D584. Fences typed on one line make a code block, as in Slack (asked by Clément, 2026-11-06)
+
+```` ```code``` ```` on one line, or ```` ```a ```` … ```` b``` ```` across lines, is sent as a code block (`<pre><code>`), as Slack and Discord do: people type it that way, and the toolbar button already makes one. A fence on a line of its own still closes first, as before (```` ```js ```` keeps dropping its language). Risk: CommonMark makes an inline code span of ```` ```code``` ````; another client shows the body as typed, the HTML as a block. `src/adapters/matrix/markdown.ts`, `findFence`.

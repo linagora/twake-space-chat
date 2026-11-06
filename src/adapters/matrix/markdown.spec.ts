@@ -30,6 +30,40 @@ describe('markdownToHtml', () => {
     )
   })
 
+  it('makes a code block of fences typed on one line, as Slack does', () => {
+    expect(markdownToHtml('```wdwdw```')).toBe('<pre><code>wdwdw</code></pre>')
+  })
+
+  it('makes a code block of fences glued to text across lines', () => {
+    expect(markdownToHtml('```a\nb```')).toBe('<pre><code>a\nb</code></pre>')
+  })
+
+  it('keeps the text around a code block typed on one line', () => {
+    expect(markdownToHtml('before\n```x```\nafter')).toBe(
+      'before<pre><code>x</code></pre>after'
+    )
+  })
+
+  it('escapes a tag inside a code block typed on one line', () => {
+    expect(markdownToHtml('```<b>```')).toBe(
+      '<pre><code>&lt;b&gt;</code></pre>'
+    )
+  })
+
+  it('drops the language of a code block on lines of its own', () => {
+    expect(markdownToHtml('```js\ncode\n```')).toBe(
+      '<pre><code>code</code></pre>'
+    )
+  })
+
+  it('keeps a single backtick pair as inline code', () => {
+    expect(markdownToHtml('`x`')).toBe('<code>x</code>')
+  })
+
+  it('leaves fences that never close as plain text', () => {
+    expect(markdownToHtml('```')).toBeNull()
+  })
+
   it('links web addresses only', () => {
     expect(markdownToHtml('[doc](https://twake.app/a)')).toBe(
       '<a href="https://twake.app/a">doc</a>'

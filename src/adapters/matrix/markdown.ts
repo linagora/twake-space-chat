@@ -2,7 +2,8 @@
  * The Markdown people type in chats, turned into the HTML of Matrix
  * (`org.matrix.custom.html`): **bold**, *italic* or _italic_, ~~struck~~,
  * <u>underlined</u> (what the toolbar of the composer writes),
- * `code`, fenced code blocks, [links](https://…), > quotes and lists.
+ * `code`, fenced code blocks (on their own lines, or Slack style, closed by
+ * a line that ends with the fence: ```code```), [links](https://…), > quotes and lists.
  * The text is escaped first: nothing typed becomes a tag of its own.
  *
  * ponytail: a subset, line by line; CommonMark (tables, nesting, headings)
@@ -85,6 +86,25 @@ function renderBlock(block: Block): string {
   }
 }
 
+/**
+ * The fence opened at `start`: closed by a later line that starts with one,
+ * else Slack style by the first line that ends with one (the opening line
+ * counts, after its fence).
+ */
+function findFence(
+  lines: string[],
+  start: number
+): { code: string; end: number } | null {
+  const end = lines.findIndex((other, at) => at > start && isFence(other))
+  if (end !== -1) return { code: lines.slice(start + 1, end).join('\n'), end }
+  const body = lines.slice(start)
+  body[0] = (body[0] ?? '').slice(3)
+  const last = body.findIndex(other => other.endsWith('```'))
+  if (last === -1) return null
+  body[last] = (body[last] ?? '').slice(0, -3)
+  return { code: body.slice(0, last + 1).join('\n'), end: start + last }
+}
+
 /** The HTML of the text, or null when it holds no Markdown at all. */
 export function markdownToHtml(text: string): string | null {
   const parts: string[] = []
@@ -98,13 +118,12 @@ export function markdownToHtml(text: string): string | null {
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index] ?? ''
     if (isFence(line)) {
-      const end = lines.findIndex((other, at) => at > index && isFence(other))
+      const fenced = findFence(lines, index)
       // An unclosed fence is plain text
-      if (end !== -1) {
+      if (fenced) {
         flush()
-        const code = lines.slice(index + 1, end).join('\n')
-        parts.push(`<pre><code>${escapeHtml(code)}</code></pre>`)
-        index = end
+        parts.push(`<pre><code>${escapeHtml(fenced.code)}</code></pre>`)
+        index = fenced.end
         continue
       }
     }
