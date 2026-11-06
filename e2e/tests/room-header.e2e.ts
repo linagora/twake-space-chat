@@ -153,6 +153,35 @@ test('a direct message with someone outside the contacts offers to add them', as
   await expect(screen.getByTestId('menu-contact')).toHaveCount(0)
 })
 
+test('on a phone, « Add to contacts » is in the « … » menu of the header, with no banner (D473)', async fixtures => {
+  const { screen, app, browser } = fixtures
+  const { roomId } = await aliceDirectRoomWithStranger()
+  // Too many bars stack under the header of a phone
+  await browser.setViewport({ width: 390, height: 844 })
+  await signIn(fixtures)
+  await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+  await expect(screen.getByTestId('header-more')).toBeVisible({
+    timeout: 30_000
+  })
+
+  await screen.getByTestId('header-more').click()
+  const add = screen.getByRole('menuitem').filter({ hasText: 'to contacts' })
+  await expect(add).toBeVisible({ timeout: 30_000 })
+  await expect(screen.getByTestId('add-contact-banner')).toHaveCount(0)
+  await add.click()
+  await expect(screen.getByTestId('contact-added')).toContainText(
+    'added to your contacts',
+    { timeout: 30_000 }
+  )
+  // In the book now: the menu no longer offers it
+  await screen.getByTestId('header-more').click()
+  await expect(screen.getByTestId('menu-view-contact')).toBeVisible()
+  await expect(
+    screen.getByRole('menuitem').filter({ hasText: 'to contacts' })
+  ).toHaveCount(0)
+  await expect(screen.getByTestId('add-contact-banner')).toHaveCount(0)
+})
+
 test('the header menu holds Report, Room info, Delete chat and Leave room only; the row menu has no Low priority and opens on a right click (D231)', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())

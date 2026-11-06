@@ -3,9 +3,9 @@ import { type Scribe } from '@/application/ports/Scribe'
 import { offersScribe } from '@/domain/room'
 
 /**
- * The Scribe, refusing a room that does not offer it (D215): the draft of an
- * encrypted room leaves the encryption only when its owner turned that on,
- * whatever the screen asks.
+ * The Scribe, refusing a room that does not offer it (D215): a text of an
+ * encrypted room (a draft, a message to translate) leaves the encryption
+ * only when its owner turned that on, whatever the screen asks.
  */
 export function makeGuardedScribe(scribe: Scribe, roomList: RoomList): Scribe {
   return {

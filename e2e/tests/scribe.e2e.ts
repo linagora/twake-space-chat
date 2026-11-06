@@ -130,3 +130,51 @@ test('no Scribe in an encrypted channel until its owner turns it on', async fixt
     'Sent outside the encryption to'
   )
 })
+
+test('a reader translates a message of someone else with the Scribe, then reads the original again', async fixtures => {
+  const { browser, screen } = fixtures
+  const services = await routeTwakeServices(browser)
+  const name = `Scribe translate ${String(Date.now())}`
+  // Bob wrote it: a message of someone else for alice
+  await createRoom(name, 'Who comes tomorrow?')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  const messages = screen.getByTestId('message')
+  await expect(messages.filter({ hasText: 'Who comes tomorrow?' })).toBeVisible(
+    { timeout: 30_000 }
+  )
+  // The one message of the room: the translation replaces its text
+  await expect(messages).toHaveCount(1)
+  const bubble = messages.first()
+  // A right click opens the menu of the message at the pointer (D234)
+  await bubble.getByTestId('message-hover').click({ button: 'right' })
+  await screen.getByRole('menuitem', { name: 'Translate' }).click()
+  await screen.getByRole('menuitem', { name: 'Into Russian' }).click()
+
+  // The answer of the AI of the stack, in place of the text, marked as such
+  await expect(bubble).toContainText('Hello everyone.')
+  await expect(bubble).not.toContainText('Who comes tomorrow?')
+  await expect(bubble).toContainText('Translated by Scribe')
+  expect(services.asked).toContain('Who comes tomorrow?')
+  expect(services.asked).toContain('Translate the text to Russian')
+  // In italics, as Chrome shows a translated page
+  expect(
+    await browser.evaluate(() => {
+      const label = [
+        ...document.querySelectorAll('[data-testid="message"] *')
+      ].find(node => node.textContent === 'Hello everyone.')
+      for (let node = label; node; node = node.parentElement ?? undefined) {
+        if (getComputedStyle(node).fontStyle === 'italic') return true
+        if (node.getAttribute('data-testid') === 'message') return false
+      }
+      return false
+    })
+  ).toBe(true)
+
+  await bubble.getByRole('button', { name: /original/i }).click()
+  await expect(bubble).toContainText('Who comes tomorrow?')
+  await expect(bubble).not.toContainText('Translated by Scribe')
+  // Local only: nothing went to the room
+  await expect(messages).toHaveCount(1)
+})

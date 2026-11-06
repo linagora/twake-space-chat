@@ -24,6 +24,14 @@ export type ScribeOption =
   | { name: ScribePrompt }
   | { name: 'improve' | 'tone' | 'translate'; options: readonly ScribeOption[] }
 
+/** The languages the Scribe translates into, in the order of its menu. */
+export const TRANSLATE_PROMPTS = [
+  'translate-french',
+  'translate-english',
+  'translate-russian',
+  'translate-vietnamese'
+] as const satisfies readonly ScribePrompt[]
+
 export const SCRIBE_OPTIONS: readonly ScribeOption[] = [
   { name: 'correct-grammar' },
   {
@@ -45,12 +53,7 @@ export const SCRIBE_OPTIONS: readonly ScribeOption[] = [
   },
   {
     name: 'translate',
-    options: [
-      { name: 'translate-french' },
-      { name: 'translate-english' },
-      { name: 'translate-russian' },
-      { name: 'translate-vietnamese' }
-    ]
+    options: TRANSLATE_PROMPTS.map(name => ({ name }))
   },
   { name: 'summarize' }
 ]
