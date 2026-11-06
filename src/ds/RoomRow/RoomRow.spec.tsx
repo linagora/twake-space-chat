@@ -210,6 +210,91 @@ describe('RoomRow, the unread badge is red', () => {
   })
 })
 
+/** The row as the user points at it: the button that opens the room. */
+const rowButton = (): HTMLElement =>
+  screen.getByRole('button', { name: /Design team/ })
+
+/**
+ * A length as the browser would draw it, in px. jsdom keeps the spacing of
+ * the theme as `var(--twake-spacing)` (or `calc(n * var(…))`) without
+ * resolving it: the variable is read where the theme sets it, on the root.
+ * Anything else throws rather than guess.
+ */
+const toPx = (value: string): number => {
+  if (value === '' || value === '0') return 0
+  const unit = parseFloat(
+    getComputedStyle(document.documentElement).getPropertyValue(
+      '--twake-spacing'
+    )
+  )
+  const resolved = value.replaceAll('var(--twake-spacing)', `${String(unit)}px`)
+  const px = /^(-?[\d.]+)px$/.exec(resolved)
+  if (px) return Number(px[1])
+  const product = /^calc\((-?[\d.]+) \* (-?[\d.]+)px\)$/.exec(resolved)
+  if (product) return Number(product[1]) * Number(product[2])
+  throw new Error(`cannot read the length « ${value} »`)
+}
+
+/** The horizontal margin and padding of the row, in px, as drawn. */
+const horizontalBox = (
+  element: HTMLElement
+): { ml: number; mr: number; pl: number; pr: number } => {
+  const style = getComputedStyle(element)
+  return {
+    ml: toPx(style.marginLeft),
+    mr: toPx(style.marginRight),
+    pl: toPx(style.paddingLeft),
+    pr: toPx(style.paddingRight)
+  }
+}
+
+// Clément, 2026-11-06: the grey of the selected room (and of hover) reaches
+// both edges of the list column; the gap of 8 px on each side becomes
+// padding inside the row, so its avatar, name, time and chevron stay put.
+describe('RoomRow, its background spans the whole list column', () => {
+  it('a selected row has no margin on its sides: its grey reaches both edges', () => {
+    renderRow({ isSelected: true })
+
+    const box = horizontalBox(rowButton())
+    expect([box.ml, box.mr]).toEqual([0, 0])
+    // Nor does the item of the list around it hold the grey back
+    const item = rowButton().closest('li')
+    if (!item) throw new Error('the row is not an item of its list')
+    const around = horizontalBox(item)
+    expect([around.ml, around.mr, around.pl, around.pr]).toEqual([0, 0, 0, 0])
+  })
+
+  it('the content of a row keeps its 16 px from both edges, as padding', () => {
+    renderRow({ isSelected: true })
+
+    const box = horizontalBox(rowButton())
+    expect([box.pl, box.pr]).toEqual([16, 16])
+  })
+
+  it('a room of a space keeps its indent, 24 px more on the left', () => {
+    renderRow({ depth: 1 })
+
+    const box = horizontalBox(rowButton())
+    expect(box.ml).toBe(0)
+    expect(box.pl).toBe(40)
+  })
+
+  it('a space with its chevron keeps room for it on the right, edge to edge', () => {
+    renderRow({
+      kind: 'space',
+      expander: {
+        isOpen: true,
+        label: 'Hide the rooms',
+        onToggle: () => undefined
+      }
+    })
+
+    const box = horizontalBox(rowButton())
+    expect([box.ml, box.mr]).toEqual([0, 0])
+    expect(box.pr).toBe(48)
+  })
+})
+
 const NAME = 'Weekly sync'
 const SENDER = 'René CORDIER'
 

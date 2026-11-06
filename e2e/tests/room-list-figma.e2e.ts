@@ -443,6 +443,43 @@ test('a row follows the colours of NavItem of twake-mui: grey selection, name in
   expect(gap).toBeGreaterThanOrEqual(0)
 })
 
+test('the grey of the selected room reaches both edges of the list, its avatar still 16 px in', async fixtures => {
+  // Clément, 2026-11-06: the background of the selected conversation (and of
+  // hover) stopped 8 px short of each side; the gap is now padding inside
+  // the row, so its content stays where it was
+  const { screen } = fixtures
+  const name = `Edge to edge ${String(Date.now())}`
+  await createRoom(name, 'Hello')
+  await signIn(fixtures)
+  const row = screen.getByTestId('room-row').filter({ hasText: name })
+  await expect(row).toBeVisible({ timeout: 30_000 })
+  await row.click()
+  await expect(row).toHaveAttribute('aria-current', 'page')
+
+  const edges = await fixtures.browser.evaluate((roomName: string) => {
+    const list = document.querySelector('[data-testid="room-list"]')!
+    const selected = [
+      ...document.querySelectorAll('[data-testid="room-row"]')
+    ].find(
+      r =>
+        r.getAttribute('aria-current') === 'page' &&
+        r.textContent?.includes(roomName)
+    )!
+    const avatar = selected.querySelector('[data-testid="room-avatar"]')!
+    const box = list.getBoundingClientRect()
+    // The inside of the list, its scrollbar left out
+    const left = box.left + list.clientLeft
+    const right = left + list.clientWidth
+    const drawn = selected.getBoundingClientRect()
+    return {
+      left: Math.round(drawn.left - left),
+      right: Math.round(right - drawn.right),
+      avatar: Math.round(avatar.getBoundingClientRect().left - left)
+    }
+  }, name)
+  expect(edges).toEqual({ left: 0, right: 0, avatar: 16 })
+})
+
 test('the room list header has the folder and Create actions only, rows have a 48 px avatar, the current tab is blue (design review V2)', async fixtures => {
   const { screen, browser } = fixtures
   const name = `Header ${String(Date.now())}`
