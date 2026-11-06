@@ -92,7 +92,10 @@ export function useDrivePicker(
         else onLinks(picked.links)
         return picked
       })
-      .catch(() => {
+      .catch((error: unknown) => {
+        // To Sentry with its cause (#1073), even once the dialog is closed;
+        // the screen only while it still shows this pick
+        reportError(error)
         if (isCurrent) setError(t('drive.failed'))
       })
     return () => {

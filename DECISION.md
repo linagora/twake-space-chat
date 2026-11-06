@@ -9255,3 +9255,9 @@ The list over the composer (people after « @ », rooms, commands, emojis) had n
 - Cause: `liveMemberEvents` drops a membership once `created_ts + expires` has passed, but `MatrixCalls` only told the screens on a membership event, the first sync or an RTC session start/end; nothing fired at the expiry, so the room kept showing a participant.
 - `MatrixCalls` keeps one timer, for the nearest expiry of all rooms (`nextMemberExpiry`, `callRing.ts`); it is armed at every notification and after the first sync, notifies at that moment and re-arms. No timer when nothing expires; a membership without `expires` arms nothing.
 - Limit: the membership of a crashed page still lives until its `expires` when the homeserver sends no delayed leave (MSC4140); the timer only makes the screens follow the expiry.
+
+## D610. A failed pick from Twake Drive reaches Sentry with its cause (reported through Sentry, #1073, 2026-11-06)
+
+- When « Add from Twake Drive » fails, the rejection of the picker goes whole to `reportError`, the path of the ui to Sentry with the consent of the user (as `orLoadFailed`), so that a Drive that did not load can be told from a file that did not download. The user still reads « Try again »; closing the picker without a file reports nothing. `src/ui/useDrivePicker.tsx`.
+- A failure that comes once the dialog is closed is reported too, without touching the screen.
+- Limit: no timeout. A Drive that never answers leaves the dialog empty and reports nothing.
