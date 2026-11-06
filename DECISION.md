@@ -9154,6 +9154,14 @@ Two gaps found while pinning ChatPane before its split (#1080 and the slice afte
 - **First message of an empty chat**: a conversation that opened empty, its view read, announces the first message someone else sends, as it announces every later one, when it was sent after the conversation showed empty (30 s of margin for the gap between the clocks of the server and the browser). Unchanged: nothing is announced as a room opens (its history arrives, even after it showed empty while loading), nor for a page of older messages, nor for the user's own messages; a deleted last message is no longer exposed (`useAnnouncement`).
 - **Linked highlight**: the message a link or a search result led to stays highlighted until the next press in the conversation, also once the link has left the address (`useLinkedHighlight`). Before, the press only cleared a highlight while `?event=` was still in the address.
 
-## D598. The last message of the room list at 13 px (asked by Clément, 2026-11-06; updates D589)
+## D598. A mention shows « @ » alone, and the count on the avatar is red (asked by Clément, 2026-11-06; updates D589)
+
+« Quand on est tag on a @ ET 1, si on est tag je veux juste @, et passe le badge en rouge. »
+
+- **« @ » alone**: someone named the user, the badge shows « @ » and no count, wherever it shows (the corner of the avatar of a row, a folded section of the list). Without a mention, the count as before.
+- **Red**: the badge on the corner of the avatar of a row is red (`error.main`), count or « @ ». A muted room keeps its grey badge (D187). The badge of a folded section stays blue; the bottom bar was already red.
+- Risk: a room with a mention no longer says how many messages are unread on its row; opening it shows them.
+
+## D599. The last message of the room list at 13 px (asked by Clément, 2026-11-06; updates D589)
 
 The line under the name of a room (« author : start of the last message ») is 13 px in the comfortable view instead of the 12 px of the theme's caption, easier to read while the name (14 px) still stands above it. The compact view keeps the gap of D589, 2 px smaller: 11 px instead of 10. The italic detail line (draft, typing), the participants and the time keep their size; the size goes through `rem()`, so the text size of the settings (D261) still scales it. `src/ds/RoomRow/RoomRow.tsx`.

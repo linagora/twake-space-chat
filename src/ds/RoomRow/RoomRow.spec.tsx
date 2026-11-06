@@ -61,20 +61,54 @@ describe('RoomRow, the unread count on the avatar', () => {
     expect(screen.queryByTestId('room-kind-badge')).toBeNull()
   })
 
-  it('a mention shows its « @ » on the avatar', () => {
+  // Clément, 2026-11-06: « quand on est tag on a @ ET 1, si on est tag je
+  // veux juste @ »
+  it.each([1, 5])(
+    'a mention shows « @ » alone on the avatar, without its count (%i unread)',
+    unreadCount => {
+      renderRow({
+        kind: 'channel',
+        unreadCount,
+        hasMention: true,
+        unreadLabel: 'You were mentioned',
+        sender: 'Bob',
+        preview: 'Hi'
+      })
+
+      const badge = screen.getByRole('img', { name: 'You were mentioned' })
+      expect(badge.textContent).toBe('@')
+      expectOnAvatar(badge)
+      expect(screen.queryByTestId('room-kind-badge')).toBeNull()
+    }
+  )
+
+  it('a mention with nothing else unread shows « @ » alone too', () => {
     renderRow({
       kind: 'channel',
       unreadCount: 0,
       hasMention: true,
-      unreadLabel: 'You were mentioned',
-      sender: 'Bob',
-      preview: 'Hi'
+      unreadLabel: 'You were mentioned'
     })
 
-    const badge = screen.getByRole('img', { name: 'You were mentioned' })
-    expect(badge.textContent).toContain('@')
-    expectOnAvatar(badge)
-    expect(screen.queryByTestId('room-kind-badge')).toBeNull()
+    expect(
+      screen.getByRole('img', { name: 'You were mentioned' }).textContent
+    ).toBe('@')
+  })
+
+  it('more than 99 unread messages show « 99+ »', () => {
+    renderRow({ unreadCount: 150, unreadLabel: '150 unread messages' })
+
+    expect(
+      screen.getByRole('img', { name: '150 unread messages' }).textContent
+    ).toBe('99+')
+  })
+
+  it('99 unread messages show « 99 », the cap starts above', () => {
+    renderRow({ unreadCount: 99, unreadLabel: '99 unread messages' })
+
+    expect(
+      screen.getByRole('img', { name: '99 unread messages' }).textContent
+    ).toBe('99')
   })
 
   it('a muted room keeps its named count, on its avatar', () => {
@@ -114,6 +148,65 @@ describe('RoomRow, the unread count on the avatar', () => {
     )
     expect(screen.queryByTestId('unread-badge')).toBeNull()
     expect(screen.getByRole('img', { name: 'Read' })).toBeTruthy()
+  })
+})
+
+// The colours of the theme, as jsdom reads them: CSS variables of the scheme
+const RED = 'var(--twake-palette-error-main)'
+const ON_RED = 'var(--twake-palette-error-contrastText)'
+const GREY = 'var(--twake-palette-action-disabledBackground)'
+
+/** What the badge draws: each of its pills, its colours with its text. */
+const drawnPills = (
+  badge: HTMLElement
+): { text: string; background: string; color: string }[] =>
+  [badge, ...badge.querySelectorAll('*')]
+    .filter(pill => pill.textContent && pill.children.length === 0)
+    .map(pill => {
+      const style = getComputedStyle(pill)
+      return {
+        text: pill.textContent,
+        background: style.backgroundColor,
+        color: style.color
+      }
+    })
+
+// Clément, 2026-11-06: « et passe le badge en rouge »
+describe('RoomRow, the unread badge is red', () => {
+  it('an unread count on the avatar is white on red', () => {
+    renderRow({ kind: 'channel', unreadCount: 3 })
+
+    expect(
+      drawnPills(screen.getByRole('img', { name: '3 unread messages' }))
+    ).toEqual([{ text: '3', background: RED, color: ON_RED }])
+  })
+
+  it('a mention on the avatar is « @ » on red', () => {
+    renderRow({
+      kind: 'channel',
+      unreadCount: 2,
+      hasMention: true,
+      unreadLabel: 'You were mentioned'
+    })
+
+    expect(
+      drawnPills(screen.getByRole('img', { name: 'You were mentioned' }))
+    ).toEqual([{ text: '@', background: RED, color: ON_RED }])
+  })
+
+  it('a muted room keeps its count in grey, not red (D187)', () => {
+    renderRow({
+      kind: 'channel',
+      unreadCount: 2,
+      unreadLabel: '2 unread messages',
+      mutedLabel: 'Muted'
+    })
+
+    const pills = drawnPills(
+      screen.getByRole('img', { name: '2 unread messages' })
+    )
+    expect(pills).toHaveLength(1)
+    expect(pills[0]?.background).toBe(GREY)
   })
 })
 

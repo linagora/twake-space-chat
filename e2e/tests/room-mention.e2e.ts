@@ -3,7 +3,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
-import { bobReadsLastContent, createRoom } from './rooms'
+import { bobMentionsAlice, bobReadsLastContent, createRoom } from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
@@ -84,4 +84,19 @@ test('a mention stays a mention after an edit and in a draft', async fixtures =>
     'href',
     'https://matrix.to/#/%40bob%3Alocalhost'
   )
+})
+
+test('a room where the user is named shows « @ » alone on its row, without its count', async fixtures => {
+  // Clément, 2026-11-06: « si on est tag je veux juste @ »
+  const { screen } = fixtures
+  const name = `Mention badge ${String(Date.now())}`
+  // bob writes twice, naming alice the second time: two unread, one mention
+  const roomId = await createRoom(name, 'Hello')
+  await bobMentionsAlice(roomId, 'alice, can you look?')
+  await signIn(fixtures)
+
+  const row = screen.getByTestId('room-row').filter({ hasText: name })
+  await expect(row.getByTestId('unread-badge')).toHaveText('@', {
+    timeout: 30_000
+  })
 })
