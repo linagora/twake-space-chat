@@ -36,6 +36,7 @@ import { type RoomList } from '@/application/ports/RoomList'
 import { type RoomManagement } from '@/application/ports/RoomManagement'
 import { type Scribe } from '@/application/ports/Scribe'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
+import { type ServerSearch } from '@/application/ports/ServerSearch'
 import { type Timelines } from '@/application/ports/Timelines'
 import { type UserSettings } from '@/application/ports/UserSettings'
 import { type Verification } from '@/application/ports/Verification'
@@ -310,6 +311,7 @@ export function createChatApp(deps: {
   contactNamesCache?: ContactNamesCache
   /** The messages read on this device, for the search of encrypted rooms. */
   searchIndex?: SearchIndex
+  serverSearch?: ServerSearch
   /** Absent in tests: nothing is shown nor played. */
   notifier?: Notifier
   /** Absent without an analytics endpoint nor Sentry: nothing is asked. */
@@ -611,7 +613,9 @@ export function createChatApp(deps: {
           timelines,
           accountPrefs,
           analytics,
-          searchIndex
+          searchIndex,
+          roomList,
+          serverSearch: deps.serverSearch
         }),
         (result, names) =>
           result.ok

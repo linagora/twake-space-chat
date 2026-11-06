@@ -1,7 +1,9 @@
 import { type InputMethod } from '@/application/analytics/events'
 import { type AccountPrefs } from '@/application/ports/AccountPrefs'
 import { type Analytics } from '@/application/ports/Analytics'
+import { type RoomList } from '@/application/ports/RoomList'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
+import { type ServerSearch } from '@/application/ports/ServerSearch'
 import { type Timelines } from '@/application/ports/Timelines'
 import { isAfterDeletion } from '@/domain/deletedChats'
 import {
@@ -118,12 +120,39 @@ async function findInRoom(
 }
 
 /**
+ * What the server finds in a room in the clear (#881): it holds history this
+ * device has not read. An encrypted or unknown room never leaves the device
+ * (D21), nor does a search with no words. A failure finds nothing.
+ */
+async function askServer(
+  { serverSearch, roomList }: ServerSearchDeps,
+  roomId: string,
+  query: string
+): Promise<readonly IndexedMessage[]> {
+  if (!serverSearch || !roomList || query.trim() === '') return []
+  try {
+    const rooms = await roomList.fetchRoomList()
+    const room = rooms.find(item => item.room.id === roomId)?.room
+    if (room?.isEncrypted !== false) return []
+    return await serverSearch.fetchMatches(roomId, query)
+  } catch {
+    return []
+  }
+}
+
+interface ServerSearchDeps {
+  serverSearch?: ServerSearch
+  roomList?: Pick<RoomList, 'fetchRoomList'>
+}
+
+/**
  * Searches the messages of a room, encrypted ones included: only the client
  * can read them, so it searches the local index of what this device has
- * read (fed by the repository), after adding what it holds now.
+ * read (fed by the repository), after adding what it holds now. A room in
+ * the clear is also asked of the server, at the same time (#881).
  */
 export function makeSearchMessages(
-  deps: SearchDeps & { analytics: Analytics }
+  deps: SearchDeps & ServerSearchDeps & { analytics: Analytics }
 ): SearchMessages {
   const { analytics } = deps
 
@@ -146,7 +175,22 @@ export function makeSearchMessages(
       return { ok: false, error: 'empty_query' }
     }
 
-    const { messages, isComplete } = await findInRoom(deps, roomId, filter)
+    const [local, remote] = await Promise.all([
+      findInRoom(deps, roomId, filter),
+      askServer(deps, roomId, filter.query)
+    ])
+    const { isComplete } = local
+    const found = new Map(local.messages.map(m => [m.messageId, m]))
+    for (const entry of remote) {
+      if (
+        !found.has(entry.messageId) &&
+        local.keep(entry) &&
+        matchesFilter(entry, filter)
+      ) {
+        found.set(entry.messageId, entry)
+      }
+    }
+    const messages = [...found.values()].sort((a, b) => b.sentAt - a.sentAt)
     analytics.track({
       name: 'room_search_completed',
       roomId,

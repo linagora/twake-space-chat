@@ -130,9 +130,10 @@ export async function createRoom(
 export async function createRoomWithOldMessage(
   name: string,
   oldText: string,
-  count: number
+  count: number,
+  options: { encrypted?: boolean } = {}
 ): Promise<string> {
-  const roomId = await createRoom(name, oldText)
+  const roomId = await createRoom(name, oldText, [], options)
   const bob = await login('bob')
   for (let i = 0; i < count; i++) await send(bob, roomId, `filler ${String(i)}`)
   return roomId

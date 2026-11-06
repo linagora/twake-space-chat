@@ -2,8 +2,9 @@ import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { InMemorySearchIndex } from '@/adapters/memory/InMemorySearchIndex'
 import { type Message } from '@/domain/message'
 import { type IndexedMessage, type SearchFilter } from '@/domain/search'
-import { aMessage } from '@/test/builders'
+import { aMessage, aRoom } from '@/test/builders'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { InMemoryServerSearch } from '@/test/fakes/InMemoryServerSearch'
 import { chatPorts } from '@/test/fakes/chatPorts'
 
 import {
@@ -109,6 +110,164 @@ describe('searchMessages', () => {
       ok: false,
       error: 'empty_query'
     })
+  })
+})
+
+// Issue #881: a room in the clear is searched on the server too, as the
+// Flutter client does; an encrypted one never leaves the device (D21)
+describe('searchMessages, with the search of the server', () => {
+  /** A message the server finds in `!a`, sent at its number. */
+  const onServer = (
+    messageId: string,
+    text: string,
+    overrides: Partial<IndexedMessage> = {}
+  ): IndexedMessage => ({
+    roomId: '!a',
+    messageId,
+    senderId: '@b:t',
+    senderName: 'B',
+    text,
+    sentAt: Number(messageId.slice(1)),
+    hasFile: false,
+    ...overrides
+  })
+
+  const setup = ({
+    isEncrypted = false,
+    isListed = true,
+    hasServerSearch = true
+  }: {
+    isEncrypted?: boolean
+    /** The room is in the room list: its encryption is known. */
+    isListed?: boolean
+    hasServerSearch?: boolean
+  } = {}): {
+    search: ReturnType<typeof makeSearchMessages>
+    server: InMemoryServerSearch
+    chatRepository: InMemoryChatRepository
+  } => {
+    const chatRepository = new InMemoryChatRepository({
+      rooms: isListed ? [aRoom({ id: '!a', isEncrypted })] : [],
+      // Only this message is held: the older ones were never read here
+      messages: { '!a': [makeMessage('$5', 'the owner of the room')] },
+      olderPages: { '!a': [[makeMessage('$1', 'lunch')]] }
+    })
+    const server = new InMemoryServerSearch()
+    return {
+      search: makeSearchMessages({
+        ...chatPorts(chatRepository),
+        ...(hasServerSearch && { serverSearch: server }),
+        analytics: new InMemoryAnalytics(),
+        searchIndex: new InMemorySearchIndex()
+      }),
+      server,
+      chatRepository
+    }
+  }
+
+  const idsOf = (
+    result: Awaited<ReturnType<ReturnType<typeof makeSearchMessages>>>
+  ): readonly string[] | false =>
+    result.ok && result.messages.map(message => message.messageId)
+
+  it('in a room in the clear, adds what the server finds, each message once, newest first', async () => {
+    const { search, server } = setup()
+    server.entries.push(
+      onServer('$7', 'owner again'),
+      // Also held on the device: shown once
+      onServer('$5', 'the owner of the room', { senderId: '@a:t' }),
+      onServer('$3', 'an owner, long ago')
+    )
+
+    const result = await search('!a', query('owner'), 'keyboard')
+
+    expect(idsOf(result)).toEqual(['$7', '$5', '$3'])
+  })
+
+  it('in an encrypted room, never asks the server and finds what the device read', async () => {
+    const { search, server } = setup({ isEncrypted: true })
+    server.entries.push(onServer('$7', 'owner again'))
+
+    const result = await search('!a', query('owner'), 'keyboard')
+
+    expect(server.calls).toEqual([])
+    expect(idsOf(result)).toEqual(['$5'])
+  })
+
+  it('leaves out what the server finds from ignored people and before Delete chat', async () => {
+    const { search, server, chatRepository } = setup()
+    chatRepository.deletedChats = { '!a': { before_ts: 4 } }
+    chatRepository.ignoredUsers = ['@ignored:t']
+    server.entries.push(
+      onServer('$7', 'owner from an ignored person', {
+        senderId: '@ignored:t'
+      }),
+      onServer('$6', 'owner after the deletion'),
+      onServer('$3', 'owner before the deletion')
+    )
+
+    const result = await search('!a', query('owner'), 'keyboard')
+
+    expect(idsOf(result)).toEqual(['$6', '$5'])
+  })
+
+  it('keeps the author asked for on what the server finds', async () => {
+    const { search, server } = setup()
+    server.entries.push(
+      onServer('$7', 'owner from someone else'),
+      onServer('$6', 'owner from A', { senderId: '@a:t' })
+    )
+
+    const result = await search(
+      '!a',
+      { ...query('owner'), senderId: '@a:t' },
+      'keyboard'
+    )
+
+    expect(idsOf(result)).toEqual(['$6', '$5'])
+  })
+
+  it('never asks the server for a search without words, an author alone', async () => {
+    const { search, server } = setup()
+    server.entries.push(onServer('$7', 'anything from A', { senderId: '@a:t' }))
+
+    const result = await search(
+      '!a',
+      { ...query('  '), senderId: '@a:t' },
+      'keyboard'
+    )
+
+    expect(server.calls).toEqual([])
+    expect(idsOf(result)).toEqual(['$5'])
+  })
+
+  it('never asks the server about a room whose encryption is not known yet', async () => {
+    const { search, server } = setup({ isListed: false })
+    server.entries.push(onServer('$7', 'owner again'))
+
+    const result = await search('!a', query('owner'), 'keyboard')
+
+    expect(server.calls).toEqual([])
+    expect(idsOf(result)).toEqual(['$5'])
+  })
+
+  it('without the search of the server, finds what the device read', async () => {
+    const { search } = setup({ hasServerSearch: false })
+
+    const result = await search('!a', query('owner'), 'keyboard')
+
+    expect(idsOf(result)).toEqual(['$5'])
+  })
+
+  it('when the server fails, still gives what the device found', async () => {
+    const { search, server } = setup()
+    server.entries.push(onServer('$7', 'owner again'))
+    server.error = new Error('M_UNKNOWN')
+
+    const result = await search('!a', query('owner'), 'keyboard')
+
+    expect(result).toMatchObject({ ok: true })
+    expect(idsOf(result)).toEqual(['$5'])
   })
 })
 
