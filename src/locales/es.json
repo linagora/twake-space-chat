@@ -235,6 +235,7 @@
     "pinnedOf": "Mensaje fijado %{index} de %{count}",
     "versions": "Historial de ediciones",
     "versionsTitle": "Historial de ediciones",
+    "versionsFailed": "No se pudo cargar el historial de ediciones.",
     "currentVersion": "actual",
     "seenBy": "Visto por",
     "seenByNames": "Visto por %{names}",
