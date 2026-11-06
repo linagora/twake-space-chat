@@ -196,8 +196,9 @@ export default defineConfig(
   {
     // Quality gates (D582), a ratchet: today's sites are frozen in
     // eslint-suppressions.json, which may only shrink (scripts/check-suppressions.mjs).
-    // complexity 10: a function above it has a CRAP score above 10 unless fully
-    // covered (the limit of ub-mode's crapper); ESLint's default is 20.
+    // complexity 10: CRAP is never below the cyclomatic complexity, so a function
+    // above 10 cannot pass ub-mode's crapper limit (CRAP < 10) whatever its
+    // coverage; ESLint's default is 20.
     // max-lines 300 code lines: ESLint's default, which the Airbnb base also
     // uses (but keeps off). Known ceiling: max-lines reports once per file, so
     // a frozen file can still grow; a new file is held at 300.

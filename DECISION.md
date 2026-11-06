@@ -9041,7 +9041,7 @@ Clément joined `#docs-official:matrix.org` from a matrix.to link: the app first
 
 Agents and people could add long files and tangled functions without anything failing. The gates below fail the CI (`npm run lint`, `npm run knip`) at the first new violation; today's debt is frozen and may only shrink.
 
-- **complexity 10** (`src/**/*.{ts,tsx}`, no spec, no `src/test/`, no port contract suites): the limit under which a function stays under a CRAP score of 10 (ub-mode's `crapper`) without full coverage. The ESLint default is 20. 149 functions frozen.
+- **complexity 10** (`src/**/*.{ts,tsx}`, no spec, no `src/test/`, no port contract suites): CRAP is never below the cyclomatic complexity, so a function above 10 cannot pass ub-mode's `crapper` limit (CRAP < 10) whatever its coverage. The ESLint default is 20. 149 functions frozen.
 - **max-lines 300** code lines (blank and comment lines skipped): the ESLint default, also the value of the Airbnb base, which keeps it off. 54 files frozen. Known ceiling: the rule reports once per file, so a frozen file can still grow; a new file is held at 300.
 - **Freeze**: `eslint . --suppress-rule complexity --suppress-rule max-lines` into `eslint-suppressions.json`. `scripts/check-suppressions.mjs` lets a rule enter once, then its count may only shrink (`eslint . --prune-suppressions` after a fix).
 - **knip** (`npm run knip`, in the check job, pull requests too): unused files, unused dependencies and unlisted dependencies only; 2 s and 270 MB. Unused exports (22) and exported types (51) are not gated yet: a React file is for react-dev, and they are a list to work through before the gate can include them.
