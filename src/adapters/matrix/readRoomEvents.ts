@@ -4,6 +4,7 @@ import { type RoomEvent } from '@/domain/roomLine'
 import { stripBidi } from '@/domain/text'
 
 import { spaceBridgeOf } from './MatrixRoomManagement'
+import { mainEventsOf } from './mainTimeline'
 import { displayNameOf } from './members'
 
 /** What a membership event changed, null for a new picture or name. */
@@ -67,7 +68,7 @@ function toRoomEvent(
  */
 export function readRoomEvents(
   room: Room,
-  events: readonly MatrixEvent[] = room.getLiveTimeline().getEvents()
+  events: readonly MatrixEvent[] = mainEventsOf(room)
 ): RoomEvent[] {
   const bridge = spaceBridgeOf(room)
   return events.flatMap(event => {
