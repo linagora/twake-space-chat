@@ -240,6 +240,17 @@ describe('MatrixTimelines, a message far back', () => {
     expect(messages).not.toContain(LATEST)
   })
 
+  it('has nothing older once the page above a message far back reaches the creation', async () => {
+    const { timelines } = await setup()
+    await timelines.fetchRoomMessages(ROOM_ID, FAR)
+    await timelines.saveOlderMessages(ROOM_ID, FAR)
+
+    expect(idsOf(await timelines.fetchRoomMessages(ROOM_ID, FAR))).toContain(
+      '$e1'
+    )
+    expect(await timelines.fetchHasOlderMessages(ROOM_ID, FAR)).toBe(false)
+  })
+
   it('brings the page below a message far back', async () => {
     const { timelines } = await setup()
     await timelines.fetchRoomMessages(ROOM_ID, FAR)
