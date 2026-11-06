@@ -6,6 +6,7 @@ import {
   useEffect,
   useLayoutEffect,
   useRef,
+  useState,
   type AriaAttributes,
   type ClipboardEvent,
   type KeyboardEvent,
@@ -187,6 +188,9 @@ export function MarkdownField({
   const theme = useTheme()
   const ref = useRef<HTMLDivElement>(null)
   const composing = useRef(false)
+  // A composition (a dead key, an IME) shows text the parent does not hear
+  // of before it ends: the placeholder goes at its first character
+  const [isComposingText, setIsComposingText] = useState(false)
   const onSelectRef = useRef(onSelect)
   onSelectRef.current = onSelect
 
@@ -275,7 +279,7 @@ export function MarkdownField({
       {...aria}
       data-testid={testId}
       data-placeholder={placeholder}
-      data-empty={value === '' || undefined}
+      data-empty={(value === '' && !isComposingText) || undefined}
       contentEditable={disabled ? 'false' : EDITABLE}
       suppressContentEditableWarning
       tabIndex={disabled ? -1 : 0}
@@ -300,12 +304,18 @@ export function MarkdownField({
           event.preventDefault()
         }
       }}
-      onInput={read}
+      onInput={event => {
+        if (composing.current)
+          setIsComposingText(textOf(event.currentTarget) !== '')
+        read()
+      }}
       onCompositionStart={() => {
         composing.current = true
       }}
       onCompositionEnd={() => {
         composing.current = false
+        // Batched with the onChange of read: no frame without either
+        setIsComposingText(false)
         read()
       }}
       onPaste={event => {
