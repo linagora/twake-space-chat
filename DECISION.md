@@ -9182,7 +9182,17 @@ The line under the name of a room (« author : start of the last message ») is 
 - Its fill is the colour of the row around it in every state: the colour of the list (`background.paper`) at rest, with the translucent tint of the row laid over it on hover, focus, selection and selected hover. It stays opaque over the corner of the avatar.
 - The unread count keeps its ring of the page colour (D589). `src/ds/RoomRow/RoomRow.tsx`.
 
-## D602. The selected row of the room list reaches the edges of the column (asked by Clément, 2026-11-06; updates D230)
+## D602. « ``` » typed opens the code card at once, as in Slack (bug relayed by Clément, 2026-11-06; updates D35, D584)
+
+> « quand je mets le triple back tick ça ne met pas de block code mais les inline »
+
+The code card of D35 opened only on « ``` » alone on its line, then Enter: ```` ```code``` ```` typed on one line stayed raw text in the field, its backtick pairs drawn as inline code chips (D332) while it was typed, though D584 sends it as a block.
+
+- **Opening**: the third backtick of « ``` », typed (a key, or the end of a dead-key composition of US International), opens the card at once with the caret at its start; the text before stays text, the rest of the line after the caret goes into the card. A fourth backtick opens nothing; a pasted closed block stays as it is. « ``` » then Enter still opens a card from a fence that came in another way (a draft, a paste).
+- **Closing**: « ``` » typed at the end of the code of a card ends it: the backticks are dropped and the caret goes to the text after the card. « ``` » inside the code stays code. So ```` ```code``` ```` typed gives a card holding « code ».
+- Only with the formatting of the composer, as the Enter path. `src/ds/Composer/typedFence.ts`, `Composer.tsx`.
+
+## D603. The selected row of the room list reaches the edges of the column (asked by Clément, 2026-11-06; updates D230)
 
 > « la couleur de la tile est bloquée par les padding dans la colonne […] pas un padding global, mais un padding par item pour que la couleur de selected aille jusqu'à la bordure »
 

@@ -55,17 +55,29 @@ test('a user formats a message from the toolbar and sends a code block', async f
     .toBe('<strong>loud</strong><pre><code>def f():\n    return 1</code></pre>')
 })
 
-test('« ```code » then Enter opens a code card holding the code', async fixtures => {
+// Clément, 2026-11-06: as in Slack, the block appears as « ``` » is typed
+test('typing « ```code``` » makes a code card as it is typed, sent as a code block', async fixtures => {
   const { screen } = fixtures
-  const name = `Fence ${String(Date.now())}`
-  await createRoom(name, 'fence')
+  const name = `Fence typed ${String(Date.now())}`
+  const roomId = await createRoom(name, 'fence typed')
   await signIn(fixtures)
   await openRoom(fixtures, name)
   const input = screen.getByTestId('composer-input')
   await input.click()
-  await input.pressSequentially('```const a = 1;')
-  await input.press('Enter')
-  await expect(screen.getByTestId('composer-code')).toHaveValue('const a = 1;')
+  await input.pressSequentially('```')
+  // The third backtick opens the card, the caret in it
+  const code = screen.getByTestId('composer-code')
+  await expect(code).toBeFocused()
+  // What is typed next goes into the card; « ``` » at its end ends it
+  await code.pressSequentially('code```')
+  await expect(code).toHaveValue('code')
+  await expect(code).not.toBeFocused()
+  await expect(input).toHaveText('')
+  await screen.getByTestId('composer-send').click()
+
+  await expect
+    .poll(async () => (await bobReadsLastContent(roomId)).formatted_body)
+    .toBe('<pre><code>code</code></pre>')
 })
 
 test('the code button opens an empty chip, the caret in it, no backtick shown', async fixtures => {
