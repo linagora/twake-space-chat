@@ -9053,3 +9053,7 @@ Feedback with a screenshot: hovering a reaction showed a raw list of every name 
 - The tooltip of a chip starts with its emoji, then names three people at most, then counts the others: « 🎉 Alice, Bob, Carol +2 ». No translation needed.
 - It opens right above its chip (`placement="top"`).
 - Every name stays in the label of the chip for the screen readers and in the « … » under the reactions.
+
+## D584. Fences typed on one line make a code block, as in Slack (asked by Clément, 2026-11-06)
+
+```` ```code``` ```` on one line, or ```` ```a ```` … ```` b``` ```` across lines, is sent as a code block (`<pre><code>`), as Slack and Discord do: people type it that way, and the toolbar button already makes one. A line that opens and closes a fence is a block of its own; otherwise a later fence line closes it, as before (```` ```js ```` keeps dropping its language); a block closed by text glued to the fence needs text after the opening fence too, so a bare ```` ``` ```` never swallows the lines below it. Risk: CommonMark makes an inline code span of ```` ```code``` ````; another client shows the body as typed, the HTML as a block. `src/adapters/matrix/markdown.ts`, `findFence`.
