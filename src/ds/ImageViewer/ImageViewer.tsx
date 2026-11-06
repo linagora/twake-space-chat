@@ -1,6 +1,6 @@
 // Local design system: the image of a message shown large, over the screen,
 // with the way to download it; a PDF too, in the viewer of the browser, and
-// a video, played here (Dxxx). Candidate for twake-ui.
+// a video, played here (D587). Candidate for twake-ui.
 import {
   useEffect,
   useId,

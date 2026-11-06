@@ -9073,7 +9073,7 @@ Two bugs of the same screen. A conversation with no message yet drew its card (`
 - **One decision for every empty card** (`isCardInline` of `ChatPane`): when the timeline already shows something, its room lines or the link to the older room, the card is in the flow, after them, near the composer (the timeline is bottom-anchored); with nothing in it, it stays centred over it. It applies to every variant: new chat, Broadcast, blocked, read-only, inside Twake Space (`ds/EmptyState` gets `isInline` too) and the assistant's empty room. The assistant's card keeps its place above its messages once it has some (D153).
 - **On a phone** (`isInMenu`, below `md`, D473), no « Add X to contacts » banner: the « … » of a direct message holds « Add X to contacts » (`menu-add-contact`, icon `PersonAdd`) right after the person's info, under the same conditions as the banner. `useAddContactBanner` keeps one state and one mutation and gives either the banner or the menu action, never both. The same toast says the contact was added; a failure shows in a toast that stays until closed (WCAG 2.2.1). Desktop keeps the banner.
 
-## Dxxx. A video opens in the viewer, where it plays; it never becomes a file (asked by Clément, 2026-11-06; updates D300, D312, D341, D394, D366)
+## D587. A video opens in the viewer, where it plays; it never becomes a file (asked by Clément, 2026-11-06; updates D300, D312, D341, D394, D366)
 
 Clément pressed the tile of an mp4: « y'a eu la preview, j'ai cliqué dessus, ça s'est transformé en ligne, j'ai cliqué dessus ça a téléchargé la vidéo ». A playback error of the inline `<video>` (the stream, then the downloaded file) turned the message into a file chip, and the chip downloads.
 

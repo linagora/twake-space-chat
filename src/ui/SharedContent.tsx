@@ -85,7 +85,7 @@ function SharedLinkRow({
 
 /**
  * The media (a grid), links (with their preview) and files of a room, in its
- * info. A picture or a video opens in the viewer, where a video plays (Dxxx).
+ * info. A picture or a video opens in the viewer, where a video plays (D587).
  */
 export function SharedContent({
   roomId,

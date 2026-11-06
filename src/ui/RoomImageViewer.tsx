@@ -30,7 +30,7 @@ interface GalleryImage {
  * (TanStack Query); the shown item is an id in state, so a step never
  * remounts the dialog. A video streams first (unencrypted room), then plays
  * its downloaded file once the stream fails, and says it cannot be played
- * when that fails too (Dxxx): it never turns into a file to download.
+ * when that fails too (D587): it never turns into a file to download.
  *
  * Used by: MessageItem, SharedContent (both through lazyPanels).
  */
@@ -174,7 +174,7 @@ function foldToCorner(
 /**
  * The file of the item shown and, for a video, how it plays: its stream
  * first, its downloaded file once the stream fails, then « cannot be played
- * here » once that fails too (Dxxx). What failed is kept by message id, so
+ * here » once that fails too (D587). What failed is kept by message id, so
  * each item has its own fallback without an Effect to reset it.
  */
 function useShownMedia(

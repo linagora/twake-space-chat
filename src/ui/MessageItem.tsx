@@ -615,7 +615,7 @@ function MessageItemView({
   const isHiddenGif =
     gifsOff && message.attachment !== null && isGif(message.attachment)
   const attachment = isHiddenGif ? null : message.attachment
-  // A video is never downloaded here (D525): the viewer plays it (Dxxx)
+  // A video is never downloaded here (D525): the viewer plays it (D587)
   const preview = useAttachmentPreview(roomId, message.id, attachment, false)
   const videoPoster = useVideoPoster(roomId, message.id, attachment)
   const [isViewerOpen, setIsViewerOpen] = useState(false)
@@ -983,7 +983,7 @@ function MessageItemView({
           }}
         />
       ) : attachment?.kind === 'video' ? (
-        // Never a file chip: the viewer plays it, or says it cannot (Dxxx)
+        // Never a file chip: the viewer plays it, or says it cannot (D587)
         <VideoPreview
           poster={videoPoster}
           {...fitPreview(attachment.dimensions, PREVIEW_SIDE, 16 / 9)}

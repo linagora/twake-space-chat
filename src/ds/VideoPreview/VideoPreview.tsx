@@ -1,4 +1,4 @@
-// Local design system: the tile of a video inside a message (D525, Dxxx):
+// Local design system: the tile of a video inside a message (D525, D587):
 // its still (or a dark box), a play button and its duration. It never plays
 // here: a press opens the viewer, where it plays. Candidate for twake-ui.
 import { type ReactElement } from 'react'
