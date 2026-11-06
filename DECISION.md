@@ -9240,3 +9240,12 @@ The list over the composer (people after « @ », rooms, commands, emojis) had n
 
 - The list holds about seven rows at most (`min(360px, 50vh)`) and scrolls inside its rounded corners.
 - Each move of the arrows brings the highlighted row into view, scrolling the list no further than needed (`block: 'nearest'`), never the page. `src/ds/Composer/SuggestionList.tsx`.
+
+## D608. The unread count goes back to the right end of the row, centred on it (asked by Clément, 2026-11-06; reverses the placement of D589, updates D601)
+
+> « remet le badge rouge de notif à droite des tiles, on les voit mal à la place des icons de type de room […] quand le badge est présent l'heure pas affichée, et le badge est centré verticalement »
+
+- The unread count leaves the corner of the avatar: it sits at the right end of the row, in a column of its own, centred on the height of the row.
+- While it shows, the time is not shown; the read ticks stay hidden as before. Once read, the time and the ticks come back.
+- The kind badge stays on the corner of the avatar, read or unread. Away from the picture, the count loses the ring of the page colour of D589/D601.
+- Unchanged: red (D598), « @ » alone on a mention (D598), grey in a muted room (D187), « 99+ » at most, its name for screen readers (`unread-badge`). The menu of the row takes its place on hover and focus, as it does for the time. `src/ds/RoomRow/RoomRow.tsx`.

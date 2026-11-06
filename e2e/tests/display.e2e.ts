@@ -351,14 +351,17 @@ test('the 24-hour clock is the one of the times in the room list', async fixture
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('clock-24h').click()
   await screen.getByTestId('nav-chat').click()
+  // Read: an unread row hides its time while its count shows (2026-11-06)
+  await openRoom(fixtures, name)
+  const row = screen.getByTestId('room-row').filter({ hasText: name })
+  await expect(row.getByTestId('unread-badge')).toHaveCount(0, {
+    timeout: 30_000
+  })
 
   // Two digits for the hour, no AM or PM, whatever the language
-  await expect(
-    screen
-      .getByTestId('room-row')
-      .filter({ hasText: name })
-      .getByTestId('room-time')
-  ).toHaveText(/^\d{2}:\d{2}$/, { timeout: 30_000 })
+  await expect(row.getByTestId('room-time')).toHaveText(/^\d{2}:\d{2}$/, {
+    timeout: 30_000
+  })
 
   // Back to the defaults for the tests that follow in this browser
   await screen.getByTestId('open-settings').click()
