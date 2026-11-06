@@ -9053,3 +9053,10 @@ Feedback with a screenshot: hovering a reaction showed a raw list of every name 
 - The tooltip of a chip starts with its emoji, then names three people at most, then counts the others: « 🎉 Alice, Bob, Carol +2 ». No translation needed.
 - It opens right above its chip (`placement="top"`).
 - Every name stays in the label of the chip for the screen readers and in the « … » under the reactions.
+
+## Dxxx. The card of an empty conversation goes under its room lines; on a phone « Add to contacts » is an item of the « … » (bugs relayed by Clément, 2026-11-06)
+
+Two bugs of the same screen. A conversation with no message yet drew its card (`ds/EmptyConversation`, centred over the whole timeline) over the lines of the room (« X created the conversation », « Y joined »). And on a phone a direct message with someone outside the address book stacked the « Add X to contacts » banner on the other bars under the header.
+
+- **One decision for every empty card** (`isCardInline` of `ChatPane`): when the timeline already shows something, its room lines or the link to the older room, the card is in the flow, after them, near the composer (the timeline is bottom-anchored); with nothing in it, it stays centred over it. It applies to every variant: new chat, Broadcast, blocked, read-only, inside Twake Space (`ds/EmptyState` gets `isInline` too) and the assistant's empty room. The assistant's card keeps its place above its messages once it has some (D153).
+- **On a phone** (`isInMenu`, below `md`, D473), no « Add X to contacts » banner: the « … » of a direct message holds « Add X to contacts » (`menu-add-contact`, icon `PersonAdd`) right after the person's info, under the same conditions as the banner. `useAddContactBanner` keeps one state and one mutation and gives either the banner or the menu action, never both. The same toast says the contact was added; a failure shows in a toast that stays until closed (WCAG 2.2.1). Desktop keeps the banner.

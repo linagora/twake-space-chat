@@ -17,19 +17,28 @@ import { useI18n } from './useI18n'
 /**
  * Under the header of a direct message with someone who is not in the
  * contacts of the user (ToM): a press adds them (D186). The last notice of
- * the bar under the header (D356); the toast that says it is done renders
- * on its own.
+ * the bar under the header (D356); on a phone, where the bars would pile up,
+ * an item of the « … » of the header instead (Dxxx), never both. The toast
+ * that says it is done, or on a phone that it failed, renders on its own.
+ * Used by ChatPane, which hands `menuAction` to RoomHeaderMenu.
  */
 export function useAddContactBanner({
   isOn,
+  isInMenu,
   userId,
   name
 }: {
   /** False outside a direct message the banner fits. */
   isOn: boolean
+  /** On a phone: the « … » of the header holds it, no banner (Dxxx). */
+  isInMenu: boolean
   userId: string
   name: string
-}): { item: BannerItem | null; toast: ReactElement } {
+}): {
+  item: BannerItem | null
+  menuAction: { label: string; onClick: () => void } | null
+  toast: ReactElement
+} {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
@@ -63,16 +72,33 @@ export function useAddContactBanner({
   })
   // The banner goes once the person is in the book: a toast says so
   const toast = (
-    <Snackbar
-      open={isAdded}
-      autoHideDuration={4000}
-      message={t('profile.contactAdded', { name })}
-      data-testid="contact-added"
-      onClose={() => {
-        setIsAdded(false)
-      }}
-    />
+    <>
+      <Snackbar
+        open={isAdded}
+        autoHideDuration={4000}
+        message={t('profile.contactAdded', { name })}
+        data-testid="contact-added"
+        onClose={() => {
+          setIsAdded(false)
+        }}
+      />
+      {/* A menu item has no room for an error: a toast says it, until
+          closed (WCAG 2.2.1) */}
+      <Snackbar
+        open={isInMenu && problem !== null}
+        message={problem}
+        data-testid="add-contact-problem"
+        onClose={() => {
+          setProblem(null)
+        }}
+      />
+    </>
   )
+  const label = t('header.addToContacts', { name })
+  const addNow = (): void => {
+    setProblem(null)
+    add.mutate()
+  }
   // Only once the address book is known: no banner flashing for a contact
   if (
     !isOn ||
@@ -81,10 +107,13 @@ export function useAddContactBanner({
     !isSuccess ||
     addressBook.some(contact => contact.userId === userId && contact.contactId)
   ) {
-    return { item: null, toast }
+    return { item: null, menuAction: null, toast }
   }
+  if (isInMenu)
+    return { item: null, menuAction: { label, onClick: addNow }, toast }
   return {
     toast,
+    menuAction: null,
     item: {
       key: 'add-contact',
       priority: 3,
@@ -99,12 +128,9 @@ export function useAddContactBanner({
             startIcon={<Icon icon={PersonAdd} />}
             data-testid="add-contact"
             disabled={add.isPending}
-            onClick={() => {
-              setProblem(null)
-              add.mutate()
-            }}
+            onClick={addNow}
           >
-            {t('header.addToContacts', { name })}
+            {label}
           </Button>
           {problem ? (
             <Typography variant="caption" role="alert" component="p">

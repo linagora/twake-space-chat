@@ -549,6 +549,21 @@ export function ChatPane({
     : isAssistantPending
       ? { label: t('chat.assistantConsent.pending'), onClick: null }
       : null
+  // A banner under the header, or on a phone an item of its « … » (Dxxx)
+  const addContact = useAddContactBanner({
+    isOn:
+      isDirect &&
+      peerId !== null &&
+      peerId !== ownUserId &&
+      !isEmbedded &&
+      !isPeerBlocked &&
+      !assistant.isRoom(roomId) &&
+      view !== null,
+    isInMenu,
+    userId: peerId ?? '',
+    // The person's own name, never the name a direct room may carry
+    name: peer?.matrixName ?? peer?.name ?? view?.info.name ?? ''
+  })
   const paneHeader = (
     <PaneHeader
       level={1}
@@ -659,6 +674,7 @@ export function ChatPane({
               peerId={peerId}
               name={view.info.name}
               {...(isInMenu ? { onSearch, assistant: assistantAction } : {})}
+              addContact={addContact.menuAction}
               onOpenInfo={() => {
                 if (!isInfoOpen) onToggleInfo()
               }}
@@ -705,19 +721,91 @@ export function ChatPane({
         }
       : {})
   })
-  const addContact = useAddContactBanner({
-    isOn:
-      isDirect &&
-      peerId !== null &&
-      peerId !== ownUserId &&
-      !isEmbedded &&
-      !isPeerBlocked &&
-      !assistant.isRoom(roomId) &&
-      view !== null,
-    userId: peerId ?? '',
-    // The person's own name, never the name a direct room may carry
-    name: peer?.matrixName ?? peer?.name ?? view?.info.name ?? ''
-  })
+
+  // Created, joined…, or the link to the older room: the card of an empty
+  // conversation goes in the flow under them, near the composer, never over
+  // them (Dxxx). With nothing in the timeline it stays centred over it
+  const isCardInline = (view?.lines.length ?? 0) > 0 || predecessor !== null
+  const emptyCard =
+    isLanding || isWaiting ? null : view &&
+      isEmpty &&
+      listedRoom &&
+      isBroadcast ? (
+      isEmbedded ? (
+        <EmptyState
+          data-testid="empty-conversation"
+          image="/images/empty-chat.svg"
+          title={t('chat.channelCreated', { name: listedRoom.name })}
+          isInline={isCardInline}
+        >
+          {broadcastActions}
+        </EmptyState>
+      ) : (
+        <EmptyConversation
+          hint={
+            listedRoom.createdAt === undefined
+              ? ''
+              : formatShortDate(listedRoom.createdAt)
+          }
+          title={t('chat.channelCreated', { name: listedRoom.name })}
+          description={t('chat.broadcastExplainer')}
+          action={broadcastActions}
+          isInline={isCardInline}
+        />
+      )
+    ) : view && !isEmbedded && assistant.isRoom(roomId) ? (
+      // The assistant of the user keeps its card at the top, its
+      // messages under it (D153)
+      <AssistantOnboarding
+        roomId={roomId}
+        isInline={!isEmpty || isCardInline}
+      />
+    ) : view && isEmpty ? (
+      isEmbedded ? (
+        <EmptyState
+          data-testid="empty-conversation"
+          image="/images/empty-chat.svg"
+          title={t('chat.emptyEmbed')}
+          isInline={isCardInline}
+        />
+      ) : isPeerBlocked ? (
+        // Their messages are hidden, not a new chat (#461)
+        <EmptyConversation
+          title={t('header.blockedEmpty')}
+          isInline={isCardInline}
+        />
+      ) : !mayPost ? (
+        // Nothing to invite a reader to write
+        <EmptyConversation
+          title={t('chat.noMessages')}
+          isInline={isCardInline}
+        />
+      ) : (
+        <EmptyConversation
+          title={t('header.congrats')}
+          isInline={isCardInline}
+          // What the new conversation offers, as the Figma card;
+          // encryption only where the room has it
+          points={[
+            ...(isDirect ? [] : [t('header.congratsMembers')]),
+            t('header.congratsHistory'),
+            ...(listedRoom?.isEncrypted === true
+              ? [t('header.congratsEncrypted')]
+              : []),
+            ...(isDirect ? [] : [t('header.congratsAdmins')])
+          ]}
+          // A direct chat in the clear says so, and offers to
+          // encrypt it before the first message (D397, D203)
+          {...(isDirect &&
+            listedRoom?.isEncrypted !== true && {
+              description: t('header.congratsClear'),
+              ...(permissions?.canEncrypt && {
+                action: <EncryptDirectChat roomId={roomId} />
+              })
+            })}
+        />
+      )
+    ) : null
 
   const header = (
     <>
@@ -1031,74 +1119,9 @@ export function ChatPane({
               onOpenInfo={onToggleInfo}
             />
           ) : null}
-          {isLanding || isWaiting ? null : view &&
-            isEmpty &&
-            listedRoom &&
-            isBroadcast ? (
-            isEmbedded ? (
-              <EmptyState
-                data-testid="empty-conversation"
-                image="/images/empty-chat.svg"
-                title={t('chat.channelCreated', { name: listedRoom.name })}
-              >
-                {broadcastActions}
-              </EmptyState>
-            ) : (
-              <EmptyConversation
-                hint={
-                  listedRoom.createdAt === undefined
-                    ? ''
-                    : formatShortDate(listedRoom.createdAt)
-                }
-                title={t('chat.channelCreated', { name: listedRoom.name })}
-                description={t('chat.broadcastExplainer')}
-                action={broadcastActions}
-              />
-            )
-          ) : view && !isEmbedded && assistant.isRoom(roomId) ? (
-            // The assistant of the user keeps its card at the top, its
-            // messages under it (D153)
-            <AssistantOnboarding roomId={roomId} isInline={!isEmpty} />
-          ) : view && isEmpty ? (
-            isEmbedded ? (
-              <EmptyState
-                data-testid="empty-conversation"
-                image="/images/empty-chat.svg"
-                title={t('chat.emptyEmbed')}
-              />
-            ) : isPeerBlocked ? (
-              // Their messages are hidden, not a new chat (#461)
-              <EmptyConversation title={t('header.blockedEmpty')} />
-            ) : !mayPost ? (
-              // Nothing to invite a reader to write
-              <EmptyConversation title={t('chat.noMessages')} />
-            ) : (
-              <EmptyConversation
-                title={t('header.congrats')}
-                // Under the link to the older room, never over it
-                isInline={predecessor !== null}
-                // What the new conversation offers, as the Figma card;
-                // encryption only where the room has it
-                points={[
-                  ...(isDirect ? [] : [t('header.congratsMembers')]),
-                  t('header.congratsHistory'),
-                  ...(listedRoom?.isEncrypted === true
-                    ? [t('header.congratsEncrypted')]
-                    : []),
-                  ...(isDirect ? [] : [t('header.congratsAdmins')])
-                ]}
-                // A direct chat in the clear says so, and offers to
-                // encrypt it before the first message (D397, D203)
-                {...(isDirect &&
-                  listedRoom?.isEncrypted !== true && {
-                    description: t('header.congratsClear'),
-                    ...(permissions?.canEncrypt && {
-                      action: <EncryptDirectChat roomId={roomId} />
-                    })
-                  })}
-              />
-            )
-          ) : null}
+          {/* The assistant keeps its card above its messages (D153); an
+              empty conversation shows its card after its lines */}
+          {isEmpty ? null : emptyCard}
           <MessageRun
             roomId={roomId}
             // Of the messages of a space, its landing keeps the calls:
@@ -1117,6 +1140,7 @@ export function ChatPane({
             openQuestion={openQuestion}
             lines={isLanding ? [] : view?.lines}
           />
+          {isEmpty ? emptyCard : null}
           {isEncryptedRoom ? (
             <AssistantRequestCard
               roomId={roomId}

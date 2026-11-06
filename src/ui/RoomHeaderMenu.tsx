@@ -11,6 +11,7 @@ import {
   Icon,
   Logout,
   Magnifier,
+  PersonAdd,
   Trash,
   Up
 } from '@linagora/twake-icons'
@@ -35,7 +36,8 @@ import { BEGINNING_DATE } from './useTimelineHistory'
  * Room info and Leave room; for a direct message the person's info, Report,
  * Block user (a direct message is deleted from the row menu of the chat
  * list only, workshop 2.4). The rest is in the info panel (D188). On a
- * phone, Search and the assistant come first (D473).
+ * phone, Search and the assistant come first (D473), and « Add to contacts »
+ * follows the person's info in place of its banner (Dxxx).
  */
 export function RoomHeaderMenu({
   roomId,
@@ -45,7 +47,8 @@ export function RoomHeaderMenu({
   onOpenInfo,
   onOpenProfile,
   onSearch,
-  assistant
+  assistant,
+  addContact
 }: {
   roomId: string
   isDirect: boolean
@@ -59,6 +62,8 @@ export function RoomHeaderMenu({
   onSearch?: () => void
   /** Without `onClick`: the request waits for the others. */
   assistant?: { label: string; onClick: (() => void) | null } | null
+  /** On a phone, the banner of a person not in the contacts (Dxxx). */
+  addContact?: { label: string; onClick: () => void } | null
 }): ReactElement {
   const { t } = useI18n()
   const { app, accountKey, userId: ownUserId } = useChatApp()
@@ -102,6 +107,14 @@ export function RoomHeaderMenu({
     />
   )
 
+  // An item ChatPane hands over from the header on a phone, absent when null
+  const handed = (
+    testId: string,
+    icon: Parameters<typeof Icon>[0]['icon'],
+    action?: { label: string; onClick: (() => void) | null } | null
+  ): ReactElement | null =>
+    action ? item(testId, icon, action.label, action.onClick) : null
+
   const reportItem = item(
     'menu-report',
     Flag,
@@ -132,14 +145,7 @@ export function RoomHeaderMenu({
           requestAnimationFrame(onSearch)
         })
       : null,
-    assistant
-      ? item(
-          'menu-invite-assistant',
-          Assistant,
-          assistant.label,
-          assistant.onClick
-        )
-      : null
+    handed('menu-invite-assistant', Assistant, assistant)
   ]
   const items = isDirect
     ? [
@@ -149,6 +155,7 @@ export function RoomHeaderMenu({
               onOpenProfile(peerId)
             })
           : null,
+        handed('menu-add-contact', PersonAdd, addContact),
         ...jumpItems,
         reportItem,
         peerId && peerId !== ownUserId
