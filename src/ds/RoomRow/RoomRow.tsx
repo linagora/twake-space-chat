@@ -637,6 +637,10 @@ export function RoomRow({
         // is no gives-way)
         '&:has([data-row-menu] :focus-visible) [data-gives-way], &:has([data-row-menu] [data-open="true"]) [data-gives-way]':
           { visibility: 'hidden' },
+        // The unread count, past the text, leaves the flow: hidden only, its
+        // column would add to the room the text makes for the menu (D605)
+        '&:has([data-row-menu] :focus-visible) [data-row-text] ~ [data-gives-way], &:has([data-row-menu] [data-open="true"]) [data-row-text] ~ [data-gives-way]':
+          { display: 'none' },
         // The name and the last message end before the menu, never under it
         '&:has([data-row-menu] :focus-visible) [data-row-text], &:has([data-row-menu] [data-open="true"]) [data-row-text]':
           { pr: menuRoom },
@@ -665,6 +669,9 @@ export function RoomRow({
           '&:hover [data-row-menu]': { opacity: 1 },
           '&:hover:has([data-row-menu]) [data-gives-way]': {
             visibility: 'hidden'
+          },
+          '&:hover:has([data-row-menu]) [data-row-text] ~ [data-gives-way]': {
+            display: 'none'
           },
           '&:hover:has([data-row-menu]) [data-row-text]': { pr: menuRoom }
         }
