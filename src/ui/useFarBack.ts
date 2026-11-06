@@ -44,39 +44,64 @@ export function useFarBack({
   /** Asks for the next page below, unless one is coming or there is none. */
   loadNewer: () => void
 } {
-  const { app, accountKey } = useChatApp()
-  const queryClient = useQueryClient()
   const isDetached = Boolean(view?.hasNewerMessages)
   const isAnchorView = Boolean(anchorEventId && view && !isJumping)
+  const loadNewer = useNewerPages(
+    roomId,
+    isAnchorView && isDetached ? anchorEventId : null,
+    scroller
+  )
+  useDropAnchor(roomId, isAnchorView && !isDetached ? view : null, onDrop)
+  return { isDetached, loadNewer }
+}
+
+/**
+ * The pages below `from` (the anchor of a view far back; null: none to
+ * read): by itself while the list does not fill the screen, else on a call
+ * of the function returned.
+ */
+function useNewerPages(
+  roomId: string,
+  from: string | null | undefined,
+  scroller: RefObject<HTMLDivElement | null>
+): () => void {
+  const { app, accountKey } = useChatApp()
+  const queryClient = useQueryClient()
   const { mutate, isPending } = useMutation({
-    mutationFn: async (from: string) => {
-      await app.messages.loadNewerMessages(roomId, from)
+    mutationFn: async (anchorEventId: string) => {
+      await app.messages.loadNewerMessages(roomId, anchorEventId)
       await queryClient.invalidateQueries({
         queryKey: chatKeys.chatView(accountKey, roomId)
       })
     }
   })
-  // The anchor to page down from, while a page may come
-  const from = isAnchorView && isDetached && !isPending ? anchorEventId : null
+  // One page at a time
+  const next = isPending ? null : from
   useEffect(() => {
     const element = scroller.current
     // Nothing to scroll: the page does not fill the timeline
-    if (from && element && element.scrollHeight <= element.clientHeight) {
-      mutate(from)
+    if (next && element && element.scrollHeight <= element.clientHeight) {
+      mutate(next)
     }
-  }, [from, mutate, scroller])
-  const isDropped = isAnchorView && !isDetached
+  }, [next, mutate, scroller])
+  return () => {
+    if (next) mutate(next)
+  }
+}
+
+/** `joined`, the view of an anchor that reaches the latest messages, becomes the latest view. */
+function useDropAnchor(
+  roomId: string,
+  joined: ChatView | null | undefined,
+  onDrop: () => void
+): void {
+  const { accountKey } = useChatApp()
+  const queryClient = useQueryClient()
   useEffect(() => {
-    if (!isDropped || !view) return
-    queryClient.setQueryData(chatKeys.chatView(accountKey, roomId), view)
+    if (!joined) return
+    queryClient.setQueryData(chatKeys.chatView(accountKey, roomId), joined)
     onDrop()
     // `onDrop` is new at each render: the Effect runs again, and does
     // nothing until a view drops
-  }, [isDropped, view, queryClient, accountKey, roomId, onDrop])
-  return {
-    isDetached,
-    loadNewer: () => {
-      if (from) mutate(from)
-    }
-  }
+  }, [joined, queryClient, accountKey, roomId, onDrop])
 }
