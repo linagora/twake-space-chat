@@ -194,7 +194,9 @@ describe('buildCaptionEdit', () => {
     expect(buildCaptionEdit(content, 'New')).toEqual({
       ...content,
       body: 'New',
-      filename: 'photo.png'
+      filename: 'photo.png',
+      // Nobody named: no server guesses mentions from the caption
+      'm.mentions': {}
     })
   })
 

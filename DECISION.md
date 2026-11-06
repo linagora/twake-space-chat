@@ -9211,7 +9211,52 @@ A feature video posted to the release-notes rooms showed a black box: the script
 - These scripts cannot encrypt: before anything, they read `m.room.encryption` of each room and stop on an encrypted room, or on a state they cannot read (fail closed). The two rooms are public, `world_readable` and in the clear.
 - Risk kept: a thumbnail is the sender's word and may differ from the video, as for every Matrix client.
 
-## Dxxx. A failed pick from Twake Drive reaches Sentry with its cause (reported through Sentry, #1073, 2026-11-06)
+## D605. A link to a message far back jumps to it with /context (bug relayed by Clément, 2026-11-06; updates D560)
+
+> « Si je clique sur le lien pinned, ça bouge pas. […] Si le pin est très loin dans le temps, j'ai aucune indication visuelle que c'est en train de faire un truc. »
+
+The pin of « Twake Workplace Environments and Ops support » is 1 579 events back. A link (`?event=`: a pin, a search result) paged the live timeline back 30 events at a time, at most 10 pages, then stopped without a word. Clément refused more pages with an indicator (too many requests) and chose the jump of the spec.
+
+- **Jump**: a message not loaded is fetched with `GET /rooms/{roomId}/context/{eventId}` (`client.getEventTimeline`, `timelineSupport: true` in `startMatrixChat`), once per anchor; the pages above and below it come as the reader scrolls, or at once when the window does not fill the screen. The view reads the chain of neighbouring timelines (`mainTimelineOf`), so pages that meet the live timeline join it.
+- **Anchor**: the message jumped to is a parameter of the view (`fetchChatView(roomId, anchorEventId)`), kept by the conversation (`ChatPane`), never in the shared worker, which serves every tab. It is dropped once the window joins live, on « Jump to latest », or when the message cannot be reached (unknown, a reply in a thread): then the live view, no loop.
+- **Detached view**: while the newest messages are not loaded (`ChatView.hasNewerMessages`), « Jump to latest » shows and no read receipt is sent (D575): a receipt from an old window would make the room read, or move its read point back.
+- Unchanged: a pinned reply in a thread opens its thread window (D438); « Go to date » still pages back (`MAX_DATE_PAGES`), `/timestamp_to_event` would give it the same jump.
+- Risk: the SDK keeps every timeline a jump loaded until the page is reloaded (no API to drop one); 10 jumps between two pins kept the heap of the page at 72 to 78 MB (the page before: 178 to 1 155 MB, the pages piling up). Scrolling down by hand from a far pin to the live messages still loads every page on the way, as scrolling up did (5 000 events: about 2.5 GB), since the list is not windowed. The last readers and the missed calls of a far window are read from what is loaded around it.
+
+## D606. Editing a caption keeps its mentions (bug relayed by Clément, 2026-11-06; completes D54)
+
+> « j'ai envoyé une photo en identifiant un user ça a marché pendant la rédaction et pendant l'envoi ce n'est pas cliquable »
+
+The edit of the caption of a file dropped `format`, `formatted_body` and `m.mentions`: once edited, a person named in the caption was plain text, no longer a pill.
+
+- An edited caption keeps, as a new caption does, a matrix.to link for every person it still names: those of the message and those picked while editing (spec v1.7, « Mentions of an edit », as the text path). The top-level `m.mentions` tells only who the message did not name yet.
+- Emptied, the caption gives back the file name, without mentions. `src/adapters/matrix/matrixAttachments.ts` (`buildCaptionEdit`), `MatrixMessageSender.saveEdit`.
+
+## D607. The arrows keep the highlighted suggestion in view (bug relayed by Clément, 2026-11-06; completes D27)
+
+> « quand on fait @ on a le menu qui s'ouvre avec les gens, et quand on fait fleche vers le haut, ca navigue mais ca scroll pas »
+
+The list over the composer (people after « @ », rooms, commands, emojis) had no height limit and clipped what ran past it: the arrows moved the highlight to a row out of view.
+
+- The list holds about seven rows at most (`min(360px, 50vh)`) and scrolls inside its rounded corners.
+- Each move of the arrows brings the highlighted row into view, scrolling the list no further than needed (`block: 'nearest'`), never the page. `src/ds/Composer/SuggestionList.tsx`.
+
+## D608. The unread count goes back to the right end of the row, centred on it (asked by Clément, 2026-11-06; reverses the placement of D589, updates D601)
+
+> « remet le badge rouge de notif à droite des tiles, on les voit mal à la place des icons de type de room […] quand le badge est présent l'heure pas affichée, et le badge est centré verticalement »
+
+- The unread count leaves the corner of the avatar: it sits at the right end of the row, in a column of its own, centred on the height of the row.
+- While it shows, the time is not shown; the read ticks stay hidden as before. Once read, the time and the ticks come back.
+- The kind badge stays on the corner of the avatar, read or unread. Away from the picture, the count loses the ring of the page colour of D589/D601.
+- Unchanged: red (D598), « @ » alone on a mention (D598), grey in a muted room (D187), « 99+ » at most, its name for screen readers (`unread-badge`). The menu of the row takes its place on hover and focus, as it does for the time. `src/ds/RoomRow/RoomRow.tsx`.
+
+## D609. A call that nobody is left in ends on screen when its last membership expires (reported through Sentry, #1043, 2026-11-06)
+
+- Cause: `liveMemberEvents` drops a membership once `created_ts + expires` has passed, but `MatrixCalls` only told the screens on a membership event, the first sync or an RTC session start/end; nothing fired at the expiry, so the room kept showing a participant.
+- `MatrixCalls` keeps one timer, for the nearest expiry of all rooms (`nextMemberExpiry`, `callRing.ts`); it is armed at every notification and after the first sync, notifies at that moment and re-arms. No timer when nothing expires; a membership without `expires` arms nothing.
+- Limit: the membership of a crashed page still lives until its `expires` when the homeserver sends no delayed leave (MSC4140); the timer only makes the screens follow the expiry.
+
+## D610. A failed pick from Twake Drive reaches Sentry with its cause (reported through Sentry, #1073, 2026-11-06)
 
 - When « Add from Twake Drive » fails, the rejection of the picker goes whole to `reportError`, the path of the ui to Sentry with the consent of the user (as `orLoadFailed`), so that a Drive that did not load can be told from a file that did not download. The user still reads « Try again »; closing the picker without a file reports nothing. `src/ui/useDrivePicker.tsx`.
 - A failure that comes once the dialog is closed is reported too, without touching the screen.

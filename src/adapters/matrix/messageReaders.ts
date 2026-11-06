@@ -2,6 +2,7 @@ import { type MatrixEvent, type Room } from 'matrix-js-sdk'
 
 import { type MessageReader } from '@/domain/message'
 
+import { mainEventsOf } from './mainTimeline'
 import { displayNameOf } from './members'
 
 /**
@@ -27,17 +28,17 @@ export function readersOf(
 
 /**
  * `readersOf(...).length > 0` for many events of one room, from one pass: the
- * furthest event of the live timeline each other member has read, found by
+ * furthest event of the main timeline each other member has read, found by
  * a bisection (what they have read is a prefix of the timeline), asked to
  * the SDK so that its rules stay (receipts, own messages, threads). The
- * answer then is a comparison of positions. An event outside the live
- * timeline, a thread root or a thread reply goes through `readersOf`.
+ * answer then is a comparison of positions. An event outside the
+ * main timeline, a thread root or a thread reply goes through `readersOf`.
  */
 export function makeIsReadByOthers(
   room: Room,
-  userId: string | null
+  userId: string | null,
+  events: readonly MatrixEvent[] = mainEventsOf(room)
 ): (event: MatrixEvent) => boolean {
-  const events = room.getLiveTimeline().getEvents()
   const positions = new Map<string, number>()
   events.forEach((event, index) => {
     const id = event.getId()
@@ -117,12 +118,13 @@ export function lastReadersOf(
   room: Room,
   messages: readonly MatrixEvent[],
   userId: string | null,
-  isIgnored: (userId: string) => boolean = () => false
+  isIgnored: (userId: string) => boolean = () => false,
+  events: readonly MatrixEvent[] = mainEventsOf(room)
 ): Map<string, string[]> {
   const listed = new Set(messages)
   const stops = new Map<string, MatrixEvent>()
   let last: MatrixEvent | undefined
-  for (const event of room.getLiveTimeline().getEvents()) {
+  for (const event of events) {
     if (listed.has(event)) last = event
     const id = event.getId()
     if (id && last) stops.set(id, last)

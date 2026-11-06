@@ -39,6 +39,7 @@ import { RING_EVENT_TYPES } from './callRing'
 import { isCallThreadRoot } from './callThread'
 import { isInMainTimeline, isMessage, isShownMessage } from './isShownMessage'
 import { liveState } from './liveState'
+import { mainEventsOf } from './mainTimeline'
 import { hasMediaFile, readAttachment, readCaption } from './matrixAttachments'
 import { authorOf, displayNameOf } from './members'
 import { lastReadersOf, readersOf, toReader } from './messageReaders'
@@ -547,7 +548,8 @@ export function readMessages(
   room: Room,
   userId: string,
   prefs?: ReadonlyMap<string, ThreadPref>,
-  isIgnored?: (userId: string) => boolean
+  isIgnored?: (userId: string) => boolean,
+  timeline: readonly MatrixEvent[] = mainEventsOf(room)
 ): Message[] {
   const threads = new Map(
     readThreadSummaries(room, userId, prefs).map(thread => [
@@ -558,24 +560,22 @@ export function readMessages(
   const missedCalls = new Set(
     readMissedCalls(room, userId).map(missed => missed.event)
   )
-  const events = room
-    .getLiveTimeline()
-    .getEvents()
-    .filter(
-      event =>
-        isMessage(event) ||
-        missedCalls.has(event) ||
-        ((isDeletedMessage(event) || isUnsupportedMessage(event)) &&
-          isInMainTimeline(event))
-    )
+  const events = timeline.filter(
+    event =>
+      isMessage(event) ||
+      missedCalls.has(event) ||
+      ((isDeletedMessage(event) || isUnsupportedMessage(event)) &&
+        isInMainTimeline(event))
+  )
   // fetchRoomMessages leaves out the messages of an ignored sender: no reader there
   const lastReaders = lastReadersOf(
     room,
     events.filter(event => !isIgnored?.(event.getSender() ?? '')),
     userId,
-    isIgnored
+    isIgnored,
+    timeline
   )
-  const lookup = makeReadLookup(room, userId)
+  const lookup = makeReadLookup(room, userId, timeline)
   return events.map(event => {
     const message = toMessage(
       event,

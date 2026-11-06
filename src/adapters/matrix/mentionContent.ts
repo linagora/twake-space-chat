@@ -190,7 +190,7 @@ interface MentionsField {
 }
 
 /** Who the correction names and the original did not: only they are told. */
-function newlyMentioned(
+export function newlyMentioned(
   before: MentionsField,
   now: MentionsField
 ): MentionsField {

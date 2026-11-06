@@ -13,6 +13,7 @@ import { isRecord } from '@/domain/json'
 import { tallyPoll, type Poll, type PollAnswer } from '@/domain/poll'
 
 import { liveState } from './liveState'
+import { mainEventsOf } from './mainTimeline'
 import { type ReadLookup } from './readLookup'
 
 // MSC3381 (DECISION.md D54): read under both names, sent under the unstable
@@ -117,15 +118,12 @@ export function readPoll(
   const related =
     lookup && startId
       ? lookup.referencesTo(startId)
-      : room
-          .getLiveTimeline()
-          .getEvents()
-          .filter(
-            candidate =>
-              candidate.isRelation(RelationType.Reference) &&
-              candidate.getRelation()?.event_id === startId &&
-              !candidate.isRedacted()
-          )
+      : mainEventsOf(room).filter(
+          candidate =>
+            candidate.isRelation(RelationType.Reference) &&
+            candidate.getRelation()?.event_id === startId &&
+            !candidate.isRedacted()
+        )
   const ends = related.filter(
     candidate =>
       END_TYPES.includes(candidate.getType()) &&
