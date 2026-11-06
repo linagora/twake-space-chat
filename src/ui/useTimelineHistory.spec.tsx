@@ -140,7 +140,7 @@ function newerPages(onPage: () => void = () => undefined): jest.SpyInstance {
 
 /** Time for a page asked to come, and for the next one to be asked. */
 const pageArrived = (): Promise<void> =>
-  act(() => new Promise(resolve => setTimeout(resolve, 50)))
+  act(() => new Promise<void>(resolve => setTimeout(resolve, 50)))
 
 describe('useTimelineHistory', () => {
   it('waits for the count of the room before it opens: at the first unread', () => {
