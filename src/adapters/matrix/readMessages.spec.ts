@@ -25,6 +25,36 @@ import { makeEvent, makeRoom, makeSpaceRoom, ME, ROOM_ID } from './testing'
 
 const PIERRE = '@pierre:twake.app'
 
+/** Pierre's member event in the current state of the room. */
+const setPierre = (room: Room, eventId: string, content: object): void =>
+  room
+    .getLiveTimeline()
+    .getState(EventTimeline.FORWARDS)
+    ?.setStateEvents([
+      new MatrixEvent({
+        type: EventType.RoomMember,
+        state_key: PIERRE,
+        sender: PIERRE,
+        event_id: eventId,
+        room_id: ROOM_ID,
+        content: { membership: 'join', ...content }
+      })
+    ])
+
+/** Pierre wrote as « Pierre », no picture, then set a picture and a new name. */
+async function roomWherePierreChangedAfterWriting(): Promise<Room> {
+  const room = makeRoom()
+  setPierre(room, '$join', { displayname: 'Pierre' })
+  await room.addLiveEvents([makeEvent('$1', PIERRE, 'hello', undefined, 2)], {
+    addToState: false
+  })
+  setPierre(room, '$photo', {
+    displayname: 'Pierre Martin',
+    avatar_url: 'mxc://twake.app/pierre-photo'
+  })
+  return room
+}
+
 describe('readMessages', () => {
   it('lists the messages of the main timeline with their author', async () => {
     const room = makeRoom()
@@ -48,9 +78,7 @@ describe('readMessages', () => {
 
   it('names the author of an event outside the timeline by its room member', () => {
     const room = makeRoom()
-    jest
-      .spyOn(room, 'getMember')
-      .mockReturnValue({ name: 'Pierre' } as RoomMember)
+    setPierre(room, '$join', { displayname: 'Pierre' })
 
     // Fetched alone (a pin): no `sender`, as it is not in the timeline
     const message = toMessage(
@@ -61,6 +89,42 @@ describe('readMessages', () => {
     )
 
     expect(message.senderName).toBe('Pierre')
+  })
+
+  it('shows the current picture and name of the author, set after the message', async () => {
+    const room = await roomWherePierreChangedAfterWriting()
+
+    expect(readMessages(room, ME)[0]).toMatchObject({
+      senderName: 'Pierre Martin',
+      senderAvatarUrl: 'mxc://twake.app/pierre-photo'
+    })
+  })
+
+  it('shows the picture and name the message carries when the room has no member for its author', async () => {
+    const room = makeRoom()
+    setPierre(room, '$join', {
+      displayname: 'Pierre',
+      avatar_url: 'mxc://twake.app/old-photo'
+    })
+    await room.addLiveEvents([makeEvent('$1', PIERRE, 'hello')], {
+      addToState: false
+    })
+    // Pierre is no longer among the members the room knows
+    jest.spyOn(room, 'getMember').mockReturnValue(null)
+
+    expect(readMessages(room, ME)[0]).toMatchObject({
+      senderName: 'Pierre',
+      senderAvatarUrl: 'mxc://twake.app/old-photo'
+    })
+  })
+
+  it('names the author of the last message by their current name in the room list', async () => {
+    const room = await roomWherePierreChangedAfterWriting()
+    const event = findLastMessage(room)
+
+    expect(event && readRoomPreview(event, room, ME).senderName).toBe(
+      'Pierre Martin'
+    )
   })
 
   it('keeps thread replies out of the timeline and shows the thread card', async () => {
