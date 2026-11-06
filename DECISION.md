@@ -9072,3 +9072,14 @@ Two bugs of the same screen. A conversation with no message yet drew its card (`
 
 - **One decision for every empty card** (`isCardInline` of `ChatPane`): when the timeline already shows something, its room lines or the link to the older room, the card is in the flow, after them, near the composer (the timeline is bottom-anchored); with nothing in it, it stays centred over it. It applies to every variant: new chat, Broadcast, blocked, read-only, inside Twake Space (`ds/EmptyState` gets `isInline` too) and the assistant's empty room. The assistant's card keeps its place above its messages once it has some (D153).
 - **On a phone** (`isInMenu`, below `md`, D473), no « Add X to contacts » banner: the « … » of a direct message holds « Add X to contacts » (`menu-add-contact`, icon `PersonAdd`) right after the person's info, under the same conditions as the banner. `useAddContactBanner` keeps one state and one mutation and gives either the banner or the menu action, never both. The same toast says the contact was added; a failure shows in a toast that stays until closed (WCAG 2.2.1). Desktop keeps the banner.
+
+## D587. Translate a message with the Scribe, for the reader alone (asked by Clément, 2026-11-06; completes D53, D73, D215)
+
+Asked by Clément: a Russian reader of a French message picks « Translate » in the menu of the message, then the language, and reads the translation in the bubble, as a browser shows a page it translated.
+
+- « Translate » sits in the menu of the « … » and of the right click, beside the assistant, with a submenu of the languages of the Scribe catalogue (French, English, Russian, Vietnamese, `TRANSLATE_PROMPTS`). Another language would leave the catalogue shared with Mail and Assistant (linagora/ai-prompts).
+- Offered on a message of someone else with text, not undecryptable, not a notice (`isTranslatable`), where the room offers the Scribe (`offersScribe`: never in an encrypted direct room, an encrypted room only if its owner turned the Scribe on).
+- The text goes through the Scribe of the composer (`Scribe.rewrite`, `makeGuardedScribe`); the first use of the page signs in to the Twake SSO.
+- The translation replaces the text in italics, « Translated by Scribe » and « Show original » under it; « Translating… » while the AI works. A failure keeps the original and says so.
+- For the reader alone, held in the state of the bubble: nothing goes to the room, no Matrix event, gone with the bubble (another room, a reload). A message edited since shows its new original.
+- Analytics: `message_translated` (`roomId`, `prompt`, `input`).
