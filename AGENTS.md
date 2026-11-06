@@ -410,8 +410,14 @@ the encryption did not confirm.
 start them first with `e2e/scripts/start.sh`, stop with `e2e/scripts/stop.sh`.
 
 ```bash
-npm run lint && npm run format:check && npm run typecheck && npm test
+npm run lint && npm run knip && npm run format:check && npm run typecheck && npm test
 ```
+
+Quality gates as a ratchet (DECISION.md D582): ESLint `complexity` 10 and
+`max-lines` 300 on production code in `src/` (specs, `src/test/` and port
+contract suites excluded), today's sites frozen in `eslint-suppressions.json`,
+which may only shrink; `npm run knip` fails on an unused file or dependency.
+Fix a frozen site, then `npx eslint . --prune-suppressions`; never add one.
 
 A port with a contract suite (`src/application/ports/contracts/`, DECISION.md
 D446) runs it on its fake in `npm test` and on its adapter in

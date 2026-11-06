@@ -37,6 +37,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      # Unused files and dependencies only: unused exports are left (DECISION.md D582)
+      - run: npm run knip
       # A high or critical advisory of a shipped package blocks the merge
       - run: npm audit --omit=dev --audit-level=high
       - if: github.event_name == 'pull_request'

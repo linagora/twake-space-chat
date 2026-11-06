@@ -1,0 +1,17 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "ignore": [
+    "e2e/**",
+    "public/**",
+    // Dead component (nothing imports it): react-dev to delete it, then remove this line
+    "src/ds/FollowRow/FollowRow.tsx"
+  ],
+  // Run by hand (scripts/), or copied to the Synapse host (synapse-module/)
+  "entry": ["scripts/*.mjs", "synapse-module/*.mjs"],
+  "ignoreDependencies": [
+    // Loaded by oxlint (.oxlintrc.json jsPlugins), which knip does not read; comes with eslint-config-cozy-app
+    "eslint-plugin-prettier",
+    // Comes with eslint-config-cozy-app; an explicit devDependency fails npm's peer check on ESLint 10 (eslint.config.js)
+    "eslint-plugin-react-hooks"
+  ]
+}
