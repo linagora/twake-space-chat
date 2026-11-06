@@ -9173,3 +9173,11 @@ The line under the name of a room (« author : start of the last message ») is 
 - The list of the devices this browser has seen outlives a sign-out. Signed in again, the browser is a new device with an old list: every device signed in meanwhile was announced on it.
 - A browser whose current device is not in its list (a new sign-in, or a move to a new device, D218, D282) starts its list again with every device of the account and announces nothing. The older devices announce the new one.
 - Risk: a device that signs in while this browser moves to a new device is not announced here; the other devices still announce it.
+
+## D601. The kind badge has the colour of its row and no ring (asked by Clément, 2026-11-06; updates D402)
+
+> « sur le design le fond du badge est de la même couleur que le background et il n'y a pas de border »
+
+- The badge of the kind on the avatar of a room row loses its 1 px ring.
+- Its fill is the colour of the row around it in every state: the colour of the list (`background.paper`) at rest, with the translucent tint of the row laid over it on hover, focus, selection and selected hover. It stays opaque over the corner of the avatar.
+- The unread count keeps its ring of the page colour (D589). `src/ds/RoomRow/RoomRow.tsx`.
