@@ -9045,3 +9045,11 @@ Agents and people could add long files and tangled functions without anything fa
 - **max-lines 300** code lines (blank and comment lines skipped): the ESLint default, also the value of the Airbnb base, which keeps it off. 54 files frozen. Known ceiling: the rule reports once per file, so a frozen file can still grow; a new file is held at 300.
 - **Freeze**: `eslint . --suppress-rule complexity --suppress-rule max-lines` into `eslint-suppressions.json`. `scripts/check-suppressions.mjs` lets a rule enter once, then its count may only shrink (`eslint . --prune-suppressions` after a fix).
 - **knip** (`npm run knip`, in the check job, pull requests too): unused files, unused dependencies and unlisted dependencies only; 2 s and 270 MB. Unused exports (22) and exported types (51) are not gated yet: a React file is for react-dev, and they are a list to work through before the gate can include them.
+
+## D583. The tooltip of a reaction: its emoji and three names (feedback relayed by Clément, 2026-11-06)
+
+Feedback with a screenshot: hovering a reaction showed a raw list of every name (13 for 🎉), without the emoji, beside the bubble and over the room list; it read as everyone who reacted to the message, with any emoji. The names were already those of the hovered emoji alone (`readMessages.ts` groups them by key); the tooltip did not say so.
+
+- The tooltip of a chip starts with its emoji, then names three people at most, then counts the others: « 🎉 Alice, Bob, Carol +2 ». No translation needed.
+- It opens right above its chip (`placement="top"`).
+- Every name stays in the label of the chip for the screen readers and in the « … » under the reactions.
