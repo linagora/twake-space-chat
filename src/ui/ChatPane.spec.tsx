@@ -166,6 +166,8 @@ interface Setup {
 function renderPane(setup: Setup = {}): {
   /** The address book, wired to the app unless `contacts` is null. */
   directory: InMemoryDirectory
+  /** The rooms, messages and blocked people of the account. */
+  chatRepository: InMemoryChatRepository
   /**
    * Every read of the pane answered, the address book too unless the room
    * has no reason to read it: what is not shown by then never is. Called
@@ -233,6 +235,7 @@ function renderPane(setup: Setup = {}): {
   )
   return {
     directory,
+    chatRepository,
     settled: async (isBookExpected = true) => {
       await waitFor(() => {
         expect(!hasBook || !isBookExpected || isBookRead).toBe(true)
@@ -272,6 +275,28 @@ function followsTheLines(card: HTMLElement): boolean {
 }
 
 const ADD_BOB = 'header.addToContacts(Bob)'
+
+const aContact = (
+  userId: string,
+  displayName: string,
+  contactId?: string
+): Contact => ({
+  userId,
+  displayName,
+  firstName: null,
+  lastName: null,
+  emails: [],
+  phones: [],
+  avatarUrl: null,
+  ...(contactId ? { contactId } : {})
+})
+
+/** The user dismisses a toast or a dialog with Escape. */
+const pressEscape = (): void => {
+  fireEvent.keyDown(document.activeElement ?? document.body, {
+    key: 'Escape'
+  })
+}
 
 beforeAll(() => {
   // jsdom lays nothing out
@@ -421,20 +446,42 @@ describe('« Add to contacts » of a direct message with someone not in the book
       expect(await directory.fetchOwnContacts()).toEqual([])
     })
 
+    it('shows no message before the user asks to add the person', async () => {
+      const { settled } = renderPane({ contacts: [] })
+
+      // Looked at with the menu closed: an open menu hides the rest
+      await settled()
+      expect(screen.queryByRole('alert')).toBeNull()
+      const menu = await openHeaderMenu()
+      expect(
+        await within(menu).findByRole('menuitem', { name: ADD_BOB })
+      ).toBeTruthy()
+    })
+
+    it('keeps saying it could not add the person until the user closes it', async () => {
+      const { directory } = renderPane({ contacts: [] })
+      directory.saveContact = () =>
+        Promise.resolve({ ok: false, error: 'request_failed' })
+
+      const menu = await openHeaderMenu()
+      fireEvent.click(
+        await within(menu).findByRole('menuitem', { name: ADD_BOB })
+      )
+      await screen.findByText(/^chat\.actionFailed/)
+      // The menu closed, the message is all that is left on screen
+      await waitFor(() => {
+        expect(screen.queryByRole('menu')).toBeNull()
+      })
+
+      pressEscape()
+      await waitFor(() => {
+        expect(screen.queryByText(/^chat\.actionFailed/)).toBeNull()
+      })
+    })
+
     it('is not offered for someone already in the book', async () => {
       const { settled } = renderPane({
-        contacts: [
-          {
-            userId: BOB,
-            displayName: 'Bob',
-            firstName: null,
-            lastName: null,
-            emails: [],
-            phones: [],
-            avatarUrl: null,
-            contactId: 'contact-bob'
-          }
-        ]
+        contacts: [aContact(BOB, 'Bob', 'contact-bob')]
       })
 
       const menu = await openHeaderMenu()
@@ -481,18 +528,7 @@ describe('« Add to contacts » of a direct message with someone not in the book
 
     it('shows neither for someone already in the book', async () => {
       const { settled } = renderPane({
-        contacts: [
-          {
-            userId: BOB,
-            displayName: 'Bob',
-            firstName: null,
-            lastName: null,
-            emails: [],
-            phones: [],
-            avatarUrl: null,
-            contactId: 'contact-bob'
-          }
-        ]
+        contacts: [aContact(BOB, 'Bob', 'contact-bob')]
       })
 
       const menu = await openHeaderMenu()
@@ -500,5 +536,135 @@ describe('« Add to contacts » of a direct message with someone not in the book
       expect(within(menu).queryByRole('menuitem', { name: ADD_BOB })).toBeNull()
       expect(screen.queryByTestId('add-contact-banner')).toBeNull()
     })
+
+    it('still offers it when only someone else is in the book', async () => {
+      renderPane({ contacts: [aContact('@carol:localhost', 'Carol', 'c1')] })
+
+      const banner = await screen.findByTestId('add-contact-banner')
+      expect(within(banner).getByRole('button', { name: ADD_BOB })).toBeTruthy()
+    })
+
+    // Contact.contactId: absent for the people of the organisation, whom
+    // the user never added themselves
+    it('still offers it for someone of the organisation the user never added', async () => {
+      renderPane({ contacts: [aContact(BOB, 'Bob')] })
+
+      const banner = await screen.findByTestId('add-contact-banner')
+      expect(within(banner).getByRole('button', { name: ADD_BOB })).toBeTruthy()
+    })
+
+    it('goes when the user closes the banner, nothing added', async () => {
+      const { directory } = renderPane({ contacts: [] })
+
+      const banner = await screen.findByTestId('add-contact-banner')
+      fireEvent.click(
+        within(banner).getByRole('button', { name: 'common.close' })
+      )
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('add-contact-banner')).toBeNull()
+      })
+      expect(await directory.fetchOwnContacts()).toEqual([])
+    })
+
+    it('says nothing has been added before the user asks', async () => {
+      renderPane({ contacts: [] })
+
+      await screen.findByTestId('add-contact-banner')
+      expect(screen.queryByText('profile.contactAdded(Bob)')).toBeNull()
+    })
+
+    it('lets the user close the message that the person was added', async () => {
+      renderPane({ contacts: [] })
+
+      fireEvent.click(await screen.findByRole('button', { name: ADD_BOB }))
+      await screen.findByText('profile.contactAdded(Bob)')
+
+      pressEscape()
+      await waitFor(() => {
+        expect(screen.queryByText('profile.contactAdded(Bob)')).toBeNull()
+      })
+    })
+
+    it('says in the banner, not in a toast, that the person could not be added', async () => {
+      const { directory } = renderPane({ contacts: [] })
+      directory.saveContact = () =>
+        Promise.resolve({ ok: false, error: 'request_failed' })
+
+      const banner = await screen.findByTestId('add-contact-banner')
+      fireEvent.click(within(banner).getByRole('button', { name: ADD_BOB }))
+
+      expect((await within(banner).findByRole('alert')).textContent).toMatch(
+        /^chat\.actionFailed/
+      )
+      expect(screen.getAllByText(/^chat\.actionFailed/)).toHaveLength(1)
+    })
+  })
+})
+
+describe('« Unblock » of a direct message with a blocked person', () => {
+  it('unblocks the person once the user confirms', async () => {
+    const { chatRepository } = renderPane({ ignored: [BOB] })
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'header.unblockUser' })
+    )
+    const dialog = await screen.findByRole('dialog', {
+      name: 'header.unblockTitle(Bob)'
+    })
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'header.unblock' })
+    )
+
+    await waitFor(() => {
+      expect(chatRepository.ignoredUsers).toEqual([])
+    })
+    // The bar goes: the person may be written to again
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('button', { name: 'header.unblockUser' })
+      ).toBeNull()
+    })
+  })
+
+  it('keeps the person blocked when the user closes the question', async () => {
+    const { chatRepository } = renderPane({ ignored: [BOB] })
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'header.unblockUser' })
+    )
+    await screen.findByRole('dialog', { name: 'header.unblockTitle(Bob)' })
+    pressEscape()
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+    expect(chatRepository.ignoredUsers).toEqual([BOB])
+    expect(
+      screen.getByRole('button', { name: 'header.unblockUser' })
+    ).toBeTruthy()
+  })
+
+  it('says when the person could not be unblocked', async () => {
+    const { chatRepository } = renderPane({ ignored: [BOB] })
+    chatRepository.failSendingWith('request_failed')
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'header.unblockUser' })
+    )
+    const dialog = await screen.findByRole('dialog', {
+      name: 'header.unblockTitle(Bob)'
+    })
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'header.unblock' })
+    )
+
+    expect((await screen.findByRole('alert')).textContent).toMatch(
+      /^chat\.actionFailed/
+    )
+    expect(chatRepository.ignoredUsers).toEqual([BOB])
+    expect(
+      screen.getByRole('button', { name: 'header.unblockUser' })
+    ).toBeTruthy()
   })
 })
