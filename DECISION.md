@@ -9097,3 +9097,7 @@ In the compact view of the room list, the line under the name (« author : start
 - **Report**: when the server refuses a report, the dialog stays open with its reason and its button enabled, so that the user tries again; the error is the toast « The action failed… », never a block inside the dialog. A report that goes through closes with « Message reported ».
 - **Edit history**: when the versions of a message cannot be loaded, or come back empty (the message is no longer known), the dialog closes with the toast « The edit history could not be loaded. » instead of an empty list. The adapter already falls back to the latest edit it holds when the server does not answer, so this is rare.
 - **Reason**: stays optional. The Matrix spec takes an event report without one (`reason` optional in `report_content.yaml`); the DSA (art. 16(2)(a)) asks a host to enable a substantiated explanation for illegal content, not to require it, and recital 14 keeps private messaging out of the online platforms. Clément turned down a « Illegal content » category with a mandatory reason.
+
+## D591. Every new call folds the room list again (decided by Clément, 2026-11-06; completes D8)
+
+A call folds the room list by itself (D8). The list the user brings back during a call now stays only for that call: the next call folds it again, in another room or in the same room after the first one ended. Before, the choice held for « in a call » as a whole, so a list reopened once stayed open for every later call. Coming back to the room of the same call keeps the user's choice.
