@@ -368,15 +368,22 @@ export class InMemoryRoomManagement implements RoomManagement {
     return Promise.resolve(this.bannedMembers.get(roomId) ?? [])
   }
 
-  readonly levels: { roomId: string; userId: string; powerLevel: number }[] = []
+  readonly levels: {
+    roomId: string
+    userId: string
+    powerLevel: number | null
+  }[] = []
+  /** `users_default` per room, 0 when absent. */
+  readonly usersDefault = new Map<string, number>()
 
   saveMemberLevel(
     roomId: string,
     userId: string,
-    powerLevel: number
+    level: number | null
   ): Promise<Result<RoomManagementError>> {
     return this.#write(() => {
-      this.levels.push({ roomId, userId, powerLevel })
+      const powerLevel = level ?? this.usersDefault.get(roomId) ?? 0
+      this.levels.push({ roomId, userId, powerLevel: level })
       const member = (this.members.get(roomId) ?? []).find(
         other => other.userId === userId
       )

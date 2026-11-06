@@ -637,7 +637,12 @@ export function makeSetMemberRole({
     tracked(
       analytics,
       { name: 'member_role_changed', roomId, role, input },
-      () => roomManagement.saveMemberLevel(roomId, userId, levelOfRole(role)),
+      () =>
+        roomManagement.saveMemberLevel(
+          roomId,
+          userId,
+          role === 'member' ? null : levelOfRole(role)
+        ),
       errorCode => ({ name: 'member_role_change_failed', roomId, errorCode })
     )
 }
