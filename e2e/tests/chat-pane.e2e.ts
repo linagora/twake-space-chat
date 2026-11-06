@@ -7,7 +7,12 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
-import { bobBroadcastAliceJoined, createEmptyRoom, createRoom } from './rooms'
+import {
+  bobBroadcastAliceJoined,
+  createEmptyRoom,
+  createRoom,
+  createRoomWithOldMessage
+} from './rooms'
 
 afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
@@ -65,4 +70,34 @@ test('a broadcast the user only reads keeps a disabled composer that says why', 
   const input = screen.getByTestId('cannot-post').getByTestId('composer-input')
   await expect(input).toHaveAttribute('aria-placeholder', /Only moderators/)
   await expect(input).toBeDisabled()
+})
+
+test('a long chat loads its earlier messages from the head of the timeline', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Pane history ${stamp}`
+  const first = `First of all ${stamp}`
+  // More than a page after the first message: it is not read at once
+  await createRoomWithOldMessage(name, first, 80)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  const timeline = screen.getByTestId('timeline')
+  await expect(timeline).toContainText('filler 79', { timeout: 30_000 })
+  await expect(timeline).not.toContainText(first)
+  const older = screen.getByRole('button', { name: 'Load earlier messages' })
+  // A page at a time, until the first message is there
+  for (let page = 0; page < 5; page += 1) {
+    if ((await screen.getByText(first).count()) > 0) break
+    const before = await screen.getByTestId('message').count()
+    await older.click()
+    await expect
+      .poll(() => screen.getByTestId('message').count(), { timeout: 30_000 })
+      .toBeGreaterThan(before)
+  }
+  await expect(
+    screen.getByTestId('message').filter({ hasText: first })
+  ).toBeVisible()
+  // The history is all read: nothing older to load
+  await expect(older).toHaveCount(0)
 })
