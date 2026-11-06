@@ -898,14 +898,6 @@
       "count": 1
     }
   },
-  "src/ui/calls/IncomingCallBanner.tsx": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines": {
-      "count": 1
-    }
-  },
   "src/ui/displayPreferences.ts": {
     "complexity": {
       "count": 1
