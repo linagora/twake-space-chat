@@ -77,6 +77,71 @@ function render(
   ).result
 }
 
+/**
+ * A view far back around `anchorEventId` (null: none), newer messages below
+ * it unless `hasNewerMessages` is false, nothing older to read.
+ */
+function renderFarBack(
+  scroller: { current: HTMLDivElement },
+  {
+    anchorEventId,
+    hasNewerMessages = true,
+    isJumping = false
+  }: {
+    anchorEventId: string | null
+    hasNewerMessages?: boolean
+    isJumping?: boolean
+  }
+): void {
+  // The hook reads the messages and the flags only
+  // eslint-disable-next-line no-restricted-syntax
+  const farBack = {
+    messages: [{ id: '$far' }],
+    hasOlderMessages: false,
+    hasNewerMessages
+  } as unknown as ChatView
+  const wrapper = ({ children }: { children: ReactNode }): ReactElement => (
+    <QueryClientProvider client={new QueryClient()}>
+      <ChatAppProvider value={{ app, accountKey: 'a', userId: '@me:x' }}>
+        {children}
+      </ChatAppProvider>
+    </QueryClientProvider>
+  )
+  renderHook(
+    () =>
+      useTimelineHistory({
+        roomId: '!r:x',
+        view: farBack,
+        focusEventId: null,
+        anchorEventId,
+        isJumping,
+        onAnchor: () => undefined,
+        scroller
+      }),
+    { wrapper }
+  )
+}
+
+/**
+ * The pages below, counted; each comes a moment later, as from the worker,
+ * and `onPage` runs as it comes.
+ */
+function newerPages(onPage: () => void = () => undefined): jest.SpyInstance {
+  return jest.spyOn(app.messages, 'loadNewerMessages').mockImplementation(
+    () =>
+      new Promise(resolve => {
+        setTimeout(() => {
+          onPage()
+          resolve(undefined as never)
+        }, 5)
+      })
+  )
+}
+
+/** Time for a page asked to come, and for the next one to be asked. */
+const pageArrived = (): Promise<void> =>
+  act(() => new Promise(resolve => setTimeout(resolve, 50)))
+
 describe('useTimelineHistory', () => {
   it('waits for the count of the room before it opens: at the first unread', () => {
     const element = scrollerOf(1000, 400).current
@@ -162,6 +227,63 @@ describe('useTimelineHistory', () => {
     await waitFor(() => {
       expect(load).toHaveBeenCalledTimes(1)
     })
+  })
+
+  // The pages below a message far back (Clément, 2026-11-06)
+  it('asks for the page below by itself when a view far back does not fill the timeline', async () => {
+    const load = newerPages()
+    renderFarBack(scrollerOf(500, 500), { anchorEventId: '$far' })
+    await waitFor(() => {
+      expect(load).toHaveBeenCalledWith('!r:x', '$far')
+    })
+  })
+
+  it('asks for the next page below while a view far back still does not fill the timeline', async () => {
+    const load = newerPages()
+    renderFarBack(scrollerOf(500, 500), { anchorEventId: '$far' })
+    await pageArrived()
+    expect(load.mock.calls.length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('stops asking for pages below once a view far back fills the timeline', async () => {
+    let height = 500
+    const element = document.createElement('div')
+    Object.defineProperty(element, 'scrollHeight', { get: () => height })
+    Object.defineProperty(element, 'clientHeight', { value: 500 })
+    const load = newerPages(() => {
+      height = 1000
+    })
+    renderFarBack({ current: element }, { anchorEventId: '$far' })
+    await pageArrived()
+    expect(load).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks for no page below once a view far back meets the latest messages', async () => {
+    const load = newerPages()
+    renderFarBack(scrollerOf(500, 500), {
+      anchorEventId: '$far',
+      hasNewerMessages: false
+    })
+    await pageArrived()
+    expect(load).not.toHaveBeenCalled()
+  })
+
+  it('asks for no page below without a message far back', async () => {
+    const load = newerPages()
+    renderFarBack(scrollerOf(500, 500), { anchorEventId: null })
+    await pageArrived()
+    expect(load).not.toHaveBeenCalled()
+  })
+
+  it('asks for no page below a new message far back before its view comes', async () => {
+    const load = newerPages()
+    // The previous view far back still shows, the new one is on its way
+    renderFarBack(scrollerOf(500, 500), {
+      anchorEventId: '$next',
+      isJumping: true
+    })
+    await pageArrived()
+    expect(load).not.toHaveBeenCalled()
   })
 
   describe('a search result left in the address', () => {
