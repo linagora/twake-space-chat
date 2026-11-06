@@ -36,7 +36,14 @@ afterEach(() => {
   jest.useRealTimers()
 })
 
-function renderDialog(served: () => Promise<string | null>): {
+/** `timing` left out: the short times of the tests; a field undefined: its default. */
+function renderDialog(
+  served: () => Promise<string | null>,
+  timing: { intervalMs?: number; snoozeMs?: number } = {
+    intervalMs: INTERVAL,
+    snoozeMs: SNOOZE
+  }
+): {
   fetchServed: jest.Mock
   reload: jest.Mock
   unmount: () => void
@@ -48,8 +55,8 @@ function renderDialog(served: () => Promise<string | null>): {
       running={RUNNING}
       fetchServed={fetchServed}
       reload={reload}
-      intervalMs={INTERVAL}
-      snoozeMs={SNOOZE}
+      intervalMs={timing.intervalMs}
+      snoozeMs={timing.snoozeMs}
     />
   )
   return { fetchServed, reload, unmount }
@@ -71,10 +78,12 @@ async function wait(ms: number): Promise<void> {
   })
 }
 
-const dialog = () => screen.findByRole('dialog', { name: 'newVersion.title' })
+const dialog = (): Promise<HTMLElement> =>
+  screen.findByRole('dialog', { name: 'newVersion.title' })
 
-const noDialog = () =>
+const noDialog = (): void => {
   expect(screen.queryByRole('dialog', { name: 'newVersion.title' })).toBeNull()
+}
 
 test('the page just loaded: no check, nothing shown', async () => {
   const { fetchServed } = renderDialog(serves(SERVED))
@@ -209,17 +218,55 @@ test('after « Later », it is not offered again before the snooze is over', asy
   noDialog()
 })
 
+/** Shows the dialog, presses « Later »; answers when it was pressed. */
+async function putOff(): Promise<number> {
+  await fire(new Event('focus'))
+  const later = await screen.findByRole('button', { name: 'newVersion.later' })
+  const pressedAt = Date.now()
+  fireEvent.click(later)
+  await waitFor(noDialog)
+  return pressedAt
+}
+
+/** Moves the clock to `ms` after `from` (waitFor moves it too). */
+const waitUntil = (from: number, ms: number): Promise<void> =>
+  wait(from + ms - Date.now())
+
 test('once the snooze is over, the next check offers it again', async () => {
   renderDialog(serves(SERVED))
-  await fire(new Event('focus'))
-  fireEvent.click(
-    await screen.findByRole('button', { name: 'newVersion.later' })
-  )
-  await waitFor(noDialog)
+  const pressedAt = await putOff()
 
-  await wait(SNOOZE + 1)
+  await waitUntil(pressedAt, SNOOZE)
   await fire(new Event('focus'))
 
+  await dialog()
+})
+
+const MINUTE = 60_000
+
+test('a tab left open checks every 10 minutes by default', async () => {
+  const { fetchServed } = renderDialog(serves(SERVED), {
+    snoozeMs: SNOOZE
+  })
+
+  await wait(10 * MINUTE - 1)
+  expect(fetchServed).not.toHaveBeenCalled()
+  noDialog()
+
+  await wait(1)
+  await dialog()
+})
+
+test('« Later » puts it off for 30 minutes by default', async () => {
+  renderDialog(serves(SERVED), { intervalMs: INTERVAL })
+  const pressedAt = await putOff()
+
+  await waitUntil(pressedAt, 30 * MINUTE - 1)
+  await fire(new Event('focus'))
+  noDialog()
+
+  await wait(1)
+  await fire(new Event('focus'))
   await dialog()
 })
 

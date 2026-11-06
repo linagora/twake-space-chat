@@ -37,9 +37,11 @@ test('a tab older than the build served offers a reload, which reloads it', asyn
   })
   await screen.getByTestId('new-version-reload').click()
   await expect
-    .poll(() => browser.evaluate(() => 'beforeReload' in window), {
-      timeout: 15_000
-    })
+    // A page in the middle of its reload has no context to read: not yet
+    .poll(
+      () => browser.evaluate(() => 'beforeReload' in window).catch(() => true),
+      { timeout: 15_000 }
+    )
     .toBe(false)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   await expect(screen.getByTestId('new-version-dialog')).toHaveCount(0)

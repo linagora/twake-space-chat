@@ -89,7 +89,7 @@ test('a part that does not load asks for a check of the version', async () => {
   const asked = jest.fn()
   window.addEventListener('twake-chat:check-version', asked)
   try {
-    const load = orLoadFailed(() =>
+    const load = orLoadFailed<object>(() =>
       Promise.reject(new Error('Loading chunk failed'))
     )
 
