@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react'
  * The messages a search of the room found, newest first, shared by the
  * search of the info panel and the bar under the header of the room.
  */
-interface RoomSearchMatches {
+export interface RoomSearchMatches {
   query: string
   messageIds: readonly string[]
 }

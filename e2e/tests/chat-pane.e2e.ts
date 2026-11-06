@@ -1,0 +1,68 @@
+// The pane of a conversation, as a user sees it: the header (name, members,
+// search, « … »), the card of a new chat, and the composer, or the disabled
+// one where the user only reads. Pinned before the pane is split into
+// smaller parts, which must change nothing on screen.
+import { afterEach, test } from '@e2e-dev/web'
+import { expect } from 'e2e'
+
+import { expectNoAxeViolations } from './a11y'
+import { openRoom, signIn } from './flows'
+import { bobBroadcastAliceJoined, createEmptyRoom, createRoom } from './rooms'
+
+afterEach(async ({ browser }) => {
+  await expectNoAxeViolations(browser)
+})
+
+test('a channel has its name, its members, the search and the « … » over the conversation, and a composer', async fixtures => {
+  const { screen } = fixtures
+  const name = `Pane header ${String(Date.now())}`
+  await createRoom(name, 'Morning all')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await expect(screen.getByRole('heading', { level: 1, name })).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(
+    screen
+      .getByTestId('pane-header')
+      .filter({ hasText: name })
+      .getByTestId('pane-subtitle')
+  ).toHaveText(/\d+ members?/)
+  await expect(screen.getByTestId('header-search')).toBeVisible()
+  await expect(screen.getByTestId('header-more')).toBeVisible()
+  await expect(screen.getByTestId('timeline')).toContainText('Morning all')
+  await expect(screen.getByTestId('composer-input')).toBeEnabled()
+  await expect(screen.getByTestId('cannot-post')).toHaveCount(0)
+})
+
+test('a new chat greets with what it offers, over the composer', async fixtures => {
+  const { screen } = fixtures
+  const name = `Pane empty ${String(Date.now())}`
+  await createEmptyRoom(name)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  const card = screen.getByTestId('empty-conversation')
+  await expect(card).toContainText('Congratulations on your new chat!', {
+    timeout: 30_000
+  })
+  await expect(card).toContainText('Persistent chat history')
+  await expect(screen.getByTestId('composer-input')).toBeEnabled()
+})
+
+test('a broadcast the user only reads keeps a disabled composer that says why', async fixtures => {
+  const { screen } = fixtures
+  const name = `Pane readonly ${String(Date.now())}`
+  await bobBroadcastAliceJoined(name)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await expect(screen.getByTestId('timeline')).toContainText(
+    'Announcements only',
+    { timeout: 30_000 }
+  )
+  const input = screen.getByTestId('cannot-post').getByTestId('composer-input')
+  await expect(input).toHaveAttribute('aria-placeholder', /Only moderators/)
+  await expect(input).toBeDisabled()
+})
