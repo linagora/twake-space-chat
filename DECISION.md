@@ -9118,3 +9118,10 @@ In « Twake Chat Dream Team » (`!YwRERjQBlcBNiuWhSv:linagora.com`, made by anot
 - Nothing changes in Chat: it still asks for the page for the whole call (D110), which keeps the frame within reach on any tab.
 - **Limits**: on the Chat tab there is no small window any more, and the dialogs of Chat during the call stay within the frame, as before.
 
+
+## D594. A message shows its author as they are now (bug relayed by Clément, 2026-11-06)
+
+A person who set a picture after writing kept their initials on their messages, while the room list, the header and the profile showed the picture. The bubbles read `event.sender`, the member as they were when the message was sent; the others read the member of the room now.
+
+- A message, its quote and the preview of the room list take the name and picture of the member now in the room (`authorOf`, `src/adapters/matrix/members.ts`), else those the event carries.
+- Risk: an old message shows the current name, not the one its author had then; a renamed person stays recognisable, as in WhatsApp or Slack.
