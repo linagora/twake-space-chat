@@ -135,6 +135,10 @@ test('a chat that opened empty says the first message of someone else to a scree
   await expect(screen.getByTestId('empty-conversation')).toBeVisible({
     timeout: 30_000
   })
+  // The history of the room is not said as it opens
+  await expect(screen.getByTestId('timeline').getByRole('status')).toHaveText(
+    ''
+  )
 
   await bobSays(roomId, `Hello there ${stamp}`)
 

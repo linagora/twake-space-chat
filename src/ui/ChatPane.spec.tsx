@@ -487,11 +487,12 @@ describe('ChatPane', () => {
   })
 
   afterEach(() => {
+    // First: a test that failed under fake timers never leaves them on
+    jest.useRealTimers()
     // The search of a room is kept out of the query cache
     act(() => {
       setRoomSearchMatches(ME, ROOM, null)
     })
-    jest.useRealTimers()
   })
 
   describe('header', () => {
@@ -2236,10 +2237,14 @@ describe('ChatPane', () => {
 
       it('hears nothing of the history of a room that came after the sync settled without it', async () => {
         jest.useFakeTimers()
-        const pane = renderPane({ messages: [history] })
-        await act(() => jest.advanceTimersByTimeAsync(4100))
-        expect(screen.getByTestId('room-unavailable')).toBeTruthy()
-        jest.useRealTimers()
+        let pane: Pane
+        try {
+          pane = renderPane({ messages: [history] })
+          await act(() => jest.advanceTimersByTimeAsync(4100))
+          expect(screen.getByTestId('room-unavailable')).toBeTruthy()
+        } finally {
+          jest.useRealTimers()
+        }
 
         await viewComes(pane)
 
@@ -2264,7 +2269,41 @@ describe('ChatPane', () => {
     it('hears the first message of a room that opened empty', async () => {
       const pane = await openedOn([])
 
-      await pane.receive([news])
+      // Sent after the room opened (D594)
+      await pane.receive([{ ...news, sentAt: Date.now() }])
+
+      await waitFor(() => {
+        expect(heard()).toBe('Peer: are you there')
+      })
+    })
+
+    it('hears nothing of the history that comes after the room showed empty, its view read', async () => {
+      const pane = await openedOn([])
+      expect(await screen.findByTestId('empty-conversation')).toBeTruthy()
+      const openedAt = Date.now()
+      const history = [
+        aMessage({
+          id: '$old',
+          senderName: 'Peer',
+          text: 'last week',
+          sentAt: openedAt - 7 * 24 * 60 * 60_000
+        }),
+        aMessage({
+          id: '$older',
+          senderName: 'Peer',
+          text: 'a while ago',
+          sentAt: openedAt - 10 * 60_000
+        })
+      ]
+
+      // The history of the room comes late, by its own subscription
+      await pane.receive(history)
+
+      expect(await screen.findByText('a while ago')).toBeTruthy()
+      await pane.settled()
+      expect(heard()).toBe('')
+
+      await pane.receive([...history, { ...news, sentAt: Date.now() }])
 
       await waitFor(() => {
         expect(heard()).toBe('Peer: are you there')
