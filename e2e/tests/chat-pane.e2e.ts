@@ -123,7 +123,7 @@ test('on a phone, the name keeps the header and the search goes in the « … »
   await expect(screen.getByTestId('menu-search')).toContainText('Search')
 })
 
-test('a chat that opened empty says the first message of someone else to a screen reader (Dxxx)', async fixtures => {
+test('a chat that opened empty says the first message of someone else to a screen reader (D594)', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   const name = `Pane first word ${stamp}`
@@ -147,7 +147,7 @@ test('a chat that opened empty says the first message of someone else to a scree
   ).toHaveText(new RegExp(`^bob: Hello there ${stamp}$`, 'i'))
 })
 
-test('the message a link led to stays highlighted until a press in the conversation, the link gone from the address (Dxxx)', async fixtures => {
+test('the message a link led to stays highlighted until a press in the conversation, the link gone from the address (D594)', async fixtures => {
   const { app, browser, screen } = fixtures
   const stamp = String(Date.now())
   const name = `Pane linked ${stamp}`

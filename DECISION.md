@@ -9119,7 +9119,7 @@ In « Twake Chat Dream Team » (`!YwRERjQBlcBNiuWhSv:linagora.com`, made by anot
 - **Limits**: on the Chat tab there is no small window any more, and the dialogs of Chat during the call stay within the frame, as before.
 
 
-## Dxxx. A screen reader hears the first message of an empty chat; a press clears a linked highlight (asked by Clément, 2026-11-06)
+## D594. A screen reader hears the first message of an empty chat; a press clears a linked highlight (asked by Clément, 2026-11-06)
 
 Two gaps found while pinning ChatPane before its split (#1080 and the slice after it), both older than the split; Clément asked to fix them.
 
