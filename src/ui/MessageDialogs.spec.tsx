@@ -1,15 +1,22 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { type createElement as createElementType } from 'react'
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { type Attachment } from '@/domain/attachment'
-import { type Message } from '@/domain/message'
+import { type Message, type MessageVersion } from '@/domain/message'
+import { type Poll } from '@/domain/poll'
 import { type Room } from '@/domain/room'
 import { aMessage, aRoom } from '@/test/builders'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
-import { ForwardDialog } from './MessageDialogs'
+import {
+  ForwardDialog,
+  MessageDialogs,
+  type MessageDialog
+} from './MessageDialogs'
+import { saveDisplayPreferences } from './displayPreferences'
 import { chatKeys } from './queries'
 
 jest.mock('./useI18n', () => ({
@@ -19,19 +26,64 @@ jest.mock('./useI18n', () => ({
     lang: 'en'
   })
 }))
+type Outcome = { ok: true } | { ok: false; error: string }
 const mockApp = {
   tracking: { trackUiAction: () => undefined },
   rooms: { fetchRoomList: () => Promise.resolve([]) },
   messages: {
-    forwardMessage: jest.fn(
-      (): Promise<{ ok: true } | { ok: false; error: string }> =>
-        Promise.resolve({ ok: true })
+    forwardMessage: jest.fn((): Promise<Outcome> =>
+      Promise.resolve({ ok: true })
+    ),
+    reportMessage: jest.fn((): Promise<Outcome> =>
+      Promise.resolve({ ok: true })
+    ),
+    fetchMessageVersions: jest.fn((): Promise<readonly MessageVersion[]> =>
+      Promise.resolve([])
     )
   }
 }
 // jest.config resets every mock before each test
 beforeEach(() => {
   mockApp.messages.forwardMessage.mockResolvedValue({ ok: true })
+  mockApp.messages.reportMessage.mockResolvedValue({ ok: true })
+  mockApp.messages.fetchMessageVersions.mockResolvedValue([])
+})
+afterEach(() => {
+  saveDisplayPreferences({ clock: 'auto' })
+})
+// The poll form is lazy and heavy: a stand-in shows what it was given
+jest.mock('./lazyPanels', () => {
+  const { createElement } = jest.requireActual<{
+    createElement: typeof createElementType
+  }>('react')
+  return {
+    PollDialog: ({
+      roomId,
+      editing,
+      onClose,
+      onFailed
+    }: {
+      roomId: string
+      editing: { pollId: string; poll: { question: string } }
+      onClose: () => void
+      onFailed: (notice: string) => void
+    }) =>
+      createElement(
+        'div',
+        { role: 'dialog', 'aria-label': 'poll editor' },
+        `${roomId} ${editing.pollId} ${editing.poll.question}`,
+        createElement('button', { onClick: onClose }, 'close poll'),
+        createElement(
+          'button',
+          {
+            onClick: () => {
+              onFailed('poll failed')
+            }
+          },
+          'fail poll'
+        )
+      )
+  }
 })
 jest.mock('./chatAppContext', () => ({
   useChatApp: () => ({ app: mockApp, accountKey: 'account' })
@@ -345,5 +397,311 @@ describe('ForwardDialog, picking and forwarding', () => {
     expect(mockApp.messages.forwardMessage.mock.calls).toEqual([
       ['!from', '$one', '!design', 'pointer']
     ])
+  })
+})
+
+function openDialog(
+  dialog: MessageDialog,
+  {
+    onClose = () => undefined,
+    onDone = () => undefined,
+    entries = []
+  }: {
+    onClose?: () => void
+    onDone?: (notice: string) => void
+    entries?: readonly RoomListEntry[]
+  } = {}
+): void {
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity, retry: false } }
+  })
+  client.setQueryData(chatKeys.rooms('account'), entries)
+  renderWithTheme(
+    <QueryClientProvider client={client}>
+      <MessageDialogs
+        roomId="!room"
+        dialog={dialog}
+        onClose={onClose}
+        onDone={onDone}
+      />
+    </QueryClientProvider>
+  )
+}
+
+const aPoll = (question: string): Poll => ({
+  question,
+  answers: [
+    { id: 'a', text: 'Yes' },
+    { id: 'b', text: 'No' }
+  ],
+  maxSelections: 1,
+  isDisclosed: true,
+  isAnonymous: false,
+  endedAt: null,
+  votes: {},
+  voters: {},
+  totalVotes: 0,
+  ownAnswerIds: [],
+  canVote: true,
+  canEnd: true,
+  canEdit: true
+})
+
+const dialogNamed = (name: string): HTMLElement =>
+  screen.getByRole('dialog', { name })
+const closeButton = (): HTMLElement =>
+  screen.getByRole('button', { name: 'common.close' })
+
+describe('MessageDialogs, the dialog a message opens', () => {
+  it('shows no dialog while none is asked for', () => {
+    openDialog(null)
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('opens the report of the message', () => {
+    openDialog({ kind: 'report', message: aMessage({ id: '$m' }) })
+
+    expect(dialogNamed('chat.reportTitle')).not.toBeNull()
+  })
+
+  it('opens the forward of the message, which sends that message', async () => {
+    const onDone = jest.fn()
+    openDialog(
+      { kind: 'forward', message: aMessage({ id: '$m' }) },
+      { onDone, entries: [lobby] }
+    )
+
+    expect(dialogNamed('chat.forwardTitle')).not.toBeNull()
+    fireEvent.click(row('Lobby'))
+    fireEvent.click(sendButton())
+
+    await waitFor(() => {
+      expect(onDone).toHaveBeenCalledWith('chat.forwarded Lobby')
+    })
+    expect(mockApp.messages.forwardMessage.mock.calls).toEqual([
+      ['!room', '$m', '!lobby', 'pointer']
+    ])
+  })
+
+  it('opens the earlier versions of the message', () => {
+    openDialog({ kind: 'versions', message: aMessage({ id: '$m' }) })
+
+    expect(dialogNamed('chat.versionsTitle')).not.toBeNull()
+  })
+
+  it('opens the correction of a poll with that poll in it', () => {
+    openDialog({
+      kind: 'poll',
+      message: aMessage({ id: '$poll', poll: aPoll('Lunch?') })
+    })
+
+    expect(dialogNamed('poll editor').textContent).toContain(
+      '!room $poll Lunch?'
+    )
+  })
+
+  it('closes the correction of a poll, and passes on its failure', () => {
+    const onClose = jest.fn()
+    const onDone = jest.fn()
+    openDialog(
+      { kind: 'poll', message: aMessage({ id: '$poll', poll: aPoll('Q') }) },
+      { onClose, onDone }
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'fail poll' }))
+    expect(onDone).toHaveBeenCalledWith('poll failed')
+    fireEvent.click(screen.getByRole('button', { name: 'close poll' }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('opens nothing to correct for a message without a poll', () => {
+    openDialog({ kind: 'poll', message: aMessage({ id: '$m' }) })
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
+const reasonField = (): HTMLElement =>
+  screen.getByRole('textbox', { name: 'chat.reportReason' })
+const reportButton = (): HTMLElement =>
+  screen.getByRole('button', { name: 'chat.report' })
+
+describe('MessageDialogs, reporting a message', () => {
+  const report = { kind: 'report', message: aMessage({ id: '$m' }) } as const
+
+  it('says what a report does', () => {
+    openDialog(report)
+
+    expect(screen.getByText('chat.reportText')).not.toBeNull()
+  })
+
+  it('reports the message with the reason typed, then closes and says so', async () => {
+    const onClose = jest.fn()
+    const onDone = jest.fn()
+    openDialog(report, { onClose, onDone })
+
+    fireEvent.change(reasonField(), { target: { value: 'Spam' } })
+    fireEvent.click(reportButton())
+
+    await waitFor(() => {
+      expect(onDone).toHaveBeenCalledWith('chat.reported')
+    })
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(mockApp.messages.reportMessage.mock.calls).toEqual([
+      ['!room', '$m', 'Spam', 'pointer']
+    ])
+  })
+
+  it('reports with no reason when none is typed', async () => {
+    const onDone = jest.fn()
+    openDialog(report, { onDone })
+
+    fireEvent.click(reportButton())
+
+    await waitFor(() => {
+      expect(onDone).toHaveBeenCalledWith('chat.reported')
+    })
+    expect(mockApp.messages.reportMessage.mock.calls).toEqual([
+      ['!room', '$m', '', 'pointer']
+    ])
+  })
+
+  it('says the report failed when it did not go through', async () => {
+    mockApp.messages.reportMessage.mockResolvedValue({
+      ok: false,
+      error: 'request_failed'
+    })
+    const onClose = jest.fn()
+    const onDone = jest.fn()
+    openDialog(report, { onClose, onDone })
+
+    fireEvent.click(reportButton())
+
+    await waitFor(() => {
+      expect(onDone).toHaveBeenCalledWith('chat.actionFailed')
+    })
+    expect(onDone).not.toHaveBeenCalledWith('chat.reported')
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('cannot report again while the report is on its way', async () => {
+    let answer: (outcome: Outcome) => void = () => undefined
+    mockApp.messages.reportMessage.mockReturnValue(
+      new Promise<Outcome>(resolve => {
+        answer = resolve
+      })
+    )
+    const onDone = jest.fn()
+    openDialog(report, { onDone })
+
+    expect(reportButton()).toHaveProperty('disabled', false)
+    fireEvent.click(reportButton())
+
+    await waitFor(() => {
+      expect(reportButton()).toHaveProperty('disabled', true)
+    })
+    answer({ ok: true })
+    await waitFor(() => {
+      expect(onDone).toHaveBeenCalledWith('chat.reported')
+    })
+  })
+
+  it('closes from its X without reporting', () => {
+    const onClose = jest.fn()
+    openDialog(report, { onClose })
+
+    fireEvent.click(closeButton())
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(mockApp.messages.reportMessage).not.toHaveBeenCalled()
+  })
+})
+
+const at = (iso: string): number => new Date(iso).getTime()
+const versionRows = (): Promise<HTMLElement[]> =>
+  screen.findAllByRole('listitem')
+
+describe('MessageDialogs, the earlier versions of a message', () => {
+  const versions = {
+    kind: 'versions',
+    message: aMessage({ id: '$m' })
+  } as const
+
+  it('asks for the versions of that message', async () => {
+    openDialog(versions)
+
+    await waitFor(() => {
+      expect(mockApp.messages.fetchMessageVersions.mock.calls).toEqual([
+        ['!room', '$m', 'pointer']
+      ])
+    })
+  })
+
+  it('lists the versions newest first, the newest marked as current', async () => {
+    mockApp.messages.fetchMessageVersions.mockResolvedValue([
+      { text: 'First draft', sentAt: at('2026-03-01T09:00:00Z') },
+      { text: 'Second draft', sentAt: at('2026-03-01T10:00:00Z') },
+      { text: 'Final text', sentAt: at('2026-03-01T13:05:00Z') }
+    ])
+    openDialog(versions)
+
+    const rows = await versionRows()
+
+    const texts = ['First draft', 'Second draft', 'Final text']
+    expect(
+      rows.map(row => texts.find(text => row.textContent.includes(text)))
+    ).toEqual(['Final text', 'Second draft', 'First draft'])
+    expect(rows[0]?.textContent).toMatch(/01:05 PM · chat\.currentVersion$/)
+    expect(rows[1]?.textContent).toMatch(/10:00 AM$/)
+    expect(rows[2]?.textContent).toMatch(/09:00 AM$/)
+  })
+
+  it('names the day of each version', async () => {
+    const today = new Date()
+    today.setUTCHours(8, 30, 0, 0)
+    mockApp.messages.fetchMessageVersions.mockResolvedValue([
+      { text: 'Before', sentAt: today.getTime() - 24 * 60 * 60 * 1000 },
+      { text: 'After', sentAt: today.getTime() }
+    ])
+    openDialog(versions)
+
+    const rows = await versionRows()
+
+    expect(rows[0]?.textContent).toBe(
+      'AfterToday 08:30 AM · chat.currentVersion'
+    )
+    expect(rows[1]?.textContent).toBe('BeforeYesterday 08:30 AM')
+  })
+
+  it('shows each time on the clock the user chose', async () => {
+    saveDisplayPreferences({ clock: '24h' })
+    mockApp.messages.fetchMessageVersions.mockResolvedValue([
+      { text: 'Only', sentAt: at('2026-03-01T13:05:00Z') }
+    ])
+    openDialog(versions)
+
+    const rows = await versionRows()
+
+    expect(rows[0]?.textContent).toMatch(/13:05 · chat\.currentVersion$/)
+  })
+
+  it('lists nothing while the versions load', () => {
+    mockApp.messages.fetchMessageVersions.mockReturnValue(
+      new Promise<readonly MessageVersion[]>(() => undefined)
+    )
+    openDialog(versions)
+
+    expect(dialogNamed('chat.versionsTitle')).not.toBeNull()
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0)
+  })
+
+  it('closes from its X', () => {
+    const onClose = jest.fn()
+    openDialog(versions, { onClose })
+
+    fireEvent.click(closeButton())
+
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 })
