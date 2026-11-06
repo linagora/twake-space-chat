@@ -5,6 +5,7 @@ import { type ReactElement } from 'react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
 
+import { chatKeys } from '../queries'
 import { IncomingCallBanner, useIsRinging } from './IncomingCallBanner'
 import { answerAsked, askToAnswer, cancelAnswerRequest } from './answerRequest'
 
@@ -28,10 +29,15 @@ let mockHasCalls = true
 let mockDoNotDisturb = false
 // The address a crafted link would open: it must answer nothing
 let mockSearch = ''
+// How many times the rooms that ring were asked for
+let mockReads = 0
 
 const mockControls = {
   currentRoomId: () => mockCurrentRoom,
-  fetchIncomingCalls: () => Promise.resolve(mockRinging),
+  fetchIncomingCalls: () => {
+    mockReads += 1
+    return Promise.resolve(mockRinging)
+  },
   fetchActiveCalls: () => Promise.resolve(mockActive ?? mockRinging),
   fetchRings: () => Promise.resolve(mockRings),
   fetchCall: (...args: unknown[]) => mockFetchCall(...args),
@@ -159,6 +165,12 @@ const showWithTheTab = (): void => {
 
 const ringShown = (): Promise<HTMLElement> => screen.findByTestId('answer-call')
 
+// Under fake timers: lets the clock run, and React Query tell its observers
+const advance = (ms: number): Promise<void> =>
+  act(async () => {
+    await jest.advanceTimersByTimeAsync(ms)
+  })
+
 describe('the ring of a call', () => {
   beforeEach(() => {
     localStorage.clear()
@@ -172,6 +184,7 @@ describe('the ring of a call', () => {
     mockHasCalls = true
     mockDoNotDisturb = false
     mockSearch = ''
+    mockReads = 0
     mockJoin.mockResolvedValue({ ok: true })
     mockDecline.mockReset()
     mockDecline.mockResolvedValue(undefined)
@@ -799,6 +812,162 @@ describe('the ring of a call', () => {
 
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull()
+    })
+  })
+
+  it('a ring that ends with no news is gone 5 s later', async () => {
+    jest.useFakeTimers()
+    show()
+    await ringShown()
+
+    mockRinging = []
+    await advance(5000)
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('while nothing rings, the calls are not read again on their own', async () => {
+    jest.useFakeTimers()
+    mockRinging = []
+    show()
+    await advance(100)
+    const reads = mockReads
+
+    await advance(30_000)
+
+    expect(reads).toBeGreaterThan(0)
+    expect(mockReads).toBe(reads)
+  })
+
+  it('the rest of the tab does not read a ringing call again on its own', async () => {
+    jest.useFakeTimers()
+    renderWithTheme(
+      <QueryClientProvider client={new QueryClient()}>
+        <RingingProbe />
+      </QueryClientProvider>
+    )
+    expect(await screen.findByText('tab: ringing')).not.toBeNull()
+    const reads = mockReads
+
+    await advance(30_000)
+
+    expect(mockReads).toBe(reads)
+  })
+
+  it('once the first sync is over, the calls are read again: a ring met during it shows', async () => {
+    mockSyncState = 'syncing'
+    mockRinging = []
+    const client = new QueryClient()
+    show(client)
+    await settle()
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    mockRinging = ['!a']
+    mockSyncState = 'ready'
+    await act(() => client.invalidateQueries({ queryKey: chatKeys.sync('a') }))
+
+    expect(await screen.findByRole('dialog', { name: '!a' })).not.toBeNull()
+  })
+
+  it('the failure of an answer says nothing of the next ring', async () => {
+    mockJoin.mockResolvedValue({ ok: false, error: 'media_failed' })
+    const client = new QueryClient()
+    show(client)
+    fireEvent.click(await answerButton())
+    await screen.findByRole('dialog', { description: 'failed' })
+    mockRinging = []
+    await act(() => client.invalidateQueries())
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+
+    mockRinging = ['!a']
+    await act(() => client.invalidateQueries())
+
+    expect(
+      await screen.findByRole('dialog', { description: 'call.isCalling' })
+    ).not.toBeNull()
+  })
+
+  it('a ring of a room not listed yet still answers from its button', async () => {
+    mockRooms = []
+    show()
+
+    fireEvent.click(await answerButton())
+
+    await waitFor(() => {
+      expect(mockJoin).toHaveBeenCalledTimes(1)
+    })
+    expect(mockJoin.mock.calls[0]?.[0]).toBe('!a')
+  })
+
+  it('a direct ring reads no call before it is answered', async () => {
+    show()
+
+    await ringShown()
+    await settle()
+
+    expect(mockFetchCall).not.toHaveBeenCalled()
+  })
+
+  it('a group call where the user is alone shows the room once the call is read', async () => {
+    mockRinging = ['!g']
+    mockRooms = [GROUP]
+    mockFetchCall.mockImplementation(() => callOf([ME]))
+    show()
+
+    await waitFor(() => {
+      expect(tolds()).toContainEqual(
+        expect.objectContaining({ roomId: '!g', title: 'General' })
+      )
+    })
+    expect(
+      screen.getByRole('dialog', {
+        name: 'General',
+        description: 'call.isCalling'
+      })
+    ).not.toBeNull()
+  })
+
+  it('a ring in a visible tab without the focus is not on screen: the system shows it', async () => {
+    jest
+      .spyOn(Document.prototype, 'visibilityState', 'get')
+      .mockReturnValue('visible')
+    jest.spyOn(document, 'hasFocus').mockReturnValue(false)
+    show()
+
+    await waitFor(() => {
+      expect(tolds()).toContainEqual(
+        expect.objectContaining({ roomId: '!a', isOnScreen: false })
+      )
+    })
+  })
+
+  it('a ring in a visible tab with the focus is on screen', async () => {
+    jest
+      .spyOn(Document.prototype, 'visibilityState', 'get')
+      .mockReturnValue('visible')
+    jest.spyOn(document, 'hasFocus').mockReturnValue(true)
+    show()
+
+    await waitFor(() => {
+      expect(tolds()).toContainEqual(
+        expect.objectContaining({ roomId: '!a', isOnScreen: true })
+      )
+    })
+  })
+
+  it('a ring in a hidden tab is not on screen, even with the focus', async () => {
+    jest
+      .spyOn(Document.prototype, 'visibilityState', 'get')
+      .mockReturnValue('hidden')
+    jest.spyOn(document, 'hasFocus').mockReturnValue(true)
+    show()
+
+    await waitFor(() => {
+      expect(tolds()).toContainEqual(
+        expect.objectContaining({ roomId: '!a', isOnScreen: false })
+      )
     })
   })
 })
