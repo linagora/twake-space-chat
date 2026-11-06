@@ -9109,3 +9109,12 @@ In « Twake Chat Dream Team » (`!YwRERjQBlcBNiuWhSv:linagora.com`, made by anot
 - **Member = no entry**: as the Matrix spec reads power levels, a user absent from `users` has `users_default`. Giving « Member » removes the user from `users` (`saveMemberLevel` with `null`, `setPowerLevel` of matrix-js-sdk deletes the entry); Moderator and Admin stay 50 and 100.
 - « Read only » stays the level below `events_default`, and letting a read-only member post again gives `users_default`, as before.
 - Risk: none for rooms made by Chat (0 either way). A room whose `users_default` is 50 or more makes its plain members moderators; Chat follows the room.
+
+## D593. Inside Twake Space, a call stays in the Chat tab (asked by Clément, 2026-11-05; updates D47, D91, D110)
+
+« Quand on fait une visio, qu'on détache la fenêtre, l'onglet de chat dans Space devient blanc, on devrait voir le salon. » Space has one frame of Chat, and while Chat asks for the page (`fillPage`) it moved that frame into its floating call window: the Chat tab was left empty.
+
+- On the Chat tab, Space keeps the frame in its panel: Chat draws the call beside the conversation (D195), below 769 px the call alone (D91). The floating window shows on the other tabs and pages only; it is the same frame, so the call goes on (linagora/twake-space#616).
+- Nothing changes in Chat: it still asks for the page for the whole call (D110), which keeps the frame within reach on any tab.
+- **Limits**: on the Chat tab there is no small window any more, and the dialogs of Chat during the call stay within the frame, as before.
+
