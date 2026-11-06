@@ -1,7 +1,9 @@
 // Local design system: the reactions under a message, as the chips of the
 // Feed of Twake Space: one chip per emoji, with the face of who gave it when
 // they are alone, the count beyond; the user's own are highlighted and a
-// click toggles them. With several emojis, a « … » opens who gave what.
+// click toggles them. Hovering a chip shows, right above it, its emoji and
+// up to three names (« +N » beyond); its label for the screen readers keeps
+// every name. With several emojis, a « … » opens who gave what.
 // Candidate for twake-ui.
 import { Fragment, useState, type ReactElement, type ReactNode } from 'react'
 
@@ -33,6 +35,21 @@ export interface ReactionChip {
 /** One person: their face. Several: the count (Feed of Twake Space). */
 const MAX_AVATARS = 1
 
+/** The names a chip's tooltip shows; the others are counted, and listed in « … ». */
+const MAX_TOOLTIP_NAMES = 3
+
+/**
+ * The tooltip of one chip: « 🎉 Alice, Bob, Carol +2 ». The emoji first, so
+ * that it reads as the people of that chip only, not of the whole message.
+ */
+function tooltipTitle(emoji: string, names: readonly string[]): string {
+  const others = names.length - MAX_TOOLTIP_NAMES
+  const shown = names.slice(0, MAX_TOOLTIP_NAMES).join(', ')
+  return others > 0
+    ? `${emoji} ${shown} +${String(others)}`
+    : `${emoji} ${shown}`
+}
+
 /** The chip of the Feed: 28 px high, round ends, the count in 14 px medium. */
 const CHIP = {
   height: 28,
@@ -43,6 +60,34 @@ const CHIP = {
   '& .MuiChip-label': { pl: '6px', pr: '8px' },
   // Under the bubble, on the wallpaper: a paper as the bubbles
   '&.MuiChip-outlined': { backgroundColor: 'background.paper' }
+}
+
+/** What a chip shows: the emoji and the face of who gave it alone, else the count. */
+function chipLabel(reaction: ReactionChip): ReactNode {
+  if (
+    !reaction.avatars ||
+    reaction.avatars.length === 0 ||
+    reaction.count > MAX_AVATARS
+  )
+    return `${reaction.key} ${String(reaction.count)}`
+  return (
+    <Box
+      component="span"
+      sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}
+    >
+      {reaction.key}
+      <Box
+        component="span"
+        data-testid="reaction-avatars"
+        sx={{
+          display: 'inline-flex',
+          '& > *:not(:first-of-type)': { ml: -0.5 }
+        }}
+      >
+        {reaction.avatars}
+      </Box>
+    </Box>
+  )
 }
 
 export function ReactionChips({
@@ -66,41 +111,17 @@ export function ReactionChips({
         <Tooltip
           key={reaction.key}
           // Text, as MUI gives a text title to its child for the screen readers
-          title={reaction.names?.join(', ') ?? ''}
+          title={
+            reaction.names ? tooltipTitle(reaction.key, reaction.names) : ''
+          }
+          placement="top"
           describeChild
         >
           <Chip
             size="small"
             data-testid="reaction"
             sx={CHIP}
-            label={
-              reaction.avatars &&
-              reaction.avatars.length > 0 &&
-              reaction.count <= MAX_AVATARS ? (
-                <Box
-                  component="span"
-                  sx={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 0.5
-                  }}
-                >
-                  {reaction.key}
-                  <Box
-                    component="span"
-                    data-testid="reaction-avatars"
-                    sx={{
-                      display: 'inline-flex',
-                      '& > *:not(:first-of-type)': { ml: -0.5 }
-                    }}
-                  >
-                    {reaction.avatars}
-                  </Box>
-                </Box>
-              ) : (
-                `${reaction.key} ${String(reaction.count)}`
-              )
-            }
+            label={chipLabel(reaction)}
             aria-label={
               reaction.names
                 ? `${reaction.label}: ${reaction.names.join(', ')}`
