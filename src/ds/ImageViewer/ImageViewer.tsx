@@ -31,7 +31,7 @@ export interface ImageViewerProps {
     unplayableLabel: string | null
     compactLabel: string
     /** The browser cannot play `src` (a codec it lacks, a failed stream). */
-    onError: () => void
+    onError: (video: HTMLVideoElement) => void
     /** Hands the video, where it is now, to the corner player. */
     onCompact: (video: HTMLVideoElement) => void
   }
@@ -274,7 +274,9 @@ function ViewerMedia({
         autoPlay
         playsInline
         aria-label={alt}
-        onError={video.onError}
+        onError={event => {
+          video.onError(event.currentTarget)
+        }}
         sx={FIT}
       />
     )

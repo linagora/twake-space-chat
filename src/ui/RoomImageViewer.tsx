@@ -204,7 +204,13 @@ function useShownMedia(
           ? t('chat.videoUnplayable')
           : null,
       compactLabel: t('chat.videoPlayer.compact'),
-      onError: () => {
+      onError: player => {
+        // The MediaError code tells a codec (3, 4) from the network (2)
+        console.warn('[video] playback failed', {
+          code: player.error?.code,
+          message: player.error?.message,
+          stream: !isFile(shown)
+        })
         // A failed stream falls back to the file, a failed file stops there
         setFailures({
           ...failures,
