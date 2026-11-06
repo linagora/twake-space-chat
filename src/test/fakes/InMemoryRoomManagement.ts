@@ -91,8 +91,12 @@ export class InMemoryRoomManagement implements RoomManagement {
     ])
   }
 
+  /** Members with no entry in `users`: they follow the room's default level. */
+  readonly #followsDefault = new Set<string>()
+
   /** The invited user accepts: the other party of a test, never the user. */
   memberJoins(roomId: string, userId: string): void {
+    this.#followsDefault.add(`${roomId} ${userId}`)
     this.#upsert(roomId, this.#member(userId, 0))
   }
 
@@ -231,6 +235,7 @@ export class InMemoryRoomManagement implements RoomManagement {
       return Promise.resolve({ ok: false, error: 'already_member' })
     return this.#write(() => {
       this.invited.push({ roomId, userId })
+      this.#followsDefault.add(`${roomId} ${userId}`)
       this.#upsert(roomId, this.#member(userId, 0, true))
     })
   }
@@ -373,8 +378,6 @@ export class InMemoryRoomManagement implements RoomManagement {
     userId: string
     powerLevel: number | null
   }[] = []
-  /** `users_default` per room, 0 when absent. */
-  readonly usersDefault = new Map<string, number>()
 
   saveMemberLevel(
     roomId: string,
@@ -382,7 +385,11 @@ export class InMemoryRoomManagement implements RoomManagement {
     level: number | null
   ): Promise<Result<RoomManagementError>> {
     return this.#write(() => {
-      const powerLevel = level ?? this.usersDefault.get(roomId) ?? 0
+      const key = `${roomId} ${userId}`
+      if (level === null) this.#followsDefault.add(key)
+      else this.#followsDefault.delete(key)
+      const powerLevel =
+        level ?? this.permissions.get(roomId)?.defaultLevel ?? 0
       this.levels.push({ roomId, userId, powerLevel: level })
       const member = (this.members.get(roomId) ?? []).find(
         other => other.userId === userId
@@ -406,7 +413,18 @@ export class InMemoryRoomManagement implements RoomManagement {
   }
 
   fetchMembers(roomId: string): Promise<readonly RoomMemberDetail[]> {
-    return Promise.resolve(this.members.get(roomId) ?? [])
+    const defaultLevel = this.permissions.get(roomId)?.defaultLevel ?? 0
+    return Promise.resolve(
+      (this.members.get(roomId) ?? []).map(member =>
+        this.#followsDefault.has(`${roomId} ${member.userId}`)
+          ? {
+              ...member,
+              powerLevel: defaultLevel,
+              role: computeRole(defaultLevel)
+            }
+          : member
+      )
+    )
   }
 
   fetchPermissions(roomId: string): Promise<RoomPermissions> {
