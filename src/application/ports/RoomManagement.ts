@@ -119,10 +119,14 @@ export interface RoomManagement {
     roomId: string,
     userId: string
   ): Promise<Result<RoomManagementError>>
+  /**
+   * Sets the level of a member. `null` removes their entry, so they have the
+   * room's default level (`users_default`), which is not always 0.
+   */
   saveMemberLevel(
     roomId: string,
     userId: string,
-    powerLevel: number
+    powerLevel: number | null
   ): Promise<Result<RoomManagementError>>
   /** One power levels update: the member to 100, the user to 50 (D95). */
   saveOwnershipTransfer(

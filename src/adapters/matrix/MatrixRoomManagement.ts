@@ -842,9 +842,12 @@ export class MatrixRoomManagement implements RoomManagement {
   saveMemberLevel(
     roomId: string,
     userId: string,
-    powerLevel: number
+    powerLevel: number | null
   ): Promise<Result<RoomManagementError>> {
-    return attempt(() => this.#client.setPowerLevel(roomId, userId, powerLevel))
+    // The SDK types the level as number | undefined but deletes the entry on null
+    return attempt(() =>
+      this.#client.setPowerLevel(roomId, userId, powerLevel ?? undefined)
+    )
   }
 
   saveOwnershipTransfer(
