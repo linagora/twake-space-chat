@@ -30,21 +30,22 @@ export function makeWatchNewDevices(deps: {
     const check = async (): Promise<void> => {
       const devices = await encryption.fetchDevices()
       const known = seen.read()
+      const all = devices.map(device => device.id)
       if (known === null) {
-        seen.write(devices.map(device => device.id))
+        seen.write(all)
         return
       }
-      // This device is noted too: once the app moves this browser to a new
-      // device (D218, D282), the former one is no stranger
-      const current = devices
-        .filter(device => device.isCurrent && !known.includes(device.id))
-        .map(device => device.id)
-      if (current.length > 0) seen.write([...known, ...current])
-      onChange(
-        devices.filter(
-          device => !device.isCurrent && !known.includes(device.id)
-        )
-      )
+      // This device just signed in, or the app moved this browser to a new
+      // device (D218, D282): its list starts again. The devices before it are
+      // announced by the others, never on itself
+      if (
+        devices.some(device => device.isCurrent && !known.includes(device.id))
+      ) {
+        seen.write(all)
+        onChange([])
+        return
+      }
+      onChange(devices.filter(device => !known.includes(device.id)))
     }
     const run = (): void => {
       check().catch(() => undefined)
