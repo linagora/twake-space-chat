@@ -17,14 +17,41 @@ import {
 
 /** The messages of rooms and threads, and what hangs on them: who typed, who read, which version, which bot commands. */
 export interface Timelines {
-  /** The messages of the main timeline, oldest first. */
-  fetchRoomMessages(roomId: string): Promise<readonly Message[]>
+  /**
+   * The messages of the main timeline, oldest first. With `anchorEventId`,
+   * the view around that message (one jump to it, made once), the latest
+   * messages apart until a page joins them; for a message the server does
+   * not know, the latest messages.
+   */
+  fetchRoomMessages(
+    roomId: string,
+    anchorEventId?: string
+  ): Promise<readonly Message[]>
   /** Who created, added, renamed or left the room, oldest first (UX-1). */
-  fetchRoomEvents(roomId: string): Promise<readonly RoomEvent[]>
+  fetchRoomEvents(
+    roomId: string,
+    anchorEventId?: string
+  ): Promise<readonly RoomEvent[]>
   /** The server still holds messages older than the oldest one served. */
-  fetchHasOlderMessages(roomId: string): Promise<boolean>
+  fetchHasOlderMessages(
+    roomId: string,
+    anchorEventId?: string
+  ): Promise<boolean>
+  /** The view around the message stops short of the latest messages. */
+  fetchHasNewerMessages(
+    roomId: string,
+    anchorEventId?: string
+  ): Promise<boolean>
   /** Loads older messages into the main timeline; they come with `subscribe`. */
-  saveOlderMessages(roomId: string): Promise<Result<FetchOlderMessagesError>>
+  saveOlderMessages(
+    roomId: string,
+    anchorEventId?: string
+  ): Promise<Result<FetchOlderMessagesError>>
+  /** Loads the page below the view around a message; it comes with `subscribe`. */
+  saveNewerMessages(
+    roomId: string,
+    anchorEventId: string
+  ): Promise<Result<FetchOlderMessagesError>>
   fetchRoomInfo(roomId: string): Promise<RoomInfo | null>
   /** The others typing in the room now. */
   fetchTypingPeople(roomId: string): Promise<readonly TypingPerson[]>

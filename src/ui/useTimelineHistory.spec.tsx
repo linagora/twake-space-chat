@@ -54,7 +54,52 @@ function scrollerOf(
   return { current: element }
 }
 
-function render(scroller: { current: HTMLDivElement }): void {
+function render(
+  scroller: { current: HTMLDivElement },
+  shown: ChatView = view
+): { current: ReturnType<typeof useTimelineHistory> } {
+  const wrapper = ({ children }: { children: ReactNode }): ReactElement => (
+    <QueryClientProvider client={new QueryClient()}>
+      <ChatAppProvider value={{ app, accountKey: 'a', userId: '@me:x' }}>
+        {children}
+      </ChatAppProvider>
+    </QueryClientProvider>
+  )
+  return renderHook(
+    () =>
+      useTimelineHistory({
+        roomId: '!r:x',
+        view: shown,
+        focusEventId: null,
+        scroller
+      }),
+    { wrapper }
+  ).result
+}
+
+/**
+ * A view far back around `anchorEventId` (null: none), newer messages below
+ * it unless `hasNewerMessages` is false, nothing older to read.
+ */
+function renderFarBack(
+  scroller: { current: HTMLDivElement },
+  {
+    anchorEventId,
+    hasNewerMessages = true,
+    isJumping = false
+  }: {
+    anchorEventId: string | null
+    hasNewerMessages?: boolean
+    isJumping?: boolean
+  }
+): void {
+  // The hook reads the messages and the flags only
+  // eslint-disable-next-line no-restricted-syntax
+  const farBack = {
+    messages: [{ id: '$far' }],
+    hasOlderMessages: false,
+    hasNewerMessages
+  } as unknown as ChatView
   const wrapper = ({ children }: { children: ReactNode }): ReactElement => (
     <QueryClientProvider client={new QueryClient()}>
       <ChatAppProvider value={{ app, accountKey: 'a', userId: '@me:x' }}>
@@ -66,13 +111,36 @@ function render(scroller: { current: HTMLDivElement }): void {
     () =>
       useTimelineHistory({
         roomId: '!r:x',
-        view,
+        view: farBack,
         focusEventId: null,
+        anchorEventId,
+        isJumping,
+        onAnchor: () => undefined,
         scroller
       }),
     { wrapper }
   )
 }
+
+/**
+ * The pages below, counted; each comes a moment later, as from the worker,
+ * and `onPage` runs as it comes.
+ */
+function newerPages(onPage: () => void = () => undefined): jest.SpyInstance {
+  return jest.spyOn(app.messages, 'loadNewerMessages').mockImplementation(
+    () =>
+      new Promise(resolve => {
+        setTimeout(() => {
+          onPage()
+          resolve(undefined as never)
+        }, 5)
+      })
+  )
+}
+
+/** Time for a page asked to come, and for the next one to be asked. */
+const pageArrived = (): Promise<void> =>
+  act(() => new Promise<void>(resolve => setTimeout(resolve, 50)))
 
 describe('useTimelineHistory', () => {
   it('waits for the count of the room before it opens: at the first unread', () => {
@@ -135,6 +203,22 @@ describe('useTimelineHistory', () => {
     })
   })
 
+  // After a jump to a message far back (Clément, 2026-11-06)
+  it('offers the way down while the messages shown stop short of the latest', () => {
+    // The hook reads the messages and the flags only
+    // eslint-disable-next-line no-restricted-syntax
+    const farBack = {
+      messages: [{ id: 'far' }],
+      hasOlderMessages: true,
+      hasNewerMessages: true
+    } as unknown as ChatView
+
+    const history = render(scrollerOf(1000, 400), farBack)
+
+    // At the bottom of what is shown, still away from the latest
+    expect(history.current.isAway).toBe(true)
+  })
+
   it('loads an older page when the first page does not fill the timeline (#695)', async () => {
     const load = jest
       .spyOn(app.messages, 'loadOlderMessages')
@@ -143,6 +227,84 @@ describe('useTimelineHistory', () => {
     await waitFor(() => {
       expect(load).toHaveBeenCalledTimes(1)
     })
+  })
+
+  // The pages below a message far back (Clément, 2026-11-06)
+  it('asks for the page below by itself when a view far back does not fill the timeline', async () => {
+    const load = newerPages()
+    renderFarBack(scrollerOf(500, 500), { anchorEventId: '$far' })
+    await waitFor(() => {
+      expect(load).toHaveBeenCalledWith('!r:x', '$far')
+    })
+  })
+
+  it('asks for the next page below while a view far back still does not fill the timeline', async () => {
+    const load = newerPages()
+    renderFarBack(scrollerOf(500, 500), { anchorEventId: '$far' })
+    await pageArrived()
+    expect(load.mock.calls.length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('stops asking for pages below once a view far back fills the timeline', async () => {
+    let height = 500
+    const element = document.createElement('div')
+    Object.defineProperty(element, 'scrollHeight', { get: () => height })
+    Object.defineProperty(element, 'clientHeight', { value: 500 })
+    const load = newerPages(() => {
+      height = 1000
+    })
+    renderFarBack({ current: element }, { anchorEventId: '$far' })
+    await pageArrived()
+    expect(load).toHaveBeenCalledTimes(1)
+  })
+
+  // Without a shared worker the page runs the client: a page it holds
+  // answers at once (Clément, 2026-11-06)
+  it('keeps asking for pages below until a view far back fills the timeline, even when each page comes at once', async () => {
+    let pagesIn = 0
+    const element = document.createElement('div')
+    // Two pages below fill the timeline
+    Object.defineProperty(element, 'scrollHeight', {
+      get: () => (pagesIn >= 2 ? 1000 : 500)
+    })
+    Object.defineProperty(element, 'clientHeight', { value: 500 })
+    const load = jest
+      .spyOn(app.messages, 'loadNewerMessages')
+      .mockImplementation(() => {
+        pagesIn += 1
+        return Promise.resolve(undefined as never)
+      })
+    renderFarBack({ current: element }, { anchorEventId: '$far' })
+    await pageArrived()
+    expect(load).toHaveBeenCalledTimes(2)
+  })
+
+  it('asks for no page below once a view far back meets the latest messages', async () => {
+    const load = newerPages()
+    renderFarBack(scrollerOf(500, 500), {
+      anchorEventId: '$far',
+      hasNewerMessages: false
+    })
+    await pageArrived()
+    expect(load).not.toHaveBeenCalled()
+  })
+
+  it('asks for no page below without a message far back', async () => {
+    const load = newerPages()
+    renderFarBack(scrollerOf(500, 500), { anchorEventId: null })
+    await pageArrived()
+    expect(load).not.toHaveBeenCalled()
+  })
+
+  it('asks for no page below a new message far back before its view comes', async () => {
+    const load = newerPages()
+    // The previous view far back still shows, the new one is on its way
+    renderFarBack(scrollerOf(500, 500), {
+      anchorEventId: '$next',
+      isJumping: true
+    })
+    await pageArrived()
+    expect(load).not.toHaveBeenCalled()
   })
 
   describe('a search result left in the address', () => {
@@ -246,23 +408,31 @@ describe('useTimelineHistory', () => {
       expect(scroller.current.scrollTop).toBe(BOTTOM)
     })
 
-    it('gives up reading back to a message when the reader asks for the bottom', async () => {
-      const { load, finish } = holdNextPage()
-      const { scroller, history, setFocus } = openOnFound()
-      // A message not loaded yet: the history is read back to it
+    // A message far back is reached by a jump to it, never by paging the
+    // latest messages back to it (Clément, 2026-11-06)
+    it('reads no page of history back to a message not loaded', async () => {
+      const { load } = holdNextPage()
+      const { setFocus } = openOnFound()
+
       setFocus('older')
-      await waitFor(() => {
-        expect(load).toHaveBeenCalledTimes(1)
+      await act(async () => {
+        await nextFrame()
+        await nextFrame()
       })
+
+      expect(load).not.toHaveBeenCalled()
+    })
+
+    it('leaves a reader who asks for the bottom there while a link is reached', async () => {
+      const { scroller, history, setFocus } = openOnFound()
+      setFocus('older')
       act(() => {
         history.current.stickToBottom()
       })
       await act(async () => {
-        finish()
         await nextFrame()
         await nextFrame()
       })
-      expect(load).toHaveBeenCalledTimes(1)
       expect(scroller.current.scrollTop).toBe(BOTTOM)
     })
 
@@ -319,13 +489,10 @@ describe('useTimelineHistory', () => {
       expect(scroller.current.scrollTop).toBe(FOUND_TOP)
     })
 
-    it('takes out of the address a link the reader left for the bottom', async () => {
-      const { load } = holdNextPage()
+    it('takes out of the address a link the reader left for the bottom', () => {
+      holdNextPage()
       const { history, setFocus } = openOnFound()
       setFocus('older')
-      await waitFor(() => {
-        expect(load).toHaveBeenCalledTimes(1)
-      })
       mockSetSearchParams.mockClear()
       act(() => {
         history.current.stickToBottom()

@@ -83,7 +83,10 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
   // Detached, the call floats: the room is as without a call
   const isInCall = useIsCallInRoom(roomId)
   const highlight = useLinkedHighlight(roomId, focusEventId)
-  const room = useConversationRoom(roomId, isEmbedded)
+  // The message far back the view is around, after a jump to it (a pin, a
+  // link): kept here, not in the address, which the jump leaves (D560)
+  const [anchor, setAnchor] = useState<string | null>(null)
+  const room = useConversationRoom(roomId, isEmbedded, anchor)
   const [problem, setProblem] = useState<string | null>(null)
   const scroller = useRef<HTMLDivElement>(null)
   // In a call of a channel, its chat goes to a thread of its own (D105); the
@@ -113,6 +116,9 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
     firstUnreadId,
     isHidden: callThread.isShown,
     isUnreadKnown: room.isUnreadKnown,
+    anchorEventId: anchor,
+    onAnchor: setAnchor,
+    isJumping: room.isJumping,
     scroller
   })
   const composer = useRoomComposer({

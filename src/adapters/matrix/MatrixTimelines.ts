@@ -1,9 +1,7 @@
 import {
   Direction,
   ThreadEvent,
-  RelationType,
   type MatrixClient,
-  type MatrixEvent,
   type Room as ClientRoom
 } from 'matrix-js-sdk'
 
@@ -29,13 +27,14 @@ import { type MatrixNotificationSettings } from './MatrixNotificationSettings'
 import { readRoomBotCommands } from './botCommands'
 import { decryptShown } from './decryptShown'
 import { liveState } from './liveState'
+import { eventsOf } from './mainTimeline'
 import { readersOf, toReader } from './messageReaders'
+import { readMessageVersions } from './messageVersions'
 import {
   hasHistoryBeyond,
   readMessages,
   readRoomInfo,
-  readThreadMessages,
-  readVersionText
+  readThreadMessages
 } from './readMessages'
 import { readRoomEvents } from './readRoomEvents'
 import {
@@ -45,6 +44,7 @@ import {
   readNotificationLevel
 } from './roomFlags'
 import { readResolvedThreadIds, THREAD_RESOLVED } from './threadResolved'
+import { isDetached, TimelineChains } from './timelineChain'
 
 const HISTORY_PAGE_SIZE = 30
 
@@ -54,6 +54,7 @@ export class MatrixTimelines implements Timelines {
   readonly #prefs: MatrixAccountPrefs
   readonly #notifications: MatrixNotificationSettings
   readonly #notify: () => void
+  readonly #chains: TimelineChains
 
   constructor(
     client: MatrixClient,
@@ -65,6 +66,7 @@ export class MatrixTimelines implements Timelines {
     this.#prefs = prefs
     this.#notifications = notifications
     this.#notify = notify
+    this.#chains = new TimelineChains(client)
   }
 
   readonly #threadWatched = new WeakSet<ClientRoom>()
@@ -82,53 +84,81 @@ export class MatrixTimelines implements Timelines {
     })
   }
 
-  fetchRoomMessages(roomId: string): Promise<readonly Message[]> {
+  async fetchRoomMessages(
+    roomId: string,
+    anchorEventId?: string
+  ): Promise<readonly Message[]> {
     const room = this.#client.getRoom(roomId)
     const userId = this.#client.getUserId()
-    if (!room || !userId) return Promise.resolve([])
-    decryptShown(this.#client, room.getLiveTimeline().getEvents())
-    return Promise.resolve(
-      readMessages(room, userId, this.#prefs.threadPrefs(roomId), id =>
-        this.#prefs.isIgnored(id)
-      ).filter(message => !this.#prefs.isIgnored(message.senderId))
-    )
+    if (!room || !userId) return []
+    const events = eventsOf(await this.#chains.of(room, anchorEventId))
+    decryptShown(this.#client, events)
+    return readMessages(
+      room,
+      userId,
+      this.#prefs.threadPrefs(roomId),
+      id => this.#prefs.isIgnored(id),
+      events
+    ).filter(message => !this.#prefs.isIgnored(message.senderId))
   }
 
-  fetchRoomEvents(roomId: string): Promise<readonly RoomEvent[]> {
+  async fetchRoomEvents(
+    roomId: string,
+    anchorEventId?: string
+  ): Promise<readonly RoomEvent[]> {
     const room = this.#client.getRoom(roomId)
-    return Promise.resolve(room ? readRoomEvents(room) : [])
+    return room
+      ? readRoomEvents(
+          room,
+          eventsOf(await this.#chains.of(room, anchorEventId))
+        )
+      : []
   }
 
-  fetchHasOlderMessages(roomId: string): Promise<boolean> {
-    const timeline = this.#client.getRoom(roomId)?.getLiveTimeline()
+  async fetchHasOlderMessages(
+    roomId: string,
+    anchorEventId?: string
+  ): Promise<boolean> {
+    const room = this.#client.getRoom(roomId)
+    const oldest = room && (await this.#chains.of(room, anchorEventId))[0]
     // The token tells, without a round trip: a page that finds only setup
     // events reaches the creation and ends the history (D532)
-    return Promise.resolve(timeline ? hasHistoryBeyond(timeline) : false)
+    return oldest ? hasHistoryBeyond(oldest) : false
   }
 
-  async saveOlderMessages(
-    roomId: string
+  async fetchHasNewerMessages(
+    roomId: string,
+    anchorEventId?: string
+  ): Promise<boolean> {
+    const room = this.#client.getRoom(roomId)
+    return room
+      ? isDetached(room, await this.#chains.of(room, anchorEventId))
+      : false
+  }
+
+  saveOlderMessages(
+    roomId: string,
+    anchorEventId?: string
+  ): Promise<Result<FetchOlderMessagesError>> {
+    return this.#page(roomId, anchorEventId, true)
+  }
+
+  saveNewerMessages(
+    roomId: string,
+    anchorEventId: string
+  ): Promise<Result<FetchOlderMessagesError>> {
+    return this.#page(roomId, anchorEventId, false)
+  }
+
+  async #page(
+    roomId: string,
+    anchorEventId: string | undefined,
+    backwards: boolean
   ): Promise<Result<FetchOlderMessagesError>> {
     const room = this.#client.getRoom(roomId)
-    if (!room) return { ok: false, error: 'room_not_found' }
-    try {
-      await this.#client.paginateEventTimeline(room.getLiveTimeline(), {
-        backwards: true,
-        limit: HISTORY_PAGE_SIZE
-      })
-    } catch {
-      return { ok: false, error: 'request_failed' }
-    }
-    // The page is read (and searched) once its encrypted events are
-    // (an event that cannot be decrypted stays a notice, as in the room)
-    await Promise.allSettled(
-      room
-        .getLiveTimeline()
-        .getEvents()
-        .filter(event => event.shouldAttemptDecryption())
-        .map(event => this.#client.decryptEventIfNeeded(event))
-    )
-    return { ok: true }
+    return room
+      ? this.#chains.paginate(room, anchorEventId, backwards)
+      : { ok: false, error: 'room_not_found' }
   }
 
   fetchRoomInfo(roomId: string): Promise<RoomInfo | null> {
@@ -225,41 +255,11 @@ export class MatrixTimelines implements Timelines {
     return { ok: true }
   }
 
-  async fetchMessageVersions(
+  fetchMessageVersions(
     roomId: string,
     messageId: string
   ): Promise<readonly MessageVersion[]> {
-    const event = this.#client.getRoom(roomId)?.findEventById(messageId)
-    if (!event) return []
-    const original: MessageVersion = {
-      text: readVersionText(event.getOriginalContent()),
-      sentAt: event.getTs()
-    }
-    let edits: readonly MatrixEvent[]
-    try {
-      edits = (
-        await this.#client.relations(
-          roomId,
-          messageId,
-          RelationType.Replace,
-          null
-        )
-      ).events
-    } catch {
-      const replacing = event.replacingEvent()
-      edits = replacing ? [replacing] : []
-    }
-    // Only the author can correct a message (spec): others are ignored
-    return [
-      original,
-      ...edits
-        .filter(edit => edit.getSender() === event.getSender())
-        .toSorted((a, b) => a.getTs() - b.getTs())
-        .map(edit => ({
-          text: readVersionText(edit.getContent()['m.new_content']),
-          sentAt: edit.getTs()
-        }))
-    ]
+    return readMessageVersions(this.#client, roomId, messageId)
   }
 
   fetchMessageReaders(

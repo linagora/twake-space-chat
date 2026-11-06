@@ -2377,4 +2377,163 @@ describe('ChatPane', () => {
       })
     })
   })
+
+  // A pin or a link far back shows at once, by a jump to it, never by
+  // paging the latest messages back to it (Clément, 2026-11-06)
+  describe('a message far back', () => {
+    /** Twelve pages of one message above the latest: out of reach of ten. */
+    const PAGES = 12
+    const pages = Array.from({ length: PAGES }, (_, page) => [
+      aMessage({
+        id: `$p${String(page)}`,
+        sentAt: page + 1,
+        text: `page ${String(page)}`
+      })
+    ])
+    const LATEST = aMessage({ id: '$latest', sentAt: 100, text: 'latest' })
+
+    // A list that fills the timeline: no page loads by itself
+    beforeEach(() => {
+      jest
+        .spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
+        .mockReturnValue(1000)
+      jest
+        .spyOn(HTMLElement.prototype, 'clientHeight', 'get')
+        .mockReturnValue(400)
+    })
+    afterEach(() => {
+      jest.restoreAllMocks()
+    })
+    // The wheel of the reader is told apart from a pointer: jsdom has none
+    const hadPointerEvent = 'PointerEvent' in globalThis
+    beforeAll(() => {
+      if (!hadPointerEvent) {
+        Object.assign(globalThis, { PointerEvent: class extends MouseEvent {} })
+      }
+    })
+    afterAll(() => {
+      if (!hadPointerEvent) Reflect.deleteProperty(globalThis, 'PointerEvent')
+    })
+
+    /**
+     * The room open at its latest message, then a link to `messageId`;
+     * `older`: the pages of history read back since the link.
+     */
+    async function jumpTo(
+      messageId: string
+    ): Promise<{ pane: Pane; older: jest.SpyInstance }> {
+      const pane = renderPane({
+        room: channel(),
+        info: anInfo(),
+        messages: [LATEST],
+        olderPages: pages
+      })
+      await screen.findByText('latest')
+      await pane.settled()
+      const older = jest.spyOn(pane.repository, 'saveOlderMessages')
+      pane.follow(messageId)
+      return { pane, older }
+    }
+
+    /** The reader scrolls the timeline down to its bottom. */
+    const scrollDown = (): void => {
+      const timeline = screen.getByRole('log', { name: 'chat.timeline' })
+      timeline.scrollTop = 600
+      fireEvent.wheel(timeline)
+      fireEvent.scroll(timeline)
+    }
+
+    it('shows a message far back at once, in the middle of the timeline', async () => {
+      const shown = jest.spyOn(Element.prototype, 'scrollIntoView')
+      const { older } = await jumpTo('$p0')
+
+      expect(await screen.findByText('page 0')).toBeTruthy()
+      await waitFor(() => {
+        expect(
+          shown.mock.contexts.some(
+            element => (element as Element).id === 'message-$p0'
+          )
+        ).toBe(true)
+      })
+      expect(shown).toHaveBeenCalledWith({ block: 'center' })
+      // Not one page of the latest read back to it
+      expect(older.mock.calls.length).toBeLessThanOrEqual(1)
+    })
+
+    it('offers the way down to the latest while a message far back is shown', async () => {
+      await jumpTo('$p0')
+      await screen.findByText('page 0')
+
+      expect(
+        await screen.findByRole('button', { name: 'chat.jumpToLatest' })
+      ).toBeTruthy()
+      expect(screen.queryByText('latest')).toBeNull()
+    })
+
+    it('goes back to the latest messages from a message far back', async () => {
+      await jumpTo('$p0')
+      await screen.findByText('page 0')
+
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'chat.jumpToLatest' })
+      )
+
+      expect(await screen.findByText('latest')).toBeTruthy()
+      await waitFor(() => {
+        expect(screen.queryByText('page 0')).toBeNull()
+      })
+    })
+
+    it('brings the messages below a message far back as the reader scrolls down', async () => {
+      await jumpTo('$p0')
+      await screen.findByText('page 0')
+
+      scrollDown()
+
+      expect(await screen.findByText('page 1')).toBeTruthy()
+    })
+
+    it('leaves the reader where they were when the page below a message far back comes', async () => {
+      const { pane } = await jumpTo('$p0')
+      await screen.findByText('page 0')
+      await pane.settled()
+
+      scrollDown()
+
+      expect(await screen.findByText('page 1')).toBeTruthy()
+      await pane.settled()
+      // Not carried down to the new end, which would ask for the next page
+      const timeline = screen.getByRole('log', { name: 'chat.timeline' })
+      expect(timeline.scrollTop).toBe(600)
+    })
+
+    it('meets the latest messages scrolling down, and no longer offers the way down', async () => {
+      const { pane } = await jumpTo(`$p${String(PAGES - 1)}`)
+      await screen.findByText(`page ${String(PAGES - 1)}`)
+
+      scrollDown()
+
+      expect(await screen.findByText('latest')).toBeTruthy()
+      await pane.settled()
+      scrollDown()
+      await waitFor(() => {
+        expect(
+          screen.queryByRole('button', { name: 'chat.jumpToLatest' })
+        ).toBeNull()
+      })
+      expect(screen.getByText(`page ${String(PAGES - 1)}`)).toBeTruthy()
+    })
+
+    it('stays on the latest messages for a message it cannot find', async () => {
+      const { pane, older } = await jumpTo('$gone')
+
+      await pane.settled()
+
+      expect(screen.getByText('latest')).toBeTruthy()
+      expect(older).not.toHaveBeenCalled()
+      expect(
+        screen.queryByRole('button', { name: 'chat.jumpToLatest' })
+      ).toBeNull()
+    })
+  })
 })
