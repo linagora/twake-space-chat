@@ -20,17 +20,23 @@ export interface ChatView {
   lines: readonly RoomLine[]
   /** There is more history to load above the first message. */
   hasOlderMessages: boolean
+  /** The view is around a message far back: the latest ones lie below it. */
+  hasNewerMessages: boolean
   /** When the user deleted the earlier messages, which stay hidden (D186). */
   deletedBefore?: number
 }
 
 /** What the Chat screen shows for a room: its info panel and its messages. */
-export type FetchChatView = (roomId: string) => Promise<ChatView | null>
+export type FetchChatView = (
+  roomId: string,
+  anchorEventId?: string
+) => Promise<ChatView | null>
 
 export function makeFetchChatView(deps: {
   timelines: Pick<
     Timelines,
     | 'fetchHasOlderMessages'
+    | 'fetchHasNewerMessages'
     | 'fetchRoomInfo'
     | 'fetchRoomMessages'
     | 'fetchRoomEvents'
@@ -49,15 +55,16 @@ export function makeFetchChatView(deps: {
     suggestionsUserId = null
   } = deps
 
-  return async roomId => {
-    const [info, firstAll, firstHasOlder, deleted, names, events] =
+  return async (roomId, anchorEventId) => {
+    const [info, firstAll, firstHasOlder, deleted, names, events, hasNewer] =
       await Promise.all([
         timelines.fetchRoomInfo(roomId),
-        timelines.fetchRoomMessages(roomId),
-        timelines.fetchHasOlderMessages(roomId),
+        timelines.fetchRoomMessages(roomId, anchorEventId),
+        timelines.fetchHasOlderMessages(roomId, anchorEventId),
         accountPrefs.fetchDeletedChats(),
         contactNames?.() ?? new Map<string, string>(),
-        timelines.fetchRoomEvents(roomId)
+        timelines.fetchRoomEvents(roomId, anchorEventId),
+        timelines.fetchHasNewerMessages(roomId, anchorEventId)
       ])
     let [all, hasOlder] = [firstAll, firstHasOlder]
     // A sync window of state events alone (members a space adds in bursts)
@@ -68,10 +75,10 @@ export function makeFetchChatView(deps: {
       info && all.length === 0 && hasOlder && page < MAX_EMPTY_PAGES;
       page += 1
     ) {
-      if (!(await timelines.saveOlderMessages(roomId)).ok) break
+      if (!(await timelines.saveOlderMessages(roomId, anchorEventId)).ok) break
       ;[all, hasOlder] = await Promise.all([
-        timelines.fetchRoomMessages(roomId),
-        timelines.fetchHasOlderMessages(roomId)
+        timelines.fetchRoomMessages(roomId, anchorEventId),
+        timelines.fetchHasOlderMessages(roomId, anchorEventId)
       ])
     }
     // The history the user deleted stays hidden (D186); once some of the
@@ -92,6 +99,7 @@ export function makeFetchChatView(deps: {
             roomId
           ),
           hasOlderMessages,
+          hasNewerMessages: hasNewer,
           ...(deleted[roomId] && { deletedBefore: deleted[roomId].before_ts })
         }
       : null

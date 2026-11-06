@@ -367,7 +367,14 @@ subscription with the full state.
 ## History and recovery
 
 `loadOlderMessages` pages the main timeline back (30 messages a page) and the
-screen learns about it through `subscribe`. `setUpRecovery` creates the
+screen learns about it through `subscribe`. A link to a message not loaded
+(`?event=`: a pin, a search result) never pages back to it: the view takes it
+as an anchor (`fetchChatView(roomId, anchorEventId)`, kept by `ChatPane`, never
+in the shared worker) and the adapter jumps there with one `/context`
+(`timelineSupport: true`); `loadNewerMessages` pages down until the window
+joins live, `hasNewerMessages` says it has not, and no receipt is sent
+meanwhile (DECISION.md D605). Readers of the view read the chain of
+neighbouring timelines (`mainTimelineOf`), never the live one alone. `setUpRecovery` creates the
 cross-signing identity, the recovery key and the key backup of a new account,
 and refuses to replace an existing one (`already_set_up`). It needs the
 `reauthenticate` callback of `startMatrixChat`: a password in tests, the SSO

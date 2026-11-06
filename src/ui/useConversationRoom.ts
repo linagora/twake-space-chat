@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { useSearchParams } from 'react-router'
 
@@ -60,6 +60,8 @@ interface RoomSources {
   /** The room as read: undefined until it is, null when it is not there. */
   view: ChatView | null | undefined
   isPending: boolean
+  /** The view of a new anchor is on its way: the previous one shows meanwhile. */
+  isJumping: boolean
   isSyncReady: boolean
   /** The room had time to arrive once the first sync was done. */
   isSettled: boolean
@@ -137,9 +139,11 @@ export interface ConversationRoom
  */
 export function useConversationRoom(
   roomId: string,
-  isEmbedded: boolean
+  isEmbedded: boolean,
+  /** The message far back the view is around (a jump), null: the latest. */
+  anchorEventId: string | null = null
 ): ConversationRoom {
-  const sources = useRoomSources(roomId)
+  const sources = useRoomSources(roomId, anchorEventId)
   const unread = useRoomUnread(roomId, sources.listed, sources.isSyncReady)
   const { app, accountKey } = useChatApp()
   // A broadcast room: only those of the level it asks may post, the others
@@ -169,11 +173,21 @@ export function useConversationRoom(
   }
 }
 
-function useRoomSources(roomId: string): RoomSources {
+function useRoomSources(
+  roomId: string,
+  anchorEventId: string | null
+): RoomSources {
   const { app, accountKey } = useChatApp()
-  const { data: view, isPending } = useQuery(
-    chatViewQuery(app, accountKey, roomId)
-  )
+  // A jump keeps the messages shown until those around the message come:
+  // the timeline, its header and the composer stay in place meanwhile
+  const {
+    data: view,
+    isPending,
+    isPlaceholderData
+  } = useQuery({
+    ...chatViewQuery(app, accountKey, roomId, anchorEventId ?? undefined),
+    placeholderData: keepPreviousData
+  })
   const { data: syncState = 'initial' } = useQuery(
     syncStateQuery(app, accountKey)
   )
@@ -204,6 +218,7 @@ function useRoomSources(roomId: string): RoomSources {
   return {
     view,
     isPending,
+    isJumping: isPlaceholderData,
     isSyncReady,
     isSettled,
     via,

@@ -312,3 +312,24 @@ member over the live timeline, `makeIsReadByOthers`), the quotes and polls
 use one index per read (`makeReadLookup`), and the search index writes the
 messages of 100 ms together.
 
+
+## A jump to a message far back
+
+A pin, a search result or a link (`?event=`) to a message not loaded is
+fetched with one `/context`, plus one `/messages` below it when the window
+does not fill the screen (DECISION.md D605). Bench of the production image,
+headless, 5 runs per case, clear and encrypted, client in the shared worker
+and in the page (2026-11-06):
+
+| Pin              | Before                           | After                      |
+| ---------------- | -------------------------------- | -------------------------- |
+| 100 events back  | 232 to 356 ms, 3 `/messages`     | 87 to 107 ms, 2 requests   |
+| 1 500 back       | never shown, 10 `/messages`, 30 s | 92 to 113 ms, 2 requests  |
+| 5 000 back       | never shown, 10 `/messages`, 30 s | 94 to 118 ms, 2 requests  |
+| 10 jumps, heap   | 178 to 1 155 MB                  | 72 to 78 MB                |
+
+« Jump to latest » goes back to the live timeline in about 45 ms, with no
+request. Scrolling down by hand from 5 000 messages back to the live ones
+loads every page on the way (166 `/messages`, about 2.5 GB of heap), as
+scrolling up does: the list is not windowed. `tests/perf-pin-jump.e2e.ts`
+(tag `perf`) checks 1 500 ms and a heap under 190 MB at the latest view.

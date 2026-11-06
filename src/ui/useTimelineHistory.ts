@@ -10,6 +10,7 @@ import {
 import { useSearchParams } from 'react-router'
 
 import { type ChatView } from '@/application/useCases/fetchChatView'
+import { type Message } from '@/domain/message'
 
 import { useChatApp } from './chatAppContext'
 import { chatKeys } from './queries'
@@ -20,12 +21,11 @@ import {
   savedPosition,
   savePosition
 } from './scrollMemory'
+import { useFarBack } from './useFarBack'
 import { useLinkKey } from './useLinkKey'
 
-/** Pages of history read back at most to reach a linked message. */
-const MAX_FOCUS_PAGES = 10
-// Share of the history scrolled up past which the next page loads
-const OLDER_AT_SCROLLED = 0.8
+// Share of the history scrolled, up or down, past which the next page loads
+const PAGE_AT_SCROLLED = 0.8
 // A scroll this soon after the wheel, a touch, a key or the scroll bar is
 // the reader's own
 const READER_SCROLL_MS = 1000
@@ -47,10 +47,41 @@ const MAX_DATE_PAGES = 20
 /** « Jump to the beginning » is a jump to this day: no page limit, it reads to the first message. */
 export const BEGINNING_DATE = '1970-01-01'
 
+/** The reader went most of the way to the top, or to the bottom. */
+function isNearEnd(element: HTMLElement, end: 'top' | 'bottom'): boolean {
+  const scrollable = element.scrollHeight - element.clientHeight
+  return end === 'top'
+    ? element.scrollTop < scrollable * (1 - PAGE_AT_SCROLLED)
+    : element.scrollTop > scrollable * PAGE_AT_SCROLLED
+}
+
+/** Messages of others below `leftAtId`, the last one seen at the bottom. */
+function countNewBelow(
+  messages: readonly Message[],
+  leftAtId: string | null
+): number {
+  const leftAt =
+    leftAtId === null ? -1 : messages.findIndex(m => m.id === leftAtId)
+  return leftAt < 0
+    ? 0
+    : messages
+        .slice(leftAt + 1)
+        .filter(message => !message.isOwn && message.notice !== 'deleted')
+        .length
+}
+
 /**
  * The scroll of the message list: stays at the bottom while messages
  * arrive, counts those that come below a reader who went up, reads older pages back (by the button, by the reader scrolling up,
- * to reach a linked message or a date) and keeps the reader where they were.
+ * to reach a date) and keeps the reader where they were.
+ *
+ * A linked message out of what is loaded (a pin, a link far back) is reached
+ * by one jump: the hook sets the anchor (`onAnchor`), ChatPane reads the view
+ * around it, the pages below come as the reader goes down
+ * (`useFarBack`), and the anchor goes once the view meets the latest
+ * messages or on « Jump to latest ».
+ *
+ * Used by: ChatPane.
  */
 export function useTimelineHistory({
   roomId,
@@ -59,6 +90,9 @@ export function useTimelineHistory({
   firstUnreadId = null,
   isHidden = false,
   isUnreadKnown = true,
+  anchorEventId,
+  onAnchor,
+  isJumping,
   scroller
 }: {
   roomId: string
@@ -71,6 +105,12 @@ export function useTimelineHistory({
   isHidden?: boolean
   /** False until the room says what is unread: where it opens depends on it. */
   isUnreadKnown?: boolean
+  /** The message far back the view is around (a jump), null: the latest. */
+  anchorEventId?: string | null
+  /** Jumps to a message far back, or back to the latest messages (null). */
+  onAnchor?: (anchorEventId: string | null) => void
+  /** The view of a new anchor is on its way: the previous one shows. */
+  isJumping?: boolean
   scroller: RefObject<HTMLDivElement | null>
 }): {
   loadOlder: { isPending: boolean; mutate: () => void }
@@ -219,52 +259,40 @@ export function useTimelineHistory({
 
   // The last message the reader saw at the bottom, once they left it
   const [leftAtId, setLeftAtId] = useState<string | null>(null)
-  const leftAt =
-    leftAtId === null ? -1 : messages.findIndex(m => m.id === leftAtId)
-  const newBelow =
-    leftAt < 0
-      ? 0
-      : messages
-          .slice(leftAt + 1)
-          .filter(message => !message.isOwn && message.notice !== 'deleted')
-          .length
+  const newBelow = countNewBelow(messages, leftAtId)
 
-  // The linked message the history is read back to, until it is shown
-  const focusTarget = useRef<string | null>(null)
   const loadOlder = useMutation({
     mutationFn: async () => {
       const element = scroller.current
       const before = element?.scrollHeight ?? 0
       atBottom.current = false
       place.current = null
-      await app.messages.loadOlderMessages(roomId, 'pointer')
+      // Above the first message of the view far back, when there is one
+      await app.messages.loadOlderMessages(
+        roomId,
+        'pointer',
+        anchorEventId ?? undefined
+      )
       await queryClient.invalidateQueries({
         queryKey: chatKeys.chatView(accountKey, roomId)
       })
       requestAnimationFrame(() => {
         if (!element) return
-        // The page brought the linked message: show it, never the place
-        // the reader was, which would undo the scroll to it
-        const target =
-          focusTarget.current &&
-          document.getElementById(`message-${focusTarget.current}`)
-        if (target) {
-          focusTarget.current = null
-          target.scrollIntoView({ block: 'center' })
-          return
-        }
         // Sent to the bottom while the page came: they stay there
         if (atBottom.current) {
           toBottom()
           return
         }
-        // Keep the reader where they were
+        // Keep the reader where they were.
+        // ponytail: a page below that came meanwhile (a view far back that
+        // does not fill the screen asks both at once) moves them by its
+        // height; keep a message in place (placeMessage) if it shows
         element.scrollTop = element.scrollHeight - before
       })
     }
   })
 
-  // A linked message out of what is loaded: read the history back to it.
+  // A linked message out of what is loaded: one jump to it (the anchor).
   // Each link counts, even to the message already linked (a pinned message
   // pressed again after the reader went down)
   const linkKey = useLinkKey()
@@ -287,18 +315,15 @@ export function useTimelineHistory({
   }, [isSearchShown, setSearchParams])
   const stickToBottom = useCallback((): void => {
     endedLink.current = link
-    focusTarget.current = null
     if (link) leaveAddress()
+    // The latest view comes in place of the one far back; the Effect that
+    // keeps the bottom shows its end once it renders
+    onAnchor?.(null)
     toBottom()
-  }, [link, leaveAddress, toBottom])
-  const focusTries = useRef(0)
+  }, [link, leaveAddress, onAnchor, toBottom])
   const isFocusLoaded = focusEventId
     ? messages.some(message => message.id === focusEventId)
     : false
-  useEffect(() => {
-    focusTries.current = 0
-    focusTarget.current = null
-  }, [focusEventId, linkKey])
   useEffect(() => {
     // Gone from the address: Back to it is a link again
     if (!focusEventId) endedLink.current = null
@@ -313,24 +338,20 @@ export function useTimelineHistory({
       leaveAddress()
       return
     }
-    if (
-      view?.hasOlderMessages &&
-      !loadOlder.isPending &&
-      focusTries.current < MAX_FOCUS_PAGES
-    ) {
-      focusTries.current += 1
-      focusTarget.current = focusEventId
-      loadOlder.mutate()
+    if (anchorEventId !== focusEventId) onAnchor?.(focusEventId)
+  }, [focusEventId, link, leaveAddress, isFocusLoaded, anchorEventId, onAnchor])
+  const farBack = useFarBack({
+    roomId,
+    view,
+    anchorEventId,
+    isJumping,
+    scroller,
+    // Its link goes with the anchor, else it would be asked again
+    onDrop: () => {
+      endedLink.current = link
+      onAnchor?.(null)
     }
-  }, [
-    focusEventId,
-    link,
-    leaveAddress,
-    isFocusLoaded,
-    view?.hasOlderMessages,
-    loadOlder.isPending,
-    loadOlder.mutate
-  ])
+  })
 
   // « Go to a date »: read the history back to that day, then show its
   // first message as a linked one (`?event=`)
@@ -395,26 +416,24 @@ export function useTimelineHistory({
         placeMessage(element, kept.messageId, kept.offset)
       }
     },
-    isAway: leftAtId !== null,
+    // Far back, the latest messages are away even at the end of the list
+    isAway: leftAtId !== null || farBack.isDetached,
     newBelow,
     onScroll: isAtBottom => {
       // Only a change re-renders: the scroll fires on every frame
       setLeftAtId(current =>
         isAtBottom ? null : (current ?? (lastId || null))
       )
-      // Read 80 % of the way up: the next page comes before the top
+      // The end of a view far back is no bottom: a page that comes below
+      // it is not followed down, the reader reads it
+      if (anchorEventId && farBack.isDetached) atBottom.current = false
       const element = scroller.current
-      if (
-        element &&
-        Date.now() - movedByReaderAt.current < READER_SCROLL_MS &&
-        view?.hasOlderMessages &&
-        !loadOlder.isPending &&
-        element.scrollTop <
-          (element.scrollHeight - element.clientHeight) *
-            (1 - OLDER_AT_SCROLLED)
-      ) {
-        loadOlder.mutate()
-      }
+      if (!element || Date.now() - movedByReaderAt.current >= READER_SCROLL_MS)
+        return
+      // Read 80 % of the way up: the next page comes before the top
+      if (canLoadOlder && isNearEnd(element, 'top')) loadOlder.mutate()
+      // And down, below a message far back
+      if (isNearEnd(element, 'bottom')) farBack.loadNewer()
     }
   }
 }
