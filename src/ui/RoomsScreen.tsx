@@ -44,6 +44,7 @@ import { EmbedNotifications } from './EmbedNotifications'
 import { FolderPage } from './FolderPage'
 import { InfoPanel } from './InfoPanel'
 import { MailComposeHost } from './MailCompose'
+import { NewVersionDialog } from './NewVersionDialog'
 import { NotificationsWatcher } from './NotificationsWatcher'
 import { ProfilePanel } from './ProfilePanel'
 import { RoomList } from './RoomList'
@@ -924,6 +925,7 @@ export function RoomsScreen(): ReactElement {
         </>
       )}
       <PageViews />
+      <NewVersionDialog />
       <DeletedChatNotice />
       <AnalyticsConsentBar />
       {/* On every page, even on a verified device: others may ask it to

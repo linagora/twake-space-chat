@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 
-import { defineConfig } from '@rsbuild/core'
+import { defineConfig, type RsbuildPlugin } from '@rsbuild/core'
 import { pluginReact } from '@rsbuild/plugin-react'
 
 // ponytail: plain @rsbuild/core until rsbuild-config-twake-app is published
@@ -10,9 +10,27 @@ import { pluginReact } from '@rsbuild/plugin-react'
 const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as {
   version: string
 }
+// One id per build, in the bundle and in /version.json: a tab that reads
+// another one there runs an older build and offers a reload (D594). The
+// commit in CI (Dockerfile), the time of the build otherwise
+// (an ARG of the Dockerfile left out is an empty string)
+const buildFromEnv = process.env.BUILD_ID ?? ''
+const buildId = buildFromEnv !== '' ? buildFromEnv : Date.now().toString(36)
+
+const pluginVersionFile: RsbuildPlugin = {
+  name: 'twake-version-file',
+  setup: api => {
+    api.processAssets({ stage: 'additional' }, ({ compilation, sources }) => {
+      compilation.emitAsset(
+        'version.json',
+        new sources.RawSource(JSON.stringify({ build: buildId }))
+      )
+    })
+  }
+}
 
 export default defineConfig({
-  plugins: [pluginReact()],
+  plugins: [pluginReact(), pluginVersionFile],
   html: { template: './public/index.html' },
   server: {
     host: process.env.HOST ?? 'localhost',
@@ -64,7 +82,10 @@ export default defineConfig({
   },
   source: {
     entry: { index: './src/app/main.tsx' },
-    define: { 'process.env.APP_VERSION': JSON.stringify(version) }
+    define: {
+      'process.env.APP_VERSION': JSON.stringify(version),
+      'process.env.BUILD_ID': JSON.stringify(buildId)
+    }
   },
   resolve: { alias: { '@': './src' } },
   output: { distPath: { root: 'dist' } }

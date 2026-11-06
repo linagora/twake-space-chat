@@ -88,3 +88,24 @@ test('a part of the app that does not load is reported', async () => {
 
   expect(reported).toHaveBeenCalledWith(error)
 })
+
+// A chunk that is gone is the sign of a tab older than the deployment: the
+// app checks at once whether the server serves a new build (CHECK_VERSION_EVENT
+// of `app/newVersion`, written here as is so that this file needs no module).
+// A lazy part loads once per page: the panels above are loaded already
+test('a part that does not load asks for a check of the version', async () => {
+  const asked = jest.fn()
+  window.addEventListener('twake-chat:check-version', asked)
+  try {
+    const load = orLoadFailed<object>(() =>
+      Promise.reject(new Error('Loading chunk failed'))
+    )
+
+    await load()
+
+    expect(asked).toHaveBeenCalledTimes(1)
+    expect(reported).toHaveBeenCalledWith(expect.any(Error))
+  } finally {
+    window.removeEventListener('twake-chat:check-version', asked)
+  }
+})

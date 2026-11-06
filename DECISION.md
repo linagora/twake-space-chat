@@ -9118,8 +9118,18 @@ In « Twake Chat Dream Team » (`!YwRERjQBlcBNiuWhSv:linagora.com`, made by anot
 - Nothing changes in Chat: it still asks for the page for the whole call (D110), which keeps the frame within reach on any tab.
 - **Limits**: on the Chat tab there is no small window any more, and the dialogs of Chat during the call stay within the frame, as before.
 
+## D594. A tab on an older build offers a reload (asked by Clément, 2026-11-06; follows D124)
 
-## D594. A message shows its author as they are now (bug relayed by Clément, 2026-11-06)
+A user's message in a thread never left; a hard refresh fixed it. The tab most likely ran a build older than the one deployed (not proven: the Sentry release of that session would tell). Nothing told the user, so it looked like a bug. PR #876 (a reload button in the emoji picker alone) was closed on 2026-10-29; this is the general case.
+
+- **Build id**: each build has its own id, in the bundle (`BUILD_ID`, `src/app/config.ts`) and in `/version.json` (`{ "build": "…" }`, written by `rsbuild.config.ts`). The commit in CI (`build-args` of `ci.yml`, `ARG BUILD_ID` of the Dockerfile), the time of the build otherwise. The version of `package.json` is not enough: the builds of `main` share it until a release.
+- **Check**: the tab reads `/version.json` (`no-store`, nginx too) every 10 min, when it gets the focus or becomes visible again, when it comes back online, and at once when a lazy chunk fails to load (`orLoadFailed`), the usual sign of an older tab. A response that is not that JSON (the dev server without the file, an error) is no new build.
+- **Dialog** « New version available », « Reload » or « Later »; « Later », Escape or a click outside hide it for 30 min. Reloading is enough: the worker of the new build takes the keys store and the tabs of the old one reload (D124).
+- **Sentry**: the release is `<version>+<build id>`. `package.json` stays at the same version across the builds of `main` and the deployment tags, so the version alone named every build alike and could not tell an older tab.
+- **Ceiling**: during a rollout with several pods, the old and the new one both answer for a moment, so a tab just reloaded may be offered a reload once more. Accepted: one more click, then the same build everywhere.
+
+
+## D596. A message shows its author as they are now (bug relayed by Clément, 2026-11-06)
 
 A person who set a picture after writing kept their initials on their messages, while the room list, the header and the profile showed the picture. The bubbles read `event.sender`, the member as they were when the message was sent; the others read the member of the room now.
 

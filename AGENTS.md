@@ -442,3 +442,7 @@ git push --follow-tags
 `npm run release` sets the version in `package.json` and `package-lock.json`,
 commits `chore: bump version to X.Y.Z` and tags `vX.Y.Z`. Never create the tag
 by hand nor from the GitHub interface.
+
+Each build has its own id (`BUILD_ID`, the commit in CI) in the bundle and in
+`/version.json`: a tab that reads another id there offers a reload
+(`ui/NewVersionDialog`, D594).

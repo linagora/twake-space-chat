@@ -8,6 +8,7 @@ import {
   type ReactNode
 } from 'react'
 
+import { CHECK_VERSION_EVENT } from '@/app/newVersion'
 import { PickerPlaceholder } from '@/ds/EmojiPicker/PickerPlaceholder'
 
 import { PanelLoadFailed } from './PanelLoadFailed'
@@ -53,6 +54,8 @@ const loaders = {
  * A chunk that does not load (a tab older than the deployment, the network)
  * would take the whole page with it: nothing above catches it, and React drops
  * the tree. Only the load is caught: a panel that breaks once drawn is a bug.
+ * A failed load is the usual sign of an older tab: the dialog of a new
+ * version checks at once (`CHECK_VERSION_EVENT`, D594).
  */
 export function orLoadFailed<P extends object>(
   load: () => Promise<{ default: ComponentType<P> }>,
@@ -61,6 +64,7 @@ export function orLoadFailed<P extends object>(
   return () =>
     load().catch((error: unknown) => {
       reportError(error)
+      window.dispatchEvent(new Event(CHECK_VERSION_EVENT))
       return {
         default: (({ onClose }: { onClose?: () => void }) => (
           <Frame>

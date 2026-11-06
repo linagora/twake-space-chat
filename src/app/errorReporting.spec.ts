@@ -4,6 +4,7 @@ import {
   getFeedbackService,
   startErrorReporting
 } from './errorReporting'
+import { APP_VERSION, BUILD_ID } from './config'
 
 const config = {
   dsn: 'https://key@sentry.test/7',
@@ -31,7 +32,7 @@ describe('error reporting', () => {
     expect(load).not.toHaveBeenCalled()
   })
 
-  it('starts Sentry with the version, and reads the consent when an error leaves', async () => {
+  it('starts Sentry with the version and the build, and reads the consent when an error leaves', async () => {
     const sentry = fakeSentry()
     await startErrorReporting(config, () => Promise.resolve(sentry as never))
 
@@ -40,7 +41,7 @@ describe('error reporting', () => {
       isFeedbackEnabled: boolean
       isConsented: () => boolean
     }
-    expect(started.release).toBe('dev')
+    expect(started.release).toBe(`${APP_VERSION}+${BUILD_ID}`)
     expect(started.isFeedbackEnabled).toBe(true)
     expect(started.isConsented()).toBe(false)
     setErrorReportingConsent(true)
