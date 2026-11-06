@@ -9210,3 +9210,9 @@ A feature video posted to the release-notes rooms showed a black box: the script
 - The video goes with its first frame as `info.thumbnail_url` (ffmpeg).
 - These scripts cannot encrypt: before anything, they read `m.room.encryption` of each room and stop on an encrypted room, or on a state they cannot read (fail closed). The two rooms are public, `world_readable` and in the clear.
 - Risk kept: a thumbnail is the sender's word and may differ from the video, as for every Matrix client.
+
+## Dxxx. A call that nobody is left in ends on screen when its last membership expires (reported through Sentry, #1043, 2026-11-06)
+
+- Cause: `liveMemberEvents` drops a membership once `created_ts + expires` has passed, but `MatrixCalls` only told the screens on a membership event, the first sync or an RTC session start/end; nothing fired at the expiry, so the room kept showing a participant.
+- `MatrixCalls` keeps one timer, for the nearest expiry of all rooms (`nextMemberExpiry`, `callRing.ts`); it is armed at every notification and after the first sync, notifies at that moment and re-arms. No timer when nothing expires; a membership without `expires` arms nothing.
+- Limit: the membership of a crashed page still lives until its `expires` when the homeserver sends no delayed leave (MSC4140); the timer only makes the screens follow the expiry.
