@@ -317,6 +317,20 @@ describe('RoomsScreen when the user moves to another room', () => {
     expect(mockInfoAskedFor).not.toContain('!b:localhost')
   })
 
+  it('opens a room left with its info open on its conversation when the user comes back', () => {
+    const goTo = renderAt('/rooms/!a:localhost')
+    fireEvent.click(screen.getByRole('button', { name: 'Room info' }))
+    goTo('/rooms/!b:localhost')
+
+    goTo('/rooms/!a:localhost')
+
+    expect(screen.getByTestId('chat-pane').dataset.room).toBe('!a:localhost')
+    expect(
+      screen.queryByRole('complementary', { name: 'Info of !a:localhost' })
+    ).toBe(null)
+    expect(mockInfoAskedFor.filter(id => id === '!a:localhost')).toHaveLength(1)
+  })
+
   it('opens the room on its search when the Search tile of a person asks', () => {
     const goTo = renderAt('/rooms/!a:localhost')
 

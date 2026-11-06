@@ -157,11 +157,15 @@ function RoomScreen({
   // or for the search of the header, which opens it on its search,
   // or for « Medias » of the header menu, on its Media tab (D188).
   // The choice is kept with its room: another room opens on its
-  // conversation from its first render, so its info never mounts on the way
+  // conversation from its first render, so its info never mounts on the way.
+  // Leaving the room forgets it, so a room comes back on its conversation
+  // too: state adjusted during render, React renders again before it
+  // commits (react.dev, « Adjusting some state when a prop changes »)
   const [infoChoice, setInfoChoice] = useState<{
     roomId: string
     panel: 'closed' | 'info' | 'search' | 'media' | 'pins'
   } | null>(null)
+  if (infoChoice !== null && infoChoice.roomId !== id) setInfoChoice(null)
   const infoPanel = infoChoice?.roomId === id ? infoChoice.panel : 'closed'
   const setInfoPanel = (panel: typeof infoPanel): void => {
     setInfoChoice({ roomId: id, panel })

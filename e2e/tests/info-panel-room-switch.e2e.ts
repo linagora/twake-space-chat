@@ -25,4 +25,9 @@ test('another room opens on its conversation, its info closed', async fixtures =
   await openRoom(fixtures, `Info there ${stamp}`)
   await expect(screen.getByTestId('timeline')).toContainText('the second room')
   await expect(screen.getByTestId('info-panel')).toHaveCount(0)
+
+  // Back in the room left with its info open: its conversation, info closed.
+  await openRoom(fixtures, `Info here ${stamp}`)
+  await expect(screen.getByTestId('timeline')).toContainText('the first room')
+  await expect(screen.getByTestId('info-panel')).toHaveCount(0)
 })
