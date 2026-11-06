@@ -22,6 +22,22 @@ const MESSAGE: Message = aMessage({
   isReadByOthers: true
 })
 
+/** A room whose message `$far` lies pages above the latest one. */
+const farHistory = (): InMemoryChatRepository =>
+  new InMemoryChatRepository({
+    infos: [INFO],
+    messages: { '!a': [aMessage({ id: '$latest', sentAt: 100 })] },
+    // Popped from the end: `$far` is three pages above, one page below the first
+    olderPages: {
+      '!a': [
+        [aMessage({ id: '$first', sentAt: 1 })],
+        [aMessage({ id: '$far', sentAt: 2 })],
+        [aMessage({ id: '$between', sentAt: 3 })],
+        [aMessage({ id: '$before', sentAt: 4 })]
+      ]
+    }
+  })
+
 describe('fetchChatView', () => {
   it('gathers the info panel and the messages of the room', async () => {
     const chatRepository = new InMemoryChatRepository({
@@ -35,8 +51,38 @@ describe('fetchChatView', () => {
       info: INFO,
       messages: [MESSAGE],
       lines: [],
-      hasOlderMessages: false
+      hasOlderMessages: false,
+      hasNewerMessages: false
     })
+  })
+
+  // A pin or a link far back is shown by a jump to it, never by paging the
+  // latest messages back to it (Clément, 2026-11-06)
+  it('shows the messages around a message far back, the latest below them', async () => {
+    const view = await makeFetchChatView({
+      ...chatPorts(farHistory())
+    })('!a', '$far')
+
+    expect(view?.messages.map(message => message.id)).toContain('$far')
+    expect(view?.messages.map(message => message.id)).not.toContain('$latest')
+    expect(view?.hasNewerMessages).toBe(true)
+    expect(view?.hasOlderMessages).toBe(true)
+  })
+
+  it('shows the latest messages for a message it cannot find', async () => {
+    const view = await makeFetchChatView({
+      ...chatPorts(farHistory())
+    })('!a', '$gone')
+
+    expect(view?.messages.map(message => message.id)).toEqual(['$latest'])
+    expect(view?.hasNewerMessages).toBe(false)
+  })
+
+  it('shows the latest messages when no message is asked for', async () => {
+    const view = await makeFetchChatView({ ...chatPorts(farHistory()) })('!a')
+
+    expect(view?.messages.map(message => message.id)).toEqual(['$latest'])
+    expect(view?.hasNewerMessages).toBe(false)
   })
 
   // #583: the sync window of a channel holds member joins only, while the
