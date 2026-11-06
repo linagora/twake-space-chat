@@ -9162,6 +9162,10 @@ Two gaps found while pinning ChatPane before its split (#1080 and the slice afte
 - **Red**: the badge on the corner of the avatar of a row is red (`error.main`), count or « @ ». A muted room keeps its grey badge (D187). The badge of a folded section stays blue; the bottom bar was already red.
 - Risk: a room with a mention no longer says how many messages are unread on its row; opening it shows them.
 
+## D599. The last message of the room list at 13 px (asked by Clément, 2026-11-06; updates D589)
+
+The line under the name of a room (« author : start of the last message ») is 13 px in the comfortable view instead of the 12 px of the theme's caption, easier to read while the name (14 px) still stands above it. The compact view keeps the gap of D589, 2 px smaller: 11 px instead of 10. The italic detail line (draft, typing), the participants and the time keep their size; the size goes through `rem()`, so the text size of the settings (D261) still scales it. `src/ds/RoomRow/RoomRow.tsx`.
+
 ## D600. The « new device » notice never shows on the device that just signed in (Clément, 2026-11-06; updates D457)
 
 > « Je pense que la bannière "Nouvel appareil connecté : Twake Chat (Chrome on macOS). Est-ce vous ?" ne devrait pas apparaitre sur le nouvel appareil en question mais seulement les autres »

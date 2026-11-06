@@ -258,4 +258,14 @@ describe('RoomRow', () => {
     expect(comfortable.preview - compact.preview).toBe(2)
     expect(compact.name).toBe(comfortable.name)
   })
+
+  // Clément, 2026-11-06: the line under the name is drawn at 13 px in the
+  // comfortable view, 2 px less in the compact one (D589); the name stays 14 px.
+  it('draws the last message at 13 px in the comfortable view and 11 px in the compact one, the name at 14 px', () => {
+    const comfortable = sizes(false)
+    const compact = sizes(true)
+    expect(comfortable.preview).toBe(13)
+    expect(compact.preview).toBe(11)
+    expect(comfortable.name).toBe(14)
+  })
 })
