@@ -95,6 +95,8 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          # The build id a tab compares with /version.json (Dxxx)
+          build-args: BUILD_ID=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - if: startsWith(github.ref, 'refs/tags/v')
