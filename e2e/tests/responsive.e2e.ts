@@ -1,17 +1,10 @@
-import { type Browser, test } from '@e2e-dev/web'
+import { test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, signIn } from './flows'
+import { type Fixtures, openRoom, signIn } from './flows'
+import { expectSaneLayout, overflowsWidth, spaceText } from './layout'
 import { bobSays, createRoom } from './rooms'
-
-/** Content wider than the screen: a horizontal scroll (RGAA 10.11). */
-const overflowsWidth = (browser: Browser): Promise<boolean> =>
-  browser.evaluate(
-    () =>
-      document.documentElement.scrollWidth >
-      document.documentElement.clientWidth + 1
-  )
 
 // 320 px is the reflow of WCAG 1.4.10; 640 px is a 1280 px screen at 200 %
 for (const width of [320, 640]) {
@@ -53,6 +46,73 @@ for (const width of [320, 640]) {
     await expect(screen.getByTestId('room-list')).toBeVisible()
   })
 }
+
+/**
+ * The room list, a conversation and its info, each scanned for layout
+ * defects (tests/layout-defects.js) once on screen.
+ */
+async function expectSaneScreens(
+  fixtures: Fixtures,
+  name: string,
+  message: string
+): Promise<void> {
+  const { browser, screen } = fixtures
+  await expect(screen.getByTestId('room-list')).toBeVisible({
+    timeout: 30_000
+  })
+  await expectSaneLayout(browser)
+  await openRoom(fixtures, name)
+  await expect(screen.getByTestId('timeline')).toContainText(message)
+  await expectSaneLayout(browser)
+  await screen.getByTestId('pane-title-button').click()
+  await expect(screen.getByTestId('info-panel')).toBeVisible()
+  await expectSaneLayout(browser)
+}
+
+// The phone, a large phone, both sides of the info pane breakpoint (769 px:
+// beside the conversation, floating over it while too narrow, D220,
+// ds/ChatShell/layout.ts), a laptop
+for (const width of [320, 390, 768, 769, 1280]) {
+  test(`at ${String(width)} px nothing overflows, overlaps, is cut off or out of reach`, async fixtures => {
+    const { browser } = fixtures
+    const stamp = String(Date.now())
+    await browser.setViewport({ width, height: 800 })
+    await createRoom(`Layout ${stamp}`, `Laid out ${stamp}`)
+    await signIn(fixtures)
+    await expectSaneScreens(fixtures, `Layout ${stamp}`, `Laid out ${stamp}`)
+  })
+}
+
+test('with the text spacing of WCAG 1.4.12 nothing is cut off or overlaps, at 1280 and 320 px', async fixtures => {
+  const { browser, screen } = fixtures
+  const stamp = String(Date.now())
+  await browser.setViewport({ width: 1280, height: 800 })
+  await createRoom(`Spaced ${stamp}`, `Spaced out ${stamp}`)
+  await signIn(fixtures)
+  await spaceText(browser)
+  await expectSaneScreens(fixtures, `Spaced ${stamp}`, `Spaced out ${stamp}`)
+  await screen
+    .getByTestId('info-panel')
+    .getByRole('button', { name: 'Hide room info' })
+    .click()
+
+  // The same conversation on a phone, then its info, then the list
+  await browser.setViewport({ width: 320, height: 700 })
+  await expect(screen.getByTestId('timeline')).toContainText(
+    `Spaced out ${stamp}`
+  )
+  await expectSaneLayout(browser)
+  await screen.getByTestId('pane-title-button').click()
+  await expect(screen.getByTestId('info-panel')).toBeVisible()
+  await expectSaneLayout(browser)
+  await screen
+    .getByTestId('info-panel')
+    .getByRole('button', { name: 'Hide room info' })
+    .click()
+  await screen.getByTestId('back-to-list').click()
+  await expect(screen.getByTestId('room-list')).toBeVisible()
+  await expectSaneLayout(browser)
+})
 
 test('the tooltip of a message menu closed with Escape does not stay over the composer once narrowed', async fixtures => {
   const { browser, screen } = fixtures
