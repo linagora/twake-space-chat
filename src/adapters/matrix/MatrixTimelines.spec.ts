@@ -345,4 +345,19 @@ describe('MatrixTimelines, a message far back', () => {
     })
     expect(await timelines.fetchHasNewerMessages(ROOM_ID, FAR)).toBe(true)
   })
+
+  it('shows nothing of a room the account is not in, and asks nothing', async () => {
+    const { timelines, requests } = await setup()
+    const other = '!other:twake.app'
+
+    expect(await timelines.fetchRoomMessages(other, FAR)).toEqual([])
+    expect(await timelines.fetchRoomEvents(other, FAR)).toEqual([])
+    expect(await timelines.fetchHasOlderMessages(other, FAR)).toBe(false)
+    expect(await timelines.fetchHasNewerMessages(other, FAR)).toBe(false)
+    expect(await timelines.saveNewerMessages(other, FAR)).toEqual({
+      ok: false,
+      error: 'room_not_found'
+    })
+    expect(requests).toEqual([])
+  })
 })
