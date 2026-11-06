@@ -67,7 +67,7 @@ function useNewerPages(
 ): () => void {
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
-  const { mutate, isPending } = useMutation({
+  const { mutate, isPending, submittedAt } = useMutation({
     mutationFn: async (anchorEventId: string) => {
       await app.messages.loadNewerMessages(roomId, anchorEventId)
       await queryClient.invalidateQueries({
@@ -77,13 +77,16 @@ function useNewerPages(
   })
   // One page at a time
   const next = isPending ? null : from
+  // Checked again after each page (`submittedAt`): a page that comes at
+  // once (no shared worker) is pending and done in one render, and `next`
+  // does not change
   useEffect(() => {
     const element = scroller.current
     // Nothing to scroll: the page does not fill the timeline
     if (next && element && element.scrollHeight <= element.clientHeight) {
       mutate(next)
     }
-  }, [next, mutate, scroller])
+  }, [next, mutate, scroller, submittedAt])
   return () => {
     if (next) mutate(next)
   }
