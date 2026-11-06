@@ -9082,3 +9082,5 @@ Clément pressed the tile of an mp4: « y'a eu la preview, j'ai cliqué dessus, 
 - **The corner player** (D394) now starts from the viewer: its button hands the video, at its second and play state, to `MiniPlayer`, and closes the viewer.
 - **The Media tab** of the info opens a video in the viewer too, instead of jumping to its message.
 - **Over 100 MB** (`MAX_VIDEO_PREVIEW_BYTES`, D312): the file is never downloaded for playback, so such a video shows its tile and the viewer says it cannot be played here, with Download (it was a file chip). Streaming a large unencrypted video in the viewer is left to decide.
+- **A failed video** logs its `MediaError` code (`[video] playback failed`: 1 aborted, 2 network, 3 decode, 4 source not supported), so the next report tells a codec from the network.
+- **Risk, inside Twake Space**: the viewer is drawn on the overlay of Space (D111), not in the frame of Chat. Not tried there: the media worker may not serve the overlay (the stream fails, the file plays after it), and the frame may refuse `autoPlay` with sound (the video waits for its play button).
