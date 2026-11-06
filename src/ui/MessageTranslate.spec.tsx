@@ -1,8 +1,6 @@
 /** @jest-environment jsdom */
-import { BroadcastChannel as NodeChannel } from 'node:worker_threads'
-
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { useState, type ReactElement } from 'react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
@@ -42,9 +40,7 @@ const ORIGINAL = 'Bonjour à tous, on se voit demain ?'
 const RUSSIAN = 'Всем привет, увидимся завтра?'
 
 beforeAll(() => {
-  // jsdom has none: the drafts of the composer talk between tabs (D512)
-  Object.assign(globalThis, { BroadcastChannel: NodeChannel })
-  // Nor media queries (autoplay, reduced motion): none matches
+  // jsdom has no media queries (autoplay, reduced motion): none matches
   Object.assign(window, {
     matchMedia: (query: string) => ({
       matches: false,
@@ -190,6 +186,16 @@ const isItalic = (element: HTMLElement): boolean => {
 }
 
 describe('the Scribe translates a message for the reader alone', () => {
+  // The first render of the app, its menu and its submenu costs several
+  // seconds under the full parallel run: paid here, outside each test's 5 s
+  beforeAll(async () => {
+    await renderConversation()
+    openMenu()
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Translate' }))
+    await screen.findByRole('menuitem', { name: 'Into French' })
+    cleanup()
+  }, 30_000)
+
   it('offers « Translate » with the four languages of the Scribe on a message of someone else', async () => {
     await renderConversation()
     openMenu()
@@ -339,6 +345,11 @@ describe('the Scribe translates a message for the reader alone', () => {
       { key: 'Escape' }
     )
 
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('menuitem', { name: 'Into Russian' })
+      ).toBeNull()
+    })
     expect(scribe?.asked).toEqual([])
     expect(screen.getByText(ORIGINAL)).toBeTruthy()
   })
