@@ -2493,6 +2493,20 @@ describe('ChatPane', () => {
       expect(await screen.findByText('page 1')).toBeTruthy()
     })
 
+    it('leaves the reader where they were when the page below a message far back comes', async () => {
+      const { pane } = await jumpTo('$p0')
+      await screen.findByText('page 0')
+      await pane.settled()
+
+      scrollDown()
+
+      expect(await screen.findByText('page 1')).toBeTruthy()
+      await pane.settled()
+      // Not carried down to the new end, which would ask for the next page
+      const timeline = screen.getByRole('log', { name: 'chat.timeline' })
+      expect(timeline.scrollTop).toBe(600)
+    })
+
     it('meets the latest messages scrolling down, and no longer offers the way down', async () => {
       const { pane } = await jumpTo(`$p${String(PAGES - 1)}`)
       await screen.findByText(`page ${String(PAGES - 1)}`)
