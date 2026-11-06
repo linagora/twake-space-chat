@@ -465,7 +465,7 @@ export function ChatPane({
   // On a phone the name keeps the header: search, the assistant and « Add to
   // contacts » go in its « … » (D473, D586)
   const isNarrow = useMediaQuery(useTheme().breakpoints.down('md'))
-  const isInMenu = isNarrow && !isEmbedded && view !== null
+  const isInMenu = isNarrow && !isEmbedded && Boolean(view)
   // A banner under the header, or on a phone an item of its « … » (D586)
   const addContact = useAddContactBanner({
     isOn: offersAddContact({

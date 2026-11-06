@@ -66,3 +66,22 @@ test('a broadcast the user only reads keeps a disabled composer that says why', 
   await expect(input).toHaveAttribute('aria-placeholder', /Only moderators/)
   await expect(input).toBeDisabled()
 })
+
+test('on a phone, the name keeps the header and the search goes in the « … » of the room (D473)', async fixtures => {
+  const { browser, screen } = fixtures
+  const name = `Pane phone ${String(Date.now())}`
+  await browser.setViewport({ width: 360, height: 700 })
+  await createRoom(name, 'Morning from a phone')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await expect(screen.getByTestId('timeline')).toContainText(
+    'Morning from a phone',
+    { timeout: 30_000 }
+  )
+  await expect(screen.getByRole('heading', { level: 1, name })).toBeVisible()
+  await expect(screen.getByTestId('header-search')).toBeHidden()
+  await screen.getByTestId('header-more').click()
+  await expect(screen.getByTestId('menu-search')).toBeVisible()
+  await expect(screen.getByTestId('menu-search')).toContainText('Search')
+})
