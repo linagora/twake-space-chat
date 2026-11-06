@@ -15,8 +15,12 @@ import { computeSpaceBadges } from '@/domain/spaceBadges'
 export const chatKeys = {
   rooms: (accountKey: string) => ['rooms', accountKey] as const,
   invites: (accountKey: string) => ['invites', accountKey] as const,
-  chatView: (accountKey: string, roomId: string) =>
-    ['chat-view', accountKey, roomId] as const,
+  // Around a message far back, the anchor goes last: the key without it is
+  // the prefix every invalidation of the room uses, and still hits it
+  chatView: (accountKey: string, roomId: string, anchorEventId?: string) =>
+    anchorEventId
+      ? (['chat-view', accountKey, roomId, anchorEventId] as const)
+      : (['chat-view', accountKey, roomId] as const),
   shared: (accountKey: string, roomId: string) =>
     ['shared', accountKey, roomId] as const,
   roomListProgress: (accountKey: string) =>
@@ -444,14 +448,21 @@ export const roomPreviewQuery = (
     queryFn: () => app.rooms.fetchRoomPreview(roomId, via)
   })
 
+/**
+ * The view of a room: its info and its latest messages, or the messages
+ * around `anchorEventId` after a jump to a message far back.
+ *
+ * Used by: useConversationRoom, InfoPanel, NotificationsWatcher.
+ */
 export const chatViewQuery = (
   app: ChatApp,
   accountKey: string,
-  roomId: string
+  roomId: string,
+  anchorEventId?: string
 ) =>
   queryOptions({
-    queryKey: chatKeys.chatView(accountKey, roomId),
-    queryFn: () => app.messages.fetchChatView(roomId),
+    queryKey: chatKeys.chatView(accountKey, roomId, anchorEventId),
+    queryFn: () => app.messages.fetchChatView(roomId, anchorEventId),
     networkMode: LOCAL_READ,
     structuralSharing: keepUnchangedMessages
   })
