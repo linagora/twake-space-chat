@@ -2,7 +2,7 @@
 // (`npm test`) and against the Matrix adapter on Synapse (`npm run
 // test:integration`). A bug from a gap between the two adds a case here.
 import { type RoomManagement } from '@/application/ports/RoomManagement'
-import { type NewRoom } from '@/domain/roomManagement'
+import { type NewRoom, type RoomMemberDetail } from '@/domain/roomManagement'
 
 export interface RoomManagementSubject {
   /** The port of the user under test. */
@@ -15,6 +15,14 @@ export interface RoomManagementSubject {
   unknownUserId: string
   /** The second user accepts the invitation to the room. */
   otherJoins(roomId: string): Promise<void>
+  /**
+   * The user changes `users_default` and `events_default` of the room from
+   * another client, as a room made elsewhere has them (the port never does).
+   */
+  setDefaultLevels(
+    roomId: string,
+    levels: { usersDefault: number; eventsDefault: number }
+  ): Promise<void>
   /**
    * Polls until `read` gives a value: the real client learns by its sync, the
    * fake answers at once.
@@ -225,6 +233,64 @@ export function describeRoomManagementContract(
     ])
   })
 
+  /** A room with the second user, whose members post from `level`. */
+  async function makeRoomWithDefault(level: number): Promise<string> {
+    const roomId = await makeRoomWithOther()
+    await subject.setDefaultLevels(roomId, {
+      usersDefault: level,
+      eventsDefault: level
+    })
+    // A level written before the sync brings the new defaults would drop them
+    await subject.settle(
+      async () => (await port.fetchPermissions(roomId)).defaultLevel === level
+    )
+    return roomId
+  }
+
+  const otherIn = async (
+    roomId: string,
+    role: string
+  ): Promise<RoomMemberDetail> =>
+    subject.settle(async () =>
+      (await port.fetchMembers(roomId)).find(
+        member => member.userId === subject.otherUserId && member.role === role
+      )
+    )
+
+  it('sets a member back to the level of the room, who can still post', async () => {
+    const roomId = await makeRoomWithDefault(10)
+    await port.saveMemberLevel(roomId, subject.otherUserId, 50)
+    await otherIn(roomId, 'moderator')
+
+    expect(
+      await port.saveMemberLevel(roomId, subject.otherUserId, null)
+    ).toEqual({ ok: true })
+
+    const member = await otherIn(roomId, 'member')
+    expect(member.powerLevel).toBe(10)
+    expect(member.isReadOnly).toBe(false)
+  })
+
+  it('keeps a member set back on the default when the room changes it', async () => {
+    const roomId = await makeRoomWithDefault(10)
+    await port.saveMemberLevel(roomId, subject.otherUserId, 50)
+    await otherIn(roomId, 'moderator')
+    await port.saveMemberLevel(roomId, subject.otherUserId, null)
+    await otherIn(roomId, 'member')
+
+    await subject.setDefaultLevels(roomId, {
+      usersDefault: 20,
+      eventsDefault: 20
+    })
+
+    const member = await subject.settle(async () =>
+      (await port.fetchMembers(roomId)).find(
+        each => each.userId === subject.otherUserId && each.powerLevel === 20
+      )
+    )
+    expect(member.isReadOnly).toBe(false)
+  })
+
   it('keeps a left room in the archive until it is forgotten (889b9605)', async () => {
     const roomId = await makeRoom()
 
@@ -255,6 +321,39 @@ export function describeRoomManagementContract(
       async () =>
         !(await port.fetchArchive()).some(row => row.roomId === roomId)
     )
+  })
+
+  it('previews a public room, joined or not, by its id', async () => {
+    const roomId = await makeRoom({ name: 'Preview', isPublic: true })
+    // Someone stays: a room nobody of the server is in is unknown to it
+    expect(await port.saveMemberInvite(roomId, subject.otherUserId)).toEqual({
+      ok: true
+    })
+    await subject.otherJoins(roomId)
+
+    expect(await port.fetchRoomPreview(roomId, [])).toMatchObject({
+      roomId,
+      name: 'Preview',
+      isJoined: true
+    })
+
+    await port.saveLeave(roomId)
+    const left = await subject.settle(async () => {
+      const preview = await port.fetchRoomPreview(roomId, [])
+      return preview && !preview.isJoined && preview
+    })
+    expect(left).toMatchObject({ roomId, name: 'Preview', isJoined: false })
+  })
+
+  it('previews nothing at an address no room holds', async () => {
+    const server = subject.userId.split(':').slice(1).join(':')
+
+    expect(
+      await port.fetchRoomPreview(
+        `#nowhere-${String(Date.now())}:${server}`,
+        []
+      )
+    ).toBeNull()
   })
 
   it('turns the encryption of a room on, for good', async () => {

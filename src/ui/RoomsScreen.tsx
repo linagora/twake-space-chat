@@ -16,14 +16,15 @@ import {
   useMatch,
   useNavigate,
   useParams,
-  useSearchParams
+  useSearchParams,
+  type SetURLSearchParams
 } from 'react-router'
 
 import { isEmbedded } from '@/app/embedSignIn'
 import { findSpaceGeneral } from '@/domain/room'
 import { roomIdOfRoute } from '@/domain/roomRoute'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
-import { ChatShell } from '@/ds/ChatShell/ChatShell'
+import { ChatShell, type ShellPane } from '@/ds/ChatShell/ChatShell'
 import { type ComposerSuggestion } from '@/ds/Composer/Composer'
 import { KeptPage } from '@/ds/DetailPage/DetailPage'
 import { FloatingWindowStack } from '@/ds/FloatingWindow/FloatingWindow'
@@ -132,18 +133,19 @@ function useShownRoomId(routeId: string, isEmbedded: boolean): string {
 }
 
 /**
- * One room. Inside Twake Space (D39, `/embed/rooms/:roomId`): the room alone,
- * with its side pane, without the frame and the room list of Chat.
+ * The room a room screen shows: the room of its route, or, inside Twake
+ * Space while a call lasts, the room of the call.
+ *
+ * Reads the route with `useParams`, resolves it with `useShownRoomId`, and
+ * marks the start of the opening of that room for its timing.
+ * Used by: RoomScreen.
+ * @returns the id shown, and whether it is the room of a call away from the
+ * room the frame shows (D195)
  */
-function RoomScreen({
-  isEmbedded = false,
-  onThread,
-  expandedThread
-}: {
-  isEmbedded?: boolean
-  onThread: (thread: OpenThread) => void
-  expandedThread: ExpandedThread | null
-}): ReactElement {
+function useRoomOnScreen(isEmbedded: boolean): {
+  id: string
+  isAwayFromFrame: boolean
+} {
   const { roomId = '' } = useParams()
   const frameId = useShownRoomId(decodeURIComponent(roomId), isEmbedded)
   // Inside Twake Space, while a call lasts, the room of the call, its
@@ -152,25 +154,53 @@ function RoomScreen({
   const id = isEmbedded && callRoomId !== null ? callRoomId : frameId
   // Idempotent: the render of a transition may run more than once
   markRoomOpenStart(id)
-  const isAwayFromFrame = id !== frameId
+  return { id, isAwayFromFrame: id !== frameId }
+}
+
+/** What the info panel of a room shows, or that it is closed. */
+type InfoPanelView = 'closed' | 'info' | 'search' | 'pins'
+
+/**
+ * The info panel of the room on screen: closed, or open on its info, its
+ * search or its pinned messages.
+ *
+ * The choice is a `useState` kept with its room id and dropped during render
+ * when the room changes; an Effect turns `?search=1` of the address into the
+ * search. Used by: RoomScreen.
+ */
+function useInfoPanel(
+  id: string,
+  isSearchAsked: boolean,
+  setSearchParams: SetURLSearchParams
+): {
+  infoPanel: InfoPanelView
+  isInfoOpen: boolean
+  setInfoPanel: (panel: InfoPanelView) => void
+  toggleInfo: () => void
+} {
+  const { app } = useChatApp()
   // A room opens on its conversation: the info panel waits for its button
-  // or for the search of the header, which opens it on its search,
-  // or for « Medias » of the header menu, on its Media tab (D188)
-  const [infoPanel, setInfoPanel] = useState<
-    'closed' | 'info' | 'search' | 'media' | 'pins'
-  >('closed')
+  // or for the search of the header, which opens it on its search (D188).
+  // The choice is kept with its room: another room opens on its
+  // conversation from its first render, so its info never mounts on the way.
+  // Leaving the room forgets it, so a room comes back on its conversation
+  // too: state adjusted during render, React renders again before it
+  // commits (react.dev, « Adjusting some state when a prop changes »)
+  const [infoChoice, setInfoChoice] = useState<{
+    roomId: string
+    panel: InfoPanelView
+  } | null>(null)
+  if (infoChoice !== null && infoChoice.roomId !== id) setInfoChoice(null)
+  const infoPanel = infoChoice?.roomId === id ? infoChoice.panel : 'closed'
+  const setInfoPanel = (panel: InfoPanelView): void => {
+    setInfoChoice({ roomId: id, panel })
+  }
   const isInfoOpen = infoPanel !== 'closed'
-  // Another room opens on its conversation
-  useEffect(() => {
-    setInfoPanel('closed')
-  }, [id])
   // `?search=1` (the Search tile of a person) opens the info of the room on
   // its search, in place of the profile
-  const [searchParams, setSearchParams] = useSearchParams()
-  const isSearchAsked = searchParams.get('search') !== null
   useEffect(() => {
     if (!isSearchAsked) return
-    setInfoPanel('search')
+    setInfoChoice({ roomId: id, panel: 'search' })
     setSearchParams(
       params => {
         params.delete('search')
@@ -179,34 +209,120 @@ function RoomScreen({
       },
       { replace: true }
     )
-  }, [isSearchAsked, setSearchParams])
-  const labels = useShellLabels()
+  }, [id, isSearchAsked, setSearchParams])
+  const toggleInfo = (): void => {
+    app.tracking.trackUiAction({
+      name: 'info_panel_toggled',
+      roomId: id,
+      isOpen: !isInfoOpen,
+      input: 'pointer'
+    })
+    setInfoPanel(isInfoOpen ? 'closed' : 'info')
+  }
+  return { infoPanel, isInfoOpen, setInfoPanel, toggleInfo }
+}
+
+/**
+ * What takes the main view or the room list in place of the room: Create, or
+ * the Contacts and Activity tabs.
+ *
+ * Reads the route with `useMatch`. Used by: RoomScreen.
+ * @returns `createKind`: null away from Create, '' on the Create page, else
+ * the kind created; `tab`: the tab shown in place of the room list
+ */
+function useRoomRouteViews(): {
+  createKind: string | null
+  tab: 'contacts' | 'activity' | null
+} {
   // `/rooms/:id/new/...`: Create takes the main view, the room list beside
   // it; back returns to the room (D326)
   const createMatch = useMatch('/rooms/:roomId/new/*')
-  const createKind = createMatch?.params['*']?.split('/')[0]
   // The Contacts and Activity tabs take the place of the room list
   const isContactsTab = useMatch('/rooms/:roomId/contacts') !== null
   const isActivityTab = useMatch('/rooms/:roomId/activity') !== null
-  const tab = isContactsTab ? 'contacts' : isActivityTab ? 'activity' : null
-  // The room list folds by itself during a call, and comes back after it;
-  // what the user chose holds until the call starts or ends
+  return {
+    createKind:
+      createMatch === null
+        ? null
+        : (createMatch.params['*']?.split('/')[0] ?? ''),
+    tab: isContactsTab ? 'contacts' : isActivityTab ? 'activity' : null
+  }
+}
+
+/**
+ * The room list, folded or not.
+ *
+ * It folds by itself during a call in the room and comes back after it: the
+ * choice of the user is a `useState` kept with the call it was made in (the
+ * room of the user's call, null outside one) and whether the room on screen
+ * showed that call. Used by: RoomScreen.
+ */
+function useListFold(id: string): {
+  isListFolded: boolean
+  toggleList: () => void
+} {
+  const { app } = useChatApp()
+  // The room list folds by itself when a call starts, and comes back after
+  // it; what the user chose holds for that call only: every new call folds
+  // it again, in another room or in the same one after the last ended (D591)
   const isInCall = useIsCallInRoom(id)
+  const callRoomId = useCallRoomId()
   const [foldChoice, setFoldChoice] = useState<{
+    call: string | null
     isInCall: boolean
     isFolded: boolean
   } | null>(null)
+  // The only identity of a call is its room: a new call in the same room
+  // comes after a render without a call, where a choice made in the last
+  // call is forgotten; one made outside a call comes back after the call
+  // (react.dev, « Adjusting some state when a prop changes »)
+  const choice = foldChoice?.call === callRoomId ? foldChoice : null
+  if (choice === null && foldChoice !== null && foldChoice.call !== null) {
+    setFoldChoice(null)
+  }
   const isListFolded =
-    foldChoice?.isInCall === isInCall ? foldChoice.isFolded : isInCall
-  const threadId = searchParams.get('thread')
-  const profileId = searchParams.get('user')
-  // With `?thread=`, the message is in the window of the thread, not here
-  const focusEventId = threadId ? null : searchParams.get('event')
+    choice?.isInCall === isInCall ? choice.isFolded : isInCall
+  const toggleList = (): void => {
+    app.tracking.trackUiAction({
+      name: 'room_list_folded',
+      roomId: id,
+      isFolded: !isListFolded,
+      input: 'pointer'
+    })
+    setFoldChoice({ call: callRoomId, isInCall, isFolded: !isListFolded })
+  }
+  return { isListFolded, toggleList }
+}
+
+/** A person to insert as a mention in the composer, new at each request. */
+interface MentionInsertion {
+  id: number
+  suggestion: ComposerSuggestion
+}
+
+/**
+ * The profile of `?user=` beside the room, and the mention it asks the
+ * composer for.
+ *
+ * The profile lives in the address; `openProfile` is a `useCallback` so that
+ * the messages that get it do not render again. Used by: RoomScreen.
+ */
+function useProfilePanel(
+  id: string,
+  searchParams: URLSearchParams,
+  setSearchParams: SetURLSearchParams
+): {
+  profileId: string | null
+  openProfile: (
+    userId: string,
+    source: 'author' | 'mention' | 'warning' | 'header_menu'
+  ) => void
+  closeProfile: () => void
+  mention: MentionInsertion | null
+  mentionPerson: (person: { userId: string; name: string }) => void
+} {
   const { app } = useChatApp()
-  const [mention, setMention] = useState<{
-    id: number
-    suggestion: ComposerSuggestion
-  } | null>(null)
+  const [mention, setMention] = useState<MentionInsertion | null>(null)
   // Stable: a new function would render every message again
   const openProfile = useCallback(
     (
@@ -218,13 +334,6 @@ function RoomScreen({
     },
     [app, id, setSearchParams]
   )
-  const openThread = useCallback(
-    (nextThreadId: string): void => {
-      app.threads.trackThreadOpened(id, 'pointer')
-      setSearchParams({ thread: nextThreadId })
-    },
-    [app, id, setSearchParams]
-  )
   const closeProfile = (): void => {
     setSearchParams(params => {
       params.delete('user')
@@ -233,6 +342,54 @@ function RoomScreen({
       return params
     })
   }
+  const mentionPerson = (person: { userId: string; name: string }): void => {
+    setMention({
+      id: Date.now(),
+      suggestion: {
+        id: person.userId,
+        label: person.name,
+        detail: person.userId
+      }
+    })
+  }
+  return {
+    profileId: searchParams.get('user'),
+    openProfile,
+    closeProfile,
+    mention,
+    mentionPerson
+  }
+}
+
+/**
+ * The threads of the room on screen: `?thread=` opens a thread window (D3),
+ * and an expanded thread shows in the middle column of its room (D406).
+ *
+ * Two Effects hand the address and the room to the windows kept above the
+ * routes, through `useEffectEvent` so that a new `onThread` or
+ * `expandedThread` alone never runs them. Used by: RoomScreen.
+ * @returns the thread to show in place of the conversation, if any
+ */
+function useRoomThreads(
+  id: string,
+  isCreate: boolean,
+  searchParams: URLSearchParams,
+  setSearchParams: SetURLSearchParams,
+  { onThread, expandedThread }: RoomScreenProps
+): {
+  openThread: (threadId: string) => void
+  shownThread: ExpandedThread | null
+  focusEventId: string | null
+} {
+  const { app } = useChatApp()
+  const threadId = searchParams.get('thread')
+  const openThread = useCallback(
+    (nextThreadId: string): void => {
+      app.threads.trackThreadOpened(id, 'pointer')
+      setSearchParams({ thread: nextThreadId })
+    },
+    [app, id, setSearchParams]
+  )
   // `?thread=` only opens the window: it stays open when the user moves to
   // another room (D3), and never opens again for the room shown next
   const openThreadWindow = useEffectEvent((nextThreadId: string) => {
@@ -243,14 +400,31 @@ function RoomScreen({
   }, [threadId])
   // An expanded thread takes the place of the conversation of its room only:
   // in another room, or on Create, it goes back to its window
-  const isThreadShown =
-    expandedThread?.thread.roomId === id && createMatch === null
+  const shownThread =
+    expandedThread?.thread.roomId === id && !isCreate ? expandedThread : null
   const collapseThread = useEffectEvent(() => {
     expandedThread?.onCollapse()
   })
   useEffect(() => {
-    if (expandedThread && !isThreadShown) collapseThread()
-  }, [expandedThread, isThreadShown])
+    if (expandedThread && !shownThread) collapseThread()
+  }, [expandedThread, shownThread])
+  return {
+    openThread,
+    shownThread,
+    // With `?thread=`, the message is in the window of the thread, not here
+    focusEventId: threadId ? null : searchParams.get('event')
+  }
+}
+
+/**
+ * Clears the address when the frame of Twake Space switches between its room
+ * and the room of a call (D195). An Effect compares with the value of the
+ * last commit, kept in a ref. Used by: RoomScreen.
+ */
+function useForgetAddressOnCallSwitch(
+  isAwayFromFrame: boolean,
+  setSearchParams: SetURLSearchParams
+): void {
   // The room of a call comes and goes under the same address: what the
   // address points to in the room left (a profile, a message) goes (D195)
   const wasAwayFromFrame = useRef(isAwayFromFrame)
@@ -267,134 +441,190 @@ function RoomScreen({
       { replace: true }
     )
   }, [isAwayFromFrame, setSearchParams])
+}
 
-  const Shell = isEmbedded ? ChatShell : FramedShell
+/** The pane a narrow screen shows of a room screen. */
+function narrowPaneOf(
+  tab: string | null,
+  isCreate: boolean,
+  isSideOpen: boolean
+): ShellPane {
+  if (tab) return 'start'
+  if (isCreate) return 'main'
+  return isSideOpen ? 'end' : 'main'
+}
+
+/** The room list, or the tab in its place; none inside Twake Space. */
+function listPane(
+  isEmbedded: boolean,
+  tab: 'contacts' | 'activity' | null
+): ReactElement | undefined {
+  if (isEmbedded) return undefined
+  if (tab === 'contacts') return <ContactsList />
+  if (tab === 'activity') return <ActivityScreen />
+  return <RoomList />
+}
+
+/**
+ * What takes the place of the conversation: Create (D326), or a thread
+ * expanded into the middle column (D406); null for the conversation.
+ */
+function inPlaceOfChat(
+  createKind: string | null,
+  shownThread: ExpandedThread | null
+): ReactElement | null {
+  if (createKind !== null)
+    return (
+      <MainColumn>
+        {createKind ? (
+          <CreateRoomView key={createKind} kind={asCreateKind(createKind)} />
+        ) : (
+          <CreatePage />
+        )}
+      </MainColumn>
+    )
+  if (shownThread) return <MainColumn>{shownThread.view}</MainColumn>
+  return null
+}
+
+/**
+ * The side pane of a room: its info, the profile over it, or nothing.
+ * A plain function called during render, not a component: the tree stays
+ * the one the room screen draws.
+ */
+function sidePane({
+  id,
+  isEmbedded,
+  infoPanel,
+  closeInfo,
+  profileId,
+  closeProfile,
+  mentionPerson
+}: {
+  id: string
+  isEmbedded: boolean
+  infoPanel: InfoPanelView
+  closeInfo: () => void
+  profileId: string | null
+  closeProfile: () => void
+  mentionPerson: (person: { userId: string; name: string }) => void
+}): ReactElement | undefined {
+  const isInfoOpen = infoPanel !== 'closed'
+  if (!profileId && !isInfoOpen) return undefined
   // The info opens beside the conversation, in Chat as inside Twake Space
   // (D103, D192)
-  const infoView = (
-    <InfoPanel
-      key={`${id}:${infoPanel}`}
-      roomId={id}
-      isSide={isEmbedded}
-      startsSearching={infoPanel === 'search'}
-      startsWithPins={infoPanel === 'pins'}
-      initialTab={infoPanel === 'media' ? 'media' : undefined}
-      onClose={() => {
-        setInfoPanel('closed')
-      }}
-    />
+  return (
+    <>
+      {/* The info waits under a profile opened from it: same tab, same
+          place in the scroll when the profile closes */}
+      {isInfoOpen ? (
+        <KeptPage isHidden={profileId !== null}>
+          <InfoPanel
+            key={`${id}:${infoPanel}`}
+            roomId={id}
+            isSide={isEmbedded}
+            startsSearching={infoPanel === 'search'}
+            startsWithPins={infoPanel === 'pins'}
+            onClose={closeInfo}
+          />
+        </KeptPage>
+      ) : null}
+      {profileId ? (
+        <ProfilePanel
+          key={profileId}
+          roomId={id}
+          userId={profileId}
+          onClose={closeProfile}
+          onMention={mentionPerson}
+        />
+      ) : null}
+    </>
   )
+}
+
+interface RoomScreenProps {
+  isEmbedded?: boolean
+  onThread: (thread: OpenThread) => void
+  expandedThread: ExpandedThread | null
+}
+
+/**
+ * One room. Inside Twake Space (D39, `/embed/rooms/:roomId`): the room alone,
+ * with its side pane, without the frame and the room list of Chat.
+ */
+function RoomScreen(props: RoomScreenProps): ReactElement {
+  const isEmbedded = props.isEmbedded ?? false
+  const { id, isAwayFromFrame } = useRoomOnScreen(isEmbedded)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const info = useInfoPanel(
+    id,
+    searchParams.get('search') !== null,
+    setSearchParams
+  )
+  const labels = useShellLabels()
+  const { createKind, tab } = useRoomRouteViews()
+  const { isListFolded, toggleList } = useListFold(id)
+  const profile = useProfilePanel(id, searchParams, setSearchParams)
+  const { openThread, shownThread, focusEventId } = useRoomThreads(
+    id,
+    createKind !== null,
+    searchParams,
+    setSearchParams,
+    props
+  )
+  useForgetAddressOnCallSwitch(isAwayFromFrame, setSearchParams)
+  const closeInfo = (): void => {
+    info.setInfoPanel('closed')
+  }
+  const Shell = isEmbedded ? ChatShell : FramedShell
   return (
     <Shell
       labels={labels}
-      narrowPane={
-        tab
-          ? 'start'
-          : createMatch
-            ? 'main'
-            : profileId || isInfoOpen
-              ? 'end'
-              : 'main'
-      }
+      narrowPane={narrowPaneOf(
+        tab,
+        createKind !== null,
+        Boolean(profile.profileId) || info.isInfoOpen
+      )}
       isStartFolded={isListFolded}
-      onEndClose={
-        profileId
-          ? closeProfile
-          : () => {
-              setInfoPanel('closed')
-            }
-      }
+      onEndClose={profile.profileId ? profile.closeProfile : closeInfo}
       banner={<SecurityBanner />}
-      start={
-        isEmbedded ? undefined : tab === 'contacts' ? (
-          <ContactsList />
-        ) : tab === 'activity' ? (
-          <ActivityScreen />
-        ) : (
-          <RoomList />
-        )
-      }
+      start={listPane(isEmbedded, tab)}
       main={
-        createMatch ? (
-          <MainColumn>
-            {createKind ? (
-              <CreateRoomView
-                key={createKind}
-                kind={asCreateKind(createKind)}
-              />
-            ) : (
-              <CreatePage />
-            )}
-          </MainColumn>
-        ) : isThreadShown ? (
-          <MainColumn>{expandedThread.view}</MainColumn>
-        ) : (
+        inPlaceOfChat(createKind, shownThread) ?? (
           <ChatPane
             key={id}
             roomId={id}
             isEmbedded={isEmbedded}
             isAwayFromFrame={isAwayFromFrame}
-            isInfoOpen={isInfoOpen}
-            onToggleInfo={() => {
-              app.tracking.trackUiAction({
-                name: 'info_panel_toggled',
-                roomId: id,
-                isOpen: !isInfoOpen,
-                input: 'pointer'
-              })
-              setInfoPanel(isInfoOpen ? 'closed' : 'info')
-            }}
+            isInfoOpen={info.isInfoOpen}
+            onToggleInfo={info.toggleInfo}
             onSearch={() => {
-              setInfoPanel('search')
+              info.setInfoPanel('search')
             }}
             onShowPins={() => {
-              setInfoPanel('pins')
+              info.setInfoPanel('pins')
             }}
             onOpenThread={openThread}
-            onOpenProfile={openProfile}
-            mentionInsertion={mention}
+            onOpenProfile={profile.openProfile}
+            mentionInsertion={profile.mention}
             focusEventId={focusEventId}
             isListFolded={isListFolded}
-            onToggleList={() => {
-              app.tracking.trackUiAction({
-                name: 'room_list_folded',
-                roomId: id,
-                isFolded: !isListFolded,
-                input: 'pointer'
-              })
-              setFoldChoice({ isInCall, isFolded: !isListFolded })
-            }}
+            onToggleList={toggleList}
           />
         )
       }
       end={
-        createMatch || (!profileId && !isInfoOpen) ? undefined : (
-          <>
-            {/* The info waits under a profile opened from it: same tab, same
-                place in the scroll when the profile closes */}
-            {isInfoOpen ? (
-              <KeptPage isHidden={profileId !== null}>{infoView}</KeptPage>
-            ) : null}
-            {profileId ? (
-              <ProfilePanel
-                key={profileId}
-                roomId={id}
-                userId={profileId}
-                onClose={closeProfile}
-                onMention={person => {
-                  setMention({
-                    id: Date.now(),
-                    suggestion: {
-                      id: person.userId,
-                      label: person.name,
-                      detail: person.userId
-                    }
-                  })
-                }}
-              />
-            ) : null}
-          </>
-        )
+        createKind !== null
+          ? undefined
+          : sidePane({
+              id,
+              isEmbedded,
+              infoPanel: info.infoPanel,
+              closeInfo,
+              profileId: profile.profileId,
+              closeProfile: profile.closeProfile,
+              mentionPerson: profile.mentionPerson
+            })
       }
     />
   )

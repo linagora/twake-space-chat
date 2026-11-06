@@ -235,6 +235,7 @@
     "pinnedOf": "Angehefteter Beitrag %{index} von %{count}",
     "versions": "Bearbeitungsverlauf",
     "versionsTitle": "Bearbeitungsverlauf",
+    "versionsFailed": "Der Bearbeitungsverlauf konnte nicht geladen werden.",
     "currentVersion": "aktuell",
     "seenBy": "Gesehen von",
     "seenByNames": "Gesehen von %{names}",
@@ -1119,6 +1120,10 @@
     "failed": "Twake Assistant konnte die Nachricht nicht umschreiben. Versuchen Sie es erneut.",
     "outside": "Außerhalb der Verschlüsselung an %{host} gesendet",
     "outsideUnknown": "Außerhalb der Verschlüsselung gesendet",
+    "translating": "Wird übersetzt…",
+    "translatedBy": "Von Scribe übersetzt",
+    "showOriginal": "Original anzeigen",
+    "translateFailed": "Die Nachricht konnte nicht übersetzt werden.",
     "option": {
       "correct-grammar": "Korrigieren",
       "improve": "Verbessern",

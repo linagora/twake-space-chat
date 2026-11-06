@@ -131,7 +131,7 @@ replay the cached actions without calling the model.
 - **Enforced by a hook**: `.claude/settings.json` runs
   `scripts/check-e2e-coverage.sh` before every `git commit` made by Claude
   Code. A commit that changes `src/ui/` without adding or changing an
-  `e2e/**/*.e2e.ts` is blocked.
+  `e2e/**/*.e2e.ts` is blocked; specs (`*.spec.*`) under `src/ui/` do not count (2026-11-06); a change with nothing visible to test (refactor, dead code) passes with `No-e2e: <reason>` in its commit message (Clément, 2026-11-06).
 - **Not enforced yet**: the screens do not exist (waiting for twake-mui React
   19), so nothing is installed. `npx e2e init` comes with the first screen,
   inside the separate `e2e/` package.
@@ -9027,7 +9027,90 @@ A tab was reported crashing in a call, and slow. Measured on the e2e stack (Chro
 - **Not changed**: VP9 as in Meet saves nothing (447 against 445 MB on a bare LiveKit page). Without simulcast 48 MB and a 540p capture 21 MB are saved, against quality: left to a decision.
 - **Limits**: inside Twake Space the frame has no room list, so none of this helps there (`/embed/` opened alone: no gain). The crash was not reproduced: 7 people with a screen share for 12 minutes stay flat at 760 MB, and an encrypted call of 4 for 5 minutes at 705 MB. A blank page with LiveKit already takes 445 MB in the whole browser, so half of the 962 MB before the change is out of reach for the browser as a whole. About 70 MB of GPU on the call screen remain unexplained, and a headless browser does not show every cost of real cameras and displays.
 
-## D581. Inside Twake Space, a call stays in the Chat tab (asked by Clément, 2026-11-05; updates D47, D91, D110)
+## D581. A link to a room of another server previews it, joins it and reads its history (asked by Clément, 2026-11-05; updates D491)
+
+Clément joined `#docs-official:matrix.org` from a matrix.to link: the app first said « This conversation does not exist, or you are not in it », after about 10 s of « Loading… », and a room joined that way showed no history and the greeting of a new conversation. Reproduced on chat-ng (`#matrix-spec:matrix.org`, room version 12, 1 104 members) and between two federated Synapse 1.162.
+
+- **Preview**: the room summary of MSC3266 (`GET /_matrix/client/v1/room_summary/{roomIdOrAlias}`, stable since Matrix 1.15), asked through the servers of the link, in place of the search of the directory of D491. It describes a room of another server, and a room that is in no directory, by its address or its id. It is not a search of other directories (D42): one room, named by the link. It shows as soon as it says the user is not in the room, without the wait for the sync; the header takes its name.
+- **Servers of the link**: the `via` of a matrix.to link go into the route (`/rooms/:id?via=`) and into the join, before the server of the address and the own one. A room id has no server since room version 12: only the link can name one.
+- **History**: right after the join of a room of another server, Synapse sends the join alone, not `limited`, with a `prev_batch`. matrix-js-sdk keeps the backward token of a limited room only (`sliding-sync-sdk.js`), so the history was never read. `catchUpRemoteJoin` gives the token to the room once the SDK stores it; the history then loads as for any room.
+- **Members**: Synapse joins with a partial state (faster joins), sends `joined_count: 1`, and does not send the room again once it has all the members, even to a new subscription (two Synapse 1.162; on chat-ng the count was right 45 min later, at another event). Its `/sync` does it (`handlers/sync.py`, the rooms no longer partial), its sliding sync has no such step: a bug of Synapse, reported upstream (element-hq/synapse#20483, fix proposed in #20484). Until it is fixed, after such a join `catchUpRemoteJoin` asks `GET /rooms/{id}/joined_members`, which Synapse answers once it has all the members, again every 30 s for 30 min while a proxy cuts the wait; the count shows at the next sync response. One request per join, about 100 kB for a room of 1 000 members. Removed once Synapse sends the room again.
+- **Not confirmed**: the idea that the join itself timed out: both joins took under 3 s.
+
+## D582. Quality gates as a ratchet: complexity 10, 300 lines a file, knip in the CI (asked by Clément, 2026-11-06)
+
+Agents and people could add long files and tangled functions without anything failing. The gates below fail the CI (`npm run lint`, `npm run knip`) at the first new violation; today's debt is frozen and may only shrink.
+
+- **complexity 10** (`src/**/*.{ts,tsx}`, no spec, no `src/test/`, no port contract suites): CRAP is never below the cyclomatic complexity, so a function above 10 cannot pass ub-mode's `crapper` limit (CRAP < 10) whatever its coverage. The ESLint default is 20. 149 functions frozen.
+- **max-lines 300** code lines (blank and comment lines skipped): the ESLint default, also the value of the Airbnb base, which keeps it off. 54 files frozen. Known ceiling: the rule reports once per file, so a frozen file can still grow; a new file is held at 300.
+- **Freeze**: `eslint . --suppress-rule complexity --suppress-rule max-lines` into `eslint-suppressions.json`. `scripts/check-suppressions.mjs` lets a rule enter once, then its count may only shrink (`eslint . --prune-suppressions` after a fix).
+- **knip** (`npm run knip`, in the check job, pull requests too): unused files, unused dependencies and unlisted dependencies only; 2 s and 270 MB. Unused exports (22) and exported types (51) are not gated yet: a React file is for react-dev, and they are a list to work through before the gate can include them.
+
+## D583. The tooltip of a reaction: its emoji and three names (feedback relayed by Clément, 2026-11-06)
+
+Feedback with a screenshot: hovering a reaction showed a raw list of every name (13 for 🎉), without the emoji, beside the bubble and over the room list; it read as everyone who reacted to the message, with any emoji. The names were already those of the hovered emoji alone (`readMessages.ts` groups them by key); the tooltip did not say so.
+
+- The tooltip of a chip starts with its emoji, then names three people at most, then counts the others: « 🎉 Alice, Bob, Carol +2 ». No translation needed.
+- It opens right above its chip (`placement="top"`).
+- Every name stays in the label of the chip for the screen readers and in the « … » under the reactions.
+
+## D584. Fences typed on one line make a code block, as in Slack (asked by Clément, 2026-11-06)
+
+```` ```code``` ```` on one line, or ```` ```a ```` … ```` b``` ```` across lines, is sent as a code block (`<pre><code>`), as Slack and Discord do: people type it that way, and the toolbar button already makes one. A line that opens and closes a fence is a block of its own; otherwise a later fence line closes it, as before (```` ```js ```` keeps dropping its language); a block closed by text glued to the fence needs text after the opening fence too, so a bare ```` ``` ```` never swallows the lines below it. Risk: CommonMark makes an inline code span of ```` ```code``` ````; another client shows the body as typed, the HTML as a block. `src/adapters/matrix/markdown.ts`, `findFence`.
+
+## D585. The forward list names the space of a channel beside it (asked by Clément, 2026-11-06; adds to D234)
+
+Every space created in Chat comes with its « General », so the list of the Forward dialog showed several « General » nobody could tell apart.
+
+- **Label**: a channel inside a space reads « General (Projet Alpha) ». The space is the first parent of the room that the room list holds as a space (`parentSpaceOf`, the rule of the room list). A direct room, a room outside any space, or one whose space is not in the list reads its name alone.
+- **Same label everywhere in the dialog**: the row, the notice once forwarded (« Forwarded to General (Projet Alpha) ») and the search: typing the name of the space lists its channels.
+- **Cost**: `parentSpaceOf`, which the room list also asks for every room, searched the whole list for each parent: 16 ms a pass for 2 000 rooms, 1.4 s for 30 000. It now builds the rooms of a list by id once per list (a `WeakMap` keyed by the array, which is never changed in place): 0.2 ms and 5 ms (Node 24, medians of 7, spaces at the end of the list).
+
+## D586. The card of an empty conversation goes under its room lines; on a phone « Add to contacts » is an item of the « … » (bugs relayed by Clément, 2026-11-06)
+
+Two bugs of the same screen. A conversation with no message yet drew its card (`ds/EmptyConversation`, centred over the whole timeline) over the lines of the room (« X created the conversation », « Y joined »). And on a phone a direct message with someone outside the address book stacked the « Add X to contacts » banner on the other bars under the header.
+
+- **One decision for every empty card** (`isCardInline` of `ChatPane`): when the timeline already shows something, its room lines or the link to the older room, the card is in the flow, after them, near the composer (the timeline is bottom-anchored); with nothing in it, it stays centred over it. It applies to every variant: new chat, Broadcast, blocked, read-only, inside Twake Space (`ds/EmptyState` gets `isInline` too) and the assistant's empty room. The assistant's card keeps its place above its messages once it has some (D153).
+- **On a phone** (`isInMenu`, below `md`, D473), no « Add X to contacts » banner: the « … » of a direct message holds « Add X to contacts » (`menu-add-contact`, icon `PersonAdd`) right after the person's info, under the same conditions as the banner. `useAddContactBanner` keeps one state and one mutation and gives either the banner or the menu action, never both. The same toast says the contact was added; a failure shows in a toast that stays until closed (WCAG 2.2.1). Desktop keeps the banner.
+
+## D587. Translate a message with the Scribe, for the reader alone (asked by Clément, 2026-11-06; completes D53, D73, D215)
+
+Asked by Clément: a Russian reader of a French message picks « Translate » in the menu of the message, then the language, and reads the translation in the bubble, as a browser shows a page it translated.
+
+- « Translate » sits in the menu of the « … » and of the right click, beside the assistant, with a submenu of the languages of the Scribe catalogue (French, English, Russian, Vietnamese, `TRANSLATE_PROMPTS`). Another language would leave the catalogue shared with Mail and Assistant (linagora/ai-prompts).
+- Offered on a message of someone else with text, not undecryptable, not a notice (`isTranslatable`), where the room offers the Scribe (`offersScribe`: never in an encrypted direct room, an encrypted room only if its owner turned the Scribe on).
+- The text goes through the Scribe of the composer (`Scribe.rewrite`, `makeGuardedScribe`); the first use of the page signs in to the Twake SSO.
+- The translation replaces the text in italics, « Translated by Scribe » and « Show original » under it; « Translating… » while the AI works. A failure keeps the original and says so.
+- For the reader alone, held in the state of the bubble: nothing goes to the room, no Matrix event, gone with the bubble (another room, a reload). A message edited since shows its new original.
+- Analytics: `message_translated` (`roomId`, `prompt`, `input`).
+
+## D588. The unread count takes the corner of the avatar, in place of the kind badge (asked by Clément, 2026-11-06; updates D191 and the kind badge)
+
+The blue count at the right end of a row of the room list moves to the bottom-right corner of the avatar, where the badge of the kind (« # », people, megaphone…) sits: while something is unread the count replaces that badge, and the right end of the row stays empty. Once read, the kind badge and the read ticks of the user's last message come back as before. The count keeps its name for screen readers (`unread-badge`), its grey in a muted room and its « @ » on a mention; a row without a kind (the assistant) gets it on the avatar too. `ds/RoomRow`.
+
+## D589. The compact list: the last message 2 px smaller than in the comfortable one (asked by Clément, 2026-11-06)
+
+In the compact view of the room list, the line under the name (« author : start of the last message ») is 10 px instead of the 12 px of the theme's caption, so that the name (14 px) stands out. A first step, to be tuned once seen. The comfortable view, the italic detail line (draft, typing) and the participants keep their size; the size goes through `rem()`, so the text size of the settings (D261) still scales it. `src/ds/RoomRow/RoomRow.tsx`.
+
+## D590. A failed report keeps its dialog; errors of the message dialogs are toasts (asked by Clément, 2026-11-06)
+
+- **Report**: when the server refuses a report, the dialog stays open with its reason and its button enabled, so that the user tries again; the error is the toast « The action failed… », never a block inside the dialog. A report that goes through closes with « Message reported ».
+- **Edit history**: when the versions of a message cannot be loaded, or come back empty (the message is no longer known), the dialog closes with the toast « The edit history could not be loaded. » instead of an empty list. The adapter already falls back to the latest edit it holds when the server does not answer, so this is rare.
+- **Reason**: stays optional. The Matrix spec takes an event report without one (`reason` optional in `report_content.yaml`); the DSA (art. 16(2)(a)) asks a host to enable a substantiated explanation for illegal content, not to require it, and recital 14 keeps private messaging out of the online platforms. Clément turned down a « Illegal content » category with a mandatory reason.
+
+## D591. Every new call folds the room list again (decided by Clément, 2026-11-06; completes D8)
+
+A call folds the room list by itself (D8). The list the user brings back during a call now stays only for that call: the next call folds it again, in another room or in the same room after the first one ended. Before, the choice held for « in a call » as a whole, so a list reopened once stayed open for every later call. Coming back to the room of the same call keeps the user's choice.
+
+## D592. « Member » gives the room's default level, never 0 (bug relayed by Clément, 2026-11-06; fixes D236, D421)
+
+In « Twake Chat Dream Team » (`!YwRERjQBlcBNiuWhSv:linagora.com`, made by another client, `users_default` 10, `events_default` 10), members given « Member » from Chat could no longer post: Chat wrote their level as 0, below `events_default`. Rooms made by Chat have both at 0, which hid it.
+
+- **Member = no entry**: as the Matrix spec reads power levels, a user absent from `users` has `users_default`. Giving « Member » removes the user from `users` (`saveMemberLevel` with `null`, `setPowerLevel` of matrix-js-sdk deletes the entry); Moderator and Admin stay 50 and 100.
+- « Read only » stays the level below `events_default`, and letting a read-only member post again gives `users_default`, as before.
+- Risk: none for rooms made by Chat (0 either way). A room whose `users_default` is 50 or more makes its plain members moderators; Chat follows the room.
+
+## D593. Inside Twake Space, a call stays in the Chat tab (asked by Clément, 2026-11-05; updates D47, D91, D110)
 
 « Quand on fait une visio, qu'on détache la fenêtre, l'onglet de chat dans Space devient blanc, on devrait voir le salon. » Space has one frame of Chat, and while Chat asks for the page (`fillPage`) it moved that frame into its floating call window: the Chat tab was left empty.
 

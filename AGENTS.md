@@ -11,7 +11,7 @@ and the skills it lists. This file only adds what is specific to this app.
 
 Twake Chat is the central area of the Chat tab of Twake Space, nothing around
 it: the message list (bubbles with author, avatar, time, read ticks, own
-messages on the right) (hover: the quick reactions over its top right, Reply and « … »; the menu of the « … », also opened by a right click at the pointer, holds the same reactions, the row of the hover hidden while it is open (D489), and the rest, the assistant too, Delete last (D201, D234, D274); a pinned message shows a pin; ticked messages show a dark bar at the top, D183), the composer (attachment, text, emoji, send) and the
+messages on the right) (hover: the quick reactions over its top right, Reply and « … »; the menu of the « … », also opened by a right click at the pointer, holds the same reactions, the row of the hover hidden while it is open (D489), and the rest, the assistant too, « Translate » by the Scribe for the reader alone (D587), Delete last (D201, D234, D274); a pinned message shows a pin; ticked messages show a dark bar at the top, D183), the composer (attachment, text, emoji, send) and the
 info of the room, opened by its header beside the conversation (D192)
 (the header has a « … » menu of the room or of the person (Report, Room info, Delete chat, Leave room; for a direct message Contact info, Report, Block user, Delete chat), with Delete chat, which
 hides the history for the user alone in the account data
@@ -38,7 +38,7 @@ has none): the room alone, without that frame or the room list; its info opens i
 the side pane, beside the conversation (D103). Its call asks for the
 page of Twake Space (`fillPage` of `@linagora/twake-embed`, D47), which draws
 it in a call window on its other tabs, while on the Chat tab the frame
-stays in place (D581); below 769 px the call shows alone, and `?call=start`
+stays in place (D593); below 769 px the call shows alone, and `?call=start`
 opens the screen before the call (D91). While a call lasts, the frame
 shows the room of the call, under its name, its conversation beside it,
 whichever room it is (D195). It is a route,
@@ -379,7 +379,9 @@ Twake Space opens Chat by a link (D15): `/rooms/:roomId` with `?event=` (a
 message), `?thread=` (the thread opens in a window over the room, which stays open
 across navigation, D3; its button expands it into the middle column, in place of the
 conversation, D406) or
-`?user=` (the side pane shows the profile in place of the room info). `TWAKE_SPACE_URL` (run time) is the
+`?user=` (the side pane shows the profile in place of the room info), and
+`?via=`: the servers of a matrix.to link, through which a room the user is not
+in is previewed (MSC3266 summary) and joined (D581). `TWAKE_SPACE_URL` (run time) is the
 origin that may frame `/embed/`; there is no arrow back to Space in the
 room list (Clément, 2026-10-07). The search of a room reads the local index (`SearchIndex`, D21),
 encrypted on the device with a key derived from the one of the crypto store
@@ -409,8 +411,14 @@ the encryption did not confirm.
 start them first with `e2e/scripts/start.sh`, stop with `e2e/scripts/stop.sh`.
 
 ```bash
-npm run lint && npm run format:check && npm run typecheck && npm test
+npm run lint && npm run knip && npm run format:check && npm run typecheck && npm test
 ```
+
+Quality gates as a ratchet (DECISION.md D582): ESLint `complexity` 10 and
+`max-lines` 300 on production code in `src/` (specs, `src/test/` and port
+contract suites excluded), today's sites frozen in `eslint-suppressions.json`,
+which may only shrink; `npm run knip` fails on an unused file or dependency.
+Fix a frozen site, then `npx eslint . --prune-suppressions`; never add one.
 
 A port with a contract suite (`src/application/ports/contracts/`, DECISION.md
 D446) runs it on its fake in `npm test` and on its adapter in

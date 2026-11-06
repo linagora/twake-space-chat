@@ -147,6 +147,12 @@ export type UiActionEvent =
       input: InputMethod
     }
   | {
+      name: 'message_translated'
+      roomId: string
+      prompt: ScribePrompt
+      input: InputMethod
+    }
+  | {
       name: 'search_match_moved'
       roomId: string
       direction: 'older' | 'newer'

@@ -235,6 +235,7 @@
     "pinnedOf": "Pinned message %{index} of %{count}",
     "versions": "Edit history",
     "versionsTitle": "Edit history",
+    "versionsFailed": "The edit history could not be loaded.",
     "currentVersion": "current",
     "seenBy": "Seen by",
     "seenByNames": "Seen by %{names}",
@@ -1119,6 +1120,10 @@
     "failed": "Twake Assistant could not rewrite the message. Try again.",
     "outside": "Sent outside the encryption to %{host}",
     "outsideUnknown": "Sent outside the encryption",
+    "translating": "Translating…",
+    "translatedBy": "Translated by Scribe",
+    "showOriginal": "Show original",
+    "translateFailed": "Could not translate the message.",
     "option": {
       "correct-grammar": "Correct",
       "improve": "Improve",

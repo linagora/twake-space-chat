@@ -235,6 +235,7 @@
     "pinnedOf": "Закреплённое сообщение %{index} из %{count}",
     "versions": "История изменений",
     "versionsTitle": "История изменений",
+    "versionsFailed": "Не удалось загрузить историю изменений.",
     "currentVersion": "текущая",
     "seenBy": "Просмотрено",
     "seenByNames": "Просмотрено: %{names}",
@@ -1119,6 +1120,10 @@
     "failed": "Twake Assistant не удалось переписать сообщение. Попробуйте ещё раз.",
     "outside": "Отправлено вне шифрования на %{host}",
     "outsideUnknown": "Отправлено вне шифрования",
+    "translating": "Перевод…",
+    "translatedBy": "Переведено Scribe",
+    "showOriginal": "Показать оригинал",
+    "translateFailed": "Не удалось перевести сообщение.",
     "option": {
       "correct-grammar": "Исправить",
       "improve": "Улучшить",

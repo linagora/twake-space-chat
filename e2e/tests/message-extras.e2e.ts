@@ -12,7 +12,8 @@ import {
   bobReadsAll,
   bobReadsLastContent,
   bobSays,
-  createRoom
+  createRoom,
+  createSpaceWithChannel
 } from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
@@ -309,6 +310,44 @@ test('a user forwards a message to several conversations at once (D234)', async 
   await expect.poll(() => bobReads(twoId)).toContain(`for many ${stamp}`)
 })
 
+test('the forward list names the space of a channel beside it, and finds the channel by that name', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const from = `FromSpace ${stamp}`
+  const channel = `Desk ${stamp}`
+  const alpha = `Alpha ${stamp}`
+  const beta = `Beta ${stamp}`
+  await createRoom(from, `to a channel ${stamp}`)
+  // Two channels of the same name, each in its own space
+  await createSpaceWithChannel(alpha, channel)
+  await createSpaceWithChannel(beta, channel)
+  await signIn(fixtures)
+  await openRoom(fixtures, from)
+  const message = screen.getByTestId('message').filter({
+    hasText: `to a channel ${stamp}`
+  })
+  await message.getByTestId('message-hover').hover()
+  await message.getByTestId('message-more').click()
+  await screen.getByTestId('message-forward').click()
+
+  const rows = screen.getByTestId('forward-room')
+  await screen.getByTestId('forward-filter').fill(channel)
+  await expect(rows.filter({ hasText: `${channel} (${alpha})` })).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(rows.filter({ hasText: `${channel} (${beta})` })).toBeVisible()
+  // Typing the space name lists its channel, not the one of the other space
+  await screen.getByTestId('forward-filter').fill(alpha)
+  await expect(rows.filter({ hasText: `${channel} (${alpha})` })).toBeVisible()
+  await expect(rows.filter({ hasText: `(${beta})` })).toHaveCount(0)
+
+  await rows.filter({ hasText: `${channel} (${alpha})` }).click()
+  await screen.getByTestId('forward-send').click()
+  await expect(screen.getByTestId('message-notice')).toContainText(
+    `Forwarded to ${channel} (${alpha})`
+  )
+})
+
 test('the hover of a message offers reply then the menu; a right click and the fixed reactions (D234)', async fixtures => {
   const { screen, browser } = fixtures
   const name = `Hover ${String(Date.now())}`
@@ -392,6 +431,47 @@ test('a user reports a message of someone else', async fixtures => {
   // It stays until read, and closes at will
   await notice.getByRole('button', { name: 'Close' }).click()
   await expect(notice).toHaveCount(0)
+})
+
+const REPORT = '**/_matrix/client/*/rooms/*/report/**'
+
+test('a report that fails keeps its dialog open, says so, and goes through on a second try', async fixtures => {
+  const { browser, screen } = fixtures
+  const name = `Report again ${String(Date.now())}`
+  await createRoom(name, 'something rude again')
+  // The client in the page, as where there is no shared worker (D19): the
+  // routes of the page see its requests
+  await browser.addInitScript('delete window.SharedWorker')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const message = screen.getByTestId('message').filter({
+    hasText: 'something rude again'
+  })
+
+  await message.getByTestId('message-hover').hover()
+  await message.getByTestId('message-more').click()
+  await screen.getByTestId('message-report').click()
+  await screen.getByTestId('report-reason').fill('Not nice')
+  await browser.route(REPORT, route => route.abort())
+  await screen.getByTestId('confirm-report').click()
+
+  const notice = screen.getByTestId('message-notice')
+  await expect(notice).toContainText(
+    'The action failed. The server did not accept the request.',
+    { timeout: 30_000 }
+  )
+  // The dialog stays, with the reason typed, to try again
+  await expect(
+    screen.getByRole('dialog', { name: 'Report this message' })
+  ).toBeVisible()
+  await expect(screen.getByTestId('report-reason')).toHaveValue('Not nice')
+
+  await browser.unroute(REPORT)
+  await screen.getByTestId('confirm-report').click()
+  await expect(notice).toContainText('Message reported', { timeout: 30_000 })
+  await expect(
+    screen.getByRole('dialog', { name: 'Report this message' })
+  ).toHaveCount(0)
 })
 
 test('↑ corrects the last message, its history shows both texts, and « Seen by » names the reader', async fixtures => {

@@ -235,6 +235,7 @@
     "pinnedOf": "Message épinglé %{index} sur %{count}",
     "versions": "Historique des modifications",
     "versionsTitle": "Historique des modifications",
+    "versionsFailed": "Impossible de charger l'historique des modifications.",
     "currentVersion": "actuel",
     "seenBy": "Vu par",
     "seenByNames": "Vu par %{names}",
@@ -1119,6 +1120,10 @@
     "failed": "Twake Assistant n'a pas pu réécrire le message. Réessayez.",
     "outside": "Envoyé hors du chiffrement vers %{host}",
     "outsideUnknown": "Envoyé hors du chiffrement",
+    "translating": "Traduction…",
+    "translatedBy": "Traduit par Scribe",
+    "showOriginal": "Voir l’original",
+    "translateFailed": "Impossible de traduire le message.",
     "option": {
       "correct-grammar": "Corriger",
       "improve": "Améliorer",

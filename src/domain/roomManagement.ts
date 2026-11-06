@@ -412,6 +412,14 @@ export interface PublicRoom {
   kind: 'space' | 'broadcast' | 'channel'
 }
 
+/**
+ * A room seen from outside, by its id or its address (MSC3266 summary): what
+ * a link shows before the user joins it, whatever server holds it.
+ */
+export interface RoomPreview extends PublicRoom {
+  isJoined: boolean
+}
+
 /** A Broadcast of the public directory: open, or followed on approval. */
 export interface PublicPage extends PublicRoom {
   avatarUrl: string | null

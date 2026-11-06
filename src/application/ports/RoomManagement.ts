@@ -10,6 +10,7 @@ import {
   type PageStyle,
   type PublicPage,
   type PublicRoom,
+  type RoomPreview,
   type RoomAccess,
   type RoomInvite,
   type RoomMemberDetail,
@@ -53,8 +54,19 @@ export interface RoomManagement {
     roomId: string,
     accept: boolean
   ): Promise<Result<RoomManagementError>>
-  /** Joins a room by id or alias (a channel found in a space). */
-  saveJoin(roomIdOrAlias: string): Promise<Result<RoomManagementError>>
+  /**
+   * Joins a room by id or alias (a channel found in a space), through the
+   * servers a link names (`via`) when it is on another server.
+   */
+  saveJoin(
+    roomIdOrAlias: string,
+    via?: readonly string[]
+  ): Promise<Result<RoomManagementError>>
+  /** A room by id or alias, joined or not, on any server; null if unknown. */
+  fetchRoomPreview(
+    roomIdOrAlias: string,
+    via: readonly string[]
+  ): Promise<RoomPreview | null>
   saveLeave(roomId: string): Promise<Result<RoomManagementError>>
   /** The rooms the user left, newest first (D76). */
   fetchArchive(): Promise<readonly ArchivedRoom[]>
@@ -107,10 +119,14 @@ export interface RoomManagement {
     roomId: string,
     userId: string
   ): Promise<Result<RoomManagementError>>
+  /**
+   * Sets the level of a member. `null` removes their entry, so they have the
+   * room's default level (`users_default`), which is not always 0.
+   */
   saveMemberLevel(
     roomId: string,
     userId: string,
-    powerLevel: number
+    powerLevel: number | null
   ): Promise<Result<RoomManagementError>>
   /** One power levels update: the member to 100, the user to 50 (D95). */
   saveOwnershipTransfer(

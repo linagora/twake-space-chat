@@ -30,6 +30,31 @@ describe('RichText links', () => {
     ])
   })
 
+  it('opens a link to a room here, with the servers it names', () => {
+    const onRoomLinkClick = jest.fn()
+    const href = 'https://matrix.to/#/#docs:matrix.org?via=matrix.org'
+    render(
+      <RichText
+        html={null}
+        text={href}
+        parseLink={() => ({
+          kind: 'room',
+          roomId: '#docs:matrix.org',
+          eventId: null,
+          via: ['matrix.org']
+        })}
+        onRoomLinkClick={onRoomLinkClick}
+      />
+    )
+    const click = createEvent.click(screen.getByRole('link'))
+    fireEvent(screen.getByRole('link'), click)
+
+    expect(click.defaultPrevented).toBe(true)
+    expect(onRoomLinkClick).toHaveBeenCalledWith('#docs:matrix.org', null, [
+      'matrix.org'
+    ])
+  })
+
   it('shows a mention pill under the name the reader gave the person', () => {
     render(
       <RichText

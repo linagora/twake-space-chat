@@ -210,6 +210,60 @@ describe('calls', { serial: true }, () => {
   )
 
   test(
+    'the room list brought back during a call folds again for the next call (D591)',
+    { timeout: 300_000 },
+    async fixtures => {
+      const { app, screen } = fixtures
+      const stamp = String(Date.now())
+      const firstName = `Fold first ${stamp}`
+      const firstId = await createRoom(firstName, 'First call')
+      const secondName = `Fold second ${stamp}`
+      await createRoom(secondName, 'Second call')
+      await aliceSignedIn(fixtures)
+      await app.open(`/rooms/${encodeURIComponent(firstId)}`)
+
+      // The call starts: the list folds by itself; she brings it back
+      await startCall(fixtures)
+      await screen.getByTestId('join-call').click()
+      await expect(screen.getByTestId('call-stage')).toBeVisible({
+        timeout: 60_000
+      })
+      await expect(screen.getByTestId('room-list')).toBeHidden()
+      await screen.getByTestId('fold-list').click()
+      await expect(screen.getByTestId('room-list')).toBeVisible()
+      await screen.getByTestId('leave-call').click()
+      await expect(screen.getByTestId('call-stage')).toHaveCount(0)
+      await expect(screen.getByTestId('room-list')).toBeVisible()
+
+      // A new call in the same room, without a reload (it would forget the
+      // choice): the list folds again; she brings it back once more
+      await startCall(fixtures)
+      await screen.getByTestId('join-call').click()
+      await expect(screen.getByTestId('call-stage')).toBeVisible({
+        timeout: 60_000
+      })
+      await expect(screen.getByTestId('room-list')).toBeHidden()
+      await screen.getByTestId('fold-list').click()
+      await expect(screen.getByTestId('room-list')).toBeVisible()
+      await screen.getByTestId('leave-call').click()
+      await expect(screen.getByTestId('call-stage')).toHaveCount(0)
+      await expect(screen.getByTestId('room-list')).toBeVisible()
+
+      // Another call, in another room opened by the list: it folds again
+      await openRoom(fixtures, secondName)
+      await startCall(fixtures)
+      await screen.getByTestId('join-call').click()
+      await expect(screen.getByTestId('call-stage')).toBeVisible({
+        timeout: 60_000
+      })
+      await expect(screen.getByTestId('room-list')).toBeHidden()
+
+      await screen.getByTestId('leave-call').click()
+      await expect(screen.getByTestId('call-stage')).toHaveCount(0)
+    }
+  )
+
+  test(
     'in « Do not disturb », a call rings without a window: the room still says it',
     { timeout: 300_000 },
     async fixtures => {
@@ -696,6 +750,36 @@ describe('calls', { serial: true }, () => {
       })
       // The header of a channel has its button too, left of the search (D315)
       await expect(screen.getByTestId('start-call')).toHaveCount(1)
+    }
+  )
+
+  test(
+    'the camera of the header is the size of the search beside it',
+    { timeout: 120_000 },
+    async fixtures => {
+      const { app, browser, screen } = fixtures
+      const roomId = await createRoom(
+        `Header icons ${String(Date.now())}`,
+        'Camera beside the search',
+        []
+      )
+      await aliceSignedIn(fixtures)
+      await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+      await declineRing(screen, false)
+      await expect(screen.getByTestId('start-call')).toBeVisible({
+        timeout: 30_000
+      })
+      await expect(screen.getByTestId('header-search')).toBeVisible()
+      const sizes = await browser.evaluate(() =>
+        ['start-call', 'header-search'].map(testId => {
+          const box = document
+            .querySelector(`[data-testid="${testId}"] svg`)
+            ?.getBoundingClientRect()
+          return { width: box?.width ?? 0, height: box?.height ?? 0 }
+        })
+      )
+      expect(sizes[0].width).toBeGreaterThan(0)
+      expect(sizes[0]).toEqual(sizes[1])
     }
   )
 

@@ -18,6 +18,7 @@ import {
   type PublicPage,
   type PublicRoom,
   type RoomInvite,
+  type RoomPreview,
   type RoomMemberDetail,
   type JoinRuleChoice,
   type RoomAccess,
@@ -31,6 +32,8 @@ export class InMemoryRoomManagement implements RoomManagement {
   readonly directWith: string[] = []
   readonly answers: { roomId: string; accept: boolean }[] = []
   readonly joined: string[] = []
+  /** The servers each join of `joined` went through. */
+  readonly joinedVia: (readonly string[])[] = []
   readonly left: string[] = []
   readonly forgotten: string[] = []
   archive: ArchivedRoom[] = []
@@ -88,8 +91,12 @@ export class InMemoryRoomManagement implements RoomManagement {
     ])
   }
 
+  /** Members with no entry in `users`: they follow the room's default level. */
+  readonly #followsDefault = new Set<string>()
+
   /** The invited user accepts: the other party of a test, never the user. */
   memberJoins(roomId: string, userId: string): void {
+    this.#followsDefault.add(`${roomId} ${userId}`)
     this.#upsert(roomId, this.#member(userId, 0))
   }
 
@@ -126,6 +133,7 @@ export class InMemoryRoomManagement implements RoomManagement {
     }
     if (room.isEncrypted) this.encryptedRooms.push(roomId)
     this.#names.set(roomId, { name: room.name, isDirect: false })
+    this.#inRooms.add(roomId)
     return Promise.resolve({ ok: true, roomId })
   }
 
@@ -137,6 +145,8 @@ export class InMemoryRoomManagement implements RoomManagement {
 
   readonly encryptedDirects: string[] = []
   readonly #names = new Map<string, { name: string; isDirect: boolean }>()
+  /** The rooms the user created or joined, until they leave. */
+  readonly #inRooms = new Set<string>()
 
   saveDirectRoom(
     userId: string,
@@ -172,9 +182,14 @@ export class InMemoryRoomManagement implements RoomManagement {
     })
   }
 
-  saveJoin(roomIdOrAlias: string): Promise<Result<RoomManagementError>> {
+  saveJoin(
+    roomIdOrAlias: string,
+    via: readonly string[] = []
+  ): Promise<Result<RoomManagementError>> {
     return this.#write(() => {
       this.joined.push(roomIdOrAlias)
+      this.joinedVia.push(via)
+      this.#inRooms.add(roomIdOrAlias)
       this.archive = this.archive.filter(row => row.roomId !== roomIdOrAlias)
     })
   }
@@ -182,6 +197,7 @@ export class InMemoryRoomManagement implements RoomManagement {
   saveLeave(roomId: string): Promise<Result<RoomManagementError>> {
     return this.#write(() => {
       this.left.push(roomId)
+      this.#inRooms.delete(roomId)
       const room = this.#names.get(roomId)
       if (room)
         this.archive = [
@@ -219,6 +235,7 @@ export class InMemoryRoomManagement implements RoomManagement {
       return Promise.resolve({ ok: false, error: 'already_member' })
     return this.#write(() => {
       this.invited.push({ roomId, userId })
+      this.#followsDefault.add(`${roomId} ${userId}`)
       this.#upsert(roomId, this.#member(userId, 0, true))
     })
   }
@@ -356,15 +373,24 @@ export class InMemoryRoomManagement implements RoomManagement {
     return Promise.resolve(this.bannedMembers.get(roomId) ?? [])
   }
 
-  readonly levels: { roomId: string; userId: string; powerLevel: number }[] = []
+  readonly levels: {
+    roomId: string
+    userId: string
+    powerLevel: number | null
+  }[] = []
 
   saveMemberLevel(
     roomId: string,
     userId: string,
-    powerLevel: number
+    level: number | null
   ): Promise<Result<RoomManagementError>> {
     return this.#write(() => {
-      this.levels.push({ roomId, userId, powerLevel })
+      const key = `${roomId} ${userId}`
+      if (level === null) this.#followsDefault.add(key)
+      else this.#followsDefault.delete(key)
+      const powerLevel =
+        level ?? this.permissions.get(roomId)?.defaultLevel ?? 0
+      this.levels.push({ roomId, userId, powerLevel: level })
       const member = (this.members.get(roomId) ?? []).find(
         other => other.userId === userId
       )
@@ -387,7 +413,18 @@ export class InMemoryRoomManagement implements RoomManagement {
   }
 
   fetchMembers(roomId: string): Promise<readonly RoomMemberDetail[]> {
-    return Promise.resolve(this.members.get(roomId) ?? [])
+    const defaultLevel = this.permissions.get(roomId)?.defaultLevel ?? 0
+    return Promise.resolve(
+      (this.members.get(roomId) ?? []).map(member =>
+        this.#followsDefault.has(`${roomId} ${member.userId}`)
+          ? {
+              ...member,
+              powerLevel: defaultLevel,
+              role: computeRole(defaultLevel)
+            }
+          : member
+      )
+    )
   }
 
   fetchPermissions(roomId: string): Promise<RoomPermissions> {
@@ -420,6 +457,35 @@ export class InMemoryRoomManagement implements RoomManagement {
     const needle = term.toLowerCase()
     return Promise.resolve(
       this.publicRooms.filter(room => room.name.toLowerCase().includes(needle))
+    )
+  }
+
+  fetchRoomPreview(roomIdOrAlias: string): Promise<RoomPreview | null> {
+    const listed = this.publicRooms.find(
+      room => room.roomId === roomIdOrAlias || room.alias === roomIdOrAlias
+    )
+    const created = this.#names.get(roomIdOrAlias)
+    const room: PublicRoom | undefined =
+      listed ??
+      (created && {
+        roomId: roomIdOrAlias,
+        alias: null,
+        name: created.name,
+        topic: null,
+        memberCount: this.members.get(roomIdOrAlias)?.length ?? 0,
+        access: 'open',
+        kind: 'channel'
+      })
+    return Promise.resolve(
+      room
+        ? {
+            ...room,
+            // Joined by its id or by its address, as the adapter knows both
+            isJoined:
+              this.#inRooms.has(room.roomId) ||
+              (room.alias !== null && this.#inRooms.has(room.alias))
+          }
+        : null
     )
   }
 
