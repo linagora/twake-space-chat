@@ -1,0 +1,134 @@
+/** @jest-environment jsdom */
+// « Add from Twake Drive » that fails tells the user to try again, and the
+// failure reaches error reporting with its cause, so that a Drive that did not
+// load can be told from a download that failed (#1073). A cancel is no error.
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { type ReactElement } from 'react'
+
+import { I18n } from 'twake-i18n'
+
+import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { createChatApp } from '@/app/createChatApp'
+import {
+  type DrivePick,
+  type DrivePicker
+} from '@/application/ports/DrivePicker'
+import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
+import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
+import { chatPorts } from '@/test/fakes/chatPorts'
+import { renderWithTheme } from '@/test/renderWithTheme'
+
+import { ChatAppProvider } from './chatAppContext'
+import { useDrivePicker } from './useDrivePicker'
+import en from '../locales/en.json'
+
+const FAILED = 'Twake Drive could not be opened, or gave no file. Try again.'
+const reported = jest.fn()
+
+beforeEach(() => {
+  reported.mockClear()
+  // The path to Sentry of the ui, with the consent of the user (D40)
+  globalThis.reportError = reported
+})
+
+afterEach(() => {
+  Reflect.deleteProperty(globalThis, 'reportError')
+})
+
+function aPicker(pick: () => Promise<DrivePick | null>): DrivePicker {
+  return {
+    isSignedIn: () => true,
+    signIn: () => Promise.resolve(),
+    pick: jest.fn(pick),
+    stop: jest.fn()
+  }
+}
+
+function Composer(): ReactElement {
+  const { button, dialog } = useDrivePicker('!r', jest.fn(), jest.fn(), true)
+  return (
+    <>
+      {button && (
+        <button type="button" onClick={button.onClick}>
+          {button.label}
+        </button>
+      )}
+      {dialog}
+    </>
+  )
+}
+
+function renderComposer(drivePicker: DrivePicker): void {
+  const app = createChatApp({
+    ...chatPorts(new InMemoryChatRepository({})),
+    roomManagement: new InMemoryRoomManagement(),
+    encryption: new InMemoryEncryption({ validKey: 'k' }),
+    verification: new InMemoryEncryption({ validKey: 'k' }),
+    analytics: new InMemoryAnalytics(),
+    drivePicker
+  })
+  renderWithTheme(
+    <I18n
+      lang="en"
+      defaultLang="en"
+      dictRequire={() => en}
+      polyglot={null}
+      context={null}
+    >
+      <QueryClientProvider client={new QueryClient()}>
+        <ChatAppProvider
+          value={{ app, accountKey: '@a:localhost', userId: '@a:localhost' }}
+        >
+          <Composer />
+        </ChatAppProvider>
+      </QueryClientProvider>
+    </I18n>
+  )
+}
+
+const openDrive = (): void => {
+  fireEvent.click(screen.getByRole('button', { name: 'Add from Twake Drive' }))
+}
+
+// Each way the picker fails says why in its error: the report keeps it whole
+test.each([
+  ['Drive was not signed in', new Error('not_signed_in')],
+  ['no Drive app serves the picker', new Error('Unable to find a service')],
+  ['the picked file did not download', new Error('download_403')],
+  ['the network dropped', new TypeError('Failed to fetch')]
+])('a pick that fails is reported with its cause: %s', async (_, cause) => {
+  renderComposer(aPicker(() => Promise.reject(cause)))
+
+  openDrive()
+
+  await waitFor(() => {
+    expect(reported).toHaveBeenCalledWith(cause)
+  })
+})
+
+// Today's screen stays as it is: the user is told to try again
+test('a pick that fails still tells the user to try again', async () => {
+  renderComposer(aPicker(() => Promise.reject(new Error('download_500'))))
+
+  openDrive()
+
+  await screen.findByText(FAILED)
+})
+
+test('closing the picker without a file reports nothing', async () => {
+  const picker = aPicker(() => Promise.resolve(null))
+  renderComposer(picker)
+
+  openDrive()
+
+  await waitFor(() => {
+    expect(picker.pick).toHaveBeenCalledTimes(1)
+  })
+  await waitFor(() => {
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+  expect(screen.queryByText(FAILED)).toBeNull()
+  expect(reported).not.toHaveBeenCalled()
+})

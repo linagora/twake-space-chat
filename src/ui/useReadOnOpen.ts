@@ -13,7 +13,8 @@ import { useReadLanding, useReadOnScreen } from './useReadOnScreen'
  * (`useReadLanding`); a conversation reads only what is on screen
  * (`useReadOnScreen`, D558, D575), which also gives the first message that
  * was new when the room opened. Until that is known, the first unread message
- * is found from the count of the room.
+ * is found from the count of the room. A view far back (a jump to a pin or a
+ * link) reads nothing: the unread messages lie below what it shows.
  *
  * Used by: ChatPane.
  */
@@ -38,12 +39,14 @@ export function useReadOnOpen({
   scroller: RefObject<HTMLElement | null>
 }): { firstNewId: string | null; firstUnreadId: string | null } {
   const { app } = useChatApp()
+  const isLatest = !view?.hasNewerMessages
   useReadLanding(isLanding, roomId, rowUnread, app.rooms.markRoomAsRead)
   const firstNewId = useReadOnScreen({
     roomId,
     unread: mainUnread,
-    // Not before the count: it opens at the bottom, and would read it all
-    messages: isUnreadKnown ? view?.messages : undefined,
+    // Not before the count: it opens at the bottom, and would read it all.
+    // Nor far back: its last message is no latest one (D575)
+    messages: isUnreadKnown && isLatest ? view?.messages : undefined,
     scroller,
     read: app.rooms.readOnScreen
   })
@@ -51,7 +54,7 @@ export function useReadOnOpen({
     firstNewId,
     firstUnreadId:
       firstNewId ??
-      (view && mainUnread > 0
+      (view && isLatest && mainUnread > 0
         ? findFirstUnreadId(view.messages, mainUnread)
         : null)
   }

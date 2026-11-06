@@ -86,3 +86,15 @@ export function liveMemberEvents(
     ]
   })
 }
+
+/** When the first membership of these rooms to expire does, or null. */
+export function nextMemberExpiry(rooms: Room[], now: number): number | null {
+  const times = rooms.flatMap(room =>
+    liveMemberEvents(room, now).flatMap(({ createdAt, content }) =>
+      typeof content.expires === 'number' && content.expires > 0
+        ? [createdAt + content.expires]
+        : []
+    )
+  )
+  return times.length > 0 ? Math.min(...times) : null
+}

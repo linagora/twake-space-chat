@@ -32,7 +32,12 @@ import {
 import { CALL_MEMBER_TYPE } from '@/domain/extensions'
 import { type Result } from '@/domain/result'
 
-import { liveMemberEvents, readDeclinedRing, readRing } from './callRing'
+import {
+  liveMemberEvents,
+  nextMemberExpiry,
+  readDeclinedRing,
+  readRing
+} from './callRing'
 import { chooseCallEncryption } from './callEncryption'
 import { CALL_THREAD_KEY } from './callThread'
 import { liveState } from './liveState'
@@ -72,6 +77,12 @@ export class MatrixCalls implements Calls {
   readonly #sentRings = new Map<string, string>()
   /** Rings the user declined, and rings of this user someone declined. */
   readonly #declined = new Set<string>()
+  /** Wakes the screens when the nearest membership expires (nothing else says so). */
+  #expiryTimer: ReturnType<typeof setTimeout> | undefined
+  readonly #onExpiry = (): void => {
+    this.#notify()
+    this.#armExpiry()
+  }
   readonly #notify = (): void => {
     this.#listeners.forEach(listener => {
       listener()
@@ -81,7 +92,10 @@ export class MatrixCalls implements Calls {
   constructor(client: MatrixClient, focusUrl: () => Promise<string | null>) {
     this.#client = client
     this.#focusUrl = focusUrl
-    const notify = this.#notify
+    const notify = (): void => {
+      this.#notify()
+      this.#armExpiry()
+    }
     // Whoever starts a call rings the room (MSC4075): the others are asked.
     // In an encrypted room the ring arrives encrypted: read once decrypted
     const consider = (event: MatrixEvent, room: Room): void => {
@@ -108,9 +122,26 @@ export class MatrixCalls implements Calls {
       notify()
       void this.#leaveVanishedCalls()
     })
-    if (client.isInitialSyncComplete()) void this.#leaveVanishedCalls()
+    if (client.isInitialSyncComplete()) {
+      void this.#leaveVanishedCalls()
+      this.#armExpiry()
+    }
     client.matrixRTC.on(MatrixRTCSessionManagerEvents.SessionStarted, notify)
     client.matrixRTC.on(MatrixRTCSessionManagerEvents.SessionEnded, notify)
+  }
+
+  /** One timer, for the nearest expiry of all rooms; its firing re-arms it. */
+  #armExpiry(): void {
+    clearTimeout(this.#expiryTimer)
+    this.#expiryTimer = undefined
+    const now = Date.now()
+    const next = nextMemberExpiry(this.#client.getRooms(), now)
+    if (next === null) return
+    // setTimeout caps at 2^31 ms: a later expiry re-arms at the cap
+    this.#expiryTimer = setTimeout(
+      this.#onExpiry,
+      Math.min(next - now, 2 ** 31 - 1)
+    )
   }
 
   fetchFocusUrl(): Promise<string | null> {

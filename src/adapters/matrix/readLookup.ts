@@ -1,5 +1,6 @@
 import { RelationType, type MatrixEvent, type Room } from 'matrix-js-sdk'
 
+import { mainEventsOf } from './mainTimeline'
 import { makeIsReadByOthers } from './messageReaders'
 
 /**
@@ -13,10 +14,14 @@ export interface ReadLookup {
   isReadByOthers(event: MatrixEvent): boolean
 }
 
-export function makeReadLookup(room: Room, userId: string): ReadLookup {
+export function makeReadLookup(
+  room: Room,
+  userId: string,
+  events: readonly MatrixEvent[] = mainEventsOf(room)
+): ReadLookup {
   const byId = new Map<string, MatrixEvent>()
   const references = new Map<string, MatrixEvent[]>()
-  for (const event of room.getLiveTimeline().getEvents()) {
+  for (const event of events) {
     const id = event.getId()
     if (id) byId.set(id, event)
     const target = event.getRelation()?.event_id
@@ -28,7 +33,7 @@ export function makeReadLookup(room: Room, userId: string): ReadLookup {
       references.set(target, [...(references.get(target) ?? []), event])
     }
   }
-  const isReadByOthers = makeIsReadByOthers(room, userId)
+  const isReadByOthers = makeIsReadByOthers(room, userId, events)
   return {
     // An event of a thread is not in the live timeline: the SDK finds it
     findEvent: eventId => byId.get(eventId) ?? room.findEventById(eventId),

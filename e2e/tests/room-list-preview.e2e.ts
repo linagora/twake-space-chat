@@ -30,11 +30,15 @@ test('a row of the list shows who wrote last, what, when, and the ticks of the u
     timeout: 30_000
   })
   await expect(row).toContainText(/bob/i)
-  await expect(row.getByTestId('room-time')).toHaveText(/\d{1,2}:\d{2}/)
   // A message of someone else carries no tick
   await expect(row.getByTestId('read-ticks')).toHaveCount(0)
 
+  // The time shows once the count is gone (Clément, 2026-11-06)
   await openRoom(fixtures, name)
+  await expect(row.getByTestId('unread-badge')).toHaveCount(0, {
+    timeout: 30_000
+  })
+  await expect(row.getByTestId('room-time')).toHaveText(/\d{1,2}:\d{2}/)
   const mine = `Yes, see you there ${stamp}`
   await screen.getByTestId('composer-input').fill(mine)
   await screen.getByTestId('composer-send').click()
@@ -145,7 +149,8 @@ test('the compact view keeps the last message beside a smaller avatar', async fi
   // In between (D261): a 32 px avatar, the last message still shown
   await expect(row.getByTestId('unread-badge')).toBeVisible()
   await expect(row.getByTestId('room-preview')).toBeVisible()
-  await expect(row.getByTestId('room-time')).toBeVisible()
+  // No time while the badge shows, compact too (2026-11-06)
+  await expect(row.getByTestId('room-time')).not.toBeVisible()
   const reduced = await measure()
   expect(reduced.height).toBeLessThan(full.height)
   expect(reduced.weight).toBe('500')
@@ -158,6 +163,7 @@ test('the compact view keeps the last message beside a smaller avatar', async fi
   await expect(row.getByTestId('unread-badge')).toHaveCount(0, {
     timeout: 30_000
   })
+  await expect(row.getByTestId('room-time')).toBeVisible()
   expect((await measure()).weight).toBe('500')
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()

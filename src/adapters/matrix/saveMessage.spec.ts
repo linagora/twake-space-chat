@@ -68,7 +68,9 @@ const startFakeHomeserver = async (status: number): Promise<FakeHomeserver> => {
 
 const makeRepository = (
   homeserver: FakeHomeserver,
-  room: 'absent' | 'without-state' | 'ready' = 'ready'
+  room: 'absent' | 'without-state' | 'ready' = 'ready',
+  // The content of a message `$m` of the user, already in the room
+  original?: Record<string, unknown>
 ): MatrixChatRepository => {
   const client = createClient({
     baseUrl: homeserver.url,
@@ -91,6 +93,20 @@ const makeRepository = (
             content: {}
           })
         ])
+    }
+    if (original) {
+      clientRoom.getUnfilteredTimelineSet().addEventToTimeline(
+        new MatrixEvent({
+          type: EventType.RoomMessage,
+          sender: '@me:twake.app',
+          event_id: '$m',
+          room_id: ROOM_ID,
+          origin_server_ts: 2,
+          content: original
+        }),
+        clientRoom.getLiveTimeline(),
+        { toStartOfTimeline: false, addToState: false }
+      )
     }
     client.store.storeRoom(clientRoom)
   }
@@ -300,5 +316,113 @@ describe('MatrixChatRepository local echo', () => {
     expect(failed).toMatchObject({ text: 'lost', sendStatus: 'failed' })
     expect(discarded).toEqual({ ok: true })
     expect(after).toEqual([])
+  })
+})
+
+/** A photo sent with a caption that names Khaled, picked in the composer. */
+const CAPTIONED_PHOTO = {
+  msgtype: 'm.image',
+  body: 'Look Khaled',
+  filename: 'photo.png',
+  url: 'mxc://twake.app/photo',
+  info: { mimetype: 'image/png', size: 3 },
+  format: 'org.matrix.custom.html',
+  formatted_body: 'Look <a href="https://matrix.to/#/@khaled:x">Khaled</a>',
+  'm.mentions': { user_ids: ['@khaled:x'] }
+}
+
+/** The body of the edit the homeserver received, and its new content. */
+const editOfCaption = async (
+  homeserver: FakeHomeserver,
+  caption: string,
+  mentions?: { userId: string; name: string }[]
+): Promise<{
+  edit: Record<string, unknown>
+  newContent: Record<string, unknown>
+}> => {
+  const result = await makeRepository(
+    homeserver,
+    'ready',
+    CAPTIONED_PHOTO
+  ).messageSender.saveEdit(ROOM_ID, '$m', caption, mentions)
+  expect(result).toEqual({ ok: true })
+  const edit = homeserver.sent[0]?.body ?? {}
+  return {
+    edit,
+    newContent: edit['m.new_content'] as Record<string, unknown>
+  }
+}
+
+/** The formatted caption with its links decoded, whatever their encoding. */
+const linksOf = (content: Record<string, unknown>): string =>
+  decodeURIComponent(
+    typeof content.formatted_body === 'string' ? content.formatted_body : ''
+  )
+
+describe('MatrixChatRepository caption edit', () => {
+  let homeserver: FakeHomeserver
+
+  afterEach(async () => {
+    await homeserver.close()
+  })
+
+  it('keeps the mention of a caption that still names the person', async () => {
+    homeserver = await startFakeHomeserver(200)
+
+    const { edit, newContent } = await editOfCaption(homeserver, 'Hello Khaled')
+
+    expect(newContent).toMatchObject({
+      msgtype: 'm.image',
+      body: 'Hello Khaled',
+      filename: 'photo.png',
+      url: 'mxc://twake.app/photo',
+      info: { mimetype: 'image/png', size: 3 },
+      format: 'org.matrix.custom.html',
+      'm.mentions': { user_ids: ['@khaled:x'] }
+    })
+    expect(linksOf(newContent)).toContain(
+      'https://matrix.to/#/@khaled:x">Khaled</a>'
+    )
+    // Khaled was told by the first caption: nobody is told again
+    expect(edit['m.mentions']).toEqual({})
+  })
+
+  it('links and tells a person picked while editing the caption', async () => {
+    homeserver = await startFakeHomeserver(200)
+
+    const { edit, newContent } = await editOfCaption(
+      homeserver,
+      'Look Khaled and Léa',
+      [{ userId: '@lea:x', name: 'Léa' }]
+    )
+
+    expect(linksOf(newContent)).toContain('https://matrix.to/#/@lea:x">Léa</a>')
+    expect(linksOf(newContent)).toContain(
+      'https://matrix.to/#/@khaled:x">Khaled</a>'
+    )
+    expect(
+      (newContent['m.mentions'] as { user_ids?: string[] }).user_ids
+    ).toEqual(expect.arrayContaining(['@khaled:x', '@lea:x']))
+    expect(edit['m.mentions']).toEqual({ user_ids: ['@lea:x'] })
+  })
+
+  it('drops the mention of a person whose name left the caption', async () => {
+    homeserver = await startFakeHomeserver(200)
+
+    const { edit, newContent } = await editOfCaption(homeserver, 'Team photo')
+
+    expect(newContent).toMatchObject({ msgtype: 'm.image', body: 'Team photo' })
+    expect(linksOf(newContent)).not.toContain('matrix.to')
+    expect(newContent['m.mentions'] ?? {}).not.toHaveProperty('user_ids')
+    expect(edit['m.mentions'] ?? {}).not.toHaveProperty('user_ids')
+  })
+
+  it('shows the file name again when the caption is emptied', async () => {
+    homeserver = await startFakeHomeserver(200)
+
+    const { newContent } = await editOfCaption(homeserver, '')
+
+    expect(newContent).toMatchObject({ msgtype: 'm.image', body: 'photo.png' })
+    expect(newContent).not.toHaveProperty('formatted_body')
   })
 })

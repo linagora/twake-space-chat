@@ -661,6 +661,24 @@ export async function alicePins(
   )
 }
 
+/**
+ * A room of alice and bob where bob said `pinText`, then `count` other
+ * messages (`filler 0` …), and alice pinned the first: a pin far back, out
+ * of reach of any page of history. The id of the pinned message.
+ */
+export async function createRoomWithPinFarBack(
+  name: string,
+  pinText: string,
+  count: number
+): Promise<{ roomId: string; pinnedId: string }> {
+  const roomId = await createRoom(name, `hello ${name}`)
+  const bob = await login('bob')
+  const pinnedId = await send(bob, roomId, pinText)
+  for (let i = 0; i < count; i++) await send(bob, roomId, `filler ${String(i)}`)
+  await alicePins(roomId, [pinnedId])
+  return { roomId, pinnedId }
+}
+
 /** Bob opens the thread of a call in the room, as the app does (D105). */
 export async function bobOpensCallThread(
   roomId: string,
