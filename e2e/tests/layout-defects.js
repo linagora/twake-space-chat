@@ -28,8 +28,10 @@
  *    reactions of a message) covers what is under it on purpose: controls
  *    are only compared within the same layer; a control placed absolutely in
  *    the room the other keeps free with its padding (MUI's secondary action
- *    of a list row); a focusable scroll container (the timeline), a region
- *    things float over, not a control.
+ *    of a list row); a control partly scrolled out of its container, with
+ *    whatever sits over the cut edge (the « › » over the last chip of the
+ *    filter strip, a scroll hint); a focusable scroll container (the
+ *    timeline), a region things float over, not a control.
  * 3. `clips its text without an ellipsis`: an element with text of its own,
  *    overflow hidden or clip, text wider than its box, and text-overflow
  *    other than ellipsis. Visually hidden text (1 px boxes for screen
@@ -47,6 +49,8 @@
  * - a vertical list too short to scroll down is taken for a strip (rule 1);
  * - a control placed absolutely with a z-index is a layer of its own, so its
  *   collision with a neighbour is never reported (rule 2);
+ * - a control partly scrolled out (a row half under the edge of a list) is
+ *   compared with nothing (rule 2);
  * - text clipped by an ancestor rather than by its own element (rule 3).
  *
  * @returns {Promise<string[]>}
@@ -123,10 +127,14 @@ export async function findLayoutDefects() {
     )}`
   }
 
-  /** The part of the box its clipping ancestors leave visible. */
+  /**
+   * The part of the box its clipping ancestors leave visible, and whether a
+   * container that scrolls cuts it (a chip half scrolled out of its strip).
+   */
   const visibleBox = (/** @type {Element} */ element) => {
     const box = element.getBoundingClientRect()
     let { left, top, right, bottom } = box
+    let isScrolledOut = false
     for (
       let node = element.parentElement;
       node && node !== root;
@@ -136,12 +144,21 @@ export async function findLayoutDefects() {
       if (style.overflowX === 'visible' && style.overflowY === 'visible')
         continue
       const clip = node.getBoundingClientRect()
+      if (
+        (SCROLLS.includes(style.overflowX) ||
+          SCROLLS.includes(style.overflowY)) &&
+        (clip.left > box.left + 1 ||
+          clip.top > box.top + 1 ||
+          clip.right < box.right - 1 ||
+          clip.bottom < box.bottom - 1)
+      )
+        isScrolledOut = true
       left = Math.max(left, clip.left)
       top = Math.max(top, clip.top)
       right = Math.min(right, clip.right)
       bottom = Math.min(bottom, clip.bottom)
     }
-    return { left, top, right, bottom }
+    return { left, top, right, bottom, isScrolledOut }
   }
 
   /**
@@ -244,6 +261,11 @@ export async function findLayoutDefects() {
     for (const b of controls.slice(index + 1)) {
       if (
         a.layer !== b.layer ||
+        // Cut by the edge of what scrolls: an arrow over that edge hints
+        // there is more (the « › » of the filter chips), the rest of the
+        // control comes into view by scrolling
+        a.box.isScrolledOut ||
+        b.box.isScrolledOut ||
         a.element.contains(b.element) ||
         b.element.contains(a.element)
       )
