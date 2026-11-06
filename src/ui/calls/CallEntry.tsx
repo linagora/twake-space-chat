@@ -132,7 +132,7 @@ export function CallButton({
   return (
     <>
       <IconAction label={label} data-testid="start-call" onClick={preCall.open}>
-        <Icon icon={Videocam} size={24} />
+        <Icon icon={Videocam} />
       </IconAction>
       {preCall.dialog}
     </>

@@ -700,6 +700,36 @@ describe('calls', { serial: true }, () => {
   )
 
   test(
+    'the camera of the header is the size of the search beside it',
+    { timeout: 120_000 },
+    async fixtures => {
+      const { app, browser, screen } = fixtures
+      const roomId = await createRoom(
+        `Header icons ${String(Date.now())}`,
+        'Camera beside the search',
+        []
+      )
+      await aliceSignedIn(fixtures)
+      await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+      await declineRing(screen, false)
+      await expect(screen.getByTestId('start-call')).toBeVisible({
+        timeout: 30_000
+      })
+      await expect(screen.getByTestId('header-search')).toBeVisible()
+      const sizes = await browser.evaluate(() =>
+        ['start-call', 'header-search'].map(testId => {
+          const box = document
+            .querySelector(`[data-testid="${testId}"] svg`)
+            ?.getBoundingClientRect()
+          return { width: box?.width ?? 0, height: box?.height ?? 0 }
+        })
+      )
+      expect(sizes[0].width).toBeGreaterThan(0)
+      expect(sizes[0]).toEqual(sizes[1])
+    }
+  )
+
+  test(
     'one person from two devices stays in the call twice',
     { timeout: 300_000 },
     async fixtures => {

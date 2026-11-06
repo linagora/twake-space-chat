@@ -12,7 +12,8 @@ import {
   bobReadsAll,
   bobReadsLastContent,
   bobSays,
-  createRoom
+  createRoom,
+  createSpaceWithChannel
 } from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
@@ -307,6 +308,44 @@ test('a user forwards a message to several conversations at once (D234)', async 
   await screen.getByTestId('forward-send').click()
   await expect.poll(() => bobReads(oneId)).toContain(`for many ${stamp}`)
   await expect.poll(() => bobReads(twoId)).toContain(`for many ${stamp}`)
+})
+
+test('the forward list names the space of a channel beside it, and finds the channel by that name', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const from = `FromSpace ${stamp}`
+  const channel = `Desk ${stamp}`
+  const alpha = `Alpha ${stamp}`
+  const beta = `Beta ${stamp}`
+  await createRoom(from, `to a channel ${stamp}`)
+  // Two channels of the same name, each in its own space
+  await createSpaceWithChannel(alpha, channel)
+  await createSpaceWithChannel(beta, channel)
+  await signIn(fixtures)
+  await openRoom(fixtures, from)
+  const message = screen.getByTestId('message').filter({
+    hasText: `to a channel ${stamp}`
+  })
+  await message.getByTestId('message-hover').hover()
+  await message.getByTestId('message-more').click()
+  await screen.getByTestId('message-forward').click()
+
+  const rows = screen.getByTestId('forward-room')
+  await screen.getByTestId('forward-filter').fill(channel)
+  await expect(rows.filter({ hasText: `${channel} (${alpha})` })).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(rows.filter({ hasText: `${channel} (${beta})` })).toBeVisible()
+  // Typing the space name lists its channel, not the one of the other space
+  await screen.getByTestId('forward-filter').fill(alpha)
+  await expect(rows.filter({ hasText: `${channel} (${alpha})` })).toBeVisible()
+  await expect(rows.filter({ hasText: `(${beta})` })).toHaveCount(0)
+
+  await rows.filter({ hasText: `${channel} (${alpha})` }).click()
+  await screen.getByTestId('forward-send').click()
+  await expect(screen.getByTestId('message-notice')).toContainText(
+    `Forwarded to ${channel} (${alpha})`
+  )
 })
 
 test('the hover of a message offers reply then the menu; a right click and the fixed reactions (D234)', async fixtures => {
