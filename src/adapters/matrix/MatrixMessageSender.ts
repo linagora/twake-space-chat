@@ -34,8 +34,7 @@ import {
   buildEditContent,
   buildTextContent,
   mentionRepliedAuthor,
-  newlyMentioned,
-  type MentionsField
+  newlyMentioned
 } from './mentionContent'
 import { toForwardedContent } from './readMessages'
 
@@ -279,7 +278,7 @@ export class MatrixMessageSender implements MessageSender {
           // Only who the message did not name yet is told
           'm.mentions': newlyMentioned(
             original.getContent()['m.mentions'] ?? {},
-            (content['m.mentions'] ?? {}) as MentionsField
+            content['m.mentions'] ?? {}
           ),
           'm.new_content': content,
           'm.relates_to': {

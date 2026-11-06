@@ -184,7 +184,7 @@ export function mentionsOfContent(content: Record<string, unknown>): Mention[] {
   return mentions
 }
 
-export interface MentionsField {
+interface MentionsField {
   user_ids?: string[]
   room?: boolean
 }
