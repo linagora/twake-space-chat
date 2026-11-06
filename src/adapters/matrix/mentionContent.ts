@@ -184,13 +184,13 @@ export function mentionsOfContent(content: Record<string, unknown>): Mention[] {
   return mentions
 }
 
-interface MentionsField {
+export interface MentionsField {
   user_ids?: string[]
   room?: boolean
 }
 
 /** Who the correction names and the original did not: only they are told. */
-function newlyMentioned(
+export function newlyMentioned(
   before: MentionsField,
   now: MentionsField
 ): MentionsField {

@@ -9191,3 +9191,12 @@ The code card of D35 opened only on « ``` » alone on its line, then Enter: ```
 - **Opening**: the third backtick of « ``` », typed (a key, or the end of a dead-key composition of US International), opens the card at once with the caret at its start; the text before stays text, the rest of the line after the caret goes into the card. A fourth backtick opens nothing; a pasted closed block stays as it is. « ``` » then Enter still opens a card from a fence that came in another way (a draft, a paste).
 - **Closing**: « ``` » typed at the end of the code of a card ends it: the backticks are dropped and the caret goes to the text after the card. « ``` » inside the code stays code. So ```` ```code``` ```` typed gives a card holding « code ».
 - Only with the formatting of the composer, as the Enter path. `src/ds/Composer/typedFence.ts`, `Composer.tsx`.
+
+## D605. Editing a caption keeps its mentions (bug relayed by Clément, 2026-11-06; completes D54)
+
+> « j'ai envoyé une photo en identifiant un user ça a marché pendant la rédaction et pendant l'envoi ce n'est pas cliquable »
+
+The edit of the caption of a file dropped `format`, `formatted_body` and `m.mentions`: once edited, a person named in the caption was plain text, no longer a pill.
+
+- An edited caption keeps, as a new caption does, a matrix.to link for every person it still names: those of the message and those picked while editing (spec v1.7, « Mentions of an edit », as the text path). The top-level `m.mentions` tells only who the message did not name yet.
+- Emptied, the caption gives back the file name, without mentions. `src/adapters/matrix/matrixAttachments.ts` (`buildCaptionEdit`), `MatrixMessageSender.saveEdit`.

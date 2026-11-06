@@ -33,7 +33,9 @@ import {
 import {
   buildEditContent,
   buildTextContent,
-  mentionRepliedAuthor
+  mentionRepliedAuthor,
+  newlyMentioned,
+  type MentionsField
 } from './mentionContent'
 import { toForwardedContent } from './readMessages'
 
@@ -268,12 +270,17 @@ export class MatrixMessageSender implements MessageSender {
   ): Promise<Result<SendMessageError>> {
     const original = this.#client.getRoom(roomId)?.findEventById(messageId)
     if (original && readAttachment(original)) {
-      const content = buildCaptionEdit(original.getContent(), text)
+      const content = buildCaptionEdit(original.getContent(), text, mentions)
       return this.#send(roomId, async () =>
         this.#client.sendMessage(roomId, {
           msgtype: content.msgtype,
           // What clients without edits show
           body: `* ${String(content.body)}`,
+          // Only who the message did not name yet is told
+          'm.mentions': newlyMentioned(
+            original.getContent()['m.mentions'] ?? {},
+            (content['m.mentions'] ?? {}) as MentionsField
+          ),
           'm.new_content': content,
           'm.relates_to': {
             rel_type: RelationType.Replace,
