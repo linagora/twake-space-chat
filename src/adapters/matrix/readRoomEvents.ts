@@ -4,6 +4,7 @@ import { type RoomEvent } from '@/domain/roomLine'
 import { stripBidi } from '@/domain/text'
 
 import { spaceBridgeOf } from './MatrixRoomManagement'
+import { mainEventsOf } from './mainTimeline'
 import { displayNameOf } from './members'
 
 /** What a membership event changed, null for a new picture or name. */
@@ -65,16 +66,16 @@ function toRoomEvent(
  * holds, oldest first (UX-1). Reads the events already loaded, nothing more.
  * None for the bridge of Twake Space, whatever its name in this deployment.
  */
-export function readRoomEvents(room: Room): RoomEvent[] {
+export function readRoomEvents(
+  room: Room,
+  events: readonly MatrixEvent[] = mainEventsOf(room)
+): RoomEvent[] {
   const bridge = spaceBridgeOf(room)
-  return room
-    .getLiveTimeline()
-    .getEvents()
-    .flatMap(event => {
-      const stateKey = event.getStateKey()
-      if (stateKey === undefined || event.isRedacted()) return []
-      if (event.getSender() === bridge || stateKey === bridge) return []
-      const line = toRoomEvent(room, event, stateKey)
-      return line ? [line] : []
-    })
+  return events.flatMap(event => {
+    const stateKey = event.getStateKey()
+    if (stateKey === undefined || event.isRedacted()) return []
+    if (event.getSender() === bridge || stateKey === bridge) return []
+    const line = toRoomEvent(room, event, stateKey)
+    return line ? [line] : []
+  })
 }

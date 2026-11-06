@@ -171,11 +171,50 @@ export class InMemoryChatRepository
     this.#unsentId = unsentId
   }
 
-  fetchRoomMessages(roomId: string): Promise<readonly Message[]> {
+  /**
+   * The views around a message far back, by room then message: the pages of
+   * `olderPages` they span, as the adapter keeps a timeline from `/context`
+   * apart from the latest messages until a page joins them (D446).
+   */
+  readonly #windows = new Map<
+    string,
+    Map<string, { from: number; to: number }>
+  >()
+
+  /** The view around a message of the older pages; null: the latest view. */
+  #windowOf(
+    roomId: string,
+    anchorEventId: string | undefined
+  ): { from: number; to: number } | null {
+    if (!anchorEventId) return null
+    const windows =
+      this.#windows.get(roomId) ??
+      new Map<string, { from: number; to: number }>()
+    this.#windows.set(roomId, windows)
+    const known = windows.get(anchorEventId)
+    if (known) return known
+    const page = (this.#olderPages[roomId] ?? []).findIndex(messages =>
+      messages.some(message => message.id === anchorEventId)
+    )
+    // Among the latest messages, or unknown: the latest view
+    if (page < 0) return null
+    const window = { from: page, to: page }
+    windows.set(anchorEventId, window)
+    return window
+  }
+
+  fetchRoomMessages(
+    roomId: string,
+    anchorEventId?: string
+  ): Promise<readonly Message[]> {
+    const window = this.#windowOf(roomId, anchorEventId)
+    const shown = window
+      ? (this.#olderPages[roomId] ?? [])
+          .slice(window.from, window.to + 1)
+          .flat()
+      : (this.#messages[roomId] ?? [])
     return Promise.resolve(
-      (this.#messages[roomId] ?? []).filter(
-        message => !this.ignoredUsers.includes(message.senderId)
-      )
+      shown.filter(message => !this.ignoredUsers.includes(message.senderId))
     )
   }
 
@@ -348,17 +387,79 @@ export class InMemoryChatRepository
     return Promise.resolve(this.roomEvents[roomId] ?? [])
   }
 
-  fetchHasOlderMessages(roomId: string): Promise<boolean> {
-    return Promise.resolve((this.#olderPages[roomId]?.length ?? 0) > 0)
+  fetchHasOlderMessages(
+    roomId: string,
+    anchorEventId?: string
+  ): Promise<boolean> {
+    const window = this.#windowOf(roomId, anchorEventId)
+    return Promise.resolve(
+      window ? window.from > 0 : (this.#olderPages[roomId]?.length ?? 0) > 0
+    )
   }
 
-  saveOlderMessages(roomId: string): Promise<Result<FetchOlderMessagesError>> {
+  /** The view around the message stops short of the latest messages. */
+  fetchHasNewerMessages(
+    roomId: string,
+    anchorEventId?: string
+  ): Promise<boolean> {
+    return Promise.resolve(this.#windowOf(roomId, anchorEventId) !== null)
+  }
+
+  /**
+   * The next page below the message; the page next to the latest messages
+   * joins them, and the view around the message is the latest view again.
+   */
+  saveNewerMessages(
+    roomId: string,
+    anchorEventId: string
+  ): Promise<Result<FetchOlderMessagesError>> {
+    const window = this.#windowOf(roomId, anchorEventId)
+    const pages = this.#olderPages[roomId] ?? []
+    if (!window) return Promise.resolve({ ok: true })
+    if (window.to + 1 < pages.length) window.to += 1
+    else this.#joinLatest(roomId, window.from)
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
+  saveOlderMessages(
+    roomId: string,
+    anchorEventId?: string
+  ): Promise<Result<FetchOlderMessagesError>> {
+    const window = this.#windowOf(roomId, anchorEventId)
+    if (window) {
+      if (window.from > 0) {
+        window.from -= 1
+        this.notifyChange()
+      }
+      return Promise.resolve({ ok: true })
+    }
     const page = this.#olderPages[roomId]?.pop()
     if (page) {
       this.#messages[roomId] = [...page, ...(this.#messages[roomId] ?? [])]
+      // The page met a view around a message: the latest messages take it
+      const remaining = this.#olderPages[roomId]?.length ?? 0
+      const met = [...(this.#windows.get(roomId)?.values() ?? [])].find(
+        window => window.to >= remaining
+      )
+      if (met) this.#joinLatest(roomId, met.from)
       this.notifyChange()
     }
     return Promise.resolve({ ok: true })
+  }
+
+  /** The older pages from `from` on become part of the latest messages. */
+  #joinLatest(roomId: string, from: number): void {
+    const pages = this.#olderPages[roomId] ?? []
+    this.#messages[roomId] = [
+      ...pages.slice(from).flat(),
+      ...(this.#messages[roomId] ?? [])
+    ]
+    this.#olderPages[roomId] = pages.slice(0, from)
+    const windows = this.#windows.get(roomId)
+    for (const [id, window] of windows ?? []) {
+      if (window.to >= from) windows?.delete(id)
+    }
   }
 
   /** Set by the tests; null: the homeserver says nothing. */

@@ -174,6 +174,8 @@ export async function startMatrixChat(
     userId: credentials.userId,
     deviceId: credentials.deviceId,
     accessToken: credentials.accessToken,
+    // A message far back is reached by one /context: its own timeline
+    timelineSupport: true,
     // The SDK logs at debug by default; only warnings in production builds
     ...(process.env.NODE_ENV === 'production' && { logger: quietLogger })
   })

@@ -662,6 +662,24 @@ export async function alicePins(
   )
 }
 
+/**
+ * A room of alice and bob where bob said `pinText`, then `count` other
+ * messages (`filler 0` …), and alice pinned the first: a pin far back, out
+ * of reach of any page of history. The id of the pinned message.
+ */
+export async function createRoomWithPinFarBack(
+  name: string,
+  pinText: string,
+  count: number
+): Promise<{ roomId: string; pinnedId: string }> {
+  const roomId = await createRoom(name, `hello ${name}`)
+  const bob = await login('bob')
+  const pinnedId = await send(bob, roomId, pinText)
+  for (let i = 0; i < count; i++) await send(bob, roomId, `filler ${String(i)}`)
+  await alicePins(roomId, [pinnedId])
+  return { roomId, pinnedId }
+}
+
 /** Bob opens the thread of a call in the room, as the app does (D105). */
 export async function bobOpensCallThread(
   roomId: string,
@@ -1738,19 +1756,29 @@ export async function bobEdits(
  * device of hers downloads to read the history.
  */
 export async function aliceBackedUpSessions(roomId: string): Promise<number> {
+  return (await aliceBackedUpSessionIds(roomId)).length
+}
+
+/**
+ * The ids of the room keys of the room in the key backup of alice: the
+ * `session_id` of an encrypted message says which one it needs.
+ */
+export async function aliceBackedUpSessionIds(
+  roomId: string
+): Promise<string[]> {
   const alice = await login('alice')
   const version = await call(
     'GET',
     '/_matrix/client/v3/room_keys/version',
     alice
   ).catch(() => null)
-  if (!version) return 0
+  if (!version) return []
   const keys = (await call(
     'GET',
     `/_matrix/client/v3/room_keys/keys/${encodeURIComponent(roomId)}?version=${String(version.version)}`,
     alice
   )) as { sessions?: Record<string, unknown> }
-  return Object.keys(keys.sessions ?? {}).length
+  return Object.keys(keys.sessions ?? {})
 }
 
 /** Bob's device has published its keys: the others can share theirs with it. */
