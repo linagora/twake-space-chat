@@ -9223,6 +9223,24 @@ The pin of « Twake Workplace Environments and Ops support » is 1 579 events ba
 - Unchanged: a pinned reply in a thread opens its thread window (D438); « Go to date » still pages back (`MAX_DATE_PAGES`), `/timestamp_to_event` would give it the same jump.
 - Risk: the SDK keeps every timeline a jump loaded until the page is reloaded (no API to drop one); 10 jumps between two pins kept the heap of the page at 72 to 78 MB (the page before: 178 to 1 155 MB, the pages piling up). Scrolling down by hand from a far pin to the live messages still loads every page on the way, as scrolling up did (5 000 events: about 2.5 GB), since the list is not windowed. The last readers and the missed calls of a far window are read from what is loaded around it.
 
-## D606. The empty card has no border (asked by Taisiya, #1044, 2026-11-06; updates D294)
+## D606. Editing a caption keeps its mentions (bug relayed by Clément, 2026-11-06; completes D54)
+
+> « j'ai envoyé une photo en identifiant un user ça a marché pendant la rédaction et pendant l'envoi ce n'est pas cliquable »
+
+The edit of the caption of a file dropped `format`, `formatted_body` and `m.mentions`: once edited, a person named in the caption was plain text, no longer a pill.
+
+- An edited caption keeps, as a new caption does, a matrix.to link for every person it still names: those of the message and those picked while editing (spec v1.7, « Mentions of an edit », as the text path). The top-level `m.mentions` tells only who the message did not name yet.
+- Emptied, the caption gives back the file name, without mentions. `src/adapters/matrix/matrixAttachments.ts` (`buildCaptionEdit`), `MatrixMessageSender.saveEdit`.
+
+## D607. The arrows keep the highlighted suggestion in view (bug relayed by Clément, 2026-11-06; completes D27)
+
+> « quand on fait @ on a le menu qui s'ouvre avec les gens, et quand on fait fleche vers le haut, ca navigue mais ca scroll pas »
+
+The list over the composer (people after « @ », rooms, commands, emojis) had no height limit and clipped what ran past it: the arrows moved the highlight to a row out of view.
+
+- The list holds about seven rows at most (`min(360px, 50vh)`) and scrolls inside its rounded corners.
+- Each move of the arrows brings the highlighted row into view, scrolling the list no further than needed (`block: 'nearest'`), never the page. `src/ds/Composer/SuggestionList.tsx`.
+
+## D608. The empty card has no border (asked by Taisiya, #1044, 2026-11-06; updates D294)
 
 The shared empty card (`emptyCardSx`: new chat, empty channel, nothing selected) loses its border, which made it look clickable; its translucent surface, radius, blur and spacing stay.
