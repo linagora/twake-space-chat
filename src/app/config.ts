@@ -181,7 +181,7 @@ export const APP_VERSION = process.env.APP_VERSION ?? 'dev'
 
 /**
  * One id per build, also in `/version.json` (rsbuild.config.ts): a tab whose
- * id differs from the served one runs an older build (DECISION.md D590).
+ * id differs from the served one runs an older build (DECISION.md D594).
  */
 export const BUILD_ID = process.env.BUILD_ID ?? 'dev'
 

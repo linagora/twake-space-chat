@@ -55,7 +55,7 @@ function useVersionChecks(
 
 /**
  * « New version available »: offers a reload to a tab that runs an older
- * build than the one the server serves now (DECISION.md D590), compared by
+ * build than the one the server serves now (DECISION.md D594), compared by
  * the build id of the bundle (`BUILD_ID`) and of `/version.json`. « Later »
  * closes it, and it is not offered again for `snoozeMs`. Mounted once on
  * every page, standalone and under `/embed/`, where the dialog renders on the

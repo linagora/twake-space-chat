@@ -1,7 +1,10 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
-import { type createElement as createElementType } from 'react'
+import {
+  type createElement as createElementType,
+  type ReactElement
+} from 'react'
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { type Attachment } from '@/domain/attachment'
@@ -9,7 +12,7 @@ import { type Message, type MessageVersion } from '@/domain/message'
 import { type Poll } from '@/domain/poll'
 import { type Room } from '@/domain/room'
 import { aMessage, aRoom } from '@/test/builders'
-import { renderWithTheme } from '@/test/renderWithTheme'
+import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
 import {
   ForwardDialog,
@@ -46,7 +49,10 @@ const mockApp = {
 beforeEach(() => {
   mockApp.messages.forwardMessage.mockResolvedValue({ ok: true })
   mockApp.messages.reportMessage.mockResolvedValue({ ok: true })
-  mockApp.messages.fetchMessageVersions.mockResolvedValue([])
+  // A message the server knows has at least its current version
+  mockApp.messages.fetchMessageVersions.mockResolvedValue([
+    { text: 'Hello', sentAt: 0 }
+  ])
 })
 afterEach(() => {
   saveDisplayPreferences({ clock: 'auto' })
@@ -411,12 +417,13 @@ function openDialog(
     onDone?: (notice: string) => void
     entries?: readonly RoomListEntry[]
   } = {}
-): void {
+): { renderAgain: () => void } {
   const client = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } }
   })
   client.setQueryData(chatKeys.rooms('account'), entries)
-  renderWithTheme(
+  // A new element each time, as a parent drawing again would give
+  const tree = (): ReactElement => (
     <QueryClientProvider client={client}>
       <MessageDialogs
         roomId="!room"
@@ -426,6 +433,13 @@ function openDialog(
       />
     </QueryClientProvider>
   )
+  const { rerender } = renderWithTheme(tree())
+  // The parent drawing the same dialog again, before it takes it away
+  return {
+    renderAgain: () => {
+      rerender(themed(tree()))
+    }
+  }
 }
 
 const aPoll = (question: string): Poll => ({
@@ -567,8 +581,8 @@ describe('MessageDialogs, reporting a message', () => {
     ])
   })
 
-  it('says the report failed when it did not go through', async () => {
-    mockApp.messages.reportMessage.mockResolvedValue({
+  it('stays open when the report fails, says so in a notice, and keeps the reason', async () => {
+    mockApp.messages.reportMessage.mockResolvedValueOnce({
       ok: false,
       error: 'request_failed'
     })
@@ -576,13 +590,51 @@ describe('MessageDialogs, reporting a message', () => {
     const onDone = jest.fn()
     openDialog(report, { onClose, onDone })
 
+    fireEvent.change(reasonField(), { target: { value: 'Spam' } })
     fireEvent.click(reportButton())
 
     await waitFor(() => {
       expect(onDone).toHaveBeenCalledWith('chat.actionFailed')
     })
     expect(onDone).not.toHaveBeenCalledWith('chat.reported')
+    expect(onClose).not.toHaveBeenCalled()
+    expect(reasonField()).toHaveProperty('value', 'Spam')
+    await waitFor(() => {
+      expect(reportButton()).toHaveProperty('disabled', false)
+    })
+  })
+
+  it('reports again after a failure, then closes and says so', async () => {
+    mockApp.messages.reportMessage.mockResolvedValueOnce({
+      ok: false,
+      error: 'request_failed'
+    })
+    const onClose = jest.fn()
+    const onDone = jest.fn()
+    openDialog(report, { onClose, onDone })
+
+    fireEvent.change(reasonField(), { target: { value: 'Spam' } })
+    fireEvent.click(reportButton())
+    await waitFor(() => {
+      expect(onDone).toHaveBeenCalledWith('chat.actionFailed')
+    })
+    await waitFor(() => {
+      expect(reportButton()).toHaveProperty('disabled', false)
+    })
+    fireEvent.click(reportButton())
+
+    await waitFor(() => {
+      expect(onDone).toHaveBeenCalledWith('chat.reported')
+    })
+    expect(onDone.mock.calls).toEqual([
+      ['chat.actionFailed'],
+      ['chat.reported']
+    ])
     expect(onClose).toHaveBeenCalledTimes(1)
+    expect(mockApp.messages.reportMessage.mock.calls).toEqual([
+      ['!room', '$m', 'Spam', 'pointer'],
+      ['!room', '$m', 'Spam', 'pointer']
+    ])
   })
 
   it('cannot report again while the report is on its way', async () => {
@@ -695,6 +747,54 @@ describe('MessageDialogs, the earlier versions of a message', () => {
     expect(dialogNamed('chat.versionsTitle')).not.toBeNull()
     expect(screen.queryAllByRole('listitem')).toHaveLength(0)
   })
+
+  it('closes and says so in a notice when the history cannot be loaded', async () => {
+    mockApp.messages.fetchMessageVersions.mockRejectedValue(
+      new Error('request_failed')
+    )
+    const onClose = jest.fn()
+    const onDone = jest.fn()
+    openDialog(versions, { onClose, onDone })
+
+    await waitFor(() => {
+      expect(onDone).toHaveBeenCalledWith('chat.versionsFailed')
+    })
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('closes and says so in a notice when the message has no version left', async () => {
+    mockApp.messages.fetchMessageVersions.mockResolvedValue([])
+    const onClose = jest.fn()
+    const onDone = jest.fn()
+    openDialog(versions, { onClose, onDone })
+
+    await waitFor(() => {
+      expect(onDone).toHaveBeenCalledWith('chat.versionsFailed')
+    })
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['cannot be loaded', () => Promise.reject(new Error('request_failed'))],
+    ['comes back empty', () => Promise.resolve([])]
+  ])(
+    'closes and says so only once when the history %s and the dialog is drawn again',
+    async (_, fetchVersions: () => Promise<readonly MessageVersion[]>) => {
+      mockApp.messages.fetchMessageVersions.mockImplementation(fetchVersions)
+      const onClose = jest.fn()
+      const onDone = jest.fn()
+      const { renderAgain } = openDialog(versions, { onClose, onDone })
+      await waitFor(() => {
+        expect(onDone).toHaveBeenCalledWith('chat.versionsFailed')
+      })
+
+      renderAgain()
+      renderAgain()
+
+      expect(onClose).toHaveBeenCalledTimes(1)
+      expect(onDone).toHaveBeenCalledTimes(1)
+    }
+  )
 
   it('closes from its X', () => {
     const onClose = jest.fn()

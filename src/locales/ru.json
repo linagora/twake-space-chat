@@ -235,6 +235,7 @@
     "pinnedOf": "Закреплённое сообщение %{index} из %{count}",
     "versions": "История изменений",
     "versionsTitle": "История изменений",
+    "versionsFailed": "Не удалось загрузить историю изменений.",
     "currentVersion": "текущая",
     "seenBy": "Просмотрено",
     "seenByNames": "Просмотрено: %{names}",

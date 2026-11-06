@@ -19,7 +19,7 @@ const ROLES = [
   'summary',
   'textbox'
 ] as const
-export type ClickRole = (typeof ROLES)[number]
+type ClickRole = (typeof ROLES)[number]
 
 /** A static test id only: an id of a room or user never looks like this. */
 const TEST_ID = /^[a-z][a-z0-9-]{0,63}$/

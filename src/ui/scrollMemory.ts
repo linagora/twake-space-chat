@@ -42,8 +42,7 @@ export function chooseOpening({
   return { kind: 'bottom' }
 }
 
-export const messageElementId = (messageId: string): string =>
-  `message-${messageId}`
+const messageElementId = (messageId: string): string => `message-${messageId}`
 
 /** The first message in view and its distance from the top of the list. */
 export function readPosition(scroller: HTMLElement): SavedPosition | null {

@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router'
 
 import { Alert } from '@linagora/twake-mui'
 
+import { shownUnreadCount } from '@/domain/readState'
 import { DropZone } from '@/ds/DropZone/DropZone'
 import { MessagesSkeleton } from '@/ds/MessagesSkeleton/MessagesSkeleton'
 import { Stack } from '@/ds/Stack/Stack'
@@ -77,7 +78,7 @@ export function ThreadConversation({
   useReadOnScreen({
     roomId,
     threadId,
-    unread: listed ? listed.unread.unreadCount || (listed.silentCount ?? 0) : 0,
+    unread: shownUnreadCount(listed),
     messages: replies,
     scroller,
     read: app.rooms.readOnScreen

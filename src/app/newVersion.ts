@@ -1,7 +1,7 @@
 /**
  * Asked on window when the tab has a reason to believe it runs an older build
  * than the served one (a lazy chunk that does not load): the dialog of a new
- * version checks at once (DECISION.md D590).
+ * version checks at once (DECISION.md D594).
  */
 export const CHECK_VERSION_EVENT = 'twake-chat:check-version'
 

@@ -55,7 +55,7 @@ const loaders = {
  * would take the whole page with it: nothing above catches it, and React drops
  * the tree. Only the load is caught: a panel that breaks once drawn is a bug.
  * A failed load is the usual sign of an older tab: the dialog of a new
- * version checks at once (`CHECK_VERSION_EVENT`, D590).
+ * version checks at once (`CHECK_VERSION_EVENT`, D594).
  */
 export function orLoadFailed<P extends object>(
   load: () => Promise<{ default: ComponentType<P> }>,

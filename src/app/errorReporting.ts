@@ -45,7 +45,7 @@ export async function startErrorReporting(
       dsn: config.dsn,
       environment: config.environment,
       // The version alone names every build of main alike: the build tells
-      // whether a tab ran an older one (D590)
+      // whether a tab ran an older one (D594)
       release: `${APP_VERSION}+${BUILD_ID}`,
       isFeedbackEnabled: config.isFeedbackEnabled,
       isConsented: () => isConsented

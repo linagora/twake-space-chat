@@ -8,7 +8,7 @@ import { Box, Button, ButtonBase, Typography } from '@linagora/twake-mui'
 import { PICKER_SIZE } from '../EmojiPicker/PickerPlaceholder'
 import { SearchField } from '../SearchField/SearchField'
 
-export interface GifPickerItem {
+interface GifPickerItem {
   id: string
   /** A URL an <img> may load (blob:), null while loading or if it failed. */
   previewUrl: string | null
