@@ -1,4 +1,4 @@
-import { type Room, type RoomMember } from 'matrix-js-sdk'
+import { type MatrixEvent, type Room, type RoomMember } from 'matrix-js-sdk'
 
 import { stripBidi } from '@/domain/text'
 
@@ -18,6 +18,15 @@ export function toPerson(member: RoomMember): {
 /** The name a member goes by in the room; the Matrix id for a stranger. */
 export function displayNameOf(room: Room, userId: string): string {
   return room.getMember(userId)?.name ?? userId
+}
+
+/**
+ * The author of an event as they are now in the room, so that a picture or
+ * a name set after the message shows on it; as they were when they wrote
+ * for one no longer known to the room.
+ */
+export function authorOf(room: Room, event: MatrixEvent): RoomMember | null {
+  return room.getMember(event.getSender() ?? '') ?? event.sender
 }
 
 /** A room of a directory or hierarchy: its name, else its alias, else its id. */
