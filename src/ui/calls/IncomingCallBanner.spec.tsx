@@ -1,10 +1,11 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { type ReactElement } from 'react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
 
-import { IncomingCallBanner } from './IncomingCallBanner'
+import { IncomingCallBanner, useIsRinging } from './IncomingCallBanner'
 import { answerAsked, askToAnswer, cancelAnswerRequest } from './answerRequest'
 
 const mockJoin = jest.fn<Promise<{ ok: boolean; error?: string }>, unknown[]>()
@@ -79,6 +80,20 @@ const show = (client = new QueryClient()): void => {
   )
 }
 
+// What the rest of the tab reads (the card of the assistant hides on it)
+function RingingProbe(): ReactElement {
+  return <p>{useIsRinging() ? 'tab: ringing' : 'tab: quiet'}</p>
+}
+
+const showWithTheTab = (): void => {
+  renderWithTheme(
+    <QueryClientProvider client={new QueryClient()}>
+      <IncomingCallBanner />
+      <RingingProbe />
+    </QueryClientProvider>
+  )
+}
+
 const ringShown = (): Promise<HTMLElement> => screen.findByTestId('answer-call')
 
 describe('the ring of a call', () => {
@@ -117,6 +132,32 @@ describe('the ring of a call', () => {
     await waitFor(() => {
       expect(screen.queryByTestId('answer-call')).toBeNull()
     })
+  })
+
+  it('declined here, the call stops ringing for the rest of this tab at once', async () => {
+    // A direct call without a ring event: the calls still say it rings
+    showWithTheTab()
+    expect(await screen.findByText('tab: ringing')).not.toBeNull()
+
+    fireEvent.click(await screen.findByTestId('decline-call'))
+
+    expect(await screen.findByText('tab: quiet')).not.toBeNull()
+  })
+
+  it('declined in another tab, it stops ringing here, banner and tab', async () => {
+    showWithTheTab()
+    await ringShown()
+    expect(await screen.findByText('tab: ringing')).not.toBeNull()
+
+    act(() => {
+      localStorage.setItem('twake-chat.declined-calls:@me:t', '["!a"]')
+      window.dispatchEvent(
+        new StorageEvent('storage', { key: 'twake-chat.declined-calls:@me:t' })
+      )
+    })
+
+    expect(await screen.findByText('tab: quiet')).not.toBeNull()
+    expect(screen.queryByTestId('answer-call')).toBeNull()
   })
 
   it('without a request, it only rings', async () => {

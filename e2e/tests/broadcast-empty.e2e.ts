@@ -27,9 +27,12 @@ test('an empty broadcast channel says when it was made, what it is for and invit
   await expect(screen.getByTestId('add-members-submit')).toBeVisible()
 })
 
-test('an empty conversation is centred in the conversation area', async fixtures => {
-  const { screen } = fixtures
-  const name = `Announce centred ${String(Date.now())}`
+// Never over the room lines: a card centred over the whole conversation is
+// only for a room without any line
+test('an empty broadcast channel shows its card under the room lines, in the flow, never over them', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Announce under lines ${String(Date.now())}`
+  // « Alice created », « Bob joined »: no message yet
   await aliceBroadcastBobJoined(name)
   await signIn(fixtures)
   await openRoom(fixtures, name)
@@ -37,13 +40,47 @@ test('an empty conversation is centred in the conversation area', async fixtures
   await expect(screen.getByTestId('empty-conversation')).toBeVisible({
     timeout: 30_000
   })
-  const card = await screen.getByTestId('empty-conversation').boundingBox()
-  const area = await screen.getByTestId('timeline').boundingBox()
-  if (!card || !area) throw new Error('no box')
-  const dx = card.x + card.width / 2 - (area.x + area.width / 2)
-  const dy = card.y + card.height / 2 - (area.y + area.height / 2)
-  expect(Math.abs(dx)).toBeLessThan(40)
-  expect(Math.abs(dy)).toBeLessThan(40)
+  await expect(screen.getByTestId('room-line').first()).toBeVisible()
+
+  const layout = await browser.evaluate(() => {
+    const card = document.querySelector('[data-testid="empty-conversation"]')
+    const timeline = document.querySelector('[data-testid="timeline"]')
+    const lines = Array.from(
+      document.querySelectorAll('[data-testid="room-line"]')
+    )
+    if (!card || !timeline || lines.length === 0) return null
+    const box = card.getBoundingClientRect()
+    let isInFlow = true
+    for (
+      let node: Element | null = card;
+      node && node !== timeline;
+      node = node.parentElement
+    ) {
+      if (getComputedStyle(node).position === 'absolute') isInFlow = false
+    }
+    const area = timeline.getBoundingClientRect()
+    return {
+      isAfterLines: lines.every(
+        line =>
+          (line.compareDocumentPosition(card) &
+            Node.DOCUMENT_POSITION_FOLLOWING) !==
+          0
+      ),
+      isBelowLines: lines.every(
+        line => line.getBoundingClientRect().bottom <= box.top
+      ),
+      isInFlow,
+      // Still centred across the conversation
+      isCentredAcross:
+        Math.abs(box.left + box.width / 2 - (area.left + area.width / 2)) < 40
+    }
+  })
+  expect(layout).toEqual({
+    isAfterLines: true,
+    isBelowLines: true,
+    isInFlow: true,
+    isCentredAcross: true
+  })
 })
 
 test('an empty channel and the nothing-selected pane share one card style', async fixtures => {

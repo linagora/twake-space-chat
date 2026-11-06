@@ -3,7 +3,12 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, showRoomInfo, signIn } from './flows'
-import { bobReadsAll, createDirectRoom, createRoom } from './rooms'
+import {
+  aliceDirectRoomWithStranger,
+  bobReadsAll,
+  createDirectRoom,
+  createRoom
+} from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
@@ -191,4 +196,45 @@ test('a direct room has no « Seen » row in the message menu, only the avatar o
   await expect(screen.getByTestId('message-copy-link')).toBeVisible()
   await expect(screen.getByTestId('message-seen')).toHaveCount(0)
   await browser.keyboard.press('Escape')
+})
+
+test('a new direct chat shows its room lines, and its empty card under them, never over them', async fixtures => {
+  const { screen, app, browser } = fixtures
+  // « Alice created the conversation », « … joined »: no message yet
+  const { roomId } = await aliceDirectRoomWithStranger()
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+  await expect(screen.getByTestId('empty-conversation')).toBeVisible({
+    timeout: 30_000
+  })
+  await expect(screen.getByTestId('room-line').first()).toBeVisible()
+
+  const layout = await browser.evaluate(() => {
+    const card = document.querySelector('[data-testid="empty-conversation"]')
+    const lines = Array.from(
+      document.querySelectorAll('[data-testid="room-line"]')
+    )
+    if (!card || lines.length === 0) return null
+    const box = card.getBoundingClientRect()
+    return {
+      // Read first, the card after them
+      isAfterLines: lines.every(
+        line =>
+          (line.compareDocumentPosition(card) &
+            Node.DOCUMENT_POSITION_FOLLOWING) !==
+          0
+      ),
+      overlapsLine: lines.some(line => {
+        const rect = line.getBoundingClientRect()
+        return (
+          rect.bottom > box.top &&
+          rect.top < box.bottom &&
+          rect.right > box.left &&
+          rect.left < box.right
+        )
+      })
+    }
+  })
+  expect(layout).toEqual({ isAfterLines: true, overlapsLine: false })
 })

@@ -341,7 +341,7 @@ Chosen by Clément on 2026-10-08 from
   translation replaces the text in the bubble, in italics, with
   « Translated by Scribe » and a way back to the original. Through the
   Scribe of the composer (D53); never in a private encrypted conversation
-  (D73). Done (Dxxx).
+  (D73). Done (D587).
 - Transcription of voice messages [MSG-13]: in unencrypted rooms only;
   encrypted rooms only if it runs on the device or on a service that never
   sees the clear audio.
