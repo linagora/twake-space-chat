@@ -9088,6 +9088,10 @@ Asked by Clément: a Russian reader of a French message picks « Translate » in
 
 The blue count at the right end of a row of the room list moves to the bottom-right corner of the avatar, where the badge of the kind (« # », people, megaphone…) sits: while something is unread the count replaces that badge, and the right end of the row stays empty. Once read, the kind badge and the read ticks of the user's last message come back as before. The count keeps its name for screen readers (`unread-badge`), its grey in a muted room and its « @ » on a mention; a row without a kind (the assistant) gets it on the avatar too. `ds/RoomRow`.
 
+## D589. The compact list: the last message 2 px smaller than in the comfortable one (asked by Clément, 2026-11-06)
+
+In the compact view of the room list, the line under the name (« author : start of the last message ») is 10 px instead of the 12 px of the theme's caption, so that the name (14 px) stands out. A first step, to be tuned once seen. The comfortable view, the italic detail line (draft, typing) and the participants keep their size; the size goes through `rem()`, so the text size of the settings (D261) still scales it. `src/ds/RoomRow/RoomRow.tsx`.
+
 ## D590. « Member » gives the room's default level, never 0 (bug relayed by Clément, 2026-11-06; fixes D236, D421)
 
 In « Twake Chat Dream Team » (`!YwRERjQBlcBNiuWhSv:linagora.com`, made by another client, `users_default` 10, `events_default` 10), members given « Member » from Chat could no longer post: Chat wrote their level as 0, below `events_default`. Rooms made by Chat have both at 0, which hid it.
