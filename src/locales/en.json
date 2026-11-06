@@ -1469,5 +1469,11 @@
     "changes": "%{count} changes",
     "showMore": "Show more",
     "showLess": "Show less"
+  },
+  "newVersion": {
+    "title": "New version available",
+    "body": "Reload the page to use the latest version of Twake Chat.",
+    "reload": "Reload",
+    "later": "Later"
   }
 }

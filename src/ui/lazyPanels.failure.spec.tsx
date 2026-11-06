@@ -5,7 +5,7 @@ import { type ReactElement } from 'react'
 import { createTheme, ThemeProvider } from '@linagora/twake-mui'
 import { I18n } from 'twake-i18n'
 
-import { CreatePage, PollDialog } from './lazyPanels'
+import { CreatePage, orLoadFailed, PollDialog } from './lazyPanels'
 import en from '../locales/en.json'
 
 // A tab older than the deployment asks for chunks that are gone
@@ -79,4 +79,25 @@ test('a screen that does not load says so in its place, with no dialog', async (
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Close' })).toBeNull()
   expect(reported).toHaveBeenCalledWith(expect.any(Error))
+})
+
+// A chunk that is gone is the sign of a tab older than the deployment: the
+// app checks at once whether the server serves a new build (CHECK_VERSION_EVENT
+// of `app/newVersion`, written here as is so that this file needs no module).
+// A lazy part loads once per page: the panels above are loaded already
+test('a part that does not load asks for a check of the version', async () => {
+  const asked = jest.fn()
+  window.addEventListener('twake-chat:check-version', asked)
+  try {
+    const load = orLoadFailed(() =>
+      Promise.reject(new Error('Loading chunk failed'))
+    )
+
+    await load()
+
+    expect(asked).toHaveBeenCalledTimes(1)
+    expect(reported).toHaveBeenCalledWith(expect.any(Error))
+  } finally {
+    window.removeEventListener('twake-chat:check-version', asked)
+  }
 })
