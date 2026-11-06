@@ -26,7 +26,8 @@ const view = (messages: Message[], hasOlderMessages = true): ChatView => ({
   },
   messages,
   lines: [],
-  hasOlderMessages
+  hasOlderMessages,
+  hasNewerMessages: false
 })
 
 describe('keepUnchangedMessages', () => {

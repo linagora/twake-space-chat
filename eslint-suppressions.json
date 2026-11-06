@@ -150,7 +150,7 @@
       "count": 1
     },
     "no-restricted-syntax": {
-      "count": 5
+      "count": 3
     }
   },
   "src/adapters/matrix/MatrixVerification.ts": {
@@ -912,7 +912,7 @@
       "count": 1
     },
     "react-hooks/exhaustive-deps": {
-      "count": 4
+      "count": 3
     }
   }
 }

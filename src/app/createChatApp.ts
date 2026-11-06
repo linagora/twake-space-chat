@@ -123,6 +123,7 @@ import { makeFetchChatView } from '@/application/useCases/fetchChatView'
 import { makeFetchRoomList } from '@/application/useCases/fetchRoomList'
 import { makeFetchSpaceRoomSummaries } from '@/application/useCases/fetchSpaceRoomSummaries'
 import { makeSendGif } from '@/application/useCases/gifs'
+import { makeLoadNewerMessages } from '@/application/useCases/loadNewerMessages'
 import { makeLoadOlderMessages } from '@/application/useCases/loadOlderMessages'
 import {
   makeMarkRoomAsRead,
@@ -582,6 +583,7 @@ export function createChatApp(deps: {
       fetchBotCommands: makeFetchBotCommands({ timelines }),
       notifyTyping: makeNotifyTyping({ timelines, now: Date.now }),
       loadOlderMessages: makeLoadOlderMessages({ timelines, analytics }),
+      loadNewerMessages: makeLoadNewerMessages({ timelines }),
       reportMessage: makeReportMessage({ messageSender, analytics }),
       forwardMessage: makeForwardMessage({ messageSender, analytics }),
       fetchPins: named(makeFetchPins({ chatRepository }), (pins, names) => ({

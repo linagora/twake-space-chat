@@ -9200,7 +9200,30 @@ The code card of D35 opened only on « ``` » alone on its line, then Enter: ```
 - The avatar, the name, the time, the menu and the chevron stay where they were. `src/ds/RoomRow/RoomRow.tsx`, so every list of rooms (room list, quick switcher, public rooms, preview of the settings).
 - Risk: none seen; a list that drew the row on a card now draws it to the card's edges.
 
-## D605. Editing a caption keeps its mentions (bug relayed by Clément, 2026-11-06; completes D54)
+## D604. The release-note scripts send only to rooms in the clear, and a video with its thumbnail (asked by Clément, 2026-11-06)
+
+> « pas de soucis de secu avec ça ? » … « alors fais le fix et la pr »
+
+A feature video posted to the release-notes rooms showed a black box: the script sent the `m.video` without `info.thumbnail_url`, which only the sender provides (spec, `m.video`); OpenGraph previews links, not files.
+
+- `scripts/post-release-note.mjs` and `scripts/post-release-video.mjs` post to the two release-notes rooms (`scripts/release-rooms.mjs`), from the accounts of `~/.config/matrix-room/`, preview first, `--send` to send.
+- The video goes with its first frame as `info.thumbnail_url` (ffmpeg).
+- These scripts cannot encrypt: before anything, they read `m.room.encryption` of each room and stop on an encrypted room, or on a state they cannot read (fail closed). The two rooms are public, `world_readable` and in the clear.
+- Risk kept: a thumbnail is the sender's word and may differ from the video, as for every Matrix client.
+
+## D605. A link to a message far back jumps to it with /context (bug relayed by Clément, 2026-11-06; updates D560)
+
+> « Si je clique sur le lien pinned, ça bouge pas. […] Si le pin est très loin dans le temps, j'ai aucune indication visuelle que c'est en train de faire un truc. »
+
+The pin of « Twake Workplace Environments and Ops support » is 1 579 events back. A link (`?event=`: a pin, a search result) paged the live timeline back 30 events at a time, at most 10 pages, then stopped without a word. Clément refused more pages with an indicator (too many requests) and chose the jump of the spec.
+
+- **Jump**: a message not loaded is fetched with `GET /rooms/{roomId}/context/{eventId}` (`client.getEventTimeline`, `timelineSupport: true` in `startMatrixChat`), once per anchor; the pages above and below it come as the reader scrolls, or at once when the window does not fill the screen. The view reads the chain of neighbouring timelines (`mainTimelineOf`), so pages that meet the live timeline join it.
+- **Anchor**: the message jumped to is a parameter of the view (`fetchChatView(roomId, anchorEventId)`), kept by the conversation (`ChatPane`), never in the shared worker, which serves every tab. It is dropped once the window joins live, on « Jump to latest », or when the message cannot be reached (unknown, a reply in a thread): then the live view, no loop.
+- **Detached view**: while the newest messages are not loaded (`ChatView.hasNewerMessages`), « Jump to latest » shows and no read receipt is sent (D575): a receipt from an old window would make the room read, or move its read point back.
+- Unchanged: a pinned reply in a thread opens its thread window (D438); « Go to date » still pages back (`MAX_DATE_PAGES`), `/timestamp_to_event` would give it the same jump.
+- Risk: the SDK keeps every timeline a jump loaded until the page is reloaded (no API to drop one); 10 jumps between two pins kept the heap of the page at 72 to 78 MB (the page before: 178 to 1 155 MB, the pages piling up). Scrolling down by hand from a far pin to the live messages still loads every page on the way, as scrolling up did (5 000 events: about 2.5 GB), since the list is not windowed. The last readers and the missed calls of a far window are read from what is loaded around it.
+
+## D606. Editing a caption keeps its mentions (bug relayed by Clément, 2026-11-06; completes D54)
 
 > « j'ai envoyé une photo en identifiant un user ça a marché pendant la rédaction et pendant l'envoi ce n'est pas cliquable »
 

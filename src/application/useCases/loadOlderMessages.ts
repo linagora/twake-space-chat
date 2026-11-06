@@ -8,21 +8,23 @@ import { tracked } from './tracked'
 
 export type LoadOlderMessages = (
   roomId: string,
-  input: InputMethod
+  input: InputMethod,
+  anchorEventId?: string
 ) => Promise<Result<FetchOlderMessagesError>>
 
-/** The user scrolls up (or asks) for the history above the first message. */
+/** The user scrolls up (or asks) for the history above the first message,
+ * of the view around a message far back when one is given. */
 export function makeLoadOlderMessages(deps: {
   timelines: Pick<Timelines, 'saveOlderMessages'>
   analytics: Analytics
 }): LoadOlderMessages {
   const { timelines, analytics } = deps
 
-  return (roomId, input) =>
+  return (roomId, input, anchorEventId) =>
     tracked(
       analytics,
       { name: 'older_messages_requested', roomId, input },
-      () => timelines.saveOlderMessages(roomId),
+      () => timelines.saveOlderMessages(roomId, anchorEventId),
       errorCode => ({ name: 'older_messages_failed', roomId, errorCode }),
       () => ({ name: 'older_messages_loaded', roomId })
     )
