@@ -1,5 +1,6 @@
 /** @jest-environment jsdom */
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import { type ReactElement } from 'react'
 
 import { createTheme, ThemeProvider } from '@linagora/twake-mui'
 
@@ -599,5 +600,209 @@ describe('Composer', () => {
       screen.getByRole('textbox', { name: 'Write' })
     )
     title.remove()
+  })
+
+  // Pins of the effects of the composer, before their dependencies change
+  describe('what moves the caret, and only then', () => {
+    const frame = (): Promise<void> =>
+      act(
+        () =>
+          new Promise<void>(resolve => {
+            requestAnimationFrame(() => {
+              resolve()
+            })
+          })
+      )
+    const base = {
+      placeholder: 'Message',
+      attachLabel: 'Attach',
+      sendLabel: 'Send'
+    }
+    const field = (): HTMLElement =>
+      screen.getByRole('textbox', { name: 'Message' })
+    beforeEach(() => {
+      window.matchMedia = jest.fn().mockReturnValue(everyMedia)
+    })
+    const leaveField = (): void => {
+      act(() => {
+        field().blur()
+      })
+      expect(document.activeElement).toBe(document.body)
+    }
+
+    it('inserts each new « Mention » once at the caret, and sends the names as picked', async () => {
+      const onSend = jest.fn()
+      const bob = { id: '@bob:x', label: 'bob' }
+      const ann = { id: '@ann:x', label: 'ann' }
+      const { rerender } = render(
+        <ThemeProvider theme={theme}>
+          <Composer {...base} onSend={onSend} />
+        </ThemeProvider>
+      )
+      const at = (insertion: { id: number; suggestion: typeof bob }): void => {
+        rerender(
+          <ThemeProvider theme={theme}>
+            <Composer {...base} onSend={onSend} insertion={insertion} />
+          </ThemeProvider>
+        )
+      }
+      at({ id: 9001, suggestion: bob })
+      await frame()
+      expect(field().textContent).toBe('bob ')
+
+      // Writing on after it never inserts the name again
+      typeInto(field(), 'bob hi ')
+      await frame()
+      expect(field().textContent).toBe('bob hi ')
+      // Nor does a render with the same insertion
+      at({ id: 9001, suggestion: bob })
+      await frame()
+      expect(field().textContent).toBe('bob hi ')
+
+      // A new one goes where the caret is now
+      at({ id: 9002, suggestion: ann })
+      await frame()
+      expect(field().textContent).toBe('bob hi ann ')
+      expect(document.getSelection()?.focusOffset).toBe(11)
+
+      fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+      expect(onSend).toHaveBeenCalledWith(expect.any(String), [bob, ann])
+    })
+
+    it('takes the focus once as it appears, never back from where the user went', async () => {
+      const { rerender } = render(
+        <ThemeProvider theme={theme}>
+          <Composer
+            {...base}
+            onSend={() => undefined}
+            autoFocus
+            initialText="draft"
+          />
+        </ThemeProvider>
+      )
+      // After the dialog around it took the focus
+      await frame()
+      await frame()
+      expect(document.activeElement).toBe(field())
+      // The caret at the end of the text it starts from
+      expect(document.getSelection()?.focusOffset).toBe(5)
+
+      leaveField()
+      rerender(
+        <ThemeProvider theme={theme}>
+          <Composer
+            {...base}
+            onSend={() => undefined}
+            autoFocus
+            initialText="draft"
+            disabled={false}
+          />
+        </ThemeProvider>
+      )
+      await frame()
+      await frame()
+      expect(document.activeElement).toBe(document.body)
+    })
+
+    it('puts the caret in the text for each new room, not on a render of the same room', () => {
+      const room = (focusKey: string): ReactElement => (
+        <ThemeProvider theme={theme}>
+          <Composer {...base} onSend={() => undefined} focusKey={focusKey} />
+        </ThemeProvider>
+      )
+      const { rerender } = render(room('!a'))
+      expect(document.activeElement).toBe(field())
+
+      leaveField()
+      // The same room drawn again (a message came, the name changed)
+      rerender(room('!a'))
+      rerender(room('!a'))
+      expect(document.activeElement).toBe(document.body)
+
+      rerender(room('!b'))
+      expect(document.activeElement).toBe(field())
+    })
+
+    it('leaves the keyboard of a touch screen down when the room changes', () => {
+      window.matchMedia = jest
+        .fn()
+        .mockReturnValue({ ...everyMedia, matches: false })
+      const { rerender } = render(
+        <ThemeProvider theme={theme}>
+          <Composer {...base} onSend={() => undefined} focusKey="!a" />
+        </ThemeProvider>
+      )
+      rerender(
+        <ThemeProvider theme={theme}>
+          <Composer {...base} onSend={() => undefined} focusKey="!b" />
+        </ThemeProvider>
+      )
+      expect(document.activeElement).toBe(document.body)
+    })
+
+    it('moves the caret to the end of the text when a reply starts, once per message chosen', () => {
+      const answer = (text: string | null): ReactElement => (
+        <ThemeProvider theme={theme}>
+          <Composer
+            {...base}
+            onSend={() => undefined}
+            context={
+              text === null
+                ? null
+                : {
+                    title: 'Replying to Pierre',
+                    text,
+                    cancelLabel: 'Cancel',
+                    onCancel: () => undefined
+                  }
+            }
+          />
+        </ThemeProvider>
+      )
+      const { rerender } = render(answer(null))
+      typeInto(field(), 'abc', 0)
+      leaveField()
+
+      rerender(answer('Lunch?'))
+      expect(document.activeElement).toBe(field())
+      expect(document.getSelection()?.focusOffset).toBe(3)
+
+      leaveField()
+      // The same reply drawn again (a new object, the same message)
+      rerender(answer('Lunch?'))
+      expect(document.activeElement).toBe(document.body)
+
+      rerender(answer('Dinner?'))
+      expect(document.activeElement).toBe(field())
+    })
+
+    it('inserts an emoji where the user moved the caret, not where they stopped typing', () => {
+      renderComposer({
+        emoji: {
+          buttonLabel: 'Emoji',
+          picker: onPick => (
+            <button
+              type="button"
+              onClick={() => {
+                onPick('😀')
+              }}
+            >
+              grinning
+            </button>
+          )
+        }
+      })
+      typeInto(field(), 'helloworld')
+      // A click between the words: the browser moves the selection
+      act(() => {
+        selectIn(field(), 5, 5)
+        document.dispatchEvent(new Event('selectionchange'))
+      })
+
+      fireEvent.click(screen.getByRole('button', { name: 'Emoji' }))
+      fireEvent.click(screen.getByRole('button', { name: 'grinning' }))
+
+      expect(field().textContent).toBe('hello😀world')
+    })
   })
 })

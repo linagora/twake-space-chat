@@ -353,6 +353,130 @@ describe('AssistantQuestionHost', () => {
     Reflect.deleteProperty(navigator, 'locks')
   })
 
+  describe('one tab at a time (Web Locks)', () => {
+    let requested: string[] = []
+    let released: string[] = []
+    let visibility: DocumentVisibilityState = 'visible'
+    beforeEach(() => {
+      requested = []
+      released = []
+      visibility = 'visible'
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        get: () => visibility
+      })
+      Object.defineProperty(navigator, 'locks', {
+        configurable: true,
+        value: {
+          // The only tab: the lock is given at once, held until released
+          request: (
+            name: string,
+            _options: unknown,
+            held: () => Promise<void>
+          ) => {
+            requested.push(name)
+            return held().then(() => {
+              released.push(name)
+              return undefined
+            })
+          }
+        }
+      })
+    })
+    afterEach(() => {
+      Reflect.deleteProperty(navigator, 'locks')
+      Reflect.deleteProperty(document, 'visibilityState')
+    })
+    const OTHER: AskedQuestion = {
+      ...QUESTION,
+      roomId: '!dm-@creator:t',
+      questionId: 'q9',
+      title: 'Book a room'
+    }
+
+    it('asks the lock of each question once, and gives it back when it closes', async () => {
+      const { ask } = await renderHost()
+      ask(QUESTION)
+      await screen.findByTestId('assistant-question-card')
+      // The worker tells the same question again, then a second one
+      ask(QUESTION)
+      ask(QUESTION, OTHER)
+      ask(QUESTION, OTHER)
+      await screen.findByTestId('assistant-question-card-behind')
+      expect(requested).toEqual([
+        'twake-chat.question:q1',
+        'twake-chat.question:q9'
+      ])
+
+      fireEvent.click(
+        within(screen.getByTestId('assistant-question-card')).getByTestId(
+          'question-card-close'
+        )
+      )
+
+      await waitFor(() => {
+        expect(released).toEqual(['twake-chat.question:q1'])
+      })
+      expect(requested).toHaveLength(2)
+    })
+
+    it('gives its questions up while hidden, and takes them back when shown again', async () => {
+      const { ask } = await renderHost()
+      ask(QUESTION)
+      await screen.findByTestId('assistant-question-card')
+
+      visibility = 'hidden'
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange'))
+      })
+      expect(screen.queryByTestId('assistant-question-card')).toBeNull()
+      await waitFor(() => {
+        expect(released).toEqual(['twake-chat.question:q1'])
+      })
+
+      visibility = 'visible'
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange'))
+      })
+      expect(await screen.findByTestId('assistant-question-card')).toBeTruthy()
+      expect(requested).toEqual([
+        'twake-chat.question:q1',
+        'twake-chat.question:q1'
+      ])
+    })
+  })
+
+  it('counts a question shown once, however often its card is drawn again', async () => {
+    const { ask, analytics } = await renderHost()
+    const other: AskedQuestion = {
+      ...QUESTION,
+      roomId: '!dm-@creator:t',
+      questionId: 'q9',
+      title: 'Book a room'
+    }
+    ask(QUESTION)
+    await screen.findByTestId('assistant-question-card')
+    ask(QUESTION)
+    ask(other, QUESTION)
+    // The front one goes: the other comes forward, drawn again
+    fireEvent.click(
+      within(screen.getByTestId('assistant-question-card')).getByTestId(
+        'question-card-close'
+      )
+    )
+    await act(async () => {
+      await Promise.resolve()
+    })
+
+    const shown = analytics.events.filter(
+      event => event.name === 'assistant_question_shown'
+    )
+    expect(shown).toEqual([
+      { name: 'assistant_question_shown', roomId: ROOM },
+      { name: 'assistant_question_shown', roomId: '!dm-@creator:t' }
+    ])
+  })
+
   it('closes when another tab answered or dismissed it', async () => {
     const channels: { listener: (event: MessageEvent) => void }[] = []
     class FakeChannel {

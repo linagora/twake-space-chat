@@ -363,4 +363,300 @@ describe('useTimelineHistory', () => {
       expect(scroller.current.scrollTop).toBe(FOUND_TOP)
     })
   })
+
+  // Pins of the effects of the hook, before their dependencies change
+  describe('what moves the reader, and only then', () => {
+    // jsdom has none; the hook tells the scroll bar of the reader by it
+    beforeAll(() => {
+      if (!('PointerEvent' in globalThis)) {
+        Object.assign(globalThis, { PointerEvent: class extends MouseEvent {} })
+      }
+    })
+    const wrapper = ({ children }: { children: ReactNode }): ReactElement => (
+      <QueryClientProvider client={new QueryClient()}>
+        <ChatAppProvider value={{ app, accountKey: 'a', userId: '@me:x' }}>
+          {children}
+        </ChatAppProvider>
+      </QueryClientProvider>
+    )
+    interface Props {
+      view: ChatView | null | undefined
+      focusEventId?: string | null
+    }
+    /** Each room its own: a room left keeps its place in memory. */
+    function renderHistory(
+      roomId: string,
+      scroller: { current: HTMLDivElement },
+      initialProps: Props
+    ): {
+      rerender: (props: Props) => void
+      unmount: () => void
+    } {
+      const { rerender, unmount } = renderHook(
+        ({ view: shown, focusEventId = null }: Props) =>
+          useTimelineHistory({
+            roomId,
+            view: shown,
+            focusEventId,
+            firstUnreadId: '$new',
+            scroller
+          }),
+        { wrapper, initialProps }
+      )
+      return { rerender, unmount }
+    }
+    const viewOf = (
+      ids: readonly string[],
+      hasOlderMessages = false
+    ): ChatView =>
+      // The hook reads the ids, the dates and the flag only
+      // eslint-disable-next-line no-restricted-syntax
+      ({
+        messages: ids.map(id => ({ id, sentAt: 1 })),
+        hasOlderMessages
+      }) as unknown as ChatView
+    /** `$new` unread, 300 px above the top of the list. */
+    function anUnreadAbove(): {
+      scroller: { current: HTMLDivElement }
+      remove: () => void
+    } {
+      const scroller = scrollerOf(1000, 400)
+      const target = document.body.appendChild(document.createElement('div'))
+      target.id = 'message-$new'
+      jest.spyOn(target, 'getBoundingClientRect').mockReturnValue({
+        top: -300
+      } as DOMRect)
+      jest.spyOn(scroller.current, 'getBoundingClientRect').mockReturnValue({
+        top: 0
+      } as DOMRect)
+      return {
+        scroller,
+        remove: () => {
+          target.remove()
+        }
+      }
+    }
+    // A page comes on a later task, as through the worker of the client
+    const pages = (): jest.SpyInstance =>
+      jest.spyOn(app.messages, 'loadOlderMessages').mockImplementation(
+        () =>
+          new Promise(resolve => {
+            setTimeout(() => {
+              resolve(undefined as never)
+            }, 5)
+          })
+      )
+
+    it('opens at the first unread once the messages come, after the hook', () => {
+      const { scroller, remove } = anUnreadAbove()
+      const { rerender } = renderHistory('!late:x', scroller, {
+        view: undefined
+      })
+      const atBottom = scroller.current.scrollTop
+
+      rerender({ view: viewOf(['$old', '$new']) })
+
+      expect(scroller.current.scrollTop).toBe(atBottom - 300)
+      remove()
+    })
+
+    it('never takes the reader back to the first unread once it opened', () => {
+      const { scroller, remove } = anUnreadAbove()
+      const { rerender } = renderHistory('!once:x', scroller, {
+        view: viewOf(['$old', '$new'])
+      })
+      // The reader moved on
+      scroller.current.scrollTop = 123
+
+      // A sync draws the same messages again, then a new one comes
+      rerender({ view: viewOf(['$old', '$new']) })
+      rerender({ view: viewOf(['$old', '$new', '$newer']) })
+
+      expect(scroller.current.scrollTop).toBe(123)
+      remove()
+    })
+
+    it('reads the history back page after page to a linked message, ten pages at most', async () => {
+      const load = pages()
+      renderHistory('!far:x', scrollerOf(1000, 400), {
+        view: viewOf(['$a'], true),
+        focusEventId: '$far'
+      })
+
+      await waitFor(() => {
+        expect(load).toHaveBeenCalledTimes(10)
+      })
+      // Then it gives up
+      await act(
+        () =>
+          new Promise(resolve => {
+            setTimeout(resolve, 50)
+          })
+      )
+      expect(load).toHaveBeenCalledTimes(10)
+    })
+
+    it('shows a linked message once a page brings it, and not again on the next sync', async () => {
+      const load = pages()
+      const scroller = scrollerOf(1000, 400)
+      const { rerender } = renderHistory('!brought:x', scroller, {
+        view: viewOf(['$a'], true),
+        focusEventId: '$far'
+      })
+      await waitFor(() => {
+        expect(load).toHaveBeenCalled()
+      })
+      const far = document.body.appendChild(document.createElement('div'))
+      far.id = 'message-$far'
+      const shown = jest.fn()
+      far.scrollIntoView = shown
+
+      rerender({ view: viewOf(['$far', '$a'], true), focusEventId: '$far' })
+      expect(shown).toHaveBeenCalledTimes(1)
+      rerender({ view: viewOf(['$far', '$a'], true), focusEventId: '$far' })
+      rerender({
+        view: viewOf(['$far', '$a', '$b'], true),
+        focusEventId: '$far'
+      })
+      expect(shown).toHaveBeenCalledTimes(1)
+      far.remove()
+    })
+
+    describe('« Go to a date »', () => {
+      const day = (date: string, hours = 10): number =>
+        new Date(`${date}T${String(hours).padStart(2, '0')}:00:00`).getTime()
+      const dated = (
+        messages: readonly { id: string; sentAt: number }[],
+        hasOlderMessages = true
+      ): ChatView =>
+        // The hook reads the ids, the dates and the flag only
+        // eslint-disable-next-line no-restricted-syntax
+        ({ messages, hasOlderMessages }) as unknown as ChatView
+      // The address the hook writes is the one it reads at its next render,
+      // as with the router; the pages read when it first wrote it
+      let pagesWhenLinked: number[] = []
+      const linkedWithin = (load: jest.SpyInstance): void => {
+        pagesWhenLinked = []
+        // The jump to a date writes an object, a link a function
+        mockSetSearchParams.mockImplementation(
+          (
+            next:
+              | ((params: URLSearchParams) => URLSearchParams)
+              | Record<string, string>
+          ) => {
+            if (typeof next === 'function') return undefined
+            pagesWhenLinked.push(load.mock.calls.length)
+            mockAddress = new URLSearchParams(next).toString()
+            return undefined
+          }
+        )
+      }
+      afterEach(() => {
+        mockAddress = ''
+      })
+
+      it('reads the history back to the day, then links its first message', async () => {
+        const load = pages()
+        linkedWithin(load)
+        mockAddress = 'date=2026-01-02'
+        const later = { id: '$later', sentAt: day('2026-01-05') }
+        const { rerender } = renderHistory('!date:x', scrollerOf(1000, 400), {
+          view: dated([later])
+        })
+        await waitFor(() => {
+          expect(load).toHaveBeenCalled()
+        })
+        expect(mockSetSearchParams).not.toHaveBeenCalled()
+
+        // The page came with the day before and the day itself
+        rerender({
+          view: dated([
+            { id: '$before', sentAt: day('2026-01-01') },
+            { id: '$that-day', sentAt: day('2026-01-02') },
+            later
+          ])
+        })
+
+        expect(mockSetSearchParams).toHaveBeenCalledWith(
+          { event: '$that-day' },
+          { replace: true }
+        )
+      })
+
+      it('stops after twenty pages, on the oldest message read', async () => {
+        const load = pages()
+        linkedWithin(load)
+        mockAddress = 'date=2020-01-01'
+        renderHistory('!old-date:x', scrollerOf(1000, 400), {
+          view: dated([{ id: '$recent', sentAt: day('2026-01-05') }])
+        })
+
+        await waitFor(() => {
+          expect(mockSetSearchParams).toHaveBeenCalledWith(
+            { event: '$recent' },
+            { replace: true }
+          )
+        })
+        // The last page asked may still come: none after it
+        await act(
+          () =>
+            new Promise(resolve => {
+              setTimeout(resolve, 50)
+            })
+        )
+        expect(pagesWhenLinked).toEqual([20])
+        expect(load).toHaveBeenCalledTimes(20)
+      })
+    })
+
+    it('asks for a page on a scroll key at the very top, not on a letter', async () => {
+      const load = pages()
+      const scroller = scrollerOf(1000, 500)
+      renderHistory('!keys:x', scroller, { view: viewOf(['$a'], true) })
+      scroller.current.scrollTop = 0
+
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }))
+      })
+      expect(load).not.toHaveBeenCalled()
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageUp' }))
+      })
+      await waitFor(() => {
+        expect(load).toHaveBeenCalledTimes(1)
+      })
+    })
+
+    it('asks for nothing at the top of a room with no older messages', () => {
+      const load = pages()
+      const scroller = scrollerOf(1000, 500)
+      renderHistory('!first:x', scroller, { view: viewOf(['$a'], false) })
+      scroller.current.scrollTop = 0
+
+      act(() => {
+        scroller.current.dispatchEvent(new Event('wheel'))
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home' }))
+      })
+
+      expect(load).not.toHaveBeenCalled()
+    })
+
+    it('stops listening once the timeline is gone', () => {
+      const load = pages()
+      const scroller = scrollerOf(1000, 500)
+      const { unmount } = renderHistory('!gone:x', scroller, {
+        view: viewOf(['$a'], true)
+      })
+      scroller.current.scrollTop = 0
+
+      unmount()
+      act(() => {
+        scroller.current.dispatchEvent(new Event('wheel'))
+        scroller.current.dispatchEvent(new Event('touchmove'))
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageUp' }))
+      })
+
+      expect(load).not.toHaveBeenCalled()
+    })
+  })
 })
