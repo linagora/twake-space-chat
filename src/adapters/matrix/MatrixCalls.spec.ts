@@ -1,7 +1,14 @@
 import { EventEmitter } from 'node:events'
 
-import { MatrixEvent } from 'matrix-js-sdk'
+import {
+  ClientEvent,
+  MatrixEvent,
+  RoomStateEvent,
+  SyncState
+} from 'matrix-js-sdk'
 import { MatrixRTCSessionEvent } from 'matrix-js-sdk/lib/matrixrtc'
+
+import { CALL_MEMBER_TYPE } from '@/domain/extensions'
 
 import { MatrixCalls } from './MatrixCalls'
 import { readDeclinedRing } from './callRing'
@@ -91,5 +98,128 @@ describe('joining the call of a room', () => {
       ok: false,
       error: 'no_permission'
     })
+  })
+})
+
+const NOW = 1_700_000_000_000
+const ALICE = '@alice:server'
+
+/** The membership of Alice's device, created 10 s before now. */
+const aliceInCall = (expires?: number): MatrixEvent =>
+  new MatrixEvent({
+    type: CALL_MEMBER_TYPE,
+    sender: ALICE,
+    state_key: `_${ALICE}_PHONE`,
+    room_id: ROOM_ID,
+    event_id: '$alice',
+    origin_server_ts: NOW - 10_000,
+    content: {
+      application: 'm.call',
+      call_id: '',
+      device_id: 'PHONE',
+      created_ts: NOW - 10_000,
+      ...(expires === undefined ? {} : { expires })
+    }
+  })
+
+/** A client whose one room holds these call memberships. */
+function callsOfRoom(
+  members: MatrixEvent[],
+  { isSynced = false } = {}
+): { calls: MatrixCalls; client: EventEmitter } {
+  const room = {
+    roomId: ROOM_ID,
+    getLiveTimeline: () => ({
+      getState: () => ({
+        getStateEvents: (type: string) =>
+          type === CALL_MEMBER_TYPE ? members : []
+      }),
+      getEvents: () => []
+    })
+  }
+  const client = Object.assign(new EventEmitter(), {
+    isInitialSyncComplete: () => isSynced,
+    matrixRTC: Object.assign(new EventEmitter(), {
+      getRoomSession: () => ({ isJoined: () => false })
+    }),
+    getRoom: () => room,
+    getRooms: () => [room],
+    getUserId: () => '@me:server',
+    getDeviceId: () => 'DEVICE',
+    sendStateEvent: jest.fn(() => Promise.resolve())
+  })
+  return {
+    calls: new MatrixCalls(client as never, () => Promise.resolve(null)),
+    client
+  }
+}
+
+// Issue #1043: a page closed or crashed mid-call leaves its membership,
+// which only expires; the room kept showing one person in the call
+describe('a call whose last membership expires', () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ now: NOW })
+  })
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  test('tells the screens at that moment, with nobody left in the call', async () => {
+    const membership = aliceInCall(30_000)
+    const { calls, client } = callsOfRoom([membership])
+    const listener = jest.fn()
+    calls.subscribe(listener)
+    client.emit(RoomStateEvent.Events, membership)
+    listener.mockClear()
+
+    jest.advanceTimersByTime(19_999)
+    expect(listener).not.toHaveBeenCalled()
+    expect(await calls.fetchCallMembers(ROOM_ID)).toHaveLength(1)
+
+    jest.advanceTimersByTime(1)
+    expect(listener).toHaveBeenCalledTimes(1)
+    expect(await calls.fetchCallMembers(ROOM_ID)).toEqual([])
+    expect(await calls.fetchActiveCallRoomIds()).toEqual([])
+
+    jest.advanceTimersByTime(60 * 60 * 1000)
+    expect(listener).toHaveBeenCalledTimes(1)
+  })
+
+  test('a call going on when the session starts ends too', async () => {
+    const { calls, client } = callsOfRoom([aliceInCall(30_000)])
+    const listener = jest.fn()
+    calls.subscribe(listener)
+    client.emit(ClientEvent.Sync, SyncState.Prepared)
+    listener.mockClear()
+
+    jest.advanceTimersByTime(20_000)
+
+    expect(listener).toHaveBeenCalledTimes(1)
+    expect(await calls.fetchActiveCallRoomIds()).toEqual([])
+  })
+
+  test('a call going on before the calls were read ends too', async () => {
+    const { calls } = callsOfRoom([aliceInCall(30_000)], { isSynced: true })
+    const listener = jest.fn()
+    calls.subscribe(listener)
+
+    jest.advanceTimersByTime(20_000)
+
+    expect(listener).toHaveBeenCalledTimes(1)
+    expect(await calls.fetchCallMembers(ROOM_ID)).toEqual([])
+  })
+
+  test('a membership without expiry tells nothing, however long it lasts', async () => {
+    const membership = aliceInCall()
+    const { calls, client } = callsOfRoom([membership])
+    const listener = jest.fn()
+    calls.subscribe(listener)
+    client.emit(RoomStateEvent.Events, membership)
+    listener.mockClear()
+
+    jest.advanceTimersByTime(24 * 60 * 60 * 1000)
+
+    expect(listener).not.toHaveBeenCalled()
+    expect(await calls.fetchCallMembers(ROOM_ID)).toHaveLength(1)
   })
 })
