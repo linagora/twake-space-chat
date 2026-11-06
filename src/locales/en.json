@@ -139,14 +139,11 @@
     "sendFileTitle": "Send %{name}",
     "sendFilesTitle": "Send %{smart_count} file |||| Send %{smart_count} files",
     "caption": "Add caption",
-    "video": "Video %{name}",
     "videoPlayer": {
       "play": "Play %{name}",
-      "compact": "Mini player",
-      "expand": "Expand",
-      "fullscreen": "Full screen",
-      "back": "Back to the previous size"
+      "compact": "Mini player"
     },
+    "videoUnplayable": "This video cannot be played here. Download it to watch it.",
     "unreadThread": "New replies in a thread",
     "unreadThreadOpen": "Open",
     "sendFailed": "The message was not sent. %{reason}",
@@ -273,8 +270,8 @@
     "bulkDeleteOthersText": "Your own messages and, as a moderator, those of others are deleted, for everyone in the conversation.",
     "phoneCall": "Call %{number}",
     "phoneCopy": "Copy the number",
-    "previousImage": "Previous image",
-    "nextImage": "Next image",
+    "previousImage": "Previous",
+    "nextImage": "Next",
     "imagePosition": "%{index} of %{count}",
     "inviteAssistant": "Invite the assistant",
     "assistantPrivacy": {

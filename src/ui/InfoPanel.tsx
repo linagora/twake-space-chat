@@ -628,7 +628,7 @@ export function InfoPanel({
               spaceId={listedRoom?.parentSpaceIds[0]}
             />
           ) : (
-            <SharedContent roomId={roomId} tab={shownTab} onShown={onClose} />
+            <SharedContent roomId={roomId} tab={shownTab} />
           )}
         </div>
       </DetailSurface>

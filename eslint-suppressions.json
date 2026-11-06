@@ -498,11 +498,6 @@
       "count": 1
     }
   },
-  "src/ds/ImageViewer/ImageViewer.tsx": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "src/ds/InlineMarkdown/InlineMarkdown.tsx": {
     "complexity": {
       "count": 1
@@ -567,14 +562,6 @@
   },
   "src/ds/StatusLine/StatusLine.tsx": {
     "complexity": {
-      "count": 1
-    }
-  },
-  "src/ds/VideoPreview/VideoPreview.tsx": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines": {
       "count": 1
     }
   },
@@ -765,11 +752,6 @@
     }
   },
   "src/ui/RoomGifsSection.tsx": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "src/ui/RoomImageViewer.tsx": {
     "complexity": {
       "count": 1
     }

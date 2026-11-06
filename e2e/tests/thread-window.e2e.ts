@@ -175,7 +175,7 @@ test('several thread windows stay open side by side, each folding on its own', a
   await expect(one).toHaveAttribute('data-minimized', 'true')
 })
 
-test('a video of a thread window enlarges over the whole page, and comes back to the thread', async fixtures => {
+test('a video of a thread window opens in the viewer over the whole page, and comes back to the thread', async fixtures => {
   const { screen, browser } = fixtures
   const stamp = String(Date.now())
   const room = `Window video ${stamp}`
@@ -198,28 +198,32 @@ test('a video of a thread window enlarges over the whole page, and comes back to
     .getByTestId('attachment-dialog')
     .getByTestId('composer-send')
     .click()
-  const box = threadWindow.getByTestId('video-box')
-  await expect(box).toBeVisible({ timeout: 30_000 })
+  await threadWindow.getByTestId('video-play').click({ timeout: 30_000 })
 
-  // Expanded: wider than the window it came from, not caught inside it
-  await box.hover()
-  await threadWindow.getByTestId('video-expand').click()
-  await expect(box).toHaveAttribute('data-size', 'expanded')
+  // The viewer covers the page, not the window alone
+  const viewer = screen.getByTestId('image-viewer')
+  await expect(viewer).toBeVisible({ timeout: 30_000 })
   const frame = await threadWindow.boundingBox()
-  const expanded = await box.boundingBox()
-  expect(expanded!.width).toBeGreaterThan(frame!.width)
-  expect(expanded!.x).toBeGreaterThanOrEqual(0)
-  const viewport = await browser.evaluate(() => ({
-    width: window.innerWidth,
-    height: window.innerHeight
-  }))
-  // The backdrop covers the page, not the window alone
-  const backdrop = await screen.getByTestId('video-backdrop').boundingBox()
-  expect(backdrop!.width).toBe(viewport.width)
+  const viewport = await browser.evaluate(() => window.innerWidth)
+  const shown = await viewer.boundingBox()
+  expect(shown!.width).toBeGreaterThan(frame!.width)
+  expect(shown!.width).toBe(viewport)
+  await expect
+    .poll(
+      () =>
+        browser.evaluate(
+          () =>
+            document.querySelector<HTMLVideoElement>(
+              '[data-testid="image-viewer"] video'
+            )?.videoWidth ?? 0
+        ),
+      { timeout: 30_000 }
+    )
+    .toBeGreaterThan(0)
 
-  // Back in its message; the thread stays open with its replies
-  await screen.getByTestId('video-back').click()
-  await expect(box).toHaveAttribute('data-size', 'inline')
+  // Closed: the thread stays open with its replies
+  await viewer.getByLabel('Close').click()
+  await expect(viewer).toBeHidden()
   await expect(threadWindow).toHaveAttribute('data-minimized', 'false')
   await expect(threadWindow.getByText(reply)).toBeVisible()
 })

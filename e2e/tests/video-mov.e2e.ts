@@ -1,5 +1,5 @@
-// A screen recording (.mov) goes as m.video and plays in the timeline, with
-// its caption, not as a file chip (DECISION.md, .mov as a video).
+// A screen recording (.mov) goes as m.video and plays in the viewer of Chat,
+// with its caption, not as a file chip (DECISION.md, .mov as a video).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
@@ -14,7 +14,7 @@ afterEach(async ({ browser }) => {
 const MOV = new URL('../fixtures/screen-recording.mov', import.meta.url)
   .pathname
 
-test('a .mov with a caption is sent as a video and shown in the player', async fixtures => {
+test('a .mov with a caption is sent as a video and plays in the viewer', async fixtures => {
   const { screen } = fixtures
   const name = `Mov ${String(Date.now())}`
   const roomId = await createRoom(name, 'Show me the recording')
@@ -42,9 +42,26 @@ test('a .mov with a caption is sent as a video and shown in the player', async f
     .getByTestId('composer-send')
     .click()
 
-  await expect(
-    screen.getByTestId('video-preview').getByLabel('Video screen-recording.mov')
-  ).toBeVisible({ timeout: 30_000 })
+  const preview = screen.getByTestId('video-preview')
+  await expect(preview.getByTestId('video-play')).toBeVisible({
+    timeout: 30_000
+  })
+  await preview.getByTestId('video-play').click()
+  await expect(screen.getByTestId('image-viewer')).toBeVisible({
+    timeout: 30_000
+  })
+  await expect
+    .poll(
+      () =>
+        fixtures.browser.evaluate(
+          () =>
+            document.querySelector<HTMLVideoElement>(
+              '[data-testid="image-viewer"] video'
+            )?.videoWidth ?? 0
+        ),
+      { timeout: 30_000 }
+    )
+    .toBeGreaterThan(0)
 
   await expect
     .poll(() => bobReadsLastContent(roomId), { timeout: 15_000 })
@@ -73,17 +90,26 @@ test('a video folded to the corner stays when the chat changes, until closed', a
     timeout: 30_000
   })
 
-  // Played in the message, then folded: the clip is one second long, so the
+  // Played in the viewer, then folded: the clip is one second long, so the
   // corner one loops to still be playing after the switch
   await screen.getByTestId('video-play').click()
-  await expect(screen.getByTestId('video-box')).toBeVisible({ timeout: 30_000 })
-  await fixtures.browser.evaluate(() => {
-    const v = document.querySelector('video') as HTMLVideoElement
-    v.muted = true
-    return v.play()
-  })
-  await screen.getByTestId('video-preview').hover()
-  await screen.getByTestId('video-compact').click()
+  const viewer = screen.getByTestId('image-viewer')
+  await expect(viewer).toBeVisible({ timeout: 30_000 })
+  await expect
+    .poll(
+      () =>
+        fixtures.browser.evaluate(() => {
+          const v = document.querySelector('[data-testid="image-viewer"] video')
+          if (!(v instanceof HTMLVideoElement) || v.readyState < 1) return false
+          v.muted = true
+          void v.play()
+          return true
+        }),
+      { timeout: 30_000 }
+    )
+    .toBe(true)
+  await viewer.getByTestId('video-viewer-compact').click()
+  await expect(viewer).toBeHidden()
   await expect(screen.getByTestId('video-mini')).toBeVisible()
   await fixtures.browser.evaluate(() => {
     const v = document.querySelector(
@@ -133,15 +159,17 @@ test('a video is downloaded when played, not when it scrolls by', async fixtures
     fixtures.browser.evaluate(() => document.querySelectorAll('video').length)
   expect(await count()).toBe(0)
   await screen.getByTestId('video-play').click()
+  await expect(screen.getByTestId('image-viewer')).toBeVisible({
+    timeout: 30_000
+  })
   await expect
     .poll(
       () =>
         fixtures.browser.evaluate(() => {
-          const v = document.querySelector('video')
-          return v ? v.videoWidth : 0
+          const v = document.querySelector('[data-testid="image-viewer"] video')
+          return v instanceof HTMLVideoElement ? v.videoWidth : 0
         }),
       { timeout: 30_000 }
     )
     .toBeGreaterThan(0)
-  await expect(screen.getByTestId('video-box')).toBeVisible()
 })

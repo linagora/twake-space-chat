@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
-import { useSearchParams } from 'react-router'
 
 import { Download, File, Icon } from '@linagora/twake-icons'
 import {
@@ -86,21 +85,17 @@ function SharedLinkRow({
 
 /**
  * The media (a grid), links (with their preview) and files of a room, in its
- * info. A picture opens in the viewer, a video its message in the conversation.
+ * info. A picture or a video opens in the viewer, where a video plays (Dxxx).
  */
 export function SharedContent({
   roomId,
-  tab,
-  onShown
+  tab
 }: {
   roomId: string
   tab: SharedTab
-  /** A message opened: the info gives way to the conversation. */
-  onShown: () => void
 }): ReactElement {
   const { t, lang } = useI18n()
   const { app, accountKey } = useChatApp()
-  const [, setSearchParams] = useSearchParams()
   const { data } = useQuery(sharedContentQuery(app, accountKey, roomId))
   const [viewed, setViewed] = useState<SharedItem | null>(null)
   const gifsOff = useGifsOff(roomId)
@@ -134,13 +129,7 @@ export function SharedContent({
                   roomId,
                   input: 'pointer'
                 })
-                // A picture opens in the viewer, a video in the conversation
-                if (opened.attachment.kind === 'image') {
-                  setViewed(opened)
-                  return
-                }
-                setSearchParams({ event: opened.messageId })
-                onShown()
+                setViewed(opened)
               }}
             />
           ))}

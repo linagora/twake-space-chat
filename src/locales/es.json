@@ -139,14 +139,11 @@
     "sendFileTitle": "Enviar %{name}",
     "sendFilesTitle": "Enviar %{smart_count} archivo |||| Enviar %{smart_count} archivos",
     "caption": "Añadir leyenda",
-    "video": "Vídeo %{name}",
     "videoPlayer": {
       "play": "Reproducir %{name}",
-      "compact": "Minirreproductor",
-      "expand": "Ampliar",
-      "fullscreen": "Pantalla completa",
-      "back": "Volver al tamaño anterior"
+      "compact": "Minirreproductor"
     },
+    "videoUnplayable": "Este vídeo no se puede reproducir aquí. Descárgalo para verlo.",
     "unreadThread": "Nuevas respuestas en un hilo",
     "unreadThreadOpen": "Abrir",
     "sendFailed": "El mensaje no se ha enviado. %{reason}",
@@ -273,8 +270,8 @@
     "bulkDeleteOthersText": "Se eliminan sus mensajes y, como moderador, los de otros, para todos en la conversación.",
     "phoneCall": "Llamar al %{number}",
     "phoneCopy": "Copiar el número",
-    "previousImage": "Imagen anterior",
-    "nextImage": "Imagen siguiente",
+    "previousImage": "Anterior",
+    "nextImage": "Siguiente",
     "imagePosition": "%{index} de %{count}",
     "inviteAssistant": "Invitar al asistente",
     "assistantPrivacy": {

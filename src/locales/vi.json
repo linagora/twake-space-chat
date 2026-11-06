@@ -139,14 +139,11 @@
     "sendFileTitle": "Gửi %{name}",
     "sendFilesTitle": "Gửi %{smart_count} tệp",
     "caption": "Thêm chú thích",
-    "video": "Video %{name}",
     "videoPlayer": {
       "play": "Phát %{name}",
-      "compact": "Trình phát nhỏ",
-      "expand": "Mở rộng",
-      "fullscreen": "Toàn màn hình",
-      "back": "Quay lại kích thước trước"
+      "compact": "Trình phát nhỏ"
     },
+    "videoUnplayable": "Không thể phát video này tại đây. Hãy tải xuống để xem.",
     "unreadThread": "Có trả lời mới trong một chủ đề",
     "unreadThreadOpen": "Mở",
     "sendFailed": "Tin nhắn chưa được gửi. %{reason}",
@@ -273,8 +270,8 @@
     "bulkDeleteOthersText": "Tin nhắn của bạn và, với tư cách người điều hành, của người khác sẽ bị xóa với mọi người trong cuộc trò chuyện.",
     "phoneCall": "Gọi %{number}",
     "phoneCopy": "Sao chép số",
-    "previousImage": "Ảnh trước",
-    "nextImage": "Ảnh tiếp theo",
+    "previousImage": "Trước",
+    "nextImage": "Tiếp theo",
     "imagePosition": "%{index} / %{count}",
     "inviteAssistant": "Mời trợ lý",
     "assistantPrivacy": {

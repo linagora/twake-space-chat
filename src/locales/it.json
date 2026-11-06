@@ -139,14 +139,11 @@
     "sendFileTitle": "Invia %{name}",
     "sendFilesTitle": "Invia %{smart_count} file |||| Invia %{smart_count} file",
     "caption": "Aggiungi didascalia",
-    "video": "Video %{name}",
     "videoPlayer": {
       "play": "Riproduci %{name}",
-      "compact": "Mini player",
-      "expand": "Ingrandisci",
-      "fullscreen": "Schermo intero",
-      "back": "Torna alla dimensione precedente"
+      "compact": "Mini player"
     },
+    "videoUnplayable": "Questo video non può essere riprodotto qui. Scaricalo per guardarlo.",
     "unreadThread": "Nuove risposte in un thread",
     "unreadThreadOpen": "Apri",
     "sendFailed": "Il messaggio non è stato inviato. %{reason}",
@@ -273,8 +270,8 @@
     "bulkDeleteOthersText": "Vengono eliminati i tuoi messaggi e, come moderatore, quelli degli altri, per tutti nella conversazione.",
     "phoneCall": "Chiama %{number}",
     "phoneCopy": "Copia il numero",
-    "previousImage": "Immagine precedente",
-    "nextImage": "Immagine successiva",
+    "previousImage": "Precedente",
+    "nextImage": "Successivo",
     "imagePosition": "%{index} di %{count}",
     "inviteAssistant": "Invita l'assistente",
     "assistantPrivacy": {

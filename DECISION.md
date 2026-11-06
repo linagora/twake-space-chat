@@ -9057,3 +9057,13 @@ Feedback with a screenshot: hovering a reaction showed a raw list of every name 
 ## D584. Fences typed on one line make a code block, as in Slack (asked by Clément, 2026-11-06)
 
 ```` ```code``` ```` on one line, or ```` ```a ```` … ```` b``` ```` across lines, is sent as a code block (`<pre><code>`), as Slack and Discord do: people type it that way, and the toolbar button already makes one. A line that opens and closes a fence is a block of its own; otherwise a later fence line closes it, as before (```` ```js ```` keeps dropping its language); a block closed by text glued to the fence needs text after the opening fence too, so a bare ```` ``` ```` never swallows the lines below it. Risk: CommonMark makes an inline code span of ```` ```code``` ````; another client shows the body as typed, the HTML as a block. `src/adapters/matrix/markdown.ts`, `findFence`.
+
+## Dxxx. A video opens in the viewer, where it plays; it never becomes a file (asked by Clément, 2026-11-06; updates D300, D312, D341, D394, D366)
+
+Clément pressed the tile of an mp4: « y'a eu la preview, j'ai cliqué dessus, ça s'est transformé en ligne, j'ai cliqué dessus ça a téléchargé la vidéo ». A playback error of the inline `<video>` (the stream, then the downloaded file) turned the message into a file chip, and the chip downloads.
+
+- **The tile**: a video message shows its still (or the dark box), a play button and its duration (D525), nothing else: no inline `<video>`, no resize bar, no frame left behind (D300, D341 retired). A press on the tile or on play opens the viewer of Chat (`attachment_viewed`); the tile is never replaced by a chip.
+- **The viewer** (`ds/ImageViewer`, `ui/RoomImageViewer`) plays it: `<video controls autoPlay playsInline>`, started by the press of the user (D366 holds: nothing plays on its own in the timeline). Its arrows step through the images and videos of the room, oldest first. An unencrypted video streams; a failed stream plays the downloaded file; a failed file, or one that does not download, says « This video cannot be played here. Download it to watch it. » with the Download button of the viewer. No Fullscreen API: the viewer already fills the screen.
+- **The corner player** (D394) now starts from the viewer: its button hands the video, at its second and play state, to `MiniPlayer`, and closes the viewer.
+- **The Media tab** of the info opens a video in the viewer too, instead of jumping to its message.
+- **Over 100 MB** (`MAX_VIDEO_PREVIEW_BYTES`, D312): the file is never downloaded for playback, so such a video shows its tile and the viewer says it cannot be played here, with Download (it was a file chip). Streaming a large unencrypted video in the viewer is left to decide.
