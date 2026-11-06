@@ -9241,6 +9241,6 @@ The list over the composer (people after « @ », rooms, commands, emojis) had n
 - The list holds about seven rows at most (`min(360px, 50vh)`) and scrolls inside its rounded corners.
 - Each move of the arrows brings the highlighted row into view, scrolling the list no further than needed (`block: 'nearest'`), never the page. `src/ds/Composer/SuggestionList.tsx`.
 
-## D608. The empty card has no border (asked by Taisiya, #1044, 2026-11-06; updates D294)
+## Dxxx. The empty card has no border (asked by Taisiya, #1044, 2026-11-06; updates D294)
 
 The shared empty card (`emptyCardSx`: new chat, empty channel, nothing selected) loses its border, which made it look clickable; its translucent surface, radius, blur and spacing stay.
