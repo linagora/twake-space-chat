@@ -73,4 +73,20 @@ describe('the placeholder of the message field', () => {
 
     expect(field.hasAttribute('data-empty')).toBe(true)
   })
+
+  it('comes back when the field loses the focus mid-composition, its text gone', () => {
+    // Some browsers drop the provisional character on blur, without a
+    // compositionend nor an input
+    const field = renderField()
+    field.focus()
+    fireEvent.compositionStart(field)
+    field.textContent = "'"
+    fireEvent.input(field)
+    expect(field.hasAttribute('data-empty')).toBe(false)
+
+    field.textContent = ''
+    fireEvent.blur(field)
+
+    expect(field.hasAttribute('data-empty')).toBe(true)
+  })
 })

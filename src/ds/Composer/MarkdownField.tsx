@@ -329,6 +329,14 @@ export function MarkdownField({
       }}
       onKeyDown={onKeyDown}
       onFocus={onFocus}
+      onBlur={() => {
+        // A browser may drop compositionend when the focus leaves mid-way:
+        // end the composition here so the placeholder can come back
+        if (!composing.current) return
+        composing.current = false
+        setIsComposingText(false)
+        read()
+      }}
       sx={{
         outline: 'none',
         // The placeholder is centred on this line, not on the whole field
