@@ -3,7 +3,7 @@
  * Performance, Timings): from the route naming the room to its first message
  * bubble on screen, or its empty state.
  */
-export const ROOM_OPEN_START_MARK = 'twake-chat:room-open-start'
+const ROOM_OPEN_START_MARK = 'twake-chat:room-open-start'
 export const ROOM_OPEN_MEASURE = 'twake-chat:room-open'
 
 let startedFor: string | null = null

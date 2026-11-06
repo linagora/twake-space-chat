@@ -8,7 +8,7 @@ import { listenRoomOpen } from './roomOpenTiming'
 type Measured = Extract<UiActionEvent, { name: 'performance_measured' }>
 
 /** One room opening in this many is reported: it happens all day long. */
-export const ROOM_OPEN_SAMPLE_RATE = 10
+const ROOM_OPEN_SAMPLE_RATE = 10
 const ROOM_LIST_MARK = 'twake-chat:room-list'
 
 /** A score is unitless: CLS is sent times 1000, the others in milliseconds. */

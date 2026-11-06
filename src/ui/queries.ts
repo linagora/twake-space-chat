@@ -312,10 +312,7 @@ const MOVES_OTHERS: ReadonlySet<Change['kind']> = new Set([
 ])
 
 /** Whether a change moves a query that follows the sync. */
-export function isAffectedBy(
-  queryKey: readonly unknown[],
-  change: Change
-): boolean {
+function isAffectedBy(queryKey: readonly unknown[], change: Change): boolean {
   const { kind, roomId } = change
   if (kind === 'all') return true
   const head = String(queryKey[0])
