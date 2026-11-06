@@ -2269,7 +2269,7 @@ describe('ChatPane', () => {
     it('hears the first message of a room that opened empty', async () => {
       const pane = await openedOn([])
 
-      // Sent after the room opened (D594)
+      // Sent after the room opened (D595)
       await pane.receive([{ ...news, sentAt: Date.now() }])
 
       await waitFor(() => {

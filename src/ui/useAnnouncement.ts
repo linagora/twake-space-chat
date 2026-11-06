@@ -15,7 +15,7 @@ import { type Message } from '@/domain/message'
  * opens, while `null` is a room read and empty, whose first message is
  * new only if it was sent after the hook saw it empty (a second ref, minus
  * `CLOCK_GAP_MS`): a history that arrives late is still the room as it
- * opens (D594). A second Effect clears the text when the last message is
+ * opens (D595). A second Effect clears the text when the last message is
  * deleted: its text must no longer be exposed.
  *
  * Used by: ChatPane (the live region of the Timeline).
