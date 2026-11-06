@@ -187,7 +187,9 @@ export class InMemoryChatRepository
     anchorEventId: string | undefined
   ): { from: number; to: number } | null {
     if (!anchorEventId) return null
-    const windows = this.#windows.get(roomId) ?? new Map()
+    const windows =
+      this.#windows.get(roomId) ??
+      new Map<string, { from: number; to: number }>()
     this.#windows.set(roomId, windows)
     const known = windows.get(anchorEventId)
     if (known) return known

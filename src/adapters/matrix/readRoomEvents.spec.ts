@@ -24,12 +24,10 @@ function member(
 
 function kindsOf(event: MatrixEvent): string[] {
   const room = makeRoom()
-  jest
-    .spyOn(room, 'getLiveTimeline')
-    .mockReturnValue({
-      getEvents: () => [event],
-      getNeighbouringTimeline: () => null
-    } as never)
+  jest.spyOn(room, 'getLiveTimeline').mockReturnValue({
+    getEvents: () => [event],
+    getNeighbouringTimeline: () => null
+  } as never)
   return readRoomEvents(room).map(line => line.kind)
 }
 
