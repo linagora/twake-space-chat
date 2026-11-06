@@ -9210,3 +9210,9 @@ A feature video posted to the release-notes rooms showed a black box: the script
 - The video goes with its first frame as `info.thumbnail_url` (ffmpeg).
 - These scripts cannot encrypt: before anything, they read `m.room.encryption` of each room and stop on an encrypted room, or on a state they cannot read (fail closed). The two rooms are public, `world_readable` and in the clear.
 - Risk kept: a thumbnail is the sender's word and may differ from the video, as for every Matrix client.
+
+## Dxxx. A failed pick from Twake Drive reaches Sentry with its cause (reported through Sentry, #1073, 2026-11-06)
+
+- When « Add from Twake Drive » fails, the rejection of the picker goes whole to `reportError`, the path of the ui to Sentry with the consent of the user (as `orLoadFailed`), so that a Drive that did not load can be told from a file that did not download. The user still reads « Try again »; closing the picker without a file reports nothing. `src/ui/useDrivePicker.tsx`.
+- A failure that comes once the dialog is closed is reported too, without touching the screen.
+- Limit: no timeout. A Drive that never answers leaves the dialog empty and reports nothing.
