@@ -150,7 +150,7 @@
       "count": 1
     },
     "no-restricted-syntax": {
-      "count": 5
+      "count": 3
     }
   },
   "src/adapters/matrix/MatrixVerification.ts": {

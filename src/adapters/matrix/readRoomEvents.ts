@@ -65,16 +65,16 @@ function toRoomEvent(
  * holds, oldest first (UX-1). Reads the events already loaded, nothing more.
  * None for the bridge of Twake Space, whatever its name in this deployment.
  */
-export function readRoomEvents(room: Room): RoomEvent[] {
+export function readRoomEvents(
+  room: Room,
+  events: readonly MatrixEvent[] = room.getLiveTimeline().getEvents()
+): RoomEvent[] {
   const bridge = spaceBridgeOf(room)
-  return room
-    .getLiveTimeline()
-    .getEvents()
-    .flatMap(event => {
-      const stateKey = event.getStateKey()
-      if (stateKey === undefined || event.isRedacted()) return []
-      if (event.getSender() === bridge || stateKey === bridge) return []
-      const line = toRoomEvent(room, event, stateKey)
-      return line ? [line] : []
-    })
+  return events.flatMap(event => {
+    const stateKey = event.getStateKey()
+    if (stateKey === undefined || event.isRedacted()) return []
+    if (event.getSender() === bridge || stateKey === bridge) return []
+    const line = toRoomEvent(room, event, stateKey)
+    return line ? [line] : []
+  })
 }
