@@ -54,7 +54,10 @@ function scrollerOf(
   return { current: element }
 }
 
-function render(scroller: { current: HTMLDivElement }): void {
+function render(
+  scroller: { current: HTMLDivElement },
+  shown: ChatView = view
+): { current: ReturnType<typeof useTimelineHistory> } {
   const wrapper = ({ children }: { children: ReactNode }): ReactElement => (
     <QueryClientProvider client={new QueryClient()}>
       <ChatAppProvider value={{ app, accountKey: 'a', userId: '@me:x' }}>
@@ -62,16 +65,16 @@ function render(scroller: { current: HTMLDivElement }): void {
       </ChatAppProvider>
     </QueryClientProvider>
   )
-  renderHook(
+  return renderHook(
     () =>
       useTimelineHistory({
         roomId: '!r:x',
-        view,
+        view: shown,
         focusEventId: null,
         scroller
       }),
     { wrapper }
-  )
+  ).result
 }
 
 describe('useTimelineHistory', () => {
@@ -133,6 +136,22 @@ describe('useTimelineHistory', () => {
     await waitFor(() => {
       expect(load).toHaveBeenCalledTimes(1)
     })
+  })
+
+  // After a jump to a message far back (Clément, 2026-11-06)
+  it('offers the way down while the messages shown stop short of the latest', () => {
+    // The hook reads the messages and the flags only
+    // eslint-disable-next-line no-restricted-syntax
+    const farBack = {
+      messages: [{ id: 'far' }],
+      hasOlderMessages: true,
+      hasNewerMessages: true
+    } as unknown as ChatView
+
+    const history = render(scrollerOf(1000, 400), farBack)
+
+    // At the bottom of what is shown, still away from the latest
+    expect(history.current.isAway).toBe(true)
   })
 
   it('loads an older page when the first page does not fill the timeline (#695)', async () => {
@@ -246,23 +265,31 @@ describe('useTimelineHistory', () => {
       expect(scroller.current.scrollTop).toBe(BOTTOM)
     })
 
-    it('gives up reading back to a message when the reader asks for the bottom', async () => {
-      const { load, finish } = holdNextPage()
-      const { scroller, history, setFocus } = openOnFound()
-      // A message not loaded yet: the history is read back to it
+    // A message far back is reached by a jump to it, never by paging the
+    // latest messages back to it (Clément, 2026-11-06)
+    it('reads no page of history back to a message not loaded', async () => {
+      const { load } = holdNextPage()
+      const { setFocus } = openOnFound()
+
       setFocus('older')
-      await waitFor(() => {
-        expect(load).toHaveBeenCalledTimes(1)
+      await act(async () => {
+        await nextFrame()
+        await nextFrame()
       })
+
+      expect(load).not.toHaveBeenCalled()
+    })
+
+    it('leaves a reader who asks for the bottom there while a link is reached', async () => {
+      const { scroller, history, setFocus } = openOnFound()
+      setFocus('older')
       act(() => {
         history.current.stickToBottom()
       })
       await act(async () => {
-        finish()
         await nextFrame()
         await nextFrame()
       })
-      expect(load).toHaveBeenCalledTimes(1)
       expect(scroller.current.scrollTop).toBe(BOTTOM)
     })
 
@@ -319,13 +346,10 @@ describe('useTimelineHistory', () => {
       expect(scroller.current.scrollTop).toBe(FOUND_TOP)
     })
 
-    it('takes out of the address a link the reader left for the bottom', async () => {
-      const { load } = holdNextPage()
+    it('takes out of the address a link the reader left for the bottom', () => {
+      holdNextPage()
       const { history, setFocus } = openOnFound()
       setFocus('older')
-      await waitFor(() => {
-        expect(load).toHaveBeenCalledTimes(1)
-      })
       mockSetSearchParams.mockClear()
       act(() => {
         history.current.stickToBottom()
