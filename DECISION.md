@@ -131,7 +131,7 @@ replay the cached actions without calling the model.
 - **Enforced by a hook**: `.claude/settings.json` runs
   `scripts/check-e2e-coverage.sh` before every `git commit` made by Claude
   Code. A commit that changes `src/ui/` without adding or changing an
-  `e2e/**/*.e2e.ts` is blocked; specs (`*.spec.*`) under `src/ui/` do not count (2026-11-06).
+  `e2e/**/*.e2e.ts` is blocked; specs (`*.spec.*`) under `src/ui/` do not count (2026-11-06); a change with nothing visible to test (refactor, dead code) passes with `No-e2e: <reason>` in its commit message (Clément, 2026-11-06).
 - **Not enforced yet**: the screens do not exist (waiting for twake-mui React
   19), so nothing is installed. `npx e2e init` comes with the first screen,
   inside the separate `e2e/` package.
