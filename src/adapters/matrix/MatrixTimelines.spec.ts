@@ -132,11 +132,8 @@ async function setup(
       )
       requests.push({ path, params: query })
       if (isOffline) return Promise.reject(new Error('offline'))
-      try {
-        return Promise.resolve(answer(path, query) as never)
-      } catch (error) {
-        return Promise.reject(error as Error)
-      }
+      // A path the server does not serve rejects with the error answer throws
+      return Promise.resolve().then(() => answer(path, query) as never)
     })
 
   const room = new Room(ROOM_ID, client, ME, { timelineSupport: true })
