@@ -1,5 +1,8 @@
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
+import { isGif } from '@/domain/attachment'
+import { type Message } from '@/domain/message'
 import { isUnread } from '@/domain/readState'
+import { hasGifsOff } from '@/domain/room'
 import { holdsWord, normalizeForSearch } from '@/domain/search'
 import { parentSpaceOf } from '@/domain/spaceTree'
 
@@ -23,6 +26,42 @@ export function roomLabelWithSpace(
   const space =
     entry.room.kind === 'direct' ? undefined : parentSpaceOf(entry, entries)
   return space ? `${roomLabel(entry)} (${roomLabel(space)})` : roomLabel(entry)
+}
+
+/**
+ * The conversations ForwardDialog offers for `messages` of `fromRoomId`
+ * (D234): only rooms one can write to, that is no space (D170), no replaced
+ * room, no direct room whose other member left, not the room of the messages
+ * (#453), and no room with GIFs turned off when one of them is a GIF (D146).
+ * `filter` is matched on the label with the space, so that typing the name of
+ * a space lists its channels. Used by: ForwardDialog.
+ */
+export function forwardTargets(
+  entries: readonly RoomListEntry[],
+  fromRoomId: string,
+  messages: readonly Message[],
+  filter: string
+): RoomListEntry[] {
+  const needle = normalizeForSearch(filter.trim())
+  const hasGif = messages.some(
+    message => message.attachment !== null && isGif(message.attachment)
+  )
+  return (
+    entries
+      .filter(
+        ({ room }) =>
+          room.id !== fromRoomId &&
+          !room.isSpace &&
+          !room.replacedBy &&
+          !room.isPeerGone &&
+          !(hasGif && hasGifsOff(room))
+      )
+      .filter(entry =>
+        normalizeForSearch(roomLabelWithSpace(entry, entries)).includes(needle)
+      )
+      // ponytail: the 50 first matches; type to narrow a long list
+      .slice(0, 50)
+  )
 }
 
 /**

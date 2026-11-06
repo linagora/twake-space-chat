@@ -3,35 +3,28 @@ import { useId, useState, type ReactElement } from 'react'
 
 import {
   Button,
-  Checkbox,
   Dialog,
   DialogActions,
   DialogContent,
   DialogContentText,
   List,
   ListItem,
-  ListItemAvatar,
   ListItemText,
   TextField
 } from '@linagora/twake-mui'
 
-import { isGif } from '@/domain/attachment'
+import { type ChatApp } from '@/app/createChatApp'
 import { type Message } from '@/domain/message'
-import { hasGifsOff } from '@/domain/room'
-import { normalizeForSearch } from '@/domain/search'
-import { useDense } from '@/ds/Density/Density'
-import { PickRowButton } from '@/ds/PickRowButton/PickRowButton'
-import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 
 import { ClosableDialogTitle } from './ClosableDialogTitle'
-import { PersonAvatar } from './PersonAvatar'
+import { ForwardRoomRow } from './ForwardRoomRow'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { useDisplayPreferences } from './displayPreferences'
 import { formatDay, formatTime } from './format'
 import { PollDialog } from './lazyPanels'
 import { chatKeys, roomListQuery } from './queries'
-import { roomLabel, roomLabelWithSpace } from './rankRooms'
+import { forwardTargets, roomLabelWithSpace } from './rankRooms'
 import { useI18n } from './useI18n'
 
 /** What a message dialog is about; null: none open. */
@@ -166,51 +159,15 @@ export function ForwardDialog({
   onDone: (notice: string) => void
 }): ReactElement {
   const { t } = useI18n()
-  const isDense = useDense()
   const { app, accountKey } = useChatApp()
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
   const [filter, setFilter] = useState('')
   const [picked, setPicked] = useState<ReadonlyMap<string, string>>(new Map())
   const titleId = useId()
-  const needle = normalizeForSearch(filter.trim())
-  // A GIF never goes to a room whose owner turned them off (D146)
-  const hasGif = messages.some(
-    message => message.attachment !== null && isGif(message.attachment)
-  )
-  const rooms = entries
-    // Only rooms one can write to: no space (D170), no replaced room, no
-    // direct room whose other member left, not the room of the message (#453)
-    .filter(
-      ({ room }) =>
-        room.id !== roomId &&
-        !room.isSpace &&
-        !room.replacedBy &&
-        !room.isPeerGone
-    )
-    .filter(entry => !(hasGif && hasGifsOff(entry.room)))
-    // The space in the label: typing its name lists its channels
-    .filter(entry =>
-      normalizeForSearch(roomLabelWithSpace(entry, entries)).includes(needle)
-    )
-    // ponytail: the 50 first matches; type to narrow a long list
-    .slice(0, 50)
+  const rooms = forwardTargets(entries, roomId, messages, filter)
   const forward = useMutation({
-    mutationFn: async () => {
-      // One conversation after the other, the messages in order, so that
-      // they arrive in the order of the timeline
-      for (const toRoomId of picked.keys()) {
-        for (const message of messages) {
-          const result = await app.messages.forwardMessage(
-            roomId,
-            message.id,
-            toRoomId,
-            'pointer'
-          )
-          if (!result.ok) return result
-        }
-      }
-      return { ok: true as const }
-    },
+    mutationFn: () =>
+      forwardAll(app.messages.forwardMessage, roomId, messages, picked.keys()),
     onSuccess: result => {
       onClose()
       onDone(
@@ -241,43 +198,19 @@ export function ForwardDialog({
           {rooms.map(entry => {
             const name = roomLabelWithSpace(entry, entries)
             const id = entry.room.id
-            const isPicked = picked.has(id)
             return (
-              <ListItem key={id} disablePadding>
-                <PickRowButton
-                  role="checkbox"
-                  aria-checked={isPicked}
-                  selected={isPicked}
-                  disabled={forward.isPending}
-                  data-testid="forward-room"
-                  onClick={() => {
-                    const next = new Map(picked)
-                    if (!next.delete(id)) next.set(id, name)
-                    setPicked(next)
-                  }}
-                >
-                  <Checkbox
-                    edge="start"
-                    checked={isPicked}
-                    tabIndex={-1}
-                    disableRipple
-                    slotProps={{
-                      input: { 'aria-hidden': true, readOnly: true }
-                    }}
-                  />
-                  <ListItemAvatar>
-                    <PersonAvatar
-                      name={roomLabel(entry)}
-                      mxcUrl={entry.room.avatarUrl ?? null}
-                      size={roomAvatarSize(0, isDense)}
-                    />
-                  </ListItemAvatar>
-                  <ListItemText
-                    primary={name}
-                    slotProps={{ primary: { noWrap: true, title: name } }}
-                  />
-                </PickRowButton>
-              </ListItem>
+              <ForwardRoomRow
+                key={id}
+                entry={entry}
+                name={name}
+                isPicked={picked.has(id)}
+                disabled={forward.isPending}
+                onToggle={() => {
+                  const next = new Map(picked)
+                  if (!next.delete(id)) next.set(id, name)
+                  setPicked(next)
+                }}
+              />
             )
           })}
         </List>
@@ -296,6 +229,31 @@ export function ForwardDialog({
       </DialogActions>
     </Dialog>
   )
+}
+
+/**
+ * Forwards `messages` to each room of `toRoomIds`, one room after the other
+ * and the messages in order, so that they arrive in the order of the
+ * timeline; stops at the first failure and answers it. Used by: ForwardDialog.
+ */
+async function forwardAll(
+  forwardMessage: ChatApp['messages']['forwardMessage'],
+  fromRoomId: string,
+  messages: readonly Message[],
+  toRoomIds: Iterable<string>
+): ReturnType<ChatApp['messages']['forwardMessage']> {
+  for (const toRoomId of toRoomIds) {
+    for (const message of messages) {
+      const result = await forwardMessage(
+        fromRoomId,
+        message.id,
+        toRoomId,
+        'pointer'
+      )
+      if (!result.ok) return result
+    }
+  }
+  return { ok: true }
 }
 
 function VersionsDialog({
