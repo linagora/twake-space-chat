@@ -28,6 +28,7 @@ import { type MatrixNotificationSettings } from './MatrixNotificationSettings'
 import { type MatrixRoomListReader } from './MatrixRoomListReader'
 import { ROOM_LIST } from './MatrixRoomListReader'
 import { MatrixRoomManagement } from './MatrixRoomManagement'
+import { MatrixServerSearch } from './MatrixServerSearch'
 import { type MatrixTimelines } from './MatrixTimelines'
 import { MatrixVerification } from './MatrixVerification'
 import { nameRoomsAfterPeople } from './botCommands'
@@ -119,6 +120,7 @@ async function hasDivergedKeys(client: MatrixClient): Promise<boolean> {
 export interface MatrixChat {
   repository: MatrixChatRepository
   roomManagement: MatrixRoomManagement
+  serverSearch: MatrixServerSearch
   encryption: MatrixEncryption
   verification: MatrixVerification
   timelines: MatrixTimelines
@@ -243,6 +245,7 @@ export async function startMatrixChat(
     accountPrefs: repository.accountPrefs,
     roomList: repository.roomList,
     roomManagement,
+    serverSearch: new MatrixServerSearch(client),
     encryption: new MatrixEncryption(
       client,
       recoveryKey,

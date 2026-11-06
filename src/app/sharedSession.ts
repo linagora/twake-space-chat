@@ -85,6 +85,7 @@ export function connectSharedSession(): SharedSession | null {
           encryption: remote('encryption'),
           verification: remote('verification'),
           searchIndex: remote('searchIndex'),
+          serverSearch: remote('serverSearch'),
           calls: remote('calls'),
           presence: remote('presence'),
           polls: remote('polls'),

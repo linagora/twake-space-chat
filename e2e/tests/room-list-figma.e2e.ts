@@ -331,36 +331,57 @@ test('the author of the last message starts with a capital, as the name (D209)',
   expect(transform).toBe('uppercase')
 })
 
-test('an unread room shows its count on the corner of its avatar, in place of its kind, which comes back once read', async fixtures => {
-  // Clément, 2026-11-06: « quand il y en a un, il remplace l'icône de groupe »
+test('an unread room shows its count at the right end of its row, centred on it, its time hidden and its kind staying on its avatar', async fixtures => {
+  // Clément, 2026-11-06: « remet le badge rouge de notif à droite des tiles
+  // [...] Quand le badge est présent l'heure n'est pas affichée, et le badge
+  // est centré verticalement dans la tile. »
   const { screen } = fixtures
-  const name = `Count on avatar ${String(Date.now())}`
+  const name = `Count at right ${String(Date.now())}`
   // bob writes the first message: the room is unread for alice
   await createRoom(name, 'Hello')
   await signIn(fixtures)
   const row = screen.getByTestId('room-row').filter({ hasText: name })
   const avatar = row.getByTestId('room-avatar')
-  const badge = avatar.getByTestId('unread-badge')
+  const badge = row.getByTestId('unread-badge')
   await expect(badge).toHaveText('1', { timeout: 30_000 })
   await expect(badge).toHaveAttribute('aria-label', /1/)
-  await expect(row.getByTestId('unread-badge')).toHaveCount(1)
-  await expect(row.getByTestId('room-kind-badge')).toHaveCount(0)
-  // In the bottom-right corner of the avatar, where the kind was
+  await expect(avatar.getByTestId('unread-badge')).toHaveCount(0)
+  // The kind stays on the avatar while the room is unread
+  await expect(avatar.getByTestId('room-kind-badge')).toHaveAttribute(
+    'data-kind',
+    'channel'
+  )
+  // No time while the badge is there
+  await expect(row.getByTestId('room-time')).not.toBeVisible()
+
+  // At the right end of the row, centred on its whole height; the pointer
+  // off the rows, whose hover hides the badge
+  await screen.getByTestId('nav-chat').hover()
   const box = await badge.boundingBox()
   const picture = await avatar.boundingBox()
-  expect(box && picture).toBeTruthy()
-  if (box && picture) {
-    expect(box.x + box.width / 2).toBeGreaterThan(picture.x + picture.width / 2)
-    expect(box.y + box.height / 2).toBeGreaterThan(
-      picture.y + picture.height / 2
-    )
+  const tile = await row.boundingBox()
+  expect(box && picture && tile).toBeTruthy()
+  if (box && picture && tile) {
+    expect(box.x).toBeGreaterThan(picture.x + picture.width)
+    expect(tile.x + tile.width - (box.x + box.width)).toBeLessThanOrEqual(24)
+    expect(
+      Math.abs(box.y + box.height / 2 - (tile.y + tile.height / 2))
+    ).toBeLessThanOrEqual(2)
   }
 
-  // Read: the kind of the room is back on its avatar, no count anywhere
+  // The menu of the row takes the place of the badge, which gives way
+  await row.hover()
+  await expect(
+    screen.getByRole('button', { name: `Options of ${name}` })
+  ).toBeVisible()
+  await expect(badge).not.toBeVisible()
+
+  // Read: no count, the time back, the kind still on the avatar
   await openRoom(fixtures, name)
   await expect(row.getByTestId('unread-badge')).toHaveCount(0, {
     timeout: 30_000
   })
+  await expect(row.getByTestId('room-time')).toBeVisible()
   await expect(avatar.getByTestId('room-kind-badge')).toHaveAttribute(
     'data-kind',
     'channel'

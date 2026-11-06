@@ -1613,10 +1613,35 @@ test('a user sees their devices, this one verified, and which can be verified', 
   await expect(script.getByTestId('device-verify')).toHaveCount(0)
 })
 
+// #881: a room in the clear asks the server, which holds the whole history
+test('a user finds at once, in a room in the clear, a message the device has not read', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  // Further back than the first page: the device never loads it
+  await createRoomWithOldMessage(`Server search ${stamp}`, `owner ${stamp}`, 80)
+  await signIn(fixtures)
+  await openRoom(fixtures, `Server search ${stamp}`)
+  await screen.getByTestId('header-search').click({ timeout: 30_000 })
+  const panel = screen.getByTestId('info-panel')
+  await panel.getByTestId('room-search').fill('owner')
+  await panel.getByTestId('room-search').press('Enter')
+
+  // Found by the search itself, without « Search older »
+  await expect(panel.getByTestId('search-results')).toContainText(
+    `owner ${stamp}`,
+    { timeout: 30_000 }
+  )
+  await expect(panel.getByTestId('search-empty')).toHaveCount(0)
+  await expectNoAxeViolations(fixtures.browser)
+})
+
+// An encrypted room never leaves the device (D21): only « Search older » finds it
 test('a user searches older messages when the history was only partly read', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
-  await createRoomWithOldMessage(`Old search ${stamp}`, `owner ${stamp}`, 80)
+  await createRoomWithOldMessage(`Old search ${stamp}`, `owner ${stamp}`, 80, {
+    encrypted: true
+  })
   await signIn(fixtures)
   await openRoom(fixtures, `Old search ${stamp}`)
   await screen.getByTestId('header-search').click({ timeout: 30_000 })

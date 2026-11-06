@@ -1,29 +1,35 @@
 /** @jest-environment jsdom */
-// Clément, 2026-11-06: « change de place l'icône 1 bleu d'un nouveau
-// message : quand il y en a un, il remplace l'icône de groupe ». The unread
-// count sits on the corner of the avatar, in place of the kind badge.
-import { cleanup, screen } from '@testing-library/react'
+// Clément, 2026-11-06: « remet le badge rouge de notif à droite des tiles, on
+// les voit mal à la place des icons de type de room. Quand le badge est
+// présent l'heure n'est pas affichée, et le badge est centré verticalement
+// dans la tile. » The unread count at the right end of the row, centred on
+// it, the time hidden while it shows; the kind stays on the avatar.
+import { cleanup, screen, type RenderResult } from '@testing-library/react'
+import { type ReactElement } from 'react'
 
-import { renderWithTheme } from '@/test/renderWithTheme'
+import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
 import { RoomRow, type RoomRowProps } from './RoomRow'
 
-const renderRow = (props: Partial<RoomRowProps> = {}): void => {
-  renderWithTheme(
-    <ul>
-      <RoomRow
-        name="Design team"
-        avatar={<span data-testid="picture" />}
-        unreadCount={0}
-        hasMention={false}
-        isSelected={false}
-        onOpen={() => undefined}
-        unreadLabel="3 unread messages"
-        {...props}
-      />
-    </ul>
-  )
-}
+const TIME = '10:34'
+
+const rowOf = (props: Partial<RoomRowProps> = {}): ReactElement => (
+  <ul>
+    <RoomRow
+      name="Design team"
+      avatar={<span data-testid="picture" />}
+      unreadCount={0}
+      hasMention={false}
+      isSelected={false}
+      onOpen={() => undefined}
+      unreadLabel="3 unread messages"
+      {...props}
+    />
+  </ul>
+)
+
+const renderRow = (props: Partial<RoomRowProps> = {}): RenderResult =>
+  renderWithTheme(rowOf(props))
 
 /** The avatar of the row: the box that holds its picture. */
 const avatarArea = (): HTMLElement => {
@@ -32,39 +38,140 @@ const avatarArea = (): HTMLElement => {
   return area
 }
 
-/** The badge sits on the avatar, not at the end of the text of the row. */
-const expectOnAvatar = (badge: HTMLElement): void => {
-  expect(avatarArea().contains(badge)).toBe(true)
-  expect(badge.closest('[data-row-text]')).toBeNull()
+/** The row itself: what a press opens. */
+const theRow = (): HTMLElement => {
+  const row = screen
+    .getByTestId('picture')
+    .closest<HTMLElement>('.MuiListItemButton-root')
+  if (!row) throw new Error('the picture is in no row')
+  return row
 }
 
-describe('RoomRow, the unread count on the avatar', () => {
-  it('an unread channel shows its count on its avatar, in place of its kind', () => {
+/** Shown: in the page, and neither it nor what holds it hidden. */
+const isShown = (element: HTMLElement | null): boolean => {
+  for (let at = element; at; at = at.parentElement) {
+    const style = getComputedStyle(at)
+    if (style.display === 'none' || style.visibility === 'hidden') return false
+  }
+  return Boolean(element)
+}
+
+/** The badge sits at the end of the row, off the avatar and off the text. */
+const expectAtRight = (badge: HTMLElement): void => {
+  expect(avatarArea().contains(badge)).toBe(false)
+  expect(badge.closest('[data-row-text]')).toBeNull()
+  // After the name and the last message, in the order of the row
+  const text = theRow().querySelector('[data-row-text]')
+  if (!text) throw new Error('the row has no text column')
+  expect(
+    text.compareDocumentPosition(badge) & Node.DOCUMENT_POSITION_FOLLOWING
+  ).toBeTruthy()
+}
+
+/** The kind of the room, on the corner of its avatar. */
+const expectKindOnAvatar = (kind: string): void => {
+  const badge = screen.getByTestId('room-kind-badge')
+  expect(badge.dataset.kind).toBe(kind)
+  expect(avatarArea().contains(badge)).toBe(true)
+}
+
+describe('RoomRow, the unread count at the right end of the row', () => {
+  it('an unread channel shows its count at the end of the row, its kind still on its avatar', () => {
     renderRow({
       kind: 'channel',
       unreadCount: 3,
       sender: 'Bob',
-      preview: 'Hello'
+      preview: 'Hello',
+      time: TIME
     })
 
     const badge = screen.getByRole('img', { name: '3 unread messages' })
     expect(badge.dataset.testid).toBe('unread-badge')
     expect(badge.textContent).toBe('3')
-    expectOnAvatar(badge)
-    expect(screen.queryByTestId('room-kind-badge')).toBeNull()
+    expectAtRight(badge)
+    expectKindOnAvatar('channel')
   })
 
-  it('a row with nothing under its name shows its count on its avatar too', () => {
-    renderRow({ kind: 'space', unreadCount: 3 })
+  it('an unread row does not show its time while the badge is there', () => {
+    renderRow({
+      kind: 'channel',
+      unreadCount: 3,
+      sender: 'Bob',
+      preview: 'Hello',
+      time: TIME
+    })
 
-    expectOnAvatar(screen.getByRole('img', { name: '3 unread messages' }))
-    expect(screen.queryByTestId('room-kind-badge')).toBeNull()
+    expect(isShown(screen.queryByTestId('room-time'))).toBe(false)
+    expect(isShown(screen.queryByText(TIME))).toBe(false)
+  })
+
+  it('once read, the time comes back and the count goes', () => {
+    const { rerender } = renderRow({
+      kind: 'channel',
+      unreadCount: 3,
+      sender: 'Bob',
+      preview: 'Hello',
+      time: TIME
+    })
+
+    rerender(
+      themed(
+        rowOf({
+          kind: 'channel',
+          unreadCount: 0,
+          sender: 'Bob',
+          preview: 'Hello',
+          time: TIME
+        })
+      )
+    )
+
+    expect(isShown(screen.getByTestId('room-time'))).toBe(true)
+    expect(screen.getByTestId('room-time').textContent).toBe(TIME)
+    expect(screen.queryByTestId('unread-badge')).toBeNull()
+    expectKindOnAvatar('channel')
+  })
+
+  // jsdom draws nothing: the pixels of the centring are the e2e's
+  // (room-list-figma.e2e.ts). Here, how the row lays it out: the badge is an
+  // item of the row itself, centred across it, not of the name line nor of
+  // the line of the last message
+  it('the badge is centred on the whole height of the row, not on one of its lines', () => {
+    renderRow({
+      kind: 'channel',
+      unreadCount: 3,
+      sender: 'Bob',
+      preview: 'Hello',
+      time: TIME
+    })
+
+    const badge = screen.getByRole('img', { name: '3 unread messages' })
+    const row = theRow()
+    let item: HTMLElement = badge
+    while (item.parentElement && item.parentElement !== row) {
+      item = item.parentElement
+    }
+    // Its own item of the row button (the e2e find it in « room-row »):
+    // neither the avatar nor the column of the name and its lines
+    expect(item.parentElement).toBe(row)
+    expect(item).not.toBe(avatarArea())
+    expect(item.hasAttribute('data-row-text')).toBe(false)
+    expect(getComputedStyle(row).alignItems).toBe('center')
+    expect(['', 'auto', 'center']).toContain(getComputedStyle(item).alignSelf)
+  })
+
+  it('a row with nothing under its name shows its count at the end of the row too', () => {
+    renderRow({ kind: 'space', unreadCount: 3, time: TIME })
+
+    expectAtRight(screen.getByRole('img', { name: '3 unread messages' }))
+    expectKindOnAvatar('space')
+    expect(isShown(screen.queryByTestId('room-time'))).toBe(false)
   })
 
   // Clément, 2026-11-06: « quand on est tag on a @ ET 1, si on est tag je
   // veux juste @ »
   it.each([1, 5])(
-    'a mention shows « @ » alone on the avatar, without its count (%i unread)',
+    'a mention shows « @ » alone at the end of the row, without its count (%i unread)',
     unreadCount => {
       renderRow({
         kind: 'channel',
@@ -77,22 +184,24 @@ describe('RoomRow, the unread count on the avatar', () => {
 
       const badge = screen.getByRole('img', { name: 'You were mentioned' })
       expect(badge.textContent).toBe('@')
-      expectOnAvatar(badge)
-      expect(screen.queryByTestId('room-kind-badge')).toBeNull()
+      expectAtRight(badge)
+      expectKindOnAvatar('channel')
     }
   )
 
-  it('a mention with nothing else unread shows « @ » alone too', () => {
+  it('a mention with nothing else unread shows « @ » alone too, and no time', () => {
     renderRow({
       kind: 'channel',
       unreadCount: 0,
       hasMention: true,
-      unreadLabel: 'You were mentioned'
+      unreadLabel: 'You were mentioned',
+      time: TIME
     })
 
-    expect(
-      screen.getByRole('img', { name: 'You were mentioned' }).textContent
-    ).toBe('@')
+    const badge = screen.getByRole('img', { name: 'You were mentioned' })
+    expect(badge.textContent).toBe('@')
+    expectAtRight(badge)
+    expect(isShown(screen.queryByTestId('room-time'))).toBe(false)
   })
 
   it('more than 99 unread messages show « 99+ »', () => {
@@ -111,7 +220,7 @@ describe('RoomRow, the unread count on the avatar', () => {
     ).toBe('99')
   })
 
-  it('a muted room keeps its named count, on its avatar', () => {
+  it('a muted room keeps its named count, at the end of the row', () => {
     renderRow({
       kind: 'channel',
       unreadCount: 2,
@@ -121,33 +230,127 @@ describe('RoomRow, the unread count on the avatar', () => {
       preview: 'Hi'
     })
 
-    expectOnAvatar(screen.getByRole('img', { name: '2 unread messages' }))
+    expectAtRight(screen.getByRole('img', { name: '2 unread messages' }))
   })
 
-  it('a row without a kind (the assistant) shows its count on its avatar', () => {
+  it('a row without a kind (the assistant) shows its count at the end of the row', () => {
     renderRow({
       unreadCount: 1,
       unreadLabel: '1 unread message',
       preview: 'Hi'
     })
 
-    expectOnAvatar(screen.getByRole('img', { name: '1 unread message' }))
+    expectAtRight(screen.getByRole('img', { name: '1 unread message' }))
+    expect(screen.queryByTestId('room-kind-badge')).toBeNull()
   })
 
-  it('a read room keeps its kind on its avatar and its ticks, no count', () => {
+  it('an unread row hides the ticks of the last message of the user', () => {
     renderRow({
       kind: 'channel',
+      unreadCount: 1,
+      unreadLabel: '1 unread message',
       sender: 'You',
       preview: 'Done',
       tick: { isRead: true, label: 'Read' }
     })
 
-    expect(screen.getByTestId('room-kind-badge').dataset.kind).toBe('channel')
-    expect(avatarArea().contains(screen.getByTestId('room-kind-badge'))).toBe(
-      true
-    )
+    expect(screen.queryByRole('img', { name: 'Read' })).toBeNull()
+  })
+
+  it('a read room keeps its kind on its avatar, its time and its ticks, no count', () => {
+    renderRow({
+      kind: 'channel',
+      sender: 'You',
+      preview: 'Done',
+      time: TIME,
+      tick: { isRead: true, label: 'Read' }
+    })
+
+    expectKindOnAvatar('channel')
+    expect(isShown(screen.getByTestId('room-time'))).toBe(true)
     expect(screen.queryByTestId('unread-badge')).toBeNull()
     expect(screen.getByRole('img', { name: 'Read' })).toBeTruthy()
+  })
+
+  // The menu of the row shows at its right end, where the badge is: the
+  // badge gives way, as the time and the ticks do
+  it('the badge gives way to the open menu of the row', () => {
+    renderRow({
+      kind: 'channel',
+      unreadCount: 3,
+      sender: 'Bob',
+      preview: 'Hello',
+      menu: <button type="button" aria-label="More" data-open="true" />
+    })
+
+    // By its test id: a hidden element has no accessible name, so a query
+    // by role would skip the very badge this case checks
+    const badge = screen.getByTestId('unread-badge')
+    expect(badge.getAttribute('aria-label')).toBe('3 unread messages')
+    expect(isShown(badge)).toBe(false)
+  })
+
+  it('the badge shows while the menu of the row is closed', () => {
+    renderRow({
+      kind: 'channel',
+      unreadCount: 3,
+      sender: 'Bob',
+      preview: 'Hello',
+      menu: <button type="button" aria-label="More" />
+    })
+
+    expect(
+      isShown(screen.getByRole('img', { name: '3 unread messages' }))
+    ).toBe(true)
+  })
+})
+
+/** The drawn size of the kind badge and of its glyph, in px. */
+const kindBadgeSize = (): { badge: string; glyph: string | null } => {
+  const badge = screen.getByTestId('room-kind-badge')
+  const style = getComputedStyle(badge)
+  return {
+    badge: `${style.width} x ${style.height}`,
+    glyph: badge.querySelector('svg')?.getAttribute('width') ?? null
+  }
+}
+
+// The kind as in the Figma list: 20 px on the avatar of 48 px, its glyph
+// 14 px (Clément, 2026-10-20, Swann V3); 16 px with a 12 px glyph in compact;
+// 14 px with a 9 px glyph on the smaller avatar of a room of a space (D191)
+describe('RoomRow, the size of the kind badge', () => {
+  it('20 px with a 14 px glyph on the avatar of 48 px', () => {
+    renderRow({ kind: 'channel' })
+
+    expect(kindBadgeSize()).toEqual({ badge: '20px x 20px', glyph: '14' })
+  })
+
+  it('16 px with a 12 px glyph in the compact view', () => {
+    renderRow({ kind: 'channel', isDense: true })
+
+    expect(kindBadgeSize()).toEqual({ badge: '16px x 16px', glyph: '12' })
+  })
+
+  it('14 px with a 9 px glyph on a room under a space', () => {
+    renderRow({ kind: 'channel', depth: 1 })
+
+    expect(kindBadgeSize()).toEqual({ badge: '14px x 14px', glyph: '9' })
+  })
+
+  it('an unread row keeps its kind on its avatar in the compact view too, the count at the end of the row', () => {
+    renderRow({
+      kind: 'channel',
+      isDense: true,
+      unreadCount: 3,
+      sender: 'Bob',
+      preview: 'Hello',
+      time: TIME
+    })
+
+    expectKindOnAvatar('channel')
+    expect(kindBadgeSize()).toEqual({ badge: '16px x 16px', glyph: '12' })
+    expectAtRight(screen.getByRole('img', { name: '3 unread messages' }))
+    expect(isShown(screen.queryByTestId('room-time'))).toBe(false)
   })
 })
 

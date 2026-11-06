@@ -43,6 +43,7 @@ import { type PushPusher } from '@/application/ports/PushPusher'
 import { type RoomList } from '@/application/ports/RoomList'
 import { type RoomManagement } from '@/application/ports/RoomManagement'
 import { type SearchIndex } from '@/application/ports/SearchIndex'
+import { type ServerSearch } from '@/application/ports/ServerSearch'
 import { type Timelines } from '@/application/ports/Timelines'
 import { type Verification } from '@/application/ports/Verification'
 import { makeAssistantQuestions } from '@/application/useCases/assistantQuestions'
@@ -77,6 +78,7 @@ export interface MatrixServices {
   encryption: Encryption
   verification: Verification
   searchIndex: SearchIndex
+  serverSearch: ServerSearch
   calls: Calls
   presence: Presence
   polls: Polls
@@ -223,6 +225,7 @@ export async function startMatrixServices(
     encryption: chat.encryption,
     verification: chat.verification,
     searchIndex: searchIndex.index,
+    serverSearch: chat.serverSearch,
     calls: new MatrixCalls(chat.client, () =>
       Promise.resolve(options.liveKitUrl)
     ),

@@ -130,9 +130,10 @@ export async function createRoom(
 export async function createRoomWithOldMessage(
   name: string,
   oldText: string,
-  count: number
+  count: number,
+  options: { encrypted?: boolean } = {}
 ): Promise<string> {
-  const roomId = await createRoom(name, oldText)
+  const roomId = await createRoom(name, oldText, [], options)
   const bob = await login('bob')
   for (let i = 0; i < count; i++) await send(bob, roomId, `filler ${String(i)}`)
   return roomId
@@ -1755,19 +1756,29 @@ export async function bobEdits(
  * device of hers downloads to read the history.
  */
 export async function aliceBackedUpSessions(roomId: string): Promise<number> {
+  return (await aliceBackedUpSessionIds(roomId)).length
+}
+
+/**
+ * The ids of the room keys of the room in the key backup of alice: the
+ * `session_id` of an encrypted message says which one it needs.
+ */
+export async function aliceBackedUpSessionIds(
+  roomId: string
+): Promise<string[]> {
   const alice = await login('alice')
   const version = await call(
     'GET',
     '/_matrix/client/v3/room_keys/version',
     alice
   ).catch(() => null)
-  if (!version) return 0
+  if (!version) return []
   const keys = (await call(
     'GET',
     `/_matrix/client/v3/room_keys/keys/${encodeURIComponent(roomId)}?version=${String(version.version)}`,
     alice
   )) as { sessions?: Record<string, unknown> }
-  return Object.keys(keys.sessions ?? {}).length
+  return Object.keys(keys.sessions ?? {})
 }
 
 /** Bob's device has published its keys: the others can share theirs with it. */
