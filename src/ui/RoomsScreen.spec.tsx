@@ -22,16 +22,31 @@ import { RoomsScreen } from './RoomsScreen'
 let mockPath = '/'
 // The query of the address; `setSearchParams` writes it back, as the router
 let mockSearch = new URLSearchParams()
+// The entries of the browser history, the last one on screen: Back goes to
+// the one before it
+let mockHistory: string[] = []
+function mockAddress(): string {
+  const query = mockSearch.toString()
+  return query ? `${mockPath}?${query}` : mockPath
+}
+// A new address is a new entry, unless it is the one on screen, as the router
+function mockVisit(replace = false): void {
+  const address = mockAddress()
+  if (replace) mockHistory[mockHistory.length - 1] = address
+  else if (mockHistory.at(-1) !== address) mockHistory.push(address)
+}
 function mockSetSearchParams(
   update:
     | URLSearchParams
     | Record<string, string>
-    | ((params: URLSearchParams) => URLSearchParams)
+    | ((params: URLSearchParams) => URLSearchParams),
+  options?: { replace?: boolean }
 ): void {
   mockSearch =
     typeof update === 'function'
       ? update(new URLSearchParams(mockSearch))
       : new URLSearchParams(update)
+  mockVisit(options?.replace)
 }
 function mockMatch(pattern: string): Record<string, string> | null {
   const names: string[] = []
@@ -354,7 +369,9 @@ function renderAt(path: string): (next: string) => void {
     const [pathname = '', query = ''] = to.split('?')
     mockPath = pathname
     mockSearch = new URLSearchParams(query)
+    mockVisit()
   }
+  mockHistory = []
   go(path)
   const { rerender } = renderWithTheme(<RoomsScreen />)
   // The user goes to another address: a row of the list, a link
@@ -475,6 +492,15 @@ describe('RoomsScreen when the user moves to another room', () => {
     })
     expect(info.querySelector('input[type="search"]')).not.toBe(null)
     expect(screen.getByTestId('chat-pane').dataset.room).toBe('!b:localhost')
+  })
+
+  it('leaves no search address for Back once the search of a person opened', () => {
+    const goTo = renderAt('/rooms/!a:localhost')
+
+    goTo('/rooms/!b:localhost?search=1&user=@bob:localhost')
+
+    // Back goes to the room before, not to the address that asked
+    expect(mockHistory).toEqual(['/rooms/!a:localhost', '/rooms/!b:localhost'])
   })
 })
 
@@ -855,6 +881,25 @@ describe('RoomsScreen in a room', () => {
     expect(
       screen.queryByRole('complementary', { name: 'Profile of @bob:localhost' })
     ).toBe(null)
+  })
+
+  it('leaves no stale address for Back when a call takes the frame or gives it back (D195)', () => {
+    const goTo = renderAt('/embed/rooms/!room:localhost')
+    goTo('/embed/rooms/!room:localhost?user=@bob:localhost')
+
+    mockCallRoomId = '!call:localhost'
+    stay(goTo)
+    goTo('/embed/rooms/!room:localhost?event=$e')
+    mockCallRoomId = null
+    stay(goTo)
+
+    // Each cleanup took the place of the address it cleaned: Back never
+    // brings back a profile or a message of the room left
+    expect(mockHistory).toEqual([
+      '/embed/rooms/!room:localhost',
+      '/embed/rooms/!room:localhost',
+      '/embed/rooms/!room:localhost'
+    ])
   })
 
   it('shows the conversation alone on a phone', () => {
