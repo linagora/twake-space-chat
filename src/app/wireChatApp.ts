@@ -163,6 +163,7 @@ export function wireChatApp(
       new BrowserNotifier(localStorage, credentials.userId)
     ),
     searchIndex: matrix.searchIndex,
+    serverSearch: matrix.serverSearch,
     // The one choice covers the analytics and the error reports (D40)
     consentStore:
       analyticsUrl || config.sentry ? matrix.consentStore : undefined,
