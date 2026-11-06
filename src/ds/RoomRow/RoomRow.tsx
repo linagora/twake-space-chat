@@ -1,7 +1,9 @@
 // Local design system: a conversation in a list, as the Flutter Twake Chat
 // draws it: avatar, name and time, then who wrote last and what, with the
 // ticks of the last message of the user under the time. The unread count
-// sits on the corner of the avatar, in place of the badge of the kind.
+// sits at the right end of the row, centred on its height; the time is
+// hidden while it shows (D605). The kind of the room stays on the corner of
+// the avatar.
 // Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
@@ -169,7 +171,7 @@ const BADGE_TONES = {
  * (Clément, 2026-11-06). The pill is grey when muted, red as an alert, blue
  * otherwise, whatever it holds.
  *
- * Used by: RoomRow (the corner of the avatar), SectionTitle, BottomNav,
+ * Used by: RoomRow (the right end of the row, D605), SectionTitle, BottomNav,
  * IconAction, ActivityScreen.
  */
 export function UnreadBadge({
@@ -220,6 +222,72 @@ export function UnreadBadge({
   )
 }
 
+/**
+ * The kind of a room (space, channel, public, broadcast, voice) as a small
+ * round badge on the bottom-right corner of its avatar, read or unread.
+ * A plain render of props: its fill follows the hover, focus and selection
+ * of the row by CSS selectors on the parent `ListItemButton`, no state.
+ *
+ * Used by: RoomRow (the corner of the avatar).
+ */
+function KindBadge({
+  kind,
+  depth,
+  isDense
+}: {
+  kind: RoomKindBadge
+  depth: number
+  isDense: boolean
+}): ReactElement {
+  const palette = useTheme().vars.palette
+  const isLarge = roomAvatarSize(depth, isDense) >= AVATAR_SIZE.top
+  // 20 px on the avatar of 48 px, as the Figma list (Clément, 2026-10-20);
+  // 14 px on the smaller ones (D191); compact: 16 px and a 12 px glyph
+  const size = isLarge ? 20 : isDense ? 16 : 14
+  const iconSize = isLarge ? 14 : isDense ? 12 : 9
+  return (
+    // No ring, the fill of the row around it, as in Figma (D601,
+    // 2026-11-06): the page colour, then the translucent tint of the row
+    // laid over it, so it stays opaque over the corner of the avatar
+    <Box
+      aria-hidden
+      data-testid="room-kind-badge"
+      data-kind={kind}
+      sx={{
+        ...CORNER,
+        width: size,
+        height: size,
+        borderRadius: '50%',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        color: 'text.secondary',
+        backgroundColor: 'background.paper',
+        // The states of the row, in the order its own rules win: hover
+        // only where there is a pointer (MUI resets it on touch), focus
+        // and selection in the grey of twake-mui, selected and hovered
+        // darker (the sx of the row below)
+        '@media (hover: hover)': {
+          '.MuiListItemButton-root:hover &': {
+            backgroundImage: tint(palette.action.hover)
+          }
+        },
+        '.MuiListItemButton-root.Mui-selected &, .MuiListItemButton-root.Mui-focusVisible &':
+          { backgroundImage: tint(palette.action.selected) },
+        '.MuiListItemButton-root.Mui-selected:hover &': {
+          backgroundImage: tint(palette.action.focus)
+        }
+      }}
+    >
+      <Icon icon={KIND_ICONS[kind]} size={iconSize} />
+    </Box>
+  )
+}
+
+/**
+ * A conversation in the room list: avatar with its kind, name and marks,
+ * time, last message, and the unread count at the right end of the row.
+ */
 export function RoomRow({
   name,
   query = '',
@@ -258,77 +326,10 @@ export function RoomRow({
   // CSS variables: the colours follow the light or dark scheme
   const palette = theme.vars.palette
   const isUnread = unreadCount > 0 || hasMention
-  const hasLargeBadge = roomAvatarSize(depth, isDense) >= AVATAR_SIZE.top
-  // Compact: a 16 px badge and a 12 px glyph, up from 14 and 9
-  const badgeSize = hasLargeBadge ? 20 : isDense ? 16 : 14
-  const badgeIconSize = hasLargeBadge ? 14 : isDense ? 12 : 9
   const firstLine = preview ? firstPreviewLine(preview) : ''
   // Whether lines show under the name; the height does not depend on it
   const hasDetails =
     Boolean(detail ?? sender ?? preview) || Boolean(participants)
-
-  // One corner of the avatar, one thing in it: the unread count while
-  // something is unread, else the kind of the room (D588)
-  const corner = isUnread ? (
-    <Box
-      sx={{
-        ...CORNER,
-        display: 'flex',
-        borderRadius: 8,
-        // A ring of the page colour parts the count from the picture
-        boxShadow: `0 0 0 2px ${palette.background.paper}`
-      }}
-    >
-      <UnreadBadge
-        count={unreadCount}
-        hasMention={hasMention}
-        // Red as the bottom bar (Clément, 2026-11-06); grey when muted
-        isMuted={Boolean(mutedLabel)}
-        isAlert
-        label={unreadLabel}
-        data-testid="unread-badge"
-      />
-    </Box>
-  ) : kind ? (
-    // The kind, at a glance, in the bottom-right corner of every row:
-    // 20 px on the avatar of 48 px, as the Figma list (Clément,
-    // 2026-10-20); 14 px on the smaller ones (D191), 16 px in compact.
-    // No ring, the fill of the row around it, as in Figma (D601,
-    // 2026-11-06): the page colour, then the translucent tint of the row
-    // laid over it, so it stays opaque over the corner of the avatar
-    <Box
-      aria-hidden
-      data-testid="room-kind-badge"
-      data-kind={kind}
-      sx={{
-        ...CORNER,
-        width: badgeSize,
-        height: badgeSize,
-        borderRadius: '50%',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        color: 'text.secondary',
-        backgroundColor: 'background.paper',
-        // The states of the row, in the order its own rules win: hover
-        // only where there is a pointer (MUI resets it on touch), focus
-        // and selection in the grey of twake-mui, selected and hovered
-        // darker (the sx of the row below)
-        '@media (hover: hover)': {
-          '.MuiListItemButton-root:hover &': {
-            backgroundImage: tint(palette.action.hover)
-          }
-        },
-        '.MuiListItemButton-root.Mui-selected &, .MuiListItemButton-root.Mui-focusVisible &':
-          { backgroundImage: tint(palette.action.selected) },
-        '.MuiListItemButton-root.Mui-selected:hover &': {
-          backgroundImage: tint(palette.action.focus)
-        }
-      }}
-    >
-      <Icon icon={KIND_ICONS[kind]} size={badgeIconSize} />
-    </Box>
-  ) : null
 
   const row = (
     <ListItemButton
@@ -379,7 +380,9 @@ export function RoomRow({
         {avatar ?? (
           <NameAvatar size={roomAvatarSize(depth, isDense)} name={name} />
         )}
-        {corner}
+        {kind ? (
+          <KindBadge kind={kind} depth={depth} isDense={isDense} />
+        ) : null}
       </Box>
       <Box data-row-text sx={{ flex: 1, minWidth: 0 }}>
         <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1 }}>
@@ -463,7 +466,8 @@ export function RoomRow({
               />
             </Box>
           ) : null}
-          {time ? (
+          {/* Hidden while the unread badge shows at the end of the row */}
+          {time && !isUnread ? (
             <Typography
               variant="caption"
               color="text.secondary"
@@ -566,6 +570,18 @@ export function RoomRow({
           </Box>
         ) : null}
       </Box>
+      {isUnread ? (
+        // A flex item of the row: centred on its whole height, past the text
+        <UnreadBadge
+          count={unreadCount}
+          hasMention={hasMention}
+          // Red as the bottom bar (Clément, 2026-11-06); grey when muted
+          isMuted={Boolean(mutedLabel)}
+          isAlert
+          label={unreadLabel}
+          data-testid="unread-badge"
+        />
+      ) : null}
       {selection ? (
         <Box
           component="span"
@@ -616,10 +632,10 @@ export function RoomRow({
         '& [data-row-menu]': { opacity: 0 },
         '& [data-row-menu]:has(:focus-visible), & [data-row-menu]:has([data-open="true"])':
           { opacity: 1, pointerEvents: 'auto' },
-        // The menu takes the place of the time and the ticks,
-        // which give way; nothing else moves
-        // The count on the avatar is never under it: only the text gives way
-        '&:has([data-row-menu] :focus-visible) [data-row-text] [data-gives-way], &:has([data-row-menu] [data-open="true"]) [data-row-text] [data-gives-way]':
+        // The menu takes the place of the time, the ticks and the unread
+        // count, which give way; nothing else moves (the kind on the avatar
+        // is no gives-way)
+        '&:has([data-row-menu] :focus-visible) [data-gives-way], &:has([data-row-menu] [data-open="true"]) [data-gives-way]':
           { visibility: 'hidden' },
         // The name and the last message end before the menu, never under it
         '&:has([data-row-menu] :focus-visible) [data-row-text], &:has([data-row-menu] [data-open="true"]) [data-row-text]':
@@ -639,11 +655,15 @@ export function RoomRow({
           },
           '&:has([data-row-action]) [data-row-text]': {
             pr: `${String(MENU_BUTTON_WIDTH)}px`
+          },
+          // The unread count, past the text, ends before the action too
+          '&:has([data-row-action]) [data-row-text] ~ [data-gives-way]': {
+            mr: `${String(MENU_BUTTON_WIDTH)}px`
           }
         },
         '@media (hover: hover)': {
           '&:hover [data-row-menu]': { opacity: 1 },
-          '&:hover:has([data-row-menu]) [data-row-text] [data-gives-way]': {
+          '&:hover:has([data-row-menu]) [data-gives-way]': {
             visibility: 'hidden'
           },
           '&:hover:has([data-row-menu]) [data-row-text]': { pr: menuRoom }

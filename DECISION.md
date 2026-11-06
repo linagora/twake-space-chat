@@ -9210,3 +9210,12 @@ A feature video posted to the release-notes rooms showed a black box: the script
 - The video goes with its first frame as `info.thumbnail_url` (ffmpeg).
 - These scripts cannot encrypt: before anything, they read `m.room.encryption` of each room and stop on an encrypted room, or on a state they cannot read (fail closed). The two rooms are public, `world_readable` and in the clear.
 - Risk kept: a thumbnail is the sender's word and may differ from the video, as for every Matrix client.
+
+## D605. The unread count goes back to the right end of the row, centred on it (asked by Clément, 2026-11-06; reverses the placement of D589)
+
+> « remet le badge rouge de notif à droite des tiles, on les voit mal à la place des icons de type de room […] quand le badge est présent l'heure pas affichée, et le badge est centré verticalement »
+
+- The unread count leaves the corner of the avatar: it sits at the right end of the row, in a column of its own, centred on the height of the row.
+- While it shows, the time is not shown; the read ticks stay hidden as before. Once read, the time and the ticks come back.
+- The kind badge stays on the corner of the avatar, read or unread. Away from the picture, the count loses the ring of the page colour of D589/D601.
+- Unchanged: red (D598), « @ » alone on a mention (D598), grey in a muted room (D187), « 99+ » at most, its name for screen readers (`unread-badge`). The menu of the row takes its place on hover and focus, as it does for the time. `src/ds/RoomRow/RoomRow.tsx`.
