@@ -273,6 +273,181 @@ describe('Composer', () => {
     expect(onSend).toHaveBeenCalledWith('see\n```\nif x:\n    y()\n```', [])
   })
 
+  // Clément, 2026-11-06: as in Slack, the code block appears as « ``` » is
+  // typed, and « ``` » typed at the end of the code ends it
+  describe('a code block as it is typed', () => {
+    const formatting = {
+      label: 'Formatting',
+      labelFor: (f: string) => f,
+      codeLabel: 'Code',
+      removeCodeLabel: 'Remove the code block',
+      linkDialog: {
+        title: 'Add a link',
+        textLabel: 'Text',
+        urlLabel: 'Address',
+        invalidLabel: 'Not a web address',
+        confirmLabel: 'Add',
+        cancelLabel: 'Cancel'
+      }
+    }
+    // The text before the first card: the field that was typed in
+    const message = (): HTMLElement => {
+      const [first] = screen.getAllByRole('textbox', { name: 'Message' })
+      if (!first) throw new Error('no text field')
+      return first
+    }
+    const code = (): HTMLTextAreaElement =>
+      screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Code' })
+    // One key at a time, as a person types: each one an input of its own
+    const typeKeys = (field: HTMLElement, keys: string, at?: number): void => {
+      let caret = at ?? field.textContent.length
+      for (const key of keys) {
+        const now = field.textContent
+        typeInto(field, now.slice(0, caret) + key + now.slice(caret), caret + 1)
+        caret += 1
+      }
+    }
+    const typeInCard = (keys: string): void => {
+      for (const key of keys) {
+        fireEvent.change(code(), { target: { value: code().value + key } })
+      }
+    }
+    // The card of the toolbar, so that ending a card is tested on its own
+    const openCardFromToolbar = (): void => {
+      message().focus()
+      selectIn(message(), 0, 0)
+      fireEvent.click(screen.getByRole('button', { name: 'code_block' }))
+    }
+    const frame = (): Promise<void> =>
+      act(
+        () =>
+          new Promise<void>(resolve => {
+            requestAnimationFrame(() => {
+              resolve()
+            })
+          })
+      )
+
+    it('opens the code card at the third backtick, the caret in it', async () => {
+      const onSend = jest.fn()
+      renderComposer({ onSend, formatting })
+      typeKeys(message(), '```')
+
+      expect(code().value).toBe('')
+      await frame()
+      expect(document.activeElement).toBe(code())
+      expect(onSend).not.toHaveBeenCalled()
+    })
+
+    it('opens it after text on the line too, the text staying text', async () => {
+      renderComposer({ formatting })
+      typeKeys(message(), 'see ```')
+
+      expect(code().value).toBe('')
+      expect(message().textContent.trimEnd()).toBe('see')
+      await frame()
+      expect(document.activeElement).toBe(code())
+    })
+
+    it('moves the rest of the line after the caret into the card, the next lines staying text', async () => {
+      renderComposer({ formatting })
+      typeInto(message(), 'see world\nbelow')
+      typeKeys(message(), '```', 4)
+
+      expect(code().value).toBe('world')
+      expect(
+        screen
+          .getAllByRole('textbox', { name: 'Message' })
+          .map(field => field.textContent.trimEnd())
+      ).toEqual(['see', 'below'])
+      await frame()
+      expect(document.activeElement).toBe(code())
+      // The caret stays where it was typed: before what moved into the card
+      expect(code().selectionStart).toBe(0)
+    })
+
+    it('opens it when the third backtick comes from a dead key', () => {
+      renderComposer({ formatting })
+      const field = message()
+      typeKeys(field, '``')
+      // US International: the backtick is written when the composition ends
+      fireEvent.compositionStart(field)
+      field.textContent = '```'
+      selectIn(field, 3, 3)
+      fireEvent.input(field)
+      fireEvent.compositionEnd(field)
+
+      expect(code().value).toBe('')
+    })
+
+    it('opens no card for a backtick typed after three others', () => {
+      // A draft kept with « ``` » in it, one more backtick typed after it
+      renderComposer({ formatting, initialText: '```' })
+      typeKeys(message(), '`')
+
+      expect(screen.queryByRole('textbox', { name: 'Code' })).toBeNull()
+      expect(message().textContent).toBe('````')
+    })
+
+    it('keeps a pasted closed block as it is, with no empty card', () => {
+      renderComposer({ formatting })
+      const field = message()
+      field.focus()
+      selectIn(field, 0, 0)
+      fireEvent.paste(field, {
+        clipboardData: { getData: () => '```js\nx\n```', files: [] }
+      })
+
+      expect(screen.queryByRole('textbox', { name: 'Code' })).toBeNull()
+      expect(field.textContent).toBe('```js\nx\n```')
+    })
+
+    it('ends the card at « ``` » typed at the end of its code, the caret in the text after it', async () => {
+      renderComposer({ formatting })
+      openCardFromToolbar()
+      await frame()
+      typeInCard('code```')
+      await frame()
+
+      expect(code().value).toBe('code')
+      const active = document.activeElement
+      expect(active?.getAttribute('aria-label')).toBe('Message')
+      expect(
+        screen
+          .getByTestId('composer-code-card')
+          .compareDocumentPosition(active as Node) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy()
+    })
+
+    it('sends « ```code``` » typed in one go as a fenced block, what follows after it', async () => {
+      const onSend = jest.fn()
+      renderComposer({ onSend, formatting })
+      typeKeys(message(), '```')
+      await frame()
+      typeInCard('code```')
+      await frame()
+      const after = document.activeElement as HTMLElement
+      typeKeys(after, 'done')
+      fireEvent.keyDown(after, { key: 'Enter' })
+
+      expect(onSend).toHaveBeenCalledWith('```\ncode\n```\ndone', [])
+    })
+
+    it('keeps « ``` » typed inside the code, not at its end, as code', async () => {
+      renderComposer({ formatting })
+      openCardFromToolbar()
+      await frame()
+      typeInCard('ab')
+      fireEvent.change(code(), {
+        target: { value: 'a```b', selectionStart: 4, selectionEnd: 4 }
+      })
+
+      expect(code().value).toBe('a```b')
+      expect(document.activeElement).toBe(code())
+    })
+  })
+
   describe('emojis after « : »', () => {
     const emojis: ComposerTrigger = {
       kind: 'emoji',
