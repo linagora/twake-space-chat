@@ -87,22 +87,29 @@ function renderBlock(block: Block): string {
 }
 
 /**
- * The fence opened at `start`: closed by a later line that starts with one,
- * else Slack style by the first line that ends with one (the opening line
- * counts, after its fence).
+ * The fence opened at `start`: closed on its own line (```code```), else by
+ * a later line that starts with one, else Slack style by the first later line
+ * that ends with one, when text follows the opening fence.
  */
 function findFence(
   lines: string[],
   start: number
 ): { code: string; end: number } | null {
+  const rest = (lines[start] ?? '').slice(3)
+  if (rest.length > 3 && rest.endsWith('```')) {
+    return { code: rest.slice(0, -3), end: start }
+  }
   const end = lines.findIndex((other, at) => at > start && isFence(other))
   if (end !== -1) return { code: lines.slice(start + 1, end).join('\n'), end }
-  const body = lines.slice(start)
-  body[0] = (body[0] ?? '').slice(3)
+  if (rest === '') return null
+  const body = lines.slice(start + 1)
   const last = body.findIndex(other => other.endsWith('```'))
   if (last === -1) return null
   body[last] = (body[last] ?? '').slice(0, -3)
-  return { code: body.slice(0, last + 1).join('\n'), end: start + last }
+  return {
+    code: [rest, ...body.slice(0, last + 1)].join('\n'),
+    end: start + 1 + last
+  }
 }
 
 /** The HTML of the text, or null when it holds no Markdown at all. */

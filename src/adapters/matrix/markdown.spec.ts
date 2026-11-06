@@ -50,6 +50,28 @@ describe('markdownToHtml', () => {
     )
   })
 
+  it('makes two code blocks of two lines fenced on their own', () => {
+    expect(markdownToHtml('```a```\n```b```')).toBe(
+      '<pre><code>a</code></pre><pre><code>b</code></pre>'
+    )
+  })
+
+  it('keeps the text after a one-line code block out of a later fence', () => {
+    expect(markdownToHtml('```wdwdw```\nsome text\n```')).toBe(
+      '<pre><code>wdwdw</code></pre>some text<br>```'
+    )
+  })
+
+  it('never closes a bare opening fence on a fence glued to text', () => {
+    expect(markdownToHtml('```\n**important**\nwrite ```')).toBe(
+      '```<br><strong>important</strong><br>write ```'
+    )
+  })
+
+  it('leaves fences with nothing between them as plain text', () => {
+    expect(markdownToHtml('``````')).toBeNull()
+  })
+
   it('drops the language of a code block on lines of its own', () => {
     expect(markdownToHtml('```js\ncode\n```')).toBe(
       '<pre><code>code</code></pre>'
