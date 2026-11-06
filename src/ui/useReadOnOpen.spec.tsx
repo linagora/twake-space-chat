@@ -30,9 +30,11 @@ interface Opened {
   isUnreadKnown?: boolean
   /** The ids of the messages of others; none: the room is not read yet. */
   ids?: string[] | null
+  /** The messages shown are far back: newer ones lie below them. */
+  isFarBack?: boolean
 }
 
-const viewOf = (ids: string[]): ChatView => ({
+const viewOf = (ids: string[], hasNewerMessages = false): ChatView => ({
   info: {
     roomId: ROOM,
     name: 'General',
@@ -44,7 +46,8 @@ const viewOf = (ids: string[]): ChatView => ({
   },
   messages: ids.map(id => aMessage({ id, isOwn: false })),
   lines: [],
-  hasOlderMessages: false
+  hasOlderMessages: false,
+  hasNewerMessages
 })
 
 /** The timeline, laid out: every message on screen, nothing over it. */
@@ -103,7 +106,7 @@ function open(first: Opened): Open {
       rowUnread: opened.rowUnread ?? opened.mainUnread ?? 0,
       mainUnread: opened.mainUnread ?? 0,
       isUnreadKnown: opened.isUnreadKnown ?? true,
-      view: ids ? viewOf(ids) : undefined,
+      view: ids ? viewOf(ids, opened.isFarBack) : undefined,
       scroller
     }
   }
@@ -213,6 +216,30 @@ describe('useReadOnOpen', () => {
       mainUnread: 0
     })
     expect(markRoomAsRead).toHaveBeenCalledWith(ROOM, 'pointer')
+  })
+
+  // After a jump to a message far back (a pin, a link): what is shown is
+  // old, the unread messages lie below it (D575, Clément, 2026-11-06)
+  it('reads nothing of messages far back, the newer ones not shown', () => {
+    const { readOnScreen, markRoomAsRead } = open({
+      mainUnread: 1,
+      isFarBack: true
+    })
+
+    expect(readOnScreen).not.toHaveBeenCalled()
+    expect(markRoomAsRead).not.toHaveBeenCalled()
+  })
+
+  it('reads again once back at the latest messages', () => {
+    const { readOnScreen, reopen } = open({ mainUnread: 1, isFarBack: true })
+
+    reopen({ mainUnread: 1 })
+
+    expect(readOnScreen).toHaveBeenCalledTimes(1)
+    expect(readOnScreen).toHaveBeenCalledWith(
+      ROOM,
+      expect.objectContaining({ shownId: 'b' })
+    )
   })
 
   it('never reads a conversation whole by opening it', () => {
