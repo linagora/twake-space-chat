@@ -9054,7 +9054,7 @@ Feedback with a screenshot: hovering a reaction showed a raw list of every name 
 - It opens right above its chip (`placement="top"`).
 - Every name stays in the label of the chip for the screen readers and in the « … » under the reactions.
 
-## Dxxx. The forward list names the space of a channel beside it (asked by Clément, 2026-11-06; adds to D234)
+## D584. The forward list names the space of a channel beside it (asked by Clément, 2026-11-06; adds to D234)
 
 Every space created in Chat comes with its « General », so the list of the Forward dialog showed several « General » nobody could tell apart.
 
