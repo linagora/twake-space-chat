@@ -6,7 +6,7 @@ import type {
 } from '@/adapters/sentry/SentryReporting'
 import { scrubUrl } from '@/adapters/sentry/scrub'
 
-import { APP_VERSION, type SentryConfig } from './config'
+import { APP_VERSION, BUILD_ID, type SentryConfig } from './config'
 
 export type { FeedbackLabels }
 
@@ -44,7 +44,9 @@ export async function startErrorReporting(
     const sentry = (await load()).startSentry({
       dsn: config.dsn,
       environment: config.environment,
-      release: APP_VERSION,
+      // The version alone names every build of main alike: the build tells
+      // whether a tab ran an older one (Dxxx)
+      release: `${APP_VERSION}+${BUILD_ID}`,
       isFeedbackEnabled: config.isFeedbackEnabled,
       isConsented: () => isConsented
     })
