@@ -9192,7 +9192,15 @@ The code card of D35 opened only on « ``` » alone on its line, then Enter: ```
 - **Closing**: « ``` » typed at the end of the code of a card ends it: the backticks are dropped and the caret goes to the text after the card. « ``` » inside the code stays code. So ```` ```code``` ```` typed gives a card holding « code ».
 - Only with the formatting of the composer, as the Enter path. `src/ds/Composer/typedFence.ts`, `Composer.tsx`.
 
-## D603. The release-note scripts send only to rooms in the clear, and a video with its thumbnail (asked by Clément, 2026-11-06)
+## D603. The selected row of the room list reaches the edges of the column (asked by Clément, 2026-11-06; updates D230)
+
+> « la couleur de la tile est bloquée par les padding dans la colonne […] pas un padding global, mais un padding par item pour que la couleur de selected aille jusqu'à la bordure »
+
+- A row of a room no longer has 8 px of margin on each side: the 8 px are padding inside the row. Its grey of selection and of hover goes from one edge of the list to the other.
+- The avatar, the name, the time, the menu and the chevron stay where they were. `src/ds/RoomRow/RoomRow.tsx`, so every list of rooms (room list, quick switcher, public rooms, preview of the settings).
+- Risk: none seen; a list that drew the row on a card now draws it to the card's edges.
+
+## DXXX. The release-note scripts send only to rooms in the clear, and a video with its thumbnail (asked by Clément, 2026-11-06)
 
 > « pas de soucis de secu avec ça ? » … « alors fais le fix et la pr »
 
