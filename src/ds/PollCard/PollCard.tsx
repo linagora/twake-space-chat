@@ -7,7 +7,7 @@ import { Box, Button, Typography, useTheme } from '@linagora/twake-mui'
 
 import { EASE_OUT } from '../motion'
 
-export interface PollCardAnswer {
+interface PollCardAnswer {
   id: string
   text: string
   /** « 3 votes »; null while the results are hidden. */
