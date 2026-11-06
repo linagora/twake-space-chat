@@ -6,6 +6,7 @@ import {
   assistantOfferIn,
   hasAssistantIn,
   isAwaitingRoom,
+  isCardInlineIn,
   isDirectRoom,
   isEmptyConversation,
   isEncryptedConversation,
@@ -380,5 +381,17 @@ describe('matchPlaceOf: the message a link led to, among those found, newest fir
     ['nothing found', [], null, { index: -1, hasOlder: false, hasNewer: false }]
   ])('%s', (_name, ids, focus, expected) => {
     expect(matchPlaceOf(ids, focus)).toEqual(expected)
+  })
+})
+
+describe('isCardInlineIn', () => {
+  it.each([
+    ['nothing in the timeline: centred over it', 0, false, false],
+    ['one room line: under it', 1, false, true],
+    ['several room lines: under them', 2, false, true],
+    ['only the link to the older room: under it', 0, true, true],
+    ['room lines and the link to the older room', 3, true, true]
+  ])('%s', (_name, lineCount, hasPredecessor, expected) => {
+    expect(isCardInlineIn(lineCount, hasPredecessor)).toBe(expected)
   })
 })

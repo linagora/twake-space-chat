@@ -1,7 +1,6 @@
 import { type ReactElement, type ReactNode } from 'react'
 
 import { Assistant, Icon, Magnifier } from '@linagora/twake-icons'
-import { useMediaQuery, useTheme } from '@linagora/twake-mui'
 
 import { type RoomInfo } from '@/domain/message'
 import { AssistantMark } from '@/ds/AssistantMark/AssistantMark'
@@ -51,6 +50,14 @@ interface ChatPaneHeaderProps {
   onToggleInfo: () => void
   onSearch: () => void
   onOpenProfile: (userId: string, source: 'header_menu') => void
+  /**
+   * On a phone (below `md`, D473): search, the assistant and « Add to
+   * contacts » go in the « … » instead of the header. ChatPane decides it, as
+   * it also decides where « Add to contacts » shows.
+   */
+  isInMenu: boolean
+  /** On a phone, « Add X to contacts » as an item of the « … » (D586). */
+  addContact: { label: string; onClick: () => void } | null
 }
 
 /**
@@ -147,11 +154,7 @@ function HeaderNavigation(props: ChatPaneHeaderProps): ReactElement | null {
 
 function HeaderActions(props: ChatPaneHeaderProps): ReactElement {
   const { t } = useI18n()
-  const { roomId, isEmbedded } = props
-  // On a phone the name keeps the header: search and the assistant go in
-  // the « … » (D473)
-  const isNarrow = useMediaQuery(useTheme().breakpoints.down('md'))
-  const isInMenu = isNarrow && !isEmbedded && Boolean(props.info)
+  const { roomId, isEmbedded, isInMenu } = props
   const assistant = assistantActionOf(props, t)
   return (
     <>
@@ -177,7 +180,7 @@ function HeaderActions(props: ChatPaneHeaderProps): ReactElement {
           <Icon icon={Magnifier} />
         </IconAction>
       )}
-      <RoomMenu {...props} assistant={assistant} isInMenu={isInMenu} />
+      <RoomMenu {...props} assistant={assistant} />
       <InfoToggle {...props} />
     </>
   )
@@ -220,7 +223,7 @@ function AssistantHeaderAction({
 
 /** The « … » menu of the room or of the person. */
 function RoomMenu(
-  props: ChatPaneHeaderProps & { assistant: AssistantAction; isInMenu: boolean }
+  props: ChatPaneHeaderProps & { assistant: AssistantAction }
 ): ReactElement | null {
   const { info, isInfoOpen, onToggleInfo, onOpenProfile } = props
   if (props.isEmbedded || !info) return null
@@ -233,6 +236,7 @@ function RoomMenu(
       {...(props.isInMenu
         ? { onSearch: props.onSearch, assistant: props.assistant }
         : {})}
+      addContact={props.addContact}
       onOpenInfo={() => {
         if (!isInfoOpen) onToggleInfo()
       }}

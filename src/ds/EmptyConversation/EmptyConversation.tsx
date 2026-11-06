@@ -49,7 +49,7 @@ export function EmptyConversation({
   points?: readonly string[]
   /** A button under the title. */
   action?: ReactNode
-  /** At the top of the conversation, above its messages, not over it. */
+  /** In the flow of the conversation, beside its messages or lines, not over them. */
   isInline?: boolean
 }): ReactElement {
   const theme = useTheme()

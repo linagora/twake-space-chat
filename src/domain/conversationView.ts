@@ -151,6 +151,19 @@ export function isEmptyConversation(
 }
 
 /**
+ * The timeline already shows something, room lines (« X created the
+ * conversation », « Y joined ») or the link to the older room: the card of an
+ * empty conversation goes in the flow under them, never over them. With
+ * nothing in it, the card stays centred over the timeline (D586).
+ */
+export function isCardInlineIn(
+  lineCount: number,
+  hasPredecessor: boolean
+): boolean {
+  return lineCount > 0 || hasPredecessor
+}
+
+/**
  * The first name known of the room, from the most precise source to the
  * least: never an empty heading (RGAA 9.1).
  */

@@ -1,9 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type UseQueryResult
+} from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 
 import { Hand, Icon, PersonAdd } from '@linagora/twake-icons'
 import { Button, Typography, Snackbar } from '@linagora/twake-mui'
 
+import { type Contact } from '@/domain/contact'
 import { MAX_NAME_LENGTH } from '@/domain/text'
 import { type BannerItem } from '@/ds/BannerStack/BannerStack'
 import { Stack } from '@/ds/Stack/Stack'
@@ -15,31 +21,53 @@ import { addressBookQuery, refreshAccount } from './queries'
 import { useI18n } from './useI18n'
 
 /**
- * Under the header of a direct message with someone who is not in the
- * contacts of the user (ToM): a press adds them (D186). The last notice of
- * the bar under the header (D356); the toast that says it is done renders
- * on its own.
+ * Whether the person is offered to the contacts: in a direct message the
+ * banner fits, not dismissed, with ToM able to add, and only once the
+ * address book is read without them (no banner flashing for a contact).
  */
-export function useAddContactBanner({
+function isOffered({
   isOn,
-  userId,
-  name
+  isClosed,
+  canAdd,
+  book,
+  userId
 }: {
-  /** False outside a direct message the banner fits. */
   isOn: boolean
+  isClosed: boolean
+  canAdd: boolean
+  book: UseQueryResult<readonly Contact[]>
   userId: string
+}): boolean {
+  return (
+    isOn &&
+    !isClosed &&
+    canAdd &&
+    book.isSuccess &&
+    !book.data.some(contact => contact.userId === userId && contact.contactId)
+  )
+}
+
+/**
+ * The press that adds the person to the address book of ToM, and what came
+ * of it: `problem` when it failed, `isAdded` for the toast once done. A
+ * TanStack Query mutation; the book is read again after a success.
+ * Used by useAddContactBanner.
+ */
+function useAddContact(
+  userId: string,
   name: string
-}): { item: BannerItem | null; toast: ReactElement } {
+): {
+  addNow: () => void
+  isPending: boolean
+  problem: string | null
+  setProblem: (problem: string | null) => void
+  isAdded: boolean
+  setIsAdded: (isAdded: boolean) => void
+} {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
-  // Read in a direct message only, as when the banner was its own component
-  const { data: addressBook, isSuccess } = useQuery({
-    ...addressBookQuery(app, accountKey),
-    enabled: isOn
-  })
   const [problem, setProblem] = useState<string | null>(null)
-  const [isClosed, setIsClosed] = useState(false)
   const [isAdded, setIsAdded] = useState(false)
   const add = useMutation({
     mutationFn: () =>
@@ -61,30 +89,86 @@ export function useAddContactBanner({
       }
     }
   })
-  // The banner goes once the person is in the book: a toast says so
-  const toast = (
-    <Snackbar
-      open={isAdded}
-      autoHideDuration={4000}
-      message={t('profile.contactAdded', { name })}
-      data-testid="contact-added"
-      onClose={() => {
-        setIsAdded(false)
-      }}
-    />
-  )
-  // Only once the address book is known: no banner flashing for a contact
-  if (
-    !isOn ||
-    isClosed ||
-    app.contacts.addContact === null ||
-    !isSuccess ||
-    addressBook.some(contact => contact.userId === userId && contact.contactId)
-  ) {
-    return { item: null, toast }
+  const addNow = (): void => {
+    setProblem(null)
+    add.mutate()
   }
   return {
+    addNow,
+    isPending: add.isPending,
+    problem,
+    setProblem,
+    isAdded,
+    setIsAdded
+  }
+}
+
+/**
+ * Under the header of a direct message with someone who is not in the
+ * contacts of the user (ToM): a press adds them (D186). The last notice of
+ * the bar under the header (D356); on a phone, where the bars would pile up,
+ * an item of the « … » of the header instead (D586), never both. The toast
+ * that says it is done, or on a phone that it failed, renders on its own.
+ * Used by ChatPane, which hands `menuAction` to RoomHeaderMenu.
+ */
+export function useAddContactBanner({
+  isOn,
+  isInMenu,
+  userId,
+  name
+}: {
+  /** False outside a direct message the banner fits. */
+  isOn: boolean
+  /** On a phone: the « … » of the header holds it, no banner (D586). */
+  isInMenu: boolean
+  userId: string
+  name: string
+}): {
+  item: BannerItem | null
+  menuAction: { label: string; onClick: () => void } | null
+  toast: ReactElement
+} {
+  const { t } = useI18n()
+  const { app, accountKey } = useChatApp()
+  // Read in a direct message only, as when the banner was its own component
+  const book = useQuery({ ...addressBookQuery(app, accountKey), enabled: isOn })
+  const [isClosed, setIsClosed] = useState(false)
+  const { addNow, isPending, problem, setProblem, isAdded, setIsAdded } =
+    useAddContact(userId, name)
+  // The banner goes once the person is in the book: a toast says so
+  const toast = (
+    <>
+      <Snackbar
+        open={isAdded}
+        autoHideDuration={4000}
+        message={t('profile.contactAdded', { name })}
+        data-testid="contact-added"
+        onClose={() => {
+          setIsAdded(false)
+        }}
+      />
+      {/* A menu item has no room for an error: a toast says it, until
+          closed (WCAG 2.2.1) */}
+      <Snackbar
+        open={isInMenu && problem !== null}
+        message={problem}
+        data-testid="add-contact-problem"
+        onClose={() => {
+          setProblem(null)
+        }}
+      />
+    </>
+  )
+  const label = t('header.addToContacts', { name })
+  const canAdd = app.contacts.addContact !== null
+  if (!isOffered({ isOn, isClosed, canAdd, book, userId })) {
+    return { item: null, menuAction: null, toast }
+  }
+  if (isInMenu)
+    return { item: null, menuAction: { label, onClick: addNow }, toast }
+  return {
     toast,
+    menuAction: null,
     item: {
       key: 'add-contact',
       priority: 3,
@@ -98,13 +182,10 @@ export function useAddContactBanner({
             size="small"
             startIcon={<Icon icon={PersonAdd} />}
             data-testid="add-contact"
-            disabled={add.isPending}
-            onClick={() => {
-              setProblem(null)
-              add.mutate()
-            }}
+            disabled={isPending}
+            onClick={addNow}
           >
-            {t('header.addToContacts', { name })}
+            {label}
           </Button>
           {problem ? (
             <Typography variant="caption" role="alert" component="p">

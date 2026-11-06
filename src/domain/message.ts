@@ -282,6 +282,16 @@ export function startsDay(
   )
 }
 
+/** A text of someone else the Scribe can translate for the reader alone. */
+export function isTranslatable(message: Message): boolean {
+  return (
+    !message.isOwn &&
+    message.text !== '' &&
+    !message.undecryptable &&
+    !message.notice
+  )
+}
+
 /** A text, or the caption of a file, of the user that can still be corrected. */
 export function isEditable(message: Message): boolean {
   return (
