@@ -83,7 +83,7 @@ test('an empty broadcast channel shows its card under the room lines, in the flo
   })
 })
 
-test('an empty channel and the nothing-selected pane share one card style', async fixtures => {
+test('an empty channel and the nothing-selected pane share one borderless card style', async fixtures => {
   const { screen, browser } = fixtures
   const name = `Announce card ${String(Date.now())}`
   await aliceBroadcastBobJoined(name)
@@ -101,7 +101,8 @@ test('an empty channel and the nothing-selected pane share one card style', asyn
     timeout: 30_000
   })
   const none = await cardOf('empty-illustration')
-  expect(none).toMatch(/^1px 14px /)
+  // No border: a bordered card looks like a button (#1044); still rounded
+  expect(none).toMatch(/^0px 14px /)
 
   await openRoom(fixtures, name)
   await expect(screen.getByTestId('empty-conversation')).toBeVisible()

@@ -5546,7 +5546,7 @@ The encryption, pin and mute marks beside a room name are 12 px, the icon size o
 ## D294. One card for every empty area (asked by Swann, 2026-10-21; updates D186)
 
 The empty channel of Twake Space, the pane with nothing selected and the new
-chat card share one surface, border, radius and spacing (`emptyCardSx` in
+chat card share one surface, radius and spacing (`emptyCardSx` in
 `ds/EmptyConversation`), as the « Congratulations on your new chat! » card.
 `EmptyState` and `CenteredState` (with an illustration) draw it too.
 ## D295. Own profile screen redone as the Twake profile page (asked by Swann, 2026-10-21; updates D239)
@@ -9269,3 +9269,7 @@ The search of a room found only what this device had read, so messages the serve
 - For a room in the room list that is not encrypted, `searchMessages` also asks the server (`ServerSearch`, `MatrixServerSearch`), in parallel with the local index. The results go through the same filters (author, date, file, ignored people, Delete chat), once per message, newest first. They are not written into the local index.
 - An encrypted or unknown room never leaves the device (D21). A search with no words (author only) stays local. A failing server leaves the local results.
 - Limits: one page of server results (`next_batch` is not followed); `isComplete` and « Search older » (D484) are unchanged.
+
+## D612. The empty card has no border (asked by Taisiya, #1044, 2026-11-06; updates D294)
+
+The shared empty card (`emptyCardSx`: new chat, empty channel, nothing selected) loses its border, which made it look clickable; its translucent surface, radius, blur and spacing stay.
