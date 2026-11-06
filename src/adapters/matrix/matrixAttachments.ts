@@ -14,9 +14,14 @@ import {
 } from '@/domain/attachment'
 import { AUDIO_KEY, BATCH_KEY, VOICE_KEY } from '@/domain/extensions'
 import { isRecord } from '@/domain/json'
+import { keepPresentMentions, type Mention } from '@/domain/mention'
 import { stripBidi } from '@/domain/text'
 
-import { buildTextContent, mentionRepliedAuthor } from './mentionContent'
+import {
+  buildTextContent,
+  mentionRepliedAuthor,
+  mentionsOfContent
+} from './mentionContent'
 import { readBody } from './readBody'
 
 const ATTACHMENT_TYPES = ['m.image', 'm.video', 'm.audio', 'm.file']
@@ -123,11 +128,14 @@ export function readCaption(
 
 /**
  * The `m.new_content` of an edit of the caption: the content of the message
- * with its new caption. Without a caption the body is the name again.
+ * with its new caption. Without a caption the body is the name again. The
+ * names still in the caption stay mentions: those of the message and those
+ * picked while editing.
  */
 export function buildCaptionEdit(
   content: Record<string, unknown>,
-  caption: string
+  caption: string,
+  picked: readonly Mention[] = []
 ): Record<string, unknown> {
   const {
     body,
@@ -145,9 +153,19 @@ export function buildCaptionEdit(
       : typeof body === 'string'
         ? body
         : ''
-  return caption
-    ? { ...kept, body: caption, filename: name }
-    : { ...kept, body: name }
+  if (!caption) return { ...kept, body: name }
+  const mentions = keepPresentMentions(caption, [
+    ...picked,
+    ...mentionsOfContent(content)
+  ])
+  const {
+    body: _caption,
+    msgtype: _type,
+    ...mentioned
+  } = mentions.length > 0
+    ? buildTextContent(caption, mentions)
+    : ({ 'm.mentions': {} } as Record<string, unknown>)
+  return { ...kept, ...mentioned, body: caption, filename: name }
 }
 
 // ponytail: one ceiling for the whole body, a file that takes longer than this
