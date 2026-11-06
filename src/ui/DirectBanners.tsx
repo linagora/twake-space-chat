@@ -1,9 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type UseQueryResult
+} from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 
 import { Hand, Icon, PersonAdd } from '@linagora/twake-icons'
 import { Button, Typography, Snackbar } from '@linagora/twake-mui'
 
+import { type Contact } from '@/domain/contact'
 import { MAX_NAME_LENGTH } from '@/domain/text'
 import { type BannerItem } from '@/ds/BannerStack/BannerStack'
 import { Stack } from '@/ds/Stack/Stack'
@@ -13,6 +19,89 @@ import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { addressBookQuery, refreshAccount } from './queries'
 import { useI18n } from './useI18n'
+
+/**
+ * Whether the person is offered to the contacts: in a direct message the
+ * banner fits, not dismissed, with ToM able to add, and only once the
+ * address book is read without them (no banner flashing for a contact).
+ */
+function isOffered({
+  isOn,
+  isClosed,
+  canAdd,
+  book,
+  userId
+}: {
+  isOn: boolean
+  isClosed: boolean
+  canAdd: boolean
+  book: UseQueryResult<readonly Contact[]>
+  userId: string
+}): boolean {
+  return (
+    isOn &&
+    !isClosed &&
+    canAdd &&
+    book.isSuccess &&
+    !book.data.some(contact => contact.userId === userId && contact.contactId)
+  )
+}
+
+/**
+ * The press that adds the person to the address book of ToM, and what came
+ * of it: `problem` when it failed, `isAdded` for the toast once done. A
+ * TanStack Query mutation; the book is read again after a success.
+ * Used by useAddContactBanner.
+ */
+function useAddContact(
+  userId: string,
+  name: string
+): {
+  addNow: () => void
+  isPending: boolean
+  problem: string | null
+  setProblem: (problem: string | null) => void
+  isAdded: boolean
+  setIsAdded: (isAdded: boolean) => void
+} {
+  const { t } = useI18n()
+  const { app, accountKey } = useChatApp()
+  const queryClient = useQueryClient()
+  const [problem, setProblem] = useState<string | null>(null)
+  const [isAdded, setIsAdded] = useState(false)
+  const add = useMutation({
+    mutationFn: () =>
+      // Their Matrix name may be longer than a name typed here (D351)
+      app.contacts.addContact?.(
+        { userId, displayName: name.trim().slice(0, MAX_NAME_LENGTH) },
+        'pointer'
+      ) ?? Promise.resolve(null),
+    onSuccess: result => {
+      if (result?.ok === false) {
+        setProblem(
+          t('chat.actionFailed', { reason: describeError(t, result.error) })
+        )
+      } else {
+        if (result) setIsAdded(true)
+        void queryClient.invalidateQueries({
+          queryKey: addressBookQuery(app, accountKey).queryKey
+        })
+      }
+    }
+  })
+  const addNow = (): void => {
+    setProblem(null)
+    add.mutate()
+  }
+  return {
+    addNow,
+    isPending: add.isPending,
+    problem,
+    setProblem,
+    isAdded,
+    setIsAdded
+  }
+}
 
 /**
  * Under the header of a direct message with someone who is not in the
@@ -41,35 +130,11 @@ export function useAddContactBanner({
 } {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
-  const queryClient = useQueryClient()
   // Read in a direct message only, as when the banner was its own component
-  const { data: addressBook, isSuccess } = useQuery({
-    ...addressBookQuery(app, accountKey),
-    enabled: isOn
-  })
-  const [problem, setProblem] = useState<string | null>(null)
+  const book = useQuery({ ...addressBookQuery(app, accountKey), enabled: isOn })
   const [isClosed, setIsClosed] = useState(false)
-  const [isAdded, setIsAdded] = useState(false)
-  const add = useMutation({
-    mutationFn: () =>
-      // Their Matrix name may be longer than a name typed here (D351)
-      app.contacts.addContact?.(
-        { userId, displayName: name.trim().slice(0, MAX_NAME_LENGTH) },
-        'pointer'
-      ) ?? Promise.resolve(null),
-    onSuccess: result => {
-      if (result?.ok === false) {
-        setProblem(
-          t('chat.actionFailed', { reason: describeError(t, result.error) })
-        )
-      } else {
-        if (result) setIsAdded(true)
-        void queryClient.invalidateQueries({
-          queryKey: addressBookQuery(app, accountKey).queryKey
-        })
-      }
-    }
-  })
+  const { addNow, isPending, problem, setProblem, isAdded, setIsAdded } =
+    useAddContact(userId, name)
   // The banner goes once the person is in the book: a toast says so
   const toast = (
     <>
@@ -95,18 +160,8 @@ export function useAddContactBanner({
     </>
   )
   const label = t('header.addToContacts', { name })
-  const addNow = (): void => {
-    setProblem(null)
-    add.mutate()
-  }
-  // Only once the address book is known: no banner flashing for a contact
-  if (
-    !isOn ||
-    isClosed ||
-    app.contacts.addContact === null ||
-    !isSuccess ||
-    addressBook.some(contact => contact.userId === userId && contact.contactId)
-  ) {
+  const canAdd = app.contacts.addContact !== null
+  if (!isOffered({ isOn, isClosed, canAdd, book, userId })) {
     return { item: null, menuAction: null, toast }
   }
   if (isInMenu)
@@ -127,7 +182,7 @@ export function useAddContactBanner({
             size="small"
             startIcon={<Icon icon={PersonAdd} />}
             data-testid="add-contact"
-            disabled={add.isPending}
+            disabled={isPending}
             onClick={addNow}
           >
             {label}

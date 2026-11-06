@@ -4,32 +4,45 @@ import { useNavigate, useSearchParams } from 'react-router'
 
 import {
   Account,
-  Assistant,
   CalendarToday,
   Flag,
-  Forbidden,
   Icon,
   Logout,
-  Magnifier,
-  PersonAdd,
   Trash,
   Up
 } from '@linagora/twake-icons'
 import { Menu, Snackbar } from '@linagora/twake-mui'
 
+import { type Result } from '@/domain/result'
 import { IconAction } from '@/ds/IconAction/IconAction'
-import { MenuAction } from '@/ds/MenuAction/MenuAction'
 import { MoreVert } from '@/ds/icons'
 
 import { ConfirmDialog } from './ConfirmDialog'
 import { announceDeletedChat } from './DeletedChatNotice'
 import { JumpToDate } from './JumpToDate'
 import { ReasonDialog } from './ReasonDialog'
+import {
+  blockItem,
+  contactItems,
+  makeItem,
+  phoneItems
+} from './RoomHeaderMenuItems'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { refreshAccount } from './queries'
 import { useI18n } from './useI18n'
 import { BEGINNING_DATE } from './useTimelineHistory'
+
+/** After a use case: `onOk` when it worked, else `fail` with its error. */
+function settle<E extends string>(
+  result: Result<E>,
+  onOk: () => void,
+  fail: (error: E) => void
+): Result<E> {
+  if (result.ok) onOk()
+  else fail(result.error)
+  return result
+}
 
 /**
  * The « … » of the header of a conversation (D186, trimmed by D231): Report,
@@ -86,34 +99,7 @@ export function RoomHeaderMenu({
     setNotice(t('chat.actionFailed', { reason: describeError(t, error) }))
   }
 
-  const item = (
-    testId: string,
-    icon: Parameters<typeof Icon>[0]['icon'],
-    label: string,
-    onClick: (() => void) | null,
-    isDestructive = false
-  ): ReactElement => (
-    <MenuAction
-      key={testId}
-      data-testid={testId}
-      icon={<Icon icon={icon} />}
-      label={label}
-      isDestructive={isDestructive}
-      disabled={!onClick}
-      onClick={() => {
-        close()
-        onClick?.()
-      }}
-    />
-  )
-
-  // An item ChatPane hands over from the header on a phone, absent when null
-  const handed = (
-    testId: string,
-    icon: Parameters<typeof Icon>[0]['icon'],
-    action?: { label: string; onClick: (() => void) | null } | null
-  ): ReactElement | null =>
-    action ? item(testId, icon, action.label, action.onClick) : null
+  const item = makeItem(close)
 
   const reportItem = item(
     'menu-report',
@@ -137,32 +123,16 @@ export function RoomHeaderMenu({
       setSearchParams({ date: BEGINNING_DATE })
     })
   ]
-  const headerItems = [
-    onSearch
-      ? item('menu-search', Magnifier, t('info.search'), () => {
-          // The closing menu gives the focus back to « … »: the field takes
-          // it once that is done
-          requestAnimationFrame(onSearch)
-        })
-      : null,
-    handed('menu-invite-assistant', Assistant, assistant)
-  ]
+  const headerItems = phoneItems(item, t, onSearch, assistant)
   const items = isDirect
     ? [
         ...headerItems,
-        peerId
-          ? item('menu-view-contact', Account, t('header.viewContact'), () => {
-              onOpenProfile(peerId)
-            })
-          : null,
-        handed('menu-add-contact', PersonAdd, addContact),
+        ...contactItems(item, t, peerId, onOpenProfile, addContact),
         ...jumpItems,
         reportItem,
-        peerId && peerId !== ownUserId
-          ? item('menu-block', Forbidden, t('header.blockUser'), () => {
-              setDialog('block')
-            })
-          : null
+        blockItem(item, t, peerId, ownUserId, () => {
+          setDialog('block')
+        })
       ]
     : [
         ...headerItems,
@@ -216,15 +186,16 @@ export function RoomHeaderMenu({
             setDialog(null)
           }}
           onConfirm={reason => {
-            void app.rooms
-              .reportRoom(roomId, reason, 'pointer')
-              .then(result => {
-                if (result.ok) {
+            void app.rooms.reportRoom(roomId, reason, 'pointer').then(result =>
+              settle(
+                result,
+                () => {
                   setIsFailure(false)
                   setNotice(t('info.reported'))
-                } else fail(result.error)
-                return result
-              })
+                },
+                fail
+              )
+            )
           }}
         />
       ) : null}
@@ -239,11 +210,13 @@ export function RoomHeaderMenu({
         onConfirm={() => {
           void app.members
             .ignorePerson(peerId ?? '', true, 'pointer')
-            .then(result => {
-              if (result.ok) void refreshAccount(queryClient, accountKey)
-              else fail(result.error)
-              return result
-            })
+            .then(result =>
+              settle(
+                result,
+                () => void refreshAccount(queryClient, accountKey),
+                fail
+              )
+            )
         }}
       />
       <ConfirmDialog
@@ -255,13 +228,16 @@ export function RoomHeaderMenu({
           setDialog(null)
         }}
         onConfirm={() => {
-          void app.rooms.deleteChat(roomId, 'pointer').then(result => {
-            if (result.ok) {
-              announceDeletedChat(roomId)
-              void navigate('/')
-            } else fail(result.error)
-            return result
-          })
+          void app.rooms.deleteChat(roomId, 'pointer').then(result =>
+            settle(
+              result,
+              () => {
+                announceDeletedChat(roomId)
+                void navigate('/')
+              },
+              fail
+            )
+          )
         }}
       />
       <ConfirmDialog
@@ -273,11 +249,9 @@ export function RoomHeaderMenu({
           setDialog(null)
         }}
         onConfirm={() => {
-          void app.rooms.leaveRoom(roomId, 'pointer').then(result => {
-            if (result.ok) void navigate('/')
-            else fail(result.error)
-            return result
-          })
+          void app.rooms
+            .leaveRoom(roomId, 'pointer')
+            .then(result => settle(result, () => void navigate('/'), fail))
         }}
       />
       <Snackbar
