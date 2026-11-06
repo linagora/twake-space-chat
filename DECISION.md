@@ -9092,7 +9092,7 @@ The blue count at the right end of a row of the room list moves to the bottom-ri
 
 In the compact view of the room list, the line under the name (« author : start of the last message ») is 10 px instead of the 12 px of the theme's caption, so that the name (14 px) stands out. A first step, to be tuned once seen. The comfortable view, the italic detail line (draft, typing) and the participants keep their size; the size goes through `rem()`, so the text size of the settings (D261) still scales it. `src/ds/RoomRow/RoomRow.tsx`.
 
-## Dxxx. A tab on an older build offers a reload (asked by Clément, 2026-11-06; follows D124)
+## D590. A tab on an older build offers a reload (asked by Clément, 2026-11-06; follows D124)
 
 A user's message in a thread never left; a hard refresh fixed it. The tab most likely ran a build older than the one deployed (not proven: the Sentry release of that session would tell). Nothing told the user, so it looked like a bug. PR #876 (a reload button in the emoji picker alone) was closed on 2026-10-29; this is the general case.
 

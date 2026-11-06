@@ -11,7 +11,7 @@ const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as {
   version: string
 }
 // One id per build, in the bundle and in /version.json: a tab that reads
-// another one there runs an older build and offers a reload (Dxxx). The
+// another one there runs an older build and offers a reload (D590). The
 // commit in CI (Dockerfile), the time of the build otherwise
 // (an ARG of the Dockerfile left out is an empty string)
 const buildFromEnv = process.env.BUILD_ID ?? ''

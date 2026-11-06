@@ -11,7 +11,7 @@ COPY patches ./patches
 # Scripts stay off for the dependencies; the patches of patches/ are applied
 RUN npm ci --ignore-scripts --no-audit --no-fund && npx patch-package
 COPY . .
-# The commit, in the bundle and in /version.json (rsbuild.config.ts, Dxxx)
+# The commit, in the bundle and in /version.json (rsbuild.config.ts, D590)
 ARG BUILD_ID
 # The example and any local configuration must not ship
 RUN npm run build && rm -f dist/.env.example.js dist/.env.js
