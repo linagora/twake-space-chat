@@ -3,6 +3,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
+import { type Attachment } from '@/domain/attachment'
+import { type Message } from '@/domain/message'
 import { type Room } from '@/domain/room'
 import { aMessage, aRoom } from '@/test/builders'
 import { renderWithTheme } from '@/test/renderWithTheme'
@@ -59,18 +61,20 @@ const betaGeneral = entryOf({
 const lobby = entryOf({ id: '!lobby', name: 'Lobby' })
 
 function openForward(
-  entries: readonly RoomListEntry[],
-  onDone: (notice: string) => void = () => undefined
+  /** Undefined: the room list is not loaded yet. */
+  entries: readonly RoomListEntry[] | undefined,
+  onDone: (notice: string) => void = () => undefined,
+  messages: readonly Message[] = [aMessage({ id: '$m' })]
 ): void {
   const client = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity } }
   })
-  client.setQueryData(chatKeys.rooms('account'), entries)
+  if (entries) client.setQueryData(chatKeys.rooms('account'), entries)
   renderWithTheme(
     <QueryClientProvider client={client}>
       <ForwardDialog
         roomId="!from"
-        messages={[aMessage({ id: '$m' })]}
+        messages={messages}
         onClose={() => undefined}
         onDone={onDone}
       />
@@ -176,5 +180,170 @@ describe('ForwardDialog, the space of a channel', () => {
     expect(onDone).not.toHaveBeenCalledWith(
       'chat.forwarded General (Projet Alpha)'
     )
+  })
+})
+
+const fileOf = (mimeType: string): Attachment => ({
+  kind: 'image',
+  name: 'file',
+  mimeType,
+  size: null,
+  isEncrypted: false,
+  dimensions: null,
+  duration: null
+})
+const isListed = (name: string): boolean =>
+  screen.queryByRole('checkbox', { name }) !== null
+const sendButton = (): HTMLElement => screen.getByTestId('forward-send')
+
+describe('ForwardDialog, the rooms one can forward to', () => {
+  it('never lists a space', () => {
+    openForward([alpha, lobby])
+
+    expect(isListed('Projet Alpha')).toBe(false)
+    expect(isListed('Lobby')).toBe(true)
+  })
+
+  it('never lists the room the message comes from', () => {
+    openForward([entryOf({ id: '!from', name: 'Here' }), lobby])
+
+    expect(isListed('Here')).toBe(false)
+    expect(isListed('Lobby')).toBe(true)
+  })
+
+  it('never lists a room replaced by a newer one', () => {
+    openForward([
+      entryOf({ id: '!old', name: 'Old', replacedBy: '!new' }),
+      lobby
+    ])
+
+    expect(isListed('Old')).toBe(false)
+    expect(isListed('Lobby')).toBe(true)
+  })
+
+  it('never lists a direct room whose other member left', () => {
+    const gone = entryOf({
+      id: '!gone',
+      name: 'Carol',
+      kind: 'direct',
+      directUserId: '@carol:t',
+      isPeerGone: true
+    })
+    openForward([gone, lobby])
+
+    expect(isListed('Carol')).toBe(false)
+    expect(isListed('Lobby')).toBe(true)
+  })
+
+  it('hides the rooms whose GIFs are off when forwarding a GIF', () => {
+    const noGifs = entryOf({ id: '!nogifs', name: 'No GIFs', gifsOff: true })
+    openForward([noGifs, lobby], undefined, [
+      aMessage({ id: '$gif', attachment: fileOf('image/gif') })
+    ])
+
+    expect(isListed('No GIFs')).toBe(false)
+    expect(isListed('Lobby')).toBe(true)
+  })
+
+  it('keeps the rooms whose GIFs are off for a message without a GIF', () => {
+    const noGifs = entryOf({ id: '!nogifs', name: 'No GIFs', gifsOff: true })
+    openForward([noGifs], undefined, [
+      aMessage({ id: '$png', attachment: fileOf('image/png') })
+    ])
+
+    expect(isListed('No GIFs')).toBe(true)
+  })
+
+  it('shows at most 50 rooms', () => {
+    const many = Array.from({ length: 60 }, (_, index) =>
+      entryOf({ id: `!r${String(index)}`, name: `Room ${String(index)}` })
+    )
+    openForward(many)
+
+    expect(screen.getAllByRole('checkbox')).toHaveLength(50)
+  })
+})
+
+describe('ForwardDialog, picking and forwarding', () => {
+  it('lists no room and cannot forward while the room list loads', () => {
+    openForward(undefined)
+
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
+    expect(sendButton()).toHaveProperty('disabled', true)
+  })
+
+  it('cannot forward while no room is picked', () => {
+    openForward([lobby])
+
+    expect(sendButton()).toHaveProperty('disabled', true)
+  })
+
+  it('makes each room one stop of the keyboard', () => {
+    const design = entryOf({ id: '!design', name: 'Design' })
+    openForward([lobby, design])
+
+    const stops = Array.from(
+      screen.getByTestId('forward-rooms').querySelectorAll<HTMLElement>('*')
+    ).filter(element => element.tabIndex >= 0)
+    expect(stops).toEqual([row('Lobby'), row('Design')])
+  })
+
+  it('ticks a room on a click and unticks it on a second one', () => {
+    openForward([lobby])
+
+    fireEvent.click(row('Lobby'))
+    expect(row('Lobby').getAttribute('aria-checked')).toBe('true')
+    expect(sendButton()).toHaveProperty('disabled', false)
+
+    fireEvent.click(row('Lobby'))
+    expect(row('Lobby').getAttribute('aria-checked')).toBe('false')
+    expect(sendButton()).toHaveProperty('disabled', true)
+  })
+
+  it('sends every message to each room in turn, in the order they were ticked', async () => {
+    const onDone = jest.fn()
+    const design = entryOf({ id: '!design', name: 'Design' })
+    openForward([lobby, design], onDone, [
+      aMessage({ id: '$one' }),
+      aMessage({ id: '$two' })
+    ])
+
+    fireEvent.click(row('Design'))
+    fireEvent.click(row('Lobby'))
+    fireEvent.click(sendButton())
+
+    await waitFor(() => {
+      expect(onDone).toHaveBeenCalledWith('chat.forwarded Design, Lobby')
+    })
+    expect(mockApp.messages.forwardMessage.mock.calls).toEqual([
+      ['!from', '$one', '!design', 'pointer'],
+      ['!from', '$two', '!design', 'pointer'],
+      ['!from', '$one', '!lobby', 'pointer'],
+      ['!from', '$two', '!lobby', 'pointer']
+    ])
+  })
+
+  it('stops at the first forward that fails', async () => {
+    mockApp.messages.forwardMessage.mockResolvedValue({
+      ok: false,
+      error: 'request_failed'
+    })
+    const onDone = jest.fn()
+    const design = entryOf({ id: '!design', name: 'Design' })
+    openForward([lobby, design], onDone, [
+      aMessage({ id: '$one' }),
+      aMessage({ id: '$two' })
+    ])
+
+    fireEvent.click(row('Design'))
+    fireEvent.click(row('Lobby'))
+    fireEvent.click(sendButton())
+
+    await waitFor(() => {
+      expect(onDone).toHaveBeenCalledWith('chat.actionFailed')
+    })
+    expect(mockApp.messages.forwardMessage.mock.calls).toEqual([
+      ['!from', '$one', '!design', 'pointer']
+    ])
   })
 })
