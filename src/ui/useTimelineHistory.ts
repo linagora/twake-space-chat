@@ -286,7 +286,7 @@ export function useTimelineHistory({
         // Keep the reader where they were.
         // ponytail: a page below that came meanwhile (a view far back that
         // does not fill the screen asks both at once) moves them by its
-        // height; count it from the bottom of the old content if seen
+        // height; keep a message in place (placeMessage) if it shows
         element.scrollTop = element.scrollHeight - before
       })
     }
