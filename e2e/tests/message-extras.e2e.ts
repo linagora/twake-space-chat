@@ -433,6 +433,47 @@ test('a user reports a message of someone else', async fixtures => {
   await expect(notice).toHaveCount(0)
 })
 
+const REPORT = '**/_matrix/client/*/rooms/*/report/**'
+
+test('a report that fails keeps its dialog open, says so, and goes through on a second try', async fixtures => {
+  const { browser, screen } = fixtures
+  const name = `Report again ${String(Date.now())}`
+  await createRoom(name, 'something rude again')
+  // The client in the page, as where there is no shared worker (D19): the
+  // routes of the page see its requests
+  await browser.addInitScript('delete window.SharedWorker')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const message = screen.getByTestId('message').filter({
+    hasText: 'something rude again'
+  })
+
+  await message.getByTestId('message-hover').hover()
+  await message.getByTestId('message-more').click()
+  await screen.getByTestId('message-report').click()
+  await screen.getByTestId('report-reason').fill('Not nice')
+  await browser.route(REPORT, route => route.abort())
+  await screen.getByTestId('confirm-report').click()
+
+  const notice = screen.getByTestId('message-notice')
+  await expect(notice).toContainText(
+    'The action failed. The server did not accept the request.',
+    { timeout: 30_000 }
+  )
+  // The dialog stays, with the reason typed, to try again
+  await expect(
+    screen.getByRole('dialog', { name: 'Report this message' })
+  ).toBeVisible()
+  await expect(screen.getByTestId('report-reason')).toHaveValue('Not nice')
+
+  await browser.unroute(REPORT)
+  await screen.getByTestId('confirm-report').click()
+  await expect(notice).toContainText('Message reported', { timeout: 30_000 })
+  await expect(
+    screen.getByRole('dialog', { name: 'Report this message' })
+  ).toHaveCount(0)
+})
+
 test('↑ corrects the last message, its history shows both texts, and « Seen by » names the reader', async fixtures => {
   const { browser, screen } = fixtures
   const name = `Edit ${String(Date.now())}`
