@@ -5546,7 +5546,7 @@ The encryption, pin and mute marks beside a room name are 12 px, the icon size o
 ## D294. One card for every empty area (asked by Swann, 2026-10-21; updates D186)
 
 The empty channel of Twake Space, the pane with nothing selected and the new
-chat card share one surface, border, radius and spacing (`emptyCardSx` in
+chat card share one surface, radius and spacing (`emptyCardSx` in
 `ds/EmptyConversation`), as the « Congratulations on your new chat! » card.
 `EmptyState` and `CenteredState` (with an illustration) draw it too.
 ## D295. Own profile screen redone as the Twake profile page (asked by Swann, 2026-10-21; updates D239)
@@ -9210,3 +9210,7 @@ A feature video posted to the release-notes rooms showed a black box: the script
 - The video goes with its first frame as `info.thumbnail_url` (ffmpeg).
 - These scripts cannot encrypt: before anything, they read `m.room.encryption` of each room and stop on an encrypted room, or on a state they cannot read (fail closed). The two rooms are public, `world_readable` and in the clear.
 - Risk kept: a thumbnail is the sender's word and may differ from the video, as for every Matrix client.
+
+## Dxxx. The empty card has no border (asked by Taisiya, #1044, 2026-11-06; updates D294)
+
+The shared empty card (`emptyCardSx`: new chat, empty channel, nothing selected) loses its border, which made it look clickable; its translucent surface, radius, blur and spacing stay.

@@ -11,7 +11,9 @@ import { Arriving } from '../Arriving/Arriving'
 
 /**
  * The card of every empty area (new chat, empty channel, nothing selected):
- * one surface, border, radius and spacing.
+ * one surface, radius and spacing, no border (D294, #1044).
+ *
+ * Used by: EmptyConversation, EmptyState, CenteredState (with an illustration).
  */
 export const emptyCardSx = (theme: Theme, size: 'narrow' | 'wide' = 'narrow') =>
   ({
@@ -23,8 +25,7 @@ export const emptyCardSx = (theme: Theme, size: 'narrow' | 'wide' = 'narrow') =>
     ...(size === 'wide' ? { maxWidth: 320 } : { width: 268, maxWidth: '100%' }),
     p: 3,
     borderRadius: '14px',
-    border: 1,
-    borderColor: 'divider',
+    // No border: an outlined card reads as a button (#1044)
     textAlign: 'center',
     // A translucent card over the wallpaper, readable on it (D186)
     backgroundColor: theme.alpha(theme.vars.palette.background.paper, 0.8),
