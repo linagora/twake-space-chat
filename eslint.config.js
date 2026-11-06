@@ -194,6 +194,30 @@ export default defineConfig(
   },
 
   {
+    // Quality gates (D582), a ratchet: today's sites are frozen in
+    // eslint-suppressions.json, which may only shrink (scripts/check-suppressions.mjs).
+    // complexity 10: a function above it has a CRAP score above 10 unless fully
+    // covered (the limit of ub-mode's crapper); ESLint's default is 20.
+    // max-lines 300 code lines: ESLint's default, which the Airbnb base also
+    // uses (but keeps off). Known ceiling: max-lines reports once per file, so
+    // a frozen file can still grow; a new file is held at 300.
+    // Production code only: specs, test utils and port contract suites are out.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: [
+      'src/test/**',
+      'src/application/ports/contracts/**',
+      '**/*.spec.{ts,tsx}'
+    ],
+    rules: {
+      complexity: ['error', 10],
+      'max-lines': [
+        'error',
+        { max: 300, skipBlankLines: true, skipComments: true }
+      ]
+    }
+  },
+
+  {
     // The rest of src/; the blocks below repeat the pattern with their own
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/test/**', '**/*.spec.{ts,tsx}'],

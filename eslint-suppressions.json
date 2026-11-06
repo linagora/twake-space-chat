@@ -1,5 +1,13 @@
 {
+  "src/adapters/OpenIdFetch.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
   "src/adapters/browser/BrowserNotifier.ts": {
+    "complexity": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 7
     }
@@ -15,6 +23,12 @@
     }
   },
   "src/adapters/livekit/LiveKitCallMedia.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 4
     }
@@ -25,16 +39,28 @@
     }
   },
   "src/adapters/matrix/MatrixAccountPrefs.ts": {
+    "max-lines": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 8
     }
   },
   "src/adapters/matrix/MatrixCalls.ts": {
+    "max-lines": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 3
     }
   },
   "src/adapters/matrix/MatrixChatRepository.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 6
     }
@@ -45,11 +71,23 @@
     }
   },
   "src/adapters/matrix/MatrixEncryption.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 24
     }
   },
   "src/adapters/matrix/MatrixMessageSender.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 4
     }
@@ -70,31 +108,58 @@
     }
   },
   "src/adapters/matrix/MatrixPolls.ts": {
+    "complexity": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 3
     }
   },
   "src/adapters/matrix/MatrixPresence.ts": {
+    "complexity": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 3
     }
   },
   "src/adapters/matrix/MatrixRoomListReader.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 5
     }
   },
   "src/adapters/matrix/MatrixRoomManagement.ts": {
+    "complexity": {
+      "count": 3
+    },
+    "max-lines": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 12
     }
   },
   "src/adapters/matrix/MatrixTimelines.ts": {
+    "complexity": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 5
     }
   },
   "src/adapters/matrix/MatrixVerification.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 12
     }
@@ -105,13 +170,60 @@
     }
   },
   "src/adapters/matrix/feedSearchIndex.ts": {
+    "complexity": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 2
     }
   },
+  "src/adapters/matrix/integration/ssoSignIn.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/adapters/matrix/matrixAttachments.ts": {
+    "complexity": {
+      "count": 4
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/adapters/matrix/messageReaders.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/adapters/matrix/normalizeSlidingSyncRoom.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
   "src/adapters/matrix/persistentSession.ts": {
+    "complexity": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 9
+    }
+  },
+  "src/adapters/matrix/polls.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/adapters/matrix/readMessages.ts": {
+    "complexity": {
+      "count": 5
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/adapters/matrix/readThreadSummaries.ts": {
+    "complexity": {
+      "count": 1
     }
   },
   "src/adapters/matrix/rekeyDevice.ts": {
@@ -130,8 +242,16 @@
     }
   },
   "src/adapters/matrix/startMatrixChat.ts": {
+    "complexity": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 3
+    }
+  },
+  "src/adapters/matrix/subscribeToIncoming.ts": {
+    "complexity": {
+      "count": 2
     }
   },
   "src/adapters/meet/MeetActions.ts": {
@@ -140,6 +260,9 @@
     }
   },
   "src/adapters/proxy/TwakeProxyGifs.ts": {
+    "complexity": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 2
     }
@@ -179,9 +302,25 @@
       "count": 1
     }
   },
+  "src/adapters/tom/tomContacts.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
   "src/app/config.ts": {
+    "complexity": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 2
+    }
+  },
+  "src/app/createChatApp.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
     }
   },
   "src/app/matrixSession.ts": {
@@ -190,7 +329,23 @@
     }
   },
   "src/app/rpc.ts": {
+    "complexity": {
+      "count": 1
+    },
     "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/app/session.tsx": {
+    "complexity": {
+      "count": 5
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/app/sessionMachine.ts": {
+    "complexity": {
       "count": 1
     }
   },
@@ -205,27 +360,312 @@
     }
   },
   "src/app/wireChatApp.ts": {
+    "complexity": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 1
     }
   },
+  "src/application/analytics/events.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/application/useCases/assistant.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/application/useCases/calls.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/application/useCases/fetchChatView.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/application/useCases/markRoomAsRead.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/application/useCases/notifications.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/application/useCases/roomManagement.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/application/useCases/unlockDevice.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/domain/assistantQuestion.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/domain/folders.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/domain/message.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/domain/roomLine.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/domain/roomListView.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/domain/roomManagement.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/domain/spaceTree.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ds/AssistantQuestionCard/AssistantQuestionCard.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ds/CallStage/CallStage.tsx": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/ds/ChatShell/ChatShell.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
   "src/ds/Composer/Composer.tsx": {
+    "complexity": {
+      "count": 4
+    },
+    "max-lines": {
+      "count": 1
+    },
     "react-hooks/exhaustive-deps": {
       "count": 4
     }
   },
+  "src/ds/Composer/FormatToolbar.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
   "src/ds/Composer/MarkdownField.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    },
     "react-hooks/exhaustive-deps": {
       "count": 1
     }
   },
+  "src/ds/Composer/useSuggestions.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ds/ImageViewer/ImageViewer.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ds/InlineMarkdown/InlineMarkdown.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ds/InlineMarkdown/parseInlineMarkdown.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ds/LinkPreviewCard/LinkPreviewCard.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ds/MessageBubble/MessageBubble.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/ds/MessageToolbar/MessageToolbar.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/ds/OutgoingAttachment/OutgoingAttachment.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ds/PaneHeader/PaneHeader.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ds/RichText/RichText.tsx": {
+    "complexity": {
+      "count": 3
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/ds/RoomRow/RoomRow.tsx": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/ds/Stack/Stack.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ds/StatusLine/StatusLine.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ds/VideoPreview/VideoPreview.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/ui/ActivityScreen.tsx": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/ui/AddAccountDialog.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/App.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/AppFrame.tsx": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/ui/AppearanceSettings.tsx": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/ui/AssistantConsentBanners.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
   "src/ui/AssistantQuestionHost.tsx": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines": {
+      "count": 1
+    },
     "react-hooks/exhaustive-deps": {
       "count": 2
     }
   },
   "src/ui/ChatPane.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    },
     "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "src/ui/ContactRow.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/ContactsScreen.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/ui/CreateRoomScreen.tsx": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/ui/DeviceVerificationDialog.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "src/ui/EditOwnProfileDialog.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/FolderPage.tsx": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines": {
       "count": 1
     }
   },
@@ -234,8 +674,265 @@
       "count": 1
     }
   },
+  "src/ui/ImageAlbum.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "src/ui/InfoPanel.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/ui/LinkPreview.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/MessageDialogs.tsx": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/ui/MessageItem.tsx": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/ui/MessageSelectionBar.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/MyAssistantSetting.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/NotificationsWatcher.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/PeopleSelect.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/PollDialog.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/PollMessage.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/ProfilePanel.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/ui/ProfileSettings.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/QuickSwitcher.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/ui/RoomEditPanel.tsx": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/ui/RoomGifsSection.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/RoomImageViewer.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/RoomList.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/ui/RoomListRow.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/RoomMembers.tsx": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/ui/RoomOwnershipDialog.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/RoomPermissions.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/ui/RoomPublicPageSection.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/RoomRowMenu.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/RoomScribeSection.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/RoomSearch.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/ui/RoomSuggestionsSection.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/RoomsScreen.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/ui/SecurityBanner.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/SecuritySettings.tsx": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/ui/SettingsScreen.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/ui/SharedContent.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
   "src/ui/ThreadConversation.tsx": {
+    "complexity": {
+      "count": 1
+    },
     "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "src/ui/ThreadPanel.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/analyticsCapture.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/calls/CallEntry.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/calls/CallView.tsx": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/ui/calls/IncomingCallBanner.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/ui/displayPreferences.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/queries.ts": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/ui/roomRowText.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/ui/useAttachmentPreview.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "src/ui/useAttachmentSender.tsx": {
+    "max-lines": {
+      "count": 1
+    }
+  },
+  "src/ui/useContactChoices.ts": {
+    "complexity": {
       "count": 1
     }
   },
@@ -244,7 +941,21 @@
       "count": 1
     }
   },
+  "src/ui/useMessageActions.tsx": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines": {
+      "count": 1
+    }
+  },
   "src/ui/useTimelineHistory.ts": {
+    "complexity": {
+      "count": 3
+    },
+    "max-lines": {
+      "count": 1
+    },
     "react-hooks/exhaustive-deps": {
       "count": 4
     }
