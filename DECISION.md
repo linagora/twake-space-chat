@@ -9173,3 +9173,15 @@ The line under the name of a room (« author : start of the last message ») is 
 - The list of the devices this browser has seen outlives a sign-out. Signed in again, the browser is a new device with an old list: every device signed in meanwhile was announced on it.
 - A browser whose current device is not in its list (a new sign-in, or a move to a new device, D218, D282) starts its list again with every device of the account and announces nothing. The older devices announce the new one.
 - Risk: a device that signs in while this browser moves to a new device is not announced here; the other devices still announce it.
+
+## Dxxx. A link to a message far back jumps to it with /context (bug relayed by Clément, 2026-11-06; updates D560)
+
+> « Si je clique sur le lien pinned, ça bouge pas. […] Si le pin est très loin dans le temps, j'ai aucune indication visuelle que c'est en train de faire un truc. »
+
+The pin of « Twake Workplace Environments and Ops support » is 1 579 events back. A link (`?event=`: a pin, a search result) paged the live timeline back 30 events at a time, at most 10 pages, then stopped without a word. Clément refused more pages with an indicator (too many requests) and chose the jump of the spec.
+
+- **Jump**: a message not loaded is fetched with `GET /rooms/{roomId}/context/{eventId}` (`client.getEventTimeline`, `timelineSupport: true` in `startMatrixChat`), once per anchor; the pages above and below it come as the reader scrolls, or at once when the window does not fill the screen. The view reads the chain of neighbouring timelines (`mainTimelineOf`), so pages that meet the live timeline join it.
+- **Anchor**: the message jumped to is a parameter of the view (`fetchChatView(roomId, anchorEventId)`), kept by the conversation (`ChatPane`), never in the shared worker, which serves every tab. It is dropped once the window joins live, on « Jump to latest », or when the message cannot be reached (unknown, a reply in a thread): then the live view, no loop.
+- **Detached view**: while the newest messages are not loaded (`ChatView.hasNewerMessages`), « Jump to latest » shows and no read receipt is sent (D575): a receipt from an old window would make the room read, or move its read point back.
+- Unchanged: a pinned reply in a thread opens its thread window (D438); « Go to date » still pages back (`MAX_DATE_PAGES`), `/timestamp_to_event` would give it the same jump.
+- Risk: the SDK keeps every timeline a jump loaded until the page is reloaded (no API to drop one); the bench measured 10 jumps (see the PR). The last readers and the missed calls of a far window are read from what is loaded around it.
