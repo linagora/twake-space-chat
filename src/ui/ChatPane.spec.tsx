@@ -1,100 +1,90 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within
+} from '@testing-library/react'
+import { type ReactElement } from 'react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
+import { type AssistantConsent } from '@/domain/assistantConsent'
+import { type MyBot } from '@/domain/bot'
+import { DEFAULT_CALL_CHOICE } from '@/domain/call'
 import { type Contact } from '@/domain/contact'
-import { type RoomInfo } from '@/domain/message'
+import { type Message, type RoomInfo } from '@/domain/message'
 import { type Room } from '@/domain/room'
 import { type RoomEvent } from '@/domain/roomLine'
 import {
+  ADMIN_LEVEL,
+  NO_PERMISSIONS,
   computeRole,
   type RoomMemberDetail,
   type RoomPermissions
 } from '@/domain/roomManagement'
-import { aRoom } from '@/test/builders'
+import { aMessage, aRoom } from '@/test/builders'
+import { InMemoryBotProvisioning } from '@/test/fakes/InMemoryBotProvisioning'
+import { InMemoryCallMedia, InMemoryCalls } from '@/test/fakes/InMemoryCalls'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryDirectory } from '@/test/fakes/InMemoryDirectory'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { chatPorts } from '@/test/fakes/chatPorts'
-import { renderWithTheme } from '@/test/renderWithTheme'
+import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
 import { ChatPane } from './ChatPane'
+import { expandCall } from './calls/callPlacement'
 import { ChatAppProvider } from './chatAppContext'
+import { formatShortDate } from './format'
+import { setRoomSearchMatches } from './roomSearchMatches'
 
-// react-router 8 is ES modules only, which Jest cannot run as CommonJS
+/*
+ * The conversation pane (header, waits, empty states, composer area, head of
+ * the timeline, search bar, banners of a direct message): what the user
+ * sees, whatever parts the pane is split into.
+ */
+
+// react-router ships as ES modules only
+const mockNavigations: string[] = []
+/** What the screen that opened the room left in its navigation (D509). */
+let mockLocationState: unknown = null
+let mockAddress = ''
+const mockAddressWrites: string[] = []
 jest.mock('react-router', () => ({
-  useLocation: () => ({ pathname: '/', state: null, key: 'k' }),
-  useNavigate: () => () => undefined,
+  useLocation: () => ({
+    pathname: '/',
+    search: '',
+    state: mockLocationState,
+    key: 'k'
+  }),
+  useNavigate: () => (to: string) => {
+    mockNavigations.push(to)
+  },
+  useSearchParams: () => [
+    new URLSearchParams(mockAddress),
+    (change: (params: URLSearchParams) => URLSearchParams) => {
+      mockAddressWrites.push(
+        change(new URLSearchParams(mockAddress)).toString()
+      )
+    }
+  ],
+  useMatch: () => null,
+  useParams: () => ({}),
   useNavigationType: () => 'POP',
-  NavigationType: { Replace: 'REPLACE' },
-  useSearchParams: () => [new URLSearchParams(), () => undefined]
+  NavigationType: { Replace: 'REPLACE', Pop: 'POP', Push: 'PUSH' }
 }))
-// The key, then the values it names: « header.addToContacts(Bob) »
+// The keys, with what they are given: two labels never read the same
 jest.mock('./useI18n', () => ({
   useI18n: () => ({
-    t: (key: string, vars?: Record<string, unknown>) => {
-      const values = Object.values(vars ?? {}).filter(
-        value => typeof value === 'string' && value !== ''
-      )
-      return values.length ? `${key}(${values.join(',')})` : key
-    },
+    t: (key: string, params?: object) =>
+      params ? `${key} ${JSON.stringify(params)}` : key,
     lang: 'en'
   })
 }))
-// What jsdom cannot run, and what neither need is about
-jest.mock('./ConversationComposer', () => ({
-  ConversationComposer: () => null
-}))
-jest.mock('./useConversationUploads', () => ({
-  useConversationUploads: () => ({
-    attachments: { outgoing: null },
-    progress: null,
-    dialogs: null,
-    attach: () => undefined,
-    onDropFiles: () => undefined
-  })
-}))
-jest.mock('./useMessageActions', () => ({
-  useMessageActions: () => ({
-    selection: { ids: null, stop: () => undefined, notify: () => undefined },
-    composer: { clearDraft: () => undefined, reply: null },
-    actionsFor: () => ({}),
-    dialog: null
-  })
-}))
-jest.mock('./useCommandSuggestions', () => ({
-  useCommandSuggestions: () => ({ commands: [] })
-}))
-jest.mock('./useVoiceMessage', () => ({
-  useVoiceMessage: () => ({ recorder: null, button: null })
-}))
-jest.mock('./calls/CallEntry', () => ({
-  CallButton: () => null,
-  OngoingCallBanner: () => null
-}))
-jest.mock('./lazyPanels', () => ({
-  CallView: () => null,
-  PollDialog: () => null,
-  SpaceLanding: () => null
-}))
-// The room of the assistant of the user, when a spec names one
-let mockAssistantRoomId: string | null = null
-jest.mock('./useMyBot', () => ({
-  ...jest.requireActual<object>('./useMyBot'),
-  useMyBot: () => null,
-  useIsMyAssistant: () => ({
-    isUser: () => false,
-    isRoom: (id: string | null | undefined) =>
-      mockAssistantRoomId !== null && id === mockAssistantRoomId
-  })
-}))
-
-const ME = '@alice:localhost'
-const BOB = '@bob:localhost'
-const ROOM = '!room:localhost'
 
 /** The width of the window: MUI reads the breakpoints through matchMedia. */
 function atWidth(width: number): void {
@@ -116,9 +106,33 @@ function atWidth(width: number): void {
 const PHONE = 375
 const DESKTOP = 1280
 
-const member = (userId: string, name: string): RoomMemberDetail => ({
+const ME = '@me:test'
+const PEER = '@peer:test'
+const ROOM = '!room:test'
+const BOT: MyBot = { userId: '@bot_me:test', deviceId: 'BOT', masterKey: 'K' }
+
+const anInfo = (overrides: Partial<RoomInfo> = {}): RoomInfo => ({
+  roomId: ROOM,
+  name: 'General',
+  avatarUrl: null,
+  memberCount: 3,
+  description: null,
+  shareAlias: null,
+  notificationLevel: 'all',
+  ...overrides
+})
+
+/** The names the people of the room go by. */
+const NAMES: Record<string, string> = {
+  [ME]: 'Me',
+  [PEER]: 'Peer',
+  [BOT.userId]: 'Assistant'
+}
+
+/** A member who joined, with no power: the other party of a test. */
+const member = (userId: string): RoomMemberDetail => ({
   userId,
-  name,
+  name: NAMES[userId] ?? userId,
   avatarUrl: null,
   powerLevel: 0,
   role: computeRole(0),
@@ -128,114 +142,203 @@ const member = (userId: string, name: string): RoomMemberDetail => ({
   isCreator: false
 })
 
-const info = (overrides: Partial<RoomInfo> = {}): RoomInfo => ({
-  roomId: ROOM,
-  name: 'Bob',
-  avatarUrl: null,
-  memberCount: 2,
-  description: null,
-  shareAlias: null,
-  notificationLevel: 'all',
-  ...overrides
-})
-
-/** « Bob created the conversation », « Alice joined »: no message yet. */
-const ROOM_EVENTS: readonly RoomEvent[] = [
-  { id: '$create', at: 1000, kind: 'created', actorId: BOB, actorName: 'Bob' },
-  {
-    id: '$join',
-    at: 2000,
-    kind: 'joined',
-    actorId: ME,
-    actorName: 'Alice',
-    targetId: ME,
-    targetName: 'Alice'
-  }
-]
-
-interface Setup {
-  room?: Partial<Room>
-  info?: Partial<RoomInfo>
-  events?: readonly RoomEvent[]
-  /** The address book of the user; null: no address book (no ToM). */
-  contacts?: readonly Contact[] | null
-  ignored?: readonly string[]
-  permissions?: Partial<RoomPermissions>
+const OWNER: RoomPermissions = {
+  ...NO_PERMISSIONS,
+  canInvite: true,
+  canEncrypt: true,
+  ownPowerLevel: ADMIN_LEVEL
 }
 
-function renderPane(setup: Setup = {}): {
-  /** The address book, wired to the app unless `contacts` is null. */
+interface Seed {
+  /** The room as the list has it; none: not in the list. */
+  room?: Room
+  /** The room as its timeline has it; none: the user is not in it. */
+  info?: RoomInfo
+  messages?: readonly Message[]
+  olderPages?: readonly (readonly Message[])[]
+  /** The lines of the room: created, joined… */
+  events?: readonly RoomEvent[]
+  permissions?: RoomPermissions
+  memberIds?: readonly string[]
+  ignoredUsers?: readonly string[]
+  syncState?: 'initial' | 'ready'
+  /** The view of the room is still being read: its query never answers. */
+  isViewPending?: boolean
+  /** The timeline is still being read: it answers at the first `receive`. */
+  isTimelinePending?: boolean
+  deletedBefore?: number
+  bot?: MyBot
+  publicPagesUrl?: string
+  /** A public room of the directory: seen from outside. */
+  isPublicOutside?: boolean
+  /** The deployment has calls (LiveKit): the header offers one. */
+  hasCalls?: boolean
+  /** The room is the direct room of the user with their assistant. */
+  isAssistantRoom?: boolean
+  /** The deployment has the Scribe (the AI of the composer). */
+  hasScribe?: boolean
+  /** The address book of the user; none: no address book (no ToM). */
+  contacts?: readonly Contact[]
+}
+
+interface PaneProps {
+  isEmbedded?: boolean
+  isInfoOpen?: boolean
+  focusEventId?: string | null
+  onToggleInfo?: () => void
+  onSearch?: () => void
+}
+
+interface Pane {
+  repository: InMemoryChatRepository
+  analytics: InMemoryAnalytics
+  /** The messages of the room are now these, as a sync would bring them. */
+  receive: (messages: readonly Message[]) => Promise<void>
+  /** The address now links to this message, or to none. */
+  follow: (focusEventId: string | null) => void
+  /** The user joins the call of the room (needs `hasCalls`). */
+  joinCall: () => Promise<void>
+  /** The address book, wired to the app when the seed has `contacts`. */
   directory: InMemoryDirectory
-  /** The rooms, messages and blocked people of the account. */
-  chatRepository: InMemoryChatRepository
   /**
    * Every read of the pane answered, the address book too unless the room
-   * has no reason to read it: what is not shown by then never is. Called
-   * with the menu open, whenever the screen reads the book.
+   * has no reason to read it: what is not shown by then never is.
    */
   settled: (isBookExpected?: boolean) => Promise<void>
-} {
-  const isDirect = (setup.room?.kind ?? 'direct') === 'direct'
-  const chatRepository = new InMemoryChatRepository({
-    rooms: [aRoom({ id: ROOM, name: 'Bob', kind: 'direct', ...setup.room })],
-    messages: { [ROOM]: [] },
-    infos: [info({ ...(isDirect ? { directUserId: BOB } : {}), ...setup.info })]
+}
+
+function renderPane(seed: Seed, props: PaneProps = {}): Pane {
+  // Read again on every fetch: `receive` changes it in place
+  const served: Message[] = [...(seed.messages ?? [])]
+  const repository = new InMemoryChatRepository({
+    rooms: seed.room ? [seed.room] : [],
+    infos: seed.info ? [seed.info] : [],
+    messages: { [ROOM]: served },
+    olderPages: seed.olderPages ? { [ROOM]: seed.olderPages } : {}
   })
-  chatRepository.roomEvents[ROOM] = setup.events ?? []
-  chatRepository.ignoredUsers = setup.ignored ?? []
-  const roomManagement = new InMemoryRoomManagement(ME)
-  roomManagement.members.set(ROOM, [member(ME, 'Alice'), member(BOB, 'Bob')])
-  if (setup.permissions) {
-    roomManagement.permissions.set(ROOM, {
-      ...jest.requireActual<{ NO_PERMISSIONS: RoomPermissions }>(
-        '@/domain/roomManagement'
-      ).NO_PERMISSIONS,
-      ...setup.permissions
-    })
+  repository.syncState = seed.syncState ?? 'ready'
+  if (seed.isViewPending) {
+    repository.fetchRoomInfo = () => new Promise(() => undefined)
   }
-  const directory = new InMemoryDirectory({ contacts: setup.contacts ?? [] })
-  const hasBook = setup.contacts !== null
+  let releaseTimeline = (): void => undefined
+  if (seed.isTimelinePending) {
+    const readTimeline = repository.fetchRoomMessages.bind(repository)
+    const held = new Promise<void>(resolve => {
+      releaseTimeline = resolve
+    })
+    repository.fetchRoomMessages = roomId =>
+      held.then(() => readTimeline(roomId))
+  }
+  repository.ignoredUsers = seed.ignoredUsers ?? []
+  repository.roomEvents[ROOM] = seed.events ?? []
+  if (seed.deletedBefore !== undefined) {
+    repository.deletedChats = { [ROOM]: { before_ts: seed.deletedBefore } }
+  }
+  const roomManagement = new InMemoryRoomManagement(ME)
+  if (seed.permissions) roomManagement.permissions.set(ROOM, seed.permissions)
+  if (seed.isAssistantRoom) {
+    roomManagement.fetchDirectRoomId = () => Promise.resolve(ROOM)
+  }
+  if (seed.memberIds) {
+    roomManagement.members.set(ROOM, seed.memberIds.map(member))
+  }
+  if (seed.isPublicOutside) {
+    roomManagement.publicRooms = [
+      {
+        roomId: ROOM,
+        alias: null,
+        name: 'Outside',
+        topic: null,
+        memberCount: 9,
+        access: 'open',
+        kind: 'channel'
+      }
+    ]
+  }
+  const directory = new InMemoryDirectory({ contacts: seed.contacts ?? [] })
+  const hasBook = seed.contacts !== undefined
   // The book read, whichever screen reads it: what it hides is known then
   let isBookRead = false
-  {
-    const read = directory.fetchAddressBook.bind(directory)
-    directory.fetchAddressBook = () => {
-      isBookRead = true
-      return read()
-    }
+  const read = directory.fetchAddressBook.bind(directory)
+  directory.fetchAddressBook = () => {
+    isBookRead = true
+    return read()
   }
+  const analytics = new InMemoryAnalytics()
   const app = createChatApp({
-    ...chatPorts(chatRepository),
+    ...chatPorts(repository),
     roomManagement,
     encryption: new InMemoryEncryption({ validKey: 'k' }),
     verification: new InMemoryEncryption({ validKey: 'k' }),
-    analytics: new InMemoryAnalytics(),
-    ...(hasBook ? { directory } : {})
+    analytics,
+    ...(seed.bot && { botProvisioning: new InMemoryBotProvisioning(seed.bot) }),
+    ...(seed.hasCalls && {
+      calls: new InMemoryCalls(),
+      callMedia: new InMemoryCallMedia()
+    }),
+    ...(hasBook && { directory }),
+    ...(seed.hasScribe && {
+      scribe: {
+        isSignedIn: () => true,
+        signIn: () => Promise.resolve(),
+        host: () => 'ai.test',
+        rewrite: (_roomId: string, _prompt: string, text: string) =>
+          Promise.resolve(text)
+      }
+    })
   })
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } }
   })
-  renderWithTheme(
+  const tree = (focusEventId: string | null): ReactElement => (
     <QueryClientProvider client={client}>
-      <ChatAppProvider value={{ app, accountKey: ME, userId: ME }}>
+      <ChatAppProvider
+        value={{
+          app,
+          accountKey: ME,
+          userId: ME,
+          ...(seed.publicPagesUrl && { publicPagesUrl: seed.publicPagesUrl })
+        }}
+      >
         <ChatPane
           roomId={ROOM}
-          isInfoOpen={false}
-          isListFolded={false}
-          onToggleList={() => undefined}
-          onToggleInfo={() => undefined}
-          onSearch={() => undefined}
+          isInfoOpen={props.isInfoOpen ?? false}
+          onToggleInfo={props.onToggleInfo ?? (() => undefined)}
+          onSearch={props.onSearch ?? (() => undefined)}
           onOpenThread={() => undefined}
           onOpenProfile={() => undefined}
-          focusEventId={null}
           mentionInsertion={null}
+          focusEventId={focusEventId}
+          isListFolded={false}
+          onToggleList={() => undefined}
+          isEmbedded={props.isEmbedded ?? false}
         />
       </ChatAppProvider>
     </QueryClientProvider>
   )
+  const { rerender } = renderWithTheme(tree(props.focusEventId ?? null))
   return {
+    repository,
+    analytics,
+    follow: focusEventId => {
+      rerender(themed(tree(focusEventId)))
+    },
+    receive: async messages => {
+      served.splice(0, served.length, ...messages)
+      releaseTimeline()
+      await act(() => client.invalidateQueries())
+    },
+    joinCall: async () => {
+      await act(async () => {
+        await app.calls.callControls?.join(
+          ROOM,
+          DEFAULT_CALL_CHOICE,
+          false,
+          'pointer'
+        )
+      })
+    },
     directory,
-    chatRepository,
     settled: async (isBookExpected = true) => {
       await waitFor(() => {
         expect(!hasBook || !isBookExpected || isBookRead).toBe(true)
@@ -245,36 +348,47 @@ function renderPane(setup: Setup = {}): {
   }
 }
 
-/** The ancestors of the card inside the conversation, the card included. */
-function boxesUpToTimeline(card: HTMLElement): HTMLElement[] {
-  const timeline = screen.getByRole('log')
-  const boxes: HTMLElement[] = []
-  for (
-    let box: HTMLElement | null = card;
-    box && box !== timeline;
-    box = box.parentElement
-  ) {
-    boxes.push(box)
+const channel = (overrides: Partial<Room> = {}): Room =>
+  aRoom({ id: ROOM, name: 'General', ...overrides })
+const direct = (overrides: Partial<Room> = {}): Room =>
+  aRoom({
+    id: ROOM,
+    name: 'Peer',
+    kind: 'direct',
+    directUserId: PEER,
+    ...overrides
+  })
+const directInfo = anInfo({ name: 'Peer', directUserId: PEER, memberCount: 2 })
+/** A direct message with Peer, both in it. */
+const DIRECT: Seed = { room: direct(), info: directInfo, memberIds: [ME, PEER] }
+/** The direct room of the user with their assistant. */
+const ASSISTANT_ROOM: Seed = {
+  room: direct({ name: 'Assistant', directUserId: BOT.userId }),
+  info: anInfo({ name: 'Assistant', directUserId: BOT.userId }),
+  memberIds: [ME, BOT.userId],
+  bot: BOT,
+  isAssistantRoom: true
+}
+
+/** « Peer created the conversation », « Me joined »: no message yet. */
+const ROOM_EVENTS: readonly RoomEvent[] = [
+  {
+    id: '$create',
+    at: 1000,
+    kind: 'created',
+    actorId: PEER,
+    actorName: 'Peer'
+  },
+  {
+    id: '$join',
+    at: 2000,
+    kind: 'joined',
+    actorId: ME,
+    actorName: 'Me',
+    targetId: ME,
+    targetName: 'Me'
   }
-  return boxes
-}
-
-const openHeaderMenu = async (): Promise<HTMLElement> => {
-  fireEvent.click(await screen.findByRole('button', { name: 'info.more' }))
-  return screen.findByRole('menu')
-}
-
-/** The card comes after the last line of the room, in reading order. */
-function followsTheLines(card: HTMLElement): boolean {
-  const last = screen.getAllByTestId('room-line').at(-1)
-  return (
-    last !== undefined &&
-    (last.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING) !==
-      0
-  )
-}
-
-const ADD_BOB = 'header.addToContacts(Bob)'
+]
 
 const aContact = (
   userId: string,
@@ -291,6 +405,22 @@ const aContact = (
   ...(contactId ? { contactId } : {})
 })
 
+const ADD_PEER = 'header.addToContacts {"name":"Peer"}'
+const PEER_ADDED = 'profile.contactAdded {"name":"Peer"}'
+const UNBLOCK_PEER = 'header.unblockTitle {"name":"Peer"}'
+
+/** The pane once the room has come: its heading is its name. */
+const opened = (name = 'General'): Promise<HTMLElement> =>
+  screen.findByRole('heading', { level: 1, name })
+
+const composerField = (): HTMLElement | null =>
+  screen.queryByRole('textbox', { name: 'chat.composer' })
+
+const openHeaderMenu = async (): Promise<HTMLElement> => {
+  fireEvent.click(await screen.findByRole('button', { name: 'info.more' }))
+  return screen.findByRole('menu')
+}
+
 /** The user dismisses a toast or a dialog with Escape. */
 const pressEscape = (): void => {
   fireEvent.keyDown(document.activeElement ?? document.body, {
@@ -298,373 +428,1953 @@ const pressEscape = (): void => {
   })
 }
 
-beforeAll(() => {
-  // jsdom lays nothing out
-  globalThis.ResizeObserver = class {
-    observe = jest.fn()
-    unobserve = jest.fn()
-    disconnect = jest.fn()
+// The text of the composer is a contenteditable: the browser writes the
+// page, then says so with an input event
+const typeInto = (field: HTMLElement, value: string): void => {
+  act(() => {
+    field.focus()
+  })
+  field.textContent = value
+  const node = field.firstChild ?? field
+  document
+    .getSelection()
+    ?.setBaseAndExtent(node, value.length, node, value.length)
+  fireEvent.input(field)
+}
+
+/** The ancestors of the card inside the conversation, the card included. */
+function boxesUpToTimeline(card: HTMLElement): HTMLElement[] {
+  const timeline = screen.getByRole('log')
+  const boxes: HTMLElement[] = []
+  for (
+    let box: HTMLElement | null = card;
+    box && box !== timeline;
+    box = box.parentElement
+  ) {
+    boxes.push(box)
   }
-})
+  return boxes
+}
 
-beforeEach(() => {
-  mockAssistantRoomId = null
-  atWidth(DESKTOP)
-})
+/** The card comes after the last line of the room, in reading order. */
+function followsTheLines(card: HTMLElement): boolean {
+  const last = screen.getAllByTestId('room-line').at(-1)
+  return (
+    last !== undefined &&
+    (last.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING) !==
+      0
+  )
+}
 
-describe('the empty card of a conversation with no message yet', () => {
-  it.each<[string, Setup, string]>([
-    ['a new direct chat', {}, 'header.congrats'],
-    [
-      'a new group',
-      { room: { kind: 'discussion', name: 'Team' }, info: { name: 'Team' } },
-      'header.congrats'
-    ],
-    ['a chat with a blocked person', { ignored: [BOB] }, 'header.blockedEmpty'],
-    [
-      'a room the user may not post in',
-      {
-        room: { kind: 'discussion', name: 'Team', postPowerLevel: 50 },
-        info: { name: 'Team' },
-        permissions: { ownPowerLevel: 0 }
-      },
-      'chat.noMessages'
-    ],
-    [
-      'an empty broadcast channel',
-      {
-        room: { kind: 'broadcast', name: 'News', postPowerLevel: 50 },
-        info: { name: 'News' },
-        permissions: { ownPowerLevel: 100 }
-      },
-      'chat.channelCreated(News)'
-    ]
-  ])(
-    'in %s, sits under the room lines, never over them',
-    async (_case, setup, title) => {
-      renderPane({ ...setup, events: ROOM_EVENTS })
+describe('ChatPane', () => {
+  // jsdom lays nothing out
+  beforeAll(() => {
+    globalThis.ResizeObserver = class {
+      observe = (): void => undefined
+      unobserve = (): void => undefined
+      disconnect = (): void => undefined
+    }
+    Element.prototype.scrollIntoView = () => undefined
+  })
 
-      const created = await screen.findByText('roomLine.created(Bob)')
+  beforeEach(() => {
+    // Set again before each test: Jest resets the mocks (`resetMocks`)
+    atWidth(DESKTOP)
+    mockNavigations.length = 0
+    mockLocationState = null
+    mockAddress = ''
+    mockAddressWrites.length = 0
+  })
+
+  afterEach(() => {
+    // First: a test that failed under fake timers never leaves them on
+    jest.useRealTimers()
+    // The search of a room is kept out of the query cache
+    act(() => {
+      setRoomSearchMatches(ME, ROOM, null)
+    })
+  })
+
+  describe('header', () => {
+    it('names the room and shows its messages', async () => {
+      renderPane({
+        room: channel(),
+        info: anInfo(),
+        messages: [aMessage({ id: '$1', text: 'hello there' })]
+      })
+
+      await opened()
+      expect(await screen.findByText('hello there')).toBeTruthy()
+    })
+
+    it('counts the members of a channel under its name', async () => {
+      renderPane({ room: channel(), info: anInfo({ memberCount: 3 }) })
+
+      await opened()
+      expect(screen.getByTestId('pane-subtitle').textContent).toBe(
+        'info.members {"smart_count":3}'
+      )
+    })
+
+    it('opens the info of the room from its name', async () => {
+      const onToggleInfo = jest.fn()
+      renderPane({ room: channel(), info: anInfo() }, { onToggleInfo })
+
+      await opened()
+      fireEvent.click(screen.getByRole('button', { name: 'General' }))
+
+      expect(onToggleInfo).toHaveBeenCalledTimes(1)
+    })
+
+    it('has the search and the « … » menu', async () => {
+      const onSearch = jest.fn()
+      renderPane({ room: channel(), info: anInfo() }, { onSearch })
+
+      await opened()
+      expect(screen.getByTestId('header-more')).toBeTruthy()
+      fireEvent.click(screen.getByTestId('header-search'))
+      expect(onSearch).toHaveBeenCalledTimes(1)
+      expect(screen.queryByTestId('info-toggle')).toBeNull()
+    })
+
+    it('gives a direct message the status of the person, never a member count', async () => {
+      renderPane(DIRECT)
+
+      await opened('Peer')
+      // No status nor presence known: the line under the name stays empty
+      expect(screen.getByTestId('pane-subtitle').textContent).toBe('')
+      expect(screen.queryByText(/info\.members/)).toBeNull()
+    })
+
+    it('marks a room where an assistant reads along', async () => {
+      renderPane({ room: channel({ hasAssistant: true }), info: anInfo() })
+
+      await opened()
+      expect(screen.getByTestId('header-assistant')).toBeTruthy()
+    })
+
+    it('puts the search in the « … » on a phone, with the way back to the list', async () => {
+      atWidth(PHONE)
+      renderPane({ room: channel(), info: anInfo() })
+
+      await opened()
+      expect(screen.getByTestId('back-to-list')).toBeTruthy()
+      expect(screen.getByTestId('header-more')).toBeTruthy()
+      expect(screen.queryByTestId('header-search')).toBeNull()
+    })
+
+    it('says it is loading while the room has not come', async () => {
+      renderPane({ syncState: 'initial' })
+
+      expect(
+        await screen.findByRole('heading', { level: 1, name: 'common.loading' })
+      ).toBeTruthy()
+    })
+
+    it('draws the avatar of the room beside its name', async () => {
+      renderPane({ room: channel(), info: anInfo() })
+
+      await opened()
+      expect(
+        within(screen.getByTestId('pane-header')).getByText('GE')
+      ).toBeTruthy()
+    })
+
+    it('marks no room where no assistant reads', async () => {
+      renderPane({ room: channel(), info: anInfo() })
+
+      await opened()
+      expect(screen.queryByTestId('header-assistant')).toBeNull()
+    })
+
+    it('has no button to fold the list outside a call', async () => {
+      renderPane({ room: channel(), info: anInfo() })
+
+      await opened()
+      expect(screen.queryByTestId('fold-list')).toBeNull()
+    })
+
+    it('starts a call from a room', async () => {
+      renderPane({
+        room: channel(),
+        info: anInfo(),
+        messages: [aMessage()],
+        hasCalls: true
+      })
+
+      expect(await screen.findByTestId('start-call')).toBeTruthy()
+    })
+
+    it('starts no call from the room of the assistant', async () => {
+      renderPane({ ...ASSISTANT_ROOM, messages: [aMessage()], hasCalls: true })
+
+      await opened('Assistant')
+      await screen.findByTestId('header-more')
+      expect(screen.queryByTestId('start-call')).toBeNull()
+    })
+
+    it('opens the info from « Room info » of the « … », and leaves it open', async () => {
+      const onToggleInfo = jest.fn()
+      renderPane({ room: channel(), info: anInfo() }, { onToggleInfo })
+
+      await opened()
+      fireEvent.click(screen.getByTestId('header-more'))
+      fireEvent.click(await screen.findByTestId('menu-room-info'))
+      expect(onToggleInfo).toHaveBeenCalledTimes(1)
+    })
+
+    it('keeps the info open from « Room info » of the « … »', async () => {
+      const onToggleInfo = jest.fn()
+      renderPane(
+        { room: channel(), info: anInfo() },
+        { onToggleInfo, isInfoOpen: true }
+      )
+
+      await opened()
+      fireEvent.click(screen.getByTestId('header-more'))
+      fireEvent.click(await screen.findByTestId('menu-room-info'))
+      expect(onToggleInfo).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('inside Twake Space', () => {
+    it('has the toggle of the side pane, without search, menu or way back', async () => {
+      const onToggleInfo = jest.fn()
+      renderPane(
+        { room: channel(), info: anInfo(), messages: [aMessage()] },
+        { isEmbedded: true, onToggleInfo }
+      )
+
+      const toggle = await screen.findByTestId('info-toggle')
+      expect(toggle.getAttribute('aria-pressed')).toBe('false')
+      expect(screen.queryByTestId('header-search')).toBeNull()
+      expect(screen.queryByTestId('header-more')).toBeNull()
+      fireEvent.click(toggle)
+      expect(onToggleInfo).toHaveBeenCalledTimes(1)
+    })
+
+    it('presses the toggle while the info is open', async () => {
+      renderPane(
+        { room: channel(), info: anInfo(), messages: [aMessage()] },
+        { isEmbedded: true, isInfoOpen: true }
+      )
+
+      const toggle = await screen.findByTestId('info-toggle')
+      expect(toggle.getAttribute('aria-pressed')).toBe('true')
+    })
+
+    it('draws neither the avatar nor the mark of an assistant', async () => {
+      renderPane(
+        {
+          room: channel({ hasAssistant: true }),
+          info: anInfo(),
+          messages: [aMessage()]
+        },
+        { isEmbedded: true }
+      )
+
+      const header = within(await screen.findByTestId('pane-header'))
+      await screen.findByTestId('info-toggle')
+      expect(header.queryByText('GE')).toBeNull()
+      expect(screen.queryByTestId('header-assistant')).toBeNull()
+    })
+
+    it('greets an empty conversation with its own card', async () => {
+      renderPane({ room: channel(), info: anInfo() }, { isEmbedded: true })
+
+      const empty = await screen.findByTestId('empty-conversation')
+      expect(within(empty).getByText('chat.emptyEmbed')).toBeTruthy()
+      expect(composerField()).toBeTruthy()
+    })
+  })
+
+  describe('waiting for the room', () => {
+    it('shows the skeleton while the first sync runs, the composer under it', async () => {
+      renderPane({ syncState: 'initial' })
+
+      expect(await screen.findByTestId('chat-loading')).toBeTruthy()
+      expect(screen.queryByTestId('empty-conversation')).toBeNull()
+      // Today the composer is there before the room has come
+      expect(composerField()).toBeTruthy()
+    })
+
+    it('keeps the search in the header on a phone, the « … » not ready yet', async () => {
+      atWidth(PHONE)
+      renderPane({ room: channel(), info: anInfo(), isViewPending: true })
+
+      expect(await screen.findByTestId('chat-loading')).toBeTruthy()
+      expect(screen.getByTestId('header-search')).toBeTruthy()
+    })
+
+    it('says something is wrong after 30 s, with a retry', async () => {
+      jest.useFakeTimers()
+      renderPane({ syncState: 'initial' })
+      await act(() => jest.advanceTimersByTimeAsync(100))
+      expect(screen.getByTestId('chat-loading')).toBeTruthy()
+
+      await act(() => jest.advanceTimersByTimeAsync(30_000))
+
+      const failed = screen.getByTestId('chat-loading-failed')
+      expect(within(failed).getByRole('alert').textContent).toBe(
+        'chat.loadingTooLong'
+      )
+      expect(
+        within(failed).getByRole('button', { name: 'common.retry' })
+      ).toBeTruthy()
+      expect(screen.queryByTestId('chat-loading')).toBeNull()
+    })
+
+    it('calls a room that never comes unavailable, once the sync settled', async () => {
+      jest.useFakeTimers()
+      renderPane({})
+      await act(() => jest.advanceTimersByTimeAsync(100))
+      expect(screen.getByTestId('chat-loading')).toBeTruthy()
+      expect(screen.queryByTestId('room-unavailable')).toBeNull()
+
+      await act(() => jest.advanceTimersByTimeAsync(4000))
+
+      expect(screen.getByTestId('room-unavailable')).toBeTruthy()
+      expect(screen.queryByTestId('chat-loading')).toBeNull()
+      expect(composerField()).toBeNull()
+      expect(screen.queryByTestId('cannot-post')).toBeNull()
+    })
+
+    it('previews a room the user is not in at once, without a wait', async () => {
+      renderPane({ syncState: 'initial', isPublicOutside: true })
+
+      expect(await screen.findByTestId('room-unavailable')).toBeTruthy()
+      expect(screen.queryByTestId('chat-loading')).toBeNull()
+      expect(
+        screen.getByRole('heading', { level: 1, name: 'Outside' })
+      ).toBeTruthy()
+    })
+  })
+
+  describe('a space', () => {
+    it('is no conversation: its card, no composer, no empty chat', async () => {
+      renderPane({
+        room: channel({ isSpace: true, name: 'Team' }),
+        info: anInfo({ name: 'Team' })
+      })
+
+      await opened('Team')
+      expect(await screen.findByTestId('space-open-info')).toBeTruthy()
+      expect(composerField()).toBeNull()
+      expect(screen.queryByTestId('cannot-post')).toBeNull()
+      expect(screen.queryByTestId('empty-conversation')).toBeNull()
+      expect(screen.queryByTestId('chat-loading')).toBeNull()
+    })
+
+    it.each<[string, boolean | undefined]>([
+      ['space.public', true],
+      ['space.private', false],
+      ['space.private', undefined]
+    ])(
+      'says it is %s on its card, open to all: %s',
+      async (kind, isOpenToAll) => {
+        renderPane({
+          room: channel({ isSpace: true, name: 'Team', isOpenToAll }),
+          info: anInfo({ name: 'Team' })
+        })
+
+        await screen.findByTestId('space-open-info')
+        expect(screen.getByText(kind)).toBeTruthy()
+      }
+    )
+
+    it('takes no call', async () => {
+      renderPane({
+        room: channel({ isSpace: true, name: 'Team' }),
+        info: anInfo({ name: 'Team' }),
+        hasCalls: true
+      })
+
+      await opened('Team')
+      await screen.findByTestId('space-open-info')
+      expect(screen.queryByTestId('start-call')).toBeNull()
+    })
+  })
+
+  describe('an empty conversation', () => {
+    it('greets with what a new channel offers, where the user may post', async () => {
+      renderPane({ room: channel(), info: anInfo() })
+
       const card = await screen.findByTestId('empty-conversation')
-      expect(within(card).getByText(title)).toBeTruthy()
-      // The lines are read first, the card comes after them
-      const lines = screen.getAllByTestId('room-line')
-      expect(lines.length).toBe(2)
-      expect(lines[0]).toBe(created.closest('[data-testid="room-line"]'))
-      expect(followsTheLines(card)).toBe(true)
-      // In the flow of the conversation, not laid over it
+      expect(within(card).getByText('header.congrats')).toBeTruthy()
+      expect(within(card).getByText('header.congratsMembers')).toBeTruthy()
+      expect(within(card).getByText('header.congratsHistory')).toBeTruthy()
+      expect(within(card).getByText('header.congratsAdmins')).toBeTruthy()
+      expect(within(card).queryByText('header.congratsEncrypted')).toBeNull()
+      expect(composerField()).toBeTruthy()
+    })
+
+    it('says an encrypted channel is encrypted', async () => {
+      renderPane({
+        room: channel({ isEncrypted: true }),
+        info: anInfo(),
+        memberIds: [ME]
+      })
+
+      const card = await screen.findByTestId('empty-conversation')
+      expect(
+        await within(card).findByText('header.congratsEncrypted')
+      ).toBeTruthy()
+    })
+
+    it('says a direct chat in the clear is, and offers to encrypt it', async () => {
+      renderPane({ ...DIRECT, permissions: OWNER })
+
+      const card = await screen.findByTestId('empty-conversation')
+      expect(within(card).getByText('header.congrats')).toBeTruthy()
+      expect(within(card).getByText('header.congratsClear')).toBeTruthy()
+      expect(within(card).getByText('header.congratsHistory')).toBeTruthy()
+      expect(within(card).queryByText('header.congratsMembers')).toBeNull()
+      expect(within(card).queryByText('header.congratsAdmins')).toBeNull()
+      expect(await within(card).findByTestId('empty-encrypt')).toBeTruthy()
+    })
+
+    it('invites no reader to write in a read-only channel', async () => {
+      renderPane({ room: channel({ postPowerLevel: 50 }), info: anInfo() })
+
+      const card = await screen.findByTestId('empty-conversation')
+      expect(await within(card).findByText('chat.noMessages')).toBeTruthy()
+      expect(within(card).queryByText('header.congrats')).toBeNull()
+    })
+
+    it('hides the messages of a blocked person, not as a new chat', async () => {
+      renderPane({ ...DIRECT, ignoredUsers: [PEER] })
+
+      const card = await screen.findByTestId('empty-conversation')
+      expect(await within(card).findByText('header.blockedEmpty')).toBeTruthy()
+    })
+
+    it('presents an empty broadcast channel to a follower', async () => {
+      renderPane({
+        room: channel({ kind: 'broadcast', postPowerLevel: 50 }),
+        info: anInfo()
+      })
+
+      const card = await screen.findByTestId('empty-conversation')
+      expect(
+        within(card).getByText('chat.channelCreated {"name":"General"}')
+      ).toBeTruthy()
+      expect(within(card).getByText('chat.broadcastExplainer')).toBeTruthy()
+      expect(screen.queryByTestId('invite-followers')).toBeNull()
+      expect(screen.queryByTestId('empty-public-link')).toBeNull()
+    })
+
+    it('says when an empty broadcast channel was created', async () => {
+      const createdAt = Date.UTC(2026, 9, 5)
+      renderPane({
+        room: channel({ kind: 'broadcast', postPowerLevel: 50, createdAt }),
+        info: anInfo()
+      })
+
+      const card = await screen.findByTestId('empty-conversation')
+      expect(within(card).getByText(formatShortDate(createdAt))).toBeTruthy()
+    })
+
+    it('greets a direct chat in the clear not in the list yet, before its permissions are read', async () => {
+      renderPane({ info: directInfo, memberIds: [ME, PEER] })
+
+      const card = await screen.findByTestId('empty-conversation')
+      expect(within(card).getByText('header.congratsClear')).toBeTruthy()
+      expect(within(card).queryByText('header.congratsEncrypted')).toBeNull()
+    })
+
+    it('lets whoever may invite invite the followers of an empty broadcast', async () => {
+      renderPane({
+        room: channel({ kind: 'broadcast', postPowerLevel: 50 }),
+        info: anInfo(),
+        permissions: OWNER
+      })
+
+      const invite = await screen.findByTestId('invite-followers')
+      expect(invite.textContent).toBe('chat.inviteFollowers')
+    })
+
+    it('offers the link of the public page of an empty broadcast', async () => {
+      renderPane({
+        room: channel({
+          kind: 'broadcast',
+          postPowerLevel: 50,
+          isWorldReadable: true,
+          isOpenToAll: true,
+          hasPublicPage: true,
+          alias: '#news:test'
+        }),
+        info: anInfo(),
+        publicPagesUrl: 'https://pages.test'
+      })
+
+      const link = await screen.findByTestId('empty-public-link')
+      expect(link.textContent).toBe('chat.copyPublicLink')
+    })
+
+    it('presents an empty broadcast channel inside Twake Space too', async () => {
+      renderPane(
+        {
+          room: channel({ kind: 'broadcast', postPowerLevel: 50 }),
+          info: anInfo(),
+          permissions: OWNER
+        },
+        { isEmbedded: true }
+      )
+
+      const card = await screen.findByTestId('empty-conversation')
+      expect(
+        within(card).getByText('chat.channelCreated {"name":"General"}')
+      ).toBeTruthy()
+      expect(await within(card).findByTestId('invite-followers')).toBeTruthy()
+      expect(within(card).queryByText('chat.emptyEmbed')).toBeNull()
+    })
+
+    // D586: the card of an empty conversation goes under its room lines
+    // Four values a row: a fourth parameter left out is taken for `done`
+    it.each<[string, Seed, string, PaneProps]>([
+      ['a new direct chat', DIRECT, 'header.congrats', {}],
+      [
+        'a new group',
+        { room: channel({ name: 'Team' }), info: anInfo({ name: 'Team' }) },
+        'header.congrats',
+        {}
+      ],
+      [
+        'a chat with a blocked person',
+        { ...DIRECT, ignoredUsers: [PEER] },
+        'header.blockedEmpty',
+        {}
+      ],
+      [
+        'a room the user may not post in',
+        {
+          room: channel({ name: 'Team', postPowerLevel: 50 }),
+          info: anInfo({ name: 'Team' }),
+          permissions: { ...NO_PERMISSIONS, ownPowerLevel: 0 }
+        },
+        'chat.noMessages',
+        {}
+      ],
+      [
+        'an empty broadcast channel',
+        {
+          room: channel({
+            kind: 'broadcast',
+            name: 'News',
+            postPowerLevel: 50
+          }),
+          info: anInfo({ name: 'News' }),
+          permissions: { ...NO_PERMISSIONS, ownPowerLevel: 100 }
+        },
+        'chat.channelCreated {"name":"News"}',
+        {}
+      ],
+      [
+        'a room inside Twake Space',
+        { room: channel(), info: anInfo() },
+        'chat.emptyEmbed',
+        { isEmbedded: true }
+      ]
+    ])(
+      'in %s, sits under the room lines, never over them',
+      async (_case, seed, title, props) => {
+        renderPane({ ...seed, events: ROOM_EVENTS }, props)
+
+        const created = await screen.findByText(/^roomLine\.created/)
+        const card = await screen.findByTestId('empty-conversation')
+        expect(within(card).getByText(title)).toBeTruthy()
+        // The lines are read first, the card comes after them
+        const lines = screen.getAllByTestId('room-line')
+        expect(lines.length).toBe(2)
+        expect(lines[0]).toBe(created.closest('[data-testid="room-line"]'))
+        expect(followsTheLines(card)).toBe(true)
+        // In the flow of the conversation, not laid over it
+        for (const box of boxesUpToTimeline(card)) {
+          expect(getComputedStyle(box).position).not.toBe('absolute')
+        }
+      }
+    )
+
+    // D153 keeps the card of the assistant at the top of its room: where it
+    // stands against the lines is an open question, not settled here
+    it('in the room of the assistant, keeps the room lines readable, never laid over them', async () => {
+      renderPane({ ...ASSISTANT_ROOM, events: ROOM_EVENTS })
+
+      await screen.findByText(/^roomLine\.created/)
+      const card = await screen.findByTestId('empty-conversation')
+      expect(screen.getAllByTestId('room-line').length).toBe(2)
       for (const box of boxesUpToTimeline(card)) {
         expect(getComputedStyle(box).position).not.toBe('absolute')
       }
-    }
-  )
-
-  // D153 keeps the card of the assistant at the top of its room: where it
-  // stands against the lines is an open question, not settled here
-  it('in the room of the assistant, keeps the room lines readable, never laid over them', async () => {
-    mockAssistantRoomId = ROOM
-    renderPane({ events: ROOM_EVENTS })
-
-    await screen.findByText('roomLine.created(Bob)')
-    const card = await screen.findByTestId('empty-conversation')
-    expect(screen.getAllByTestId('room-line').length).toBe(2)
-    for (const box of boxesUpToTimeline(card)) {
-      expect(getComputedStyle(box).position).not.toBe('absolute')
-    }
-  })
-
-  it('without any room line, still shows its card in the middle of the conversation', async () => {
-    renderPane({ events: [] })
-
-    const card = await screen.findByTestId('empty-conversation')
-    expect(within(card).getByText('header.congrats')).toBeTruthy()
-    expect(screen.queryAllByTestId('room-line')).toEqual([])
-    // Centred over the whole empty conversation, as before
-    expect(
-      boxesUpToTimeline(card).some(
-        box =>
-          getComputedStyle(box).position === 'absolute' &&
-          getComputedStyle(box).alignItems === 'center'
-      )
-    ).toBe(true)
-  })
-})
-
-describe('« Add to contacts » of a direct message with someone not in the book', () => {
-  describe('on a phone', () => {
-    beforeEach(() => {
-      atWidth(PHONE)
     })
 
-    it('offers it in the « … » menu of the header, with no banner', async () => {
-      renderPane({ contacts: [] })
-
-      const menu = await openHeaderMenu()
-      expect(
-        await within(menu).findByRole('menuitem', { name: ADD_BOB })
-      ).toBeTruthy()
-      // The book is known by now: the banner would be there
-      expect(screen.queryByTestId('add-contact-banner')).toBeNull()
-    })
-
-    it('adds the person, says so, then no longer offers it', async () => {
-      const { directory } = renderPane({ contacts: [] })
-
-      const menu = await openHeaderMenu()
-      fireEvent.click(
-        await within(menu).findByRole('menuitem', { name: ADD_BOB })
-      )
-
-      await waitFor(async () => {
-        expect(await directory.fetchOwnContacts()).toMatchObject([
-          { userId: BOB, displayName: 'Bob' }
-        ])
+    it('in an upgraded room, sits under the link to the older room', async () => {
+      renderPane({
+        room: channel(),
+        info: anInfo({ predecessor: '!old:test' })
       })
+
+      const link = await screen.findByTestId('room-predecessor')
+      const card = await screen.findByTestId('empty-conversation')
       expect(
-        (await screen.findByTestId('contact-added')).textContent
-      ).toContain('profile.contactAdded(Bob)')
-      // Once the book has the person, the menu no longer offers it
-      await waitFor(async () => {
-        const reopened = await openHeaderMenu()
+        link.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).not.toBe(0)
+      for (const box of boxesUpToTimeline(card)) {
+        expect(getComputedStyle(box).position).not.toBe('absolute')
+      }
+    })
+
+    it('without any room line, still shows its card in the middle of the conversation', async () => {
+      renderPane(DIRECT)
+
+      const card = await screen.findByTestId('empty-conversation')
+      expect(within(card).getByText('header.congrats')).toBeTruthy()
+      expect(screen.queryAllByTestId('room-line')).toEqual([])
+      // Centred over the whole empty conversation, as before
+      expect(
+        boxesUpToTimeline(card).some(
+          box =>
+            getComputedStyle(box).position === 'absolute' &&
+            getComputedStyle(box).alignItems === 'center'
+        )
+      ).toBe(true)
+    })
+  })
+
+  describe('the composer area', () => {
+    it('has the composer where the user may post', async () => {
+      renderPane({ room: channel(), info: anInfo(), messages: [aMessage()] })
+
+      await opened()
+      const field = await screen.findByRole('textbox', {
+        name: 'chat.composer'
+      })
+      expect(field.getAttribute('aria-disabled')).toBeNull()
+      expect(screen.queryByTestId('cannot-post')).toBeNull()
+    })
+
+    it('takes the caret when the room was picked to write in it (D509)', async () => {
+      mockLocationState = { compose: true }
+      renderPane({ room: channel(), info: anInfo(), messages: [aMessage()] })
+
+      await waitFor(() => {
+        expect(document.activeElement).toBe(composerField())
+      })
+    })
+
+    it('leaves the caret where it is when the room was only opened', async () => {
+      const pane = renderPane({
+        room: channel(),
+        info: anInfo(),
+        messages: [aMessage()]
+      })
+
+      await waitFor(() => {
+        expect(composerField()).toBeTruthy()
+      })
+      await pane.settled()
+      expect(document.activeElement).not.toBe(composerField())
+    })
+
+    it.each<[string, Partial<Room>, boolean]>([
+      ['a room in the clear', {}, true],
+      [
+        'an encrypted room its owner opened to it',
+        { isEncrypted: true, scribeOn: true },
+        true
+      ],
+      ['an encrypted room', { isEncrypted: true }, false]
+    ])('offers the Scribe in %s: %s (D215)', async (_, over, isOffered) => {
+      const pane = renderPane({
+        room: channel(over),
+        info: anInfo(),
+        messages: [aMessage()],
+        hasScribe: true
+      })
+      typeInto(
+        await screen.findByRole('textbox', { name: 'chat.composer' }),
+        'a draft'
+      )
+      await pane.settled()
+
+      expect(
+        screen.queryByRole('button', { name: 'scribe.label' }) !== null
+      ).toBe(isOffered)
+    })
+
+    it('keeps the composer disabled in a broadcast the user only reads', async () => {
+      renderPane({
+        room: channel({ kind: 'broadcast', postPowerLevel: 50 }),
+        info: anInfo(),
+        messages: [aMessage()]
+      })
+
+      const cannot = await screen.findByTestId('cannot-post')
+      const field = within(cannot).getByRole('textbox', {
+        name: 'chat.cannotPost'
+      })
+      expect(field.getAttribute('aria-disabled')).toBe('true')
+      expect(composerField()).toBeNull()
+    })
+
+    it('says why the composer is disabled in a read-only channel', async () => {
+      renderPane({
+        room: channel({ postPowerLevel: 50 }),
+        info: anInfo(),
+        messages: [aMessage()]
+      })
+
+      const cannot = await screen.findByTestId('cannot-post')
+      expect(
+        within(cannot).getByRole('textbox', { name: 'chat.cannotPostAlone' })
+      ).toBeTruthy()
+    })
+
+    it('points an upgraded room to the one that replaces it', async () => {
+      renderPane({
+        room: channel(),
+        info: anInfo({ replacedBy: '!new:test' }),
+        messages: [aMessage()]
+      })
+
+      expect(await screen.findByTestId('room-replaced')).toBeTruthy()
+      expect(composerField()).toBeNull()
+      expect(screen.queryByTestId('cannot-post')).toBeNull()
+    })
+
+    it('says the other person left a direct chat, in place of the composer', async () => {
+      renderPane({
+        room: direct(),
+        info: directInfo,
+        memberIds: [ME],
+        messages: [aMessage({ senderId: ME, isOwn: true })]
+      })
+
+      expect(await screen.findByTestId('user-unavailable')).toBeTruthy()
+      expect(composerField()).toBeNull()
+    })
+
+    it('shows the problem of a message that could not be sent', async () => {
+      const { repository } = renderPane({
+        room: channel(),
+        info: anInfo(),
+        messages: [aMessage()]
+      })
+      repository.failSendingWith('request_failed')
+
+      const field = await screen.findByRole('textbox', {
+        name: 'chat.composer'
+      })
+      typeInto(field, 'lost words')
+      fireEvent.click(await screen.findByTestId('composer-send'))
+
+      const problem = await screen.findByTestId('composer-problem')
+      expect(problem.textContent).toMatch(/^chat\.sendFailed/)
+      fireEvent.click(within(problem).getByRole('button'))
+      await waitFor(() => {
+        expect(screen.queryByTestId('composer-problem')).toBeNull()
+      })
+    })
+
+    describe('« is typing » for the others', () => {
+      const typingSent = (repository: InMemoryChatRepository): boolean[] =>
+        repository.typingNotices
+          .filter(notice => notice.roomId === ROOM)
+          .map(notice => notice.isTyping)
+
+      it('tells the room while the user writes, and stops once the draft is emptied', async () => {
+        const { repository } = renderPane({
+          room: channel(),
+          info: anInfo(),
+          messages: [aMessage()]
+        })
+        const field = await screen.findByRole('textbox', {
+          name: 'chat.composer'
+        })
+
+        typeInto(field, 'hel')
+        await waitFor(() => {
+          expect(typingSent(repository).at(-1)).toBe(true)
+        })
+        typeInto(field, '  ')
+
+        await waitFor(() => {
+          expect(typingSent(repository).at(-1)).toBe(false)
+        })
+      })
+
+      it('stops once the message is sent', async () => {
+        const { repository } = renderPane({
+          room: channel(),
+          info: anInfo(),
+          messages: [aMessage()]
+        })
+        typeInto(
+          await screen.findByRole('textbox', { name: 'chat.composer' }),
+          'hello'
+        )
+        await waitFor(() => {
+          expect(typingSent(repository).at(-1)).toBe(true)
+        })
+
+        fireEvent.click(await screen.findByTestId('composer-send'))
+
+        await waitFor(() => {
+          expect(repository.sentMessages.map(sent => sent.text)).toEqual([
+            'hello'
+          ])
+        })
+        expect(typingSent(repository).at(-1)).toBe(false)
+      })
+
+      it('stops when the user leaves the room', async () => {
+        const { repository } = renderPane({
+          room: channel(),
+          info: anInfo(),
+          messages: [aMessage()]
+        })
+        typeInto(
+          await screen.findByRole('textbox', { name: 'chat.composer' }),
+          'hello'
+        )
+        await waitFor(() => {
+          expect(typingSent(repository).at(-1)).toBe(true)
+        })
+
+        cleanup()
+
+        await waitFor(() => {
+          expect(typingSent(repository).at(-1)).toBe(false)
+        })
+      })
+    })
+
+    it('gives back an unknown « / » command to be corrected (D27)', async () => {
+      const { repository } = renderPane({
+        room: channel(),
+        info: anInfo(),
+        messages: [aMessage()]
+      })
+      const field = await screen.findByRole('textbox', {
+        name: 'chat.composer'
+      })
+
+      typeInto(field, '/nope')
+      fireEvent.click(await screen.findByTestId('composer-send'))
+
+      expect(await screen.findByTestId('composer-problem')).toBeTruthy()
+      await waitFor(() => {
         expect(
-          within(reopened).queryByRole('menuitem', { name: ADD_BOB })
+          screen.getByRole('textbox', { name: 'chat.composer' }).textContent
+        ).toBe('/nope')
+      })
+      expect(repository.sentMessages).toEqual([])
+    })
+
+    it('says the room is not ready when a message goes out too early', async () => {
+      const { repository } = renderPane({
+        room: channel(),
+        info: anInfo(),
+        messages: [aMessage()]
+      })
+      repository.failSendingWith('room_not_ready')
+
+      typeInto(
+        await screen.findByRole('textbox', { name: 'chat.composer' }),
+        'too soon'
+      )
+      fireEvent.click(await screen.findByTestId('composer-send'))
+
+      expect((await screen.findByTestId('composer-problem')).textContent).toBe(
+        'chat.notReady'
+      )
+    })
+  })
+
+  describe('« Unblock » of a direct message with a blocked person', () => {
+    it('takes the place of the composer', async () => {
+      renderPane({
+        ...DIRECT,
+        ignoredUsers: [PEER],
+        messages: [aMessage({ senderId: ME, isOwn: true })]
+      })
+
+      const bar = await screen.findByTestId('unblock-bar')
+      expect(within(bar).getByTestId('unblock-user')).toBeTruthy()
+      expect(composerField()).toBeNull()
+    })
+
+    it('unblocks the person once the user confirms', async () => {
+      const { repository } = renderPane({ ...DIRECT, ignoredUsers: [PEER] })
+
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'header.unblockUser' })
+      )
+      const dialog = await screen.findByRole('dialog', { name: UNBLOCK_PEER })
+      fireEvent.click(
+        within(dialog).getByRole('button', { name: 'header.unblock' })
+      )
+
+      await waitFor(() => {
+        expect(repository.ignoredUsers).toEqual([])
+      })
+      // The bar goes: the person may be written to again
+      await waitFor(() => {
+        expect(
+          screen.queryByRole('button', { name: 'header.unblockUser' })
         ).toBeNull()
       })
     })
 
-    it('says when the person could not be added', async () => {
-      const { directory } = renderPane({ contacts: [] })
-      directory.saveContact = () =>
-        Promise.resolve({ ok: false, error: 'request_failed' })
+    it('keeps the person blocked when the user closes the question', async () => {
+      const { repository } = renderPane({ ...DIRECT, ignoredUsers: [PEER] })
 
-      const menu = await openHeaderMenu()
       fireEvent.click(
-        await within(menu).findByRole('menuitem', { name: ADD_BOB })
+        await screen.findByRole('button', { name: 'header.unblockUser' })
       )
+      await screen.findByRole('dialog', { name: UNBLOCK_PEER })
+      pressEscape()
 
-      expect(await screen.findByText(/^chat\.actionFailed/)).toBeTruthy()
-      expect(await directory.fetchOwnContacts()).toEqual([])
-    })
-
-    it('shows no message before the user asks to add the person', async () => {
-      const { settled } = renderPane({ contacts: [] })
-
-      // Looked at with the menu closed: an open menu hides the rest
-      await settled()
-      expect(screen.queryByRole('alert')).toBeNull()
-      const menu = await openHeaderMenu()
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).toBeNull()
+      })
+      expect(repository.ignoredUsers).toEqual([PEER])
       expect(
-        await within(menu).findByRole('menuitem', { name: ADD_BOB })
+        screen.getByRole('button', { name: 'header.unblockUser' })
       ).toBeTruthy()
     })
 
-    it('keeps saying it could not add the person until the user closes it', async () => {
-      const { directory } = renderPane({ contacts: [] })
-      directory.saveContact = () =>
-        Promise.resolve({ ok: false, error: 'request_failed' })
+    it('says when the person could not be unblocked', async () => {
+      const { repository } = renderPane({ ...DIRECT, ignoredUsers: [PEER] })
+      repository.failSendingWith('request_failed')
 
-      const menu = await openHeaderMenu()
       fireEvent.click(
-        await within(menu).findByRole('menuitem', { name: ADD_BOB })
+        await screen.findByRole('button', { name: 'header.unblockUser' })
       )
-      await screen.findByText(/^chat\.actionFailed/)
-      // The menu closed, the message is all that is left on screen
-      await waitFor(() => {
-        expect(screen.queryByRole('menu')).toBeNull()
-      })
-
-      pressEscape()
-      await waitFor(() => {
-        expect(screen.queryByText(/^chat\.actionFailed/)).toBeNull()
-      })
-    })
-
-    it('is not offered for someone already in the book', async () => {
-      const { settled } = renderPane({
-        contacts: [aContact(BOB, 'Bob', 'contact-bob')]
-      })
-
-      const menu = await openHeaderMenu()
-      await settled()
-      expect(within(menu).queryByRole('menuitem', { name: ADD_BOB })).toBeNull()
-      expect(screen.queryByTestId('add-contact-banner')).toBeNull()
-    })
-
-    it('is not offered without an address book', async () => {
-      const { settled } = renderPane({ contacts: null })
-
-      const menu = await openHeaderMenu()
-      await settled()
-      expect(within(menu).queryByRole('menuitem', { name: ADD_BOB })).toBeNull()
-    })
-
-    it('is not offered for a blocked person', async () => {
-      const { settled } = renderPane({ contacts: [], ignored: [BOB] })
-
-      const menu = await openHeaderMenu()
-      await settled(false)
-      expect(within(menu).queryByRole('menuitem', { name: ADD_BOB })).toBeNull()
-    })
-
-    it('is not offered in the room of the assistant', async () => {
-      mockAssistantRoomId = ROOM
-      const { settled } = renderPane({ contacts: [] })
-
-      const menu = await openHeaderMenu()
-      await settled(false)
-      expect(within(menu).queryByRole('menuitem', { name: ADD_BOB })).toBeNull()
-    })
-  })
-
-  describe('on a large screen', () => {
-    it('keeps the banner under the header, not a menu item', async () => {
-      renderPane({ contacts: [] })
-
-      const banner = await screen.findByTestId('add-contact-banner')
-      expect(within(banner).getByRole('button', { name: ADD_BOB })).toBeTruthy()
-      const menu = await openHeaderMenu()
-      expect(within(menu).queryByRole('menuitem', { name: ADD_BOB })).toBeNull()
-    })
-
-    it('shows neither for someone already in the book', async () => {
-      const { settled } = renderPane({
-        contacts: [aContact(BOB, 'Bob', 'contact-bob')]
-      })
-
-      const menu = await openHeaderMenu()
-      await settled()
-      expect(within(menu).queryByRole('menuitem', { name: ADD_BOB })).toBeNull()
-      expect(screen.queryByTestId('add-contact-banner')).toBeNull()
-    })
-
-    it('still offers it when only someone else is in the book', async () => {
-      renderPane({ contacts: [aContact('@carol:localhost', 'Carol', 'c1')] })
-
-      const banner = await screen.findByTestId('add-contact-banner')
-      expect(within(banner).getByRole('button', { name: ADD_BOB })).toBeTruthy()
-    })
-
-    // Contact.contactId: absent for the people of the organisation, whom
-    // the user never added themselves
-    it('still offers it for someone of the organisation the user never added', async () => {
-      renderPane({ contacts: [aContact(BOB, 'Bob')] })
-
-      const banner = await screen.findByTestId('add-contact-banner')
-      expect(within(banner).getByRole('button', { name: ADD_BOB })).toBeTruthy()
-    })
-
-    it('goes when the user closes the banner, nothing added', async () => {
-      const { directory } = renderPane({ contacts: [] })
-
-      const banner = await screen.findByTestId('add-contact-banner')
+      const dialog = await screen.findByRole('dialog', { name: UNBLOCK_PEER })
       fireEvent.click(
-        within(banner).getByRole('button', { name: 'common.close' })
+        within(dialog).getByRole('button', { name: 'header.unblock' })
       )
 
-      await waitFor(() => {
-        expect(screen.queryByTestId('add-contact-banner')).toBeNull()
-      })
-      expect(await directory.fetchOwnContacts()).toEqual([])
-    })
-
-    it('says nothing has been added before the user asks', async () => {
-      renderPane({ contacts: [] })
-
-      await screen.findByTestId('add-contact-banner')
-      expect(screen.queryByText('profile.contactAdded(Bob)')).toBeNull()
-    })
-
-    it('lets the user close the message that the person was added', async () => {
-      renderPane({ contacts: [] })
-
-      fireEvent.click(await screen.findByRole('button', { name: ADD_BOB }))
-      await screen.findByText('profile.contactAdded(Bob)')
-
-      pressEscape()
-      await waitFor(() => {
-        expect(screen.queryByText('profile.contactAdded(Bob)')).toBeNull()
-      })
-    })
-
-    it('says in the banner, not in a toast, that the person could not be added', async () => {
-      const { directory } = renderPane({ contacts: [] })
-      directory.saveContact = () =>
-        Promise.resolve({ ok: false, error: 'request_failed' })
-
-      const banner = await screen.findByTestId('add-contact-banner')
-      fireEvent.click(within(banner).getByRole('button', { name: ADD_BOB }))
-
-      expect((await within(banner).findByRole('alert')).textContent).toMatch(
+      expect((await screen.findByRole('alert')).textContent).toMatch(
         /^chat\.actionFailed/
       )
-      expect(screen.getAllByText(/^chat\.actionFailed/)).toHaveLength(1)
-    })
-  })
-})
-
-describe('« Unblock » of a direct message with a blocked person', () => {
-  it('unblocks the person once the user confirms', async () => {
-    const { chatRepository } = renderPane({ ignored: [BOB] })
-
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'header.unblockUser' })
-    )
-    const dialog = await screen.findByRole('dialog', {
-      name: 'header.unblockTitle(Bob)'
-    })
-    fireEvent.click(
-      within(dialog).getByRole('button', { name: 'header.unblock' })
-    )
-
-    await waitFor(() => {
-      expect(chatRepository.ignoredUsers).toEqual([])
-    })
-    // The bar goes: the person may be written to again
-    await waitFor(() => {
+      expect(repository.ignoredUsers).toEqual([PEER])
       expect(
-        screen.queryByRole('button', { name: 'header.unblockUser' })
-      ).toBeNull()
+        screen.getByRole('button', { name: 'header.unblockUser' })
+      ).toBeTruthy()
     })
   })
 
-  it('keeps the person blocked when the user closes the question', async () => {
-    const { chatRepository } = renderPane({ ignored: [BOB] })
+  describe('« Add to contacts » of a direct message with someone not in the book', () => {
+    describe('on a phone', () => {
+      beforeEach(() => {
+        atWidth(PHONE)
+      })
 
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'header.unblockUser' })
-    )
-    await screen.findByRole('dialog', { name: 'header.unblockTitle(Bob)' })
-    pressEscape()
+      it('offers it in the « … » menu of the header, with no banner', async () => {
+        renderPane({ ...DIRECT, contacts: [] })
 
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog')).toBeNull()
+        const menu = await openHeaderMenu()
+        expect(
+          await within(menu).findByRole('menuitem', { name: ADD_PEER })
+        ).toBeTruthy()
+        // The book is known by now: the banner would be there
+        expect(screen.queryByTestId('add-contact-banner')).toBeNull()
+      })
+
+      it('adds the person, says so, then no longer offers it', async () => {
+        const { directory } = renderPane({ ...DIRECT, contacts: [] })
+
+        const menu = await openHeaderMenu()
+        fireEvent.click(
+          await within(menu).findByRole('menuitem', { name: ADD_PEER })
+        )
+
+        await waitFor(async () => {
+          expect(await directory.fetchOwnContacts()).toMatchObject([
+            { userId: PEER, displayName: 'Peer' }
+          ])
+        })
+        expect(
+          (await screen.findByTestId('contact-added')).textContent
+        ).toContain(PEER_ADDED)
+        // Once the book has the person, the menu no longer offers it
+        await waitFor(async () => {
+          const reopened = await openHeaderMenu()
+          expect(
+            within(reopened).queryByRole('menuitem', { name: ADD_PEER })
+          ).toBeNull()
+        })
+      })
+
+      it('says when the person could not be added', async () => {
+        const { directory } = renderPane({ ...DIRECT, contacts: [] })
+        directory.saveContact = () =>
+          Promise.resolve({ ok: false, error: 'request_failed' })
+
+        const menu = await openHeaderMenu()
+        fireEvent.click(
+          await within(menu).findByRole('menuitem', { name: ADD_PEER })
+        )
+
+        expect(await screen.findByText(/^chat\.actionFailed/)).toBeTruthy()
+        expect(await directory.fetchOwnContacts()).toEqual([])
+      })
+
+      it('shows no message before the user asks to add the person', async () => {
+        const { settled } = renderPane({ ...DIRECT, contacts: [] })
+
+        // Looked at with the menu closed: an open menu hides the rest
+        await settled()
+        expect(screen.queryByRole('alert')).toBeNull()
+        const menu = await openHeaderMenu()
+        expect(
+          await within(menu).findByRole('menuitem', { name: ADD_PEER })
+        ).toBeTruthy()
+      })
+
+      it('keeps saying it could not add the person until the user closes it', async () => {
+        const { directory } = renderPane({ ...DIRECT, contacts: [] })
+        directory.saveContact = () =>
+          Promise.resolve({ ok: false, error: 'request_failed' })
+
+        const menu = await openHeaderMenu()
+        fireEvent.click(
+          await within(menu).findByRole('menuitem', { name: ADD_PEER })
+        )
+        await screen.findByText(/^chat\.actionFailed/)
+        // The menu closed, the message is all that is left on screen
+        await waitFor(() => {
+          expect(screen.queryByRole('menu')).toBeNull()
+        })
+
+        pressEscape()
+        await waitFor(() => {
+          expect(screen.queryByText(/^chat\.actionFailed/)).toBeNull()
+        })
+      })
+
+      it('is not offered for someone already in the book', async () => {
+        const { settled } = renderPane({
+          ...DIRECT,
+          contacts: [aContact(PEER, 'Peer', 'contact-peer')]
+        })
+
+        const menu = await openHeaderMenu()
+        await settled()
+        expect(
+          within(menu).queryByRole('menuitem', { name: ADD_PEER })
+        ).toBeNull()
+        expect(screen.queryByTestId('add-contact-banner')).toBeNull()
+      })
+
+      it('is not offered without an address book', async () => {
+        const { settled } = renderPane(DIRECT)
+
+        const menu = await openHeaderMenu()
+        await settled()
+        expect(
+          within(menu).queryByRole('menuitem', { name: ADD_PEER })
+        ).toBeNull()
+      })
+
+      it('is not offered for a blocked person', async () => {
+        const { settled } = renderPane({
+          ...DIRECT,
+          contacts: [],
+          ignoredUsers: [PEER]
+        })
+
+        const menu = await openHeaderMenu()
+        await settled(false)
+        expect(
+          within(menu).queryByRole('menuitem', { name: ADD_PEER })
+        ).toBeNull()
+      })
+
+      it('is not offered in the room of the assistant', async () => {
+        const { settled } = renderPane({ ...ASSISTANT_ROOM, contacts: [] })
+
+        const menu = await openHeaderMenu()
+        await settled(false)
+        expect(
+          within(menu).queryByRole('menuitem', {
+            name: /^header\.addToContacts/
+          })
+        ).toBeNull()
+      })
     })
-    expect(chatRepository.ignoredUsers).toEqual([BOB])
-    expect(
-      screen.getByRole('button', { name: 'header.unblockUser' })
-    ).toBeTruthy()
+
+    describe('on a large screen', () => {
+      it('keeps the banner under the header, not a menu item', async () => {
+        renderPane({ ...DIRECT, contacts: [] })
+
+        const banner = await screen.findByTestId('add-contact-banner')
+        expect(
+          within(banner).getByRole('button', { name: ADD_PEER })
+        ).toBeTruthy()
+        const menu = await openHeaderMenu()
+        expect(
+          within(menu).queryByRole('menuitem', { name: ADD_PEER })
+        ).toBeNull()
+      })
+
+      it('shows neither for someone already in the book', async () => {
+        const { settled } = renderPane({
+          ...DIRECT,
+          contacts: [aContact(PEER, 'Peer', 'contact-peer')]
+        })
+
+        const menu = await openHeaderMenu()
+        await settled()
+        expect(
+          within(menu).queryByRole('menuitem', { name: ADD_PEER })
+        ).toBeNull()
+        expect(screen.queryByTestId('add-contact-banner')).toBeNull()
+      })
+
+      it('still offers it when only someone else is in the book', async () => {
+        renderPane({
+          ...DIRECT,
+          contacts: [aContact('@carol:test', 'Carol', 'c1')]
+        })
+
+        const banner = await screen.findByTestId('add-contact-banner')
+        expect(
+          within(banner).getByRole('button', { name: ADD_PEER })
+        ).toBeTruthy()
+      })
+
+      // Contact.contactId: absent for the people of the organisation, whom
+      // the user never added themselves
+      it('still offers it for someone of the organisation the user never added', async () => {
+        renderPane({ ...DIRECT, contacts: [aContact(PEER, 'Peer')] })
+
+        const banner = await screen.findByTestId('add-contact-banner')
+        expect(
+          within(banner).getByRole('button', { name: ADD_PEER })
+        ).toBeTruthy()
+      })
+
+      it('goes when the user closes the banner, nothing added', async () => {
+        const { directory } = renderPane({ ...DIRECT, contacts: [] })
+
+        const banner = await screen.findByTestId('add-contact-banner')
+        fireEvent.click(
+          within(banner).getByRole('button', { name: 'common.close' })
+        )
+
+        await waitFor(() => {
+          expect(screen.queryByTestId('add-contact-banner')).toBeNull()
+        })
+        expect(await directory.fetchOwnContacts()).toEqual([])
+      })
+
+      it('says nothing has been added before the user asks', async () => {
+        renderPane({ ...DIRECT, contacts: [] })
+
+        await screen.findByTestId('add-contact-banner')
+        expect(screen.queryByText(PEER_ADDED)).toBeNull()
+      })
+
+      it('lets the user close the message that the person was added', async () => {
+        renderPane({ ...DIRECT, contacts: [] })
+
+        fireEvent.click(await screen.findByRole('button', { name: ADD_PEER }))
+        await screen.findByText(PEER_ADDED)
+
+        pressEscape()
+        await waitFor(() => {
+          expect(screen.queryByText(PEER_ADDED)).toBeNull()
+        })
+      })
+
+      it('says in the banner, not in a toast, that the person could not be added', async () => {
+        const { directory } = renderPane({ ...DIRECT, contacts: [] })
+        directory.saveContact = () =>
+          Promise.resolve({ ok: false, error: 'request_failed' })
+
+        const banner = await screen.findByTestId('add-contact-banner')
+        fireEvent.click(within(banner).getByRole('button', { name: ADD_PEER }))
+
+        expect((await within(banner).findByRole('alert')).textContent).toMatch(
+          /^chat\.actionFailed/
+        )
+        expect(screen.getAllByText(/^chat\.actionFailed/)).toHaveLength(1)
+      })
+    })
   })
 
-  it('says when the person could not be unblocked', async () => {
-    const { chatRepository } = renderPane({ ignored: [BOB] })
-    chatRepository.failSendingWith('request_failed')
-
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'header.unblockUser' })
-    )
-    const dialog = await screen.findByRole('dialog', {
-      name: 'header.unblockTitle(Bob)'
+  describe('the head of the timeline', () => {
+    // A first page that fills the timeline: no older page loads by itself
+    beforeEach(() => {
+      jest
+        .spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
+        .mockReturnValue(1000)
+      jest
+        .spyOn(HTMLElement.prototype, 'clientHeight', 'get')
+        .mockReturnValue(400)
     })
-    fireEvent.click(
-      within(dialog).getByRole('button', { name: 'header.unblock' })
-    )
+    afterEach(() => {
+      jest.restoreAllMocks()
+    })
 
-    expect((await screen.findByRole('alert')).textContent).toMatch(
-      /^chat\.actionFailed/
-    )
-    expect(chatRepository.ignoredUsers).toEqual([BOB])
-    expect(
-      screen.getByRole('button', { name: 'header.unblockUser' })
-    ).toBeTruthy()
+    it('loads older messages on request', async () => {
+      renderPane({
+        room: channel(),
+        info: anInfo(),
+        messages: [aMessage({ id: '$2', sentAt: 2 })],
+        olderPages: [[aMessage({ id: '$1', sentAt: 1, text: 'old one' })]]
+      })
+
+      fireEvent.click(await screen.findByRole('button', { name: 'chat.older' }))
+
+      expect(await screen.findByText('old one')).toBeTruthy()
+    })
+
+    it('links an upgraded room to the history of the room it continues', async () => {
+      renderPane({
+        room: channel(),
+        info: anInfo({ predecessor: '!old:test' }),
+        messages: [aMessage()]
+      })
+
+      const link = await screen.findByTestId('room-predecessor')
+      expect(within(link).getByText('chat.continuesOlder')).toBeTruthy()
+      fireEvent.click(
+        within(link).getByRole('button', { name: 'chat.openPredecessor' })
+      )
+      expect(mockNavigations).toEqual([
+        `/rooms/${encodeURIComponent('!old:test')}`
+      ])
+    })
+
+    it('offers no older messages once the whole history is read', async () => {
+      const pane = renderPane({
+        room: channel(),
+        info: anInfo(),
+        messages: [aMessage({ text: 'all there is' })]
+      })
+
+      expect(await screen.findByText('all there is')).toBeTruthy()
+      await pane.settled()
+      expect(screen.queryByRole('button', { name: 'chat.older' })).toBeNull()
+    })
+
+    describe('a reader gone up from the latest messages', () => {
+      const scrollUp = (): void => {
+        const timeline = screen.getByRole('log', { name: 'chat.timeline' })
+        timeline.scrollTop = 0
+        fireEvent.scroll(timeline)
+      }
+
+      it('has no way down while at the latest', async () => {
+        const pane = renderPane({
+          room: channel(),
+          info: anInfo(),
+          messages: [aMessage({ text: 'latest' })]
+        })
+
+        expect(await screen.findByText('latest')).toBeTruthy()
+        await pane.settled()
+        expect(
+          screen.queryByRole('button', { name: 'chat.jumpToLatest' })
+        ).toBeNull()
+      })
+
+      it('offers to go back down to the latest', async () => {
+        const { analytics } = renderPane({
+          room: channel(),
+          info: anInfo(),
+          messages: [aMessage({ text: 'latest' })]
+        })
+        await screen.findByText('latest')
+
+        scrollUp()
+        fireEvent.click(
+          await screen.findByRole('button', { name: 'chat.jumpToLatest' })
+        )
+
+        expect(analytics.events).toContainEqual({
+          name: 'latest_messages_shown',
+          roomId: ROOM,
+          count: 0,
+          input: 'pointer'
+        })
+      })
+    })
+
+    it('has no older history to show while older messages remain', async () => {
+      renderPane({
+        room: channel(),
+        info: anInfo({ predecessor: '!old:test' }),
+        messages: [aMessage({ id: '$2', sentAt: 2 })],
+        olderPages: [[aMessage({ id: '$1', sentAt: 1 })]]
+      })
+
+      expect(
+        await screen.findByRole('button', { name: 'chat.older' })
+      ).toBeTruthy()
+      expect(screen.queryByTestId('room-predecessor')).toBeNull()
+    })
+
+    it('says the history before a Delete chat is hidden', async () => {
+      const before = Date.UTC(2026, 0, 15)
+      renderPane({
+        room: channel(),
+        info: anInfo(),
+        deletedBefore: before,
+        messages: [aMessage({ id: '$2', sentAt: before + 1000, text: 'back' })]
+      })
+
+      const notice = await screen.findByTestId('chat-deleted-before')
+      expect(notice.textContent).toBe(
+        'chat.deletedBefore {"date":"January 15, 2026"}'
+      )
+    })
+  })
+
+  describe('the bar of a search of the room', () => {
+    const matches = { query: 'cat', messageIds: ['$3', '$2', '$1'] }
+    const messages = [
+      aMessage({ id: '$1', sentAt: 1 }),
+      aMessage({ id: '$2', sentAt: 2 }),
+      aMessage({ id: '$3', sentAt: 3 })
+    ]
+
+    it('counts the messages found before one is shown', async () => {
+      renderPane({ room: channel(), info: anInfo(), messages })
+      await opened()
+
+      act(() => {
+        setRoomSearchMatches(ME, ROOM, matches)
+      })
+
+      expect(screen.getByTestId('search-match-position').textContent).toBe(
+        'chat.searchCount {"smart_count":3}'
+      )
+    })
+
+    it('goes from the message shown to the older and the newer', async () => {
+      mockAddress = 'q=cat&event=%242'
+      setRoomSearchMatches(ME, ROOM, matches)
+      renderPane(
+        { room: channel(), info: anInfo(), messages },
+        { focusEventId: '$2' }
+      )
+      await opened()
+
+      expect(screen.getByTestId('search-match-position').textContent).toBe(
+        'chat.searchPosition {"index":2,"count":3}'
+      )
+      fireEvent.click(screen.getByTestId('search-match-older'))
+      expect(mockAddressWrites.at(-1)).toBe('q=cat&event=%241')
+      fireEvent.click(screen.getByTestId('search-match-newer'))
+      expect(mockAddressWrites.at(-1)).toBe('q=cat&event=%243')
+    })
+
+    it('has no newer message past the newest found', async () => {
+      mockAddress = 'q=cat&event=%243'
+      setRoomSearchMatches(ME, ROOM, matches)
+      renderPane(
+        { room: channel(), info: anInfo(), messages },
+        { focusEventId: '$3' }
+      )
+      await opened()
+
+      expect(
+        screen.getByTestId('search-match-newer').hasAttribute('disabled')
+      ).toBe(true)
+      expect(
+        screen.getByTestId('search-match-older').hasAttribute('disabled')
+      ).toBe(false)
+    })
+
+    it('ends the search on close', async () => {
+      mockAddress = 'q=cat&event=%242'
+      setRoomSearchMatches(ME, ROOM, matches)
+      renderPane(
+        { room: channel(), info: anInfo(), messages },
+        { focusEventId: '$2' }
+      )
+      await opened()
+
+      fireEvent.click(screen.getByTestId('search-match-close'))
+
+      expect(screen.queryByTestId('search-match-bar')).toBeNull()
+      expect(mockAddressWrites.at(-1)).toBe('')
+    })
+  })
+
+  describe('the assistant of the user', () => {
+    const encryptedChannel = channel({ isEncrypted: true })
+
+    it('is offered to the owner of an encrypted room', async () => {
+      renderPane({
+        room: encryptedChannel,
+        info: anInfo(),
+        messages: [aMessage()],
+        permissions: OWNER,
+        memberIds: [ME, PEER],
+        bot: BOT
+      })
+
+      const invite = await screen.findByTestId('header-invite-assistant')
+      expect(invite.hasAttribute('disabled')).toBe(false)
+      expect(screen.queryByTestId('header-assistant-pending')).toBeNull()
+      // Warned first (D128)
+      fireEvent.click(invite)
+      expect(await screen.findByTestId('assistant-privacy-invite')).toBeTruthy()
+    })
+
+    it('waits, disabled, while the others have not accepted it', async () => {
+      const consent: AssistantConsent = {
+        requests: [{ assistantId: BOT.userId, requesterId: ME, at: 1 }],
+        answers: []
+      }
+      renderPane({
+        room: encryptedChannel,
+        info: anInfo({ assistantConsent: consent }),
+        messages: [aMessage()],
+        permissions: OWNER,
+        memberIds: [ME, PEER],
+        bot: BOT
+      })
+
+      const pending = await screen.findByTestId('header-assistant-pending')
+      expect(pending.hasAttribute('disabled')).toBe(true)
+      expect(screen.queryByTestId('header-invite-assistant')).toBeNull()
+    })
+
+    it('is not offered in a room in the clear', async () => {
+      renderPane({
+        room: channel(),
+        info: anInfo(),
+        messages: [aMessage()],
+        permissions: OWNER,
+        memberIds: [ME, PEER],
+        bot: BOT
+      })
+
+      await opened()
+      await screen.findByTestId('header-more')
+      expect(screen.queryByTestId('header-invite-assistant')).toBeNull()
+      expect(screen.queryByTestId('header-assistant-pending')).toBeNull()
+    })
+  })
+
+  describe('a call of the room', () => {
+    afterEach(() => {
+      // Where the call shows outlives a test
+      act(() => {
+        expandCall()
+      })
+    })
+
+    /** The message that opens the thread of a call started now (D105). */
+    const callRoot = (overrides: Partial<Message> = {}): Message =>
+      aMessage({
+        id: '$call',
+        text: 'Meeting started',
+        isCallThreadRoot: true,
+        sentAt: Date.now(),
+        ...overrides
+      })
+    const said = aMessage({ id: '$said', text: 'Standup at ten', sentAt: 1 })
+
+    /** A channel in a call, the user in it; its thread holds `reply`. */
+    async function inCall(seed: Seed = {}): Promise<Pane> {
+      const pane = renderPane({
+        room: channel(),
+        info: anInfo(),
+        messages: [said, callRoot()],
+        hasCalls: true,
+        ...seed
+      })
+      pane.repository.seedThread('$call', [
+        callRoot(),
+        aMessage({ id: '$reply', text: 'Can you hear me', sentAt: Date.now() })
+      ])
+      await opened(seed.info?.name ?? 'General')
+      await pane.joinCall()
+      await screen.findByTestId('leave-call')
+      return pane
+    }
+
+    const channelTimeline = (): HTMLElement | null =>
+      screen.queryByRole('log', { name: 'chat.timeline' })
+
+    describe('in a channel', () => {
+      it('puts its chat in a thread of its own, the channel put away', async () => {
+        await inCall()
+
+        expect(
+          await screen.findByRole('heading', { name: 'call.thread' })
+        ).toBeTruthy()
+        expect(await screen.findByText('Can you hear me')).toBeTruthy()
+        expect(
+          screen.getByRole('button', { name: 'call.showChannel' })
+        ).toBeTruthy()
+        expect(channelTimeline()).toBeNull()
+      })
+
+      it('shows the channel a press away, and the thread again', async () => {
+        const { analytics } = await inCall()
+
+        fireEvent.click(
+          await screen.findByRole('button', { name: 'call.showChannel' })
+        )
+
+        expect(
+          await screen.findByRole('log', { name: 'chat.timeline' })
+        ).toBeTruthy()
+        expect(screen.getByText('Standup at ten')).toBeTruthy()
+        expect(
+          screen.queryByRole('heading', { name: 'call.thread' })
+        ).toBeNull()
+        expect(screen.queryByText('Can you hear me')).toBeNull()
+        expect(analytics.events).toContainEqual({
+          name: 'call_channel_shown',
+          roomId: ROOM,
+          isShown: true,
+          input: 'pointer'
+        })
+
+        fireEvent.click(screen.getByRole('button', { name: 'call.showThread' }))
+
+        expect(
+          await screen.findByRole('heading', { name: 'call.thread' })
+        ).toBeTruthy()
+        expect(channelTimeline()).toBeNull()
+        expect(analytics.events).toContainEqual({
+          name: 'call_channel_shown',
+          roomId: ROOM,
+          isShown: false,
+          input: 'pointer'
+        })
+      })
+
+      it('shows the thread of a new call, even after the user chose the channel', async () => {
+        const pane = await inCall()
+        fireEvent.click(
+          await screen.findByRole('button', { name: 'call.showChannel' })
+        )
+        await screen.findByRole('button', { name: 'call.showThread' })
+
+        // A minute later, another call thread opens (outside the race)
+        const next = callRoot({ id: '$next', sentAt: Date.now() + 60_000 })
+        pane.repository.seedThread('$next', [next])
+        await pane.receive([
+          said,
+          callRoot({ sentAt: Date.now() - 60_000 }),
+          next
+        ])
+
+        expect(
+          await screen.findByRole('heading', { name: 'call.thread' })
+        ).toBeTruthy()
+        expect(
+          screen.getByRole('button', { name: 'call.showChannel' })
+        ).toBeTruthy()
+      })
+
+      it('keeps the channel when the call has no thread yet', async () => {
+        await inCall({ messages: [said] })
+
+        expect(await screen.findByText('Standup at ten')).toBeTruthy()
+        expect(screen.queryByTestId('call-thread-toggle')).toBeNull()
+      })
+
+      it('keeps the channel when its call thread is of an old call', async () => {
+        await inCall({
+          messages: [said, callRoot({ sentAt: Date.now() - 13 * 3_600_000 })]
+        })
+
+        expect(await screen.findByText('Standup at ten')).toBeTruthy()
+        expect(screen.queryByTestId('call-thread-toggle')).toBeNull()
+      })
+
+      it('inside Twake Space, has its thread too', async () => {
+        const pane = renderPane(
+          {
+            room: channel(),
+            info: anInfo(),
+            messages: [said, callRoot()],
+            hasCalls: true
+          },
+          { isEmbedded: true }
+        )
+        await opened()
+        await pane.joinCall()
+
+        expect(
+          await screen.findByRole('heading', { name: 'call.thread' })
+        ).toBeTruthy()
+      })
+    })
+
+    it('keeps the conversation of a direct call, never a thread', async () => {
+      await inCall({ ...DIRECT, messages: [said, callRoot()] })
+
+      expect(await screen.findByText('Standup at ten')).toBeTruthy()
+      expect(screen.queryByTestId('call-thread-toggle')).toBeNull()
+    })
+
+    it('keeps the conversation of a voice room, never a thread', async () => {
+      await inCall({ room: channel({ isVoice: true }) })
+
+      expect(await screen.findByText('Standup at ten')).toBeTruthy()
+      expect(screen.queryByTestId('call-thread-toggle')).toBeNull()
+    })
+
+    it('keeps the conversation where the user may not post', async () => {
+      await inCall({ room: channel({ postPowerLevel: 50 }) })
+
+      expect(await screen.findByText('Standup at ten')).toBeTruthy()
+      expect(screen.queryByTestId('call-thread-toggle')).toBeNull()
+    })
+
+    it('shows no call thread to a user who is not in the call', async () => {
+      renderPane({
+        room: channel(),
+        info: anInfo(),
+        messages: [said, callRoot()],
+        hasCalls: true
+      })
+
+      expect(await screen.findByText('Standup at ten')).toBeTruthy()
+      expect(screen.queryByTestId('call-thread-toggle')).toBeNull()
+      expect(screen.queryByTestId('leave-call')).toBeNull()
+    })
+
+    it('goes to a window of its own on request, the room as without a call', async () => {
+      const { analytics } = await inCall()
+
+      fireEvent.click(screen.getByTestId('call-detach'))
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('leave-call')).toBeNull()
+      })
+      expect(screen.getByText('Standup at ten')).toBeTruthy()
+      expect(screen.queryByTestId('call-thread-toggle')).toBeNull()
+      expect(analytics.events).toContainEqual({
+        name: 'call_window_changed',
+        roomId: ROOM,
+        change: 'detached',
+        input: 'pointer'
+      })
+    })
+
+    it('stays in its place inside Twake Space, which draws the call (D91)', async () => {
+      const pane = renderPane(
+        { room: channel(), info: anInfo(), messages: [said], hasCalls: true },
+        { isEmbedded: true }
+      )
+      await opened()
+      await pane.joinCall()
+
+      expect(await screen.findByTestId('leave-call')).toBeTruthy()
+      expect(screen.queryByTestId('call-detach')).toBeNull()
+    })
+  })
+
+  describe('the message a link leads to', () => {
+    // jsdom has no pointer events: a press is a mouse event of that name
+    const hadPointerEvent = 'PointerEvent' in window
+    beforeAll(() => {
+      if (!hadPointerEvent) {
+        Object.assign(window, { PointerEvent: class extends MouseEvent {} })
+      }
+    })
+    afterAll(() => {
+      if (!hadPointerEvent) Reflect.deleteProperty(window, 'PointerEvent')
+    })
+
+    const linked = aMessage({ id: '$2', text: 'the linked one', sentAt: 2 })
+    const seed: Seed = {
+      room: channel(),
+      info: anInfo(),
+      messages: [aMessage({ id: '$1', sentAt: 1 }), linked]
+    }
+    /** The bubble of the linked message shows highlighted. */
+    const isHighlighted = async (): Promise<boolean> =>
+      (await screen.findByText('the linked one'))
+        .closest('[data-message]')
+        ?.hasAttribute('data-highlighted') === true
+
+    it('is highlighted', async () => {
+      renderPane(seed, { focusEventId: '$2' })
+
+      expect(await isHighlighted()).toBe(true)
+    })
+
+    it('is not highlighted without a link', async () => {
+      renderPane(seed)
+
+      expect(await isHighlighted()).toBe(false)
+    })
+
+    it('stays highlighted once the link has left the address', async () => {
+      const pane = renderPane(seed, { focusEventId: '$2' })
+      await isHighlighted()
+
+      pane.follow(null)
+
+      expect(await isHighlighted()).toBe(true)
+    })
+
+    it('is no longer highlighted after the next press in the conversation', async () => {
+      renderPane(seed, { focusEventId: '$2' })
+      await isHighlighted()
+
+      fireEvent.pointerDown(screen.getByRole('log', { name: 'chat.timeline' }))
+
+      await waitFor(async () => {
+        expect(await isHighlighted()).toBe(false)
+      })
+    })
+
+    it('is no longer highlighted after a press, the link gone from the address', async () => {
+      const pane = renderPane(seed, { focusEventId: '$2' })
+      await isHighlighted()
+      pane.follow(null)
+
+      fireEvent.pointerDown(screen.getByRole('log', { name: 'chat.timeline' }))
+
+      await waitFor(async () => {
+        expect(await isHighlighted()).toBe(false)
+      })
+    })
+
+    it('is highlighted again when a new link leads to it', async () => {
+      const pane = renderPane(seed, { focusEventId: '$2' })
+      await isHighlighted()
+      fireEvent.pointerDown(screen.getByRole('log', { name: 'chat.timeline' }))
+      pane.follow(null)
+
+      pane.follow('$2')
+
+      expect(await isHighlighted()).toBe(true)
+    })
+  })
+
+  describe('what a screen reader hears', () => {
+    /** What the live regions of the pane say now. */
+    const heard = (): string =>
+      screen
+        .getAllByRole('status')
+        .map(region => region.textContent)
+        .join('')
+
+    const first = aMessage({ id: '$1', text: 'hello', sentAt: 1 })
+    const news = aMessage({
+      id: '$2',
+      senderName: 'Peer',
+      text: 'are you there',
+      sentAt: 2
+    })
+
+    async function openedOn(messages: readonly Message[]): Promise<Pane> {
+      const pane = renderPane({ room: channel(), info: anInfo(), messages })
+      await opened()
+      await pane.settled()
+      return pane
+    }
+
+    it('hears nothing of the room as it opens', async () => {
+      await openedOn([first])
+
+      expect(await screen.findByText('hello')).toBeTruthy()
+      expect(heard()).toBe('')
+    })
+
+    it('hears nothing of the history that comes after the room showed empty', async () => {
+      const pane = renderPane({
+        room: channel(),
+        info: anInfo(),
+        isTimelinePending: true
+      })
+      await opened()
+      expect(screen.queryByText('hello')).toBeNull()
+
+      await pane.receive([first, news])
+
+      expect(await screen.findByText('are you there')).toBeTruthy()
+      await pane.settled()
+      expect(heard()).toBe('')
+    })
+
+    describe('a room whose view comes after it showed', () => {
+      const history = aMessage({
+        id: '$1',
+        senderName: 'Peer',
+        text: 'hello',
+        sentAt: 1
+      })
+
+      /** The user is now in the room: its view comes, with its history. */
+      async function viewComes(pane: Pane): Promise<void> {
+        pane.repository.fetchRoomInfo = () => Promise.resolve(anInfo())
+        await pane.receive([history])
+        expect(await screen.findByText('hello')).toBeTruthy()
+        await pane.settled()
+      }
+
+      it('hears nothing of the history of a public room the user joins from its preview', async () => {
+        const pane = renderPane({ isPublicOutside: true, messages: [history] })
+        expect(await screen.findByTestId('room-unavailable')).toBeTruthy()
+        await pane.settled()
+
+        await viewComes(pane)
+
+        expect(heard()).toBe('')
+        await pane.receive([history, news])
+        await waitFor(() => {
+          expect(heard()).toBe('Peer: are you there')
+        })
+      })
+
+      it('hears nothing of the history of a room that came after the sync settled without it', async () => {
+        jest.useFakeTimers()
+        let pane: Pane
+        try {
+          pane = renderPane({ messages: [history] })
+          await act(() => jest.advanceTimersByTimeAsync(4100))
+          expect(screen.getByTestId('room-unavailable')).toBeTruthy()
+        } finally {
+          jest.useRealTimers()
+        }
+
+        await viewComes(pane)
+
+        expect(heard()).toBe('')
+        await pane.receive([history, news])
+        await waitFor(() => {
+          expect(heard()).toBe('Peer: are you there')
+        })
+      })
+    })
+
+    it('hears a new message of someone else, with its author', async () => {
+      const pane = await openedOn([first])
+
+      await pane.receive([first, news])
+
+      await waitFor(() => {
+        expect(heard()).toBe('Peer: are you there')
+      })
+    })
+
+    it('hears the first message of a room that opened empty', async () => {
+      const pane = await openedOn([])
+
+      // Sent after the room opened (D595)
+      await pane.receive([{ ...news, sentAt: Date.now() }])
+
+      await waitFor(() => {
+        expect(heard()).toBe('Peer: are you there')
+      })
+    })
+
+    it('hears nothing of the history that comes after the room showed empty, its view read', async () => {
+      const pane = await openedOn([])
+      expect(await screen.findByTestId('empty-conversation')).toBeTruthy()
+      const openedAt = Date.now()
+      const history = [
+        aMessage({
+          id: '$old',
+          senderName: 'Peer',
+          text: 'last week',
+          sentAt: openedAt - 7 * 24 * 60 * 60_000
+        }),
+        aMessage({
+          id: '$older',
+          senderName: 'Peer',
+          text: 'a while ago',
+          sentAt: openedAt - 10 * 60_000
+        })
+      ]
+
+      // The history of the room comes late, by its own subscription
+      await pane.receive(history)
+
+      expect(await screen.findByText('a while ago')).toBeTruthy()
+      await pane.settled()
+      expect(heard()).toBe('')
+
+      await pane.receive([...history, { ...news, sentAt: Date.now() }])
+
+      await waitFor(() => {
+        expect(heard()).toBe('Peer: are you there')
+      })
+    })
+
+    it('hears nothing of a message of the user', async () => {
+      const pane = await openedOn([first])
+
+      await pane.receive([first, { ...news, isOwn: true, senderId: ME }])
+
+      expect(await screen.findByText('are you there')).toBeTruthy()
+      expect(heard()).toBe('')
+    })
+
+    it('hears nothing new when the last message is read again', async () => {
+      const pane = await openedOn([first])
+      await pane.receive([first, news])
+      await waitFor(() => {
+        expect(heard()).toBe('Peer: are you there')
+      })
+
+      await pane.receive([first, { ...news, isEdited: true }])
+
+      await pane.settled()
+      expect(heard()).toBe('Peer: are you there')
+    })
+
+    it('no longer exposes a last message once it is deleted', async () => {
+      const pane = await openedOn([first])
+      await pane.receive([first, news])
+      await waitFor(() => {
+        expect(heard()).toBe('Peer: are you there')
+      })
+
+      await pane.receive([first, { ...news, notice: 'deleted' }])
+
+      await waitFor(() => {
+        expect(heard()).toBe('')
+      })
+    })
+
+    describe('loading older messages', () => {
+      // A first page that fills the timeline: no older page loads by itself
+      beforeEach(() => {
+        jest
+          .spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
+          .mockReturnValue(1000)
+        jest
+          .spyOn(HTMLElement.prototype, 'clientHeight', 'get')
+          .mockReturnValue(400)
+      })
+      afterEach(() => {
+        jest.restoreAllMocks()
+      })
+
+      it('hears nothing of a page of older ones', async () => {
+        renderPane({
+          room: channel(),
+          info: anInfo(),
+          messages: [aMessage({ id: '$2', sentAt: 2 })],
+          olderPages: [[aMessage({ id: '$1', sentAt: 1, text: 'old one' })]]
+        })
+
+        fireEvent.click(
+          await screen.findByRole('button', { name: 'chat.older' })
+        )
+
+        expect(await screen.findByText('old one')).toBeTruthy()
+        expect(heard()).toBe('')
+      })
+    })
   })
 })

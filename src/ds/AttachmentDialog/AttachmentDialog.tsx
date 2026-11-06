@@ -23,7 +23,7 @@ import {
 import { PlayArrow, Videocam } from '../icons'
 
 /** An image or a video about to be sent, from an object URL of the file. */
-export interface AttachmentPreview {
+interface AttachmentPreview {
   src: string
   kind: 'image' | 'video' | 'file'
   /** Shown in place of a video the browser cannot read, and for any file. */

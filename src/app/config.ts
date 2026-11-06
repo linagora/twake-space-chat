@@ -179,6 +179,12 @@ export function readConfig(
 /** Injected by the build (rsbuild.config.ts); `dev` in tests. */
 export const APP_VERSION = process.env.APP_VERSION ?? 'dev'
 
+/**
+ * One id per build, also in `/version.json` (rsbuild.config.ts): a tab whose
+ * id differs from the served one runs an older build (DECISION.md D594).
+ */
+export const BUILD_ID = process.env.BUILD_ID ?? 'dev'
+
 /** `/config.json` next to the app; an absent or broken file is no config. */
 export async function fetchClientConfig(
   fetchFn: typeof fetch = fetch

@@ -11,7 +11,7 @@ and the skills it lists. This file only adds what is specific to this app.
 
 Twake Chat is the central area of the Chat tab of Twake Space, nothing around
 it: the message list (bubbles with author, avatar, time, read ticks, own
-messages on the right) (hover: the quick reactions over its top right, Reply and « … »; the menu of the « … », also opened by a right click at the pointer, holds the same reactions, the row of the hover hidden while it is open (D489), and the rest, the assistant too, Delete last (D201, D234, D274); a pinned message shows a pin; ticked messages show a dark bar at the top, D183), the composer (attachment, text, emoji, send) and the
+messages on the right) (hover: the quick reactions over its top right, Reply and « … »; the menu of the « … », also opened by a right click at the pointer, holds the same reactions, the row of the hover hidden while it is open (D489), and the rest, the assistant too, « Translate » by the Scribe for the reader alone (D587), Delete last (D201, D234, D274); a pinned message shows a pin; ticked messages show a dark bar at the top, D183), the composer (attachment, text, emoji, send) and the
 info of the room, opened by its header beside the conversation (D192)
 (the header has a « … » menu of the room or of the person (Report, Room info, Delete chat, Leave room; for a direct message Contact info, Report, Block user, Delete chat), with Delete chat, which
 hides the history for the user alone in the account data
@@ -37,7 +37,8 @@ which shows its General room (`findSpaceGeneral`, D129; the space while it
 has none): the room alone, without that frame or the room list; its info opens in
 the side pane, beside the conversation (D103). Its call asks for the
 page of Twake Space (`fillPage` of `@linagora/twake-embed`, D47), which draws
-it in a call window; below 769 px the call shows alone, and `?call=start`
+it in a call window on its other tabs, while on the Chat tab the frame
+stays in place (D593); below 769 px the call shows alone, and `?call=start`
 opens the screen before the call (D91). While a call lasts, the frame
 shows the room of the call, under its name, its conversation beside it,
 whichever room it is (D195). It is a route,
@@ -441,3 +442,7 @@ git push --follow-tags
 `npm run release` sets the version in `package.json` and `package-lock.json`,
 commits `chore: bump version to X.Y.Z` and tags `vX.Y.Z`. Never create the tag
 by hand nor from the GitHub interface.
+
+Each build has its own id (`BUILD_ID`, the commit in CI) in the bundle and in
+`/version.json`: a tab that reads another id there offers a reload
+(`ui/NewVersionDialog`, D594).

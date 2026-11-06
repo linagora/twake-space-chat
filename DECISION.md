@@ -131,7 +131,7 @@ replay the cached actions without calling the model.
 - **Enforced by a hook**: `.claude/settings.json` runs
   `scripts/check-e2e-coverage.sh` before every `git commit` made by Claude
   Code. A commit that changes `src/ui/` without adding or changing an
-  `e2e/**/*.e2e.ts` is blocked.
+  `e2e/**/*.e2e.ts` is blocked; specs (`*.spec.*`) under `src/ui/` do not count (2026-11-06); a change with nothing visible to test (refactor, dead code) passes with `No-e2e: <reason>` in its commit message (Clément, 2026-11-06).
 - **Not enforced yet**: the screens do not exist (waiting for twake-mui React
   19), so nothing is installed. `npx e2e init` comes with the first screen,
   inside the separate `e2e/` package.
@@ -9084,3 +9084,72 @@ Clément pressed the tile of an mp4: « y'a eu la preview, j'ai cliqué dessus, 
 - **Over 100 MB** (`MAX_VIDEO_PREVIEW_BYTES`, D312): the file is never downloaded for playback, so such a video shows its tile and the viewer says it cannot be played here, with Download (it was a file chip). Streaming a large unencrypted video in the viewer is left to decide.
 - **A failed video** logs its `MediaError` code (`[video] playback failed`: 1 aborted, 2 network, 3 decode, 4 source not supported), so the next report tells a codec from the network.
 - **Risk, inside Twake Space**: the viewer is drawn on the overlay of Space (D111), not in the frame of Chat. Not tried there: the media worker may not serve the overlay (the stream fails, the file plays after it), and the frame may refuse `autoPlay` with sound (the video waits for its play button).
+## D588. Translate a message with the Scribe, for the reader alone (asked by Clément, 2026-11-06; completes D53, D73, D215)
+
+Asked by Clément: a Russian reader of a French message picks « Translate » in the menu of the message, then the language, and reads the translation in the bubble, as a browser shows a page it translated.
+
+- « Translate » sits in the menu of the « … » and of the right click, beside the assistant, with a submenu of the languages of the Scribe catalogue (French, English, Russian, Vietnamese, `TRANSLATE_PROMPTS`). Another language would leave the catalogue shared with Mail and Assistant (linagora/ai-prompts).
+- Offered on a message of someone else with text, not undecryptable, not a notice (`isTranslatable`), where the room offers the Scribe (`offersScribe`: never in an encrypted direct room, an encrypted room only if its owner turned the Scribe on).
+- The text goes through the Scribe of the composer (`Scribe.rewrite`, `makeGuardedScribe`); the first use of the page signs in to the Twake SSO.
+- The translation replaces the text in italics, « Translated by Scribe » and « Show original » under it; « Translating… » while the AI works. A failure keeps the original and says so.
+- For the reader alone, held in the state of the bubble: nothing goes to the room, no Matrix event, gone with the bubble (another room, a reload). A message edited since shows its new original.
+- Analytics: `message_translated` (`roomId`, `prompt`, `input`).
+
+## D589. The unread count takes the corner of the avatar, in place of the kind badge (asked by Clément, 2026-11-06; updates D191 and the kind badge)
+
+The blue count at the right end of a row of the room list moves to the bottom-right corner of the avatar, where the badge of the kind (« # », people, megaphone…) sits: while something is unread the count replaces that badge, and the right end of the row stays empty. Once read, the kind badge and the read ticks of the user's last message come back as before. The count keeps its name for screen readers (`unread-badge`), its grey in a muted room and its « @ » on a mention; a row without a kind (the assistant) gets it on the avatar too. `ds/RoomRow`.
+
+## D590. The compact list: the last message 2 px smaller than in the comfortable one (asked by Clément, 2026-11-06)
+
+In the compact view of the room list, the line under the name (« author : start of the last message ») is 10 px instead of the 12 px of the theme's caption, so that the name (14 px) stands out. A first step, to be tuned once seen. The comfortable view, the italic detail line (draft, typing) and the participants keep their size; the size goes through `rem()`, so the text size of the settings (D261) still scales it. `src/ds/RoomRow/RoomRow.tsx`.
+
+## D591. A failed report keeps its dialog; errors of the message dialogs are toasts (asked by Clément, 2026-11-06)
+
+- **Report**: when the server refuses a report, the dialog stays open with its reason and its button enabled, so that the user tries again; the error is the toast « The action failed… », never a block inside the dialog. A report that goes through closes with « Message reported ».
+- **Edit history**: when the versions of a message cannot be loaded, or come back empty (the message is no longer known), the dialog closes with the toast « The edit history could not be loaded. » instead of an empty list. The adapter already falls back to the latest edit it holds when the server does not answer, so this is rare.
+- **Reason**: stays optional. The Matrix spec takes an event report without one (`reason` optional in `report_content.yaml`); the DSA (art. 16(2)(a)) asks a host to enable a substantiated explanation for illegal content, not to require it, and recital 14 keeps private messaging out of the online platforms. Clément turned down a « Illegal content » category with a mandatory reason.
+
+## D592. Every new call folds the room list again (decided by Clément, 2026-11-06; completes D8)
+
+A call folds the room list by itself (D8). The list the user brings back during a call now stays only for that call: the next call folds it again, in another room or in the same room after the first one ended. Before, the choice held for « in a call » as a whole, so a list reopened once stayed open for every later call. Coming back to the room of the same call keeps the user's choice.
+
+## D593. « Member » gives the room's default level, never 0 (bug relayed by Clément, 2026-11-06; fixes D236, D421)
+
+In « Twake Chat Dream Team » (`!YwRERjQBlcBNiuWhSv:linagora.com`, made by another client, `users_default` 10, `events_default` 10), members given « Member » from Chat could no longer post: Chat wrote their level as 0, below `events_default`. Rooms made by Chat have both at 0, which hid it.
+
+- **Member = no entry**: as the Matrix spec reads power levels, a user absent from `users` has `users_default`. Giving « Member » removes the user from `users` (`saveMemberLevel` with `null`, `setPowerLevel` of matrix-js-sdk deletes the entry); Moderator and Admin stay 50 and 100.
+- « Read only » stays the level below `events_default`, and letting a read-only member post again gives `users_default`, as before.
+- Risk: none for rooms made by Chat (0 either way). A room whose `users_default` is 50 or more makes its plain members moderators; Chat follows the room.
+
+## D594. Inside Twake Space, a call stays in the Chat tab (asked by Clément, 2026-11-05; updates D47, D91, D110)
+
+« Quand on fait une visio, qu'on détache la fenêtre, l'onglet de chat dans Space devient blanc, on devrait voir le salon. » Space has one frame of Chat, and while Chat asks for the page (`fillPage`) it moved that frame into its floating call window: the Chat tab was left empty.
+
+- On the Chat tab, Space keeps the frame in its panel: Chat draws the call beside the conversation (D195), below 769 px the call alone (D91). The floating window shows on the other tabs and pages only; it is the same frame, so the call goes on (linagora/twake-space#616).
+- Nothing changes in Chat: it still asks for the page for the whole call (D110), which keeps the frame within reach on any tab.
+- **Limits**: on the Chat tab there is no small window any more, and the dialogs of Chat during the call stay within the frame, as before.
+
+## D595. A tab on an older build offers a reload (asked by Clément, 2026-11-06; follows D124)
+
+A user's message in a thread never left; a hard refresh fixed it. The tab most likely ran a build older than the one deployed (not proven: the Sentry release of that session would tell). Nothing told the user, so it looked like a bug. PR #876 (a reload button in the emoji picker alone) was closed on 2026-10-29; this is the general case.
+
+- **Build id**: each build has its own id, in the bundle (`BUILD_ID`, `src/app/config.ts`) and in `/version.json` (`{ "build": "…" }`, written by `rsbuild.config.ts`). The commit in CI (`build-args` of `ci.yml`, `ARG BUILD_ID` of the Dockerfile), the time of the build otherwise. The version of `package.json` is not enough: the builds of `main` share it until a release.
+- **Check**: the tab reads `/version.json` (`no-store`, nginx too) every 10 min, when it gets the focus or becomes visible again, when it comes back online, and at once when a lazy chunk fails to load (`orLoadFailed`), the usual sign of an older tab. A response that is not that JSON (the dev server without the file, an error) is no new build.
+- **Dialog** « New version available », « Reload » or « Later »; « Later », Escape or a click outside hide it for 30 min. Reloading is enough: the worker of the new build takes the keys store and the tabs of the old one reload (D124).
+- **Sentry**: the release is `<version>+<build id>`. `package.json` stays at the same version across the builds of `main` and the deployment tags, so the version alone named every build alike and could not tell an older tab.
+- **Ceiling**: during a rollout with several pods, the old and the new one both answer for a moment, so a tab just reloaded may be offered a reload once more. Accepted: one more click, then the same build everywhere.
+
+
+## D596. A message shows its author as they are now (bug relayed by Clément, 2026-11-06)
+
+A person who set a picture after writing kept their initials on their messages, while the room list, the header and the profile showed the picture. The bubbles read `event.sender`, the member as they were when the message was sent; the others read the member of the room now.
+
+- A message, its quote and the preview of the room list take the name and picture of the member now in the room (`authorOf`, `src/adapters/matrix/members.ts`), else those the event carries.
+- Risk: an old message shows the current name, not the one its author had then; a renamed person stays recognisable, as in WhatsApp or Slack.
+
+## D597. A screen reader hears the first message of an empty chat; a press clears a linked highlight (asked by Clément, 2026-11-06)
+
+Two gaps found while pinning ChatPane before its split (#1080 and the slice after it), both older than the split; Clément asked to fix them.
+
+- **First message of an empty chat**: a conversation that opened empty, its view read, announces the first message someone else sends, as it announces every later one, when it was sent after the conversation showed empty (30 s of margin for the gap between the clocks of the server and the browser). Unchanged: nothing is announced as a room opens (its history arrives, even after it showed empty while loading), nor for a page of older messages, nor for the user's own messages; a deleted last message is no longer exposed (`useAnnouncement`).
+- **Linked highlight**: the message a link or a search result led to stays highlighted until the next press in the conversation, also once the link has left the address (`useLinkedHighlight`). Before, the press only cleared a highlight while `?event=` was still in the address.

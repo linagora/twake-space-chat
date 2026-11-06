@@ -40,7 +40,7 @@ import { isCallThreadRoot } from './callThread'
 import { isInMainTimeline, isMessage, isShownMessage } from './isShownMessage'
 import { liveState } from './liveState'
 import { hasMediaFile, readAttachment, readCaption } from './matrixAttachments'
-import { displayNameOf } from './members'
+import { authorOf, displayNameOf } from './members'
 import { lastReadersOf, readersOf, toReader } from './messageReaders'
 import { readMissedCalls } from './missedCalls'
 import { START_TYPES, isPollStart, readPoll, readPollStart } from './polls'
@@ -181,8 +181,7 @@ function readQuote(
     messageId,
     ...(quoted.isRedacted() ? { isDeleted: true } : {}),
     ...(senderId ? { senderId } : {}),
-    senderName:
-      quoted.sender?.name ?? (senderId ? displayNameOf(room, senderId) : null),
+    senderName: authorOf(room, quoted)?.name ?? senderId ?? null,
     text:
       quoted.isRedacted() || quoted.isDecryptionFailure()
         ? ''
@@ -334,6 +333,7 @@ export function toMessage(
   lookup?: ReadLookup
 ): Message {
   const senderId = event.getSender() ?? ''
+  const author = authorOf(room, event)
   const undecryptable = readUndecryptableReason(event)
   const notice = readNotice(event, undecryptable)
   const attachment = undecryptable || notice ? null : readAttachment(event)
@@ -344,8 +344,8 @@ export function toMessage(
   return {
     id: event.getId() ?? '',
     senderId,
-    senderName: stripBidi(event.sender?.name ?? displayNameOf(room, senderId)),
-    senderAvatarUrl: event.sender?.getMxcAvatarUrl() ?? null,
+    senderName: stripBidi(author?.name ?? senderId),
+    senderAvatarUrl: author?.getMxcAvatarUrl() ?? null,
     isFromBot: isBotMember(room, senderId),
     // The SDK puts its own error message in the body of such an event
     text:
@@ -530,7 +530,7 @@ export function readRoomPreview(
       ? { isCallThreadRoot: true }
       : {}),
     senderId,
-    senderName: stripBidi(event.sender?.name ?? displayNameOf(room, senderId)),
+    senderName: stripBidi(authorOf(room, event)?.name ?? senderId),
     isOwn,
     sentAt: event.getTs(),
     // Receipts are read only for a message of the user

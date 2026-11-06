@@ -4,12 +4,15 @@ import {
   computeRoomUnread,
   computeSilentUnread,
   computeTotalUnread,
+  emptyReadState,
   isRoomUnread,
   isUnread,
   makeReadRoomState,
+  shownUnreadCount,
   type RoomFlags,
   type RoomReadState,
-  type ThreadReadState
+  type ThreadReadState,
+  type UnreadCount
 } from './readState'
 
 const makeThread = (
@@ -219,6 +222,10 @@ describe('chooseReceiptEvent', () => {
     expect(chooseReceiptEvent(others, 2, '$d')).toBe('$d')
   })
 
+  it('reads the one unread message once it is shown', () => {
+    expect(chooseReceiptEvent(others, 1, '$d')).toBe('$d')
+  })
+
   it('never goes back to what was read', () => {
     expect(chooseReceiptEvent(others, 2, '$b')).toBeNull()
   })
@@ -244,6 +251,32 @@ describe('isRoomUnread', () => {
     expect(isRoomUnread(none, undefined)).toBe(false)
     expect(isRoomUnread(none, 0)).toBe(false)
     expect(isRoomUnread(none, 3)).toBe(true)
+    expect(isRoomUnread(none, 1)).toBe(true)
+    expect(isRoomUnread({ unreadCount: 0, mentionCount: 1 }, 0)).toBe(true)
     expect(isRoomUnread({ unreadCount: 1, mentionCount: 0 }, 0)).toBe(true)
+  })
+})
+
+describe('shownUnreadCount: the count the row of a room shows', () => {
+  const unread = (unreadCount: number): UnreadCount => ({
+    unreadCount,
+    mentionCount: 0
+  })
+  it.each([
+    ['a room out of the list', undefined, 0],
+    ['a room with unread messages', { unread: unread(3) }, 3],
+    ['a muted room: its grey count', { unread: unread(0), silentCount: 2 }, 2],
+    ['a muted room with nothing new', { unread: unread(0), silentCount: 0 }, 0],
+    ['a room read', { unread: unread(0) }, 0]
+  ])('%s -> %i', (_name, entry, expected) => {
+    expect(shownUnreadCount(entry)).toBe(expected)
+  })
+})
+
+describe('emptyReadState', () => {
+  it('knows nothing unread of a room the sync has not described yet', () => {
+    const state = emptyReadState('!new:twake.app')
+    expect(isUnread(state.main)).toBe(false)
+    expect(computeReceiptTargets(state)).toEqual([])
   })
 })

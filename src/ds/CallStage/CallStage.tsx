@@ -45,7 +45,7 @@ export interface CallStageControl {
   menu?: CallStageControlMenu
 }
 
-export interface CallStageControlMenu {
+interface CallStageControlMenu {
   label: string
   'data-testid': string
   /**

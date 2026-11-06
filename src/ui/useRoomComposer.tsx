@@ -1,0 +1,180 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { type ReactElement, useEffect, useRef, useState } from 'react'
+
+import { useChatApp } from './chatAppContext'
+import { describeError } from './describeError'
+import { draftKey, keepUnsentAsDraft } from './drafts'
+import { describeTyping } from './format'
+import { PollDialog } from './lazyPanels'
+import { chatKeys } from './queries'
+import { markSendSubmitted } from './sendTiming'
+import { useCommandSuggestions } from './useCommandSuggestions'
+import { type ConversationRoom } from './useConversationRoom'
+import { useConversationUploads } from './useConversationUploads'
+import { useI18n } from './useI18n'
+import { useMessageActions } from './useMessageActions'
+import { useVoiceMessage } from './useVoiceMessage'
+
+/** The composer of a room as `useRoomComposer` gives it. */
+export interface RoomComposer {
+  botCommands: ReturnType<typeof useCommandSuggestions>
+  /** « Pierre is typing… », null when nobody is. */
+  typingLabel: string | null
+  messageActions: ReturnType<typeof useMessageActions>
+  uploads: ReturnType<typeof useConversationUploads>
+  voice: ReturnType<typeof useVoiceMessage>
+  poll: Poll
+}
+
+interface Poll {
+  /** The button of the « + », absent where the client cannot send one. */
+  action: { label: string; onClick: () => void } | undefined
+  dialog: ReactElement | null
+}
+
+/**
+ * What the composer of a room works with: the commands of its bots, who is
+ * typing, the actions on its messages (reply, edit, react…) and the sending
+ * of a new one, the files going up, the voice message and the poll.
+ *
+ * How it works: composes the hooks of each (`useMessageActions`,
+ * `useConversationUploads`, `useVoiceMessage`), wires sending to them, and
+ * keeps two Effects that synchronise with the outside: « is typing » stops
+ * when the room is left, and an unsent text is kept as a draft when the page
+ * goes away (`pagehide`).
+ *
+ * Used by: ChatPane, which hands the result to ChatPaneFooter.
+ */
+export function useRoomComposer({
+  roomId,
+  room,
+  report,
+  stickToBottom
+}: {
+  roomId: string
+  room: Pick<ConversationRoom, 'view' | 'isPending' | 'mayPost' | 'messages'>
+  /** Where a failure is told, in words; null clears it. */
+  report: (problem: string | null) => void
+  /** Down to the last message: the user sends one. */
+  stickToBottom: () => void
+}): RoomComposer {
+  const { t } = useI18n()
+  const { app, accountKey } = useChatApp()
+  const queryClient = useQueryClient()
+  useKeepDraftOnLeave(roomId, room.messages)
+  const describe = (error: string): string =>
+    error === 'room_not_ready'
+      ? t('chat.notReady')
+      : t('chat.sendFailed', { reason: describeError(t, error) })
+
+  const botCommands = useCommandSuggestions(roomId)
+  const typingLabel = useTypingLabel(roomId)
+
+  const messageActions = useMessageActions(
+    roomId,
+    report,
+    async (text, replyToId, mentions) => {
+      report(null)
+      stickToBottom()
+      app.messages.notifyTyping(roomId, false)
+      markSendSubmitted()
+      const sending = app.messages.sendMessage(roomId, text, {
+        input: 'keyboard',
+        replyToId,
+        mentions,
+        commands: botCommands.commands
+      })
+      // The bubble at once: the client holds it before this read reaches it,
+      // without waiting for the refresh of the whole account (LiveUpdates)
+      void queryClient.invalidateQueries({
+        queryKey: chatKeys.chatView(accountKey, roomId)
+      })
+      const result = await sending
+      if (result.ok) return undefined
+      report(describe(result.error))
+      return result.error === 'unknown_command' ? 'refused' : undefined
+    },
+    // No reply, nor thread, where the user may not post
+    room.mayPost,
+    draftKey(roomId)
+  )
+  const uploads = useConversationUploads({
+    roomId,
+    threadId: null,
+    report,
+    isReady: !room.isPending && room.view !== undefined,
+    draft: {
+      key: draftKey(roomId),
+      clear: messageActions.composer.clearDraft
+    },
+    reply: messageActions.composer.reply,
+    onSending: stickToBottom
+  })
+  const voice = useVoiceMessage(roomId, report)
+  const poll = usePoll(roomId, report)
+  return { botCommands, typingLabel, messageActions, uploads, voice, poll }
+}
+
+/** An unsent text is kept as a draft when the page goes away. */
+function useKeepDraftOnLeave(
+  roomId: string,
+  messages: ConversationRoom['messages']
+): void {
+  // The messages of the last render, read when the page goes away: the
+  // listener stays the same while they change
+  const messagesRef = useRef(messages)
+  messagesRef.current = messages
+  useEffect(() => {
+    const keep = (): void => {
+      keepUnsentAsDraft(roomId, messagesRef.current)
+    }
+    window.addEventListener('pagehide', keep)
+    return () => {
+      window.removeEventListener('pagehide', keep)
+    }
+  }, [roomId])
+}
+
+/** « Pierre is typing… », null when nobody is. */
+function useTypingLabel(roomId: string): string | null {
+  const { t } = useI18n()
+  const { app, accountKey } = useChatApp()
+  const { data: typingNames = [] } = useQuery({
+    queryKey: chatKeys.typing(accountKey, roomId),
+    queryFn: () => app.messages.fetchTypingNames(roomId)
+  })
+  // Leaving the room stops « is typing » there
+  useEffect(
+    () => () => {
+      app.messages.notifyTyping(roomId, false)
+    },
+    [app, roomId]
+  )
+  return describeTyping(typingNames, t)
+}
+
+/** The button of a new poll, where the client can send one, and its dialog. */
+function usePoll(roomId: string, report: (problem: string) => void): Poll {
+  const { t } = useI18n()
+  const { app } = useChatApp()
+  const [isOpen, setIsOpen] = useState(false)
+  return {
+    action: app.messages.createPoll
+      ? {
+          label: t('poll.create'),
+          onClick: () => {
+            setIsOpen(true)
+          }
+        }
+      : undefined,
+    dialog: isOpen ? (
+      <PollDialog
+        roomId={roomId}
+        onClose={() => {
+          setIsOpen(false)
+        }}
+        onFailed={report}
+      />
+    ) : null
+  }
+}

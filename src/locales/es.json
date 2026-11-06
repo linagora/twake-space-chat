@@ -232,6 +232,7 @@
     "pinnedOf": "Mensaje fijado %{index} de %{count}",
     "versions": "Historial de ediciones",
     "versionsTitle": "Historial de ediciones",
+    "versionsFailed": "No se pudo cargar el historial de ediciones.",
     "currentVersion": "actual",
     "seenBy": "Visto por",
     "seenByNames": "Visto por %{names}",
@@ -1116,6 +1117,10 @@
     "failed": "Twake Assistant no pudo reescribir el mensaje. Inténtalo de nuevo.",
     "outside": "Enviado fuera del cifrado a %{host}",
     "outsideUnknown": "Enviado fuera del cifrado",
+    "translating": "Traduciendo…",
+    "translatedBy": "Traducido por Scribe",
+    "showOriginal": "Ver el original",
+    "translateFailed": "No se pudo traducir el mensaje.",
     "option": {
       "correct-grammar": "Corregir",
       "improve": "Mejorar",
@@ -1466,5 +1471,11 @@
     "changes": "%{count} cambios",
     "showMore": "Mostrar más",
     "showLess": "Mostrar menos"
+  },
+  "newVersion": {
+    "title": "Nueva versión disponible",
+    "body": "Recarga la página para usar la última versión de Twake Chat.",
+    "reload": "Recargar",
+    "later": "Más tarde"
   }
 }

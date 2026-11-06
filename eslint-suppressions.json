@@ -606,17 +606,6 @@
       "count": 2
     }
   },
-  "src/ui/ChatPane.tsx": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    }
-  },
   "src/ui/ContactRow.tsx": {
     "complexity": {
       "count": 1
@@ -811,9 +800,6 @@
     }
   },
   "src/ui/RoomsScreen.tsx": {
-    "complexity": {
-      "count": 1
-    },
     "max-lines": {
       "count": 1
     }
@@ -870,14 +856,6 @@
   "src/ui/calls/CallView.tsx": {
     "complexity": {
       "count": 2
-    },
-    "max-lines": {
-      "count": 1
-    }
-  },
-  "src/ui/calls/IncomingCallBanner.tsx": {
-    "complexity": {
-      "count": 1
     },
     "max-lines": {
       "count": 1

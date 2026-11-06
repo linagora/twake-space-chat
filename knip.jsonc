@@ -1,11 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
-  "ignore": [
-    "e2e/**",
-    "public/**",
-    // Dead component (nothing imports it): react-dev to delete it, then remove this line
-    "src/ds/FollowRow/FollowRow.tsx"
-  ],
+  "ignore": ["e2e/**", "public/**"],
   // Run by hand (scripts/), or copied to the Synapse host (synapse-module/)
   "entry": ["scripts/*.mjs", "synapse-module/*.mjs"],
   "ignoreDependencies": [
