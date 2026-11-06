@@ -89,7 +89,15 @@ test('with the text spacing of WCAG 1.4.12 nothing is cut off or overlaps, at 12
   await browser.setViewport({ width: 1280, height: 800 })
   await createRoom(`Spaced ${stamp}`, `Spaced out ${stamp}`)
   await signIn(fixtures)
+  // Once the app is up: a navigation of the sign-in would drop the style
+  await expect(screen.getByTestId('room-list')).toBeVisible({
+    timeout: 30_000
+  })
   await spaceText(browser)
+  // The spacing is there, or the scans below would check the usual text
+  expect(
+    await browser.evaluate(() => getComputedStyle(document.body).letterSpacing)
+  ).not.toBe('normal')
   await expectSaneScreens(fixtures, `Spaced ${stamp}`, `Spaced out ${stamp}`)
   await screen
     .getByTestId('info-panel')
