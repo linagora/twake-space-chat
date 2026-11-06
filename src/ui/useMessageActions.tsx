@@ -22,8 +22,15 @@ import { isEmbedded } from '@/app/embedSignIn'
 import { type AssistantTask } from '@/domain/bot'
 import { findLocalCommand } from '@/domain/botCommand'
 import { type Mention } from '@/domain/mention'
-import { isEditable, isSelectable, type Message } from '@/domain/message'
+import {
+  isEditable,
+  isSelectable,
+  isTranslatable,
+  type Message
+} from '@/domain/message'
 import { type Result } from '@/domain/result'
+import { offersScribe } from '@/domain/room'
+import { type ScribePrompt } from '@/domain/scribe'
 import {
   type ComposerContext,
   type ComposerSuggestion
@@ -45,7 +52,13 @@ import {
 } from './drafts'
 import { neighbourOfMessage } from './focusMessage'
 import { pickedMentions } from './pickedMentions'
-import { chatKeys, permissionsQuery, pinsQuery, savedQuery } from './queries'
+import {
+  chatKeys,
+  permissionsQuery,
+  pinsQuery,
+  roomListQuery,
+  savedQuery
+} from './queries'
 import { useI18n } from './useI18n'
 import { assistantRoomKey, useIsMyAssistant, useMyBot } from './useMyBot'
 
@@ -72,6 +85,14 @@ export interface MessageActions {
   onReport?: () => void
   /** Only for a corrected message: its earlier versions. */
   onShowVersions?: () => void
+  /**
+   * The text in the language of `prompt`, for the reader alone (nothing goes
+   * to the room); null when the sign-in did not happen or the Scribe failed,
+   * said through `report`. Absent where the Scribe cannot translate it: a
+   * message of the user, without text, or a room that does not offer the
+   * Scribe (D73, D215).
+   */
+  translate?: (prompt: ScribePrompt) => Promise<string | null>
   /** The message is pinned in the room: its bubble shows a pin. */
   isPinned: boolean
   /** Absent when the user may not pin in this room. */
@@ -153,6 +174,16 @@ export function useMessageActions(
       ? app.assistant.askAssistant
       : null
   const { data: saved } = useQuery(savedQuery(app, accountKey))
+  // A boolean: the memo below changes only when the room starts or stops
+  // offering the Scribe, not on every change of the room list
+  const { data: isScribeOffered = false } = useQuery({
+    ...roomListQuery(app, accountKey),
+    select: rooms => {
+      const room = rooms.find(entry => entry.room.id === roomId)?.room
+      return room !== undefined && offersScribe(room)
+    }
+  })
+  const scribe = isScribeOffered ? app.scribe : undefined
   // A string: the memo below changes only when the saved messages do
   const savedKey = (saved ?? [])
     .filter(entry => entry.roomId === roomId)
@@ -212,6 +243,29 @@ export function useMessageActions(
       }
     },
     [app, roomId, t]
+  )
+
+  // As the Scribe of the composer (useScribe): the sign-in to the Twake SSO
+  // starts within the click, so that its popup is not blocked
+  const translateText = useCallback(
+    async (prompt: ScribePrompt, text: string): Promise<string | null> => {
+      if (!scribe) return null
+      app.tracking.trackUiAction({
+        name: 'message_translated',
+        roomId,
+        prompt,
+        input: 'pointer'
+      })
+      try {
+        if (!scribe.isSignedIn()) await scribe.signIn()
+        if (!scribe.isSignedIn()) return null
+        return await scribe.rewrite(roomId, prompt, text)
+      } catch {
+        report(t('scribe.translateFailed'))
+        return null
+      }
+    },
+    [app, report, roomId, scribe, t]
   )
 
   // One object per message, kept while the message is the same: the
@@ -337,6 +391,10 @@ export function useMessageActions(
               setMessageDialog({ kind: 'versions', message })
             }
           : undefined,
+        translate:
+          scribe && isTranslatable(message)
+            ? prompt => translateText(prompt, message.text)
+            : undefined,
         save: {
           isSaved: savedKey.split(' ').includes(message.id),
           onToggle: () => {
@@ -389,7 +447,9 @@ export function useMessageActions(
     queryClient,
     reportFailure,
     roomId,
-    savedKey
+    savedKey,
+    scribe,
+    translateText
   ])
 
   const context: ComposerContext | null = editing

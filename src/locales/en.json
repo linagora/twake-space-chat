@@ -1120,6 +1120,10 @@
     "failed": "Twake Assistant could not rewrite the message. Try again.",
     "outside": "Sent outside the encryption to %{host}",
     "outsideUnknown": "Sent outside the encryption",
+    "translating": "Translating…",
+    "translatedBy": "Translated by Scribe",
+    "showOriginal": "Show original",
+    "translateFailed": "Could not translate the message.",
     "option": {
       "correct-grammar": "Correct",
       "improve": "Improve",

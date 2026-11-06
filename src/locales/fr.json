@@ -1120,6 +1120,10 @@
     "failed": "Twake Assistant n'a pas pu réécrire le message. Réessayez.",
     "outside": "Envoyé hors du chiffrement vers %{host}",
     "outsideUnknown": "Envoyé hors du chiffrement",
+    "translating": "Traduction…",
+    "translatedBy": "Traduit par Scribe",
+    "showOriginal": "Voir l’original",
+    "translateFailed": "Impossible de traduire le message.",
     "option": {
       "correct-grammar": "Corriger",
       "improve": "Améliorer",

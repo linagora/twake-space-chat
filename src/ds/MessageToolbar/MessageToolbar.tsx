@@ -145,13 +145,16 @@ export function MessageToolbar({
   )
 }
 
-/** A row of a submenu: a person, a press opens what it leads to. */
+/** A row of a submenu: a person or an option, a press opens what it leads to. */
 export interface MessageToolbarSubmenuRow {
   key: string
   label: string
   secondary?: string
-  avatar: ReactNode
+  /** A person shows one; an option may go without. */
+  avatar?: ReactNode
   onClick: () => void
+  /** Of the row, for the tests and the analytics; a reader by default. */
+  'data-testid'?: string
 }
 
 export interface MessageToolbarMenuItem {
@@ -316,7 +319,7 @@ export function MessageToolbarMenu({
         {(sub?.item.submenu?.rows ?? []).map(row => (
           <MenuItem
             key={row.key}
-            data-testid="message-seen-row"
+            data-testid={row['data-testid'] ?? 'message-seen-row'}
             onClick={() => {
               setSub(null)
               onClose()
@@ -327,7 +330,7 @@ export function MessageToolbarMenu({
               if (event.key === 'ArrowLeft') setSub(null)
             }}
           >
-            <ListItemIcon>{row.avatar}</ListItemIcon>
+            {row.avatar ? <ListItemIcon>{row.avatar}</ListItemIcon> : null}
             <ListItemText
               primary={row.label}
               secondary={row.secondary}

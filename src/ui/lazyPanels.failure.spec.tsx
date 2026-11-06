@@ -5,7 +5,7 @@ import { type ReactElement } from 'react'
 import { createTheme, ThemeProvider } from '@linagora/twake-mui'
 import { I18n } from 'twake-i18n'
 
-import { CreatePage, PollDialog } from './lazyPanels'
+import { CreatePage, orLoadFailed, PollDialog } from './lazyPanels'
 import en from '../locales/en.json'
 
 // A tab older than the deployment asks for chunks that are gone
@@ -56,7 +56,6 @@ test('a dialog that does not load says so, and the app stays on screen', async (
   await screen.findByRole('dialog', { name: MESSAGE })
   screen.getByRole('button', { name: 'Retry' })
   screen.getByText('the rest of the app')
-  expect(reported).toHaveBeenCalledWith(expect.any(Error))
 })
 
 // The host keeps it open otherwise, and it could never be opened again
@@ -78,5 +77,14 @@ test('a screen that does not load says so in its place, with no dialog', async (
   screen.getByRole('button', { name: 'Retry' })
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Close' })).toBeNull()
-  expect(reported).toHaveBeenCalledWith(expect.any(Error))
+})
+
+// React.lazy keeps its first result for the module's lifetime: a screen case
+// would only see the report of the first case to run, so it is checked here
+test('a part of the app that does not load is reported', async () => {
+  const error = new Error('Loading chunk failed')
+
+  await orLoadFailed<object>(() => Promise.reject(error))()
+
+  expect(reported).toHaveBeenCalledWith(error)
 })

@@ -1120,6 +1120,10 @@
     "failed": "Twake Assistant không thể viết lại tin nhắn. Hãy thử lại.",
     "outside": "Gửi ra ngoài mã hóa tới %{host}",
     "outsideUnknown": "Gửi ra ngoài mã hóa",
+    "translating": "Đang dịch…",
+    "translatedBy": "Được dịch bởi Scribe",
+    "showOriginal": "Xem bản gốc",
+    "translateFailed": "Không thể dịch tin nhắn.",
     "option": {
       "correct-grammar": "Sửa lỗi",
       "improve": "Cải thiện",

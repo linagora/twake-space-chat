@@ -1,0 +1,168 @@
+/** @jest-environment jsdom */
+// Clément, 2026-11-06: « change de place l'icône 1 bleu d'un nouveau
+// message : quand il y en a un, il remplace l'icône de groupe ». The unread
+// count sits on the corner of the avatar, in place of the kind badge.
+import { cleanup, screen } from '@testing-library/react'
+
+import { renderWithTheme } from '@/test/renderWithTheme'
+
+import { RoomRow, type RoomRowProps } from './RoomRow'
+
+const renderRow = (props: Partial<RoomRowProps> = {}): void => {
+  renderWithTheme(
+    <ul>
+      <RoomRow
+        name="Design team"
+        avatar={<span data-testid="picture" />}
+        unreadCount={0}
+        hasMention={false}
+        isSelected={false}
+        onOpen={() => undefined}
+        unreadLabel="3 unread messages"
+        {...props}
+      />
+    </ul>
+  )
+}
+
+/** The avatar of the row: the box that holds its picture. */
+const avatarArea = (): HTMLElement => {
+  const area = screen.getByTestId('picture').parentElement
+  if (!area) throw new Error('the picture has no avatar box')
+  return area
+}
+
+/** The badge sits on the avatar, not at the end of the text of the row. */
+const expectOnAvatar = (badge: HTMLElement): void => {
+  expect(avatarArea().contains(badge)).toBe(true)
+  expect(badge.closest('[data-row-text]')).toBeNull()
+}
+
+describe('RoomRow, the unread count on the avatar', () => {
+  it('an unread channel shows its count on its avatar, in place of its kind', () => {
+    renderRow({
+      kind: 'channel',
+      unreadCount: 3,
+      sender: 'Bob',
+      preview: 'Hello'
+    })
+
+    const badge = screen.getByRole('img', { name: '3 unread messages' })
+    expect(badge.dataset.testid).toBe('unread-badge')
+    expect(badge.textContent).toBe('3')
+    expectOnAvatar(badge)
+    expect(screen.queryByTestId('room-kind-badge')).toBeNull()
+  })
+
+  it('a row with nothing under its name shows its count on its avatar too', () => {
+    renderRow({ kind: 'space', unreadCount: 3 })
+
+    expectOnAvatar(screen.getByRole('img', { name: '3 unread messages' }))
+    expect(screen.queryByTestId('room-kind-badge')).toBeNull()
+  })
+
+  it('a mention shows its « @ » on the avatar', () => {
+    renderRow({
+      kind: 'channel',
+      unreadCount: 0,
+      hasMention: true,
+      unreadLabel: 'You were mentioned',
+      sender: 'Bob',
+      preview: 'Hi'
+    })
+
+    const badge = screen.getByRole('img', { name: 'You were mentioned' })
+    expect(badge.textContent).toContain('@')
+    expectOnAvatar(badge)
+    expect(screen.queryByTestId('room-kind-badge')).toBeNull()
+  })
+
+  it('a muted room keeps its named count, on its avatar', () => {
+    renderRow({
+      kind: 'channel',
+      unreadCount: 2,
+      unreadLabel: '2 unread messages',
+      mutedLabel: 'Muted',
+      sender: 'Bob',
+      preview: 'Hi'
+    })
+
+    expectOnAvatar(screen.getByRole('img', { name: '2 unread messages' }))
+  })
+
+  it('a row without a kind (the assistant) shows its count on its avatar', () => {
+    renderRow({
+      unreadCount: 1,
+      unreadLabel: '1 unread message',
+      preview: 'Hi'
+    })
+
+    expectOnAvatar(screen.getByRole('img', { name: '1 unread message' }))
+  })
+
+  it('a read room keeps its kind on its avatar and its ticks, no count', () => {
+    renderRow({
+      kind: 'channel',
+      sender: 'You',
+      preview: 'Done',
+      tick: { isRead: true, label: 'Read' }
+    })
+
+    expect(screen.getByTestId('room-kind-badge').dataset.kind).toBe('channel')
+    expect(avatarArea().contains(screen.getByTestId('room-kind-badge'))).toBe(
+      true
+    )
+    expect(screen.queryByTestId('unread-badge')).toBeNull()
+    expect(screen.getByRole('img', { name: 'Read' })).toBeTruthy()
+  })
+})
+
+const NAME = 'Weekly sync'
+const SENDER = 'René CORDIER'
+
+/** The size the text is drawn at: the first one set up its ancestors, in px. */
+function fontPx(element: Element | null): number {
+  for (let at = element; at; at = at.parentElement) {
+    const size = getComputedStyle(at).fontSize
+    if (size.endsWith('rem')) return parseFloat(size) * 16
+    if (size.endsWith('px')) return parseFloat(size)
+  }
+  return Number.NaN
+}
+
+/** The size of the name and of the last message line, in one view. */
+function sizes(isDense: boolean): { name: number; preview: number } {
+  renderWithTheme(
+    <RoomRow
+      name={NAME}
+      isDense={isDense}
+      sender={SENDER}
+      preview="is there a recording of the meeting?"
+      unreadCount={0}
+      hasMention={false}
+      isSelected={false}
+      onOpen={() => undefined}
+      unreadLabel="No unread messages"
+    />
+  )
+  const result = {
+    name: fontPx(screen.getByText(NAME)),
+    preview: fontPx(screen.getByText(new RegExp(SENDER)))
+  }
+  cleanup()
+  return result
+}
+
+describe('RoomRow', () => {
+  it('draws the last message smaller than the name in the compact view, so the name stands out', () => {
+    const compact = sizes(true)
+    expect(compact.preview).toBeLessThan(compact.name)
+  })
+
+  it('draws the last message 2 px smaller in the compact view than in the comfortable one, the name unchanged', () => {
+    const comfortable = sizes(false)
+    const compact = sizes(true)
+    expect(comfortable.preview - compact.preview).toBe(2)
+    expect(compact.name).toBe(comfortable.name)
+  })
+})
