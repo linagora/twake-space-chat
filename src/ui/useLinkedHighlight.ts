@@ -22,7 +22,8 @@ interface LinkedHighlight {
  *
  * How it works: the link leaves the address once followed (`?event=`), so
  * its id is kept in state until the search band closes; a press notes the id
- * shown then, which turns its highlight off. The search matches come from
+ * shown then (from the address or kept), which turns its highlight off; a
+ * new link clears that note. The search matches come from
  * the store of the room search (`useRoomSearchMatches`, a
  * useSyncExternalStore).
  *
@@ -50,8 +51,10 @@ export function useLinkedHighlight(
   return {
     searchMatches,
     highlightedId: shownId === pressedAfterId ? null : shownId,
+    // The message shown then, not the address: once the link has left it,
+    // the highlight is the one kept in `linkedId`
     onPress: () => {
-      setPressedAfterId(focusEventId)
+      setPressedAfterId(shownId)
     },
     clearLink: () => {
       setLinkedId(null)

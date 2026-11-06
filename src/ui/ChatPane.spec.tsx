@@ -164,6 +164,8 @@ interface Seed {
   syncState?: 'initial' | 'ready'
   /** The view of the room is still being read: its query never answers. */
   isViewPending?: boolean
+  /** The timeline is still being read: it answers at the first `receive`. */
+  isTimelinePending?: boolean
   deletedBefore?: number
   bot?: MyBot
   publicPagesUrl?: string
@@ -217,6 +219,15 @@ function renderPane(seed: Seed, props: PaneProps = {}): Pane {
   repository.syncState = seed.syncState ?? 'ready'
   if (seed.isViewPending) {
     repository.fetchRoomInfo = () => new Promise(() => undefined)
+  }
+  let releaseTimeline = (): void => undefined
+  if (seed.isTimelinePending) {
+    const readTimeline = repository.fetchRoomMessages.bind(repository)
+    const held = new Promise<void>(resolve => {
+      releaseTimeline = resolve
+    })
+    repository.fetchRoomMessages = roomId =>
+      held.then(() => readTimeline(roomId))
   }
   repository.ignoredUsers = seed.ignoredUsers ?? []
   repository.roomEvents[ROOM] = seed.events ?? []
@@ -314,6 +325,7 @@ function renderPane(seed: Seed, props: PaneProps = {}): Pane {
     },
     receive: async messages => {
       served.splice(0, served.length, ...messages)
+      releaseTimeline()
       await act(() => client.invalidateQueries())
     },
     joinCall: async () => {
@@ -2122,26 +2134,17 @@ describe('ChatPane', () => {
       })
     })
 
-    // Red on the need, kept as a known gap for the code author: the press
-    // notes the link of the address, already gone, so the highlight stays
-    // (before slice 2 too). `failing` turns red the day it goes: make it a
-    // plain `it` then.
-    it.failing(
-      'is no longer highlighted after a press, the link gone from the address',
-      async () => {
-        const pane = renderPane(seed, { focusEventId: '$2' })
-        await isHighlighted()
-        pane.follow(null)
+    it('is no longer highlighted after a press, the link gone from the address', async () => {
+      const pane = renderPane(seed, { focusEventId: '$2' })
+      await isHighlighted()
+      pane.follow(null)
 
-        fireEvent.pointerDown(
-          screen.getByRole('log', { name: 'chat.timeline' })
-        )
+      fireEvent.pointerDown(screen.getByRole('log', { name: 'chat.timeline' }))
 
-        await waitFor(async () => {
-          expect(await isHighlighted()).toBe(false)
-        })
-      }
-    )
+      await waitFor(async () => {
+        expect(await isHighlighted()).toBe(false)
+      })
+    })
 
     it('is highlighted again when a new link leads to it', async () => {
       const pane = renderPane(seed, { focusEventId: '$2' })
@@ -2185,6 +2188,69 @@ describe('ChatPane', () => {
       expect(heard()).toBe('')
     })
 
+    it('hears nothing of the history that comes after the room showed empty', async () => {
+      const pane = renderPane({
+        room: channel(),
+        info: anInfo(),
+        isTimelinePending: true
+      })
+      await opened()
+      expect(screen.queryByText('hello')).toBeNull()
+
+      await pane.receive([first, news])
+
+      expect(await screen.findByText('are you there')).toBeTruthy()
+      await pane.settled()
+      expect(heard()).toBe('')
+    })
+
+    describe('a room whose view comes after it showed', () => {
+      const history = aMessage({
+        id: '$1',
+        senderName: 'Peer',
+        text: 'hello',
+        sentAt: 1
+      })
+
+      /** The user is now in the room: its view comes, with its history. */
+      async function viewComes(pane: Pane): Promise<void> {
+        pane.repository.fetchRoomInfo = () => Promise.resolve(anInfo())
+        await pane.receive([history])
+        expect(await screen.findByText('hello')).toBeTruthy()
+        await pane.settled()
+      }
+
+      it('hears nothing of the history of a public room the user joins from its preview', async () => {
+        const pane = renderPane({ isPublicOutside: true, messages: [history] })
+        expect(await screen.findByTestId('room-unavailable')).toBeTruthy()
+        await pane.settled()
+
+        await viewComes(pane)
+
+        expect(heard()).toBe('')
+        await pane.receive([history, news])
+        await waitFor(() => {
+          expect(heard()).toBe('Peer: are you there')
+        })
+      })
+
+      it('hears nothing of the history of a room that came after the sync settled without it', async () => {
+        jest.useFakeTimers()
+        const pane = renderPane({ messages: [history] })
+        await act(() => jest.advanceTimersByTimeAsync(4100))
+        expect(screen.getByTestId('room-unavailable')).toBeTruthy()
+        jest.useRealTimers()
+
+        await viewComes(pane)
+
+        expect(heard()).toBe('')
+        await pane.receive([history, news])
+        await waitFor(() => {
+          expect(heard()).toBe('Peer: are you there')
+        })
+      })
+    })
+
     it('hears a new message of someone else, with its author', async () => {
       const pane = await openedOn([first])
 
@@ -2195,22 +2261,15 @@ describe('ChatPane', () => {
       })
     })
 
-    // Red on the need, kept as a known gap for the code author: the first
-    // message of a conversation that opened empty is a new one, yet it is
-    // taken for the history read as the room opens. `failing` turns red the
-    // day it is heard: make it a plain `it` then.
-    it.failing(
-      'hears the first message of a room that opened empty',
-      async () => {
-        const pane = await openedOn([])
+    it('hears the first message of a room that opened empty', async () => {
+      const pane = await openedOn([])
 
-        await pane.receive([news])
+      await pane.receive([news])
 
-        await waitFor(() => {
-          expect(heard()).toBe('Peer: are you there')
-        })
-      }
-    )
+      await waitFor(() => {
+        expect(heard()).toBe('Peer: are you there')
+      })
+    })
 
     it('hears nothing of a message of the user', async () => {
       const pane = await openedOn([first])

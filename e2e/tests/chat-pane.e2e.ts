@@ -8,7 +8,9 @@ import { expect } from 'e2e'
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
 import {
+  aliceInvitesBob,
   bobBroadcastAliceJoined,
+  bobSays,
   createEmptyRoom,
   createRoom,
   createRoomWithOldMessage
@@ -119,4 +121,62 @@ test('on a phone, the name keeps the header and the search goes in the « … »
   await screen.getByTestId('header-more').click()
   await expect(screen.getByTestId('menu-search')).toBeVisible()
   await expect(screen.getByTestId('menu-search')).toContainText('Search')
+})
+
+test('a chat that opened empty says the first message of someone else to a screen reader (Dxxx)', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Pane first word ${stamp}`
+  const roomId = await createEmptyRoom(name)
+  await aliceInvitesBob(roomId)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  // The room is read, and empty
+  await expect(screen.getByTestId('empty-conversation')).toBeVisible({
+    timeout: 30_000
+  })
+
+  await bobSays(roomId, `Hello there ${stamp}`)
+
+  await expect(screen.getByTestId('timeline')).toContainText(
+    `Hello there ${stamp}`,
+    { timeout: 30_000 }
+  )
+  await expect(
+    screen.getByRole('status').filter({ hasText: `Hello there ${stamp}` })
+  ).toHaveText(new RegExp(`^bob: Hello there ${stamp}$`, 'i'))
+})
+
+test('the message a link led to stays highlighted until a press in the conversation, the link gone from the address (Dxxx)', async fixtures => {
+  const { app, browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Pane linked ${stamp}`
+  const roomId = await createRoom(name, `Start ${stamp}`)
+  const eventId = await bobSays(roomId, `the linked one ${stamp}`)
+  await bobSays(roomId, `after it ${stamp}`)
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await app.open(
+    `/rooms/${encodeURIComponent(roomId)}?event=${encodeURIComponent(eventId)}`
+  )
+  const linked = screen
+    .getByTestId('message')
+    .filter({ hasText: `the linked one ${stamp}` })
+  await expect(linked).toHaveAttribute('data-highlighted', 'true', {
+    timeout: 30_000
+  })
+
+  // The room again from the list: the link leaves the address, the
+  // highlight stays
+  await openRoom(fixtures, name)
+  await expect(browser).not.toHaveURL(/\?event=/)
+  await expect(linked).toHaveAttribute('data-highlighted', 'true')
+
+  // A press in the conversation ends it
+  await screen
+    .getByTestId('message')
+    .filter({ hasText: `Start ${stamp}` })
+    .click()
+  await expect(linked).not.toHaveAttribute('data-highlighted', 'true')
 })

@@ -9118,3 +9118,10 @@ In « Twake Chat Dream Team » (`!YwRERjQBlcBNiuWhSv:linagora.com`, made by anot
 - Nothing changes in Chat: it still asks for the page for the whole call (D110), which keeps the frame within reach on any tab.
 - **Limits**: on the Chat tab there is no small window any more, and the dialogs of Chat during the call stay within the frame, as before.
 
+
+## Dxxx. A screen reader hears the first message of an empty chat; a press clears a linked highlight (asked by Clément, 2026-11-06)
+
+Two gaps found while pinning ChatPane before its split (#1080 and the slice after it), both older than the split; Clément asked to fix them.
+
+- **First message of an empty chat**: a conversation that opened empty, its view read, announces the first message someone else sends, as it announces every later one. Unchanged: nothing is announced as a room opens (its history arrives, even after it showed empty while loading), nor for a page of older messages, nor for the user's own messages; a deleted last message is no longer exposed (`useAnnouncement`).
+- **Linked highlight**: the message a link or a search result led to stays highlighted until the next press in the conversation, also once the link has left the address (`useLinkedHighlight`). Before, the press only cleared a highlight while `?event=` was still in the address.

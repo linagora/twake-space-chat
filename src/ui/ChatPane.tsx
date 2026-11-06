@@ -91,7 +91,12 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
   const callThread = useCallThread(isInCall, room)
   const openQuestion = useOpenQuestion(roomId, room.messages)
   const followers = useBroadcastFollowers(roomId, room)
-  const announcement = useAnnouncement(room.messages)
+  // Not read while it waits, nor before its view comes (a preview, a room
+  // not there yet): its history is then the room as it opens
+  const announcement = useAnnouncement(
+    room.messages,
+    room.isWaiting || !room.view
+  )
   const { firstNewId, firstUnreadId } = useReadOnOpen({
     roomId,
     isLanding: room.isLanding,
