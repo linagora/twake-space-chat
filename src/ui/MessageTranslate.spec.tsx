@@ -1,0 +1,380 @@
+/** @jest-environment jsdom */
+import { BroadcastChannel as NodeChannel } from 'node:worker_threads'
+
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { useState, type ReactElement } from 'react'
+
+import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { createChatApp } from '@/app/createChatApp'
+import { I18nProvider } from '@/app/i18n'
+import { type Scribe } from '@/application/ports/Scribe'
+import { type Message } from '@/domain/message'
+import { type Room } from '@/domain/room'
+import { type ScribePrompt } from '@/domain/scribe'
+import { aMessage, aRoom } from '@/test/builders'
+import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
+import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
+import { chatPorts } from '@/test/fakes/chatPorts'
+import { renderWithTheme } from '@/test/renderWithTheme'
+
+import { MessageItem } from './MessageItem'
+import { ChatAppProvider } from './chatAppContext'
+import { roomListQuery } from './queries'
+import { useMessageActions } from './useMessageActions'
+
+// react-router 8 is ES modules only, which Jest cannot run as CommonJS
+jest.mock('react-router', () => ({
+  useNavigate: () => () => undefined,
+  useSearchParams: () => [new URLSearchParams(), () => undefined]
+}))
+jest.mock('./useMyBot', () => ({
+  assistantRoomKey: () => ['assistant'],
+  useMyBot: () => null,
+  useIsMyAssistant: () => ({ isRoom: () => false, isUser: () => false })
+}))
+jest.mock('@/app/embedSignIn', () => ({ isEmbedded: () => false }))
+
+const ROOM = '!room:twake.app'
+const ACCOUNT = '@me:twake.app'
+const ORIGINAL = 'Bonjour à tous, on se voit demain ?'
+const RUSSIAN = 'Всем привет, увидимся завтра?'
+
+beforeAll(() => {
+  // jsdom has none: the drafts of the composer talk between tabs (D512)
+  Object.assign(globalThis, { BroadcastChannel: NodeChannel })
+  // Nor media queries (autoplay, reduced motion): none matches
+  Object.assign(window, {
+    matchMedia: (query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined
+    })
+  })
+})
+
+interface FakeScribe extends Scribe {
+  asked: { roomId: string; prompt: ScribePrompt; text: string }[]
+  signIns: number
+}
+
+/** The Scribe of the stack: answers `answer`, signed in unless said. */
+const aScribe = (
+  options: {
+    answer?: () => Promise<string>
+    isSignedIn?: boolean
+    signInWorks?: boolean
+  } = {}
+): FakeScribe => {
+  let isSignedIn = options.isSignedIn ?? true
+  const scribe: FakeScribe = {
+    asked: [],
+    signIns: 0,
+    host: () => 'stack.example',
+    isSignedIn: () => isSignedIn,
+    signIn: () => {
+      scribe.signIns += 1
+      if (options.signInWorks ?? true) isSignedIn = true
+      return Promise.resolve()
+    },
+    rewrite: (roomId, prompt, text) => {
+      scribe.asked.push({ roomId, prompt, text })
+      return options.answer ? options.answer() : Promise.resolve(RUSSIAN)
+    }
+  }
+  return scribe
+}
+
+/** A conversation as the room shows it: its messages, and its problem line. */
+function Conversation({
+  messages
+}: {
+  messages: readonly Message[]
+}): ReactElement {
+  const [problem, setProblem] = useState<string | null>(null)
+  const { actionsFor, dialog } = useMessageActions(
+    ROOM,
+    setProblem,
+    () => Promise.resolve(undefined),
+    true,
+    ROOM
+  )
+  return (
+    <>
+      {problem ? <p role="alert">{problem}</p> : null}
+      {messages.map(message => (
+        <MessageItem
+          key={message.id}
+          roomId={ROOM}
+          message={message}
+          isFirstOfGroup
+          isLastOfGroup
+          actions={actionsFor(message)}
+        />
+      ))}
+      {dialog}
+    </>
+  )
+}
+
+const renderConversation = async (
+  options: {
+    room?: Partial<Room>
+    messages?: readonly Message[]
+    scribe?: FakeScribe | null
+  } = {}
+): Promise<{
+  scribe: FakeScribe | null
+  repository: InMemoryChatRepository
+  analytics: InMemoryAnalytics
+}> => {
+  const scribe = options.scribe === undefined ? aScribe() : options.scribe
+  const repository = new InMemoryChatRepository({
+    rooms: [aRoom({ id: ROOM, ...options.room })]
+  })
+  const analytics = new InMemoryAnalytics()
+  const app = createChatApp({
+    ...chatPorts(repository),
+    roomManagement: new InMemoryRoomManagement(),
+    encryption: new InMemoryEncryption({ validKey: 'k' }),
+    verification: new InMemoryEncryption({ validKey: 'k' }),
+    analytics,
+    ...(scribe ? { scribe } : {})
+  })
+  const client = new QueryClient()
+  // The room is known before the menu opens: what it offers is settled
+  await client.query(roomListQuery(app, ACCOUNT))
+  renderWithTheme(
+    <I18nProvider lang="en">
+      <QueryClientProvider client={client}>
+        <ChatAppProvider value={{ app, accountKey: ACCOUNT, userId: ACCOUNT }}>
+          <Conversation
+            messages={options.messages ?? [aMessage({ text: ORIGINAL })]}
+          />
+        </ChatAppProvider>
+      </QueryClientProvider>
+    </I18nProvider>
+  )
+  return { scribe, repository, analytics }
+}
+
+/** The « … » of the first message, as a pointer opens it. */
+const openMenu = (at = 0): void => {
+  const more = screen.getAllByRole('button', { name: 'Message actions' })
+  const button = more[at]
+  if (!button) throw new Error(`no message ${String(at)}`)
+  fireEvent.click(button)
+}
+
+const translateInto = async (language: string, at = 0): Promise<void> => {
+  openMenu(at)
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Translate' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: language }))
+}
+
+/** Drawn in italics: the element, or what holds it inside its bubble. */
+const isItalic = (element: HTMLElement): boolean => {
+  for (
+    let node: HTMLElement | null = element;
+    node && node.dataset.testid !== 'message';
+    node = node.parentElement
+  ) {
+    if (node.tagName === 'EM' || node.tagName === 'I') return true
+    if (getComputedStyle(node).fontStyle === 'italic') return true
+  }
+  return false
+}
+
+describe('the Scribe translates a message for the reader alone', () => {
+  it('offers « Translate » with the four languages of the Scribe on a message of someone else', async () => {
+    await renderConversation()
+    openMenu()
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Translate' }))
+    for (const language of [
+      'Into French',
+      'Into English',
+      'Into Russian',
+      'Into Vietnamese'
+    ])
+      expect(
+        await screen.findByRole('menuitem', { name: language })
+      ).toBeTruthy()
+  })
+
+  it('offers it in an encrypted channel whose owner turned the Scribe on (D215)', async () => {
+    await renderConversation({ room: { isEncrypted: true, scribeOn: true } })
+    openMenu()
+    expect(
+      await screen.findByRole('menuitem', { name: 'Translate' })
+    ).toBeTruthy()
+  })
+
+  it.each<[string, { room?: Partial<Room>; message?: Partial<Message> }]>([
+    ['on a message of the user', { message: { isOwn: true } }],
+    ['on a message without text', { message: { text: '' } }],
+    [
+      'on a message that cannot be decrypted',
+      { message: { undecryptable: 'missing_keys' } }
+    ],
+    ['on a notice', { message: { notice: 'unsupported' } }],
+    [
+      'in an encrypted direct conversation (D215)',
+      { room: { kind: 'direct', isEncrypted: true, scribeOn: true } }
+    ],
+    [
+      'in an encrypted channel whose owner left the Scribe off (D215)',
+      { room: { isEncrypted: true } }
+    ]
+  ])('offers no « Translate » %s', async (_case, { room, message }) => {
+    await renderConversation({
+      ...(room ? { room } : {}),
+      messages: [aMessage({ text: ORIGINAL, ...message })]
+    })
+    openMenu()
+    // The menu is open: its other items are there
+    expect(
+      await screen.findByRole('menu', { name: 'Message actions' })
+    ).toBeTruthy()
+    expect(screen.queryByRole('menuitem', { name: 'Translate' })).toBeNull()
+  })
+
+  it('offers no « Translate » without the Scribe of a Twake workplace', async () => {
+    await renderConversation({ scribe: null })
+    openMenu()
+    expect(
+      await screen.findByRole('menu', { name: 'Message actions' })
+    ).toBeTruthy()
+    expect(screen.queryByRole('menuitem', { name: 'Translate' })).toBeNull()
+  })
+
+  it('shows the Russian of the message in italics, said to come from the Scribe', async () => {
+    const { scribe } = await renderConversation()
+    await translateInto('Into Russian')
+
+    const translation = await screen.findByText(RUSSIAN)
+    expect(scribe?.asked).toEqual([
+      { roomId: ROOM, prompt: 'translate-russian', text: ORIGINAL }
+    ])
+    // In place of the text, not beside it
+    expect(screen.queryByText(ORIGINAL)).toBeNull()
+    expect(isItalic(translation)).toBe(true)
+    expect(screen.getByText('Translated by Scribe')).toBeTruthy()
+  })
+
+  it('says the message is being translated while the Scribe works', async () => {
+    let answer: (text: string) => void = () => undefined
+    await renderConversation({
+      scribe: aScribe({
+        answer: () =>
+          new Promise(resolve => {
+            answer = resolve
+          })
+      })
+    })
+    await translateInto('Into Russian')
+
+    expect(await screen.findByText(/translating/i)).toBeTruthy()
+    answer(RUSSIAN)
+    expect(await screen.findByText(RUSSIAN)).toBeTruthy()
+    expect(screen.queryByText(/translating/i)).toBeNull()
+  })
+
+  it('shows the original again on demand', async () => {
+    await renderConversation()
+    await translateInto('Into Russian')
+    await screen.findByText(RUSSIAN)
+
+    fireEvent.click(screen.getByRole('button', { name: /original/i }))
+
+    expect(await screen.findByText(ORIGINAL)).toBeTruthy()
+    expect(screen.queryByText(RUSSIAN)).toBeNull()
+    expect(screen.queryByText('Translated by Scribe')).toBeNull()
+  })
+
+  it('keeps the original and says so in words when the Scribe fails', async () => {
+    await renderConversation({
+      scribe: aScribe({ answer: () => Promise.reject(new Error('503')) })
+    })
+    await translateInto('Into Russian')
+
+    // The words of the Scribe that could not do it (scribe.failed)
+    expect(await screen.findByText(/could not/i)).toBeTruthy()
+    expect(screen.getByText(ORIGINAL)).toBeTruthy()
+    expect(screen.queryByText('Translated by Scribe')).toBeNull()
+  })
+
+  it('signs in to the Twake SSO first, then translates', async () => {
+    const scribe = aScribe({ isSignedIn: false })
+    await renderConversation({ scribe })
+    await translateInto('Into Russian')
+
+    expect(await screen.findByText(RUSSIAN)).toBeTruthy()
+    expect(scribe.signIns).toBe(1)
+    expect(scribe.asked).toHaveLength(1)
+  })
+
+  it('asks the AI nothing while the sign-in did not happen', async () => {
+    const scribe = aScribe({ isSignedIn: false, signInWorks: false })
+    await renderConversation({ scribe })
+    await translateInto('Into Russian')
+
+    await waitFor(() => {
+      expect(scribe.signIns).toBe(1)
+    })
+    expect(scribe.asked).toEqual([])
+    expect(screen.getByText(ORIGINAL)).toBeTruthy()
+    expect(screen.queryByText('Translated by Scribe')).toBeNull()
+  })
+
+  it('translates nothing when the menu of the languages is left with Escape', async () => {
+    const { scribe } = await renderConversation()
+    openMenu()
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Translate' }))
+    fireEvent.keyDown(
+      await screen.findByRole('menuitem', { name: 'Into Russian' }),
+      { key: 'Escape' }
+    )
+
+    expect(scribe?.asked).toEqual([])
+    expect(screen.getByText(ORIGINAL)).toBeTruthy()
+  })
+
+  it('sends nothing to the room: the translation stays on this screen', async () => {
+    const { repository } = await renderConversation()
+    await translateInto('Into Russian')
+    await screen.findByText(RUSSIAN)
+
+    expect(repository.sentMessages).toEqual([])
+  })
+
+  it('translates the message picked, not its neighbours', async () => {
+    await renderConversation({
+      messages: [
+        aMessage({ id: '$1', text: ORIGINAL }),
+        aMessage({ id: '$2', text: 'Et moi aussi' })
+      ]
+    })
+    await translateInto('Into Russian', 0)
+    await screen.findByText(RUSSIAN)
+
+    expect(screen.getByText('Et moi aussi')).toBeTruthy()
+    expect(screen.getAllByText('Translated by Scribe')).toHaveLength(1)
+  })
+
+  it('counts each translation in the analytics', async () => {
+    const { analytics } = await renderConversation()
+    await translateInto('Into Russian')
+    await screen.findByText(RUSSIAN)
+
+    expect(analytics.events).toContainEqual({
+      name: 'message_translated',
+      roomId: ROOM,
+      prompt: 'translate-russian',
+      input: 'pointer'
+    })
+  })
+})

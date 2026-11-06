@@ -16,6 +16,7 @@ import {
   Download,
   File,
   Flag,
+  Globe,
   History,
   Icon,
   Label,
@@ -49,6 +50,7 @@ import {
   type MessageReader
 } from '@/domain/message'
 import { parsePermalink, type ParsedPermalink } from '@/domain/permalink'
+import { TRANSLATE_PROMPTS, type ScribePrompt } from '@/domain/scribe'
 import { extractLinks } from '@/domain/sharedContent'
 import { AudioPlayer } from '@/ds/AudioPlayer/AudioPlayer'
 import { AvatarStack } from '@/ds/AvatarStack/AvatarStack'
@@ -78,6 +80,7 @@ import { DoneAll, ExpandMore, Forward } from '@/ds/icons'
 import { useOpenedOnce } from '@/ds/useOpenedOnce'
 
 import { LinkPreview } from './LinkPreview'
+import { TranslatedText, useMessageTranslation } from './MessageTranslation'
 import { PersonAvatar } from './PersonAvatar'
 import { PollMessage } from './PollMessage'
 import { QuestionAnswers } from './QuestionAnswers'
@@ -97,7 +100,7 @@ import { readRecentEmojis, rememberEmoji } from './recentEmojis'
 import { useSendTiming } from './sendTiming'
 import { useAttachmentPreview, useVideoPoster } from './useAttachmentPreview'
 import { useAutoplay } from './useAutoplay'
-import { useI18n } from './useI18n'
+import { type Translate, useI18n } from './useI18n'
 import { type MessageActions } from './useMessageActions'
 import { useIsMyAssistant } from './useMyBot'
 import { useStillFrame } from './useStillFrame'
@@ -142,12 +145,44 @@ function useRoomFacts(roomId: string): {
   )
 }
 
+/**
+ * « Translate » and its languages, those of the Scribe (D53): a language
+ * picked shows the message translated in its bubble, for the reader alone.
+ * Nothing without `onTranslate`.
+ */
+function translateItems(
+  t: Translate,
+  onTranslate: ((prompt: ScribePrompt) => void) | undefined
+): MessageToolbarMenuItem[] {
+  if (!onTranslate) return []
+  return [
+    {
+      label: t('scribe.option.translate'),
+      icon: <Icon icon={Globe} size={16} />,
+      'data-testid': 'message-translate',
+      onClick: () => undefined,
+      submenu: {
+        label: t('scribe.option.translate'),
+        rows: TRANSLATE_PROMPTS.map(prompt => ({
+          key: prompt,
+          label: t(`scribe.option.${prompt}`),
+          'data-testid': `message-${prompt}`,
+          onClick: () => {
+            onTranslate(prompt)
+          }
+        }))
+      }
+    }
+  ]
+}
+
 export function MessageToolbarFor({
   roomId,
   messageId,
   actions,
   onStartThread,
-  onOpenProfile
+  onOpenProfile,
+  onTranslate
 }: {
   roomId: string
   messageId: string
@@ -155,6 +190,8 @@ export function MessageToolbarFor({
   /** A message with no thread yet, in a room the user may post in. */
   onStartThread?: () => void
   onOpenProfile?: (userId: string, source: 'author') => void
+  /** Translates the bubble: only where `actions.translate` exists. */
+  onTranslate?: (prompt: ScribePrompt) => void
 }): ReactElement {
   const { t, lang } = useI18n()
   const display = useDisplayPreferences()
@@ -248,7 +285,8 @@ export function MessageToolbarFor({
       ]
     : []
 
-  // What happens in the chat first, then the assistant, then the message
+  // What happens in the chat first, then the AI (the Scribe, the assistant),
+  // then the message
   // itself, what takes it away last (design review V3, item 4)
   const sections: MessageToolbarMenuItem[][] = [
     [
@@ -278,7 +316,7 @@ export function MessageToolbarFor({
       ),
       ...item(t('chat.edit'), Pen, 'message-edit', actions.onEdit)
     ],
-    assistantItems,
+    [...translateItems(t, onTranslate), ...assistantItems],
     [
       ...item(
         t('chat.copyLink'),
@@ -646,6 +684,7 @@ function MessageItemView({
   }
 
   useSendTiming(message)
+  const translation = useMessageTranslation(message.text, actions?.translate)
   const time = formatTime(message.sentAt, lang, display.clock)
   const label = messageLabel({
     author: message.senderName,
@@ -722,45 +761,50 @@ function MessageItemView({
         // A poll draws its question in its card
         message.undecryptable || message.notice || message.poll ? null : (
           <>
-            <RichText
-              html={shown.html}
-              everyone={message.mentionsRoom === true}
-              text={shown.text}
-              highlight={highlight}
-              onWebLinkClick={href => openCallInTwakeSpace(href, app.meetUrl)}
-              parseLink={parseLink}
-              personName={userId => contactNames?.get(userId)}
-              phone={{
-                callLabel: number => t('chat.phoneCall', { number }),
-                copyLabel: t('chat.phoneCopy'),
-                onAction: action => {
-                  app.tracking.trackUiAction({
-                    name: 'phone_number_used',
-                    roomId,
-                    action,
-                    input: 'pointer'
-                  })
+            <TranslatedText
+              translation={translation.shown}
+              onShowOriginal={translation.showOriginal}
+            >
+              <RichText
+                html={shown.html}
+                everyone={message.mentionsRoom === true}
+                text={shown.text}
+                highlight={highlight}
+                onWebLinkClick={href => openCallInTwakeSpace(href, app.meetUrl)}
+                parseLink={parseLink}
+                personName={userId => contactNames?.get(userId)}
+                phone={{
+                  callLabel: number => t('chat.phoneCall', { number }),
+                  copyLabel: t('chat.phoneCopy'),
+                  onAction: action => {
+                    app.tracking.trackUiAction({
+                      name: 'phone_number_used',
+                      roomId,
+                      action,
+                      input: 'pointer'
+                    })
+                  }
+                }}
+                onUserLinkClick={
+                  onOpenProfile
+                    ? userId => {
+                        onOpenProfile(userId, 'mention')
+                      }
+                    : undefined
                 }
-              }}
-              onUserLinkClick={
-                onOpenProfile
-                  ? userId => {
-                      onOpenProfile(userId, 'mention')
-                    }
-                  : undefined
-              }
-              onRoomLinkClick={(roomId, eventId, via) => {
-                // The servers of the link join a room of another server
-                const query = new URLSearchParams([
-                  ...(eventId ? [['event', eventId]] : []),
-                  ...via.map(server => ['via', server])
-                ]).toString()
-                void navigate(
-                  `/rooms/${encodeURIComponent(roomId)}` +
-                    (query ? `?${query}` : '')
-                )
-              }}
-            />
+                onRoomLinkClick={(roomId, eventId, via) => {
+                  // The servers of the link join a room of another server
+                  const query = new URLSearchParams([
+                    ...(eventId ? [['event', eventId]] : []),
+                    ...via.map(server => ['via', server])
+                  ]).toString()
+                  void navigate(
+                    `/rooms/${encodeURIComponent(roomId)}` +
+                      (query ? `?${query}` : '')
+                  )
+                }}
+              />
+            </TranslatedText>
             {/* The first web link, previewed as in the links of the info
               (#568); an encrypted room never asks the homeserver (D211) */}
             {previewHref && !isEncryptedRoom ? (
@@ -820,6 +864,7 @@ function MessageItemView({
                   }
                 : undefined
             }
+            onTranslate={translation.pick}
           />
         ) : null
       }

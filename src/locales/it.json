@@ -1119,6 +1119,10 @@
     "failed": "Twake Assistant non è riuscito a riscrivere il messaggio. Riprova.",
     "outside": "Inviato fuori dalla crittografia a %{host}",
     "outsideUnknown": "Inviato fuori dalla crittografia",
+    "translating": "Traduzione in corso…",
+    "translatedBy": "Tradotto da Scribe",
+    "showOriginal": "Mostra l’originale",
+    "translateFailed": "Impossibile tradurre il messaggio.",
     "option": {
       "correct-grammar": "Correggi",
       "improve": "Migliora",

@@ -508,7 +508,7 @@ export function RoomRow({
                     fontWeight: 500,
                     color: palette.text.secondary,
                     // Compact: 2 px under the caption so the name stands out
-                    // (Dxxx); rem() keeps the text size setting (D261)
+                    // (D588); rem() keeps the text size setting (D261)
                     ...(isDense && { fontSize: rem(10) }),
                     // The author starts with a capital, as the name (D209);
                     // the line, not its inline span, takes ::first-letter

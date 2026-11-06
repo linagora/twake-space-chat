@@ -11,6 +11,7 @@ export function EmptyState({
   image,
   title,
   children,
+  isInline = false,
   'data-testid': testId
 }: {
   /** The URL of the illustration. */
@@ -18,17 +19,18 @@ export function EmptyState({
   title: string
   /** Under the title: a button. */
   children?: ReactNode
+  /** In the flow, under what the area already shows, not over it. */
+  isInline?: boolean
   'data-testid'?: string
 }): ReactElement {
   const theme = useTheme()
   return (
     // Over the whole area of the closest positioned parent, so it is
-    // centred whatever scrolls around it
+    // centred whatever scrolls around it; inline, in the flow, centred across
     <Box
       data-testid={testId}
       sx={{
-        position: 'absolute',
-        inset: 0,
+        ...(isInline ? {} : { position: 'absolute', inset: 0 }),
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
