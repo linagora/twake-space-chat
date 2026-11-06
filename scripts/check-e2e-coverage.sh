@@ -16,8 +16,17 @@ case "$command" in
   *" -a"*|*"--all"*) staged="$staged"$'\n'"$(git diff --name-only 2>/dev/null || true)" ;;
 esac
 
-if grep -q '^src/ui/' <<<"$staged" && ! grep -q '^e2e/.*\.e2e\.ts$' <<<"$staged"; then
+# A change with nothing visible to test (refactor, dead code) says why in its
+# message: `No-e2e: <reason>` (DECISION.md D9)
+case "$command" in
+  *"No-e2e: "[[:alnum:]]*) exit 0 ;;
+esac
+
+# A spec beside a screen is a test, not a screen: it needs no e2e of its own
+screens="$(grep '^src/ui/' <<<"$staged" | grep -v '\.spec\.[jt]sx\?$' || true)"
+if [ -n "$screens" ] && ! grep -q '^e2e/.*\.e2e\.ts$' <<<"$staged"; then
   echo "Blocked: this commit changes src/ui/ without an e2e test (e2e/**/*.e2e.ts)." >&2
-  echo "Every feature has an e2e test (DECISION.md D9). Add or update it in the same commit." >&2
+  echo "Every feature has an e2e test (DECISION.md D9). Add or update it in the same commit," >&2
+  echo "or, for a change with nothing visible (refactor, dead code), put \"No-e2e: <reason>\" in the message." >&2
   exit 2
 fi
