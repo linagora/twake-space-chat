@@ -9179,5 +9179,5 @@ The line under the name of a room (« author : start of the last message ») is 
 > « sur le design le fond du badge est de la même couleur que le background et il n'y a pas de border »
 
 - The badge of the kind on the avatar of a room row loses its 1 px ring.
-- Its fill is the colour of the row around it in every state: the page colour at rest, with the translucent tint of the row laid over it on hover, focus, selection and selected hover. It stays opaque over the corner of the avatar.
+- Its fill is the colour of the row around it in every state: the colour of the list (`background.paper`) at rest, with the translucent tint of the row laid over it on hover, focus, selection and selected hover. It stays opaque over the corner of the avatar.
 - The unread count keeps its ring of the page colour (D589). `src/ds/RoomRow/RoomRow.tsx`.
