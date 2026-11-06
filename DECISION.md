@@ -9199,3 +9199,14 @@ The code card of D35 opened only on « ``` » alone on its line, then Enter: ```
 - A row of a room no longer has 8 px of margin on each side: the 8 px are padding inside the row. Its grey of selection and of hover goes from one edge of the list to the other.
 - The avatar, the name, the time, the menu and the chevron stay where they were. `src/ds/RoomRow/RoomRow.tsx`, so every list of rooms (room list, quick switcher, public rooms, preview of the settings).
 - Risk: none seen; a list that drew the row on a card now draws it to the card's edges.
+
+## D604. The release-note scripts send only to rooms in the clear, and a video with its thumbnail (asked by Clément, 2026-11-06)
+
+> « pas de soucis de secu avec ça ? » … « alors fais le fix et la pr »
+
+A feature video posted to the release-notes rooms showed a black box: the script sent the `m.video` without `info.thumbnail_url`, which only the sender provides (spec, `m.video`); OpenGraph previews links, not files.
+
+- `scripts/post-release-note.mjs` and `scripts/post-release-video.mjs` post to the two release-notes rooms (`scripts/release-rooms.mjs`), from the accounts of `~/.config/matrix-room/`, preview first, `--send` to send.
+- The video goes with its first frame as `info.thumbnail_url` (ffmpeg).
+- These scripts cannot encrypt: before anything, they read `m.room.encryption` of each room and stop on an encrypted room, or on a state they cannot read (fail closed). The two rooms are public, `world_readable` and in the clear.
+- Risk kept: a thumbnail is the sender's word and may differ from the video, as for every Matrix client.
