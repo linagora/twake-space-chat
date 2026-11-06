@@ -2,7 +2,7 @@
 // draws it: avatar, name and time, then who wrote last and what, with the
 // ticks of the last message of the user under the time. The unread count
 // sits at the right end of the row, centred on its height; the time is
-// hidden while it shows (D606). The kind of the room stays on the corner of
+// hidden while it shows (D608). The kind of the room stays on the corner of
 // the avatar.
 // Candidate for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
@@ -171,7 +171,7 @@ const BADGE_TONES = {
  * (Clément, 2026-11-06). The pill is grey when muted, red as an alert, blue
  * otherwise, whatever it holds.
  *
- * Used by: RoomRow (the right end of the row, D606), SectionTitle, BottomNav,
+ * Used by: RoomRow (the right end of the row, D608), SectionTitle, BottomNav,
  * IconAction, ActivityScreen.
  */
 export function UnreadBadge({
@@ -638,7 +638,7 @@ export function RoomRow({
         '&:has([data-row-menu] :focus-visible) [data-gives-way], &:has([data-row-menu] [data-open="true"]) [data-gives-way]':
           { visibility: 'hidden' },
         // The unread count, past the text, leaves the flow: hidden only, its
-        // column would add to the room the text makes for the menu (D606)
+        // column would add to the room the text makes for the menu (D608)
         '&:has([data-row-menu] :focus-visible) [data-row-text] ~ [data-gives-way], &:has([data-row-menu] [data-open="true"]) [data-row-text] ~ [data-gives-way]':
           { display: 'none' },
         // The name and the last message end before the menu, never under it
