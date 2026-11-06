@@ -334,12 +334,12 @@ export function RoomRow({
       aria-pressed={selection ? undefined : isPressed}
       sx={{
         gap: 1,
-        // As the Figma list (8 px around, 56 px high): a room of a space
-        // indented under it
-        mx: 1,
-        pl: 1 + depth * LEVEL_INDENT,
+        // As the Figma list (56 px high), its 8 px around now inside the row
+        // so that the selected and hover colours reach the edges of the
+        // list; a room of a space indented under it
+        pl: 2 + depth * LEVEL_INDENT,
         // Room kept for the chevron of a space: the time ends before it
-        pr: expander && !selection ? 5 : 1,
+        pr: expander && !selection ? 6 : 2,
         // Compact keeps a little air between two rooms (Clément, 2026-10-28)
         py: 0.5,
         minHeight: isDense ? 36 : depth > 0 ? 36 : 48,

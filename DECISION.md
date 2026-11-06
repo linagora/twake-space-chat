@@ -9173,3 +9173,11 @@ The line under the name of a room (« author : start of the last message ») is 
 - The list of the devices this browser has seen outlives a sign-out. Signed in again, the browser is a new device with an old list: every device signed in meanwhile was announced on it.
 - A browser whose current device is not in its list (a new sign-in, or a move to a new device, D218, D282) starts its list again with every device of the account and announces nothing. The older devices announce the new one.
 - Risk: a device that signs in while this browser moves to a new device is not announced here; the other devices still announce it.
+
+## D601. The selected row of the room list reaches the edges of the column (asked by Clément, 2026-11-06; updates D230)
+
+> « la couleur de la tile est bloquée par les padding dans la colonne […] pas un padding global, mais un padding par item pour que la couleur de selected aille jusqu'à la bordure »
+
+- A row of a room no longer has 8 px of margin on each side: the 8 px are padding inside the row. Its grey of selection and of hover goes from one edge of the list to the other.
+- The avatar, the name, the time, the menu and the chevron stay where they were. `src/ds/RoomRow/RoomRow.tsx`, so every list of rooms (room list, quick switcher, public rooms, preview of the settings).
+- Risk: none seen; a list that drew the row on a card now draws it to the card's edges.
