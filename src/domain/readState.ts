@@ -145,6 +145,17 @@ export function isRoomUnread(
 }
 
 /**
+ * The count its row shows: a muted room counts nothing but shows its messages
+ * in grey, and what it shows reads them too. Zero for a room out of the list.
+ */
+export function shownUnreadCount(
+  entry: { unread: UnreadCount; silentCount?: number } | undefined
+): number {
+  if (!entry) return 0
+  return entry.unread.unreadCount || (entry.silentCount ?? 0)
+}
+
+/**
  * The event a receipt goes to, once the user was shown `shownId`: only one of
  * the `unreadCount` last messages of `orderedIds`, as a receipt never goes
  * back. Null when nothing is to be sent.

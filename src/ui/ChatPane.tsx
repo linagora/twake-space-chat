@@ -2,7 +2,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 
-import { Assistant, Icon, Magnifier } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
@@ -11,46 +10,42 @@ import {
   useTheme
 } from '@linagora/twake-mui'
 
-import {
-  assistantConsentStatus,
-  peopleOf,
-  presentRequest
-} from '@/domain/assistantConsent'
 import { findCallThread } from '@/domain/call'
 import {
+  assistantOfferIn,
+  hasAssistantIn,
+  isAwaitingRoom,
+  isCardInlineIn,
   isDirectRoom,
+  isEmptyConversation,
   isEncryptedConversation,
   isLandingRoom,
   mayPostIn,
+  offersAddContact,
   peerStateOf,
+  roomNameOf,
   splitsCallChat
 } from '@/domain/conversationView'
-import { findFirstUnreadId } from '@/domain/message'
+import { shownUnreadCount } from '@/domain/readState'
 import { offersScribe } from '@/domain/room'
-import { isRoomOwner } from '@/domain/roomManagement'
-import { AssistantMark } from '@/ds/AssistantMark/AssistantMark'
 import { BannerStack } from '@/ds/BannerStack/BannerStack'
 import { CallLayout } from '@/ds/CallLayout/CallLayout'
 import { Composer, type ComposerSuggestion } from '@/ds/Composer/Composer'
 import { DropZone } from '@/ds/DropZone/DropZone'
 import { EmptyConversation } from '@/ds/EmptyConversation/EmptyConversation'
 import { EmptyState } from '@/ds/EmptyState/EmptyState'
-import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { MessagesSkeleton } from '@/ds/MessagesSkeleton/MessagesSkeleton'
-import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
-import { SearchMatchBar } from '@/ds/SearchMatchBar/SearchMatchBar'
 import { Stack } from '@/ds/Stack/Stack'
-import { StatusLine } from '@/ds/StatusLine/StatusLine'
 import { Timeline } from '@/ds/Timeline/Timeline'
-import { SidePanel } from '@/ds/icons'
 
 import { AddMembersDialog } from './AddMembersDialog'
 import { useAssistantConsentBanners } from './AssistantConsentBanners'
 import { AssistantOnboarding } from './AssistantOnboarding'
 import { AssistantPrivacyDialog } from './AssistantPrivacyDialog'
 import { AssistantRequestCard } from './AssistantRequestCard'
-import { BackToList, ListFoldButton } from './BackToList'
+import { useBroadcastActions } from './BroadcastActions'
+import { ChatPaneHeader } from './ChatPaneHeader'
 import { ConversationComposer } from './ConversationComposer'
 import {
   UnavailableNotice,
@@ -61,13 +56,13 @@ import { EncryptDirectChat } from './EncryptDirectChat'
 import { IdentityLines } from './IdentityLines'
 import { MessageRun } from './MessageRun'
 import { MessageSelectionBar } from './MessageSelectionBar'
-import { PersonAvatar } from './PersonAvatar'
 import { PinnedBar } from './PinnedBar'
-import { RoomHeaderMenu } from './RoomHeaderMenu'
 import { RoomReplaced } from './RoomReplaced'
+import { RoomSearchBand } from './RoomSearchBand'
 import { RoomUnavailable } from './RoomUnavailable'
 import { ThreadConversation } from './ThreadConversation'
-import { CallButton, OngoingCallBanner } from './calls/CallEntry'
+import { UnreadThreadBanner } from './UnreadThreadBanner'
+import { OngoingCallBanner } from './calls/CallEntry'
 import { detachCall, useIsCallInRoom } from './calls/callPlacement'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
@@ -87,17 +82,16 @@ import {
   timelineUnreadQuery
 } from './queries'
 import { markRoomOpenShown } from './roomOpenTiming'
-import { setRoomSearchMatches, useRoomSearchMatches } from './roomSearchMatches'
+import { useRoomSearchMatches } from './roomSearchMatches'
 import { markSendSubmitted } from './sendTiming'
 import { useCommandSuggestions } from './useCommandSuggestions'
 import { useConversationUploads } from './useConversationUploads'
 import { useI18n } from './useI18n'
+import { useLatchAfter } from './useLatchAfter'
 import { useMessageActions } from './useMessageActions'
 import { useIsMyAssistant, useMyBot } from './useMyBot'
 import { useOpenQuestion } from './useOpenQuestion'
-import { usePublicLink } from './usePublicLink'
-import { useReadLanding, useReadOnScreen } from './useReadOnScreen'
-import { UnreadThreadBanner } from './UnreadThreadBanner'
+import { useReadOnOpen } from './useReadOnOpen'
 import { usePresenceText, useStatus } from './useStatus'
 import { useTimelineHistory } from './useTimelineHistory'
 import { useVoiceMessage } from './useVoiceMessage'
@@ -164,7 +158,6 @@ export function ChatPane({
   // column on its right (D8)
   // Detached, the call floats: the room is as without a call
   const isInCall = useIsCallInRoom(roomId)
-  const [isSettled, setIsSettled] = useState(false)
   // The message a link or a search result led to stays highlighted until
   // the next press in the conversation
   const [pressedAfterId, setPressedAfterId] = useState<string | null>(null)
@@ -184,19 +177,11 @@ export function ChatPane({
   )
   // A slow first sync is no unknown room: the wait starts once it is done
   const isSyncReady = syncState === 'ready'
-  useEffect(() => {
-    if (!isSyncReady) return
-    const timer = setTimeout(() => {
-      setIsSettled(true)
-    }, SETTLE_MS)
-    return () => {
-      clearTimeout(timer)
-    }
-  }, [isSyncReady])
+  const isSettled = useLatchAfter(isSyncReady, SETTLE_MS)
   const { data: rooms } = useQuery(roomListQuery(app, accountKey))
   // A room the user is not in, maybe of another server: its preview at once,
   // asked through the servers of the link, without waiting for the sync
-  const [searchParams, setSearchParams] = useSearchParams()
+  const [searchParams] = useSearchParams()
   const via = searchParams.getAll('via')
   const { data: preview } = useQuery({
     ...roomPreviewQuery(app, accountKey, roomId, via),
@@ -217,11 +202,7 @@ export function ChatPane({
   })
   const archivedRoom = archived?.find(entry => entry.roomId === roomId)
   const listed = rooms?.find(entry => entry.room.id === roomId)
-  // The count its row shows: a muted room counts nothing but shows its
-  // messages in grey, and what it shows reads them too
-  const unread = listed
-    ? listed.unread.unreadCount || (listed.silentCount ?? 0)
-    : 0
+  const unread = shownUnreadCount(listed)
   // Read from the room itself: the list stays empty until the first sync (D518),
   // and its count holds the threads, which the timeline does not show
   const { data: timelineUnread } = useQuery({
@@ -261,7 +242,6 @@ export function ChatPane({
   const isDirect = isDirectRoom(listedRoom, view?.info.directUserId)
   // An empty broadcast channel invites its followers (members not offered)
   const isBroadcast = listedRoom?.kind === 'broadcast'
-  const publicLink = usePublicLink(roomId)
   const { data: roomMembers = [], isSuccess: hasMembers } = useQuery({
     ...membersQuery(app, accountKey, roomId),
     enabled: isDirect || isBroadcast || listed?.room.isEncrypted === true
@@ -287,25 +267,20 @@ export function ChatPane({
   const messages = view?.messages ?? []
   // The room has not come yet, or its messages: no empty state meanwhile; a
   // room the user is not in waits for nothing, even the first sync
-  const isWaiting =
-    !isOutside &&
-    (isPending ||
-      (!view && !isSettled) ||
-      (messages.length === 0 && !isSyncReady && !isLanding))
+  const isWaiting = isAwaitingRoom({
+    isOutside,
+    isPending,
+    hasRoom: Boolean(view),
+    isSettled,
+    messageCount: messages.length,
+    isSyncReady,
+    isLanding
+  })
   // The first message, or the empty state, is on screen
   useEffect(() => {
     if (!isWaiting) markRoomOpenShown(roomId)
   }, [isWaiting, roomId])
-  const [hasTimedOut, setHasTimedOut] = useState(false)
-  useEffect(() => {
-    if (!isWaiting) return
-    const timer = setTimeout(() => {
-      setHasTimedOut(true)
-    }, LOADING_TIMEOUT_MS)
-    return () => {
-      clearTimeout(timer)
-    }
-  }, [isWaiting])
+  const hasTimedOut = useLatchAfter(isWaiting, LOADING_TIMEOUT_MS)
   // In a call of a channel, its chat goes to a thread of its own (D105); the
   // channel stays a press away
   const callThreadId = splitsCallChat({
@@ -322,32 +297,13 @@ export function ChatPane({
   const [threadProblem, setThreadProblem] = useState<string | null>(null)
   const openQuestion = useOpenQuestion(roomId, messages)
   // Under an empty broadcast channel, framed or not
-  const broadcastActions =
-    permissions?.canInvite || publicLink.link ? (
-      <Stack direction="row" gap={1} justify="center" wrap>
-        {permissions?.canInvite ? (
-          <Button
-            variant="contained"
-            data-testid="invite-followers"
-            onClick={() => {
-              setIsAddingFollowers(true)
-            }}
-          >
-            {t('chat.inviteFollowers')}
-          </Button>
-        ) : null}
-        {/* The page of the channel for people without an account (D112) */}
-        {publicLink.link ? (
-          <Button
-            variant="outlined"
-            data-testid="empty-public-link"
-            onClick={publicLink.copy}
-          >
-            {publicLink.isCopied ? t('info.copied') : t('chat.copyPublicLink')}
-          </Button>
-        ) : null}
-      </Stack>
-    ) : undefined
+  const broadcastActions = useBroadcastActions({
+    roomId,
+    canInvite: permissions?.canInvite === true,
+    onInvite: () => {
+      setIsAddingFollowers(true)
+    }
+  })
 
   const lastId = messages.at(-1)?.id ?? ''
   const messagesRef = useRef(messages)
@@ -385,25 +341,21 @@ export function ChatPane({
     void app.rooms.openRoom(roomId, 'pointer')
   }, [app, roomId])
 
-  useReadLanding(isLanding, roomId, unread, app.rooms.markRoomAsRead)
-  const firstNewId = useReadOnScreen({
+  const { firstNewId, firstUnreadId } = useReadOnOpen({
     roomId,
-    unread: mainUnread,
-    // Not before the count: it opens at the bottom, and would read it all
-    messages: isUnreadKnown ? view?.messages : undefined,
-    scroller,
-    read: app.rooms.readOnScreen
+    isLanding,
+    rowUnread: unread,
+    mainUnread,
+    isUnreadKnown,
+    view,
+    scroller
   })
 
   const history = useTimelineHistory({
     roomId,
     view,
     focusEventId,
-    firstUnreadId:
-      firstNewId ??
-      (view && mainUnread > 0
-        ? findFirstUnreadId(view.messages, mainUnread)
-        : null),
+    firstUnreadId,
     isHidden: isCallThreadShown,
     isUnreadKnown,
     scroller
@@ -469,73 +421,39 @@ export function ChatPane({
     onSending: history.stickToBottom
   })
   const { attachments } = uploads
-  // A file going up, or that failed, is in the timeline: no card of an empty
-  // conversation over it (D513)
-  const isEmpty = messages.length === 0 && attachments.outgoing === null
+  const isEmpty = isEmptyConversation(
+    messages.length,
+    attachments.outgoing !== null
+  )
   const voice = useVoiceMessage(roomId, setProblem)
   const [isPollOpen, setIsPollOpen] = useState(false)
   // A search of the room: the bar goes from one message found to the next
   const searchMatches = useRoomSearchMatches(accountKey, roomId)
   const shownId = focusEventId ?? (searchMatches ? null : linkedId)
   const highlightedId = shownId === pressedAfterId ? null : shownId
-  const matchIndex =
-    searchMatches && focusEventId
-      ? searchMatches.messageIds.indexOf(focusEventId)
-      : -1
-  const goToMatch = (index: number, direction: 'older' | 'newer'): void => {
-    const messageId = searchMatches?.messageIds[index]
-    if (!messageId) return
-    setSearchParams(params => {
-      params.set('event', messageId)
-      return params
-    })
-    app.tracking.trackUiAction({
-      name: 'search_match_moved',
-      roomId,
-      direction,
-      input: 'pointer'
-    })
-  }
   // An encrypted room, direct or channel: its assistant comes on request
   // only, once everyone else accepted (D132, D142)
   const isEncryptedRoom = isEncryptedConversation(listedRoom)
   // Its owner may ask to bring their assistant in, warned first; it comes
   // in once the other member accepted (D128, D132)
   const myBot = useMyBot()
+  const myBotId = myBot?.userId ?? null
   const assistantConsent = view?.info.assistantConsent ?? {
     requests: [],
     answers: []
   }
-  const ownRequest =
-    myBot === null
-      ? 'none'
-      : assistantConsentStatus(
-          assistantConsent,
-          myBot.userId,
-          peopleOf(roomMembers, assistantConsent)
-        ).kind
-  // Only where nothing else reads: in the clear the listener does (D553)
-  const mayAskForAssistant =
-    isEncryptedRoom &&
-    myBot !== null &&
-    permissions !== undefined &&
-    isRoomOwner(permissions) &&
-    !roomMembers.some(member => member.userId === myBot.userId)
-  const canAskForAssistant =
-    mayAskForAssistant && (ownRequest === 'none' || ownRequest === 'refused')
-  const isAssistantPending = mayAskForAssistant && ownRequest === 'pending'
+  const assistantOffer = assistantOfferIn({
+    isEncrypted: isEncryptedRoom,
+    myBotId,
+    permissions,
+    members: roomMembers,
+    consent: assistantConsent
+  })
   const [isAssistantPrivacyOpen, setIsAssistantPrivacyOpen] = useState(false)
-  // An assistant someone brought in reads along: its mark beside the name
-  const hasAssistant =
-    listedRoom?.hasAssistant === true ||
-    presentRequest(assistantConsent, roomMembers) !== undefined
+  const isAssistantRoom = assistant.isRoom(roomId)
 
   // Inside Twake Space, on the room it framed: no band of the room (D135)
   const isFramed = isEmbedded && !isAwayFromFrame
-  // On a phone the name keeps the header: search and the assistant go in
-  // the « … » (D473)
-  const isNarrow = useMediaQuery(useTheme().breakpoints.down('md'))
-  const isInMenu = isNarrow && !isEmbedded && Boolean(view)
   const openAssistantPrivacy = (): void => {
     app.tracking.trackUiAction({
       name: 'assistant_privacy_opened',
@@ -544,188 +462,78 @@ export function ChatPane({
     })
     setIsAssistantPrivacyOpen(true)
   }
-  const assistantAction = canAskForAssistant
-    ? { label: t('chat.inviteAssistant'), onClick: openAssistantPrivacy }
-    : isAssistantPending
-      ? { label: t('chat.assistantConsent.pending'), onClick: null }
-      : null
+  // On a phone the name keeps the header: search, the assistant and « Add to
+  // contacts » go in its « … » (D473, D586)
+  const isNarrow = useMediaQuery(useTheme().breakpoints.down('md'))
+  const isInMenu = isNarrow && !isEmbedded && Boolean(view)
   // A banner under the header, or on a phone an item of its « … » (D586)
   const addContact = useAddContactBanner({
-    isOn:
-      isDirect &&
-      peerId !== null &&
-      peerId !== ownUserId &&
-      !isEmbedded &&
-      !isPeerBlocked &&
-      !assistant.isRoom(roomId) &&
-      view !== null,
+    isOn: offersAddContact({
+      isDirect,
+      peerId,
+      ownUserId,
+      isPeerBlocked,
+      isEmbedded,
+      isAssistantRoom,
+      hasView: view !== null
+    }),
     isInMenu,
     userId: peerId ?? '',
     // The person's own name, never the name a direct room may carry
     name: peer?.matrixName ?? peer?.name ?? view?.info.name ?? ''
   })
   const paneHeader = (
-    <PaneHeader
-      level={1}
-      focusKey={roomId}
-      isTitleHidden={isFramed}
-      isFloating={isFramed}
-      navigation={
-        isEmbedded ? undefined : (
-          <>
-            <BackToList />
-            {/* Only a call folds the list; the button brings it back */}
-            {isInCall && (
-              <ListFoldButton isFolded={isListFolded} onToggle={onToggleList} />
-            )}
-          </>
-        )
-      }
-      avatar={
-        view && !isEmbedded ? (
-          <PersonAvatar
-            name={view.info.name}
-            mxcUrl={view.info.avatarUrl}
-            size={32}
-            isAssistant={assistant.isRoom(roomId)}
-            presenceOf={isDirect ? peerId : null}
-          />
-        ) : null
-      }
-      // Never an empty heading (RGAA 9.1): the name of the list, then a
-      // wait, until the room is read
+    <ChatPaneHeader
+      roomId={roomId}
+      info={view?.info}
+      // The name of the list, then a wait, until the room is read
       title={
-        [
-          view?.info.name,
-          listedRoom?.name,
-          archivedRoom?.name,
-          preview?.name
-        ].find(Boolean) ?? t('common.loading')
+        roomNameOf([view?.info, listedRoom, archivedRoom, preview]) ??
+        t('common.loading')
       }
-      titleBadge={
-        hasAssistant && !isEmbedded ? (
-          <AssistantMark
-            label={t('rooms.hasAssistant')}
-            size={18}
-            data-testid="header-assistant"
-          />
-        ) : null
-      }
-      // The avatar, the name and the members open the info of the room
-      onTitleClick={isEmbedded ? undefined : onToggleInfo}
-      titleActionLabel={t('info.show')}
-      // « Pierre is typing… » in place of the members, as in the Flutter
-      // client; a direct message never counts its two members
-      subtitle={
-        view ? (
-          isDirect ? (
-            <StatusLine
-              typing={typingLabel}
-              status={peerStatus}
-              presence={peerPresence}
-            />
-          ) : (
-            (typingLabel ??
-            t('info.members', { smart_count: view.info.memberCount }))
-          )
-        ) : undefined
-      }
-      actions={
-        <>
-          {/* Invited by choice, after a warning (D128, D553): the sparkle of
-              the mockup */}
-          {assistantAction && !isInMenu ? (
-            <IconAction
-              label={assistantAction.label}
-              disabled={!assistantAction.onClick}
-              data-testid={
-                assistantAction.onClick
-                  ? 'header-invite-assistant'
-                  : 'header-assistant-pending'
-              }
-              onClick={assistantAction.onClick ?? undefined}
-            >
-              <Icon icon={Assistant} />
-            </IconAction>
-          ) : null}
-          {/* The assistant and a space take no call. Outside the frame every
-              other room starts it here, left of the search (D315) */}
-          {assistant.isRoom(roomId) || isLanding ? null : (
-            <CallButton
-              roomId={roomId}
-              isDirect={isDirect}
-              isButtonHidden={isEmbedded}
-              mayStart={mayPost}
-            />
-          )}
-          {isEmbedded || isInMenu ? null : (
-            <IconAction
-              label={t('info.search')}
-              data-testid="header-search"
-              onClick={onSearch}
-            >
-              <Icon icon={Magnifier} />
-            </IconAction>
-          )}
-          {isEmbedded || !view ? null : (
-            <RoomHeaderMenu
-              roomId={roomId}
-              isDirect={isDirect}
-              peerId={peerId}
-              name={view.info.name}
-              {...(isInMenu ? { onSearch, assistant: assistantAction } : {})}
-              addContact={addContact.menuAction}
-              onOpenInfo={() => {
-                if (!isInfoOpen) onToggleInfo()
-              }}
-              onOpenProfile={userId => {
-                onOpenProfile(userId, 'header_menu')
-              }}
-            />
-          )}
-          {/* Inside Twake Space the header has no title to press */}
-          {isEmbedded ? (
-            <IconAction
-              label={isInfoOpen ? t('info.hide') : t('info.show')}
-              data-testid="info-toggle"
-              aria-pressed={isInfoOpen}
-              onClick={onToggleInfo}
-              // As the same button of the Feed of Twake Space
-              color="inherit"
-            >
-              <Icon icon={SidePanel} size={20} />
-            </IconAction>
-          ) : null}
-        </>
-      }
+      isDirect={isDirect}
+      peerId={peerId}
+      peerStatus={peerStatus}
+      peerPresence={peerPresence}
+      typingLabel={typingLabel}
+      isFramed={isFramed}
+      isEmbedded={isEmbedded}
+      isInCall={isInCall}
+      isListFolded={isListFolded}
+      onToggleList={onToggleList}
+      isAssistantRoom={isAssistantRoom}
+      hasAssistant={hasAssistantIn(listedRoom, assistantConsent, roomMembers)}
+      assistantOffer={assistantOffer}
+      onInviteAssistant={openAssistantPrivacy}
+      isLanding={isLanding}
+      mayPost={mayPost}
+      isInfoOpen={isInfoOpen}
+      onToggleInfo={onToggleInfo}
+      onSearch={onSearch}
+      onOpenProfile={onOpenProfile}
+      isInMenu={isInMenu}
+      addContact={addContact.menuAction}
     />
   )
-
   // One bar of notices under the header, the most urgent first (D356)
   const consentBanners = useAssistantConsentBanners({
     isOn: isEncryptedRoom,
     roomId,
     consent: assistantConsent,
     members: roomMembers,
-    myBotId: myBot?.userId ?? null,
-    ...(canAskForAssistant
-      ? {
-          onInviteOwn: () => {
-            app.tracking.trackUiAction({
-              name: 'assistant_privacy_opened',
-              roomId,
-              input: 'pointer'
-            })
-            setIsAssistantPrivacyOpen(true)
-          }
-        }
+    myBotId,
+    ...(assistantOffer === 'invite'
+      ? { onInviteOwn: openAssistantPrivacy }
       : {})
   })
 
   // Created, joined…, or the link to the older room: the card of an empty
   // conversation goes in the flow under them, near the composer, never over
   // them (D586). With nothing in the timeline it stays centred over it
-  const isCardInline = (view?.lines.length ?? 0) > 0 || predecessor !== null
+  const isCardInline = isCardInlineIn(
+    view?.lines.length ?? 0,
+    predecessor !== null
+  )
   const emptyCard =
     isLanding || isWaiting ? null : view &&
       isEmpty &&
@@ -753,7 +561,7 @@ export function ChatPane({
           isInline={isCardInline}
         />
       )
-    ) : view && !isEmbedded && assistant.isRoom(roomId) ? (
+    ) : view && !isEmbedded && isAssistantRoom ? (
       // The assistant of the user keeps its card at the top, its
       // messages under it (D153)
       <AssistantOnboarding
@@ -851,48 +659,14 @@ export function ChatPane({
           {problem}
         </Alert>
       ) : null}
-      {searchMatches ? (
-        <SearchMatchBar
-          query={searchMatches.query}
-          position={
-            matchIndex === -1
-              ? t('chat.searchCount', {
-                  smart_count: searchMatches.messageIds.length
-                })
-              : t('chat.searchPosition', {
-                  index: matchIndex + 1,
-                  count: searchMatches.messageIds.length
-                })
-          }
-          olderLabel={t('chat.searchOlder')}
-          newerLabel={t('chat.searchNewer')}
-          closeLabel={t('chat.searchClose')}
-          onOlder={
-            matchIndex < searchMatches.messageIds.length - 1
-              ? () => {
-                  goToMatch(matchIndex + 1, 'older')
-                }
-              : null
-          }
-          onNewer={
-            matchIndex > 0
-              ? () => {
-                  goToMatch(matchIndex - 1, 'newer')
-                }
-              : null
-          }
-          onClose={() => {
-            setRoomSearchMatches(accountKey, roomId, null)
-            // The search ends: its message no longer holds the conversation
-            setLinkedId(null)
-            setSearchParams(params => {
-              params.delete('event')
-              params.delete('q')
-              return params
-            })
-          }}
-        />
-      ) : null}
+      <RoomSearchBand
+        roomId={roomId}
+        matches={searchMatches}
+        focusEventId={focusEventId}
+        onClose={() => {
+          setLinkedId(null)
+        }}
+      />
       {/* Inside Twake Space no band above the conversation: the side pane
           button floats over it, under the bars (D135) */}
       {isFramed ? paneHeader : null}
@@ -1146,10 +920,10 @@ export function ChatPane({
               roomId={roomId}
               consent={assistantConsent}
               members={roomMembers}
-              myBotId={myBot?.userId ?? null}
+              myBotId={myBotId}
             />
           ) : null}
-          <IdentityLines roomId={roomId} myBotId={myBot?.userId ?? null} />
+          <IdentityLines roomId={roomId} myBotId={myBotId} />
           {attachments.outgoing}
         </Timeline>
         {isCallThreadShown ? null : (
