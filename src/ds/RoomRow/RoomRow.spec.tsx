@@ -354,3 +354,34 @@ describe('RoomRow', () => {
     expect(comfortable.name).toBe(14)
   })
 })
+
+/** What the kind badge paints under its glyph: its colour and any layer. */
+const badgeFill = (): string => {
+  const style = getComputedStyle(screen.getByTestId('room-kind-badge'))
+  return `${style.backgroundColor} ${style.backgroundImage}`.trim()
+}
+
+/** The fill of the kind badge on a read channel row, then unmounted. */
+const kindBadgeFill = (isSelected: boolean): string => {
+  renderRow({ kind: 'channel', isSelected })
+  const fill = badgeFill()
+  cleanup()
+  return fill
+}
+
+// Clément, 2026-11-06: the kind badge as in Figma, its fill the colour of
+// the background around it, with no border.
+describe('RoomRow, the kind badge is flat', () => {
+  it('the kind badge on the avatar draws no ring or border', () => {
+    renderRow({ kind: 'channel' })
+
+    const style = getComputedStyle(screen.getByTestId('room-kind-badge'))
+    expect(['', 'none']).toContain(style.boxShadow)
+    expect(['', '0', '0px']).toContain(style.borderWidth)
+    expect(['', 'none']).toContain(style.borderStyle)
+  })
+
+  it('on a selected row the kind badge takes the grey of the row, not the page colour of a row at rest', () => {
+    expect(kindBadgeFill(true)).not.toBe(kindBadgeFill(false))
+  })
+})
