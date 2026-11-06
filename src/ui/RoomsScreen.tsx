@@ -264,7 +264,7 @@ function useListFold(id: string): {
   const { app } = useChatApp()
   // The room list folds by itself when a call starts, and comes back after
   // it; what the user chose holds for that call only: every new call folds
-  // it again, in another room or in the same one after the last ended (Dxxx)
+  // it again, in another room or in the same one after the last ended (D591)
   const isInCall = useIsCallInRoom(id)
   const callRoomId = useCallRoomId()
   const [foldChoice, setFoldChoice] = useState<{

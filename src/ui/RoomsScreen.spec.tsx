@@ -874,7 +874,7 @@ describe('RoomsScreen in a room', () => {
     expect(isListFolded()).toBe(false)
   })
 
-  it('folds the room list again when the user is in the call of another room (Dxxx)', () => {
+  it('folds the room list again when the user is in the call of another room (D591)', () => {
     mockCallRoomId = '!a:localhost'
     const goTo = renderAt('/rooms/!a:localhost')
     fireEvent.click(screen.getByRole('button', { name: 'Hide the room list' }))
@@ -887,7 +887,7 @@ describe('RoomsScreen in a room', () => {
     expect(isListFolded()).toBe(true)
   })
 
-  it('folds the room list again for a new call in the same room (Dxxx)', () => {
+  it('folds the room list again for a new call in the same room (D591)', () => {
     mockCallRoomId = '!a:localhost'
     const goTo = renderAt('/rooms/!a:localhost')
     fireEvent.click(screen.getByRole('button', { name: 'Hide the room list' }))

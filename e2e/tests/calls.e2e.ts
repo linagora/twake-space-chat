@@ -210,7 +210,7 @@ describe('calls', { serial: true }, () => {
   )
 
   test(
-    'the room list brought back during a call folds again for the next call (Dxxx)',
+    'the room list brought back during a call folds again for the next call (D591)',
     { timeout: 300_000 },
     async fixtures => {
       const { app, screen } = fixtures
