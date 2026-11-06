@@ -9053,3 +9053,12 @@ Feedback with a screenshot: hovering a reaction showed a raw list of every name 
 - The tooltip of a chip starts with its emoji, then names three people at most, then counts the others: « 🎉 Alice, Bob, Carol +2 ». No translation needed.
 - It opens right above its chip (`placement="top"`).
 - Every name stays in the label of the chip for the screen readers and in the « … » under the reactions.
+
+## Dxxx. A tab on an older build offers a reload (asked by Clément, 2026-11-06; follows D124)
+
+A user's message in a thread never left; a hard refresh fixed it. The tab most likely ran a build older than the one deployed (not proven: the Sentry release of that session would tell). Nothing told the user, so it looked like a bug. PR #876 (a reload button in the emoji picker alone) was closed on 2026-10-29; this is the general case.
+
+- **Build id**: each build has its own id, in the bundle (`BUILD_ID`, `src/app/config.ts`) and in `/version.json` (`{ "build": "…" }`, written by `rsbuild.config.ts`). The commit in CI (`build-args` of `ci.yml`, `ARG BUILD_ID` of the Dockerfile), the time of the build otherwise. The version of `package.json` is not enough: the builds of `main` share it until a release.
+- **Check**: the tab reads `/version.json` (`no-store`, nginx too) every 10 min, when it gets the focus or becomes visible again, when it comes back online, and at once when a lazy chunk fails to load (`orLoadFailed`), the usual sign of an older tab. A response that is not that JSON (the dev server without the file, an error) is no new build.
+- **Dialog** « New version available », « Reload » or « Later »; « Later » hides it for 30 min. Reloading is enough: the worker of the new build takes the keys store and the tabs of the old one reload (D124).
+- **Ceiling**: during a rollout with several pods, the old and the new one both answer for a moment, so a tab just reloaded may be offered a reload once more. Accepted: one more click, then the same build everywhere.
