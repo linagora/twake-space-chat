@@ -9054,7 +9054,19 @@ Feedback with a screenshot: hovering a reaction showed a raw list of every name 
 - It opens right above its chip (`placement="top"`).
 - Every name stays in the label of the chip for the screen readers and in the « … » under the reactions.
 
-## Dxxx. The card of an empty conversation goes under its room lines; on a phone « Add to contacts » is an item of the « … » (bugs relayed by Clément, 2026-11-06)
+## D584. Fences typed on one line make a code block, as in Slack (asked by Clément, 2026-11-06)
+
+```` ```code``` ```` on one line, or ```` ```a ```` … ```` b``` ```` across lines, is sent as a code block (`<pre><code>`), as Slack and Discord do: people type it that way, and the toolbar button already makes one. A line that opens and closes a fence is a block of its own; otherwise a later fence line closes it, as before (```` ```js ```` keeps dropping its language); a block closed by text glued to the fence needs text after the opening fence too, so a bare ```` ``` ```` never swallows the lines below it. Risk: CommonMark makes an inline code span of ```` ```code``` ````; another client shows the body as typed, the HTML as a block. `src/adapters/matrix/markdown.ts`, `findFence`.
+
+## D585. The forward list names the space of a channel beside it (asked by Clément, 2026-11-06; adds to D234)
+
+Every space created in Chat comes with its « General », so the list of the Forward dialog showed several « General » nobody could tell apart.
+
+- **Label**: a channel inside a space reads « General (Projet Alpha) ». The space is the first parent of the room that the room list holds as a space (`parentSpaceOf`, the rule of the room list). A direct room, a room outside any space, or one whose space is not in the list reads its name alone.
+- **Same label everywhere in the dialog**: the row, the notice once forwarded (« Forwarded to General (Projet Alpha) ») and the search: typing the name of the space lists its channels.
+- **Cost**: `parentSpaceOf`, which the room list also asks for every room, searched the whole list for each parent: 16 ms a pass for 2 000 rooms, 1.4 s for 30 000. It now builds the rooms of a list by id once per list (a `WeakMap` keyed by the array, which is never changed in place): 0.2 ms and 5 ms (Node 24, medians of 7, spaces at the end of the list).
+
+## D586. The card of an empty conversation goes under its room lines; on a phone « Add to contacts » is an item of the « … » (bugs relayed by Clément, 2026-11-06)
 
 Two bugs of the same screen. A conversation with no message yet drew its card (`ds/EmptyConversation`, centred over the whole timeline) over the lines of the room (« X created the conversation », « Y joined »). And on a phone a direct message with someone outside the address book stacked the « Add X to contacts » banner on the other bars under the header.
 

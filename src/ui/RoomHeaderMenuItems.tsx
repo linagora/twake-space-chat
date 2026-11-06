@@ -21,7 +21,7 @@ export type MakeItem = (
   onClick: (() => void) | null,
   isDestructive?: boolean
 ) => ReactElement
-/** An item ChatPane hands over from the header on a phone (D473, Dxxx). */
+/** An item ChatPane hands over from the header on a phone (D473, D586). */
 type Handed = { label: string; onClick: (() => void) | null } | null
 
 /**
@@ -74,7 +74,7 @@ export function phoneItems(
   ]
 }
 
-/** In a direct message, the person's info, then « Add to contacts » (Dxxx). */
+/** In a direct message, the person's info, then « Add to contacts » (D586). */
 export function contactItems(
   item: MakeItem,
   t: Translate,

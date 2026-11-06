@@ -549,7 +549,7 @@ export function ChatPane({
     : isAssistantPending
       ? { label: t('chat.assistantConsent.pending'), onClick: null }
       : null
-  // A banner under the header, or on a phone an item of its « … » (Dxxx)
+  // A banner under the header, or on a phone an item of its « … » (D586)
   const addContact = useAddContactBanner({
     isOn:
       isDirect &&
@@ -724,7 +724,7 @@ export function ChatPane({
 
   // Created, joined…, or the link to the older room: the card of an empty
   // conversation goes in the flow under them, near the composer, never over
-  // them (Dxxx). With nothing in the timeline it stays centred over it
+  // them (D586). With nothing in the timeline it stays centred over it
   const isCardInline = (view?.lines.length ?? 0) > 0 || predecessor !== null
   const emptyCard =
     isLanding || isWaiting ? null : view &&

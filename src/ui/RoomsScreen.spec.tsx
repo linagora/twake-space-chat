@@ -1,16 +1,17 @@
 /** @jest-environment jsdom */
-import { screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import {
   Children,
   createContext,
   createElement,
   useContext,
+  useEffect,
   type ReactElement,
   type ReactNode
 } from 'react'
 
 import { getFeedbackService } from '@/app/errorReporting'
-import { renderWithTheme } from '@/test/renderWithTheme'
+import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
 import { RoomsScreen } from './RoomsScreen'
 
@@ -19,6 +20,16 @@ import { RoomsScreen } from './RoomsScreen'
 // patterns of the <Route> elements, the paths of RoomsScreen being the ones
 // under test.
 let mockPath = '/'
+// The query of the address; `setSearchParams` writes it back, as the router
+let mockSearch = new URLSearchParams()
+function mockSetSearchParams(
+  update: URLSearchParams | ((params: URLSearchParams) => URLSearchParams)
+): void {
+  mockSearch =
+    typeof update === 'function'
+      ? update(new URLSearchParams(mockSearch))
+      : update
+}
 function mockMatch(pattern: string): Record<string, string> | null {
   const names: string[] = []
   const source = pattern
@@ -54,7 +65,7 @@ jest.mock('react-router', () => {
     },
     useParams: () => useContext(Params),
     useLocation: () => ({ pathname: mockPath }),
-    useSearchParams: () => [new URLSearchParams(), () => undefined],
+    useSearchParams: () => [mockSearch, mockSetSearchParams],
     useMatch: (pattern: string) => {
       const params = mockMatch(pattern)
       return params ? { params } : null
@@ -114,6 +125,8 @@ jest.mock('@tanstack/react-query', () => ({
   useMutation: () => ({ reset: () => undefined, mutate: () => undefined })
 }))
 jest.mock('./PersonAvatar', () => ({ PersonAvatar: () => null }))
+// A first-run dialog, modal: it would hide the screen under test
+jest.mock('./PersonalizeDialog', () => ({ PersonalizeDialog: () => null }))
 jest.mock('./StatusDialog', () => ({ StatusDialog: () => null }))
 jest.mock('./ActivityScreen', () => ({ ActivityScreen: () => null }))
 jest.mock('./AnalyticsConsentBar', () => ({
@@ -136,8 +149,18 @@ jest.mock('./AssistantQuestionHost', () => ({
   AssistantQuestionHost: () => null
 }))
 jest.mock('./ChatPane', () => ({
-  ChatPane: ({ roomId }: { roomId: string }) => (
-    <div data-testid="chat-pane" data-room={roomId} />
+  ChatPane: ({
+    roomId,
+    onToggleInfo
+  }: {
+    roomId: string
+    onToggleInfo: () => void
+  }) => (
+    <div data-testid="chat-pane" data-room={roomId}>
+      <button type="button" onClick={onToggleInfo}>
+        Room info
+      </button>
+    </div>
   )
 }))
 jest.mock('./ContactsScreen', () => ({ ContactsScreen: () => null }))
@@ -149,7 +172,27 @@ jest.mock('./EmbedBadges', () => ({ EmbedBadges: () => null }))
 jest.mock('./EmbedNotifications', () => ({
   EmbedNotifications: () => null
 }))
-jest.mock('./InfoPanel', () => ({ InfoPanel: () => null }))
+// The info of a room asks for its members, media, links… once shown: each
+// room it was shown for is kept here
+const mockInfoAskedFor: string[] = []
+jest.mock('./InfoPanel', () => ({
+  InfoPanel: ({
+    roomId,
+    startsSearching
+  }: {
+    roomId: string
+    startsSearching: boolean
+  }) => {
+    useEffect(() => {
+      mockInfoAskedFor.push(roomId)
+    }, [roomId])
+    return (
+      <aside aria-label={`Info of ${roomId}`}>
+        {startsSearching ? <input type="search" aria-label="Search" /> : null}
+      </aside>
+    )
+  }
+}))
 jest.mock('./NotificationsWatcher', () => ({
   NotificationsWatcher: () => null
 }))
@@ -172,9 +215,19 @@ beforeAll(() => {
   })
 })
 
-function renderAt(path: string): void {
-  mockPath = path
-  renderWithTheme(<RoomsScreen />)
+function renderAt(path: string): (next: string) => void {
+  const go = (to: string): void => {
+    const [pathname = '', query = ''] = to.split('?')
+    mockPath = pathname
+    mockSearch = new URLSearchParams(query)
+  }
+  go(path)
+  const { rerender } = renderWithTheme(<RoomsScreen />)
+  // The user goes to another address: a row of the list, a link
+  return next => {
+    go(next)
+    rerender(themed(<RoomsScreen />))
+  }
 }
 
 // jsdom has no User Timing: the mark of the time to open a room
@@ -242,5 +295,51 @@ describe('RoomsScreen during a call (D195)', () => {
     renderAt('/rooms/!room:localhost')
 
     expect(screen.getByTestId('chat-pane').dataset.room).toBe('!room:localhost')
+  })
+})
+
+describe('RoomsScreen when the user moves to another room', () => {
+  beforeEach(() => {
+    mockInfoAskedFor.length = 0
+  })
+
+  it('opens the other room on its conversation, its info never asked for', () => {
+    const goTo = renderAt('/rooms/!a:localhost')
+    fireEvent.click(screen.getByRole('button', { name: 'Room info' }))
+    expect(
+      screen.getByRole('complementary', { name: 'Info of !a:localhost' })
+    ).not.toBe(null)
+
+    goTo('/rooms/!b:localhost')
+
+    expect(screen.getByTestId('chat-pane').dataset.room).toBe('!b:localhost')
+    expect(screen.queryByRole('complementary')).toBe(null)
+    expect(mockInfoAskedFor).not.toContain('!b:localhost')
+  })
+
+  it('opens a room left with its info open on its conversation when the user comes back', () => {
+    const goTo = renderAt('/rooms/!a:localhost')
+    fireEvent.click(screen.getByRole('button', { name: 'Room info' }))
+    goTo('/rooms/!b:localhost')
+
+    goTo('/rooms/!a:localhost')
+
+    expect(screen.getByTestId('chat-pane').dataset.room).toBe('!a:localhost')
+    expect(
+      screen.queryByRole('complementary', { name: 'Info of !a:localhost' })
+    ).toBe(null)
+    expect(mockInfoAskedFor.filter(id => id === '!a:localhost')).toHaveLength(1)
+  })
+
+  it('opens the room on its search when the Search tile of a person asks', () => {
+    const goTo = renderAt('/rooms/!a:localhost')
+
+    goTo('/rooms/!b:localhost?search=1')
+
+    const info = screen.getByRole('complementary', {
+      name: 'Info of !b:localhost'
+    })
+    expect(info.querySelector('input[type="search"]')).not.toBe(null)
+    expect(screen.getByTestId('chat-pane').dataset.room).toBe('!b:localhost')
   })
 })

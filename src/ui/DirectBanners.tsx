@@ -107,7 +107,7 @@ function useAddContact(
  * Under the header of a direct message with someone who is not in the
  * contacts of the user (ToM): a press adds them (D186). The last notice of
  * the bar under the header (D356); on a phone, where the bars would pile up,
- * an item of the « … » of the header instead (Dxxx), never both. The toast
+ * an item of the « … » of the header instead (D586), never both. The toast
  * that says it is done, or on a phone that it failed, renders on its own.
  * Used by ChatPane, which hands `menuAction` to RoomHeaderMenu.
  */
@@ -119,7 +119,7 @@ export function useAddContactBanner({
 }: {
   /** False outside a direct message the banner fits. */
   isOn: boolean
-  /** On a phone: the « … » of the header holds it, no banner (Dxxx). */
+  /** On a phone: the « … » of the header holds it, no banner (D586). */
   isInMenu: boolean
   userId: string
   name: string

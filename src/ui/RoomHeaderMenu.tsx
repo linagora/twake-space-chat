@@ -50,7 +50,7 @@ function settle<E extends string>(
  * Block user (a direct message is deleted from the row menu of the chat
  * list only, workshop 2.4). The rest is in the info panel (D188). On a
  * phone, Search and the assistant come first (D473), and « Add to contacts »
- * follows the person's info in place of its banner (Dxxx).
+ * follows the person's info in place of its banner (D586).
  */
 export function RoomHeaderMenu({
   roomId,
@@ -75,7 +75,7 @@ export function RoomHeaderMenu({
   onSearch?: () => void
   /** Without `onClick`: the request waits for the others. */
   assistant?: { label: string; onClick: (() => void) | null } | null
-  /** On a phone, the banner of a person not in the contacts (Dxxx). */
+  /** On a phone, the banner of a person not in the contacts (D586). */
   addContact?: { label: string; onClick: () => void } | null
 }): ReactElement {
   const { t } = useI18n()
