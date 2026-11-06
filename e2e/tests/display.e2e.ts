@@ -46,14 +46,15 @@ test('a user picks a 24-hour clock and a compact layout', async fixtures => {
   await expect(
     screen.getByTestId('room-list').getByText('Groups', { exact: true })
   ).toBeVisible({ timeout: 30_000 })
-  // Compact keeps the badge of the kind, 14 px on the 32 px avatar
+  await openRoom(fixtures, name)
+  // Compact keeps the badge of the kind, 14 px on the 32 px avatar, once
+  // the room is read: an unread count takes its place (2026-11-06)
   const roomBadge = screen
     .getByTestId('room-row')
     .filter({ hasText: name })
     .getByTestId('room-kind-badge')
-  await expect(roomBadge).toBeVisible()
+  await expect(roomBadge).toBeVisible({ timeout: 30_000 })
   expect((await roomBadge.boundingBox())?.width).toBe(14)
-  await openRoom(fixtures, name)
   // « bob, 14:32 »: two digits for the hour, no AM or PM
   await expect(
     screen.getByTestId('message').filter({ hasText: 'what time is it' })

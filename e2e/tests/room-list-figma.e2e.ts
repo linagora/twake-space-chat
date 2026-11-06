@@ -331,6 +331,42 @@ test('the author of the last message starts with a capital, as the name (D209)',
   expect(transform).toBe('uppercase')
 })
 
+test('an unread room shows its count on the corner of its avatar, in place of its kind, which comes back once read', async fixtures => {
+  // Clément, 2026-11-06: « quand il y en a un, il remplace l'icône de groupe »
+  const { screen } = fixtures
+  const name = `Count on avatar ${String(Date.now())}`
+  // bob writes the first message: the room is unread for alice
+  await createRoom(name, 'Hello')
+  await signIn(fixtures)
+  const row = screen.getByTestId('room-row').filter({ hasText: name })
+  const avatar = row.getByTestId('room-avatar')
+  const badge = avatar.getByTestId('unread-badge')
+  await expect(badge).toHaveText('1', { timeout: 30_000 })
+  await expect(badge).toHaveAttribute('aria-label', /1/)
+  await expect(row.getByTestId('unread-badge')).toHaveCount(1)
+  await expect(row.getByTestId('room-kind-badge')).toHaveCount(0)
+  // In the bottom-right corner of the avatar, where the kind was
+  const box = await badge.boundingBox()
+  const picture = await avatar.boundingBox()
+  expect(box && picture).toBeTruthy()
+  if (box && picture) {
+    expect(box.x + box.width / 2).toBeGreaterThan(picture.x + picture.width / 2)
+    expect(box.y + box.height / 2).toBeGreaterThan(
+      picture.y + picture.height / 2
+    )
+  }
+
+  // Read: the kind of the room is back on its avatar, no count anywhere
+  await openRoom(fixtures, name)
+  await expect(row.getByTestId('unread-badge')).toHaveCount(0, {
+    timeout: 30_000
+  })
+  await expect(avatar.getByTestId('room-kind-badge')).toHaveAttribute(
+    'data-kind',
+    'channel'
+  )
+})
+
 test('a space row shows no message of its room, which its card no longer shows (D170)', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
