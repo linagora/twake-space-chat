@@ -9045,3 +9045,10 @@ Agents and people could add long files and tangled functions without anything fa
 - **max-lines 300** code lines (blank and comment lines skipped): the ESLint default, also the value of the Airbnb base, which keeps it off. 54 files frozen. Known ceiling: the rule reports once per file, so a frozen file can still grow; a new file is held at 300.
 - **Freeze**: `eslint . --suppress-rule complexity --suppress-rule max-lines` into `eslint-suppressions.json`. `scripts/check-suppressions.mjs` lets a rule enter once, then its count may only shrink (`eslint . --prune-suppressions` after a fix).
 - **knip** (`npm run knip`, in the check job, pull requests too): unused files, unused dependencies and unlisted dependencies only; 2 s and 270 MB. Unused exports (22) and exported types (51) are not gated yet: a React file is for react-dev, and they are a list to work through before the gate can include them.
+
+## Dxxx. The forward list names the space of a channel beside it (asked by Clément, 2026-11-06; adds to D234)
+
+Every space created in Chat comes with its « General », so the list of the Forward dialog showed several « General » nobody could tell apart.
+
+- **Label**: a channel inside a space reads « General (Projet Alpha) ». The space is the first parent of the room that the room list holds as a space (`parentSpaceOf`, the rule of the room list). A direct room, a room outside any space, or one whose space is not in the list reads its name alone.
+- **Same label everywhere in the dialog**: the row, the notice once forwarded (« Forwarded to General (Projet Alpha) ») and the search: typing the name of the space lists its channels.

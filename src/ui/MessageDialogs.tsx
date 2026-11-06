@@ -31,7 +31,7 @@ import { useDisplayPreferences } from './displayPreferences'
 import { formatDay, formatTime } from './format'
 import { PollDialog } from './lazyPanels'
 import { chatKeys, roomListQuery } from './queries'
-import { matchesRoom, roomLabel } from './rankRooms'
+import { roomLabel, roomLabelWithSpace } from './rankRooms'
 import { useI18n } from './useI18n'
 
 /** What a message dialog is about; null: none open. */
@@ -188,7 +188,10 @@ export function ForwardDialog({
         !room.isPeerGone
     )
     .filter(entry => !(hasGif && hasGifsOff(entry.room)))
-    .filter(entry => matchesRoom(entry, needle))
+    // The space in the label: typing its name lists its channels
+    .filter(entry =>
+      normalizeForSearch(roomLabelWithSpace(entry, entries)).includes(needle)
+    )
     // ponytail: the 50 first matches; type to narrow a long list
     .slice(0, 50)
   const forward = useMutation({
@@ -236,7 +239,7 @@ export function ForwardDialog({
         />
         <List dense data-testid="forward-rooms">
           {rooms.map(entry => {
-            const name = roomLabel(entry)
+            const name = roomLabelWithSpace(entry, entries)
             const id = entry.room.id
             const isPicked = picked.has(id)
             return (
@@ -264,7 +267,7 @@ export function ForwardDialog({
                   />
                   <ListItemAvatar>
                     <PersonAvatar
-                      name={name}
+                      name={roomLabel(entry)}
                       mxcUrl={entry.room.avatarUrl ?? null}
                       size={roomAvatarSize(0, isDense)}
                     />

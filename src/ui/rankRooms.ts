@@ -1,12 +1,28 @@
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { isUnread } from '@/domain/readState'
 import { holdsWord, normalizeForSearch } from '@/domain/search'
+import { parentSpaceOf } from '@/domain/spaceTree'
 
 const SHOWN = 12
 
 /** What the lists call a room: its name, or its id while it has none. */
 export function roomLabel(entry: RoomListEntry): string {
   return entry.room.name || entry.room.id
+}
+
+/**
+ * A room with the space it is under, « General (Projet Alpha) », so that two
+ * channels of the same name are told apart. The space is the first parent of
+ * the room found as a space in `entries` (`parentSpaceOf`); a direct room, or
+ * one whose space is not listed, reads its name alone. Used by: ForwardDialog.
+ */
+export function roomLabelWithSpace(
+  entry: RoomListEntry,
+  entries: readonly RoomListEntry[]
+): string {
+  const space =
+    entry.room.kind === 'direct' ? undefined : parentSpaceOf(entry, entries)
+  return space ? `${roomLabel(entry)} (${roomLabel(space)})` : roomLabel(entry)
 }
 
 /**
