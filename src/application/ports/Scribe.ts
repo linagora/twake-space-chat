@@ -12,8 +12,9 @@ export interface Scribe {
   /** The host of the stack that serves the AI; null while unknown. */
   host: () => string | null
   /**
-   * The text of a draft of `roomId` with `prompt` applied; rejects when the
-   * room does not offer the Scribe (D215) or the AI cannot answer.
+   * A text of `roomId` with `prompt` applied: a draft of the composer, or a
+   * message translated for the reader alone; rejects when the room does not
+   * offer the Scribe (D215) or the AI cannot answer.
    */
   rewrite: (
     roomId: string,
