@@ -44,6 +44,7 @@ import {
   serializeSegments,
   type Segment
 } from './segments'
+import { fenceClosing, fenceOpening } from './typedFence'
 import { type ComposerSuggestion, type ComposerTrigger } from './types'
 import { useFormatting } from './useFormatting'
 import { useSuggestions } from './useSuggestions'
@@ -277,11 +278,24 @@ export function Composer({
     )
     setCaret(nextCaret)
   }
-  // The selection, or the line of « ``` » just typed, becomes a card
-  const openCard = (from: number, to: number, code: string): void => {
+  // The selection, or the line of « ``` » just typed, becomes a card; the
+  // caret goes `at` in its code (its end by default)
+  const openCard = (
+    from: number,
+    to: number,
+    code: string,
+    at = code.length
+  ): void => {
     changeSegments(openCodeBlock(segments, editing, from, to, code))
     setEditing(editing + 2)
-    focusField(editing + 1, code.length)
+    focusField(editing + 1, at)
+  }
+  // From a card to the text after it, its start, even while that text is
+  // empty and hidden
+  const enterTextAfter = (index: number): void => {
+    setEditing(index + 1)
+    setFocused(index + 1)
+    focusField(index + 1, 0)
   }
   const closeCard = (index: number): void => {
     const closed = closeCodeBlock(segments, index)
@@ -607,11 +621,16 @@ export function Composer({
                       fieldRefs.current[index] = element
                     }}
                     onChange={value => {
+                      // « ``` » typed at the end of the code ends the card
+                      const closed = fenceClosing(segment.value, value)
                       changeSegments(
                         segments.map((other, at) =>
-                          at === index ? { ...other, value } : other
+                          at === index
+                            ? { ...other, value: closed ?? value }
+                            : other
                         )
                       )
+                      if (closed !== null) enterTextAfter(index)
                     }}
                     onRemove={() => {
                       closeCard(index)
@@ -621,14 +640,15 @@ export function Composer({
                       setFocused(index)
                     }}
                     onLeave={direction => {
-                      const next = index + (direction === 'up' ? -1 : 1)
-                      setEditing(next)
-                      setFocused(next)
+                      if (direction === 'down') {
+                        enterTextAfter(index)
+                        return
+                      }
+                      setEditing(index - 1)
+                      setFocused(index - 1)
                       focusField(
-                        next,
-                        direction === 'up'
-                          ? (segments[next]?.value.length ?? 0)
-                          : 0
+                        index - 1,
+                        segments[index - 1]?.value.length ?? 0
                       )
                     }}
                   />
@@ -687,7 +707,12 @@ export function Composer({
                     }}
                     onChange={(value, at) => {
                       if (index !== editing) return
-                      changeText(value, at)
+                      // « ``` » typed opens a card at once, as in Slack
+                      const fence = formatting
+                        ? fenceOpening(text, value, at)
+                        : null
+                      if (fence) openCard(fence.from, fence.to, fence.code, 0)
+                      else changeText(value, at)
                     }}
                     inputRef={handle => {
                       fieldRefs.current[index] = handle

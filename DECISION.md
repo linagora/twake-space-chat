@@ -9174,7 +9174,44 @@ The line under the name of a room (« author : start of the last message ») is 
 - A browser whose current device is not in its list (a new sign-in, or a move to a new device, D218, D282) starts its list again with every device of the account and announces nothing. The older devices announce the new one.
 - Risk: a device that signs in while this browser moves to a new device is not announced here; the other devices still announce it.
 
-## Dxxx. A link to a message far back jumps to it with /context (bug relayed by Clément, 2026-11-06; updates D560)
+## D601. The kind badge has the colour of its row and no ring (asked by Clément, 2026-11-06; updates D402)
+
+> « sur le design le fond du badge est de la même couleur que le background et il n'y a pas de border »
+
+- The badge of the kind on the avatar of a room row loses its 1 px ring.
+- Its fill is the colour of the row around it in every state: the colour of the list (`background.paper`) at rest, with the translucent tint of the row laid over it on hover, focus, selection and selected hover. It stays opaque over the corner of the avatar.
+- The unread count keeps its ring of the page colour (D589). `src/ds/RoomRow/RoomRow.tsx`.
+
+## D602. « ``` » typed opens the code card at once, as in Slack (bug relayed by Clément, 2026-11-06; updates D35, D584)
+
+> « quand je mets le triple back tick ça ne met pas de block code mais les inline »
+
+The code card of D35 opened only on « ``` » alone on its line, then Enter: ```` ```code``` ```` typed on one line stayed raw text in the field, its backtick pairs drawn as inline code chips (D332) while it was typed, though D584 sends it as a block.
+
+- **Opening**: the third backtick of « ``` », typed (a key, or the end of a dead-key composition of US International), opens the card at once with the caret at its start; the text before stays text, the rest of the line after the caret goes into the card. A fourth backtick opens nothing; a pasted closed block stays as it is. « ``` » then Enter still opens a card from a fence that came in another way (a draft, a paste).
+- **Closing**: « ``` » typed at the end of the code of a card ends it: the backticks are dropped and the caret goes to the text after the card. « ``` » inside the code stays code. So ```` ```code``` ```` typed gives a card holding « code ».
+- Only with the formatting of the composer, as the Enter path. `src/ds/Composer/typedFence.ts`, `Composer.tsx`.
+
+## D603. The selected row of the room list reaches the edges of the column (asked by Clément, 2026-11-06; updates D230)
+
+> « la couleur de la tile est bloquée par les padding dans la colonne […] pas un padding global, mais un padding par item pour que la couleur de selected aille jusqu'à la bordure »
+
+- A row of a room no longer has 8 px of margin on each side: the 8 px are padding inside the row. Its grey of selection and of hover goes from one edge of the list to the other.
+- The avatar, the name, the time, the menu and the chevron stay where they were. `src/ds/RoomRow/RoomRow.tsx`, so every list of rooms (room list, quick switcher, public rooms, preview of the settings).
+- Risk: none seen; a list that drew the row on a card now draws it to the card's edges.
+
+## D604. The release-note scripts send only to rooms in the clear, and a video with its thumbnail (asked by Clément, 2026-11-06)
+
+> « pas de soucis de secu avec ça ? » … « alors fais le fix et la pr »
+
+A feature video posted to the release-notes rooms showed a black box: the script sent the `m.video` without `info.thumbnail_url`, which only the sender provides (spec, `m.video`); OpenGraph previews links, not files.
+
+- `scripts/post-release-note.mjs` and `scripts/post-release-video.mjs` post to the two release-notes rooms (`scripts/release-rooms.mjs`), from the accounts of `~/.config/matrix-room/`, preview first, `--send` to send.
+- The video goes with its first frame as `info.thumbnail_url` (ffmpeg).
+- These scripts cannot encrypt: before anything, they read `m.room.encryption` of each room and stop on an encrypted room, or on a state they cannot read (fail closed). The two rooms are public, `world_readable` and in the clear.
+- Risk kept: a thumbnail is the sender's word and may differ from the video, as for every Matrix client.
+
+## D605. A link to a message far back jumps to it with /context (bug relayed by Clément, 2026-11-06; updates D560)
 
 > « Si je clique sur le lien pinned, ça bouge pas. […] Si le pin est très loin dans le temps, j'ai aucune indication visuelle que c'est en train de faire un truc. »
 
@@ -9184,4 +9221,4 @@ The pin of « Twake Workplace Environments and Ops support » is 1 579 events ba
 - **Anchor**: the message jumped to is a parameter of the view (`fetchChatView(roomId, anchorEventId)`), kept by the conversation (`ChatPane`), never in the shared worker, which serves every tab. It is dropped once the window joins live, on « Jump to latest », or when the message cannot be reached (unknown, a reply in a thread): then the live view, no loop.
 - **Detached view**: while the newest messages are not loaded (`ChatView.hasNewerMessages`), « Jump to latest » shows and no read receipt is sent (D575): a receipt from an old window would make the room read, or move its read point back.
 - Unchanged: a pinned reply in a thread opens its thread window (D438); « Go to date » still pages back (`MAX_DATE_PAGES`), `/timestamp_to_event` would give it the same jump.
-- Risk: the SDK keeps every timeline a jump loaded until the page is reloaded (no API to drop one); the bench measured 10 jumps (see the PR). The last readers and the missed calls of a far window are read from what is loaded around it.
+- Risk: the SDK keeps every timeline a jump loaded until the page is reloaded (no API to drop one); 10 jumps between two pins kept the heap of the page at 72 to 78 MB (the page before: 178 to 1 155 MB, the pages piling up). Scrolling down by hand from a far pin to the live messages still loads every page on the way, as scrolling up did (5 000 events: about 2.5 GB), since the list is not windowed. The last readers and the missed calls of a far window are read from what is loaded around it.

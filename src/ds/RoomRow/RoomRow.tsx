@@ -48,6 +48,9 @@ const KIND_ICONS = {
   voice: Mic
 } satisfies Record<RoomKindBadge, unknown>
 
+/** A flat layer of one colour, to lay a translucent tint over a fill. */
+const tint = (colour: string): string => `linear-gradient(${colour}, ${colour})`
+
 export interface RoomRowProps {
   name: string
   /** The text typed in a search: marked in the name. */
@@ -289,7 +292,10 @@ export function RoomRow({
   ) : kind ? (
     // The kind, at a glance, in the bottom-right corner of every row:
     // 20 px on the avatar of 48 px, as the Figma list (Clément,
-    // 2026-10-20); 14 px on the smaller ones (D191), 16 px in compact
+    // 2026-10-20); 14 px on the smaller ones (D191), 16 px in compact.
+    // No ring, the fill of the row around it, as in Figma (D601,
+    // 2026-11-06): the page colour, then the translucent tint of the row
+    // laid over it, so it stays opaque over the corner of the avatar
     <Box
       aria-hidden
       data-testid="room-kind-badge"
@@ -304,7 +310,20 @@ export function RoomRow({
         justifyContent: 'center',
         color: 'text.secondary',
         backgroundColor: 'background.paper',
-        boxShadow: `0 0 0 1px ${palette.divider}`
+        // The states of the row, in the order its own rules win: hover
+        // only where there is a pointer (MUI resets it on touch), focus
+        // and selection in the grey of twake-mui, selected and hovered
+        // darker (the sx of the row below)
+        '@media (hover: hover)': {
+          '.MuiListItemButton-root:hover &': {
+            backgroundImage: tint(palette.action.hover)
+          }
+        },
+        '.MuiListItemButton-root.Mui-selected &, .MuiListItemButton-root.Mui-focusVisible &':
+          { backgroundImage: tint(palette.action.selected) },
+        '.MuiListItemButton-root.Mui-selected:hover &': {
+          backgroundImage: tint(palette.action.focus)
+        }
       }}
     >
       <Icon icon={KIND_ICONS[kind]} size={badgeIconSize} />
@@ -334,12 +353,12 @@ export function RoomRow({
       aria-pressed={selection ? undefined : isPressed}
       sx={{
         gap: 1,
-        // As the Figma list (8 px around, 56 px high): a room of a space
-        // indented under it
-        mx: 1,
-        pl: 1 + depth * LEVEL_INDENT,
+        // As the Figma list (56 px high), its 8 px around now inside the row
+        // so that the selected and hover colours reach the edges of the
+        // list; a room of a space indented under it
+        pl: 2 + depth * LEVEL_INDENT,
         // Room kept for the chevron of a space: the time ends before it
-        pr: expander && !selection ? 5 : 1,
+        pr: expander && !selection ? 6 : 2,
         // Compact keeps a little air between two rooms (Clément, 2026-10-28)
         py: 0.5,
         minHeight: isDense ? 36 : depth > 0 ? 36 : 48,

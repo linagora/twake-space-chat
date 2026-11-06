@@ -373,7 +373,7 @@ as an anchor (`fetchChatView(roomId, anchorEventId)`, kept by `ChatPane`, never
 in the shared worker) and the adapter jumps there with one `/context`
 (`timelineSupport: true`); `loadNewerMessages` pages down until the window
 joins live, `hasNewerMessages` says it has not, and no receipt is sent
-meanwhile (DECISION.md Dxxx). Readers of the view read the chain of
+meanwhile (DECISION.md D605). Readers of the view read the chain of
 neighbouring timelines (`mainTimelineOf`), never the live one alone. `setUpRecovery` creates the
 cross-signing identity, the recovery key and the key backup of a new account,
 and refuses to replace an existing one (`already_set_up`). It needs the
