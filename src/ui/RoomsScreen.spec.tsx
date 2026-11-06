@@ -161,16 +161,19 @@ jest.mock('./AnalyticsConsentBar', () => ({
   PageViews: () => null
 }))
 jest.mock('./calls/EmbedCall', () => ({ EmbedCall: () => null }))
+// The window of a call away from its room (D571)
+jest.mock('./calls/FloatingCall', () => ({ FloatingCall: () => null }))
 jest.mock('./calls/IncomingCallBanner', () => ({
   IncomingCallBanner: () => null
 }))
 jest.mock('./calls/CallDeclinedNotice', () => ({
   CallDeclinedNotice: () => null
 }))
+// The room of the call the user is in, null outside one: being in the call of
+// a room follows from it, as in the app
 let mockCallRoomId: string | null = null
-let mockIsInCall = false
 jest.mock('./calls/useCall', () => ({
-  useIsInCall: () => mockIsInCall,
+  useIsInCall: (roomId: string) => mockCallRoomId === roomId,
   useCallRoomId: () => mockCallRoomId
 }))
 jest.mock('./AssistantQuestionHost', () => ({
@@ -509,6 +512,15 @@ function stay(goTo: (next: string) => void): void {
   goTo(`${mockPath}?${mockSearch.toString()}`)
 }
 
+// The toggle of the list says whether the list is folded
+function isListFolded(): boolean {
+  return (
+    screen
+      .getByRole('button', { name: 'Hide the room list' })
+      .getAttribute('aria-pressed') === 'true'
+  )
+}
+
 // A phone, where one pane shows; on a large screen too narrow for the list,
 // the conversation and the side pane, the pane floats (every query matches)
 function matchEveryMedia(): void {
@@ -528,7 +540,6 @@ describe('RoomsScreen in a room', () => {
     mockInfoAskedFor.length = 0
   })
   afterEach(() => {
-    mockIsInCall = false
     mockCallRoomId = null
     window.matchMedia = noMatchMedia
   })
@@ -792,7 +803,7 @@ describe('RoomsScreen in a room', () => {
   })
 
   it('folds the room list by itself during a call', () => {
-    mockIsInCall = true
+    mockCallRoomId = '!a:localhost'
 
     renderAt('/rooms/!a:localhost')
 
@@ -804,7 +815,7 @@ describe('RoomsScreen in a room', () => {
   })
 
   it('keeps the room list the user brought back during a call, and says so to the analytics', () => {
-    mockIsInCall = true
+    mockCallRoomId = '!a:localhost'
     const goTo = renderAt('/rooms/!a:localhost')
 
     fireEvent.click(screen.getByRole('button', { name: 'Hide the room list' }))
@@ -824,12 +835,12 @@ describe('RoomsScreen in a room', () => {
   })
 
   it('brings the room list back when the call ends, whatever the user chose during it', () => {
-    mockIsInCall = true
+    mockCallRoomId = '!a:localhost'
     const goTo = renderAt('/rooms/!a:localhost')
     fireEvent.click(screen.getByRole('button', { name: 'Hide the room list' }))
     fireEvent.click(screen.getByRole('button', { name: 'Hide the room list' }))
 
-    mockIsInCall = false
+    mockCallRoomId = null
     stay(goTo)
 
     expect(
@@ -850,6 +861,44 @@ describe('RoomsScreen in a room', () => {
         .getByRole('button', { name: 'Hide the room list' })
         .getAttribute('aria-pressed')
     ).toBe('true')
+  })
+
+  it('keeps the room list the user brought back during a call when they come back to its room in that call', () => {
+    mockCallRoomId = '!a:localhost'
+    const goTo = renderAt('/rooms/!a:localhost')
+    fireEvent.click(screen.getByRole('button', { name: 'Hide the room list' }))
+
+    goTo('/rooms/!b:localhost')
+    goTo('/rooms/!a:localhost')
+
+    expect(isListFolded()).toBe(false)
+  })
+
+  it('folds the room list again when the user is in the call of another room (D591)', () => {
+    mockCallRoomId = '!a:localhost'
+    const goTo = renderAt('/rooms/!a:localhost')
+    fireEvent.click(screen.getByRole('button', { name: 'Hide the room list' }))
+    stay(goTo)
+    expect(isListFolded()).toBe(false)
+
+    mockCallRoomId = '!b:localhost'
+    goTo('/rooms/!b:localhost')
+
+    expect(isListFolded()).toBe(true)
+  })
+
+  it('folds the room list again for a new call in the same room (D591)', () => {
+    mockCallRoomId = '!a:localhost'
+    const goTo = renderAt('/rooms/!a:localhost')
+    fireEvent.click(screen.getByRole('button', { name: 'Hide the room list' }))
+    mockCallRoomId = null
+    stay(goTo)
+    expect(isListFolded()).toBe(false)
+
+    mockCallRoomId = '!a:localhost'
+    stay(goTo)
+
+    expect(isListFolded()).toBe(true)
   })
 
   it('tells the conversation it is away from the room of the frame during a call of another room (D195)', () => {
