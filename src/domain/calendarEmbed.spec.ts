@@ -152,14 +152,42 @@ describe('the message the room gets for a new meeting', () => {
     }
   })
 
-  it('gives the hours in the time zone of the user', () => {
-    const text = meetingMessageText(aMeeting(), 'en', 'America/New_York')
+  // Review of #1050 (2026-11-07): the readers of a room are not all in one
+  // zone; the hours are those the meeting was set in, its zone named
+  it('gives the hours in the zone of the meeting, named, whoever reads', () => {
+    const text = meetingMessageText(
+      aMeeting({
+        start: '2026-11-12T10:00:00Z',
+        end: '2026-11-12T11:00:00Z',
+        timeZone: 'Europe/Paris'
+      }),
+      'en',
+      'America/New_York'
+    )
 
-    // 09:00Z is 4:00 in New York in November
-    expect(text).toMatch(/\b4:00/)
-    expect(text).toMatch(/\b5:00/)
-    expect(text).not.toMatch(/\b10:00/)
+    // 10:00Z is 11:00 in Paris in November; Intl spaces are U+202F, U+2009
+    expect(text).toMatch(/11:00\sAM\s–\s12:00\sPM\sGMT\+1\b/)
+    // Never the hours of the one who sent it (5:00 AM in New York)
+    expect(text).not.toMatch(/\b5:00/)
   })
+
+  it.each([
+    ['gives no zone', ''],
+    ['gives a zone that does not exist', 'Mars/Olympus_Mons']
+  ])(
+    'still gives the hours and a zone name when Calendar %s',
+    (_case, timeZone) => {
+      const text = meetingMessageText(
+        aMeeting({ timeZone }),
+        'en',
+        'America/New_York'
+      )
+
+      expect(text).toContain('Sprint review')
+      expect(text).toMatch(/\d:00/)
+      expect(text).toMatch(/\b(GMT|UTC|E[SD]T)\b/)
+    }
+  )
 
   it('gives both days of a meeting over two days', () => {
     const text = meetingMessageText(
@@ -187,7 +215,9 @@ describe('the message the room gets for a new meeting', () => {
       expect(text).toContain('November')
       expect(text).toMatch(/\b9\b/)
       expect(text).not.toMatch(/\b10\b/)
+      // Dates only: no hour, no zone
       expect(text).not.toMatch(/\d:\d\d/)
+      expect(text).not.toMatch(/\b(GMT|UTC)\b/)
     })
 
     it('gives its one day west of UTC too, never the day before', () => {
@@ -234,6 +264,47 @@ describe('the message the room gets for a new meeting', () => {
       expect(text).toContain('Sprint review')
     }
   )
+
+  // Review of #1050 (2026-11-07): a link of Calendar is one line of the
+  // message, never more
+  it.each([
+    ['a line break', 'https://meet.twake.test/abc\nfake line'],
+    ['a carriage return', 'https://meet.twake.test/abc\r\nfake line'],
+    ['spaces', 'https://twake.test/calendar/event/uid 1 fake line']
+  ])('adds no line for a link of Calendar with %s', (_case, link) => {
+    const message = readCalendarMessage(
+      created({ ...SENT_EVENT, videoConferenceUrl: link, url: link })
+    )
+    if (message?.kind !== 'event-created') throw new Error('Not read')
+    const lines = meetingMessageText(message.event, 'en', 'Europe/Paris').split(
+      '\n'
+    )
+
+    // The title, the date, then at most the two links, each a whole address
+    expect(lines.length).toBeLessThanOrEqual(4)
+    expect(lines).not.toContain('fake line')
+    for (const line of lines.slice(2)) {
+      expect(line).not.toMatch(/\s/)
+      expect(new URL(line).href).toBe(line)
+    }
+  })
+
+  it('gives a link of Calendar as the browser writes it', () => {
+    const message = readCalendarMessage(
+      created({
+        ...SENT_EVENT,
+        videoConferenceUrl: 'HTTPS://Meet.Twake.Test/abc-defg-hij',
+        url: 'https://twake.test/calendar/event/../event/uid-1'
+      })
+    )
+    if (message?.kind !== 'event-created') throw new Error('Not read')
+    const text = meetingMessageText(message.event, 'en', 'Europe/Paris')
+
+    expect(text).toContain('https://meet.twake.test/abc-defg-hij')
+    expect(text).not.toContain('HTTPS://Meet.Twake.Test')
+    expect(text).toContain('https://twake.test/calendar/event/uid-1')
+    expect(text).not.toContain('/../')
+  })
 
   it('gives the link of the video conference and the link of the event', () => {
     const text = meetingMessageText(
