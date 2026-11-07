@@ -175,17 +175,21 @@ describe('the message the room gets for a new meeting', () => {
     ['gives no zone', ''],
     ['gives a zone that does not exist', 'Mars/Olympus_Mons']
   ])(
-    'still gives the hours and a zone name when Calendar %s',
+    'gives the hours in the zone of the sender, named, when Calendar %s',
     (_case, timeZone) => {
+      // The zone of the browser of the sender (coordinator, 2026-11-07)
       const text = meetingMessageText(
         aMeeting({ timeZone }),
         'en',
         'America/New_York'
       )
 
+      // 09:00Z is 4:00 AM in New York in November
       expect(text).toContain('Sprint review')
-      expect(text).toMatch(/\d:00/)
-      expect(text).toMatch(/\b(GMT|UTC|E[SD]T)\b/)
+      expect(text).toMatch(/\b4:00\b/)
+      expect(text).toMatch(/\b5:00\b/)
+      expect(text).toMatch(/\bEST\b/)
+      expect(text).not.toMatch(/\b10:00\b|GMT\+1/)
     }
   )
 

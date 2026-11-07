@@ -302,8 +302,18 @@ const isClosed = async (): Promise<void> => {
   })
 }
 
+/**
+ * The end of the form, tracked with the people it invited: Bob by his
+ * address, the stranger without one (coordinator, 2026-11-07: the counts go
+ * on `meeting_form_closed`, every outcome).
+ */
 const closedWith = (outcome: string): unknown =>
-  expect.objectContaining({ name: 'meeting_form_closed', outcome })
+  expect.objectContaining({
+    name: 'meeting_form_closed',
+    outcome,
+    attendeeCount: 1,
+    missingCount: 1
+  })
 
 /** The outcomes of every `meeting_form_closed` tracked, in order. */
 const closings = (analytics: InMemoryAnalytics): unknown[] =>
@@ -393,14 +403,12 @@ describe('Schedule a meeting from the composer', () => {
       expect(frame.getAttribute('src')).toBe(FORM)
       // A frame has a name for a screen reader (axe: frame-title)
       expect(frame.getAttribute('title')).toBeTruthy()
-      expect(analytics.events).toContainEqual(
-        expect.objectContaining({
-          name: 'meeting_form_opened',
-          attendeeCount: 1,
-          missingCount: 1,
-          input: 'pointer'
-        })
-      )
+      // Tracked at the click, before the members are read: no counts there
+      // (coordinator, 2026-11-07), they go on `meeting_form_closed`
+      expect(analytics.events).toContainEqual({
+        name: 'meeting_form_opened',
+        input: 'pointer'
+      })
     })
 
     it('shows it is loading while the members are read', async () => {
@@ -581,6 +589,23 @@ describe('Schedule a meeting from the composer', () => {
       expect(sent?.text).toContain('https://meet.twake.test/abc-defg-hij')
       expect(sent?.text).toContain('https://twake.test/calendar/event/uid-1')
       expect(analytics.events).toContainEqual(closedWith('created'))
+    })
+
+    it('gives the hours in the zone of the sender, named, when Calendar gives none', async () => {
+      const { repository } = renderPane()
+      const { frame } = await openMeetingForm()
+
+      post(frame, {
+        type: 'twake-calendar:event-created',
+        event: { ...MEETING, timeZone: '' }
+      })
+
+      // The zone of the browser of the sender: UTC in Jest (jest.config.js)
+      await waitFor(() => {
+        expect(repository.sentMessages).toHaveLength(1)
+      })
+      expect(repository.sentMessages[0]?.text).toMatch(/\b9:00\b/)
+      expect(repository.sentMessages[0]?.text).toMatch(/\bUTC\b/)
     })
 
     it('tells the room of a meeting whose title starts with a slash', async () => {
