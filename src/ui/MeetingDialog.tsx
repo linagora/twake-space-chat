@@ -1,0 +1,185 @@
+import { useQuery } from '@tanstack/react-query'
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type ReactElement,
+  type RefObject
+} from 'react'
+
+import {
+  embedNewEventUrl,
+  readCalendarMessage,
+  type CalendarMessage,
+  type CreatedMeeting
+} from '@/domain/calendarEmbed'
+import { IntentDialog } from '@/ds/IntentDialog/IntentDialog'
+
+import { useChatApp } from './chatAppContext'
+import { meetingAttendeesQuery } from './queries'
+import { useI18n } from './useI18n'
+
+/** How long Calendar has to say `ready` once its frame loaded. */
+const NO_ANSWER_MS = 10_000
+
+/** How the form ended; the last two go on in a tab of Calendar. */
+export type MeetingEnd =
+  | { outcome: 'created'; meeting: CreatedMeeting }
+  | { outcome: 'cancelled' }
+  | { outcome: 'login_required' | 'no_answer'; emails: readonly string[] }
+
+// The page of Chat, never the overlay of Twake Space the theme sends every
+// dialog to (D111): Calendar greets only its `window.parent`, which must be
+// the window that says hello (Dxxx)
+const inChatPage = (): HTMLElement => document.body
+
+/**
+ * « Schedule a meeting » (Dxxx): the form of Twake Calendar for a new event,
+ * framed in a dialog of Chat, the other members of the room as attendees.
+ *
+ * How it works: reads the attendees (TanStack Query, a progress bar until
+ * then), frames `/embed/newEvent` with them, and talks with the frame by
+ * `postMessage` (`useCalendarFrame`). Every end of the form reaches
+ * `onClose`, which does the rest: send the message, open a tab.
+ *
+ * Used by: useScheduleMeeting (the « + » of the composer), lazily.
+ */
+export function MeetingDialog({
+  roomId,
+  calendarUrl,
+  onClose
+}: {
+  roomId: string
+  /** TWAKE_CALENDAR_URL. */
+  calendarUrl: string
+  /** Without an end (the panel failed to load): cancelled. */
+  onClose: (end?: MeetingEnd) => void
+}): ReactElement {
+  const { t } = useI18n()
+  const { app, accountKey, userId } = useChatApp()
+  const { data: attendees } = useQuery(
+    meetingAttendeesQuery(app, accountKey, roomId, userId)
+  )
+  const emails = attendees?.emails ?? []
+  const frame = useCalendarFrame(calendarUrl, message => {
+    if (message.kind === 'event-created') {
+      onClose({ outcome: 'created', meeting: message.event })
+    } else if (message.kind === 'closed') {
+      onClose({ outcome: 'cancelled' })
+    } else {
+      const outcome =
+        message.kind === 'login-required' ? 'login_required' : 'no_answer'
+      onClose({ outcome, emails })
+    }
+  })
+  const title = t('meeting.schedule')
+  return (
+    <IntentDialog
+      open
+      name="meeting"
+      title={title}
+      error={null}
+      container={inChatPage}
+      onClose={() => {
+        onClose({ outcome: 'cancelled' })
+      }}
+      // Calendar draws its own once ready
+      closeButton={{ label: t('common.close'), isShown: !frame.isReady }}
+      // The members first: never an empty form that fills afterwards
+      loadingLabel={attendees ? undefined : t('common.loading')}
+    >
+      {attendees ? (
+        <iframe
+          ref={frame.ref}
+          src={embedNewEventUrl(calendarUrl, emails)}
+          title={title}
+          onLoad={frame.onLoad}
+        />
+      ) : null}
+    </IntentDialog>
+  )
+}
+
+/**
+ * The talk with the frame of Calendar, as agreed with it: Chat says hello on
+ * each load and on `ready`, at the origin of Calendar only; a message counts
+ * only from that frame and that origin. No `ready` 10 s after a load (the
+ * route missing, a CSP refusal) is told as `no-answer`.
+ *
+ * How it works: one Effect listens to the `message` events of the window
+ * (an outside system); `useEffectEvent` gives it the latest `onMessage`
+ * without subscribing again. The 10 s timer is an Effect of the loads
+ * counted, stopped once Calendar is ready.
+ */
+function useCalendarFrame(
+  calendarUrl: string,
+  /** Every message but `ready`, which this hook answers. */
+  onMessage: (
+    message: Exclude<CalendarMessage, { kind: 'ready' }> | { kind: 'no-answer' }
+  ) => void
+): {
+  ref: RefObject<HTMLIFrameElement | null>
+  isReady: boolean
+  onLoad: () => void
+} {
+  const ref = useRef<HTMLIFrameElement>(null)
+  const [isReady, setIsReady] = useState(false)
+  const [loadCount, setLoadCount] = useState(0)
+  const origin = new URL(calendarUrl).origin
+  const receive = useEffectEvent((event: MessageEvent) => {
+    const message = readFrameMessage(event, ref.current, origin)
+    if (message === null) return
+    if (message.kind !== 'ready') {
+      onMessage(message)
+      return
+    }
+    setIsReady(true)
+    greet(ref.current, origin)
+  })
+  const noAnswer = useEffectEvent(() => {
+    onMessage({ kind: 'no-answer' })
+  })
+  useEffect(() => {
+    const listener = (event: MessageEvent): void => {
+      receive(event)
+    }
+    window.addEventListener('message', listener)
+    return () => {
+      window.removeEventListener('message', listener)
+    }
+  }, [])
+  useEffect(() => {
+    if (loadCount === 0 || isReady) return
+    const timer = setTimeout(() => {
+      noAnswer()
+    }, NO_ANSWER_MS)
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [loadCount, isReady])
+  return {
+    ref,
+    isReady,
+    onLoad: () => {
+      greet(ref.current, origin)
+      setLoadCount(count => count + 1)
+    }
+  }
+}
+
+/** Hello to the frame, at the origin of Calendar only. */
+function greet(frame: HTMLIFrameElement | null, origin: string): void {
+  frame?.contentWindow?.postMessage({ type: 'twake-calendar:hello' }, origin)
+}
+
+/** A message of the frame of Calendar; null from another window or origin. */
+function readFrameMessage(
+  event: MessageEvent,
+  frame: HTMLIFrameElement | null,
+  origin: string
+): CalendarMessage | null {
+  const target = frame?.contentWindow
+  if (!target || event.source !== target || event.origin !== origin) return null
+  return readCalendarMessage(event.data)
+}

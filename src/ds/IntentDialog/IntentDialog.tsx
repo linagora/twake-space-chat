@@ -1,11 +1,18 @@
 // Local design system: the dialog that holds the picker of Twake Drive, an
 // iframe another script puts in it (cozy-interapp, D36), or another intent
-// (the composer of Twake Mail, D65). The service draws its own title, and
-// its close button once ready. Candidate for twake-ui.
-import { useEffect, useRef, type ReactElement } from 'react'
+// (the composer of Twake Mail, D65), or one Chat renders itself (the form of
+// Twake Calendar, Dxxx). The service draws its own title, and its close
+// button once ready. Candidate for twake-ui.
+import { useEffect, useRef, type ReactElement, type ReactNode } from 'react'
 
 import { Cross, Icon } from '@linagora/twake-icons'
-import { Alert, Box, Dialog } from '@linagora/twake-mui'
+import {
+  Alert,
+  Box,
+  CircularProgress,
+  Dialog,
+  type DialogProps
+} from '@linagora/twake-mui'
 
 import { IconAction } from '../IconAction/IconAction'
 
@@ -17,12 +24,21 @@ export interface IntentDialogProps {
   error: string | null
   onClose: () => void
   /** Where the picker goes, once the dialog is shown. */
-  onContainer: (element: HTMLDivElement | null) => void
+  onContainer?: (element: HTMLDivElement | null) => void
+  /** What Chat renders in the box itself, in place of another script. */
+  children?: ReactNode
+  /** A progress bar of that name, centred, in place of the children. */
+  loadingLabel?: string
+  /**
+   * Where the dialog is drawn; absent: the theme's (the overlay of Twake
+   * Space there, D111).
+   */
+  container?: DialogProps['container']
   /**
    * Prefix of its test ids: another intent in the same dialog. A closed
    * set, so that no caller names it after a service, a file or a person.
    */
-  name?: 'drive' | 'mail-compose'
+  name?: 'drive' | 'mail-compose' | 'meeting'
   /**
    * Only the service closes it (« Save & close » of Twake Mail): a click
    * beside it or Escape would drop what is being written.
@@ -43,12 +59,15 @@ export function IntentDialog({
   onContainer,
   name = 'drive',
   isClosedByService = false,
-  closeButton
+  closeButton,
+  children,
+  loadingLabel,
+  container
 }: IntentDialogProps): ReactElement {
-  const container = useRef<HTMLDivElement | null>(null)
+  const box = useRef<HTMLDivElement | null>(null)
   // The iframe comes without a title: screen readers get the dialog's
   useEffect(() => {
-    const element = container.current
+    const element = box.current
     if (!open || !element) return
     const name = (): void => {
       element.querySelector('iframe')?.setAttribute('title', title)
@@ -63,6 +82,7 @@ export function IntentDialog({
   return (
     <Dialog
       open={open}
+      container={container}
       onClose={() => {
         if (!isClosedByService) onClose()
       }}
@@ -70,11 +90,13 @@ export function IntentDialog({
       // full screen on a phone
       size="full"
       maxWidth={false}
-      aria-label={title}
       // The focus goes into the iframe of Drive: the trap would take it back
       disableEnforceFocus
       slotProps={{
         paper: {
+          // On the dialog itself, not its backdrop: the name screen readers
+          // read (the id MUI labels it by names nothing here)
+          'aria-label': title,
           // Twice the class: twake-mui sizes the paper with `&.full`
           sx: {
             '&&:not(.MuiDialog-paperFullScreen)': {
@@ -95,8 +117,8 @@ export function IntentDialog({
       ) : null}
       <Box
         ref={(element: HTMLDivElement | null) => {
-          container.current = element
-          onContainer(element)
+          box.current = element
+          onContainer?.(element)
         }}
         data-testid={`${name}-picker`}
         // cozy-interapp writes the size the service asks for (`resize`) on
@@ -124,7 +146,9 @@ export function IntentDialog({
             border: 0
           }
         }}
-      />
+      >
+        <BoxContent loadingLabel={loadingLabel}>{children}</BoxContent>
+      </Box>
       {closeButton?.isShown ? (
         <IconAction
           label={closeButton.label}
@@ -136,5 +160,28 @@ export function IntentDialog({
         </IconAction>
       ) : null}
     </Dialog>
+  )
+}
+
+/** What Chat renders in the box, or a progress bar while it loads. */
+function BoxContent({
+  loadingLabel,
+  children
+}: {
+  loadingLabel: string | undefined
+  children: ReactNode
+}): ReactNode {
+  if (!loadingLabel) return children
+  return (
+    <Box
+      sx={{
+        height: '100%',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center'
+      }}
+    >
+      <CircularProgress aria-label={loadingLabel} />
+    </Box>
   )
 }

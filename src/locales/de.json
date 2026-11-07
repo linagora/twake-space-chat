@@ -1090,6 +1090,11 @@
     "editTitle": "Umfrage bearbeiten",
     "save": "Speichern"
   },
+  "meeting": {
+    "schedule": "Besprechung planen",
+    "unavailable": "Twake Calendar konnte hier nicht geöffnet werden.",
+    "openCalendar": "Twake Calendar öffnen"
+  },
   "status": {
     "set": "Meinen Status festlegen",
     "title": "Mein Status",
@@ -1289,7 +1294,6 @@
     "more": "Mehr",
     "report": "Melden",
     "reportRoom": "Raum melden",
-    "scheduleMeeting": "Besprechung planen",
     "blockUser": "Nutzer blockieren",
     "deleteChat": "Chat löschen",
     "leave": "Verlassen",

@@ -40,6 +40,9 @@ export const chatKeys = {
     ['members', accountKey, roomId] as const,
   banned: (accountKey: string, roomId: string) =>
     ['members', accountKey, roomId, 'banned'] as const,
+  // Not under `members`: their invalidation would reload the form of Calendar
+  meetingAttendees: (accountKey: string, roomId: string, userId: string) =>
+    ['meeting-attendees', accountKey, roomId, userId] as const,
   person: (accountKey: string, userId: string) =>
     ['person', accountKey, userId] as const,
   ownProfile: (accountKey: string) => ['ownProfile', accountKey] as const,
@@ -204,6 +207,8 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   permissions: true,
   'room-access': false,
   members: true,
+  // Read once per opening of « Schedule a meeting »: a refetch reloads the form
+  'meeting-attendees': false,
   person: false,
   ownProfile: true,
   ownProfileEditable: false,
@@ -375,6 +380,36 @@ export const timelineUnreadQuery = (
     networkMode: LOCAL_READ,
     // Not kept: a count from the last visit would open the room at its end
     // and read what came since, unseen
+    gcTime: 0
+  })
+
+/**
+ * Who « Schedule a meeting » invites (Dxxx), read once each time its dialog
+ * opens: `meeting_form_opened` is tracked here, with the counts read. A
+ * failed read gives an empty form.
+ */
+export const meetingAttendeesQuery = (
+  app: Pick<ChatApp, 'members' | 'tracking'>,
+  accountKey: string,
+  roomId: string,
+  userId: string
+) =>
+  queryOptions({
+    queryKey: chatKeys.meetingAttendees(accountKey, roomId, userId),
+    queryFn: async () => {
+      const attendees = await app.members
+        .fetchMeetingAttendees(roomId, userId)
+        .catch(() => ({ emails: [], missingCount: 0 }))
+      app.tracking.trackUiAction({
+        name: 'meeting_form_opened',
+        attendeeCount: attendees.emails.length,
+        missingCount: attendees.missingCount,
+        input: 'pointer'
+      })
+      return attendees
+    },
+    // Read once per opening: never again while the form is filled in
+    staleTime: Infinity,
     gcTime: 0
   })
 

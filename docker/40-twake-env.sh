@@ -59,6 +59,9 @@ fi
 # blob: the viewer of a PDF of a message, a frame of the decrypted file
 frame="'self' blob:"
 [ -n "$drive_origin" ] && frame="$frame $drive_origin"
+# Twake Calendar (Dxxx): « Schedule a meeting » frames its form for a new
+# event, on the main page and inside Twake Space (/embed/)
+[ -n "${TWAKE_CALENDAR_URL:-}" ] && frame="$frame $(origin "$TWAKE_CALENDAR_URL")"
 # CSP_FRAME_SRC (space separated): where a frame goes through besides the
 # origins named here: the identity provider Synapse sends the user to, or the
 # OIDC callback of the stack, when the Drive picker lands on its sign-in

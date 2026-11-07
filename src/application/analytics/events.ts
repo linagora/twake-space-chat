@@ -309,6 +309,15 @@ export type UiActionEvent =
       input: InputMethod
     }
   | {
+      // Closed by Calendar or by Chat, not always by an input
+      name: 'meeting_form_closed'
+      /**
+       * Created, or left; `login_required`: Calendar wanted a sign-in,
+       * `no_answer`: it did not answer in 10 s; both open the form in a tab.
+       */
+      outcome: 'created' | 'cancelled' | 'login_required' | 'no_answer'
+    }
+  | {
       name: 'profile_email_opened'
       /** In Twake Mail; otherwise the mail app of the device (`mailto:`). */
       hasTwakeMail: boolean

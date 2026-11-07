@@ -1090,6 +1090,11 @@
     "editTitle": "Edit poll",
     "save": "Save"
   },
+  "meeting": {
+    "schedule": "Schedule a meeting",
+    "unavailable": "Twake Calendar could not open here.",
+    "openCalendar": "Open Twake Calendar"
+  },
   "status": {
     "set": "Set my status",
     "title": "My status",
@@ -1289,7 +1294,6 @@
     "more": "More",
     "report": "Report",
     "reportRoom": "Report room",
-    "scheduleMeeting": "Schedule a meeting",
     "blockUser": "Block user",
     "deleteChat": "Delete chat",
     "leave": "Leave",

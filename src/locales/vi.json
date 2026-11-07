@@ -1090,6 +1090,11 @@
     "editTitle": "Sửa cuộc thăm dò",
     "save": "Lưu"
   },
+  "meeting": {
+    "schedule": "Lên lịch họp",
+    "unavailable": "Không thể mở Twake Calendar tại đây.",
+    "openCalendar": "Mở Twake Calendar"
+  },
   "status": {
     "set": "Đặt trạng thái của tôi",
     "title": "Trạng thái của tôi",
@@ -1289,7 +1294,6 @@
     "more": "Thêm",
     "report": "Báo cáo",
     "reportRoom": "Báo cáo phòng",
-    "scheduleMeeting": "Lên lịch họp",
     "blockUser": "Chặn người dùng",
     "deleteChat": "Xóa cuộc trò chuyện",
     "leave": "Rời khỏi",

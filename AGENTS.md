@@ -11,19 +11,19 @@ and the skills it lists. This file only adds what is specific to this app.
 
 Twake Chat is the central area of the Chat tab of Twake Space, nothing around
 it: the message list (bubbles with author, avatar, time, read ticks, own
-messages on the right) (hover, with a mouse only: the quick reactions over its top right, Reply and « … »; the menu of the « … », also opened by a right click at the pointer or a long press at the finger (D634), holds the same reactions, the row of the hover hidden while it is open (D489), and the rest, the assistant too, « Translate » by the Scribe for the reader alone (D587), Delete last (D201, D234, D274); a pinned message shows a pin; ticked messages show a dark bar at the top, D183), the composer (attachment, text, emoji, send) and the
+messages on the right) (hover: the quick reactions over its top right, Reply and « … »; the menu of the « … », also opened by a right click at the pointer, holds the same reactions, the row of the hover hidden while it is open (D489), and the rest, the assistant too, « Translate » by the Scribe for the reader alone (D587), Delete last (D201, D234, D274); a pinned message shows a pin; ticked messages show a dark bar at the top, D183), the composer (attachment, text, emoji, send) and the
 info of the room, opened by its header beside the conversation (D192)
 (the header has a « … » menu of the room or of the person (Report, Room info, Delete chat, Leave room; for a direct message Contact info, Report, Block user, Delete chat), with Delete chat, which
 hides the history for the user alone in the account data
 `app.twake.chat.deleted_chats`, and Block user, D186; DECISION.md D75, on the « Contact info » template, D188: header with back arrow, title and
-« Edit »; avatar, name, member count (for a direct message, the person card of the author profile: status and presence on two lines, bot and « verified by Twake » badges, `ui/PersonHero`, `ui/PersonCard`, D639), tiles Message (a generic bubble) / Video / Search (turns the panel into the search, advanced search hidden) /
+« Edit »; avatar, name, member count or last activity, tiles Message (a generic bubble) / Video / Search (turns the panel into the search, advanced search hidden) /
 More (notification levels, date, links, e-mail, report; reverses D121; D162),
-description, « Edit », a view of the panel closed by « Done » (D236), to change picture, name and description, to turn encryption on for good, the per-room switches of the owner and the roles (« Assign roles » › « Permissions »: roles change nowhere else) (D104, D203; a direct message, in the clear by default, edits the name of the person when in the address book and gets the encryption switch), share link with copy (never the alias of the bridge of Space, D162), Members / Media / Links / Files tabs, no Members in a direct message, D161; its card has the Matrix id, phone and e-mail with copy, « Share contact » and « Block user », which does not leave the room (reverses D109 on leaving; no « Leave chat » there, D225)). Light and dark
+description, « Edit », a view of the panel closed by « Done » (D236), to change picture, name and description, to turn encryption on for good, the per-room switches of the owner and the roles (« Assign roles » › « Permissions »: roles change nowhere else) (D104, D203; a direct message, in the clear by default, edits the name of the person when in the address book and gets the encryption switch), share link with copy (never the alias of the bridge of Space, D162), Members / Media / Links / Files tabs, no Members in a direct message, D161; its card has the Matrix id, phone and e-mail with copy, « Leave chat » and « Block user », which reverses D109 on leaving). Light and dark
 themes. The info pane is a 360 px column beside the
 conversation from 769 px up, as wide as the list (`ds/ChatShell/layout.ts`); where
 the conversation would keep less than 360 px it floats over it (D220). Around them, Chat always draws its own frame, whatever
 `TWAKE_SPACE_URL` says (DECISION.md D29): the app bar (logo; help, Twake
-apps, account menu) and the bottom bar under the list (Contacts, Activity, Chat, Settings, with
+apps, account menu) and the bottom bar under the list (Contacts, Chat, Activity, Settings, with
 the unread count on Chat and the mentions on Activity, D182), built in
 `src/ds/AppBar` and `src/ds/BottomNav`, wired
 in `src/ui/AppFrame.tsx`. A button without an action is shown disabled. With
@@ -62,11 +62,6 @@ sends none (D94).
 
 The product decisions (a space and its channels, Discord-like threads, entry
 point) are in `DECISION.md`: read it first.
-
-When an instruction file and the existing code disagree, follow the
-conventions in the code, and point out each mismatch in your final reply. A
-decision of `DECISION.md` the code contradicts is pointed out too, never
-settled in silence (D620).
 
 - **Matrix spec** (DECISION.md D418): every technical choice, client and
   server (`synapse-module/`, Synapse config, ToM, twake-chat-side-service,
@@ -134,17 +129,10 @@ settled in silence (D620).
   itself) is for the identity of the user and the other Twake services.
 - **Call window** (D571): leaving the room of a call, or its « Detach », sends
   the call to `ui/calls/FloatingCall` (`ds/CallWindow`), over every screen of
-  the frame: dragged and resized freely up to the edges of the screen (the
-  DOM follows the pointer, the rect is state on release; edges of 24 px and
-  more on a coarse pointer, D629), its one
-  button a menu of the corners and « Full screen » (D645), which goes back
+  the frame: dragged and resized freely up to the edges of the screen, its one
+  button a menu of the corners, the sizes and « Full screen », which goes back
   to the call in its room. Over the thread windows. A band on a phone, none
   inside Twake Space. Changing account ends the call.
-  Switching tab during a call pops it out into a window of the system
-  (Document Picture-in-Picture, `ui/calls/PipCall`, D618), Chromium only and
-  never inside Twake Space; meanwhile the page shows only a band, « Bring back » and hang up (D646), and the return to the
-  tab closes it, whatever the browser (D646); « Pop out of the tab » of the window menu
-  opens it by hand (Firefox 151, D619).
 - **Calls**: MatrixRTC with LiveKit, own UI. No Element Call. `MatrixCalls`
   (signalling, token service of the well-known) and `LiveKitCallMedia`
   (media); only `adapters/livekit/` touches `livekit-client`. The media is
@@ -158,10 +146,6 @@ settled in silence (D620).
   lasts 60 s and « Decline » tells the caller (D579). The push worker reads the
   session while a call rings, for that alone (`public/call-watch.js`). With the
   browser closed nothing rings: a browser with no window gets no push.
-  « Do not disturb » (D652) is the push rule `.m.rule.master` of the account,
-  nowhere else: the moon of the room list and the status preset write it; while
-  on, no push, notification or ring, but mentions and missed calls still count
-  (`pushActionsWithoutMaster`).
   The token service is ToM, with Meet behind it (D30): `adapters/meet/`
   asks Meet what it does in a call beyond the media (recording, captions,
   transcription, raised hands), with the LiveKit token of the call. A call
@@ -231,7 +215,7 @@ settled in silence (D620).
   Each user turns the suggestions off for themselves in the Settings (D139,
   `ui/AssistantSuggestionsSetting`): `GET` / `PUT` on
   `/assistants/me/suggestions` of the side service.
-- **Twake Calendar** (DECISION.md D575): « Schedule a meeting » in the « … » of a room opens the form of Calendar (`TWAKE_CALENDAR_URL`, `/newEvent`) in a tab, with the other members as attendees, by their address in the address book of ToM. The Meet link of an event stays a Meet link: nothing in Calendar leads to a room.
+- **Twake Calendar** (DECISION.md Dxxx): « Schedule a meeting » in the « + » of the composer frames the form of Calendar (`TWAKE_CALENDAR_URL`, `/embed/newEvent`, `ui/MeetingDialog`) in a dialog of Chat, the other members as attendees by their address in the address book of ToM; the `twake-calendar:*` messages are read by `domain/calendarEmbed.ts`, from that frame and that origin only. A meeting created sends one plain message to the room; `login-required` or no `ready` in 10 s opens `/newEvent` in a tab (a link when the tab is refused). This dialog stays in the page of Chat inside Twake Space, never on its overlay (exception to D111: Calendar answers only its `window.parent`). The Meet link of an event stays a Meet link: nothing in Calendar leads to a room.
 - **Public rooms** (DECISION.md D543): a room with the join rule `public` allows
   its own server alone (`m.room.server_acl`, set by `synapse-module/twake_public_rooms.py`
   for every client, `close-public-rooms.mjs` for the older ones, proved between two
@@ -291,12 +275,8 @@ The app never talks to PostHog (twake-react-app §12, DECISION.md D404):
 `HttpAnalytics` sends the events of `src/application/analytics/events.ts` to
 `POST {side service}/analytics/events` in batches, with an OpenID token; the
 side service publishes them to twake-user-activity, which records them in
-PostHog. Every click on a control (its static test id, and `checked` for a
-choice), every screen and its visible time, every dialog closed
-(`dialog_left`) and the session are captured too, on the overlay of Twake
-Space as well (`ui/analyticsCapture.ts`, `ui/watchDialogs.ts`, D651). Every
-control and every `<Dialog>` carries its own static `data-testid` (the shared
-dialogs by a required prop), built from enums only, never a name or an id.
+PostHog. Every click on a control (its static test id), every screen and its
+visible time, and the session are captured too (`ui/analyticsCapture.ts`).
 No `identify()`: the server knows the user by the token. The consent lives in
 the account data (`app.twake.chat.analytics_consent`) and is checked by the
 app: nothing is kept before it. Every event is documented in
@@ -318,9 +298,48 @@ name shows in a tooltip on hover and keyboard focus, never in a native
 
 Every feature has an `e2e` test (DECISION.md D9, https://tester.army/e2e) in
 the separate `e2e/` package. A Claude Code hook blocks a commit that changes
-`src/ui/` without one. The suite runs every night on `main` alone, never on a
-pull request, by hand or locally (D616). The stack, the runner, the seeds and
-their pitfalls are in `docs/e2e.md`: read it before writing one.
+`src/ui/` without one. Run them with `cd e2e && scripts/run.sh [files]` (`npx e2e run` behind it, then always the perf tests alone and their report, `docs/performance.md`), on the stack of
+`e2e/scripts/start.sh`, which also seeds the demo data (`e2e/scripts/seed.mjs`,
+once). Integration specs create their own users and rooms: never reuse the
+names of the demo data. The stack builds ToM and Meet from local clones:
+`../ToM-Server` (github.com/linagora/ToM-Server, branch
+`feat/twake-chat-calls`) and `../meet` (github.com/linto-ai/meet, tag
+`v1.25`, the first with the LiveKit token route of the calls), or `TOM_SRC` /
+`MEET_SRC` in the environment.
+It builds twake-chat-side-service from `../twake-chat-side-service`, branch
+`main` (`SIDE_SRC`), as in production: the call tokens, the public pages
+(port 3003, D387, D388) and the assistants, relayed to twake-harness, built
+from `../twake-harness`, branch `main` (`HARNESS_SRC`, profile `harness`, D551).
+Synapse is pinned. `seed-encryption.mjs` sets the encryption of alice,
+bob and dana up (key at ToM): every browser of the suite is a later device. A stack that has run many suites piles up devices
+of alice and slows down: judge a failing test on a fresh stack
+(`stop.sh`, then `start.sh`). The perf budgets of a large account
+(`tests/perf-large.e2e.ts`, tag `perf`) need `scripts/seed-large.mjs` and
+`scripts/seed-large-encrypted.mjs` once (`SEED_LARGE=1 scripts/start.sh`) and
+skip themselves without them; see `docs/performance.md`.
+The CI runs `e2e/scripts/pull-from-mirror.sh` before `start.sh`: it takes the
+Docker Hub images of the stack and of the builds from mirror.gcr.io, as
+anonymous pulls from Docker Hub hit its rate limit (429) on the runners. An
+image added to the stack is found by it; a new base of a build goes in its
+list.
+
+The well-known of the stack names the side service (`side_service.base_url`,
+and the former `assistants.base_url` until D405 retires it,
+`http://127.0.0.1:3003`, `e2e/docker/synapse/homeserver.yaml`). Most tests that
+need an assistant answer `/assistants/me` in its place
+(`e2e/tests/sideService.ts`). Those that need a real one
+(`e2e/tests/assistant.e2e.ts`) ask the side service as `dana`, whom no other
+test uses, and skip when it answers 404: `start.sh` found no clone of
+twake-harness, or the QA environment left it out (D551); in the CI, a 404 fails
+them, and a harness that did not start fails them on a 502. Its assistants are `@bot_twake_<user>`, its model is not
+wired: commands answer, a turn ends on a notice.
+
+With `OPENROUTER_API_KEY` in `e2e/.env`, the stack still runs a demo bot,
+left from before the harness: a profile on `@hermes_demo:localhost`
+(`e2e/docker/docker-compose.yaml`, profile `bots`; its `.env` written by
+`e2e/scripts/hermes-env.mjs`) and `e2e/scripts/hermes-commands.mjs`, which
+announces its commands in every room it joins (MSC4332). Without the key the
+bot tests skip.
 
 ## Encryption
 
@@ -356,7 +375,7 @@ in the shared worker) and the adapter jumps there with one `/context`
 (`timelineSupport: true`); `loadNewerMessages` pages down until the window
 joins live, `hasNewerMessages` says it has not, and no receipt is sent
 meanwhile (DECISION.md D605). Readers of the view read the chain of
-neighbouring timelines (`mainTimelineOf`), never the live one alone. An open room mounts its latest 50 messages, reaching back to what it must show (the first unread, where the reader left, a linked message, a day), and widens from memory first as the reader goes up (`timelineWindowOf`, DECISION.md D628). `setUpRecovery` creates the
+neighbouring timelines (`mainTimelineOf`), never the live one alone. `setUpRecovery` creates the
 cross-signing identity, the recovery key and the key backup of a new account,
 and refuses to replace an existing one (`already_set_up`). It needs the
 `reauthenticate` callback of `startMatrixChat`: a password in tests, the SSO

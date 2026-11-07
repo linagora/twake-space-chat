@@ -1090,6 +1090,11 @@
     "editTitle": "Modifier le sondage",
     "save": "Enregistrer"
   },
+  "meeting": {
+    "schedule": "Planifier une réunion",
+    "unavailable": "Twake Calendar n'a pas pu s'ouvrir ici.",
+    "openCalendar": "Ouvrir Twake Calendar"
+  },
   "status": {
     "set": "Définir mon statut",
     "title": "Mon statut",
@@ -1289,7 +1294,6 @@
     "more": "Plus",
     "report": "Signaler",
     "reportRoom": "Signaler le salon",
-    "scheduleMeeting": "Planifier une réunion",
     "blockUser": "Bloquer l'utilisateur",
     "deleteChat": "Supprimer la conversation",
     "leave": "Quitter",

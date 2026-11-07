@@ -1090,6 +1090,11 @@
     "editTitle": "Editar la encuesta",
     "save": "Guardar"
   },
+  "meeting": {
+    "schedule": "Programar una reunión",
+    "unavailable": "Twake Calendar no se pudo abrir aquí.",
+    "openCalendar": "Abrir Twake Calendar"
+  },
   "status": {
     "set": "Definir mi estado",
     "title": "Mi estado",
@@ -1289,7 +1294,6 @@
     "more": "Más",
     "report": "Denunciar",
     "reportRoom": "Denunciar la sala",
-    "scheduleMeeting": "Programar una reunión",
     "blockUser": "Bloquear usuario",
     "deleteChat": "Eliminar chat",
     "leave": "Salir",

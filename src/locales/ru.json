@@ -1090,6 +1090,11 @@
     "editTitle": "Изменить опрос",
     "save": "Сохранить"
   },
+  "meeting": {
+    "schedule": "Запланировать встречу",
+    "unavailable": "Не удалось открыть Twake Calendar здесь.",
+    "openCalendar": "Открыть Twake Calendar"
+  },
   "status": {
     "set": "Задать мой статус",
     "title": "Мой статус",
@@ -1289,7 +1294,6 @@
     "more": "Ещё",
     "report": "Пожаловаться",
     "reportRoom": "Пожаловаться на комнату",
-    "scheduleMeeting": "Запланировать встречу",
     "blockUser": "Заблокировать пользователя",
     "deleteChat": "Удалить чат",
     "leave": "Выйти",
