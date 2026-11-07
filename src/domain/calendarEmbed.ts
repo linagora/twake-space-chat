@@ -11,7 +11,7 @@ export interface CreatedMeeting {
   start: string
   end: string
   allDay: boolean
-  /** The zone the event was written in; the message uses the reader's. */
+  /** The zone the event was set in, the one its hours are given in. */
   timeZone: string
   videoConferenceUrl: string | null
   /** The event in Calendar. */
@@ -68,25 +68,37 @@ function readEvent(value: unknown): CreatedMeeting | null {
 }
 
 /**
- * The message the room gets: the title, the date and hours in the language
- * and zone of the reader, then the links the meeting has, one per line.
+ * The message the room gets: the title, the date and hours in the language of
+ * the sender, then the links the meeting has, one per line. The readers of a
+ * room are not all in one zone: the hours are those of the zone the meeting
+ * was set in, named (« 11:00 AM – 12:00 PM GMT+1 »).
+ *
+ * @param senderZone - the zone of the sender's browser, used when Calendar
+ *   gives no zone or one `Intl` does not know
  */
 export function meetingMessageText(
   meeting: CreatedMeeting,
   lang: string,
-  timeZone: string
+  senderZone: string
 ): string {
   const start = new Date(meeting.start)
+  const end = new Date(meeting.end)
   return [
     // Never the title first: one starting with « / » would read as a command
     `📅 ${meeting.title}`,
     meeting.allDay
-      ? allDayRange(lang, start, new Date(meeting.end))
+      ? allDayRange(lang, start, end)
       : new Intl.DateTimeFormat(lang, {
-          dateStyle: 'full',
-          timeStyle: 'short',
-          timeZone
-        }).formatRange(start, new Date(meeting.end)),
+          // `dateStyle`/`timeStyle` refuse `timeZoneName`: the fields, then
+          weekday: 'long',
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+          timeZoneName: 'short',
+          timeZone: knownZone(meeting.timeZone) ?? senderZone
+        }).formatRange(start, end),
     meeting.videoConferenceUrl,
     meeting.url
   ]
@@ -109,6 +121,16 @@ function allDayRange(lang: string, start: Date, end: Date): string {
   }).formatRange(start, lastDay)
 }
 
+/** The zone if `Intl` knows it (it throws on an empty or unknown one). */
+function knownZone(timeZone: string): string | null {
+  try {
+    new Intl.DateTimeFormat(undefined, { timeZone })
+    return timeZone
+  } catch {
+    return null
+  }
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
@@ -122,7 +144,18 @@ function textOf(value: unknown): string {
   return typeof value === 'string' ? value : ''
 }
 
-/** Only a web link goes into the message. */
+/**
+ * Only a web link goes into the message, as the browser writes it: `URL`
+ * drops line breaks and encodes spaces, so a link is always one line.
+ */
 function linkOf(value: unknown): string | null {
-  return typeof value === 'string' && /^https?:\/\//i.test(value) ? value : null
+  if (typeof value !== 'string') return null
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' || url.protocol === 'http:'
+      ? url.href
+      : null
+  } catch {
+    return null
+  }
 }

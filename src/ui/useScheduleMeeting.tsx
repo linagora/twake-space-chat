@@ -3,9 +3,10 @@ import { useState, type ReactElement } from 'react'
 import { Button, Snackbar } from '@linagora/twake-mui'
 
 import { meetingMessageText } from '@/domain/calendarEmbed'
-import { newEventUrl } from '@/domain/meeting'
+import { newEventUrl, type MeetingAttendees } from '@/domain/meeting'
 
 import { type MeetingEnd } from './MeetingDialog'
+import { inputOf } from './analyticsCapture'
 import { useChatApp } from './chatAppContext'
 import { MeetingDialog } from './lazyPanels'
 import { useI18n } from './useI18n'
@@ -13,7 +14,7 @@ import { useI18n } from './useI18n'
 /** « Schedule a meeting » in the « + » of the composer, and what it opens. */
 export interface ScheduleMeeting {
   /** The item of the « + »; absent without Twake Calendar. */
-  action: { label: string; onClick: () => void } | undefined
+  action: { label: string; onClick: (event: MouseEvent) => void } | undefined
   /** The form of Calendar, open, and the link to it when a tab was refused. */
   dialog: ReactElement | null
 }
@@ -23,7 +24,8 @@ export interface ScheduleMeeting {
  * form of Twake Calendar in a dialog (`MeetingDialog`), then, the event
  * created, a message to the room through `send`, the composer's.
  *
- * How it works: keeps whether the dialog is open and, when Calendar cannot
+ * How it works: keeps whether the dialog is open, tracks its opening at the
+ * click and its end with who it invited, and, when Calendar cannot
  * show its form in Chat (it wants a sign-in, or never answered), opens
  * `/newEvent` in a tab. That tab is not opened by a click of the user: a
  * browser that refuses it gets a link instead, one click away.
@@ -46,23 +48,33 @@ export function useScheduleMeeting(
     if (tab) tab.opener = null
     else setRefusedTab(url)
   }
-  const end = (ending: MeetingEnd = { outcome: 'cancelled' }): void => {
+  const end = (
+    ending: MeetingEnd = { outcome: 'cancelled' },
+    attendees: MeetingAttendees = { emails: [], missingCount: 0 }
+  ): void => {
     setIsOpen(false)
     app.tracking.trackUiAction({
       name: 'meeting_form_closed',
-      outcome: ending.outcome
+      outcome: ending.outcome,
+      attendeeCount: attendees.emails.length,
+      missingCount: attendees.missingCount
     })
     if (ending.outcome === 'created') {
+      // The zone of the sender, when Calendar names none it knows
       const { timeZone } = Intl.DateTimeFormat().resolvedOptions()
       send(meetingMessageText(ending.meeting, lang, timeZone))
     } else if (ending.outcome !== 'cancelled') {
-      openTab(newEventUrl(twakeCalendarUrl, ending.emails))
+      openTab(newEventUrl(twakeCalendarUrl, attendees.emails))
     }
   }
   return {
     action: {
       label: t('meeting.schedule'),
-      onClick: () => {
+      onClick: event => {
+        app.tracking.trackUiAction({
+          name: 'meeting_form_opened',
+          input: inputOf(event)
+        })
         setIsOpen(true)
       }
     },

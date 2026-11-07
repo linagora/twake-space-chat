@@ -303,9 +303,6 @@ export type UiActionEvent =
   | {
       /** « Schedule a meeting » of a room: the form of Twake Calendar (D575). */
       name: 'meeting_form_opened'
-      /** The members prefilled, and those without an address to prefill. */
-      attendeeCount: number
-      missingCount: number
       input: InputMethod
     }
   | {
@@ -316,6 +313,12 @@ export type UiActionEvent =
        * `no_answer`: it did not answer in 10 s; both open the form in a tab.
        */
       outcome: 'created' | 'cancelled' | 'login_required' | 'no_answer'
+      /**
+       * The members prefilled, and those without an address to prefill; both
+       * 0 when it closed before the members were read.
+       */
+      attendeeCount: number
+      missingCount: number
     }
   | {
       name: 'profile_email_opened'

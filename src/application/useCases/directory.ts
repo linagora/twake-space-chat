@@ -1,11 +1,11 @@
 import { type InputMethod } from '@/application/analytics/events'
 import { type Analytics } from '@/application/ports/Analytics'
-import { type RoomManagement } from '@/application/ports/RoomManagement'
 import {
   type Directory,
   type SaveContactError,
   type SaveInvitationError
 } from '@/application/ports/Directory'
+import { type RoomManagement } from '@/application/ports/RoomManagement'
 import {
   parseInvitationTarget,
   type Contact,
@@ -96,7 +96,9 @@ export function makeFetchPerson(deps: { directory: Directory }): FetchPerson {
 
 export type FetchMeetingAttendees = (
   roomId: string,
-  ownUserId: string
+  ownUserId: string,
+  /** The address book the caller already holds; absent: read from ToM. */
+  addressBook?: readonly Contact[]
 ) => Promise<MeetingAttendees>
 
 /**
@@ -107,10 +109,10 @@ export function makeFetchMeetingAttendees(deps: {
   roomManagement: Pick<RoomManagement, 'fetchMembers'>
   directory: Directory | null
 }): FetchMeetingAttendees {
-  return async (roomId, ownUserId) => {
+  return async (roomId, ownUserId, book) => {
     const [members, addressBook] = await Promise.all([
       deps.roomManagement.fetchMembers(roomId),
-      deps.directory?.fetchAddressBook() ?? []
+      book ?? deps.directory?.fetchAddressBook() ?? []
     ])
     return pickAttendees(members, addressBook, ownUserId)
   }

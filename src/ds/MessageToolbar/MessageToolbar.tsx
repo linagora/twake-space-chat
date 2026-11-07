@@ -171,7 +171,8 @@ export interface MessageToolbarMenuItem {
   label: string
   /** Every item has one. */
   icon: ReactNode
-  onClick: () => void
+  /** The click, or the Enter of the keyboard (`detail` 0), on the item. */
+  onClick: (event: MouseEvent) => void
   /** Takes something away: drawn in the colour of an error. */
   isDestructive?: boolean
   /** A line above it: the first item of a new section. */
@@ -355,7 +356,7 @@ function MenuEntry({
   onRest: (anchor: HTMLElement) => void
   onLeave: () => void
   /** An item without a submenu: closes the menu and runs it. */
-  onPick: () => void
+  onPick: (event: MouseEvent) => void
 }): ReactElement {
   return (
     <MenuItem
@@ -364,7 +365,7 @@ function MenuEntry({
       data-testid={item['data-testid']}
       onClick={event => {
         if (item.submenu) onOpen(event.currentTarget)
-        else onPick()
+        else onPick(event.nativeEvent)
       }}
       // Only once the pointer rests on an item: one that crosses it on its
       // way to the reactions above, or to the submenu, changes nothing
@@ -510,9 +511,9 @@ function MenuItems({
               submenu.rest(index, anchor)
             }}
             onLeave={submenu.leave}
-            onPick={() => {
+            onPick={event => {
               onClose()
-              item.onClick()
+              item.onClick(event)
             }}
           />
         ])}

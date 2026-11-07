@@ -142,7 +142,7 @@ export interface ComposerProps {
   /** A poll, in the menu of the « + » (D54); absent: none. */
   poll?: { label: string; onClick: () => void }
   /** A meeting of Twake Calendar, in the menu of the « + » (Dxxx); absent: none. */
-  meeting?: { label: string; onClick: () => void }
+  meeting?: { label: string; onClick: (event: MouseEvent) => void }
   /**
    * Records a voice message (D54): the microphone takes the place of Send
    * (outside the field) while the text is empty. `disabledReason`: why it cannot record here.

@@ -20,7 +20,8 @@ import {
 
 import { AddCircle, Poll } from '../icons'
 
-type Source = { label: string; onClick: () => void } | undefined
+type Source =
+  { label: string; onClick: (event: MouseEvent) => void } | undefined
 
 /** The item of a source that opens a dialog; none without the source. */
 function dialogItem(

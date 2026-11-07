@@ -385,33 +385,39 @@ export const timelineUnreadQuery = (
 
 /**
  * Who « Schedule a meeting » invites (Dxxx), read once each time its dialog
- * opens: `meeting_form_opened` is tracked here, with the counts read. A
+ * opens: the members of the room, by the addresses of the address book the
+ * app already holds (`addressBookQuery`, read at most once and kept). A
  * failed read gives an empty form.
  */
 export const meetingAttendeesQuery = (
-  app: Pick<ChatApp, 'members' | 'tracking'>,
+  app: ChatApp,
+  queryClient: QueryClient,
   accountKey: string,
   roomId: string,
   userId: string
-) =>
-  queryOptions({
+) => {
+  // The cached book if any, never stale here: fetched the first time only.
+  // Of the account, which the key holds
+  const readAddressBook = () =>
+    queryClient.query({
+      ...addressBookQuery(app, accountKey),
+      staleTime: 'static'
+    })
+  return queryOptions({
     queryKey: chatKeys.meetingAttendees(accountKey, roomId, userId),
     queryFn: async () => {
-      const attendees = await app.members
-        .fetchMeetingAttendees(roomId, userId)
-        .catch(() => ({ emails: [], missingCount: 0 }))
-      app.tracking.trackUiAction({
-        name: 'meeting_form_opened',
-        attendeeCount: attendees.emails.length,
-        missingCount: attendees.missingCount,
-        input: 'pointer'
-      })
-      return attendees
+      try {
+        const book = await readAddressBook()
+        return await app.members.fetchMeetingAttendees(roomId, userId, book)
+      } catch {
+        return { emails: [], missingCount: 0 }
+      }
     },
     // Read once per opening: never again while the form is filled in
     staleTime: Infinity,
     gcTime: 0
   })
+}
 
 export const roomListQuery = (app: ChatApp, accountKey: string) =>
   queryOptions({
