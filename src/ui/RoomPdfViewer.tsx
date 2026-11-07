@@ -50,12 +50,14 @@ export function RoomPdfViewer({
   const { name } = attachment
   return (
     <ImageViewer
-      src={data ?? null}
+      // Undefined while it downloads, null when it failed
+      src={data}
       alt={name}
       isDocument
       title={name}
       downloadLabel={t('chat.download', { name })}
       closeLabel={t('common.close')}
+      loadingLabel={t('common.loading')}
       onDownload={() => {
         void downloadAttachment(app, roomId, messageId, attachment)
       }}

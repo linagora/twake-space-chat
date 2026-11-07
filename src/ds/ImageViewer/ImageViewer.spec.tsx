@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { fireEvent, screen } from '@testing-library/react'
 
-import { renderWithTheme } from '@/test/renderWithTheme'
+import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
 import { ImageViewer, type ImageViewerProps } from './ImageViewer'
 
@@ -11,6 +11,7 @@ const base = {
   title: 'one.png',
   downloadLabel: 'Download',
   closeLabel: 'Close',
+  loadingLabel: 'Loading…',
   onDownload: jest.fn(),
   onClose: jest.fn()
 }
@@ -26,6 +27,28 @@ function steps(
     onPrevious,
     onNext
   }
+}
+
+function video(
+  overrides: Partial<NonNullable<ImageViewerProps['video']>> = {}
+): NonNullable<ImageViewerProps['video']> {
+  return {
+    unplayableLabel: null,
+    poster: null,
+    compactLabel: 'Compact',
+    onError: jest.fn(),
+    onCompact: jest.fn(),
+    ...overrides
+  }
+}
+
+function loader(): HTMLElement | null {
+  return screen.queryByRole('progressbar', { name: 'Loading…' })
+}
+
+/** The dialog renders in a portal: the still is looked up in the document. */
+function stillOf(poster: string): Element | null {
+  return document.querySelector(`img[src="${poster}"]`)
 }
 
 describe('ImageViewer', () => {
@@ -53,5 +76,94 @@ describe('ImageViewer', () => {
     renderWithTheme(<ImageViewer {...base} steps={steps(null, onNext)} />)
     fireEvent.keyDown(document.body, { key: 'ArrowRight' })
     expect(onNext).toHaveBeenCalledWith('keyboard')
+  })
+
+  it('says an image still downloading loads', () => {
+    renderWithTheme(<ImageViewer {...base} src={undefined} />)
+    expect(loader()).not.toBeNull()
+  })
+
+  it('says a PDF still downloading loads', () => {
+    renderWithTheme(<ImageViewer {...base} src={undefined} isDocument />)
+    expect(loader()).not.toBeNull()
+  })
+
+  it('shows no loader once the image is there', () => {
+    renderWithTheme(<ImageViewer {...base} />)
+    expect(loader()).toBeNull()
+  })
+
+  it('says a video still downloading loads', () => {
+    renderWithTheme(<ImageViewer {...base} src={undefined} video={video()} />)
+    expect(loader()).not.toBeNull()
+  })
+
+  it('shows the still of a video still downloading, under the loader', () => {
+    renderWithTheme(
+      <ImageViewer
+        {...base}
+        src={undefined}
+        video={video({ poster: 'blob:still' })}
+      />
+    )
+    expect(stillOf('blob:still')).not.toBeNull()
+    expect(loader()).not.toBeNull()
+  })
+
+  it('gives the video its still before its first frame', () => {
+    renderWithTheme(
+      <ImageViewer {...base} video={video({ poster: 'blob:still' })} />
+    )
+    expect(screen.getByLabelText('one').getAttribute('poster')).toBe(
+      'blob:still'
+    )
+  })
+
+  it('says a video loads until its first frame is there', () => {
+    renderWithTheme(<ImageViewer {...base} video={video()} />)
+    expect(loader()).not.toBeNull()
+    fireEvent.loadedData(screen.getByLabelText('one'))
+    expect(loader()).toBeNull()
+  })
+
+  it('says why a video cannot play, without a loader', () => {
+    renderWithTheme(
+      <ImageViewer
+        {...base}
+        src={null}
+        video={video({ unplayableLabel: 'This video cannot play here' })}
+      />
+    )
+    expect(screen.getByText('This video cannot play here')).toBeTruthy()
+    expect(loader()).toBeNull()
+  })
+
+  it('shows no endless loader for an image that failed to download', () => {
+    renderWithTheme(<ImageViewer {...base} src={null} />)
+    expect(loader()).toBeNull()
+  })
+
+  it('shows no endless loader for a PDF that failed to download', () => {
+    renderWithTheme(<ImageViewer {...base} src={null} isDocument />)
+    expect(loader()).toBeNull()
+  })
+
+  it('shows a downloaded PDF in its frame, without a loader', () => {
+    renderWithTheme(<ImageViewer {...base} src="blob:doc" isDocument />)
+    expect(screen.getByTestId('pdf-viewer-frame')).toBeTruthy()
+    expect(loader()).toBeNull()
+  })
+
+  it('says the next video loads after stepping past a played one', () => {
+    const { rerender } = renderWithTheme(
+      <ImageViewer {...base} video={video()} />
+    )
+    fireEvent.loadedData(screen.getByLabelText('one'))
+    expect(loader()).toBeNull()
+    rerender(
+      themed(<ImageViewer {...base} src="blob:two" alt="two" video={video()} />)
+    )
+    expect(screen.getByLabelText('two')).toBeTruthy()
+    expect(loader()).not.toBeNull()
   })
 })

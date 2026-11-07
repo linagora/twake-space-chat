@@ -9273,3 +9273,10 @@ The search of a room found only what this device had read, so messages the serve
 ## D612. The empty card has no border (asked by Taisiya, #1044, 2026-11-06; updates D294)
 
 The shared empty card (`emptyCardSx`: new chat, empty channel, nothing selected) loses its border, which made it look clickable; its translucent surface, radius, blur and spacing stay.
+
+## D613. The viewer says it loads, and shows the still of a video meanwhile (asked by Clément, 2026-11-07; completes D587)
+
+A webm opened in the viewer showed an empty dark screen for seconds, then played: it looked broken.
+
+- While the file of an image, a PDF or a video downloads (`src` undefined), the viewer shows a loader (« Loading… »). A video shows its still (`useVideoPoster`, the query of its bubble, when the sender gave one) under the loader, then as the `poster` of the `<video>`, the loader staying until its first frame (`loadeddata`).
+- A file that failed (`src` null) shows no endless loader: nothing for an image or a PDF, as before, « cannot be played » for a video (D587).

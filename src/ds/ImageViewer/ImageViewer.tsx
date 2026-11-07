@@ -17,11 +17,13 @@ import { Box, Dialog, Typography } from '@linagora/twake-mui'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { PictureInPicture } from '@/ds/icons'
 
+import { ViewerMedia } from './ViewerMedia'
+
 type Step = (input: 'pointer' | 'keyboard') => void
 
 export interface ImageViewerProps {
-  /** Null while it loads, or when it cannot be shown. */
-  src: string | null
+  /** Undefined while it downloads; null when it cannot be shown. */
+  src: string | null | undefined
   alt: string
   /** A PDF, shown by the browser in a frame, not an image. */
   isDocument?: boolean
@@ -29,6 +31,8 @@ export interface ImageViewerProps {
   video?: {
     /** Null while it can play; else why it cannot, said in its place. */
     unplayableLabel: string | null
+    /** Its still (a blob URL), shown before its first frame; null if none. */
+    poster: string | null
     compactLabel: string
     /** The browser cannot play `src` (a codec it lacks, a failed stream). */
     onError: (video: HTMLVideoElement) => void
@@ -39,6 +43,8 @@ export interface ImageViewerProps {
   title: string
   downloadLabel: string
   closeLabel: string
+  /** What a screen reader says of the loader (« Loading… »). */
+  loadingLabel: string
   onDownload: () => void
   onClose: () => void
   /** The way through the images: absent when there is only one. */
@@ -60,7 +66,9 @@ export interface ImageViewerProps {
  * How it works: a full-screen MUI Dialog, dark in both schemes, with the
  * title, download and close above, the arrows on the sides. A video is a
  * native <video> that starts at once (`autoPlay`: the user just asked for
- * it); its compact button hands it to the corner player (D394).
+ * it); its compact button hands it to the corner player (D394). While the
+ * file downloads (`src` undefined) a loader shows, over the still of a video
+ * when it has one, and over the video until its first frame (ViewerMedia).
  *
  * Used by: RoomImageViewer, RoomPdfViewer.
  */
@@ -72,6 +80,7 @@ export function ImageViewer({
   title,
   downloadLabel,
   closeLabel,
+  loadingLabel,
   onDownload,
   onClose,
   steps
@@ -147,6 +156,7 @@ export function ImageViewer({
             alt={alt}
             isDocument={isDocument}
             video={video}
+            loadingLabel={loadingLabel}
             player={player}
           />
         </Box>
@@ -236,62 +246,4 @@ function StepButton({
       {icon}
     </IconAction>
   )
-}
-
-const FIT = {
-  display: 'block',
-  maxWidth: '100%',
-  maxHeight: '100%',
-  objectFit: 'contain'
-} as const
-
-/** What the viewer shows: the video, the PDF, the image, or why not. */
-function ViewerMedia({
-  src,
-  alt,
-  isDocument,
-  video,
-  player
-}: Pick<ImageViewerProps, 'src' | 'alt' | 'video'> & {
-  isDocument: boolean
-  player: RefObject<HTMLVideoElement | null>
-}): ReactElement | null {
-  if (video?.unplayableLabel) {
-    return (
-      <Typography sx={{ textAlign: 'center' }}>
-        {video.unplayableLabel}
-      </Typography>
-    )
-  }
-  if (!src) return null
-  if (video) {
-    return (
-      <Box
-        component="video"
-        ref={player}
-        src={src}
-        controls
-        autoPlay
-        playsInline
-        aria-label={alt}
-        onError={event => {
-          video.onError(event.currentTarget)
-        }}
-        sx={FIT}
-      />
-    )
-  }
-  if (isDocument) {
-    // No sandbox: the browser shows no PDF in a sandboxed frame
-    return (
-      <Box
-        component="iframe"
-        src={src}
-        title={alt}
-        data-testid="pdf-viewer-frame"
-        sx={{ width: '100%', height: '100%', border: 0 }}
-      />
-    )
-  }
-  return <Box component="img" src={src} alt={alt} sx={FIT} />
 }
