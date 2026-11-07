@@ -485,6 +485,38 @@ describe('Schedule a meeting from the composer', () => {
       expect(frame.getAttribute('src')).toBe(`${CALENDAR}/embed/newEvent`)
     })
 
+    // Mutator on #1050 (2026-11-07): who the form invited, when nobody could be read
+    it.each([
+      ['the members', 'members'],
+      ['the address book', 'book']
+    ] as const)(
+      'frames an empty form when %s cannot be read, and says it invited nobody',
+      async (_case, failing) => {
+        const { analytics, directory } = renderPane(
+          failing === 'members'
+            ? { fetchMembers: () => Promise.reject(new Error('down')) }
+            : {}
+        )
+        if (failing === 'book') {
+          jest
+            .spyOn(directory, 'fetchAddressBook')
+            .mockRejectedValue(new Error('down'))
+        }
+
+        const { dialog, frame } = await openMeetingForm()
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+
+        expect(frame.getAttribute('src')).toBe(`${CALENDAR}/embed/newEvent`)
+        await isClosed()
+        expect(analytics.events).toContainEqual({
+          name: 'meeting_form_closed',
+          outcome: 'cancelled',
+          attendeeCount: 0,
+          missingCount: 0
+        })
+      }
+    )
+
     it('stays in the page of Chat inside Twake Space, never on its overlay', async () => {
       const { overlay, body } = makeOverlay()
       renderPane({ overlay })
