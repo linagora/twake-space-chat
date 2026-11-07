@@ -12,7 +12,7 @@ import { useGifsOff } from './RoomGifsSection'
 import { useChatApp } from './chatAppContext'
 import { downloadAttachment } from './downloadAttachment'
 import { sharedContentQuery } from './queries'
-import { useAttachmentPreview } from './useAttachmentPreview'
+import { useAttachmentPreview, useVideoPoster } from './useAttachmentPreview'
 import { useI18n } from './useI18n'
 
 interface GalleryImage {
@@ -68,6 +68,7 @@ export function RoomImageViewer({
       title={name}
       downloadLabel={t('chat.download', { name })}
       closeLabel={t('common.close')}
+      loadingLabel={t('common.loading')}
       onDownload={() => {
         void downloadAttachment(
           app,
@@ -110,7 +111,7 @@ interface Fallback {
 const NO_FALLBACK: Fallback = { isStreamOff: false, isUnplayable: false }
 
 /** A downloaded file (a blob URL), not the stream of the homeserver. */
-const isFile = (src: string | null): boolean =>
+const isFile = (src: string | null | undefined): boolean =>
   src?.startsWith('blob:') === true
 
 /**
@@ -181,7 +182,7 @@ function useShownMedia(
   roomId: string,
   item: GalleryImage,
   onClose: () => void
-): { src: string | null; video: ImageViewerProps['video'] } {
+): Pick<ImageViewerProps, 'src' | 'video'> {
   const { t } = useI18n()
   // How far each video of this viewer fell back, by message id
   const [failures, setFailures] = useState<Record<string, Fallback>>({})
@@ -193,35 +194,37 @@ function useShownMedia(
     true,
     fallback.isStreamOff
   )
-  const shown = src ?? null
-  if (item.attachment.kind !== 'video') return { src: shown, video: undefined }
+  // The still of the timeline bubble, same query: usually already cached
+  const poster = useVideoPoster(roomId, item.messageId, item.attachment)
+  if (item.attachment.kind !== 'video') return { src, video: undefined }
   return {
-    src: shown,
+    src,
     video: {
       // Null is a file that did not download; undefined still loads
       unplayableLabel:
         src === null || fallback.isUnplayable
           ? t('chat.videoUnplayable')
           : null,
+      poster,
       compactLabel: t('chat.videoPlayer.compact'),
       onError: player => {
         // The MediaError code tells a codec (3, 4) from the network (2)
         console.warn('[video] playback failed', {
           code: player.error?.code,
           message: player.error?.message,
-          stream: !isFile(shown)
+          stream: !isFile(src)
         })
         // A failed stream falls back to the file, a failed file stops there
         setFailures({
           ...failures,
-          [item.messageId]: isFile(shown)
+          [item.messageId]: isFile(src)
             ? { ...fallback, isUnplayable: true }
             : { isStreamOff: true, isUnplayable: false }
         })
       },
       onCompact: player => {
-        if (!shown) return
-        foldToCorner(shown, item.attachment, player, t('common.close'))
+        if (!src) return
+        foldToCorner(src, item.attachment, player, t('common.close'))
         onClose()
       }
     }
