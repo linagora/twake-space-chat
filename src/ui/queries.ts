@@ -387,7 +387,9 @@ export const timelineUnreadQuery = (
  * Who « Schedule a meeting » invites (Dxxx), read once each time its dialog
  * opens: the members of the room, by the addresses of the address book the
  * app already holds (`addressBookQuery`, read at most once and kept). A
- * failed read gives an empty form.
+ * failed read gives an empty form; `isBookUnreadable` says the book was the
+ * cause (ToM down), which a failed read leaves out of the cache: the next
+ * opening reads it again. Used by: MeetingDialog.
  */
 export const meetingAttendeesQuery = (
   app: ChatApp,
@@ -406,11 +408,18 @@ export const meetingAttendeesQuery = (
   return queryOptions({
     queryKey: chatKeys.meetingAttendees(accountKey, roomId, userId),
     queryFn: async () => {
+      const nobody = { emails: [], missingCount: 0, isBookUnreadable: false }
+      const book = await readAddressBook().catch(() => null)
+      if (book === null) return { ...nobody, isBookUnreadable: true }
       try {
-        const book = await readAddressBook()
-        return await app.members.fetchMeetingAttendees(roomId, userId, book)
+        const attendees = await app.members.fetchMeetingAttendees(
+          roomId,
+          userId,
+          book
+        )
+        return { ...attendees, isBookUnreadable: false }
       } catch {
-        return { emails: [], missingCount: 0 }
+        return nobody
       }
     },
     // Read once per opening: never again while the form is filled in
@@ -653,7 +662,7 @@ export const bannedQuery = (app: ChatApp, accountKey: string, roomId: string) =>
     queryFn: () => app.members.fetchBannedMembers(roomId)
   })
 
-/** The address book at ToM; empty without ToM. */
+/** The address book at ToM; empty without ToM, an error while ToM is down. */
 export const addressBookQuery = (app: ChatApp, accountKey: string) =>
   queryOptions({
     queryKey: chatKeys.addressBook(accountKey),

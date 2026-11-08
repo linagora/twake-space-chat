@@ -7,6 +7,9 @@ import {
   type ReactElement,
   type RefObject
 } from 'react'
+import { createPortal } from 'react-dom'
+
+import { Snackbar } from '@linagora/twake-mui'
 
 import {
   embedNewEventUrl,
@@ -17,6 +20,7 @@ import {
 import { type MeetingAttendees } from '@/domain/meeting'
 import { IntentDialog } from '@/ds/IntentDialog/IntentDialog'
 
+import { ToastClose } from './ToastClose'
 import { useChatApp } from './chatAppContext'
 import { meetingAttendeesQuery } from './queries'
 import { useI18n } from './useI18n'
@@ -47,7 +51,8 @@ const inChatPage = (): HTMLElement => document.body
  * `onClose`, with who it invited, which does the rest: send the message,
  * open a tab; any later one (a `closed` after `event-created`) is dropped.
  * Once Calendar is ready, only its own close ends it: a click beside the
- * dialog would lose what is being written.
+ * dialog would lose what is being written. When ToM could not give the
+ * address book, the form opens without attendees and a toast says so.
  *
  * Used by: useScheduleMeeting (the « + » of the composer), lazily.
  */
@@ -80,7 +85,11 @@ export function MeetingDialog({
     finish(endOf(message))
   })
   const title = t('meeting.schedule')
-  return (
+  const [isNoticeClosed, setIsNoticeClosed] = useState(false)
+  const closeNotice = (): void => {
+    setIsNoticeClosed(true)
+  }
+  const dialog = (
     <IntentDialog
       open
       name="meeting"
@@ -105,6 +114,29 @@ export function MeetingDialog({
         />
       ) : null}
     </IntentDialog>
+  )
+  // On the body, beside the dialog: inline, the toast would be in the part of
+  // the page the open dialog hides from assistive technology. Mounted once the
+  // book failed, after the dialog, so the dialog does not hide it either
+  const notice =
+    attendees?.isBookUnreadable && !isNoticeClosed
+      ? createPortal(
+          <Snackbar
+            open
+            // An error stays until closed (WCAG 2.2.1)
+            message={t('meeting.attendeesUnavailable')}
+            data-testid="meeting-attendees-unavailable"
+            onClose={closeNotice}
+            action={<ToastClose onClose={closeNotice} />}
+          />,
+          inChatPage()
+        )
+      : null
+  return (
+    <>
+      {dialog}
+      {notice}
+    </>
   )
 }
 

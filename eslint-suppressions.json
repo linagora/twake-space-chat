@@ -284,7 +284,7 @@
   },
   "src/adapters/tom/TomDirectory.ts": {
     "no-restricted-syntax": {
-      "count": 8
+      "count": 7
     }
   },
   "src/adapters/tom/TomRecoveryVault.ts": {

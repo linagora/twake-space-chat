@@ -1093,7 +1093,8 @@
   "meeting": {
     "schedule": "Запланировать встречу",
     "unavailable": "Не удалось открыть Twake Calendar здесь.",
-    "openCalendar": "Открыть Twake Calendar"
+    "openCalendar": "Открыть Twake Calendar",
+    "attendeesUnavailable": "Не удалось добавить участников"
   },
   "status": {
     "set": "Задать мой статус",

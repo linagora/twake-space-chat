@@ -1093,7 +1093,8 @@
   "meeting": {
     "schedule": "Pianifica una riunione",
     "unavailable": "Impossibile aprire Twake Calendar qui.",
-    "openCalendar": "Apri Twake Calendar"
+    "openCalendar": "Apri Twake Calendar",
+    "attendeesUnavailable": "Non è stato possibile aggiungere i partecipanti"
   },
   "status": {
     "set": "Imposta il mio stato",
