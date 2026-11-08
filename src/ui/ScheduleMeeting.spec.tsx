@@ -870,6 +870,24 @@ describe('Schedule a meeting from the composer', () => {
       expect(within(dialog).queryByText(ATTENDEES_UNAVAILABLE)).toBeNull()
     })
 
+    it('closes the toast by its close button, the form still open', async () => {
+      const { directory } = renderPane()
+      jest
+        .spyOn(directory, 'fetchAddressBook')
+        .mockRejectedValue(new Error('ToM answered 500'))
+
+      const { frame } = await openMeetingForm()
+      const toast = await screen.findByRole('alert')
+      fireEvent.click(within(toast).getByRole('button', { name: 'Close' }))
+
+      await waitFor(() => {
+        expect(screen.queryByRole('alert')).toBeNull()
+      })
+      expect(
+        screen.getByRole('dialog', { name: SCHEDULE }).contains(frame)
+      ).toBe(true)
+    })
+
     it('reads the address book again at the next opening, the attendees back', async () => {
       const { directory } = renderPane()
       jest
@@ -894,6 +912,17 @@ describe('Schedule a meeting from the composer', () => {
   describe('when there is nothing to tell', () => {
     it('shows no toast without ToM, the form framed with no attendee', async () => {
       renderPane({ hasNoDirectory: true })
+
+      const { frame } = await openMeetingForm()
+
+      expect(frame.getAttribute('src')).toBe(`${CALENDAR}/embed/newEvent`)
+      await settle()
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
+
+    // The toast is of an address book that cannot be read, not of the members
+    it('shows no toast when the members cannot be read, the book read', async () => {
+      renderPane({ fetchMembers: () => Promise.reject(new Error('down')) })
 
       const { frame } = await openMeetingForm()
 
