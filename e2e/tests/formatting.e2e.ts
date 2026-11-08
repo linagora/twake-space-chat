@@ -80,6 +80,40 @@ test('typing « ```code``` » makes a code card as it is typed, sent as a code b
     .toBe('<pre><code>code</code></pre>')
 })
 
+// Clément, 2026-11-07: « see ```test``` » typed must give the text, then a
+// card holding « test », never inline chips, a card under the raw text or a
+// stray backtick. He types on US International, where the backtick is a dead
+// key: the runner has no composition (no CDP, `browser.keyboard` is press and
+// type only), so the dead keys are covered by Composer.spec.tsx alone; here
+// the plain keys, typed in one go through the keyboard of the page.
+test('typing « see ```test``` » keeps the text, makes a card of « test », and the text after it', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Fence after text ${String(Date.now())}`
+  const roomId = await createRoom(name, 'fence after text')
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  const input = screen.getByTestId('composer-input')
+  await input.click()
+  await input.pressSequentially('see ```')
+  const code = screen.getByTestId('composer-code')
+  await expect(code).toBeFocused()
+  // The keys go where the caret is, as a person goes on typing
+  await browser.keyboard.type('test```')
+  await expect(code).toHaveValue('test')
+  const after = screen.getByTestId('composer-text')
+  await expect(after).toBeFocused()
+  await browser.keyboard.type('after')
+  await expect(screen.getByTestId('composer-code-card')).toHaveCount(1)
+  await expect(input).toHaveText(/^see\s*$/)
+  await expect(after).toHaveText('after')
+  await screen.getByTestId('composer-send').click()
+
+  // The space typed before the fence is no part of the need
+  await expect
+    .poll(async () => (await bobReadsLastContent(roomId)).formatted_body)
+    .toMatch(/^see\s*<pre><code>test<\/code><\/pre>after$/)
+})
+
 test('the code button opens an empty chip, the caret in it, no backtick shown', async fixtures => {
   const { screen } = fixtures
   const name = `Empty chip ${String(Date.now())}`
