@@ -98,3 +98,24 @@ export function closeCodeBlock(
     caret
   }
 }
+
+/**
+ * The card `index` holding `code` now, and `after` at the start of the text
+ * after it: what was typed past the end of the card (the letter that
+ * committed the dead backtick of the « ``` » that ended it).
+ *
+ * Used by: Composer, on each change of a code card.
+ */
+export function writeCode(
+  segments: readonly Segment[],
+  index: number,
+  code: string,
+  after: string
+): Segment[] {
+  return segments.map((segment, at) => {
+    if (at === index) return { ...segment, value: code }
+    return at === index + 1
+      ? { ...segment, value: after + segment.value }
+      : segment
+  })
+}

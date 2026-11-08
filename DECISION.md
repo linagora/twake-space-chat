@@ -9192,6 +9192,14 @@ The code card of D35 opened only on « ``` » alone on its line, then Enter: ```
 - **Closing**: « ``` » typed at the end of the code of a card ends it: the backticks are dropped and the caret goes to the text after the card. « ``` » inside the code stays code. So ```` ```code``` ```` typed gives a card holding « code ».
 - Only with the formatting of the composer, as the Enter path. `src/ds/Composer/typedFence.ts`, `Composer.tsx`.
 
+### US International: the backtick committed with the next letter (2026-11-08)
+
+On macOS « U.S. International – PC » (Clément's keyboard), the backtick is a dead key: the third backtick of « ``` » stays marked until the next key, which commits it alone (a space, Enter, a backtick) or together with it when they do not combine (« `t »). ```` ```test``` ```` typed that way kept « ```t » as text, and the card closed on the input of the still marked closing backtick, the letter that committed it then landing in the card.
+
+- A typed fence is backticks plus at most that one committing character (`typedFence`): on opening it goes into the card, the caret after it; on closing it goes to the start of the text after the card.
+- Nothing is decided while a composition is in progress: the text field reads its text at compositionend (as before), the card compares the code from compositionstart to compositionend; Chrome sends no input after compositionend.
+- Unchanged: a pasted block opens nothing, a fourth backtick opens nothing, « ``` » inside the code stays code. A paste of exactly « `x » after « `` » would open a card, as a typed « `x » does.
+
 ## D603. The selected row of the room list reaches the edges of the column (asked by Clément, 2026-11-06; updates D230)
 
 > « la couleur de la tile est bloquée par les padding dans la colonne […] pas un padding global, mais un padding par item pour que la couleur de selected aille jusqu'à la bordure »

@@ -6,6 +6,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type CompositionEvent,
   type KeyboardEvent,
   type RefObject,
   type ReactElement
@@ -42,6 +43,7 @@ import {
   openCodeBlock,
   parseSegments,
   serializeSegments,
+  writeCode,
   type Segment
 } from './segments'
 import { fenceClosing, fenceOpening } from './typedFence'
@@ -290,12 +292,12 @@ export function Composer({
     setEditing(editing + 2)
     focusField(editing + 1, at)
   }
-  // From a card to the text after it, its start, even while that text is
-  // empty and hidden
-  const enterTextAfter = (index: number): void => {
+  // From a card to the text after it, `at` (its start by default), even
+  // while that text is empty and hidden
+  const enterTextAfter = (index: number, at = 0): void => {
     setEditing(index + 1)
     setFocused(index + 1)
-    focusField(index + 1, 0)
+    focusField(index + 1, at)
   }
   const closeCard = (index: number): void => {
     const closed = closeCodeBlock(segments, index)
@@ -620,17 +622,17 @@ export function Composer({
                     inputRef={element => {
                       fieldRefs.current[index] = element
                     }}
-                    onChange={value => {
-                      // « ``` » typed at the end of the code ends the card
-                      const closed = fenceClosing(segment.value, value)
-                      changeSegments(
-                        segments.map((other, at) =>
-                          at === index
-                            ? { ...other, value: closed ?? value }
-                            : other
-                        )
-                      )
-                      if (closed !== null) enterTextAfter(index)
+                    onChange={(value, previous) => {
+                      // « ``` » typed at the end of the code ends the card,
+                      // the letter that committed a dead backtick going
+                      // into the text after it
+                      const closed = fenceClosing(previous, value)
+                      const { code, after } = closed ?? {
+                        code: value,
+                        after: ''
+                      }
+                      changeSegments(writeCode(segments, index, code, after))
+                      if (closed) enterTextAfter(index, after.length)
                     }}
                     onRemove={() => {
                       closeCard(index)
@@ -711,7 +713,8 @@ export function Composer({
                       const fence = formatting
                         ? fenceOpening(text, value, at)
                         : null
-                      if (fence) openCard(fence.from, fence.to, fence.code, 0)
+                      if (fence)
+                        openCard(fence.from, fence.to, fence.code, fence.at)
                       else changeText(value, at)
                     }}
                     inputRef={handle => {
@@ -830,13 +833,22 @@ function CodeCard({
   removeLabel: string
   disabled: boolean
   inputRef: (element: HTMLTextAreaElement | null) => void
-  onChange: (value: string) => void
+  /**
+   * Each change, with the code it is a change of: the code before the
+   * change, or before the composition it ends (a dead key, an IME); while
+   * one is in progress, the value itself (no change to act on yet).
+   */
+  onChange: (value: string, previous: string) => void
   onRemove: () => void
   onSend: () => void
   onLeave: (direction: 'up' | 'down') => void
   onFocus: () => void
 }): ReactElement {
   const theme = useTheme()
+  // The code when a composition began, null outside one: the card never
+  // ends while an accent is still marked (Chrome sends the input of its
+  // commit before compositionend, none after), only once it is committed
+  const composedFrom = useRef<string | null>(null)
   return (
     <Box
       data-testid="composer-code-card"
@@ -857,10 +869,26 @@ function CodeCard({
         value={value}
         disabled={disabled}
         inputRef={inputRef}
-        inputProps={{ 'aria-label': label, 'data-testid': 'composer-code' }}
+        inputProps={{
+          'aria-label': label,
+          'data-testid': 'composer-code',
+          onCompositionStart: () => {
+            composedFrom.current = value
+          },
+          onCompositionEnd: (event: CompositionEvent<HTMLTextAreaElement>) => {
+            const from = composedFrom.current ?? value
+            composedFrom.current = null
+            onChange(event.currentTarget.value, from)
+          },
+          // A browser may drop compositionend when the focus leaves mid-way
+          onBlur: () => {
+            composedFrom.current = null
+          }
+        }}
         onFocus={onFocus}
         onChange={event => {
-          onChange(event.target.value)
+          const next = event.target.value
+          onChange(next, composedFrom.current === null ? value : next)
         }}
         onKeyDown={event => {
           const field = event.currentTarget.querySelector('textarea')
