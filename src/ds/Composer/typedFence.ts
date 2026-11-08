@@ -1,32 +1,42 @@
 /**
- * Whether the change from `previous` to `next` typed the third backtick of
- * « ``` » just before `caret`, as Slack sees a fence being typed. Only an
- * insertion of backticks counts (a key, or the end of a dead-key
- * composition, which can write two), so a pasted block never does; nor does
- * a fourth backtick.
+ * What follows the third backtick of « ``` » typed just before `caret` (the
+ * change from `previous` to `next`), as Slack sees a fence being typed, or
+ * null when no fence was typed. Only an insertion of backticks counts (a
+ * key, or the end of a dead-key composition, which can write two), so a
+ * pasted block never does; nor does a fourth backtick. On US International
+ * the dead third backtick is committed with the key after it when they do
+ * not combine (« `t »): that one character is returned, the rest being ''.
  *
- * Used by: Composer, to open a code card in its text and to end one in it.
+ * Used by: fenceOpening, fenceClosing.
  */
-export function typesFence(
+function typedFence(
   previous: string,
   next: string,
   caret: number
-): boolean {
+): { start: number; end: number; tail: string } | null {
   const start = caret - (next.length - previous.length)
   // A deletion or no change leaves no backtick between start and caret
-  return (
-    next.slice(0, start) + next.slice(caret) === previous &&
-    /^`+$/.test(next.slice(start, caret)) &&
-    next.slice(caret - 3, caret) === '```' &&
-    next[caret - 4] !== '`'
+  const typed = next.slice(start, caret)
+  if (
+    !/^`+[^`\n]?$/.test(typed) ||
+    next.slice(0, start) + next.slice(caret) !== previous
   )
+    return null
+  const tail = typed.replace(/^`+/, '')
+  // Where the backticks of the fence end
+  const end = caret - tail.length
+  return next.slice(end - 3, end) === '```' && next[end - 4] !== '`'
+    ? { start, end, tail }
+    : null
 }
 
 /**
  * The card a fence typed in the text opens, or null: the part of `previous`
  * it replaces (from the backticks of the fence already there to the end of
- * the line) and its code (that line after the caret), as `openCodeBlock`
- * takes them. Positions are in `previous`, the text the composer still holds.
+ * the line), its code (the letter that committed a dead third backtick,
+ * then that line after the caret), and the caret in it (`at`, after that
+ * letter), as `openCodeBlock` and `openCard` take them. Positions are in
+ * `previous`, the text the composer still holds.
  *
  * Used by: Composer, on each change of a text field.
  */
@@ -34,23 +44,37 @@ export function fenceOpening(
   previous: string,
   next: string,
   caret: number
-): { from: number; to: number; code: string } | null {
-  if (!typesFence(previous, next, caret)) return null
-  // Where the typed backticks were inserted, in both texts
-  const start = caret - (next.length - previous.length)
-  const end = previous.indexOf('\n', start)
-  const to = end === -1 ? previous.length : end
-  return { from: caret - 3, to, code: previous.slice(start, to) }
+): { from: number; to: number; code: string; at: number } | null {
+  const fence = typedFence(previous, next, caret)
+  if (!fence) return null
+  const { start, end, tail } = fence
+  const lineEnd = previous.indexOf('\n', start)
+  const to = lineEnd === -1 ? previous.length : lineEnd
+  return {
+    from: end - 3,
+    to,
+    code: tail + previous.slice(start, to),
+    at: tail.length
+  }
 }
 
 /**
- * The code of a card once « ``` » typed at its end closes it, or null: the
- * backticks are dropped, and the line break before them, the fence's own.
+ * The card once « ``` » typed at the end of its code closes it, or null:
+ * its code without the backticks and the line break before them (the
+ * fence's own), and what goes into the text after it (`after`: the letter
+ * that committed a dead closing backtick, or '').
  *
- * Used by: Composer, on each change of a code card.
+ * Used by: Composer, on each settled change of a code card.
  */
-export function fenceClosing(previous: string, next: string): string | null {
-  return typesFence(previous, next, next.length)
-    ? next.slice(0, -3).replace(/\n$/, '')
+export function fenceClosing(
+  previous: string,
+  next: string
+): { code: string; after: string } | null {
+  const fence = typedFence(previous, next, next.length)
+  return fence
+    ? {
+        code: next.slice(0, fence.end - 3).replace(/\n$/, ''),
+        after: fence.tail
+      }
     : null
 }
