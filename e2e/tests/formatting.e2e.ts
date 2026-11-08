@@ -2,7 +2,7 @@ import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { openRoom, signIn } from './flows'
+import { type Fixtures, openRoom, signIn } from './flows'
 import { bobReadsLastContent, createRoom } from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
@@ -86,7 +86,9 @@ test('typing « ```code``` » makes a code card as it is typed, sent as a code b
 // key: the runner has no composition (no CDP, `browser.keyboard` is press and
 // type only), so the dead keys are covered by Composer.spec.tsx alone; here
 // the plain keys, typed in one go through the keyboard of the page.
-test('typing « see ```test``` » keeps the text, makes a card of « test », and the text after it', async fixtures => {
+// « see ```test``` » then « after », typed in one go: the keys go where the
+// caret is, as a person goes on typing
+const typeSeeTestAfter = async (fixtures: Fixtures): Promise<string> => {
   const { screen, browser } = fixtures
   const name = `Fence after text ${String(Date.now())}`
   const roomId = await createRoom(name, 'fence after text')
@@ -97,7 +99,6 @@ test('typing « see ```test``` » keeps the text, makes a card of « test », an
   await input.pressSequentially('see ```')
   const code = screen.getByTestId('composer-code')
   await expect(code).toBeFocused()
-  // The keys go where the caret is, as a person goes on typing
   await browser.keyboard.type('test```')
   await expect(code).toHaveValue('test')
   const after = screen.getByTestId('composer-text')
@@ -106,13 +107,46 @@ test('typing « see ```test``` » keeps the text, makes a card of « test », an
   await expect(screen.getByTestId('composer-code-card')).toHaveCount(1)
   await expect(input).toHaveText(/^see\s*$/)
   await expect(after).toHaveText('after')
-  await screen.getByTestId('composer-send').click()
+  return roomId
+}
+
+test('typing « see ```test``` » keeps the text, makes a card of « test », and the text after it', async fixtures => {
+  const roomId = await typeSeeTestAfter(fixtures)
+  await fixtures.screen.getByTestId('composer-send').click()
 
   // The space typed before the fence is no part of the need
   await expect
     .poll(async () => (await bobReadsLastContent(roomId)).formatted_body)
     .toMatch(/^see\s*<pre><code>test<\/code><\/pre>after$/)
 })
+
+// What Clément sees, judged on the pixels on top of the checks above: a
+// backtick drawn at a size of zero (D332) is in the text, not on screen
+test(
+  'typing « see ```test``` » looks like text, a code card, then text, judged by an agent',
+  // The agent needs an OpenRouter key (e2e/.env, or a CI secret)
+  {
+    skip: process.env.OPENROUTER_API_KEY
+      ? false
+      : 'OPENROUTER_API_KEY is not set'
+  },
+  async fixtures => {
+    const { screen, agent } = fixtures
+    await typeSeeTestAfter(fixtures)
+    await agent.assert(
+      'In the message composer at the bottom, the word "see" is plain text; under it is a grey code card in a monospace font that holds exactly the word "test" and nothing else; under the card the word "after" is plain text. No backtick character (`) is visible anywhere in the composer, and no word is drawn as a small inline code chip.',
+      { vision: true }
+    )
+
+    await screen.getByTestId('composer-send').click()
+    const message = screen.getByTestId('message').filter({ hasText: 'after' })
+    await expect(message).toContainText('test')
+    await agent.assert(
+      'The last message of the conversation shows the word "see" as plain text, then a code block in a monospace font holding exactly the word "test", then the word "after" as plain text. No backtick character (`) is visible in that message.',
+      { vision: true }
+    )
+  }
+)
 
 test('the code button opens an empty chip, the caret in it, no backtick shown', async fixtures => {
   const { screen } = fixtures
