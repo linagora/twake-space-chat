@@ -54,19 +54,22 @@ export function serializeSegments(segments: readonly Segment[]): string {
 
 /**
  * The text segment `index` cut at `from`–`to`: what is before stays text, the
- * part between becomes a card, what is after is text again.
+ * part between becomes a card, what is after is text again, `prefix` (the
+ * letter that committed a dead closing backtick) at its start.
  */
 export function openCodeBlock(
   segments: readonly Segment[],
   index: number,
   from: number,
   to: number,
-  code: string
+  code: string,
+  prefix = ''
 ): Segment[] {
   const value = segments[index]?.value ?? ''
-  // The line breaks around the block are the fences', not the text's
+  // The line breaks around the block are the fences', not the text's; a
+  // letter after the fence keeps the line break that follows it
   const before = value.slice(0, from).replace(/\n$/, '')
-  const after = value.slice(to).replace(/^\n/, '')
+  const after = (prefix + value.slice(to)).replace(/^\n/, '')
   return [
     ...segments.slice(0, index),
     { kind: 'text', value: before },

@@ -7,7 +7,7 @@
  * the dead third backtick is committed with the key after it when they do
  * not combine (« `t »): that one character is returned, the rest being ''.
  *
- * Used by: fenceOpening, fenceClosing.
+ * Used by: closedFence, fenceClosing.
  */
 function typedFence(
   previous: string,
@@ -31,31 +31,35 @@ function typedFence(
 }
 
 /**
- * The card a fence typed in the text opens, or null: the part of `previous`
- * it replaces (from the backticks of the fence already there to the end of
- * the line), its code (the letter that committed a dead third backtick,
- * then that line after the caret), and the caret in it (`at`, after that
- * letter), as `openCodeBlock` and `openCard` take them. Positions are in
- * `previous`, the text the composer still holds.
+ * The card « ```code``` » makes once its closing « ``` » is typed just before
+ * `caret` (the change from `previous` to `next`), or null: the line must hold
+ * an opening « ``` » before it (not of four backticks or more, no other fence
+ * between). Returns the part of `previous` it replaces (`from` the opening
+ * fence to the caret, as `openCodeBlock` takes them: positions are in
+ * `previous`, the text the composer still holds), its code, and the letter
+ * that committed a dead closing backtick (`tail`, '' otherwise), which goes
+ * at the start of the text after the card.
  *
  * Used by: Composer, on each change of a text field.
  */
-export function fenceOpening(
+export function closedFence(
   previous: string,
   next: string,
   caret: number
-): { from: number; to: number; code: string; at: number } | null {
+): { from: number; to: number; code: string; tail: string } | null {
   const fence = typedFence(previous, next, caret)
   if (!fence) return null
   const { start, end, tail } = fence
-  const lineEnd = previous.indexOf('\n', start)
-  const to = lineEnd === -1 ? previous.length : lineEnd
-  return {
-    from: end - 3,
-    to,
-    code: tail + previous.slice(start, to),
-    at: tail.length
-  }
+  // Where the closing fence starts: its first backticks may be there already
+  const close = end - 3
+  const lineStart = previous.lastIndexOf('\n', close - 1) + 1
+  // The last « ``` » of the line, with no other fence up to the closing one
+  const open = /(?<!`)```(?!`)(?:(?!```).)*$/.exec(
+    previous.slice(lineStart, close)
+  )
+  if (!open) return null
+  const from = lineStart + open.index
+  return { from, to: start, code: previous.slice(from + 3, close), tail }
 }
 
 /**

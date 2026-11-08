@@ -9288,3 +9288,13 @@ A webm opened in the viewer showed an empty dark screen for seconds, then played
 
 - While the file of an image, a PDF or a video downloads (`src` undefined), the viewer shows a loader (« Loading… »). A video shows its still (`useVideoPoster`, the query of its bubble, when the sender gave one) under the loader, then as the `poster` of the `<video>`, the loader staying until its first frame (`loadeddata`).
 - A file that failed (`src` null) shows no endless loader: nothing for an image or a PDF, as before, « cannot be played » for a video (D587).
+
+## D614. A code card opens at the closing « ``` », not at the opening one (bug relayed by Clément, 2026-11-08; reverses the opening of D602)
+
+> « maintenant quand je mets ```test ça créer direct un bloc code sans attendre de fermer le triple backtick »
+
+D602 opened the card at the third backtick of « ``` », as in Slack: « ```test » became a card while the block was still being typed.
+
+- **Opening**: « ``` » typed in the text opens nothing. The closing « ``` » typed on the line of an open fence turns « ```code``` » into a card holding « code », the caret in the text after it; the text before the fence stays text, the rest of the line after the caret goes after the card. On US International the letter that commits the dead closing backtick goes after the card too (D602, 2026-11-08 section).
+- Unchanged: « ``` » then Enter opens a card (D35); a pasted block and a fourth backtick open nothing; « ``` » typed at the end of the code of a card ends it; « ```code``` » sent is a block (D584).
+- `src/ds/Composer/typedFence.ts`, `Composer.tsx`.

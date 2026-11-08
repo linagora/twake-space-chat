@@ -55,8 +55,9 @@ test('a user formats a message from the toolbar and sends a code block', async f
     .toBe('<strong>loud</strong><pre><code>def f():\n    return 1</code></pre>')
 })
 
-// Clément, 2026-11-06: as in Slack, the block appears as « ``` » is typed
-test('typing « ```code``` » makes a code card as it is typed, sent as a code block', async fixtures => {
+// Clément, 2026-11-08 (reverses the opening of 2026-11-06): « ```code »
+// stays text, the card appears when the closing « ``` » is typed
+test('typing « ```code``` » makes a code card at the closing fence, sent as a code block', async fixtures => {
   const { screen } = fixtures
   const name = `Fence typed ${String(Date.now())}`
   const roomId = await createRoom(name, 'fence typed')
@@ -64,14 +65,15 @@ test('typing « ```code``` » makes a code card as it is typed, sent as a code b
   await openRoom(fixtures, name)
   const input = screen.getByTestId('composer-input')
   await input.click()
+  await input.pressSequentially('```code')
+  // Still open: text as typed, no card
+  await expect(input).toHaveText('```code')
+  await expect(screen.getByTestId('composer-code-card')).toHaveCount(0)
+  // The closing « ``` » makes the card, the caret in the text after it
   await input.pressSequentially('```')
-  // The third backtick opens the card, the caret in it
   const code = screen.getByTestId('composer-code')
-  await expect(code).toBeFocused()
-  // What is typed next goes into the card; « ``` » at its end ends it
-  await code.pressSequentially('code```')
   await expect(code).toHaveValue('code')
-  await expect(code).not.toBeFocused()
+  await expect(screen.getByTestId('composer-text')).toBeFocused()
   await expect(input).toHaveText('')
   await screen.getByTestId('composer-send').click()
 
@@ -96,10 +98,11 @@ const typeSeeTestAfter = async (fixtures: Fixtures): Promise<string> => {
   await openRoom(fixtures, name)
   const input = screen.getByTestId('composer-input')
   await input.click()
-  await input.pressSequentially('see ```')
+  await input.pressSequentially('see ```test')
+  await expect(input).toHaveText('see ```test')
+  await expect(screen.getByTestId('composer-code-card')).toHaveCount(0)
+  await browser.keyboard.type('```')
   const code = screen.getByTestId('composer-code')
-  await expect(code).toBeFocused()
-  await browser.keyboard.type('test```')
   await expect(code).toHaveValue('test')
   const after = screen.getByTestId('composer-text')
   await expect(after).toBeFocused()
