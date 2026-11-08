@@ -116,6 +116,8 @@ interface Seed {
   overlay?: SpaceOverlay
   /** The members are read by this; default: the room as it is. */
   fetchMembers?: () => Promise<readonly RoomMemberDetail[]>
+  /** The homeserver has no ToM: no address book at all. */
+  hasNoDirectory?: boolean
 }
 
 interface Pane {
@@ -145,7 +147,7 @@ function renderPane(seed: Seed = {}): Pane {
   const app = createChatApp({
     ...chatPorts(repository),
     roomManagement,
-    directory,
+    ...(seed.hasNoDirectory ? {} : { directory }),
     encryption: new InMemoryEncryption({ validKey: 'k' }),
     verification: new InMemoryEncryption({ validKey: 'k' }),
     analytics
@@ -824,6 +826,91 @@ describe('Schedule a meeting from the composer', () => {
       // The address book of the app, read once and kept: never per opening
       expect(second.frame.getAttribute('src')).toBe(FORM)
       expect(reads).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  // ToM down at the opening (Clément, 2026-11-08): the form all the same,
+  // nobody added, a toast that says so, and nothing kept of the failure
+  describe('when the address book cannot be read', () => {
+    const ATTENDEES_UNAVAILABLE = 'Attendees could not be added'
+
+    it('frames the form all the same, with no attendee', async () => {
+      const { directory } = renderPane()
+      jest
+        .spyOn(directory, 'fetchAddressBook')
+        .mockRejectedValue(new Error('ToM answered 500'))
+
+      const { frame } = await openMeetingForm()
+
+      expect(frame.getAttribute('src')).toBe(`${CALENDAR}/embed/newEvent`)
+    })
+
+    it('says in a toast that the attendees could not be added', async () => {
+      const { directory } = renderPane()
+      jest
+        .spyOn(directory, 'fetchAddressBook')
+        .mockRejectedValue(new Error('ToM answered 500'))
+
+      await openMeetingForm()
+
+      expect((await screen.findByRole('alert')).textContent).toContain(
+        ATTENDEES_UNAVAILABLE
+      )
+    })
+
+    it('says it in a toast, never inside the dialog over the form', async () => {
+      const { directory } = renderPane()
+      jest
+        .spyOn(directory, 'fetchAddressBook')
+        .mockRejectedValue(new Error('ToM answered 500'))
+
+      const { dialog } = await openMeetingForm()
+
+      await screen.findByRole('alert')
+      expect(within(dialog).queryByText(ATTENDEES_UNAVAILABLE)).toBeNull()
+    })
+
+    it('reads the address book again at the next opening, the attendees back', async () => {
+      const { directory } = renderPane()
+      jest
+        .spyOn(directory, 'fetchAddressBook')
+        .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+
+      const first = await openMeetingForm()
+      expect(first.frame.getAttribute('src')).toBe(`${CALENDAR}/embed/newEvent`)
+      fireEvent.click(
+        within(first.dialog).getByRole('button', { name: 'Close' })
+      )
+      await isClosed()
+      const second = await openMeetingForm()
+
+      // ToM is back: Bob is an attendee again, nothing of the outage kept
+      expect(second.frame.getAttribute('src')).toBe(FORM)
+    })
+  })
+
+  // No ToM, or people without an address: nothing went wrong, no toast
+  // (Clément, 2026-11-08: « pas de mail, tant pis »)
+  describe('when there is nothing to tell', () => {
+    it('shows no toast without ToM, the form framed with no attendee', async () => {
+      renderPane({ hasNoDirectory: true })
+
+      const { frame } = await openMeetingForm()
+
+      expect(frame.getAttribute('src')).toBe(`${CALENDAR}/embed/newEvent`)
+      await settle()
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
+
+    it('shows no toast when a member has no address, left out silently', async () => {
+      renderPane()
+
+      const { frame } = await openMeetingForm()
+
+      // The stranger has no address in the book: only Bob is invited
+      expect(frame.getAttribute('src')).toBe(FORM)
+      await settle()
+      expect(screen.queryByRole('alert')).toBeNull()
     })
   })
 

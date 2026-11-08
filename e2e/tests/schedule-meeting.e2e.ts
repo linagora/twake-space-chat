@@ -51,6 +51,45 @@ window.parent.postMessage({ type: 'twake-calendar:ready' }, '*')
   return { openedAt: () => openedAt }
 }
 
+// ToM is on another origin and takes a bearer: it answers the CORS preflight
+const cors = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers': 'authorization, content-type',
+  'access-control-allow-methods': 'GET, POST, PUT, DELETE'
+}
+
+/**
+ * The address book of ToM, in its own shape (`{ contacts: [{ mxid, cn, mail }] }`):
+ * Bob and his address, or an error status for an outage. The ToM of the stack
+ * runs without its additional features, so its own book has no address for
+ * Bob (2026-11-08): the test does not depend on it.
+ */
+async function stubAddressBook(
+  { browser }: Fixtures,
+  status = 200
+): Promise<void> {
+  await browser.route('**/_twake/addressbook**', route => {
+    const { method, url } = route.request
+    if (method === 'OPTIONS')
+      return route.fulfill({ status: 204, headers: cors })
+    // The whole book only: the own contacts and the writes go to ToM
+    if (method !== 'GET' || url.includes('personal=true'))
+      return route.continue()
+    return route.fulfill({
+      status,
+      headers: cors,
+      json:
+        status === 200
+          ? {
+              contacts: [
+                { mxid: '@bob:localhost', cn: 'bob', mail: 'bob@twake.test' }
+              ]
+            }
+          : { errcode: 'M_UNKNOWN', error: 'Internal server error' }
+    })
+  })
+}
+
 /** « Schedule a meeting », from the « + » of the composer. */
 async function scheduleMeeting({ screen }: Fixtures): Promise<void> {
   await screen.getByTestId('composer-attach').click()
@@ -75,6 +114,7 @@ test('a user schedules a meeting from the composer, the room told of it', async 
       url: `${CALENDAR}/event/${stamp}`
     }
   })
+  await stubAddressBook(fixtures)
   await signIn(fixtures)
   await openRoom(fixtures, `Meeting ${stamp}`)
 
@@ -108,6 +148,7 @@ test('a user asked to sign in to Calendar gets its form in a tab', async fixture
   const stamp = String(Date.now())
   await createRoom(`Meeting tab ${stamp}`, 'Shall we meet?')
   await stubCalendar(fixtures, { type: 'twake-calendar:login-required' })
+  await stubAddressBook(fixtures)
   await signIn(fixtures)
   await openRoom(fixtures, `Meeting tab ${stamp}`)
   // Keeps where the tab goes, without leaving for a server that does not exist
@@ -145,4 +186,28 @@ test('a user asked to sign in to Calendar gets its form in a tab', async fixture
       )
     )
     .toEqual([`${CALENDAR}/newEvent?attendee=bob%40twake.test`])
+})
+
+// ToM down at the opening (Clément, 2026-11-08): the form all the same,
+// nobody added, and a toast that says so
+test('a user whose address book cannot be read gets the form, told the attendees were not added', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Meeting outage ${stamp}`, 'Shall we meet?')
+  // An answer that ends nothing: the form stays open beside the toast
+  const calendar = await stubCalendar(fixtures, { type: 'test:nothing' })
+  await stubAddressBook(fixtures, 500)
+  await signIn(fixtures)
+  await openRoom(fixtures, `Meeting outage ${stamp}`)
+
+  await scheduleMeeting(fixtures)
+
+  await expect
+    .poll(() => calendar.openedAt(), { timeout: 15_000 })
+    .toBe(`${CALENDAR}/embed/newEvent`)
+  await expect(
+    screen
+      .getByRole('alert')
+      .filter({ hasText: 'Attendees could not be added' })
+  ).toBeVisible({ timeout: 15_000 })
 })
