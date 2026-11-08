@@ -891,9 +891,10 @@ function CodeCard({
           onChange(next, composedFrom.current === null ? value : next)
         }}
         onKeyDown={event => {
-          const field = event.currentTarget.querySelector('textarea')
-          const start = field?.selectionStart ?? 0
-          const end = field?.selectionEnd ?? 0
+          // InputBase hands onKeyDown to the textarea itself: currentTarget is it
+          const field = event.currentTarget
+          const start = field.selectionStart ?? 0
+          const end = field.selectionEnd ?? 0
           if (event.key === 'Backspace' && value === '') {
             event.preventDefault()
             onRemove()

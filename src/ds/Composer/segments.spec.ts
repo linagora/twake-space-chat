@@ -3,7 +3,8 @@ import {
   openCodeBlock,
   parseSegments,
   serializeSegments,
-  type Segment
+  type Segment,
+  writeCode
 } from './segments'
 
 const text = (value: string): Segment => ({ kind: 'text', value })
@@ -61,5 +62,31 @@ describe('openCodeBlock and closeCodeBlock', () => {
       code(''),
       text('')
     ])
+  })
+})
+
+describe('writeCode', () => {
+  it('writes the code of the card, and what was typed past its end at the start of the text after it', () => {
+    const segments = [
+      text('see'),
+      code('a'),
+      text('below'),
+      code('b'),
+      text('end')
+    ]
+
+    expect(writeCode(segments, 1, 'test', 'x')).toEqual([
+      text('see'),
+      code('test'),
+      text('xbelow'),
+      code('b'),
+      text('end')
+    ])
+  })
+
+  it('leaves the text after the card as it is when nothing went past its end', () => {
+    expect(
+      writeCode([text(''), code('a'), text('after')], 1, 'ab', '')
+    ).toEqual([text(''), code('ab'), text('after')])
   })
 })

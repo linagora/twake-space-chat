@@ -713,6 +713,65 @@ describe('Composer', () => {
       sendFromTextAfter()
       expect(onSend).toHaveBeenCalledWith('see\n```\ntest\n```', [])
     })
+
+    it('leaves the card by ↓ at the end of its code for the start of the text after it', async () => {
+      renderComposer({
+        formatting,
+        initialText: 'see\n```\ncode\n```\nafter'
+      })
+      const card = code()
+      card.focus()
+      card.setSelectionRange(4, 4)
+      fireEvent.keyDown(card, { key: 'ArrowDown' })
+      await frame()
+
+      const after = textFields()[1]
+      expect(document.activeElement).toBe(after)
+      // Where the caret is in the text: the length of what comes before it
+      const selection = document.getSelection()
+      if (!after || !selection?.focusNode) throw new Error('no caret')
+      const before = document.createRange()
+      before.setStart(after, 0)
+      before.setEnd(selection.focusNode, selection.focusOffset)
+      expect(before.toString()).toBe('')
+    })
+
+    it('stays in the card on ↑ from a line of its code below the first', async () => {
+      renderComposer({
+        formatting,
+        initialText: 'see\n```\nline 1\nline 2\n```\nafter'
+      })
+      const card = code()
+      card.focus()
+      card.setSelectionRange(13, 13)
+      fireEvent.keyDown(card, { key: 'ArrowUp' })
+      await frame()
+
+      expect(document.activeElement).toBe(card)
+    })
+
+    it('still ends a card at « ``` » typed after a composition in it lost the focus before it ended', async () => {
+      renderComposer({ formatting })
+      openCardFromToolbar()
+      await frame()
+      typeInCard('test')
+      // A dead backtick still marked, then the focus goes elsewhere: a
+      // browser may never send its compositionend
+      fireEvent.compositionStart(code(), { data: '' })
+      fireEvent.input(code(), {
+        target: { value: 'test`' },
+        isComposing: true,
+        inputType: 'insertCompositionText',
+        data: '`'
+      })
+      code().blur()
+      // Back in the card: the stray backtick taken off, « ``` » typed
+      code().focus()
+      fireEvent.change(code(), { target: { value: 'test' } })
+      typeInCard('```')
+
+      await expectOnlyCardHolding('test')
+    })
   })
 
   describe('emojis after « : »', () => {
