@@ -46,6 +46,7 @@
     "global": "Global",
     "signOut": "Cerrar sesión",
     "unread": "%{smart_count} mensaje sin leer |||| %{smart_count} mensajes sin leer",
+    "markedUnread": "Marcado como no leído",
     "spaces": "Espacios",
     "account": "Sesión iniciada como %{name}",
     "options": "Opciones de %{name}",

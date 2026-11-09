@@ -9300,3 +9300,13 @@ D602 opened the card at the third backtick of « ``` », as in Slack: « ```test
 - **Typed only**: an insertion of more than two characters is never a typed fence (a key writes one, a dead-key composition two): a paste of « ``` » alone neither opens a card nor ends one; a paste of two characters still counts, as nothing tells it from a composition (review of #1107, 2026-11-09).
 - Unchanged: « ``` » then Enter opens a card (D35); a pasted block and a fourth backtick open nothing; « ``` » typed at the end of the code of a card ends it; « ```code``` » sent is a block (D584).
 - `src/ds/Composer/typedFence.ts`, `Composer.tsx`.
+
+## D615. Unread badges blue again, a dot for « Mark as unread », a filled icon for the current tab (asked by Clément, 2026-11-09; reverses the red of D598 and D608)
+
+> « actuellement ils sont rouges, on les veut de nouveau bleu […] quand c'est selected passe l'icon en pas outlined mais filled, et le meme gris que unselected pour que le badge de notification bleu ressorte bien » ; « quand on fait clique droit et qu'on met mark as unread ca devrait pas mettre un badge avec un numero mais plutot un point bleu »
+
+- **Blue**: the unread badge of the bell, of the bottom bar and of the room list (« @ » of a mention too) is the primary blue of the theme; red is gone (`isAlert` removed from `UnreadBadge`). A muted room stays grey (D187).
+- **Bottom bar**: the current tab shows the filled form of its icon, in the grey of the other tabs, on its grey pill (`aria-current="page"`): the blue badge is the only colour of the bar. Its label is grey too. twake-icons has no filled forms: `DiscussFilled`, `PeoplesFilled`, `SettingFilled` in `src/ds/icons.tsx` (the Material forms the outlined twake icons come from).
+- **Marked unread** (`m.marked_unread`, MSC2867): a room marked unread with nothing unread shows a dot, no number, named « Marked as unread ». It no longer counts as one message: `UnreadCount.isMarkedUnread`, the count stays 0, `isUnread` says yes; no total counts it (Chat tab, spaces). Opening the room removes the mark, as before. A room with messages unread shows its count, mark or not. Muted: a grey dot.
+- **Around it**: a folded space whose rooms are only marked shows the dot (`foldedSpaceUnread.ts`); the Activity says « Marked as unread » for such a room, not « 0 unread messages »; the landing of a space still reads a marked room as it opens, which drops the mark (`useConversationRoom.ts`). The quick switcher shows no number for it, and no dot.
+- `src/ds/RoomRow/RoomRow.tsx`, `src/ds/BottomNav/BottomNav.tsx`, `src/ds/IconAction/IconAction.tsx`, `src/domain/readState.ts`, `src/ui/AppFrame.tsx`, `src/ui/RoomListRow.tsx`.

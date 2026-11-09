@@ -34,6 +34,7 @@ import { BottomNav } from '@/ds/BottomNav/BottomNav'
 import { ChatShell, type ChatShellProps } from '@/ds/ChatShell/ChatShell'
 import { Stack } from '@/ds/Stack/Stack'
 import { MiniPlayer } from '@/ds/VideoPreview/MiniPlayer'
+import { DiscussFilled, PeoplesFilled, SettingFilled } from '@/ds/icons'
 
 import { AccountMenuItems, SignOutAllItem } from './AccountsSettings'
 import { AddAccountDialog } from './AddAccountDialog'
@@ -116,6 +117,8 @@ function FrameBottomNav(): ReactElement {
         {
           key: 'contacts',
           icon: <Icon icon={Peoples} />,
+          // The current tab shows the filled form (D615)
+          selectedIcon: <Icon icon={PeoplesFilled} />,
           label: t('frame.contacts'),
           isSelected: isContacts,
           'data-testid': 'nav-contacts',
@@ -131,6 +134,7 @@ function FrameBottomNav(): ReactElement {
         {
           key: 'chat',
           icon: <Icon icon={Discuss} />,
+          selectedIcon: <Icon icon={DiscussFilled} />,
           label: t('frame.chat'),
           isSelected: !isSettings && !isContacts,
           badge: {
@@ -150,6 +154,7 @@ function FrameBottomNav(): ReactElement {
         {
           key: 'settings',
           icon: <Icon icon={Setting} />,
+          selectedIcon: <Icon icon={SettingFilled} />,
           label: t('rooms.settings'),
           isSelected: isSettings,
           'data-testid': 'open-settings',

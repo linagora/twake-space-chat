@@ -104,6 +104,13 @@ jest.mock('./PersonAvatar', () => ({
   )
 }))
 jest.mock('@/ds/VideoPreview/MiniPlayer', () => ({ MiniPlayer: () => null }))
+// The filled icons of the current tab, told apart from the outlined ones
+jest.mock('@/ds/icons', () => ({
+  ...jest.requireActual<object>('@/ds/icons'),
+  DiscussFilled: () => <svg data-testid="filled-icon" data-of="chat" />,
+  PeoplesFilled: () => <svg data-testid="filled-icon" data-of="contacts" />,
+  SettingFilled: () => <svg data-testid="filled-icon" data-of="settings" />
+}))
 
 const ME = { name: 'Me', avatarUrl: 'mxc://me' }
 
@@ -231,6 +238,19 @@ describe('the bottom bar', () => {
         tab === selected ? 'page' : null
       )
     }
+  })
+
+  // Clément, 2026-11-09: the current tab shows its filled icon
+  it.each([
+    ['/rooms/!r', 'nav-chat', 'chat'],
+    ['/contacts', 'nav-contacts', 'contacts'],
+    ['/settings', 'open-settings', 'settings']
+  ])('on %s, only the current tab shows its filled icon', (path, tab, of) => {
+    renderAt(path)
+
+    const filled = screen.getAllByTestId('filled-icon')
+    expect(filled.map(icon => icon.dataset.of)).toEqual([of])
+    expect(screen.getByTestId(tab).contains(filled[0] ?? null)).toBe(true)
   })
 
   it('counts the other accounts of the browser, not this one twice', () => {

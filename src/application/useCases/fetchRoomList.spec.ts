@@ -51,7 +51,8 @@ describe('fetchRoomList', () => {
     expect(entry?.unread).toEqual({ unreadCount: 0, mentionCount: 0 })
   })
 
-  it('counts a room marked unread before the sync brought its read state', async () => {
+  // A dot, no count (Clément, 2026-11-09)
+  it('marks a room marked unread before the sync brought its read state, at no count', async () => {
     const chatRepository = new InMemoryChatRepository({
       rooms: [makeRoom('!a')]
     })
@@ -59,7 +60,11 @@ describe('fetchRoomList', () => {
 
     const [entry] = await makeFetchRoomList({ ...chatPorts(chatRepository) })()
 
-    expect(entry?.unread).toEqual({ unreadCount: 1, mentionCount: 0 })
+    expect(entry?.unread).toEqual({
+      unreadCount: 0,
+      mentionCount: 0,
+      isMarkedUnread: true
+    })
   })
 
   it('lists nothing until the first sync is read whole (D518)', async () => {
