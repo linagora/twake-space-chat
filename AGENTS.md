@@ -137,7 +137,7 @@ point) are in `DECISION.md`: read it first.
   (Document Picture-in-Picture, `ui/calls/PipCall`, D618), Chromium only and
   never inside Twake Space; it shows nowhere else meanwhile, and Chrome closes
   it on the return to the tab; « Pop out of the tab » of the window menu
-  opens it by hand (Firefox 151, Dxxx).
+  opens it by hand (Firefox 151, D619).
 - **Calls**: MatrixRTC with LiveKit, own UI. No Element Call. `MatrixCalls`
   (signalling, token service of the well-known) and `LiveKitCallMedia`
   (media); only `adapters/livekit/` touches `livekit-client`. The media is

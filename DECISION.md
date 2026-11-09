@@ -9348,7 +9348,7 @@ The window of D571 follows the call across the screens of Chat, not across the t
 - **Not done**: a button to pop the call out by hand; the same window would serve.
 - **Risk**: Arc may show its own player of one video first; Playwright cannot switch a real tab, so the end-to-end test calls the action itself.
 
-## Dxxx. « Pop out of the tab » in the menu of the call window (asked by Clément, 2026-11-09; completes D618)
+## D619. « Pop out of the tab » in the menu of the call window (asked by Clément, 2026-11-09; completes D618)
 
 > « Firefox et Safari ne changent pas > On peut rien faire pour eux ? »
 
