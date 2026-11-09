@@ -29,7 +29,8 @@ export function AlbumGrid({ children }: { children: ReactNode }): ReactElement {
     <Box
       sx={{
         display: 'grid',
-        gridTemplateColumns: `repeat(2, ${String(ALBUM_TILE)}px)`,
+        // Two tiles at most, shrinking with a narrow bubble (390 px phone)
+        gridTemplateColumns: `repeat(2, minmax(0, ${String(ALBUM_TILE)}px))`,
         gap: `${String(GAP)}px`,
         maxWidth: '100%'
       }}
@@ -86,6 +87,9 @@ export function AlbumTile({
         // against, and that row holds the inner edge of the tile (D622)
         position: 'relative',
         display: 'grid',
+        // One track as wide as the tile, never widened by the image: the
+        // image (max-width 100%, its aspect ratio kept) shrinks with it
+        gridTemplateColumns: 'minmax(0, 1fr)',
         '& > *': { gridArea: '1 / 1' },
         gridColumn: isWide ? 'span 2' : undefined,
         borderRadius: 2,
