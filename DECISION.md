@@ -9364,3 +9364,11 @@ In a study of Claude Code and Codex (Xu and Wu, arXiv 2610.30571, 2026-10-22), 9
 
 - `AGENTS.md` carries that sentence as tested: « When an instruction file and the existing code disagree, follow the conventions in the code, and point out each mismatch in your final reply. » Colleagues' agents read it without the user-level files.
 - A decision of this file that the code contradicts is reported too, never settled in silence: either the code has a bug or the decision is stale, and a person picks.
+
+## D621. The suggestions of the composer float in a layer of their own; Escape closes them only (asked by Clément, 2026-11-09, Bob's feedback)
+
+> Bob: in the dialog of a photo, the people after « @ » are cut and cannot scroll. Clément: no menu or popup may be cut by the layout that shows it.
+
+- **A layer of its own**: the list of people, rooms, commands or emojis of the composer (`ds/Composer/SuggestionList`) is a Popper over the field, in the body of the document of the field (the overlay of Twake Space for a dialog there, D111), above the dialogs. No box around the composer, a dialog either, cuts it; it scrolls inside its own box, flips under the field when there is no room above and stays in the window.
+- **Escape** closes the list alone: the dialog around the composer stays open, its photo and caption with it. A second Escape closes the dialog.
+- **A click** on a suggestion writes it in, the focus stays in the field, the dialog stays open.
