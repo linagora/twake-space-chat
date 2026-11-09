@@ -9357,3 +9357,10 @@ Firefox has the window of D618 (151) but not the action that opens it at a tab s
 - **Where**: the menu of the window of D571 gets « Pop out of the tab », which opens the window of D618 from the click: the gesture that the window asks for without the action. Same window, same way back.
 - **Shown** only when the browser has the window (Chromium, Firefox 151 as far as we know). Not on the band of a phone.
 - **Safari**: neither the window nor the action; only one video could leave the page there (Picture-in-Picture of a video), without the grid or the buttons. Not done until it is checked.
+
+## Dxxx. The code wins over a stale instruction file, and each mismatch is reported (asked by Clément, 2026-11-09)
+
+In a study of Claude Code and Codex (Xu and Wu, arXiv 2610.30571, 2026-10-22), 90.1 % of the choices followed an instruction file that the code no longer matched; Codex rewrote working code to fit it and broke its tests. One sentence giving the code precedence moved code-following from 4.2 % to 91.4 %.
+
+- `AGENTS.md` carries that sentence as tested: « When an instruction file and the existing code disagree, follow the conventions in the code, and point out each mismatch in your final reply. » Colleagues' agents read it without the user-level files.
+- A decision of this file that the code contradicts is reported too, never settled in silence: either the code has a bug or the decision is stale, and a person picks.

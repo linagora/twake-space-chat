@@ -63,6 +63,11 @@ sends none (D94).
 The product decisions (a space and its channels, Discord-like threads, entry
 point) are in `DECISION.md`: read it first.
 
+When an instruction file and the existing code disagree, follow the
+conventions in the code, and point out each mismatch in your final reply. A
+decision of `DECISION.md` the code contradicts is pointed out too, never
+settled in silence (Dxxx).
+
 - **Matrix spec** (DECISION.md D418): every technical choice, client and
   server (`synapse-module/`, Synapse config, ToM, twake-chat-side-service,
   twake-harness), follows the
