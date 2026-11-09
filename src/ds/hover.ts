@@ -1,5 +1,5 @@
 // Local design system: where a hover style may apply (Emil skills audit,
-// mobile-native §1, Dxxx). A touch screen has no hover, so the browser fakes
+// mobile-native §1, D634). A touch screen has no hover, so the browser fakes
 // one: the first tap applies `:hover` and leaves it until the next tap
 // elsewhere. `pointer: fine` also rules out the styluses and the Android
 // phones that claim a hover. Two uses:

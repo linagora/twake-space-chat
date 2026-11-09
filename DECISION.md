@@ -9509,7 +9509,7 @@ The audit of the motion against the Emil Kowalski skills found the defaults of M
 - **Kept**: D34 as it was (little motion, where it helps; nothing waits for an exit), D53, D352.
 - **Not done here**: the default Grow of the other menus, the ripple, the indicator of the tabs and the fade of the dialogs come from twake-mui and MUI: to change there, not overridden in Chat.
 
-## Dxxx. Touch: long press opens a message's menu, hover only with a mouse, safe areas (Emil skills audit, asked by Clément, 2026-11-09; completes D234, D478)
+## D634. Touch: long press opens a message's menu, hover only with a mouse, safe areas (Emil skills audit, asked by Clément, 2026-11-09; completes D234, D478)
 
 The audit of the app against the `mobile-native` and `gestures` skills
 (`~/.claude/dev-notes/twake-space-chat/emil-pass/D-mobile-gestes.md`) found
@@ -9557,7 +9557,7 @@ keyboard of Android.
 - **Risk**: nothing was tried on a phone; the end-to-end tests emulate a
   touch screen (`e2e/tests/touch.ts`).
 
-## Dxxx. The composer types in 16 px on a touch screen (Emil skills audit, approved by Clément, 2026-11-09; updates D435)
+## D635. The composer types in 16 px on a touch screen (Emil skills audit, approved by Clément, 2026-11-09; updates D435)
 
 D435 (Clément, 2026-10-28) set the text typed in the composer at 15 px, as
 in a bubble. iOS zooms the page into a field under 16 px and does not zoom

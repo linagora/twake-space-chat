@@ -63,7 +63,7 @@ export function MiniPlayer(): ReactElement | null {
         [CAN_HOVER]: {
           '&:hover > [data-testid="video-mini-close"]': { opacity: 1 }
         },
-        // No hover to reveal it: always shown on a touch screen (Dxxx)
+        // No hover to reveal it: always shown on a touch screen (D634)
         [CANNOT_HOVER]: {
           '& > [data-testid="video-mini-close"]': { opacity: 1 }
         }

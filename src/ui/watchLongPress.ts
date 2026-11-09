@@ -77,7 +77,7 @@ export function watchLongPress(
  * message around its « … »): `onLongPress` gets the place of the finger.
  * Watches with `watchLongPress` for the life of the component;
  * `useEffectEvent` lets `onLongPress` read the latest render without
- * watching again. Used by `MessageToolbarFor` (Dxxx).
+ * watching again. Used by `MessageToolbarFor` (D634).
  */
 export function useLongPressAround(
   ref: RefObject<HTMLElement | null>,

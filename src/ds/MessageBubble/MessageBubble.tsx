@@ -332,7 +332,7 @@ export function MessageBubble({
           { opacity: 1 },
         [`&:focus-visible [data-message-toolbar] > *, &:has(:focus-visible) [data-message-toolbar] > *, &:has(${EXPANDED}) [data-message-toolbar] > *`]:
           { pointerEvents: 'auto' },
-        // A finger reaches the menu by a long press (Dxxx): a tap would only
+        // A finger reaches the menu by a long press (D634): a tap would only
         // light a hover that stays (iOS) over a toolbar it did not see
         [CAN_HOVER]: {
           [`&:has(${HOVER}) [data-message-toolbar]`]: { opacity: 1 },

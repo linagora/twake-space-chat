@@ -20,7 +20,7 @@ import { SharedTheme } from './useThemeMode'
 
 /*
  * The bar of the browser takes the colour of the theme chosen in the app
- * (Emil skills audit, touch, Dxxx): Settings › Appearance › Dark, then
+ * (Emil skills audit, touch, D634): Settings › Appearance › Dark, then
  * Light, and every `theme-color` meta of the page follows, not only the
  * scheme of the system that their `media` names.
  */

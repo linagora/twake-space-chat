@@ -45,7 +45,7 @@ export function BottomNav({
         padding: 0,
         paddingTop: 1,
         // Clear of the home indicator and of the rounded corners of a phone
-        // (viewport-fit=cover, Dxxx); 0 elsewhere
+        // (viewport-fit=cover, D634); 0 elsewhere
         paddingBottom: 'calc(8px + env(safe-area-inset-bottom, 0px))',
         paddingLeft: 'env(safe-area-inset-left, 0px)',
         paddingRight: 'env(safe-area-inset-right, 0px)',

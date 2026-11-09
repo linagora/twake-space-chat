@@ -4,7 +4,7 @@
 // The background is set again through `sx`, which follows the colour scheme.
 // To fix in twake-mui (use `theme.vars`), then remove.
 // On a touch screen a small field is drawn medium: its text is 16 px, under
-// which iOS zooms the page into it and never zooms back (Dxxx). To fix in
+// which iOS zooms the page into it and never zooms back (D634). To fix in
 // twake-mui too (16 px under `pointer: coarse`), then remove.
 import { type ComponentProps, type ReactElement } from 'react'
 

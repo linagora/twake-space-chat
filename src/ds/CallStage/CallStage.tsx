@@ -416,7 +416,7 @@ export function CallStage({
                   backgroundColor: control.isDanger
                     ? theme.palette.error.dark
                     : alpha(theme.palette.common.white, 0.32),
-                  // A tap leaves the tint that tells on from off (Dxxx)
+                  // A tap leaves the tint that tells on from off (D634)
                   [CANNOT_HOVER]: {
                     backgroundColor: tintAtRest(control, theme.palette)
                   }

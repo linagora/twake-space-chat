@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 // On a touch screen iOS zooms the page into a field whose text is under
 // 16 px, and does not zoom back out (Emil skills audit, mobile-native §4,
-// Dxxx): every search field of Chat is 16 px there, and stays as drawn with a
+// D634): every search field of Chat is 16 px there, and stays as drawn with a
 // mouse.
 import { screen } from '@testing-library/react'
 import { type ReactElement } from 'react'

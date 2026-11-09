@@ -472,7 +472,7 @@ export function Composer({
         return {
           p: padding,
           // The last thing of a room on a phone, with no bottom bar under it:
-          // clear of the home indicator (viewport-fit=cover, Dxxx); 0 elsewhere
+          // clear of the home indicator (viewport-fit=cover, D634); 0 elsewhere
           pb: `calc(${padding} + env(safe-area-inset-bottom, 0px))`,
           ...(plain ? {} : wallpaper(theme))
         }

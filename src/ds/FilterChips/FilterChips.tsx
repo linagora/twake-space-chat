@@ -244,7 +244,7 @@ export function FilterChips<T extends string>({
               borderColor: 'divider',
               '& .MuiChip-label': { px: 1.5 },
               // The grey hover of an outlined chip stays after a tap: none on
-              // a touch screen (Dxxx)
+              // a touch screen (D634)
               '&.MuiChip-clickable:hover': {
                 [CANNOT_HOVER]: { backgroundColor: 'transparent' }
               },
@@ -258,7 +258,7 @@ export function FilterChips<T extends string>({
                 '&.MuiChip-clickable:hover': {
                   backgroundColor: theme =>
                     theme.alpha(palette.primary.main, 0.24),
-                  // A tap leaves the tint of the chosen one (Dxxx)
+                  // A tap leaves the tint of the chosen one (D634)
                   [CANNOT_HOVER]: {
                     backgroundColor: theme =>
                       theme.alpha(palette.primary.main, 0.16)

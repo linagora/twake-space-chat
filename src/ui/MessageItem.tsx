@@ -207,7 +207,7 @@ export function MessageToolbarFor({
   const [point, setPoint] = useState<{ top: number; left: number } | null>(null)
   const moreButton = useRef<HTMLButtonElement>(null)
   // A touch screen has no hover and iOS sends no contextmenu: a finger held
-  // on the message opens this menu where it is (Dxxx), as on a room row
+  // on the message opens this menu where it is (D634), as on a room row
   useLongPressAround(moreButton, '[data-message-hover]', place => {
     setPoint(place)
     setMoreAnchor(moreButton.current)

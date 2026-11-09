@@ -1,5 +1,5 @@
 // Chat on a touch screen (Emil skills audit, mobile-native and gestures,
-// Dxxx): a long press on a message opens its « … » menu where the finger is,
+// D634): a long press on a message opens its « … » menu where the finger is,
 // as a right click does (D171, D234), the toolbar of a message shows on hover
 // with a mouse only, a tap leaves no hover look behind, the close button of
 // the mini player shows without a hover, the search fields are 16 px (iOS

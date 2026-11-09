@@ -71,7 +71,7 @@ function useSharedTheme(): ThemeMode | null | undefined {
 }
 
 /**
- * Gives the bar of the browser the colour of `mode` (Dxxx): every
+ * Gives the bar of the browser the colour of `mode` (D634): every
  * `theme-color` meta of public/index.html takes the colour of that scheme,
  * or, for the theme of the system, its own back (each meta names its scheme
  * in `media`). The colours of the page are kept in `data-scheme-colour`.

@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 // A touch screen has no hover and iOS sends no contextmenu on a long press:
 // a finger held on a message opens the menu of its « … » where the finger
-// is, as a right click does (D171, D234; Emil skills audit, Dxxx), as the
+// is, as a right click does (D171, D234; Emil skills audit, D634), as the
 // rows of the room list already do (D478).
 import { act, fireEvent, screen } from '@testing-library/react'
 

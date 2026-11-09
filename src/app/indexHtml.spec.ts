@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-// The page on a phone (Emil skills audit, mobile-native §3, §7, §10, Dxxx):
+// The page on a phone (Emil skills audit, mobile-native §3, §7, §10, D634):
 // it reaches under the notch and pads itself back with the safe areas, the
 // keyboard of Android shrinks the layout instead of sliding the page up, and
 // the bar of the browser takes the colour of the theme, light or dark.

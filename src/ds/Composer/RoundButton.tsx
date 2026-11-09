@@ -28,7 +28,7 @@ export function RoundButton(props: IconActionProps): ReactElement {
         backgroundColor: palette.primary.main,
         '&:hover': {
           backgroundColor: palette.primary.dark,
-          // A tap leaves no dark blue behind (Dxxx)
+          // A tap leaves no dark blue behind (D634)
           [CANNOT_HOVER]: { backgroundColor: palette.primary.main }
         },
         '&.Mui-disabled': {

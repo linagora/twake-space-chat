@@ -388,7 +388,7 @@ export function MarkdownField({
         },
         // The text of a bubble, 15 px on 20 px: what is typed looks as it
         // will be sent (Clément, 2026-10-28; was the 17 px medium of Figma),
-        // with a mouse; 16 px on a touch screen, which iOS would zoom (Dxxx)
+        // with a mouse; 16 px on a touch screen, which iOS would zoom (D635)
         typography: 'body1',
         ...typedTextSize(15),
         lineHeight: rem(20),
