@@ -9418,3 +9418,13 @@ A folded space showed the count of its rooms (`foldedSpaceUnread.ts`) at the end
 - **Open**: nothing beside the chevron; the rooms under it show their own counts. In selection mode the chevron hides and the badge goes back to the end of the row.
 - **Hover**: the row menu takes the place of the count, which hides, as the count at the end of any other row. On a touch screen the « + » of a subspace, always shown, stands left of the group.
 - `src/ds/RoomRow/RoomRow.tsx`.
+
+## D626. The Scribe chip writes as the chips of the app (asked by Clément, 2026-11-09; updates D53)
+
+> Clément, 2026-11-09, a screenshot of the chip: « Est-ce que le mot Scribe et l'icon peuvent avoir une taille homogène avec le reste de l'app ? »
+
+The « Scribe » chip of the formatting toolbar wrote in `body2` (14 px) with an icon of 18 px, larger than the other chips of the app.
+
+- **Text** of the chip and of its options: that of the « chip » of Library Twake (`ds/FilterChips`), 12 px medium, letter spacing 0.5 px.
+- **Icon** 16 px; the spinner 14 px with its margin, so the chip keeps its width while the AI works. Height unchanged (28 px, the toolbar row stays 32 px). The phone icon (D564) is untouched.
+- `src/ds/Composer/ScribeBar.tsx`.
