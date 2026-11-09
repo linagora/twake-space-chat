@@ -12,8 +12,12 @@ export function stripBidi(text: string): string {
   return text.replace(BIDI_OVERRIDES, '')
 }
 
-/** A status longer than this is cut: one line under a name. */
-export const MAX_STATUS_LENGTH = 100
+/**
+ * A status longer than this is cut: it lives on one line beside a name
+ * (D624). The field of the status takes no more; a paste or another client
+ * is cut by `normalizeStatus`.
+ */
+export const MAX_STATUS_LENGTH = 60
 
 /** The status as it is kept: cut to one line, null when blank (clears it). */
 export function normalizeStatus(text: string | null): string | null {

@@ -150,6 +150,11 @@ export interface RoomRowProps {
 const LEVEL_INDENT = 3
 /** The room a small button of the row takes, with a few pixels to spare. */
 const MENU_BUTTON_WIDTH = 32
+/**
+ * Right padding of a folded space with its count, in spacing units (72 px):
+ * the chevron at 8 px from the edge (30 px), then the count, « 99+ » at most.
+ */
+const BESIDE_CHEVRON_ROOM = 9
 /** The avatar of a row at the top and of a room of a space, airy or compact. */
 const AVATAR_SIZE = { top: 48, child: 32 }
 const DENSE_AVATAR_SIZE = { top: 32, child: 24 }
@@ -194,7 +199,8 @@ const BADGE_SHAPES = {
  * whatever it holds (D615). `isDot`: a dot of 8 px with no text, for a room
  * marked unread with nothing counted (D615).
  *
- * Used by: RoomRow (the right end of the row, D608), SectionTitle, BottomNav,
+ * Used by: RoomRow (the right end of the row, D608, or beside the chevron of
+ * a folded space, D625), SectionTitle, BottomNav,
  * IconAction, ActivityScreen.
  */
 export function UnreadBadge({
@@ -304,7 +310,8 @@ function KindBadge({
 /**
  * A conversation in the room list: avatar with its kind, name and marks,
  * time, last message, and the unread count at the right end of the row (a
- * dot there for a room only marked unread, D615).
+ * dot there for a room only marked unread, D615). A folded space shows that
+ * count beside its chevron instead, one group « [25] ⌄ » (D625).
  */
 export function RoomRow({
   name,
@@ -347,6 +354,20 @@ export function RoomRow({
   const isCounted = unreadCount > 0 || hasMention
   // The dot takes the place of the badge, the time hiding as for it (D615)
   const isUnread = isCounted || isMarkedUnread
+  // A folded space: its count goes beside its chevron, outside the row
+  // button, as the chevron is a button of its own (D625)
+  const isBesideChevron = Boolean(expander && !expander.isOpen && !selection)
+  const badge = isUnread ? (
+    <UnreadBadge
+      count={unreadCount}
+      hasMention={hasMention}
+      // Blue (D615); grey when muted (D187)
+      isMuted={Boolean(mutedLabel)}
+      isDot={!isCounted}
+      label={unreadLabel}
+      data-testid={isCounted ? 'unread-badge' : 'unread-dot'}
+    />
+  ) : null
   const firstLine = preview ? firstPreviewLine(preview) : ''
   // Whether lines show under the name; the height does not depend on it
   const hasDetails =
@@ -379,8 +400,14 @@ export function RoomRow({
         // so that the selected and hover colours reach the edges of the
         // list; a room of a space indented under it
         pl: 2 + depth * LEVEL_INDENT,
-        // Room kept for the chevron of a space: the time ends before it
-        pr: expander && !selection ? 6 : 2,
+        // Room kept for the chevron of a space: the time ends before it;
+        // for the count beside it too, « 99+ » included
+        pr:
+          isBesideChevron && isUnread
+            ? BESIDE_CHEVRON_ROOM
+            : expander && !selection
+              ? 6
+              : 2,
         // Compact keeps a little air between two rooms (Clément, 2026-10-28)
         py: 0.5,
         minHeight: isDense ? 36 : depth > 0 ? 36 : 48,
@@ -489,7 +516,8 @@ export function RoomRow({
               />
             </Box>
           ) : null}
-          {/* Hidden while the unread badge shows at the end of the row */}
+          {/* Hidden while the unread badge shows, at the end of the row or
+              beside the chevron */}
           {time && !isUnread ? (
             <Typography
               variant="caption"
@@ -593,18 +621,8 @@ export function RoomRow({
           </Box>
         ) : null}
       </Box>
-      {isUnread ? (
-        // A flex item of the row: centred on its whole height, past the text
-        <UnreadBadge
-          count={unreadCount}
-          hasMention={hasMention}
-          // Blue (D615); grey when muted (D187)
-          isMuted={Boolean(mutedLabel)}
-          isDot={!isCounted}
-          label={unreadLabel}
-          data-testid={isCounted ? 'unread-badge' : 'unread-dot'}
-        />
-      ) : null}
+      {/* A flex item of the row: centred on its whole height, past the text */}
+      {isBesideChevron ? null : badge}
       {selection ? (
         <Box
           component="span"
@@ -686,6 +704,11 @@ export function RoomRow({
           // The unread count, past the text, ends before the action too
           '&:has([data-row-action]) [data-row-text] ~ [data-gives-way]': {
             mr: `${String(MENU_BUTTON_WIDTH)}px`
+          },
+          // The action of a folded space stays shown: left of the count
+          // beside the chevron, never over it
+          '&:has([data-beside-chevron] [data-gives-way]) [data-row-menu]': {
+            right: `${String(BESIDE_CHEVRON_ROOM * 8 - 4)}px`
           }
         },
         [CAN_HOVER]: {
@@ -725,46 +748,74 @@ export function RoomRow({
         </Box>
       ) : null}
       {expander && !selection ? (
-        // Placed by a box: IconAction wraps its button in a span that would
-        // otherwise stay in the flow, under the row
-        <Box
-          sx={{
-            display: 'flex',
-            position: 'absolute',
-            right: 8,
-            // Centred on the row, in the room kept by its padding: never
-            // over the time, whatever the density or the text size
-            top: '50%',
-            transform: 'translateY(-50%)'
-          }}
-        >
-          <IconAction
-            size="small"
-            label={expander.label}
-            aria-expanded={expander.isOpen}
-            data-testid="room-row-expander"
-            onClick={expander.onToggle}
-            sx={{
-              // The chevron of NavDropdown of twake-mui
-              color: 'text.primary',
-              '& svg': { transition: 'transform 150ms' },
-              '@media (prefers-reduced-motion: reduce)': {
-                '& svg': { transition: 'none' }
-              }
-            }}
-          >
-            <ExpandMore
-              width={20}
-              height={20}
-              fill="currentColor"
-              aria-hidden
-              style={{
-                transform: expander.isOpen ? undefined : 'rotate(-90deg)'
-              }}
-            />
-          </IconAction>
-        </Box>
+        <SpaceChevron
+          expander={expander}
+          badge={isBesideChevron ? badge : null}
+        />
       ) : null}
+    </Box>
+  )
+}
+
+/**
+ * The chevron that folds and unfolds a space, at the right end of its row,
+ * and the count of a folded one right before it: one group « [25] ⌄ »
+ * (D625). Outside the row button, as it is a button of its own; the count
+ * gives way to the row menu as at the end of a row (it takes its place).
+ *
+ * Used by: RoomRow.
+ */
+function SpaceChevron({
+  expander,
+  badge
+}: {
+  expander: NonNullable<RoomRowProps['expander']>
+  /** The unread badge of a folded space, before the chevron. */
+  badge: ReactNode
+}): ReactElement {
+  return (
+    // Placed by a box: IconAction wraps its button in a span that would
+    // otherwise stay in the flow, under the row
+    <Box
+      data-beside-chevron
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 0.25,
+        position: 'absolute',
+        right: 8,
+        // Centred on the row, in the room kept by its padding: never
+        // over the time, whatever the density or the text size
+        top: '50%',
+        transform: 'translateY(-50%)'
+      }}
+    >
+      {badge}
+      <IconAction
+        size="small"
+        label={expander.label}
+        aria-expanded={expander.isOpen}
+        data-testid="room-row-expander"
+        onClick={expander.onToggle}
+        sx={{
+          // The chevron of NavDropdown of twake-mui
+          color: 'text.primary',
+          '& svg': { transition: 'transform 150ms' },
+          '@media (prefers-reduced-motion: reduce)': {
+            '& svg': { transition: 'none' }
+          }
+        }}
+      >
+        <ExpandMore
+          width={20}
+          height={20}
+          fill="currentColor"
+          aria-hidden
+          style={{
+            transform: expander.isOpen ? undefined : 'rotate(-90deg)'
+          }}
+        />
+      </IconAction>
     </Box>
   )
 }

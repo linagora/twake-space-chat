@@ -81,7 +81,12 @@ export function AlbumTile({
         )
       }}
       sx={{
+        // The image and its menu share the one cell of the tile, the menu
+        // not positioned: the tile is the box its hover row is placed
+        // against, and that row holds the inner edge of the tile (D622)
         position: 'relative',
+        display: 'grid',
+        '& > *': { gridArea: '1 / 1' },
         gridColumn: isWide ? 'span 2' : undefined,
         borderRadius: 2,
         outline: isHighlighted ? 2 : 0,
@@ -101,10 +106,15 @@ export function AlbumTile({
         <Box
           className="album-tile-menu"
           sx={{
-            position: 'absolute',
-            top: 4,
-            right: 4,
-            borderRadius: '50%',
+            justifySelf: 'end',
+            alignSelf: 'start',
+            m: 0.5,
+            // Over the image, which is positioned: a grid item takes a
+            // z-index without being positioned itself
+            zIndex: 1,
+            display: 'flex',
+            // A pill, as the hover row: a percentage draws an ellipse
+            borderRadius: '20px',
             backgroundColor: 'background.paper'
           }}
         >
