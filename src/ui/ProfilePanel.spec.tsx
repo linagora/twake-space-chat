@@ -8,6 +8,7 @@ import { NO_PERMISSIONS } from '@/domain/roomManagement'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryDirectory } from '@/test/fakes/InMemoryDirectory'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
+import { InMemoryPresence } from '@/test/fakes/InMemoryPresence'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { chatPorts } from '@/test/fakes/chatPorts'
 import { renderWithTheme } from '@/test/renderWithTheme'
@@ -34,6 +35,7 @@ jest.mock('./useI18n', () => ({
 
 function renderProfile(
   avatarUrl: string | null = null,
+  status: string | null = null,
   directory?: InMemoryDirectory
 ): void {
   const rooms = new InMemoryRoomManagement('@a:localhost')
@@ -52,12 +54,15 @@ function renderProfile(
     canRemove: true,
     ownPowerLevel: 100
   })
+  const presence = new InMemoryPresence()
+  if (status !== null) presence.statuses.set('@bob:localhost', status)
   const app = createChatApp({
     ...chatPorts(new InMemoryChatRepository({})),
     roomManagement: rooms,
     encryption: new InMemoryEncryption({ validKey: 'k' }),
     verification: new InMemoryEncryption({ validKey: 'k' }),
     analytics: new InMemoryAnalytics(),
+    presence,
     ...(directory && { directory })
   })
   renderWithTheme(
@@ -97,6 +102,18 @@ describe('ProfilePanel', () => {
       ).not.toBeNull()
     })
   })
+
+  // Bob, 2026-11-09: « MMMMHHHH… », 100 characters with no space, ran out of
+  // « Contact info ». Another client may still set a status longer than 60:
+  // it shows whole, broken over lines inside the pane
+  it('a long status with no space in it breaks over lines, never past the pane', async () => {
+    const status = 'MMMMHHHH'.repeat(10)
+    renderProfile(null, status)
+
+    const shown = await screen.findByTestId('profile-status')
+    expect(shown.textContent).toBe(status)
+    expect(breaksAnywhere(shown)).toBe(true)
+  })
 })
 
 // The toast of a contact added from a profile (D333, Dxxx): it says so, and
@@ -112,7 +129,7 @@ describe('the toast of a contact added from a profile', () => {
   }
 
   async function addBob(): Promise<void> {
-    renderProfile(null, new InMemoryDirectory({}))
+    renderProfile(null, null, new InMemoryDirectory({}))
     fireEvent.click(await screen.findByTestId('profile-more'))
     const item = await screen.findByTestId('profile-contact')
     // The time of the toast is counted from here
@@ -138,3 +155,20 @@ describe('the toast of a contact added from a profile', () => {
     expect(screen.queryByText('profile.contactAdded')).toBe(null)
   })
 })
+
+/**
+ * Whether a word too long for its line is broken: `overflow-wrap` or
+ * `word-break` on the text or what holds it (both are inherited).
+ */
+function breaksAnywhere(element: HTMLElement): boolean {
+  for (let at: HTMLElement | null = element; at; at = at.parentElement) {
+    const style = getComputedStyle(at)
+    const wrap = style.getPropertyValue('overflow-wrap')
+    const wordWrap = style.getPropertyValue('word-wrap')
+    const wordBreak = style.getPropertyValue('word-break')
+    if (['anywhere', 'break-word'].includes(wrap)) return true
+    if (wordWrap === 'break-word') return true
+    if (['break-all', 'break-word'].includes(wordBreak)) return true
+  }
+  return false
+}

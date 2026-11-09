@@ -33,6 +33,7 @@ function AlbumTile({
   roomId,
   message,
   isWide,
+  column,
   isHighlighted,
   actions,
   onOpenThread,
@@ -42,6 +43,10 @@ function AlbumTile({
   message: Message
   /** The last of an odd count takes both columns. */
   isWide: boolean
+  /** Its column: the edge of the tile its hover row holds, the inner one,
+   * so that the row grows over the album and never out of it (D622). The
+   * wide tile, as wide as the album, keeps the left one. */
+  column: 'left' | 'right'
   isHighlighted: boolean
   actions?: MessageActions
   /** Absent in a thread. */
@@ -89,6 +94,7 @@ function AlbumTile({
             messageId={message.id}
             actions={actions}
             onOpenProfile={onOpenProfile}
+            hoverAlign={column}
             onStartThread={
               // The image leaves the album for its thread card
               onOpenThread && actions.onReply
@@ -247,6 +253,7 @@ export function ImageAlbum({
             roomId={roomId}
             message={message}
             isWide={index === messages.length - 1 && messages.length % 2 === 1}
+            column={index % 2 === 0 ? 'left' : 'right'}
             isHighlighted={message.id === focusEventId}
             actions={actionsFor(message)}
             onOpenThread={onOpenThread}
