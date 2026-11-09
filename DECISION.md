@@ -9620,3 +9620,25 @@ Measured on chat-ng: the message carried the `md` GIF of Klipy, 2.5 MB median, 4
 - **Small size first**: the GIF of the message is the `sm` GIF (about 220 px wide, 612 KB median: 4 times lighter), then `md`, `hd`, `xs`; the webp of the same sizes only when no GIF exists. The bubble shows an image at 320 px at most, so a GIF of 220 px loses little.
 - **Format kept**: an animated webp of the `md` size weighs 5 times less, but the Flutter client animates `image/gif` alone (`isGifImage`) and shows a still of a webp, and the GIFs-off of D146 reads the mime type. MSC4230 (`is_animated`, Matrix 1.18) would allow it once both read the flag.
 - `src/adapters/proxy/TwakeProxyGifs.ts` (`parseGifPage`).
+
+## D641. The count of the bell beside its icon, as on the Chat tab (asked by Clément, 2026-11-09)
+
+> « le badge avec le compteur sur la bell doit etre positioné comme sur l'icon en bas un peu à côté » ; « j'ai l'impression que les badge sont pas a la meme distance »
+
+- The count of the bell (`IconAction`, its only caller with a badge) started 10 px inside the drawing of the bell; the count of the Chat tab starts on the right edge of its bubble. Both now start on the drawn right edge of their icon, at the same height.
+- Measured on the drawing, not on the 20 px box: the bell has a 14x16 viewBox, so it is 16 px wide, centred, with 2 px blank on each side; the bubble fills its box. Hence `left: 8 + 20 - 2` (padding of a small IconButton, icon box, blank side).
+- Measured in the page (1280 px): gap between the count and the drawing 0 px for both, top offset 10.56 px for both.
+- Risk: the offset holds for the bell only; an IconAction with a badge on an icon that fills its box would need 28. At « 99+ » the count may touch the pen beside it by about 1 px (estimated); it takes no pointer event.
+- `src/ds/IconAction/IconAction.tsx`, `e2e/tests/bell-badge-position.e2e.ts`.
+
+## D642. A badge says what it counts: blue for unread, red for what targets the user (asked by Clément, 2026-11-09; reverses the all-blue of D615 for mentions and the bell)
+
+The team preferred blue badges; on the bottom bar a blue count sat on the blue of the current tab, and the bell is blue too. Two previews followed: this one, and a WhatsApp-like one (all blue, the Chat tab counting conversations), judged a bit too funky by a colleague for the first and set aside by Clément for the second.
+
+- **Blue** (`primary.main`): unread counts, on a room row, a folded section or space and the Chat tab (still a count of messages); the dot of « Marked as unread » (D615).
+- **Red** (`error.main`): what targets the user: the « @ » of a mention wherever it shows, and the count of the bell. `UnreadBadge` takes `isAlert`, `hasMention` by default.
+- **Grey**: a muted room, a mention included (D187). The count of the title of the Activity stays as D224.
+- **Ring**: a badge on an icon (the bell, the bottom bar) has a 2 px ring of `background.paper` that detaches it from the icon; a row of the list has none (D601).
+- Unchanged: the current tab of the bottom bar, its filled grey icon on a grey pill (D615).
+- Risk: `isDot` with `isAlert` would draw a red dot; no caller does so today.
+- `src/ds/RoomRow/RoomRow.tsx`, `src/ds/IconAction/IconAction.tsx`, `src/ds/BottomNav/BottomNav.tsx`, `e2e/tests/badge-colours.e2e.ts`.

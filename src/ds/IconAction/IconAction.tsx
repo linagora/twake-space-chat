@@ -8,6 +8,7 @@ import {
   Box,
   IconButton,
   Tooltip,
+  useTheme,
   type IconButtonProps
 } from '@linagora/twake-mui'
 
@@ -23,7 +24,7 @@ export type IconActionProps = Omit<IconButtonProps, 'title'> & {
   /** Where the link opens (`_blank` for another app). */
   target?: string
   rel?: string
-  /** A blue count on the corner (the mentions of the bell, D615); none at 0. */
+  /** A red count on the corner (the mentions of the bell); none at 0. */
   badge?: { count: number; label: string }
 }
 
@@ -33,6 +34,8 @@ export function IconAction({
   badge,
   ...props
 }: IconActionProps): ReactElement {
+  // CSS variables: the ring follows the light or dark scheme
+  const palette = useTheme().vars.palette
   return (
     <Tooltip
       title={tooltip ?? label}
@@ -67,16 +70,29 @@ export function IconAction({
         {badge && badge.count > 0 ? (
           <Box
             component="span"
+            // Beside the icon, not over it, as on the Chat tab of BottomNav:
+            // its left edge on the drawn right edge of the icon. Past the
+            // 8 px padding of a small IconButton of twake-mui and the 20 px
+            // icon box, minus 2 px: the bell (its only caller with a badge)
+            // has a 14x16 viewBox, so its drawing is 16 px wide, centred,
+            // and leaves 2 px blank on each side of the box. A 2 px ring of
+            // the page around the pill parts it from the icon; `flex` makes
+            // the span as tall as the pill, the radius is the pill's.
             sx={{
               position: 'absolute',
               top: -2,
-              left: 18,
-              pointerEvents: 'none'
+              left: 8 + 20 - 2,
+              pointerEvents: 'none',
+              display: 'flex',
+              borderRadius: 8,
+              boxShadow: `0 0 0 2px ${palette.background.paper}`
             }}
           >
+            {/* Red: what the bell counts targets the user */}
             <UnreadBadge
               count={badge.count}
               hasMention={false}
+              isAlert
               label={badge.label}
             />
           </Box>
