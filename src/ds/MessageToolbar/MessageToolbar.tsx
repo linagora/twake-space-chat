@@ -495,7 +495,10 @@ function MenuItems({
             />
           ) : null,
           <MenuEntry
-            key={item.label}
+            // Not by its label, which may change while its submenu is open
+            // (« 3 Seen »): a new node would leave the submenu anchored to
+            // the old one
+            key={item['data-testid'] ?? item.label}
             item={item}
             isExpanded={shown?.index === index}
             onOpen={anchor => {
