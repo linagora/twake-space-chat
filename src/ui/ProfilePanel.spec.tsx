@@ -6,6 +6,7 @@ import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
 import { type Contact } from '@/domain/contact'
 import { NO_PERMISSIONS, type RoomMemberDetail } from '@/domain/roomManagement'
+import { MAX_NAME_LENGTH } from '@/domain/text'
 import { aRoom } from '@/test/builders'
 import { InMemoryBotProvisioning } from '@/test/fakes/InMemoryBotProvisioning'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
@@ -89,6 +90,8 @@ interface Setup {
   myBot?: boolean
   sharedGroup?: boolean
   commonSettingsUrl?: string
+  /** ToM, when a spec reads it back; else one with `contacts`. */
+  directory?: InMemoryDirectory
 }
 
 interface Rendered {
@@ -142,9 +145,11 @@ function renderPanel(setup: Setup = {}): Rendered {
     analytics: new InMemoryAnalytics(),
     presence,
     commonSettingsUrl: setup.commonSettingsUrl ?? null,
-    ...(setup.contacts
-      ? { directory: new InMemoryDirectory({ contacts: setup.contacts }) }
-      : {}),
+    ...(setup.directory
+      ? { directory: setup.directory }
+      : setup.contacts
+        ? { directory: new InMemoryDirectory({ contacts: setup.contacts }) }
+        : {}),
     ...(setup.myBot
       ? {
           botProvisioning: new InMemoryBotProvisioning({
@@ -563,3 +568,118 @@ function breaksAnywhere(element: HTMLElement): boolean {
   }
   return false
 }
+
+// The address book from « … » (D351): gaps left by the mutator on PersonMenu
+describe('Profile: the address book', () => {
+  /** Opens « … » once the address book is read, and gives its menu. */
+  async function openMore(label: string): Promise<HTMLElement> {
+    await waitFor(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'info.moreTile' }))
+      expect(screen.getByRole('menuitem', { name: label })).toBeTruthy()
+    })
+    return screen.getByRole('menu')
+  }
+
+  it('adds a person of the organisation, says so aloud, then offers to remove them', async () => {
+    const directory = new InMemoryDirectory({ contacts: [bobContact()] })
+    renderPanel({ directory })
+
+    await shown()
+    const menu = await openMore('profile.addContact')
+    fireEvent.click(
+      within(menu).getByRole('menuitem', { name: 'profile.addContact' })
+    )
+    expect((await screen.findByTestId('contact-added')).textContent).toContain(
+      'profile.contactAdded'
+    )
+    // The menu closes on the choice
+    await waitFor(() => {
+      expect(screen.queryByRole('menu')).toBeNull()
+    })
+    const book = await directory.fetchOwnContacts()
+    expect(book.map(contact => contact.userId)).toEqual([BOB])
+    await openMore('profile.removeContact')
+  })
+
+  it('keeps the name it adds within the length of a typed one', async () => {
+    const directory = new InMemoryDirectory({ contacts: [bobContact()] })
+    const long = 'B'.repeat(MAX_NAME_LENGTH + 20)
+    renderPanel({ directory, shown: member(BOB, `  ${long}  `) })
+
+    await shown('B')
+    const menu = await openMore('profile.addContact')
+    fireEvent.click(
+      within(menu).getByRole('menuitem', { name: 'profile.addContact' })
+    )
+    await screen.findByTestId('contact-added')
+    const [saved] = await directory.fetchOwnContacts()
+    expect(saved?.displayName).toBe(long.slice(0, MAX_NAME_LENGTH))
+  })
+
+  it('removes a person of the address book, without the « added » message', async () => {
+    const directory = new InMemoryDirectory({
+      contacts: [bobContact({ contactId: 'c1' })]
+    })
+    renderPanel({ directory })
+
+    await shown()
+    const menu = await openMore('profile.removeContact')
+    fireEvent.click(
+      within(menu).getByRole('menuitem', { name: 'profile.removeContact' })
+    )
+    await waitFor(async () => {
+      expect(await directory.fetchOwnContacts()).toEqual([])
+    })
+    await openMore('profile.addContact')
+    expect(screen.queryByTestId('contact-added')).toBeNull()
+  })
+
+  it('a refused addition says so, and the message can be closed', async () => {
+    class RefusingDirectory extends InMemoryDirectory {
+      override saveContact(): ReturnType<InMemoryDirectory['saveContact']> {
+        return Promise.resolve({ ok: false, error: 'request_failed' })
+      }
+    }
+    renderPanel({
+      directory: new RefusingDirectory({ contacts: [bobContact()] })
+    })
+
+    await shown()
+    const menu = await openMore('profile.addContact')
+    fireEvent.click(
+      within(menu).getByRole('menuitem', { name: 'profile.addContact' })
+    )
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain('chat.actionFailed')
+    expect(screen.queryByTestId('contact-added')).toBeNull()
+    fireEvent.click(within(alert).getByRole('button'))
+    await waitFor(() => {
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
+  })
+})
+
+describe('Profile: the card and the picture', () => {
+  it('offers « Verify » for a person this device can sign', async () => {
+    renderPanel()
+
+    const panel = await shown()
+    expect(await within(panel).findByTestId('profile-verify')).toBeTruthy()
+  })
+
+  it('the enlarged picture closes on a press, back to the avatar', async () => {
+    renderPanel({
+      shown: member(BOB, 'Bob', { avatarUrl: 'mxc://server/bob' })
+    })
+
+    await shown()
+    fireEvent.click(screen.getByRole('button', { name: 'info.photoLarge' }))
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'info.photoSmall' })
+    )
+    expect(
+      await screen.findByRole('button', { name: 'info.photoLarge' })
+    ).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'info.photoSmall' })).toBeNull()
+  })
+})

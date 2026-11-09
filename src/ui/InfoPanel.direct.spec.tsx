@@ -579,3 +579,51 @@ describe('Contact info of a direct message, as the profile of a person', () => {
     expect(screen.queryByTestId('info-email')).toBeNull()
   })
 })
+
+// One panel (Clément, 2026-11-09): the person part of the Contact info is
+// the one of the profile, and so are these
+describe('Contact info of a direct message: the shared card', () => {
+  it('offers no « Verify » in the card, as before', async () => {
+    renderDirect()
+
+    const panel = await shown()
+    await within(panel).findByTestId('share-contact')
+    expect(within(panel).queryByTestId('profile-verify')).toBeNull()
+  })
+
+  it('the enlarged picture shows the name only, as the profile, and closes on a press', async () => {
+    renderDirect({ avatarUrl: 'mxc://server/bob', isOnline: true })
+
+    const panel = await shown()
+    await within(panel).findByText('profile.online')
+    fireEvent.click(screen.getByRole('button', { name: 'info.photoLarge' }))
+    const photo = await screen.findByRole('button', { name: 'info.photoSmall' })
+    expect(within(panel).getByRole('heading', { name: 'Bob' })).toBeTruthy()
+    expect(within(panel).queryByText('profile.online')).toBeNull()
+
+    fireEvent.click(photo)
+    expect(
+      await screen.findByRole('button', { name: 'info.photoLarge' })
+    ).toBeTruthy()
+  })
+
+  it('draws the assistant with its icon by who the person is, whatever the room', async () => {
+    renderDirect({
+      myBot: true,
+      // Not the room ToM gives for the assistant
+      roomId: '!elsewhere:localhost',
+      other: member(BOT, 'Assistant', { isBot: true }),
+      avatarUrl: 'mxc://server/bot'
+    })
+
+    await shown('Assistant')
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('button', { name: 'info.photoLarge' })
+      ).toBeNull()
+    })
+    expect(
+      document.querySelector('img[src="blob:mxc://server/bot"]')
+    ).toBeNull()
+  })
+})
