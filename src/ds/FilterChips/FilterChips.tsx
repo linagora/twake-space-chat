@@ -16,6 +16,7 @@ import { Box, Chip, useTheme } from '@linagora/twake-mui'
 
 import { useDense } from '@/ds/Density/Density'
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { CANNOT_HOVER } from '@/ds/hover'
 import { ChevronLeft, ChevronRight, MoreVert } from '@/ds/icons'
 import { rem } from '@/ds/rem'
 
@@ -235,15 +236,26 @@ export function FilterChips<T extends string>({
               color: 'text.primary',
               borderColor: 'divider',
               '& .MuiChip-label': { px: 1.5 },
+              // The grey hover of an outlined chip stays after a tap: none on
+              // a touch screen (Dxxx)
+              '&.MuiChip-clickable:hover': {
+                [CANNOT_HOVER]: { backgroundColor: 'transparent' }
+              },
               ...(option.value === value && {
                 color: 'primary.dark',
                 // The light blue of the dark scheme falls under AA on its tint
                 '[data-theme="dark"] &': { color: 'text.primary' },
                 backgroundColor: theme =>
                   theme.alpha(palette.primary.main, 0.16),
-                '&:hover': {
+                // Replaces the rule above: the chosen one keeps its tint
+                '&.MuiChip-clickable:hover': {
                   backgroundColor: theme =>
-                    theme.alpha(palette.primary.main, 0.24)
+                    theme.alpha(palette.primary.main, 0.24),
+                  // A tap leaves the tint of the chosen one (Dxxx)
+                  [CANNOT_HOVER]: {
+                    backgroundColor: theme =>
+                      theme.alpha(palette.primary.main, 0.16)
+                  }
                 }
               })
             }}

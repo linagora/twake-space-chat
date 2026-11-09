@@ -1,3 +1,5 @@
+import { useEffect, useEffectEvent, type RefObject } from 'react'
+
 const DELAY_MS = 500
 const MOVE_PX = 10
 // The click that ends a press comes right after it
@@ -68,4 +70,26 @@ export function watchLongPress(
     element.removeEventListener('pointercancel', end)
     element.removeEventListener('keydown', stopSwallowing)
   }
+}
+
+/**
+ * A long press on the element around `ref` that matches `around` (the
+ * message around its « … »): `onLongPress` gets the place of the finger.
+ * Watches with `watchLongPress` for the life of the component;
+ * `useEffectEvent` lets `onLongPress` read the latest render without
+ * watching again. Used by `MessageToolbarFor` (Dxxx).
+ */
+export function useLongPressAround(
+  ref: RefObject<HTMLElement | null>,
+  around: string,
+  onLongPress: (point: { top: number; left: number }) => void
+): void {
+  const onPress = useEffectEvent(onLongPress)
+  useEffect(() => {
+    const target = ref.current?.closest<HTMLElement>(around)
+    if (!target) return
+    return watchLongPress(target, point => {
+      onPress(point)
+    })
+  }, [ref, around])
 }

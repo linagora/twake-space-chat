@@ -9357,3 +9357,47 @@ Firefox has the window of D618 (151) but not the action that opens it at a tab s
 - **Where**: the menu of the window of D571 gets « Pop out of the tab », which opens the window of D618 from the click: the gesture that the window asks for without the action. Same window, same way back.
 - **Shown** only when the browser has the window (Chromium, Firefox 151 as far as we know). Not on the band of a phone.
 - **Safari**: neither the window nor the action; only one video could leave the page there (Picture-in-Picture of a video), without the grid or the buttons. Not done until it is checked.
+
+## Dxxx. Touch: long press opens a message's menu, hover only with a mouse, safe areas (Emil skills audit, asked by Clément, 2026-11-09; completes D234, D478)
+
+The audit of the app against the `mobile-native` and `gestures` skills
+(`~/.claude/dev-notes/twake-space-chat/emil-pass/D-mobile-gestes.md`) found
+that a touch screen reached the « … » of a message through a hover that
+stays after a tap (iOS), and that the page ignored the notch and the
+keyboard of Android.
+
+- **Long press on a message**: a finger (or a pen) held 500 ms on a message
+  opens the menu of its « … » where the finger is, as a right click does
+  (D234) and as a room row does (D478): `watchLongPress`, wired by
+  `MessageToolbarFor`. A finger that moves (a scroll), a short tap and a
+  held mouse open nothing; the click that ends the press is swallowed. On a
+  touch screen the message is not selectable and shows no callout of iOS:
+  « Copy » is in the menu (as WhatsApp). Product choice: a part of a message
+  can no longer be selected on a touch screen.
+- **Hover with a mouse only**: the toolbar of a message (quick reactions,
+  Reply, « … ») shows on hover only under `(hover: hover) and (pointer:
+  fine)`; on a touch screen the long press is the way in, the keyboard keeps
+  its focus. One place says it: `CAN_HOVER` / `CANNOT_HOVER` of
+  `src/ds/hover.ts`, used by the message, the room row, the album tiles,
+  the hover rows, the send button, the bottom bar, the chosen filter chip,
+  the call controls and the mini player. A tap no longer leaves a hover
+  colour behind: the send button stays blue, the microphone and camera keep
+  the tint that tells on from off. The close button of the mini player
+  always shows on a touch screen.
+- **Search fields**: a `small` search field (14 px) is drawn `medium` (16 px)
+  on a touch screen (`pointer: coarse`), as iOS zooms the page into a field
+  under 16 px and never zooms back (`ds/SearchField`): the list, the emoji
+  and GIF pickers, the search of a room, the pickers of people. To fix in
+  twake-mui too.
+- **The page** (`public/index.html`): `viewport-fit=cover` with the bottom
+  bar and the app bar padded by `env(safe-area-inset-*)` (0 off a phone),
+  `interactive-widget=resizes-content` so that the keyboard of Android
+  shrinks the layout instead of sliding the page up, and one `theme-color`
+  for the light scheme (`#ffffff`) and one for the dark one (`#4E5052`, the
+  paper of twake-mui), the page staying zoomable.
+- **Not done**: the `theme-color` follows the scheme of the system, not the
+  theme picked in the settings; the platform bar (`@linagora/twake-bar`) and
+  the composer of a room on a phone get no safe area yet; the other `:hover`
+  of `src/ds/` are still to route through `src/ds/hover.ts`.
+- **Risk**: nothing was tried on a phone; the end-to-end tests emulate a
+  touch screen (`e2e/tests/touch.ts`).

@@ -6,6 +6,7 @@ import { Cross, Icon } from '@linagora/twake-icons'
 import { Box } from '@linagora/twake-mui'
 
 import { IconAction } from '../IconAction/IconAction'
+import { CAN_HOVER, CANNOT_HOVER } from '../hover'
 
 export interface MiniVideo {
   src: string
@@ -59,7 +60,13 @@ export function MiniPlayer(): ReactElement | null {
         overflow: 'hidden',
         boxShadow: 8,
         bgcolor: 'common.black',
-        '&:hover > [data-testid="video-mini-close"]': { opacity: 1 }
+        [CAN_HOVER]: {
+          '&:hover > [data-testid="video-mini-close"]': { opacity: 1 }
+        },
+        // No hover to reveal it: always shown on a touch screen (Dxxx)
+        [CANNOT_HOVER]: {
+          '& > [data-testid="video-mini-close"]': { opacity: 1 }
+        }
       }}
     >
       <Box

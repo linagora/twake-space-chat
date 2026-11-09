@@ -7,6 +7,8 @@ import { type ReactElement, type ReactNode } from 'react'
 
 import { Box } from '@linagora/twake-mui'
 
+import { CAN_HOVER, CANNOT_HOVER } from '@/ds/hover'
+
 /** The side of a square tile, in pixels: two make the width of an image. */
 const ALBUM_TILE = 158
 const GAP = 4
@@ -88,10 +90,10 @@ export function AlbumTile({
         '&:focus-within .album-tile-menu': { opacity: 1 },
         // Not on a touch screen: the first tap would only show it (iOS), and
         // Safari does not focus a tapped button: always shown there
-        '@media (hover: hover)': {
+        [CAN_HOVER]: {
           '&:hover .album-tile-menu': { opacity: 1 }
         },
-        '@media (hover: none)': { '& .album-tile-menu': { opacity: 1 } }
+        [CANNOT_HOVER]: { '& .album-tile-menu': { opacity: 1 } }
       }}
     >
       {image}

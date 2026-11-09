@@ -3,7 +3,7 @@ import {
   useQuery,
   useQueryClient
 } from '@tanstack/react-query'
-import { memo, useState, type ReactElement } from 'react'
+import { memo, useRef, useState, type ReactElement } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 
 import {
@@ -104,6 +104,7 @@ import { type Translate, useI18n } from './useI18n'
 import { type MessageActions } from './useMessageActions'
 import { useIsMyAssistant } from './useMyBot'
 import { useStillFrame } from './useStillFrame'
+import { useLongPressAround } from './watchLongPress'
 
 export const AVATAR_SIZE = 32
 
@@ -200,6 +201,13 @@ export function MessageToolbarFor({
   const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null)
   // Where a right click opened the menu: under the pointer (D234)
   const [point, setPoint] = useState<{ top: number; left: number } | null>(null)
+  const moreButton = useRef<HTMLButtonElement>(null)
+  // A touch screen has no hover and iOS sends no contextmenu: a finger held
+  // on the message opens this menu where it is (Dxxx), as on a room row
+  useLongPressAround(moreButton, '[data-message-hover]', place => {
+    setPoint(place)
+    setMoreAnchor(moreButton.current)
+  })
   // A direct room has no « Seen » row: its avatar under the bubble says it (D501)
   const { isDirect } = useRoomFacts(roomId)
   // Who has read it, asked once the menu is open (D-seen)
@@ -427,6 +435,7 @@ export function MessageToolbarFor({
       <IconAction
         size="small"
         label={t('chat.actions')}
+        ref={moreButton}
         data-testid="message-more"
         aria-haspopup="menu"
         aria-expanded={moreAnchor !== null || menuAnchor !== null}
