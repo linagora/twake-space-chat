@@ -17,7 +17,7 @@ export interface AutoTranslateJob {
 export type AutoTranslation =
   | { status: 'working'; text: string }
   | { status: 'done'; text: string; translation: string }
-  /** Failed, or « Show original »: never tried again by itself. */
+  /** Failed, dropped by the cap, or « Show original »: never by itself again. */
   | { status: 'original'; text: string }
 
 // ponytail: per-tab ceilings. Past 500 messages, the oldest is forgotten and
@@ -99,16 +99,20 @@ async function translateOne(
 
 /**
  * Asks the Scribe for a message, behind the ones already asked (FIFO, one in
- * flight). Nothing when it was tried already, the Scribe is not signed in, or
- * the cap of the minute is reached: then it is dropped, not queued, and may
- * be asked when it shows again.
+ * flight). Nothing when it was tried already or the Scribe is not signed in
+ * (asked again once it is). Past the cap of the minute it is dropped, not
+ * queued nor asked later: it stays in its language, « Translate » still works.
  */
 export function requestAutoTranslation(
   eventId: string,
   text: string,
   job: AutoTranslateJob
 ): void {
-  if (tried.has(eventId) || !job.isReady() || !takeSlot(Date.now())) return
+  if (tried.has(eventId) || !job.isReady()) return
+  if (!takeSlot(Date.now())) {
+    put(eventId, { status: 'original', text })
+    return
+  }
   put(eventId, { status: 'working', text })
   queue = queue.then(() => translateOne(eventId, text, job))
 }
