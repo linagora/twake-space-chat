@@ -55,6 +55,7 @@ import { JumpToDate } from './JumpToDate'
 import { PageSettings } from './PageSettings'
 import { PersonAvatar } from './PersonAvatar'
 import { ContactTiles, EmailMenuItem, PersonContact } from './PersonCard'
+import { PersonHero } from './PersonHero'
 import { PinnedMessages } from './PinnedMessages'
 import { PinnedView } from './PinnedView'
 import { ReasonDialog } from './ReasonDialog'
@@ -80,7 +81,6 @@ import { useI18n } from './useI18n'
 import { useMediaUrl } from './useMediaUrl'
 import { useIsMyAssistant } from './useMyBot'
 import { usePublicLink } from './usePublicLink'
-import { usePresenceText } from './useStatus'
 
 export type InfoTab = 'members' | 'media' | 'links' | 'files'
 const INFO_TABS: readonly InfoTab[] = ['members', 'media', 'links', 'files']
@@ -163,7 +163,6 @@ export function InfoPanel({
   const contact = isDirect
     ? members.find(member => member.userId !== ownUserId)
     : undefined
-  const lastActive = usePresenceText(contact?.userId ?? null)
   // The e-mail ToM knows of that contact: a tile writes to it (D65). Read
   // again at each opening: the contact may have shared it since (#449)
   const { data: person } = useQuery({
@@ -368,7 +367,18 @@ export function InfoPanel({
     <DetailPage data-testid="info-panel" header={header} isInScroller>
       {/* The grey of the frame behind the white tiles (Flutter mockup) */}
       <DetailHero>
-        {isPhotoLarge && largePhoto ? (
+        {/* Between two people, the card of the other one (one person
+            card, Clément, 2026-11-09); else the room and its member count */}
+        {isDirect ? (
+          <PersonHero
+            userId={contact?.userId ?? null}
+            name={info.name}
+            avatarUrl={info.avatarUrl}
+            isBot={contact?.isBot ?? false}
+            component="h2"
+            isInDetailHero
+          />
+        ) : isPhotoLarge && largePhoto ? (
           <HeroPhoto
             src={largePhoto}
             label={t('info.photoSmall')}
@@ -378,9 +388,7 @@ export function InfoPanel({
           >
             <HeroName name={info.name} component="h2" color="inherit" />
             <Typography variant="body1" color="inherit">
-              {isDirect
-                ? lastActive
-                : t('info.members', { smart_count: info.memberCount })}
+              {t('info.members', { smart_count: info.memberCount })}
             </Typography>
           </HeroPhoto>
         ) : (
@@ -397,7 +405,6 @@ export function InfoPanel({
                   mxcUrl={info.avatarUrl}
                   size={112}
                   inButton
-                  presenceOf={contact?.userId}
                 />
               </PhotoButton>
             ) : (
@@ -406,23 +413,13 @@ export function InfoPanel({
                 mxcUrl={info.avatarUrl}
                 size={112}
                 isAssistant={assistant.isRoom(info.roomId)}
-                presenceOf={contact?.userId}
               />
             )}
             <Stack align="center" textAlign="center">
               <HeroName name={info.name} component="h2" />
-              {/* Between two people, when they were last active; else the count */}
-              {isDirect ? (
-                lastActive ? (
-                  <Typography variant="body1" color="text.secondary">
-                    {lastActive}
-                  </Typography>
-                ) : null
-              ) : (
-                <Typography variant="body1" color="text.secondary">
-                  {t('info.members', { smart_count: info.memberCount })}
-                </Typography>
-              )}
+              <Typography variant="body1" color="text.secondary">
+                {t('info.members', { smart_count: info.memberCount })}
+              </Typography>
             </Stack>
           </Stack>
         )}

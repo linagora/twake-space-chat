@@ -1,0 +1,178 @@
+// The head of the card of a person, the same in the profile of an author and
+// in the Contact info of a direct message (Clément, 2026-11-09).
+import { useState, type ReactElement } from 'react'
+
+import { Typography } from '@linagora/twake-mui'
+
+import { HeroPhoto, PhotoButton } from '@/ds/HeroPhoto/HeroPhoto'
+import { BotBadge } from '@/ds/MessageBubble/MessageBubble'
+import { HeroName, PanelHero } from '@/ds/PanelHero/PanelHero'
+import { Stack } from '@/ds/Stack/Stack'
+
+import { PersonAvatar } from './PersonAvatar'
+import { useChatApp } from './chatAppContext'
+import { useI18n } from './useI18n'
+import { useMediaUrl } from './useMediaUrl'
+import { useIsMyAssistant, useMyBot } from './useMyBot'
+import { usePresenceText, useStatus } from './useStatus'
+
+/**
+ * The avatar of a person with its presence dot, the name with the bot and
+ * « verified by Twake » badges, then the status they wrote and their
+ * presence, on two lines (D54, D466).
+ *
+ * How it works: the status and the presence are read once per person shown
+ * (useStatus, usePresenceText: one TanStack query each, kept live while
+ * shown, D474); the dot of the avatar reads the same presence query. A press
+ * on the picture shows it across the pane (local state `isPhotoLarge`); the
+ * assistant of the user keeps its icon and has no picture to enlarge.
+ *
+ * Used by: ProfilePanel, InfoPanel (direct message).
+ */
+export function PersonHero({
+  userId,
+  name,
+  avatarUrl,
+  isBot,
+  component,
+  isInDetailHero = false
+}: {
+  /** Null while the other person of a direct room is not known yet. */
+  userId: string | null
+  name: string
+  avatarUrl: string | null
+  /** The member is a bot (its commands, D27). */
+  isBot: boolean
+  /** The heading level of the name, by the place of the card. */
+  component: 'h2' | 'h3'
+  /** In the grey head of a detail page, which gives the space around it. */
+  isInDetailHero?: boolean
+}): ReactElement {
+  const { t } = useI18n()
+  const [isPhotoLarge, setIsPhotoLarge] = useState(false)
+  const largePhoto = useMediaUrl(isPhotoLarge ? avatarUrl : null, 640)
+
+  if (isPhotoLarge && largePhoto) {
+    return (
+      // HeroPhoto climbs 24 px up to the header: give them back, unless the
+      // head of the detail page already does
+      <Stack paddingY={isInDetailHero ? 0 : 3}>
+        <HeroPhoto
+          src={largePhoto}
+          label={t('info.photoSmall')}
+          onClick={() => {
+            setIsPhotoLarge(false)
+          }}
+        >
+          <HeroName name={name} component={component} color="inherit" />
+        </HeroPhoto>
+      </Stack>
+    )
+  }
+  return (
+    <PanelHero
+      paddingY={isInDetailHero ? 0 : 2}
+      avatar={
+        <HeroAvatar
+          userId={userId}
+          name={name}
+          avatarUrl={avatarUrl}
+          onEnlarge={() => {
+            setIsPhotoLarge(true)
+          }}
+        />
+      }
+    >
+      <HeroName name={name} component={component}>
+        <PersonBadges userId={userId} isBot={isBot} />
+      </HeroName>
+      <StatusLines userId={userId} />
+    </PanelHero>
+  )
+}
+
+/** The avatar with its presence dot; a picture is a button that enlarges it. */
+function HeroAvatar({
+  userId,
+  name,
+  avatarUrl,
+  onEnlarge
+}: {
+  userId: string | null
+  name: string
+  avatarUrl: string | null
+  onEnlarge: () => void
+}): ReactElement {
+  const { t } = useI18n()
+  // The assistant of the user keeps its icon: no picture to enlarge
+  const isAssistant = useIsMyAssistant().isUser(userId)
+  return avatarUrl && !isAssistant ? (
+    <PhotoButton label={t('info.photoLarge')} onClick={onEnlarge}>
+      <PersonAvatar
+        name={name}
+        mxcUrl={avatarUrl}
+        size={112}
+        inButton
+        presenceOf={userId}
+      />
+    </PhotoButton>
+  ) : (
+    <PersonAvatar
+      name={name}
+      mxcUrl={avatarUrl}
+      size={112}
+      isAssistant={isAssistant}
+      presenceOf={userId}
+    />
+  )
+}
+
+/** After the name: « Bot », and « Verified by Twake » for the assistant. */
+function PersonBadges({
+  userId,
+  isBot
+}: {
+  userId: string | null
+  isBot: boolean
+}): ReactElement {
+  const { t } = useI18n()
+  const { app } = useChatApp()
+  const myBot = useMyBot()
+  // The listener of the suggestions is a bot to the eye, though no command
+  // says so (D74)
+  const isShownAsBot = isBot || userId === app.rooms.channelSuggestions?.userId
+  return (
+    <>
+      {isShownAsBot ? <BotBadge label={t('profile.bot')} /> : null}
+      {myBot !== null && myBot.userId === userId ? (
+        <span data-testid="verified-by-twake">
+          <BotBadge label={t('assistant.verifiedByTwake')} />
+        </span>
+      ) : null}
+    </>
+  )
+}
+
+/** The status the person wrote, then their presence, each on its line. */
+function StatusLines({ userId }: { userId: string | null }): ReactElement {
+  const status = useStatus(userId)
+  const presenceText = usePresenceText(userId)
+  return (
+    <>
+      {status ? (
+        <Typography variant="body2" data-testid="profile-status">
+          {status}
+        </Typography>
+      ) : null}
+      {presenceText ? (
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          data-testid="profile-presence"
+        >
+          {presenceText}
+        </Typography>
+      ) : null}
+    </>
+  )
+}

@@ -18,25 +18,22 @@ import {
 import { mentionText } from '@/domain/mention'
 import { canManageMember } from '@/domain/roomManagement'
 import { MAX_NAME_LENGTH } from '@/domain/text'
-import { HeroPhoto, PhotoButton } from '@/ds/HeroPhoto/HeroPhoto'
 import { IconAction } from '@/ds/IconAction/IconAction'
-import { BotBadge } from '@/ds/MessageBubble/MessageBubble'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { PanelAction } from '@/ds/PanelCard/PanelCard'
-import { HeroName, PanelHero } from '@/ds/PanelHero/PanelHero'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { useOwnProfile } from './AppFrame'
 import { ConfirmDialog } from './ConfirmDialog'
 import { EditContactDialog } from './EditContactDialog'
 import { EditOwnProfileDialog } from './EditOwnProfileDialog'
-import { PersonAvatar } from './PersonAvatar'
 import {
   ContactTiles,
   EmailMenuItem,
   PersonContact,
   type ContactTile
 } from './PersonCard'
+import { PersonHero } from './PersonHero'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import {
@@ -48,11 +45,8 @@ import {
   roomListQuery
 } from './queries'
 import { useI18n } from './useI18n'
-import { useMediaUrl } from './useMediaUrl'
-import { useMyBot, useIsMyAssistant } from './useMyBot'
 import { useOwnProfileEdit } from './useOwnProfileEdit'
 import { useSidePaneLevel } from './useSidePaneLevel'
-import { usePresenceText, useStatus } from './useStatus'
 
 /** Where Message, Video and Search land in the direct conversation. */
 const DIRECT_QUERY = {
@@ -77,18 +71,15 @@ export function ProfilePanel({
   /** Puts the name of the person in the composer, as a mention. */
   onMention: (person: { userId: string; name: string }) => void
 }): ReactElement {
-  const assistant = useIsMyAssistant()
   const level = useSidePaneLevel()
   const { t } = useI18n()
   const { app, accountKey, userId: ownUserId } = useChatApp()
-  const myBot = useMyBot()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [problem, setProblem] = useState<string | null>(null)
   const [isContactAdded, setIsContactAdded] = useState(false)
   const [isRemoving, setIsRemoving] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
-  const [isPhotoLarge, setIsPhotoLarge] = useState(false)
   const ownEdit = useOwnProfileEdit()
   const ownProfile = useOwnProfile()
   const commonSettingsUrl = app.settings.commonSettingsUrl
@@ -111,8 +102,6 @@ export function ProfilePanel({
       ...personQuery(app, accountKey, userId),
       staleTime: 0
     }).data ?? null
-  const status = useStatus(userId)
-  const presenceText = usePresenceText(userId)
   const email = person?.emails[0]
 
   const member = members.find(candidate => candidate.userId === userId)
@@ -120,9 +109,6 @@ export function ProfilePanel({
   const name = isSelf
     ? ownProfile.name
     : (member?.name ?? person?.displayName ?? userId)
-  // The listener of the suggestions is a bot to the eye, though no command says so (D74)
-  const isBot =
-    (member?.isBot ?? false) || userId === app.rooms.channelSuggestions?.userId
   // Only on someone below the user: Matrix refuses the rest anyway
   const canManage =
     !isSelf &&
@@ -133,8 +119,6 @@ export function ProfilePanel({
   const avatarUrl = isSelf
     ? ownProfile.mxcUrl
     : (member?.avatarUrl ?? person?.avatarUrl ?? null)
-  // A press on the picture shows it across the pane, as in the room info
-  const largePhoto = useMediaUrl(isPhotoLarge ? avatarUrl : null, 640)
 
   const refresh = (): Promise<void> => refreshAccount(queryClient, accountKey)
   const report = (error: string | undefined): void => {
@@ -260,77 +244,13 @@ export function ProfilePanel({
           }}
         />
       ) : null}
-      {isPhotoLarge && largePhoto ? (
-        // HeroPhoto climbs 24 px up to the header: give them back
-        <Stack paddingY={3}>
-          <HeroPhoto
-            src={largePhoto}
-            label={t('info.photoSmall')}
-            onClick={() => {
-              setIsPhotoLarge(false)
-            }}
-          >
-            <HeroName
-              name={name}
-              component={level === 1 ? 'h2' : 'h3'}
-              color="inherit"
-            />
-          </HeroPhoto>
-        </Stack>
-      ) : (
-        <PanelHero
-          paddingY={2}
-          avatar={
-            avatarUrl && !assistant.isUser(userId) ? (
-              <PhotoButton
-                label={t('info.photoLarge')}
-                onClick={() => {
-                  setIsPhotoLarge(true)
-                }}
-              >
-                <PersonAvatar
-                  name={name}
-                  mxcUrl={avatarUrl}
-                  size={112}
-                  inButton
-                  presenceOf={userId}
-                />
-              </PhotoButton>
-            ) : (
-              <PersonAvatar
-                name={name}
-                mxcUrl={avatarUrl}
-                size={112}
-                isAssistant={assistant.isUser(userId)}
-                presenceOf={userId}
-              />
-            )
-          }
-        >
-          <HeroName name={name} component={level === 1 ? 'h2' : 'h3'}>
-            {isBot ? <BotBadge label={t('profile.bot')} /> : null}
-            {myBot?.userId === userId ? (
-              <span data-testid="verified-by-twake">
-                <BotBadge label={t('assistant.verifiedByTwake')} />
-              </span>
-            ) : null}
-          </HeroName>
-          {status ? (
-            <Typography variant="body2" data-testid="profile-status">
-              {status}
-            </Typography>
-          ) : null}
-          {presenceText ? (
-            <Typography
-              variant="body2"
-              color="text.secondary"
-              data-testid="profile-presence"
-            >
-              {presenceText}
-            </Typography>
-          ) : null}
-        </PanelHero>
-      )}
+      <PersonHero
+        userId={userId}
+        name={name}
+        avatarUrl={avatarUrl}
+        isBot={member?.isBot ?? false}
+        component={level === 1 ? 'h2' : 'h3'}
+      />
       {isSelf ? null : (
         // The tiles of a person are those of the info of a direct room,
         // everywhere (D188, D355). In a direct room, the user already writes
