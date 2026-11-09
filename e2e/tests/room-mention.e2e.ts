@@ -58,6 +58,38 @@ test('the owner of a room notifies everyone with « @room »', async fixtures =>
   await expect(sent.getByRole('link', { name: '@room' })).toHaveCount(0)
 })
 
+test('a person picked after « @ » shows marked in the field, and Backspace erases the name whole', async fixtures => {
+  // Report of 2026-11-09: the name looked like plain text while written,
+  // a link once sent
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  await createRoom(`Mention mark ${stamp}`, 'Hello')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Mention mark ${stamp}`)
+  const input = screen.getByTestId('composer-input')
+  const marks = (): Promise<string[]> =>
+    browser.evaluate(() =>
+      [
+        ...document.querySelectorAll(
+          '[data-testid="composer-input"] [data-mention]'
+        )
+      ].map(mark => mark.textContent ?? '')
+    )
+
+  await input.fill('@bo')
+  await expect(screen.getByTestId('mention-suggestion')).toContainText('bob')
+  await input.press('Enter')
+  await expect(input).toHaveText('bob ')
+  await expect.poll(marks).toEqual(['bob'])
+
+  // The space after the name, then the whole name at once
+  await input.press('Backspace')
+  await expect(input).toHaveText('bob')
+  await input.press('Backspace')
+  await expect(input).toHaveText('')
+  await expect.poll(marks).toEqual([])
+})
+
 test('a mention stays a mention after an edit and in a draft', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())

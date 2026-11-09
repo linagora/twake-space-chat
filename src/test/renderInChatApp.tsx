@@ -14,11 +14,13 @@ import { renderWithTheme } from './renderWithTheme'
 /** Renders a screen in a ChatApp served by the in-memory fakes. */
 export function renderInChatApp(
   ui: ReactElement,
-  repository: InMemoryChatRepository
+  repository: InMemoryChatRepository,
+  /** The members, roles and settings of the rooms. */
+  roomManagement = new InMemoryRoomManagement()
 ): ChatApp {
   const app = createChatApp({
     ...chatPorts(repository),
-    roomManagement: new InMemoryRoomManagement(),
+    roomManagement,
     encryption: new InMemoryEncryption({ validKey: 'k' }),
     verification: new InMemoryEncryption({ validKey: 'k' }),
     analytics: new InMemoryAnalytics()

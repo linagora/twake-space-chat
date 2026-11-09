@@ -12,6 +12,8 @@ import {
 import { Copy, Icon, Telephone } from '@linagora/twake-icons'
 import { Box, ListItemIcon, Menu, MenuItem } from '@linagora/twake-mui'
 
+import { MENTION_LINK, MENTION_PILL } from '@/ds/mentionPill'
+
 import { splitLinks } from './linkify'
 import { sanitizeMessageHtml } from './sanitizeMessageHtml'
 import { Highlight } from '../Highlight/Highlight'
@@ -121,29 +123,46 @@ function PhoneLink({
   )
 }
 
-/** The pills of the people the reader named, under those names. */
-function renamePills(
+type LinkTarget = ReturnType<NonNullable<RichTextProps['parseLink']>>
+
+/**
+ * A link that names a person or a room: a pill. Not one to a message, nor
+ * an address pasted as it is (its text is a link, as `mentionOfLink` of the
+ * send reads it).
+ */
+const isMention = (link: Element, target: LinkTarget): boolean =>
+  target !== null &&
+  (target.kind === 'user' || target.eventId === null) &&
+  !/^https?:\/\//.test(link.textContent)
+
+/** A link marked as a pill, a person the reader named under that name. */
+function markPill(
+  link: Element,
+  target: LinkTarget,
+  personName: RichTextProps['personName']
+): void {
+  // On the text the sender wrote, before a name of the reader replaces it
+  link.toggleAttribute('data-mention', isMention(link, target))
+  const name = target?.kind === 'user' ? personName?.(target.userId) : undefined
+  if (name) link.textContent = name
+}
+
+/** The links to people and rooms as pills, under the names of the reader. */
+function markPills(
   html: string,
   parseLink: RichTextProps['parseLink'],
   personName: RichTextProps['personName']
 ): string {
-  if (!parseLink || !personName || !html.includes('<a')) return html
+  if (!parseLink || !html.includes('<a')) return html
   // A template parses without running or loading anything
   const template = document.createElement('template')
   template.innerHTML = html
-  let isRenamed = false
   for (const link of template.content.querySelectorAll('a[href]')) {
-    const target = parseLink(link.getAttribute('href') ?? '')
-    const name = target?.kind === 'user' ? personName(target.userId) : undefined
-    if (name && link.textContent !== name) {
-      link.textContent = name
-      isRenamed = true
-    }
+    markPill(link, parseLink(link.getAttribute('href') ?? ''), personName)
   }
-  return isRenamed ? template.innerHTML : html
+  return template.innerHTML
 }
 
-const EVERYONE_PILL = { color: 'primary.dark', fontWeight: 600 }
 const EVERYONE_TEST = /(^|\s)@room(?![\p{L}\p{N}_])/u
 const EVERYONE = /(^|\s)(@room)(?![\p{L}\p{N}_])/gu
 
@@ -279,7 +298,7 @@ export function RichText({
         sx={{
           whiteSpace: 'pre-wrap',
           overflowWrap: 'anywhere',
-          '& [data-mention-room]': EVERYONE_PILL
+          '& [data-mention-room]': MENTION_PILL
         }}
         onClick={onClick}
       >
@@ -327,7 +346,7 @@ export function RichText({
       ref={formatted}
       dangerouslySetInnerHTML={{
         __html: (everyone ? pillEveryone : (h: string) => h)(
-          renamePills(sanitizeMessageHtml(html), parseLink, personName)
+          markPills(sanitizeMessageHtml(html), parseLink, personName)
         )
       }}
       onClick={onClick}
@@ -340,8 +359,11 @@ export function RichText({
             backgroundColor: theme.alpha(theme.vars.palette.warning.main, 0.15)
           }
         }),
-        // As a pill of a person (the colour of links), but nothing to open
-        '& [data-mention-room]': EVERYONE_PILL,
+        // A person or a room to open, its block stronger on hover; it wins
+        // over the colour of the links of the bubble
+        '& a[data-mention]': MENTION_LINK,
+        // As a pill of a person, but nothing to open
+        '& [data-mention-room]': MENTION_PILL,
         // A spoiler is a block of the colour of the text until revealed
         '& [data-mx-spoiler]:not([data-revealed]):not(:focus)': {
           color: 'transparent',

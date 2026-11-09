@@ -2,6 +2,7 @@ import { type ReactElement } from 'react'
 
 import { findCommandQuery } from '@/domain/botCommand'
 import { findEmojiQuery } from '@/domain/emojiShortcode'
+import { mentionPattern } from '@/domain/mention'
 import { type Message } from '@/domain/message'
 import {
   Composer,
@@ -124,6 +125,7 @@ export function ConversationComposer({
       onPickedChange={composer.onPickedChange}
       onSend={composer.onSend}
       triggers={triggers}
+      mentionPattern={mentionPattern}
       formatting={composerFormatting(t, app, roomId)}
       scribe={hasScribe ? scribe : undefined}
       emoji={{

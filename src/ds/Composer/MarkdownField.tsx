@@ -15,6 +15,7 @@ import {
 
 import { Box, useTheme } from '@linagora/twake-mui'
 
+import { MENTION_PILL } from '@/ds/mentionPill'
 import { rem, typedTextSize } from '@/ds/rem'
 
 /** What the composer reads and moves in a field: a textarea, or this one. */
@@ -33,16 +34,37 @@ const escape = (text: string): string =>
 
 // One backtick on each side, not a fence; the code on one line. Empty, it
 // is the chip the code button opens, the caret inside
-const INLINE_CODE = /(?<!`)(`[^`\n]*`)(?!`)/
+export const INLINE_CODE = /(?<!`)(`[^`\n]*`)(?!`)/
 
-/** The HTML of the Markdown: the same characters, inline code in a chip. */
-export function markdownHtml(markdown: string): string {
+/** Text, each name of the pattern marked as it will be sent: a link. */
+const marked = (text: string, pattern: RegExp | null | undefined): string =>
+  pattern
+    ? text
+        // `split` ignores the `lastIndex` of the global pattern; its one
+        // group puts each name at an odd index
+        .split(pattern)
+        .map((piece, index) =>
+          index % 2 === 1
+            ? `<span data-mention="">${escape(piece)}</span>`
+            : escape(piece)
+        )
+        .join('')
+    : escape(text)
+
+/**
+ * The HTML of the Markdown: the same characters, inline code in a chip, the
+ * names of `pattern` (the mentions picked) marked outside the code.
+ */
+export function markdownHtml(
+  markdown: string,
+  pattern?: RegExp | null
+): string {
   const html = markdown
     .split(INLINE_CODE)
     .map((part, index) =>
       index % 2 === 1
         ? `<span data-tick="">\`</span><code>${escape(part.slice(1, -1))}</code><span data-tick="">\`</span>`
-        : escape(part)
+        : marked(part, pattern)
     )
     .join('')
   // A last empty line shows only with a break after it
@@ -166,6 +188,7 @@ export function MarkdownField({
   onPaste,
   onFocus,
   isHidden = false,
+  mentionPattern,
   aria,
   testId
 }: {
@@ -182,6 +205,8 @@ export function MarkdownField({
   onFocus?: () => void
   /** Kept in the page but not shown (an empty line beside a card). */
   isHidden?: boolean
+  /** The names to mark as mentions (global, one group); absent: none. */
+  mentionPattern?: RegExp | null
   aria: AriaAttributes & { 'aria-label': string }
   testId: string
 }): ReactElement {
@@ -195,10 +220,15 @@ export function MarkdownField({
   onSelectRef.current = onSelect
 
   // The page follows the text: written again only where it differs
-  const render = (markdown: string, caret: number | null): void => {
+  // The pattern as an argument: the effect below lists it, not this function
+  const render = (
+    markdown: string,
+    caret: number | null,
+    pattern: RegExp | null | undefined
+  ): void => {
     const root = ref.current
     if (!root) return
-    const html = markdownHtml(markdown)
+    const html = markdownHtml(markdown, pattern)
     if (root.innerHTML !== html) {
       root.innerHTML = html
       if (caret !== null) select(root, caret, caret)
@@ -209,8 +239,9 @@ export function MarkdownField({
     const root = ref.current
     if (!root || composing.current) return
     const hasFocus = document.activeElement === root
-    render(value, hasFocus ? selectionIn(root)[0] : null)
-  }, [value])
+    render(value, hasFocus ? selectionIn(root)[0] : null, mentionPattern)
+    // A name picked or erased marks the text again
+  }, [value, mentionPattern])
 
   useEffect(() => {
     const root = ref.current
@@ -255,7 +286,7 @@ export function MarkdownField({
     const current = textOf(root)
     const next = current.slice(0, start) + inserted + current.slice(end)
     const caret = start + inserted.length
-    root.innerHTML = markdownHtml(next)
+    root.innerHTML = markdownHtml(next, mentionPattern)
     select(root, caret, caret)
     onChange(next, caret)
   }
@@ -265,7 +296,7 @@ export function MarkdownField({
     if (!root || composing.current) return
     const next = textOf(root)
     const [caret] = selectionIn(root)
-    render(next, caret)
+    render(next, caret, mentionPattern)
     onChange(next, caret)
   }
 
@@ -365,6 +396,8 @@ export function MarkdownField({
         // Without a line height of zero too, the 24 px of the field would
         // make the line with a chip 6 px taller than the others
         '& [data-tick]': { fontSize: 0, lineHeight: 0 },
+        // A mention as the pill it will be in the bubble
+        '& [data-mention]': MENTION_PILL,
         '& code': {
           fontFamily:
             'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
