@@ -9398,6 +9398,37 @@ The submenus of the menu of a message (« N Seen » and its readers, « Translat
 - **Inside Twake Space** it opens in the document of the menu, on the overlay (D111).
 - `src/ds/MessageToolbar/MessageToolbar.tsx`; e2e `e2e/tests/message-submenu-pointer.e2e.ts`.
 
+## D624. A status stops at 60 characters (asked by Clément, 2026-11-09; updates D54)
+
+> Bob, 2026-11-09: a status of 100 characters, « MMMMHHHH… » with no space in it, ran out of « Contact info ».
+
+A status lives on one line beside a name (the header of a direct message, `ds/StatusLine`). The app cut it at 100 characters, in silence. Clément set 60: 25 was too short.
+
+- **60 at most** (`MAX_STATUS_LENGTH`, `src/domain/text.ts`, the one place): the field of the status dialog takes no more (`maxLength`) and shows the counter of the poll fields close to the cap (« 45/60 », `lengthHint`, D344). A longer status pasted in is still cut by `normalizeStatus` when saved.
+- **Another client** may set a longer one: the profile pane shows it whole, a word with no space broken anywhere (`PanelHero`: every text of the head of a side pane breaks so, never past the pane). It is never cut on display.
+- `src/domain/text.ts`, `src/ui/StatusDialog.tsx`, `src/ds/PanelHero/PanelHero.tsx`.
+
+## D625. The count of a folded space beside its chevron (asked by Bob, 2026-11-09; completes D615)
+
+> Bob, 2026-11-09, a screenshot: the count of a folded space as a pill right before its chevron, « [25] ⌄ ».
+
+A folded space showed the count of its rooms (`foldedSpaceUnread.ts`) at the end of its row button, 48 px from the chevron, which reads as a count of the space itself.
+
+- **One group**: folded, the badge (D615: count, « @ », or the dot of a room marked unread) stands right before the chevron, vertically centred with it, in the box of the chevron (`SpaceChevron`). It is outside the row button, as the chevron is a button of its own. The name and the last message end before the group (72 px, room for « 99+ »).
+- **Open**: nothing beside the chevron; the rooms under it show their own counts. In selection mode the chevron hides and the badge goes back to the end of the row.
+- **Hover**: the row menu takes the place of the count, which hides, as the count at the end of any other row. On a touch screen the « + » of a subspace, always shown, stands left of the group.
+- `src/ds/RoomRow/RoomRow.tsx`.
+
+## D626. The Scribe chip writes as the chips of the app (asked by Clément, 2026-11-09; updates D53)
+
+> Clément, 2026-11-09, a screenshot of the chip: « Est-ce que le mot Scribe et l'icon peuvent avoir une taille homogène avec le reste de l'app ? »
+
+The « Scribe » chip of the formatting toolbar wrote in `body2` (14 px) with an icon of 18 px, larger than the other chips of the app.
+
+- **Text** of the chip and of its options: that of the « chip » of Library Twake (`ds/FilterChips`), 12 px medium, letter spacing 0.5 px.
+- **Icon** 16 px; the spinner 14 px with its margin, so the chip keeps its width while the AI works. Height unchanged (28 px, the toolbar row stays 32 px). The phone icon (D564) is untouched.
+- `src/ds/Composer/ScribeBar.tsx`.
+
 ## Dxxx. A hidden album menu takes no pointer, its tooltip opens below, the grid shrinks with its bubble (found by the real-browser check of D622, 2026-11-09; completes D89, D622)
 
 A real browser, after D622, found three faults in an album that jsdom could not see: a click on 😮 of the left tile sent 👎 to the right image; the name of the image covered the hover row; at 390 px the album of someone else ran 14 px out of its bubble.
