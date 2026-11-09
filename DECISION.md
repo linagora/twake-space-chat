@@ -9357,3 +9357,13 @@ Firefox has the window of D618 (151) but not the action that opens it at a tab s
 - **Where**: the menu of the window of D571 gets « Pop out of the tab », which opens the window of D618 from the click: the gesture that the window asks for without the action. Same window, same way back.
 - **Shown** only when the browser has the window (Chromium, Firefox 151 as far as we know). Not on the band of a phone.
 - **Safari**: neither the window nor the action; only one video could leave the page there (Picture-in-Picture of a video), without the grid or the buttons. Not done until it is checked.
+
+## Dxxx. A status stops at 60 characters (asked by Clément, 2026-11-09; updates D54)
+
+> Bob, 2026-11-09: a status of 100 characters, « MMMMHHHH… » with no space in it, ran out of « Contact info ».
+
+A status lives on one line beside a name (the header of a direct message, `ds/StatusLine`). The app cut it at 100 characters, in silence. Clément set 60: 25 was too short.
+
+- **60 at most** (`MAX_STATUS_LENGTH`, `src/domain/text.ts`, the one place): the field of the status dialog takes no more (`maxLength`) and shows the counter of the poll fields close to the cap (« 45/60 », `lengthHint`, D344). A longer status pasted in is still cut by `normalizeStatus` when saved.
+- **Another client** may set a longer one: the profile pane shows it whole, a word with no space broken anywhere (`PanelHero`: every text of the head of a side pane breaks so, never past the pane). It is never cut on display.
+- `src/domain/text.ts`, `src/ui/StatusDialog.tsx`, `src/ds/PanelHero/PanelHero.tsx`.

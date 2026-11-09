@@ -3,10 +3,15 @@
 // for twake-ui.
 import { type ReactElement, type ReactNode } from 'react'
 
-import { Typography } from '@linagora/twake-mui'
+import { Box, Typography } from '@linagora/twake-mui'
 
-import { Stack } from '../Stack/Stack'
-
+/**
+ * The head of a side panel: the avatar, then its texts centred under it.
+ * A word too long for the pane, such as a status of another client with no
+ * space in it, breaks anywhere: shown whole, never past the pane (Dxxx).
+ *
+ * Used by: ProfilePanel, InfoPanel, ProfileSettings.
+ */
 export function PanelHero({
   avatar,
   paddingY,
@@ -18,16 +23,22 @@ export function PanelHero({
   children: ReactNode
 }): ReactElement {
   return (
-    <Stack
-      align="center"
-      gap={1}
-      paddingX={2}
-      paddingY={paddingY}
-      textAlign="center"
+    <Box
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: 1,
+        px: 2,
+        py: paddingY,
+        textAlign: 'center',
+        // Inherited by every text of the hero
+        overflowWrap: 'anywhere'
+      }}
     >
       {avatar}
       {children}
-    </Stack>
+    </Box>
   )
 }
 
