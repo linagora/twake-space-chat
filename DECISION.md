@@ -1464,7 +1464,7 @@ id>` with no action, matching the room and the thread relation of the root
   origin than the proxy is dropped.
   The search query does reach Klipy, through the proxy: it is what the user
   typed, and the one thing the third party learns. The app never tracks it.
-- **Send**: the picked GIF (small size, GIF format, D630) is downloaded through the
+- **Send**: the picked GIF (small size, GIF format, D632) is downloaded through the
   proxy and uploaded to the media repository as an `m.image` (encrypted in an
   encrypted room, through the same `saveAttachment` as any file, thread
   included), named by its title. The receivers load it from the homeserver
@@ -9470,7 +9470,7 @@ The audit of the motion of the app (Emil Kowalski's skills) found the window of 
 - The fixed row of quick reactions (hover over a message, and the « … » menu) starts with 💜 instead of ❤️; the others keep their order: 💜 👍 👎 😂 😮 😢. ❤️ stays in the emoji picker.
 - `src/ui/MessageItem.tsx` (`QUICK_REACTIONS`).
 
-## D630. A picked GIF is sent in its small size (asked by Clément, 2026-11-09; updates D63)
+## D632. A picked GIF is sent in its small size (asked by Clément, 2026-11-09; updates D63)
 
 > Clément, 2026-11-09: « sur NG les GIFS sont EXTREMEMENT longs à s'envoyer c'est inutilisable » (10 to 30 s, no VPN).
 

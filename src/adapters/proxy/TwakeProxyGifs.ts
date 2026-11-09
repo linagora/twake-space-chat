@@ -174,7 +174,7 @@ function pickPreview(all: readonly Media[]): Media | undefined {
 /**
  * A page of the proxy: a small still or animated image for the grid, a GIF
  * of small size for the message, 4 times lighter than the medium one, which
- * made a send last seconds (D630). Video formats are left out: the message is
+ * made a send last seconds (D632). Video formats are left out: the message is
  * an `m.image`.
  */
 export function parseGifPage(body: unknown, baseUrl: string): GifPage | null {
