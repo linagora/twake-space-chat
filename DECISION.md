@@ -9462,4 +9462,5 @@ Bob could not find his saved messages: they live in the Activity under the « Sa
 - **Where « View » leads**: the Activity beside the open room, `/rooms/:id/activity?filter=saved` (D285, D318), or `/activity?filter=saved` without a room open (`savedMessagesPath` of `ui/createPath.ts`).
 - **`?filter=`**: the Activity starts on the chip the address names, so that a link opens « Saved » and a reload keeps it, as `?event=` and `?thread=` do. Read once; the chips change the filter afterwards, not the address. A value it does not know means « All ».
 - **No toast** when the message is removed from saved; a failure keeps its failure report (`reportFailure`). Inside Twake Space (`/embed/`), which has no Activity, the toast comes without « View ».
+- Risk: the Activity reads `?filter=` when it mounts. Already open (`/rooms/:id/activity`, the room in the centre), « View » changes the address but the chip stays where it was.
 - `src/ui/useMessageActions.tsx`, `src/ui/MessageNotice.tsx`, `src/ui/ActivityScreen.tsx`; e2e `e2e/tests/saved-messages.e2e.ts`.
