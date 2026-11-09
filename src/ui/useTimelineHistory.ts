@@ -23,6 +23,7 @@ import {
 } from './scrollMemory'
 import { useFarBack } from './useFarBack'
 import { useLinkKey } from './useLinkKey'
+import { useTimelineWindow, type ShownTimeline } from './useTimelineWindow'
 
 // Share of the history scrolled, up or down, past which the next page loads
 const PAGE_AT_SCROLLED = 0.8
@@ -81,6 +82,9 @@ function countNewBelow(
  * (`useFarBack`), and the anchor goes once the view meets the latest
  * messages or on « Jump to latest ».
  *
+ * Of what it holds, the list mounts a window (`useTimelineWindow`): the
+ * pages above it show from memory before one is asked from the server.
+ *
  * Used by: ChatPane.
  */
 export function useTimelineHistory({
@@ -93,7 +97,8 @@ export function useTimelineHistory({
   anchorEventId,
   onAnchor,
   isJumping,
-  scroller
+  scroller,
+  shown: listed
 }: {
   roomId: string
   view: ChatView | null | undefined
@@ -112,7 +117,13 @@ export function useTimelineHistory({
   /** The view of a new anchor is on its way: the previous one shows. */
   isJumping?: boolean
   scroller: RefObject<HTMLDivElement | null>
+  /** What the timeline lists, before the window: the messages of the view by default. */
+  shown?: ShownTimeline
 }): {
+  /** What the list mounts: the window over what it lists. */
+  shown: ShownTimeline
+  /** Messages held above the window: older history to show. */
+  hiddenAbove: number
   loadOlder: { isPending: boolean; mutate: () => void }
   /** Down to the last message, and the next ones to arrive are shown. */
   stickToBottom: () => void
@@ -169,6 +180,13 @@ export function useTimelineHistory({
   }, [scroller])
 
   const messages = view?.messages ?? []
+  const timelineWindow = useTimelineWindow({
+    roomId,
+    shown: listed ?? { messages, lines: view?.lines },
+    reach: [firstUnreadId, focusEventId],
+    anchor: anchorEventId
+  })
+  const { hiddenAbove, showOlder } = timelineWindow
   const lastId = messages.at(-1)?.id ?? ''
   const toBottom = useCallback((): void => {
     atBottom.current = true
@@ -261,21 +279,26 @@ export function useTimelineHistory({
   const [leftAtId, setLeftAtId] = useState<string | null>(null)
   const newBelow = countNewBelow(messages, leftAtId)
 
+  const loadOlderPage = async (): Promise<void> => {
+    // Above the first message of the view far back, when there is one
+    await app.messages.loadOlderMessages(
+      roomId,
+      'pointer',
+      anchorEventId ?? undefined
+    )
+    await queryClient.invalidateQueries({
+      queryKey: chatKeys.chatView(accountKey, roomId)
+    })
+  }
   const loadOlder = useMutation({
     mutationFn: async () => {
       const element = scroller.current
       const before = element?.scrollHeight ?? 0
       atBottom.current = false
       place.current = null
-      // Above the first message of the view far back, when there is one
-      await app.messages.loadOlderMessages(
-        roomId,
-        'pointer',
-        anchorEventId ?? undefined
-      )
-      await queryClient.invalidateQueries({
-        queryKey: chatKeys.chatView(accountKey, roomId)
-      })
+      // Held but not shown: the next page comes from memory, no request
+      if (hiddenAbove > 0) showOlder()
+      else await loadOlderPage()
       requestAnimationFrame(() => {
         if (!element) return
         // Sent to the bottom while the page came: they stay there
@@ -382,7 +405,8 @@ export function useTimelineHistory({
 
   // A wheel or touch at the very top, or on a list that does not scroll,
   // fires no scroll event: ask for the next page here
-  const canLoadOlder = Boolean(view?.hasOlderMessages) && !loadOlder.isPending
+  const canLoadOlder =
+    (Boolean(view?.hasOlderMessages) || hiddenAbove > 0) && !loadOlder.isPending
   useEffect(() => {
     const element = scroller.current
     if (!element || !canLoadOlder) return
@@ -405,6 +429,8 @@ export function useTimelineHistory({
   }, [scroller, canLoadOlder, loadOlder.mutate])
 
   return {
+    shown: timelineWindow.shown,
+    hiddenAbove,
     loadOlder,
     stickToBottom,
     atBottom,

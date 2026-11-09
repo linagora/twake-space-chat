@@ -106,7 +106,7 @@ interface RoomTimeline {
   messages: readonly Message[]
   isWaiting: boolean
   isCardInline: boolean
-  /** What the timeline lists (`shownTimelineOf`). */
+  /** What the timeline lists (`shownTimelineOf`), before the window of `useTimelineHistory`. */
   shown: {
     messages: readonly Message[]
     lines: readonly RoomLine[] | undefined
