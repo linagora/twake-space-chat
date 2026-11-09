@@ -6,12 +6,19 @@ jest.mock('@sentry/react', () => ({
   makeFetchTransport: jest.fn()
 }))
 
-const inner = { send: jest.fn(), flush: jest.fn() }
+type Transport = ReturnType<typeof makeFetchTransport>
+type Send = Transport['send']
+type Flush = Transport['flush']
+
+const inner = {
+  send: jest.fn<ReturnType<Send>, Parameters<Send>>(),
+  flush: jest.fn<ReturnType<Flush>, Parameters<Flush>>()
+}
 
 beforeEach(() => {
   inner.send.mockReset().mockResolvedValue({ statusCode: 200 })
   inner.flush.mockReset().mockResolvedValue(true)
-  jest.mocked(makeFetchTransport).mockReturnValue(inner as never)
+  jest.mocked(makeFetchTransport).mockReturnValue(inner)
 })
 
 const options = { url: 'https://sentry.test/api/7/envelope/' } as never
@@ -22,7 +29,7 @@ const feedbackItem = [
 ]
 const png = new Uint8Array(4096).fill(7)
 const jpeg = new Uint8Array([1, 2, 3])
-const screenshotItem = (contentType = 'application/png') => [
+const screenshotItem = (contentType = 'application/png'): unknown[] => [
   {
     type: 'attachment',
     length: png.length,
