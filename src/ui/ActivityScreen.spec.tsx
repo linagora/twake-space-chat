@@ -1,33 +1,79 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen, within } from '@testing-library/react'
-import { type ReactElement } from 'react'
+import { type useSyncExternalStore as UseSyncExternalStore } from 'react'
 
 import { I18n } from 'twake-i18n'
 
 import { type Activity, type ActivityMention } from '@/domain/activity'
 import { aMessage, aThread } from '@/test/builders'
-import { renderWithTheme, themed } from '@/test/renderWithTheme'
+import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { ActivityScreen } from './ActivityScreen'
 import { chatKeys } from './queries'
 
-// react-router 8 is ES modules only, which Jest cannot run as CommonJS
+// react-router 8 is ES modules only, which Jest cannot run as CommonJS: a
+// small router of the search alone, which re-renders its readers when the
+// screen writes it, as the real one does
 let mockPathname = '/activity'
 let mockSearch = ''
+const mockAddressListeners = new Set<() => void>()
+/** Every write of the search by the screen, `replace` as it asked. */
+let mockWrites: { search: string; replace: boolean }[] = []
 const mockNavigate = jest.fn()
-const mockSetSearchParams = jest.fn()
-jest.mock('react-router', () => ({
-  useLocation: () => ({
-    pathname: mockPathname,
-    search: mockSearch,
-    hash: '',
-    state: null,
-    key: mockSearch
-  }),
-  useNavigate: () => mockNavigate,
-  useSearchParams: () => [new URLSearchParams(mockSearch), mockSetSearchParams]
-}))
+/** Moves the address to `search`, as a link or the back button would. */
+function mockGoTo(search: string): void {
+  mockSearch = search
+  mockAddressListeners.forEach(listener => {
+    listener()
+  })
+}
+jest.mock('react-router', () => {
+  const { useSyncExternalStore } = jest.requireActual<{
+    useSyncExternalStore: typeof UseSyncExternalStore
+  }>('react')
+  const useMockSearch = (): string =>
+    useSyncExternalStore(
+      listener => {
+        mockAddressListeners.add(listener)
+        return () => mockAddressListeners.delete(listener)
+      },
+      () => mockSearch
+    )
+  type Next =
+    | ConstructorParameters<typeof URLSearchParams>[0]
+    | ((
+        prev: URLSearchParams
+      ) => ConstructorParameters<typeof URLSearchParams>[0])
+  const setSearchParams = (
+    next: Next,
+    options?: { replace?: boolean }
+  ): void => {
+    const value =
+      typeof next === 'function' ? next(new URLSearchParams(mockSearch)) : next
+    const text = new URLSearchParams(value).toString()
+    const search = text === '' ? '' : `?${text}`
+    mockWrites.push({ search, replace: options?.replace === true })
+    mockGoTo(search)
+  }
+  return {
+    useLocation: () => {
+      const search = useMockSearch()
+      return {
+        pathname: mockPathname,
+        search,
+        hash: '',
+        state: null,
+        key: search
+      }
+    },
+    useNavigate: () => mockNavigate,
+    useSearchParams: () => [
+      new URLSearchParams(useMockSearch()),
+      setSearchParams
+    ]
+  }
+})
 jest.mock('./useI18n', () => ({
   useI18n: () => ({
     t: (
@@ -104,14 +150,14 @@ function renderScreen({
   activity?: Activity
   rooms?: unknown[]
   saved?: unknown[]
-} = {}): { rerender: () => void; unmount: () => void } {
+} = {}): { unmount: () => void } {
   client = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity } }
   })
   client.setQueryData(chatKeys.activity('account'), activity)
   client.setQueryData(chatKeys.rooms('account'), rooms)
   client.setQueryData(chatKeys.saved('account'), saved)
-  const tree = (): ReactElement => (
+  return renderWithTheme(
     <QueryClientProvider client={client}>
       <I18n
         lang="en"
@@ -124,14 +170,6 @@ function renderScreen({
       </I18n>
     </QueryClientProvider>
   )
-  const { rerender, unmount } = renderWithTheme(tree())
-  // The router renders the screen again when the address changes
-  return {
-    rerender: () => {
-      rerender(themed(tree()))
-    },
-    unmount
-  }
 }
 
 beforeEach(() => {
@@ -140,6 +178,7 @@ beforeEach(() => {
   mockApp.messages.setSaved.mockImplementation(() => Promise.resolve())
   mockPathname = '/activity'
   mockSearch = ''
+  mockWrites = []
   jest.useFakeTimers({ now: NOW, doNotFake: ['queueMicrotask'] })
 })
 afterEach(() => {
@@ -498,28 +537,11 @@ describe('ActivityScreen, its filter in the address', () => {
    * setSearchParams), and whether it replaced the entry of the history.
    */
   function lastAddressWrite(): { search: string; replace: boolean } {
+    const viaParams = mockWrites.at(-1)
+    if (viaParams) return viaParams
     const viaNavigate = mockNavigate.mock.lastCall as
       | [string | { search?: string }, { replace?: boolean } | undefined]
       | undefined
-    const viaParams = mockSetSearchParams.mock.lastCall as
-      [unknown, { replace?: boolean } | undefined] | undefined
-    if (viaParams) {
-      const [next, options] = viaParams
-      const value =
-        typeof next === 'function'
-          ? (next as (prev: URLSearchParams) => unknown)(
-              new URLSearchParams(mockSearch)
-            )
-          : next
-      const params = new URLSearchParams(
-        value as ConstructorParameters<typeof URLSearchParams>[0]
-      )
-      const text = params.toString()
-      return {
-        search: text === '' ? '' : `?${text}`,
-        replace: options?.replace === true
-      }
-    }
     if (!viaNavigate) throw new Error('the address was not written')
     const [to, options] = viaNavigate
     const url = new URL(
@@ -531,13 +553,12 @@ describe('ActivityScreen, its filter in the address', () => {
 
   it('chooses « Saved » when the address asks for it while already open', async () => {
     mockPathname = '/rooms/!r/activity'
-    const { rerender } = renderScreen({ saved: [savedEntry] })
+    renderScreen({ saved: [savedEntry] })
     expect(chip('all', true)).toBeTruthy()
 
     // « View » of the toast: same route, ?filter=saved
-    mockSearch = '?filter=saved'
     await act(async () => {
-      rerender()
+      mockGoTo('?filter=saved')
       await Promise.resolve()
     })
 
