@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen } from '@testing-library/react'
 import { Profiler } from 'react'
 
-import { renderWithTheme } from '@/test/renderWithTheme'
+import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
 import { notePlacement, useIsCallInRoom } from './callPlacement'
 import { FloatingCall } from './FloatingCall'
@@ -80,7 +80,7 @@ function renderFrame(onRender: () => void = () => undefined): {
   return {
     showRoom: room => {
       mockShownRoom = room
-      rerender(tree())
+      rerender(themed(tree()))
     }
   }
 }
