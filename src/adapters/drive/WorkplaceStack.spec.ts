@@ -124,4 +124,21 @@ describe('WorkplaceStack', () => {
     expect(silently).toHaveBeenCalledTimes(1)
     expect(popup).toHaveBeenCalledTimes(1)
   })
+
+  it('opens the popup at once on the next click once the silent sign-in was refused', async () => {
+    const popup = jest
+      .fn<Promise<void>, []>()
+      .mockRejectedValueOnce(new Error('popup_blocked'))
+      .mockResolvedValueOnce(undefined)
+    const silently = jest.fn(() => Promise.reject(new Error('login_required')))
+    const stack = new WorkplaceStack(
+      'https://{workplaceFqdn}',
+      { ...sso, startLoginInPopup: popup, startLoginSilently: silently },
+      'alice'
+    )
+    await expect(stack.signIn()).rejects.toThrow('popup_blocked')
+    await stack.signIn()
+    expect(silently).toHaveBeenCalledTimes(1)
+    expect(popup).toHaveBeenCalledTimes(2)
+  })
 })

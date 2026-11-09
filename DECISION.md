@@ -9616,4 +9616,5 @@ The profile of an author (`ProfilePanel`) and the Contact info of a direct messa
 « Translate » of the menu of a message opened a window that closed at once: the sign-in to the Twake SSO always went through a popup (`WorkplaceStack.signIn`), which, with the session of the identity provider still alive, came back on its callback and closed by itself.
 
 - The sign-in tries a hidden frame first (`startLoginSilently`, `prompt=none`, as the platform bar, D511); the popup opens only when the identity provider refuses it (no session). Translate, the Scribe of the composer and Drive share it.
-- **Risk**: the popup of the fallback opens after that wait (3 s at most); a browser that no longer counts it as from the click blocks it, and the action says it failed.
+- Once the identity provider refused the hidden frame, the next click of the page goes straight to the popup.
+- **Risk**: the popup of the fallback opens after that wait (the discovery of the SSO, then 3 s at most for the frame); a browser that no longer counts it as from the click blocks it, and the action says it failed; the next click opens it.
