@@ -2881,6 +2881,185 @@ describe('ChatPane', () => {
       SLOW
     )
 
+    // Images and videos above the message a room opened on take their
+    // height as they load (the Timeline sees a resize): the message stays
+    // where it was on screen, until the reader moves or is at the bottom
+    describe('content above the message it opened on growing', () => {
+      /** Where the message sits in the list, before anything grows. */
+      const TOP_IN_LIST = 300
+      /** The « New messages » separator just above a message, px. */
+      const SEPARATOR = 30
+      const GROWTH = 120
+      const resizes: ResizeObserverCallback[] = []
+      let grown = 0
+      let watched = ''
+      const timeline = (): HTMLElement =>
+        screen.getByRole('log', { name: 'chat.timeline' })
+      /** The distance of the message from the top of the timeline on screen. */
+      const topOnScreen = (id: string): number =>
+        (document.getElementById(`message-${id}`)?.getBoundingClientRect()
+          .top ?? Number.NaN) - timeline().getBoundingClientRect().top
+      /** Images above the message loaded: it is lower in the list. */
+      const growAbove = (): void => {
+        grown += GROWTH
+        act(() => {
+          for (const resized of resizes) {
+            resized([], {} as ResizeObserver)
+          }
+        })
+      }
+      const rect = (top: number): DOMRect => ({
+        top,
+        bottom: top + 40,
+        y: top,
+        left: 0,
+        right: 0,
+        x: 0,
+        width: 0,
+        height: 40,
+        toJSON: () => ({})
+      })
+      /** A layout of the watched message only; the list scrolls over it. */
+      function layOut(id: string): void {
+        watched = `message-${id}`
+        jest
+          .spyOn(Element.prototype, 'getBoundingClientRect')
+          .mockImplementation(function (this: Element): DOMRect {
+            const scrolled = this.closest('[role="log"]')?.scrollTop ?? 0
+            const top = TOP_IN_LIST + grown - scrolled
+            if (this.id === watched) return rect(top)
+            if (
+              this.getAttribute('role') === 'separator' &&
+              this.nextElementSibling?.id === watched
+            ) {
+              return rect(top - SEPARATOR)
+            }
+            return rect(0)
+          })
+      }
+
+      // The wheel of the reader is told apart from a pointer: jsdom has none
+      const hadPointerEvent = 'PointerEvent' in globalThis
+      beforeAll(() => {
+        if (!hadPointerEvent) {
+          Object.assign(globalThis, {
+            PointerEvent: class extends MouseEvent {}
+          })
+        }
+      })
+      afterAll(() => {
+        if (!hadPointerEvent) Reflect.deleteProperty(globalThis, 'PointerEvent')
+      })
+
+      let noLayout: typeof ResizeObserver
+      beforeEach(() => {
+        grown = 0
+        resizes.length = 0
+        noLayout = globalThis.ResizeObserver
+        globalThis.ResizeObserver = class {
+          constructor(callback: ResizeObserverCallback) {
+            resizes.push(callback)
+          }
+          observe = (): void => undefined
+          unobserve = (): void => undefined
+          disconnect = (): void => undefined
+        }
+      })
+      afterEach(() => {
+        globalThis.ResizeObserver = noLayout
+      })
+
+      it(
+        'keeps the message where the reader left the room in place',
+        async () => {
+          savePosition(ROOM, { messageId: '$m60', offset: 40 })
+          layOut('$m60')
+
+          await openHolding({ messages: held(200) })
+          await waitFor(() => {
+            expect(topOnScreen('$m60')).toBe(40)
+          })
+          growAbove()
+          growAbove()
+
+          expect(topOnScreen('$m60')).toBe(40)
+        },
+        SLOW
+      )
+
+      it(
+        'keeps the first unread message in place, under its separator',
+        async () => {
+          layOut('$m120')
+
+          await openHolding({
+            messages: held(200),
+            readStates: [
+              {
+                roomId: ROOM,
+                main: {
+                  unreadCount: 80,
+                  mentionCount: 0,
+                  latestEventId: '$m199'
+                },
+                threads: []
+              }
+            ]
+          })
+          await waitFor(() => {
+            expect(topOnScreen('$m120')).toBe(SEPARATOR)
+          })
+          growAbove()
+
+          expect(topOnScreen('$m120')).toBe(SEPARATOR)
+        },
+        SLOW
+      )
+
+      it(
+        'no longer moves the timeline once the reader scrolled by themselves',
+        async () => {
+          savePosition(ROOM, { messageId: '$m60', offset: 40 })
+          layOut('$m60')
+          await openHolding({ messages: held(200) })
+          await waitFor(() => {
+            expect(topOnScreen('$m60')).toBe(40)
+          })
+
+          // The wheel, then the scroll it makes
+          fireEvent.wheel(timeline())
+          timeline().scrollTop += 50
+          fireEvent.scroll(timeline())
+          const scrolled = timeline().scrollTop
+          growAbove()
+
+          expect(timeline().scrollTop).toBe(scrolled)
+          expect(topOnScreen('$m60')).toBe(40 - 50 + GROWTH)
+        },
+        SLOW
+      )
+
+      it(
+        'stays at the latest messages once the reader went down to them',
+        async () => {
+          savePosition(ROOM, { messageId: '$m60', offset: 40 })
+          layOut('$m60')
+          await openHolding({ messages: held(200) })
+          await waitFor(() => {
+            expect(topOnScreen('$m60')).toBe(40)
+          })
+
+          // Down to the end of the list (1000 high, 400 shown)
+          timeline().scrollTop = 600
+          fireEvent.scroll(timeline())
+          growAbove()
+
+          expect(timeline().scrollTop).toBeGreaterThanOrEqual(600)
+        },
+        SLOW
+      )
+    })
+
     // Every way to a message still reaches it (Clément, 2026-11-09): the
     // window widens to it from memory, and only what memory lacks is asked
     // to the server
