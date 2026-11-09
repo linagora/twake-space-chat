@@ -1,6 +1,7 @@
 /** @jest-environment jsdom */
 import { screen } from '@testing-library/react'
 
+import { isolatesText } from '@/test/isolatesText'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { StatusLine } from './StatusLine'
@@ -41,5 +42,18 @@ describe('StatusLine', () => {
   it('draws nothing without text', () => {
     renderWithTheme(<StatusLine />)
     expect(screen.queryByTestId('status-line')).toBeNull()
+  })
+})
+
+// Emil skills audit (break-ui, report E #5), asked by Clément, 2026-11-09:
+// a status written in Arabic, cut by the ellipsis, loses its end, never its
+// start (D632).
+describe('StatusLine, a status written right to left', () => {
+  it('takes its direction from its words', () => {
+    renderWithTheme(
+      <StatusLine status="في إجازة حتى الأحد" presence="Online" />
+    )
+
+    expect(isolatesText('في إجازة حتى الأحد')).toBe(true)
   })
 })

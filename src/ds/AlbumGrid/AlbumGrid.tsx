@@ -12,6 +12,8 @@ import { CAN_HOVER, CANNOT_HOVER } from '@/ds/hover'
 /** The side of a square tile, in pixels: two make the width of an image. */
 const ALBUM_TILE = 158
 const GAP = 4
+/** The menu of a tile on hover, focus, or always on a touch screen. */
+const SHOWN = { opacity: 1, pointerEvents: 'auto' } as const
 
 /** The size of the image of a tile. */
 export function albumTileSize(isWide: boolean): {
@@ -29,7 +31,8 @@ export function AlbumGrid({ children }: { children: ReactNode }): ReactElement {
     <Box
       sx={{
         display: 'grid',
-        gridTemplateColumns: `repeat(2, ${String(ALBUM_TILE)}px)`,
+        // Two tiles at most, shrinking with a narrow bubble (390 px phone)
+        gridTemplateColumns: `repeat(2, minmax(0, ${String(ALBUM_TILE)}px))`,
         gap: `${String(GAP)}px`,
         maxWidth: '100%'
       }}
@@ -64,9 +67,15 @@ export function AlbumTile({
       id={anchorId}
       data-testid="album-tile"
       // A right click on the image opens the menu of its « … » under the
-      // pointer, as on a message (D171): the album has no toolbar of its own
+      // pointer, as on a message (D171): the album has no toolbar of its own.
+      // An event from a portal (the viewer of the footer) keeps the browser menu
       onContextMenu={event => {
-        if (event.defaultPrevented || getSelection()?.toString()) return
+        if (
+          event.defaultPrevented ||
+          !event.currentTarget.contains(event.target as Node) ||
+          getSelection()?.toString()
+        )
+          return
         const more = event.currentTarget.querySelector<HTMLElement>(
           '.album-tile-menu [aria-haspopup="menu"]'
         )
@@ -86,19 +95,29 @@ export function AlbumTile({
         // against, and that row holds the inner edge of the tile (D622)
         position: 'relative',
         display: 'grid',
+        // One track as wide as the tile, never widened by the image: the
+        // image (max-width 100%, its aspect ratio kept) shrinks with it
+        gridTemplateColumns: 'minmax(0, 1fr)',
         '& > *': { gridArea: '1 / 1' },
         gridColumn: isWide ? 'span 2' : undefined,
         borderRadius: 2,
         outline: isHighlighted ? 2 : 0,
         outlineColor: 'primary.main',
-        '& .album-tile-menu': { opacity: 0 },
-        '&:focus-within .album-tile-menu': { opacity: 1 },
+        // Hidden, the menu takes no pointer: the row of the next tile, spread
+        // over this one, would catch its clicks. Still reached by Tab, which
+        // shows it: keyboard focus only, as a clicked reaction keeps the focus
+        // and would leave its row shown under the pointer on the next tile
+        '& .album-tile-menu': { opacity: 0, pointerEvents: 'none' },
+        '&:has(:focus-visible) .album-tile-menu': SHOWN,
         // Not on a touch screen: the first tap would only show it (iOS), and
         // Safari does not focus a tapped button: always shown there
         [CAN_HOVER]: {
-          '&:hover .album-tile-menu': { opacity: 1 }
+          '&:hover .album-tile-menu': SHOWN,
+          // Above the row of a neighbour with keyboard focus, which is at 1
+          // among the tiles: on a tie the later tile would win
+          '&:hover': { zIndex: 2 }
         },
-        [CANNOT_HOVER]: { '& .album-tile-menu': { opacity: 1 } }
+        [CANNOT_HOVER]: { '& .album-tile-menu': SHOWN }
       }}
     >
       {image}

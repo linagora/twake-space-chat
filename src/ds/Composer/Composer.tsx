@@ -24,6 +24,7 @@ import {
 import { useDense } from '@/ds/Density/Density'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { typedTextSize } from '@/ds/rem'
+import { oneLine } from '@/ds/text'
 
 import { AttachMenu } from './AttachMenu'
 import {
@@ -52,7 +53,7 @@ import { useFormatting } from './useFormatting'
 import { useSuggestions } from './useSuggestions'
 import { Arriving } from '../Arriving/Arriving'
 import { Mic, Smiley } from '../icons'
-import { arriving, useHasChanged } from '../motion'
+import { arriving, EASE_OUT, MENU_TIMEOUT, useHasChanged } from '../motion'
 import { wallpaper } from '../wallpaper'
 
 export type { ComposerSuggestion, ComposerTrigger }
@@ -514,17 +515,15 @@ export function Composer({
               }}
             >
               <Box sx={{ flex: 1, minWidth: 0, typography: 'body2' }}>
-                <Box sx={{ fontWeight: 500, color: 'primary.main' }}>
+                {/* One line each, in the order of their own words: a long
+                    Matrix id stays clear of Cancel */}
+                <Box
+                  dir="auto"
+                  sx={{ fontWeight: 500, color: 'primary.main', ...oneLine }}
+                >
                   {context.title}
                 </Box>
-                <Box
-                  sx={{
-                    color: 'text.secondary',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap'
-                  }}
-                >
+                <Box dir="auto" sx={{ color: 'text.secondary', ...oneLine }}>
                   {context.text}
                 </Box>
               </Box>
@@ -776,10 +775,15 @@ export function Composer({
                   onClose={() => {
                     setEmojiAnchor(null)
                   }}
+                  // Opened tens of times a day: quick in, out at once (D633)
+                  transitionDuration={MENU_TIMEOUT}
                   slotProps={{
                     transition: {
-                      // The search field has the keyboard once it has entered
-                      onEntered: (element: HTMLElement) => {
+                      easing: EASE_OUT,
+                      // The search field has the keyboard as soon as it
+                      // opens: what is typed at once lands in it. A picker
+                      // whose chunk comes later focuses it as it mounts
+                      onEntering: (element: HTMLElement) => {
                         element.querySelector('input')?.focus()
                       }
                     }

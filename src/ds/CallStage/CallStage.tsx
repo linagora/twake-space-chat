@@ -12,6 +12,7 @@ import { Icon } from '@linagora/twake-icons'
 import { alpha, Box, Menu, Typography, useTheme } from '@linagora/twake-mui'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { MiddleCut } from '@/ds/MiddleCut/MiddleCut'
 import { CANNOT_HOVER } from '@/ds/hover'
 import { ExpandMore } from '@/ds/icons'
 
@@ -360,14 +361,19 @@ export function CallStage({
                 position: 'absolute',
                 left: 8,
                 bottom: 6,
+                // As far as the right edge, with the same margin (D632)
+                maxWidth: 'calc(100% - 16px)',
                 px: 0.75,
                 borderRadius: 1,
                 color: theme.palette.common.white,
                 backgroundColor: alpha(theme.palette.common.black, 0.6)
               }}
             >
-              {tile.name}
-              {tile.statusLabel ? ` · ${tile.statusLabel}` : ''}
+              {/* A long name gives way, the status after it stays (D632) */}
+              <MiddleCut
+                start={tile.name}
+                end={tile.statusLabel ? ` · ${tile.statusLabel}` : ''}
+              />
             </Typography>
           </Box>
         ))}

@@ -8,6 +8,8 @@ import { Box, ButtonBase, Typography, useTheme } from '@linagora/twake-mui'
 import { CAN_HOVER } from '@/ds/hover'
 
 import { ResolvedMark } from '../ResolvedMark/ResolvedMark'
+import { EASE_OUT } from '../motion'
+import { oneLine } from '../text'
 import { visuallyHidden } from '../visuallyHidden'
 
 export interface ThreadCardProps {
@@ -60,7 +62,8 @@ export function ThreadCard({
           ? palette.primary.main
           : palette.text.disabled,
         backgroundColor: palette.background.paper,
-        transition: theme.transitions.create('background-color'),
+        // Hovered tens of times a day: a quick change of colour (D633)
+        transition: `background-color 150ms ${EASE_OUT}`,
         [CAN_HOVER]: { '&:hover': { backgroundColor: palette.action.hover } },
         '&.Mui-focusVisible': {
           outline: `2px solid ${palette.primary.main}`,
@@ -100,18 +103,35 @@ export function ThreadCard({
       ) : null}
       {lastAuthor && lastText ? (
         <Box>
+          {/* A long author takes 40 % at most: the reply and its time stay
+              in view, each cut by its own ellipsis */}
           <Typography
             variant="caption"
             color="text.secondary"
             component="div"
-            noWrap
-            sx={{ mt: 0.25 }}
+            sx={{ mt: 0.25, display: 'flex', minWidth: 0 }}
           >
-            <Box component="span" sx={{ fontWeight: 600 }}>
+            <Box
+              component="span"
+              dir="auto"
+              sx={{
+                fontWeight: 600,
+                maxWidth: '40%',
+                flexShrink: 0,
+                ...oneLine
+              }}
+            >
               {lastAuthor}
             </Box>
-            : {lastText}
-            {lastWhen ? ` · ${lastWhen}` : ''}
+            <Box component="span" sx={{ flex: 1, minWidth: 0, ...oneLine }}>
+              : {lastText}
+            </Box>
+            {lastWhen ? (
+              // `pre`: the space before « · » starts the item, kept
+              <Box component="span" sx={{ flexShrink: 0, whiteSpace: 'pre' }}>
+                {` · ${lastWhen}`}
+              </Box>
+            ) : null}
           </Typography>
         </Box>
       ) : null}

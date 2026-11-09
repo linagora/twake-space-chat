@@ -37,6 +37,43 @@ describe('locales', () => {
   })
 })
 
+// Emil skills audit (break-ui, report E #20), asked by Clément, 2026-11-09:
+// counts read as the language says them, never « 1 result(s) » (D632).
+describe('locales, plurals', () => {
+  const valuesOf = (value: unknown, prefix = ''): [string, string][] =>
+    typeof value === 'object' && value !== null
+      ? Object.entries(value).flatMap(([key, inner]) =>
+          valuesOf(inner, `${prefix}${key}.`)
+        )
+      : [[prefix.slice(0, -1), String(value)]]
+
+  it('give Russian its three forms (one, few, many) wherever a count changes the words', () => {
+    const short = valuesOf(ru)
+      .filter(([, text]) => text.includes('||||'))
+      .filter(([, text]) => text.split('||||').length !== 3)
+      .map(([key]) => key)
+
+    expect(short).toEqual([])
+  })
+
+  it('never write a plural as « (s) »: the count chooses the form', () => {
+    const pseudo = [en, fr, de, es, itLocale, ru, vi].flatMap(dictionary =>
+      valuesOf(dictionary)
+        .filter(([, text]) => /\((s|e|es|n|i|e\/i)\)/.test(text))
+        .map(([key]) => key)
+    )
+
+    expect(pseudo).toEqual([])
+  })
+
+  it('translate the roles of a group into Russian', () => {
+    expect(ru.permissions.admins).not.toBe(en.permissions.admins)
+    expect(ru.permissions.membersOfGroup).not.toBe(
+      en.permissions.membersOfGroup
+    )
+  })
+})
+
 describe('findPreferredLanguage', () => {
   it('takes the language of the browser when supported, English otherwise', () => {
     expect(findPreferredLanguage('fr-FR')).toBe('fr')

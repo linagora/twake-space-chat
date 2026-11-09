@@ -17,6 +17,7 @@ import { Box, Collapse, Tooltip, Typography } from '@linagora/twake-mui'
 import { CANNOT_HOVER } from '@/ds/hover'
 
 import { IconAction } from '../IconAction/IconAction'
+import { UNFOLD } from '../motion'
 
 export interface PickedItem {
   id: string
@@ -50,7 +51,7 @@ export function PickedStrip({
   }, [items.length])
   return (
     // The first pick opens the strip instead of pushing the list down
-    <Collapse in={items.length > 0} unmountOnExit>
+    <Collapse in={items.length > 0} {...UNFOLD} unmountOnExit>
       <Box
         component="ul"
         ref={ref}

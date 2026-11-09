@@ -9419,6 +9419,96 @@ A folded space showed the count of its rooms (`foldedSpaceUnread.ts`) at the end
 - **Hover**: the row menu takes the place of the count, which hides, as the count at the end of any other row. On a touch screen the « + » of a subspace, always shown, stands left of the group.
 - `src/ds/RoomRow/RoomRow.tsx`.
 
+## D626. The Scribe chip writes as the chips of the app (asked by Clément, 2026-11-09; updates D53)
+
+> Clément, 2026-11-09, a screenshot of the chip: « Est-ce que le mot Scribe et l'icon peuvent avoir une taille homogène avec le reste de l'app ? »
+
+The « Scribe » chip of the formatting toolbar wrote in `body2` (14 px) with an icon of 18 px, larger than the other chips of the app.
+
+- **Text** of the chip and of its options: that of the « chip » of Library Twake (`ds/FilterChips`), 12 px medium, letter spacing 0.5 px.
+- **Icon** 16 px; the spinner 14 px with its margin, so the chip keeps its width while the AI works. Height unchanged (28 px, the toolbar row stays 32 px). The phone icon (D564) is untouched.
+- `src/ds/Composer/ScribeBar.tsx`.
+
+## D627. A hidden album menu takes no pointer, its tooltip opens below, the grid shrinks with its bubble (found by the real-browser check of D622, 2026-11-09; completes D89, D622)
+
+A real browser, after D622, found three faults in an album that jsdom could not see: a click on 😮 of the left tile sent 👎 to the right image; the name of the image covered the hover row; at 390 px the album of someone else ran 14 px out of its bubble.
+
+- **A hidden menu takes no pointer**: the pill and the hover row of a tile were hidden by `opacity: 0` alone, so the invisible row of the right tile, spread over the left one, caught its clicks. Hidden, the menu has `pointer-events: none`; shown (hover, keyboard focus inside the tile, and always on a touch screen, `hover: none`) it takes the pointer again. It stays in the order of Tab, which shows it: keyboard focus only (`:focus-visible`), as a reaction clicked keeps the focus and left its row shown over the next tile. The hovered tile stacks above the others, over the row of a neighbour with keyboard focus.
+- **The tooltip opens below**: the « Open photo.png » tip of an album tile opens under the image and never flips on top, where the hover row is (`ImagePreview` `isTipBelow`, set by the album alone). The other images keep the tip of the theme, on top.
+- **The grid shrinks with its bubble**: two columns of `minmax(0, 158px)`, and one track of `minmax(0, 1fr)` inside each tile, so that the image (max width 100%, its aspect ratio kept) follows its column: square tiles, the wide last tile as high as one tile.
+- `src/ds/AlbumGrid/AlbumGrid.tsx`, `src/ds/ImagePreview/ImagePreview.tsx`, `src/ui/ImageAlbum.tsx`; e2e `e2e/tests/album-tile-hover.e2e.ts`.
+
+## D628. An open room mounts its latest 50 messages, then widens as the reader goes up (bug relayed by Clément, 2026-11-09; updates D575, D605)
+
+> « Quand on lançait la visio dans un canal et qu'on changeait de canal, quand on voulait revenir dans le canal, c'était très très lent. […] l'objectif, c'est que quand on change de canal avec une visio lancée dans un autre, qu'il n'y ait pas de bug, pas de ralentissement et que ce soit à peu près instantané. »
+
+Users of ng found the room of a call slow to open again; a reload cured it. Not the call: the client keeps every message it received since the page loaded, and a room opened again mounted them all. The room of a meeting is the one written in during it, so it grew the most. On a bench (production build, 8 messages written per visit, 12 visits), the room went from 37 to 213 bubbles and from 106 ms to 413–624 ms to show; the call itself costs about 30 % of CPU, not a bug.
+
+Clément: « la fenêtre de messages est importante parce qu'on veut que les chats soient les plus rapides possibles tout en préservant la recherche par message dans des messages non chargés » — the very first message of the room, a message far back, a search result and « load more » must still work.
+
+- **Window**: an open room mounts its latest 50 messages (`TIMELINE_PAGE`, `timelineWindowOf` in `src/domain/timelineWindow.ts`), reaching back to what it must show: the first unread (D575), where the reader left the room, a linked message (D605) and the first message of a day gone to (`?date=`). Its start lives in the conversation pane, keyed by room: each open starts again from the latest page. It never shrinks while the room stays open.
+- **Going up**: « load more » shows the next 50 messages held in memory first, then pages the server as before; a room shows from its creation once every page came.
+- **Reader's moves only**: a wheel, a touch or a key aimed at the list counts as the reader scrolling; one over the room list does not, so opening a room no longer widens its window. A list without height (behind the column of a call) asks for no page.
+- **Go to date**: only pages from the server count in its 20 (`MAX_DATE_PAGES`), and the 20th is used.
+- **A new view** (a jump far back, then « Jump to latest ») starts from its latest page, not from where the room was left.
+- Bench after: 37, 53, then 58 to 59 bubbles on every visit; 131 to 184 ms with a call, with no climb over the visits.
+- Risk: the messages stay held in memory (the SDK keeps them, D605); only what is mounted is bounded. A reader who comes back without ever scrolling the list keeps the place they left, and the window covers everything that came below it.
+
+## D629. The call window follows the pointer without redrawing; 24 px edges on touch (Emil skills audit, asked by Clément, 2026-11-09)
+
+The audit of the motion of the app (Emil Kowalski's skills) found the window of D571 redrawn by React at each move of the pointer, over a live video, and its edges too thin for a finger.
+
+- **Drag**: while the pointer drags, `ds/CallWindow` shows the window where its parent computes it (`onDrag` answers the rect), by writing its style: a move is a `transform` (no layout), a resize writes its box. The rect becomes state once, when the pointer lets go or the system takes it; it is kept and tracked then, as before. 60 moves of the pointer made 60 React commits, now 0. The `transform` is cleared before that commit: kept, it would hold every `position: fixed` inside the window.
+- **Edges on a coarse pointer** (`@media (pointer: coarse)`, a tablet: the window shows from `md` up): 28 px each, 16 px past the window and 12 inside, so that every side and corner is a target of 24 px at least (WCAG 2.5.8) while the bar keeps most of its height. The button of the menu sits over them: its press never resizes. A fine pointer keeps the edges of D571 (6 px, corners 14 px). The menu stays the way without dragging (WCAG 2.5.7).
+- **Chips** (`ds/FilterChips`): a move with no button pressed ends the drag of the row with the mouse, for a release outside the row that it never heard of; it no longer scrolls under a free pointer.
+- `src/ds/CallWindow/CallWindow.tsx`, `src/ds/CallWindow/windowDrag.ts`, `src/ui/calls/FloatingCall.tsx`, `src/ds/FilterChips/FilterChips.tsx`.
+
+## D630. The purple heart first in the quick reactions (asked by Clément, 2026-11-09)
+
+> Clément, 2026-11-09, a screenshot of the quick reactions: « remplaces le coeur rouge par défaut par le coeur violet ».
+
+- The fixed row of quick reactions (hover over a message, and the « … » menu) starts with 💜 instead of ❤️; the others keep their order: 💜 👍 👎 😂 😮 😢. ❤️ stays in the emoji picker.
+- `src/ui/MessageItem.tsx` (`QUICK_REACTIONS`).
+
+## D631. A right click in the viewer keeps the menu of the browser (asked by Clément, 2026-11-09; completes D171)
+
+> « quand j'ouvre une image en plein écran […] quand je fais clic droit je veux avoir copier l'image »
+
+The full-screen viewer is a dialog rendered inside the React tree of its message (and of its album tile). React passes the events of a portal up that tree, so the right click of D171 caught the one on the viewer's image: the browser menu was blocked and the « … » menu of the message opened behind the viewer.
+
+- The bubble and the album tile open their menu only for a right click on their own DOM (`currentTarget.contains(target)`). A right click inside a portal (the viewer, a menu, a dialog) keeps the menu of the browser: « Copy image », « Save image as »…
+- No « Copy image » of our own: the browser offers it on any image.
+- `src/ds/MessageBubble/MessageBubble.tsx`, `src/ds/AlbumGrid/AlbumGrid.tsx`; spec `src/ui/MessageItem.viewer.spec.tsx`, e2e `e2e/tests/image-viewer-context-menu.e2e.ts`.
+
+## D632. Worst-case text: ids keep their case, RTL isolated, long names cut, counts formatted (Emil skills audit, asked by Clément, 2026-11-09; completes D209, D383)
+
+The break-ui pass of the Emil skills audit (report E) fed the screens their worst data: a Matrix id with no break, a name of 200 characters, Arabic and Hebrew, 150 poll answers, 500 reactions, 1284 members.
+
+- **Ids keep their case** (D383): the room list (name and author of the preview) and the author of a bubble and of an activity take the capital of D209 only through `ds/capitalisedName`, which now leaves `!room` and `#alias` as they are, as `@person`. No inline `::first-letter` is left.
+- **User text is isolated**: what a user wrote (message, author, quote, reply bar of the composer, room name, title of a pane, status) sits in a box of its own with `dir="auto"`, the author of a preview in `<bdi>`. Arabic reads right to left, its start kept by the ellipsis, and the « : », « ! » and numbers stay on their side; English is unchanged. The composer field is `dir="auto"`: the caret follows the words.
+- **Long names are cut, never overflow**: a Matrix id wraps in a line of the room (`RoomLine`); the author of a bubble shrinks under an ellipsis, the Bot badge in view; the quoted author and the reply bar are one line each; the card of a thread gives its last author 40 % at most, the reply and its time stay in view; the name of an incoming call and of a space card take two lines at most (the whole name in a tip), as `PanelHero` takes three; the question of a poll wraps; the name on a call tile is one line, cut by an ellipsis inside the tile, its status after it in view.
+- **Cut in the middle where the end tells things apart** (`ds/MiddleCut`, one rule for all): a file name keeps its last 8 characters and its size; a Matrix id in the members keeps its `:server`, so `@alice:linagora.com` and `@alice:linagora.com.evil.example` never read the same. The whole text stays in the page.
+- **The unread badge follows the text size of the settings** (D261): its count, height and width are in `rem`, no longer a fixed 10 px count in a 16 px pill.
+- **Polls read 20 answers at most** (MSC3381, D418): a poll of another client with more shows its first 20.
+- **Reactions**: 12 chips at most under a message, then « +N », which opens the list of every reaction and who gave it, as « … » does. Each chip keeps every name for the screen readers.
+- **Numbers that change in place keep their width**: tabular figures (`ds/text` `tabularNums`) on the timers of a recording and of the players, the time and the unread badge of the room list, the count of a reaction.
+- **Counts read as their language writes them**: `ui/useI18n` writes every `smart_count` with the separators of the language (« 1,284 members », « 1 284 membres »), as the count of a reaction (`ds/text` `formatCount`). « result(s) » became a real plural in every language; Russian has its three forms where a count changes the words; the roles of a group are translated into Russian.
+- Not done: the message of a toast (E #22, twake-mui).
+
+## D633. Motion: no animation on keyboard and right-click actions, menus 150 ms, MUI follows reduced motion (Emil skills audit, asked by Clément, 2026-11-09)
+
+The audit of the motion against the Emil Kowalski skills found the defaults of MUI where D34 had chosen nothing: a fade on a palette opened from the keyboard, menus that grow for about 300 ms and make the next click wait for their exit, a search field that gets the keyboard only once its picker has entered.
+
+- **Keyboard and right click: nothing moves.** Spotchat (Ctrl+K) shows at once, its card and the page behind it with no fade. The menu of a message opened by a right click (or the menu key) is just there, as a context menu; so is the one of a row of the room list.
+- **Menus and pickers opened by a click: 150 ms in, out at once**, on `EASE_OUT` (`MENU_TIMEOUT` of `src/ds/motion.ts`): the « … » of a message (its submenu, a Popper since D623, is just there), the emoji picker of the composer and « More reactions ». Nothing waits for an exit, so the backdrop never takes the next click. The search of a picker has the keyboard as it opens (`onEntering`), or as it mounts when its chunk comes later (`autoFocus`); never a timer.
+- **One entrance per container.** The format toolbar of the composer no longer arrives each time a room or a thread window opens: it is drawn with them. A page of the side pane (the info, Edit, Permissions) has no entrance of its own: the pane carries it, and a page that replaces another is just there.
+- **What unfolds**: every `Collapse` takes the 200 ms on `EASE_OUT` of D34 (`UNFOLD`), the people picked in Create and the roles of Permissions too, and the chevrons of a space or a section turn with it, same time, same curve (`CHEVRON_TURN`). The hover of a thread card is a 150 ms change of colour.
+- **The question of the assistant** arrives from its edge (8 px, 200 ms, `EASE_OUT`) when it shows at the front; the cards behind move back on the same curve, and one that comes forward does not arrive again.
+- **Reduced motion**: the theme sets `motion.reducedMotion: 'system'` (MUI 9): with « reduce motion », the transitions of MUI take no time at all, and nothing waits for them (focus, closing, the backdrop). The CSS rule of D34 that cuts every animation stays. The arrows of the filter chips scroll at once there: a smooth scroll asked from script ignores that CSS.
+- **Tooltips** still wait 1 s before the first one (Clément, 2026-10-07); once one shows, its neighbours show at once (`enterNextDelay: 0`, the hysteresis of MUI).
+- **Kept**: D34 as it was (little motion, where it helps; nothing waits for an exit), D53, D352.
+- **Not done here**: the default Grow of the other menus, the ripple, the indicator of the tabs and the fade of the dialogs come from twake-mui and MUI: to change there, not overridden in Chat.
+
 ## Dxxx. Touch: long press opens a message's menu, hover only with a mouse, safe areas (Emil skills audit, asked by Clément, 2026-11-09; completes D234, D478)
 
 The audit of the app against the `mobile-native` and `gestures` skills

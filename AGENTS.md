@@ -134,7 +134,9 @@ settled in silence (D620).
   itself) is for the identity of the user and the other Twake services.
 - **Call window** (D571): leaving the room of a call, or its « Detach », sends
   the call to `ui/calls/FloatingCall` (`ds/CallWindow`), over every screen of
-  the frame: dragged and resized freely up to the edges of the screen, its one
+  the frame: dragged and resized freely up to the edges of the screen (the
+  DOM follows the pointer, the rect is state on release; edges of 24 px and
+  more on a coarse pointer, D629), its one
   button a menu of the corners, the sizes and « Full screen », which goes back
   to the call in its room. Over the thread windows. A band on a phone, none
   inside Twake Space. Changing account ends the call.
@@ -345,7 +347,7 @@ in the shared worker) and the adapter jumps there with one `/context`
 (`timelineSupport: true`); `loadNewerMessages` pages down until the window
 joins live, `hasNewerMessages` says it has not, and no receipt is sent
 meanwhile (DECISION.md D605). Readers of the view read the chain of
-neighbouring timelines (`mainTimelineOf`), never the live one alone. `setUpRecovery` creates the
+neighbouring timelines (`mainTimelineOf`), never the live one alone. An open room mounts its latest 50 messages, reaching back to what it must show (the first unread, where the reader left, a linked message, a day), and widens from memory first as the reader goes up (`timelineWindowOf`, DECISION.md D628). `setUpRecovery` creates the
 cross-signing identity, the recovery key and the key backup of a new account,
 and refuses to replace an existing one (`already_set_up`). It needs the
 `reauthenticate` callback of `startMatrixChat`: a password in tests, the SSO

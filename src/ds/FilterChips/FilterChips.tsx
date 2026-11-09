@@ -18,6 +18,7 @@ import { useDense } from '@/ds/Density/Density'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { CANNOT_HOVER } from '@/ds/hover'
 import { ChevronLeft, ChevronRight, MoreVert } from '@/ds/icons'
+import { prefersReducedMotion } from '@/ds/motion'
 import { rem } from '@/ds/rem'
 
 export interface FilterChipOption<T extends string> {
@@ -49,6 +50,11 @@ function useDragScroll(): {
     },
     onPointerMove: event => {
       if (!start.current) return
+      // Let go outside the row, before any capture: its pointerup never came
+      if (event.buttons === 0) {
+        start.current = null
+        return
+      }
       const moved = event.clientX - start.current.x
       if (!isDragging.current && Math.abs(moved) < DRAG_PX) return
       if (!isDragging.current) {
@@ -141,7 +147,8 @@ export function FilterChips<T extends string>({
     const el: Partial<HTMLElement> | null = row.current
     el?.scrollBy?.({
       left: sign * (el.clientWidth ?? 0) * 0.7,
-      behavior: 'smooth'
+      // Asked from script, a smooth scroll ignores the CSS of the theme
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth'
     })
   }
   const arrow = (side: 'left' | 'right'): ReactElement | null =>

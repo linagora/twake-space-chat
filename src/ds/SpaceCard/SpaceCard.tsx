@@ -6,6 +6,8 @@ import { type ReactElement, type ReactNode } from 'react'
 import { Globe, Icon, Lock } from '@linagora/twake-icons'
 import { Box, Typography } from '@linagora/twake-mui'
 
+import { clampLines } from '../text'
+
 export function SpaceCard({
   avatar,
   name,
@@ -48,7 +50,13 @@ export function SpaceCard({
         }}
       >
         {avatar}
-        <Typography variant="h4" component="h2" sx={{ fontWeight: 700 }}>
+        {/* Two lines at most, a long word broken anywhere; whole in its tip */}
+        <Typography
+          variant="h4"
+          component="h2"
+          title={name}
+          sx={{ fontWeight: 700, ...clampLines(2) }}
+        >
           {name}
         </Typography>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>

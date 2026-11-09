@@ -8,6 +8,7 @@ import { Box, Dialog, Typography, keyframes } from '@linagora/twake-mui'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { CANNOT_HOVER } from '@/ds/hover'
 import { CallEnd, CallHandset } from '@/ds/icons'
+import { clampLines } from '@/ds/text'
 
 const ring = keyframes`
   0% { transform: scale(1); opacity: 0.5; }
@@ -151,7 +152,15 @@ export function CallInvite({
         >
           {avatar}
         </Box>
-        <Typography id="call-invite-name" variant="h4" component="h2">
+        {/* Two lines at most, a Matrix id broken anywhere: Answer and
+            Decline stay where they are; the whole name in its tip */}
+        <Typography
+          id="call-invite-name"
+          variant="h4"
+          component="h2"
+          title={name}
+          sx={clampLines(2)}
+        >
           {name}
         </Typography>
         <Typography

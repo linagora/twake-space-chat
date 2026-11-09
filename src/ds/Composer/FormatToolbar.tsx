@@ -9,7 +9,7 @@ import { type FormatShortcut, type TextFormat } from './applyFormat'
 import { FORMAT_ICONS } from './formatIcons'
 import { IS_MAC, type Formatting } from './useFormatting'
 import { KEY_STEPS } from '../MessageToolbar/MessageToolbar'
-import { arriving, EASE_OUT } from '../motion'
+import { EASE_OUT } from '../motion'
 
 /** What the toolbar says; the `formatting` prop of the composer. */
 export interface FormattingLabels {
@@ -66,7 +66,6 @@ export function FormatToolbar({
     <Box
       id={formatting.id}
       sx={{
-        ...arriving('translateY(4px)', 125),
         display: 'flex',
         alignItems: 'center',
         gap: 0.5,

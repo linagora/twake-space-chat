@@ -12,6 +12,37 @@ export const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)'
 export const EASE_DRAWER = 'cubic-bezier(0.32, 0.72, 0, 1)'
 
 /**
+ * Timing of a menu or picker opened by a click, tens of times a day: in
+ * 150 ms (on `EASE_OUT`, given to its transition), out at once, so nothing
+ * waits for its exit and its backdrop never takes the next click (D633).
+ * Opened by a right click or the keyboard, a menu takes 0: it is just there.
+ */
+export const MENU_TIMEOUT = { enter: 150, exit: 0 }
+
+/**
+ * What unfolds (a space, a section, a role), spread on a MUI `Collapse`:
+ * 200 ms on `EASE_OUT`, as everything that unfolds (D34).
+ */
+export const UNFOLD = { timeout: 200, easing: EASE_OUT }
+
+/** The chevron that announces a fold turns with it, same time, same curve. */
+export const CHEVRON_TURN = {
+  '& svg': { transition: `transform ${String(UNFOLD.timeout)}ms ${EASE_OUT}` }
+}
+
+/**
+ * Whether the system asks for reduced motion. Read where a script asks for
+ * motion the CSS of the theme cannot stop (a smooth `scrollBy`, a GIF that
+ * plays); false without `matchMedia` (jsdom).
+ */
+export function prefersReducedMotion(): boolean {
+  return (
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+}
+
+/**
  * Styles of an element that arrives from `transform`, faded, when it is
  * drawn. It leaves at once: nothing here waits for an exit.
  *

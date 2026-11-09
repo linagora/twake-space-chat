@@ -131,6 +131,8 @@ export function PaneHeader({
               variant="h5"
               component={level === 1 ? 'h1' : 'h2'}
               noWrap
+              // A name in Arabic keeps its start, the ellipsis at its end
+              dir="auto"
               ref={heading}
               tabIndex={focusKey === undefined ? undefined : -1}
               sx={{ '&:focus': { outline: 'none' }, minWidth: 0 }}
