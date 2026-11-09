@@ -9650,3 +9650,10 @@ The team preferred blue badges; on the bottom bar a blue count sat on the blue o
 - The sign-in tries a hidden frame first (`startLoginSilently`, `prompt=none`, as the platform bar, D511); the popup opens only when the identity provider refuses it (no session). Translate, the Scribe of the composer and Drive share it.
 - Once the identity provider refused the hidden frame, the next click of the page goes straight to the popup.
 - **Risk**: the popup of the fallback opens after that wait (the discovery of the SSO, then 3 s at most for the frame); a browser that no longer counts it as from the click blocks it, and the action says it failed; the next click opens it.
+
+## D644. Initial JavaScript budget at 650 kB for now (decided by Clément, 2026-11-09; updates D459)
+
+The dispatch of `main` before the deploy of 2026-11-09 failed on the budget: 644 kB gzip > 640 kB. No single culprit: nine PRs of the day add 0.1 to 0.7 kB each (measured commit by commit, 638 kB at #1132, 642.4 kB locally at #1141).
+
+- `scripts/check-budgets.mjs` allows 650 kB, so that the day's work deploys.
+- The code the first page does not need moves to lazy chunks, then the budget goes back to 640 kB.
