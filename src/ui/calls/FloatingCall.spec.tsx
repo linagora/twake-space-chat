@@ -1,6 +1,7 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen } from '@testing-library/react'
+import { Profiler } from 'react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
 
@@ -63,11 +64,15 @@ function PaneProbe(): React.ReactElement {
 const client = (): QueryClient =>
   new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
-function renderFrame(): { showRoom: (room: string | null) => void } {
+function renderFrame(onRender: () => void = () => undefined): {
+  showRoom: (room: string | null) => void
+} {
   const queries = client()
   const tree = (): React.ReactElement => (
     <QueryClientProvider client={queries}>
-      <FloatingCall />
+      <Profiler id="floating-call" onRender={onRender}>
+        <FloatingCall />
+      </Profiler>
       <PaneProbe />
     </QueryClientProvider>
   )
@@ -208,5 +213,203 @@ describe('the call that left its room', () => {
     expect(screen.queryByTestId('call-window')).toBeNull()
     fireEvent.click(screen.getByTestId('call-band-expand'))
     expect(mockNavigate).toHaveBeenCalledWith('/rooms/r')
+  })
+})
+
+// D571: dragged and resized freely up to the edges of the screen (jsdom:
+// 1024 × 768), its menu the corners, the sizes and « Full screen »
+describe('the call window under the pointer', () => {
+  const SCREEN = { width: 1024, height: 768 }
+  const START = { x: 200, y: 150, width: 420, height: 340 }
+
+  /** Where the window shows: its place plus any shift of a transform. */
+  function shown(): typeof START {
+    const { style } = screen.getByTestId('call-window')
+    const px = (value: string): number => parseFloat(value || '0')
+    const shift =
+      /translate(?:3d)?\(\s*([-\d.]+)px(?:\s*,\s*([-\d.]+)px)?/.exec(
+        style.transform
+      )
+    const [tx = 0, ty = 0] = (style.translate || '0px 0px').split(/\s+/).map(px)
+    return {
+      x: px(style.left) + (shift ? px(shift[1] ?? '0') : 0) + tx,
+      y: px(style.top) + (shift ? px(shift[2] ?? '0') : 0) + ty,
+      width: px(style.width),
+      height: px(style.height)
+    }
+  }
+
+  const kept = (): unknown =>
+    JSON.parse(localStorage.getItem('twake-chat:call-window') ?? 'null')
+
+  function floating(onRender?: () => void): void {
+    localStorage.setItem('twake-chat:call-window', JSON.stringify(START))
+    renderFrame(onRender).showRoom('s')
+    expect(shown()).toEqual(START)
+  }
+
+  /** Presses `element`, moves `steps` times by (dx, dy), lets go. */
+  function pull(
+    element: HTMLElement,
+    steps: number,
+    dx: number,
+    dy: number,
+    between?: (step: number) => void
+  ): void {
+    fireEvent.pointerDown(element, { button: 0, clientX: 500, clientY: 400 })
+    for (let step = 1; step <= steps; step += 1) {
+      fireEvent.pointerMove(element, {
+        clientX: 500 + step * dx,
+        clientY: 400 + step * dy
+      })
+      between?.(step)
+    }
+    fireEvent.pointerUp(element)
+  }
+
+  it('follows the pointer by its bar, and stays where it was let go', () => {
+    floating()
+    pull(screen.getByTestId('call-window-bar'), 10, 3, -2, step => {
+      // While dragged, under the pointer
+      expect(shown()).toMatchObject({
+        x: START.x + step * 3,
+        y: START.y - step * 2
+      })
+    })
+    const end = { ...START, x: START.x + 30, y: START.y - 20 }
+    expect(shown()).toEqual(end)
+    expect(kept()).toEqual(end)
+    expect(mockTrack).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'call_window_changed', change: 'moved' })
+    )
+  })
+
+  it('stops at the edge of the screen, wherever the pointer goes', () => {
+    floating()
+    pull(screen.getByTestId('call-window-bar'), 5, -200, 200)
+    const end = { ...START, x: 0, y: SCREEN.height - START.height }
+    expect(shown()).toEqual(end)
+    expect(kept()).toEqual(end)
+  })
+
+  it('grows by its bottom right corner, up to the edge of the screen', () => {
+    floating()
+    pull(screen.getByTestId('call-window-edge-se'), 4, 10, 5, step => {
+      expect(shown()).toEqual({
+        ...START,
+        width: START.width + step * 10,
+        height: START.height + step * 5
+      })
+    })
+    expect(kept()).toEqual({ ...START, width: 460, height: 360 })
+    pull(screen.getByTestId('call-window-edge-se'), 3, 400, 400)
+    const end = {
+      ...START,
+      width: SCREEN.width - START.x,
+      height: SCREEN.height - START.y
+    }
+    expect(shown()).toEqual(end)
+    expect(kept()).toEqual(end)
+    expect(mockTrack).toHaveBeenCalledWith(
+      expect.objectContaining({ change: 'resized' })
+    )
+  })
+
+  it('grows by its top left corner, its other corner in place', () => {
+    floating()
+    pull(screen.getByTestId('call-window-edge-nw'), 5, -6, -4)
+    const end = { x: 170, y: 130, width: 450, height: 360 }
+    expect(shown()).toEqual(end)
+    expect(kept()).toEqual(end)
+  })
+
+  it('keeps the last place when the system takes the pointer away', () => {
+    floating()
+    const bar = screen.getByTestId('call-window-bar')
+    fireEvent.pointerDown(bar, { button: 0, clientX: 500, clientY: 400 })
+    fireEvent.pointerMove(bar, { clientX: 540, clientY: 420 })
+    fireEvent.pointerCancel(bar)
+    const end = { ...START, x: 240, y: 170 }
+    expect(shown()).toEqual(end)
+    expect(kept()).toEqual(end)
+  })
+
+  it('goes to a corner, then to a size, from its menu', () => {
+    floating()
+    fireEvent.click(screen.getByRole('button', { name: 'call.windowMenu' }))
+    fireEvent.click(
+      screen.getByRole('menuitem', { name: 'call.windowBottomRight' })
+    )
+    expect(shown()).toEqual({
+      ...START,
+      x: SCREEN.width - START.width,
+      y: SCREEN.height - START.height
+    })
+    const widthOf = (size: string): number => {
+      fireEvent.click(screen.getByRole('button', { name: 'call.windowMenu' }))
+      fireEvent.click(screen.getByRole('menuitem', { name: size }))
+      const rect = shown()
+      // Whole on the screen
+      expect(rect.x).toBeGreaterThanOrEqual(0)
+      expect(rect.y).toBeGreaterThanOrEqual(0)
+      expect(rect.x + rect.width).toBeLessThanOrEqual(SCREEN.width)
+      expect(rect.y + rect.height).toBeLessThanOrEqual(SCREEN.height)
+      return rect.width
+    }
+    const small = widthOf('call.windowSmall')
+    const medium = widthOf('call.windowMedium')
+    const large = widthOf('call.windowLarge')
+    expect(small).toBeLessThan(medium)
+    expect(medium).toBeLessThan(large)
+    expect(kept()).toEqual(shown())
+  })
+
+  it('a drag after the menu starts from where the menu put it', () => {
+    floating()
+    fireEvent.click(screen.getByRole('button', { name: 'call.windowMenu' }))
+    fireEvent.click(
+      screen.getByRole('menuitem', { name: 'call.windowTopLeft' })
+    )
+    pull(screen.getByTestId('call-window-bar'), 2, 25, 15)
+    expect(shown()).toEqual({ ...START, x: 50, y: 30 })
+  })
+
+  it('draws nothing again while it follows the pointer (60 moves)', () => {
+    let commits = 0
+    floating(() => {
+      commits += 1
+    })
+    const bar = screen.getByTestId('call-window-bar')
+    fireEvent.pointerDown(bar, { button: 0, clientX: 500, clientY: 400 })
+    const before = commits
+    for (let step = 1; step <= 60; step += 1) {
+      fireEvent.pointerMove(bar, { clientX: 500 + step, clientY: 400 + step })
+    }
+    const duringMoves = commits - before
+    // Still under the pointer, though React drew nothing
+    expect(shown()).toEqual({ ...START, x: 260, y: 210 })
+    fireEvent.pointerUp(bar)
+    expect(shown()).toEqual({ ...START, x: 260, y: 210 })
+    expect(kept()).toEqual({ ...START, x: 260, y: 210 })
+    expect(duringMoves).toBeLessThanOrEqual(1)
+  })
+
+  it('draws nothing again while it is resized (60 moves)', () => {
+    let commits = 0
+    floating(() => {
+      commits += 1
+    })
+    const edge = screen.getByTestId('call-window-edge-se')
+    fireEvent.pointerDown(edge, { button: 0, clientX: 500, clientY: 400 })
+    const before = commits
+    for (let step = 1; step <= 60; step += 1) {
+      fireEvent.pointerMove(edge, { clientX: 500 + step, clientY: 400 + step })
+    }
+    const duringMoves = commits - before
+    expect(shown()).toEqual({ ...START, width: 480, height: 400 })
+    fireEvent.pointerUp(edge)
+    expect(shown()).toEqual({ ...START, width: 480, height: 400 })
+    expect(kept()).toEqual({ ...START, width: 480, height: 400 })
+    expect(duringMoves).toBeLessThanOrEqual(1)
   })
 })

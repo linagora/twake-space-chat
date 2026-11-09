@@ -48,6 +48,11 @@ function useDragScroll(): {
     },
     onPointerMove: event => {
       if (!start.current) return
+      // Let go outside the row, before any capture: its pointerup never came
+      if (event.buttons === 0) {
+        start.current = null
+        return
+      }
       const moved = event.clientX - start.current.x
       if (!isDragging.current && Math.abs(moved) < DRAG_PX) return
       if (!isDragging.current) {
