@@ -111,7 +111,7 @@ export const AVATAR_SIZE = 32
 const PREVIEW_SIDE = 320
 
 /** The quick row of the message menu (mockup 4): fixed. */
-const QUICK_REACTIONS = ['❤️', '👍', '👎', '😂', '😮', '😢']
+const QUICK_REACTIONS = ['💜', '👍', '👎', '😂', '😮', '😢']
 
 /** The bars of a voice message: 40, flat when the sender gave none. */
 const VOICE_BARS = 40

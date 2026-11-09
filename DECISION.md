@@ -9418,3 +9418,10 @@ A folded space showed the count of its rooms (`foldedSpaceUnread.ts`) at the end
 - **Open**: nothing beside the chevron; the rooms under it show their own counts. In selection mode the chevron hides and the badge goes back to the end of the row.
 - **Hover**: the row menu takes the place of the count, which hides, as the count at the end of any other row. On a touch screen the « + » of a subspace, always shown, stands left of the group.
 - `src/ds/RoomRow/RoomRow.tsx`.
+
+## Dxxx. The purple heart first in the quick reactions (asked by Clément, 2026-11-09)
+
+> Clément, 2026-11-09, a screenshot of the quick reactions: « remplaces le coeur rouge par défaut par le coeur violet ».
+
+- The fixed row of quick reactions (hover over a message, and the « … » menu) starts with 💜 instead of ❤️; the others keep their order: 💜 👍 👎 😂 😮 😢. ❤️ stays in the emoji picker.
+- `src/ui/MessageItem.tsx` (`QUICK_REACTIONS`).
