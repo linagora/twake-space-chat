@@ -62,6 +62,7 @@ export function useDeviceVerification(): {
         previous = next?.phase ?? null
         setVerification(next)
         if (next?.phase === 'done') refreshTrust(queryClient, accountKey)
+        return next
       })
     }
     refresh()
@@ -70,6 +71,8 @@ export function useDeviceVerification(): {
 
   return {
     verification: isHidden ? null : verification,
-    hide: () => setIsHidden(true)
+    hide: () => {
+      setIsHidden(true)
+    }
   }
 }

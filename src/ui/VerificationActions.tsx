@@ -75,13 +75,20 @@ function AnswerActions({
   const { t } = useI18n()
   return (
     <>
-      <Button color="error" onClick={() => onAnswer(false)}>
+      <Button
+        color="error"
+        onClick={() => {
+          onAnswer(false)
+        }}
+      >
         {t(noLabel)}
       </Button>
       <Button
         variant="contained"
         data-testid={yesTestId}
-        onClick={() => onAnswer(true)}
+        onClick={() => {
+          onAnswer(true)
+        }}
       >
         {t(yesLabel)}
       </Button>
