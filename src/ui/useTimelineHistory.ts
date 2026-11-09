@@ -48,12 +48,29 @@ const MAX_DATE_PAGES = 20
 /** « Jump to the beginning » is a jump to this day: no page limit, it reads to the first message. */
 export const BEGINNING_DATE = '1970-01-01'
 
+/** The start of the day of `?date=`, epoch ms, or null without one. */
+function dayStartOf(date: string | null): number | null {
+  return date ? new Date(`${date}T00:00:00`).getTime() : null
+}
+
 /** The reader went most of the way to the top, or to the bottom. */
 function isNearEnd(element: HTMLElement, end: 'top' | 'bottom'): boolean {
   const scrollable = element.scrollHeight - element.clientHeight
   return end === 'top'
     ? element.scrollTop < scrollable * (1 - PAGE_AT_SCROLLED)
     : element.scrollTop > scrollable * PAGE_AT_SCROLLED
+}
+
+/**
+ * A wheel, a touch or a key aimed at the timeline: not one on the room list
+ * or in the composer beside it, which would ask for older messages as the
+ * room opens (the reader put back near the top of its window).
+ */
+function isAimedAt(event: Event, timeline: HTMLElement | null): boolean {
+  const { target } = event
+  if (!timeline || !(target instanceof Node)) return false
+  // A key with nothing focused scrolls the timeline last pressed
+  return timeline.contains(target) || target === document.body
 }
 
 /** Messages of others below `leftAtId`, the last one seen at the bottom. */
@@ -159,6 +176,11 @@ export function useTimelineHistory({
         (event.buttons === 0 || event.target !== scroller.current)
       )
         return
+      if (
+        !(event instanceof PointerEvent) &&
+        !isAimedAt(event, scroller.current)
+      )
+        return
       movedByReaderAt.current = Date.now()
       place.current = null
     }
@@ -180,10 +202,12 @@ export function useTimelineHistory({
   }, [scroller])
 
   const messages = view?.messages ?? []
+  // « Go to a date »: the window reaches its first message held at once
+  const focusDate = searchParams.get('date')
   const timelineWindow = useTimelineWindow({
     roomId,
     shown: listed ?? { messages, lines: view?.lines },
-    reach: [firstUnreadId, focusEventId],
+    reach: { ids: [firstUnreadId, focusEventId], since: dayStartOf(focusDate) },
     anchor: anchorEventId
   })
   const { hiddenAbove, showOlder } = timelineWindow
@@ -290,6 +314,8 @@ export function useTimelineHistory({
       queryKey: chatKeys.chatView(accountKey, roomId)
     })
   }
+  // The pages read back to reach a date, past what is held
+  const olderPage = useMutation({ mutationFn: loadOlderPage })
   const loadOlder = useMutation({
     mutationFn: async () => {
       const element = scroller.current
@@ -378,11 +404,11 @@ export function useTimelineHistory({
 
   // « Go to a date »: read the history back to that day, then show its
   // first message as a linked one (`?event=`)
-  const focusDate = searchParams.get('date')
   const dateTries = useRef(0)
   useEffect(() => {
-    if (!focusDate || !view) return
-    const start = new Date(`${focusDate}T00:00:00`).getTime()
+    const start = dayStartOf(focusDate)
+    // A page on its way is waited for: the last one counts too
+    if (start === null || !view || olderPage.isPending) return
     const oldest = view.messages[0]
     if (
       oldest &&
@@ -390,10 +416,9 @@ export function useTimelineHistory({
       view.hasOlderMessages &&
       (focusDate === BEGINNING_DATE || dateTries.current < MAX_DATE_PAGES)
     ) {
-      if (!loadOlder.isPending) {
-        dateTries.current += 1
-        loadOlder.mutate()
-      }
+      // Only pages from the server count: what is held shows at once
+      dateTries.current += 1
+      olderPage.mutate()
       return
     }
     dateTries.current = 0
@@ -401,7 +426,7 @@ export function useTimelineHistory({
       view.messages.find(message => message.sentAt >= start) ??
       view.messages.at(-1)
     setSearchParams(target ? { event: target.id } : {}, { replace: true })
-  }, [focusDate, view, loadOlder.isPending, loadOlder.mutate, setSearchParams])
+  }, [focusDate, view, olderPage.isPending, olderPage.mutate, setSearchParams])
 
   // A wheel or touch at the very top, or on a list that does not scroll,
   // fires no scroll event: ask for the next page here
@@ -416,8 +441,14 @@ export function useTimelineHistory({
     const onKey = (event: KeyboardEvent): void => {
       if (SCROLL_KEYS.has(event.key)) atTop()
     }
-    // Nothing to scroll: the first page does not fill the timeline
-    if (element.scrollHeight <= element.clientHeight) loadOlder.mutate()
+    // Nothing to scroll: the first page does not fill the timeline. A list
+    // with no height (put away behind the call thread, not laid out) fills
+    // nothing: it would page the whole history in
+    if (
+      element.clientHeight > 0 &&
+      element.scrollHeight <= element.clientHeight
+    )
+      loadOlder.mutate()
     element.addEventListener('wheel', atTop, { passive: true })
     element.addEventListener('touchmove', atTop, { passive: true })
     window.addEventListener('keydown', onKey)

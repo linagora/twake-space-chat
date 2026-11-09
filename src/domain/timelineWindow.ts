@@ -3,8 +3,8 @@
  * The client keeps every message it received since the page loaded: a room
  * opened again after many visits would mount them all, slower each time. It
  * opens on the latest page, reaches back to what it must show (the first
- * unread, where the reader left, a linked message), and only widens while
- * the room stays open.
+ * unread, where the reader left, a linked message, the day gone to), and only
+ * widens while the room stays open.
  */
 
 /** Messages shown when a room opens, and added each time the reader goes up. */
@@ -29,6 +29,14 @@ export interface TimelineWindow<M, L> {
   start: WindowStart
 }
 
+/** What the window must show, when held. */
+export interface WindowReach {
+  /** Messages by id: the first unread, where the reader left, a linked one. */
+  ids: readonly (string | null | undefined)[]
+  /** A day gone to (`?date=`), epoch ms: its first message held. */
+  since?: number | null
+}
+
 /**
  * The window over `messages` from `start`, widened to every message of
  * `reach` that is held. A start no longer held (another view, a message
@@ -41,11 +49,12 @@ export function timelineWindowOf<
   messages: readonly M[],
   lines: readonly L[] | undefined,
   start: WindowStart,
-  reach: readonly (string | null | undefined)[]
+  reach: WindowReach
 ): TimelineWindow<M, L> {
   const first = Math.min(
     startIndexOf(messages, start),
-    ...reach.map(id => indexOf(messages, id))
+    sinceIndexOf(messages, reach.since ?? null),
+    ...reach.ids.map(id => indexOf(messages, id))
   )
   const firstShown = messages[first]
   if (!firstShown) return { messages, lines, hiddenAbove: 0, start }
@@ -75,6 +84,15 @@ function startIndexOf(
   if (start === FROM_OLDEST) return 0
   const index = start === null ? -1 : messages.findIndex(m => m.id === start)
   return index >= 0 ? index : Math.max(0, messages.length - TIMELINE_PAGE)
+}
+
+/** The first message of the day or after it, or none (Infinity). */
+function sinceIndexOf(
+  messages: readonly { sentAt: number }[],
+  since: number | null
+): number {
+  const index = since === null ? -1 : messages.findIndex(m => m.sentAt >= since)
+  return index >= 0 ? index : Infinity
 }
 
 /** Where the message is, or nowhere (Infinity) when it is not held. */
