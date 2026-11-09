@@ -1,6 +1,7 @@
 /** @jest-environment jsdom */
 import { fireEvent, screen, within } from '@testing-library/react'
 
+import { hasPageRing } from '@/test/badge'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { BottomNav, type BottomNavItem } from './BottomNav'
@@ -113,5 +114,19 @@ describe('BottomNav, the current item', () => {
       getComputedStyle(screen.getByRole('img', { name: '3 unread' }))
         .backgroundColor
     ).toBe('var(--twake-palette-primary-main)')
+  })
+
+  // Clément, 2026-11-09: a badge that sits on an icon has a 2 px ring of the
+  // page around it
+  it('a count waiting on an item has a 2 px ring of the page around it', () => {
+    renderWithTheme(
+      <BottomNav
+        items={[item('chat', { badge: { count: 3, label: '3 unread' } })]}
+      />
+    )
+
+    expect(hasPageRing(screen.getByRole('img', { name: '3 unread' }))).toBe(
+      true
+    )
   })
 })
