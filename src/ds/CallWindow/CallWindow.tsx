@@ -2,13 +2,7 @@
 // bar and resized by its edges, freely, up to the edges of the screen; its one
 // button opens a menu that does the same without dragging (WCAG 2.5.7).
 // Candidate for twake-ui.
-import {
-  type PointerEvent,
-  type ReactElement,
-  type ReactNode,
-  useRef,
-  useState
-} from 'react'
+import { type ReactElement, type ReactNode, useState } from 'react'
 
 import {
   Alert,
@@ -23,17 +17,15 @@ import {
   useTheme
 } from '@linagora/twake-mui'
 
+import {
+  COARSE_EDGES,
+  EDGES,
+  FINE_EDGES,
+  useWindowDrag,
+  type CallWindowRect,
+  type WindowDragCallbacks
+} from './windowDrag'
 import { IconAction } from '../IconAction/IconAction'
-
-export interface CallWindowRect {
-  x: number
-  y: number
-  width: number
-  height: number
-}
-
-/** The side or corner that a resize pulls. */
-export type CallWindowEdge = 'n' | 's' | 'e' | 'w' | 'nw' | 'ne' | 'sw' | 'se'
 
 /** A part of a small window, in fractions, to draw where an action leads. */
 export interface CallWindowMark {
@@ -52,22 +44,6 @@ export interface CallWindowAction {
   startsGroup?: boolean
   onClick: () => void
 }
-
-const CORNER = 14
-const SIDE = 6
-const EDGES: { edge: CallWindowEdge; place: object }[] = [
-  { edge: 'n', place: { top: 0, left: CORNER, right: CORNER, height: SIDE } },
-  {
-    edge: 's',
-    place: { bottom: 0, left: CORNER, right: CORNER, height: SIDE }
-  },
-  { edge: 'w', place: { left: 0, top: CORNER, bottom: CORNER, width: SIDE } },
-  { edge: 'e', place: { right: 0, top: CORNER, bottom: CORNER, width: SIDE } },
-  { edge: 'nw', place: { top: 0, left: 0, width: CORNER, height: CORNER } },
-  { edge: 'ne', place: { top: 0, right: 0, width: CORNER, height: CORNER } },
-  { edge: 'sw', place: { bottom: 0, left: 0, width: CORNER, height: CORNER } },
-  { edge: 'se', place: { bottom: 0, right: 0, width: CORNER, height: CORNER } }
-]
 
 const isMark = (icon: CallWindowAction['icon']): icon is CallWindowMark =>
   typeof icon === 'object' && icon !== null && 'width' in icon
@@ -99,6 +75,28 @@ function MarkPicture({ mark }: { mark: CallWindowMark }): ReactElement {
   )
 }
 
+interface CallWindowProps extends WindowDragCallbacks {
+  title: string
+  /** The name of the one button of the bar. */
+  menuLabel: string
+  menuIcon: ReactNode
+  actions: readonly CallWindowAction[]
+  rect: CallWindowRect
+  children: ReactNode
+  'data-testid'?: string
+}
+
+/**
+ * The window a call floats in (D571): a bar to drag, eight edges to resize,
+ * one button for its menu.
+ *
+ * How it works: the pointer is captured on the pressed part; at each move
+ * `onDrag` answers where the window goes and `showAt` writes it to the DOM
+ * through a ref, so React draws nothing during the drag (D629). On release
+ * `onDone` hands the last rect to the parent, which commits it as `rect`.
+ *
+ * Used by: FloatingCall (`CallInWindow`).
+ */
 export function CallWindow({
   title,
   menuLabel,
@@ -109,84 +107,18 @@ export function CallWindow({
   onDone,
   children,
   'data-testid': testId
-}: {
-  title: string
-  /** The name of the one button of the bar. */
-  menuLabel: string
-  menuIcon: ReactNode
-  actions: readonly CallWindowAction[]
-  rect: CallWindowRect
-  /**
-   * While the pointer drags: how far from where the press took the window,
-   * by its bar (no edge) or an edge.
-   */
-  onDrag: (drag: {
-    from: CallWindowRect
-    edge: CallWindowEdge | null
-    dx: number
-    dy: number
-  }) => void
-  /** The pointer let go, after a move or a resize. */
-  onDone: (kind: 'moved' | 'resized') => void
-  children: ReactNode
-  'data-testid'?: string
-}): ReactElement {
+}: CallWindowProps): ReactElement {
   const theme = useTheme()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
-  const press = useRef<{
-    x: number
-    y: number
-    rect: CallWindowRect
-    hasMoved: boolean
-  } | null>(null)
-
-  /** Dragging the bar (no edge) or an edge, whichever element it is pressed on. */
-  const dragging = (
-    edge: CallWindowEdge | null
-  ): {
-    onPointerDown: (event: PointerEvent<HTMLElement>) => void
-    onPointerMove: (event: PointerEvent<HTMLElement>) => void
-    onPointerUp: () => void
-    onPointerCancel: () => void
-  } => {
-    const release = (): void => {
-      const done = press.current
-      press.current = null
-      if (done?.hasMoved) onDone(edge ? 'resized' : 'moved')
-    }
-    return {
-      onPointerDown: event => {
-        if (event.button !== 0) return
-        event.currentTarget.setPointerCapture(event.pointerId)
-        press.current = {
-          x: event.clientX,
-          y: event.clientY,
-          rect,
-          hasMoved: false
-        }
-      },
-      onPointerMove: event => {
-        const from = press.current
-        if (!from) return
-        from.hasMoved = true
-        onDrag({
-          from: from.rect,
-          edge,
-          dx: event.clientX - from.x,
-          dy: event.clientY - from.y
-        })
-      },
-      onPointerUp: release,
-      onPointerCancel: release
-    }
-  }
+  const { box, dragging } = useWindowDrag({ rect, onDrag, onDone })
 
   return (
     <Box
+      ref={box}
       role="dialog"
       aria-label={title}
       data-testid={testId}
-      // Not in sx: it changes at each move of the pointer
+      // Not in sx: it changes with each drag
       style={{
         left: rect.x,
         top: rect.y,
@@ -198,53 +130,63 @@ export function CallWindow({
         // Over the windows of the threads and the corner player, under the
         // menus and dialogs
         zIndex: theme.zIndex.drawer + 2,
-        display: 'flex',
-        flexDirection: 'column',
         borderRadius: 3,
-        overflow: 'hidden',
         boxShadow: 8,
         backgroundColor: theme.palette.grey[900],
         color: theme.palette.common.white
       }}
     >
+      {/* The clip of the corners, inside: the edges of a finger reach past
+          the window */}
       <Box
-        data-testid="call-window-bar"
-        {...dragging(null)}
         sx={{
+          height: '100%',
           display: 'flex',
-          alignItems: 'center',
-          gap: 1,
-          pl: 2,
-          pr: 1.5,
-          py: 0.5,
-          cursor: 'move',
-          userSelect: 'none',
-          touchAction: 'none'
+          flexDirection: 'column',
+          borderRadius: 'inherit',
+          overflow: 'hidden'
         }}
       >
-        <Typography variant="subtitle2" noWrap sx={{ flex: 1, minWidth: 0 }}>
-          {title}
-        </Typography>
-        <IconAction
-          label={menuLabel}
-          aria-haspopup="menu"
-          aria-expanded={anchor !== null}
-          data-testid="call-window-menu"
-          size="small"
-          // The press of the button drags nothing
-          onPointerDown={event => {
-            event.stopPropagation()
+        <Box
+          data-testid="call-window-bar"
+          {...dragging(null)}
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1,
+            pl: 2,
+            pr: 1.5,
+            py: 0.5,
+            cursor: 'move',
+            userSelect: 'none',
+            touchAction: 'none'
           }}
-          onClick={event => {
-            setAnchor(event.currentTarget)
-          }}
-          sx={{ color: 'inherit' }}
         >
-          {menuIcon}
-        </IconAction>
+          <Typography variant="subtitle2" noWrap sx={{ flex: 1, minWidth: 0 }}>
+            {title}
+          </Typography>
+          <IconAction
+            label={menuLabel}
+            aria-haspopup="menu"
+            aria-expanded={anchor !== null}
+            data-testid="call-window-menu"
+            size="small"
+            // The press of the button drags nothing
+            onPointerDown={event => {
+              event.stopPropagation()
+            }}
+            onClick={event => {
+              setAnchor(event.currentTarget)
+            }}
+            // Over the larger edges of a finger: they never take its press
+            sx={{ color: 'inherit', position: 'relative', zIndex: 1 }}
+          >
+            {menuIcon}
+          </IconAction>
+        </Box>
+        <Box sx={{ flex: 1, minHeight: 0, display: 'flex' }}>{children}</Box>
       </Box>
-      <Box sx={{ flex: 1, minHeight: 0, display: 'flex' }}>{children}</Box>
-      {EDGES.map(({ edge, place }) => (
+      {EDGES.map(edge => (
         <Box
           key={edge}
           aria-hidden
@@ -252,7 +194,8 @@ export function CallWindow({
           {...dragging(edge)}
           sx={{
             position: 'absolute',
-            ...place,
+            ...FINE_EDGES[edge],
+            '@media (pointer: coarse)': COARSE_EDGES[edge],
             cursor: `${edge}-resize`,
             touchAction: 'none'
           }}
