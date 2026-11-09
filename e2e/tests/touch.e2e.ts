@@ -13,6 +13,7 @@ import { expectNoAxeViolations } from './a11y'
 import { cssOf, openRoom, signIn, startCall } from './flows'
 import { createRoom } from './rooms'
 import {
+  asksForSafeArea,
   drawnOpacityOf,
   emulateTouchScreen,
   longPress,
@@ -287,48 +288,30 @@ test('the page reaches under the notch and the frame pads itself back with the s
 
   // `env(safe-area-inset-*)` is 0 on the desktop: what is read is that the
   // frame asks for it, on the bottom bar (or around it) and on the app bar
-  const asksFor = (around: string, side: string): Promise<boolean> =>
-    browser.evaluate(
-      ([css, edge]) => {
-        const target = document.querySelector(css)
-        if (!target) throw new Error(`nothing matches ${css}`)
-        const inset = `safe-area-inset-${edge}`
-        const rules: CSSStyleRule[] = []
-        const collect = (list: CSSRuleList): void => {
-          for (const rule of Array.from(list)) {
-            if (rule instanceof CSSStyleRule && rule.cssText.includes(inset))
-              rules.push(rule)
-            if ('cssRules' in rule) collect((rule as CSSGroupingRule).cssRules)
-          }
-        }
-        for (const sheet of Array.from(document.styleSheets)) {
-          try {
-            collect(sheet.cssRules)
-          } catch {
-            // A sheet of another origin
-          }
-        }
-        const asking = Array.from(document.querySelectorAll('*')).filter(
-          element =>
-            (element as HTMLElement).style.cssText.includes(inset) ||
-            rules.some(rule => {
-              try {
-                return element.matches(rule.selectorText)
-              } catch {
-                return false
-              }
-            })
-        )
-        return asking.some(
-          element => element.contains(target) || target.contains(element)
-        )
-      },
-      [around, side] as [string, string]
-    )
-
   const bottomBar = 'ul:has(> li [data-testid="nav-chat"])'
-  expect(await asksFor(bottomBar, 'bottom')).toBe(true)
-  expect(await asksFor('header:has([data-testid="app-bar-help"])', 'top')).toBe(
-    true
-  )
+  expect(await asksForSafeArea(fixtures, bottomBar, 'bottom')).toBe(true)
+  expect(
+    await asksForSafeArea(
+      fixtures,
+      'header:has([data-testid="app-bar-help"])',
+      'top'
+    )
+  ).toBe(true)
+})
+
+test('in a room on a phone, where the bottom bar is gone, the composer keeps clear of the home indicator', async fixtures => {
+  const { browser, screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Touch inset ${stamp}`
+  await browser.setViewport({ width: 360, height: 700 })
+  await createRoom(name, `Inset ${stamp}`)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+  await expect(screen.getByTestId('composer')).toBeVisible({ timeout: 30_000 })
+  // The conversation alone: no bottom bar under the composer
+  await expect(screen.getByTestId('nav-chat')).toBeHidden()
+
+  expect(
+    await asksForSafeArea(fixtures, '[data-testid="composer"]', 'bottom')
+  ).toBe(true)
 })

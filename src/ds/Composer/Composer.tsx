@@ -465,6 +465,9 @@ export function Composer({
       // the send button, a field rounded as a pill (D167)
       sx={theme => ({
         p: isDense ? 1 : 2,
+        // The last thing of a room on a phone, with no bottom bar under it:
+        // clear of the home indicator (viewport-fit=cover, Dxxx); 0 elsewhere
+        pb: `calc(${theme.spacing(isDense ? 1 : 2)} + env(safe-area-inset-bottom, 0px))`,
         ...(plain ? {} : wallpaper(theme))
       })}
       data-testid="composer"

@@ -196,3 +196,52 @@ export async function longPress(
     [selector, x, y, ms] as [string, number, number, number]
   )
 }
+
+/**
+ * `selector`, an element around it or one in it asks for the safe area of
+ * `side` (`env(safe-area-inset-<side>)`): it is 0 on the desktop, so what is
+ * read is that the style asks for it.
+ */
+export function asksForSafeArea(
+  { browser }: Fixtures,
+  selector: string,
+  side: 'top' | 'bottom' | 'left' | 'right'
+): Promise<boolean> {
+  return browser.evaluate(
+    ([css, edge]) => {
+      const target = document.querySelector(css)
+      if (!target) throw new Error(`nothing matches ${css}`)
+      const inset = `safe-area-inset-${edge}`
+      const rules: CSSStyleRule[] = []
+      const collect = (list: CSSRuleList): void => {
+        for (const rule of Array.from(list)) {
+          if (rule instanceof CSSStyleRule && rule.cssText.includes(inset))
+            rules.push(rule)
+          if ('cssRules' in rule) collect((rule as CSSGroupingRule).cssRules)
+        }
+      }
+      for (const sheet of Array.from(document.styleSheets)) {
+        try {
+          collect(sheet.cssRules)
+        } catch {
+          // A sheet of another origin
+        }
+      }
+      const asking = Array.from(document.querySelectorAll('*')).filter(
+        element =>
+          (element as HTMLElement).style.cssText.includes(inset) ||
+          rules.some(rule => {
+            try {
+              return element.matches(rule.selectorText)
+            } catch {
+              return false
+            }
+          })
+      )
+      return asking.some(
+        element => element.contains(target) || target.contains(element)
+      )
+    },
+    [selector, side] as [string, string]
+  )
+}
