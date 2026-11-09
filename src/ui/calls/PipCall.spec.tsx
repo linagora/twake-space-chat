@@ -5,7 +5,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { defaultCallWindow } from '@/domain/callWindow'
 import en from '@/locales/en.json'
 import fr from '@/locales/fr.json'
-import { renderWithTheme } from '@/test/renderWithTheme'
+import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
 import { FloatingCall } from './FloatingCall'
 import { PipCall, popOutCall } from './PipCall'
@@ -166,10 +166,10 @@ function renderFrame(): {
   return {
     showRoom: room => {
       mockShownRoom = room
-      rerender(tree())
+      rerender(themed(tree()))
     },
     rerender: () => {
-      rerender(tree())
+      rerender(themed(tree()))
     }
   }
 }
