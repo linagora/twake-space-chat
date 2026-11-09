@@ -1,4 +1,6 @@
-import { isLikelyIn } from './languageGuess'
+import { aMessage } from '@/test/builders'
+
+import { autoTranslationOf, isLikelyIn } from './languageGuess'
 import { TRANSLATE_PROMPTS, type ScribePrompt } from './scribe'
 
 /*
@@ -93,5 +95,79 @@ describe('what cannot be told: the Scribe is not asked', () => {
   ])('%s', (_case, text) => {
     for (const prompt of TRANSLATE_PROMPTS)
       expect(isLikelyIn(text, prompt)).toBeNull()
+  })
+})
+
+describe('the thresholds of a guess', () => {
+  it('tells a message of exactly four words', () => {
+    expect(isLikelyIn('Je pense que oui', 'translate-french')).toBe(true)
+  })
+
+  it('cannot tell three words, even two of them common', () => {
+    // je, que: two hits, one word short
+    for (const prompt of TRANSLATE_PROMPTS)
+      expect(isLikelyIn('je sais que', prompt)).toBeNull()
+  })
+
+  it('takes two common words as enough for French', () => {
+    // je, que: two hits, none of English
+    const text = 'Paul pense que je viendrai demain'
+    expect(isLikelyIn(text, 'translate-french')).toBe(true)
+    expect(isLikelyIn(text, 'translate-english')).toBe(false)
+  })
+
+  it('takes two common words as enough for English', () => {
+    // that, you: two hits, none of French
+    const text = 'Paul thinks that you will come tomorrow'
+    expect(isLikelyIn(text, 'translate-english')).toBe(true)
+    expect(isLikelyIn(text, 'translate-french')).toBe(false)
+  })
+
+  it('reads a single Cyrillic letter as Russian', () => {
+    expect(isLikelyIn('Я', 'translate-russian')).toBe(true)
+    expect(isLikelyIn('Я', 'translate-english')).toBe(false)
+  })
+
+  it('needs more Cyrillic letters than others: half is not Russian', () => {
+    // Привет, friend: six letters each
+    expect(isLikelyIn('Привет friend', 'translate-russian')).toBeNull()
+    expect(isLikelyIn('Привет friends', 'translate-russian')).toBeNull()
+    expect(isLikelyIn('Привет frien', 'translate-russian')).toBe(true)
+  })
+})
+
+describe('the language a message is translated into by itself', () => {
+  const FROM_PEER = aMessage({ text: FRENCH })
+
+  it('is the one chosen, for a message of someone else clearly in another', () => {
+    expect(autoTranslationOf(FROM_PEER, 'translate-english')).toBe(
+      'translate-english'
+    )
+    expect(
+      autoTranslationOf(aMessage({ text: ENGLISH }), 'translate-russian')
+    ).toBe('translate-russian')
+  })
+
+  it('is none while the automatic translation is off', () => {
+    expect(autoTranslationOf(FROM_PEER, null)).toBeUndefined()
+  })
+
+  it('is none for a message already in the language chosen', () => {
+    expect(autoTranslationOf(FROM_PEER, 'translate-french')).toBeUndefined()
+  })
+
+  it('is none for a message whose language cannot be told', () => {
+    const short = aMessage({ text: 'Merci pour tout' })
+    expect(autoTranslationOf(short, 'translate-english')).toBeUndefined()
+  })
+
+  it.each<[string, Parameters<typeof aMessage>[0]]>([
+    ['a message of the user', { isOwn: true }],
+    ['a message without text', { text: '' }],
+    ['a message that cannot be decrypted', { undecryptable: 'missing_keys' }],
+    ['a notice', { notice: 'unsupported' }]
+  ])('is none for %s', (_case, overrides) => {
+    const message = aMessage({ text: FRENCH, ...overrides })
+    expect(autoTranslationOf(message, 'translate-english')).toBeUndefined()
   })
 })
