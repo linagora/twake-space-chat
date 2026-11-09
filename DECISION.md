@@ -9581,7 +9581,7 @@ The audit of the libraries (Emil Kowalski's skills) found 18 toasts built one by
 - « Chat deleted » still closes once a room opens (D374). « The people could not be added » (`backgroundNotice`, D374) now shows at the bottom like the others, as an error. A switch of account no longer drops the toasts: each names its room or its account.
 - **Risk**: a forgotten error toast holds the queue; it says what failed, and Close is one click.
 
-## Dxxx. A verification outcome, once closed, never shows again (reported by Bob, 2026-11-09; completes D427)
+## D637. A verification outcome, once closed, never shows again (reported by Bob, 2026-11-09; completes D427)
 
 « Person verified » came back at every reload: the Matrix client lives in the shared worker (D19), which kept the finished request, and the dialog remembered its closing only in the page.
 
