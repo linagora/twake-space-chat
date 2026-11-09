@@ -1,6 +1,7 @@
 // Local design system: the window a call floats in (D571). Dragged by its
 // bar and resized by its edges, freely, up to the edges of the screen; its one
-// button opens a menu that does the same without dragging (WCAG 2.5.7).
+// button opens a menu that does the same without dragging (WCAG 2.5.7). Its
+// bands stand in for it on a phone, and while the call is out of the tab.
 // Candidate for twake-ui.
 import { type ReactElement, type ReactNode, useState } from 'react'
 
@@ -260,6 +261,64 @@ export function CallBand({
         <Button color="inherit" data-testid="call-band-expand">
           {actionLabel}
         </Button>
+      }
+    >
+      {label}
+    </Alert>
+  )
+}
+
+/**
+ * The call while it shows out of the tab (D618): a band that says so, with
+ * the way back and the hang up, so the call is never out of reach.
+ *
+ * How it works: a status `Alert` of the theme, two controls in its action
+ * slot; the band itself does nothing on a click, unlike `CallBand`.
+ *
+ * Used by: PipCall.
+ */
+export function CallOutBand({
+  label,
+  icon,
+  backLabel,
+  onBack,
+  leaveLabel,
+  leaveIcon,
+  onLeave
+}: {
+  label: string
+  icon: ReactNode
+  backLabel: string
+  onBack: () => void
+  leaveLabel: string
+  leaveIcon: ReactNode
+  onLeave: () => void
+}): ReactElement {
+  return (
+    <Alert
+      severity="info"
+      role="status"
+      square
+      icon={icon}
+      data-testid="call-popped-out"
+      action={
+        <>
+          <Button
+            color="inherit"
+            data-testid="call-bring-back"
+            onClick={onBack}
+          >
+            {backLabel}
+          </Button>
+          <IconAction
+            label={leaveLabel}
+            color="error"
+            data-testid="call-out-leave"
+            onClick={onLeave}
+          >
+            {leaveIcon}
+          </IconAction>
+        </>
       }
     >
       {label}

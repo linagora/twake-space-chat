@@ -9664,3 +9664,14 @@ The dispatch of `main` before the deploy of 2026-11-09 failed on the budget: 644
 
 - The menu keeps « Full screen », « Pop out of the tab » and the four corners. The window is resized by its edges only.
 - **Risk**: no way to resize the window without dragging (WCAG 2.5.7, which D571 met with the sizes); the corners still move it without dragging.
+
+## D646. A call out of the tab is never lost (asked by Clément, 2026-11-09; updates D618)
+
+> « En pip, ma fenetre a disparu et je ne peux plus lancer d'appel l'icon a disparu dans le salon d'origin »
+
+In Arc the window of D618 vanished without `pagehide`: the call went on, microphone open, with no view and no hang-up in the page.
+
+- **Band**: while the call is out of the tab, the page shows a band where the window of D571 draws (any room, a phone too): « The call goes on out of the tab », « Bring back » (closes the window, the call shows in the page again) and hang up. This updates « Once » of D618: the call view still mounts once, the band is not the call.
+- **Lost window**: a window found closed when the page shows again or gets the focus brings the call back, as its `pagehide` does. One way back in, whatever ends the window.
+- **Back on the tab** (asked by Clément: « les users vont perdre les appels et pas les retrouver »): when the page is shown again, the call comes back into it and the window closes, even still open. Chrome does so by itself for its automatic window; it is now the rule, as Arc may hide the window without closing it. The focus alone (a click from the window into the page) leaves an open window out.
+- **Risk**: a call popped out by hand, then a tab switch and back, comes back into the page; the user pops it out again.
