@@ -13,8 +13,7 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  DialogContentText,
-  Snackbar
+  DialogContentText
 } from '@linagora/twake-mui'
 
 import { isEmbedded } from '@/app/embedSignIn'
@@ -39,10 +38,10 @@ import {
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { ConfirmDialog } from './ConfirmDialog'
 import { MessageDialogs, type MessageDialog } from './MessageDialogs'
-import { ToastClose } from './ToastClose'
+import { MessageNotice, type Notice } from './MessageNotice'
 import { type AutoTranslateJob } from './autoTranslate'
 import { useChatApp } from './chatAppContext'
-import { createBase } from './createPath'
+import { savedMessagesPath } from './createPath'
 import { describeError } from './describeError'
 import { downloadAttachment } from './downloadAttachment'
 import {
@@ -231,11 +230,7 @@ export function useMessageActions(
   const pinnedKey = (pins?.messages ?? []).map(pinned => pinned.id).join(' ')
   const [editing, setEditing] = useState<Message | null>(null)
   const [deleting, setDeleting] = useState<Message | null>(null)
-  // What the toast says; `viewPath`: where its « View » leads, if anywhere
-  const [notice, setNotice] = useState<{
-    text: string
-    viewPath?: string
-  } | null>(null)
+  const [notice, setNotice] = useState<Notice | null>(null)
   const [selected, setSelected] = useState<ReadonlySet<string> | null>(null)
   const [anchorId, setAnchorId] = useState<string | null>(null)
 
@@ -345,9 +340,7 @@ export function useMessageActions(
       if (result.ok && isSaved)
         setNotice({
           text: t('chat.messageSaved'),
-          viewPath: isEmbedded()
-            ? undefined
-            : `${createBase(window.location.pathname)}/activity?filter=saved`
+          viewPath: savedMessagesPath(window.location.pathname)
         })
       await queryClient.invalidateQueries({
         queryKey: chatKeys.saved(accountKey)
@@ -608,7 +601,6 @@ export function useMessageActions(
     }
   }
 
-  const viewPath = notice?.viewPath
   return {
     actionsFor,
     selection: {
@@ -688,34 +680,8 @@ export function useMessageActions(
             setNotice({ text })
           }}
         />
-        <Snackbar
-          open={notice !== null}
-          message={notice?.text}
-          // Closed at will: it may hold an error or a link to copy by hand
-          // (WCAG 2.2.1)
-          action={
-            <>
-              {viewPath !== undefined && (
-                <Button
-                  size="small"
-                  color="inherit"
-                  data-testid="message-notice-view"
-                  onClick={() => {
-                    setNotice(null)
-                    void navigate(viewPath)
-                  }}
-                >
-                  {t('chat.viewSaved')}
-                </Button>
-              )}
-              <ToastClose
-                onClose={() => {
-                  setNotice(null)
-                }}
-              />
-            </>
-          }
-          data-testid="message-notice"
+        <MessageNotice
+          notice={notice}
           onClose={() => {
             setNotice(null)
           }}
