@@ -9357,3 +9357,17 @@ Firefox has the window of D618 (151) but not the action that opens it at a tab s
 - **Where**: the menu of the window of D571 gets « Pop out of the tab », which opens the window of D618 from the click: the gesture that the window asks for without the action. Same window, same way back.
 - **Shown** only when the browser has the window (Chromium, Firefox 151 as far as we know). Not on the band of a phone.
 - **Safari**: neither the window nor the action; only one video could leave the page there (Picture-in-Picture of a video), without the grid or the buttons. Not done until it is checked.
+
+## Dxxx. Motion: no animation on keyboard and right-click actions, menus 150 ms, MUI follows reduced motion (Emil skills audit, asked by Clément, 2026-11-09)
+
+The audit of the motion against the Emil Kowalski skills found the defaults of MUI where D34 had chosen nothing: a fade on a palette opened from the keyboard, menus that grow for about 300 ms and make the next click wait for their exit, a search field that gets the keyboard only once its picker has entered.
+
+- **Keyboard and right click: nothing moves.** Spotchat (Ctrl+K) shows at once, its card and the page behind it with no fade. The menu of a message opened by a right click (or the menu key) is just there, as a context menu; so is the one of a row of the room list.
+- **Menus and pickers opened by a click: 150 ms in, out at once**, on `EASE_OUT` (`MENU_TIMEOUT` of `src/ds/motion.ts`): the « … » of a message and its sub-menu, the emoji picker of the composer and « More reactions ». Nothing waits for an exit, so the backdrop never takes the next click. The search of a picker has the keyboard as it opens (`onEntering`), or as it mounts when its chunk comes later (`autoFocus`); never a timer.
+- **One entrance per container.** The format toolbar of the composer no longer arrives each time a room or a thread window opens: it is drawn with them. A page of the side pane (the info, Edit, Permissions) has no entrance of its own: the pane carries it, and a page that replaces another is just there.
+- **What unfolds**: every `Collapse` takes the 200 ms on `EASE_OUT` of D34 (`UNFOLD`), the people picked in Create and the roles of Permissions too, and the chevrons of a space or a section turn with it, same time, same curve (`CHEVRON_TURN`). The hover of a thread card is a 150 ms change of colour.
+- **The question of the assistant** arrives from its edge (8 px, 200 ms, `EASE_OUT`) when it shows at the front; the cards behind move back on the same curve, and one that comes forward does not arrive again.
+- **Reduced motion**: the theme sets `motion.reducedMotion: 'system'` (MUI 9): with « reduce motion », the transitions of MUI take no time at all, and nothing waits for them (focus, closing, the backdrop). The CSS rule of D34 that cuts every animation stays. The arrows of the filter chips scroll at once there: a smooth scroll asked from script ignores that CSS.
+- **Tooltips** still wait 1 s before the first one (Clément, 2026-10-07); once one shows, its neighbours show at once (`enterNextDelay: 0`, the hysteresis of MUI).
+- **Kept**: D34 as it was (little motion, where it helps; nothing waits for an exit), D53, D352.
+- **Not done here**: the default Grow of the other menus, the ripple, the indicator of the tabs and the fade of the dialogs come from twake-mui and MUI: to change there, not overridden in Chat.

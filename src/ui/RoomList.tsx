@@ -59,7 +59,7 @@ import {
 import { SidebarHeader } from '@/ds/SidebarHeader/SidebarHeader'
 import { Stack } from '@/ds/Stack/Stack'
 import { EditSquare } from '@/ds/icons'
-import { EASE_OUT } from '@/ds/motion'
+import { UNFOLD } from '@/ds/motion'
 
 import { ConfirmDialog } from './ConfirmDialog'
 import { InvitesSection } from './InvitesSection'
@@ -507,8 +507,7 @@ export function RoomList(): ReactElement {
         key={`under:${id}`}
         component="li"
         in={isOpen}
-        timeout={200}
-        easing={EASE_OUT}
+        {...UNFOLD}
         unmountOnExit
       >
         <List dense disablePadding>
@@ -1108,12 +1107,7 @@ export function RoomList(): ReactElement {
               {/* A block of its own: in the scrolling column the Collapse
                     (overflow hidden) would shrink and its rooms spill over the next title */}
               <div>
-                <Collapse
-                  in={expander.isOpen}
-                  timeout={200}
-                  easing={EASE_OUT}
-                  unmountOnExit
-                >
+                <Collapse in={expander.isOpen} {...UNFOLD} unmountOnExit>
                   {list}
                 </Collapse>
               </div>

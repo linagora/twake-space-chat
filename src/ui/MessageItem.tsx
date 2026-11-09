@@ -77,6 +77,7 @@ import { ThreadCard } from '@/ds/ThreadCard/ThreadCard'
 import { VideoPreview } from '@/ds/VideoPreview/VideoPreview'
 import { VoicePlayer } from '@/ds/VoicePlayer/VoicePlayer'
 import { DoneAll, ExpandMore, Forward } from '@/ds/icons'
+import { EASE_OUT, MENU_TIMEOUT } from '@/ds/motion'
 import { useOpenedOnce } from '@/ds/useOpenedOnce'
 
 import { LinkPreview } from './LinkPreview'
@@ -466,10 +467,15 @@ export function MessageToolbarFor({
           onClose={() => {
             setMenuAnchor(null)
           }}
+          // Opened tens of times a day: quick in, out at once (Dxxx)
+          transitionDuration={MENU_TIMEOUT}
           slotProps={{
             transition: {
-              // The search field has the keyboard once the popover has entered
-              onEntered: (element: HTMLElement) => {
+              easing: EASE_OUT,
+              // The search field has the keyboard as soon as it opens: what
+              // is typed at once lands in it. A picker whose chunk comes
+              // later focuses it as it mounts (`autoFocus`)
+              onEntering: (element: HTMLElement) => {
                 element.querySelector('input')?.focus()
               }
             }
