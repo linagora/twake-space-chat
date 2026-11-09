@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
+import { useEffect, useMemo, useState, type ReactElement } from 'react'
 import { useNavigate } from 'react-router'
 
 import { Icon } from '@linagora/twake-icons'
@@ -89,10 +89,7 @@ function CallInWindow({
   const { t } = useI18n()
   const { app } = useChatApp()
   const [rect, setRect] = useState(readWindow)
-  // What the pointer left: the last move may not be rendered yet
-  const latest = useRef(rect)
-  latest.current = rect
-  // The same element while dragged: the call does not draw again at each pixel
+  // The same element at each new rect: the call does not draw again
   const call = useMemo(
     () => <CallView roomId={roomId} fills="always" />,
     [roomId]
@@ -167,15 +164,15 @@ function CallInWindow({
       menuIcon={<Icon icon={OpenInFull} size={18} />}
       actions={actions}
       rect={rect}
-      onDrag={({ from, edge, dx, dy }) => {
-        latest.current = edge
+      // The window follows the pointer by itself; the rect is state only
+      // once let go (D629): 0 renders over 60 moves, 60 before
+      onDrag={({ from, edge, dx, dy }) =>
+        edge
           ? resizeWindow(from, edge, dx, dy, screenSize())
           : moveWindow(from, dx, dy, screenSize())
-        setRect(latest.current)
-      }}
-      onDone={kind => {
-        keepWindow(latest.current)
-        track(kind)
+      }
+      onDone={(kind, next) => {
+        choose(next, kind)
       }}
     >
       {call}
