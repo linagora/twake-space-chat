@@ -1464,7 +1464,7 @@ id>` with no action, matching the room and the thread relation of the root
   origin than the proxy is dropped.
   The search query does reach Klipy, through the proxy: it is what the user
   typed, and the one thing the third party learns. The app never tracks it.
-- **Send**: the picked GIF (small size, GIF format, Dxxx) is downloaded through the
+- **Send**: the picked GIF (small size, GIF format, D630) is downloaded through the
   proxy and uploaded to the media repository as an `m.image` (encrypted in an
   encrypted room, through the same `saveAttachment` as any file, thread
   included), named by its title. The receivers load it from the homeserver
@@ -9463,7 +9463,7 @@ The audit of the motion of the app (Emil Kowalski's skills) found the window of 
 - **Chips** (`ds/FilterChips`): a move with no button pressed ends the drag of the row with the mouse, for a release outside the row that it never heard of; it no longer scrolls under a free pointer.
 - `src/ds/CallWindow/CallWindow.tsx`, `src/ds/CallWindow/windowDrag.ts`, `src/ui/calls/FloatingCall.tsx`, `src/ds/FilterChips/FilterChips.tsx`.
 
-## Dxxx. A picked GIF is sent in its small size (asked by Clément, 2026-11-09; updates D63)
+## D630. A picked GIF is sent in its small size (asked by Clément, 2026-11-09; updates D63)
 
 > Clément, 2026-11-09: « sur NG les GIFS sont EXTREMEMENT longs à s'envoyer c'est inutilisable » (10 to 30 s, no VPN).
 
