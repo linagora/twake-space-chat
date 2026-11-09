@@ -71,3 +71,69 @@ describe('the arrow of a call control', () => {
     )
   })
 })
+
+describe('the tiles of a call in a small window', () => {
+  // The browser reports the grid 611.7 px wide; clientWidth rounds it to 612
+  beforeEach(() => {
+    globalThis.ResizeObserver = class {
+      constructor(private readonly callback: ResizeObserverCallback) {}
+      observe = (target: Element): void => {
+        Object.defineProperty(target, 'clientWidth', { value: 612 })
+        Object.defineProperty(target, 'clientHeight', { value: 400 })
+        const box = [{ inlineSize: 611.7, blockSize: 400 }]
+        const entry: ResizeObserverEntry = {
+          target,
+          contentRect: {
+            ...{ x: 0, y: 0, top: 0, left: 0, right: 611.7, bottom: 400 },
+            width: 611.7,
+            height: 400,
+            toJSON: () => ({})
+          },
+          contentBoxSize: box,
+          borderBoxSize: box,
+          devicePixelContentBoxSize: []
+        }
+        this.callback([entry], this)
+      }
+      unobserve = (): void => undefined
+      disconnect = (): void => undefined
+    }
+  })
+
+  function renderThree(): void {
+    renderWithTheme(
+      <CallStage
+        label="Call"
+        controlsLabel="Controls"
+        fills="always"
+        controls={[]}
+        tiles={['a', 'b', 'c'].map(id => ({
+          id,
+          name: id,
+          video: null,
+          avatar: null,
+          isSpeaking: false,
+          statusLabel: null
+        }))}
+      />
+    )
+  }
+
+  test('two tiles and the gap fit in the real width of the grid', () => {
+    renderThree()
+
+    for (const tile of screen.getAllByTestId('call-tile')) {
+      const width = parseFloat(getComputedStyle(tile).width)
+      expect(width).toBeGreaterThan(0)
+      expect(2 * width + 8).toBeLessThanOrEqual(611.7)
+    }
+  })
+
+  test('a column taller than the window keeps its top reachable', () => {
+    renderThree()
+
+    expect(getComputedStyle(screen.getByTestId('call-grid')).alignContent).toBe(
+      'safe center'
+    )
+  })
+})
