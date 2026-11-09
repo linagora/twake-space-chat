@@ -75,8 +75,17 @@ export type UiActionEvent =
   | {
       name: 'call_window_changed'
       roomId: string
-      /** Sent to its window, back to the room, moved or resized there. */
-      change: 'detached' | 'expanded' | 'moved' | 'resized'
+      /**
+       * Sent to its window, back to the room, moved or resized there; out of
+       * the tab in a window of the browser, or back in.
+       */
+      change:
+        | 'detached'
+        | 'expanded'
+        | 'moved'
+        | 'resized'
+        | 'popped_out'
+        | 'popped_in'
       input: InputMethod
     }
   | {

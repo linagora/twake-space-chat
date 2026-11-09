@@ -210,6 +210,140 @@ describe('calls', { serial: true }, () => {
   )
 
   test(
+    'a call pops out of the tab into a window of its own, and comes back as it was',
+    { timeout: 300_000 },
+    async fixtures => {
+      const { app, browser, screen } = fixtures
+      // Chrome calls the handler of the media session when the user leaves
+      // the tab; Playwright cannot leave it, nor click in that window. The
+      // page keeps the handler the app set, and calls it at a key press: the
+      // window needs a gesture of the user, as the tab switch gives Chrome
+      await browser.addInitScript(() => {
+        type Handler = ((details: { action: string }) => void) | null
+        const page = window as unknown as {
+          pipHandler?: Handler
+          pipArmed?: boolean
+        }
+        const session = navigator.mediaSession
+        const set = session.setActionHandler.bind(session)
+        session.setActionHandler = (action, handler) => {
+          set(action, handler)
+          if (action === 'enterpictureinpicture') {
+            page.pipHandler = handler as Handler
+          }
+        }
+        document.addEventListener('keydown', event => {
+          if (event.key !== 'Shift' || page.pipArmed !== true) return
+          page.pipArmed = false
+          page.pipHandler?.({ action: 'enterpictureinpicture' })
+        })
+      })
+      const isOffered = (): Promise<boolean> =>
+        browser.evaluate(
+          () =>
+            typeof (window as unknown as { pipHandler?: unknown })
+              .pipHandler === 'function'
+        )
+      /** What the window of its own shows, null while none is open. */
+      const popped = (): Promise<string[] | null> =>
+        browser.evaluate(() => {
+          const shown = (
+            window as unknown as {
+              documentPictureInPicture?: { window: Window | null }
+            }
+          ).documentPictureInPicture?.window?.document
+          if (!shown) return null
+          return ['call-stage', 'leave-call'].filter(
+            id => shown.querySelector(`[data-testid="${id}"]`) !== null
+          )
+        })
+      const popOut = async (): Promise<void> => {
+        await browser.evaluate(() => {
+          ;(window as unknown as { pipArmed?: boolean }).pipArmed = true
+        })
+        await browser.keyboard.press('Shift')
+        await expect
+          .poll(popped, { timeout: 15_000 })
+          .toEqual(['call-stage', 'leave-call'])
+      }
+
+      const stamp = String(Date.now())
+      const roomId = await createRoom(`Pop out call ${stamp}`, 'Hello')
+      await aliceSignedIn(fixtures)
+      await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+      const hasWindow = await browser.evaluate(
+        () => 'documentPictureInPicture' in window
+      )
+      expect(await isOffered()).toBe(false)
+      await startCall(fixtures)
+      await screen.getByTestId('join-call').click()
+      await expect(screen.getByTestId('call-stage')).toBeVisible({
+        timeout: 60_000
+      })
+
+      if (!hasWindow) {
+        // A browser without the window (Firefox, Safari, a Chromium built
+        // without it): nothing offered, the call stays in its room
+        expect(await isOffered()).toBe(false)
+        await expect(screen.getByTestId('call-window')).toHaveCount(0)
+        await screen.getByTestId('leave-call').click()
+        await expect(screen.getByTestId('call-stage')).toHaveCount(0)
+        return
+      }
+
+      // The tab left: the call, with its controls, in the window of its own
+      await expect.poll(isOffered, { timeout: 15_000 }).toBe(true)
+      await popOut()
+      // Drawn once: neither large in the room, nor in the window of the page
+      await expect(screen.getByTestId('call-stage')).toHaveCount(0)
+      await expect(screen.getByTestId('call-window')).toHaveCount(0)
+      await expect(screen.getByTestId('composer')).toBeVisible()
+      // It looks like the page
+      expect(
+        await browser.evaluate(() => {
+          const shown = (
+            window as unknown as {
+              documentPictureInPicture?: { window: Window | null }
+            }
+          ).documentPictureInPicture?.window?.document
+          return (
+            shown?.documentElement.getAttribute('data-theme') ===
+            document.documentElement.getAttribute('data-theme')
+          )
+        })
+      ).toBe(true)
+
+      // Closed by the user (or by Chrome on the way back to the tab): the
+      // call goes back to its room and goes on
+      await browser.evaluate(() => {
+        ;(
+          window as unknown as {
+            documentPictureInPicture?: { window: Window | null }
+          }
+        ).documentPictureInPicture?.window?.close()
+      })
+      await expect(screen.getByTestId('call-stage')).toBeVisible()
+      await expect(screen.getByTestId('leave-call')).toBeVisible()
+      await expect(screen.getByTestId('call-window')).toHaveCount(0)
+
+      // Out again, and hung up from that window: it closes, the call ends,
+      // and nothing is left to pop out
+      await popOut()
+      await browser.evaluate(() => {
+        const shown = (
+          window as unknown as {
+            documentPictureInPicture?: { window: Window | null }
+          }
+        ).documentPictureInPicture?.window?.document
+        shown?.querySelector<HTMLElement>('[data-testid="leave-call"]')?.click()
+      })
+      await expect.poll(popped, { timeout: 15_000 }).toBeNull()
+      await expect(screen.getByTestId('call-stage')).toHaveCount(0)
+      await expect.poll(isOffered, { timeout: 15_000 }).toBe(false)
+    }
+  )
+
+  test(
     'the room list brought back during a call folds again for the next call (D591)',
     { timeout: 300_000 },
     async fixtures => {

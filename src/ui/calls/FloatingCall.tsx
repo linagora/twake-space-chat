@@ -6,11 +6,9 @@ import { Icon } from '@linagora/twake-icons'
 import { useMediaQuery, useTheme } from '@linagora/twake-mui'
 
 import {
-  defaultCallWindow,
   fitWindow,
   isCallFloating,
   moveWindow,
-  parseCallWindow,
   placeCall,
   placeInCorner,
   resizeWindow,
@@ -33,33 +31,8 @@ import { CallView } from '../lazyPanels'
 import { roomListQuery } from '../queries'
 import { useI18n, type Translate } from '../useI18n'
 import { expandCall, notePlacement, useCallPlacement } from './callPlacement'
+import { keepWindow, readWindow, screenSize } from './callWindowStorage'
 import { useCallRoomId } from './useCall'
-
-const STORAGE_KEY = 'twake-chat:call-window'
-
-const screenSize = (): { width: number; height: number } => ({
-  width: window.innerWidth,
-  height: window.innerHeight
-})
-
-function readWindow(): WindowRect {
-  let stored: string | null = null
-  try {
-    stored = localStorage.getItem(STORAGE_KEY)
-  } catch {
-    // ponytail: no storage (a private window): the window starts in its place
-  }
-  const rect = parseCallWindow(stored)
-  return rect ? fitWindow(rect, screenSize()) : defaultCallWindow(screenSize())
-}
-
-function keepWindow(rect: WindowRect): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(rect))
-  } catch {
-    // ponytail: no storage: the place lasts as long as the page
-  }
-}
 
 const CORNERS: { corner: WindowCorner; id: string; mark: CallWindowMark }[] = [
   {
@@ -198,6 +171,17 @@ function CallInWindow({
   )
 }
 
+/** The room of the call shown in the window of the page, if any. */
+function floatingRoomId(
+  stored: ReturnType<typeof useCallPlacement>,
+  now: { shownRoomId: string | null; callRoomId: string | null }
+): string | null {
+  const { callRoomId } = now
+  // Out of the tab, in a window of the browser (PipCall): drawn there only
+  if (callRoomId === null || stored.poppedOutRoomId === callRoomId) return null
+  return isCallFloating(placeCall(stored, now), callRoomId) ? callRoomId : null
+}
+
 /**
  * The call the user left the room of, or detached, over every screen of the
  * frame (D571): a window on a large screen, a band on a phone. The media lives
@@ -226,20 +210,19 @@ export function FloatingCall(): ReactElement | null {
   useEffect(() => {
     notePlacement({ shownRoomId, callRoomId })
   }, [shownRoomId, callRoomId])
-  const placement = placeCall(stored, { shownRoomId, callRoomId })
-  if (callRoomId === null || !isCallFloating(placement, callRoomId)) return null
+  const roomId = floatingRoomId(stored, { shownRoomId, callRoomId })
+  if (roomId === null) return null
   const title =
-    rooms?.find(({ room }) => room.id === callRoomId)?.room.name ??
-    t('call.title')
+    rooms?.find(({ room }) => room.id === roomId)?.room.name ?? t('call.title')
   const expand = (): void => {
     app.tracking.trackUiAction({
       name: 'call_window_changed',
-      roomId: callRoomId,
+      roomId: roomId,
       change: 'expanded',
       input: 'pointer'
     })
     expandCall()
-    void navigate(`/rooms/${encodeURIComponent(callRoomId)}`)
+    void navigate(`/rooms/${encodeURIComponent(roomId)}`)
   }
   return isNarrow ? (
     <CallBand
@@ -249,6 +232,6 @@ export function FloatingCall(): ReactElement | null {
       onClick={expand}
     />
   ) : (
-    <CallInWindow roomId={callRoomId} title={title} onExpand={expand} />
+    <CallInWindow roomId={roomId} title={title} onExpand={expand} />
   )
 }

@@ -133,6 +133,10 @@ point) are in `DECISION.md`: read it first.
   button a menu of the corners, the sizes and « Full screen », which goes back
   to the call in its room. Over the thread windows. A band on a phone, none
   inside Twake Space. Changing account ends the call.
+  Switching tab during a call pops it out into a window of the system
+  (Document Picture-in-Picture, `ui/calls/PipCall`, D618), Chromium only and
+  never inside Twake Space; it shows nowhere else meanwhile, and Chrome closes
+  it on the return to the tab.
 - **Calls**: MatrixRTC with LiveKit, own UI. No Element Call. `MatrixCalls`
   (signalling, token service of the well-known) and `LiveKitCallMedia`
   (media); only `adapters/livekit/` touches `livekit-client`. The media is

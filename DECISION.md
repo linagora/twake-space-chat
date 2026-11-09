@@ -9332,3 +9332,18 @@ Asked by Clément: an option in the settings so that the messages received show 
 - **Sign-in is never automatic**: without a session of the Scribe in the page nothing is asked; the SSO popup opens only from a click (the first manual « Translate »). A failure is silent, no toast: the original stays.
 - Analytics: `auto_translate_changed` (`prompt` or null, `input`), `auto_translate_failed`, `message_auto_translated` (`roomId`, `prompt`).
 - `src/domain/languageGuess.ts`, `src/domain/scribe.ts` (`readAutoTranslate`), `src/domain/extensions.ts`, `src/adapters/matrix/MatrixAccountPrefs.ts`, `src/application/useCases/roomActions.ts`, `src/ui/autoTranslate.ts`, `src/ui/MessageTranslation.tsx`, `src/ui/useMessageActions.tsx`, `src/ui/AutoTranslateSetting.tsx`, `src/ui/useReadOnScreen.ts`.
+
+## D618. A call pops out of the tab when the user switches tab (asked by Clément, 2026-11-09; updates D571)
+
+> « ça peut être pratique pour changer de page d'onglet, genre comme sur youtube sur arc quand tu changes de page t'as un petit player en détaché »
+
+The window of D571 follows the call across the screens of Chat, not across the tabs of the browser: in another tab or another app, the call was out of sight.
+
+- **When**: during a call, switching to another tab opens the call in a window of the system, above every app (Document Picture-in-Picture). The app registers `enterpictureinpicture` of the Media Session while the call lasts, and Chrome calls it on a switch of tab while the page captures the microphone or the camera, without a gesture (Chrome 120, a site setting on by default: https://developer.chrome.com/blog/automatic-picture-in-picture).
+- **Back**: Chrome closes the window when the tab is visible again; closing it by hand does the same. The call goes back to where it was, its room or the window of D571; nothing of the call stops. Hanging up closes it.
+- **Once**: while the window is open, the call shows nowhere else in the page, so its view mounts once (the microphone of D571).
+- **Its size** is the one of the window of D571; its place is the browser's, a page cannot set it.
+- **Styles**: the CSS of the app is copied in once, the styles of what renders there are written in its document, and the attributes of `<html>` (theme, language) follow.
+- **Where**: Chromium (Chrome, Edge, Opera, Arc as far as we know). Firefox has the window (151) but, as far as we know, not the action that opens it at a tab switch; Safari has neither. There, D571 alone. Never inside Twake Space: the API is only for a top-level page (https://wicg.github.io/document-picture-in-picture/), and Space has its own call window.
+- **Not done**: a button to pop the call out by hand; the same window would serve.
+- **Risk**: Arc may show its own player of one video first; Playwright cannot switch a real tab, so the end-to-end test calls the action itself.

@@ -57,6 +57,9 @@ interface MockApp {
 let mockApp: MockApp
 let mockPlatform: Sdk | null = null
 jest.mock('./calls/FloatingCall', () => ({ FloatingCall: () => null }))
+jest.mock('./calls/PipCall', () => ({
+  PipCall: () => <i data-testid="pip-call" />
+}))
 jest.mock('./chatAppContext', () => ({
   useChatApp: () => ({
     app: mockApp,
@@ -178,6 +181,12 @@ describe('FramedShell', () => {
     renderAt('/contacts')
 
     expect(screen.getByTestId('quick-switcher')).not.toBe(null)
+  })
+
+  it('lets the call pop out of the tab from every screen of the frame', () => {
+    renderAt('/contacts')
+
+    expect(screen.getByTestId('pip-call')).not.toBe(null)
   })
 
   it('shows the bar of the platform when there is one, which signs out', () => {

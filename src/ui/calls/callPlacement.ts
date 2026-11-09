@@ -1,5 +1,6 @@
-// Where the call shows: in its room or in its window (D571). Kept above the
-// screens, as the frame is mounted again from one screen to the next.
+// Where the call shows: in its room, in its window (D571), or out of the tab in
+// a window of the browser (D618). Kept above the screens, as the frame is
+// mounted again from one screen to the next.
 import { useSyncExternalStore } from 'react'
 
 import {
@@ -10,7 +11,12 @@ import {
 
 import { useIsInCall } from './useCall'
 
-let placement = noCallPlacement
+/** The domain placement, and the room of the call popped out of the tab. */
+interface StoredPlacement extends CallPlacement {
+  poppedOutRoomId: string | null
+}
+
+let placement: StoredPlacement = { ...noCallPlacement, poppedOutRoomId: null }
 const listeners = new Set<() => void>()
 
 const subscribe = (listener: () => void): (() => void) => {
@@ -20,10 +26,11 @@ const subscribe = (listener: () => void): (() => void) => {
   }
 }
 
-function setPlacement(next: CallPlacement): void {
+function setPlacement(next: StoredPlacement): void {
   if (
     next.detachedRoomId === placement.detachedRoomId &&
-    next.shownRoomId === placement.shownRoomId
+    next.shownRoomId === placement.shownRoomId &&
+    next.poppedOutRoomId === placement.poppedOutRoomId
   ) {
     return
   }
@@ -33,7 +40,7 @@ function setPlacement(next: CallPlacement): void {
   })
 }
 
-export function useCallPlacement(): CallPlacement {
+export function useCallPlacement(): StoredPlacement {
   return useSyncExternalStore(subscribe, () => placement)
 }
 
@@ -42,7 +49,18 @@ export function notePlacement(now: {
   shownRoomId: string | null
   callRoomId: string | null
 }): void {
-  setPlacement(placeCall(placement, now))
+  // The pop out outlives the screens; a call that ended takes it along
+  const poppedOutRoomId =
+    now.callRoomId === null ? null : placement.poppedOutRoomId
+  setPlacement({ ...placeCall(placement, now), poppedOutRoomId })
+}
+
+/**
+ * The call went out of the tab, or came back: while out, neither its room
+ * nor its window of the page draws it. Used by: PipCall.
+ */
+export function popCall(roomId: string | null): void {
+  setPlacement({ ...placement, poppedOutRoomId: roomId })
 }
 
 // The user moved the call: the button pressed goes with its view, so the next
@@ -68,6 +86,6 @@ export function takeFocusRequest(): boolean {
 /** The call of this room shows in it, large, rather than in its window. */
 export function useIsCallInRoom(roomId: string): boolean {
   const isInCall = useIsInCall(roomId)
-  const { detachedRoomId } = useCallPlacement()
-  return isInCall && detachedRoomId !== roomId
+  const { detachedRoomId, poppedOutRoomId } = useCallPlacement()
+  return isInCall && detachedRoomId !== roomId && poppedOutRoomId !== roomId
 }
