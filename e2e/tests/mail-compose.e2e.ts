@@ -48,8 +48,11 @@ test('a user writes an e-mail to the author of a message in the composer of Twak
     .getByRole('button', { name: 'View the profile of bob' })
     .first()
     .click()
-  await screen.getByTestId('profile-panel').getByTestId('profile-more').click()
-  await screen.getByTestId('profile-email').click()
+  // From the e-mail row of the card: the profile has no « More » (D646)
+  await screen
+    .getByTestId('profile-panel')
+    .getByTestId('profile-email-send')
+    .click({ timeout: 30_000 })
 
   // The stack sends the intent to Twake Mail, shown in a dialog of Chat
   const dialog = screen.getByTestId('mail-compose-dialog')

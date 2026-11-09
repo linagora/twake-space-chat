@@ -419,3 +419,82 @@ test('a user copies the link of a room from the menu of its info', async fixture
     { timeout: 30_000 }
   )
 })
+
+// Clément, 2026-11-09 (D646): the hover and the press of the title of a room
+// cover its avatar, its name and its subtitle, not the whole row up to the
+// buttons, and stay clear of the bottom border of the header
+test('the title of a room opens its info from the name alone, not from the blank beside it', async fixtures => {
+  const { browser, screen } = fixtures
+  const name = `Hdr ${String(Date.now())}`
+  await createRoom(name, 'A short name, a wide header')
+  await signIn(fixtures)
+  // Compact: the header is 48 px, as tall as an icon button
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await screen.getByTestId('density-compact').click()
+  await screen.getByTestId('nav-chat').click()
+  await openRoom(fixtures, name)
+  await expect(
+    screen.getByRole('main').getByTestId('pane-title-button')
+  ).toBeVisible({ timeout: 30_000 })
+
+  const zone = (): Promise<{
+    blankHitsTitle: boolean
+    gapBelow: number
+    gapAbove: number
+  }> =>
+    browser.evaluate(() => {
+      const header = document.querySelector<HTMLElement>(
+        'main [data-testid="pane-header"]'
+      )
+      const title = header?.querySelector<HTMLElement>(
+        '[data-testid="pane-title-button"]'
+      )
+      if (!header || !title) throw new Error('no header with a title')
+      const box = header.getBoundingClientRect()
+      const subtitle = header.querySelector('[data-testid="pane-subtitle"]')
+      const textEnd = Math.max(
+        title.getBoundingClientRect().right,
+        subtitle?.getBoundingClientRect().right ?? 0
+      )
+      // The first button of the header past the name: its actions
+      const actionsStart = Math.min(
+        ...[...header.querySelectorAll('button')]
+          .filter(button => button !== title)
+          .map(button => button.getBoundingClientRect().left)
+          .filter(left => left > textEnd)
+      )
+      if (!Number.isFinite(actionsStart))
+        throw new Error('no button right of the title')
+      // The blank between the name and the actions, at mid height
+      const hit = document.elementFromPoint(
+        (textEnd + actionsStart) / 2,
+        box.top + box.height / 2
+      )
+      // What the press of the title covers: its positioned box
+      const area = (title.offsetParent ?? title).getBoundingClientRect()
+      const borderBottom = parseFloat(
+        getComputedStyle(header).borderBottomWidth
+      )
+      return {
+        blankHitsTitle: hit === title || title.contains(hit),
+        gapBelow: box.bottom - borderBottom - area.bottom,
+        gapAbove: area.top - box.top
+      }
+    })
+  const measured = await zone()
+  expect(measured.blankHitsTitle).toBe(false)
+  expect(measured.gapBelow).toBeGreaterThan(0)
+  expect(measured.gapAbove).toBeGreaterThan(0)
+
+  // The name still opens the info
+  await screen.getByRole('main').getByTestId('pane-title-button').click()
+  await expect(screen.getByTestId('info-panel')).toBeVisible({
+    timeout: 30_000
+  })
+
+  // Back to the default for the tests that follow in this browser
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await screen.getByTestId('density-comfortable').click()
+})

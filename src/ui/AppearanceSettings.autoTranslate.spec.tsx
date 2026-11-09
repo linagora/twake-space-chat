@@ -33,6 +33,10 @@ jest.mock('@/app/embedSignIn', () => ({ isEmbedded: () => false }))
 
 const ACCOUNT = '@me:twake.app'
 
+/** The help under the language: where the text of the messages goes. */
+const HELP =
+  'The text of the messages you receive goes to the Scribe of your workplace, never in encrypted rooms. Your first “Translate” on a message signs you in to the Scribe.'
+
 beforeAll(() => {
   // jsdom has no media queries: none matches
   Object.assign(window, {
@@ -133,10 +137,12 @@ const pickLanguage = async (
 }
 
 describe('the automatic translation in Settings › Appearance', () => {
-  it('is off by default, its language greyed out', async () => {
+  // Hidden while off, not greyed out (D646)
+  it('is off by default, with neither its language nor its help shown', async () => {
     renderSettings()
     expect((await theSwitch()).checked).toBe(false)
-    expect(theLanguage().disabled).toBe(true)
+    expect(screen.queryByTestId('auto-translate-language')).toBeNull()
+    expect(screen.queryByText(HELP)).toBeNull()
   })
 
   it('turning it on translates into the language of the screen, English here', async () => {
@@ -148,10 +154,12 @@ describe('the automatic translation in Settings › Appearance', () => {
       expect(await repository.fetchAutoTranslate()).toBe('translate-english')
     })
     await waitFor(() => {
-      expect(theLanguage().disabled).toBe(false)
+      expect(screen.queryByTestId('auto-translate-language')).not.toBeNull()
     })
+    expect(theLanguage().disabled).toBe(false)
     expect(theLanguage().value).toBe('translate-english')
     expect(screen.getByText('Into English')).toBeTruthy()
+    expect(screen.getByText(HELP)).toBeTruthy()
     expect(analytics.events).toContainEqual({
       name: 'auto_translate_changed',
       prompt: 'translate-english',
@@ -189,6 +197,7 @@ describe('the automatic translation in Settings › Appearance', () => {
     })
     expect(theLanguage().disabled).toBe(false)
     expect(theLanguage().value).toBe('translate-russian')
+    expect(screen.getByText(HELP)).toBeTruthy()
   })
 
   it('offers the four languages of the Scribe and saves the one picked', async () => {
@@ -213,7 +222,7 @@ describe('the automatic translation in Settings › Appearance', () => {
     }
   })
 
-  it('turning it off stops it and greys the language out again', async () => {
+  it('turning it off stops it and hides the language and its help again', async () => {
     const { repository } = renderSettings({ saved: 'translate-french' })
     const toggle = await theSwitch()
     await waitFor(() => {
@@ -226,8 +235,9 @@ describe('the automatic translation in Settings › Appearance', () => {
       expect(await repository.fetchAutoTranslate()).toBeNull()
     })
     await waitFor(() => {
-      expect(theLanguage().disabled).toBe(true)
+      expect(screen.queryByTestId('auto-translate-language')).toBeNull()
     })
+    expect(screen.queryByText(HELP)).toBeNull()
     expect((await theSwitch()).checked).toBe(false)
   })
 
@@ -244,6 +254,7 @@ describe('the automatic translation in Settings › Appearance', () => {
       expect(toggle.checked).toBe(false)
     })
     expect(await repository.fetchAutoTranslate()).toBeNull()
+    expect(screen.queryByTestId('auto-translate-language')).toBeNull()
   })
 
   it('is not offered where the workplace has no Scribe', async () => {
@@ -252,6 +263,7 @@ describe('the automatic translation in Settings › Appearance', () => {
     expect(await screen.findByTestId('toggle-autoplay')).toBeTruthy()
     expect(screen.queryByTestId('toggle-auto-translate')).toBeNull()
     expect(screen.queryByTestId('auto-translate-language')).toBeNull()
+    expect(screen.queryByText(HELP)).toBeNull()
   })
 
   // An error stays until closed, with a way to close it (D374, D636)
@@ -296,5 +308,64 @@ describe('the automatic translation in Settings › Appearance', () => {
       await wait(300)
       expect(screen.queryByText(FAILED)).toBe(null)
     })
+  })
+})
+
+/** Whether `first` comes before `second` in the page, as read from the top. */
+const isBefore = (first: HTMLElement, second: HTMLElement): boolean =>
+  (first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING) !==
+  0
+
+// The order of Settings › Appearance (Clément, 2026-11-09, D646)
+describe('the order of Settings › Appearance', () => {
+  it('starts with the Language, before the Theme', async () => {
+    renderSettings()
+    const language = await screen.findByTestId('language')
+    expect(isBefore(language, screen.getByTestId('theme-system'))).toBe(true)
+    // The first title of the page is that of the language
+    const [first] = screen.getAllByRole('heading')
+    expect(first?.textContent).toBe('Language')
+  })
+
+  it('puts « Play animated images » right under the switch of the automatic translation, out of the density', async () => {
+    renderSettings()
+    const translate = await theSwitch()
+    const autoplay = inputOf('toggle-autoplay')
+    expect(isBefore(translate, autoplay)).toBe(true)
+    expect(isBefore(autoplay, screen.getByTestId('density-comfortable'))).toBe(
+      true
+    )
+    expect(
+      isBefore(autoplay, screen.getByRole('heading', { name: 'Layout' }))
+    ).toBe(true)
+  })
+
+  it('shows the language of the translation and its help between the two switches when on', async () => {
+    renderSettings({ saved: 'translate-french' })
+    await waitFor(async () => {
+      expect((await theSwitch()).checked).toBe(true)
+    })
+    const translate = await theSwitch()
+    const autoplay = inputOf('toggle-autoplay')
+    const language = theLanguage()
+    const help = screen.getByText(HELP)
+    expect(isBefore(translate, language)).toBe(true)
+    expect(isBefore(language, autoplay)).toBe(true)
+    expect(isBefore(help, autoplay)).toBe(true)
+  })
+
+  it('keeps « Play animated images » without a Scribe, before the density', async () => {
+    renderSettings({ scribe: null })
+    const autoplay = await screen.findByTestId('toggle-autoplay')
+    expect(isBefore(autoplay, screen.getByTestId('density-comfortable'))).toBe(
+      true
+    )
+  })
+
+  it('has no « Do not disturb » switch: it moved to the moon of the room list', async () => {
+    renderSettings()
+    await theSwitch()
+    expect(screen.queryByTestId('toggle-do_not_disturb')).toBeNull()
+    expect(screen.queryByRole('switch', { name: /Do not disturb/ })).toBeNull()
   })
 })

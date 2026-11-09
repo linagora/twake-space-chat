@@ -9694,3 +9694,13 @@ A name picked after « @ » was plain text in the field and an underlined link o
 - Drawn by spans in the field, as the inline code chips, rather than the CSS Custom Highlight API: one way of drawing the field, testable in jsdom.
 - The pill meets WCAG AA (4.5:1) on every bubble, at Clément's request (2026-11-10): the name takes Primary 800 in light and Primary 100 in dark, from the scale of twake-css, since `primary.dark` and `primary.light` stay under 4.5:1 on own bubbles (light own 3.6, dark own 2.2 with `primary.dark`). Measured, received / own: light 6.1 / 5.4, dark 5.9 / 4.9; hover light 5.7 / 5.0, dark 5.3 / 4.6. The palette of twake-mui stays untouched (D245): two steps of its own scale, no override.
 - **Risk**: the name of a mention is no longer the exact blue of the links around it. Writing the field again when a name gains or loses its pill empties the undo of the browser, as the chips already do.
+
+## D649. Settings, Do not disturb, room header, profile and Activity polish (asked by Clément, 2026-11-09; updates D439, D188, D505)
+
+- **Auto-translate**: while the switch is off, the language field and its help text are hidden, not greyed.
+- **Settings order**: the Language section comes first, before the Theme; « Autoplay animated images » sits right under the auto-translate switch, out of the Density section.
+- **Do not disturb** (D439): no longer a switch of the settings. A moon left of the bell of the room list toggles it, filled when on, outlined when off, as on iOS. It still hides the incoming call window on this device and sets the status preset (presence `unavailable`).
+- **Room header**: the hover of the title covers the avatar, the name and the subtitle only, not the whole row, and stays clear of the bottom border; no element changes size.
+- **Profile of a member**: no « More » tile. « Add to contacts » is a row of the contact card, above « Share contact ». « Mention » and « Send an e-mail » go with the tile; the e-mail stays in the card with its copy.
+- **Activity**: « Mark all as read » is an icon alone, its name in a tooltip, so the title is no longer cut.
+- **Risk**: Do not disturb is found from the room list only; mentioning a person from their profile is gone.
