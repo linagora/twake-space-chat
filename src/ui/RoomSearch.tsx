@@ -106,7 +106,7 @@ export function RoomSearch({
       setResult(found)
       setOlderOutcome(
         found.stop === 'found'
-          ? t('info.searchResults', { count: found.messages.length })
+          ? t('info.searchResults', { smart_count: found.messages.length })
           : t(`info.searchOlder_${found.stop}`)
       )
       setRoomSearchMatches(
@@ -322,7 +322,7 @@ export function RoomSearch({
           (result?.ok
             ? result.messages.length === 0
               ? t('info.searchNone')
-              : t('info.searchResults', { count: result.messages.length })
+              : t('info.searchResults', { smart_count: result.messages.length })
             : '')
         }
       />
@@ -380,7 +380,9 @@ export function RoomSearch({
           <Typography variant="caption" color="text.secondary">
             {result.messages.length === 0
               ? t('info.searchNone')
-              : t('info.searchResults', { count: result.messages.length })}
+              : t('info.searchResults', {
+                  smart_count: result.messages.length
+                })}
             {result.isComplete ? '' : ` ${t('info.searchIncomplete')}`}
           </Typography>
           <List dense>

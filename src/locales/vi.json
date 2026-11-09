@@ -332,7 +332,7 @@
     "nothing": "Chưa có gì được chia sẻ.",
     "searchPlaceholder": "Tìm trong phòng này",
     "searchAdvanced": "Tìm kiếm nâng cao",
-    "searchResults": "%{count} kết quả",
+    "searchResults": "%{smart_count} kết quả",
     "searchIncomplete": "Chỉ tìm trong lịch sử gần đây.",
     "searchOlder": "Tìm trước",
     "searchOlderRunning": "Đang đọc tin nhắn cũ…",
