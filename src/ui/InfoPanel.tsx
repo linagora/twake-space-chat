@@ -12,8 +12,6 @@ import {
   Flag,
   Icon,
   Link,
-  Magnifier,
-  Email,
   Previous,
   Key
 } from '@linagora/twake-icons'
@@ -49,18 +47,14 @@ import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { ClampedText, PanelCard, PanelSurface } from '@/ds/PanelCard/PanelCard'
 import { HeroName } from '@/ds/PanelHero/PanelHero'
-import { PanelTile, PanelTiles } from '@/ds/PanelTile/PanelTile'
 import { Stack } from '@/ds/Stack/Stack'
 import { ToggleRow } from '@/ds/ToggleRow/ToggleRow'
-import { ChatBubble, MoreVert, NotificationsOff, Videocam } from '@/ds/icons'
+import { NotificationsOff } from '@/ds/icons'
 
-import { BlockAction } from './BlockAction'
-import { ContactCard } from './ContactCard'
-import { ShareContactAction, SharedChats } from './ContactExtras'
 import { JumpToDate } from './JumpToDate'
-import { useComposeMail } from './MailCompose'
 import { PageSettings } from './PageSettings'
 import { PersonAvatar } from './PersonAvatar'
+import { ContactTiles, EmailMenuItem, PersonContact } from './PersonCard'
 import { PinnedMessages } from './PinnedMessages'
 import { PinnedView } from './PinnedView'
 import { ReasonDialog } from './ReasonDialog'
@@ -190,7 +184,6 @@ export function InfoPanel({
     (contactId !== undefined
       ? app.contacts.updateContact !== null
       : app.contacts.addContact !== null)
-  const composeMail = useComposeMail()
   const [blockProblem, setBlockProblem] = useState<string | null>(null)
   // The owner of a group in the clear invites their assistant (D27, D367),
   // as from the header; elsewhere the header asks first (D128, D203)
@@ -433,67 +426,48 @@ export function InfoPanel({
             </Stack>
           </Stack>
         )}
-        <PanelTiles>
-          {/* Beside the conversation (D103, D220: from 769 px), « Message »
-              has nothing to open; only a pane shown alone offers it. A space
-              is no conversation (D170): no Message, no Video */}
-          {isSide || !isPaneAlone || isSpace ? null : (
-            <PanelTile
-              data-testid="info-message"
-              icon={<Icon icon={ChatBubble} />}
-              label={t('info.message')}
-              onClick={() => {
-                onClose()
-                focusLater('[data-testid="composer-input"]')
-              }}
-            />
-          )}
-          {/* The assistant takes no call; the header of the room opens the
-              screen before it, `?call=start` asks for it (D91) */}
-          {assistant.isRoom(info.roomId) || isSpace ? null : (
-            <PanelTile
-              data-testid="info-video"
-              icon={<Icon icon={Videocam} />}
-              label={t('info.video')}
-              onClick={() => {
-                setSearchParams(
-                  params => {
-                    params.set('call', 'start')
-                    return params
-                  },
-                  { replace: true }
-                )
-              }}
-            />
-          )}
-          <PanelTile
-            data-testid="info-search"
-            icon={<Icon icon={Magnifier} />}
-            label={t('info.search')}
-            onClick={() => {
-              setIsSearching(true)
-            }}
-          />
-          <PanelTile
-            data-testid="info-more"
-            icon={<Icon icon={MoreVert} />}
-            label={t('info.moreTile')}
-            hasMenu
-            onClick={setMoreMenu}
-          />
-        </PanelTiles>
+        {/* Beside the conversation (D103, D220: from 769 px), « Message »
+            has nothing to open; only a pane shown alone offers it. A space
+            is no conversation (D170): no Message, no Video. The assistant
+            takes no call; the header of the room opens the screen before
+            it, `?call=start` asks for it (D91) */}
+        <ContactTiles
+          idPrefix={isDirect ? 'profile' : 'info'}
+          onMessage={
+            isSide || !isPaneAlone || isSpace
+              ? undefined
+              : () => {
+                  onClose()
+                  focusLater('[data-testid="composer-input"]')
+                }
+          }
+          onVideo={
+            assistant.isRoom(info.roomId) || isSpace
+              ? undefined
+              : () => {
+                  setSearchParams(
+                    params => {
+                      params.set('call', 'start')
+                      return params
+                    },
+                    { replace: true }
+                  )
+                }
+          }
+          onSearch={() => {
+            setIsSearching(true)
+          }}
+          onMore={setMoreMenu}
+        />
         {isDirect && contact ? (
           <>
-            <ContactCard userId={contact.userId} person={person ?? null}>
-              <ShareContactAction userId={contact.userId} name={info.name} />
-              <BlockAction
-                data-testid="block-user"
-                userId={contact.userId}
-                name={info.name}
-                onFailed={setBlockProblem}
-              />
-            </ContactCard>
-            <SharedChats userId={contact.userId} />
+            <PersonContact
+              userId={contact.userId}
+              name={info.name}
+              person={person ?? null}
+              blockTestId="block-user"
+              onFailed={setBlockProblem}
+            />
             {permissions?.canEncrypt ? (
               <PanelSurface>
                 <Stack paddingY={1.75}>
@@ -725,18 +699,12 @@ export function InfoPanel({
           </MenuItem>
         ) : null}
         {contactEmail ? (
-          <MenuItem
-            data-testid="info-email"
-            onClick={() => {
+          <EmailMenuItem
+            email={contactEmail}
+            onDone={() => {
               setMoreMenu(null)
-              composeMail(contactEmail)
             }}
-          >
-            <ListItemIcon>
-              <Icon icon={Email} />
-            </ListItemIcon>
-            <ListItemText primary={t('profile.sendEmail')} />
-          </MenuItem>
+          />
         ) : null}
         <MenuItem
           data-testid="report-room"

@@ -2,14 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 
-import {
-  Icon,
-  Email,
-  Magnifier,
-  PersonAdd,
-  Previous,
-  Trash
-} from '@linagora/twake-icons'
+import { Icon, PersonAdd, Previous, Trash } from '@linagora/twake-icons'
 import {
   Alert,
   Button,
@@ -31,20 +24,19 @@ import { BotBadge } from '@/ds/MessageBubble/MessageBubble'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { PanelAction } from '@/ds/PanelCard/PanelCard'
 import { HeroName, PanelHero } from '@/ds/PanelHero/PanelHero'
-import { PanelTile, PanelTiles } from '@/ds/PanelTile/PanelTile'
 import { Stack } from '@/ds/Stack/Stack'
-import { ChatBubble, MoreVert, Videocam } from '@/ds/icons'
 
 import { useOwnProfile } from './AppFrame'
-import { BlockAction } from './BlockAction'
 import { ConfirmDialog } from './ConfirmDialog'
-import { ContactCard } from './ContactCard'
-import { ShareContactAction, SharedChats } from './ContactExtras'
 import { EditContactDialog } from './EditContactDialog'
 import { EditOwnProfileDialog } from './EditOwnProfileDialog'
-import { useComposeMail } from './MailCompose'
 import { PersonAvatar } from './PersonAvatar'
-import { VerifyAction } from './VerifyAction'
+import {
+  ContactTiles,
+  EmailMenuItem,
+  PersonContact,
+  type ContactTile
+} from './PersonCard'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import {
@@ -61,6 +53,13 @@ import { useMyBot, useIsMyAssistant } from './useMyBot'
 import { useOwnProfileEdit } from './useOwnProfileEdit'
 import { useSidePaneLevel } from './useSidePaneLevel'
 import { usePresenceText, useStatus } from './useStatus'
+
+/** Where Message, Video and Search land in the direct conversation. */
+const DIRECT_QUERY = {
+  message: '',
+  video: '?call=start',
+  search: '?search=1'
+} as const satisfies Record<ContactTile, string>
 
 /**
  * A person, opened from a message (author or mention), in the side pane in
@@ -82,7 +81,6 @@ export function ProfilePanel({
   const level = useSidePaneLevel()
   const { t } = useI18n()
   const { app, accountKey, userId: ownUserId } = useChatApp()
-  const composeMail = useComposeMail()
   const myBot = useMyBot()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -143,32 +141,30 @@ export function ProfilePanel({
     setProblem(t('chat.actionFailed', { reason: describeError(t, error) }))
   }
 
-  const message = useMutation({
-    mutationFn: () => app.rooms.startDirectChat(userId, 'pointer'),
-    onSuccess: result => {
+  // Message, Video and Search open the direct conversation with the person:
+  // Video on the screen before the call (`?call=start`), Search on the
+  // search of its info (`?search=1`)
+  const openDirect = useMutation({
+    mutationFn: (_tile: ContactTile) =>
+      app.rooms.startDirectChat(userId, 'pointer'),
+    onSuccess: (result, tile) => {
       if (result.ok) {
-        void navigate(`/rooms/${encodeURIComponent(result.roomId)}`)
+        void navigate(
+          `/rooms/${encodeURIComponent(result.roomId)}${DIRECT_QUERY[tile]}`
+        )
       } else report(result.error)
     }
   })
-  // Search looks in the direct conversation with the person: the info of
-  // that room opens on its search (`?search=1`, as `?call=start`)
-  const search = useMutation({
-    mutationFn: () => app.rooms.startDirectChat(userId, 'pointer'),
-    onSuccess: result => {
-      if (result.ok) {
-        void navigate(`/rooms/${encodeURIComponent(result.roomId)}?search=1`)
-      } else report(result.error)
-    }
-  })
-  const video = useMutation({
-    mutationFn: () => app.rooms.startDirectChat(userId, 'pointer'),
-    onSuccess: result => {
-      if (result.ok) {
-        void navigate(`/rooms/${encodeURIComponent(result.roomId)}?call=start`)
-      } else report(result.error)
-    }
-  })
+  // In a direct room the call and the search are those of this room
+  const stayHere = (key: string, value: string): void => {
+    setSearchParams(
+      params => {
+        params.set(key, value)
+        return params
+      },
+      { replace: true }
+    )
+  }
   // Absent without ToM. The people of the organisation are listed but not
   // the user's own: they can be added, and removed once added
   const { data: addressBook = [] } = useQuery(addressBookQuery(app, accountKey))
@@ -336,69 +332,30 @@ export function ProfilePanel({
         </PanelHero>
       )}
       {isSelf ? null : (
-        <PanelTiles>
-          {/* The tiles of a person are those of the info of a direct room,
-              everywhere: Message / Video / Search / More (D188, D355). In a
-              direct room, the user already writes to that person: no
-              Message tile, no Mention in More (D197) */}
-          {isDirect ? null : (
-            <PanelTile
-              data-testid="profile-message"
-              icon={<Icon icon={ChatBubble} />}
-              label={t('info.message')}
-              disabled={message.isPending}
-              onClick={() => {
-                message.mutate()
-              }}
-            />
-          )}
-          <PanelTile
-            data-testid="profile-video"
-            icon={<Icon icon={Videocam} />}
-            label={t('info.video')}
-            disabled={video.isPending}
-            onClick={() => {
-              if (!isDirect) {
-                video.mutate()
-                return
-              }
-              setSearchParams(
-                params => {
-                  params.set('call', 'start')
-                  return params
-                },
-                { replace: true }
-              )
-            }}
-          />
-          <PanelTile
-            data-testid="profile-search"
-            icon={<Icon icon={Magnifier} />}
-            label={t('info.search')}
-            disabled={search.isPending}
-            onClick={() => {
-              if (!isDirect) {
-                search.mutate()
-                return
-              }
-              setSearchParams(
-                params => {
-                  params.set('search', '1')
-                  return params
-                },
-                { replace: true }
-              )
-            }}
-          />
-          <PanelTile
-            data-testid="profile-more"
-            icon={<Icon icon={MoreVert} />}
-            label={t('info.moreTile')}
-            hasMenu
-            disabled={isDirect && !app.contacts.addContact && !email}
-            onClick={setMoreMenu}
-          />
-        </PanelTiles>
+        // The tiles of a person are those of the info of a direct room,
+        // everywhere (D188, D355). In a direct room, the user already writes
+        // to that person: no Message tile, no Mention in More (D197)
+        <ContactTiles
+          idPrefix="profile"
+          pendingTile={openDirect.isPending ? openDirect.variables : undefined}
+          isMoreDisabled={isDirect && !app.contacts.addContact && !email}
+          onMessage={
+            isDirect
+              ? undefined
+              : () => {
+                  openDirect.mutate('message')
+                }
+          }
+          onVideo={() => {
+            if (isDirect) stayHere('call', 'start')
+            else openDirect.mutate('video')
+          }}
+          onSearch={() => {
+            if (isDirect) stayHere('search', '1')
+            else openDirect.mutate('search')
+          }}
+          onMore={setMoreMenu}
+        />
       )}
       <Menu
         anchorEl={moreMenu}
@@ -427,18 +384,12 @@ export function ProfilePanel({
           </MenuItem>
         )}
         {email ? (
-          <MenuItem
-            data-testid="profile-email"
-            onClick={() => {
+          <EmailMenuItem
+            email={email}
+            onDone={() => {
               setMoreMenu(null)
-              composeMail(email)
             }}
-          >
-            <ListItemIcon>
-              <Icon icon={Email} />
-            </ListItemIcon>
-            <ListItemText primary={t('profile.sendEmail')} />
-          </MenuItem>
+          />
         ) : null}
         {app.contacts.addContact ? (
           <MenuItem
@@ -473,49 +424,40 @@ export function ProfilePanel({
           </Alert>
         </Stack>
       ) : null}
-      <Stack paddingY={2}>
-        <ContactCard
-          userId={userId}
-          person={person}
-          extraSections={
-            // Read only: roles change in « Assign roles » (D353). None in a
-            // direct room: two people, no role to tell (D355)
-            member && !isDirect
-              ? [
-                  {
-                    title: t('profile.role'),
-                    content: t(`members.role.${member.role}`)
-                  }
-                ]
-              : []
-          }
-        >
-          {isSelf ? null : (
-            <VerifyAction userId={userId} onFailed={setProblem} />
-          )}
-          {isSelf ? null : <ShareContactAction userId={userId} name={name} />}
-          {canManage ? (
-            <PanelAction
-              data-testid="profile-remove"
-              isDanger
-              icon={<Icon icon={Trash} />}
-              label={t('members.remove', { name })}
-              onClick={() => {
-                setIsRemoving(true)
-              }}
-            />
-          ) : null}
-          {isSelf ? null : (
-            <BlockAction
-              data-testid="profile-ignore"
-              userId={userId}
-              name={name}
-              onFailed={setProblem}
-            />
-          )}
-        </ContactCard>
-      </Stack>
-      {isSelf ? null : <SharedChats userId={userId} />}
+      <PersonContact
+        userId={userId}
+        name={name}
+        person={person}
+        paddingY={2}
+        isSelf={isSelf}
+        isVerifiable
+        blockTestId="profile-ignore"
+        onFailed={setProblem}
+        extraSections={
+          // Read only: roles change in « Assign roles » (D353). None in a
+          // direct room: two people, no role to tell (D355)
+          member && !isDirect
+            ? [
+                {
+                  title: t('profile.role'),
+                  content: t(`members.role.${member.role}`)
+                }
+              ]
+            : []
+        }
+      >
+        {canManage ? (
+          <PanelAction
+            data-testid="profile-remove"
+            isDanger
+            icon={<Icon icon={Trash} />}
+            label={t('members.remove', { name })}
+            onClick={() => {
+              setIsRemoving(true)
+            }}
+          />
+        ) : null}
+      </PersonContact>
       {canManage ? (
         <>
           <ConfirmDialog
