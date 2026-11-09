@@ -3,7 +3,8 @@
  * change from `previous` to `next`), as Slack sees a fence being typed, or
  * null when no fence was typed. Only an insertion of at most two characters
  * counts (a key writes one, the end of a dead-key composition two), so a
- * paste never does, even of « ``` » alone; nor does a fourth backtick. On US International
+ * paste of three or more never does; nor does a fourth backtick. A paste of
+ * two (« `` », « `x ») is told from a composition by nothing, and counts. On US International
  * the dead third backtick is committed with the key after it when they do
  * not combine (« `t »): that one character is returned, the rest being ''.
  *
