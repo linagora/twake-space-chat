@@ -137,3 +137,52 @@ describe('the tiles of a call in a small window', () => {
     )
   })
 })
+
+describe('the state of a call control', () => {
+  beforeAll(() => {
+    globalThis.ResizeObserver = class {
+      observe = (): void => undefined
+      unobserve = (): void => undefined
+      disconnect = (): void => undefined
+    }
+  })
+
+  /** The tint of each control at rest, by its label. */
+  function tints(): Record<string, string> {
+    renderWithTheme(
+      <CallStage
+        label="Call"
+        controlsLabel="Controls"
+        tiles={[]}
+        controls={[
+          { label: 'On', icon: null, isPressed: true, onClick: jest.fn() },
+          { label: 'Off', icon: null, isPressed: false, onClick: jest.fn() },
+          { label: 'Plain', icon: null, onClick: jest.fn() },
+          { label: 'Leave', icon: null, isDanger: true, onClick: jest.fn() }
+        ]}
+      />
+    )
+    return Object.fromEntries(
+      ['On', 'Off', 'Plain', 'Leave'].map(name => [
+        name,
+        getComputedStyle(screen.getByRole('button', { name })).backgroundColor
+      ])
+    )
+  }
+
+  test('a microphone or a camera turned off has another tint than turned on', () => {
+    const tint = tints()
+
+    expect(tint.On).toBeTruthy()
+    expect(tint.Off).toBeTruthy()
+    expect(tint.Off).not.toBe(tint.On)
+  })
+
+  test('a control that is no toggle has the tint of one turned on, Leave its own', () => {
+    const tint = tints()
+
+    expect(tint.Plain).toBe(tint.On)
+    expect(tint.Leave).not.toBe(tint.On)
+    expect(tint.Leave).not.toBe(tint.Off)
+  })
+})

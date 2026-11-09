@@ -24,8 +24,7 @@ import {
   List,
   ListSkeleton,
   Menu,
-  Typography,
-  Snackbar
+  Typography
 } from '@linagora/twake-mui'
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
@@ -59,7 +58,7 @@ import {
 import { SidebarHeader } from '@/ds/SidebarHeader/SidebarHeader'
 import { Stack } from '@/ds/Stack/Stack'
 import { EditSquare } from '@/ds/icons'
-import { EASE_OUT } from '@/ds/motion'
+import { UNFOLD } from '@/ds/motion'
 
 import { ConfirmDialog } from './ConfirmDialog'
 import { InvitesSection } from './InvitesSection'
@@ -90,6 +89,7 @@ import { matchesRoom, roomLabel } from './rankRooms'
 import { roomBadgeKind } from './roomBadgeKind'
 import { describeTime, excerptAround } from './roomRowText'
 import { readStringList, writeStringList } from './storedList'
+import { showToast } from './toasts'
 import { folderEditPath, folderLabel, useFolders } from './useFolders'
 import { useI18n } from './useI18n'
 import { useMyAssistantRoomId } from './useMyBot'
@@ -129,6 +129,21 @@ function useFolded(
     writeStringList(localStorage, key, [...next])
   }
   return [folded, toggle]
+}
+
+/**
+ * « Folder created » on the way back from the page of a new folder (D326),
+ * which says so in the state of the navigation. Said once per mount of the
+ * list: a ref keeps the double run of StrictMode from saying it twice.
+ */
+function useFolderCreatedToast(folderCreated: string | undefined): void {
+  const { t } = useI18n()
+  const isSaid = useRef(false)
+  useEffect(() => {
+    if (folderCreated === undefined || isSaid.current) return
+    isSaid.current = true
+    showToast({ message: t('folders.created') })
+  }, [folderCreated, t])
 }
 
 export function RoomList(): ReactElement {
@@ -181,10 +196,7 @@ export function RoomList(): ReactElement {
   // order (D238, D348, D354)
   const { folders, remove: removeFolder } = useFolders()
   const [folderToDelete, setFolderToDelete] = useState<ChatFolder>()
-  const [isFolderDeleted, setIsFolderDeleted] = useState(false)
-  const [isFolderCreated, setIsFolderCreated] = useState(
-    backState?.folderCreated !== undefined
-  )
+  useFolderCreatedToast(backState?.folderCreated)
   const [folderMenu, setFolderMenu] = useState<
     { folder: ChatFolder; anchor: HTMLElement } | undefined
   >()
@@ -507,8 +519,7 @@ export function RoomList(): ReactElement {
         key={`under:${id}`}
         component="li"
         in={isOpen}
-        timeout={200}
-        easing={EASE_OUT}
+        {...UNFOLD}
         unmountOnExit
       >
         <List dense disablePadding>
@@ -970,23 +981,7 @@ export function RoomList(): ReactElement {
         onConfirm={() => {
           if (folderToDelete === undefined) return
           void removeFolder(folderToDelete)
-          setIsFolderDeleted(true)
-        }}
-      />
-      <Snackbar
-        open={isFolderCreated}
-        autoHideDuration={4000}
-        message={t('folders.created')}
-        onClose={() => {
-          setIsFolderCreated(false)
-        }}
-      />
-      <Snackbar
-        open={isFolderDeleted}
-        autoHideDuration={4000}
-        message={t('folders.deleted')}
-        onClose={() => {
-          setIsFolderDeleted(false)
+          showToast({ message: t('folders.deleted') })
         }}
       />
       {selected ? (
@@ -1108,12 +1103,7 @@ export function RoomList(): ReactElement {
               {/* A block of its own: in the scrolling column the Collapse
                     (overflow hidden) would shrink and its rooms spill over the next title */}
               <div>
-                <Collapse
-                  in={expander.isOpen}
-                  timeout={200}
-                  easing={EASE_OUT}
-                  unmountOnExit
-                >
+                <Collapse in={expander.isOpen} {...UNFOLD} unmountOnExit>
                   {list}
                 </Collapse>
               </div>

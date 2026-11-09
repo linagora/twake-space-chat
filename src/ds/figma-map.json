@@ -374,6 +374,10 @@
     "status": "no-figma",
     "note": "Chat only: the shimmer of a conversation that loads, absent from Library Twake"
   },
+  "MiddleCut": {
+    "status": "no-figma",
+    "note": "Text layout only: a line cut in its middle, its end kept in view"
+  },
   "NameAvatar": {
     "status": "mapped",
     "figma": {

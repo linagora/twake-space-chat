@@ -47,7 +47,12 @@ export function AppBar({
         backgroundColor: palette.background.paper,
         color: palette.text.primary,
         borderBottom: 1,
-        borderColor: palette.divider
+        borderColor: palette.divider,
+        // Clear of the notch and of the status bar of a phone
+        // (viewport-fit=cover, D634); 0 elsewhere
+        paddingTop: 'env(safe-area-inset-top, 0px)',
+        paddingLeft: 'env(safe-area-inset-left, 0px)',
+        paddingRight: 'env(safe-area-inset-right, 0px)'
       }}
     >
       <Toolbar variant="dense" sx={{ gap: 1, minHeight: 56 }}>

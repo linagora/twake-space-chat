@@ -9,6 +9,7 @@ import type * as RoomRowModule from '@/ds/RoomRow/RoomRow'
 import { type RoomRowProps } from '@/ds/RoomRow/RoomRow'
 import { aRoom } from '@/test/builders'
 import { renderWithTheme } from '@/test/renderWithTheme'
+import { withToasts } from '@/test/withToasts'
 
 import { RoomList } from './RoomList'
 import { chatKeys } from './queries'
@@ -17,6 +18,8 @@ import { chatKeys } from './queries'
 // path is a store: a navigation renders what reads it, as the router does
 const mockRoute = {
   path: '/rooms/!room0',
+  // The state of the navigation that came back to the list
+  state: null as unknown,
   listeners: new Set<() => void>(),
   go: (path: string): void => {
     mockRoute.path = path
@@ -32,7 +35,11 @@ jest.mock('react-router', () => {
   const usePath = (): string =>
     react.useSyncExternalStore(mockRoute.subscribe, () => mockRoute.path)
   return {
-    useLocation: () => ({ pathname: usePath(), search: '', state: null }),
+    useLocation: () => ({
+      pathname: usePath(),
+      search: '',
+      state: mockRoute.state
+    }),
     useMatch: () => {
       const found = /^\/rooms\/([^/]+)$/.exec(usePath())
       return found ? { params: { roomId: found[1] } } : null
@@ -329,5 +336,89 @@ describe('RoomList', () => {
     expect(dot.textContent).toBe('')
     expect(screen.queryAllByTestId('unread-badge')).toHaveLength(0)
     expect(mockDrawn).toEqual(['Room 5'])
+  })
+})
+
+// The toasts of the list (D313, D374, D488, D636): a plain message goes
+// after the one duration of a toast, and not while the pointer is on it
+describe('the toasts of the room list', () => {
+  const work = { name: 'Work', include: [], exclude: [] }
+
+  async function renderWithToasts(): Promise<void> {
+    const client = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity } }
+    })
+    client.setQueryData(chatKeys.rooms('account'), copied(rooms))
+    client.setQueryData(chatKeys.sync('account'), 'ready')
+    renderWithTheme(
+      <QueryClientProvider client={client}>
+        {withToasts(<RoomList />)}
+      </QueryClientProvider>
+    )
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(0)
+    })
+  }
+
+  // The time goes by, then what it closed leaves the screen
+  async function wait(ms: number): Promise<void> {
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(ms)
+    })
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(0)
+    })
+  }
+
+  async function deleteFolder(): Promise<void> {
+    fireEvent.contextMenu(screen.getByTestId('room-view-folder:Work'))
+    fireEvent.click(screen.getByTestId('folder-delete'))
+    fireEvent.click(screen.getByTestId('confirm'))
+    await wait(300)
+  }
+
+  beforeEach(() => {
+    jest.useFakeTimers()
+    performance.getEntriesByName = () => []
+    performance.mark = () => ({}) as PerformanceMark
+    mockRoute.path = '/rooms/!room0'
+    mockFolders.folders.push(work)
+  })
+  afterEach(() => {
+    jest.useRealTimers()
+    mockFolders.folders.length = 0
+    mockRoute.state = null
+  })
+
+  it('a deleted folder says « Folder deleted »', async () => {
+    await renderWithToasts()
+    await deleteFolder()
+    expect(screen.queryByText('folders.deleted')).not.toBe(null)
+  })
+
+  it('« Folder deleted » goes after the one duration of a toast without action', async () => {
+    await renderWithToasts()
+    await deleteFolder()
+    await wait(3500)
+    expect(screen.queryByText('folders.deleted')).not.toBe(null)
+    await wait(1000)
+    expect(screen.queryByText('folders.deleted')).toBe(null)
+  })
+
+  it('a toast without action stays while the pointer is on it, and goes once it left', async () => {
+    await renderWithToasts()
+    await deleteFolder()
+    fireEvent.mouseEnter(screen.getByText('folders.deleted'))
+    await wait(10_000)
+    expect(screen.queryByText('folders.deleted')).not.toBe(null)
+    fireEvent.mouseLeave(screen.getByText('folders.deleted'))
+    await wait(4500)
+    expect(screen.queryByText('folders.deleted')).toBe(null)
+  })
+
+  it('a folder just created says « Folder created » on the way back to the list', async () => {
+    mockRoute.state = { folderCreated: 'Work' }
+    await renderWithToasts()
+    expect(screen.queryByText('folders.created')).not.toBe(null)
   })
 })

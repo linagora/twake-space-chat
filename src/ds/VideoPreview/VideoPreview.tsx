@@ -6,6 +6,8 @@ import { type ReactElement } from 'react'
 import { Icon } from '@linagora/twake-icons'
 import { Box, Typography } from '@linagora/twake-mui'
 
+import { CANNOT_HOVER } from '@/ds/hover'
+
 import { IconAction } from '../IconAction/IconAction'
 import { PlayArrow } from '../icons'
 
@@ -100,7 +102,10 @@ export function VideoPreview({
               pointerEvents: 'auto',
               color: 'common.white',
               bgcolor: 'rgba(0, 0, 0, 0.6)',
-              '&:hover': { bgcolor: 'rgba(0, 0, 0, 0.8)' }
+              '&:hover': {
+                bgcolor: 'rgba(0, 0, 0, 0.8)',
+                [CANNOT_HOVER]: { bgcolor: 'rgba(0, 0, 0, 0.6)' }
+              }
             }}
           >
             <Icon icon={PlayArrow} />

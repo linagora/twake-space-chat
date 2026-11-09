@@ -5,6 +5,8 @@ import { type ReactElement, type ReactNode } from 'react'
 
 import { Box, Typography } from '@linagora/twake-mui'
 
+import { clampLines } from '../text'
+
 /**
  * The head of a side panel: the avatar, then its texts centred under it.
  * A word too long for the pane, such as a status of another client with no
@@ -65,13 +67,7 @@ export function HeroName({
       component={component}
       color={color}
       title={name}
-      sx={{
-        display: '-webkit-box',
-        WebkitLineClamp: 3,
-        WebkitBoxOrient: 'vertical',
-        overflow: 'hidden',
-        overflowWrap: 'anywhere'
-      }}
+      sx={clampLines(3)}
     >
       {name}
       {children}

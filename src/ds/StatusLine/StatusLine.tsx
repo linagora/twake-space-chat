@@ -5,6 +5,8 @@ import { useEffect, useRef, type ReactElement } from 'react'
 
 import { Box, Tooltip, useTheme } from '@linagora/twake-mui'
 
+import { oneLine } from '@/ds/text'
+
 export function StatusLine({
   typing,
   status,
@@ -42,10 +44,8 @@ export function StatusLine({
       }}
     >
       {typing ? (
-        <Box
-          component="span"
-          sx={{ overflow: 'hidden', textOverflow: 'ellipsis' }}
-        >
+        // One line: many people typing never makes the header grow
+        <Box component="span" sx={{ minWidth: 0, ...oneLine }}>
           {typing}
         </Box>
       ) : (
@@ -55,12 +55,9 @@ export function StatusLine({
               <Box
                 component="span"
                 data-testid="status-line-status"
-                sx={{
-                  minWidth: 0,
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap'
-                }}
+                // A status in Arabic keeps its start, the ellipsis at its end
+                dir="auto"
+                sx={{ minWidth: 0, ...oneLine }}
               >
                 {status}
               </Box>

@@ -15,7 +15,7 @@ import {
 
 import { Box, useTheme } from '@linagora/twake-mui'
 
-import { rem } from '@/ds/rem'
+import { rem, typedTextSize } from '@/ds/rem'
 
 /** What the composer reads and moves in a field: a textarea, or this one. */
 export interface FieldHandle {
@@ -273,6 +273,8 @@ export function MarkdownField({
     <Box
       ref={ref}
       role="textbox"
+      // Arabic typed here runs right to left, caret and selection with it
+      dir="auto"
       aria-multiline
       aria-disabled={disabled || undefined}
       aria-placeholder={placeholder}
@@ -385,9 +387,10 @@ export function MarkdownField({
           '&:empty::before': { content: '"\\200b"' }
         },
         // The text of a bubble, 15 px on 20 px: what is typed looks as it
-        // will be sent (Clément, 2026-10-28; was the 17 px medium of Figma)
+        // will be sent (Clément, 2026-10-28; was the 17 px medium of Figma),
+        // with a mouse; 16 px on a touch screen, which iOS would zoom (D635)
         typography: 'body1',
-        fontSize: rem(15),
+        ...typedTextSize(15),
         lineHeight: rem(20),
         // As tall as the icons beside it (40 px): one line sits on their middle
         py: '10px',
