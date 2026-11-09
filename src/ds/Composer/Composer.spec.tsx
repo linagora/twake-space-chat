@@ -3,6 +3,8 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 
 import { createTheme, ThemeProvider } from '@linagora/twake-mui'
 
+import { isolatesText } from '@/test/isolatesText'
+
 import { Composer, type ComposerTrigger } from './Composer'
 import { isInCodeBlock } from './isInCodeBlock'
 
@@ -1334,5 +1336,45 @@ describe('Composer', () => {
       screen.getByRole('textbox', { name: 'Write' })
     )
     title.remove()
+  })
+})
+
+// Emil skills audit (break-ui, report E #4), asked by Clément, 2026-11-09:
+// Arabic typed in the composer is written right to left, its caret and its
+// selection where the words are; the reply above it keeps its order (Dxxx).
+describe('Composer, text written right to left', () => {
+  const ARABIC = 'مرحبا بالجميع! الاجتماع في 10:30'
+  // A media query matching nothing, whatever an earlier test left on window
+  const matchMedia = window.matchMedia
+  beforeEach(() => {
+    window.matchMedia = jest
+      .fn()
+      .mockReturnValue({ ...everyMedia, matches: false })
+  })
+  afterEach(() => {
+    window.matchMedia = matchMedia
+  })
+
+  it('the field takes its direction from what is typed in it', () => {
+    renderComposer()
+    const input = screen.getByRole('textbox', { name: 'Message' })
+    typeInto(input, ARABIC)
+
+    expect(input.getAttribute('dir')).toBe('auto')
+  })
+
+  it('the message replied to keeps its author and its words in their order', () => {
+    renderComposer({
+      context: {
+        title: 'שלום כהן',
+        text: ARABIC,
+        cancelLabel: 'Cancel',
+        onCancel: () => undefined
+      }
+    })
+
+    expect(screen.getByText(ARABIC)).toBeTruthy()
+    expect(isolatesText('שלום כהן')).toBe(true)
+    expect(isolatesText(ARABIC)).toBe(true)
   })
 })

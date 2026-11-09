@@ -6,6 +6,7 @@ import { type ReactElement, type ReactNode } from 'react'
 import { Typography } from '@linagora/twake-mui'
 
 import { Stack } from '../Stack/Stack'
+import { clampLines } from '../text'
 
 export function PanelHero({
   avatar,
@@ -54,13 +55,7 @@ export function HeroName({
       component={component}
       color={color}
       title={name}
-      sx={{
-        display: '-webkit-box',
-        WebkitLineClamp: 3,
-        WebkitBoxOrient: 'vertical',
-        overflow: 'hidden',
-        overflowWrap: 'anywhere'
-      }}
+      sx={clampLines(3)}
     >
       {name}
       {children}
