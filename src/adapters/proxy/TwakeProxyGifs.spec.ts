@@ -100,7 +100,7 @@ describe('TwakeProxyGifs', () => {
 })
 
 describe('parseGifPage', () => {
-  it('takes a small preview and a GIF for the message', () => {
+  it('takes a small preview and the small GIF for the message', () => {
     const media = (
       size: string,
       format: string,
@@ -123,8 +123,15 @@ describe('parseGifPage', () => {
               media('hd', 'gif', 498),
               media('md', 'mp4', 300),
               media('md', 'gif', 300),
+              media('sm', 'gif', 220),
               media('sm', 'webp', 220)
             ]
+          },
+          // No small GIF: the medium one
+          {
+            id: 'm',
+            title: 'Dog',
+            media: [media('md', 'gif', 300), media('sm', 'webp', 220)]
           },
           // A video alone cannot be an m.image
           { id: 'b', title: 'Clip', media: [media('md', 'mp4')] },
@@ -148,6 +155,14 @@ describe('parseGifPage', () => {
         {
           id: 'a',
           title: 'Cat',
+          previewUrl: `${PROXY}/v1/media/1/sig/sm.webp`,
+          url: `${PROXY}/v1/media/1/sig/sm.gif`,
+          width: 220,
+          height: 220
+        },
+        {
+          id: 'm',
+          title: 'Dog',
           previewUrl: `${PROXY}/v1/media/1/sig/sm.webp`,
           url: `${PROXY}/v1/media/1/sig/md.gif`,
           width: 300,
