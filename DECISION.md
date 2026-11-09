@@ -9419,7 +9419,26 @@ A folded space showed the count of its rooms (`foldedSpaceUnread.ts`) at the end
 - **Hover**: the row menu takes the place of the count, which hides, as the count at the end of any other row. On a touch screen the « + » of a subspace, always shown, stands left of the group.
 - `src/ds/RoomRow/RoomRow.tsx`.
 
-## D626. An open room mounts its latest 50 messages, then widens as the reader goes up (bug relayed by Clément, 2026-11-09; updates D575, D605)
+## D626. The Scribe chip writes as the chips of the app (asked by Clément, 2026-11-09; updates D53)
+
+> Clément, 2026-11-09, a screenshot of the chip: « Est-ce que le mot Scribe et l'icon peuvent avoir une taille homogène avec le reste de l'app ? »
+
+The « Scribe » chip of the formatting toolbar wrote in `body2` (14 px) with an icon of 18 px, larger than the other chips of the app.
+
+- **Text** of the chip and of its options: that of the « chip » of Library Twake (`ds/FilterChips`), 12 px medium, letter spacing 0.5 px.
+- **Icon** 16 px; the spinner 14 px with its margin, so the chip keeps its width while the AI works. Height unchanged (28 px, the toolbar row stays 32 px). The phone icon (D564) is untouched.
+- `src/ds/Composer/ScribeBar.tsx`.
+
+## D627. A hidden album menu takes no pointer, its tooltip opens below, the grid shrinks with its bubble (found by the real-browser check of D622, 2026-11-09; completes D89, D622)
+
+A real browser, after D622, found three faults in an album that jsdom could not see: a click on 😮 of the left tile sent 👎 to the right image; the name of the image covered the hover row; at 390 px the album of someone else ran 14 px out of its bubble.
+
+- **A hidden menu takes no pointer**: the pill and the hover row of a tile were hidden by `opacity: 0` alone, so the invisible row of the right tile, spread over the left one, caught its clicks. Hidden, the menu has `pointer-events: none`; shown (hover, keyboard focus inside the tile, and always on a touch screen, `hover: none`) it takes the pointer again. It stays in the order of Tab, which shows it: keyboard focus only (`:focus-visible`), as a reaction clicked keeps the focus and left its row shown over the next tile. The hovered tile stacks above the others, over the row of a neighbour with keyboard focus.
+- **The tooltip opens below**: the « Open photo.png » tip of an album tile opens under the image and never flips on top, where the hover row is (`ImagePreview` `isTipBelow`, set by the album alone). The other images keep the tip of the theme, on top.
+- **The grid shrinks with its bubble**: two columns of `minmax(0, 158px)`, and one track of `minmax(0, 1fr)` inside each tile, so that the image (max width 100%, its aspect ratio kept) follows its column: square tiles, the wide last tile as high as one tile.
+- `src/ds/AlbumGrid/AlbumGrid.tsx`, `src/ds/ImagePreview/ImagePreview.tsx`, `src/ui/ImageAlbum.tsx`; e2e `e2e/tests/album-tile-hover.e2e.ts`.
+
+## D628. An open room mounts its latest 50 messages, then widens as the reader goes up (bug relayed by Clément, 2026-11-09; updates D575, D605)
 
 > « Quand on lançait la visio dans un canal et qu'on changeait de canal, quand on voulait revenir dans le canal, c'était très très lent. […] l'objectif, c'est que quand on change de canal avec une visio lancée dans un autre, qu'il n'y ait pas de bug, pas de ralentissement et que ce soit à peu près instantané. »
 
