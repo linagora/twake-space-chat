@@ -65,9 +65,15 @@ export function AlbumTile({
       id={anchorId}
       data-testid="album-tile"
       // A right click on the image opens the menu of its « … » under the
-      // pointer, as on a message (D171): the album has no toolbar of its own
+      // pointer, as on a message (D171): the album has no toolbar of its own.
+      // An event from a portal (the viewer of the footer) keeps the browser menu
       onContextMenu={event => {
-        if (event.defaultPrevented || getSelection()?.toString()) return
+        if (
+          event.defaultPrevented ||
+          !event.currentTarget.contains(event.target as Node) ||
+          getSelection()?.toString()
+        )
+          return
         const more = event.currentTarget.querySelector<HTMLElement>(
           '.album-tile-menu [aria-haspopup="menu"]'
         )

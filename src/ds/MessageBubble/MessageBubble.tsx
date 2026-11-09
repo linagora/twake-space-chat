@@ -334,11 +334,13 @@ export function MessageBubble({
         inert={selection ? true : undefined}
         // A right click on the message opens the menu of its « … » under the
         // pointer (D171, D234); a selected text keeps the menu of the browser,
-        // a link with a menu of its own (a phone number) keeps that one
+        // a link with a menu of its own (a phone number) keeps that one; an
+        // event from a portal (the viewer, a menu) keeps the browser menu
         onContextMenu={event => {
           if (
             event.defaultPrevented ||
             !(event.target instanceof Element) ||
+            !event.currentTarget.contains(event.target) ||
             getSelection()?.toString()
           )
             return
