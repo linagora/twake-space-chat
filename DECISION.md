@@ -9369,3 +9369,16 @@ The row of quick reactions shown on the hover of a tile (D493) was placed agains
 - **A message** keeps its row on its right (`MessageHoverReactions` `align`, right by default).
 - **The pill** of Reply and « … » has round ends (`20px`, as the hover row): a radius of `50%` drew an ellipse.
 - `src/ds/AlbumGrid/AlbumGrid.tsx`, `src/ds/MessageToolbar/MessageToolbar.tsx`, `src/ui/ImageAlbum.tsx`, `src/ui/MessageItem.tsx`; e2e `e2e/tests/album-tile-hover.e2e.ts`.
+
+## Dxxx. A submenu of the message menu follows the pointer (asked by Clément, 2026-11-09, Bob's feedback)
+
+> Bob: the readers of « Seen » stay open when the pointer leaves them.
+
+The submenus of the menu of a message (« N Seen » and its readers, « Translate » and its languages) were a modal menu: its backdrop took the pointer, hid the rest of the menu from screen readers, and the submenu stayed open until a click.
+
+- **No backdrop**: the submenu is drawn beside its item, inside the menu (a Popper, not a Menu); the other items stay within reach of the pointer and of screen readers.
+- **Follows the pointer**: resting 300 ms on another item closes it, and opens the submenu of that item if it has one; leaving the item and the submenu closes it after 300 ms; going from the item into the submenu keeps it.
+- **Keyboard** as before: arrow right or a press opens it on its first row, arrow left or Escape closes it alone and puts the focus back on its item.
+- **A menu opened again** starts without a submenu: its state lives under the menu, which unmounts it on close.
+- **Inside Twake Space** it opens in the document of the menu, on the overlay (D111).
+- `src/ds/MessageToolbar/MessageToolbar.tsx`; e2e `e2e/tests/message-submenu-pointer.e2e.ts`.

@@ -8,18 +8,19 @@ import {
   useState,
   type KeyboardEvent,
   type ReactElement,
-  type ReactNode
+  type ReactNode,
+  type Ref
 } from 'react'
 
 import {
   Divider,
   ListItemIcon,
   ListItemText,
-  Menu,
   MenuItem,
   MenuList,
   Paper,
-  Popover
+  Popover,
+  Popper
 } from '@linagora/twake-mui'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
@@ -183,61 +184,176 @@ export interface MessageToolbarMenuItem {
   'data-testid'?: string
 }
 
-/** How long the pointer rests on an item before its submenu opens, in ms. */
+/** How long the pointer rests on an item before its submenu opens, and
+ * stays away from an item and its submenu before it closes, in ms. */
 const SUBMENU_HOVER_DELAY = 300
 
+/** The submenu shown: of the item at this place, beside `anchor`. */
+interface OpenSubmenu {
+  /** Its place in the items, which stays: its label may not (« 3 Seen »). */
+  index: number
+  anchor: HTMLElement
+  /** Opened by a press or the keyboard: its first row takes the focus. */
+  isFocused: boolean
+}
+
 /**
- * The menu of the « … » of a message, with the toolbar at its head.
+ * The submenu of an item of the menu of a message: a Popper beside the item,
+ * drawn inside the menu, so that it takes no pointer and hides nothing.
+ *
+ * Used by: MenuItems.
  */
-export function MessageToolbarMenu({
+function Submenu({
+  ref,
+  anchor,
+  submenu,
+  isFocused,
+  onEnter,
+  onLeave,
+  onBack,
+  onPick
+}: {
+  ref: Ref<HTMLDivElement>
+  anchor: HTMLElement | null
+  /** Shown while there is one. */
+  submenu: MessageToolbarMenuItem['submenu']
+  /** Its first row takes the focus. */
+  isFocused: boolean
+  onEnter: () => void
+  onLeave: () => void
+  /** Arrow left or Escape: back to the item. */
+  onBack: () => void
+  onPick: (row: MessageToolbarSubmenuRow) => void
+}): ReactElement {
+  return (
+    <Popper
+      open={submenu !== undefined && anchor !== null}
+      anchorEl={anchor}
+      placement="right-start"
+      disablePortal
+      // Out of the scroll box of the menu, which would cut it
+      popperOptions={{ strategy: 'fixed' }}
+      sx={{ zIndex: 1 }}
+    >
+      <Paper
+        ref={ref}
+        elevation={8}
+        onMouseEnter={onEnter}
+        onMouseLeave={onLeave}
+        sx={{
+          p: 0.5,
+          borderRadius: '16px',
+          maxHeight: '50vh',
+          overflowY: 'auto'
+        }}
+      >
+        <MenuList
+          // A new list for each item: its first row takes the focus again
+          key={submenu?.label}
+          aria-label={submenu?.label}
+          autoFocusItem={isFocused}
+          dense
+          sx={{ p: 0 }}
+          // Arrow left is the way back, as Escape, which closes the submenu
+          // alone: the menu would take it to close itself
+          onKeyDown={event => {
+            if (event.key !== 'ArrowLeft' && event.key !== 'Escape') return
+            event.preventDefault()
+            event.stopPropagation()
+            onBack()
+          }}
+        >
+          {(submenu?.rows ?? []).map(row => (
+            <MenuItem
+              key={row.key}
+              data-testid={row['data-testid'] ?? 'message-seen-row'}
+              onClick={() => {
+                onPick(row)
+              }}
+            >
+              {row.avatar ? <ListItemIcon>{row.avatar}</ListItemIcon> : null}
+              <ListItemText
+                primary={row.label}
+                secondary={row.secondary}
+                slotProps={{ primary: { variant: 'body2' } }}
+              />
+            </MenuItem>
+          ))}
+        </MenuList>
+      </Paper>
+    </Popper>
+  )
+}
+
+/**
+ * The items of the menu of a message, and the submenu of one of them
+ * (« N Seen », « Translate »).
+ *
+ * The submenu is a Popper, not a Menu: no backdrop takes the pointer, and the
+ * other items stay within reach of the pointer and of screen readers (Dxxx).
+ * One timer makes it follow the pointer: resting on an item opens its
+ * submenu, or closes the open one; leaving the item and the submenu closes
+ * it; coming back to either keeps it. It is drawn inside the menu
+ * (`disablePortal`): the focus trap of the menu lets the keyboard in, and it
+ * opens in the document of the menu, the overlay of Twake Space too. Its
+ * state lives here, under the Popover of the menu, which unmounts it on
+ * close: a menu opened again starts without a submenu.
+ *
+ * Used by: MessageToolbarMenu.
+ */
+function MenuItems({
   id,
   label,
-  anchor,
-  header,
   items,
-  onClose,
-  placement = 'above',
-  align = 'right',
-  point
+  onClose
 }: {
-  /** Of the list of items, for the `aria-controls` of its button. */
   id?: string
-  /** The name of the menu for screen readers. */
   label?: string
-  anchor: HTMLElement | null
-  /** Opens at the pointer (right click) rather than at `anchor`. */
-  point?: { top: number; left: number } | null
-  /** The toolbar of the quick actions, above the items. */
-  header?: ReactNode
   items: readonly MessageToolbarMenuItem[]
   onClose: () => void
-  /** `above` for the « … » at the foot of a message, `below` elsewhere. */
-  placement?: 'above' | 'below'
-  /** The edge of the anchor the menu lines up with. */
-  align?: 'left' | 'right'
-}): ReactElement | null {
-  const isAbove = placement === 'above'
-  // One per message: built at its first opening only
-  const isBuilt = useOpenedOnce(anchor !== null || !!point)
-  const [sub, setSub] = useState<{
-    item: MessageToolbarMenuItem
-    anchor: HTMLElement
-  } | null>(null)
-  // Hover opens a submenu only once the pointer rests on its item: one that
-  // crosses it on its way to the reactions above never opens it, whose
-  // backdrop would take the next click
-  const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+}): ReactElement {
+  const [sub, setSub] = useState<OpenSubmenu | null>(null)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const submenu = useRef<HTMLDivElement>(null)
   useEffect(
     () => () => {
-      clearTimeout(hoverTimer.current)
+      clearTimeout(timer.current)
     },
     []
   )
-  if (!isBuilt) return null
-  const list = (
+  // Looked up at each render: the readers of « Seen » arrive while it is open
+  const open = sub ? items[sub.index] : undefined
+
+  const show = (next: OpenSubmenu | null): void => {
+    clearTimeout(timer.current)
+    // A Popper is no Menu: nothing gives the focus back to the item
+    if (
+      sub &&
+      submenu.current?.contains(sub.anchor.ownerDocument.activeElement)
+    )
+      sub.anchor.focus()
+    setSub(next)
+  }
+  const later = (next: OpenSubmenu | null): void => {
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => {
+      show(next)
+    }, SUBMENU_HOVER_DELAY)
+  }
+  const keep = (): void => {
+    clearTimeout(timer.current)
+  }
+  const opening = (
+    index: number,
+    anchor: HTMLElement,
+    isFocused: boolean
+  ): OpenSubmenu | null =>
+    items[index]?.submenu ? { index, anchor, isFocused } : null
+
+  return (
     <>
       <MenuList id={id} aria-label={label} dense sx={{ p: 0 }}>
-        {items.flatMap(item => [
+        {items.flatMap((item, index) => [
           item.startsSection ? (
             <Divider
               key={`${item.label}-line`}
@@ -248,30 +364,30 @@ export function MessageToolbarMenu({
           <MenuItem
             key={item.label}
             aria-haspopup={item.submenu ? 'menu' : item['aria-haspopup']}
-            aria-expanded={item.submenu ? sub?.item === item : undefined}
+            aria-expanded={item.submenu ? sub?.index === index : undefined}
             data-testid={item['data-testid']}
             onClick={event => {
               if (item.submenu) {
-                setSub({ item, anchor: event.currentTarget })
+                show(opening(index, event.currentTarget, true))
                 return
               }
               onClose()
               item.onClick()
             }}
+            // Only once the pointer rests on an item: one that crosses it on
+            // its way to the reactions above, or to the submenu, changes
+            // nothing
             onMouseEnter={event => {
-              if (!item.submenu) return
-              const target = event.currentTarget
-              hoverTimer.current = setTimeout(() => {
-                setSub({ item, anchor: target })
-              }, SUBMENU_HOVER_DELAY)
+              if (sub?.index === index) keep()
+              else later(opening(index, event.currentTarget, false))
             }}
             onMouseLeave={() => {
-              clearTimeout(hoverTimer.current)
+              later(null)
             }}
             onKeyDown={event => {
               if (item.submenu && event.key === 'ArrowRight') {
                 event.preventDefault()
-                setSub({ item, anchor: event.currentTarget })
+                show(opening(index, event.currentTarget, true))
               }
             }}
             sx={{
@@ -310,40 +426,63 @@ export function MessageToolbarMenu({
           </MenuItem>
         ])}
       </MenuList>
-      <Menu
-        anchorEl={sub?.anchor}
-        open={sub !== null}
-        onClose={() => {
-          setSub(null)
+      <Submenu
+        ref={submenu}
+        anchor={sub?.anchor ?? null}
+        submenu={open?.submenu}
+        isFocused={sub?.isFocused === true}
+        onEnter={keep}
+        onLeave={() => {
+          later(null)
         }}
-        anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
-        transformOrigin={{ vertical: 'top', horizontal: 'left' }}
-        slotProps={{ list: { 'aria-label': sub?.item.submenu?.label } }}
-      >
-        {(sub?.item.submenu?.rows ?? []).map(row => (
-          <MenuItem
-            key={row.key}
-            data-testid={row['data-testid'] ?? 'message-seen-row'}
-            onClick={() => {
-              setSub(null)
-              onClose()
-              row.onClick()
-            }}
-            // Arrow left is the way back, as Escape
-            onKeyDown={event => {
-              if (event.key === 'ArrowLeft') setSub(null)
-            }}
-          >
-            {row.avatar ? <ListItemIcon>{row.avatar}</ListItemIcon> : null}
-            <ListItemText
-              primary={row.label}
-              secondary={row.secondary}
-              slotProps={{ primary: { variant: 'body2' } }}
-            />
-          </MenuItem>
-        ))}
-      </Menu>
+        onBack={() => {
+          show(null)
+        }}
+        onPick={row => {
+          onClose()
+          row.onClick()
+        }}
+      />
     </>
+  )
+}
+
+/**
+ * The menu of the « … » of a message, with the toolbar at its head.
+ */
+export function MessageToolbarMenu({
+  id,
+  label,
+  anchor,
+  header,
+  items,
+  onClose,
+  placement = 'above',
+  align = 'right',
+  point
+}: {
+  /** Of the list of items, for the `aria-controls` of its button. */
+  id?: string
+  /** The name of the menu for screen readers. */
+  label?: string
+  anchor: HTMLElement | null
+  /** Opens at the pointer (right click) rather than at `anchor`. */
+  point?: { top: number; left: number } | null
+  /** The toolbar of the quick actions, above the items. */
+  header?: ReactNode
+  items: readonly MessageToolbarMenuItem[]
+  onClose: () => void
+  /** `above` for the « … » at the foot of a message, `below` elsewhere. */
+  placement?: 'above' | 'below'
+  /** The edge of the anchor the menu lines up with. */
+  align?: 'left' | 'right'
+}): ReactElement | null {
+  const isAbove = placement === 'above'
+  // One per message: built at its first opening only
+  const isBuilt = useOpenedOnce(anchor !== null || !!point)
+  if (!isBuilt) return null
+  const list = (
+    <MenuItems id={id} label={label} items={items} onClose={onClose} />
   )
   return (
     <Popover
