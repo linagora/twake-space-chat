@@ -662,7 +662,7 @@ export const pinsQuery = (app: ChatApp, accountKey: string, roomId: string) =>
   })
 
 /**
- * The language of the automatic translation, null while off (Dxxx): read
+ * The language of the automatic translation, null while off (D617): read
  * once per pane (useMessageActions) and by the settings, never per message.
  */
 export const autoTranslateQuery = (app: ChatApp, accountKey: string) =>

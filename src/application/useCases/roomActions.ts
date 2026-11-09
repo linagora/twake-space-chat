@@ -225,7 +225,7 @@ export function makeSaveAutoplay(deps: {
 
 export type FetchAutoTranslate = () => Promise<ScribePrompt | null>
 
-/** The language of the automatic translation; null: off, the default (Dxxx). */
+/** The language of the automatic translation; null: off, the default (D617). */
 export function makeFetchAutoTranslate(deps: {
   accountPrefs: Pick<AccountPrefs, 'fetchAutoTranslate'>
 }): FetchAutoTranslate {
@@ -237,7 +237,7 @@ export type SaveAutoTranslate = (
   input: InputMethod
 ) => Promise<Result<RoomRequestError>>
 
-/** Turns the automatic translation on into `prompt`, or off with null (Dxxx). */
+/** Turns the automatic translation on into `prompt`, or off with null (D617). */
 export function makeSaveAutoTranslate(deps: {
   accountPrefs: Pick<AccountPrefs, 'saveAutoTranslate'>
   analytics: Analytics

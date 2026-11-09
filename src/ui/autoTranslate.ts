@@ -1,5 +1,5 @@
 /**
- * The brakes of the automatic translation by the Scribe (Dxxx), for the whole
+ * The brakes of the automatic translation by the Scribe (D617), for the whole
  * tab: each message once, one request at a time, at most 20 a minute, and a
  * cache in memory, never on disk. No React here: the bubbles read it through
  * `useMessageTranslation` (MessageTranslation.tsx).

@@ -35,7 +35,7 @@ export interface AccountPrefs {
   saveAutoplay(isAutoplay: boolean): Promise<Result<RoomRequestError>>
   /**
    * The language the Scribe translates the messages of others into by
-   * itself; null: off, the default (Dxxx).
+   * itself; null: off, the default (D617).
    */
   fetchAutoTranslate(): Promise<ScribePrompt | null>
   /** Null turns the automatic translation off. */

@@ -32,7 +32,7 @@ function promptOfLanguage(lang: string): ScribePrompt {
 }
 
 /**
- * The automatic translation of received messages by the Scribe (Dxxx): a
+ * The automatic translation of received messages by the Scribe (D617): a
  * switch, off by default, and the language, in the display settings. Shown
  * only where the workplace has a Scribe.
  *

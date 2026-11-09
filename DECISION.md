@@ -9320,7 +9320,7 @@ still asks for one); a failure is read in the nightly results. The e2e section
 of `AGENTS.md` moves to `docs/e2e.md`, the root keeping a summary;
 `docs/release.md` follows.
 
-## Dxxx. Translate received messages automatically with the Scribe, off by default (asked by Clément, 2026-11-09; completes D588)
+## D617. Translate received messages automatically with the Scribe, off by default (asked by Clément, 2026-11-09; completes D588)
 
 Asked by Clément: an option in the settings so that the messages received show translated into a language of the reader by themselves, by the Scribe only, braked, off by default: every message translated is a request to the Scribe of the workplace.
 

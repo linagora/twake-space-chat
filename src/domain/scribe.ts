@@ -34,7 +34,7 @@ export const TRANSLATE_PROMPTS = [
 
 /**
  * The language of the automatic translation in the content of its account
- * data (Dxxx): null when off, absent or malformed, the safe default.
+ * data (D617): null when off, absent or malformed, the safe default.
  */
 export function readAutoTranslate(content: unknown): ScribePrompt | null {
   if (typeof content !== 'object' || content === null) return null

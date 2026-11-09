@@ -64,7 +64,7 @@ function guessLanguage(text: string): Language | null {
  * Whether a text is already in the language of a translate prompt: true, it
  * is (no translation), false, it is clearly another one (translate), null,
  * cannot tell: too short, emoji or links only, a tie (no translation either).
- * Conservative on purpose: every false costs a request to the Scribe (Dxxx).
+ * Conservative on purpose: every false costs a request to the Scribe (D617).
  */
 export function isLikelyIn(text: string, prompt: ScribePrompt): boolean | null {
   const target = LANGUAGE_OF[prompt]

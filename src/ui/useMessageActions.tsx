@@ -97,7 +97,7 @@ export interface MessageActions {
    */
   translate?: (prompt: ScribePrompt) => Promise<string | null>
   /**
-   * Set while the user turned the automatic translation on (Dxxx) and this
+   * Set while the user turned the automatic translation on (D617) and this
    * message qualifies: of someone else, in a room in the clear that offers
    * the Scribe, clearly in another language. Its bubble then asks once on
    * screen, through the brakes of autoTranslate.ts.
@@ -114,7 +114,7 @@ export interface MessageActions {
 /**
  * What a room lets the Scribe do with the messages of others: nothing, a
  * translation asked by hand, or also by itself, never in an encrypted room
- * (Dxxx: no text goes to the AI without a click there).
+ * (D617: no text goes to the AI without a click there).
  */
 function scribeUseOf(room: Room | undefined): 'none' | 'manual' | 'auto' {
   if (room === undefined || !offersScribe(room)) return 'none'
@@ -215,7 +215,7 @@ export function useMessageActions(
       scribeUseOf(rooms.find(entry => entry.room.id === roomId)?.room)
   })
   const scribe = scribeUse === 'none' ? undefined : app.scribe
-  // The automatic translation (Dxxx): its setting read once for the pane,
+  // The automatic translation (D617): its setting read once for the pane,
   // never per message; null while off, and then no message gets a job
   const { data: autoTranslatePref = null } = useQuery({
     ...autoTranslateQuery(app, accountKey),
@@ -306,7 +306,7 @@ export function useMessageActions(
     [app, report, roomId, scribe, t]
   )
 
-  // By itself (Dxxx): never the SSO, never a toast. Signed in only (isReady);
+  // By itself (D617): never the SSO, never a toast. Signed in only (isReady);
   // autoTranslate.ts queues it, caps it and drops a failure in silence
   const isScribeReady = useCallback(
     () => scribe?.isSignedIn() === true,

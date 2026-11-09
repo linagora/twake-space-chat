@@ -25,7 +25,7 @@ export const AUTOPLAY_TYPE = 'app.twake.chat.autoplay'
 
 /**
  * Account data. Whether the Scribe translates the messages of others by
- * itself, and into which language (Dxxx). Absent or malformed: off.
+ * itself, and into which language (D617). Absent or malformed: off.
  */
 export const AUTO_TRANSLATE_TYPE = 'app.twake.chat.auto_translate'
 export interface AutoTranslateContent {

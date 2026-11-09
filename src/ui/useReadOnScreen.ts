@@ -107,7 +107,7 @@ function stopListening(): void {
 /**
  * Calls `listener` whenever `isUserThere` may have changed. Unlike the
  * timeline's own subscription, it never counts as a use: the automatic
- * translation (Dxxx) subscribes as a message comes on screen, which is no
+ * translation (D617) subscribes as a message comes on screen, which is no
  * sign of the user. Used by: MessageTranslation.
  */
 export function subscribeUserThere(listener: () => void): () => void {

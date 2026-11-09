@@ -152,7 +152,7 @@ export type UiActionEvent =
       prompt: ScribePrompt
       input: InputMethod
     }
-  /** The Scribe translated a message by itself, the setting on (Dxxx). */
+  /** The Scribe translated a message by itself, the setting on (D617). */
   | { name: 'message_auto_translated'; roomId: string; prompt: ScribePrompt }
   | {
       name: 'search_match_moved'

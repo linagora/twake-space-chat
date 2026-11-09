@@ -44,7 +44,7 @@ function useOnScreen(eventId: string, isActive: boolean): boolean {
 }
 
 /**
- * The automatic translation of one message (Dxxx), for useMessageTranslation.
+ * The automatic translation of one message (D617), for useMessageTranslation.
  *
  * How it works: the tab-wide store of autoTranslate.ts is read with
  * useSyncExternalStore. Only a message never tried watches its bubble (one
@@ -91,7 +91,7 @@ function useAutoTranslation(
  *
  * Used by: MessageItem.
  *
- * The automatic translation (Dxxx) comes from useAutoTranslation; « Show
+ * The automatic translation (D617) comes from useAutoTranslation; « Show
  * original » ends it for that message.
  *
  * @param text The text of the message as it is now.
