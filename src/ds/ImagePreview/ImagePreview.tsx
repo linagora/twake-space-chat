@@ -16,6 +16,9 @@ export interface ImagePreviewProps {
   onClick: () => void
   /** No margin above: a tile of an album, whose grid spaces them. */
   isFlush?: boolean
+  /** Its name below it, never flipped on top: an album tile, whose quick
+   * reactions float above it. */
+  isTipBelow?: boolean
 }
 
 export function ImagePreview({
@@ -25,11 +28,21 @@ export function ImagePreview({
   height,
   label,
   onClick,
-  isFlush = false
+  isFlush = false,
+  isTipBelow = false
 }: ImagePreviewProps): ReactElement {
   const [isLoaded, setIsLoaded] = useState(false)
   return (
-    <Tooltip title={label} describeChild>
+    <Tooltip
+      title={label}
+      describeChild
+      // Undefined keeps the theme's: on top, flipped below where it has no
+      // room. Below, it stays there even without room
+      placement={isTipBelow ? 'bottom' : undefined}
+      slotProps={{
+        popper: { modifiers: [{ name: 'flip', enabled: !isTipBelow }] }
+      }}
+    >
       <ButtonBase
         data-testid="image-preview"
         aria-label={label}
