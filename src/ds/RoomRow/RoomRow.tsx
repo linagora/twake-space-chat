@@ -33,6 +33,7 @@ import { firstPreviewLine } from '@/ds/InlineMarkdown/parseInlineMarkdown'
 import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
 import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
 import { Campaign, ExpandMore, Mic, VolumeOff } from '@/ds/icons'
+import { CHEVRON_TURN } from '@/ds/motion'
 import { rem } from '@/ds/rem'
 
 /** A direct conversation has none: its avatar is the person (Figma). */
@@ -744,10 +745,7 @@ export function RoomRow({
             sx={{
               // The chevron of NavDropdown of twake-mui
               color: 'text.primary',
-              '& svg': { transition: 'transform 150ms' },
-              '@media (prefers-reduced-motion: reduce)': {
-                '& svg': { transition: 'none' }
-              }
+              ...CHEVRON_TURN
             }}
           >
             <ExpandMore

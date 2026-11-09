@@ -10,8 +10,6 @@ import {
 
 import { Box } from '@linagora/twake-mui'
 
-import { arriving, EASE_DRAWER } from '../motion'
-
 export function DetailPage({
   header,
   children,
@@ -37,9 +35,9 @@ export function DetailPage({
           ? { minHeight: 'calc(100% - 16px)' }
           : { flex: 1, minHeight: 0 }),
         display: 'flex',
-        flexDirection: 'column',
-        // Arrives from the side it opens from (D34)
-        ...arriving('translateX(16px)', 200, EASE_DRAWER)
+        // No entrance of its own: the pane that opens carries it, and a page
+        // that replaces another is just there (Dxxx)
+        flexDirection: 'column'
       }}
     >
       {isInScroller ? (

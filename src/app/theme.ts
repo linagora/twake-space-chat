@@ -90,6 +90,10 @@ export const ACCESSIBLE_THEME: Partial<ThemeOptions> = {
   // keyboard (WCAG 2.4.7, 1.4.11): the default ripple or tint of MUI was
   // 1.1:1 to 1.6:1 against its surface, and some controls had none
   focusVisible: true,
+  // With « reduce motion », the transitions of MUI take no time at all: the
+  // CSS below stops the picture, this stops the wait too (focus, closing,
+  // the backdrop that would take the next click) (Dxxx)
+  motion: { reducedMotion: 'system' },
   components: {
     MuiOutlinedInput: {
       styleOverrides: {
@@ -178,7 +182,8 @@ export const ACCESSIBLE_THEME: Partial<ThemeOptions> = {
       defaultProps: { slotProps: { transition: { timeout: 0 } } }
     },
     // Tooltips smaller than the 16 px of twake-mui, always over what they
-    // name, and 1 s before they show (Clément, 2026-10-07). Set on the popper: the `tooltip` slot
+    // name, and 1 s before they show (Clément, 2026-10-07); once one shows,
+    // its neighbours show at once (Dxxx). Set on the popper: the `tooltip` slot
     // of twake-mui is a function, which deepmerge would replace whole
     MuiTooltip: {
       defaultProps: {
@@ -186,7 +191,7 @@ export const ACCESSIBLE_THEME: Partial<ThemeOptions> = {
         slotProps: { transition: { timeout: 0 } },
         placement: 'top',
         enterDelay: 1000,
-        enterNextDelay: 1000
+        enterNextDelay: 0
       },
       styleOverrides: {
         popper: {

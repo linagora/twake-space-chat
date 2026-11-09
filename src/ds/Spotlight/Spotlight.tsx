@@ -57,6 +57,9 @@ export function Spotlight({
     <Dialog
       open
       size="medium"
+      // Opened from the keyboard many times a day: no fade of the card or
+      // of the page behind it (Dxxx)
+      transitionDuration={0}
       aria-labelledby={titleId}
       onClose={onClose}
       slotProps={{
