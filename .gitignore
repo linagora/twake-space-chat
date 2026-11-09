@@ -19,3 +19,6 @@ e2e/.e2e-*/
 .worktrees/
 .claude/worktrees/
 e2e/.out-*/
+
+# Claude Code local settings (may contain raw commands with secrets)
+.claude/settings.local.json
