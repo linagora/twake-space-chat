@@ -1089,6 +1089,65 @@ describe('Composer', () => {
       expect(['auto', 'scroll']).toContain(list.overflowY)
       expect(['', 'none']).not.toContain(list.maxHeight)
     })
+
+    // Report of 2026-11-09: a dialog around the composer cut the list. Rule
+    // of the product owner: no popup is cut by the layout that shows it
+    it('shows outside the box that holds the composer, so that no box around it cuts the list', () => {
+      render(
+        <ThemeProvider theme={theme}>
+          <div data-testid="clipping-box" style={{ overflow: 'hidden' }}>
+            <Composer
+              placeholder="Message"
+              attachLabel="Attach"
+              sendLabel="Send"
+              triggers={[mentions]}
+              onSend={() => undefined}
+            />
+          </div>
+        </ThemeProvider>
+      )
+      const input = screen.getByRole('textbox', { name: 'Message' })
+      typeInto(input, '@')
+
+      const list = screen.getByRole('listbox', { name: 'People' })
+      expect(screen.getByTestId('clipping-box').contains(list)).toBe(false)
+      expect(input.getAttribute('aria-controls')).toBe(list.id)
+    })
+
+    it('draws the highlighted person apart from the others', () => {
+      openList()
+      const [first, second] = screen.getAllByRole('option')
+      if (!first || !second) throw new Error('fewer than two people')
+      expect(getComputedStyle(first).backgroundColor).not.toBe(
+        getComputedStyle(second).backgroundColor
+      )
+    })
+
+    // While replying, Escape first closes the list alone; the next one
+    // cancels the reply, as it did before
+    it('keeps the reply on the Escape that closes the list, and cancels it on the next one', () => {
+      const onCancel = jest.fn()
+      renderComposer({
+        triggers: [mentions],
+        context: {
+          title: 'Replying to Ada',
+          text: 'See you at noon',
+          cancelLabel: 'Cancel reply',
+          onCancel
+        }
+      })
+      const input = screen.getByRole('textbox', { name: 'Message' })
+      typeInto(input, '@')
+      expect(screen.getByRole('listbox', { name: 'People' })).toBeTruthy()
+
+      fireEvent.keyDown(input, { key: 'Escape' })
+      expect(screen.queryByRole('listbox')).toBeNull()
+      expect(onCancel).not.toHaveBeenCalled()
+      expect(screen.getByText('Replying to Ada')).toBeTruthy()
+
+      fireEvent.keyDown(input, { key: 'Escape' })
+      expect(onCancel).toHaveBeenCalledTimes(1)
+    })
   })
 
   it('unfolds the Scribe in place of the formats, and replaces the text with its answer', async () => {
