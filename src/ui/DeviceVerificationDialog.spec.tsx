@@ -16,7 +16,7 @@ import { ChatAppProvider } from './chatAppContext'
 
 // The Matrix client lives in a shared worker (D19): a reload mounts the
 // dialog again on the same client, which kept its verification
-function setup(): {
+function setup(phase: 'done' | 'cancelled' = 'done'): {
   verification: InMemoryEncryption
   analytics: InMemoryAnalytics
   fetches: jest.SpyInstance
@@ -24,7 +24,7 @@ function setup(): {
 } {
   const verification = new InMemoryEncryption({ validKey: 'k' })
   verification.verification = {
-    phase: 'done',
+    phase,
     peer: '@bob:localhost',
     emojis: [],
     qrCode: null
@@ -120,6 +120,27 @@ describe('DeviceVerificationDialog, a finished verification', () => {
       expect(screen.queryByTestId('verification-dialog')).toBeNull()
     })
 
+    expect(analytics.events.map(event => event.name)).not.toContain(
+      'verification_cancelled'
+    )
+  })
+})
+
+describe('DeviceVerificationDialog, a stopped verification', () => {
+  it('closed, it stays closed after a reload and cancels nothing', async () => {
+    const { mount, fetches, analytics } = setup('cancelled')
+    const unmount = mount()
+    await screen.findByText('Verification stopped')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    await waitFor(() => {
+      expect(screen.queryByTestId('verification-dialog')).toBeNull()
+    })
+    unmount()
+    await remount(mount, fetches)
+
+    expect(screen.queryByText('Verification stopped')).toBeNull()
+    expect(screen.queryByTestId('verification-dialog')).toBeNull()
     expect(analytics.events.map(event => event.name)).not.toContain(
       'verification_cancelled'
     )
