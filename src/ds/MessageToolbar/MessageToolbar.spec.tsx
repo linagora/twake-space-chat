@@ -150,3 +150,253 @@ describe('MessageToolbarMenu, closed', () => {
     expect(screen.getByRole('menuitem', { name: 'Leave' })).toBeTruthy()
   })
 })
+
+// Bob, 2026-11-09: the readers of « Seen » (and the languages of « Translate »)
+// stayed open when the pointer moved on to another item of the menu. A
+// submenu follows the pointer: another item closes it, leaving both the item
+// and the submenu closes it, going into the submenu keeps it.
+describe('MessageToolbarMenu, a submenu follows the pointer', () => {
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  const items = [
+    { label: 'Copy', icon: null, onClick: jest.fn() },
+    {
+      label: 'Translate',
+      icon: null,
+      onClick: jest.fn(),
+      submenu: {
+        label: 'Languages',
+        rows: [
+          { key: 'en', label: 'English', onClick: jest.fn() },
+          { key: 'fr', label: 'French', onClick: jest.fn() }
+        ]
+      }
+    },
+    {
+      label: '2 Seen',
+      icon: null,
+      onClick: jest.fn(),
+      submenu: {
+        label: 'Seen by',
+        rows: [{ key: 'a', label: 'Marie', avatar: null, onClick: jest.fn() }]
+      }
+    }
+  ]
+
+  const renderMenu = (
+    onClose: () => void = jest.fn()
+  ): ReturnType<typeof renderWithTheme> & { anchor: HTMLElement } => {
+    const anchor = document.createElement('button')
+    document.body.append(anchor)
+    return {
+      anchor,
+      ...renderWithTheme(
+        <MessageToolbarMenu
+          anchor={anchor}
+          placement="below"
+          onClose={onClose}
+          items={items}
+        />
+      )
+    }
+  }
+
+  /** The pointer goes from one element to the next, as a browser says it. */
+  const movePointer = (from: Element | null, to: Element | null): void => {
+    if (from) {
+      fireEvent.pointerOut(from, { relatedTarget: to })
+      fireEvent.mouseOut(from, { relatedTarget: to })
+    }
+    if (to) {
+      fireEvent.pointerOver(to, { relatedTarget: from })
+      fireEvent.mouseOver(to, { relatedTarget: from })
+    }
+  }
+
+  const wait = (ms: number): void => {
+    act(() => {
+      jest.advanceTimersByTime(ms)
+    })
+  }
+
+  /** The items of the menu, taken while nothing hides them. */
+  const menuItems = (): Record<'copy' | 'translate' | 'seen', HTMLElement> => ({
+    copy: screen.getByRole('menuitem', { name: 'Copy' }),
+    translate: screen.getByRole('menuitem', { name: 'Translate' }),
+    seen: screen.getByRole('menuitem', { name: '2 Seen' })
+  })
+
+  it('leaves the rest of the menu within reach while a submenu is open', () => {
+    jest.useFakeTimers()
+    renderMenu()
+    const { seen } = menuItems()
+
+    movePointer(null, seen)
+    wait(300)
+    expect(screen.getByRole('menuitem', { name: 'Marie' })).toBeTruthy()
+
+    // Not hidden behind the submenu: the pointer and the readers reach them
+    expect(screen.getByRole('menuitem', { name: 'Copy' })).toBeTruthy()
+    expect(screen.getByRole('menuitem', { name: 'Translate' })).toBeTruthy()
+  })
+
+  it('closes the open submenu when the pointer goes on to another item', () => {
+    jest.useFakeTimers()
+    renderMenu()
+    const { copy, seen } = menuItems()
+
+    movePointer(null, seen)
+    wait(300)
+    expect(screen.getByRole('menuitem', { name: 'Marie' })).toBeTruthy()
+
+    movePointer(seen, copy)
+    wait(300)
+    expect(screen.queryByRole('menuitem', { name: 'Marie' })).toBeNull()
+    expect(seen.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('opens the submenu of the next item it rests on, in place of the open one', () => {
+    jest.useFakeTimers()
+    renderMenu()
+    const { translate, seen } = menuItems()
+
+    movePointer(null, translate)
+    wait(300)
+    expect(screen.getByRole('menuitem', { name: 'English' })).toBeTruthy()
+
+    movePointer(translate, seen)
+    wait(300)
+    expect(screen.getByRole('menuitem', { name: 'Marie' })).toBeTruthy()
+    expect(screen.queryByRole('menuitem', { name: 'English' })).toBeNull()
+    expect(translate.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('closes the submenu when the pointer leaves its item without going into it', () => {
+    jest.useFakeTimers()
+    renderMenu()
+    const { seen } = menuItems()
+
+    movePointer(null, seen)
+    wait(300)
+    expect(screen.getByRole('menuitem', { name: 'Marie' })).toBeTruthy()
+
+    movePointer(seen, null)
+    wait(1000)
+    expect(screen.queryByRole('menuitem', { name: 'Marie' })).toBeNull()
+    // The menu itself stays
+    expect(seen.isConnected).toBe(true)
+  })
+
+  it('keeps the submenu open while the pointer goes from its item into it', () => {
+    jest.useFakeTimers()
+    const onClose = jest.fn()
+    renderMenu(onClose)
+    const { seen } = menuItems()
+
+    movePointer(null, seen)
+    wait(300)
+    const marie = screen.getByRole('menuitem', { name: 'Marie' })
+
+    movePointer(seen, marie)
+    wait(1000)
+    expect(screen.getByRole('menuitem', { name: 'Marie' })).toBe(marie)
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('closes the submenu once the pointer leaves it too', () => {
+    jest.useFakeTimers()
+    renderMenu()
+    const { seen } = menuItems()
+
+    movePointer(null, seen)
+    wait(300)
+    const marie = screen.getByRole('menuitem', { name: 'Marie' })
+    movePointer(seen, marie)
+    wait(300)
+
+    movePointer(marie, null)
+    wait(1000)
+    expect(screen.queryByRole('menuitem', { name: 'Marie' })).toBeNull()
+    expect(seen.isConnected).toBe(true)
+  })
+
+  it('arrow left in the submenu closes it and puts the keyboard back on its item', async () => {
+    const onClose = jest.fn()
+    renderMenu(onClose)
+    const { seen } = menuItems()
+    seen.focus()
+
+    fireEvent.keyDown(seen, { key: 'ArrowRight' })
+    const marie = await screen.findByRole('menuitem', { name: 'Marie' })
+    fireEvent.keyDown(marie, { key: 'ArrowLeft' })
+
+    await waitFor(() => {
+      expect(screen.queryByRole('menuitem', { name: 'Marie' })).toBeNull()
+    })
+    await waitFor(() => {
+      expect(document.activeElement).toBe(seen)
+    })
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('Escape in the submenu closes it alone, the menu stays', async () => {
+    const onClose = jest.fn()
+    renderMenu(onClose)
+    const { seen } = menuItems()
+    seen.focus()
+
+    fireEvent.keyDown(seen, { key: 'ArrowRight' })
+    const marie = await screen.findByRole('menuitem', { name: 'Marie' })
+    fireEvent.keyDown(marie, { key: 'Escape' })
+
+    await waitFor(() => {
+      expect(screen.queryByRole('menuitem', { name: 'Marie' })).toBeNull()
+    })
+    expect(onClose).not.toHaveBeenCalled()
+    await waitFor(() => {
+      expect(document.activeElement).toBe(seen)
+    })
+  })
+
+  it('a menu closed and opened again shows none of its old submenu', async () => {
+    const { anchor, rerender } = renderMenu()
+    const { seen } = menuItems()
+    fireEvent.keyDown(seen, { key: 'ArrowRight' })
+    expect(await screen.findByRole('menuitem', { name: 'Marie' })).toBeTruthy()
+
+    rerender(
+      themed(
+        <MessageToolbarMenu
+          anchor={null}
+          placement="below"
+          onClose={jest.fn()}
+          items={items}
+        />
+      )
+    )
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('menuitem', { name: 'Copy', hidden: true })
+      ).toBeNull()
+    })
+    rerender(
+      themed(
+        <MessageToolbarMenu
+          anchor={anchor}
+          placement="below"
+          onClose={jest.fn()}
+          items={items}
+        />
+      )
+    )
+
+    expect(
+      await screen.findByRole('menuitem', { name: 'Copy', hidden: true })
+    ).toBeTruthy()
+    expect(
+      screen.queryByRole('menuitem', { name: 'Marie', hidden: true })
+    ).toBeNull()
+  })
+})
