@@ -9312,6 +9312,6 @@ The window of D571 follows the call across the screens of Chat, not across the t
 - **Once**: while the window is open, the call shows nowhere else in the page, so its view mounts once (the microphone of D571).
 - **Its size** is the one of the window of D571; its place is the browser's, a page cannot set it.
 - **Styles**: the CSS of the app is copied in once, the styles of what renders there are written in its document, and the attributes of `<html>` (theme, language) follow.
-- **Where**: Chromium (Chrome, Edge, Opera, Arc as far as we know). Elsewhere, D571 alone. Never inside Twake Space: the API is only for a top-level page (https://wicg.github.io/document-picture-in-picture/), and Space has its own call window.
+- **Where**: Chromium (Chrome, Edge, Opera, Arc as far as we know). Firefox has the window (151) but, as far as we know, not the action that opens it at a tab switch; Safari has neither. There, D571 alone. Never inside Twake Space: the API is only for a top-level page (https://wicg.github.io/document-picture-in-picture/), and Space has its own call window.
 - **Not done**: a button to pop the call out by hand; the same window would serve.
 - **Risk**: Arc may show its own player of one video first; Playwright cannot switch a real tab, so the end-to-end test calls the action itself.
