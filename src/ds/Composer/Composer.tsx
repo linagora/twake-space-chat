@@ -217,6 +217,9 @@ export function Composer({
   const text = segments[editing]?.value ?? ''
   const message = serializeSegments(segments)
   const fieldRefs = useRef<(FieldHandle | null)[]>([])
+  // The box of the field, which the suggestions stand over: state, not a
+  // ref, as the list reads it while rendering
+  const [fieldBox, setFieldBox] = useState<HTMLElement | null>(null)
   // The field of the text being written
   const input = {
     get current(): FieldHandle | null {
@@ -471,6 +474,7 @@ export function Composer({
     >
       <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1 }}>
         <Box
+          ref={setFieldBox}
           data-testid="composer-field"
           sx={{
             position: 'relative',
@@ -535,6 +539,7 @@ export function Composer({
               query={suggestions.query}
               suggestions={suggestions.suggestions}
               activeIndex={suggestions.activeIndex}
+              anchor={fieldBox}
               onPick={suggestion => {
                 suggestions.pick(suggestion)
               }}

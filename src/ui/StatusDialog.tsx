@@ -10,13 +10,18 @@ import {
   Typography
 } from '@linagora/twake-mui'
 
-import { STATUS_PRESETS, type StatusPreset } from '@/domain/text'
+import {
+  MAX_STATUS_LENGTH,
+  STATUS_PRESETS,
+  type StatusPreset
+} from '@/domain/text'
 import { ProfileChoices, type ChoiceDot } from '@/ds/ProfileCard/ProfileCard'
 
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { saveStatusPreset, useDisplayPreferences } from './displayPreferences'
+import { lengthHint } from './lengthHint'
 import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
 import { useStatus } from './useStatus'
@@ -96,8 +101,15 @@ export function StatusDialog({
           label={t('status.field')}
           placeholder={t('status.placeholder')}
           value={value}
-          // A longer status is cut by setStatus
-          slotProps={{ htmlInput: { 'data-testid': 'status-field' } }}
+          // The counter of the poll fields (D344); a longer status pasted
+          // in is still cut by setStatus
+          helperText={lengthHint(value, MAX_STATUS_LENGTH)}
+          slotProps={{
+            htmlInput: {
+              maxLength: MAX_STATUS_LENGTH,
+              'data-testid': 'status-field'
+            }
+          }}
           onChange={event => {
             setText(event.target.value)
           }}
