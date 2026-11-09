@@ -21,6 +21,7 @@ import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { chatPorts } from '@/test/fakes/chatPorts'
 import { stubMediaBrowser } from '@/test/renderInChatApp'
 import { renderWithTheme } from '@/test/renderWithTheme'
+import { saidTimes } from '@/test/saidTimes'
 
 import { InfoPanel } from './InfoPanel'
 import { ChatAppProvider } from './chatAppContext'
@@ -541,7 +542,13 @@ describe('Contact info of a direct message, as the profile of a person', () => {
     })
 
     const panel = await shown('Helper')
-    expect(await within(panel).findByText('profile.bot')).toBeTruthy()
+    await waitFor(() => {
+      expect(saidTimes(panel, 'profile.bot')).toBe(1)
+    })
+    // Said beside the name, never as a part of it (audit, 2026-11-09)
+    expect(
+      within(panel).getByRole('heading', { level: 2, name: 'Helper' })
+    ).toBeTruthy()
   })
 
   it('marks the assistant of the user as verified by Twake', async () => {
@@ -553,7 +560,10 @@ describe('Contact info of a direct message, as the profile of a person', () => {
 
     const panel = await shown('Assistant')
     expect(await within(panel).findByTestId('verified-by-twake')).toBeTruthy()
-    expect(within(panel).getByText('assistant.verifiedByTwake')).toBeTruthy()
+    expect(saidTimes(panel, 'assistant.verifiedByTwake')).toBe(1)
+    expect(
+      within(panel).getByRole('heading', { level: 2, name: 'Assistant' })
+    ).toBeTruthy()
   })
 
   // Test-id contract (decided): the person part answers to `profile-*`

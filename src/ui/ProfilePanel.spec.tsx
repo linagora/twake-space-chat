@@ -16,6 +16,7 @@ import { InMemoryPresence } from '@/test/fakes/InMemoryPresence'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { chatPorts } from '@/test/fakes/chatPorts'
 import { renderWithTheme } from '@/test/renderWithTheme'
+import { saidTimes } from '@/test/saidTimes'
 
 import { ProfilePanel } from './ProfilePanel'
 import { ChatAppProvider } from './chatAppContext'
@@ -441,7 +442,25 @@ describe('Profile of an author in a group', () => {
     })
 
     const panel = await shown('Helper')
-    expect(within(panel).getByText('profile.bot')).toBeTruthy()
+    await waitFor(() => {
+      expect(saidTimes(panel, 'profile.bot')).toBe(1)
+    })
+  })
+
+  // Audit 2026-11-09: a reader heard « Audf BotBot », the badge in the name
+  it('names the heading by the name alone, and says « Bot » once beside it', async () => {
+    renderPanel({
+      userId: '@bot_other:localhost',
+      shown: member('@bot_other:localhost', 'Helper', { isBot: true })
+    })
+
+    const panel = await shown('Helper')
+    await waitFor(() => {
+      expect(saidTimes(panel, 'profile.bot')).toBe(1)
+    })
+    expect(
+      within(panel).getByRole('heading', { name: 'Helper' }).tagName
+    ).toMatch(/^H[23]$/)
   })
 })
 
@@ -545,7 +564,12 @@ describe('Profile of the assistant of the user', () => {
 
     const panel = await shown('Assistant')
     expect(await within(panel).findByTestId('verified-by-twake')).toBeTruthy()
-    expect(within(panel).getByText('profile.bot')).toBeTruthy()
+    expect(saidTimes(panel, 'profile.bot')).toBe(1)
+    expect(saidTimes(panel, 'assistant.verifiedByTwake')).toBe(1)
+    // The badges are said beside the name, never as a part of it
+    expect(
+      within(panel).getByRole('heading', { name: 'Assistant' })
+    ).toBeTruthy()
     expect(
       within(panel).getByRole('button', { name: 'info.video' })
     ).toBeTruthy()
@@ -681,5 +705,67 @@ describe('Profile: the card and the picture', () => {
       await screen.findByRole('button', { name: 'info.photoLarge' })
     ).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'info.photoSmall' })).toBeNull()
+  })
+})
+
+// Audit 2026-11-09, keyboard: Enter opened the picture but the focus fell to
+// the page, Escape did nothing, and closing it lost the focus
+describe('Profile: the enlarged picture from the keyboard', () => {
+  /** Opens the picture from its avatar button, as Enter or a press does. */
+  async function enlarge(): Promise<{
+    avatar: HTMLElement
+    photo: HTMLElement
+  }> {
+    renderPanel({
+      shown: member(BOB, 'Bob', { avatarUrl: 'mxc://server/bob' })
+    })
+    await shown()
+    const avatar = screen.getByRole('button', { name: 'info.photoLarge' })
+    avatar.focus()
+    fireEvent.click(avatar)
+    const photo = await screen.findByRole('button', { name: 'info.photoSmall' })
+    return { avatar, photo }
+  }
+
+  /** The avatar button once the picture is small again. */
+  async function avatarBack(): Promise<HTMLElement> {
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('button', { name: 'info.photoSmall' })
+      ).toBeNull()
+    })
+    return screen.getByRole('button', { name: 'info.photoLarge' })
+  }
+
+  it('moves the focus into the picture once open', async () => {
+    const { photo } = await enlarge()
+
+    await waitFor(() => {
+      const dialog = photo.closest('[role="dialog"]')
+      const focused = document.activeElement
+      expect(focused === photo || dialog?.contains(focused) === true).toBe(true)
+    })
+  })
+
+  it('Escape closes it and gives the focus back to the avatar', async () => {
+    await enlarge()
+
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: 'Escape'
+    })
+    const avatar = await avatarBack()
+    await waitFor(() => {
+      expect(document.activeElement).toBe(avatar)
+    })
+  })
+
+  it('a press closes it and gives the focus back to the avatar', async () => {
+    const { photo } = await enlarge()
+
+    fireEvent.click(photo)
+    const avatar = await avatarBack()
+    await waitFor(() => {
+      expect(document.activeElement).toBe(avatar)
+    })
   })
 })
