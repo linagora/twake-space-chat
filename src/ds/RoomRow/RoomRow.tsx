@@ -174,14 +174,18 @@ const BADGE_TONES = {
   primary: { color: 'primary.contrastText', backgroundColor: 'primary.main' }
 } as const
 
-/** The pill holding a count, and the dot of a room marked unread (D615). */
+/**
+ * The pill holding a count, and the dot of a room marked unread (D615). The
+ * pill and its count follow the text size of the settings (D261, Dxxx): a
+ * fixed 10 px count stayed small in large text.
+ */
 const BADGE_SHAPES = {
   pill: {
-    minWidth: 16,
-    height: 16,
+    minWidth: rem(16),
+    height: rem(16),
     px: 0.5,
     borderRadius: 8,
-    fontSize: 10,
+    fontSize: rem(10),
     fontWeight: 500,
     // 9 → 10 → 99+: the pill keeps its width, the row does not move
     ...tabularNums
