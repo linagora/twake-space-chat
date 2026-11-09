@@ -9470,7 +9470,7 @@ The audit of the motion of the app (Emil Kowalski's skills) found the window of 
 - The fixed row of quick reactions (hover over a message, and the « … » menu) starts with 💜 instead of ❤️; the others keep their order: 💜 👍 👎 😂 😮 😢. ❤️ stays in the emoji picker.
 - `src/ui/MessageItem.tsx` (`QUICK_REACTIONS`).
 
-## Dxxx. A right click in the viewer keeps the menu of the browser (asked by Clément, 2026-11-09; completes D171)
+## D631. A right click in the viewer keeps the menu of the browser (asked by Clément, 2026-11-09; completes D171)
 
 > « quand j'ouvre une image en plein écran […] quand je fais clic droit je veux avoir copier l'image »
 
