@@ -1464,7 +1464,7 @@ id>` with no action, matching the room and the thread relation of the root
   origin than the proxy is dropped.
   The search query does reach Klipy, through the proxy: it is what the user
   typed, and the one thing the third party learns. The app never tracks it.
-- **Send**: the picked GIF (medium size, GIF format) is downloaded through the
+- **Send**: the picked GIF (small size, GIF format, D640) is downloaded through the
   proxy and uploaded to the media repository as an `m.image` (encrypted in an
   encrypted room, through the same `saveAttachment` as any file, thread
   included), named by its title. The receivers load it from the homeserver
@@ -9610,3 +9610,13 @@ The profile of an author (`ProfilePanel`) and the Contact info of a direct messa
 - **Kept per place**: the heading levels (h1 title and h2 name in the Contact info; h2/h3 in the profile on wide screens), « Edit », the « … » menu (that of the room in a direct message, with its e-mail row; that of the person in a profile, `ui/PersonMenu`), Video hidden in the direct message with the assistant, no Leave nor Delete in the card of a direct message (D225).
 - **Test ids**: the person part answers to `profile-*` in both (`profile-status`, `profile-presence`, `profile-message`, `profile-video`, `profile-search`, `profile-more`, `profile-email`); the tiles of a group room keep `info-*`. Blocking is the same component and call in both (`ignorePerson`, never leaving): `profile-ignore` in a profile, `block-user` in a direct message.
 - `src/ui/PersonHero.tsx`, `src/ui/PersonCard.tsx`, `src/ui/PersonMenu.tsx`, `src/ui/ProfilePanel.tsx`, `src/ui/InfoPanel.tsx`.
+
+## D640. A picked GIF is sent in its small size (asked by Clément, 2026-11-09; updates D63)
+
+> Clément, 2026-11-09: « sur NG les GIFS sont EXTREMEMENT longs à s'envoyer c'est inutilisable » (10 to 30 s, no VPN).
+
+Measured on chat-ng: the message carried the `md` GIF of Klipy, 2.5 MB median, 4.5 MB p90, 5 MB max (24 results of a search), downloaded through the proxy then uploaded again: 3.3 s from the click to the bubble for 2 MB on a fast line, proportional to the bytes on a slower one.
+
+- **Small size first**: the GIF of the message is the `sm` GIF (about 220 px wide, 612 KB median: 4 times lighter), then `md`, `hd`, `xs`; the webp of the same sizes only when no GIF exists. The bubble shows an image at 320 px at most, so a GIF of 220 px loses little.
+- **Format kept**: an animated webp of the `md` size weighs 5 times less, but the Flutter client animates `image/gif` alone (`isGifImage`) and shows a still of a webp, and the GIFs-off of D146 reads the mime type. MSC4230 (`is_animated`, Matrix 1.18) would allow it once both read the flag.
+- `src/adapters/proxy/TwakeProxyGifs.ts` (`parseGifPage`).
