@@ -24,7 +24,7 @@ import {
   type CallWindowAction,
   type CallWindowMark
 } from '@/ds/CallWindow/CallWindow'
-import { Fullscreen, OpenInFull, Videocam } from '@/ds/icons'
+import { Fullscreen, OpenInFull, PictureInPicture, Videocam } from '@/ds/icons'
 
 import { useChatApp } from '../chatAppContext'
 import { CallView } from '../lazyPanels'
@@ -32,6 +32,7 @@ import { roomListQuery } from '../queries'
 import { useI18n, type Translate } from '../useI18n'
 import { expandCall, notePlacement, useCallPlacement } from './callPlacement'
 import { keepWindow, readWindow, screenSize } from './callWindowStorage'
+import { canPopOutCall, popOutCall } from './PipCall'
 import { useCallRoomId } from './useCall'
 
 const CORNERS: { corner: WindowCorner; id: string; mark: CallWindowMark }[] = [
@@ -78,7 +79,7 @@ const sizeLabel = (size: WindowSize, t: Translate): string =>
     large: t('call.windowLarge')
   })[size]
 
-/** The window of the call, on a large screen. */
+/** The window of the call, on a large screen; its menu may pop it out of the tab. */
 function CallInWindow({
   roomId,
   title,
@@ -128,6 +129,20 @@ function CallInWindow({
       icon: <Icon icon={Fullscreen} size={24} />,
       onClick: onExpand
     },
+    // Out of the tab by hand (D618): Firefox has no tab switch action, and a
+    // Chrome user may turn it off
+    ...(canPopOutCall()
+      ? [
+          {
+            id: 'pop-out',
+            label: t('call.windowPopOut'),
+            icon: <Icon icon={PictureInPicture} size={24} />,
+            onClick: () => {
+              popOutCall('pointer')
+            }
+          }
+        ]
+      : []),
     ...CORNERS.map(({ corner, id, mark }, index): CallWindowAction => ({
       id,
       label: cornerLabel(corner, t),

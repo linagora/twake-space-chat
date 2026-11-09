@@ -344,6 +344,76 @@ describe('calls', { serial: true }, () => {
   )
 
   test(
+    'a call pops out of the tab from the menu of its window, and comes back to it',
+    { timeout: 300_000 },
+    async fixtures => {
+      const { app, browser, screen } = fixtures
+      /** What the window of its own shows, null while none is open. */
+      const popped = (): Promise<string[] | null> =>
+        browser.evaluate(() => {
+          const shown = (
+            window as unknown as {
+              documentPictureInPicture?: { window: Window | null }
+            }
+          ).documentPictureInPicture?.window?.document
+          if (!shown) return null
+          return ['call-stage', 'leave-call'].filter(
+            id => shown.querySelector(`[data-testid="${id}"]`) !== null
+          )
+        })
+
+      const stamp = String(Date.now())
+      const roomId = await createRoom(`Pop out by hand ${stamp}`, 'Hello')
+      await aliceSignedIn(fixtures)
+      await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+      const hasWindow = await browser.evaluate(
+        () => 'documentPictureInPicture' in window
+      )
+      await startCall(fixtures)
+      await screen.getByTestId('join-call').click()
+      await expect(screen.getByTestId('call-stage')).toBeVisible({
+        timeout: 60_000
+      })
+      await screen.getByTestId('call-detach').click()
+      await expect(screen.getByTestId('call-window')).toBeVisible()
+      await screen.getByTestId('call-window-menu').click()
+
+      if (!hasWindow) {
+        // Safari: the menu without the item, the call in its window
+        await expect(screen.getByTestId('call-window-expand')).toBeVisible()
+        await expect(screen.getByTestId('call-window-pop-out')).toHaveCount(0)
+        await screen.getByTestId('call-window-expand').click()
+        await screen.getByTestId('leave-call').click()
+        await expect(screen.getByTestId('call-stage')).toHaveCount(0)
+        return
+      }
+
+      // A click, the gesture the window needs: the call out of the tab
+      await screen.getByTestId('call-window-pop-out').click()
+      await expect
+        .poll(popped, { timeout: 15_000 })
+        .toEqual(['call-stage', 'leave-call'])
+      // Drawn once: not in the window of the page
+      await expect(screen.getByTestId('call-window')).toHaveCount(0)
+      await expect(screen.getByTestId('composer')).toBeVisible()
+
+      // Closed by the user: back in its window of the page, still going
+      await browser.evaluate(() => {
+        ;(
+          window as unknown as {
+            documentPictureInPicture?: { window: Window | null }
+          }
+        ).documentPictureInPicture?.window?.close()
+      })
+      await expect(screen.getByTestId('call-window')).toBeVisible()
+      await expect(screen.getByTestId('leave-call')).toBeVisible()
+
+      await screen.getByTestId('leave-call').click()
+      await expect(screen.getByTestId('call-window')).toHaveCount(0)
+    }
+  )
+
+  test(
     'the room list brought back during a call folds again for the next call (D591)',
     { timeout: 300_000 },
     async fixtures => {

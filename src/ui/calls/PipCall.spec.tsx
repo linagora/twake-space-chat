@@ -1,12 +1,14 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { defaultCallWindow } from '@/domain/callWindow'
+import en from '@/locales/en.json'
+import fr from '@/locales/fr.json'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { FloatingCall } from './FloatingCall'
-import { PipCall } from './PipCall'
+import { PipCall, popOutCall } from './PipCall'
 import { notePlacement, useIsCallInRoom } from './callPlacement'
 
 // The call pops out into an always-on-top window of the browser (Document
@@ -469,7 +471,9 @@ describe('the call popped out of the tab', () => {
       expect.objectContaining({
         name: 'call_window_changed',
         roomId: 'r',
-        change: 'popped_out'
+        change: 'popped_out',
+        // Opened by the browser at the tab switch, not by a click
+        input: 'auto'
       })
     )
     await closeByUser(opened)
@@ -480,5 +484,161 @@ describe('the call popped out of the tab', () => {
         change: 'popped_in'
       })
     )
+  })
+})
+
+// Firefox 151 has the window but not the action of the tab switch, and a
+// Chrome user may turn that action off: the menu of the window of the call
+// (D571) pops it out by hand, into the same window (Clément, 2026-11-09).
+describe('the call popped out from the menu of its window', () => {
+  afterEach(async () => {
+    const opened = pip.current
+    if (opened) await closeByUser(opened)
+  })
+
+  const POP_OUT = { name: 'call.windowPopOut' }
+
+  /** The call in its window of the page, its one button pressed. */
+  function openMenu(): void {
+    const { showRoom } = renderFrame()
+    showRoom('s')
+    fireEvent.click(screen.getByTestId('call-window-menu'))
+  }
+
+  async function popOutByHand(): Promise<FakePipWindow> {
+    openMenu()
+    await act(async () => {
+      fireEvent.click(screen.getByRole('menuitem', POP_OUT))
+      await Promise.resolve()
+    })
+    return openedWindow()
+  }
+
+  it('offers to pop the call out of the tab in the menu of its window', () => {
+    openMenu()
+    expect(screen.getByRole('menuitem', POP_OUT)).not.toBeNull()
+  })
+
+  it('says it in the language of the user, in a few words', () => {
+    expect(en.call.windowPopOut).toBe('Pop out of the tab')
+    expect(fr.call.windowPopOut).toMatch(/^Sortir de l['’]onglet$/)
+  })
+
+  it('offers nothing to pop out in a browser without the window (Safari)', () => {
+    Reflect.deleteProperty(window, 'documentPictureInPicture')
+    openMenu()
+    // The menu is open, with its other items
+    expect(screen.getByTestId('call-window-expand')).not.toBeNull()
+    expect(screen.queryByRole('menuitem', POP_OUT)).toBeNull()
+  })
+
+  it('asks the browser for the window at the click, the gesture it needs', async () => {
+    openMenu()
+    fireEvent.click(screen.getByRole('menuitem', POP_OUT))
+    // Before any wait: the activation of the click is spent otherwise
+    expect(pip.requestWindow).toHaveBeenCalledTimes(1)
+    await openedWindow()
+  })
+
+  it('pops nothing out without a call', () => {
+    mockCallRoom = null
+    renderFrame()
+    expect(() => {
+      popOutCall('pointer')
+    }).not.toThrow()
+    expect(pip.requestWindow).not.toHaveBeenCalled()
+  })
+
+  it('pops nothing out when the frame of the call is not on screen', () => {
+    expect(() => {
+      popOutCall('pointer')
+    }).not.toThrow()
+    expect(pip.requestWindow).not.toHaveBeenCalled()
+  })
+
+  it('opens the window at the size of the window of the call', async () => {
+    localStorage.setItem(
+      'twake-chat:call-window',
+      JSON.stringify({ x: 12, y: 34, width: 400, height: 300 })
+    )
+    await popOutByHand()
+    expect(pip.requestWindow).toHaveBeenCalledTimes(1)
+    expect(pip.requestWindow.mock.calls[0]?.[0]).toMatchObject({
+      width: 400,
+      height: 300
+    })
+  })
+
+  it('shows the call there, and nowhere in the page', async () => {
+    const opened = await popOutByHand()
+    const call = within(opened.document.body).getByTestId('call-view')
+    expect(call.textContent).toBe('r')
+    expect(call.getAttribute('data-fills')).toBe('always')
+    expect(screen.queryByTestId('call-window')).toBeNull()
+    expect(screen.queryByTestId('call-view')).toBeNull()
+    expect(screen.getByTestId('in-room').textContent).toBe('false')
+  })
+
+  it('counts the pop out as done by the pointer', async () => {
+    await popOutByHand()
+    expect(mockTrack).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'call_window_changed',
+        roomId: 'r',
+        change: 'popped_out',
+        input: 'pointer'
+      })
+    )
+  })
+
+  it('goes back to its window of the page when the window closes, the call going on', async () => {
+    await closeByUser(await popOutByHand())
+    expect(screen.getByTestId('call-window')).not.toBeNull()
+    expect(screen.getByTestId('call-view').textContent).toBe('r')
+    expect(mockLeave).not.toHaveBeenCalled()
+    expect(mockTrack).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'call_window_changed',
+        roomId: 'r',
+        change: 'popped_in'
+      })
+    )
+  })
+
+  it('pops out again from the menu once back', async () => {
+    await closeByUser(await popOutByHand())
+    fireEvent.click(screen.getByTestId('call-window-menu'))
+    await act(async () => {
+      fireEvent.click(screen.getByRole('menuitem', POP_OUT))
+      await Promise.resolve()
+    })
+    await openedWindow()
+    expect(pip.requestWindow).toHaveBeenCalledTimes(2)
+  })
+
+  it('leaves the call in its window when the browser refuses the window', async () => {
+    pip.requestWindow = jest.fn<Promise<FakePipWindow>, [WindowOptions?]>(() =>
+      Promise.reject(new DOMException('no activation', 'NotAllowedError'))
+    )
+    openMenu()
+    await act(async () => {
+      fireEvent.click(screen.getByRole('menuitem', POP_OUT))
+      await Promise.resolve()
+    })
+    expect(pip.requestWindow).toHaveBeenCalledTimes(1)
+    expect(screen.getByTestId('call-window')).not.toBeNull()
+    expect(screen.getByTestId('call-view').textContent).toBe('r')
+    expect(mockTrack).not.toHaveBeenCalledWith(
+      expect.objectContaining({ change: 'popped_out' })
+    )
+  })
+
+  it('keeps the band of a phone as it is: one tap back to the call', () => {
+    mockNarrow = true
+    const { showRoom } = renderFrame()
+    showRoom('s')
+    expect(screen.getByTestId('call-band')).not.toBeNull()
+    expect(screen.queryByTestId('call-window-menu')).toBeNull()
+    expect(screen.queryByRole('menuitem', POP_OUT)).toBeNull()
   })
 })
