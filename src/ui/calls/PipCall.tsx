@@ -101,13 +101,9 @@ function usePoppedOutWindow(callRoomId: string | null): PoppedOut | null {
         return
       }
       // The one way back in: closed by the user, or by Chrome at the tab
-      opened.addEventListener(
-        'pagehide',
-        () => {
-          onClosed(callRoomId)
-        },
-        { once: true }
-      )
+      opened.addEventListener('pagehide', () => {
+        onClosed(callRoomId)
+      })
       onOpened(callRoomId, opened)
     }
     setTabSwitchHandler(() => {

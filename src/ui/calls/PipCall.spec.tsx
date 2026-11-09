@@ -393,6 +393,49 @@ describe('the call popped out of the tab', () => {
     })
   })
 
+  it('drops what the page drops from its look while it is open', async () => {
+    renderFrame()
+    document.documentElement.setAttribute('data-contrast', 'more')
+    try {
+      await switchTab()
+      const root = (await openedWindow()).document.documentElement
+      expect(root.getAttribute('data-contrast')).toBe('more')
+      // The user turns the high contrast off while the call is out
+      act(() => {
+        document.documentElement.removeAttribute('data-contrast')
+      })
+      await waitFor(() => {
+        expect(root.hasAttribute('data-contrast')).toBe(false)
+      })
+    } finally {
+      document.documentElement.removeAttribute('data-contrast')
+    }
+  })
+
+  it('closes at once a window that opens after the call ended', async () => {
+    let open: (opened: FakePipWindow) => void = () => undefined
+    pip.requestWindow = jest.fn<Promise<FakePipWindow>, [WindowOptions?]>(
+      () =>
+        new Promise(resolve => {
+          open = resolve
+        })
+    )
+    const { rerender } = renderFrame()
+    await switchTab()
+    mockCallRoom = null
+    rerender()
+    const late = new FakePipWindow()
+    await act(async () => {
+      open(late)
+      await Promise.resolve()
+    })
+    expect(late.close).toHaveBeenCalled()
+    expect(within(late.document.body).queryByTestId('call-view')).toBeNull()
+    expect(mockTrack).not.toHaveBeenCalledWith(
+      expect.objectContaining({ change: 'popped_out' })
+    )
+  })
+
   it('takes the styles of the page, its rules and its style sheets', async () => {
     const style = document.createElement('style')
     style.textContent = '.pip-probe-rule { color: rgb(1, 2, 3); }'
