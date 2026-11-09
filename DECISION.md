@@ -9569,3 +9569,14 @@ back out (mobile-native §4).
   settings still grows it (`max(16px, …rem)`, `typedTextSize` of
   `src/ds/rem.ts`). What is typed there is 1 px larger than the bubble it
   sends.
+
+## D636. One toast host: a queue, 4 s for information, until closed with an action or an error (Emil skills audit, asked by Clément, 2026-11-09; completes D374, D488)
+
+The audit of the libraries (Emil Kowalski's skills) found 18 toasts built one by one on the twake-mui Snackbar, each with its own open state, two singleton stores copied from one another (`backgroundNotice`, `DeletedChatNotice`), durations from 2 to 10 s, or none, one toast at the top of the window, and two toasts that could show over each other.
+
+- **One host**: `ui/toasts.tsx` keeps one queue for the page; `ToastHost`, mounted once by `App`, draws its first toast with the bare twake-mui `Snackbar` (`message` and `action`, no Alert, no `sx`), at the bottom centre where twake-mui puts it (D488). A screen asks with `showToast({ message, action?, isError? })`; a toast told by a screen that closed since (the selection bar, the page of a new room) still shows. Neither Sonner (it doubles the Snackbar of twake-mui) nor `useAlert` of twake-mui (it puts an `Alert` in the Snackbar, which D488 refuses).
+- **One at a time, in order**: a toast asked for while another shows waits behind it. A toast that stays until closed keeps its place, and the later ones wait until it is closed: an Undo is never pushed away (Clément's answer to the open question of the audit).
+- **Durations, in one place** (`TOAST_MS`): a toast of information without action goes after 4 s (twake-mui's theme defaults to 2 s, too short to read a sentence); MUI pauses it while the pointer is on it, and a click elsewhere closes it, as before. A toast with an action, or an error, has no timer and a Close button (D374, WCAG 2.2.1), and a click elsewhere leaves it.
+- **What is an error**: an action that failed, a copy the browser refused, a link to copy by hand, the people or the picture a new room could not get. The dialogs of a message say a failure through their own `onFailed`, a success through `onDone`.
+- « Chat deleted » still closes once a room opens (D374). « The people could not be added » (`backgroundNotice`, D374) now shows at the bottom like the others, as an error. A switch of account no longer drops the toasts: each names its room or its account.
+- **Risk**: a forgotten error toast holds the queue; it says what failed, and Close is one click.

@@ -48,7 +48,7 @@ export function ChatPaneTop({
   privacyDialog: ReactElement | null
   /** The notices of the assistant's consent. */
   banners: BannerItem[]
-  addContact: Pick<ReturnType<typeof useAddContactBanner>, 'item' | 'toast'>
+  addContact: Pick<ReturnType<typeof useAddContactBanner>, 'item'>
   isDirect: boolean
   /** A thread with unread messages, the newest (D518). */
   unreadThreadId: string | null | undefined
@@ -72,7 +72,6 @@ export function ChatPaneTop({
         nextLabel={t('chat.noticeNext')}
         closeLabel={t('common.close')}
       />
-      {addContact.toast}
       <PinnedBar roomId={roomId} onShowAll={onShowPins} />
       <OngoingCallBanner roomId={roomId} isDirect={isDirect} />
       {unreadThreadId ? (

@@ -29,8 +29,7 @@ import {
   Tabs,
   Typography,
   useMediaQuery,
-  useTheme,
-  Snackbar
+  useTheme
 } from '@linagora/twake-mui'
 
 import { type NotificationLevel } from '@/domain/notifications'
@@ -81,6 +80,7 @@ import {
   personQuery,
   roomListQuery
 } from './queries'
+import { showActionFailed, showToast } from './toasts'
 import { useCopy } from './useCopy'
 import { useI18n } from './useI18n'
 import { useMediaUrl } from './useMediaUrl'
@@ -156,8 +156,6 @@ export function InfoPanel({
   const [isReporting, setIsReporting] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [isPhotoLarge, setIsPhotoLarge] = useState(false)
-  const [notice, setNotice] = useState<string | null>(null)
-  const [isFailure, setIsFailure] = useState(false)
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, roomId)
   )
@@ -694,8 +692,11 @@ export function InfoPanel({
               input: 'pointer'
             })
             void copy(roomLink(window.location.origin, roomId)).then(done => {
-              setIsFailure(!done)
-              setNotice(done ? t('info.linkCopied') : t('info.linkRefused'))
+              showToast({
+                message: done ? t('info.linkCopied') : t('info.linkRefused'),
+                isError: !done,
+                testId: 'room-report-notice'
+              })
               return done
             })
           }}
@@ -764,29 +765,17 @@ export function InfoPanel({
             void app.rooms
               .reportRoom(roomId, reason, 'pointer')
               .then(result => {
-                setIsFailure(!result.ok)
-                setNotice(
-                  result.ok
-                    ? t('info.reported')
-                    : t('chat.actionFailed', {
-                        reason: describeError(t, result.error)
-                      })
-                )
+                if (result.ok)
+                  showToast({
+                    message: t('info.reported'),
+                    testId: 'room-report-notice'
+                  })
+                else showActionFailed(t, result.error, 'room-report-notice')
                 return result
               })
           }}
         />
       ) : null}
-      <Snackbar
-        open={notice !== null}
-        message={notice}
-        data-testid="room-report-notice"
-        // Time to read it, closed at will; an error stays (WCAG 2.2.1)
-        autoHideDuration={isFailure ? null : 10_000}
-        onClose={() => {
-          setNotice(null)
-        }}
-      />
       <JumpToDate
         roomId={roomId}
         anchor={dateAnchor}
