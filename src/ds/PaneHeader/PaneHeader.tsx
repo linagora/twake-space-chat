@@ -11,6 +11,7 @@ import {
 import { Box, Typography, useTheme } from '@linagora/twake-mui'
 
 import { useDense } from '@/ds/Density/Density'
+import { CAN_HOVER } from '@/ds/hover'
 
 import { visuallyHidden } from '../visuallyHidden'
 
@@ -117,7 +118,7 @@ export function PaneHeader({
             py: 0.5,
             borderRadius: '12px',
             cursor: 'pointer',
-            '&:hover': { backgroundColor: 'action.hover' },
+            [CAN_HOVER]: { '&:hover': { backgroundColor: 'action.hover' } },
             '&:has(button:focus-visible)': { outline: 2, outlineOffset: -2 }
           })
         }}

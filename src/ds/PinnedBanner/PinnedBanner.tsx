@@ -6,6 +6,8 @@ import { type ReactElement, type ReactNode } from 'react'
 
 import { Box, ButtonBase } from '@linagora/twake-mui'
 
+import { CAN_HOVER } from '@/ds/hover'
+
 export function PinnedBanner({
   title,
   text,
@@ -45,7 +47,7 @@ export function PinnedBanner({
           py: 0.75,
           gap: 1.5,
           textAlign: 'left',
-          '&:hover': { backgroundColor: 'action.hover' },
+          [CAN_HOVER]: { '&:hover': { backgroundColor: 'action.hover' } },
           '&.Mui-focusVisible': { outline: 2, outlineColor: 'primary.main' }
         }}
       >

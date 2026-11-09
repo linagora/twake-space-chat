@@ -23,7 +23,7 @@ import {
 
 import { useDense } from '@/ds/Density/Density'
 import { IconAction } from '@/ds/IconAction/IconAction'
-import { rem } from '@/ds/rem'
+import { typedTextSize } from '@/ds/rem'
 import { oneLine } from '@/ds/text'
 
 import { AttachMenu } from './AttachMenu'
@@ -467,10 +467,16 @@ export function Composer({
     <Box
       // The typing bar of the Feed of Twake Space: 16 px around, 8 px before
       // the send button, a field rounded as a pill (D167)
-      sx={theme => ({
-        p: isDense ? 1 : 2,
-        ...(plain ? {} : wallpaper(theme))
-      })}
+      sx={theme => {
+        const padding = theme.spacing(isDense ? 1 : 2)
+        return {
+          p: padding,
+          // The last thing of a room on a phone, with no bottom bar under it:
+          // clear of the home indicator (viewport-fit=cover, D634); 0 elsewhere
+          pb: `calc(${padding} + env(safe-area-inset-bottom, 0px))`,
+          ...(plain ? {} : wallpaper(theme))
+        }
+      }}
       data-testid="composer"
     >
       <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1 }}>
@@ -931,7 +937,7 @@ function CodeCard({
           pr: 5,
           fontFamily:
             'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
-          fontSize: rem(13),
+          ...typedTextSize(13),
           lineHeight: 1.5,
           '& textarea': { whiteSpace: 'pre', overflowX: 'auto' }
         }}

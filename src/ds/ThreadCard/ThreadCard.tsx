@@ -5,6 +5,8 @@ import { type ReactElement } from 'react'
 
 import { Box, ButtonBase, Typography, useTheme } from '@linagora/twake-mui'
 
+import { CAN_HOVER } from '@/ds/hover'
+
 import { ResolvedMark } from '../ResolvedMark/ResolvedMark'
 import { EASE_OUT } from '../motion'
 import { oneLine } from '../text'
@@ -62,7 +64,7 @@ export function ThreadCard({
         backgroundColor: palette.background.paper,
         // Hovered tens of times a day: a quick change of colour (D633)
         transition: `background-color 150ms ${EASE_OUT}`,
-        '&:hover': { backgroundColor: palette.action.hover },
+        [CAN_HOVER]: { '&:hover': { backgroundColor: palette.action.hover } },
         '&.Mui-focusVisible': {
           outline: `2px solid ${palette.primary.main}`,
           outlineOffset: 2

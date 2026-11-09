@@ -33,6 +33,7 @@ import { firstPreviewLine } from '@/ds/InlineMarkdown/parseInlineMarkdown'
 import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
 import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
 import { capitalisedName } from '@/ds/capitalisedName'
+import { CAN_HOVER, CANNOT_HOVER } from '@/ds/hover'
 import { Campaign, ExpandMore, Mic, VolumeOff } from '@/ds/icons'
 import { CHEVRON_TURN } from '@/ds/motion'
 import { rem } from '@/ds/rem'
@@ -298,16 +299,16 @@ function KindBadge({
         // only where there is a pointer (MUI resets it on touch), focus
         // and selection in the grey of twake-mui, selected and hovered
         // darker (the sx of the row below)
-        '@media (hover: hover)': {
+        [CAN_HOVER]: {
           '.MuiListItemButton-root:hover &': {
             backgroundImage: tint(palette.action.hover)
+          },
+          '.MuiListItemButton-root.Mui-selected:hover &': {
+            backgroundImage: tint(palette.action.focus)
           }
         },
         '.MuiListItemButton-root.Mui-selected &, .MuiListItemButton-root.Mui-focusVisible &':
-          { backgroundImage: tint(palette.action.selected) },
-        '.MuiListItemButton-root.Mui-selected:hover &': {
-          backgroundImage: tint(palette.action.focus)
-        }
+          { backgroundImage: tint(palette.action.selected) }
       }}
     >
       <Icon icon={KIND_ICONS[kind]} size={iconSize} />
@@ -422,11 +423,13 @@ export function RoomRow({
         alignItems: 'center',
         // A long press opens the menu: no callout or selection of iOS
         WebkitTouchCallout: 'none',
-        '@media (hover: none)': { userSelect: 'none' },
+        [CANNOT_HOVER]: { userSelect: 'none' },
         // The colours of NavItem of twake-mui: a grey pill, the name in
         // blue (D230)
         '&.Mui-selected': { backgroundColor: palette.action.selected },
-        '&.Mui-selected:hover': { backgroundColor: palette.action.focus }
+        [CAN_HOVER]: {
+          '&.Mui-selected:hover': { backgroundColor: palette.action.focus }
+        }
       }}
     >
       <Box
@@ -704,7 +707,7 @@ export function RoomRow({
         // The action stays shown (no hover to reveal it) and the row text
         // makes room for it; the « … » is no target for a tap meant for the
         // row, a long press opens its menu
-        '@media (hover: none)': {
+        [CANNOT_HOVER]: {
           '& [data-row-menu]': { opacity: 1 },
           // Out of the flow: hidden only, it kept its width and pushed the
           // action over the time
@@ -724,7 +727,7 @@ export function RoomRow({
             right: `${String(BESIDE_CHEVRON_ROOM * 8 - 4)}px`
           }
         },
-        '@media (hover: hover)': {
+        [CAN_HOVER]: {
           '&:hover [data-row-menu]': { opacity: 1 },
           '&:hover:has([data-row-menu]) [data-gives-way]': {
             visibility: 'hidden'

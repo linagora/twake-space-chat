@@ -9508,3 +9508,64 @@ The audit of the motion against the Emil Kowalski skills found the defaults of M
 - **Tooltips** still wait 1 s before the first one (Clément, 2026-10-07); once one shows, its neighbours show at once (`enterNextDelay: 0`, the hysteresis of MUI).
 - **Kept**: D34 as it was (little motion, where it helps; nothing waits for an exit), D53, D352.
 - **Not done here**: the default Grow of the other menus, the ripple, the indicator of the tabs and the fade of the dialogs come from twake-mui and MUI: to change there, not overridden in Chat.
+
+## D634. Touch: long press opens a message's menu, hover only with a mouse, safe areas (Emil skills audit, asked by Clément, 2026-11-09; completes D234, D478)
+
+The audit of the app against the `mobile-native` and `gestures` skills
+(`~/.claude/dev-notes/twake-space-chat/emil-pass/D-mobile-gestes.md`) found
+that a touch screen reached the « … » of a message through a hover that
+stays after a tap (iOS), and that the page ignored the notch and the
+keyboard of Android.
+
+- **Long press on a message**: a finger (or a pen) held 500 ms on a message
+  opens the menu of its « … » where the finger is, as a right click does
+  (D234) and as a room row does (D478): `watchLongPress`, wired by
+  `MessageToolbarFor`. A finger that moves (a scroll), a short tap and a
+  held mouse open nothing; the click that ends the press is swallowed. On a
+  touch screen the message is not selectable and shows no callout of iOS:
+  « Copy » is in the menu (as WhatsApp). Product choice: a part of a message
+  can no longer be selected on a touch screen.
+- **Hover with a mouse only**: the toolbar of a message (quick reactions,
+  Reply, « … ») shows on hover only under `(hover: hover) and (pointer:
+  fine)`; on a touch screen the long press is the way in, the keyboard keeps
+  its focus. One place says it: `CAN_HOVER` / `CANNOT_HOVER` of
+  `src/ds/hover.ts`, used by every hover of `src/ds/` (a MUI button keeps
+  its colour at rest under a tap, over the transparent hover MUI gives it
+  there). A tap no longer leaves a hover colour behind: the send button and
+  « jump to latest » stay blue, the microphone and camera keep the tint
+  that tells on from off, rows, chips, tiles and cards keep their look. The
+  own answer of a poll keeps its rule, which is its colour at rest. The close button of the mini player
+  always shows on a touch screen.
+- **Search fields**: a `small` search field (14 px) is drawn `medium` (16 px)
+  on a touch screen (`pointer: coarse`), as iOS zooms the page into a field
+  under 16 px and never zooms back (`ds/SearchField`): the list, the emoji
+  and GIF pickers, the search of a room, the pickers of people. To fix in
+  twake-mui too.
+- **The page** (`public/index.html`): `viewport-fit=cover` with the bottom
+  bar, the app bar and the foot of the composer (the last thing of a room on
+  a phone, where the bottom bar is gone) padded by `env(safe-area-inset-*)`
+  (0 off a phone),
+  `interactive-widget=resizes-content` so that the keyboard of Android
+  shrinks the layout instead of sliding the page up, and one `theme-color`
+  for the light scheme (`#ffffff`) and one for the dark one (`#4E5052`, the
+  paper of twake-mui), the page staying zoomable. A theme picked in
+  Settings › Appearance gives every `theme-color` its colour; « Theme of the
+  system » gives each its own back (`paintBrowserBar`, run by
+  `SharedTheme`).
+- **Not done**: the platform bar (`@linagora/twake-bar`) gets no safe area
+  yet.
+- **Risk**: nothing was tried on a phone; the end-to-end tests emulate a
+  touch screen (`e2e/tests/touch.ts`).
+
+## D635. The composer types in 16 px on a touch screen (Emil skills audit, approved by Clément, 2026-11-09; updates D435)
+
+D435 (Clément, 2026-10-28) set the text typed in the composer at 15 px, as
+in a bubble. iOS zooms the page into a field under 16 px and does not zoom
+back out (mobile-native §4).
+
+- **With a mouse**: 15 px, as D435.
+- **On a touch screen** (`pointer: coarse`): 16 px at least, the code block
+  of the composer too (13 px with a mouse); a larger text size of the
+  settings still grows it (`max(16px, …rem)`, `typedTextSize` of
+  `src/ds/rem.ts`). What is typed there is 1 px larger than the bubble it
+  sends.
