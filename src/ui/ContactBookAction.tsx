@@ -30,32 +30,19 @@ export function useContactId(userId: string): string | undefined {
 }
 
 type Contacts = ChatApp['contacts']
-type Result<K extends 'addContact' | 'removeContact'> = Promise<Awaited<
-  ReturnType<NonNullable<Contacts[K]>>
-> | null>
+type AddContact = NonNullable<Contacts['addContact']>
+type RemoveContact = NonNullable<Contacts['removeContact']>
 
-/** Takes the person out of the address book; null without one. */
-function removeContact(
-  app: ChatApp,
-  contactId: string
-): Result<'removeContact'> {
-  return (
-    app.contacts.removeContact?.(contactId, 'pointer') ?? Promise.resolve(null)
-  )
-}
-
-/** Puts the person in the address book; null without one. */
-function addContact(
-  app: ChatApp,
+/** Puts the person in the address book. */
+function addTrimmed(
+  addContact: AddContact,
   userId: string,
   name: string
-): Result<'addContact'> {
-  return (
-    app.contacts.addContact?.(
-      // Their Matrix name may be longer than a name typed here (D351)
-      { userId, displayName: name.trim().slice(0, MAX_NAME_LENGTH) },
-      'pointer'
-    ) ?? Promise.resolve(null)
+): ReturnType<AddContact> {
+  return addContact(
+    // Their Matrix name may be longer than a name typed here (D351)
+    { userId, displayName: name.trim().slice(0, MAX_NAME_LENGTH) },
+    'pointer'
   )
 }
 
@@ -64,33 +51,64 @@ function addContact(
  * card of a person, above « Share contact ». Nothing without an address book
  * (ToM).
  *
- * How it works: the change is a TanStack mutation, the row disabled while it
- * runs; once done the address book is read again, and an addition is said
- * aloud by the toast host of the app (`showToast`: the row alone would change
- * otherwise). A refusal goes to `onFailed`.
+ * How it works: decides once whether the address book exists (both
+ * `app.contacts.addContact` and `removeContact` are null without ToM), then
+ * hands the defined functions to `ContactBookRow`, so that no later code has
+ * to handle their absence.
  *
  * Used by: ProfilePanel, in PersonContact.
  */
-export function ContactBookAction({
-  userId,
-  name,
-  onFailed
-}: {
+export function ContactBookAction(props: {
   userId: string
   name: string
   onFailed: (error: string | undefined) => void
 }): ReactElement | null {
+  const { app } = useChatApp()
+  const { addContact, removeContact } = app.contacts
+  if (!addContact || !removeContact) return null
+  return (
+    <ContactBookRow
+      {...props}
+      addContact={addContact}
+      removeContact={removeContact}
+    />
+  )
+}
+
+/**
+ * The row itself, once the address book is known to exist.
+ *
+ * How it works: the change is a TanStack mutation, the row disabled while it
+ * runs; once done the address book is read again, and an addition is said
+ * aloud by the toast host of the app (`showToast`: the row alone would change
+ * otherwise). A refusal goes to `onFailed`.
+ */
+function ContactBookRow({
+  userId,
+  name,
+  onFailed,
+  addContact,
+  removeContact
+}: {
+  userId: string
+  name: string
+  onFailed: (error: string | undefined) => void
+  addContact: AddContact
+  removeContact: RemoveContact
+}): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   const contactId = useContactId(userId)
   const changeContact = useMutation({
     mutationFn: () =>
-      contactId ? removeContact(app, contactId) : addContact(app, userId, name),
+      contactId
+        ? removeContact(contactId, 'pointer')
+        : addTrimmed(addContact, userId, name),
     onSuccess: result => {
-      if (result?.ok === false) onFailed(result.error)
+      if (!result.ok) onFailed(result.error)
       else {
-        if (result && contactId === undefined)
+        if (contactId === undefined)
           showToast({
             message: t('profile.contactAdded', { name }),
             testId: 'contact-added'
@@ -101,7 +119,6 @@ export function ContactBookAction({
       }
     }
   })
-  if (!app.contacts.addContact) return null
   return (
     <PanelAction
       data-testid="profile-contact"
