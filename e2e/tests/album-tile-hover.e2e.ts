@@ -12,6 +12,8 @@ import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
 import { createRoom, login } from './rooms'
 
+type Fixtures = Parameters<Parameters<typeof test>[2]>[0]
+
 const HOMESERVER = 'http://127.0.0.1:8008'
 const PHOTO = new URL('../fixtures/photo.png', import.meta.url).pathname
 
@@ -231,4 +233,64 @@ test('on a phone, an album of someone else stays inside its bubble, two square i
   expect(scrolls).toBe(false)
 
   await browser.setViewport({ width: 1280, height: 720 })
+})
+
+/** How opaque the hover row of each tile is drawn, its boxes up to the
+ * tile included: 0 when hidden. */
+function rowOpacities(browser: Fixtures['browser']): Promise<number[]> {
+  return browser.evaluate(() =>
+    Array.from(document.querySelectorAll('[data-testid="album-tile"]')).map(
+      tile => {
+        let opacity = 1
+        let box = tile.querySelector('[data-testid="message-hover-reactions"]')
+        while (box && box !== tile.parentElement) {
+          opacity *= Number(getComputedStyle(box).opacity)
+          box = box.parentElement
+        }
+        return opacity
+      }
+    )
+  )
+}
+
+// After a reaction clicked on one tile, the clicked button kept the focus and
+// the row of that tile stayed shown, over the next tile: the next click there
+// would go to the first image again.
+test('after a reaction on one tile, the next tile hovered reacts to its own image', async fixtures => {
+  const { screen, browser } = fixtures
+  const name = `Album two reactions ${String(Date.now())}`
+  const roomId = await createRoom(name, 'Two pictures')
+  await bobSendsTwoPictures(roomId)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  const tiles = screen.getByTestId('image-album').getByTestId('album-tile')
+  await expect(tiles).toHaveCount(2, { timeout: 30_000 })
+
+  await tiles.nth(0).hover()
+  await tiles
+    .nth(0)
+    .getByTestId('message-hover-reactions')
+    .getByRole('button', { name: 'React with 😮' })
+    .click()
+  await expect(tiles.nth(0).getByTestId('reaction')).toHaveCount(1, {
+    timeout: 15_000
+  })
+
+  await tiles.nth(1).hover()
+  // The pointer left the first tile: its row is no longer drawn
+  await expect
+    .poll(async () => (await rowOpacities(browser))[0], { timeout: 5_000 })
+    .toBe(0)
+  const row = tiles.nth(1).getByTestId('message-hover-reactions')
+  await expect(row).toBeVisible()
+  await row.getByRole('button', { name: 'React with 👍' }).click()
+
+  await expect(tiles.nth(1).getByTestId('reaction')).toHaveCount(1, {
+    timeout: 15_000
+  })
+  await expect(tiles.nth(1).getByTestId('reaction')).toContainText('👍')
+  // The first image keeps its one reaction, never the 👍
+  await expect(tiles.nth(0).getByTestId('reaction')).toHaveCount(1)
+  await expect(tiles.nth(0).getByTestId('reaction')).toContainText('😮')
 })

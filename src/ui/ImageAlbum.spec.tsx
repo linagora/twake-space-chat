@@ -323,3 +323,59 @@ describe('ImageAlbum, the album fits the width of its bubble', () => {
     }
   })
 })
+
+/** The z-index the CSS asks for `tile` under the pointer of a mouse: the
+ * rules on `:hover` of the page (jsdom matches no `:hover`), those of a
+ * screen that hovers included. Null when none asks for one. */
+function hoveredZIndexOf(tile: HTMLElement): number | null {
+  let found: number | null = null
+  const visit = (rules: CSSRuleList): void => {
+    for (const rule of Array.from(rules)) {
+      if (rule instanceof CSSMediaRule) {
+        if (/\(\s*hover\s*:\s*hover\s*\)/.test(rule.conditionText)) {
+          visit(rule.cssRules)
+        }
+      } else if (
+        rule instanceof CSSStyleRule &&
+        rule.selectorText.includes(':hover') &&
+        rule.style.getPropertyValue('z-index') !== ''
+      ) {
+        const atRest = rule.selectorText.replaceAll(':hover', '')
+        if (tile.matches(atRest))
+          found = Number(rule.style.getPropertyValue('z-index'))
+      }
+    }
+  }
+  for (const sheet of Array.from(document.styleSheets)) visit(sheet.cssRules)
+  return found
+}
+
+/** The highest z-index drawn by a tile or anything in it. */
+function highestZIndexIn(tile: HTMLElement): number {
+  return Math.max(
+    0,
+    ...[tile, ...Array.from(tile.querySelectorAll('*'))]
+      .map(element =>
+        Number(getComputedStyle(element).getPropertyValue('z-index'))
+      )
+      .filter(Number.isFinite)
+  )
+}
+
+describe('ImageAlbum, the hovered tile is drawn above the others', () => {
+  // The row of a tile spreads over its neighbour: under the pointer, its own
+  // tile must come first, even when the neighbour shows its menu to the
+  // keyboard
+  it('under a mouse, a hovered tile is asked above every element of its neighbour', () => {
+    renderAlbum(2)
+    const [left, right] = screen.getAllByTestId('album-tile')
+    if (!left || !right) throw new Error('missing tile')
+    // The neighbour shows its menu to the keyboard
+    focusReplyOf(right)
+
+    const hovered = hoveredZIndexOf(left)
+    expect(hovered).not.toBeNull()
+    expect(getComputedStyle(left).position).not.toBe('static')
+    expect(hovered).toBeGreaterThan(highestZIndexIn(right))
+  })
+})
