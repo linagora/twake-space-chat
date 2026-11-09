@@ -8,7 +8,6 @@ import {
 } from 'react'
 import { useNavigate } from 'react-router'
 
-import { Cross, Icon } from '@linagora/twake-icons'
 import {
   Button,
   Dialog,
@@ -36,13 +35,14 @@ import {
   type ComposerContext,
   type ComposerSuggestion
 } from '@/ds/Composer/Composer'
-import { IconAction } from '@/ds/IconAction/IconAction'
 
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { ConfirmDialog } from './ConfirmDialog'
 import { MessageDialogs, type MessageDialog } from './MessageDialogs'
+import { ToastClose } from './ToastClose'
 import { type AutoTranslateJob } from './autoTranslate'
 import { useChatApp } from './chatAppContext'
+import { createBase } from './createPath'
 import { describeError } from './describeError'
 import { downloadAttachment } from './downloadAttachment'
 import {
@@ -231,7 +231,11 @@ export function useMessageActions(
   const pinnedKey = (pins?.messages ?? []).map(pinned => pinned.id).join(' ')
   const [editing, setEditing] = useState<Message | null>(null)
   const [deleting, setDeleting] = useState<Message | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
+  // What the toast says; `viewPath`: where its « View » leads, if anywhere
+  const [notice, setNotice] = useState<{
+    text: string
+    viewPath?: string
+  } | null>(null)
   const [selected, setSelected] = useState<ReadonlySet<string> | null>(null)
   const [anchorId, setAnchorId] = useState<string | null>(null)
 
@@ -257,11 +261,11 @@ export function useMessageActions(
         'pointer'
       )
       // Refused clipboard (no https, no permission): the link to copy by hand
-      setNotice(
-        result.ok
+      setNotice({
+        text: result.ok
           ? t('chat.linkCopied')
           : t('chat.linkToCopy', { link: result.link })
-      )
+      })
     },
     [app, roomId, t]
   )
@@ -275,9 +279,9 @@ export function useMessageActions(
           roomId,
           input: 'pointer'
         })
-        setNotice(t('chat.messageCopied'))
+        setNotice({ text: t('chat.messageCopied') })
       } catch {
-        setNotice(t('chat.copyRefused'))
+        setNotice({ text: t('chat.copyRefused') })
       }
     },
     [app, roomId, t]
@@ -323,6 +327,33 @@ export function useMessageActions(
       return scribe.rewrite(roomId, prompt, text)
     },
     [app, roomId, scribe]
+  )
+
+  // Saved messages live in the Activity (D59, D318), where nobody found them
+  // (Bob, 2026-11-09): a save says so, its « View » opens « Saved ». Inside
+  // Twake Space there is no Activity, no « View ». Read at the click, not
+  // from the router: the hook re-renders on no navigation for it
+  const toggleSaved = useCallback(
+    async (messageId: string, isSaved: boolean): Promise<void> => {
+      const result = await app.messages.setSaved(
+        roomId,
+        messageId,
+        isSaved,
+        'pointer'
+      )
+      reportFailure(result)
+      if (result.ok && isSaved)
+        setNotice({
+          text: t('chat.messageSaved'),
+          viewPath: isEmbedded()
+            ? undefined
+            : `${createBase(window.location.pathname)}/activity?filter=saved`
+        })
+      await queryClient.invalidateQueries({
+        queryKey: chatKeys.saved(accountKey)
+      })
+    },
+    [accountKey, app, queryClient, reportFailure, roomId, t]
   )
 
   // One object per message, kept while the message is the same: the
@@ -461,19 +492,10 @@ export function useMessageActions(
         save: {
           isSaved: savedKey.split(' ').includes(message.id),
           onToggle: () => {
-            void app.messages
-              .setSaved(
-                roomId,
-                message.id,
-                !savedKey.split(' ').includes(message.id),
-                'pointer'
-              )
-              .then(result => {
-                reportFailure(result)
-                return queryClient.invalidateQueries({
-                  queryKey: chatKeys.saved(accountKey)
-                })
-              })
+            void toggleSaved(
+              message.id,
+              !savedKey.split(' ').includes(message.id)
+            )
           }
         },
         isPinned: pinnedKey.split(' ').includes(message.id),
@@ -515,6 +537,7 @@ export function useMessageActions(
     roomId,
     savedKey,
     scribe,
+    toggleSaved,
     translateText
   ])
 
@@ -557,7 +580,7 @@ export function useMessageActions(
       // Run here, never sent: the room only stops seeing the user type
       app.messages.notifyTyping(roomId, false)
       const result = await app.encryption.discardRoomSession(roomId, 'keyboard')
-      if (result.ok) setNotice(t('chat.sessionDiscarded'))
+      if (result.ok) setNotice({ text: t('chat.sessionDiscarded') })
       else reportFailure(result)
     } else {
       const outcome = await send(text, answered?.id ?? null, mentions)
@@ -585,6 +608,7 @@ export function useMessageActions(
     }
   }
 
+  const viewPath = notice?.viewPath
   return {
     actionsFor,
     selection: {
@@ -608,7 +632,9 @@ export function useMessageActions(
         setSelected(null)
         setAnchorId(null)
       },
-      notify: setNotice
+      notify: text => {
+        setNotice({ text })
+      }
     },
     composer: {
       // A new key starts the composer from the text being corrected
@@ -658,23 +684,36 @@ export function useMessageActions(
           onClose={() => {
             setMessageDialog(null)
           }}
-          onDone={setNotice}
+          onDone={text => {
+            setNotice({ text })
+          }}
         />
         <Snackbar
           open={notice !== null}
-          message={notice}
+          message={notice?.text}
           // Closed at will: it may hold an error or a link to copy by hand
           // (WCAG 2.2.1)
           action={
-            <IconAction
-              size="small"
-              label={t('common.close')}
-              onClick={() => {
-                setNotice(null)
-              }}
-            >
-              <Icon icon={Cross} size={16} />
-            </IconAction>
+            <>
+              {viewPath !== undefined && (
+                <Button
+                  size="small"
+                  color="inherit"
+                  data-testid="message-notice-view"
+                  onClick={() => {
+                    setNotice(null)
+                    void navigate(viewPath)
+                  }}
+                >
+                  {t('chat.viewSaved')}
+                </Button>
+              )}
+              <ToastClose
+                onClose={() => {
+                  setNotice(null)
+                }}
+              />
+            </>
           }
           data-testid="message-notice"
           onClose={() => {

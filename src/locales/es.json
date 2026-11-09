@@ -230,6 +230,8 @@
     "unpin": "Dejar de fijar",
     "save": "Guardar",
     "unsave": "Quitar de guardados",
+    "messageSaved": "Mensaje guardado",
+    "viewSaved": "Ver",
     "pinnedOf": "Mensaje fijado %{index} de %{count}",
     "versions": "Historial de ediciones",
     "versionsTitle": "Historial de ediciones",

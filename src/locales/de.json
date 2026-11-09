@@ -230,6 +230,8 @@
     "unpin": "Loslösen",
     "save": "Speichern",
     "unsave": "Aus Gespeichertem entfernen",
+    "messageSaved": "Nachricht gespeichert",
+    "viewSaved": "Anzeigen",
     "pinnedOf": "Angehefteter Beitrag %{index} von %{count}",
     "versions": "Bearbeitungsverlauf",
     "versionsTitle": "Bearbeitungsverlauf",

@@ -230,6 +230,8 @@
     "unpin": "Désépingler",
     "save": "Enregistrer",
     "unsave": "Retirer des enregistrés",
+    "messageSaved": "Message enregistré",
+    "viewSaved": "Voir",
     "pinnedOf": "Message épinglé %{index} sur %{count}",
     "versions": "Historique des modifications",
     "versionsTitle": "Historique des modifications",

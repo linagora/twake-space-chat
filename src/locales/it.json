@@ -230,6 +230,8 @@
     "unpin": "Sblocca",
     "save": "Salva",
     "unsave": "Rimuovi dai salvati",
+    "messageSaved": "Messaggio salvato",
+    "viewSaved": "Visualizza",
     "pinnedOf": "Messaggio fissato %{index} di %{count}",
     "versions": "Cronologia modifiche",
     "versionsTitle": "Cronologia modifiche",
