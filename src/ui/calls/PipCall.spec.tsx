@@ -689,16 +689,12 @@ describe('the call never lost while out of the tab', () => {
     })
   }
 
-  /** The user comes back to the tab of Chat, as the browser tells it. */
-  function returnToPage(how: 'visibilitychange' | 'focus'): void {
+  /** The tab of Chat shown or hidden, as the browser tells it. */
+  function pageBecomes(state: DocumentVisibilityState): void {
     act(() => {
-      if (how === 'focus') {
-        window.dispatchEvent(new Event('focus'))
-        return
-      }
       Object.defineProperty(document, 'visibilityState', {
         configurable: true,
-        get: () => 'visible'
+        get: () => state
       })
       try {
         // Bubbles to the window, as in a browser
@@ -706,6 +702,17 @@ describe('the call never lost while out of the tab', () => {
       } finally {
         Reflect.deleteProperty(document, 'visibilityState')
       }
+    })
+  }
+
+  /** The user comes back to the tab of Chat, as the browser tells it. */
+  function returnToPage(how: 'visibilitychange' | 'focus'): void {
+    if (how === 'visibilitychange') {
+      pageBecomes('visible')
+      return
+    }
+    act(() => {
+      window.dispatchEvent(new Event('focus'))
     })
   }
 
@@ -791,11 +798,72 @@ describe('the call never lost while out of the tab', () => {
     expect(screen.queryByText(POPPED_OUT)).toBeNull()
   })
 
-  it('stays out of the tab while its window is open, whatever the page gets', async () => {
+  // Arc hides the window while it is still open, and the user no longer finds
+  // the call: back on the tab, the call is always back in the page, as Chrome
+  // does for its own pop out (Clément, 2026-11-09).
+  it('comes back into its room when the user returns to the tab, closing the window still open', async () => {
     const opened = await popOutFrom('r')
-    returnToPage('focus')
+    mockTrack.mockClear()
     returnToPage('visibilitychange')
+    await waitFor(() => {
+      expect(screen.getByTestId('in-room').textContent).toBe('true')
+    })
+    expect(opened.close).toHaveBeenCalled()
+    expect(pip.current).toBeNull()
+    expect(screen.queryByText(POPPED_OUT)).toBeNull()
+    expect(mockLeave).not.toHaveBeenCalled()
+    expect(mockTrack).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'call_window_changed',
+        roomId: 'r',
+        change: 'popped_in',
+        input: 'auto'
+      })
+    )
+  })
+
+  it('comes back into its window of the page when the user returns to the tab, closing the window still open', async () => {
+    const opened = await popOutFrom('s')
+    returnToPage('visibilitychange')
+    await waitFor(() => {
+      expect(screen.getByTestId('call-window')).not.toBeNull()
+    })
+    expect(screen.getByTestId('call-view').textContent).toBe('r')
+    expect(opened.close).toHaveBeenCalled()
+    expect(screen.queryByText(POPPED_OUT)).toBeNull()
+  })
+
+  it('stays out of the tab when the page is hidden', async () => {
+    const opened = await popOutFrom('r')
+    pageBecomes('hidden')
     expect(opened.close).not.toHaveBeenCalled()
     expect(screen.getByTestId('in-room').textContent).toBe('false')
+    expectToldOut()
+  })
+
+  it('stays out of the tab when the page only gets the focus, its window open', async () => {
+    const opened = await popOutFrom('r')
+    returnToPage('focus')
+    expect(opened.close).not.toHaveBeenCalled()
+    expect(screen.getByTestId('in-room').textContent).toBe('false')
+    expectToldOut()
+  })
+
+  it('stays out of the tab after a pop out from the menu while the page stays visible', async () => {
+    const { showRoom } = renderFrame()
+    showRoom('s')
+    fireEvent.click(screen.getByTestId('call-window-menu'))
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('menuitem', { name: 'call.windowPopOut' })
+      )
+      await Promise.resolve()
+    })
+    const opened = await openedWindow()
+    // The user clicks back from the window into the page, still visible
+    returnToPage('focus')
+    expect(opened.close).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('call-window')).toBeNull()
+    expectToldOut()
   })
 })
