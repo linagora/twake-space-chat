@@ -9462,3 +9462,14 @@ The audit of the motion of the app (Emil Kowalski's skills) found the window of 
 - **Edges on a coarse pointer** (`@media (pointer: coarse)`, a tablet: the window shows from `md` up): 28 px each, 16 px past the window and 12 inside, so that every side and corner is a target of 24 px at least (WCAG 2.5.8) while the bar keeps most of its height. The button of the menu sits over them: its press never resizes. A fine pointer keeps the edges of D571 (6 px, corners 14 px). The menu stays the way without dragging (WCAG 2.5.7).
 - **Chips** (`ds/FilterChips`): a move with no button pressed ends the drag of the row with the mouse, for a release outside the row that it never heard of; it no longer scrolls under a free pointer.
 - `src/ds/CallWindow/CallWindow.tsx`, `src/ds/CallWindow/windowDrag.ts`, `src/ui/calls/FloatingCall.tsx`, `src/ds/FilterChips/FilterChips.tsx`.
+
+## Dxxx. One person card, shared by the author profile and the Contact info of a direct message (asked by Clément, 2026-11-09; completes D188, D466)
+
+> Clément, 2026-11-09: one person card everywhere (« Oui »).
+
+The profile of an author (`ProfilePanel`) and the Contact info of a direct message (`InfoPanel`) each drew the person their own way: the direct message showed the last activity alone, without the status, the bot badge or « verified by Twake ».
+
+- **One card**: `ui/PersonHero` (avatar and presence dot, the name with its badges, the status then the presence on two lines, the picture enlarged with the name alone) and `ui/PersonCard` (the tiles Message / Video / Search / More of the D188 template, the card of ids with Share and Block, the chats in common, the e-mail row of a menu) serve both. The direct message now shows the status and the badges; for it this reverses « member count or last activity » of D188. Still one read of the presence and of the status per person on screen (D466, D474).
+- **Kept per place**: the heading levels (h1 title and h2 name in the Contact info; h2/h3 in the profile on wide screens), « Edit », the « … » menu (that of the room in a direct message, with its e-mail row; that of the person in a profile, `ui/PersonMenu`), Video hidden in the direct message with the assistant, no Leave nor Delete in the card of a direct message (D225).
+- **Test ids**: the person part answers to `profile-*` in both (`profile-status`, `profile-presence`, `profile-message`, `profile-video`, `profile-search`, `profile-more`, `profile-email`); the tiles of a group room keep `info-*`. Blocking is the same component and call in both (`ignorePerson`, never leaving): `profile-ignore` in a profile, `block-user` in a direct message.
+- `src/ui/PersonHero.tsx`, `src/ui/PersonCard.tsx`, `src/ui/PersonMenu.tsx`, `src/ui/ProfilePanel.tsx`, `src/ui/InfoPanel.tsx`.
