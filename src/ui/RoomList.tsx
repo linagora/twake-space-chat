@@ -480,6 +480,7 @@ export function RoomList(): ReactElement {
       prev?.base === node.item &&
       prev.entry.unread.unreadCount === next.unread.unreadCount &&
       prev.entry.unread.mentionCount === next.unread.mentionCount &&
+      prev.entry.unread.isMarkedUnread === next.unread.isMarkedUnread &&
       prev.entry.silentCount === next.silentCount
     )
       return prev.entry

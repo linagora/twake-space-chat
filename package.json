@@ -23,6 +23,7 @@
     "node": "24.x"
   },
   "dependencies": {
+    "@emotion/cache": "^11.14.0",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@linagora/twake-bar": "^1.1.2",

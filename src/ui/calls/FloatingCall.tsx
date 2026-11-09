@@ -1,16 +1,13 @@
-import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
-import { useMatch, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 
 import { Icon } from '@linagora/twake-icons'
 import { useMediaQuery, useTheme } from '@linagora/twake-mui'
 
 import {
-  defaultCallWindow,
   fitWindow,
   isCallFloating,
   moveWindow,
-  parseCallWindow,
   placeCall,
   placeInCorner,
   resizeWindow,
@@ -19,47 +16,21 @@ import {
   type WindowRect,
   type WindowSize
 } from '@/domain/callWindow'
-import { roomIdOfRoute } from '@/domain/roomRoute'
 import {
   CallBand,
   CallWindow,
   type CallWindowAction,
   type CallWindowMark
 } from '@/ds/CallWindow/CallWindow'
-import { Fullscreen, OpenInFull, Videocam } from '@/ds/icons'
+import { Fullscreen, OpenInFull, PictureInPicture, Videocam } from '@/ds/icons'
 
 import { useChatApp } from '../chatAppContext'
 import { CallView } from '../lazyPanels'
-import { roomListQuery } from '../queries'
 import { useI18n, type Translate } from '../useI18n'
-import { expandCall, notePlacement, useCallPlacement } from './callPlacement'
-import { useCallRoomId } from './useCall'
-
-const STORAGE_KEY = 'twake-chat:call-window'
-
-const screenSize = (): { width: number; height: number } => ({
-  width: window.innerWidth,
-  height: window.innerHeight
-})
-
-function readWindow(): WindowRect {
-  let stored: string | null = null
-  try {
-    stored = localStorage.getItem(STORAGE_KEY)
-  } catch {
-    // ponytail: no storage (a private window): the window starts in its place
-  }
-  const rect = parseCallWindow(stored)
-  return rect ? fitWindow(rect, screenSize()) : defaultCallWindow(screenSize())
-}
-
-function keepWindow(rect: WindowRect): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(rect))
-  } catch {
-    // ponytail: no storage: the place lasts as long as the page
-  }
-}
+import { expandCall, useCallPlacement } from './callPlacement'
+import { keepWindow, readWindow, screenSize } from './callWindowStorage'
+import { canPopOutCall, popOutCall } from './popOut'
+import { useNotePlacement } from './useNotePlacement'
 
 const CORNERS: { corner: WindowCorner; id: string; mark: CallWindowMark }[] = [
   {
@@ -105,7 +76,7 @@ const sizeLabel = (size: WindowSize, t: Translate): string =>
     large: t('call.windowLarge')
   })[size]
 
-/** The window of the call, on a large screen. */
+/** The window of the call, on a large screen; its menu may pop it out of the tab. */
 function CallInWindow({
   roomId,
   title,
@@ -155,6 +126,20 @@ function CallInWindow({
       icon: <Icon icon={Fullscreen} size={24} />,
       onClick: onExpand
     },
+    // Out of the tab by hand (D618): Firefox has no tab switch action, and a
+    // Chrome user may turn it off
+    ...(canPopOutCall()
+      ? [
+          {
+            id: 'pop-out',
+            label: t('call.windowPopOut'),
+            icon: <Icon icon={PictureInPicture} size={24} />,
+            onClick: () => {
+              popOutCall('pointer')
+            }
+          }
+        ]
+      : []),
     ...CORNERS.map(({ corner, id, mark }, index): CallWindowAction => ({
       id,
       label: cornerLabel(corner, t),
@@ -198,48 +183,49 @@ function CallInWindow({
   )
 }
 
+/** The room of the call shown in the window of the page, if any. */
+function floatingRoomId(
+  stored: ReturnType<typeof useCallPlacement>,
+  now: { shownRoomId: string | null; callRoomId: string | null }
+): string | null {
+  const { callRoomId } = now
+  // Out of the tab, in a window of the browser (PipCall): drawn there only
+  if (callRoomId === null || stored.poppedOutRoomId === callRoomId) return null
+  return isCallFloating(placeCall(stored, now), callRoomId) ? callRoomId : null
+}
+
 /**
  * The call the user left the room of, or detached, over every screen of the
  * frame (D571): a window on a large screen, a band on a phone. The media lives
  * in the adapter, so nothing of the call stops while it moves here. Never
  * inside Twake Space, whose call window already follows its tabs (ADR 012).
+ *
+ * How it works: notes the placement (`useNotePlacement`) while it is mounted,
+ * during a call; outside one FramedShell notes it. Its chunk is loaded only
+ * during a call.
+ *
+ * Used by: FramedShell (AppFrame) through lazyPanels.
  */
 export function FloatingCall(): ReactElement | null {
+  const { shownRoomId, callRoomId, rooms } = useNotePlacement()
   const { t } = useI18n()
-  const { app, accountKey } = useChatApp()
+  const { app } = useChatApp()
   const navigate = useNavigate()
-  const callRoomId = useCallRoomId()
-  const route = useMatch('/rooms/:roomId/*')?.params.roomId
   const stored = useCallPlacement()
   const isNarrow = useMediaQuery(useTheme().breakpoints.down('md'))
-  const { data: rooms } = useQuery({
-    ...roomListQuery(app, accountKey),
-    enabled: callRoomId !== null
-  })
-  const shownRoomId =
-    route === undefined
-      ? null
-      : roomIdOfRoute(
-          route,
-          (rooms ?? []).map(({ room }) => room)
-        )
-  useEffect(() => {
-    notePlacement({ shownRoomId, callRoomId })
-  }, [shownRoomId, callRoomId])
-  const placement = placeCall(stored, { shownRoomId, callRoomId })
-  if (callRoomId === null || !isCallFloating(placement, callRoomId)) return null
+  const roomId = floatingRoomId(stored, { shownRoomId, callRoomId })
+  if (roomId === null) return null
   const title =
-    rooms?.find(({ room }) => room.id === callRoomId)?.room.name ??
-    t('call.title')
+    rooms?.find(({ room }) => room.id === roomId)?.room.name ?? t('call.title')
   const expand = (): void => {
     app.tracking.trackUiAction({
       name: 'call_window_changed',
-      roomId: callRoomId,
+      roomId: roomId,
       change: 'expanded',
       input: 'pointer'
     })
     expandCall()
-    void navigate(`/rooms/${encodeURIComponent(callRoomId)}`)
+    void navigate(`/rooms/${encodeURIComponent(roomId)}`)
   }
   return isNarrow ? (
     <CallBand
@@ -249,6 +235,6 @@ export function FloatingCall(): ReactElement | null {
       onClick={expand}
     />
   ) : (
-    <CallInWindow roomId={callRoomId} title={title} onExpand={expand} />
+    <CallInWindow roomId={roomId} title={title} onExpand={expand} />
   )
 }

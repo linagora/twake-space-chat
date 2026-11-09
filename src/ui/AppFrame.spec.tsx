@@ -53,10 +53,23 @@ interface MockApp {
     fetchOwnProfile: () => Promise<null>
   }
   settings: { openSupport: jest.Mock | null }
+  calls: {
+    callControls: {
+      subscribe: () => () => void
+      currentRoomId: () => string | null
+    } | null
+  }
 }
 let mockApp: MockApp
 let mockPlatform: Sdk | null = null
-jest.mock('./calls/FloatingCall', () => ({ FloatingCall: () => null }))
+// The chunks of the call window, fetched by the real lazy panels
+jest.mock('./calls/FloatingCall', () => ({
+  FloatingCall: () => <i data-testid="floating-call" />
+}))
+jest.mock('./calls/PipCall', () => ({
+  PipCall: () => <i data-testid="pip-call" />
+}))
+jest.mock('./calls/useNotePlacement', () => ({ useNotePlacement: () => null }))
 jest.mock('./chatAppContext', () => ({
   useChatApp: () => ({
     app: mockApp,
@@ -104,6 +117,13 @@ jest.mock('./PersonAvatar', () => ({
   )
 }))
 jest.mock('@/ds/VideoPreview/MiniPlayer', () => ({ MiniPlayer: () => null }))
+// The filled icons of the current tab, told apart from the outlined ones
+jest.mock('@/ds/icons', () => ({
+  ...jest.requireActual<object>('@/ds/icons'),
+  DiscussFilled: () => <svg data-testid="filled-icon" data-of="chat" />,
+  PeoplesFilled: () => <svg data-testid="filled-icon" data-of="contacts" />,
+  SettingFilled: () => <svg data-testid="filled-icon" data-of="settings" />
+}))
 
 const ME = { name: 'Me', avatarUrl: 'mxc://me' }
 
@@ -158,9 +178,17 @@ beforeEach(() => {
       trackProfileOpened: jest.fn(),
       fetchOwnProfile: () => Promise.resolve(null)
     },
-    settings: { openSupport: null }
+    settings: { openSupport: null },
+    calls: { callControls: null }
   }
 })
+
+function startCall(): void {
+  mockApp.calls.callControls = {
+    subscribe: () => () => undefined,
+    currentRoomId: () => '!call:t'
+  }
+}
 
 const pick = (testId: string): void => {
   fireEvent.click(screen.getByTestId(testId))
@@ -171,6 +199,28 @@ describe('FramedShell', () => {
     renderAt('/contacts')
 
     expect(screen.getByTestId('quick-switcher')).not.toBe(null)
+  })
+
+  it('lets the call pop out of the tab from every screen of the frame', async () => {
+    startCall()
+    renderAt('/contacts')
+
+    expect(await screen.findByTestId('pip-call')).not.toBe(null)
+  })
+
+  it('keeps the window of the call over every screen of the frame', async () => {
+    startCall()
+    renderAt('/contacts')
+
+    expect(await screen.findByTestId('floating-call')).not.toBe(null)
+  })
+
+  it('shows nothing of the call without one', async () => {
+    renderAt('/contacts')
+
+    await act(() => Promise.resolve())
+    expect(screen.queryByTestId('pip-call')).toBe(null)
+    expect(screen.queryByTestId('floating-call')).toBe(null)
   })
 
   it('shows the bar of the platform when there is one, which signs out', () => {
@@ -231,6 +281,19 @@ describe('the bottom bar', () => {
         tab === selected ? 'page' : null
       )
     }
+  })
+
+  // Clément, 2026-11-09: the current tab shows its filled icon
+  it.each([
+    ['/rooms/!r', 'nav-chat', 'chat'],
+    ['/contacts', 'nav-contacts', 'contacts'],
+    ['/settings', 'open-settings', 'settings']
+  ])('on %s, only the current tab shows its filled icon', (path, tab, of) => {
+    renderAt(path)
+
+    const filled = screen.getAllByTestId('filled-icon')
+    expect(filled.map(icon => icon.dataset.of)).toEqual([of])
+    expect(screen.getByTestId(tab).contains(filled[0] ?? null)).toBe(true)
   })
 
   it('counts the other accounts of the browser, not this one twice', () => {

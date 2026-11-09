@@ -86,7 +86,13 @@ export const RoomListRow = memo(function RoomListRow({
       }
       unreadCount={unreadCount}
       hasMention={entry.unread.mentionCount > 0}
-      unreadLabel={t('rooms.unread', { smart_count: unreadCount })}
+      isMarkedUnread={entry.unread.isMarkedUnread}
+      unreadLabel={
+        // The dot of a room marked unread, nothing counted (D615)
+        entry.unread.isMarkedUnread && unreadCount === 0
+          ? t('rooms.markedUnread')
+          : t('rooms.unread', { smart_count: unreadCount })
+      }
       isSelected={isSelected}
       kind={isAssistant ? undefined : roomBadgeKind(room)}
       avatar={

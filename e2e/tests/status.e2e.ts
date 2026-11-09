@@ -183,6 +183,63 @@ test('a user sets their status, then clears it', async fixtures => {
   expect(await bobReadsStatusOf('@alice:localhost')).toBe('')
 })
 
+// Bob, 2026-11-09: a status of 100 characters overflowed « Contact info »;
+// 60 at most, the field counts them close to the cap
+test('a status takes 60 characters at most, and the field counts them', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  // 60 characters, no space in them
+  const typed = `M${stamp}`.padEnd(60, 'H')
+  await signIn(fixtures)
+
+  await screen.getByTestId('app-bar-account').click({ timeout: 30_000 })
+  await screen.getByTestId('set-my-status').click()
+  const field = screen.getByTestId('status-field')
+  await expect(field).toHaveAttribute('maxlength', '60')
+  await field.fill(typed)
+  await expect(screen.getByText('60/60', { exact: true })).toBeVisible()
+  await screen.getByTestId('status-save').click()
+  await expect(screen.getByTestId('status-field')).toHaveCount(0)
+  expect(await bobReadsStatusOf('@alice:localhost')).toBe(typed)
+})
+
+test('a long status of bob with no space in it stays inside his profile', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const name = `Long status ${stamp}`
+  await createRoom(name, 'What does it say?')
+  // Another client: the server takes 100 characters
+  const status = 'MMMMHHHH'.repeat(13).slice(0, 100)
+  await bobSetsStatus(status)
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await screen
+    .getByRole('button', { name: /^View the profile of / })
+    .first()
+    .click()
+  await expect(screen.getByTestId('profile-status')).toHaveText(status, {
+    timeout: 30_000
+  })
+  const fits = await fixtures.browser.evaluate(() => {
+    const panel = document.querySelector('[data-testid="profile-panel"]')
+    const text = document.querySelector('[data-testid="profile-status"]')
+    if (!panel || !text) return null
+    const outer = panel.getBoundingClientRect()
+    const inner = text.getBoundingClientRect()
+    return {
+      isInside: inner.left >= outer.left - 1 && inner.right <= outer.right + 1,
+      textScrolls: text.scrollWidth > text.clientWidth + 1,
+      panelScrolls: panel.scrollWidth > panel.clientWidth + 1
+    }
+  })
+  expect(fits).toEqual({
+    isInside: true,
+    textScrolls: false,
+    panelScrolls: false
+  })
+})
+
 test('a user picks a status preset, and Do not disturb follows it (D439)', async fixtures => {
   const { screen } = fixtures
   await signIn(fixtures)

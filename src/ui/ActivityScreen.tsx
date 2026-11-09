@@ -128,10 +128,14 @@ const OPEN_EVENTS = {
 
 type Translate = ReturnType<typeof useI18n>['t']
 
-const actionText = (item: FeedItem, t: Translate): string =>
-  item.kind === 'unread'
-    ? t('rooms.unread', { smart_count: item.count })
-    : t(`activity.action.${item.kind}`, { emoji: item.emoji ?? '' })
+function actionText(item: FeedItem, t: Translate): string {
+  if (item.kind !== 'unread')
+    return t(`activity.action.${item.kind}`, { emoji: item.emoji ?? '' })
+  // Marked unread by hand: no count to tell (D615)
+  return item.isMarkedUnread === true
+    ? t('rooms.markedUnread')
+    : t('rooms.unread', { smart_count: item.count })
+}
 
 const roomText = (item: FeedItem): string =>
   item.threadTitle
@@ -300,6 +304,7 @@ export function ActivityScreen(): ReactElement {
       roomId: room.id,
       roomName: room.name,
       unreadCount: unread.unreadCount,
+      isMarkedUnread: unread.isMarkedUnread,
       lastMessage
     })),
     saved

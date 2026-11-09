@@ -46,6 +46,7 @@
     "global": "Global",
     "signOut": "Abmelden",
     "unread": "%{smart_count} ungelesene Nachricht |||| %{smart_count} ungelesene Nachrichten",
+    "markedUnread": "Als ungelesen markiert",
     "spaces": "Bereiche",
     "account": "Angemeldet als %{name}",
     "options": "Optionen von %{name}",
@@ -903,6 +904,7 @@
     "detach": "Anruf abtrennen",
     "windowMenu": "Verschieben und Größe ändern",
     "windowExpand": "Vollbild",
+    "windowPopOut": "Aus dem Tab lösen",
     "windowTopLeft": "Oben links",
     "windowTopRight": "Oben rechts",
     "windowBottomLeft": "Unten links",
@@ -1139,6 +1141,13 @@
       "translate-vietnamese": "Ins Vietnamesische",
       "summarize": "Zusammenfassen"
     }
+  },
+  "autoTranslate": {
+    "title": "Automatische Übersetzung",
+    "label": "Empfangene Nachrichten automatisch übersetzen",
+    "language": "Sprache",
+    "help": "Der Text der empfangenen Nachrichten geht an den Scribe Ihres Arbeitsbereichs, nie in verschlüsselten Räumen. Ihr erstes „Übersetzen“ einer Nachricht meldet Sie beim Scribe an.",
+    "failed": "Die automatische Übersetzung konnte nicht gespeichert werden. Versuchen Sie es erneut."
   },
   "contacts": {
     "count": "%{smart_count} Kontakt |||| %{smart_count} Kontakte",

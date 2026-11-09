@@ -3,7 +3,14 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
-import { bobReadsLastContent, createRoom } from './rooms'
+import {
+  bobReadsLastContent,
+  createRoom,
+  inviteAs,
+  joinAs,
+  login,
+  registerStranger
+} from './rooms'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
 afterEach(async ({ browser }) => {
@@ -89,6 +96,104 @@ test('a user mentions someone in the caption of a photo', async fixtures => {
       .getByRole('link', { name: 'bob' })
       .first()
   ).toHaveAttribute('href', /matrix\.to/)
+})
+
+test('the people after « @ » in a caption show whole over the dialog, and scroll', async fixtures => {
+  // Report of 2026-11-09 (Bob): the dialog of a photo cut the list, which
+  // did not scroll. Rule of the product owner: no menu or popup is cut by
+  // the layout that shows it
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  const name = `Caption list ${stamp}`
+  const roomId = await createRoom(name, 'Show me')
+  // bob and five more people: as many as the list offers, and « @room »
+  const alice = await login('alice')
+  for (let index = 0; index < 5; index += 1) {
+    const { strangerId, stranger } = await registerStranger(
+      `caplist${String(index)}_`
+    )
+    await inviteAs(alice, roomId, strangerId)
+    await joinAs(stranger, roomId)
+  }
+  // A short window: the list is taller than the dialog above the caption
+  await browser.setViewport({ width: 1280, height: 480 })
+  await signIn(fixtures)
+  await openRoom(fixtures, name)
+
+  await screen.getByTestId('composer-file').setInputFiles(PHOTO)
+  const dialog = screen.getByTestId('attachment-dialog')
+  const caption = dialog.getByTestId('composer-input')
+  await caption.fill('@')
+  const options = screen.getByTestId('mention-suggestion')
+  await expect(options).toHaveCount(7, { timeout: 30_000 })
+
+  // Whole = inside the window, and what the eye meets near its four corners
+  // (inside the round ones) and at its centre is the list: nothing clips or
+  // covers it
+  const listWhole = (): Promise<boolean> =>
+    browser.evaluate(() => {
+      const list = document.querySelector('[data-testid="mention-suggestions"]')
+      if (!list) return false
+      const box = list.getBoundingClientRect()
+      const inWindow =
+        box.top >= 0 &&
+        box.left >= 0 &&
+        box.bottom <= window.innerHeight &&
+        box.right <= window.innerWidth
+      const inset = 16
+      const points = [
+        [box.left + inset, box.top + inset],
+        [box.right - inset, box.top + inset],
+        [box.left + inset, box.bottom - inset],
+        [box.right - inset, box.bottom - inset],
+        [box.left + box.width / 2, box.top + box.height / 2]
+      ] as const
+      return (
+        inWindow &&
+        points.every(([x, y]) => {
+          const hit = document.elementFromPoint(x, y)
+          return hit !== null && list.contains(hit)
+        })
+      )
+    })
+  await expect.poll(listWhole).toBe(true)
+
+  // Seven rows do not fit in this window: the list scrolls in its own box,
+  // under the wheel
+  const listScrolls = await browser.evaluate(() => {
+    const list = document.querySelector('[data-testid="mention-suggestions"]')
+    return list ? list.scrollHeight > list.clientHeight : false
+  })
+  expect(listScrolls).toBe(true)
+  const box = await screen.getByTestId('mention-suggestions').boundingBox()
+  if (!box) throw new Error('no box for the list')
+  await browser.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await browser.mouse.wheel(0, 400)
+  await expect
+    .poll(() =>
+      browser.evaluate(
+        () =>
+          document.querySelector('[data-testid="mention-suggestions"]')
+            ?.scrollTop ?? 0
+      )
+    )
+    .toBeGreaterThan(0)
+  await expect.poll(listWhole).toBe(true)
+
+  // The last person, scrolled into sight, is picked by a click: the dialog
+  // stays, and the photo goes with a real mention (« @room » comes after)
+  await options.nth(5).click()
+  await expect(screen.getByTestId('mention-suggestions')).toHaveCount(0)
+  await expect(dialog).toBeVisible()
+  await caption.pressSequentially(`look ${stamp}`)
+  await dialog.getByTestId('composer-send').click()
+  await expect(dialog).toHaveCount(0)
+  await expect
+    .poll(() => bobReadsLastContent(roomId), { timeout: 30_000 })
+    .toMatchObject({
+      msgtype: 'm.image',
+      'm.mentions': { user_ids: [expect.stringMatching(/^@/) as string] }
+    })
 })
 
 test('the user edits the caption of their photo from the message menu', async fixtures => {

@@ -9300,3 +9300,121 @@ D602 opened the card at the third backtick of « ``` », as in Slack: « ```test
 - **Typed only**: an insertion of more than two characters is never a typed fence (a key writes one, a dead-key composition two): a paste of « ``` » alone neither opens a card nor ends one; a paste of two characters still counts, as nothing tells it from a composition (review of #1107, 2026-11-09).
 - Unchanged: « ``` » then Enter opens a card (D35); a pasted block and a fourth backtick open nothing; « ``` » typed at the end of the code of a card ends it; « ```code``` » sent is a block (D584).
 - `src/ds/Composer/typedFence.ts`, `Composer.tsx`.
+
+## D615. Unread badges blue again, a dot for « Mark as unread », a filled icon for the current tab (asked by Clément, 2026-11-09; reverses the red of D598 and D608)
+
+> « actuellement ils sont rouges, on les veut de nouveau bleu […] quand c'est selected passe l'icon en pas outlined mais filled, et le meme gris que unselected pour que le badge de notification bleu ressorte bien » ; « quand on fait clique droit et qu'on met mark as unread ca devrait pas mettre un badge avec un numero mais plutot un point bleu »
+
+- **Blue**: the unread badge of the bell, of the bottom bar and of the room list (« @ » of a mention too) is the primary blue of the theme; red is gone (`isAlert` removed from `UnreadBadge`). A muted room stays grey (D187).
+- **Bottom bar**: the current tab shows the filled form of its icon, in the grey of the other tabs, on its grey pill (`aria-current="page"`): the blue badge is the only colour of the bar. Its label is grey too. twake-icons has no filled forms: `DiscussFilled`, `PeoplesFilled`, `SettingFilled` in `src/ds/icons.tsx` (the Material forms the outlined twake icons come from).
+- **Marked unread** (`m.marked_unread`, MSC2867): a room marked unread with nothing unread shows a dot, no number, named « Marked as unread ». It no longer counts as one message: `UnreadCount.isMarkedUnread`, the count stays 0, `isUnread` says yes; no total counts it (Chat tab, spaces). Opening the room removes the mark, as before. A room with messages unread shows its count, mark or not. Muted: a grey dot.
+- **Around it**: a folded space whose rooms are only marked shows the dot (`foldedSpaceUnread.ts`); the Activity says « Marked as unread » for such a room, not « 0 unread messages »; the landing of a space still reads a marked room as it opens, which drops the mark (`useConversationRoom.ts`). The quick switcher shows no number for it, and no dot.
+- `src/ds/RoomRow/RoomRow.tsx`, `src/ds/BottomNav/BottomNav.tsx`, `src/ds/IconAction/IconAction.tsx`, `src/domain/readState.ts`, `src/ui/AppFrame.tsx`, `src/ui/RoomListRow.tsx`.
+
+## D616. End-to-end tests run nightly only, never by hand or locally (asked by Clément, 2026-11-09; updates D411)
+
+The e2e suite runs every night on `main` and nowhere else: not on a pull
+request (D411), not by hand (`gh workflow run e2e.yml`), not locally. The
+tests are still written and updated with each feature (D9, the commit hook
+still asks for one); a failure is read in the nightly results. The e2e section
+of `AGENTS.md` moves to `docs/e2e.md`, the root keeping a summary;
+`docs/release.md` follows.
+
+## D617. Translate received messages automatically with the Scribe, off by default (asked by Clément, 2026-11-09; completes D588)
+
+Asked by Clément: an option in the settings so that the messages received show translated into a language of the reader by themselves, by the Scribe only, braked, off by default: every message translated is a request to the Scribe of the workplace.
+
+- **Setting**: Settings › Appearance, under Language, only where the workplace has a Scribe: a switch « Translate received messages automatically » (off by default) and the language, one of the four of the catalogue (`TRANSLATE_PROMPTS`), enabled while the switch is on. Turning it on picks the language of the screen when the Scribe has it, else English. The help says that the text of the messages goes to the Scribe, never in encrypted rooms, and that the first manual « Translate » signs in to the Scribe. Kept in the account data `app.twake.chat.auto_translate` (`{ enabled, prompt }`, D418); absent or malformed is off.
+- **Which messages**: a text of someone else the Scribe can translate (`isTranslatable`), in a room that offers the Scribe (`offersScribe`, D215) and is not encrypted, clearly in another language (`isLikelyIn` of `src/domain/languageGuess.ts`: Cyrillic, Vietnamese letters, French or English stopwords on four words or more; short, emoji, links or a tie are left alone).
+- **Brakes**, for the tab: only a bubble actually on screen (one shared IntersectionObserver, no margin) while the user is there (`isUserThere` of `useReadOnScreen`: page visible, focus, used in the last 30 s); once per message; one request in flight, in order; at most 20 a minute, beyond which a message is dropped, neither queued nor asked later (it stays in its language, the manual « Translate » still works); a cache in memory of 500 messages, never on disk. The setting is read once per pane, not per message; off, nothing is watched nor asked.
+- **Encrypted rooms are left out of the automatic translation**, even where their owner turned the Scribe on: the text would go to the AI without a click of the reader. The manual « Translate » (D588) still works there. Conservative default; Clément can reverse it.
+- **Shown** as the manual translation (D588): italics, « Translated by Scribe », « Show original ». « Show original » keeps that message in its language: it is not translated again by itself. A message edited after its translation shows its new original and is not translated again by itself; the manual « Translate » still works.
+- **Sign-in is never automatic**: without a session of the Scribe in the page nothing is asked; the SSO popup opens only from a click (the first manual « Translate »). A failure is silent, no toast: the original stays.
+- Analytics: `auto_translate_changed` (`prompt` or null, `input`), `auto_translate_failed`, `message_auto_translated` (`roomId`, `prompt`).
+- `src/domain/languageGuess.ts`, `src/domain/scribe.ts` (`readAutoTranslate`), `src/domain/extensions.ts`, `src/adapters/matrix/MatrixAccountPrefs.ts`, `src/application/useCases/roomActions.ts`, `src/ui/autoTranslate.ts`, `src/ui/MessageTranslation.tsx`, `src/ui/useMessageActions.tsx`, `src/ui/AutoTranslateSetting.tsx`, `src/ui/useReadOnScreen.ts`.
+
+## D618. A call pops out of the tab when the user switches tab (asked by Clément, 2026-11-09; updates D571)
+
+> « ça peut être pratique pour changer de page d'onglet, genre comme sur youtube sur arc quand tu changes de page t'as un petit player en détaché »
+
+The window of D571 follows the call across the screens of Chat, not across the tabs of the browser: in another tab or another app, the call was out of sight.
+
+- **When**: during a call, switching to another tab opens the call in a window of the system, above every app (Document Picture-in-Picture). The app registers `enterpictureinpicture` of the Media Session while the call lasts, and Chrome calls it on a switch of tab while the page captures the microphone or the camera, without a gesture (Chrome 120, a site setting on by default: https://developer.chrome.com/blog/automatic-picture-in-picture).
+- **Back**: Chrome closes the window when the tab is visible again; closing it by hand does the same. The call goes back to where it was, its room or the window of D571; nothing of the call stops. Hanging up closes it.
+- **Once**: while the window is open, the call shows nowhere else in the page, so its view mounts once (the microphone of D571).
+- **Its size** is the one of the window of D571; its place is the browser's, a page cannot set it.
+- **Styles**: the CSS of the app is copied in once, the styles of what renders there are written in its document, and the attributes of `<html>` (theme, language) follow.
+- **Where**: Chromium (Chrome, Edge, Opera, Arc as far as we know). Firefox has the window (151) but, as far as we know, not the action that opens it at a tab switch; Safari has neither. There, D571 alone. Never inside Twake Space: the API is only for a top-level page (https://wicg.github.io/document-picture-in-picture/), and Space has its own call window.
+- **Not done**: a button to pop the call out by hand; the same window would serve.
+- **Risk**: Arc may show its own player of one video first; Playwright cannot switch a real tab, so the end-to-end test calls the action itself.
+
+## D619. « Pop out of the tab » in the menu of the call window (asked by Clément, 2026-11-09; completes D618)
+
+> « Firefox et Safari ne changent pas > On peut rien faire pour eux ? »
+
+Firefox has the window of D618 (151) but not the action that opens it at a tab switch; a user of Chrome may turn that action off in the settings of the site.
+
+- **Where**: the menu of the window of D571 gets « Pop out of the tab », which opens the window of D618 from the click: the gesture that the window asks for without the action. Same window, same way back.
+- **Shown** only when the browser has the window (Chromium, Firefox 151 as far as we know). Not on the band of a phone.
+- **Safari**: neither the window nor the action; only one video could leave the page there (Picture-in-Picture of a video), without the grid or the buttons. Not done until it is checked.
+
+## D620. The code wins over a stale instruction file, and each mismatch is reported (asked by Clément, 2026-11-09)
+
+In a study of Claude Code and Codex (Xu and Wu, arXiv 2610.30571, 2026-10-22), 90.1 % of the choices followed an instruction file that the code no longer matched; Codex rewrote working code to fit it and broke its tests. One sentence giving the code precedence moved code-following from 4.2 % to 91.4 %.
+
+- `AGENTS.md` carries that sentence as tested: « When an instruction file and the existing code disagree, follow the conventions in the code, and point out each mismatch in your final reply. » Colleagues' agents read it without the user-level files.
+- A decision of this file that the code contradicts is reported too, never settled in silence: either the code has a bug or the decision is stale, and a person picks.
+
+## D621. The suggestions of the composer float in a layer of their own; Escape closes them only (asked by Clément, 2026-11-09, Bob's feedback)
+
+> Bob: in the dialog of a photo, the people after « @ » are cut and cannot scroll. Clément: no menu or popup may be cut by the layout that shows it.
+
+- **A layer of its own**: the list of people, rooms, commands or emojis of the composer (`ds/Composer/SuggestionList`) is a Popper over the field, in the body of the document of the field (the overlay of Twake Space for a dialog there, D111), above the dialogs. No box around the composer, a dialog either, cuts it; it scrolls inside its own box, flips under the field when there is no room above and stays in the window.
+- **Escape** closes the list alone: the dialog around the composer stays open, its photo and caption with it. A second Escape closes the dialog.
+- **A click** on a suggestion writes it in, the focus stays in the field, the dialog stays open.
+
+## D622. The hover row of an album tile holds the inner edge of its tile (asked by Clément, 2026-11-09, Bob's feedback; completes D89, D493)
+
+> Bob: the quick reactions of a picture of a gallery go off the screen.
+
+The row of quick reactions shown on the hover of a tile (D493) was placed against the small box of its Reply / « … » pill, at the top right of the tile, and held its right edge: wider than the box, it grew to the left, out of the bubble and off the timeline from a tile of the left column.
+
+- **Placed against the tile**: the image and the pill share the one cell of the tile (`display: grid`), the pill not positioned, so the tile is the box the row is placed against.
+- **Its inner edge**: a tile of the left column holds its left edge and the row grows to the right, over the album; a tile of the right column holds its right edge and the row grows to the left. The wide last tile of an odd count, as wide as the album, keeps the left edge: the row stays inside the album either way, and the side of the bubble is not decided twice (`MessageBubble` decides it).
+- **A message** keeps its row on its right (`MessageHoverReactions` `align`, right by default).
+- **The pill** of Reply and « … » has round ends (`20px`, as the hover row): a radius of `50%` drew an ellipse.
+- `src/ds/AlbumGrid/AlbumGrid.tsx`, `src/ds/MessageToolbar/MessageToolbar.tsx`, `src/ui/ImageAlbum.tsx`, `src/ui/MessageItem.tsx`; e2e `e2e/tests/album-tile-hover.e2e.ts`.
+
+## D623. A submenu of the message menu follows the pointer (asked by Clément, 2026-11-09, Bob's feedback)
+
+> Bob: the readers of « Seen » stay open when the pointer leaves them.
+
+The submenus of the menu of a message (« N Seen » and its readers, « Translate » and its languages) were a modal menu: its backdrop took the pointer, hid the rest of the menu from screen readers, and the submenu stayed open until a click.
+
+- **No backdrop**: the submenu is drawn beside its item, inside the menu (a Popper, not a Menu); the other items stay within reach of the pointer and of screen readers.
+- **Follows the pointer**: resting 300 ms on another item closes it, and opens the submenu of that item if it has one; leaving the item and the submenu closes it after 300 ms; going from the item into the submenu keeps it.
+- **Keyboard** as before: arrow right or a press opens it on its first row, arrow left or Escape closes it alone and puts the focus back on its item.
+- **A menu opened again** starts without a submenu: its state lives under the menu, which unmounts it on close.
+- **Inside Twake Space** it opens in the document of the menu, on the overlay (D111).
+- `src/ds/MessageToolbar/MessageToolbar.tsx`; e2e `e2e/tests/message-submenu-pointer.e2e.ts`.
+
+## D624. A status stops at 60 characters (asked by Clément, 2026-11-09; updates D54)
+
+> Bob, 2026-11-09: a status of 100 characters, « MMMMHHHH… » with no space in it, ran out of « Contact info ».
+
+A status lives on one line beside a name (the header of a direct message, `ds/StatusLine`). The app cut it at 100 characters, in silence. Clément set 60: 25 was too short.
+
+- **60 at most** (`MAX_STATUS_LENGTH`, `src/domain/text.ts`, the one place): the field of the status dialog takes no more (`maxLength`) and shows the counter of the poll fields close to the cap (« 45/60 », `lengthHint`, D344). A longer status pasted in is still cut by `normalizeStatus` when saved.
+- **Another client** may set a longer one: the profile pane shows it whole, a word with no space broken anywhere (`PanelHero`: every text of the head of a side pane breaks so, never past the pane). It is never cut on display.
+- `src/domain/text.ts`, `src/ui/StatusDialog.tsx`, `src/ds/PanelHero/PanelHero.tsx`.
+
+## D625. The count of a folded space beside its chevron (asked by Bob, 2026-11-09; completes D615)
+
+> Bob, 2026-11-09, a screenshot: the count of a folded space as a pill right before its chevron, « [25] ⌄ ».
+
+A folded space showed the count of its rooms (`foldedSpaceUnread.ts`) at the end of its row button, 48 px from the chevron, which reads as a count of the space itself.
+
+- **One group**: folded, the badge (D615: count, « @ », or the dot of a room marked unread) stands right before the chevron, vertically centred with it, in the box of the chevron (`SpaceChevron`). It is outside the row button, as the chevron is a button of its own. The name and the last message end before the group (72 px, room for « 99+ »).
+- **Open**: nothing beside the chevron; the rooms under it show their own counts. In selection mode the chevron hides and the badge goes back to the end of the row.
+- **Hover**: the row menu takes the place of the count, which hides, as the count at the end of any other row. On a touch screen the « + » of a subspace, always shown, stands left of the group.
+- `src/ds/RoomRow/RoomRow.tsx`.

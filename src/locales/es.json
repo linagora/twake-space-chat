@@ -46,6 +46,7 @@
     "global": "Global",
     "signOut": "Cerrar sesión",
     "unread": "%{smart_count} mensaje sin leer |||| %{smart_count} mensajes sin leer",
+    "markedUnread": "Marcado como no leído",
     "spaces": "Espacios",
     "account": "Sesión iniciada como %{name}",
     "options": "Opciones de %{name}",
@@ -903,6 +904,7 @@
     "detach": "Separar la llamada",
     "windowMenu": "Mover y cambiar tamaño",
     "windowExpand": "Pantalla completa",
+    "windowPopOut": "Sacar de la pestaña",
     "windowTopLeft": "Arriba a la izquierda",
     "windowTopRight": "Arriba a la derecha",
     "windowBottomLeft": "Abajo a la izquierda",
@@ -1139,6 +1141,13 @@
       "translate-vietnamese": "Al vietnamita",
       "summarize": "Resumir"
     }
+  },
+  "autoTranslate": {
+    "title": "Traducción automática",
+    "label": "Traducir automáticamente los mensajes recibidos",
+    "language": "Idioma",
+    "help": "El texto de los mensajes recibidos va al Scribe de tu espacio de trabajo, nunca en las salas cifradas. Tu primer «Traducir» en un mensaje te conecta al Scribe.",
+    "failed": "No se pudo guardar la traducción automática. Inténtalo de nuevo."
   },
   "contacts": {
     "count": "%{smart_count} contacto |||| %{smart_count} contactos",

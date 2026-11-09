@@ -34,6 +34,7 @@ import { BottomNav } from '@/ds/BottomNav/BottomNav'
 import { ChatShell, type ChatShellProps } from '@/ds/ChatShell/ChatShell'
 import { Stack } from '@/ds/Stack/Stack'
 import { MiniPlayer } from '@/ds/VideoPreview/MiniPlayer'
+import { DiscussFilled, PeoplesFilled, SettingFilled } from '@/ds/icons'
 
 import { AccountMenuItems, SignOutAllItem } from './AccountsSettings'
 import { AddAccountDialog } from './AddAccountDialog'
@@ -46,8 +47,10 @@ import { QuickSwitcher } from './QuickSwitcher'
 import { ShortcutsDialog } from './ShortcutsDialog'
 import { StatusDialog } from './StatusDialog'
 import { useAccountsUnread } from './accounts'
-import { FloatingCall } from './calls/FloatingCall'
+import { useCallRoomId } from './calls/useCall'
+import { useNotePlacement } from './calls/useNotePlacement'
 import { useChatApp } from './chatAppContext'
+import { FloatingCall, PipCall } from './lazyPanels'
 import { ownProfileQuery, roomListQuery } from './queries'
 import { useI18n } from './useI18n'
 import { usePerson } from './usePerson'
@@ -116,6 +119,8 @@ function FrameBottomNav(): ReactElement {
         {
           key: 'contacts',
           icon: <Icon icon={Peoples} />,
+          // The current tab shows the filled form (D615)
+          selectedIcon: <Icon icon={PeoplesFilled} />,
           label: t('frame.contacts'),
           isSelected: isContacts,
           'data-testid': 'nav-contacts',
@@ -131,6 +136,7 @@ function FrameBottomNav(): ReactElement {
         {
           key: 'chat',
           icon: <Icon icon={Discuss} />,
+          selectedIcon: <Icon icon={DiscussFilled} />,
           label: t('frame.chat'),
           isSelected: !isSettings && !isContacts,
           badge: {
@@ -150,6 +156,7 @@ function FrameBottomNav(): ReactElement {
         {
           key: 'settings',
           icon: <Icon icon={Setting} />,
+          selectedIcon: <Icon icon={SettingFilled} />,
           label: t('rooms.settings'),
           isSelected: isSettings,
           'data-testid': 'open-settings',
@@ -456,6 +463,12 @@ function LocalMenus({ menus }: { menus: LocalBarMenus }): ReactElement {
   )
 }
 
+/** Notes the placement outside a call (the end resets it), alone so the frame does not redraw. */
+function CallPlacementNote(): null {
+  useNotePlacement()
+  return null
+}
+
 /**
  * The chat screen in the frame of Twake Chat: the app bar above and the bottom bar
  * under the list, always (DECISION.md D29). The bar is the platform's when the
@@ -469,6 +482,7 @@ export function FramedShell(
   const { platform = null } = useChatApp()
   const { signOut } = useSession()
   const menus = useLocalBarMenus()
+  const isInCall = useCallRoomId() !== null
   return (
     <>
       <FeedbackButton />
@@ -483,8 +497,13 @@ export function FramedShell(
         banner={
           <>
             <OfflineBanner />
-            {/* The call outlives its room: in the flow on a phone, a band */}
-            <FloatingCall />
+            {/* The call outlives its room: in the flow on a phone, a band.
+                It notes the placement during a call, CallPlacementNote
+                outside one: never both */}
+            {isInCall ? <FloatingCall /> : <CallPlacementNote />}
+            {/* Out of the tab at a tab switch, in a window of the browser: its
+                chunk is fetched only during a call */}
+            {isInCall && <PipCall />}
             {props.banner}
           </>
         }

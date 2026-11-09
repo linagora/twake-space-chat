@@ -63,6 +63,11 @@ sends none (D94).
 The product decisions (a space and its channels, Discord-like threads, entry
 point) are in `DECISION.md`: read it first.
 
+When an instruction file and the existing code disagree, follow the
+conventions in the code, and point out each mismatch in your final reply. A
+decision of `DECISION.md` the code contradicts is pointed out too, never
+settled in silence (D620).
+
 - **Matrix spec** (DECISION.md D418): every technical choice, client and
   server (`synapse-module/`, Synapse config, ToM, twake-chat-side-service,
   twake-harness), follows the
@@ -133,6 +138,11 @@ point) are in `DECISION.md`: read it first.
   button a menu of the corners, the sizes and « Full screen », which goes back
   to the call in its room. Over the thread windows. A band on a phone, none
   inside Twake Space. Changing account ends the call.
+  Switching tab during a call pops it out into a window of the system
+  (Document Picture-in-Picture, `ui/calls/PipCall`, D618), Chromium only and
+  never inside Twake Space; it shows nowhere else meanwhile, and Chrome closes
+  it on the return to the tab; « Pop out of the tab » of the window menu
+  opens it by hand (Firefox 151, D619).
 - **Calls**: MatrixRTC with LiveKit, own UI. No Element Call. `MatrixCalls`
   (signalling, token service of the well-known) and `LiveKitCallMedia`
   (media); only `adapters/livekit/` touches `livekit-client`. The media is
@@ -297,48 +307,9 @@ name shows in a tooltip on hover and keyboard focus, never in a native
 
 Every feature has an `e2e` test (DECISION.md D9, https://tester.army/e2e) in
 the separate `e2e/` package. A Claude Code hook blocks a commit that changes
-`src/ui/` without one. Run them with `cd e2e && scripts/run.sh [files]` (`npx e2e run` behind it, then always the perf tests alone and their report, `docs/performance.md`), on the stack of
-`e2e/scripts/start.sh`, which also seeds the demo data (`e2e/scripts/seed.mjs`,
-once). Integration specs create their own users and rooms: never reuse the
-names of the demo data. The stack builds ToM and Meet from local clones:
-`../ToM-Server` (github.com/linagora/ToM-Server, branch
-`feat/twake-chat-calls`) and `../meet` (github.com/linto-ai/meet, tag
-`v1.25`, the first with the LiveKit token route of the calls), or `TOM_SRC` /
-`MEET_SRC` in the environment.
-It builds twake-chat-side-service from `../twake-chat-side-service`, branch
-`main` (`SIDE_SRC`), as in production: the call tokens, the public pages
-(port 3003, D387, D388) and the assistants, relayed to twake-harness, built
-from `../twake-harness`, branch `main` (`HARNESS_SRC`, profile `harness`, D551).
-Synapse is pinned. `seed-encryption.mjs` sets the encryption of alice,
-bob and dana up (key at ToM): every browser of the suite is a later device. A stack that has run many suites piles up devices
-of alice and slows down: judge a failing test on a fresh stack
-(`stop.sh`, then `start.sh`). The perf budgets of a large account
-(`tests/perf-large.e2e.ts`, tag `perf`) need `scripts/seed-large.mjs` and
-`scripts/seed-large-encrypted.mjs` once (`SEED_LARGE=1 scripts/start.sh`) and
-skip themselves without them; see `docs/performance.md`.
-The CI runs `e2e/scripts/pull-from-mirror.sh` before `start.sh`: it takes the
-Docker Hub images of the stack and of the builds from mirror.gcr.io, as
-anonymous pulls from Docker Hub hit its rate limit (429) on the runners. An
-image added to the stack is found by it; a new base of a build goes in its
-list.
-
-The well-known of the stack names the side service (`side_service.base_url`,
-and the former `assistants.base_url` until D405 retires it,
-`http://127.0.0.1:3003`, `e2e/docker/synapse/homeserver.yaml`). Most tests that
-need an assistant answer `/assistants/me` in its place
-(`e2e/tests/sideService.ts`). Those that need a real one
-(`e2e/tests/assistant.e2e.ts`) ask the side service as `dana`, whom no other
-test uses, and skip when it answers 404: `start.sh` found no clone of
-twake-harness, or the QA environment left it out (D551); in the CI, a 404 fails
-them, and a harness that did not start fails them on a 502. Its assistants are `@bot_twake_<user>`, its model is not
-wired: commands answer, a turn ends on a notice.
-
-With `OPENROUTER_API_KEY` in `e2e/.env`, the stack still runs a demo bot,
-left from before the harness: a profile on `@hermes_demo:localhost`
-(`e2e/docker/docker-compose.yaml`, profile `bots`; its `.env` written by
-`e2e/scripts/hermes-env.mjs`) and `e2e/scripts/hermes-commands.mjs`, which
-announces its commands in every room it joins (MSC4332). Without the key the
-bot tests skip.
+`src/ui/` without one. The suite runs every night on `main` alone, never on a
+pull request, by hand or locally (D616). The stack, the runner, the seeds and
+their pitfalls are in `docs/e2e.md`: read it before writing one.
 
 ## Encryption
 

@@ -108,7 +108,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_section_folded` | A section of the room list folded or shown again by its title | `section`: `invites`, `spaces`, `channels`, `directs`, `low_priority`, `isFolded`: boolean, `input` |
 | `info_panel_toggled` | The info panel is shown or hidden | `roomId`, `isOpen`: boolean, `input` |
 | `latest_messages_shown` | The button over the messages that takes a reader who went up down to the latest ones | `roomId`, `count`: messages of others that came below (0 for none), `input` |
-| `call_window_changed` | The call goes to its window, back to its room, or its window is moved or resized (D571) | `roomId`, `change`: `detached`, `expanded`, `moved`, `resized`, `input` |
+| `call_window_changed` | The call goes to its window, back to its room, out of the tab or back in (a hang-up while out counts as back in), or its window is moved or resized (D571, D618) | `roomId`, `change`: `detached`, `expanded`, `moved`, `resized`, `popped_out`, `popped_in`, `input` |
 | `call_channel_shown` | During a call in a channel, the channel is shown in place of the thread of the call, or the thread again (D105) | `roomId`, `isShown`: boolean, `input` |
 | `thread_window_minimized` | The window of a thread is folded down to its header, or brought back | `roomId`, `isMinimized`: boolean, `input` |
 | `thread_window_expanded` | A thread leaves its window for the middle column, in place of the conversation, or goes back to its window | `roomId`, `isExpanded`: boolean, `input` |
@@ -121,6 +121,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `drive_picker_opened` | The Twake Drive button of the composer (the first time in a page, it goes through the Twake SSO) | `roomId`, `input` |
 | `drive_files_picked` | Files picked in Twake Drive, sent as attachments or as public links (D200) | `roomId`, `count`: number, `as`: `attachment` or `link`, `input` |
 | `scribe_used` | An option of the Scribe of the composer: the AI of Twake Assistant rewrites the text in place (the first time in a page, it goes through the Twake SSO) | `roomId`, `prompt`: the prompt of the catalogue (`correct-grammar`, `make-shorter`, `expand-context`, `emojify`, `transform-to-bullets`, `change-tone-professional`, `change-tone-casual`, `change-tone-polite`, `translate-french`, `translate-english`, `translate-russian`, `translate-vietnamese`, `summarize`), `input` |
+| `message_auto_translated` | The Scribe translated a message of someone else by itself, the automatic translation on: once per message, on screen, in a room in the clear, at most 20 a minute per tab | `roomId`, `prompt`: `translate-french`, `translate-english`, `translate-russian`, `translate-vietnamese` |
 | `message_translated` | A language of « Translate » in the menu of a message of someone else: the Scribe shows it translated in its bubble, for the reader alone, nothing sent to the room (the first time in a page, it goes through the Twake SSO) | `roomId`, `prompt`: `translate-french`, `translate-english`, `translate-russian`, `translate-vietnamese`, `input` |
 | `search_result_opened` | A message found by the search of a room, opened from the list of results | `roomId`, `input` |
 | `search_match_moved` | ↑ or ↓ of the bar of a search, to an older or newer message found | `roomId`, `direction`: `older`, `newer`, `input` |
@@ -277,6 +278,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `private_receipts_failed` | | `errorCode` |
 | `autoplay_changed` | The switch of animated images playing by themselves in the display settings | `isAutoplay`, `input` |
 | `autoplay_failed` | | `errorCode` |
+| `auto_translate_changed` | The switch, or the language, of the automatic translation of received messages by the Scribe in the display settings (off by default) | `prompt`: `translate-french`, `translate-english`, `translate-russian`, `translate-vietnamese`, or null when turned off, `input` |
+| `auto_translate_failed` | | `errorCode` |
 | `notification_device_changed` | Browser notifications, sound and the text of the message in them, on this device | `browser`: boolean, `sound`: boolean, `showText`: boolean, `permission`: `default`, `granted`, `denied`, `unsupported`, `input` |
 
 ### Rooms and people

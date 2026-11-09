@@ -1014,10 +1014,11 @@ test('a user marks a room unread from the list, and opening it reads it', async 
   // The menu of a message, below the « … »: the keyboard starts on its first item
   await expect(screen.getByTestId('mark-unread')).toBeFocused()
   await screen.getByTestId('mark-unread').click()
-  await expect(row.getByTestId('unread-badge')).toBeVisible()
+  // A dot, no number (Clément, 2026-11-09)
+  await expect(row.getByTestId('unread-dot')).toBeVisible()
 
   await row.click()
-  await expect(row.getByTestId('unread-badge')).toHaveCount(0)
+  await expect(row.getByTestId('unread-dot')).toHaveCount(0)
 })
 
 test('a user sees where the new messages start, after reading them', async fixtures => {

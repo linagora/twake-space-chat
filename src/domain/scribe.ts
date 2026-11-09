@@ -32,6 +32,18 @@ export const TRANSLATE_PROMPTS = [
   'translate-vietnamese'
 ] as const satisfies readonly ScribePrompt[]
 
+/**
+ * The language of the automatic translation in the content of its account
+ * data (D617): null when off, absent or malformed, the safe default.
+ */
+export function readAutoTranslate(content: unknown): ScribePrompt | null {
+  if (typeof content !== 'object' || content === null) return null
+  const { enabled, prompt } = content as Record<string, unknown>
+  return enabled === true
+    ? (TRANSLATE_PROMPTS.find(name => name === prompt) ?? null)
+    : null
+}
+
 export const SCRIBE_OPTIONS: readonly ScribeOption[] = [
   { name: 'correct-grammar' },
   {

@@ -7,6 +7,7 @@ import {
 
 import { createConsentFilter } from './consentFilter'
 import { scrubBreadcrumb, scrubEvent } from './scrub'
+import { makeShrinkingTransport } from './shrinkScreenshots'
 
 interface SentryOptions {
   dsn: string
@@ -48,6 +49,7 @@ export function startSentry(options: SentryOptions): StartedSentry {
     dsn: options.dsn,
     environment: options.environment,
     release: options.release,
+    transport: makeShrinkingTransport,
     initialScope: { tags: { app: 'twake-chat' } },
     beforeSend: event => {
       const kept = consent(event)

@@ -21,6 +21,7 @@ import {
 import { isEmbedded } from '@/app/embedSignIn'
 import { type AssistantTask } from '@/domain/bot'
 import { findLocalCommand } from '@/domain/botCommand'
+import { autoTranslationOf } from '@/domain/languageGuess'
 import { type Mention } from '@/domain/mention'
 import {
   isEditable,
@@ -29,7 +30,7 @@ import {
   type Message
 } from '@/domain/message'
 import { type Result } from '@/domain/result'
-import { offersScribe } from '@/domain/room'
+import { offersScribe, type Room } from '@/domain/room'
 import { type ScribePrompt } from '@/domain/scribe'
 import {
   type ComposerContext,
@@ -40,6 +41,7 @@ import { IconAction } from '@/ds/IconAction/IconAction'
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { ConfirmDialog } from './ConfirmDialog'
 import { MessageDialogs, type MessageDialog } from './MessageDialogs'
+import { type AutoTranslateJob } from './autoTranslate'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { downloadAttachment } from './downloadAttachment'
@@ -53,6 +55,7 @@ import {
 import { neighbourOfMessage } from './focusMessage'
 import { pickedMentions } from './pickedMentions'
 import {
+  autoTranslateQuery,
   chatKeys,
   permissionsQuery,
   pinsQuery,
@@ -93,12 +96,42 @@ export interface MessageActions {
    * Scribe (D73, D215).
    */
   translate?: (prompt: ScribePrompt) => Promise<string | null>
+  /**
+   * Set while the user turned the automatic translation on (D617) and this
+   * message qualifies: of someone else, in a room in the clear that offers
+   * the Scribe, clearly in another language. Its bubble then asks once on
+   * screen, through the brakes of autoTranslate.ts.
+   */
+  autoTranslate?: AutoTranslateJob
   /** The message is pinned in the room: its bubble shows a pin. */
   isPinned: boolean
   /** Absent when the user may not pin in this room. */
   pin?: { isPinned: boolean; onToggle: () => void }
   /** Saved for the user alone (D59). */
   save: { isSaved: boolean; onToggle: () => void }
+}
+
+/**
+ * What a room lets the Scribe do with the messages of others: nothing, a
+ * translation asked by hand, or also by itself, never in an encrypted room
+ * (D617: no text goes to the AI without a click there).
+ */
+function scribeUseOf(room: Room | undefined): 'none' | 'manual' | 'auto' {
+  if (room === undefined || !offersScribe(room)) return 'none'
+  return room.isEncrypted === true ? 'manual' : 'auto'
+}
+
+/** The automatic translation of a message; undefined: never by itself. */
+function autoJobOf(
+  message: Message,
+  prompt: ScribePrompt | null,
+  isReady: () => boolean,
+  translate: (prompt: ScribePrompt, text: string) => Promise<string | null>
+): AutoTranslateJob | undefined {
+  const into = autoTranslationOf(message, prompt)
+  return into === undefined
+    ? undefined
+    : { isReady, translate: () => translate(into, message.text) }
 }
 
 /**
@@ -174,16 +207,21 @@ export function useMessageActions(
       ? app.assistant.askAssistant
       : null
   const { data: saved } = useQuery(savedQuery(app, accountKey))
-  // A boolean: the memo below changes only when the room starts or stops
-  // offering the Scribe, not on every change of the room list
-  const { data: isScribeOffered = false } = useQuery({
+  // A string: the memo below changes only when the room changes what it
+  // lets the Scribe do, not on every change of the room list
+  const { data: scribeUse = 'none' } = useQuery({
     ...roomListQuery(app, accountKey),
-    select: rooms => {
-      const room = rooms.find(entry => entry.room.id === roomId)?.room
-      return room !== undefined && offersScribe(room)
-    }
+    select: rooms =>
+      scribeUseOf(rooms.find(entry => entry.room.id === roomId)?.room)
   })
-  const scribe = isScribeOffered ? app.scribe : undefined
+  const scribe = scribeUse === 'none' ? undefined : app.scribe
+  // The automatic translation (D617): its setting read once for the pane,
+  // never per message; null while off, and then no message gets a job
+  const { data: autoTranslatePref = null } = useQuery({
+    ...autoTranslateQuery(app, accountKey),
+    enabled: app.scribe !== null
+  })
+  const autoPrompt = scribeUse === 'auto' && scribe ? autoTranslatePref : null
   // A string: the memo below changes only when the saved messages do
   const savedKey = (saved ?? [])
     .filter(entry => entry.roomId === roomId)
@@ -266,6 +304,25 @@ export function useMessageActions(
       }
     },
     [app, report, roomId, scribe, t]
+  )
+
+  // By itself (D617): never the SSO, never a toast. Signed in only (isReady);
+  // autoTranslate.ts queues it, caps it and drops a failure in silence
+  const isScribeReady = useCallback(
+    () => scribe?.isSignedIn() === true,
+    [scribe]
+  )
+  const autoTranslateText = useCallback(
+    (prompt: ScribePrompt, text: string): Promise<string | null> => {
+      if (!scribe) return Promise.resolve(null)
+      app.tracking.trackUiAction({
+        name: 'message_auto_translated',
+        roomId,
+        prompt
+      })
+      return scribe.rewrite(roomId, prompt, text)
+    },
+    [app, roomId, scribe]
   )
 
   // One object per message, kept while the message is the same: the
@@ -395,6 +452,12 @@ export function useMessageActions(
           scribe && isTranslatable(message)
             ? prompt => translateText(prompt, message.text)
             : undefined,
+        autoTranslate: autoJobOf(
+          message,
+          autoPrompt,
+          isScribeReady,
+          autoTranslateText
+        ),
         save: {
           isSaved: savedKey.split(' ').includes(message.id),
           onToggle: () => {
@@ -436,12 +499,15 @@ export function useMessageActions(
   }, [
     app,
     accountKey,
+    autoPrompt,
+    autoTranslateText,
     canReply,
     askAssistant,
     canPin,
     canRedact,
     copyLink,
     copyText,
+    isScribeReady,
     navigate,
     pinnedKey,
     queryClient,
