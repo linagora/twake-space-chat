@@ -463,13 +463,16 @@ export function Composer({
     <Box
       // The typing bar of the Feed of Twake Space: 16 px around, 8 px before
       // the send button, a field rounded as a pill (D167)
-      sx={theme => ({
-        p: isDense ? 1 : 2,
-        // The last thing of a room on a phone, with no bottom bar under it:
-        // clear of the home indicator (viewport-fit=cover, Dxxx); 0 elsewhere
-        pb: `calc(${theme.spacing(isDense ? 1 : 2)} + env(safe-area-inset-bottom, 0px))`,
-        ...(plain ? {} : wallpaper(theme))
-      })}
+      sx={theme => {
+        const padding = theme.spacing(isDense ? 1 : 2)
+        return {
+          p: padding,
+          // The last thing of a room on a phone, with no bottom bar under it:
+          // clear of the home indicator (viewport-fit=cover, Dxxx); 0 elsewhere
+          pb: `calc(${padding} + env(safe-area-inset-bottom, 0px))`,
+          ...(plain ? {} : wallpaper(theme))
+        }
+      }}
       data-testid="composer"
     >
       <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1 }}>
