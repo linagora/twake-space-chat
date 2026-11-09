@@ -77,9 +77,9 @@ beforeAll(() => {
 
 beforeEach(() => {
   localStorage.clear()
-  document.head
-    .querySelectorAll('meta[name="theme-color"]')
-    .forEach(meta => meta.remove())
+  document.head.querySelectorAll('meta[name="theme-color"]').forEach(meta => {
+    meta.remove()
+  })
   for (const meta of shippedMetas())
     document.head.append(document.importNode(meta, true))
 })
