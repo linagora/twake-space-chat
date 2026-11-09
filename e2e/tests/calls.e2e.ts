@@ -210,7 +210,7 @@ describe('calls', { serial: true }, () => {
   )
 
   test(
-    'on a touch screen, every edge of the call window is a target of 24 px at least (Dxxx)',
+    'on a touch screen, every edge of the call window is a target of 24 px at least (D629)',
     { timeout: 300_000 },
     async fixtures => {
       const { app, browser, screen } = fixtures

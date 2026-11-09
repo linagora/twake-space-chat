@@ -1,5 +1,5 @@
 // The edges of the call window and its drag (D571): the DOM follows the
-// pointer, React draws only when it lets go (Dxxx).
+// pointer, React draws only when it lets go (D629).
 import { type PointerEvent, type RefObject, useRef } from 'react'
 
 export interface CallWindowRect {
@@ -43,7 +43,7 @@ function edgePlaces({
 
 /** The edges of a mouse (D571). */
 export const FINE_EDGES = edgePlaces({ side: 6, corner: 14, outside: 0 })
-// A finger (Dxxx): 28 px targets (WCAG 2.5.8 asks 24), mostly past the
+// A finger (D629): 28 px targets (WCAG 2.5.8 asks 24), mostly past the
 // window, so the bar keeps most of its height and the button all of its own
 export const COARSE_EDGES = edgePlaces({ side: 12, corner: 12, outside: 16 })
 /** Every edge, in the order they are drawn. */
@@ -52,7 +52,7 @@ export const EDGES = Object.keys(FINE_EDGES) as CallWindowEdge[]
 const px = (value: number): string => `${String(value)}px`
 
 /**
- * Shows the window at `next` without React (Dxxx): a move is a `transform`
+ * Shows the window at `next` without React (D629): a move is a `transform`
  * (no layout), a resize writes the box. Nothing renders at each move of the
  * pointer; the parent commits the rect when the pointer lets go. The
  * transform lasts only the drag: kept, it would hold every `position: fixed`
@@ -81,7 +81,7 @@ export interface WindowDragCallbacks {
   /**
    * While the pointer drags: how far from where the press took the window,
    * by its bar (no edge) or an edge. Answers where the window shows now,
-   * drawn without a render of React (Dxxx).
+   * drawn without a render of React (D629).
    */
   onDrag: (drag: {
     from: CallWindowRect
@@ -109,7 +109,7 @@ interface DragHandlers {
  *
  * How it works: the press captures the pointer and notes where it started;
  * each move asks `onDrag` where the window goes and writes it to the root
- * through `box` (`showAt`), with no state, so React draws nothing (Dxxx).
+ * through `box` (`showAt`), with no state, so React draws nothing (D629).
  * The release clears the transform and hands the last rect to `onDone`.
  *
  * Used by: CallWindow.

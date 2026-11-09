@@ -9454,7 +9454,7 @@ Clément: « la fenêtre de messages est importante parce qu'on veut que les cha
 - Bench after: 37, 53, then 58 to 59 bubbles on every visit; 131 to 184 ms with a call, with no climb over the visits.
 - Risk: the messages stay held in memory (the SDK keeps them, D605); only what is mounted is bounded. A reader who comes back without ever scrolling the list keeps the place they left, and the window covers everything that came below it.
 
-## Dxxx. The call window follows the pointer without redrawing; 24 px edges on touch (Emil skills audit, asked by Clément, 2026-11-09)
+## D629. The call window follows the pointer without redrawing; 24 px edges on touch (Emil skills audit, asked by Clément, 2026-11-09)
 
 The audit of the motion of the app (Emil Kowalski's skills) found the window of D571 redrawn by React at each move of the pointer, over a live video, and its edges too thin for a finger.
 

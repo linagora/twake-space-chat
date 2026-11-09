@@ -165,7 +165,7 @@ function CallInWindow({
       actions={actions}
       rect={rect}
       // The window follows the pointer by itself; the rect is state only
-      // once let go (Dxxx): 0 renders over 60 moves, 60 before
+      // once let go (D629): 0 renders over 60 moves, 60 before
       onDrag={({ from, edge, dx, dy }) =>
         edge
           ? resizeWindow(from, edge, dx, dy, screenSize())

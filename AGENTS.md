@@ -136,7 +136,7 @@ settled in silence (D620).
   the call to `ui/calls/FloatingCall` (`ds/CallWindow`), over every screen of
   the frame: dragged and resized freely up to the edges of the screen (the
   DOM follows the pointer, the rect is state on release; edges of 24 px and
-  more on a coarse pointer, Dxxx), its one
+  more on a coarse pointer, D629), its one
   button a menu of the corners, the sizes and « Full screen », which goes back
   to the call in its room. Over the thread windows. A band on a phone, none
   inside Twake Space. Changing account ends the call.

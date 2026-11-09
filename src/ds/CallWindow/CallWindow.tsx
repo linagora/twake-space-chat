@@ -92,7 +92,7 @@ interface CallWindowProps extends WindowDragCallbacks {
  *
  * How it works: the pointer is captured on the pressed part; at each move
  * `onDrag` answers where the window goes and `showAt` writes it to the DOM
- * through a ref, so React draws nothing during the drag (Dxxx). On release
+ * through a ref, so React draws nothing during the drag (D629). On release
  * `onDone` hands the last rect to the parent, which commits it as `rect`.
  *
  * Used by: FloatingCall (`CallInWindow`).
