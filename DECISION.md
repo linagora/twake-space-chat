@@ -9398,7 +9398,7 @@ The submenus of the menu of a message (« N Seen » and its readers, « Translat
 - **Inside Twake Space** it opens in the document of the menu, on the overlay (D111).
 - `src/ds/MessageToolbar/MessageToolbar.tsx`; e2e `e2e/tests/message-submenu-pointer.e2e.ts`.
 
-## Dxxx. A status stops at 60 characters (asked by Clément, 2026-11-09; updates D54)
+## D624. A status stops at 60 characters (asked by Clément, 2026-11-09; updates D54)
 
 > Bob, 2026-11-09: a status of 100 characters, « MMMMHHHH… » with no space in it, ran out of « Contact info ».
 
@@ -9408,7 +9408,7 @@ A status lives on one line beside a name (the header of a direct message, `ds/St
 - **Another client** may set a longer one: the profile pane shows it whole, a word with no space broken anywhere (`PanelHero`: every text of the head of a side pane breaks so, never past the pane). It is never cut on display.
 - `src/domain/text.ts`, `src/ui/StatusDialog.tsx`, `src/ds/PanelHero/PanelHero.tsx`.
 
-## Dxxx. The count of a folded space beside its chevron (asked by Bob, 2026-11-09; completes D615)
+## D625. The count of a folded space beside its chevron (asked by Bob, 2026-11-09; completes D615)
 
 > Bob, 2026-11-09, a screenshot: the count of a folded space as a pill right before its chevron, « [25] ⌄ ».
 

@@ -199,7 +199,7 @@ const BADGE_SHAPES = {
  * marked unread with nothing counted (D615).
  *
  * Used by: RoomRow (the right end of the row, D608, or beside the chevron of
- * a folded space, Dxxx), SectionTitle, BottomNav,
+ * a folded space, D625), SectionTitle, BottomNav,
  * IconAction, ActivityScreen.
  */
 export function UnreadBadge({
@@ -310,7 +310,7 @@ function KindBadge({
  * A conversation in the room list: avatar with its kind, name and marks,
  * time, last message, and the unread count at the right end of the row (a
  * dot there for a room only marked unread, D615). A folded space shows that
- * count beside its chevron instead, one group « [25] ⌄ » (Dxxx).
+ * count beside its chevron instead, one group « [25] ⌄ » (D625).
  */
 export function RoomRow({
   name,
@@ -354,7 +354,7 @@ export function RoomRow({
   // The dot takes the place of the badge, the time hiding as for it (D615)
   const isUnread = isCounted || isMarkedUnread
   // A folded space: its count goes beside its chevron, outside the row
-  // button, as the chevron is a button of its own (Dxxx)
+  // button, as the chevron is a button of its own (D625)
   const isBesideChevron = Boolean(expander && !expander.isOpen && !selection)
   const badge = isUnread ? (
     <UnreadBadge
@@ -757,7 +757,7 @@ export function RoomRow({
 /**
  * The chevron that folds and unfolds a space, at the right end of its row,
  * and the count of a folded one right before it: one group « [25] ⌄ »
- * (Dxxx). Outside the row button, as it is a button of its own; the count
+ * (D625). Outside the row button, as it is a button of its own; the count
  * gives way to the row menu as at the end of a row (it takes its place).
  *
  * Used by: RoomRow.

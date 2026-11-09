@@ -8,7 +8,7 @@ import { Box, Typography } from '@linagora/twake-mui'
 /**
  * The head of a side panel: the avatar, then its texts centred under it.
  * A word too long for the pane, such as a status of another client with no
- * space in it, breaks anywhere: shown whole, never past the pane (Dxxx).
+ * space in it, breaks anywhere: shown whole, never past the pane (D624).
  *
  * Used by: ProfilePanel, InfoPanel, ProfileSettings.
  */
