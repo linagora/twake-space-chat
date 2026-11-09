@@ -98,8 +98,12 @@ test('a direct message is deleted, not left, from its row only, never from its i
   await showRoomInfo(fixtures)
 
   // Beside the conversation, no « Message »; neither « Delete chat » nor « Leave »
-  await expect(screen.getByTestId('profile-video')).toBeVisible()
-  await expect(screen.getByTestId('profile-message')).toHaveCount(0)
+  await expect(
+    screen.getByTestId('info-panel').getByTestId('profile-video')
+  ).toBeVisible()
+  await expect(
+    screen.getByTestId('info-panel').getByTestId('profile-message')
+  ).toHaveCount(0)
   await expect(screen.getByTestId('leave-room')).toHaveCount(0)
   await expect(screen.getByTestId('delete-chat')).toHaveCount(0)
   await screen.getByTestId('header-more').click()

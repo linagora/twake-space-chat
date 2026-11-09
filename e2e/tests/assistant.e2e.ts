@@ -209,7 +209,9 @@ test('a user opens the encrypted conversation with their assistant, verified by 
   await fixtures.app.open(
     `/rooms/${encodeURIComponent(roomId)}?user=${encodeURIComponent(bot.userId)}`
   )
-  await expect(screen.getByTestId('verified-by-twake')).toBeVisible({
+  await expect(
+    screen.getByTestId('profile-panel').getByTestId('verified-by-twake')
+  ).toBeVisible({
     timeout: 30_000
   })
   // Its Contact info, from the header of the room, says so too (one person card)

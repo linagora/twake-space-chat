@@ -233,7 +233,7 @@ test('in Twake Space, no link takes the frame out of the room alone (D39)', asyn
     .getByRole('button', { name: 'View the profile of bob' })
     .first()
     .click()
-  await chat.getByTestId('profile-message').click()
+  await chat.getByTestId('profile-panel').getByTestId('profile-message').click()
   await expect
     .poll(() => browser.evaluate(() => document.body.dataset.opened ?? ''), {
       timeout: 30_000

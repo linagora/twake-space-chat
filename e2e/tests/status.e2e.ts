@@ -31,13 +31,17 @@ test('the status of bob shows in his profile and in the direct room', async fixt
     .getByRole('button', { name: /^View the profile of / })
     .first()
     .click()
-  await expect(screen.getByTestId('profile-status')).toHaveText(status)
+  await expect(
+    screen.getByTestId('profile-panel').getByTestId('profile-status')
+  ).toHaveText(status)
 
   // Its Message tile draws its icon at the size of the others (it filled
   // the tile, in black, on a phone)
   const iconSizes = await fixtures.browser.evaluate(() =>
     ['profile-message', 'profile-video', 'profile-search'].map(id => {
-      const svg = document.querySelector(`[data-testid="${id}"] svg`)
+      const svg = document.querySelector(
+        `[data-testid="profile-panel"] [data-testid="${id}"] svg`
+      )
       return svg ? Math.round(svg.getBoundingClientRect().width) : 0
     })
   )
@@ -46,7 +50,10 @@ test('the status of bob shows in his profile and in the direct room', async fixt
   expect(iconSizes[2]).toBe(iconSizes[1])
 
   // Between the two of them, the header says it under his name
-  await screen.getByTestId('profile-message').click()
+  await screen
+    .getByTestId('profile-panel')
+    .getByTestId('profile-message')
+    .click()
   await expect(screen.getByText(status, { exact: true }).first()).toBeVisible({
     timeout: 30_000
   })
@@ -85,16 +92,15 @@ test('a new status of bob shows while his profile stays open', async fixtures =>
     .getByRole('button', { name: /^View the profile of / })
     .first()
     .click()
-  await expect(screen.getByTestId('profile-status')).toHaveText(
-    `Before ${stamp}`
-  )
+  await expect(
+    screen.getByTestId('profile-panel').getByTestId('profile-status')
+  ).toHaveText(`Before ${stamp}`)
 
   // Read again only while shown: every 15 s with the focus, a minute without
   await bobSetsStatus(`After ${stamp}`)
-  await expect(screen.getByTestId('profile-status')).toHaveText(
-    `After ${stamp}`,
-    { timeout: 75_000 }
-  )
+  await expect(
+    screen.getByTestId('profile-panel').getByTestId('profile-status')
+  ).toHaveText(`After ${stamp}`, { timeout: 75_000 })
 })
 
 test('in a group, the avatar of a message carries the presence of its author', async fixtures => {
@@ -224,12 +230,14 @@ test('a long status of bob with no space in it stays inside his profile', async 
     .getByRole('button', { name: /^View the profile of / })
     .first()
     .click()
-  await expect(screen.getByTestId('profile-status')).toHaveText(status, {
+  await expect(
+    screen.getByTestId('profile-panel').getByTestId('profile-status')
+  ).toHaveText(status, {
     timeout: 30_000
   })
   const fits = await fixtures.browser.evaluate(() => {
     const panel = document.querySelector('[data-testid="profile-panel"]')
-    const text = document.querySelector('[data-testid="profile-status"]')
+    const text = panel?.querySelector('[data-testid="profile-status"]')
     if (!panel || !text) return null
     const outer = panel.getBoundingClientRect()
     const inner = text.getBoundingClientRect()
@@ -294,11 +302,16 @@ test('alice sees that bob is online in his profile', async fixtures => {
     .getByRole('button', { name: /^View the profile of / })
     .first()
     .click()
-  await expect(screen.getByTestId('profile-presence')).toHaveText('Online', {
+  await expect(
+    screen.getByTestId('profile-panel').getByTestId('profile-presence')
+  ).toHaveText('Online', {
     timeout: 30_000
   })
 
-  await screen.getByTestId('profile-message').click()
+  await screen
+    .getByTestId('profile-panel')
+    .getByTestId('profile-message')
+    .click()
   await expect(screen.getByText('Online', { exact: true }).first()).toBeVisible(
     { timeout: 30_000 }
   )
@@ -316,7 +329,9 @@ test('the presence of bob stays shown while messages arrive, set by its poll onl
     .getByRole('button', { name: /^View the profile of / })
     .first()
     .click()
-  await expect(screen.getByTestId('profile-presence')).toHaveText('Online', {
+  await expect(
+    screen.getByTestId('profile-panel').getByTestId('profile-presence')
+  ).toHaveText('Online', {
     timeout: 30_000
   })
 
@@ -324,5 +339,7 @@ test('the presence of bob stays shown while messages arrive, set by its poll onl
   await bobSays(roomId, 'One')
   await bobSays(roomId, 'Two')
   await expect(screen.getByText('Two', { exact: true }).first()).toBeVisible()
-  await expect(screen.getByTestId('profile-presence')).toHaveText('Online')
+  await expect(
+    screen.getByTestId('profile-panel').getByTestId('profile-presence')
+  ).toHaveText('Online')
 })
