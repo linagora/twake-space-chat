@@ -13,9 +13,17 @@ jest.mock('../useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
 let mockDeclined = 0
+// A deployment without calls has no call controls
+let mockHasCalls = true
 jest.mock('../chatAppContext', () => ({
   useChatApp: () => ({
-    app: { calls: { callControls: { declinedCalls: () => mockDeclined } } },
+    app: {
+      calls: {
+        callControls: mockHasCalls
+          ? { declinedCalls: () => mockDeclined }
+          : null
+      }
+    },
     accountKey: 'account',
     userId: '@me:localhost'
   })
@@ -35,6 +43,7 @@ async function wait(ms: number): Promise<void> {
 describe('the toast of a declined call', () => {
   beforeEach(() => {
     jest.useFakeTimers()
+    mockHasCalls = true
   })
   afterEach(() => {
     jest.useRealTimers()
@@ -48,6 +57,12 @@ describe('the toast of a declined call', () => {
 
   it('says nothing while no call was declined', () => {
     mockDeclined = 0
+    renderWithTheme(withToasts(<CallDeclinedNotice />))
+    expect(screen.queryByText('call.declinedByOther')).toBe(null)
+  })
+
+  it('says nothing where the app has no calls', () => {
+    mockHasCalls = false
     renderWithTheme(withToasts(<CallDeclinedNotice />))
     expect(screen.queryByText('call.declinedByOther')).toBe(null)
   })
