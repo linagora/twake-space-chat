@@ -282,12 +282,22 @@ function ActivityBody({
  * The Activity (D179), in the left column: what asks for the user across the
  * rooms (unread rooms, mentions, reactions to their messages, threads they
  * follow) and their saved messages, as one list by day that the chips filter.
+ * The chip chosen first comes from `?filter=` of the address, so that a link
+ * (the « View » of the toast of a saved message) opens « Saved » and a reload
+ * keeps it; a value it does not know means « All ».
+ * Used by: the `/activity` and `/rooms/:id/activity` routes.
  */
 export function ActivityScreen(): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
-  const { pathname } = useLocation()
-  const [filter, setFilter] = useState<FeedFilter>('all')
+  const { pathname, search } = useLocation()
+  // Read once: the chips change the filter afterwards, not the address
+  const [filter, setFilter] = useState<FeedFilter>(
+    () =>
+      FILTERS.find(
+        value => value === new URLSearchParams(search).get('filter')
+      ) ?? 'all'
+  )
   const [query, setQuery] = useState('')
   const { data: activity } = useQuery({
     queryKey: chatKeys.activity(accountKey),
