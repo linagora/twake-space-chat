@@ -9600,7 +9600,7 @@ Bob could not find his saved messages: they live in the Activity under the « Sa
 - **No toast** when the message is removed from saved; a failure keeps its failure report (`reportFailure`). Inside Twake Space (`/embed/`), which has no Activity, the toast comes without « View ».
 - `src/ui/useMessageActions.tsx`, `src/ui/ActivityScreen.tsx`; e2e `e2e/tests/saved-messages.e2e.ts`.
 
-## Dxxx. One person card, shared by the author profile and the Contact info of a direct message (asked by Clément, 2026-11-09; completes D188, D466)
+## D639. One person card, shared by the author profile and the Contact info of a direct message (asked by Clément, 2026-11-09; completes D188, D466)
 
 > Clément, 2026-11-09: one person card everywhere (« Oui »).
 
