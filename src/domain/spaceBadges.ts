@@ -11,7 +11,7 @@ export interface SpaceBadge {
  * What a room adds to the badge: its unread messages, as its row shows them
  * (`computeRoomUnread`). A muted room only tells its mentions, a room that
  * says nothing tells nothing, nor a room only marked unread: its dot is no
- * count (Dxxx).
+ * count (D615).
  */
 export function roomBadgeCount(unread: UnreadCount): number {
   return Math.max(unread.unreadCount, unread.mentionCount)

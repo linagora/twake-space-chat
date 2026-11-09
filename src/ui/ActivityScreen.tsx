@@ -131,7 +131,7 @@ type Translate = ReturnType<typeof useI18n>['t']
 function actionText(item: FeedItem, t: Translate): string {
   if (item.kind !== 'unread')
     return t(`activity.action.${item.kind}`, { emoji: item.emoji ?? '' })
-  // Marked unread by hand: no count to tell (Dxxx)
+  // Marked unread by hand: no count to tell (D615)
   return item.isMarkedUnread === true
     ? t('rooms.markedUnread')
     : t('rooms.unread', { smart_count: item.count })

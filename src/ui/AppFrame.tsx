@@ -117,7 +117,7 @@ function FrameBottomNav(): ReactElement {
         {
           key: 'contacts',
           icon: <Icon icon={Peoples} />,
-          // The current tab shows the filled form (Dxxx)
+          // The current tab shows the filled form (D615)
           selectedIcon: <Icon icon={PeoplesFilled} />,
           label: t('frame.contacts'),
           isSelected: isContacts,

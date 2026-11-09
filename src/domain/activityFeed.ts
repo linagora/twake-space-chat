@@ -23,7 +23,7 @@ export interface FeedItem {
   quote: string | null
   /** Unread: how many; reaction: the emoji. */
   count: number
-  /** Unread: marked so by hand, nothing counted (Dxxx). */
+  /** Unread: marked so by hand, nothing counted (D615). */
   isMarkedUnread?: boolean
   emoji: string | null
   /** A thread: its title, and whether it is resolved. */

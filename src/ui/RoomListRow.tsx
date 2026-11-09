@@ -88,7 +88,7 @@ export const RoomListRow = memo(function RoomListRow({
       hasMention={entry.unread.mentionCount > 0}
       isMarkedUnread={entry.unread.isMarkedUnread}
       unreadLabel={
-        // The dot of a room marked unread, nothing counted (Dxxx)
+        // The dot of a room marked unread, nothing counted (D615)
         entry.unread.isMarkedUnread && unreadCount === 0
           ? t('rooms.markedUnread')
           : t('rooms.unread', { smart_count: unreadCount })

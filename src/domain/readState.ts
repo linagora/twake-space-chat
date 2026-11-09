@@ -8,7 +8,7 @@ export interface UnreadCount {
   mentionCount: number
   /**
    * « Mark as unread » with nothing counted: the row shows a dot, no number,
-   * and no total counts it (Dxxx). Set by `computeRoomUnread` only.
+   * and no total counts it (D615). Set by `computeRoomUnread` only.
    */
   isMarkedUnread?: boolean
 }
@@ -80,7 +80,7 @@ export function computeRoomUnread(
     unreadCount: flags.notificationLevel === 'all' ? counted.unreadCount : 0,
     mentionCount: flags.notificationLevel === 'none' ? 0 : counted.mentionCount
   }
-  // Marked by hand, nothing else waiting: a flag, never a count (Dxxx)
+  // Marked by hand, nothing else waiting: a flag, never a count (D615)
   return flags.isMarkedUnread && !isUnread(unread)
     ? { ...unread, isMarkedUnread: true }
     : unread
@@ -109,7 +109,7 @@ function countRoomUnread(state: RoomReadState): UnreadCount {
   ])
 }
 
-/** Something waits: a count, a mention, or the mark « unread » (Dxxx). */
+/** Something waits: a count, a mention, or the mark « unread » (D615). */
 export function isUnread(count: UnreadCount): boolean {
   return (
     count.unreadCount > 0 ||
@@ -120,7 +120,7 @@ export function isUnread(count: UnreadCount): boolean {
 
 /**
  * The sum of the counts. The mark « unread » is no count: it stays out of
- * every total (Dxxx).
+ * every total (D615).
  */
 export function computeTotalUnread(
   counts: readonly UnreadCount[]
@@ -161,7 +161,7 @@ export function isRoomUnread(
 /**
  * The count its row shows: a muted room counts nothing but shows its messages
  * in grey, and what it shows reads them too. Zero for a room out of the list,
- * and for one only marked unread: its row shows a dot (Dxxx).
+ * and for one only marked unread: its row shows a dot (D615).
  */
 export function shownUnreadCount(
   entry: { unread: UnreadCount; silentCount?: number } | undefined

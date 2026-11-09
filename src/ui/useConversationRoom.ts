@@ -78,7 +78,7 @@ interface RoomSources {
 interface RoomUnread {
   /**
    * The count the row of the room shows; one for a room only marked unread,
-   * whose row shows a dot (Dxxx).
+   * whose row shows a dot (D615).
    */
   unread: number
   timelineUnread: TimelineUnread | null | undefined
@@ -246,7 +246,7 @@ function useRoomUnread(
   })
   return {
     // Marked unread by hand counts one here: the landing of a space reads
-    // the room as it opens, which drops the mark (Dxxx)
+    // the room as it opens, which drops the mark (D615)
     unread:
       shownUnreadCount(listed) ||
       Number(listed?.unread.isMarkedUnread === true),

@@ -23,7 +23,7 @@ export type IconActionProps = Omit<IconButtonProps, 'title'> & {
   /** Where the link opens (`_blank` for another app). */
   target?: string
   rel?: string
-  /** A blue count on the corner (the mentions of the bell, Dxxx); none at 0. */
+  /** A blue count on the corner (the mentions of the bell, D615); none at 0. */
   badge?: { count: number; label: string }
 }
 
