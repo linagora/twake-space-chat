@@ -26,7 +26,8 @@ import { useI18n } from './useI18n'
 
 /**
  * The verification with another device, wherever it starts: asked from here
- * or by the other device. Shown while it runs, and its outcome once.
+ * or by the other device. Shown while it runs, and its outcome once: closing
+ * the outcome forgets it in the shared worker (`verification.dismiss`).
  */
 export function DeviceVerificationDialog(): ReactElement | null {
   const { t } = useI18n()
@@ -81,6 +82,9 @@ export function DeviceVerificationDialog(): ReactElement | null {
   const close = (): void => {
     setIsDismissed(true)
     if (isRunning) void app.encryption.verification.cancel('pointer')
+    // The shared worker keeps a finished one: forget it there, or it shows
+    // again after a reload
+    else void app.encryption.verification.dismiss()
   }
 
   return (
