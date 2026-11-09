@@ -9310,3 +9310,12 @@ D602 opened the card at the third backtick of « ``` », as in Slack: « ```test
 - **Marked unread** (`m.marked_unread`, MSC2867): a room marked unread with nothing unread shows a dot, no number, named « Marked as unread ». It no longer counts as one message: `UnreadCount.isMarkedUnread`, the count stays 0, `isUnread` says yes; no total counts it (Chat tab, spaces). Opening the room removes the mark, as before. A room with messages unread shows its count, mark or not. Muted: a grey dot.
 - **Around it**: a folded space whose rooms are only marked shows the dot (`foldedSpaceUnread.ts`); the Activity says « Marked as unread » for such a room, not « 0 unread messages »; the landing of a space still reads a marked room as it opens, which drops the mark (`useConversationRoom.ts`). The quick switcher shows no number for it, and no dot.
 - `src/ds/RoomRow/RoomRow.tsx`, `src/ds/BottomNav/BottomNav.tsx`, `src/ds/IconAction/IconAction.tsx`, `src/domain/readState.ts`, `src/ui/AppFrame.tsx`, `src/ui/RoomListRow.tsx`.
+
+## D616. End-to-end tests run nightly only, never by hand or locally (asked by Clément, 2026-11-09; updates D411)
+
+The e2e suite runs every night on `main` and nowhere else: not on a pull
+request (D411), not by hand (`gh workflow run e2e.yml`), not locally. The
+tests are still written and updated with each feature (D9, the commit hook
+still asks for one); a failure is read in the nightly results. The e2e section
+of `AGENTS.md` moves to `docs/e2e.md`, the root keeping a summary;
+`docs/release.md` follows.

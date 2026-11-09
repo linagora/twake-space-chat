@@ -20,8 +20,8 @@ One number per release, `MAJOR.MINOR.PATCH` (semantic versioning), kept in
    and must equal the one in `package.json`.
 4. Deploy the tag, not `latest`; `docs/deploy.md` lists the environment.
 
-The e2e suite runs every night on `main` (01:00 UTC), or by hand:
-`gh workflow run e2e.yml --ref <branch>`. It never runs on a pull request.
+The e2e suite runs every night on `main` (01:00 UTC), and only there (D616):
+never on a pull request, by hand or locally.
 
 `twake-space-chat:latest` is published to both registries every night from
 `main` (04:00 UTC), or by hand: `gh workflow run ci.yml --ref main`. A merge
