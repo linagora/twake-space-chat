@@ -73,10 +73,20 @@ function PaneProbe(): React.ReactElement {
 /** The window Chrome opens: a document of its own, closed by the user or by Chrome. */
 class FakePipWindow extends EventTarget {
   readonly document = document.implementation.createHTMLDocument('call')
+  closed = false
   readonly close = jest.fn(() => {
+    // A closed window closes no more, and says nothing again
+    if (this.closed) return
+    this.closed = true
     pip.current = null
     this.dispatchEvent(new Event('pagehide'))
   })
+}
+
+/** Gone as in Arc (2026-11-09): closed by the browser, no `pagehide` seen. */
+function vanish(opened: FakePipWindow): void {
+  opened.closed = true
+  pip.current = null
 }
 
 interface WindowOptions {
@@ -640,5 +650,152 @@ describe('the call popped out from the menu of its window', () => {
     expect(screen.getByTestId('call-band')).not.toBeNull()
     expect(screen.queryByTestId('call-window-menu')).toBeNull()
     expect(screen.queryByRole('menuitem', POP_OUT)).toBeNull()
+  })
+})
+
+// In Arc the window of the call vanished with no `pagehide`: the call went on,
+// the microphone live, and showed nowhere in the page, without a way to hang
+// up (Clément, 2026-11-09). While out, the page says so, always in sight, with
+// the way back and the hang up; a window gone silently is noticed at the
+// return to the page.
+describe('the call never lost while out of the tab', () => {
+  afterEach(async () => {
+    const opened = pip.current
+    if (opened) await closeByUser(opened)
+  })
+
+  const POPPED_OUT = 'call.poppedOut'
+  const BRING_BACK = { name: 'call.bringBack' }
+  const HANG_UP = { name: 'call.leave' }
+
+  /** The call out of the tab, the room `shown` on screen. */
+  async function popOutFrom(shown: string): Promise<FakePipWindow> {
+    const { showRoom } = renderFrame()
+    showRoom(shown)
+    await switchTab()
+    return openedWindow()
+  }
+
+  function expectToldOut(): void {
+    expect(screen.getByText(POPPED_OUT)).not.toBeNull()
+    expect(screen.getByRole('button', BRING_BACK)).not.toBeNull()
+    expect(screen.getByRole('button', HANG_UP)).not.toBeNull()
+  }
+
+  async function press(name: { name: string }): Promise<void> {
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', name))
+      await Promise.resolve()
+    })
+  }
+
+  /** The user comes back to the tab of Chat, as the browser tells it. */
+  function returnToPage(how: 'visibilitychange' | 'focus'): void {
+    act(() => {
+      if (how === 'focus') {
+        window.dispatchEvent(new Event('focus'))
+        return
+      }
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        get: () => 'visible'
+      })
+      try {
+        // Bubbles to the window, as in a browser
+        document.dispatchEvent(new Event('visibilitychange', { bubbles: true }))
+      } finally {
+        Reflect.deleteProperty(document, 'visibilityState')
+      }
+    })
+  }
+
+  it('says in the room of the call that the call goes on out of the tab', async () => {
+    await popOutFrom('r')
+    expectToldOut()
+  })
+
+  it('says it over another room too', async () => {
+    await popOutFrom('s')
+    expectToldOut()
+  })
+
+  it('says it on a phone too', async () => {
+    mockNarrow = true
+    await popOutFrom('s')
+    expectToldOut()
+  })
+
+  it('says nothing of the sort while the call is in the page', () => {
+    const { showRoom } = renderFrame()
+    expect(screen.queryByText(POPPED_OUT)).toBeNull()
+    showRoom('s')
+    expect(screen.queryByText(POPPED_OUT)).toBeNull()
+    expect(screen.queryByRole('button', BRING_BACK)).toBeNull()
+  })
+
+  it('says it in the language of the user', () => {
+    for (const key of ['poppedOut', 'bringBack']) {
+      expect(en.call).toHaveProperty(key, expect.stringMatching(/\S/))
+      expect(fr.call).toHaveProperty(key, expect.stringMatching(/\S/))
+    }
+  })
+
+  it('brings the call back into its room, closing the window', async () => {
+    const opened = await popOutFrom('r')
+    await press(BRING_BACK)
+    expect(opened.close).toHaveBeenCalled()
+    expect(screen.getByTestId('in-room').textContent).toBe('true')
+    expect(screen.queryByText(POPPED_OUT)).toBeNull()
+    expect(mockLeave).not.toHaveBeenCalled()
+  })
+
+  it('brings the call back into its window of the page from another room', async () => {
+    await popOutFrom('s')
+    await press(BRING_BACK)
+    expect(screen.getByTestId('call-window')).not.toBeNull()
+    expect(screen.getByTestId('call-view').textContent).toBe('r')
+    expect(screen.queryByText(POPPED_OUT)).toBeNull()
+  })
+
+  it('brings the call back even when its window vanished without a word', async () => {
+    vanish(await popOutFrom('s'))
+    await press(BRING_BACK)
+    expect(screen.getByTestId('call-window')).not.toBeNull()
+    expect(screen.getByTestId('call-view').textContent).toBe('r')
+    expect(screen.queryByText(POPPED_OUT)).toBeNull()
+  })
+
+  it('hangs up from the page while the call is out', async () => {
+    await popOutFrom('s')
+    await press(HANG_UP)
+    expect(mockLeave).toHaveBeenCalledTimes(1)
+    expect(mockLeave).toHaveBeenCalledWith('pointer')
+  })
+
+  it('comes back into its room when the page shows again after its window vanished', async () => {
+    vanish(await popOutFrom('r'))
+    returnToPage('visibilitychange')
+    await waitFor(() => {
+      expect(screen.getByTestId('in-room').textContent).toBe('true')
+    })
+    expect(screen.queryByText(POPPED_OUT)).toBeNull()
+  })
+
+  it('comes back into its window of the page when the page gets the focus after its window vanished', async () => {
+    vanish(await popOutFrom('s'))
+    returnToPage('focus')
+    await waitFor(() => {
+      expect(screen.getByTestId('call-window')).not.toBeNull()
+    })
+    expect(screen.getByTestId('call-view').textContent).toBe('r')
+    expect(screen.queryByText(POPPED_OUT)).toBeNull()
+  })
+
+  it('stays out of the tab while its window is open, whatever the page gets', async () => {
+    const opened = await popOutFrom('r')
+    returnToPage('focus')
+    returnToPage('visibilitychange')
+    expect(opened.close).not.toHaveBeenCalled()
+    expect(screen.getByTestId('in-room').textContent).toBe('false')
   })
 })
