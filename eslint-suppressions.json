@@ -903,16 +903,5 @@
     "max-lines": {
       "count": 1
     }
-  },
-  "src/ui/useTimelineHistory.ts": {
-    "complexity": {
-      "count": 3
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "react-hooks/exhaustive-deps": {
-      "count": 3
-    }
   }
 }

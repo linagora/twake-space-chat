@@ -3,7 +3,13 @@
  * never stored. `bottom` follows the new messages; a message and its
  * distance from the top of the list stays where it was read.
  */
-export type SavedPosition = { messageId: string; offset: number } | 'bottom'
+export type SavedPosition = PlacedMessage | 'bottom'
+
+/** A message and its distance, in px, from the top of the list. */
+export interface PlacedMessage {
+  messageId: string
+  offset: number
+}
 
 const positions = new Map<string, SavedPosition>()
 
@@ -75,4 +81,22 @@ export function placeMessage(
     offset
   if (delta !== 0) scroller.scrollTop += delta
   return true
+}
+
+/**
+ * Where a room opened at its first unread puts the reader: that message at
+ * the top, under its « New messages » separator (`offset`, px); null when
+ * it already shows at the bottom, with nothing to go up to.
+ */
+export function unreadOffset(
+  scroller: HTMLElement,
+  messageId: string
+): number | null {
+  const top = scroller.getBoundingClientRect().top
+  const target = document.getElementById(messageElementId(messageId))
+  if (!target || target.getBoundingClientRect().top >= top) return null
+  const divider = target.previousElementSibling
+  return divider?.getAttribute('role') === 'separator'
+    ? target.getBoundingClientRect().top - divider.getBoundingClientRect().top
+    : 0
 }
