@@ -9453,3 +9453,13 @@ Clément: « la fenêtre de messages est importante parce qu'on veut que les cha
 - **A new view** (a jump far back, then « Jump to latest ») starts from its latest page, not from where the room was left.
 - Bench after: 37, 53, then 58 to 59 bubbles on every visit; 131 to 184 ms with a call, with no climb over the visits.
 - Risk: the messages stay held in memory (the SDK keeps them, D605); only what is mounted is bounded. A reader who comes back without ever scrolling the list keeps the place they left, and the window covers everything that came below it.
+
+## Dxxx. A saved message says so, its « View » opens Activity › Saved, `?filter=` of the address (asked by Clément, 2026-11-09, from Bob's feedback; completes D59, D318)
+
+Bob could not find his saved messages: they live in the Activity under the « Saved » chip (D59), behind the bell of the room list (D318), and nothing led there.
+
+- **Toast**: a successful « Save » from the « … » menu of a message says « Message saved », with « View » (`data-testid="message-notice-view"`, counted by the click capture, no new event) and the close button of the other toasts (`ui/MessageNotice`).
+- **Where « View » leads**: the Activity beside the open room, `/rooms/:id/activity?filter=saved` (D285, D318), or `/activity?filter=saved` without a room open (`savedMessagesPath` of `ui/createPath.ts`).
+- **`?filter=`**: the Activity starts on the chip the address names, so that a link opens « Saved » and a reload keeps it, as `?event=` and `?thread=` do. Read once; the chips change the filter afterwards, not the address. A value it does not know means « All ».
+- **No toast** when the message is removed from saved; a failure keeps its failure report (`reportFailure`). Inside Twake Space (`/embed/`), which has no Activity, the toast comes without « View ».
+- `src/ui/useMessageActions.tsx`, `src/ui/MessageNotice.tsx`, `src/ui/ActivityScreen.tsx`; e2e `e2e/tests/saved-messages.e2e.ts`.
