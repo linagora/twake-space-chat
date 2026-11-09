@@ -40,10 +40,15 @@ function setTabSwitchHandler(handler: (() => void) | null): void {
 
 /**
  * The way back in of an open window, run once whatever ends it: its
- * `pagehide` (closed by the user, or by Chrome when the tab is back), a close
- * found when the page shows again or gets the focus (Arc closes it with no
- * `pagehide`, 2026-11-09), or a call of what it returns (bring back, end of
- * the call), which closes the window too.
+ * `pagehide` (closed by the user), the return to the tab (`visibilitychange`
+ * to visible), a close found when the page gets the focus (Arc closes it with
+ * no `pagehide`, 2026-11-09), or a call of what it returns (bring back, end of
+ * the call). Each closes the window.
+ *
+ * Chrome closes its automatic window when the tab is back; we make that the
+ * rule for every window, since Arc can hide one still open and the user would
+ * no longer find the call. A focus alone (a click from the window back into
+ * the visible page) leaves an open window out.
  *
  * Used by: usePoppedOutWindow.
  */
@@ -58,18 +63,22 @@ function watchClose(
     if (isBack) return
     isBack = true
     window.removeEventListener('focus', check)
-    document.removeEventListener('visibilitychange', check)
+    document.removeEventListener('visibilitychange', onShown)
     comeBack(input)
     opened.close()
   }
   const check = (): void => {
     if (opened.closed || pip.window === null) back('auto')
   }
+  const onShown = (): void => {
+    if (document.visibilityState === 'visible') back('auto')
+    else check()
+  }
   opened.addEventListener('pagehide', () => {
     back('auto')
   })
   window.addEventListener('focus', check)
-  document.addEventListener('visibilitychange', check)
+  document.addEventListener('visibilitychange', onShown)
   return back
 }
 
@@ -85,8 +94,8 @@ interface PoppedOut {
  * Opens the window when the user leaves the tab or asks for it from the menu
  * of the window of the call (`popOutCall`), while a call lasts: at the
  * size of the window of the call, styled as the page. One way back in,
- * `watchClose`, whatever ends the window: the band of the page (`bringBack`)
- * and the end of the call go through it too.
+ * `watchClose`, whatever ends the window: the return to the tab, the band of
+ * the page (`bringBack`) and the end of the call go through it too.
  */
 function usePoppedOutWindow(callRoomId: string | null): PoppedOut | null {
   const { app } = useChatApp()
@@ -189,7 +198,9 @@ function usePoppedOutWindow(callRoomId: string | null): PoppedOut | null {
 /**
  * The call out of the tab, in a window of the browser that stays over the
  * other tabs (Document Picture-in-Picture, D618): Chrome asks for it when the
- * user switches tabs during a call, and closes it when the tab is back. While
+ * user switches tabs during a call, and closes it when the tab is back; the
+ * app makes that the rule for every window, whatever opened it, so that a
+ * window hidden but still open (Arc) never keeps the call away. While
  * out, the room and the window of the page (FloatingCall, D571) draw the call
  * no more, so it shows once; the page shows a band in their place instead,
  * that brings it back or hangs up. Without the API (Firefox, Safari) nothing
