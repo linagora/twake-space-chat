@@ -676,3 +676,108 @@ describe('RoomRow, the kind badge is flat', () => {
     expect(kindBadgeFill(true)).not.toBe(kindBadgeFill(false))
   })
 })
+
+// Bob, 2026-11-09: a folded space with unread rooms under it shows their
+// count right beside its chevron, one group « [25] ⌄ », the count first (the
+// look of the room badges, D615). Open, its rooms show their own: nothing
+// beside the chevron.
+describe('RoomRow, the count of a folded space beside its chevron', () => {
+  const SPACE_LABEL = 'Show the rooms of Engineering'
+
+  const renderSpace = (props: Partial<RoomRowProps>): RenderResult =>
+    renderRow({
+      name: 'Engineering',
+      kind: 'space',
+      unreadLabel: '25 unread messages',
+      expander: {
+        isOpen: false,
+        label: SPACE_LABEL,
+        onToggle: () => undefined
+      },
+      ...props
+    })
+
+  /** The row of the space: the button that opens it. */
+  const spaceButton = (): HTMLElement =>
+    screen.getByRole('button', { name: /^Engineering/ })
+
+  /** The smallest box that holds both: the badge and the chevron. */
+  const groupOf = (badge: HTMLElement, chevron: HTMLElement): HTMLElement => {
+    let at = badge.parentElement
+    while (at && !at.contains(chevron)) at = at.parentElement
+    if (!at) throw new Error('the badge and the chevron share no box')
+    return at
+  }
+
+  /** The badge and the chevron make one group, the badge first. */
+  const expectBesideChevron = (badge: HTMLElement): void => {
+    const chevron = screen.getByRole('button', { name: SPACE_LABEL })
+    const group = groupOf(badge, chevron)
+    // Nothing of the row but them: neither its name nor its last message
+    expect(group.querySelector('[data-row-text]')).toBeNull()
+    expect(group.textContent).not.toContain('Engineering')
+    expect(
+      badge.compareDocumentPosition(chevron) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+  }
+
+  it('a folded space with unread rooms shows their count right beside its chevron, count first', () => {
+    renderSpace({ unreadCount: 25 })
+
+    const badge = screen.getByRole('img', { name: '25 unread messages' })
+    expect(badge.textContent).toBe('25')
+    expectBesideChevron(badge)
+  })
+
+  it('a folded space where someone named the user shows « @ » beside its chevron', () => {
+    renderSpace({ unreadCount: 25, hasMention: true })
+
+    const badge = screen.getByRole('img', { name: '25 unread messages' })
+    expect(badge.textContent).toBe('@')
+    expectBesideChevron(badge)
+  })
+
+  it('a folded space whose rooms are only marked unread shows the dot beside its chevron', () => {
+    renderSpace({
+      unreadCount: 0,
+      isMarkedUnread: true,
+      unreadLabel: 'Marked as unread'
+    })
+
+    expectBesideChevron(screen.getByRole('img', { name: 'Marked as unread' }))
+  })
+
+  it('a folded space with its count keeps 72 px on the right of its text, room for « 99+ » and the chevron', () => {
+    renderSpace({ unreadCount: 120 })
+
+    expect(horizontalBox(spaceButton()).pr).toBe(72)
+  })
+
+  it('an open space keeps 48 px on the right of its text, room for the chevron alone', () => {
+    renderSpace({
+      unreadCount: 0,
+      unreadLabel: 'No unread messages',
+      expander: {
+        isOpen: true,
+        label: 'Hide the rooms of Engineering',
+        onToggle: () => undefined
+      }
+    })
+
+    expect(horizontalBox(spaceButton()).pr).toBe(48)
+  })
+
+  it('an open space shows no count beside its chevron', () => {
+    renderSpace({
+      unreadCount: 0,
+      unreadLabel: 'No unread messages',
+      expander: {
+        isOpen: true,
+        label: 'Hide the rooms of Engineering',
+        onToggle: () => undefined
+      }
+    })
+
+    expect(screen.queryByRole('img', { name: /unread/i })).toBeNull()
+  })
+})

@@ -154,6 +154,56 @@ test('a folded space counts the unread of its rooms', async fixtures => {
   )
 })
 
+// Bob, 2026-11-09: the count of a folded space stands right beside its
+// chevron, one group « [25] ⌄ », the count first; open, nothing beside it
+test('a folded space shows its count right beside its chevron, and none once open', async fixtures => {
+  const { screen } = fixtures
+  const stamp = String(Date.now())
+  const space = `Grouped space ${stamp}`
+  const leaf = `Grouped leaf ${stamp}`
+  const roomId = await createRoom(leaf, 'Unread beside the chevron')
+  await putInSpace(space, roomId)
+  await signIn(fixtures, 'alice', { sections: true })
+  const row = screen.getByTestId('room-row').filter({ hasText: space })
+  await expect(row).toBeVisible({ timeout: 30_000 })
+  // The item of the space in the list: its row and, beside it, its chevron
+  // group, which holds the count of a folded space. The innermost item
+  // holding the row: a section around it holds it too, and comes first
+  const item = screen.getByRole('listitem').filter({ has: row }).last()
+  await screen
+    .getByRole('button', { name: `Hide the rooms of ${space}` })
+    .click()
+
+  const badge = item.getByRole('img', { name: '1 unread message' })
+  await expect(badge).toBeVisible()
+  const pill = await badge.boundingBox()
+  const chevron = await screen
+    .getByRole('button', { name: `Show the rooms of ${space}` })
+    .boundingBox()
+  if (!pill || !chevron)
+    throw new Error('the badge or the chevron is not laid out')
+  // The pill first, then the chevron, a few pixels apart, on one line
+  expect(pill.x + pill.width).toBeLessThanOrEqual(chevron.x + 1)
+  expect(chevron.x - (pill.x + pill.width)).toBeLessThanOrEqual(8)
+  expect(
+    Math.abs(pill.y + pill.height / 2 - (chevron.y + chevron.height / 2))
+  ).toBeLessThanOrEqual(2)
+
+  // Open, the room under it shows its own count, nothing beside the chevron:
+  // the same item, which held the count a moment ago, holds none now
+  await screen
+    .getByRole('button', { name: `Show the rooms of ${space}` })
+    .click()
+  await expect(
+    screen.getByRole('button', { name: `Hide the rooms of ${space}` })
+  ).toBeVisible()
+  const leafRow = screen.getByTestId('room-row').filter({ hasText: leaf })
+  await expect(
+    leafRow.getByRole('img', { name: '1 unread message' })
+  ).toBeVisible()
+  await expect(item.getByRole('img', { name: /unread/ })).toHaveCount(0)
+})
+
 test('a category shows its first rooms, whole, « Show more » shows the rest, and the open room stays shown', async fixtures => {
   const { app, screen } = fixtures
   const stamp = String(Date.now())
