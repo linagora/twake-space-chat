@@ -24,6 +24,7 @@ import {
 import { useDense } from '@/ds/Density/Density'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { rem } from '@/ds/rem'
+import { oneLine } from '@/ds/text'
 
 import { AttachMenu } from './AttachMenu'
 import {
@@ -508,17 +509,15 @@ export function Composer({
               }}
             >
               <Box sx={{ flex: 1, minWidth: 0, typography: 'body2' }}>
-                <Box sx={{ fontWeight: 500, color: 'primary.main' }}>
+                {/* One line each, in the order of their own words: a long
+                    Matrix id stays clear of Cancel */}
+                <Box
+                  dir="auto"
+                  sx={{ fontWeight: 500, color: 'primary.main', ...oneLine }}
+                >
                   {context.title}
                 </Box>
-                <Box
-                  sx={{
-                    color: 'text.secondary',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap'
-                  }}
-                >
+                <Box dir="auto" sx={{ color: 'text.secondary', ...oneLine }}>
                   {context.text}
                 </Box>
               </Box>

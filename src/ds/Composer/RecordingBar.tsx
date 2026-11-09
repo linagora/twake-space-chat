@@ -8,6 +8,7 @@ import { Box, Typography } from '@linagora/twake-mui'
 
 import { useDense } from '@/ds/Density/Density'
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { tabularNums } from '@/ds/text'
 
 import { RoundButton } from './RoundButton'
 import { wallpaper } from '../wallpaper'
@@ -61,7 +62,10 @@ export function RecordingBar({
           >
             <Icon icon={Cross} size={24} />
           </IconAction>
-          <Typography data-testid="voice-elapsed">{time}</Typography>
+          {/* Ticks each second: its width stays */}
+          <Typography data-testid="voice-elapsed" sx={tabularNums}>
+            {time}
+          </Typography>
         </Box>
         <RoundButton
           label={sendLabel}

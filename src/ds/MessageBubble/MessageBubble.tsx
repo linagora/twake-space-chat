@@ -14,7 +14,9 @@ import {
 } from '@linagora/twake-mui'
 
 import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
+import { capitalisedName } from '@/ds/capitalisedName'
 import { rem } from '@/ds/rem'
+import { oneLine } from '@/ds/text'
 
 import { EASE_OUT } from '../motion'
 
@@ -123,7 +125,9 @@ function AuthorButton({
         onClick={onClick}
         sx={{
           borderRadius: isRound ? '50%' : 1,
-          flexShrink: 0,
+          // The name gives way inside the bubble, cut by its ellipsis (its
+          // tooltip says it whole); the avatar keeps its size
+          flexShrink: isRound ? 0 : 1,
           // A target of 24 px at least (WCAG 2.2, 2.5.8): a short name is
           // smaller
           minWidth: 24,
@@ -147,6 +151,8 @@ export function BotBadge({ label }: { label: string }): ReactElement {
       data-testid="bot-badge"
       sx={{
         display: 'inline-block',
+        // Beside a long name, in view: the name gives way
+        flexShrink: 0,
         ml: 0.75,
         px: 0.75,
         borderRadius: 1,
@@ -474,12 +480,15 @@ export function MessageBubble({
                     <Typography
                       variant="caption"
                       component="div"
+                      noWrap
+                      dir="auto"
+                      // A capital first (D209), an id as it is (D383)
+                      className={capitalisedName(author)}
                       sx={{
                         // Figma « Bubble message »: label/medium, primary/main
                         fontWeight: 500,
                         letterSpacing: '0.5px',
-                        color: palette.primary.main,
-                        '&::first-letter': { textTransform: 'uppercase' }
+                        color: palette.primary.main
                       }}
                     >
                       {author}
@@ -506,14 +515,10 @@ export function MessageBubble({
                     typography: 'body2'
                   }}
                 >
-                  <Box sx={{ fontWeight: 500 }}>{quote.author}</Box>
-                  <Box
-                    sx={{
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap'
-                    }}
-                  >
+                  <Box dir="auto" sx={{ fontWeight: 500, ...oneLine }}>
+                    {quote.author}
+                  </Box>
+                  <Box dir="auto" sx={oneLine}>
                     {quote.text}
                   </Box>
                 </Box>
@@ -527,6 +532,9 @@ export function MessageBubble({
                 }}
               >
                 <Box
+                  // A message in Arabic or Hebrew reads right to left, its
+                  // « ! » and numbers on their side; English stays as it is
+                  dir="auto"
                   sx={{
                     typography: 'body1',
                     ...(jumboEmoji

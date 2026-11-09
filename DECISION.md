@@ -9479,3 +9479,18 @@ The full-screen viewer is a dialog rendered inside the React tree of its message
 - The bubble and the album tile open their menu only for a right click on their own DOM (`currentTarget.contains(target)`). A right click inside a portal (the viewer, a menu, a dialog) keeps the menu of the browser: « Copy image », « Save image as »…
 - No « Copy image » of our own: the browser offers it on any image.
 - `src/ds/MessageBubble/MessageBubble.tsx`, `src/ds/AlbumGrid/AlbumGrid.tsx`; spec `src/ui/MessageItem.viewer.spec.tsx`, e2e `e2e/tests/image-viewer-context-menu.e2e.ts`.
+
+## D632. Worst-case text: ids keep their case, RTL isolated, long names cut, counts formatted (Emil skills audit, asked by Clément, 2026-11-09; completes D209, D383)
+
+The break-ui pass of the Emil skills audit (report E) fed the screens their worst data: a Matrix id with no break, a name of 200 characters, Arabic and Hebrew, 150 poll answers, 500 reactions, 1284 members.
+
+- **Ids keep their case** (D383): the room list (name and author of the preview) and the author of a bubble and of an activity take the capital of D209 only through `ds/capitalisedName`, which now leaves `!room` and `#alias` as they are, as `@person`. No inline `::first-letter` is left.
+- **User text is isolated**: what a user wrote (message, author, quote, reply bar of the composer, room name, title of a pane, status) sits in a box of its own with `dir="auto"`, the author of a preview in `<bdi>`. Arabic reads right to left, its start kept by the ellipsis, and the « : », « ! » and numbers stay on their side; English is unchanged. The composer field is `dir="auto"`: the caret follows the words.
+- **Long names are cut, never overflow**: a Matrix id wraps in a line of the room (`RoomLine`); the author of a bubble shrinks under an ellipsis, the Bot badge in view; the quoted author and the reply bar are one line each; the card of a thread gives its last author 40 % at most, the reply and its time stay in view; the name of an incoming call and of a space card take two lines at most (the whole name in a tip), as `PanelHero` takes three; the question of a poll wraps; the name on a call tile is one line, cut by an ellipsis inside the tile, its status after it in view.
+- **Cut in the middle where the end tells things apart** (`ds/MiddleCut`, one rule for all): a file name keeps its last 8 characters and its size; a Matrix id in the members keeps its `:server`, so `@alice:linagora.com` and `@alice:linagora.com.evil.example` never read the same. The whole text stays in the page.
+- **The unread badge follows the text size of the settings** (D261): its count, height and width are in `rem`, no longer a fixed 10 px count in a 16 px pill.
+- **Polls read 20 answers at most** (MSC3381, D418): a poll of another client with more shows its first 20.
+- **Reactions**: 12 chips at most under a message, then « +N », which opens the list of every reaction and who gave it, as « … » does. Each chip keeps every name for the screen readers.
+- **Numbers that change in place keep their width**: tabular figures (`ds/text` `tabularNums`) on the timers of a recording and of the players, the time and the unread badge of the room list, the count of a reaction.
+- **Counts read as their language writes them**: `ui/useI18n` writes every `smart_count` with the separators of the language (« 1,284 members », « 1 284 membres »), as the count of a reaction (`ds/text` `formatCount`). « result(s) » became a real plural in every language; Russian has its three forms where a count changes the words; the roles of a group are translated into Russian.
+- Not done: the message of a toast (E #22, twake-mui).

@@ -273,6 +273,8 @@ export function MarkdownField({
     <Box
       ref={ref}
       role="textbox"
+      // Arabic typed here runs right to left, caret and selection with it
+      dir="auto"
       aria-multiline
       aria-disabled={disabled || undefined}
       aria-placeholder={placeholder}

@@ -7,6 +7,7 @@
 import { cleanup, screen, type RenderResult } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
+import { isolatesText } from '@/test/isolatesText'
 import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
 import { RoomRow, type RoomRowProps } from './RoomRow'
@@ -674,6 +675,27 @@ describe('RoomRow, the kind badge is flat', () => {
 
   it('on a selected row the kind badge takes the grey of the row, not the page colour of a row at rest', () => {
     expect(kindBadgeFill(true)).not.toBe(kindBadgeFill(false))
+  })
+})
+
+// Emil skills audit (break-ui, report E #5), asked by Clément, 2026-11-09:
+// a name in Arabic cut by the ellipsis loses its end, never its start, and
+// the « : » after the author stays after it (D632).
+describe('RoomRow, names written right to left', () => {
+  const ARABIC_ROOM = 'نور الهدى عبد الرحمن — فريق المبيعات الإقليمي'
+  const ARABIC_AUTHOR = 'نور الهدى'
+
+  it('a room named in Arabic takes its direction from its name', () => {
+    renderRow({ name: ARABIC_ROOM })
+
+    expect(screen.getByTestId('room-name').textContent).toBe(ARABIC_ROOM)
+    expect(isolatesText(ARABIC_ROOM)).toBe(true)
+  })
+
+  it('the author of the last message is set apart from the « : » that follows', () => {
+    renderRow({ sender: ARABIC_AUTHOR, preview: 'مرحبا', time: TIME })
+
+    expect(isolatesText(ARABIC_AUTHOR)).toBe(true)
   })
 })
 

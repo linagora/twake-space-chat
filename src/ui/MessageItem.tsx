@@ -1066,10 +1066,11 @@ function MessageItemView({
             name: attachment.name
           })}
           icon={<Icon icon={isPdf ? File : Download} size={14} />}
-          label={
+          label={attachment.name}
+          size={
             attachment.size === null
-              ? attachment.name
-              : `${attachment.name} · ${formatFileSize(attachment.size, lang)}`
+              ? undefined
+              : formatFileSize(attachment.size, lang)
           }
           onClick={() => {
             if (isPdf) openViewer()
