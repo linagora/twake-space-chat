@@ -93,6 +93,9 @@ export function useSuggestions({
     }
     if (event.key === 'Escape') {
       event.preventDefault()
+      // The list alone closes: a dialog around the composer (the caption of
+      // a photo) would close on it too, the photo and its caption lost
+      event.stopPropagation()
       setDismissedAt(query.start)
       return true
     }
