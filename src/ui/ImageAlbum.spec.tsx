@@ -77,6 +77,10 @@ function renderAlbum(count: number): void {
 
 const isSet = (value: string): boolean => value !== '' && value !== 'auto'
 
+/** jsdom gives '' for a position the CSS leaves alone: static. */
+const isStatic = (element: Element): boolean =>
+  ['', 'static'].includes(getComputedStyle(element).position)
+
 /**
  * Where the hover row of a tile is drawn, as the CSS of the page asks for it
  * (jsdom lays nothing out): the box it is placed against (its containing
@@ -91,14 +95,14 @@ function placementOf(tile: HTMLElement): {
   const row = within(tile).getByRole('toolbar', { name: 'chat.quickReactions' })
   // The floating box of the row: the first one taken out of the flow
   let floating: HTMLElement | null = row
-  while (floating && getComputedStyle(floating).position === 'static') {
+  while (floating && isStatic(floating)) {
     floating = floating.parentElement
   }
   if (!floating || floating === tile) {
     return { placedAgainst: null, holdsLeft: false, holdsRight: false }
   }
   let block = floating.parentElement
-  while (block && getComputedStyle(block).position === 'static') {
+  while (block && isStatic(block)) {
     block = block.parentElement
   }
   const style = getComputedStyle(floating)

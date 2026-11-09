@@ -399,4 +399,77 @@ describe('MessageToolbarMenu, a submenu follows the pointer', () => {
       screen.queryByRole('menuitem', { name: 'Marie', hidden: true })
     ).toBeNull()
   })
+
+  it('arrow right on an item with a submenu puts the keyboard on its first row', async () => {
+    renderMenu()
+    const { translate } = menuItems()
+    translate.focus()
+
+    fireEvent.keyDown(translate, { key: 'ArrowRight' })
+
+    const english = await screen.findByRole('menuitem', { name: 'English' })
+    await waitFor(() => {
+      expect(document.activeElement).toBe(english)
+    })
+  })
+
+  it('a press on an item with a submenu puts the keyboard on its first row', async () => {
+    const onClose = jest.fn()
+    renderMenu(onClose)
+    const { seen } = menuItems()
+
+    fireEvent.click(seen)
+
+    const marie = await screen.findByRole('menuitem', { name: 'Marie' })
+    await waitFor(() => {
+      expect(document.activeElement).toBe(marie)
+    })
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('a submenu opened by the pointer leaves the keyboard where it was', () => {
+    jest.useFakeTimers()
+    renderMenu()
+    const { copy, seen } = menuItems()
+    copy.focus()
+
+    movePointer(null, seen)
+    wait(300)
+
+    expect(screen.getByRole('menuitem', { name: 'Marie' })).toBeTruthy()
+    expect(document.activeElement).toBe(copy)
+  })
+
+  it('a submenu the pointer closes while it holds the keyboard gives it back to its item', () => {
+    jest.useFakeTimers()
+    renderMenu()
+    const { seen } = menuItems()
+
+    movePointer(null, seen)
+    wait(300)
+    const marie = screen.getByRole('menuitem', { name: 'Marie' })
+    movePointer(seen, marie)
+    marie.focus()
+
+    movePointer(marie, null)
+    wait(1000)
+
+    expect(screen.queryByRole('menuitem', { name: 'Marie' })).toBeNull()
+    expect(document.activeElement).toBe(seen)
+  })
+
+  it('arrow right on an item without a submenu does nothing', () => {
+    const onClose = jest.fn()
+    renderMenu(onClose)
+    const { copy } = menuItems()
+    copy.focus()
+
+    fireEvent.keyDown(copy, { key: 'ArrowRight' })
+
+    expect(screen.queryByRole('menu', { name: 'Languages' })).toBeNull()
+    expect(screen.queryByRole('menu', { name: 'Seen by' })).toBeNull()
+    expect(items[0]?.onClick).not.toHaveBeenCalled()
+    expect(onClose).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(copy)
+  })
 })
