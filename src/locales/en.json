@@ -1141,6 +1141,13 @@
       "summarize": "Summarize"
     }
   },
+  "autoTranslate": {
+    "title": "Automatic translation",
+    "label": "Translate received messages automatically",
+    "language": "Language",
+    "help": "The text of the messages you receive goes to the Scribe of your workplace, never in encrypted rooms. Your first “Translate” on a message signs you in to the Scribe.",
+    "failed": "The automatic translation could not be saved. Try again."
+  },
   "contacts": {
     "count": "%{smart_count} contact |||| %{smart_count} contacts",
     "search": "Search a contact",

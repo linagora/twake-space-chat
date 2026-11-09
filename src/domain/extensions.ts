@@ -9,6 +9,7 @@
  */
 import { type ArchivedRoom } from './roomArchive'
 import { type SavedRef } from './savedMessages'
+import { type ScribePrompt } from './scribe'
 import { type ThreadPrefEntry } from './threadFollow'
 
 /* ------------------------------ account data ------------------------------ */
@@ -21,6 +22,17 @@ export interface EnabledContent {
 
 /** Account data. Whether animated images play by themselves (D227). */
 export const AUTOPLAY_TYPE = 'app.twake.chat.autoplay'
+
+/**
+ * Account data. Whether the Scribe translates the messages of others by
+ * itself, and into which language (Dxxx). Absent or malformed: off.
+ */
+export const AUTO_TRANSLATE_TYPE = 'app.twake.chat.auto_translate'
+export interface AutoTranslateContent {
+  enabled: boolean
+  /** Written with `enabled: true` only. */
+  prompt?: ScribePrompt
+}
 
 /** Account data. Whether the questions of the assistant float over the app (D193). */
 export const QUESTION_POPUPS_TYPE = 'app.twake.chat.question_popups'

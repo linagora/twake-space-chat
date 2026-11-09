@@ -5,6 +5,7 @@ import {
   type ArchiveContent,
   type AssistantConsentContent,
   type AssistantRequestContent,
+  type AutoTranslateContent,
   type EnabledContent,
   type FoldersContent,
   type PageStyleContent,
@@ -21,6 +22,7 @@ declare module 'matrix-js-sdk/lib/@types/event' {
   interface AccountDataEvents {
     'app.twake.chat.private_receipts': EnabledContent
     'app.twake.chat.autoplay': EnabledContent
+    'app.twake.chat.auto_translate': AutoTranslateContent
     'app.twake.chat.saved_messages': SavedMessagesContent
     'app.twake.chat.deleted_chats': DeletedChats
     'app.twake.chat.dismissed_questions': DismissedQuestions

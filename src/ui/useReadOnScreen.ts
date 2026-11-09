@@ -39,7 +39,7 @@ let place = ''
  * Space, which a frame cannot see (D474): the use alone counts. Alone, a move
  * does not: a pointer may rest on a window left behind.
  */
-const isUserThere = (): boolean =>
+export const isUserThere = (): boolean =>
   document.visibilityState === 'visible' &&
   Date.now() - lastUse < STILL_THERE_MS &&
   (document.hasFocus() || isEmbedded())
@@ -104,15 +104,25 @@ function stopListening(): void {
   })
 }
 
-function subscribe(listener: () => void): () => void {
+/**
+ * Calls `listener` whenever `isUserThere` may have changed. Unlike the
+ * timeline's own subscription, it never counts as a use: the automatic
+ * translation (Dxxx) subscribes as a message comes on screen, which is no
+ * sign of the user. Used by: MessageTranslation.
+ */
+export function subscribeUserThere(listener: () => void): () => void {
   if (listeners.size === 0) listen()
-  // A room that opens with the focus was just asked for
-  if (document.hasFocus()) lastUse = Date.now()
   listeners.add(listener)
   return () => {
     listeners.delete(listener)
     if (listeners.size === 0) stopListening()
   }
+}
+
+function subscribe(listener: () => void): () => void {
+  // A room that opens with the focus was just asked for
+  if (document.hasFocus()) lastUse = Date.now()
+  return subscribeUserThere(listener)
 }
 
 // ponytail: no timer at the end of the delay. Any new message renders, and a

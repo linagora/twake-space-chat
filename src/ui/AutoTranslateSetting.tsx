@@ -1,0 +1,117 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { type ReactElement } from 'react'
+
+import {
+  FormControlLabel,
+  MenuItem,
+  Snackbar,
+  Switch,
+  TextField
+} from '@linagora/twake-mui'
+
+import { TRANSLATE_PROMPTS, type ScribePrompt } from '@/domain/scribe'
+import { useDense } from '@/ds/Density/Density'
+import {
+  SettingHelper,
+  SettingsSection
+} from '@/ds/SettingsSection/SettingsSection'
+import { Stack } from '@/ds/Stack/Stack'
+
+import { useChatApp } from './chatAppContext'
+import { autoTranslateQuery } from './queries'
+import { useI18n } from './useI18n'
+
+/** The translate prompt of the language of the screen, else English. */
+function promptOfLanguage(lang: string): ScribePrompt {
+  const prompt: Partial<Record<string, ScribePrompt>> = {
+    fr: 'translate-french',
+    ru: 'translate-russian',
+    vi: 'translate-vietnamese'
+  }
+  return prompt[lang.slice(0, 2)] ?? 'translate-english'
+}
+
+/**
+ * The automatic translation of received messages by the Scribe (Dxxx): a
+ * switch, off by default, and the language, in the display settings. Shown
+ * only where the workplace has a Scribe.
+ *
+ * How it works: the choice lives in the account data, read with the same
+ * TanStack Query as the panes (`autoTranslateQuery`) and written through
+ * `app.notifications.saveAutoTranslate`; a refusal shows in a toast.
+ *
+ * Used by: AppearanceSettings, under the language.
+ */
+export function AutoTranslateSetting(): ReactElement | null {
+  const { t, lang } = useI18n()
+  const { app, accountKey } = useChatApp()
+  const size = useDense() ? 'small' : 'medium'
+  const queryClient = useQueryClient()
+  const { data: current = null } = useQuery({
+    ...autoTranslateQuery(app, accountKey),
+    enabled: app.scribe !== null
+  })
+  const save = useMutation({
+    mutationFn: (prompt: ScribePrompt | null) =>
+      app.notifications.saveAutoTranslate(prompt, 'pointer'),
+    onSettled: () =>
+      queryClient.invalidateQueries({
+        queryKey: autoTranslateQuery(app, accountKey).queryKey
+      })
+  })
+  if (app.scribe === null) return null
+  // Shown at once, before the account data echoes it
+  const prompt = (save.isPending ? save.variables : current) ?? null
+  return (
+    <SettingsSection title={t('autoTranslate.title')}>
+      <Stack gap={1} align="start">
+        <FormControlLabel
+          control={
+            <Switch
+              size={size}
+              checked={prompt !== null}
+              slotProps={{
+                input: { 'data-testid': 'toggle-auto-translate' } as object
+              }}
+              onChange={(_event, checked) => {
+                save.mutate(checked ? promptOfLanguage(lang) : null)
+              }}
+            />
+          }
+          label={t('autoTranslate.label')}
+        />
+        <TextField
+          select
+          size={size}
+          label={t('autoTranslate.language')}
+          value={prompt ?? promptOfLanguage(lang)}
+          disabled={prompt === null}
+          slotProps={{
+            htmlInput: { 'data-testid': 'auto-translate-language' }
+          }}
+          onChange={event => {
+            const picked = TRANSLATE_PROMPTS.find(
+              name => name === event.target.value
+            )
+            if (picked) save.mutate(picked)
+          }}
+        >
+          {TRANSLATE_PROMPTS.map(name => (
+            <MenuItem key={name} value={name}>
+              {t(`scribe.option.${name}`)}
+            </MenuItem>
+          ))}
+        </TextField>
+        <SettingHelper>{t('autoTranslate.help')}</SettingHelper>
+      </Stack>
+      <Snackbar
+        open={save.data?.ok === false}
+        message={t('autoTranslate.failed')}
+        autoHideDuration={6000}
+        onClose={() => {
+          save.reset()
+        }}
+      />
+    </SettingsSection>
+  )
+}

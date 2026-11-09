@@ -3,6 +3,7 @@ import { type DismissedQuestions } from '@/domain/dismissedQuestions'
 import { type Folder } from '@/domain/folders'
 import { type Result } from '@/domain/result'
 import { type SavedMessage } from '@/domain/savedMessages'
+import { type ScribePrompt } from '@/domain/scribe'
 import { type ThreadFollow, type ThreadPref } from '@/domain/threadFollow'
 
 import { type RoomRequestError } from './ChatRepository'
@@ -32,6 +33,15 @@ export interface AccountPrefs {
   /** Animated images play by themselves; null while the user never chose. */
   fetchAutoplay(): Promise<boolean | null>
   saveAutoplay(isAutoplay: boolean): Promise<Result<RoomRequestError>>
+  /**
+   * The language the Scribe translates the messages of others into by
+   * itself; null: off, the default (Dxxx).
+   */
+  fetchAutoTranslate(): Promise<ScribePrompt | null>
+  /** Null turns the automatic translation off. */
+  saveAutoTranslate(
+    prompt: ScribePrompt | null
+  ): Promise<Result<RoomRequestError>>
   /** The questions of the assistant closed on their card, by id (D193). */
   fetchDismissedQuestions(): Promise<DismissedQuestions>
   saveDismissedQuestion(
