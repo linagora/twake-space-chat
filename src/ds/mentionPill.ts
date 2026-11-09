@@ -17,7 +17,10 @@ export const MENTION_PILL = {
   // Over the light blue of own bubbles too
   backgroundColor: block(15),
   borderRadius: '4px',
-  px: '2px'
+  px: '2px',
+  // A long name over several lines: each line a pill of its own, rounded
+  WebkitBoxDecorationBreak: 'clone',
+  boxDecorationBreak: 'clone'
 } as const
 
 /** The pill of a mention that opens a person or a room: stronger on hover. */

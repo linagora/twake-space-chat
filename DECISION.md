@@ -9675,3 +9675,13 @@ In Arc the window of D618 vanished without `pagehide`: the call went on, microph
 - **Lost window**: a window found closed when the page shows again or gets the focus brings the call back, as its `pagehide` does. One way back in, whatever ends the window.
 - **Back on the tab** (asked by Clément: « les users vont perdre les appels et pas les retrouver »): when the page is shown again, the call comes back into it and the window closes, even still open. Chrome does so by itself for its automatic window; it is now the rule, as Arc may hide the window without closing it. The focus alone (a click from the window into the page) leaves an open window out.
 - **Risk**: a call popped out by hand, then a tab switch and back, comes back into the page; the user pops it out again.
+
+## D648. A mention is a pill, in the bubble and in the composer (asked by Clément, 2026-11-09; updates D487)
+
+A name picked after « @ » was plain text in the field and an underlined link once sent: Clément found the difference confusing, and asked for the mentions of the bubbles as Discord draws them.
+
+- A mention of a person or a room in a bubble is a pill: the name in bold, in the blue of links (`primary.dark`), on a pale block of that blue, never underlined, still opening the person or the room; « @room » takes the same pill. A pasted matrix.to address, a link to a message and a web link stay links.
+- The composer draws a picked name with the same pill as soon as it is picked, by the rule of the send (`namePattern` of `domain/mention`): whole, not glued to a word, never in inline code. A name changed by hand loses the pill, and is not linked.
+- Backspace right after a pill erases the whole name, as Slack and Discord do; the person is no longer mentioned unless the name is still elsewhere in the text.
+- Drawn by spans in the field, as the inline code chips, rather than the CSS Custom Highlight API: one way of drawing the field, testable in jsdom.
+- **Risk**: the block lowers the contrast of the blue text (light theme, received bubble: 5.1 to 4.2:1, under the 4.5 of WCAG AA; dark theme already under it), with the palette of twake-mui untouched (D245). Writing the field again when a name gains or loses its pill empties the undo of the browser, as the chips already do.
