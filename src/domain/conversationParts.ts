@@ -163,6 +163,19 @@ function historyHeadOf(
   }
 }
 
+/**
+ * The head over the window of the timeline (`timelineWindowOf`): messages
+ * held above the first one shown are older history too, and the link to the
+ * room this one replaced waits until they show.
+ */
+export function headOverWindow(
+  head: TimelineHead,
+  hiddenAbove: number
+): TimelineHead {
+  if (hiddenAbove === 0) return head
+  return { ...head, hasOlder: true, predecessor: null }
+}
+
 function loadingOf(facts: TimelineHeadFacts): TimelineHead['loading'] {
   if (!facts.isWaiting) return null
   return facts.hasTimedOut ? 'failed' : 'skeleton'

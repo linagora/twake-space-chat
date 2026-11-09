@@ -7,6 +7,7 @@ import { createChatApp } from '@/app/createChatApp'
 import { NO_PERMISSIONS } from '@/domain/roomManagement'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
+import { InMemoryPresence } from '@/test/fakes/InMemoryPresence'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { chatPorts } from '@/test/fakes/chatPorts'
 import { renderWithTheme } from '@/test/renderWithTheme'
@@ -29,7 +30,10 @@ jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
 
-function renderProfile(avatarUrl: string | null = null): void {
+function renderProfile(
+  avatarUrl: string | null = null,
+  status: string | null = null
+): void {
   const rooms = new InMemoryRoomManagement('@a:localhost')
   rooms.members.set('!r', [
     {
@@ -46,12 +50,15 @@ function renderProfile(avatarUrl: string | null = null): void {
     canRemove: true,
     ownPowerLevel: 100
   })
+  const presence = new InMemoryPresence()
+  if (status !== null) presence.statuses.set('@bob:localhost', status)
   const app = createChatApp({
     ...chatPorts(new InMemoryChatRepository({})),
     roomManagement: rooms,
     encryption: new InMemoryEncryption({ validKey: 'k' }),
     verification: new InMemoryEncryption({ validKey: 'k' }),
-    analytics: new InMemoryAnalytics()
+    analytics: new InMemoryAnalytics(),
+    presence
   })
   renderWithTheme(
     <QueryClientProvider client={new QueryClient()}>
@@ -88,4 +95,33 @@ describe('ProfilePanel', () => {
       ).not.toBeNull()
     })
   })
+
+  // Bob, 2026-11-09: « MMMMHHHH… », 100 characters with no space, ran out of
+  // « Contact info ». Another client may still set a status longer than 60:
+  // it shows whole, broken over lines inside the pane
+  it('a long status with no space in it breaks over lines, never past the pane', async () => {
+    const status = 'MMMMHHHH'.repeat(10)
+    renderProfile(null, status)
+
+    const shown = await screen.findByTestId('profile-status')
+    expect(shown.textContent).toBe(status)
+    expect(breaksAnywhere(shown)).toBe(true)
+  })
 })
+
+/**
+ * Whether a word too long for its line is broken: `overflow-wrap` or
+ * `word-break` on the text or what holds it (both are inherited).
+ */
+function breaksAnywhere(element: HTMLElement): boolean {
+  for (let at: HTMLElement | null = element; at; at = at.parentElement) {
+    const style = getComputedStyle(at)
+    const wrap = style.getPropertyValue('overflow-wrap')
+    const wordWrap = style.getPropertyValue('word-wrap')
+    const wordBreak = style.getPropertyValue('word-break')
+    if (['anywhere', 'break-word'].includes(wrap)) return true
+    if (wordWrap === 'break-word') return true
+    if (['break-all', 'break-word'].includes(wordBreak)) return true
+  }
+  return false
+}
