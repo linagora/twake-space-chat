@@ -1464,7 +1464,7 @@ id>` with no action, matching the room and the thread relation of the root
   origin than the proxy is dropped.
   The search query does reach Klipy, through the proxy: it is what the user
   typed, and the one thing the third party learns. The app never tracks it.
-- **Send**: the picked GIF (medium size, GIF format) is downloaded through the
+- **Send**: the picked GIF (small size, GIF format, D640) is downloaded through the
   proxy and uploaded to the media repository as an `m.image` (encrypted in an
   encrypted room, through the same `saveAttachment` as any file, thread
   included), named by its title. The receivers load it from the homeserver
@@ -9611,7 +9611,17 @@ The profile of an author (`ProfilePanel`) and the Contact info of a direct messa
 - **Test ids**: the person part answers to `profile-*` in both (`profile-status`, `profile-presence`, `profile-message`, `profile-video`, `profile-search`, `profile-more`, `profile-email`); the tiles of a group room keep `info-*`. Blocking is the same component and call in both (`ignorePerson`, never leaving): `profile-ignore` in a profile, `block-user` in a direct message.
 - `src/ui/PersonHero.tsx`, `src/ui/PersonCard.tsx`, `src/ui/PersonMenu.tsx`, `src/ui/ProfilePanel.tsx`, `src/ui/InfoPanel.tsx`.
 
-## D640. The Scribe signs in without a window while the SSO session lasts (reported by Clément, 2026-11-09; completes D588, D53, D36)
+## D640. A picked GIF is sent in its small size (asked by Clément, 2026-11-09; updates D63)
+
+> Clément, 2026-11-09: « sur NG les GIFS sont EXTREMEMENT longs à s'envoyer c'est inutilisable » (10 to 30 s, no VPN).
+
+Measured on chat-ng: the message carried the `md` GIF of Klipy, 2.5 MB median, 4.5 MB p90, 5 MB max (24 results of a search), downloaded through the proxy then uploaded again: 3.3 s from the click to the bubble for 2 MB on a fast line, proportional to the bytes on a slower one.
+
+- **Small size first**: the GIF of the message is the `sm` GIF (about 220 px wide, 612 KB median: 4 times lighter), then `md`, `hd`, `xs`; the webp of the same sizes only when no GIF exists. The bubble shows an image at 320 px at most, so a GIF of 220 px loses little.
+- **Format kept**: an animated webp of the `md` size weighs 5 times less, but the Flutter client animates `image/gif` alone (`isGifImage`) and shows a still of a webp, and the GIFs-off of D146 reads the mime type. MSC4230 (`is_animated`, Matrix 1.18) would allow it once both read the flag.
+- `src/adapters/proxy/TwakeProxyGifs.ts` (`parseGifPage`).
+
+## D641. The Scribe signs in without a window while the SSO session lasts (reported by Clément, 2026-11-09; completes D588, D53, D36)
 
 « Translate » of the menu of a message opened a window that closed at once: the sign-in to the Twake SSO always went through a popup (`WorkplaceStack.signIn`), which, with the session of the identity provider still alive, came back on its callback and closed by itself.
 

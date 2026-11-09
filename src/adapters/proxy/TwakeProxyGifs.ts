@@ -131,14 +131,14 @@ const isMedia = (value: unknown): value is Media =>
   typeof value.format === 'string' &&
   typeof value.url === 'string'
 
-/** The first media of the sizes, then the formats, in order of preference. */
+/** The first media of the formats, then the sizes, in order of preference. */
 function pick(
   media: readonly Media[],
-  sizes: readonly string[],
-  formats: readonly string[]
+  formats: readonly string[],
+  sizes: readonly string[]
 ): Media | undefined {
-  for (const size of sizes)
-    for (const format of formats) {
+  for (const format of formats)
+    for (const size of sizes) {
       const found = media.find(m => m.size === size && m.format === format)
       if (found) return found
     }
@@ -173,7 +173,8 @@ function pickPreview(all: readonly Media[]): Media | undefined {
 
 /**
  * A page of the proxy: a small still or animated image for the grid, a GIF
- * of medium size for the message. Video formats are left out: the message is
+ * of small size for the message, 4 times lighter than the medium one, which
+ * made a send last seconds (D640). Video formats are left out: the message is
  * an `m.image`.
  */
 export function parseGifPage(body: unknown, baseUrl: string): GifPage | null {
@@ -193,7 +194,7 @@ export function parseGifPage(body: unknown, baseUrl: string): GifPage | null {
       .map(m => ({ ...m, url: new URL(m.url, baseUrl).href }))
       .filter(m => new URL(m.url).origin === origin)
     const preview = pickPreview(media)
-    const file = pick(media, ['md', 'sm', 'hd', 'xs'], ['gif', 'webp'])
+    const file = pick(media, ['gif', 'webp'], ['sm', 'md', 'hd', 'xs'])
     if (!preview || !file) continue
     results.push({
       id: item.id,
