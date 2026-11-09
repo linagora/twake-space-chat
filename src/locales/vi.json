@@ -46,6 +46,7 @@
     "global": "Toàn cầu",
     "signOut": "Đăng xuất",
     "unread": "%{smart_count} tin nhắn chưa đọc",
+    "markedUnread": "Đã đánh dấu chưa đọc",
     "spaces": "Không gian",
     "account": "Đã đăng nhập: %{name}",
     "options": "Tùy chọn của %{name}",
@@ -1139,6 +1140,13 @@
       "translate-vietnamese": "Sang tiếng Việt",
       "summarize": "Tóm tắt"
     }
+  },
+  "autoTranslate": {
+    "title": "Dịch tự động",
+    "label": "Tự động dịch tin nhắn nhận được",
+    "language": "Ngôn ngữ",
+    "help": "Nội dung tin nhắn nhận được sẽ gửi đến Scribe của không gian làm việc, không bao giờ trong phòng được mã hóa. Lần “Dịch” đầu tiên trên một tin nhắn sẽ đăng nhập bạn vào Scribe.",
+    "failed": "Không thể lưu dịch tự động. Hãy thử lại."
   },
   "contacts": {
     "count": "%{smart_count} liên hệ",

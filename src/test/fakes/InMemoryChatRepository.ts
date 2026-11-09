@@ -68,6 +68,7 @@ import {
   type SavedRef,
   withSaved
 } from '@/domain/savedMessages'
+import { type ScribePrompt } from '@/domain/scribe'
 import { type ThreadResolution, type ThreadSummary } from '@/domain/thread'
 import {
   resolveThreadFollow,
@@ -623,6 +624,21 @@ export class InMemoryChatRepository
 
   saveAutoplay(isAutoplay: boolean): Promise<Result<RoomRequestError>> {
     this.autoplay = isAutoplay
+    this.notifyChange()
+    return Promise.resolve({ ok: true })
+  }
+
+  /** The language messages are translated into by the Scribe; null: off. */
+  autoTranslate: ScribePrompt | null = null
+
+  fetchAutoTranslate(): Promise<ScribePrompt | null> {
+    return Promise.resolve(this.autoTranslate)
+  }
+
+  saveAutoTranslate(
+    prompt: ScribePrompt | null
+  ): Promise<Result<RoomRequestError>> {
+    this.autoTranslate = prompt
     this.notifyChange()
     return Promise.resolve({ ok: true })
   }

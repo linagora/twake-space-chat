@@ -682,7 +682,12 @@ function MessageItemView({
   }
 
   useSendTiming(message)
-  const translation = useMessageTranslation(message.text, actions?.translate)
+  const translation = useMessageTranslation(
+    message.text,
+    actions?.translate,
+    message.id,
+    actions?.autoTranslate
+  )
   const time = formatTime(message.sentAt, lang, display.clock)
   const label = messageLabel({
     author: message.senderName,

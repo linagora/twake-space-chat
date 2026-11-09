@@ -59,21 +59,60 @@ describe('computeRoomUnread with the flags of the user', () => {
     ).toEqual({ unreadCount: 0, mentionCount: 0 })
   })
 
-  it('shows a room marked unread as unread, even when all is read', () => {
-    expect(
-      computeRoomUnread(makeState(), {
-        notificationLevel: 'all',
-        isMarkedUnread: true,
-        tag: null
+  // Clément, 2026-11-09: a room marked unread with nothing new shows a dot,
+  // no number: its count stays the real one and it says it is marked
+  it('keeps a room marked unread with nothing new at no count, marked', () => {
+    const marked = computeRoomUnread(makeState(), {
+      notificationLevel: 'all',
+      isMarkedUnread: true,
+      tag: null
+    })
+
+    expect(marked).toEqual({
+      unreadCount: 0,
+      mentionCount: 0,
+      isMarkedUnread: true
+    })
+    expect(isUnread(marked)).toBe(true)
+  })
+
+  it('counts the real messages of a room marked unread that has some', () => {
+    const marked = computeRoomUnread(state(), {
+      notificationLevel: 'all',
+      isMarkedUnread: true,
+      tag: null
+    })
+
+    expect(marked).toMatchObject({ unreadCount: 4, mentionCount: 1 })
+  })
+
+  it('keeps a muted room marked unread marked, at no count (its grey dot)', () => {
+    const marked = computeRoomUnread(makeState(), {
+      notificationLevel: 'mentions',
+      isMarkedUnread: true,
+      tag: null
+    })
+
+    expect(marked).toEqual({
+      unreadCount: 0,
+      mentionCount: 0,
+      isMarkedUnread: true
+    })
+  })
+
+  it('adds nothing to the totals for a room marked unread', () => {
+    const marked = computeRoomUnread(makeState(), {
+      notificationLevel: 'all',
+      isMarkedUnread: true,
+      tag: null
+    })
+    const withTwo = computeRoomUnread(
+      makeState({
+        main: { unreadCount: 2, mentionCount: 0, latestEventId: '$main' }
       })
-    ).toEqual({ unreadCount: 1, mentionCount: 0 })
-    expect(
-      computeRoomUnread(state(), {
-        notificationLevel: 'all',
-        isMarkedUnread: true,
-        tag: null
-      }).unreadCount
-    ).toBe(4)
+    )
+
+    expect(computeTotalUnread([marked, withTwo]).unreadCount).toBe(2)
   })
 })
 
@@ -255,6 +294,11 @@ describe('isRoomUnread', () => {
     expect(isRoomUnread({ unreadCount: 0, mentionCount: 1 }, 0)).toBe(true)
     expect(isRoomUnread({ unreadCount: 1, mentionCount: 0 }, 0)).toBe(true)
   })
+
+  it('counts a room marked unread with nothing new', () => {
+    const marked = { unreadCount: 0, mentionCount: 0, isMarkedUnread: true }
+    expect(isRoomUnread(marked, undefined)).toBe(true)
+  })
 })
 
 describe('shownUnreadCount: the count the row of a room shows', () => {
@@ -267,7 +311,13 @@ describe('shownUnreadCount: the count the row of a room shows', () => {
     ['a room with unread messages', { unread: unread(3) }, 3],
     ['a muted room: its grey count', { unread: unread(0), silentCount: 2 }, 2],
     ['a muted room with nothing new', { unread: unread(0), silentCount: 0 }, 0],
-    ['a room read', { unread: unread(0) }, 0]
+    ['a room read', { unread: unread(0) }, 0],
+    // A dot, no count: no « new messages » line either
+    [
+      'a room marked unread with nothing new',
+      { unread: { ...unread(0), isMarkedUnread: true } },
+      0
+    ]
   ])('%s -> %i', (_name, entry, expected) => {
     expect(shownUnreadCount(entry)).toBe(expected)
   })

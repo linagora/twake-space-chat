@@ -306,4 +306,28 @@ describe('RoomList', () => {
     })
     expect(mockDrawn).toEqual(['Room 7'])
   })
+
+  // Clément, 2026-11-09: « Mark as unread » on a room read shows a dot, no
+  // number
+  it('draws again the row of a room marked unread, with a dot and no count', async () => {
+    const client = await renderList()
+    const marked = { unreadCount: 0, mentionCount: 0, isMarkedUnread: true }
+
+    act(() => {
+      client.setQueryData(
+        chatKeys.rooms('account'),
+        copied(
+          rooms.map(item =>
+            item.room.id === '!room5' ? { ...item, unread: marked } : item
+          )
+        )
+      )
+    })
+
+    const dot = await screen.findByRole('img', { name: 'rooms.markedUnread' })
+    expect(dot.dataset.testid).toBe('unread-dot')
+    expect(dot.textContent).toBe('')
+    expect(screen.queryAllByTestId('unread-badge')).toHaveLength(0)
+    expect(mockDrawn).toEqual(['Room 5'])
+  })
 })

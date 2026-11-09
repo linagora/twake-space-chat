@@ -9301,6 +9301,38 @@ D602 opened the card at the third backtick of « ``` », as in Slack: « ```test
 - Unchanged: « ``` » then Enter opens a card (D35); a pasted block and a fourth backtick open nothing; « ``` » typed at the end of the code of a card ends it; « ```code``` » sent is a block (D584).
 - `src/ds/Composer/typedFence.ts`, `Composer.tsx`.
 
+## D615. Unread badges blue again, a dot for « Mark as unread », a filled icon for the current tab (asked by Clément, 2026-11-09; reverses the red of D598 and D608)
+
+> « actuellement ils sont rouges, on les veut de nouveau bleu […] quand c'est selected passe l'icon en pas outlined mais filled, et le meme gris que unselected pour que le badge de notification bleu ressorte bien » ; « quand on fait clique droit et qu'on met mark as unread ca devrait pas mettre un badge avec un numero mais plutot un point bleu »
+
+- **Blue**: the unread badge of the bell, of the bottom bar and of the room list (« @ » of a mention too) is the primary blue of the theme; red is gone (`isAlert` removed from `UnreadBadge`). A muted room stays grey (D187).
+- **Bottom bar**: the current tab shows the filled form of its icon, in the grey of the other tabs, on its grey pill (`aria-current="page"`): the blue badge is the only colour of the bar. Its label is grey too. twake-icons has no filled forms: `DiscussFilled`, `PeoplesFilled`, `SettingFilled` in `src/ds/icons.tsx` (the Material forms the outlined twake icons come from).
+- **Marked unread** (`m.marked_unread`, MSC2867): a room marked unread with nothing unread shows a dot, no number, named « Marked as unread ». It no longer counts as one message: `UnreadCount.isMarkedUnread`, the count stays 0, `isUnread` says yes; no total counts it (Chat tab, spaces). Opening the room removes the mark, as before. A room with messages unread shows its count, mark or not. Muted: a grey dot.
+- **Around it**: a folded space whose rooms are only marked shows the dot (`foldedSpaceUnread.ts`); the Activity says « Marked as unread » for such a room, not « 0 unread messages »; the landing of a space still reads a marked room as it opens, which drops the mark (`useConversationRoom.ts`). The quick switcher shows no number for it, and no dot.
+- `src/ds/RoomRow/RoomRow.tsx`, `src/ds/BottomNav/BottomNav.tsx`, `src/ds/IconAction/IconAction.tsx`, `src/domain/readState.ts`, `src/ui/AppFrame.tsx`, `src/ui/RoomListRow.tsx`.
+
+## D616. End-to-end tests run nightly only, never by hand or locally (asked by Clément, 2026-11-09; updates D411)
+
+The e2e suite runs every night on `main` and nowhere else: not on a pull
+request (D411), not by hand (`gh workflow run e2e.yml`), not locally. The
+tests are still written and updated with each feature (D9, the commit hook
+still asks for one); a failure is read in the nightly results. The e2e section
+of `AGENTS.md` moves to `docs/e2e.md`, the root keeping a summary;
+`docs/release.md` follows.
+
+## D617. Translate received messages automatically with the Scribe, off by default (asked by Clément, 2026-11-09; completes D588)
+
+Asked by Clément: an option in the settings so that the messages received show translated into a language of the reader by themselves, by the Scribe only, braked, off by default: every message translated is a request to the Scribe of the workplace.
+
+- **Setting**: Settings › Appearance, under Language, only where the workplace has a Scribe: a switch « Translate received messages automatically » (off by default) and the language, one of the four of the catalogue (`TRANSLATE_PROMPTS`), enabled while the switch is on. Turning it on picks the language of the screen when the Scribe has it, else English. The help says that the text of the messages goes to the Scribe, never in encrypted rooms, and that the first manual « Translate » signs in to the Scribe. Kept in the account data `app.twake.chat.auto_translate` (`{ enabled, prompt }`, D418); absent or malformed is off.
+- **Which messages**: a text of someone else the Scribe can translate (`isTranslatable`), in a room that offers the Scribe (`offersScribe`, D215) and is not encrypted, clearly in another language (`isLikelyIn` of `src/domain/languageGuess.ts`: Cyrillic, Vietnamese letters, French or English stopwords on four words or more; short, emoji, links or a tie are left alone).
+- **Brakes**, for the tab: only a bubble actually on screen (one shared IntersectionObserver, no margin) while the user is there (`isUserThere` of `useReadOnScreen`: page visible, focus, used in the last 30 s); once per message; one request in flight, in order; at most 20 a minute, beyond which a message is dropped, neither queued nor asked later (it stays in its language, the manual « Translate » still works); a cache in memory of 500 messages, never on disk. The setting is read once per pane, not per message; off, nothing is watched nor asked.
+- **Encrypted rooms are left out of the automatic translation**, even where their owner turned the Scribe on: the text would go to the AI without a click of the reader. The manual « Translate » (D588) still works there. Conservative default; Clément can reverse it.
+- **Shown** as the manual translation (D588): italics, « Translated by Scribe », « Show original ». « Show original » keeps that message in its language: it is not translated again by itself. A message edited after its translation shows its new original and is not translated again by itself; the manual « Translate » still works.
+- **Sign-in is never automatic**: without a session of the Scribe in the page nothing is asked; the SSO popup opens only from a click (the first manual « Translate »). A failure is silent, no toast: the original stays.
+- Analytics: `auto_translate_changed` (`prompt` or null, `input`), `auto_translate_failed`, `message_auto_translated` (`roomId`, `prompt`).
+- `src/domain/languageGuess.ts`, `src/domain/scribe.ts` (`readAutoTranslate`), `src/domain/extensions.ts`, `src/adapters/matrix/MatrixAccountPrefs.ts`, `src/application/useCases/roomActions.ts`, `src/ui/autoTranslate.ts`, `src/ui/MessageTranslation.tsx`, `src/ui/useMessageActions.tsx`, `src/ui/AutoTranslateSetting.tsx`, `src/ui/useReadOnScreen.ts`.
+
 ## Dxxx. A call pops out of the tab when the user switches tab (asked by Clément, 2026-11-09; updates D571)
 
 > « ça peut être pratique pour changer de page d'onglet, genre comme sur youtube sur arc quand tu changes de page t'as un petit player en détaché »

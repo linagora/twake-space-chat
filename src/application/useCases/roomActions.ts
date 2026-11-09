@@ -11,6 +11,7 @@ import {
 } from '@/domain/notifications'
 import { type RoomTag } from '@/domain/readState'
 import { type Result } from '@/domain/result'
+import { type ScribePrompt } from '@/domain/scribe'
 
 import { type MarkRoomAsRead } from './markRoomAsRead'
 import { tracked } from './tracked'
@@ -219,6 +220,35 @@ export function makeSaveAutoplay(deps: {
       { name: 'autoplay_changed', isAutoplay, input },
       () => accountPrefs.saveAutoplay(isAutoplay),
       errorCode => ({ name: 'autoplay_failed', errorCode })
+    )
+}
+
+export type FetchAutoTranslate = () => Promise<ScribePrompt | null>
+
+/** The language of the automatic translation; null: off, the default (D617). */
+export function makeFetchAutoTranslate(deps: {
+  accountPrefs: Pick<AccountPrefs, 'fetchAutoTranslate'>
+}): FetchAutoTranslate {
+  return () => deps.accountPrefs.fetchAutoTranslate()
+}
+
+export type SaveAutoTranslate = (
+  prompt: ScribePrompt | null,
+  input: InputMethod
+) => Promise<Result<RoomRequestError>>
+
+/** Turns the automatic translation on into `prompt`, or off with null (D617). */
+export function makeSaveAutoTranslate(deps: {
+  accountPrefs: Pick<AccountPrefs, 'saveAutoTranslate'>
+  analytics: Analytics
+}): SaveAutoTranslate {
+  const { accountPrefs, analytics } = deps
+  return (prompt, input) =>
+    tracked(
+      analytics,
+      { name: 'auto_translate_changed', prompt, input },
+      () => accountPrefs.saveAutoTranslate(prompt),
+      errorCode => ({ name: 'auto_translate_failed', errorCode })
     )
 }
 

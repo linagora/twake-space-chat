@@ -46,6 +46,7 @@
     "global": "Global",
     "signOut": "Sign out",
     "unread": "%{smart_count} unread message |||| %{smart_count} unread messages",
+    "markedUnread": "Marked as unread",
     "spaces": "Spaces",
     "account": "Signed in as %{name}",
     "options": "Options of %{name}",
@@ -1139,6 +1140,13 @@
       "translate-vietnamese": "Into Vietnamese",
       "summarize": "Summarize"
     }
+  },
+  "autoTranslate": {
+    "title": "Automatic translation",
+    "label": "Translate received messages automatically",
+    "language": "Language",
+    "help": "The text of the messages you receive goes to the Scribe of your workplace, never in encrypted rooms. Your first “Translate” on a message signs you in to the Scribe.",
+    "failed": "The automatic translation could not be saved. Try again."
   },
   "contacts": {
     "count": "%{smart_count} contact |||| %{smart_count} contacts",

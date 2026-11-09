@@ -161,6 +161,8 @@ export type UiActionEvent =
       prompt: ScribePrompt
       input: InputMethod
     }
+  /** The Scribe translated a message by itself, the setting on (D617). */
+  | { name: 'message_auto_translated'; roomId: string; prompt: ScribePrompt }
   | {
       name: 'search_match_moved'
       roomId: string
@@ -740,6 +742,12 @@ export type AnalyticsEvent =
   | { name: 'private_receipts_failed'; errorCode: string }
   | { name: 'autoplay_changed'; isAutoplay: boolean; input: InputMethod }
   | { name: 'autoplay_failed'; errorCode: string }
+  | {
+      name: 'auto_translate_changed'
+      prompt: ScribePrompt | null
+      input: InputMethod
+    }
+  | { name: 'auto_translate_failed'; errorCode: string }
   | {
       name: 'notification_device_changed'
       browser: boolean

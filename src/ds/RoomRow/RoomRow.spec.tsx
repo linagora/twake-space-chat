@@ -355,8 +355,8 @@ describe('RoomRow, the size of the kind badge', () => {
 })
 
 // The colours of the theme, as jsdom reads them: CSS variables of the scheme
-const RED = 'var(--twake-palette-error-main)'
-const ON_RED = 'var(--twake-palette-error-contrastText)'
+const BLUE = 'var(--twake-palette-primary-main)'
+const ON_BLUE = 'var(--twake-palette-primary-contrastText)'
 const GREY = 'var(--twake-palette-action-disabledBackground)'
 
 /** What the badge draws: each of its pills, its colours with its text. */
@@ -374,17 +374,18 @@ const drawnPills = (
       }
     })
 
-// Clément, 2026-11-06: « et passe le badge en rouge »
-describe('RoomRow, the unread badge is red', () => {
-  it('an unread count on the avatar is white on red', () => {
+// Clément, 2026-11-09: the unread badges go back to blue, no more red (it
+// reverses « et passe le badge en rouge » of 2026-11-06)
+describe('RoomRow, the unread badge is blue', () => {
+  it('an unread count is white on blue', () => {
     renderRow({ kind: 'channel', unreadCount: 3 })
 
     expect(
       drawnPills(screen.getByRole('img', { name: '3 unread messages' }))
-    ).toEqual([{ text: '3', background: RED, color: ON_RED }])
+    ).toEqual([{ text: '3', background: BLUE, color: ON_BLUE }])
   })
 
-  it('a mention on the avatar is « @ » on red', () => {
+  it('a mention is « @ » on blue', () => {
     renderRow({
       kind: 'channel',
       unreadCount: 2,
@@ -394,10 +395,10 @@ describe('RoomRow, the unread badge is red', () => {
 
     expect(
       drawnPills(screen.getByRole('img', { name: 'You were mentioned' }))
-    ).toEqual([{ text: '@', background: RED, color: ON_RED }])
+    ).toEqual([{ text: '@', background: BLUE, color: ON_BLUE }])
   })
 
-  it('a muted room keeps its count in grey, not red (D187)', () => {
+  it('a muted room keeps its count in grey, not blue (D187)', () => {
     renderRow({
       kind: 'channel',
       unreadCount: 2,
@@ -410,6 +411,93 @@ describe('RoomRow, the unread badge is red', () => {
     )
     expect(pills).toHaveLength(1)
     expect(pills[0]?.background).toBe(GREY)
+  })
+})
+
+// Clément, 2026-11-09: « Mark as unread » on a room with nothing really
+// unread shows a dot, no number. The row is told by `isMarkedUnread`; its
+// name comes, as the badge's, from `unreadLabel` (« Marked as unread »)
+describe('RoomRow, a room marked unread shows a dot', () => {
+  const MARKED = 'Marked as unread'
+  const marked = (props: Partial<RoomRowProps> = {}): RenderResult =>
+    renderRow({
+      kind: 'channel',
+      isMarkedUnread: true,
+      unreadCount: 0,
+      unreadLabel: MARKED,
+      sender: 'You',
+      preview: 'Done',
+      time: TIME,
+      tick: { isRead: true, label: 'Read' },
+      ...props
+    })
+
+  it('a room marked unread with nothing new shows a named dot, no number', () => {
+    marked()
+
+    const dot = screen.getByRole('img', { name: MARKED })
+    expect(dot.dataset.testid).toBe('unread-dot')
+    expect(dot.textContent).toBe('')
+    expect(screen.queryByTestId('unread-badge')).toBeNull()
+    expectAtRight(dot)
+  })
+
+  it('the time and the ticks hide while the dot shows, as for the badge', () => {
+    marked()
+
+    expect(isShown(screen.queryByTestId('room-time'))).toBe(false)
+    expect(screen.queryByRole('img', { name: 'Read' })).toBeNull()
+  })
+
+  it('the dot is blue', () => {
+    marked()
+
+    expect(
+      getComputedStyle(screen.getByTestId('unread-dot')).backgroundColor
+    ).toBe(BLUE)
+  })
+
+  it('a muted room marked unread shows a grey dot (D187)', () => {
+    marked({ mutedLabel: 'Muted' })
+
+    expect(
+      getComputedStyle(screen.getByTestId('unread-dot')).backgroundColor
+    ).toBe(GREY)
+  })
+
+  it('a room marked unread with messages unread shows their count, no dot', () => {
+    marked({ unreadCount: 3, unreadLabel: '3 unread messages' })
+
+    expect(
+      screen.getByRole('img', { name: '3 unread messages' }).textContent
+    ).toBe('3')
+    expect(screen.queryByTestId('unread-dot')).toBeNull()
+  })
+
+  it('the dot gives way to the open menu of the row, as the badge does', () => {
+    marked({
+      menu: <button type="button" aria-label="More" data-open="true" />
+    })
+
+    expect(isShown(screen.getByTestId('unread-dot'))).toBe(false)
+  })
+
+  it('once read, the dot goes and the time comes back', () => {
+    const { rerender } = marked()
+
+    rerender(
+      themed(
+        rowOf({
+          kind: 'channel',
+          isMarkedUnread: false,
+          unreadCount: 0,
+          time: TIME
+        })
+      )
+    )
+
+    expect(screen.queryByTestId('unread-dot')).toBeNull()
+    expect(isShown(screen.getByTestId('room-time'))).toBe(true)
   })
 })
 

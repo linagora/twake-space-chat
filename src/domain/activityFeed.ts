@@ -23,6 +23,8 @@ export interface FeedItem {
   quote: string | null
   /** Unread: how many; reaction: the emoji. */
   count: number
+  /** Unread: marked so by hand, nothing counted (D615). */
+  isMarkedUnread?: boolean
   emoji: string | null
   /** A thread: its title, and whether it is resolved. */
   threadTitle: string | null
@@ -37,6 +39,7 @@ export interface UnreadRoom {
   roomId: string
   roomName: string
   unreadCount: number
+  isMarkedUnread?: boolean
   lastMessage: RoomPreview | null
 }
 
@@ -57,6 +60,7 @@ export function buildFeed(
       actorAvatarUrl: null,
       quote: entry.lastMessage?.text ?? null,
       count: entry.unreadCount,
+      ...(entry.isMarkedUnread === true && { isMarkedUnread: true }),
       emoji: null,
       threadTitle: null,
       isResolved: false,
