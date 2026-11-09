@@ -696,9 +696,6 @@
   "src/ui/ProfilePanel.tsx": {
     "complexity": {
       "count": 1
-    },
-    "max-lines": {
-      "count": 1
     }
   },
   "src/ui/ProfileSettings.tsx": {

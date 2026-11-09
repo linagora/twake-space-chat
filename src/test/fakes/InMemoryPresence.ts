@@ -4,6 +4,8 @@ import { type StatusPreset } from '@/domain/text'
 /** A presence that reads the statuses it is given and keeps what is saved. */
 export class InMemoryPresence implements Presence {
   readonly statuses = new Map<string, string>()
+  /** What the presence of a person says; none for the rest (hidden). */
+  readonly presences = new Map<string, PresenceState>()
   readonly saved: (string | null)[] = []
   readonly presets: StatusPreset[] = []
 
@@ -11,8 +13,8 @@ export class InMemoryPresence implements Presence {
     return Promise.resolve(this.statuses.get(userId) ?? null)
   }
 
-  fetchPresence(): Promise<PresenceState | null> {
-    return Promise.resolve(null)
+  fetchPresence(userId: string): Promise<PresenceState | null> {
+    return Promise.resolve(this.presences.get(userId) ?? null)
   }
 
   subscribe(): () => void {

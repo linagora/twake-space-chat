@@ -305,11 +305,12 @@ test('the info of a direct message is a Contact info page: tiles, copy buttons, 
     panel.getByRole('heading', { level: 1, name: 'Contact info' })
   ).toBeVisible({ timeout: 30_000 })
   // Beside the conversation three tiles: Video, Search, More (D188, D225)
-  await expect(panel.getByTestId('info-message')).toHaveCount(0)
+  // The tiles of the person, as in the profile of an author (one person card)
+  await expect(panel.getByTestId('profile-message')).toHaveCount(0)
   for (const [id, label] of [
-    ['info-video', 'Video'],
-    ['info-search', 'Search'],
-    ['info-more', 'More']
+    ['profile-video', 'Video'],
+    ['profile-search', 'Search'],
+    ['profile-more', 'More']
   ]) {
     await expect(panel.getByTestId(id)).toHaveText(label)
   }
@@ -341,7 +342,7 @@ test('the info of a direct message is a Contact info page: tiles, copy buttons, 
   // Shown alone, on a phone, « Message » goes back to the conversation,
   // on its composer
   await fixtures.browser.setViewport({ width: 390, height: 844 })
-  await panel.getByTestId('info-message').click()
+  await panel.getByTestId('profile-message').click()
   await expect(panel).toHaveCount(0)
   await expect(screen.getByTestId('composer-input')).toBeFocused()
 })

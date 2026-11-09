@@ -2,9 +2,9 @@ import { test } from '@e2e-dev/web'
 import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
-import { type Fixtures, openRoom, signIn } from './flows'
+import { type Fixtures, openRoom, showRoomInfo, signIn } from './flows'
 import { expectSaneLayout, overflowsWidth, spaceText } from './layout'
-import { bobSays, createRoom } from './rooms'
+import { bobSays, createDirectRoom, createRoom } from './rooms'
 
 // 320 px is the reflow of WCAG 1.4.10; 640 px is a 1280 px screen at 200 %
 for (const width of [320, 640]) {
@@ -203,4 +203,69 @@ test('on a phone the name keeps the header: search is in the « … » (#892, D4
   // A wide screen keeps its button
   await browser.setViewport({ width: 1280, height: 720 })
   await expect(screen.getByTestId('header-search')).toBeVisible()
+})
+
+// Audit 2026-11-09 (PR #1140): « Rechercher », 71 px in a 63 px tile at 320 px,
+// ran 4 px out each side, 9 px with the text spacing of WCAG 1.4.12. A label
+// is never cut nor out of its button
+test('in French at 320 px, the label of each tile of a person stays inside its tile, spaced out too', async fixtures => {
+  const { app, browser, screen } = fixtures
+  const roomId = await createDirectRoom(`Narrow tiles ${String(Date.now())}`)
+  await browser.setViewport({ width: 320, height: 700 })
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+  await browser.evaluate(() => {
+    localStorage.setItem(
+      'twake-chat.display',
+      JSON.stringify({ language: 'fr', doNotDisturb: true })
+    )
+  })
+  await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+  await showRoomInfo(fixtures)
+  const panel = screen.getByTestId('info-panel')
+  await expect(panel.getByTestId('profile-search')).toHaveText('Rechercher', {
+    timeout: 30_000
+  })
+
+  const outOfTiles = (): Promise<string[]> =>
+    browser.evaluate(() =>
+      [
+        'profile-message',
+        'profile-video',
+        'profile-search',
+        'profile-more'
+      ].flatMap(id => {
+        const tile = document.querySelector(
+          `[data-testid="info-panel"] [data-testid="${id}"]`
+        )
+        // The element that holds the text of the tile, whatever draws it
+        const text = tile?.textContent.trim() ?? ''
+        const label = tile
+          ? Array.from(tile.querySelectorAll('*')).find(
+              each =>
+                each.children.length === 0 && each.textContent.trim() === text
+            )
+          : undefined
+        if (!tile) return []
+        if (!label) return [`${id}: no label found`]
+        const outer = tile.getBoundingClientRect()
+        const inner = label.getBoundingClientRect()
+        const isOut =
+          inner.left < outer.left - 0.5 ||
+          inner.right > outer.right + 0.5 ||
+          label.scrollWidth > label.clientWidth + 1
+        return isOut
+          ? [
+              `${id}: label ${String(Math.round(inner.width))} px in a ${String(Math.round(outer.width))} px tile`
+            ]
+          : []
+      })
+    )
+  expect(await outOfTiles()).toEqual([])
+  await spaceText(browser)
+  expect(await outOfTiles()).toEqual([])
+
+  await browser.evaluate(() => {
+    localStorage.removeItem('twake-chat.display')
+  })
 })

@@ -230,6 +230,8 @@
     "unpin": "Unpin",
     "save": "Save",
     "unsave": "Remove from saved",
+    "messageSaved": "Message saved",
+    "viewSaved": "View",
     "pinnedOf": "Pinned message %{index} of %{count}",
     "versions": "Edit history",
     "versionsTitle": "Edit history",
