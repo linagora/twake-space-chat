@@ -1,23 +1,32 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen, within } from '@testing-library/react'
+import { type ReactElement } from 'react'
 
 import { I18n } from 'twake-i18n'
 
 import { type Activity, type ActivityMention } from '@/domain/activity'
 import { aMessage, aThread } from '@/test/builders'
-import { renderWithTheme } from '@/test/renderWithTheme'
+import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
 import { ActivityScreen } from './ActivityScreen'
 import { chatKeys } from './queries'
 
 // react-router 8 is ES modules only, which Jest cannot run as CommonJS
 let mockPathname = '/activity'
+let mockSearch = ''
 const mockNavigate = jest.fn()
+const mockSetSearchParams = jest.fn()
 jest.mock('react-router', () => ({
-  useLocation: () => ({ pathname: mockPathname, search: '', state: null }),
+  useLocation: () => ({
+    pathname: mockPathname,
+    search: mockSearch,
+    hash: '',
+    state: null,
+    key: mockSearch
+  }),
   useNavigate: () => mockNavigate,
-  useSearchParams: () => [new URLSearchParams(''), () => undefined]
+  useSearchParams: () => [new URLSearchParams(mockSearch), mockSetSearchParams]
 }))
 jest.mock('./useI18n', () => ({
   useI18n: () => ({
@@ -95,14 +104,14 @@ function renderScreen({
   activity?: Activity
   rooms?: unknown[]
   saved?: unknown[]
-} = {}): void {
+} = {}): { rerender: () => void; unmount: () => void } {
   client = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity } }
   })
   client.setQueryData(chatKeys.activity('account'), activity)
   client.setQueryData(chatKeys.rooms('account'), rooms)
   client.setQueryData(chatKeys.saved('account'), saved)
-  renderWithTheme(
+  const tree = (): ReactElement => (
     <QueryClientProvider client={client}>
       <I18n
         lang="en"
@@ -115,6 +124,14 @@ function renderScreen({
       </I18n>
     </QueryClientProvider>
   )
+  const { rerender, unmount } = renderWithTheme(tree())
+  // The router renders the screen again when the address changes
+  return {
+    rerender: () => {
+      rerender(themed(tree()))
+    },
+    unmount
+  }
 }
 
 beforeEach(() => {
@@ -122,6 +139,7 @@ beforeEach(() => {
   setNarrow(false)
   mockApp.messages.setSaved.mockImplementation(() => Promise.resolve())
   mockPathname = '/activity'
+  mockSearch = ''
   jest.useFakeTimers({ now: NOW, doNotFake: ['queueMicrotask'] })
 })
 afterEach(() => {
@@ -458,5 +476,108 @@ describe('ActivityScreen, its days and filters', () => {
 
     expect(screen.getAllByTestId('activity-mention')).toHaveLength(1)
     expect(screen.getByRole('status').textContent).toBe('activity.found 1')
+  })
+})
+
+// The filter lives in the address (Bob, 2026-11-09): « View » of the toast of
+// a save made with the Activity already open must still choose « Saved »,
+// and a reload keeps the chip chosen
+describe('ActivityScreen, its filter in the address', () => {
+  const savedEntry = {
+    roomId: '!r',
+    roomName: 'Room',
+    eventId: '$s',
+    savedAt: NOW,
+    message: aMessage({ id: '$s', text: 'Keep this one', sentAt: NOW })
+  }
+  const chip = (filter: string, pressed: boolean): HTMLElement =>
+    screen.getByRole('button', { name: `activity.filter.${filter}`, pressed })
+
+  /**
+   * The last address the screen wrote, whichever way (navigate or
+   * setSearchParams), and whether it replaced the entry of the history.
+   */
+  function lastAddressWrite(): { search: string; replace: boolean } {
+    const viaNavigate = mockNavigate.mock.lastCall as
+      | [string | { search?: string }, { replace?: boolean } | undefined]
+      | undefined
+    const viaParams = mockSetSearchParams.mock.lastCall as
+      [unknown, { replace?: boolean } | undefined] | undefined
+    if (viaParams) {
+      const [next, options] = viaParams
+      const value =
+        typeof next === 'function'
+          ? (next as (prev: URLSearchParams) => unknown)(
+              new URLSearchParams(mockSearch)
+            )
+          : next
+      const params = new URLSearchParams(
+        value as ConstructorParameters<typeof URLSearchParams>[0]
+      )
+      const text = params.toString()
+      return {
+        search: text === '' ? '' : `?${text}`,
+        replace: options?.replace === true
+      }
+    }
+    if (!viaNavigate) throw new Error('the address was not written')
+    const [to, options] = viaNavigate
+    const url = new URL(
+      typeof to === 'string' ? to : `${mockPathname}${to.search ?? ''}`,
+      `http://chat.test${mockPathname}`
+    )
+    return { search: url.search, replace: options?.replace === true }
+  }
+
+  it('chooses « Saved » when the address asks for it while already open', async () => {
+    mockPathname = '/rooms/!r/activity'
+    const { rerender } = renderScreen({ saved: [savedEntry] })
+    expect(chip('all', true)).toBeTruthy()
+
+    // « View » of the toast: same route, ?filter=saved
+    mockSearch = '?filter=saved'
+    await act(async () => {
+      rerender()
+      await Promise.resolve()
+    })
+
+    expect(chip('saved', true)).toBeTruthy()
+    expect(screen.getByTestId('saved-message').textContent).toContain(
+      'Keep this one'
+    )
+  })
+
+  it('a chip writes ?filter= in place of the current entry of the history', () => {
+    renderScreen()
+
+    fireEvent.click(chip('mentions', false))
+
+    const write = lastAddressWrite()
+    expect(new URLSearchParams(write.search).get('filter')).toBe('mentions')
+    expect(write.replace).toBe(true)
+  })
+
+  it('« All » takes ?filter= out of the address', () => {
+    mockSearch = '?filter=saved'
+    renderScreen()
+
+    fireEvent.click(chip('all', false))
+
+    const write = lastAddressWrite()
+    expect(new URLSearchParams(write.search).has('filter')).toBe(false)
+    expect(write.replace).toBe(true)
+  })
+
+  it('a reload keeps the chip chosen', () => {
+    const { unmount } = renderScreen()
+    fireEvent.click(chip('replies', false))
+    const { search } = lastAddressWrite()
+
+    // The page loads again at the address written
+    unmount()
+    mockSearch = search
+    renderScreen()
+
+    expect(chip('replies', true)).toBeTruthy()
   })
 })
