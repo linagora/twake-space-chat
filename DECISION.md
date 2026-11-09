@@ -9673,4 +9673,5 @@ In Arc the window of D618 vanished without `pagehide`: the call went on, microph
 
 - **Band**: while the call is out of the tab, the page shows a band where the window of D571 draws (any room, a phone too): « The call goes on out of the tab », « Bring back » (closes the window, the call shows in the page again) and hang up. This updates « Once » of D618: the call view still mounts once, the band is not the call.
 - **Lost window**: a window found closed when the page shows again or gets the focus brings the call back, as its `pagehide` does. One way back in, whatever ends the window.
-- **Risk**: a window hidden by the browser but still open is reached by « Bring back » only.
+- **Back on the tab** (asked by Clément: « les users vont perdre les appels et pas les retrouver »): when the page is shown again, the call comes back into it and the window closes, even still open. Chrome does so by itself for its automatic window; it is now the rule, as Arc may hide the window without closing it. The focus alone (a click from the window into the page) leaves an open window out.
+- **Risk**: a call popped out by hand, then a tab switch and back, comes back into the page; the user pops it out again.
