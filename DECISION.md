@@ -9419,7 +9419,7 @@ A folded space showed the count of its rooms (`foldedSpaceUnread.ts`) at the end
 - **Hover**: the row menu takes the place of the count, which hides, as the count at the end of any other row. On a touch screen the « + » of a subspace, always shown, stands left of the group.
 - `src/ds/RoomRow/RoomRow.tsx`.
 
-## Dxxx. The Scribe chip writes as the chips of the app (asked by Clément, 2026-11-09; updates D53)
+## D626. The Scribe chip writes as the chips of the app (asked by Clément, 2026-11-09; updates D53)
 
 > Clément, 2026-11-09, a screenshot of the chip: « Est-ce que le mot Scribe et l'icon peuvent avoir une taille homogène avec le reste de l'app ? »
 
