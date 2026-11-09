@@ -16,7 +16,9 @@ describe('TwakeDrivePicker', () => {
           getIdToken: () => idToken,
           getEmail: () => null,
           getWorkplaceFqdn: () => null,
-          startLoginInPopup: startLogin
+          startLoginInPopup: startLogin,
+          // No live SSO session: the sign-in goes on to the popup
+          startLoginSilently: () => Promise.reject(new Error('login_required'))
         },
         'alice'
       )
@@ -36,7 +38,8 @@ describe('TwakeDrivePicker', () => {
           getIdToken: () => null,
           getEmail: () => null,
           getWorkplaceFqdn: () => null,
-          startLoginInPopup: () => Promise.resolve()
+          startLoginInPopup: () => Promise.resolve(),
+          startLoginSilently: () => Promise.reject(new Error('login_required'))
         },
         'alice'
       )

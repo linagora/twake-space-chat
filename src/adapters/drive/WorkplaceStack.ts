@@ -8,6 +8,8 @@ export interface DriveSso {
   getWorkplaceFqdn: () => string | null
   /** The SSO in a popup: the page, and the text being written, stay. */
   startLoginInPopup: () => Promise<void>
+  /** The SSO in a hidden frame; rejects when the user has no live session. */
+  startLoginSilently: () => Promise<void>
 }
 
 /**
@@ -59,8 +61,14 @@ export class WorkplaceStack {
     return this.#sdk?.status === 'ready' || this.#sso.getIdToken() !== null
   }
 
-  signIn(): Promise<void> {
-    return this.#sso.startLoginInPopup()
+  async signIn(): Promise<void> {
+    // A popup with a live session would flash open and shut: try the hidden frame first.
+    try {
+      await this.#sso.startLoginSilently()
+      // eslint-disable-next-line no-restricted-syntax -- expected: no live session means the popup asks the user
+    } catch {
+      return this.#sso.startLoginInPopup()
+    }
   }
 
   /** The URL of the stack; null while the workplace is unknown. */

@@ -9589,3 +9589,10 @@ The audit of the libraries (Emil Kowalski's skills) found 18 toasts built one by
 - An outcome not closed yet still shows after a reload.
 - This holds while the worker lives (another tab of Chat or the frame of Twake Space). If the dialog comes back after every tab of Chat and Space was closed, the cause is another one.
 - The dialog is split by phase (`VerificationActions`, `useDeviceVerification`) to stay under CRAP 10; the body of a phase mounts again when the phase changes, so a focused button never turns into another action under the cursor.
+
+## Dxxx. The Scribe signs in without a window while the SSO session lasts (reported by Clément, 2026-11-09; completes D588, D53, D36)
+
+« Translate » of the menu of a message opened a window that closed at once: the sign-in to the Twake SSO always went through a popup (`WorkplaceStack.signIn`), which, with the session of the identity provider still alive, came back on its callback and closed by itself.
+
+- The sign-in tries a hidden frame first (`startLoginSilently`, `prompt=none`, as the platform bar, D511); the popup opens only when the identity provider refuses it (no session). Translate, the Scribe of the composer and Drive share it.
+- **Risk**: the popup of the fallback opens after that wait (3 s at most); a browser that no longer counts it as from the click blocks it, and the action says it failed.
