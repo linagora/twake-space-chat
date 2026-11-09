@@ -9357,3 +9357,11 @@ Firefox has the window of D618 (151) but not the action that opens it at a tab s
 - **Where**: the menu of the window of D571 gets « Pop out of the tab », which opens the window of D618 from the click: the gesture that the window asks for without the action. Same window, same way back.
 - **Shown** only when the browser has the window (Chromium, Firefox 151 as far as we know). Not on the band of a phone.
 - **Safari**: neither the window nor the action; only one video could leave the page there (Picture-in-Picture of a video), without the grid or the buttons. Not done until it is checked.
+
+## Dxxx. The suggestions of the composer float in a layer of their own; Escape closes them only (asked by Clément, 2026-11-09, Bob's feedback)
+
+> Bob: in the dialog of a photo, the people after « @ » are cut and cannot scroll. Clément: no menu or popup may be cut by the layout that shows it.
+
+- **A layer of its own**: the list of people, rooms, commands or emojis of the composer (`ds/Composer/SuggestionList`) is a Popper over the field, in the body of the document of the field (the overlay of Twake Space for a dialog there, D111), above the dialogs. No box around the composer, a dialog either, cuts it; it scrolls inside its own box, flips under the field when there is no room above and stays in the window.
+- **Escape** closes the list alone: the dialog around the composer stays open, its photo and caption with it. A second Escape closes the dialog.
+- **A click** on a suggestion writes it in, the focus stays in the field, the dialog stays open.
