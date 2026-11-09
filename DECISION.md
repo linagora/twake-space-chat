@@ -9590,7 +9590,7 @@ The audit of the libraries (Emil Kowalski's skills) found 18 toasts built one by
 - This holds while the worker lives (another tab of Chat or the frame of Twake Space). If the dialog comes back after every tab of Chat and Space was closed, the cause is another one.
 - The dialog is split by phase (`VerificationActions`, `useDeviceVerification`) to stay under CRAP 10; the body of a phase mounts again when the phase changes, so a focused button never turns into another action under the cursor.
 
-## Dxxx. A saved message says so, its « View » opens Activity › Saved, `?filter=` of the address (asked by Clément, 2026-11-09, from Bob's feedback; completes D59, D318)
+## D638. A saved message says so, its « View » opens Activity › Saved, `?filter=` of the address (asked by Clément, 2026-11-09, from Bob's feedback; completes D59, D318)
 
 Bob could not find his saved messages: they live in the Activity under the « Saved » chip (D59), behind the bell of the room list (D318), and nothing led there.
 
