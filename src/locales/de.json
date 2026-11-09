@@ -907,6 +907,8 @@
     "windowMenu": "Verschieben und Größe ändern",
     "windowExpand": "Vollbild",
     "windowPopOut": "Aus dem Tab lösen",
+    "poppedOut": "Der Anruf läuft außerhalb des Tabs weiter",
+    "bringBack": "Zurückholen",
     "windowTopLeft": "Oben links",
     "windowTopRight": "Oben rechts",
     "windowBottomLeft": "Unten links",

@@ -907,6 +907,8 @@
     "windowMenu": "Mover y cambiar tamaño",
     "windowExpand": "Pantalla completa",
     "windowPopOut": "Sacar de la pestaña",
+    "poppedOut": "La llamada sigue fuera de la pestaña",
+    "bringBack": "Traer aquí",
     "windowTopLeft": "Arriba a la izquierda",
     "windowTopRight": "Arriba a la derecha",
     "windowBottomLeft": "Abajo a la izquierda",

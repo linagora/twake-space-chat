@@ -907,6 +907,8 @@
     "windowMenu": "Переместить и изменить размер",
     "windowExpand": "Во весь экран",
     "windowPopOut": "Вынести из вкладки",
+    "poppedOut": "Звонок идёт вне вкладки",
+    "bringBack": "Вернуть",
     "windowTopLeft": "Вверху слева",
     "windowTopRight": "Вверху справа",
     "windowBottomLeft": "Внизу слева",

@@ -3,8 +3,14 @@ import { CacheProvider } from '@emotion/react'
 import { useEffect, useEffectEvent, useState, type ReactElement } from 'react'
 import { createPortal } from 'react-dom'
 
+import { Icon } from '@linagora/twake-icons'
+
+import { CallOutBand } from '@/ds/CallWindow/CallWindow'
+import { CallEnd, PictureInPicture } from '@/ds/icons'
+
 import { useChatApp } from '../chatAppContext'
 import { CallView } from '../lazyPanels'
+import { useI18n } from '../useI18n'
 import { popCall } from './callPlacement'
 import { readWindow } from './callWindowStorage'
 import { copyStyles, followRoot } from './pipDocument'
@@ -12,6 +18,7 @@ import {
   pictureInPicture,
   popOutCall,
   setPopOutOpener,
+  type DocumentPictureInPicture,
   type PopOutInput
 } from './popOut'
 import { useCallRoomId } from './useCall'
@@ -31,18 +38,55 @@ function setTabSwitchHandler(handler: (() => void) | null): void {
   }
 }
 
+/**
+ * The way back in of an open window, run once whatever ends it: its
+ * `pagehide` (closed by the user, or by Chrome when the tab is back), a close
+ * found when the page shows again or gets the focus (Arc closes it with no
+ * `pagehide`, 2026-11-09), or a call of what it returns (bring back, end of
+ * the call), which closes the window too.
+ *
+ * Used by: usePoppedOutWindow.
+ */
+function watchClose(
+  opened: Window,
+  pip: DocumentPictureInPicture,
+  comeBack: (input: PopOutInput) => void
+): (input: PopOutInput) => void {
+  // Once: close() then says `pagehide`, while a vanished window says nothing
+  let isBack = false
+  const back = (input: PopOutInput): void => {
+    if (isBack) return
+    isBack = true
+    window.removeEventListener('focus', check)
+    document.removeEventListener('visibilitychange', check)
+    comeBack(input)
+    opened.close()
+  }
+  const check = (): void => {
+    if (opened.closed || pip.window === null) back('auto')
+  }
+  opened.addEventListener('pagehide', () => {
+    back('auto')
+  })
+  window.addEventListener('focus', check)
+  document.addEventListener('visibilitychange', check)
+  return back
+}
+
 interface PoppedOut {
   window: Window
   /** Emotion inserts there the styles of what is first drawn in the window. */
   cache: EmotionCache
+  /** Closes the window: the call shows in the page again. */
+  bringBack: () => void
 }
 
 /**
  * Opens the window when the user leaves the tab or asks for it from the menu
  * of the window of the call (`popOutCall`), while a call lasts: at the
- * size of the window of the call, styled as the page. Its `pagehide` (closed
- * by the user, or by Chrome when the tab is back) is the one way back in; the
- * end of the call closes it.
+ * size of the window of the call, styled as the page. One way back in,
+ * `watchClose`, whatever ends the window: the band of the page (`bringBack`)
+ * and the end of the call go through it too.
  */
 function usePoppedOutWindow(callRoomId: string | null): PoppedOut | null {
   const { app } = useChatApp()
@@ -62,12 +106,18 @@ function usePoppedOutWindow(callRoomId: string | null): PoppedOut | null {
     })
   }
   const onOpened = useEffectEvent(
-    (roomId: string, opened: Window, input: PopOutInput) => {
+    (
+      roomId: string,
+      opened: Window,
+      input: PopOutInput,
+      bringBack: () => void
+    ) => {
       copyStyles(document, opened.document)
       popCall(roomId)
       track(roomId, 'popped_out', input)
       setPoppedOut({
         window: opened,
+        bringBack,
         // First in the head, as in the page (its insertion point): the
         // global sheets copied after it win the ties
         cache: createCache({
@@ -78,19 +128,22 @@ function usePoppedOutWindow(callRoomId: string | null): PoppedOut | null {
       })
     }
   )
-  const onClosed = useEffectEvent((roomId: string) => {
+  const onClosed = useEffectEvent((roomId: string, input: PopOutInput) => {
     popCall(null)
-    // ponytail: closed by the user or by the browser, never told apart
-    track(roomId, 'popped_in', 'auto')
+    // ponytail: closed by the user or by the browser, never told apart (both
+    // 'auto'); 'pointer' is the band of the page
+    track(roomId, 'popped_in', input)
     setPoppedOut(null)
   })
   useEffect(() => {
     const pip = pictureInPicture()
     if (callRoomId === null || pip === null) return
-    let opened: Window | null = null
+    // The way back in of the window open now, for the end of the call
+    let back: ((input: PopOutInput) => void) | null = null
     let isOver = false
     const open = async (input: PopOutInput): Promise<void> => {
       const { width, height } = readWindow()
+      let opened: Window
       try {
         // Asked before any wait: the browser lets the window open only during
         // the event (the tab switch, or the click on Firefox)
@@ -103,11 +156,13 @@ function usePoppedOutWindow(callRoomId: string | null): PoppedOut | null {
         opened.close()
         return
       }
-      // The one way back in: closed by the user, or by Chrome at the tab
-      opened.addEventListener('pagehide', () => {
-        onClosed(callRoomId)
+      const backOnce = watchClose(opened, pip, how => {
+        onClosed(callRoomId, how)
       })
-      onOpened(callRoomId, opened, input)
+      back = backOnce
+      onOpened(callRoomId, opened, input, () => {
+        backOnce('pointer')
+      })
     }
     setPopOutOpener(input => {
       if (!pip.window) void open(input)
@@ -120,7 +175,7 @@ function usePoppedOutWindow(callRoomId: string | null): PoppedOut | null {
       // ponytail: one PipCall; React runs this before the next setup
       setPopOutOpener(null)
       setTabSwitchHandler(null)
-      opened?.close()
+      back?.('auto')
     }
   }, [callRoomId])
   useEffect(
@@ -135,8 +190,10 @@ function usePoppedOutWindow(callRoomId: string | null): PoppedOut | null {
  * The call out of the tab, in a window of the browser that stays over the
  * other tabs (Document Picture-in-Picture, D618): Chrome asks for it when the
  * user switches tabs during a call, and closes it when the tab is back. While
- * out, the room and the window of the page (FloatingCall, D571) draw nothing,
- * so the call shows once. Without the API (Firefox, Safari) nothing changes.
+ * out, the room and the window of the page (FloatingCall, D571) draw the call
+ * no more, so it shows once; the page shows a band in their place instead,
+ * that brings it back or hangs up. Without the API (Firefox, Safari) nothing
+ * changes.
  *
  * How it works: the media session handler `enterpictureinpicture` opens the
  * window; the call is rendered into its document with `createPortal`, under
@@ -150,13 +207,32 @@ function usePoppedOutWindow(callRoomId: string | null): PoppedOut | null {
  * Used by: FramedShell (AppFrame) through lazyPanels, beside FloatingCall.
  */
 export function PipCall(): ReactElement | null {
+  const { t } = useI18n()
+  const { app } = useChatApp()
   const callRoomId = useCallRoomId()
   const poppedOut = usePoppedOutWindow(callRoomId)
   if (poppedOut === null || callRoomId === null) return null
-  return createPortal(
-    <CacheProvider value={poppedOut.cache}>
-      <CallView roomId={callRoomId} fills="always" />
-    </CacheProvider>,
-    poppedOut.window.document.body
+  return (
+    <>
+      <CallOutBand
+        label={t('call.poppedOut')}
+        icon={<Icon icon={PictureInPicture} />}
+        backLabel={t('call.bringBack')}
+        onBack={poppedOut.bringBack}
+        leaveLabel={t('call.leave')}
+        leaveIcon={<Icon icon={CallEnd} />}
+        onLeave={() => {
+          // As the hang up of CallView (no controls, no call to be out of): the
+          // end of the call closes the window
+          void app.calls.callControls?.leave('pointer')
+        }}
+      />
+      {createPortal(
+        <CacheProvider value={poppedOut.cache}>
+          <CallView roomId={callRoomId} fills="always" />
+        </CacheProvider>,
+        poppedOut.window.document.body
+      )}
+    </>
   )
 }

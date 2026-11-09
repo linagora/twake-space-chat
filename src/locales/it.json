@@ -907,6 +907,8 @@
     "windowMenu": "Sposta e ridimensiona",
     "windowExpand": "Schermo intero",
     "windowPopOut": "Estrai dalla scheda",
+    "poppedOut": "La chiamata continua fuori dalla scheda",
+    "bringBack": "Riporta qui",
     "windowTopLeft": "In alto a sinistra",
     "windowTopRight": "In alto a destra",
     "windowBottomLeft": "In basso a sinistra",
