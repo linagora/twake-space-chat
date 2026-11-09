@@ -43,6 +43,12 @@ export interface Verification {
     input: InputMethod
   ) => Promise<Result<VerificationError>>
   cancel: (input: InputMethod) => Promise<void>
+  /**
+   * Forgets a finished verification once its outcome was seen, so that it
+   * does not show again in another tab or after a reload: the shared worker
+   * keeps it otherwise. Used by DeviceVerificationDialog when it closes.
+   */
+  dismiss: () => Promise<void>
 }
 
 /**
@@ -125,6 +131,9 @@ export function makeVerification(deps: {
     cancel: input => {
       analytics.track({ name: 'verification_cancelled', input })
       return verification.saveVerificationCancel()
-    }
+    },
+    // No event: nothing is cancelled, and the click is captured already
+    // (ui/analyticsCapture)
+    dismiss: () => verification.saveVerificationCancel()
   }
 }

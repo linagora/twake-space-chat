@@ -32,6 +32,12 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
+declare global {
+  interface Window {
+    secondTab?: Window | null
+  }
+}
+
 test('a message written in an encrypted room is read on the next device', async fixtures => {
   const { screen, browser } = fixtures
   const stamp = String(Date.now())
@@ -407,7 +413,39 @@ test('alice verifies bob by comparing emojis, then bob shows as verified', async
       'Verified',
       { timeout: 30_000 }
     )
+
+    // Closed, it stays closed after a reload: a second tab keeps the shared
+    // worker (D19), and its client, alive meanwhile
+    await browser.evaluate(() => {
+      window.secondTab = window.open('/', '_blank')
+    })
+    await expect
+      .poll(
+        () =>
+          browser.evaluate(
+            () =>
+              window.secondTab?.location.origin === window.location.origin &&
+              window.secondTab.document.querySelector(
+                '[data-testid="room-list"]'
+              ) !== null
+          ),
+        { timeout: 30_000 }
+      )
+      .toBe(true)
+    await browser.reload()
+    await expect(screen.getByTestId('profile-verify')).toContainText(
+      'Verified',
+      { timeout: 60_000 }
+    )
+    // ponytail: the dialog reads the verification as the screen mounts,
+    // before the profile has its trust: no later signal to wait for
+    await expect(screen.getByTestId('verification-dialog')).toHaveCount(0)
   } finally {
+    await browser
+      .evaluate(() => {
+        window.secondTab?.close()
+      })
+      .catch(() => undefined)
     bob.kill('SIGTERM')
   }
 })
