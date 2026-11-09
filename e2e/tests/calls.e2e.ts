@@ -588,6 +588,76 @@ describe('calls', { serial: true }, () => {
   )
 
   test(
+    'a call out of the tab is never lost: the page says so, brings it back and hangs up',
+    { timeout: 300_000 },
+    async fixtures => {
+      // In Arc the window vanished with no word to the page: the call went
+      // on, shown nowhere (Clément, 2026-11-09). The page keeps a way to it
+      const { app, browser, screen } = fixtures
+      const popped = (): Promise<boolean> =>
+        browser.evaluate(() =>
+          Boolean(
+            (
+              window as unknown as {
+                documentPictureInPicture?: { window: Window | null }
+              }
+            ).documentPictureInPicture?.window
+          )
+        )
+
+      const stamp = String(Date.now())
+      const roomId = await createRoom(`Never lost ${stamp}`, 'Hello')
+      await aliceSignedIn(fixtures)
+      await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+      const hasWindow = await browser.evaluate(
+        () => 'documentPictureInPicture' in window
+      )
+      await startCall(fixtures)
+      await screen.getByTestId('join-call').click()
+      await expect(screen.getByTestId('call-stage')).toBeVisible({
+        timeout: 60_000
+      })
+      await screen.getByTestId('call-detach').click()
+      await expect(screen.getByTestId('call-window')).toBeVisible()
+      if (!hasWindow) {
+        // Nothing pops out, so nothing to tell
+        await expect(screen.getByTestId('call-popped-out')).toHaveCount(0)
+        await screen.getByTestId('leave-call').click()
+        await expect(screen.getByTestId('call-window')).toHaveCount(0)
+        return
+      }
+      const popOutByHand = async (): Promise<void> => {
+        await screen.getByTestId('call-window-menu').click()
+        await screen.getByTestId('call-window-pop-out').click()
+        await expect.poll(popped, { timeout: 15_000 }).toBe(true)
+      }
+
+      // Out of the tab: the page says the call goes on, with its two ways
+      await popOutByHand()
+      await expect(screen.getByTestId('call-window')).toHaveCount(0)
+      await expect(screen.getByTestId('call-popped-out')).toBeVisible()
+      await expect(screen.getByTestId('call-bring-back')).toBeVisible()
+      await expect(
+        screen.getByRole('button', { name: 'Leave the call' })
+      ).toBeVisible()
+
+      // Brought back from the page: the window closes, the call is back
+      await screen.getByTestId('call-bring-back').click()
+      await expect.poll(popped, { timeout: 15_000 }).toBe(false)
+      await expect(screen.getByTestId('call-window')).toBeVisible()
+      await expect(screen.getByTestId('call-popped-out')).toHaveCount(0)
+
+      // Out again, and hung up from the page: the call ends, the window too
+      await popOutByHand()
+      await screen.getByRole('button', { name: 'Leave the call' }).click()
+      await expect.poll(popped, { timeout: 15_000 }).toBe(false)
+      await expect(screen.getByTestId('call-popped-out')).toHaveCount(0)
+      await expect(screen.getByTestId('call-window')).toHaveCount(0)
+      await expect(screen.getByTestId('call-stage')).toHaveCount(0)
+    }
+  )
+
+  test(
     'the room list brought back during a call folds again for the next call (D591)',
     { timeout: 300_000 },
     async fixtures => {
