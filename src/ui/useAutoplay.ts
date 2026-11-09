@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
+import { prefersReducedMotion } from '@/ds/motion'
+
 import { useChatApp } from './chatAppContext'
 import { chatKeys } from './queries'
 
@@ -14,5 +16,5 @@ export function useAutoplay(): boolean {
     queryFn: () => app.notifications.fetchAutoplay()
   })
   if (typeof data === 'boolean') return data
-  return !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  return !prefersReducedMotion()
 }

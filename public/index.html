@@ -2,8 +2,23 @@
 <html lang="en" class="u-h-100">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#ffffff" />
+    <!-- Under the notch, padded back by env(safe-area-inset-*); the keyboard
+         of Android shrinks the layout instead of sliding the page (D634) -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <!-- The paper of the app bar of twake-mui, light and dark -->
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: light)"
+      content="#ffffff"
+    />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: dark)"
+      content="#4E5052"
+    />
     <meta name="robots" content="noindex" />
     <link
       rel="preload"

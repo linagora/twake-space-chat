@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
@@ -17,6 +17,7 @@ import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { chatPorts } from '@/test/fakes/chatPorts'
 import { renderWithTheme } from '@/test/renderWithTheme'
 import { saidTimes } from '@/test/saidTimes'
+import { withToasts } from '@/test/withToasts'
 
 import { ProfilePanel } from './ProfilePanel'
 import { ChatAppProvider } from './chatAppContext'
@@ -28,6 +29,7 @@ const mockSetSearchParams = jest.fn<
 >()
 jest.mock('react-router', () => ({
   useNavigate: () => mockNavigate,
+  useLocation: () => ({ pathname: '/' }),
   useSearchParams: () => [new URLSearchParams(), mockSetSearchParams]
 }))
 jest.mock('@/app/session', () => ({}))
@@ -166,12 +168,14 @@ function renderPanel(setup: Setup = {}): Rendered {
   renderWithTheme(
     <QueryClientProvider client={new QueryClient()}>
       <ChatAppProvider value={{ app, accountKey: ME, userId: ME }}>
-        <ProfilePanel
-          roomId="!r"
-          userId={userId}
-          onClose={onClose}
-          onMention={onMention}
-        />
+        {withToasts(
+          <ProfilePanel
+            roomId="!r"
+            userId={userId}
+            onClose={onClose}
+            onMention={onMention}
+          />
+        )}
       </ChatAppProvider>
     </QueryClientProvider>
   )
@@ -767,5 +771,45 @@ describe('Profile: the enlarged picture from the keyboard', () => {
     await waitFor(() => {
       expect(document.activeElement).toBe(avatar)
     })
+  })
+})
+
+// The toast of a contact added from a profile (D333, D636): it says so, and
+// goes after the one duration of a toast without action (from main, #1130)
+describe('the toast of a contact added from a profile', () => {
+  async function wait(ms: number): Promise<void> {
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(ms)
+    })
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(0)
+    })
+  }
+
+  async function addBob(): Promise<void> {
+    renderPanel({ directory: new InMemoryDirectory({}) })
+    fireEvent.click(await screen.findByTestId('profile-more'))
+    const item = await screen.findByTestId('profile-contact')
+    // The time of the toast is counted from here
+    jest.useFakeTimers()
+    fireEvent.click(item)
+    await wait(300)
+  }
+
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  it('says the person was added to the contacts', async () => {
+    await addBob()
+    expect(screen.queryByText('profile.contactAdded')).not.toBe(null)
+  })
+
+  it('goes after the one duration of a toast without action', async () => {
+    await addBob()
+    await wait(3200)
+    expect(screen.queryByText('profile.contactAdded')).not.toBe(null)
+    await wait(1000)
+    expect(screen.queryByText('profile.contactAdded')).toBe(null)
   })
 })

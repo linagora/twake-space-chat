@@ -123,3 +123,32 @@ describe('buildPollEdit', () => {
     expect(readPollStart(edit)?.answers).toHaveLength(2)
   })
 })
+
+// Emil skills audit (break-ui, report E #12), asked by Clément, 2026-11-09:
+// MSC3381 allows 20 answers at most; a poll of another client with 150
+// shows its first 20, never a wall of 150 buttons (D632).
+describe('readPollStart, a poll with too many answers', () => {
+  const pollWith = (count: number): Record<string, unknown> => ({
+    'org.matrix.msc3381.poll.start': {
+      question: { 'org.matrix.msc1767.text': 'Which day?' },
+      kind: 'org.matrix.msc3381.poll.disclosed',
+      max_selections: 1,
+      answers: Array.from({ length: count }, (_, index) => ({
+        id: `a${String(index)}`,
+        'org.matrix.msc1767.text': `Day ${String(index + 1)}`
+      }))
+    }
+  })
+
+  it('shows the first 20 answers of a poll that has 150', () => {
+    const answers = readPollStart(pollWith(150))?.answers ?? []
+
+    expect(answers).toHaveLength(20)
+    expect(answers[0]?.text).toBe('Day 1')
+    expect(answers[19]?.text).toBe('Day 20')
+  })
+
+  it('shows every answer of a poll of 20', () => {
+    expect(readPollStart(pollWith(20))?.answers).toHaveLength(20)
+  })
+})

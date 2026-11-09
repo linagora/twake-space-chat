@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
@@ -10,6 +10,7 @@ import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { chatPorts } from '@/test/fakes/chatPorts'
 import { renderWithTheme } from '@/test/renderWithTheme'
+import { withToasts } from '@/test/withToasts'
 
 import { CreateRoomView } from './CreateRoomScreen'
 import { ChatAppProvider } from './chatAppContext'
@@ -75,5 +76,68 @@ describe('CreateRoomView', () => {
       cancel.compareDocumentPosition(screen.getByTestId('create-submit')) &
         Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy()
+  })
+})
+
+// What is left of a new room after its page closed (D374, D488, D636): the
+// people who could not be added are said in a toast, an error, which stays
+// until closed and can be closed
+describe('the toast of a new room whose people could not be added', () => {
+  const FAILED =
+    'Some people could not be added to “News”. Add them again from the info of the group.'
+
+  async function wait(ms: number): Promise<void> {
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(ms)
+    })
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(0)
+    })
+  }
+
+  async function createAndFail(): Promise<void> {
+    const failing = createChatApp({
+      ...chatPorts(new InMemoryChatRepository({})),
+      roomManagement: new InMemoryRoomManagement(),
+      encryption: new InMemoryEncryption({ validKey: 'k' }),
+      verification: new InMemoryEncryption({ validKey: 'k' }),
+      analytics: new InMemoryAnalytics()
+    })
+    failing.rooms.finishNewRoom = () => Promise.reject(new Error('down'))
+    renderWithTheme(
+      <I18nProvider lang="en">
+        <QueryClientProvider client={new QueryClient()}>
+          <ChatAppProvider
+            value={{ app: failing, accountKey: 'a', userId: '@me:x' }}
+          >
+            {withToasts(<CreateRoomView kind="feed" />)}
+          </ChatAppProvider>
+        </QueryClientProvider>
+      </I18nProvider>
+    )
+    fireEvent.change(screen.getByTestId('create-name'), {
+      target: { value: 'News' }
+    })
+    jest.useFakeTimers()
+    fireEvent.click(screen.getByTestId('create-submit'))
+    await wait(300)
+  }
+
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  it('says so, and stays until closed', async () => {
+    await createAndFail()
+    expect(screen.queryByText(FAILED)).not.toBe(null)
+    await wait(60_000)
+    expect(screen.queryByText(FAILED)).not.toBe(null)
+  })
+
+  it('its Close button closes it', async () => {
+    await createAndFail()
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    await wait(300)
+    expect(screen.queryByText(FAILED)).toBe(null)
   })
 })

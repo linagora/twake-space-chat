@@ -572,11 +572,6 @@
       "count": 1
     }
   },
-  "src/ui/App.tsx": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "src/ui/AppFrame.tsx": {
     "max-lines": {
       "count": 1

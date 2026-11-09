@@ -2,7 +2,7 @@
 // with that person, outside a room. The Contact info of a direct message has
 // the menu of its room instead (InfoPanel).
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type ReactElement } from 'react'
+import { type ReactElement } from 'react'
 
 import { Icon, PersonAdd, Trash } from '@linagora/twake-icons'
 import {
@@ -10,7 +10,6 @@ import {
   ListItemText,
   Menu,
   MenuItem,
-  Snackbar,
   Typography
 } from '@linagora/twake-mui'
 
@@ -19,6 +18,7 @@ import { MAX_NAME_LENGTH } from '@/domain/text'
 import { EmailMenuItem } from './PersonCard'
 import { useChatApp } from './chatAppContext'
 import { addressBookQuery } from './queries'
+import { showToast } from './toasts'
 import { useI18n } from './useI18n'
 
 /**
@@ -43,8 +43,9 @@ export function useContactId(userId: string): string | undefined {
  * to or remove from the address book.
  *
  * How it works: the address book change is a TanStack mutation; once it is
- * done the address book is read again, and an addition is said aloud in a
- * snackbar (the row of the menu alone would change otherwise).
+ * done the address book is read again, and an addition is said aloud by the
+ * toast host of the app (`showToast`, the row of the menu alone would change
+ * otherwise).
  *
  * Used by: ProfilePanel.
  */
@@ -73,7 +74,6 @@ export function PersonMenu({
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
-  const [isContactAdded, setIsContactAdded] = useState(false)
   const contactId = useContactId(userId)
   const changeContact = useMutation({
     mutationFn: () =>
@@ -88,7 +88,12 @@ export function PersonMenu({
     onSuccess: result => {
       if (result?.ok === false) onFailed(result.error)
       else {
-        if (result && contactId === undefined) setIsContactAdded(true)
+        // Said aloud: the row of the menu alone changes otherwise
+        if (result && contactId === undefined)
+          showToast({
+            message: t('profile.contactAdded', { name }),
+            testId: 'contact-added'
+          })
         void queryClient.invalidateQueries({
           queryKey: addressBookQuery(app, accountKey).queryKey
         })
@@ -97,54 +102,43 @@ export function PersonMenu({
   })
 
   return (
-    <>
-      <Menu anchorEl={anchor} open={anchor !== null} onClose={onClose}>
-        {isDirect ? null : (
-          <MenuItem
-            data-testid="profile-mention"
-            onClick={() => {
-              onClose()
-              onMention({ userId, name: mentionName })
-            }}
-          >
-            <ListItemIcon>
-              <Typography component="span" aria-hidden>
-                @
-              </Typography>
-            </ListItemIcon>
-            <ListItemText primary={t('profile.mention')} />
-          </MenuItem>
-        )}
-        {email ? <EmailMenuItem email={email} onDone={onClose} /> : null}
-        {app.contacts.addContact ? (
-          <MenuItem
-            data-testid="profile-contact"
-            disabled={changeContact.isPending}
-            onClick={() => {
-              onClose()
-              changeContact.mutate()
-            }}
-          >
-            <ListItemIcon>
-              <Icon icon={contactId ? Trash : PersonAdd} />
-            </ListItemIcon>
-            <ListItemText
-              primary={
-                contactId ? t('profile.removeContact') : t('profile.addContact')
-              }
-            />
-          </MenuItem>
-        ) : null}
-      </Menu>
-      <Snackbar
-        open={isContactAdded}
-        autoHideDuration={4000}
-        message={t('profile.contactAdded', { name })}
-        data-testid="contact-added"
-        onClose={() => {
-          setIsContactAdded(false)
-        }}
-      />
-    </>
+    <Menu anchorEl={anchor} open={anchor !== null} onClose={onClose}>
+      {isDirect ? null : (
+        <MenuItem
+          data-testid="profile-mention"
+          onClick={() => {
+            onClose()
+            onMention({ userId, name: mentionName })
+          }}
+        >
+          <ListItemIcon>
+            <Typography component="span" aria-hidden>
+              @
+            </Typography>
+          </ListItemIcon>
+          <ListItemText primary={t('profile.mention')} />
+        </MenuItem>
+      )}
+      {email ? <EmailMenuItem email={email} onDone={onClose} /> : null}
+      {app.contacts.addContact ? (
+        <MenuItem
+          data-testid="profile-contact"
+          disabled={changeContact.isPending}
+          onClick={() => {
+            onClose()
+            changeContact.mutate()
+          }}
+        >
+          <ListItemIcon>
+            <Icon icon={contactId ? Trash : PersonAdd} />
+          </ListItemIcon>
+          <ListItemText
+            primary={
+              contactId ? t('profile.removeContact') : t('profile.addContact')
+            }
+          />
+        </MenuItem>
+      ) : null}
+    </Menu>
   )
 }

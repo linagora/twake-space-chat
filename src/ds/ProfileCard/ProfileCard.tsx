@@ -15,6 +15,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { useDense } from '@/ds/Density/Density'
+import { CAN_HOVER } from '@/ds/hover'
 
 export function ProfileCard(props: BoxProps): ReactElement {
   return (
@@ -138,7 +139,7 @@ export function ProfileChoice({
         pl: 2,
         justifyContent: 'space-between',
         '&:not(:first-of-type)': { borderTop: 1, borderColor: 'divider' },
-        '&:hover': { backgroundColor: 'action.hover' }
+        [CAN_HOVER]: { '&:hover': { backgroundColor: 'action.hover' } }
       }}
       control={
         <Radio
