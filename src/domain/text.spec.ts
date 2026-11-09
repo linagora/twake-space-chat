@@ -34,6 +34,13 @@ describe('normalizeStatus', () => {
     expect(normalizeStatus('   ')).toBe(null)
     expect(normalizeStatus(null)).toBe(null)
   })
+
+  // Bob, 2026-11-09: a status of 100 characters overflowed « Contact info »;
+  // decision: 60 at most
+  it('cuts a status to 60 characters', () => {
+    expect(MAX_STATUS_LENGTH).toBe(60)
+    expect(normalizeStatus('M'.repeat(70))).toBe('M'.repeat(60))
+  })
 })
 
 describe('isNameTooLong', () => {

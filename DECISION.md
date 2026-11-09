@@ -9398,6 +9398,27 @@ The submenus of the menu of a message (« N Seen » and its readers, « Translat
 - **Inside Twake Space** it opens in the document of the menu, on the overlay (D111).
 - `src/ds/MessageToolbar/MessageToolbar.tsx`; e2e `e2e/tests/message-submenu-pointer.e2e.ts`.
 
+## D624. A status stops at 60 characters (asked by Clément, 2026-11-09; updates D54)
+
+> Bob, 2026-11-09: a status of 100 characters, « MMMMHHHH… » with no space in it, ran out of « Contact info ».
+
+A status lives on one line beside a name (the header of a direct message, `ds/StatusLine`). The app cut it at 100 characters, in silence. Clément set 60: 25 was too short.
+
+- **60 at most** (`MAX_STATUS_LENGTH`, `src/domain/text.ts`, the one place): the field of the status dialog takes no more (`maxLength`) and shows the counter of the poll fields close to the cap (« 45/60 », `lengthHint`, D344). A longer status pasted in is still cut by `normalizeStatus` when saved.
+- **Another client** may set a longer one: the profile pane shows it whole, a word with no space broken anywhere (`PanelHero`: every text of the head of a side pane breaks so, never past the pane). It is never cut on display.
+- `src/domain/text.ts`, `src/ui/StatusDialog.tsx`, `src/ds/PanelHero/PanelHero.tsx`.
+
+## D625. The count of a folded space beside its chevron (asked by Bob, 2026-11-09; completes D615)
+
+> Bob, 2026-11-09, a screenshot: the count of a folded space as a pill right before its chevron, « [25] ⌄ ».
+
+A folded space showed the count of its rooms (`foldedSpaceUnread.ts`) at the end of its row button, 48 px from the chevron, which reads as a count of the space itself.
+
+- **One group**: folded, the badge (D615: count, « @ », or the dot of a room marked unread) stands right before the chevron, vertically centred with it, in the box of the chevron (`SpaceChevron`). It is outside the row button, as the chevron is a button of its own. The name and the last message end before the group (72 px, room for « 99+ »).
+- **Open**: nothing beside the chevron; the rooms under it show their own counts. In selection mode the chevron hides and the badge goes back to the end of the row.
+- **Hover**: the row menu takes the place of the count, which hides, as the count at the end of any other row. On a touch screen the « + » of a subspace, always shown, stands left of the group.
+- `src/ds/RoomRow/RoomRow.tsx`.
+
 ## Dxxx. Worst-case text: ids keep their case, RTL isolated, long names cut, counts formatted (Emil skills audit, asked by Clément, 2026-11-09; completes D209, D383)
 
 The break-ui pass of the Emil skills audit (report E) fed the screens their worst data: a Matrix id with no break, a name of 200 characters, Arabic and Hebrew, 150 poll answers, 500 reactions, 1284 members.
