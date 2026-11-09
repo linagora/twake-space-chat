@@ -45,7 +45,9 @@ export function PanelHero({
 /**
  * The name under the avatar or on the picture: three lines at most, cut by
  * an ellipsis, whole on hover. A name from another client can be a paragraph
- * (D353); a word with no space breaks anywhere.
+ * (D353); a word with no space breaks anywhere. Badges (`children`) sit
+ * beside the heading, out of it: a screen reader names the heading by the
+ * name alone, then says each badge once (audit, 2026-11-09).
  */
 export function HeroName({
   name,
@@ -56,10 +58,10 @@ export function HeroName({
   name: string
   component: 'h2' | 'h3' | 'p'
   color?: 'inherit'
-  /** After the name, on its line (badges). */
+  /** After the name, on its line, out of the heading (badges). */
   children?: ReactNode
 }): ReactElement {
-  return (
+  const heading = (
     <Typography
       variant="h4"
       component={component}
@@ -70,11 +72,28 @@ export function HeroName({
         WebkitLineClamp: 3,
         WebkitBoxOrient: 'vertical',
         overflow: 'hidden',
-        overflowWrap: 'anywhere'
+        overflowWrap: 'anywhere',
+        minWidth: 0
       }}
     >
       {name}
-      {children}
     </Typography>
+  )
+  if (!children) return heading
+  return (
+    // On the line of the name, centred with it; the badges wrap under a
+    // long one
+    <Box
+      sx={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        justifyContent: 'center',
+        maxWidth: '100%'
+      }}
+    >
+      {heading}
+      {children}
+    </Box>
   )
 }

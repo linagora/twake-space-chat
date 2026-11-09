@@ -25,7 +25,9 @@ import { usePresenceText, useStatus } from './useStatus'
  * (useStatus, usePresenceText: one TanStack query each, kept live while
  * shown, D474); the dot of the avatar reads the same presence query. A press
  * on the picture shows it across the pane (local state `isPhotoLarge`); the
- * assistant of the user keeps its icon and has no picture to enlarge.
+ * picture takes the focus, Escape or a press shrinks it and the avatar takes
+ * the focus back. The badges are said beside the name, not in its heading.
+ * The assistant of the user keeps its icon and has no picture to enlarge.
  *
  * Used by: ProfilePanel, InfoPanel (direct message).
  */
@@ -50,6 +52,8 @@ export function PersonHero({
 }): ReactElement {
   const { t } = useI18n()
   const [isPhotoLarge, setIsPhotoLarge] = useState(false)
+  // Once the large picture closed, the avatar shown again takes the focus
+  const [hasBeenLarge, setHasBeenLarge] = useState(false)
   const largePhoto = useMediaUrl(isPhotoLarge ? avatarUrl : null, 640)
 
   if (isPhotoLarge && largePhoto) {
@@ -62,6 +66,7 @@ export function PersonHero({
           label={t('info.photoSmall')}
           onClick={() => {
             setIsPhotoLarge(false)
+            setHasBeenLarge(true)
           }}
         >
           <HeroName name={name} component={component} color="inherit" />
@@ -77,6 +82,7 @@ export function PersonHero({
           userId={userId}
           name={name}
           avatarUrl={avatarUrl}
+          takesFocus={hasBeenLarge}
           onEnlarge={() => {
             setIsPhotoLarge(true)
           }}
@@ -96,18 +102,24 @@ function HeroAvatar({
   userId,
   name,
   avatarUrl,
+  takesFocus,
   onEnlarge
 }: {
   userId: string | null
   name: string
   avatarUrl: string | null
+  takesFocus: boolean
   onEnlarge: () => void
 }): ReactElement {
   const { t } = useI18n()
   // The assistant of the user keeps its icon: no picture to enlarge
   const isAssistant = useIsMyAssistant().isUser(userId)
   return avatarUrl && !isAssistant ? (
-    <PhotoButton label={t('info.photoLarge')} onClick={onEnlarge}>
+    <PhotoButton
+      label={t('info.photoLarge')}
+      takesFocus={takesFocus}
+      onClick={onEnlarge}
+    >
       <PersonAvatar
         name={name}
         mxcUrl={avatarUrl}
