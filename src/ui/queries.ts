@@ -99,6 +99,7 @@ export const chatKeys = {
   spotchatMessages: (accountKey: string, term: string) =>
     ['spotchatMessages', accountKey, term] as const,
   autoplay: (accountKey: string) => ['autoplay', accountKey] as const,
+  autoTranslate: (accountKey: string) => ['autoTranslate', accountKey] as const,
   typing: (accountKey: string, roomId: string) =>
     ['typing', accountKey, roomId] as const,
   messageReaders: (accountKey: string, roomId: string, messageId: string) =>
@@ -232,6 +233,7 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   allPublicRooms: true,
   spotchatMessages: true,
   autoplay: true,
+  autoTranslate: true,
   typing: true,
   messageReaders: true,
   messageVersions: true,
@@ -657,6 +659,16 @@ export const pinsQuery = (app: ChatApp, accountKey: string, roomId: string) =>
   queryOptions({
     queryKey: chatKeys.pins(accountKey, roomId),
     queryFn: () => app.messages.fetchPins(roomId)
+  })
+
+/**
+ * The language of the automatic translation, null while off (D617): read
+ * once per pane (useMessageActions) and by the settings, never per message.
+ */
+export const autoTranslateQuery = (app: ChatApp, accountKey: string) =>
+  queryOptions({
+    queryKey: chatKeys.autoTranslate(accountKey),
+    queryFn: () => app.notifications.fetchAutoTranslate()
   })
 
 export const savedQuery = (app: ChatApp, accountKey: string) =>

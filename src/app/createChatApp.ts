@@ -118,7 +118,6 @@ import {
   makeFetchAddressBook
 } from '@/application/useCases/directory'
 import { makeDiscardRoomSession } from '@/application/useCases/discardRoomSession'
-import { makeFetchTimelineUnread } from '@/application/useCases/readRoomUnread'
 import { makeFetchChannelThreads } from '@/application/useCases/fetchChannelThreads'
 import { makeFetchChatView } from '@/application/useCases/fetchChatView'
 import { makeFetchRoomList } from '@/application/useCases/fetchRoomList'
@@ -194,6 +193,7 @@ import {
   makeFetchIdentityNeedsApproval,
   makeTrackProfileOpened
 } from '@/application/useCases/profile'
+import { makeFetchTimelineUnread } from '@/application/useCases/readRoomUnread'
 import {
   makeFetchNotificationSettings,
   makeSaveNotificationSettings,
@@ -201,6 +201,8 @@ import {
   makeSavePrivateReceipts,
   makeFetchAutoplay,
   makeSaveAutoplay,
+  makeFetchAutoTranslate,
+  makeSaveAutoTranslate,
   makeDeleteChat,
   makeUndeleteChat,
   makeSetNotificationLevel,
@@ -905,7 +907,9 @@ export function createChatApp(deps: {
         analytics
       }),
       fetchAutoplay: makeFetchAutoplay({ accountPrefs }),
-      saveAutoplay: makeSaveAutoplay({ accountPrefs, analytics })
+      saveAutoplay: makeSaveAutoplay({ accountPrefs, analytics }),
+      fetchAutoTranslate: makeFetchAutoTranslate({ accountPrefs }),
+      saveAutoTranslate: makeSaveAutoTranslate({ accountPrefs, analytics })
     },
     profile: {
       trackProfileOpened: makeTrackProfileOpened({ analytics }),

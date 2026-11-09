@@ -15,6 +15,7 @@ import {
   type DismissedQuestions
 } from '@/domain/dismissedQuestions'
 import {
+  AUTO_TRANSLATE_TYPE,
   AUTOPLAY_TYPE,
   DELETED_CHATS_TYPE,
   DISMISSED_QUESTIONS_TYPE,
@@ -33,6 +34,7 @@ import {
   type SavedRef,
   withSaved
 } from '@/domain/savedMessages'
+import { readAutoTranslate, type ScribePrompt } from '@/domain/scribe'
 import {
   readThreadPrefs,
   resolveThreadFollow,
@@ -302,6 +304,35 @@ export class MatrixAccountPrefs implements AccountPrefs {
       return { ok: false, error: 'request_failed' }
     }
     this.#autoplayHere = isAutoplay
+    this.#notify()
+    return { ok: true }
+  }
+
+  /** As `#autoplayHere`: what was just chosen here, before the sync echoes it. */
+  #autoTranslateHere: ScribePrompt | null | undefined
+
+  fetchAutoTranslate(): Promise<ScribePrompt | null> {
+    const synced = readAutoTranslate(
+      this.#client.getAccountData(AUTO_TRANSLATE_TYPE)?.getContent()
+    )
+    const { value, isEchoed } = localEcho(this.#autoTranslateHere, synced)
+    if (isEchoed) this.#autoTranslateHere = undefined
+    return Promise.resolve(value)
+  }
+
+  async saveAutoTranslate(
+    prompt: ScribePrompt | null
+  ): Promise<Result<RoomRequestError>> {
+    try {
+      await this.#client.setAccountData(
+        AUTO_TRANSLATE_TYPE,
+        prompt === null ? { enabled: false } : { enabled: true, prompt }
+      )
+      // eslint-disable-next-line no-restricted-syntax -- expected: the result tells the user it was not saved
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+    this.#autoTranslateHere = prompt
     this.#notify()
     return { ok: true }
   }

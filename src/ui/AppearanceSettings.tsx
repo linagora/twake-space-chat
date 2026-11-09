@@ -21,6 +21,7 @@ import {
 } from '@/ds/SettingsSection/SettingsSection'
 import { Stack } from '@/ds/Stack/Stack'
 
+import { AutoTranslateSetting } from './AutoTranslateSetting'
 import { PersonalizePreview } from './PersonalizePreview'
 import { useChatApp } from './chatAppContext'
 import {
@@ -248,6 +249,7 @@ export function AppearanceSettings(): ReactElement {
           </Stack>
         </Stack>
       </SettingsSection>
+      <AutoTranslateSetting />
       <SettingsSection title={t('display.density')}>
         {/* The room list as each choice draws it, side by side */}
         <OptionCards
