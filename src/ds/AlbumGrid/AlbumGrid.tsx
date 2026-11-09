@@ -81,7 +81,7 @@ export function AlbumTile({
       sx={{
         // The image and its menu share the one cell of the tile, the menu
         // not positioned: the tile is the box its hover row is placed
-        // against, and that row holds the inner edge of the tile (Dxxx)
+        // against, and that row holds the inner edge of the tile (D622)
         position: 'relative',
         display: 'grid',
         '& > *': { gridArea: '1 / 1' },

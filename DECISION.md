@@ -9373,7 +9373,7 @@ In a study of Claude Code and Codex (Xu and Wu, arXiv 2610.30571, 2026-10-22), 9
 - **Escape** closes the list alone: the dialog around the composer stays open, its photo and caption with it. A second Escape closes the dialog.
 - **A click** on a suggestion writes it in, the focus stays in the field, the dialog stays open.
 
-## Dxxx. The hover row of an album tile holds the inner edge of its tile (asked by Clément, 2026-11-09, Bob's feedback; completes D89, D493)
+## D622. The hover row of an album tile holds the inner edge of its tile (asked by Clément, 2026-11-09, Bob's feedback; completes D89, D493)
 
 > Bob: the quick reactions of a picture of a gallery go off the screen.
 
@@ -9385,7 +9385,7 @@ The row of quick reactions shown on the hover of a tile (D493) was placed agains
 - **The pill** of Reply and « … » has round ends (`20px`, as the hover row): a radius of `50%` drew an ellipse.
 - `src/ds/AlbumGrid/AlbumGrid.tsx`, `src/ds/MessageToolbar/MessageToolbar.tsx`, `src/ui/ImageAlbum.tsx`, `src/ui/MessageItem.tsx`; e2e `e2e/tests/album-tile-hover.e2e.ts`.
 
-## Dxxx. A submenu of the message menu follows the pointer (asked by Clément, 2026-11-09, Bob's feedback)
+## D623. A submenu of the message menu follows the pointer (asked by Clément, 2026-11-09, Bob's feedback)
 
 > Bob: the readers of « Seen » stay open when the pointer leaves them.
 

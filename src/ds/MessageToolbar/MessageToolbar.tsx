@@ -64,7 +64,7 @@ export function MessageHoverReactions({
   label: string
   actions: readonly MessageToolbarAction[]
   /** The edge of its box the row holds: the right one of a message, the
-   * inner one of an album tile, so that it grows over the album (Dxxx). */
+   * inner one of an album tile, so that it grows over the album (D622). */
   align?: 'left' | 'right'
 }): ReactElement {
   return (
@@ -458,7 +458,7 @@ function useSubmenu(items: readonly MessageToolbarMenuItem[]): {
  * (« N Seen », « Translate »).
  *
  * The submenu is a Popper, not a Menu: no backdrop takes the pointer, and the
- * other items stay within reach of the pointer and of screen readers (Dxxx).
+ * other items stay within reach of the pointer and of screen readers (D623).
  * It follows the pointer (`useSubmenu`). It is drawn inside the menu
  * (`disablePortal`): the focus trap of the menu lets the keyboard in, and it
  * opens in the document of the menu, the overlay of Twake Space too. Its

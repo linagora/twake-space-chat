@@ -44,7 +44,7 @@ function AlbumTile({
   /** The last of an odd count takes both columns. */
   isWide: boolean
   /** Its column: the edge of the tile its hover row holds, the inner one,
-   * so that the row grows over the album and never out of it (Dxxx). The
+   * so that the row grows over the album and never out of it (D622). The
    * wide tile, as wide as the album, keeps the left one. */
   column: 'left' | 'right'
   isHighlighted: boolean
