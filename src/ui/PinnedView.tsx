@@ -23,7 +23,7 @@ import { useI18n } from './useI18n'
 /**
  * Every pinned message of a room, each in full (author, whole text, then
  * date and time, in the order of a bubble), in the side pane: what the
- * pinned bar opens when several are pinned (Dxxx). A click shows the
+ * pinned bar opens when several are pinned (Dxxx, D647). A click shows the
  * message in the conversation. The rows come from `pinsQuery` (TanStack
  * Query). Used by: InfoPanel.
  */
