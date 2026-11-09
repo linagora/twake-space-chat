@@ -8,22 +8,16 @@ import { CallView } from '../lazyPanels'
 import { popCall } from './callPlacement'
 import { readWindow } from './callWindowStorage'
 import { copyStyles, followRoot } from './pipDocument'
+import {
+  pictureInPicture,
+  popOutCall,
+  setPopOutOpener,
+  type PopOutInput
+} from './popOut'
 import { useCallRoomId } from './useCall'
 
-// Document Picture-in-Picture (Chrome 116, not in the DOM types yet): one
-// always-on-top window of the browser per page, with a document of its own
-interface DocumentPictureInPicture {
-  readonly window: Window | null
-  requestWindow: (options?: {
-    width?: number
-    height?: number
-  }) => Promise<Window>
-}
-
-const pictureInPicture = (): DocumentPictureInPicture | null =>
-  'documentPictureInPicture' in window
-    ? (window.documentPictureInPicture as DocumentPictureInPicture)
-    : null
+// ponytail: kept for PipCall.spec, which reaches the opener through this module
+export { popOutCall } from './popOut'
 
 /** Chrome calls it when the user leaves the tab of a call (Chrome 120). */
 function setTabSwitchHandler(handler: (() => void) | null): void {
@@ -36,31 +30,6 @@ function setTabSwitchHandler(handler: (() => void) | null): void {
     // ponytail: a browser without the action (or the session): nothing pops out
   }
 }
-
-/** What opened the window: the tab switch (`auto`) or the menu (`pointer`). */
-type PopOutInput = 'pointer' | 'auto'
-
-// The opener of the call on screen, set by usePoppedOutWindow while it lasts:
-// one call at a time, one PipCall in the frame
-let opener: ((input: PopOutInput) => void) | null = null
-
-/**
- * Pops the call out of the tab into the window of the browser, at once: the
- * one way to open it, for the tab switch and for the menu of the window of the
- * call (FloatingCall, Firefox 151 has no tab switch action). Nothing without a
- * call, without the API, or with the window already open.
- *
- * How it works: it calls the opener that the effect of PipCall registers, in
- * the same task, so `requestWindow` still has the user activation of the click.
- *
- * Used by: the media session handler below, CallInWindow (FloatingCall).
- */
-export function popOutCall(input: PopOutInput): void {
-  opener?.(input)
-}
-
-/** Whether the browser can open the call in a window of its own. */
-export const canPopOutCall = (): boolean => pictureInPicture() !== null
 
 interface PoppedOut {
   window: Window
@@ -140,16 +109,16 @@ function usePoppedOutWindow(callRoomId: string | null): PoppedOut | null {
       })
       onOpened(callRoomId, opened, input)
     }
-    opener = input => {
+    setPopOutOpener(input => {
       if (!pip.window) void open(input)
-    }
+    })
     setTabSwitchHandler(() => {
       popOutCall('auto')
     })
     return () => {
       isOver = true
       // ponytail: one PipCall; React runs this before the next setup
-      opener = null
+      setPopOutOpener(null)
       setTabSwitchHandler(null)
       opened?.close()
     }
@@ -173,7 +142,12 @@ function usePoppedOutWindow(callRoomId: string | null): PoppedOut | null {
  * window; the call is rendered into its document with `createPortal`, under
  * an Emotion cache of that document so its styles land there too.
  *
- * Used by: FramedShell (AppFrame), beside FloatingCall.
+ * Its chunk is loaded only during a call (`PipCall` of lazyPanels, mounted by
+ * FramedShell while `useCallRoomId` is set): the auto pop out needs the
+ * handler only once there is a call, and the menu of FloatingCall reaches the
+ * opener through `popOut`.
+ *
+ * Used by: FramedShell (AppFrame) through lazyPanels, beside FloatingCall.
  */
 export function PipCall(): ReactElement | null {
   const callRoomId = useCallRoomId()

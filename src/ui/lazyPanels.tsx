@@ -102,6 +102,18 @@ export const EmojiPickerPanel = panel(
   PickerPlaceholder
 )
 
+// The window of a call in the page (D571) and out of the tab (D618): mounted by
+// FramedShell only during a call, and out of `loaders` so that nothing of them
+// is fetched without one
+export const FloatingCall = panel<object>(() =>
+  import('./calls/FloatingCall').then(module => ({
+    default: module.FloatingCall
+  }))
+)
+export const PipCall = panel<object>(() =>
+  import('./calls/PipCall').then(module => ({ default: module.PipCall }))
+)
+
 /** Fetches the chunks once the browser is idle; a failure is the first use's. */
 export function prefetchPanels(): () => void {
   const run = (): void => {
