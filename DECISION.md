@@ -9589,3 +9589,13 @@ The audit of the libraries (Emil Kowalski's skills) found 18 toasts built one by
 - An outcome not closed yet still shows after a reload.
 - This holds while the worker lives (another tab of Chat or the frame of Twake Space). If the dialog comes back after every tab of Chat and Space was closed, the cause is another one.
 - The dialog is split by phase (`VerificationActions`, `useDeviceVerification`) to stay under CRAP 10; the body of a phase mounts again when the phase changes, so a focused button never turns into another action under the cursor.
+
+## D638. A saved message says so, its « View » opens Activity › Saved, `?filter=` of the address (asked by Clément, 2026-11-09, from Bob's feedback; completes D59, D318)
+
+Bob could not find his saved messages: they live in the Activity under the « Saved » chip (D59), behind the bell of the room list (D318), and nothing led there.
+
+- **Toast**: a successful « Save » from the « … » menu of a message says « Message saved », with « View » (`data-testid="message-notice-view"`, counted by the click capture, no new event) on the one toast host (D636), which keeps it until closed.
+- **Where « View » leads**: the Activity beside the open room, `/rooms/:id/activity?filter=saved` (D285, D318), or `/activity?filter=saved` without a room open (`savedMessagesPath` of `ui/createPath.ts`).
+- **`?filter=`**: the chip of the Activity lives in the address, as `?event=` and `?thread=` do, read on every render: a link opens « Saved », even with the Activity already open beside the room, and a reload keeps the chip. A chip writes it in place of the current history entry (Back does not walk the chips), « All » removes it, the other parameters stay. A value it does not know means « All ».
+- **No toast** when the message is removed from saved; a failure keeps its failure report (`reportFailure`). Inside Twake Space (`/embed/`), which has no Activity, the toast comes without « View ».
+- `src/ui/useMessageActions.tsx`, `src/ui/ActivityScreen.tsx`; e2e `e2e/tests/saved-messages.e2e.ts`.
