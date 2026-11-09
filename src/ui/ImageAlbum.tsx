@@ -75,6 +75,7 @@ function AlbumTile({
           alt={attachment.name}
           {...albumTileSize(isWide)}
           isFlush
+          isTipBelow
           label={t('chat.openImage', { name: attachment.name })}
           onClick={() => {
             if (!preview) return
