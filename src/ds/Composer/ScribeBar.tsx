@@ -17,6 +17,7 @@ import {
 
 import { IconAction } from '../IconAction/IconAction'
 import { arriving } from '../motion'
+import { rem } from '../rem'
 
 /** An option of the scribe: a prompt, or a menu of prompts. */
 type ScribeOption =
@@ -43,7 +44,8 @@ export interface ScribeBarProps {
   notice?: string
 }
 
-// The chip and its options, as tall as the format buttons (32 px)
+// The chip and its options, as tall as the format buttons (32 px); their
+// text that of the « chip » of Library Twake (ds/FilterChips): 12 px medium
 const item = {
   display: 'inline-flex',
   alignItems: 'center',
@@ -51,8 +53,9 @@ const item = {
   height: 28,
   px: 1,
   borderRadius: '14px',
-  typography: 'body2',
+  fontSize: rem(12),
   fontWeight: 500,
+  letterSpacing: '0.5px',
   whiteSpace: 'nowrap',
   color: 'text.secondary',
   '&:hover': { backgroundColor: 'action.hover' },
@@ -117,12 +120,13 @@ export function ScribeBar({
       >
         {isBusy ? (
           <CircularProgress
-            size={16}
+            size={14}
+            // As wide as the icon (16 px): the chip keeps its width
             sx={{ m: '1px' }}
             data-testid="scribe-busy"
           />
         ) : (
-          <Icon icon={Assistant} size={18} />
+          <Icon icon={Assistant} size={16} />
         )}
         {label}
       </ButtonBase>
