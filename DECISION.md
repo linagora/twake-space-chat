@@ -9650,3 +9650,12 @@ The team preferred blue badges; on the bottom bar a blue count sat on the blue o
 - The sign-in tries a hidden frame first (`startLoginSilently`, `prompt=none`, as the platform bar, D511); the popup opens only when the identity provider refuses it (no session). Translate, the Scribe of the composer and Drive share it.
 - Once the identity provider refused the hidden frame, the next click of the page goes straight to the popup.
 - **Risk**: the popup of the fallback opens after that wait (the discovery of the SSO, then 3 s at most for the frame); a browser that no longer counts it as from the click blocks it, and the action says it failed; the next click opens it.
+
+## Dxxx. The bundler reads twake-mui as free of side effects (2026-11-09; follows D534)
+
+The initial JavaScript reached 642 kB gzip, over its 640 kB budget, after nine small changes. The weight was not in the app: twake-mui 19.3.0 has no `sideEffects` field, so the bundler kept every module its index names, used or not.
+
+- A rule of `rsbuild.config.ts` declares the modules of `@linagora/twake-mui` free of side effects. Out of the first page, and of the build: the bottom sheet (react-spring, use-gesture), the virtualized table (react-virtuoso), its markdown parser (micromark, mdast), cozy-intent, post-me and 79 modules of twake-mui. Initial JavaScript: 642 → 556 kB gzip.
+- Checked on 19.3.0: its modules define components and constants, with no top-level call into another module and no bare import.
+- Risk: a later twake-mui that adds a top-level effect (a registration, a default locale) would see it dropped silently. The fix belongs in twake-mui: `"sideEffects": false` in its package.json, after which the rule goes.
+- `rsbuild.config.ts`, `docs/performance.md`.
