@@ -48,12 +48,12 @@ import { CreateGroupPeople, type PickedPeople } from './CreateGroupPeople'
 import { PeopleSelect } from './PeopleSelect'
 import { RoomList } from './RoomList'
 import { SecurityBanner } from './SecurityBanner'
-import { showBackgroundNotice } from './backgroundNotice'
 import { useChatApp } from './chatAppContext'
 import { asCreateKind, createBase, type CreateKind } from './createPath'
 import { describeError } from './describeError'
 import { lengthHint } from './lengthHint'
 import { permissionsQuery, roomListQuery } from './queries'
+import { showToast } from './toasts'
 import { useContactChoices } from './useContactChoices'
 import { useI18n } from './useI18n'
 
@@ -245,14 +245,24 @@ export function CreateRoomView({
             'pointer'
           )
           .then(({ isPictureFailed, failedPeople }) => {
+            // Said after the page closed: an error toast, until closed
             if (isPictureFailed)
-              showBackgroundNotice(t('create.pictureFailed', { name }))
+              showToast({
+                message: t('create.pictureFailed', { name }),
+                isError: true
+              })
             else if (failedPeople > 0)
-              showBackgroundNotice(t('create.peopleFailed', { name }))
+              showToast({
+                message: t('create.peopleFailed', { name }),
+                isError: true
+              })
             return undefined
           })
           .catch(() => {
-            showBackgroundNotice(t('create.peopleFailed', { name }))
+            showToast({
+              message: t('create.peopleFailed', { name }),
+              isError: true
+            })
           })
       }
       return result

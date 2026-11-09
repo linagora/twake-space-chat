@@ -13,10 +13,12 @@ import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { chatPorts } from '@/test/fakes/chatPorts'
 import { renderWithTheme } from '@/test/renderWithTheme'
+import { withToasts } from '@/test/withToasts'
 
 import { MailComposeHost, composeMail } from './MailCompose'
 import { ChatAppProvider } from './chatAppContext'
 
+jest.mock('react-router', () => ({ useLocation: () => ({ pathname: '/' }) }))
 jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
@@ -76,7 +78,7 @@ function renderHost(composer: MailComposer): InMemoryAnalytics {
         twakeMailUrl: MAIL
       }}
     >
-      <MailComposeHost />
+      {withToasts(<MailComposeHost />)}
     </ChatAppProvider>
   )
   return analytics
@@ -249,5 +251,60 @@ describe('MailComposeHost', () => {
         .getByRole('link', { name: 'profile.openMail' })
         .getAttribute('href')
     ).toBe(`${MAIL}/mailto/?uri=mailto%3Abob%40twake.test`)
+  })
+})
+
+// The toasts of the e-mail (D374, Dxxx): « sent » goes after the one duration
+// of a toast without action; the offer to open Twake Mail carries a link,
+// so it stays until closed
+describe('the toasts of the e-mail', () => {
+  async function wait(ms: number): Promise<void> {
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(ms)
+    })
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(0)
+    })
+  }
+
+  beforeEach(() => {
+    jest.useFakeTimers()
+  })
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  it('« E-mail sent » goes after the one duration of a toast without action', async () => {
+    const composer = makeComposer()
+    renderHost(composer)
+    await openComposer()
+    await act(async () => {
+      composer.settle('sent')
+      await Promise.resolve()
+    })
+    await wait(300)
+    expect(screen.queryByText('profile.mailSent')).not.toBe(null)
+    await wait(3200)
+    expect(screen.queryByText('profile.mailSent')).not.toBe(null)
+    await wait(1000)
+    expect(screen.queryByText('profile.mailSent')).toBe(null)
+  })
+
+  it('the offer to open Twake Mail stays until closed, and its Close button closes it', async () => {
+    const composer = makeComposer()
+    renderHost(composer)
+    await openComposer()
+    await act(async () => {
+      composer.fail()
+      await Promise.resolve()
+    })
+    await wait(300)
+    expect(screen.queryByText('profile.mailUnavailable')).not.toBe(null)
+    await wait(60_000)
+    expect(screen.queryByText('profile.mailUnavailable')).not.toBe(null)
+    expect(screen.getByRole('link', { name: 'profile.openMail' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'common.close' }))
+    await wait(300)
+    expect(screen.queryByText('profile.mailUnavailable')).toBe(null)
   })
 })

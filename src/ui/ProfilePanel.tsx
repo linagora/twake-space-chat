@@ -18,8 +18,7 @@ import {
   ListItemText,
   Menu,
   MenuItem,
-  Typography,
-  Snackbar
+  Typography
 } from '@linagora/twake-mui'
 
 import { mentionText } from '@/domain/mention'
@@ -55,6 +54,7 @@ import {
   refreshAccount,
   roomListQuery
 } from './queries'
+import { showToast } from './toasts'
 import { useI18n } from './useI18n'
 import { useMediaUrl } from './useMediaUrl'
 import { useMyBot, useIsMyAssistant } from './useMyBot'
@@ -87,7 +87,6 @@ export function ProfilePanel({
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [problem, setProblem] = useState<string | null>(null)
-  const [isContactAdded, setIsContactAdded] = useState(false)
   const [isRemoving, setIsRemoving] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [isPhotoLarge, setIsPhotoLarge] = useState(false)
@@ -189,7 +188,11 @@ export function ProfilePanel({
       if (result?.ok === false) report(result.error)
       else {
         // Said aloud: the row of the menu alone changes otherwise
-        if (result && contactId === undefined) setIsContactAdded(true)
+        if (result && contactId === undefined)
+          showToast({
+            message: t('profile.contactAdded', { name }),
+            testId: 'contact-added'
+          })
         void queryClient.invalidateQueries({
           queryKey: addressBookQuery(app, accountKey).queryKey
         })
@@ -541,15 +544,6 @@ export function ProfilePanel({
           />
         </>
       ) : null}
-      <Snackbar
-        open={isContactAdded}
-        autoHideDuration={4000}
-        message={t('profile.contactAdded', { name })}
-        data-testid="contact-added"
-        onClose={() => {
-          setIsContactAdded(false)
-        }}
-      />
     </Stack>
   )
 }

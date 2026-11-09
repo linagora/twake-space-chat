@@ -4,7 +4,6 @@ import { type ReactElement } from 'react'
 import {
   FormControlLabel,
   MenuItem,
-  Snackbar,
   Switch,
   TextField
 } from '@linagora/twake-mui'
@@ -19,6 +18,7 @@ import { Stack } from '@/ds/Stack/Stack'
 
 import { useChatApp } from './chatAppContext'
 import { autoTranslateQuery } from './queries'
+import { showToast } from './toasts'
 import { useI18n } from './useI18n'
 
 /** The translate prompt of the language of the screen, else English. */
@@ -54,6 +54,10 @@ export function AutoTranslateSetting(): ReactElement | null {
   const save = useMutation({
     mutationFn: (prompt: ScribePrompt | null) =>
       app.notifications.saveAutoTranslate(prompt, 'pointer'),
+    onSuccess: result => {
+      if (!result.ok)
+        showToast({ message: t('autoTranslate.failed'), isError: true })
+    },
     onSettled: () =>
       queryClient.invalidateQueries({
         queryKey: autoTranslateQuery(app, accountKey).queryKey
@@ -104,14 +108,6 @@ export function AutoTranslateSetting(): ReactElement | null {
         </TextField>
         <SettingHelper>{t('autoTranslate.help')}</SettingHelper>
       </Stack>
-      <Snackbar
-        open={save.data?.ok === false}
-        message={t('autoTranslate.failed')}
-        autoHideDuration={6000}
-        onClose={() => {
-          save.reset()
-        }}
-      />
     </SettingsSection>
   )
 }

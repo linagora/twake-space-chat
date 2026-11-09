@@ -35,6 +35,7 @@ import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { chatPorts } from '@/test/fakes/chatPorts'
 import { renderWithTheme, themed } from '@/test/renderWithTheme'
+import { withToasts } from '@/test/withToasts'
 
 import { ChatPane } from './ChatPane'
 import { expandCall } from './calls/callPlacement'
@@ -300,19 +301,21 @@ function renderPane(seed: Seed, props: PaneProps = {}): Pane {
           ...(seed.publicPagesUrl && { publicPagesUrl: seed.publicPagesUrl })
         }}
       >
-        <ChatPane
-          roomId={ROOM}
-          isInfoOpen={props.isInfoOpen ?? false}
-          onToggleInfo={props.onToggleInfo ?? (() => undefined)}
-          onSearch={props.onSearch ?? (() => undefined)}
-          onOpenThread={() => undefined}
-          onOpenProfile={() => undefined}
-          mentionInsertion={null}
-          focusEventId={focusEventId}
-          isListFolded={false}
-          onToggleList={() => undefined}
-          isEmbedded={props.isEmbedded ?? false}
-        />
+        {withToasts(
+          <ChatPane
+            roomId={ROOM}
+            isInfoOpen={props.isInfoOpen ?? false}
+            onToggleInfo={props.onToggleInfo ?? (() => undefined)}
+            onSearch={props.onSearch ?? (() => undefined)}
+            onOpenThread={() => undefined}
+            onOpenProfile={() => undefined}
+            mentionInsertion={null}
+            focusEventId={focusEventId}
+            isListFolded={false}
+            onToggleList={() => undefined}
+            isEmbedded={props.isEmbedded ?? false}
+          />
+        )}
       </ChatAppProvider>
     </QueryClientProvider>
   )
@@ -1455,6 +1458,35 @@ describe('ChatPane', () => {
         })
       })
 
+      it('the error that the person could not be added stays, and its Close button closes it (D374, Dxxx)', async () => {
+        const { directory } = renderPane({ ...DIRECT, contacts: [] })
+        directory.saveContact = () =>
+          Promise.resolve({ ok: false, error: 'request_failed' })
+
+        const menu = await openHeaderMenu()
+        const item = await within(menu).findByRole('menuitem', {
+          name: ADD_PEER
+        })
+        // The time of the toast is counted from here
+        jest.useFakeTimers()
+        fireEvent.click(item)
+        const wait = async (ms: number): Promise<void> => {
+          await act(async () => {
+            await jest.advanceTimersByTimeAsync(ms)
+          })
+          await act(async () => {
+            await jest.advanceTimersByTimeAsync(0)
+          })
+        }
+        await wait(300)
+        expect(screen.queryByText(/^chat\.actionFailed/)).not.toBe(null)
+        await wait(60_000)
+        expect(screen.queryByText(/^chat\.actionFailed/)).not.toBe(null)
+        fireEvent.click(screen.getByRole('button', { name: 'common.close' }))
+        await wait(300)
+        expect(screen.queryByText(/^chat\.actionFailed/)).toBeNull()
+      })
+
       it('is not offered for someone already in the book', async () => {
         const { settled } = renderPane({
           ...DIRECT,
@@ -2535,5 +2567,74 @@ describe('ChatPane', () => {
         screen.queryByRole('button', { name: 'chat.jumpToLatest' })
       ).toBeNull()
     })
+  })
+})
+
+// The toasts of the messages (D374, Dxxx): « Link copied » goes after the one
+// duration of a toast without action; a link to copy by hand stays until
+// closed, with a way to close it
+describe('the toasts of the messages', () => {
+  const writeText = jest.fn()
+
+  // jsdom lays nothing out
+  beforeAll(() => {
+    globalThis.ResizeObserver = class {
+      observe = (): void => undefined
+      unobserve = (): void => undefined
+      disconnect = (): void => undefined
+    }
+    Element.prototype.scrollIntoView = () => undefined
+  })
+
+  async function wait(ms: number): Promise<void> {
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(ms)
+    })
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(0)
+    })
+  }
+
+  async function copyLink(): Promise<void> {
+    Object.assign(navigator, { clipboard: { writeText } })
+    atWidth(DESKTOP)
+    renderPane({
+      room: channel(),
+      info: anInfo(),
+      messages: [aMessage({ id: '$1', text: 'hello there' })]
+    })
+    await screen.findByText('hello there')
+    fireEvent.click(await screen.findByTestId('message-more'))
+    const item = await screen.findByTestId('message-copy-link')
+    // The time of the toast is counted from here
+    jest.useFakeTimers()
+    fireEvent.click(item)
+    await wait(300)
+  }
+
+  afterEach(() => {
+    jest.useRealTimers()
+    writeText.mockReset()
+  })
+
+  it('a copied link says so, and goes after the one duration of a toast without action', async () => {
+    writeText.mockResolvedValue(undefined)
+    await copyLink()
+    expect(screen.queryByText('chat.linkCopied')).not.toBe(null)
+    await wait(3200)
+    expect(screen.queryByText('chat.linkCopied')).not.toBe(null)
+    await wait(1000)
+    expect(screen.queryByText('chat.linkCopied')).toBe(null)
+  })
+
+  it('a link the browser would not copy is shown to copy by hand, until closed', async () => {
+    writeText.mockRejectedValue(new Error('denied'))
+    await copyLink()
+    expect(screen.queryByText(/^chat\.linkToCopy/)).not.toBe(null)
+    await wait(60_000)
+    expect(screen.queryByText(/^chat\.linkToCopy/)).not.toBe(null)
+    fireEvent.click(screen.getByRole('button', { name: 'common.close' }))
+    await wait(300)
+    expect(screen.queryByText(/^chat\.linkToCopy/)).toBe(null)
   })
 })

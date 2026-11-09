@@ -241,7 +241,6 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
             messages={room.messages}
             ids={messageActions.selection.ids}
             onDone={messageActions.selection.stop}
-            notify={messageActions.selection.notify}
           />
         ) : null}
         <Timeline
