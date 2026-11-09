@@ -2,22 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 
-import { Icon, PersonAdd, Previous, Trash } from '@linagora/twake-icons'
-import {
-  Alert,
-  Button,
-  Link,
-  ListItemIcon,
-  ListItemText,
-  Menu,
-  MenuItem,
-  Typography,
-  Snackbar
-} from '@linagora/twake-mui'
+import { Icon, Previous, Trash } from '@linagora/twake-icons'
+import { Alert, Button, Link } from '@linagora/twake-mui'
 
 import { mentionText } from '@/domain/mention'
 import { canManageMember } from '@/domain/roomManagement'
-import { MAX_NAME_LENGTH } from '@/domain/text'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { PanelAction } from '@/ds/PanelCard/PanelCard'
@@ -27,17 +16,12 @@ import { useOwnProfile } from './AppFrame'
 import { ConfirmDialog } from './ConfirmDialog'
 import { EditContactDialog } from './EditContactDialog'
 import { EditOwnProfileDialog } from './EditOwnProfileDialog'
-import {
-  ContactTiles,
-  EmailMenuItem,
-  PersonContact,
-  type ContactTile
-} from './PersonCard'
+import { ContactTiles, PersonContact, type ContactTile } from './PersonCard'
 import { PersonHero } from './PersonHero'
+import { PersonMenu, useContactId } from './PersonMenu'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import {
-  addressBookQuery,
   membersQuery,
   permissionsQuery,
   personQuery,
@@ -77,7 +61,6 @@ export function ProfilePanel({
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [problem, setProblem] = useState<string | null>(null)
-  const [isContactAdded, setIsContactAdded] = useState(false)
   const [isRemoving, setIsRemoving] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const ownEdit = useOwnProfileEdit()
@@ -149,33 +132,8 @@ export function ProfilePanel({
       { replace: true }
     )
   }
-  // Absent without ToM. The people of the organisation are listed but not
-  // the user's own: they can be added, and removed once added
-  const { data: addressBook = [] } = useQuery(addressBookQuery(app, accountKey))
-  const contactId = addressBook.find(
-    contact => contact.userId === userId
-  )?.contactId
-  const changeContact = useMutation({
-    mutationFn: () =>
-      contactId
-        ? (app.contacts.removeContact?.(contactId, 'pointer') ??
-          Promise.resolve(null))
-        : (app.contacts.addContact?.(
-            // Their Matrix name may be longer than a name typed here (D351)
-            { userId, displayName: name.trim().slice(0, MAX_NAME_LENGTH) },
-            'pointer'
-          ) ?? Promise.resolve(null)),
-    onSuccess: result => {
-      if (result?.ok === false) report(result.error)
-      else {
-        // Said aloud: the row of the menu alone changes otherwise
-        if (result && contactId === undefined) setIsContactAdded(true)
-        void queryClient.invalidateQueries({
-          queryKey: addressBookQuery(app, accountKey).queryKey
-        })
-      }
-    }
-  })
+  // Absent without ToM: a person of the address book is renamed there
+  const contactId = useContactId(userId)
 
   return (
     <Stack data-testid="profile-panel">
@@ -277,60 +235,19 @@ export function ProfilePanel({
           onMore={setMoreMenu}
         />
       )}
-      <Menu
-        anchorEl={moreMenu}
-        open={moreMenu !== null}
+      <PersonMenu
+        anchor={moreMenu}
+        userId={userId}
+        name={name}
+        mentionName={member ? mentionText(member) : name}
+        email={email}
+        isDirect={isDirect}
+        onMention={onMention}
+        onFailed={report}
         onClose={() => {
           setMoreMenu(null)
         }}
-      >
-        {isDirect ? null : (
-          <MenuItem
-            data-testid="profile-mention"
-            onClick={() => {
-              setMoreMenu(null)
-              onMention({
-                userId,
-                name: member ? mentionText(member) : name
-              })
-            }}
-          >
-            <ListItemIcon>
-              <Typography component="span" aria-hidden>
-                @
-              </Typography>
-            </ListItemIcon>
-            <ListItemText primary={t('profile.mention')} />
-          </MenuItem>
-        )}
-        {email ? (
-          <EmailMenuItem
-            email={email}
-            onDone={() => {
-              setMoreMenu(null)
-            }}
-          />
-        ) : null}
-        {app.contacts.addContact ? (
-          <MenuItem
-            data-testid="profile-contact"
-            disabled={changeContact.isPending}
-            onClick={() => {
-              setMoreMenu(null)
-              changeContact.mutate()
-            }}
-          >
-            <ListItemIcon>
-              <Icon icon={contactId ? Trash : PersonAdd} />
-            </ListItemIcon>
-            <ListItemText
-              primary={
-                contactId ? t('profile.removeContact') : t('profile.addContact')
-              }
-            />
-          </MenuItem>
-        ) : null}
-      </Menu>
+      />
       {problem ? (
         <Stack paddingX={2} paddingY={1}>
           <Alert
@@ -403,15 +320,6 @@ export function ProfilePanel({
           />
         </>
       ) : null}
-      <Snackbar
-        open={isContactAdded}
-        autoHideDuration={4000}
-        message={t('profile.contactAdded', { name })}
-        data-testid="contact-added"
-        onClose={() => {
-          setIsContactAdded(false)
-        }}
-      />
     </Stack>
   )
 }
