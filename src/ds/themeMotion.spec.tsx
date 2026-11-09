@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 // The motion the theme of the app (src/app/theme.ts) sets for every MUI
 // component (Emil skills
-// audit, Dxxx):
+// audit, D633):
 // - a tooltip waits 1 s; once one shows, its neighbours show at once (the
 //   toolbar reads faster);
 // - with « reduce motion », MUI transitions take no time at all: the CSS of

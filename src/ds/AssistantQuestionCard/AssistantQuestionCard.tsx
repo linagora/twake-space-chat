@@ -152,7 +152,7 @@ export function AssistantQuestionCard({
         pointerEvents: depth > 0 ? 'none' : 'auto',
         // A new question arrives from its edge; the cards behind move back
         // on the same curve, and one that comes forward does not arrive
-        // again (Dxxx)
+        // again (D633)
         ...(isNew && arriving('translateY(-8px)', 200)),
         transition: `transform 200ms ${EASE_OUT}, opacity 200ms ${EASE_OUT}`,
         '@media (prefers-reduced-motion: reduce)': { transition: 'none' }

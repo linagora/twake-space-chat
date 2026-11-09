@@ -185,7 +185,7 @@ describe('AssistantQuestionStack', () => {
 
 // A question of the assistant comes from the system, over any screen: it
 // arrives from its edge in 200 ms on the curve of the app, and the cards
-// behind move back on the same curve (Emil skills audit, Dxxx)
+// behind move back on the same curve (Emil skills audit, D633)
 describe('AssistantQuestionCard, its motion', () => {
   const card = (depth: number): ReactElement => (
     <AssistantQuestionCard

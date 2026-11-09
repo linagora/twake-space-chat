@@ -79,7 +79,7 @@ describe('PickedStrip', () => {
   })
 
   // What unfolds takes the 200 ms and the curve of D34, as the spaces of the
-  // room list (Emil skills audit, Dxxx), not the 300 ms of MUI
+  // room list (Emil skills audit, D633), not the 300 ms of MUI
   it('opens at the first pick in 200 ms, on the curve of the app', () => {
     const view = renderWithTheme(
       <PickedStrip testId="s" items={[]} onRemove={jest.fn()} />

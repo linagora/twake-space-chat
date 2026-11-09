@@ -681,7 +681,7 @@ describe('RoomRow, the kind badge is flat', () => {
 })
 
 // The chevron of a space turns with the rooms that unfold under it: the same
-// 200 ms and the same curve as their Collapse (D34; Emil skills audit, Dxxx)
+// 200 ms and the same curve as their Collapse (D34; Emil skills audit, D633)
 describe('RoomRow, the chevron of a space', () => {
   it('turns in 200 ms, on the curve of the rooms that unfold', () => {
     renderRow({

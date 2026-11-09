@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-// The motion of the composer (Emil skills audit, Dxxx):
+// The motion of the composer (Emil skills audit, D633):
 // - its emoji picker, opened tens of times a day, opens in 150 ms on the
 //   curve of the app, closes at once, and its search has the keyboard as it
 //   opens: « smi » typed at once lands in the search;

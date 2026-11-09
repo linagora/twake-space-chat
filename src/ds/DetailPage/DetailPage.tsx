@@ -36,7 +36,7 @@ export function DetailPage({
           : { flex: 1, minHeight: 0 }),
         display: 'flex',
         // No entrance of its own: the pane that opens carries it, and a page
-        // that replaces another is just there (Dxxx)
+        // that replaces another is just there (D633)
         flexDirection: 'column'
       }}
     >

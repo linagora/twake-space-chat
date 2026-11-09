@@ -60,7 +60,7 @@ export function ThreadCard({
           ? palette.primary.main
           : palette.text.disabled,
         backgroundColor: palette.background.paper,
-        // Hovered tens of times a day: a quick change of colour (Dxxx)
+        // Hovered tens of times a day: a quick change of colour (D633)
         transition: `background-color 150ms ${EASE_OUT}`,
         '&:hover': { backgroundColor: palette.action.hover },
         '&.Mui-focusVisible': {

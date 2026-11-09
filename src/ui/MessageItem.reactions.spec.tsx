@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 // « More reactions » of a message opens the emoji picker with the keyboard in
 // its search as it opens, not once the picker has finished entering: a name
-// typed at once lands in the search (Emil skills audit, Dxxx).
+// typed at once lands in the search (Emil skills audit, D633).
 import { fireEvent, screen } from '@testing-library/react'
 
 import { aRoom } from '@/test/builders'

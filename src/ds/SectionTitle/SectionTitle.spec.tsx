@@ -65,7 +65,7 @@ describe('SectionTitle, the unread badge of a folded section', () => {
 
 // The chevron of a section turns with the rooms that unfold under it: the
 // same 200 ms and the same curve as their Collapse (D34; Emil skills audit,
-// Dxxx)
+// D633)
 describe('SectionTitle, its chevron', () => {
   it('turns in 200 ms, on the curve of the rooms that unfold', () => {
     renderWithTheme(

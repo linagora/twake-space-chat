@@ -58,7 +58,7 @@ export function Spotlight({
       open
       size="medium"
       // Opened from the keyboard many times a day: no fade of the card or
-      // of the page behind it (Dxxx)
+      // of the page behind it (D633)
       transitionDuration={0}
       aria-labelledby={titleId}
       onClose={onClose}

@@ -661,7 +661,7 @@ export function MessageToolbarMenu({
       open={isOpen}
       onClose={onClose}
       // At a right click (or the menu key) it is just there, as a context
-      // menu; from its « … » it opens quickly and closes at once (Dxxx)
+      // menu; from its « … » it opens quickly and closes at once (D633)
       transitionDuration={point ? 0 : MENU_TIMEOUT}
       // Without a toolbar the keyboard starts on the first item, once the
       // popover has entered, as Menu of MUI does: a focus set on mount is

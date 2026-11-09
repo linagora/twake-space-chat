@@ -1,4 +1,4 @@
-// The motion of what is used all day (Emil skills audit, Dxxx): Spotchat and
+// The motion of what is used all day (Emil skills audit, D633): Spotchat and
 // a right click show at once; the menu of a message and the emoji picker of
 // the composer open in 150 ms on the curve of the app (EASE_OUT), close at
 // once, and the search has the keyboard as it opens; the format toolbar and

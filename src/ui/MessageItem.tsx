@@ -471,7 +471,7 @@ export function MessageToolbarFor({
           onClose={() => {
             setMenuAnchor(null)
           }}
-          // Opened tens of times a day: quick in, out at once (Dxxx)
+          // Opened tens of times a day: quick in, out at once (D633)
           transitionDuration={MENU_TIMEOUT}
           slotProps={{
             transition: {

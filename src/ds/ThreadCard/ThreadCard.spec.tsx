@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 // The card of a thread is hovered tens of times a day in the timeline: its
 // colour changes quickly, on a curve of the app, not on the 300 ms ease-in-out
-// of MUI (Emil skills audit, Dxxx).
+// of MUI (Emil skills audit, D633).
 import { screen } from '@testing-library/react'
 
 import { transitionsOf } from '@/test/motion'

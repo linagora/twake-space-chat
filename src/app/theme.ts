@@ -92,7 +92,7 @@ export const ACCESSIBLE_THEME: Partial<ThemeOptions> = {
   focusVisible: true,
   // With « reduce motion », the transitions of MUI take no time at all: the
   // CSS below stops the picture, this stops the wait too (focus, closing,
-  // the backdrop that would take the next click) (Dxxx)
+  // the backdrop that would take the next click) (D633)
   motion: { reducedMotion: 'system' },
   components: {
     MuiOutlinedInput: {
@@ -183,7 +183,7 @@ export const ACCESSIBLE_THEME: Partial<ThemeOptions> = {
     },
     // Tooltips smaller than the 16 px of twake-mui, always over what they
     // name, and 1 s before they show (Clément, 2026-10-07); once one shows,
-    // its neighbours show at once (Dxxx). Set on the popper: the `tooltip` slot
+    // its neighbours show at once (D633). Set on the popper: the `tooltip` slot
     // of twake-mui is a function, which deepmerge would replace whole
     MuiTooltip: {
       defaultProps: {

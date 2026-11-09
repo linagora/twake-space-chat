@@ -14,7 +14,7 @@ export const EASE_DRAWER = 'cubic-bezier(0.32, 0.72, 0, 1)'
 /**
  * Timing of a menu or picker opened by a click, tens of times a day: in
  * 150 ms (on `EASE_OUT`, given to its transition), out at once, so nothing
- * waits for its exit and its backdrop never takes the next click (Dxxx).
+ * waits for its exit and its backdrop never takes the next click (D633).
  * Opened by a right click or the keyboard, a menu takes 0: it is just there.
  */
 export const MENU_TIMEOUT = { enter: 150, exit: 0 }

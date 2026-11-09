@@ -59,7 +59,7 @@ describe('FilterChips', () => {
 
   // An arrow scrolls the row smoothly, but not for whoever asks the system to
   // reduce motion: a smooth scroll asked from script ignores the CSS of the
-  // theme (Emil skills audit, Dxxx; RGAA 13.8)
+  // theme (Emil skills audit, D633; RGAA 13.8)
   describe('its arrows', () => {
     const scrollBy = jest.fn()
     beforeEach(() => {

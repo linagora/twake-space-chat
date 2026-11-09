@@ -154,7 +154,7 @@ describe('MessageToolbarMenu, closed', () => {
 })
 
 // The menu of a message is opened tens of times a day (Emil skills audit,
-// Dxxx): at a right click it is there at once, as a context menu; from its
+// D633): at a right click it is there at once, as a context menu; from its
 // « … » it opens in 150 ms on the curve of the app (EASE_OUT); it closes at
 // once, nothing waits for its exit, and the keyboard is in it as it opens.
 describe('MessageToolbarMenu, its motion', () => {
