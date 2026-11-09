@@ -63,7 +63,13 @@ test('the status of bob shows in his profile and in the direct room', async fixt
     screen.getByRole('main').getByTestId('pane-header')
   ).not.toContainText('members')
   await showRoomInfo(fixtures)
-  await expect(screen.getByTestId('info-panel')).not.toContainText('2 members')
+  const info = screen.getByTestId('info-panel')
+  await expect(info).not.toContainText('2 members')
+  // Its Contact info shows the status too, as his profile (one person card)
+  await expect(info.getByTestId('profile-status')).toHaveText(status, {
+    timeout: 30_000
+  })
+  await expect(info.getByTestId('profile-presence')).toBeVisible()
 })
 
 test('a new status of bob shows while his profile stays open', async fixtures => {

@@ -212,6 +212,12 @@ test('a user opens the encrypted conversation with their assistant, verified by 
   await expect(screen.getByTestId('verified-by-twake')).toBeVisible({
     timeout: 30_000
   })
+  // Its Contact info, from the header of the room, says so too (one person card)
+  await fixtures.app.open(`/rooms/${encodeURIComponent(roomId)}`)
+  await showRoomInfo(fixtures)
+  await expect(
+    screen.getByTestId('info-panel').getByTestId('verified-by-twake')
+  ).toBeVisible({ timeout: 30_000 })
 })
 
 test('a room in the clear offers no invitation of the assistant, the listener reads it', async fixtures => {

@@ -1561,8 +1561,8 @@ test('a user opens the profile of an author, mentions them and writes to them', 
   // The info of the direct conversation writes to him too
   await fixtures.browser.goto(directUrl)
   await showRoomInfo(fixtures)
-  await screen.getByTestId('info-more').click()
-  await expect(screen.getByTestId('info-email')).toBeVisible({
+  await screen.getByTestId('info-panel').getByTestId('profile-more').click()
+  await expect(screen.getByTestId('profile-email')).toBeVisible({
     timeout: 30_000
   })
 })
