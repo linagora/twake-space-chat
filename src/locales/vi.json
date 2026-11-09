@@ -678,7 +678,6 @@
     "lastSeen": "Hoạt động %{when}",
     "open": "Xem hồ sơ của %{name}",
     "sendEmail": "Gửi email",
-    "mention": "Nhắc đến",
     "email": "Email",
     "phone": "Điện thoại",
     "role": "Vai trò",
@@ -750,7 +749,6 @@
     "thisDevice": "Trên thiết bị này",
     "browser": "Thông báo của trình duyệt",
     "sound": "Âm thanh",
-    "doNotDisturb": "Không làm phiền: không hiện cửa sổ cuộc gọi đến",
     "permission": {
       "denied": "Trình duyệt đang chặn thông báo của trang này: hãy cho phép trong phần cài đặt của nó.",
       "unsupported": "Trình duyệt này không thể hiển thị thông báo."

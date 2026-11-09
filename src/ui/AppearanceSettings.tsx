@@ -26,7 +26,6 @@ import { PersonalizePreview } from './PersonalizePreview'
 import { useChatApp } from './chatAppContext'
 import {
   saveDisplayPreferences,
-  saveStatusPreset,
   useDisplayPreferences,
   useHighContrast,
   type BubbleAlign,
@@ -67,8 +66,8 @@ function PreferenceSwitch({
   preference,
   label
 }: {
-  setting: 'grayscale' | 'do_not_disturb' | 'high_contrast'
-  preference: 'grayscale' | 'doNotDisturb' | 'highContrast'
+  setting: 'grayscale' | 'high_contrast'
+  preference: 'grayscale' | 'highContrast'
   label: string
 }): ReactElement {
   const { app } = useChatApp()
@@ -91,16 +90,6 @@ function PreferenceSwitch({
               [preference]: checked
             }
             saveDisplayPreferences(change)
-            if (preference === 'doNotDisturb') {
-              // The status follows: Do not disturb, or back to available
-              const preset = checked
-                ? 'dnd'
-                : display.statusPreset === 'dnd'
-                  ? 'available'
-                  : display.statusPreset
-              saveStatusPreset(preset)
-              void app.profile.setPreset?.(preset, 'pointer')
-            }
             app.tracking.trackUiAction({
               name: 'display_setting_changed',
               setting,
@@ -111,6 +100,43 @@ function PreferenceSwitch({
         />
       }
       label={label}
+    />
+  )
+}
+
+/**
+ * « Autoplay animated images »: off, an animated image shows its first frame
+ * until opened. Saved in the account data through
+ * `app.notifications.saveAutoplay`, then the autoplay query is read again.
+ */
+function AutoplaySwitch(): ReactElement {
+  const { t } = useI18n()
+  const { app, accountKey } = useChatApp()
+  const queryClient = useQueryClient()
+  const isAutoplay = useAutoplay()
+  const size = useDense() ? 'small' : 'medium'
+  const saveAutoplay = useMutation({
+    mutationFn: (value: boolean) =>
+      app.notifications.saveAutoplay(value, 'pointer'),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: chatKeys.autoplay(accountKey) })
+  })
+  return (
+    <FormControlLabel
+      control={
+        <Switch
+          size={size}
+          checked={isAutoplay}
+          disabled={saveAutoplay.isPending}
+          slotProps={{
+            input: { 'data-testid': 'toggle-autoplay' } as object
+          }}
+          onChange={(_event, checked) => {
+            saveAutoplay.mutate(checked)
+          }}
+        />
+      }
+      label={t('display.autoplay')}
     />
   )
 }
@@ -140,49 +166,13 @@ function CommonSettingsLink(): ReactElement | null {
 
 export function AppearanceSettings(): ReactElement {
   const { t } = useI18n()
-  const { app, accountKey } = useChatApp()
-  const queryClient = useQueryClient()
-  const isAutoplay = useAutoplay()
-  const saveAutoplay = useMutation({
-    mutationFn: (value: boolean) =>
-      app.notifications.saveAutoplay(value, 'pointer'),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: chatKeys.autoplay(accountKey) })
-  })
+  const { app } = useChatApp()
   const themeMode = useThemeMode()
   const sharedLanguage = useSharedLanguage()
   const display = useDisplayPreferences()
   const size = useDense() ? 'small' : 'medium'
   return (
     <>
-      <SettingsSection title={t('personalize.theme')}>
-        {/* The theme of the common settings wins (D38): changed there only */}
-        {themeMode.shared && (
-          <SettingHelper data-testid="theme-shared">
-            {t('theme.shared')} <CommonSettingsLink />
-          </SettingHelper>
-        )}
-        <ProfileChoices
-          label={t('personalize.theme')}
-          value={themeMode.mode}
-          disabled={themeMode.shared}
-          choices={THEME_MODES.map(choice => ({
-            value: choice,
-            label: t(`theme.choice.${choice}`),
-            testId: `theme-${choice}`
-          }))}
-          onChange={value => {
-            const mode = THEME_MODES.find(choice => choice === value)
-            if (!mode) return
-            app.tracking.trackUiAction({
-              name: 'theme_changed',
-              mode,
-              input: 'pointer'
-            })
-            themeMode.setMode(mode)
-          }}
-        />
-      </SettingsSection>
       <SettingsSection title={t('display.language')}>
         {/* The language of the common settings wins (D67): changed there only */}
         {sharedLanguage && (
@@ -249,7 +239,38 @@ export function AppearanceSettings(): ReactElement {
           </Stack>
         </Stack>
       </SettingsSection>
-      <AutoTranslateSetting />
+      {/* Under the translation of messages, or alone without a Scribe */}
+      <AutoTranslateSetting>
+        <AutoplaySwitch />
+      </AutoTranslateSetting>
+      <SettingsSection title={t('personalize.theme')}>
+        {/* The theme of the common settings wins (D38): changed there only */}
+        {themeMode.shared && (
+          <SettingHelper data-testid="theme-shared">
+            {t('theme.shared')} <CommonSettingsLink />
+          </SettingHelper>
+        )}
+        <ProfileChoices
+          label={t('personalize.theme')}
+          value={themeMode.mode}
+          disabled={themeMode.shared}
+          choices={THEME_MODES.map(choice => ({
+            value: choice,
+            label: t(`theme.choice.${choice}`),
+            testId: `theme-${choice}`
+          }))}
+          onChange={value => {
+            const mode = THEME_MODES.find(choice => choice === value)
+            if (!mode) return
+            app.tracking.trackUiAction({
+              name: 'theme_changed',
+              mode,
+              input: 'pointer'
+            })
+            themeMode.setMode(mode)
+          }}
+        />
+      </SettingsSection>
       <SettingsSection title={t('display.density')}>
         {/* The room list as each choice draws it, side by side */}
         <OptionCards
@@ -276,23 +297,6 @@ export function AppearanceSettings(): ReactElement {
               input: 'pointer'
             })
           }}
-        />
-        {/* Animated images: the first frame only, until opened */}
-        <FormControlLabel
-          control={
-            <Switch
-              size={size}
-              checked={isAutoplay}
-              disabled={saveAutoplay.isPending}
-              slotProps={{
-                input: { 'data-testid': 'toggle-autoplay' } as object
-              }}
-              onChange={(_event, checked) => {
-                saveAutoplay.mutate(checked)
-              }}
-            />
-          }
-          label={t('display.autoplay')}
         />
       </SettingsSection>
       {/* The room list: by kind under titles, or by last activity */}
@@ -402,14 +406,6 @@ export function AppearanceSettings(): ReactElement {
           setting="grayscale"
           preference="grayscale"
           label={t('display.grayscale')}
-        />
-      </SettingsSection>
-      <SettingsSection title={t('notifications.title')}>
-        {/* This device only: the calls still show in their room */}
-        <PreferenceSwitch
-          setting="do_not_disturb"
-          preference="doNotDisturb"
-          label={t('notifications.doNotDisturb')}
         />
       </SettingsSection>
       <SettingsSection title={t('display.align')}>
