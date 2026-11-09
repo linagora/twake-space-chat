@@ -7,10 +7,15 @@ import {
 } from '@linagora/twake-feedback/sentry'
 
 import { startSentry } from './SentryReporting'
+import { makeShrinkingTransport } from './shrinkScreenshots'
 
 jest.mock('@sentry/react', () => ({
   init: jest.fn(),
   reactErrorHandler: jest.fn()
+}))
+
+jest.mock('./shrinkScreenshots', () => ({
+  makeShrinkingTransport: jest.fn()
 }))
 
 const integration = { name: 'Feedback', setTheme: jest.fn() }
@@ -91,5 +96,13 @@ describe('startSentry', () => {
     expect(beforeSend({})).toBe(null)
     isConsented = true
     expect(beforeSend({})).not.toBe(null)
+  })
+
+  it('sends through the transport that shrinks the screenshots of a feedback', () => {
+    startSentry({ ...options, isFeedbackEnabled: true })
+
+    expect(jest.mocked(init).mock.calls[0]?.[0]?.transport).toBe(
+      makeShrinkingTransport
+    )
   })
 })
