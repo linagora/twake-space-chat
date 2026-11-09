@@ -24,6 +24,8 @@ const TEXT = POLL_TEXT
 export const START_TYPES = [POLL_START, 'm.poll.start']
 export const RESPONSE_TYPES = [POLL_RESPONSE, 'm.poll.response']
 const END_TYPES = [POLL_END, 'm.poll.end']
+/** MSC3381 allows 20 answers at most: a poll that sends more shows its first 20 (Dxxx). */
+const MAX_ANSWERS = 20
 
 /** A text of MSC1767: a string, `org.matrix.msc1767.text`, or `m.text`. */
 function readText(value: unknown): string {
@@ -48,6 +50,18 @@ type PollStart = Pick<
   'question' | 'answers' | 'maxSelections' | 'isDisclosed' | 'isAnonymous'
 >
 
+/** The answers of a poll start that have an id, the first 20 of them. */
+function readAnswers(answers: unknown[]): PollAnswer[] {
+  return answers
+    .filter(isRecord)
+    .map((answer): PollAnswer => {
+      const id = answer.id ?? answer['m.id']
+      return { id: typeof id === 'string' ? id : '', text: readText(answer) }
+    })
+    .filter(answer => answer.id !== '')
+    .slice(0, MAX_ANSWERS)
+}
+
 /** The question and answers of a poll start, null when it is not one. */
 export function readPollStart(
   content: Record<string, unknown>
@@ -56,13 +70,7 @@ export function readPollStart(
   const stable = content['m.poll']
   const start = isRecord(unstable) ? unstable : isRecord(stable) ? stable : null
   if (!start || !Array.isArray(start.answers)) return null
-  const answers = start.answers
-    .filter(isRecord)
-    .map((answer): PollAnswer => {
-      const id = answer.id ?? answer['m.id']
-      return { id: typeof id === 'string' ? id : '', text: readText(answer) }
-    })
-    .filter(answer => answer.id !== '')
+  const answers = readAnswers(start.answers)
   const question = readText(start.question)
   if (question === '' || answers.length === 0) return null
   const kind = start.kind

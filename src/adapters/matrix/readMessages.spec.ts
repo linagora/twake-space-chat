@@ -1195,3 +1195,70 @@ describe('findLastReactionToMe', () => {
     expect(findLastReactionToMe(room, ME, findLastMessage(room))).toBeNull()
   })
 })
+
+// Emil skills audit (break-ui, report E #14), asked by Clément, 2026-11-09:
+// a name that holds U+202E reads « Alice‮txt.exe » and turns around the text
+// after it; every place that shows a name gets it without these characters,
+// as the authors of the timeline already do (Dxxx).
+describe('a name that would turn the text around it', () => {
+  const REVERSING = 'Alice‮txt.exe'
+  /** The name read in order; the SDK may add the Matrix id after it. */
+  const expectClean = (name: string | null | undefined): void => {
+    expect(name).toContain('Alicetxt.exe')
+    expect(name).not.toContain('\u202E')
+  }
+
+  it('is shown without its reversing character as the author of a quoted message', async () => {
+    const room = makeRoom()
+    setPierre(room, '$join', { displayname: REVERSING })
+    await room.addLiveEvents(
+      [
+        makeEvent('$q', PIERRE, 'lunch?', undefined, 1),
+        new MatrixEvent({
+          event_id: '$a',
+          room_id: ROOM_ID,
+          sender: ME,
+          type: EventType.RoomMessage,
+          origin_server_ts: 2,
+          content: {
+            msgtype: 'm.text',
+            body: 'yes',
+            'm.relates_to': { 'm.in_reply_to': { event_id: '$q' } }
+          }
+        })
+      ],
+      { addToState: false }
+    )
+
+    expectClean(readMessages(room, ME)[1]?.replyTo?.senderName)
+  })
+
+  it('is shown without its reversing character as who reacted last to a message of the user', async () => {
+    const room = makeRoom()
+    setPierre(room, '$join', { displayname: REVERSING })
+    await room.addLiveEvents(
+      [
+        makeEvent('$mine', ME, 'hi', undefined, 1),
+        new MatrixEvent({
+          event_id: '$r',
+          room_id: ROOM_ID,
+          sender: PIERRE,
+          type: EventType.Reaction,
+          origin_server_ts: 2,
+          content: {
+            'm.relates_to': {
+              rel_type: 'm.annotation',
+              event_id: '$mine',
+              key: '👍'
+            }
+          }
+        })
+      ],
+      { addToState: false }
+    )
+
+    expectClean(
+      findLastReactionToMe(room, ME, findLastMessage(room))?.senderName
+    )
+  })
+})
