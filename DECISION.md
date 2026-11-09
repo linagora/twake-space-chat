@@ -8794,7 +8794,7 @@ Colleagues asked to keep navigating the app during a call, as with the windows o
 
 - **When**: leaving the room of the call detaches it, and so does « Detach the call » in its controls. Coming back to the room leaves it detached, so the conversation can be read at full width; only « Full screen » brings it back.
 - **Window**: free placement up to the edges of the screen, with no magnet; resized by its edges and corners; the grid of the call follows the size of the window. It starts at the bottom right, above the composer, and the browser keeps its last place.
-- **Its bar** has one button, which opens a menu as the green button of macOS does: « Full screen », the four corners, three sizes. The menu is also the way without dragging (WCAG 2.5.7). « Full screen » means the call as it shows in its room, not a larger window.
+- **Its bar** has one button, which opens a menu as the green button of macOS does: « Full screen », the four corners (three sizes until D645). The menu is also the way without dragging (WCAG 2.5.7). « Full screen » means the call as it shows in its room, not a larger window.
 - **Over the thread windows** and the corner player, under the menus and dialogs. Clément chose the bottom right knowing it covers the windows of the threads; the window moves.
 - **Call thread** (D105): detached, the room shows the channel and its toggle hides. To write in the thread, the user brings the call back.
 - **Phone**: a band with the room name; a press brings the call back.
@@ -9657,3 +9657,10 @@ The dispatch of `main` before the deploy of 2026-11-09 failed on the budget: 644
 
 - `scripts/check-budgets.mjs` allows 650 kB, so that the day's work deploys.
 - The code the first page does not need moves to lazy chunks, then the budget goes back to 640 kB.
+
+## D645. The call window menu has no sizes (asked by Clément, 2026-11-09; updates D571)
+
+« Small », « Medium » and « Large » of the menu of the call window did nothing in Clément's browser, while « Full screen », « Pop out of the tab » and the four corners worked. He asked to remove them.
+
+- The menu keeps « Full screen », « Pop out of the tab » and the four corners. The window is resized by its edges only.
+- **Risk**: no way to resize the window without dragging (WCAG 2.5.7, which D571 met with the sizes); the corners still move it without dragging.
