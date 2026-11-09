@@ -1,4 +1,8 @@
-import { computeTotalUnread, type UnreadCount } from '@/domain/readState'
+import {
+  computeTotalUnread,
+  isUnread,
+  type UnreadCount
+} from '@/domain/readState'
 
 interface Node<T> {
   item: T
@@ -15,7 +19,8 @@ interface Counted {
 /**
  * What a folded space row shows: its own unread and that of the rooms under
  * it, subspaces included. A favourite channel shows in Favourites with its
- * own badge: it is not counted twice.
+ * own badge: it is not counted twice. A room marked unread under it, nothing
+ * counted, gives the folded row the dot (Dxxx).
  */
 export function foldedSpaceEntry<T extends Counted>(node: Node<T>): T {
   const all = (n: Node<T>): T[] => [n.item, ...n.children.flatMap(all)]
@@ -23,9 +28,13 @@ export function foldedSpaceEntry<T extends Counted>(node: Node<T>): T {
     entry =>
       entry === node.item || entry.room.isSpace || entry.tag !== 'favourite'
   )
+  const total = computeTotalUnread(counted.map(entry => entry.unread))
+  const isMarkedUnread =
+    !isUnread(total) &&
+    counted.some(entry => entry.unread.isMarkedUnread === true)
   return {
     ...node.item,
-    unread: computeTotalUnread(counted.map(entry => entry.unread)),
+    unread: isMarkedUnread ? { ...total, isMarkedUnread } : total,
     silentCount: counted.reduce(
       (sum, entry) => sum + (entry.silentCount ?? 0),
       0

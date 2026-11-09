@@ -29,7 +29,7 @@ export function useReadOnOpen({
 }: {
   roomId: string
   isLanding: boolean
-  /** The count the row of the room shows. */
+  /** The count the row of the room shows; one for its dot (Dxxx). */
   rowUnread: number
   /** The count of the main timeline alone, without the threads. */
   mainUnread: number

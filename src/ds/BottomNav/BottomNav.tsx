@@ -1,7 +1,8 @@
 // Local design system: the bar at the bottom of the left column of the Twake
 // Chat frame, under the list, as the « bottom nav » of Library Twake: the
-// icon above its label, the current item on a grey pill and in blue, a red
-// badge for what waits. An item without an action is
+// icon above its label, the current item on a grey pill with its filled
+// icon, in the grey of the others (Dxxx), a blue badge for what waits. An
+// item without an action is
 // shown disabled, never hidden. The landmark around it belongs to ChatShell.
 // Candidate for twake-ui.
 import { type MouseEvent, type ReactElement, type ReactNode } from 'react'
@@ -15,6 +16,8 @@ import { UnreadBadge } from '../RoomRow/RoomRow'
 export interface BottomNavItem {
   key: string
   icon: ReactNode
+  /** The icon of the current item, its filled form; `icon` without (Dxxx). */
+  selectedIcon?: ReactNode
   label: string
   /** The section on screen: on the pill, `aria-current="page"`. */
   isSelected?: boolean
@@ -56,9 +59,9 @@ export function BottomNav({
               flexDirection: 'column',
               gap: 0.5,
               borderRadius: 2,
-              color: item.isSelected
-                ? palette.primary.main
-                : palette.text.secondary,
+              // The same grey selected or not: the pill and the filled icon
+              // tell the current one (Dxxx)
+              color: palette.text.secondary,
               '&.Mui-disabled': { color: palette.text.disabled },
               '&.Mui-focusVisible': { outline: 2, outlineOffset: -2 },
               '&:hover > span:first-of-type': {
@@ -84,7 +87,7 @@ export function BottomNav({
                   : undefined
               }}
             >
-              {item.icon}
+              {item.isSelected ? (item.selectedIcon ?? item.icon) : item.icon}
               {item.badge && item.badge.count > 0 ? (
                 <Box
                   component="span"
@@ -93,7 +96,6 @@ export function BottomNav({
                   <UnreadBadge
                     count={item.badge.count}
                     hasMention={false}
-                    isAlert
                     label={item.badge.label}
                   />
                 </Box>

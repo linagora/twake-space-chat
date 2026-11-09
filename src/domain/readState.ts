@@ -6,6 +6,11 @@ export const MAIN_TIMELINE = 'main'
 export interface UnreadCount {
   unreadCount: number
   mentionCount: number
+  /**
+   * « Mark as unread » with nothing counted: the row shows a dot, no number,
+   * and no total counts it (Dxxx). Set by `computeRoomUnread` only.
+   */
+  isMarkedUnread?: boolean
 }
 
 export interface TimelineReadState extends UnreadCount {
@@ -71,14 +76,14 @@ export function computeRoomUnread(
   flags: RoomFlags = NO_FLAGS
 ): UnreadCount {
   const counted = countRoomUnread(state)
-  const unreadCount =
-    flags.notificationLevel === 'all' ? counted.unreadCount : 0
-  return {
-    // ponytail: a room marked unread shows « 1 »; a dot of its own if
-    // the mockups ask for one
-    unreadCount: flags.isMarkedUnread && unreadCount === 0 ? 1 : unreadCount,
+  const unread: UnreadCount = {
+    unreadCount: flags.notificationLevel === 'all' ? counted.unreadCount : 0,
     mentionCount: flags.notificationLevel === 'none' ? 0 : counted.mentionCount
   }
+  // Marked by hand, nothing else waiting: a flag, never a count (Dxxx)
+  return flags.isMarkedUnread && !isUnread(unread)
+    ? { ...unread, isMarkedUnread: true }
+    : unread
 }
 
 /**
@@ -104,10 +109,19 @@ function countRoomUnread(state: RoomReadState): UnreadCount {
   ])
 }
 
+/** Something waits: a count, a mention, or the mark « unread » (Dxxx). */
 export function isUnread(count: UnreadCount): boolean {
-  return count.unreadCount > 0 || count.mentionCount > 0
+  return (
+    count.unreadCount > 0 ||
+    count.mentionCount > 0 ||
+    count.isMarkedUnread === true
+  )
 }
 
+/**
+ * The sum of the counts. The mark « unread » is no count: it stays out of
+ * every total (Dxxx).
+ */
 export function computeTotalUnread(
   counts: readonly UnreadCount[]
 ): UnreadCount {
@@ -146,7 +160,8 @@ export function isRoomUnread(
 
 /**
  * The count its row shows: a muted room counts nothing but shows its messages
- * in grey, and what it shows reads them too. Zero for a room out of the list.
+ * in grey, and what it shows reads them too. Zero for a room out of the list,
+ * and for one only marked unread: its row shows a dot (Dxxx).
  */
 export function shownUnreadCount(
   entry: { unread: UnreadCount; silentCount?: number } | undefined

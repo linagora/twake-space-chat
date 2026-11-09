@@ -87,9 +87,17 @@ export interface RoomRowProps {
   unreadCount: number
   /** Someone named the user: « @ » alone in the badge, without the count. */
   hasMention: boolean
+  /**
+   * « Mark as unread »: with nothing counted nor a mention, a dot in place
+   * of the badge, no number (Dxxx).
+   */
+  isMarkedUnread?: boolean
   isSelected: boolean
   onOpen: () => void
-  /** Accessible label of the badge (« 3 unread messages »). */
+  /**
+   * Accessible label of the badge (« 3 unread messages »), or of the dot
+   * (« Marked as unread »).
+   */
   unreadLabel: string
   /** A menu button beside the row (not inside it: no button in a button). */
   menu?: ReactNode
@@ -154,22 +162,36 @@ export const roomAvatarSize = (depth: number, isDense: boolean): number => {
 }
 
 // The text colour of each background, in both schemes: white on the light
-// blue of the dark theme was 1.7:1. A muted room stays grey, even red (D187)
+// blue of the dark theme was 1.7:1. A muted room stays grey (D187), blue
+// otherwise (Dxxx)
 const BADGE_TONES = {
   muted: {
     color: 'text.primary',
     backgroundColor: 'action.disabledBackground'
   },
-  alert: { color: 'error.contrastText', backgroundColor: 'error.main' },
   primary: { color: 'primary.contrastText', backgroundColor: 'primary.main' }
+} as const
+
+/** The pill holding a count, and the dot of a room marked unread (Dxxx). */
+const BADGE_SHAPES = {
+  pill: {
+    minWidth: 16,
+    height: 16,
+    px: 0.5,
+    borderRadius: 8,
+    fontSize: 10,
+    fontWeight: 500
+  },
+  dot: { width: 8, height: 8, borderRadius: '50%' }
 } as const
 
 /**
  * The unread badge of a room, of a folded section of the list, of the bottom
  * bar and of the activity: one pill holding the count (99+ at most), or
  * « @ » alone when someone named the user, the count then left out
- * (Clément, 2026-11-06). The pill is grey when muted, red as an alert, blue
- * otherwise, whatever it holds.
+ * (Clément, 2026-11-06). The pill is grey when muted, blue otherwise,
+ * whatever it holds (Dxxx). `isDot`: a dot of 8 px with no text, for a room
+ * marked unread with nothing counted (Dxxx).
  *
  * Used by: RoomRow (the right end of the row, D608), SectionTitle, BottomNav,
  * IconAction, ActivityScreen.
@@ -178,21 +200,20 @@ export function UnreadBadge({
   count,
   hasMention,
   isMuted = false,
-  isAlert = false,
+  isDot = false,
   label,
   'data-testid': testId
 }: {
   count: number
   hasMention: boolean
-  /** A muted room: grey in place of blue or red; it wins over isAlert (D187). */
+  /** A muted room: grey in place of blue (D187). */
   isMuted?: boolean
-  /** Red: the bottom bar (Library Twake « bottom nav ») and the room list. */
-  isAlert?: boolean
-  /** Accessible label (« 3 unread messages »). */
+  /** A dot, no text: `count` and `hasMention` are not shown (Dxxx). */
+  isDot?: boolean
+  /** Accessible label (« 3 unread messages », « Marked as unread »). */
   label: string
   'data-testid'?: string
 }): ReactElement {
-  const tone = isMuted ? 'muted' : isAlert ? 'alert' : 'primary'
   return (
     <Box
       component="span"
@@ -203,21 +224,16 @@ export function UnreadBadge({
       data-testid={testId}
       data-gives-way
       sx={{
-        ...BADGE_TONES[tone],
+        ...BADGE_TONES[isMuted ? 'muted' : 'primary'],
+        ...BADGE_SHAPES[isDot ? 'dot' : 'pill'],
         flexShrink: 0,
-        minWidth: 16,
-        height: 16,
-        px: 0.5,
-        borderRadius: 8,
         display: 'inline-flex',
         alignItems: 'center',
-        justifyContent: 'center',
-        fontSize: 10,
-        fontWeight: 500
+        justifyContent: 'center'
       }}
     >
       {/* Being named says more than the count: « @ » alone */}
-      {hasMention ? '@' : count > 99 ? '99+' : count}
+      {isDot ? null : hasMention ? '@' : count > 99 ? '99+' : count}
     </Box>
   )
 }
@@ -286,7 +302,8 @@ function KindBadge({
 
 /**
  * A conversation in the room list: avatar with its kind, name and marks,
- * time, last message, and the unread count at the right end of the row.
+ * time, last message, and the unread count at the right end of the row (a
+ * dot there for a room only marked unread, Dxxx).
  */
 export function RoomRow({
   name,
@@ -305,6 +322,7 @@ export function RoomRow({
   assistantLabel,
   unreadCount,
   hasMention,
+  isMarkedUnread = false,
   isSelected,
   onOpen,
   unreadLabel,
@@ -325,7 +343,9 @@ export function RoomRow({
   const theme = useTheme()
   // CSS variables: the colours follow the light or dark scheme
   const palette = theme.vars.palette
-  const isUnread = unreadCount > 0 || hasMention
+  const isCounted = unreadCount > 0 || hasMention
+  // The dot takes the place of the badge, the time hiding as for it (Dxxx)
+  const isUnread = isCounted || isMarkedUnread
   const firstLine = preview ? firstPreviewLine(preview) : ''
   // Whether lines show under the name; the height does not depend on it
   const hasDetails =
@@ -575,11 +595,11 @@ export function RoomRow({
         <UnreadBadge
           count={unreadCount}
           hasMention={hasMention}
-          // Red as the bottom bar (Clément, 2026-11-06); grey when muted
+          // Blue (Dxxx); grey when muted (D187)
           isMuted={Boolean(mutedLabel)}
-          isAlert
+          isDot={!isCounted}
           label={unreadLabel}
-          data-testid="unread-badge"
+          data-testid={isCounted ? 'unread-badge' : 'unread-dot'}
         />
       ) : null}
       {selection ? (
