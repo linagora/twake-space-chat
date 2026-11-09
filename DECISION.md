@@ -9462,3 +9462,10 @@ The audit of the motion of the app (Emil Kowalski's skills) found the window of 
 - **Edges on a coarse pointer** (`@media (pointer: coarse)`, a tablet: the window shows from `md` up): 28 px each, 16 px past the window and 12 inside, so that every side and corner is a target of 24 px at least (WCAG 2.5.8) while the bar keeps most of its height. The button of the menu sits over them: its press never resizes. A fine pointer keeps the edges of D571 (6 px, corners 14 px). The menu stays the way without dragging (WCAG 2.5.7).
 - **Chips** (`ds/FilterChips`): a move with no button pressed ends the drag of the row with the mouse, for a release outside the row that it never heard of; it no longer scrolls under a free pointer.
 - `src/ds/CallWindow/CallWindow.tsx`, `src/ds/CallWindow/windowDrag.ts`, `src/ui/calls/FloatingCall.tsx`, `src/ds/FilterChips/FilterChips.tsx`.
+
+## D630. The purple heart first in the quick reactions (asked by Clément, 2026-11-09)
+
+> Clément, 2026-11-09, a screenshot of the quick reactions: « remplaces le coeur rouge par défaut par le coeur violet ».
+
+- The fixed row of quick reactions (hover over a message, and the « … » menu) starts with 💜 instead of ❤️; the others keep their order: 💜 👍 👎 😂 😮 😢. ❤️ stays in the emoji picker.
+- `src/ui/MessageItem.tsx` (`QUICK_REACTIONS`).
