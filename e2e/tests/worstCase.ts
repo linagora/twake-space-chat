@@ -160,16 +160,21 @@ export function overflowingAcross(
  * Whether `text`, inside the first element of `rootSelector` that holds it,
  * is drawn whole where the user sees it: its glyphs inside every box above
  * it that clips (an ellipsis, a bubble), not cut away. False when absent.
+ * `holding`: the root must also hold that text (one row among others that
+ * hold `text` too).
  */
 export function isTextInView(
   browser: Browser,
   rootSelector: string,
-  text: string
+  text: string,
+  holding = ''
 ): Promise<boolean> {
   return browser.evaluate(
-    ([css, wanted]) => {
-      const root = Array.from(document.querySelectorAll(css)).find(element =>
-        (element.textContent ?? '').includes(wanted)
+    ([css, wanted, also]) => {
+      const root = Array.from(document.querySelectorAll(css)).find(
+        element =>
+          (element.textContent ?? '').includes(wanted) &&
+          (element.textContent ?? '').includes(also)
       )
       if (!root) return false
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
@@ -196,7 +201,7 @@ export function isTextInView(
       }
       return false
     },
-    [rootSelector, text]
+    [rootSelector, text, holding]
   )
 }
 

@@ -2,9 +2,9 @@
 // above it, if any. Candidate for twake-ui.
 import { type ReactElement } from 'react'
 
-import { Box, Chip, Tooltip } from '@linagora/twake-mui'
+import { Chip, Tooltip } from '@linagora/twake-mui'
 
-import { oneLine } from '../text'
+import { MiddleCut } from '../MiddleCut/MiddleCut'
 
 export interface FileChipProps {
   icon: ReactElement
@@ -50,14 +50,10 @@ export function FileChip({
         // The whole name and size, never two pieces read apart
         aria-label={text}
         label={
-          <Box component="span" sx={{ display: 'flex', minWidth: 0 }}>
-            <Box component="span" sx={{ minWidth: 0, ...oneLine }}>
-              {start}
-            </Box>
-            <Box component="span" sx={{ flexShrink: 0, whiteSpace: 'pre' }}>
-              {size === undefined ? end : `${end} · ${size}`}
-            </Box>
-          </Box>
+          <MiddleCut
+            start={start}
+            end={size === undefined ? end : `${end} · ${size}`}
+          />
         }
         onClick={onClick}
       />

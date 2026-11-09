@@ -5,6 +5,12 @@ import { expectNoAxeViolations } from './a11y'
 import { bobJoinsTheCall } from './callBob'
 import { openRoom, signIn, startCall } from './flows'
 import { bobRoomAliceReadOnly, createRoom, putInSpace } from './rooms'
+import {
+  LONG_NAME,
+  UNBREAKABLE,
+  aliceRoomWith,
+  registerPerson
+} from './worstCase'
 
 // The calls through ToM and Meet (DECISION.md D30): the call itself (ring,
 // media, encrypted direct rooms, two devices) and what Meet does in it
@@ -1115,6 +1121,76 @@ describe('calls', { serial: true }, () => {
         timeout: 30_000
       })
       await expect(screen.getByTestId('start-call')).toHaveCount(0)
+    }
+  )
+  // Emil skills audit (break-ui report E #9), asked by Clément, 2026-11-09:
+  // a name of 200 characters, one word of 120 letters first, stays on its
+  // tile, on one line cut by an ellipsis, never over the video (Dxxx)
+  test(
+    'a 200-character name stays on its call tile, on one line, cut by an ellipsis',
+    { timeout: 300_000 },
+    async fixtures => {
+      const { app, browser, screen } = fixtures
+      const stamp = String(Date.now())
+      const name = `${UNBREAKABLE} ${LONG_NAME}`.slice(0, 200)
+      const caller = await registerPerson('longtile', name)
+      const roomId = await aliceRoomWith(`Long tile ${stamp}`, [caller])
+      // registerPerson gives every account the password of bob
+      const localpart = caller.userId.slice(1, caller.userId.indexOf(':'))
+      const other = await bobJoinsTheCall(app.baseUrl ?? '', roomId, localpart)
+      try {
+        await aliceJoins(fixtures, roomId, 1)
+        await expect(
+          screen
+            .getByTestId('call-tile')
+            .filter({ hasText: UNBREAKABLE.slice(0, 40) })
+        ).toBeVisible({ timeout: 30_000 })
+
+        const label = await browser.evaluate(
+          (start: string) => {
+            const tile = Array.from(
+              document.querySelectorAll('[data-testid="call-tile"]')
+            ).find(element => (element.textContent ?? '').includes(start))
+            if (!tile) return null
+            // The deepest element that holds the name: the label of the tile
+            const holder = Array.from(tile.querySelectorAll('*'))
+              .filter(element => (element.textContent ?? '').includes(start))
+              .pop()
+            if (!holder) return null
+            const box = tile.getBoundingClientRect()
+            const outside: string[] = []
+            for (
+              let at: Element | null = holder;
+              at && at !== tile;
+              at = at.parentElement
+            ) {
+              const rect = at.getBoundingClientRect()
+              if (rect.left < box.left - 1 || rect.right > box.right + 1)
+                outside.push(
+                  `${at.tagName} ${String(rect.left)}–${String(rect.right)}`
+                )
+            }
+            const style = getComputedStyle(holder)
+            const lineHeight =
+              parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.5
+            return {
+              outside,
+              lines: holder.getBoundingClientRect().height / lineHeight,
+              textOverflow: style.textOverflow
+            }
+          },
+          UNBREAKABLE.slice(0, 40)
+        )
+
+        expect(label).not.toBeNull()
+        expect(label?.outside).toEqual([])
+        expect(label?.lines ?? 99).toBeLessThanOrEqual(1.5)
+        expect(label?.textOverflow).toBe('ellipsis')
+      } finally {
+        other.stop()
+      }
+      await screen.getByTestId('leave-call').click()
+      await expect(screen.getByTestId('call-stage')).toHaveCount(0)
     }
   )
   test(
