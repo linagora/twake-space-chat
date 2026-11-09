@@ -10,6 +10,8 @@ import { Box } from '@linagora/twake-mui'
 /** The side of a square tile, in pixels: two make the width of an image. */
 const ALBUM_TILE = 158
 const GAP = 4
+/** The menu of a tile on hover, focus, or always on a touch screen. */
+const SHOWN = { opacity: 1, pointerEvents: 'auto' } as const
 
 /** The size of the image of a tile. */
 export function albumTileSize(isWide: boolean): {
@@ -89,14 +91,15 @@ export function AlbumTile({
         borderRadius: 2,
         outline: isHighlighted ? 2 : 0,
         outlineColor: 'primary.main',
-        '& .album-tile-menu': { opacity: 0 },
-        '&:focus-within .album-tile-menu': { opacity: 1 },
+        // Hidden, the menu takes no pointer: the row of the next tile, spread
+        // over this one, would catch its clicks. Still reached by Tab, which
+        // shows it (focus-within)
+        '& .album-tile-menu': { opacity: 0, pointerEvents: 'none' },
+        '&:focus-within .album-tile-menu': SHOWN,
         // Not on a touch screen: the first tap would only show it (iOS), and
         // Safari does not focus a tapped button: always shown there
-        '@media (hover: hover)': {
-          '&:hover .album-tile-menu': { opacity: 1 }
-        },
-        '@media (hover: none)': { '& .album-tile-menu': { opacity: 1 } }
+        '@media (hover: hover)': { '&:hover .album-tile-menu': SHOWN },
+        '@media (hover: none)': { '& .album-tile-menu': SHOWN }
       }}
     >
       {image}
