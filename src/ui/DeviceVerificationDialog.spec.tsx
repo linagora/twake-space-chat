@@ -15,6 +15,7 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { DeviceVerificationDialog } from './DeviceVerificationDialog'
 import { ChatAppProvider } from './chatAppContext'
+import { chatKeys } from './queries'
 
 // The decoder of the camera frames: whatever the camera sees, it reads the
 // code of the other device (only the test that scans gets that far)
@@ -41,7 +42,8 @@ function setup(
   verification: InMemoryEncryption
   analytics: InMemoryAnalytics
   fetches: jest.SpyInstance
-  mount: () => () => void
+  /** Mounts the dialog, on its own query cache unless one is given. */
+  mount: (queryClient?: QueryClient) => () => void
   /** The client tells the dialog its verification changed. */
   notify: () => Promise<void>
 } {
@@ -65,10 +67,10 @@ function setup(
     verification,
     analytics
   })
-  const mount = (): (() => void) =>
+  const mount = (queryClient = new QueryClient()): (() => void) =>
     renderWithTheme(
       <I18nProvider lang="en">
-        <QueryClientProvider client={new QueryClient()}>
+        <QueryClientProvider client={queryClient}>
           <ChatAppProvider
             value={{ app, accountKey: '@a:localhost', userId: '@a:localhost' }}
           >
@@ -746,5 +748,51 @@ describe('DeviceVerificationDialog, a verification that moves on', () => {
       await screen.findByRole('heading', { name: 'Compare the emojis' })
     ).not.toBeNull()
     expect(screen.getByText('Dog')).not.toBeNull()
+  })
+})
+
+describe('DeviceVerificationDialog, once the verification is done', () => {
+  it('shows the check mark only once it is done', async () => {
+    const { mount, verification, notify } = setup(state('comparing'))
+    mount()
+    await screen.findByRole('heading', { name: 'Compare the emojis' })
+    expect(screen.queryByTestId('verification-done')).toBeNull()
+
+    verification.verification = state('done')
+    await notify()
+
+    expect(await screen.findByTestId('verification-done')).not.toBeNull()
+  })
+
+  it('shows no check mark on a stopped verification', async () => {
+    const { mount } = setup(state('cancelled', { peer: BOB }))
+    mount()
+
+    await screen.findByText('Verification stopped')
+
+    expect(screen.queryByTestId('verification-done')).toBeNull()
+  })
+
+  // The banner and the lock icons read the trust again, and an encrypted
+  // picture may be readable now: their cached data goes stale at done only
+  it('reads the trust and the pictures again once done, not before', async () => {
+    const { mount, verification, notify } = setup(state('comparing'))
+    const queryClient = new QueryClient()
+    const security = chatKeys.security('@a:localhost')
+    const picture = [...chatKeys.mediaAll('@a:localhost'), 'mxc://x/pic']
+    queryClient.setQueryData(security, 'unverified')
+    queryClient.setQueryData(picture, 'blob:pic')
+    const isStale = (key: readonly unknown[]): boolean | undefined =>
+      queryClient.getQueryState(key)?.isInvalidated
+    mount(queryClient)
+    await screen.findByRole('heading', { name: 'Compare the emojis' })
+    expect([isStale(security), isStale(picture)]).toEqual([false, false])
+
+    verification.verification = state('done')
+    await notify()
+
+    await waitFor(() => {
+      expect([isStale(security), isStale(picture)]).toEqual([true, true])
+    })
   })
 })
