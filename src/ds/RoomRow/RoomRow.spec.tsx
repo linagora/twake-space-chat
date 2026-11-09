@@ -697,6 +697,10 @@ describe('RoomRow, the count of a folded space beside its chevron', () => {
       ...props
     })
 
+  /** The row of the space: the button that opens it. */
+  const spaceButton = (): HTMLElement =>
+    screen.getByRole('button', { name: /^Engineering/ })
+
   /** The smallest box that holds both: the badge and the chevron. */
   const groupOf = (badge: HTMLElement, chevron: HTMLElement): HTMLElement => {
     let at = badge.parentElement
@@ -741,6 +745,26 @@ describe('RoomRow, the count of a folded space beside its chevron', () => {
     })
 
     expectBesideChevron(screen.getByRole('img', { name: 'Marked as unread' }))
+  })
+
+  it('a folded space with its count keeps 72 px on the right of its text, room for « 99+ » and the chevron', () => {
+    renderSpace({ unreadCount: 120 })
+
+    expect(horizontalBox(spaceButton()).pr).toBe(72)
+  })
+
+  it('an open space keeps 48 px on the right of its text, room for the chevron alone', () => {
+    renderSpace({
+      unreadCount: 0,
+      unreadLabel: 'No unread messages',
+      expander: {
+        isOpen: true,
+        label: 'Hide the rooms of Engineering',
+        onToggle: () => undefined
+      }
+    })
+
+    expect(horizontalBox(spaceButton()).pr).toBe(48)
   })
 
   it('an open space shows no count beside its chevron', () => {
