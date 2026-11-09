@@ -9391,14 +9391,16 @@ keyboard of Android.
   and GIF pickers, the search of a room, the pickers of people. To fix in
   twake-mui too.
 - **The page** (`public/index.html`): `viewport-fit=cover` with the bottom
-  bar and the app bar padded by `env(safe-area-inset-*)` (0 off a phone),
+  bar, the app bar and the foot of the composer (the last thing of a room on
+  a phone, where the bottom bar is gone) padded by `env(safe-area-inset-*)`
+  (0 off a phone),
   `interactive-widget=resizes-content` so that the keyboard of Android
   shrinks the layout instead of sliding the page up, and one `theme-color`
   for the light scheme (`#ffffff`) and one for the dark one (`#4E5052`, the
   paper of twake-mui), the page staying zoomable.
 - **Not done**: the `theme-color` follows the scheme of the system, not the
-  theme picked in the settings; the platform bar (`@linagora/twake-bar`) and
-  the composer of a room on a phone get no safe area yet.
+  theme picked in the settings; the platform bar (`@linagora/twake-bar`)
+  gets no safe area yet.
 - **Risk**: nothing was tried on a phone; the end-to-end tests emulate a
   touch screen (`e2e/tests/touch.ts`).
 
