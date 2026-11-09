@@ -9378,11 +9378,12 @@ keyboard of Android.
   Reply, « … ») shows on hover only under `(hover: hover) and (pointer:
   fine)`; on a touch screen the long press is the way in, the keyboard keeps
   its focus. One place says it: `CAN_HOVER` / `CANNOT_HOVER` of
-  `src/ds/hover.ts`, used by the message, the room row, the album tiles,
-  the hover rows, the send button, the bottom bar, the chosen filter chip,
-  the call controls and the mini player. A tap no longer leaves a hover
-  colour behind: the send button stays blue, the microphone and camera keep
-  the tint that tells on from off. The close button of the mini player
+  `src/ds/hover.ts`, used by every hover of `src/ds/` (a MUI button keeps
+  its colour at rest under a tap, over the transparent hover MUI gives it
+  there). A tap no longer leaves a hover colour behind: the send button and
+  « jump to latest » stay blue, the microphone and camera keep the tint
+  that tells on from off, rows, chips, tiles and cards keep their look. The
+  own answer of a poll keeps its rule, which is its colour at rest. The close button of the mini player
   always shows on a touch screen.
 - **Search fields**: a `small` search field (14 px) is drawn `medium` (16 px)
   on a touch screen (`pointer: coarse`), as iOS zooms the page into a field
@@ -9397,8 +9398,7 @@ keyboard of Android.
   paper of twake-mui), the page staying zoomable.
 - **Not done**: the `theme-color` follows the scheme of the system, not the
   theme picked in the settings; the platform bar (`@linagora/twake-bar`) and
-  the composer of a room on a phone get no safe area yet; the other `:hover`
-  of `src/ds/` are still to route through `src/ds/hover.ts`.
+  the composer of a room on a phone get no safe area yet.
 - **Risk**: nothing was tried on a phone; the end-to-end tests emulate a
   touch screen (`e2e/tests/touch.ts`).
 

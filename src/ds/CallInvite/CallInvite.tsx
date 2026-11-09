@@ -6,6 +6,7 @@ import { type ReactElement, type ReactNode } from 'react'
 import { Box, Dialog, Typography, keyframes } from '@linagora/twake-mui'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { CANNOT_HOVER } from '@/ds/hover'
 import { CallEnd, CallHandset } from '@/ds/icons'
 
 const ring = keyframes`
@@ -49,7 +50,10 @@ function CallAction({
           '&.MuiButtonBase-root.MuiIconButton-root': { borderRadius: '50%' },
           color: `${color}.contrastText`,
           backgroundColor: `${color}.main`,
-          '&:hover': { backgroundColor: `${color}.dark` }
+          '&:hover': {
+            backgroundColor: `${color}.dark`,
+            [CANNOT_HOVER]: { backgroundColor: `${color}.main` }
+          }
         }}
       >
         {isDecline ? (

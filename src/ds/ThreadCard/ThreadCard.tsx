@@ -5,6 +5,8 @@ import { type ReactElement } from 'react'
 
 import { Box, ButtonBase, Typography, useTheme } from '@linagora/twake-mui'
 
+import { CAN_HOVER } from '@/ds/hover'
+
 import { ResolvedMark } from '../ResolvedMark/ResolvedMark'
 import { visuallyHidden } from '../visuallyHidden'
 
@@ -59,7 +61,7 @@ export function ThreadCard({
           : palette.text.disabled,
         backgroundColor: palette.background.paper,
         transition: theme.transitions.create('background-color'),
-        '&:hover': { backgroundColor: palette.action.hover },
+        [CAN_HOVER]: { '&:hover': { backgroundColor: palette.action.hover } },
         '&.Mui-focusVisible': {
           outline: `2px solid ${palette.primary.main}`,
           outlineOffset: 2

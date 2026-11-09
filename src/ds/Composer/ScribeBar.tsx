@@ -15,6 +15,8 @@ import {
   useTheme
 } from '@linagora/twake-mui'
 
+import { CAN_HOVER } from '@/ds/hover'
+
 import { IconAction } from '../IconAction/IconAction'
 import { arriving } from '../motion'
 
@@ -55,7 +57,7 @@ const item = {
   fontWeight: 500,
   whiteSpace: 'nowrap',
   color: 'text.secondary',
-  '&:hover': { backgroundColor: 'action.hover' },
+  [CAN_HOVER]: { '&:hover': { backgroundColor: 'action.hover' } },
   '&.Mui-disabled': { color: 'text.disabled' }
 } as const
 
