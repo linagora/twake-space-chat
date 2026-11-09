@@ -1,15 +1,15 @@
 /** @jest-environment jsdom */
 // Clément, 2026-11-06: « si on est tag je veux juste @, et passe le badge en
-// rouge ». « @ » alone wherever the badge shows; red on the room row only,
-// the badge of a folded section stays blue.
+// rouge ». « @ » alone wherever the badge shows.
+// Clément, 2026-11-09 (reverses the « all blue » of D615 for alerts): a
+// mention targets the user, its « @ » is red wherever the badge shows it, a
+// folded section too; a plain count stays blue.
 import { screen } from '@testing-library/react'
 
+import { BLUE, ON_RED, RED, drawnPills } from '@/test/badge'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { SectionTitle } from './SectionTitle'
-
-const BLUE = 'var(--twake-palette-primary-main)'
-const RED = 'var(--twake-palette-error-main)'
 
 const renderFolded = (unread: {
   count: number
@@ -41,14 +41,12 @@ describe('SectionTitle, the unread badge of a folded section', () => {
     expect(badge.textContent).toBe('@')
   })
 
-  it('a mention stays blue, not red', () => {
+  it('a mention is « @ » on red, its text in the contrast colour of red', () => {
     renderFolded({ count: 3, hasMention: true, label: 'You were mentioned' })
 
-    const drawn = backgrounds(
-      screen.getByRole('img', { name: 'You were mentioned' })
-    )
-    expect(drawn).toEqual([BLUE])
-    expect(drawn).not.toContain(RED)
+    expect(
+      drawnPills(screen.getByRole('img', { name: 'You were mentioned' }))
+    ).toEqual([{ text: '@', background: RED, color: ON_RED }])
   })
 
   it('without a mention, shows its count in blue', () => {

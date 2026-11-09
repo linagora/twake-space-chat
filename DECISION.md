@@ -9472,3 +9472,15 @@ The audit of the motion of the app (Emil Kowalski's skills) found the window of 
 - Measured in the page (1280 px): gap between the count and the drawing 0 px for both, top offset 10.56 px for both.
 - Risk: the offset holds for the bell only; an IconAction with a badge on an icon that fills its box would need 28. At « 99+ » the count may touch the pen beside it by about 1 px (estimated); it takes no pointer event.
 - `src/ds/IconAction/IconAction.tsx`, `e2e/tests/bell-badge-position.e2e.ts`.
+
+## D633. A badge says what it counts: blue for unread, red for what targets the user (asked by Clément, 2026-11-09; reverses the all-blue of D615 for mentions and the bell)
+
+The team preferred blue badges; on the bottom bar a blue count sat on the blue of the current tab, and the bell is blue too. Two previews followed: this one, and a WhatsApp-like one (all blue, the Chat tab counting conversations), judged a bit too funky by a colleague for the first and set aside by Clément for the second.
+
+- **Blue** (`primary.main`): unread counts, on a room row, a folded section or space and the Chat tab (still a count of messages); the dot of « Marked as unread » (D615).
+- **Red** (`error.main`): what targets the user: the « @ » of a mention wherever it shows, and the count of the bell. `UnreadBadge` takes `isAlert`, `hasMention` by default.
+- **Grey**: a muted room, a mention included (D187). The count of the title of the Activity stays as D224.
+- **Ring**: a badge on an icon (the bell, the bottom bar) has a 2 px ring of `background.paper` that detaches it from the icon; a row of the list has none (D601).
+- Unchanged: the current tab of the bottom bar, its filled grey icon on a grey pill (D615).
+- Risk: `isDot` with `isAlert` would draw a red dot; no caller does so today.
+- `src/ds/RoomRow/RoomRow.tsx`, `src/ds/IconAction/IconAction.tsx`, `src/ds/BottomNav/BottomNav.tsx`, `e2e/tests/badge-colours.e2e.ts`.

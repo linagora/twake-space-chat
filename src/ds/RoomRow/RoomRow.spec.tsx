@@ -7,6 +7,15 @@
 import { cleanup, screen, type RenderResult } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
+import {
+  BLUE,
+  GREY,
+  ON_BLUE,
+  ON_RED,
+  RED,
+  drawnPills,
+  hasPageRing
+} from '@/test/badge'
 import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
 import { RoomRow, type RoomRowProps } from './RoomRow'
@@ -354,29 +363,12 @@ describe('RoomRow, the size of the kind badge', () => {
   })
 })
 
-// The colours of the theme, as jsdom reads them: CSS variables of the scheme
-const BLUE = 'var(--twake-palette-primary-main)'
-const ON_BLUE = 'var(--twake-palette-primary-contrastText)'
-const GREY = 'var(--twake-palette-action-disabledBackground)'
-
-/** What the badge draws: each of its pills, its colours with its text. */
-const drawnPills = (
-  badge: HTMLElement
-): { text: string; background: string; color: string }[] =>
-  [badge, ...badge.querySelectorAll('*')]
-    .filter(pill => pill.textContent && pill.children.length === 0)
-    .map(pill => {
-      const style = getComputedStyle(pill)
-      return {
-        text: pill.textContent,
-        background: style.backgroundColor,
-        color: style.color
-      }
-    })
-
-// Clément, 2026-11-09: the unread badges go back to blue, no more red (it
-// reverses « et passe le badge en rouge » of 2026-11-06)
-describe('RoomRow, the unread badge is blue', () => {
+// Clément, 2026-11-09 (after a preview; reverses the « all blue » of D615 for
+// alerts): a colour says what the badge means. Blue for an unread count, red
+// for a mention (it targets the user), grey for a muted room, even with a
+// mention (D187). No ring of the page on a room row (D601): the ring is for a
+// badge that sits on an icon.
+describe('RoomRow, the colour of the unread badge says what it means', () => {
   it('an unread count is white on blue', () => {
     renderRow({ kind: 'channel', unreadCount: 3 })
 
@@ -385,7 +377,7 @@ describe('RoomRow, the unread badge is blue', () => {
     ).toEqual([{ text: '3', background: BLUE, color: ON_BLUE }])
   })
 
-  it('a mention is « @ » on blue', () => {
+  it('a mention is « @ » on red, its text in the contrast colour of red', () => {
     renderRow({
       kind: 'channel',
       unreadCount: 2,
@@ -395,7 +387,56 @@ describe('RoomRow, the unread badge is blue', () => {
 
     expect(
       drawnPills(screen.getByRole('img', { name: 'You were mentioned' }))
-    ).toEqual([{ text: '@', background: BLUE, color: ON_BLUE }])
+    ).toEqual([{ text: '@', background: RED, color: ON_RED }])
+  })
+
+  it('a folded space with a mention shows « @ » on red', () => {
+    renderRow({
+      name: 'Engineering',
+      kind: 'space',
+      unreadCount: 4,
+      hasMention: true,
+      unreadLabel: 'You were mentioned',
+      expander: {
+        isOpen: false,
+        label: 'Show the rooms of Engineering',
+        onToggle: () => undefined
+      }
+    })
+
+    expect(
+      drawnPills(screen.getByRole('img', { name: 'You were mentioned' }))
+    ).toEqual([{ text: '@', background: RED, color: ON_RED }])
+  })
+
+  it('a muted room with a mention shows « @ » in grey, not red (D187)', () => {
+    renderRow({
+      kind: 'channel',
+      unreadCount: 2,
+      hasMention: true,
+      unreadLabel: 'You were mentioned',
+      mutedLabel: 'Muted'
+    })
+
+    const pills = drawnPills(
+      screen.getByRole('img', { name: 'You were mentioned' })
+    )
+    expect(pills.map(pill => [pill.text, pill.background])).toEqual([
+      ['@', GREY]
+    ])
+  })
+
+  it('the badge of a row has no ring of the page around it (D601)', () => {
+    renderRow({
+      kind: 'channel',
+      unreadCount: 2,
+      hasMention: true,
+      unreadLabel: 'You were mentioned'
+    })
+
+    expect(
+      hasPageRing(screen.getByRole('img', { name: 'You were mentioned' }))
+    ).toBe(false)
   })
 
   it('a muted room keeps its count in grey, not blue (D187)', () => {

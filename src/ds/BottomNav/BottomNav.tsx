@@ -1,9 +1,9 @@
 // Local design system: the bar at the bottom of the left column of the Twake
 // Chat frame, under the list, as the « bottom nav » of Library Twake: the
 // icon above its label, the current item on a grey pill with its filled
-// icon, in the grey of the others (D615), a blue badge for what waits. An
-// item without an action is
-// shown disabled, never hidden. The landmark around it belongs to ChatShell.
+// icon, in the grey of the others (D615), a blue badge for what waits, in a
+// ring of the page. An item without an action is shown disabled, never
+// hidden. The landmark around it belongs to ChatShell.
 // Candidate for twake-ui.
 import { type MouseEvent, type ReactElement, type ReactNode } from 'react'
 
@@ -91,7 +91,17 @@ export function BottomNav({
               {item.badge && item.badge.count > 0 ? (
                 <Box
                   component="span"
-                  sx={{ position: 'absolute', top: -6, left: 32 }}
+                  // A 2 px ring of the page parts the pill from the icon;
+                  // `flex` makes the span as tall as the pill, the radius is
+                  // the pill's
+                  sx={{
+                    position: 'absolute',
+                    top: -6,
+                    left: 32,
+                    display: 'flex',
+                    borderRadius: 8,
+                    boxShadow: `0 0 0 2px ${palette.background.paper}`
+                  }}
                 >
                   <UnreadBadge
                     count={item.badge.count}

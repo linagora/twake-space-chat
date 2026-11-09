@@ -167,15 +167,23 @@ export const roomAvatarSize = (depth: number, isDense: boolean): number => {
 }
 
 // The text colour of each background, in both schemes: white on the light
-// blue of the dark theme was 1.7:1. A muted room stays grey (D187), blue
-// otherwise (D615)
+// blue of the dark theme was 1.7:1. The colour says what waits: red for
+// what targets the user (a mention, the bell), blue for a count or the dot
+// of a room marked unread, grey for a muted room (D187), which wins
 const BADGE_TONES = {
   muted: {
     color: 'text.primary',
     backgroundColor: 'action.disabledBackground'
   },
+  alert: { color: 'error.contrastText', backgroundColor: 'error.main' },
   primary: { color: 'primary.contrastText', backgroundColor: 'primary.main' }
 } as const
+
+const badgeTone = (
+  isMuted: boolean,
+  isAlert: boolean
+): keyof typeof BADGE_TONES =>
+  isMuted ? 'muted' : isAlert ? 'alert' : 'primary'
 
 /** The pill holding a count, and the dot of a room marked unread (D615). */
 const BADGE_SHAPES = {
@@ -194,8 +202,9 @@ const BADGE_SHAPES = {
  * The unread badge of a room, of a folded section of the list, of the bottom
  * bar and of the activity: one pill holding the count (99+ at most), or
  * « @ » alone when someone named the user, the count then left out
- * (Clément, 2026-11-06). The pill is grey when muted, blue otherwise,
- * whatever it holds (D615). `isDot`: a dot of 8 px with no text, for a room
+ * (Clément, 2026-11-06). The pill is red for what targets the user (its
+ * « @ », the bell: `isAlert`), blue for a count, grey when muted, even with
+ * a mention (D187). `isDot`: a blue dot of 8 px with no text, for a room
  * marked unread with nothing counted (D615).
  *
  * Used by: RoomRow (the right end of the row, D608, or beside the chevron of
@@ -205,6 +214,7 @@ const BADGE_SHAPES = {
 export function UnreadBadge({
   count,
   hasMention,
+  isAlert = hasMention,
   isMuted = false,
   isDot = false,
   label,
@@ -212,7 +222,9 @@ export function UnreadBadge({
 }: {
   count: number
   hasMention: boolean
-  /** A muted room: grey in place of blue (D187). */
+  /** Red: it targets the user. A mention by default; the muted grey wins. */
+  isAlert?: boolean
+  /** A muted room: grey in place of blue or red (D187). */
   isMuted?: boolean
   /** A dot, no text: `count` and `hasMention` are not shown (D615). */
   isDot?: boolean
@@ -230,7 +242,7 @@ export function UnreadBadge({
       data-testid={testId}
       data-gives-way
       sx={{
-        ...BADGE_TONES[isMuted ? 'muted' : 'primary'],
+        ...BADGE_TONES[badgeTone(isMuted, isAlert)],
         ...BADGE_SHAPES[isDot ? 'dot' : 'pill'],
         flexShrink: 0,
         display: 'inline-flex',
@@ -360,7 +372,7 @@ export function RoomRow({
     <UnreadBadge
       count={unreadCount}
       hasMention={hasMention}
-      // Blue (D615); grey when muted (D187)
+      // Red with a mention, blue otherwise; grey when muted (D187)
       isMuted={Boolean(mutedLabel)}
       isDot={!isCounted}
       label={unreadLabel}
