@@ -15,7 +15,7 @@ export type Translate = (
  *
  * How it works: it wraps the `t` of twake-i18n (Polyglot) so that every
  * `smart_count` reads with the separators of the language, « 1,284 members »,
- * « 1 284 membres » (Dxxx). Polyglot needs the number itself to pick the
+ * « 1 284 membres » (D631). Polyglot needs the number itself to pick the
  * plural form (its rules compare with `===`), and writes it as digits: those
  * digits are then written again with the separators of the language.
  *

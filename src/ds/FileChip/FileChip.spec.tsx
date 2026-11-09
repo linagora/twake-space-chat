@@ -37,7 +37,7 @@ describe('FileChip', () => {
 
 // Emil skills audit (break-ui, report E #8, #25), asked by Clément,
 // 2026-11-09: a file shows its whole name, then its size; a long name is cut
-// in its middle on screen, never in what it says (Dxxx).
+// in its middle on screen, never in what it says (D631).
 describe('FileChip, its name and its size', () => {
   const LONG = 'IMG_20250914_183022_HDR_portrait_edited_final_v12.HEIC'
 

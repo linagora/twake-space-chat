@@ -47,7 +47,7 @@ describe('StatusLine', () => {
 
 // Emil skills audit (break-ui, report E #5), asked by Clément, 2026-11-09:
 // a status written in Arabic, cut by the ellipsis, loses its end, never its
-// start (Dxxx).
+// start (D631).
 describe('StatusLine, a status written right to left', () => {
   it('takes its direction from its words', () => {
     renderWithTheme(

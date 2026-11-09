@@ -181,7 +181,7 @@ const BADGE_TONES = {
 
 /**
  * The pill holding a count, and the dot of a room marked unread (D615). The
- * pill and its count follow the text size of the settings (D261, Dxxx): a
+ * pill and its count follow the text size of the settings (D261, D631): a
  * fixed 10 px count stayed small in large text.
  */
 const BADGE_SHAPES = {

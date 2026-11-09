@@ -2,7 +2,7 @@
 // Emil skills audit (break-ui, report E #19, #20), asked by Clément,
 // 2026-11-09: a count reads as its language writes it, « 1,284 members »,
 // and takes the right form of the words (one result, three forms in
-// Russian), through the translations of the app (Dxxx).
+// Russian), through the translations of the app (D631).
 import { renderHook, waitFor } from '@testing-library/react'
 import { type ReactNode } from 'react'
 

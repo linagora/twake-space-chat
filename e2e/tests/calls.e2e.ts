@@ -1293,7 +1293,7 @@ describe('calls', { serial: true }, () => {
   )
   // Emil skills audit (break-ui report E #9), asked by Clément, 2026-11-09:
   // a name of 200 characters, one word of 120 letters first, stays on its
-  // tile, on one line cut by an ellipsis, never over the video (Dxxx)
+  // tile, on one line cut by an ellipsis, never over the video (D631)
   test(
     'a 200-character name stays on its call tile, on one line, cut by an ellipsis',
     { timeout: 300_000 },

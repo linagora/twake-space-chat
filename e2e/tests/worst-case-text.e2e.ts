@@ -1,5 +1,5 @@
 // Worst-case text as Matrix gives it, on a 360 px phone (Emil skills audit,
-// break-ui report E, asked by Clément, 2026-11-09, Dxxx): a Matrix id with
+// break-ui report E, asked by Clément, 2026-11-09, D631): a Matrix id with
 // no name wraps and never scrolls the conversation sideways, and is never
 // capitalised (D383); a 200-character author stays in the bubble, its Bot
 // badge in view; Arabic reads right to left; a long author leaves the reply

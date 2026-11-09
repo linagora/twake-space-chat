@@ -1,5 +1,5 @@
 // Local design system: how text and numbers of any length sit in a box
-// (Emil skills audit, Dxxx). One rule each, spread in `sx` where it applies.
+// (Emil skills audit, D631). One rule each, spread in `sx` where it applies.
 
 /**
  * Figures of one width: a timer that ticks, a count that grows or a column

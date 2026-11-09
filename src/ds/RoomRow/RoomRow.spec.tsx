@@ -680,7 +680,7 @@ describe('RoomRow, the kind badge is flat', () => {
 
 // Emil skills audit (break-ui, report E #5), asked by Clément, 2026-11-09:
 // a name in Arabic cut by the ellipsis loses its end, never its start, and
-// the « : » after the author stays after it (Dxxx).
+// the « : » after the author stays after it (D631).
 describe('RoomRow, names written right to left', () => {
   const ARABIC_ROOM = 'نور الهدى عبد الرحمن — فريق المبيعات الإقليمي'
   const ARABIC_AUTHOR = 'نور الهدى'

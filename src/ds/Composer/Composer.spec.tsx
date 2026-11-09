@@ -1400,7 +1400,7 @@ describe('Composer', () => {
 
 // Emil skills audit (break-ui, report E #4), asked by Clément, 2026-11-09:
 // Arabic typed in the composer is written right to left, its caret and its
-// selection where the words are; the reply above it keeps its order (Dxxx).
+// selection where the words are; the reply above it keeps its order (D631).
 describe('Composer, text written right to left', () => {
   const ARABIC = 'مرحبا بالجميع! الاجتماع في 10:30'
   // A media query matching nothing, whatever an earlier test left on window

@@ -2,7 +2,7 @@
 // Emil skills audit (break-ui report E #18, design report C line 43), asked
 // by Clément, 2026-11-09: the unread count of a room, and the pill around
 // it, grow and shrink with the text size of the settings (D261), as the
-// rest of the row does (Dxxx).
+// rest of the row does (D631).
 import { cleanup, render, screen } from '@testing-library/react'
 
 import { TwakeMuiThemeProvider } from '@linagora/twake-mui'

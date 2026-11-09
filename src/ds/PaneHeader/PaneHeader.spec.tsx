@@ -19,7 +19,7 @@ describe('PaneHeader', () => {
 
 // Emil skills audit (break-ui, report E #5), asked by Clément, 2026-11-09:
 // the name of a room in Arabic, cut by the ellipsis, loses its end, never
-// its start (Dxxx).
+// its start (D631).
 describe('PaneHeader, a title written right to left', () => {
   it('takes its direction from its words', () => {
     const name = 'نور الهدى عبد الرحمن — فريق المبيعات'

@@ -75,7 +75,7 @@ function MemberIdentity({
       <ListItemText
         primary={member.name}
         // Cut in its middle, its server in view: `@alice:linagora.com` and
-        // `@alice:linagora.com.evil.example` never read the same (Dxxx)
+        // `@alice:linagora.com.evil.example` never read the same (D631)
         secondary={
           <MiddleCut
             start={member.userId.slice(0, member.userId.indexOf(':'))}

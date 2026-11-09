@@ -1,5 +1,5 @@
 // Local design system: a text too long for its line, cut in its middle so
-// that what tells it apart stays in view (Emil skills audit, Dxxx).
+// that what tells it apart stays in view (Emil skills audit, D631).
 import { type ReactElement } from 'react'
 
 import { Box } from '@linagora/twake-mui'
