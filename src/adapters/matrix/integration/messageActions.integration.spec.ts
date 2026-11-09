@@ -182,11 +182,17 @@ describe('message actions in an encrypted room of a real Synapse', () => {
       (await reader.app.rooms.fetchRoomList()).find(
         entry => entry.room.id === roomId
       )?.unread.unreadCount ?? -1
+    // Marked, at no count: the row shows a dot (Clément, 2026-11-09)
+    const isMarked = async (): Promise<boolean> =>
+      (await reader.app.rooms.fetchRoomList()).find(
+        entry => entry.room.id === roomId
+      )?.unread.isMarkedUnread === true
     await reader.app.rooms.markRoomAsRead(roomId, 'pointer')
     await waitFor(async () => ((await unreadOf()) === 0 ? true : null))
 
     await reader.app.rooms.markRoomAsUnread(roomId, 'pointer')
-    await waitFor(async () => ((await unreadOf()) === 1 ? true : null))
+    await waitFor(async () => ((await isMarked()) ? true : null))
+    expect(await unreadOf()).toBe(0)
     await reader.app.rooms.markRoomAsRead(roomId, 'pointer')
     await waitFor(async () => ((await unreadOf()) === 0 ? true : null))
 
