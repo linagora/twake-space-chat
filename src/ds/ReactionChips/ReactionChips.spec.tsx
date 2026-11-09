@@ -4,7 +4,7 @@ import { type ReactElement } from 'react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
 
-import { ReactionChips } from './ReactionChips'
+import { type ReactionChip, ReactionChips } from './ReactionChips'
 
 const faces = (count: number): ReactElement[] =>
   Array.from({ length: count }, (_, index) => (
@@ -176,5 +176,75 @@ describe('ReactionChips', () => {
         '🎉Alice, Bob, Carol, Dave, Eve👍Zoe'
       )
     })
+  })
+})
+
+// Emil skills audit (break-ui, report E #13, #19), asked by Clément,
+// 2026-11-09: 500 different reactions under one message fold into « +N »
+// instead of a wall of chips; a count reads with the separators of the
+// language (Dxxx). The cap of 12 chips is the recommendation of the report.
+describe('ReactionChips, a message with very many reactions', () => {
+  const manyKeys = (count: number): ReactionChip[] =>
+    Array.from({ length: count }, (_, index) => ({
+      key: `k${String(index)}`,
+      count: 1,
+      isOwn: false,
+      label: `k${String(index)}`,
+      names: [`Person ${String(index)}`]
+    }))
+
+  it('shows a few chips and counts the others in « +N »', () => {
+    renderWithTheme(
+      <ReactionChips
+        reactions={manyKeys(500)}
+        onToggle={jest.fn()}
+        moreLabel="Who reacted"
+      />
+    )
+
+    const shown = screen.getAllByTestId('reaction')
+    expect(shown.length).toBeLessThanOrEqual(12)
+    // Its words for a screen reader are its own choice; « +N » is what shows
+    expect(screen.getByText(`+${String(500 - shown.length)}`)).toBeTruthy()
+  })
+
+  it('opens every reaction from « +N »', () => {
+    renderWithTheme(
+      <ReactionChips
+        reactions={manyKeys(500)}
+        onToggle={jest.fn()}
+        moreLabel="Who reacted"
+      />
+    )
+    const shown = screen.getAllByTestId('reaction').length
+
+    fireEvent.click(screen.getByText(`+${String(500 - shown)}`))
+    const list = screen.getByTestId('reactions-who')
+    expect(list.textContent).toContain('Person 0')
+    expect(list.textContent).toContain('Person 499')
+  })
+
+  it('keeps every chip of a message with few reactions, no « +N »', () => {
+    renderWithTheme(
+      <ReactionChips
+        reactions={manyKeys(3)}
+        onToggle={jest.fn()}
+        moreLabel="Who reacted"
+      />
+    )
+
+    expect(screen.getAllByTestId('reaction')).toHaveLength(3)
+    expect(screen.queryByText(/^\+\d+$/)).toBeNull()
+  })
+
+  it('reads a large count with the separators of the language', () => {
+    renderWithTheme(
+      <ReactionChips
+        reactions={[{ key: '👍', count: 1284, isOwn: false, label: '👍' }]}
+        onToggle={jest.fn()}
+      />
+    )
+
+    expect(screen.getByTestId('reaction').textContent).toBe('👍 1,284')
   })
 })
