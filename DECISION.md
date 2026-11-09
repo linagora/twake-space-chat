@@ -9373,6 +9373,31 @@ In a study of Claude Code and Codex (Xu and Wu, arXiv 2610.30571, 2026-10-22), 9
 - **Escape** closes the list alone: the dialog around the composer stays open, its photo and caption with it. A second Escape closes the dialog.
 - **A click** on a suggestion writes it in, the focus stays in the field, the dialog stays open.
 
+## D622. The hover row of an album tile holds the inner edge of its tile (asked by Clément, 2026-11-09, Bob's feedback; completes D89, D493)
+
+> Bob: the quick reactions of a picture of a gallery go off the screen.
+
+The row of quick reactions shown on the hover of a tile (D493) was placed against the small box of its Reply / « … » pill, at the top right of the tile, and held its right edge: wider than the box, it grew to the left, out of the bubble and off the timeline from a tile of the left column.
+
+- **Placed against the tile**: the image and the pill share the one cell of the tile (`display: grid`), the pill not positioned, so the tile is the box the row is placed against.
+- **Its inner edge**: a tile of the left column holds its left edge and the row grows to the right, over the album; a tile of the right column holds its right edge and the row grows to the left. The wide last tile of an odd count, as wide as the album, keeps the left edge: the row stays inside the album either way, and the side of the bubble is not decided twice (`MessageBubble` decides it).
+- **A message** keeps its row on its right (`MessageHoverReactions` `align`, right by default).
+- **The pill** of Reply and « … » has round ends (`20px`, as the hover row): a radius of `50%` drew an ellipse.
+- `src/ds/AlbumGrid/AlbumGrid.tsx`, `src/ds/MessageToolbar/MessageToolbar.tsx`, `src/ui/ImageAlbum.tsx`, `src/ui/MessageItem.tsx`; e2e `e2e/tests/album-tile-hover.e2e.ts`.
+
+## D623. A submenu of the message menu follows the pointer (asked by Clément, 2026-11-09, Bob's feedback)
+
+> Bob: the readers of « Seen » stay open when the pointer leaves them.
+
+The submenus of the menu of a message (« N Seen » and its readers, « Translate » and its languages) were a modal menu: its backdrop took the pointer, hid the rest of the menu from screen readers, and the submenu stayed open until a click.
+
+- **No backdrop**: the submenu is drawn beside its item, inside the menu (a Popper, not a Menu); the other items stay within reach of the pointer and of screen readers.
+- **Follows the pointer**: resting 300 ms on another item closes it, and opens the submenu of that item if it has one; leaving the item and the submenu closes it after 300 ms; going from the item into the submenu keeps it.
+- **Keyboard** as before: arrow right or a press opens it on its first row, arrow left or Escape closes it alone and puts the focus back on its item.
+- **A menu opened again** starts without a submenu: its state lives under the menu, which unmounts it on close.
+- **Inside Twake Space** it opens in the document of the menu, on the overlay (D111).
+- `src/ds/MessageToolbar/MessageToolbar.tsx`; e2e `e2e/tests/message-submenu-pointer.e2e.ts`.
+
 ## Dxxx. Worst-case text: ids keep their case, RTL isolated, long names cut, counts formatted (Emil skills audit, asked by Clément, 2026-11-09; completes D209, D383)
 
 The break-ui pass of the Emil skills audit (report E) fed the screens their worst data: a Matrix id with no break, a name of 200 characters, Arabic and Hebrew, 150 poll answers, 500 reactions, 1284 members.

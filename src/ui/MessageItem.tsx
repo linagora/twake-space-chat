@@ -182,7 +182,8 @@ export function MessageToolbarFor({
   actions,
   onStartThread,
   onOpenProfile,
-  onTranslate
+  onTranslate,
+  hoverAlign
 }: {
   roomId: string
   messageId: string
@@ -192,6 +193,8 @@ export function MessageToolbarFor({
   onOpenProfile?: (userId: string, source: 'author') => void
   /** Translates the bubble: only where `actions.translate` exists. */
   onTranslate?: (prompt: ScribePrompt) => void
+  /** The edge the hover row holds: the inner one of an album tile. */
+  hoverAlign?: 'left' | 'right'
 }): ReactElement {
   const { t, lang } = useI18n()
   const display = useDisplayPreferences()
@@ -410,6 +413,7 @@ export function MessageToolbarFor({
         <MessageHoverReactions
           label={t('chat.quickReactions')}
           actions={hoverReactions}
+          align={hoverAlign}
         />
       ) : null}
       {/* Beside the bubble on hover: reply, then « … » which holds the
