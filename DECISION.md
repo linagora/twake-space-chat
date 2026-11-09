@@ -9401,3 +9401,16 @@ keyboard of Android.
   of `src/ds/` are still to route through `src/ds/hover.ts`.
 - **Risk**: nothing was tried on a phone; the end-to-end tests emulate a
   touch screen (`e2e/tests/touch.ts`).
+
+## Dxxx. The composer types in 16 px on a touch screen (Emil skills audit, approved by Clément, 2026-11-09; updates D435)
+
+D435 (Clément, 2026-10-28) set the text typed in the composer at 15 px, as
+in a bubble. iOS zooms the page into a field under 16 px and does not zoom
+back out (mobile-native §4).
+
+- **With a mouse**: 15 px, as D435.
+- **On a touch screen** (`pointer: coarse`): 16 px at least, the code block
+  of the composer too (13 px with a mouse); a larger text size of the
+  settings still grows it (`max(16px, …rem)`, `typedTextSize` of
+  `src/ds/rem.ts`). What is typed there is 1 px larger than the bubble it
+  sends.

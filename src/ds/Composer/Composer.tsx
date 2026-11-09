@@ -23,7 +23,7 @@ import {
 
 import { useDense } from '@/ds/Density/Density'
 import { IconAction } from '@/ds/IconAction/IconAction'
-import { rem } from '@/ds/rem'
+import { typedTextSize } from '@/ds/rem'
 
 import { AttachMenu } from './AttachMenu'
 import {
@@ -922,7 +922,7 @@ function CodeCard({
           pr: 5,
           fontFamily:
             'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
-          fontSize: rem(13),
+          ...typedTextSize(13),
           lineHeight: 1.5,
           '& textarea': { whiteSpace: 'pre', overflowX: 'auto' }
         }}
