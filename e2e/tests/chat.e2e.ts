@@ -1526,15 +1526,21 @@ test('a user opens the profile of an author, mentions them and writes to them', 
   // In that direct conversation, his profile still has its tiles
   const directUrl = (await fixtures.browser.url()).split('?')[0]
   await fixtures.browser.goto(`${directUrl}?user=%40bob%3Alocalhost`)
-  await expect(screen.getByTestId('profile-more')).toBeVisible({
+  await expect(
+    screen.getByTestId('profile-panel').getByTestId('profile-more')
+  ).toBeVisible({
     timeout: 30_000
   })
-  await expect(screen.getByTestId('profile-video')).toBeVisible()
+  await expect(
+    screen.getByTestId('profile-panel').getByTestId('profile-video')
+  ).toBeVisible()
   // but none to write to him nor to mention him: that is the room (D197)
-  await expect(screen.getByTestId('profile-message')).toHaveCount(0)
+  await expect(
+    screen.getByTestId('profile-panel').getByTestId('profile-message')
+  ).toHaveCount(0)
   // and no role: two people, nothing to tell (D355)
   await expect(screen.getByTestId('profile-panel')).not.toContainText('Role')
-  await screen.getByTestId('profile-more').click()
+  await screen.getByTestId('profile-panel').getByTestId('profile-more').click()
   await expect(screen.getByTestId('profile-email')).toBeVisible()
   await expect(screen.getByTestId('profile-mention')).toHaveCount(0)
   await fixtures.browser.keyboard.press('Escape')
@@ -1548,7 +1554,10 @@ test('a user opens the profile of an author, mentions them and writes to them', 
     (panelBox?.x ?? 0) + (panelBox?.width ?? 0) / 2
   )
   // There, Search opens the search of that room in place of the profile
-  await screen.getByTestId('profile-search').click()
+  await screen
+    .getByTestId('profile-panel')
+    .getByTestId('profile-search')
+    .click()
   await expect(screen.getByTestId('profile-panel')).toHaveCount(0)
   await expect(screen.getByTestId('room-search')).toBeVisible()
   // The video call starts from the header, left of the search (D197)
@@ -1561,8 +1570,8 @@ test('a user opens the profile of an author, mentions them and writes to them', 
   // The info of the direct conversation writes to him too
   await fixtures.browser.goto(directUrl)
   await showRoomInfo(fixtures)
-  await screen.getByTestId('info-more').click()
-  await expect(screen.getByTestId('info-email')).toBeVisible({
+  await screen.getByTestId('info-panel').getByTestId('profile-more').click()
+  await expect(screen.getByTestId('profile-email')).toBeVisible({
     timeout: 30_000
   })
 })

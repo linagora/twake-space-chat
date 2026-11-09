@@ -1,10 +1,14 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
-import { NO_PERMISSIONS } from '@/domain/roomManagement'
+import { type Contact } from '@/domain/contact'
+import { NO_PERMISSIONS, type RoomMemberDetail } from '@/domain/roomManagement'
+import { MAX_NAME_LENGTH } from '@/domain/text'
+import { aRoom } from '@/test/builders'
+import { InMemoryBotProvisioning } from '@/test/fakes/InMemoryBotProvisioning'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryDirectory } from '@/test/fakes/InMemoryDirectory'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
@@ -12,15 +16,21 @@ import { InMemoryPresence } from '@/test/fakes/InMemoryPresence'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { chatPorts } from '@/test/fakes/chatPorts'
 import { renderWithTheme } from '@/test/renderWithTheme'
+import { saidTimes } from '@/test/saidTimes'
 import { withToasts } from '@/test/withToasts'
 
 import { ProfilePanel } from './ProfilePanel'
 import { ChatAppProvider } from './chatAppContext'
 
+const mockNavigate = jest.fn()
+const mockSetSearchParams = jest.fn<
+  undefined,
+  [(params: URLSearchParams) => URLSearchParams]
+>()
 jest.mock('react-router', () => ({
-  useNavigate: () => () => undefined,
+  useNavigate: () => mockNavigate,
   useLocation: () => ({ pathname: '/' }),
-  useSearchParams: () => [new URLSearchParams(), () => undefined]
+  useSearchParams: () => [new URLSearchParams(), mockSetSearchParams]
 }))
 jest.mock('@/app/session', () => ({}))
 jest.mock('./AppFrame', () => ({
@@ -32,56 +42,176 @@ jest.mock('./useMediaUrl', () => ({
 jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
+const mockComposeMail = jest.fn()
+jest.mock('./MailCompose', () => ({
+  useComposeMail: () => mockComposeMail
+}))
 
-function renderProfile(
-  avatarUrl: string | null = null,
-  status: string | null = null,
+const ME = '@a:localhost'
+const BOB = '@bob:localhost'
+const BOT = '@bot_a:localhost'
+
+const member = (
+  userId: string,
+  name: string,
+  overrides: Partial<RoomMemberDetail> = {}
+): RoomMemberDetail => ({
+  userId,
+  name,
+  avatarUrl: null,
+  powerLevel: 0,
+  role: 'member',
+  isInvited: false,
+  isBot: false,
+  isReadOnly: false,
+  isCreator: false,
+  ...overrides
+})
+
+const bobContact = (overrides: Partial<Contact> = {}): Contact => ({
+  userId: BOB,
+  displayName: 'Bob',
+  firstName: 'Bob',
+  lastName: '',
+  avatarUrl: null,
+  emails: [],
+  phones: [],
+  ...overrides
+})
+
+interface Setup {
+  /** Whose profile; Bob unless said. */
+  userId?: string
+  /** The member shown; Bob unless said. */
+  shown?: RoomMemberDetail
+  /** The room it is opened from is a direct message with that person. */
+  isDirect?: boolean
+  canRemove?: boolean
+  status?: string
+  isOnline?: boolean
+  contacts?: readonly Contact[]
+  myBot?: boolean
+  sharedGroup?: boolean
+  commonSettingsUrl?: string
+  /** ToM, when a spec reads it back; else one with `contacts`. */
   directory?: InMemoryDirectory
-): void {
-  const rooms = new InMemoryRoomManagement('@a:localhost')
-  rooms.members.set('!r', [
-    {
-      userId: '@bob:localhost',
-      name: 'Bob',
-      avatarUrl,
-      powerLevel: 0,
-      role: 'member',
-      isInvited: false
-    }
-  ] as never)
+}
+
+interface Rendered {
+  repository: InMemoryChatRepository
+  rooms: InMemoryRoomManagement
+  onClose: jest.Mock
+  onMention: jest.Mock
+}
+
+function renderPanel(setup: Setup = {}): Rendered {
+  const userId = setup.userId ?? BOB
+  const shown = setup.shown ?? member(BOB, 'Bob')
+  const repository = new InMemoryChatRepository({
+    rooms: [
+      aRoom({
+        id: '!r',
+        name: setup.isDirect ? shown.name : 'Team',
+        kind: setup.isDirect ? 'direct' : 'discussion'
+      }),
+      ...(setup.sharedGroup ? [aRoom({ id: '!other', name: 'Other' })] : [])
+    ]
+  })
+  const rooms = new InMemoryRoomManagement(ME)
+  rooms.members.set('!r', [member(ME, 'Me'), shown])
+  if (setup.sharedGroup) {
+    rooms.members.set('!other', [
+      member(ME, 'Me'),
+      shown,
+      member('@carol:localhost', 'Carol')
+    ])
+  }
   rooms.permissions.set('!r', {
     ...NO_PERMISSIONS,
-    canRemove: true,
+    canRemove: setup.canRemove ?? false,
     ownPowerLevel: 100
   })
   const presence = new InMemoryPresence()
-  if (status !== null) presence.statuses.set('@bob:localhost', status)
+  if (setup.status) presence.statuses.set(userId, setup.status)
+  if (setup.isOnline) {
+    presence.presences.set(userId, {
+      isOnline: true,
+      isAway: false,
+      lastActiveAt: null
+    })
+  }
   const app = createChatApp({
-    ...chatPorts(new InMemoryChatRepository({})),
+    ...chatPorts(repository),
     roomManagement: rooms,
     encryption: new InMemoryEncryption({ validKey: 'k' }),
     verification: new InMemoryEncryption({ validKey: 'k' }),
     analytics: new InMemoryAnalytics(),
     presence,
-    ...(directory && { directory })
+    commonSettingsUrl: setup.commonSettingsUrl ?? null,
+    ...(setup.directory
+      ? { directory: setup.directory }
+      : setup.contacts
+        ? { directory: new InMemoryDirectory({ contacts: setup.contacts }) }
+        : {}),
+    ...(setup.myBot
+      ? {
+          botProvisioning: new InMemoryBotProvisioning({
+            userId: BOT,
+            deviceId: 'BOTDEVICE',
+            masterKey: 'master'
+          })
+        }
+      : {})
   })
+  const onClose = jest.fn()
+  const onMention = jest.fn()
   renderWithTheme(
     <QueryClientProvider client={new QueryClient()}>
-      <ChatAppProvider
-        value={{ app, accountKey: '@a:localhost', userId: '@a:localhost' }}
-      >
+      <ChatAppProvider value={{ app, accountKey: ME, userId: ME }}>
         {withToasts(
           <ProfilePanel
             roomId="!r"
-            userId="@bob:localhost"
-            onClose={() => undefined}
-            onMention={() => undefined}
+            userId={userId}
+            onClose={onClose}
+            onMention={onMention}
           />
         )}
       </ChatAppProvider>
     </QueryClientProvider>
   )
+  return { repository, rooms, onClose, onMention }
 }
+
+function renderProfile(
+  avatarUrl: string | null = null,
+  status: string | null = null
+): void {
+  renderPanel({
+    shown: member(BOB, 'Bob', { avatarUrl }),
+    canRemove: true,
+    ...(status === null ? {} : { status })
+  })
+}
+
+/** What the last call of `setSearchParams` with an updater leaves. */
+function lastSearchParams(): URLSearchParams {
+  const update = mockSetSearchParams.mock.calls.at(-1)?.[0]
+  if (!update) throw new Error('setSearchParams was not called')
+  return update(new URLSearchParams())
+}
+
+/** The profile once its member is read: the room list says what it is. */
+async function shown(name = 'Bob'): Promise<HTMLElement> {
+  // Its badges, if any, follow the name inside the heading
+  await screen.findByRole('heading', { name: new RegExp(`^${name}`) })
+  return screen.getByTestId('profile-panel')
+}
+
+beforeEach(() => {
+  mockNavigate.mockClear()
+  mockSetSearchParams.mockClear()
+  mockComposeMail.mockClear()
+})
 
 describe('ProfilePanel', () => {
   it('offers to remove a member just before blocking, not first', async () => {
@@ -116,8 +246,536 @@ describe('ProfilePanel', () => {
   })
 })
 
+// Pinned before one person card is shared with the Contact info of a direct
+// message (Clément, 2026-11-09): what each entry point shows today
+describe('Profile of an author in a group', () => {
+  it('is titled « Contact info », and the title takes the focus on open', async () => {
+    renderPanel()
+
+    const title = await screen.findByRole('heading', {
+      name: 'info.title.contact'
+    })
+    await waitFor(() => {
+      expect(document.activeElement).toBe(title)
+    })
+  })
+
+  it('shows the name, the status and whether the person is online', async () => {
+    renderPanel({ status: 'On holiday', isOnline: true })
+
+    const panel = await shown()
+    expect(
+      (await within(panel).findByTestId('profile-status')).textContent
+    ).toBe('On holiday')
+    expect(
+      (await within(panel).findByTestId('profile-presence')).textContent
+    ).toBe('profile.online')
+  })
+
+  it('offers Message, Video, Search and More', async () => {
+    renderPanel()
+
+    await shown()
+    for (const name of [
+      'info.message',
+      'info.video',
+      'info.search',
+      'info.moreTile'
+    ]) {
+      expect(screen.getByRole('button', { name })).toBeTruthy()
+    }
+  })
+
+  it('Message opens the direct message with the person', async () => {
+    const { rooms } = renderPanel()
+
+    await shown()
+    fireEvent.click(screen.getByRole('button', { name: 'info.message' }))
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith(
+        `/rooms/${encodeURIComponent(`!dm-${BOB}`)}`
+      )
+    })
+    expect(rooms.directWith).toContain(BOB)
+  })
+
+  it('Video opens the direct message on the screen before the call', async () => {
+    renderPanel()
+
+    await shown()
+    fireEvent.click(screen.getByRole('button', { name: 'info.video' }))
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith(
+        `/rooms/${encodeURIComponent(`!dm-${BOB}`)}?call=start`
+      )
+    })
+  })
+
+  it('Search opens the direct message on its search', async () => {
+    renderPanel()
+
+    await shown()
+    fireEvent.click(screen.getByRole('button', { name: 'info.search' }))
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith(
+        `/rooms/${encodeURIComponent(`!dm-${BOB}`)}?search=1`
+      )
+    })
+  })
+
+  it('a direct message that cannot open says so, and the message can be closed', async () => {
+    const { rooms } = renderPanel()
+    rooms.failWith('request_failed')
+
+    await shown()
+    fireEvent.click(screen.getByRole('button', { name: 'info.message' }))
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain('chat.actionFailed')
+    expect(mockNavigate).not.toHaveBeenCalled()
+    fireEvent.click(within(alert).getByRole('button'))
+    await waitFor(() => {
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
+  })
+
+  it('More holds the menu of a person: mention, e-mail, address book', async () => {
+    const { onMention } = renderPanel({
+      shown: member(BOB, 'Bobby', { matrixName: 'Bob' }),
+      contacts: [bobContact({ emails: ['bob@example.org'] })]
+    })
+
+    await shown('Bobby')
+    await waitFor(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'info.moreTile' }))
+      expect(
+        screen.getByRole('menuitem', { name: 'profile.sendEmail' })
+      ).toBeTruthy()
+    })
+    const menu = screen.getByRole('menu')
+    expect(
+      within(menu).getByRole('menuitem', { name: 'profile.addContact' })
+    ).toBeTruthy()
+    // Never the menu of a room
+    expect(
+      within(menu).queryByRole('menuitem', { name: 'info.report' })
+    ).toBeNull()
+    fireEvent.click(
+      within(menu).getByRole('menuitem', { name: 'profile.sendEmail' })
+    )
+    expect(mockComposeMail).toHaveBeenCalledWith('bob@example.org')
+
+    fireEvent.click(screen.getByRole('button', { name: 'info.moreTile' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'profile.mention' }))
+    // Mentioned by the Matrix name, the one the others see (D302)
+    expect(onMention).toHaveBeenCalledWith({ userId: BOB, name: 'Bob' })
+  })
+
+  it('reads the role of the member, never changes it here (D353)', async () => {
+    renderPanel({ shown: member(BOB, 'Bob', { role: 'moderator' }) })
+
+    const panel = await shown()
+    expect(within(panel).getByText('profile.role')).toBeTruthy()
+    expect(within(panel).getByText('members.role.moderator')).toBeTruthy()
+  })
+
+  it('without the right to remove, no « Remove »', async () => {
+    renderPanel()
+
+    await shown()
+    expect(screen.queryByTestId('profile-remove')).toBeNull()
+    expect(screen.getByTestId('profile-ignore')).toBeTruthy()
+  })
+
+  it('removes the member after a confirmation, then closes', async () => {
+    const { rooms, onClose } = renderPanel({ canRemove: true })
+
+    await shown()
+    fireEvent.click(await screen.findByTestId('profile-remove'))
+    const confirm = await screen.findByRole('dialog')
+    fireEvent.click(
+      within(confirm).getByRole('button', { name: 'members.removeConfirm' })
+    )
+    await waitFor(() => {
+      expect(rooms.removed).toEqual([{ roomId: '!r', userId: BOB }])
+    })
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it('the card gives the Matrix id with its copy, shares the contact, blocks after a confirmation', async () => {
+    const { repository, rooms } = renderPanel()
+
+    const panel = await shown()
+    expect(within(panel).getByText(BOB)).toBeTruthy()
+    expect(within(panel).getByTestId('copy-username')).toBeTruthy()
+    expect(within(panel).getByTestId('share-contact')).toBeTruthy()
+    fireEvent.click(within(panel).getByTestId('profile-ignore'))
+    const confirm = await screen.findByRole('dialog')
+    fireEvent.click(
+      within(confirm).getByRole('button', { name: 'profile.ignore' })
+    )
+    await waitFor(() => {
+      expect(repository.ignoredUsers).toContain(BOB)
+    })
+    expect(rooms.left).toEqual([])
+  })
+
+  it('lists the chats in common with the person, as list items only', async () => {
+    renderPanel({ sharedGroup: true })
+
+    const panel = await shown()
+    const shared = await within(panel).findByTestId('shared-chats')
+    expect(within(shared).getByText('Other')).toBeTruthy()
+    for (const list of panel.querySelectorAll('ul, ol')) {
+      for (const child of Array.from(list.children)) {
+        expect(child.tagName).toBe('LI')
+      }
+    }
+  })
+
+  it('offers « Edit » for a person of the address book', async () => {
+    renderPanel({ contacts: [bobContact({ contactId: 'c1' })] })
+
+    await shown()
+    expect(await screen.findByTestId('profile-edit')).toBeTruthy()
+  })
+
+  it('marks a bot as a bot', async () => {
+    renderPanel({
+      userId: '@bot_other:localhost',
+      shown: member('@bot_other:localhost', 'Helper', { isBot: true })
+    })
+
+    const panel = await shown('Helper')
+    await waitFor(() => {
+      expect(saidTimes(panel, 'profile.bot')).toBe(1)
+    })
+  })
+
+  // Audit 2026-11-09: a reader heard « Audf BotBot », the badge in the name
+  it('names the heading by the name alone, and says « Bot » once beside it', async () => {
+    renderPanel({
+      userId: '@bot_other:localhost',
+      shown: member('@bot_other:localhost', 'Helper', { isBot: true })
+    })
+
+    const panel = await shown('Helper')
+    await waitFor(() => {
+      expect(saidTimes(panel, 'profile.bot')).toBe(1)
+    })
+    expect(
+      within(panel).getByRole('heading', { name: 'Helper' }).tagName
+    ).toMatch(/^H[23]$/)
+  })
+})
+
+describe('Profile of an author in a direct message', () => {
+  it('offers no Message and no role: the user already writes to that person', async () => {
+    renderPanel({
+      isDirect: true,
+      shown: member(BOB, 'Bob', { role: 'admin' })
+    })
+
+    await shown()
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'info.message' })).toBeNull()
+    })
+    expect(screen.queryByText('profile.role')).toBeNull()
+    expect(screen.getByRole('button', { name: 'info.video' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'info.search' })).toBeTruthy()
+  })
+
+  it('Video and Search stay in the room: the screen before the call, then its search', async () => {
+    renderPanel({ isDirect: true })
+
+    await shown()
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'info.message' })).toBeNull()
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'info.video' }))
+    expect(lastSearchParams().get('call')).toBe('start')
+    fireEvent.click(screen.getByRole('button', { name: 'info.search' }))
+    expect(lastSearchParams().get('search')).toBe('1')
+    expect(mockNavigate).not.toHaveBeenCalled()
+  })
+
+  it('More has nothing to offer without ToM nor e-mail', async () => {
+    renderPanel({ isDirect: true })
+
+    await shown()
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', { name: 'info.moreTile' })
+      ).toHaveProperty('disabled', true)
+    })
+  })
+
+  it('More holds no mention there', async () => {
+    renderPanel({
+      isDirect: true,
+      contacts: [bobContact({ emails: ['bob@example.org'] })]
+    })
+
+    await shown()
+    await waitFor(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'info.moreTile' }))
+      expect(
+        screen.getByRole('menuitem', { name: 'profile.sendEmail' })
+      ).toBeTruthy()
+    })
+    expect(
+      screen.queryByRole('menuitem', { name: 'profile.mention' })
+    ).toBeNull()
+  })
+})
+
+describe('Own profile', () => {
+  it('« Edit » goes to the common settings where the server allows no edit', async () => {
+    renderPanel({
+      userId: ME,
+      shown: member(ME, 'Me'),
+      commonSettingsUrl: 'https://settings.example'
+    })
+
+    await shown('Me')
+    expect(screen.getByTestId('profile-edit-self').getAttribute('href')).toBe(
+      'https://settings.example'
+    )
+  })
+
+  it('offers no tile, no share, no block, no chats in common', async () => {
+    renderPanel({ userId: ME, shown: member(ME, 'Me'), sharedGroup: true })
+
+    const panel = await shown('Me')
+    expect(
+      within(panel).queryByRole('button', { name: 'info.video' })
+    ).toBeNull()
+    expect(
+      within(panel).queryByRole('button', { name: 'info.search' })
+    ).toBeNull()
+    expect(within(panel).queryByTestId('share-contact')).toBeNull()
+    expect(within(panel).queryByTestId('profile-ignore')).toBeNull()
+    expect(within(panel).queryByTestId('shared-chats')).toBeNull()
+  })
+})
+
+describe('Profile of the assistant of the user', () => {
+  it('is marked verified by Twake, and still offers Video', async () => {
+    renderPanel({
+      userId: BOT,
+      shown: member(BOT, 'Assistant', { isBot: true }),
+      myBot: true
+    })
+
+    const panel = await shown('Assistant')
+    expect(await within(panel).findByTestId('verified-by-twake')).toBeTruthy()
+    expect(saidTimes(panel, 'profile.bot')).toBe(1)
+    expect(saidTimes(panel, 'assistant.verifiedByTwake')).toBe(1)
+    // The badges are said beside the name, never as a part of it
+    expect(
+      within(panel).getByRole('heading', { name: 'Assistant' })
+    ).toBeTruthy()
+    expect(
+      within(panel).getByRole('button', { name: 'info.video' })
+    ).toBeTruthy()
+  })
+})
+
+/**
+ * Whether a word too long for its line is broken: `overflow-wrap` or
+ * `word-break` on the text or what holds it (both are inherited).
+ */
+function breaksAnywhere(element: HTMLElement): boolean {
+  for (let at: HTMLElement | null = element; at; at = at.parentElement) {
+    const style = getComputedStyle(at)
+    const wrap = style.getPropertyValue('overflow-wrap')
+    const wordWrap = style.getPropertyValue('word-wrap')
+    const wordBreak = style.getPropertyValue('word-break')
+    if (['anywhere', 'break-word'].includes(wrap)) return true
+    if (wordWrap === 'break-word') return true
+    if (['break-all', 'break-word'].includes(wordBreak)) return true
+  }
+  return false
+}
+
+// The address book from « … » (D351): gaps left by the mutator on PersonMenu
+describe('Profile: the address book', () => {
+  /** Opens « … » once the address book is read, and gives its menu. */
+  async function openMore(label: string): Promise<HTMLElement> {
+    await waitFor(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'info.moreTile' }))
+      expect(screen.getByRole('menuitem', { name: label })).toBeTruthy()
+    })
+    return screen.getByRole('menu')
+  }
+
+  it('adds a person of the organisation, says so aloud, then offers to remove them', async () => {
+    const directory = new InMemoryDirectory({ contacts: [bobContact()] })
+    renderPanel({ directory })
+
+    await shown()
+    const menu = await openMore('profile.addContact')
+    fireEvent.click(
+      within(menu).getByRole('menuitem', { name: 'profile.addContact' })
+    )
+    expect((await screen.findByTestId('contact-added')).textContent).toContain(
+      'profile.contactAdded'
+    )
+    // The menu closes on the choice
+    await waitFor(() => {
+      expect(screen.queryByRole('menu')).toBeNull()
+    })
+    const book = await directory.fetchOwnContacts()
+    expect(book.map(contact => contact.userId)).toEqual([BOB])
+    await openMore('profile.removeContact')
+  })
+
+  it('keeps the name it adds within the length of a typed one', async () => {
+    const directory = new InMemoryDirectory({ contacts: [bobContact()] })
+    const long = 'B'.repeat(MAX_NAME_LENGTH + 20)
+    renderPanel({ directory, shown: member(BOB, `  ${long}  `) })
+
+    await shown('B')
+    const menu = await openMore('profile.addContact')
+    fireEvent.click(
+      within(menu).getByRole('menuitem', { name: 'profile.addContact' })
+    )
+    await screen.findByTestId('contact-added')
+    const [saved] = await directory.fetchOwnContacts()
+    expect(saved?.displayName).toBe(long.slice(0, MAX_NAME_LENGTH))
+  })
+
+  it('removes a person of the address book, without the « added » message', async () => {
+    const directory = new InMemoryDirectory({
+      contacts: [bobContact({ contactId: 'c1' })]
+    })
+    renderPanel({ directory })
+
+    await shown()
+    const menu = await openMore('profile.removeContact')
+    fireEvent.click(
+      within(menu).getByRole('menuitem', { name: 'profile.removeContact' })
+    )
+    await waitFor(async () => {
+      expect(await directory.fetchOwnContacts()).toEqual([])
+    })
+    await openMore('profile.addContact')
+    expect(screen.queryByTestId('contact-added')).toBeNull()
+  })
+
+  it('a refused addition says so, and the message can be closed', async () => {
+    class RefusingDirectory extends InMemoryDirectory {
+      override saveContact(): ReturnType<InMemoryDirectory['saveContact']> {
+        return Promise.resolve({ ok: false, error: 'request_failed' })
+      }
+    }
+    renderPanel({
+      directory: new RefusingDirectory({ contacts: [bobContact()] })
+    })
+
+    await shown()
+    const menu = await openMore('profile.addContact')
+    fireEvent.click(
+      within(menu).getByRole('menuitem', { name: 'profile.addContact' })
+    )
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain('chat.actionFailed')
+    expect(screen.queryByTestId('contact-added')).toBeNull()
+    fireEvent.click(within(alert).getByRole('button'))
+    await waitFor(() => {
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
+  })
+})
+
+describe('Profile: the card and the picture', () => {
+  it('offers « Verify » for a person this device can sign', async () => {
+    renderPanel()
+
+    const panel = await shown()
+    expect(await within(panel).findByTestId('profile-verify')).toBeTruthy()
+  })
+
+  it('the enlarged picture closes on a press, back to the avatar', async () => {
+    renderPanel({
+      shown: member(BOB, 'Bob', { avatarUrl: 'mxc://server/bob' })
+    })
+
+    await shown()
+    fireEvent.click(screen.getByRole('button', { name: 'info.photoLarge' }))
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'info.photoSmall' })
+    )
+    expect(
+      await screen.findByRole('button', { name: 'info.photoLarge' })
+    ).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'info.photoSmall' })).toBeNull()
+  })
+})
+
+// Audit 2026-11-09, keyboard: Enter opened the picture but the focus fell to
+// the page, Escape did nothing, and closing it lost the focus
+describe('Profile: the enlarged picture from the keyboard', () => {
+  /** Opens the picture from its avatar button, as Enter or a press does. */
+  async function enlarge(): Promise<{
+    avatar: HTMLElement
+    photo: HTMLElement
+  }> {
+    renderPanel({
+      shown: member(BOB, 'Bob', { avatarUrl: 'mxc://server/bob' })
+    })
+    await shown()
+    const avatar = screen.getByRole('button', { name: 'info.photoLarge' })
+    avatar.focus()
+    fireEvent.click(avatar)
+    const photo = await screen.findByRole('button', { name: 'info.photoSmall' })
+    return { avatar, photo }
+  }
+
+  /** The avatar button once the picture is small again. */
+  async function avatarBack(): Promise<HTMLElement> {
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('button', { name: 'info.photoSmall' })
+      ).toBeNull()
+    })
+    return screen.getByRole('button', { name: 'info.photoLarge' })
+  }
+
+  it('moves the focus into the picture once open', async () => {
+    const { photo } = await enlarge()
+
+    await waitFor(() => {
+      const dialog = photo.closest('[role="dialog"]')
+      const focused = document.activeElement
+      expect(focused === photo || dialog?.contains(focused) === true).toBe(true)
+    })
+  })
+
+  it('Escape closes it and gives the focus back to the avatar', async () => {
+    await enlarge()
+
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: 'Escape'
+    })
+    const avatar = await avatarBack()
+    await waitFor(() => {
+      expect(document.activeElement).toBe(avatar)
+    })
+  })
+
+  it('a press closes it and gives the focus back to the avatar', async () => {
+    const { photo } = await enlarge()
+
+    fireEvent.click(photo)
+    const avatar = await avatarBack()
+    await waitFor(() => {
+      expect(document.activeElement).toBe(avatar)
+    })
+  })
+})
+
 // The toast of a contact added from a profile (D333, D636): it says so, and
-// goes after the one duration of a toast without action
+// goes after the one duration of a toast without action (from main, #1130)
 describe('the toast of a contact added from a profile', () => {
   async function wait(ms: number): Promise<void> {
     await act(async () => {
@@ -129,7 +787,7 @@ describe('the toast of a contact added from a profile', () => {
   }
 
   async function addBob(): Promise<void> {
-    renderProfile(null, null, new InMemoryDirectory({}))
+    renderPanel({ directory: new InMemoryDirectory({}) })
     fireEvent.click(await screen.findByTestId('profile-more'))
     const item = await screen.findByTestId('profile-contact')
     // The time of the toast is counted from here
@@ -155,20 +813,3 @@ describe('the toast of a contact added from a profile', () => {
     expect(screen.queryByText('profile.contactAdded')).toBe(null)
   })
 })
-
-/**
- * Whether a word too long for its line is broken: `overflow-wrap` or
- * `word-break` on the text or what holds it (both are inherited).
- */
-function breaksAnywhere(element: HTMLElement): boolean {
-  for (let at: HTMLElement | null = element; at; at = at.parentElement) {
-    const style = getComputedStyle(at)
-    const wrap = style.getPropertyValue('overflow-wrap')
-    const wordWrap = style.getPropertyValue('word-wrap')
-    const wordBreak = style.getPropertyValue('word-break')
-    if (['anywhere', 'break-word'].includes(wrap)) return true
-    if (wordWrap === 'break-word') return true
-    if (['break-all', 'break-word'].includes(wordBreak)) return true
-  }
-  return false
-}

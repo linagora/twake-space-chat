@@ -1,11 +1,20 @@
 // Local design system: the picture of a person or a room across the top of
 // its info, its name on it (Telegram mockup), and the round button that
 // shows it so. Candidate for twake-ui.
-import { type ReactElement, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactElement, type ReactNode } from 'react'
 
 import { Box, ButtonBase } from '@linagora/twake-mui'
 
-/** The picture from edge to edge, up to the header; a press shrinks it. */
+/**
+ * The picture from edge to edge, up to the header; a press or Escape shrinks
+ * it.
+ *
+ * How it works: the picture is one button; it takes the focus once shown
+ * (an Effect, to synchronise with the focus of the browser), so that the
+ * keyboard that opened it is still in it, and Escape presses it.
+ *
+ * Used by: PersonHero, InfoPanel, ProfileSettings.
+ */
 export function HeroPhoto({
   src,
   label,
@@ -19,13 +28,21 @@ export function HeroPhoto({
   /** The name and status, white on the bottom of the picture. */
   children: ReactNode
 }): ReactElement {
+  const button = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    button.current?.focus()
+  }, [])
   return (
     // Up to the header: the hero has a top padding of 24 px
     <Box sx={{ position: 'relative', mt: -3, aspectRatio: '1' }}>
       <ButtonBase
+        ref={button}
         aria-label={label}
         data-testid="info-photo-large"
         onClick={onClick}
+        onKeyDown={event => {
+          if (event.key === 'Escape') onClick()
+        }}
         sx={{
           position: 'absolute',
           inset: 0,
@@ -55,18 +72,28 @@ export function HeroPhoto({
   )
 }
 
-/** A round picture that opens it large. */
+/**
+ * A round picture that opens it large. `takesFocus`: shown again after the
+ * large picture closed, it takes the focus back (an Effect at its mount).
+ */
 export function PhotoButton({
   label,
+  takesFocus = false,
   onClick,
   children
 }: {
   label: string
+  takesFocus?: boolean
   onClick: () => void
   children: ReactNode
 }): ReactElement {
+  const button = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (takesFocus) button.current?.focus()
+  }, [takesFocus])
   return (
     <ButtonBase
+      ref={button}
       aria-label={label}
       data-testid="info-photo"
       onClick={onClick}
