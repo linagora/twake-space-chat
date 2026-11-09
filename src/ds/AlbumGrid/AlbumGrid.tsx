@@ -97,12 +97,18 @@ export function AlbumTile({
         outlineColor: 'primary.main',
         // Hidden, the menu takes no pointer: the row of the next tile, spread
         // over this one, would catch its clicks. Still reached by Tab, which
-        // shows it (focus-within)
+        // shows it: keyboard focus only, as a clicked reaction keeps the focus
+        // and would leave its row shown under the pointer on the next tile
         '& .album-tile-menu': { opacity: 0, pointerEvents: 'none' },
-        '&:focus-within .album-tile-menu': SHOWN,
+        '&:has(:focus-visible) .album-tile-menu': SHOWN,
         // Not on a touch screen: the first tap would only show it (iOS), and
         // Safari does not focus a tapped button: always shown there
-        '@media (hover: hover)': { '&:hover .album-tile-menu': SHOWN },
+        '@media (hover: hover)': {
+          '&:hover .album-tile-menu': SHOWN,
+          // Above the row of a neighbour with keyboard focus, which is at 1
+          // among the tiles: on a tie the later tile would win
+          '&:hover': { zIndex: 2 }
+        },
         '@media (hover: none)': { '& .album-tile-menu': SHOWN }
       }}
     >
