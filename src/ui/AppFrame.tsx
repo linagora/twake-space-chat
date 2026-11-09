@@ -47,6 +47,7 @@ import { ShortcutsDialog } from './ShortcutsDialog'
 import { StatusDialog } from './StatusDialog'
 import { useAccountsUnread } from './accounts'
 import { FloatingCall } from './calls/FloatingCall'
+import { PipCall } from './calls/PipCall'
 import { useChatApp } from './chatAppContext'
 import { ownProfileQuery, roomListQuery } from './queries'
 import { useI18n } from './useI18n'
@@ -485,6 +486,8 @@ export function FramedShell(
             <OfflineBanner />
             {/* The call outlives its room: in the flow on a phone, a band */}
             <FloatingCall />
+            {/* Out of the tab at a tab switch, in a window of the browser */}
+            <PipCall />
             {props.banner}
           </>
         }

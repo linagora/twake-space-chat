@@ -19,4 +19,21 @@ describe('the analytics catalogue', () => {
     expect(names.length).toBeGreaterThan(50)
     expect(missing).toEqual([])
   })
+
+  it('documents every change of the call window, the pop out of the tab too', () => {
+    // The union may wrap on several lines: up to the next property
+    const changes =
+      /name: 'call_window_changed'[\s\S]*?change:([\s\S]*?)\n\s*input:/.exec(
+        catalogue
+      )?.[1]
+    const values = [...(changes ?? '').matchAll(/'([a-z_]+)'/g)].map(
+      match => match[1] ?? ''
+    )
+    const row =
+      docs.split('\n').find(line => line.includes('`call_window_changed`')) ??
+      ''
+
+    expect(values).toEqual(expect.arrayContaining(['popped_out', 'popped_in']))
+    expect(values.filter(value => !row.includes(`\`${value}\``))).toEqual([])
+  })
 })
