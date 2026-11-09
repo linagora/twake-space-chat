@@ -32,8 +32,12 @@ import { InlineMarkdown } from '@/ds/InlineMarkdown/InlineMarkdown'
 import { firstPreviewLine } from '@/ds/InlineMarkdown/parseInlineMarkdown'
 import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
 import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
+import { capitalisedName } from '@/ds/capitalisedName'
+import { CAN_HOVER, CANNOT_HOVER } from '@/ds/hover'
 import { Campaign, ExpandMore, Mic, VolumeOff } from '@/ds/icons'
+import { CHEVRON_TURN } from '@/ds/motion'
 import { rem } from '@/ds/rem'
+import { tabularNums } from '@/ds/text'
 
 /** A direct conversation has none: its avatar is the person (Figma). */
 export type RoomKindBadge =
@@ -177,15 +181,21 @@ const BADGE_TONES = {
   primary: { color: 'primary.contrastText', backgroundColor: 'primary.main' }
 } as const
 
-/** The pill holding a count, and the dot of a room marked unread (D615). */
+/**
+ * The pill holding a count, and the dot of a room marked unread (D615). The
+ * pill and its count follow the text size of the settings (D261, D632): a
+ * fixed 10 px count stayed small in large text.
+ */
 const BADGE_SHAPES = {
   pill: {
-    minWidth: 16,
-    height: 16,
+    minWidth: rem(16),
+    height: rem(16),
     px: 0.5,
     borderRadius: 8,
-    fontSize: 10,
-    fontWeight: 500
+    fontSize: rem(10),
+    fontWeight: 500,
+    // 9 → 10 → 99+: the pill keeps its width, the row does not move
+    ...tabularNums
   },
   dot: { width: 8, height: 8, borderRadius: '50%' }
 } as const
@@ -289,16 +299,16 @@ function KindBadge({
         // only where there is a pointer (MUI resets it on touch), focus
         // and selection in the grey of twake-mui, selected and hovered
         // darker (the sx of the row below)
-        '@media (hover: hover)': {
+        [CAN_HOVER]: {
           '.MuiListItemButton-root:hover &': {
             backgroundImage: tint(palette.action.hover)
+          },
+          '.MuiListItemButton-root.Mui-selected:hover &': {
+            backgroundImage: tint(palette.action.focus)
           }
         },
         '.MuiListItemButton-root.Mui-selected &, .MuiListItemButton-root.Mui-focusVisible &':
-          { backgroundImage: tint(palette.action.selected) },
-        '.MuiListItemButton-root.Mui-selected:hover &': {
-          backgroundImage: tint(palette.action.focus)
-        }
+          { backgroundImage: tint(palette.action.selected) }
       }}
     >
       <Icon icon={KIND_ICONS[kind]} size={iconSize} />
@@ -413,11 +423,13 @@ export function RoomRow({
         alignItems: 'center',
         // A long press opens the menu: no callout or selection of iOS
         WebkitTouchCallout: 'none',
-        '@media (hover: none)': { userSelect: 'none' },
+        [CANNOT_HOVER]: { userSelect: 'none' },
         // The colours of NavItem of twake-mui: a grey pill, the name in
         // blue (D230)
         '&.Mui-selected': { backgroundColor: palette.action.selected },
-        '&.Mui-selected:hover': { backgroundColor: palette.action.focus }
+        [CAN_HOVER]: {
+          '&.Mui-selected:hover': { backgroundColor: palette.action.focus }
+        }
       }}
     >
       <Box
@@ -438,14 +450,18 @@ export function RoomRow({
             component="div"
             noWrap
             data-testid="room-name"
+            // A name in Arabic reads right to left, its start kept by the
+            // ellipsis
+            dir="auto"
+            // A capital first, whatever its owner typed (D209); an id as it
+            // is (D383)
+            className={capitalisedName(name)}
             sx={{
               minWidth: 0,
               // Medium, read or not, as the Figma list: the badge tells
               fontSize: rem(14),
               fontWeight: 500,
               letterSpacing: '0.25px',
-              // A capital first, whatever its owner typed (D209)
-              '&::first-letter': { textTransform: 'uppercase' },
               color: 'text.primary',
               // Nothing under it: centred on the row with its marks
               ...(!hasDetails && { alignSelf: 'center' })
@@ -526,7 +542,9 @@ export function RoomRow({
                 flexShrink: 0,
                 ml: 'auto',
                 fontWeight: 500,
-                color: palette.text.secondary
+                color: palette.text.secondary,
+                // The times line up at the right edge of the list
+                ...tabularNums
               }}
             >
               {time}
@@ -563,23 +581,24 @@ export function RoomRow({
                   component="div"
                   color="text.secondary"
                   noWrap
+                  // The author starts with a capital, as the name (D209), an
+                  // id as it is (D383); the line, not its inline span, takes
+                  // ::first-letter
+                  className={sender ? capitalisedName(sender) : undefined}
                   sx={{
                     fontWeight: 500,
                     color: palette.text.secondary,
                     // 13 px, 11 px in compact so the name stands out (D589,
                     // D599); rem() keeps the text size setting (D261)
-                    fontSize: isDense ? rem(11) : rem(13),
-                    // The author starts with a capital, as the name (D209);
-                    // the line, not its inline span, takes ::first-letter
-                    ...(sender && {
-                      '&::first-letter': { textTransform: 'uppercase' }
-                    })
+                    fontSize: isDense ? rem(11) : rem(13)
                   }}
                 >
                   {sender ? (
-                    <Box component="span">
-                      {preview ? `${sender} : ` : sender}
-                    </Box>
+                    <span>
+                      {/* Set apart: an author in Arabic keeps the « : » after it */}
+                      <bdi>{sender}</bdi>
+                      {preview ? ' : ' : null}
+                    </span>
                   ) : null}
                   {media ? (
                     <Box
@@ -688,7 +707,7 @@ export function RoomRow({
         // The action stays shown (no hover to reveal it) and the row text
         // makes room for it; the « … » is no target for a tap meant for the
         // row, a long press opens its menu
-        '@media (hover: none)': {
+        [CANNOT_HOVER]: {
           '& [data-row-menu]': { opacity: 1 },
           // Out of the flow: hidden only, it kept its width and pushed the
           // action over the time
@@ -708,7 +727,7 @@ export function RoomRow({
             right: `${String(BESIDE_CHEVRON_ROOM * 8 - 4)}px`
           }
         },
-        '@media (hover: hover)': {
+        [CAN_HOVER]: {
           '&:hover [data-row-menu]': { opacity: 1 },
           '&:hover:has([data-row-menu]) [data-gives-way]': {
             visibility: 'hidden'
@@ -797,10 +816,7 @@ function SpaceChevron({
         sx={{
           // The chevron of NavDropdown of twake-mui
           color: 'text.primary',
-          '& svg': { transition: 'transform 150ms' },
-          '@media (prefers-reduced-motion: reduce)': {
-            '& svg': { transition: 'none' }
-          }
+          ...CHEVRON_TURN
         }}
       >
         <ExpandMore

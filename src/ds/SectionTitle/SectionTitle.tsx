@@ -6,6 +6,7 @@ import { Box, Typography } from '@linagora/twake-mui'
 
 import { UnreadBadge } from '@/ds/RoomRow/RoomRow'
 import { ExpandMore } from '@/ds/icons'
+import { CHEVRON_TURN } from '@/ds/motion'
 
 export interface SectionTitleProps {
   children: string
@@ -63,10 +64,7 @@ export function SectionTitle({
             color: 'inherit',
             textAlign: 'start',
             cursor: 'pointer',
-            '& svg': { transition: 'transform 150ms' },
-            '@media (prefers-reduced-motion: reduce)': {
-              '& svg': { transition: 'none' }
-            }
+            ...CHEVRON_TURN
           }}
         >
           <Box component="span" sx={{ flex: 1, minWidth: 0 }}>

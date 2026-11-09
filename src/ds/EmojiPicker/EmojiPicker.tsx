@@ -14,6 +14,8 @@ import {
 
 import { Box, ButtonBase, Typography } from '@linagora/twake-mui'
 
+import { CAN_HOVER } from '@/ds/hover'
+
 import { PICKER_SIZE } from './PickerPlaceholder'
 import { SearchField } from '../SearchField/SearchField'
 
@@ -86,9 +88,8 @@ const EmojiButton = memo(function EmojiButton({
         // the next cell, whose clicks it would take; flags drawn as two
         // letters (Windows) are not offered at all (D514)
         overflow: 'hidden',
-        '&:hover, &.Mui-focusVisible': {
-          backgroundColor: 'action.hover'
-        }
+        '&.Mui-focusVisible': { backgroundColor: 'action.hover' },
+        [CAN_HOVER]: { '&:hover': { backgroundColor: 'action.hover' } }
       }}
     >
       {emoji}

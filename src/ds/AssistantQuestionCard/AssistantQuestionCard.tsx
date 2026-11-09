@@ -16,6 +16,7 @@ import { Box, Button, Typography } from '@linagora/twake-mui'
 
 import { AssistantAvatar } from '../AssistantAvatar/AssistantAvatar'
 import { IconAction } from '../IconAction/IconAction'
+import { arriving, EASE_OUT } from '../motion'
 
 export function AssistantQuestionCard({
   label,
@@ -70,6 +71,8 @@ export function AssistantQuestionCard({
   const card = useRef<HTMLDivElement>(null)
   const titleRef = useRef<HTMLElement>(null)
   const bodyRef = useRef<HTMLElement>(null)
+  // Drawn at the front: a new question. Drawn behind, it only moves up
+  const [isNew] = useState(depth === 0)
   const [isExpanded, setIsExpanded] = useState(false)
   const [isCut, setIsCut] = useState(false)
   // Only while collapsed can the text be seen cut: once opened it stays open
@@ -147,7 +150,11 @@ export function AssistantQuestionCard({
         transform: `translateY(${String(depth * 8)}px) scale(${String(1 - depth * 0.04)})`,
         opacity: depth > 1 ? 0.85 : 1,
         pointerEvents: depth > 0 ? 'none' : 'auto',
-        transition: 'transform 200ms ease, opacity 200ms ease',
+        // A new question arrives from its edge; the cards behind move back
+        // on the same curve, and one that comes forward does not arrive
+        // again (D633)
+        ...(isNew && arriving('translateY(-8px)', 200)),
+        transition: `transform 200ms ${EASE_OUT}, opacity 200ms ${EASE_OUT}`,
         '@media (prefers-reduced-motion: reduce)': { transition: 'none' }
       }}
     >

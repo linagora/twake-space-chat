@@ -12,6 +12,8 @@ import { Icon } from '@linagora/twake-icons'
 import { alpha, Box, Menu, Typography, useTheme } from '@linagora/twake-mui'
 
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { MiddleCut } from '@/ds/MiddleCut/MiddleCut'
+import { CANNOT_HOVER } from '@/ds/hover'
 import { ExpandMore } from '@/ds/icons'
 
 export interface CallStageTile {
@@ -55,6 +57,15 @@ interface CallStageControlMenu {
   load: () => Promise<(close: () => void) => ReactNode>
 }
 
+/** The tint of a control at rest: red, faint when off, lighter when on. */
+function tintAtRest(
+  control: CallStageControl,
+  palette: { error: { main: string }; common: { white: string } }
+): string {
+  if (control.isDanger) return palette.error.main
+  return alpha(palette.common.white, control.isPressed === false ? 0.08 : 0.24)
+}
+
 /** The arrow of a control and its menu, opening above: the controls are low. */
 function ControlMenu({ menu }: { menu: CallStageControlMenu }): ReactElement {
   const theme = useTheme()
@@ -84,7 +95,8 @@ function ControlMenu({ menu }: { menu: CallStageControlMenu }): ReactElement {
           height: 24,
           color: theme.palette.common.white,
           '&:hover': {
-            backgroundColor: alpha(theme.palette.common.white, 0.32)
+            backgroundColor: alpha(theme.palette.common.white, 0.32),
+            [CANNOT_HOVER]: { backgroundColor: 'transparent' }
           }
         }}
       >
@@ -349,14 +361,19 @@ export function CallStage({
                 position: 'absolute',
                 left: 8,
                 bottom: 6,
+                // As far as the right edge, with the same margin (D632)
+                maxWidth: 'calc(100% - 16px)',
                 px: 0.75,
                 borderRadius: 1,
                 color: theme.palette.common.white,
                 backgroundColor: alpha(theme.palette.common.black, 0.6)
               }}
             >
-              {tile.name}
-              {tile.statusLabel ? ` · ${tile.statusLabel}` : ''}
+              {/* A long name gives way, the status after it stays (D632) */}
+              <MiddleCut
+                start={tile.name}
+                end={tile.statusLabel ? ` · ${tile.statusLabel}` : ''}
+              />
             </Typography>
           </Box>
         ))}
@@ -394,15 +411,15 @@ export function CallStage({
                 width: 48,
                 height: 48,
                 color: theme.palette.common.white,
-                backgroundColor: control.isDanger
-                  ? theme.palette.error.main
-                  : control.isPressed === false
-                    ? alpha(theme.palette.common.white, 0.08)
-                    : alpha(theme.palette.common.white, 0.24),
+                backgroundColor: tintAtRest(control, theme.palette),
                 '&:hover': {
                   backgroundColor: control.isDanger
                     ? theme.palette.error.dark
-                    : alpha(theme.palette.common.white, 0.32)
+                    : alpha(theme.palette.common.white, 0.32),
+                  // A tap leaves the tint that tells on from off (D634)
+                  [CANNOT_HOVER]: {
+                    backgroundColor: tintAtRest(control, theme.palette)
+                  }
                 },
                 '&.Mui-disabled': {
                   color: alpha(theme.palette.common.white, 0.6)

@@ -31,7 +31,7 @@ import { useChatApp } from './chatAppContext'
 import { refreshAccount } from './queries'
 import { showActionFailed, showToast } from './toasts'
 import { useI18n } from './useI18n'
-import { BEGINNING_DATE } from './useTimelineHistory'
+import { BEGINNING_DATE } from './useTimelineJumps'
 
 /** After a use case: `onOk` when it worked, else `fail` with its error. */
 function settle<E extends string>(

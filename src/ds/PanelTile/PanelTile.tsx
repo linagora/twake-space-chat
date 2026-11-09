@@ -7,6 +7,7 @@ import { type ReactElement, type ReactNode } from 'react'
 import { Box, ButtonBase, Typography } from '@linagora/twake-mui'
 
 import { useDense } from '@/ds/Density/Density'
+import { CAN_HOVER } from '@/ds/hover'
 
 export interface PanelTileProps {
   icon: ReactNode
@@ -49,7 +50,7 @@ export function PanelTile({
         // (Twake Chat mockup)
         color: 'primary.main',
         backgroundColor: isActive ? 'action.selected' : 'background.paper',
-        '&:hover': { backgroundColor: 'action.hover' },
+        [CAN_HOVER]: { '&:hover': { backgroundColor: 'action.hover' } },
         // On the paper of the page inside Twake Space (D158)
         'html[data-embedded] &': { border: 1, borderColor: 'divider' }
       }}

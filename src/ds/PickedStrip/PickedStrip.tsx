@@ -14,7 +14,10 @@ import {
 import { Cross, Icon } from '@linagora/twake-icons'
 import { Box, Collapse, Tooltip, Typography } from '@linagora/twake-mui'
 
+import { CANNOT_HOVER } from '@/ds/hover'
+
 import { IconAction } from '../IconAction/IconAction'
+import { UNFOLD } from '../motion'
 
 export interface PickedItem {
   id: string
@@ -48,7 +51,7 @@ export function PickedStrip({
   }, [items.length])
   return (
     // The first pick opens the strip instead of pushing the list down
-    <Collapse in={items.length > 0} unmountOnExit>
+    <Collapse in={items.length > 0} {...UNFOLD} unmountOnExit>
       <Box
         component="ul"
         ref={ref}
@@ -102,7 +105,12 @@ export function PickedStrip({
                 bgcolor: theme.vars.palette.background.paper,
                 border: 1,
                 borderColor: theme.vars.palette.divider,
-                '&:hover': { bgcolor: theme.vars.palette.action.hover }
+                '&:hover': {
+                  bgcolor: theme.vars.palette.action.hover,
+                  [CANNOT_HOVER]: {
+                    bgcolor: theme.vars.palette.background.paper
+                  }
+                }
               })}
             >
               <Icon icon={Cross} size={14} />
