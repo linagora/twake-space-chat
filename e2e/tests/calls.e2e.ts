@@ -216,6 +216,174 @@ describe('calls', { serial: true }, () => {
   )
 
   test(
+    'on a touch screen, every edge of the call window is a target of 24 px at least (D629)',
+    { timeout: 300_000 },
+    async fixtures => {
+      const { app, browser, screen } = fixtures
+      const stamp = String(Date.now())
+      const roomId = await createRoom(`Touch window ${stamp}`, 'Hello')
+      // A tablet held flat: the call floats in a window there (md and up)
+      await browser.setViewport({ width: 1180, height: 820 })
+      // The runner has no touch: a page that asks for it reads a coarse
+      // pointer without hover, from its scripts (matchMedia) and, below,
+      // from its style sheets
+      await browser.addInitScript(() => {
+        if (sessionStorage.getItem('e2e-coarse-pointer') !== '1') return
+        const real = window.matchMedia.bind(window)
+        window.matchMedia = (query: string): MediaQueryList =>
+          real(
+            query
+              .replace(
+                /\(\s*(any-)?pointer\s*:\s*coarse\s*\)/g,
+                '(min-width: 0px)'
+              )
+              .replace(/\(\s*(any-)?hover\s*:\s*none\s*\)/g, '(min-width: 0px)')
+              .replace(
+                /\(\s*(any-)?pointer\s*:\s*fine\s*\)/g,
+                '(max-width: 0px)'
+              )
+              .replace(
+                /\(\s*(any-)?hover(\s*:\s*hover)?\s*\)/g,
+                '(max-width: 0px)'
+              )
+          )
+      })
+      await aliceSignedIn(fixtures)
+      await browser.evaluate(() => {
+        sessionStorage.setItem('e2e-coarse-pointer', '1')
+        // In the middle of the screen: every side of it can be pressed
+        localStorage.setItem(
+          'twake-chat:call-window',
+          JSON.stringify({ x: 300, y: 200, width: 420, height: 340 })
+        )
+      })
+      await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+      await startCall(fixtures)
+      await screen.getByTestId('join-call').click()
+      await expect(screen.getByTestId('call-stage')).toBeVisible({
+        timeout: 60_000
+      })
+      await screen.getByTestId('call-detach').click()
+      await expect(screen.getByTestId('call-window')).toBeVisible()
+
+      const reach = await browser.evaluate(() => {
+        // The style sheets of a coarse pointer without hover
+        const rewrite = (rules: CSSRuleList): void => {
+          for (const rule of [...rules]) {
+            if (rule instanceof CSSMediaRule) {
+              rule.media.mediaText = rule.media.mediaText
+                .replace(
+                  /\(\s*(any-)?pointer\s*:\s*coarse\s*\)/g,
+                  '(min-width: 0px)'
+                )
+                .replace(
+                  /\(\s*(any-)?hover\s*:\s*none\s*\)/g,
+                  '(min-width: 0px)'
+                )
+                .replace(
+                  /\(\s*(any-)?pointer\s*:\s*fine\s*\)/g,
+                  '(max-width: 0px)'
+                )
+                .replace(
+                  /\(\s*(any-)?hover(\s*:\s*hover)?\s*\)/g,
+                  '(max-width: 0px)'
+                )
+            }
+            if ('cssRules' in rule) rewrite((rule as CSSGroupingRule).cssRules)
+          }
+        }
+        for (const sheet of [...document.styleSheets]) {
+          try {
+            rewrite(sheet.cssRules)
+          } catch {
+            // A sheet of another origin: none of the app's
+          }
+        }
+        const frame = document
+          .querySelector('[data-testid="call-window"]')
+          ?.getBoundingClientRect()
+        if (!frame) throw new Error('no call window')
+        /** Pixels of a line, 60 px each side of `at`, that press `edge`. */
+        const hits = (
+          edge: string,
+          line: (offset: number) => [number, number]
+        ): number => {
+          let count = 0
+          for (let offset = -60; offset <= 60; offset += 1) {
+            const [x, y] = line(offset)
+            if (
+              document
+                .elementFromPoint(x, y)
+                ?.closest(`[data-testid="call-window-edge-${edge}"]`)
+            ) {
+              count += 1
+            }
+          }
+          return count
+        }
+        const { left, right, top, bottom } = frame
+        const midX = (left + right) / 2
+        const midY = (top + bottom) / 2
+        const across = (y: number, x: number) => (o: number) =>
+          [x + o, y] as [number, number]
+        const down = (x: number, y: number) => (o: number) =>
+          [x, y + o] as [number, number]
+        // A side across its line; a corner along both its sides
+        const menu = document
+          .querySelector('[data-testid="call-window-menu"]')
+          ?.getBoundingClientRect()
+        const title = document
+          .querySelector('[data-testid="call-window-bar"]')
+          ?.getBoundingClientRect()
+        return {
+          n: hits('n', down(midX, top)),
+          s: hits('s', down(midX, bottom - 1)),
+          w: hits('w', across(midY, left)),
+          e: hits('e', across(midY, right - 1)),
+          nwAcross: hits('nw', across(top, left)),
+          nwDown: hits('nw', down(left, top)),
+          neAcross: hits('ne', across(top, right - 1)),
+          neDown: hits('ne', down(right - 1, top)),
+          swAcross: hits('sw', across(bottom - 1, left)),
+          swDown: hits('sw', down(left, bottom - 1)),
+          seAcross: hits('se', across(bottom - 1, right - 1)),
+          seDown: hits('se', down(right - 1, bottom - 1)),
+          // The larger edges leave the button and the bar their presses
+          menuPressed:
+            menu !== undefined &&
+            document
+              .elementFromPoint(
+                menu.left + menu.width / 2,
+                menu.top + menu.height / 2
+              )
+              ?.closest('[data-testid="call-window-menu"]') != null,
+          barPressed:
+            title !== undefined &&
+            document
+              .elementFromPoint(midX, title.top + title.height / 2)
+              ?.closest('[data-testid="call-window-bar"]') != null
+        }
+      })
+      const { menuPressed, barPressed, ...edges } = reach
+      for (const [edge, pixels] of Object.entries(edges)) {
+        expect({ edge, pixels: Number(pixels) >= 24 }).toEqual({
+          edge,
+          pixels: true
+        })
+      }
+      expect(menuPressed).toBe(true)
+      expect(barPressed).toBe(true)
+
+      await browser.evaluate(() => {
+        sessionStorage.removeItem('e2e-coarse-pointer')
+      })
+      await screen.getByTestId('leave-call').click()
+      await expect(screen.getByTestId('call-stage')).toHaveCount(0)
+      await browser.setViewport({ width: 1280, height: 720 })
+    }
+  )
+
+  test(
     'a call pops out of the tab into a window of its own, and comes back as it was',
     { timeout: 300_000 },
     async fixtures => {
