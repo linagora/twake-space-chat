@@ -6,7 +6,8 @@ export const sso = {
   getIdToken: (): string | null => 'id',
   getEmail: (): string | null => 'alice@twake.app',
   getWorkplaceFqdn: (): string | null => 'alice.twake.app',
-  startLoginInPopup: (): Promise<void> => Promise.resolve()
+  startLoginInPopup: (): Promise<void> => Promise.resolve(),
+  startLoginSilently: (): Promise<void> => Promise.resolve()
 }
 
 /** What the stack answers to the exchange of the ID token. */

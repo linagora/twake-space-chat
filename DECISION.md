@@ -9642,3 +9642,11 @@ The team preferred blue badges; on the bottom bar a blue count sat on the blue o
 - Unchanged: the current tab of the bottom bar, its filled grey icon on a grey pill (D615).
 - Risk: `isDot` with `isAlert` would draw a red dot; no caller does so today.
 - `src/ds/RoomRow/RoomRow.tsx`, `src/ds/IconAction/IconAction.tsx`, `src/ds/BottomNav/BottomNav.tsx`, `e2e/tests/badge-colours.e2e.ts`.
+
+## D643. The Scribe signs in without a window while the SSO session lasts (reported by Clément, 2026-11-09; completes D588, D53, D36)
+
+« Translate » of the menu of a message opened a window that closed at once: the sign-in to the Twake SSO always went through a popup (`WorkplaceStack.signIn`), which, with the session of the identity provider still alive, came back on its callback and closed by itself.
+
+- The sign-in tries a hidden frame first (`startLoginSilently`, `prompt=none`, as the platform bar, D511); the popup opens only when the identity provider refuses it (no session). Translate, the Scribe of the composer and Drive share it.
+- Once the identity provider refused the hidden frame, the next click of the page goes straight to the popup.
+- **Risk**: the popup of the fallback opens after that wait (the discovery of the SSO, then 3 s at most for the frame); a browser that no longer counts it as from the click blocks it, and the action says it failed; the next click opens it.
