@@ -53,13 +53,23 @@ interface MockApp {
     fetchOwnProfile: () => Promise<null>
   }
   settings: { openSupport: jest.Mock | null }
+  calls: {
+    callControls: {
+      subscribe: () => () => void
+      currentRoomId: () => string | null
+    } | null
+  }
 }
 let mockApp: MockApp
 let mockPlatform: Sdk | null = null
-jest.mock('./calls/FloatingCall', () => ({ FloatingCall: () => null }))
+// The chunks of the call window, fetched by the real lazy panels
+jest.mock('./calls/FloatingCall', () => ({
+  FloatingCall: () => <i data-testid="floating-call" />
+}))
 jest.mock('./calls/PipCall', () => ({
   PipCall: () => <i data-testid="pip-call" />
 }))
+jest.mock('./calls/useNotePlacement', () => ({ useNotePlacement: () => null }))
 jest.mock('./chatAppContext', () => ({
   useChatApp: () => ({
     app: mockApp,
@@ -168,9 +178,17 @@ beforeEach(() => {
       trackProfileOpened: jest.fn(),
       fetchOwnProfile: () => Promise.resolve(null)
     },
-    settings: { openSupport: null }
+    settings: { openSupport: null },
+    calls: { callControls: null }
   }
 })
+
+function startCall(): void {
+  mockApp.calls.callControls = {
+    subscribe: () => () => undefined,
+    currentRoomId: () => '!call:t'
+  }
+}
 
 const pick = (testId: string): void => {
   fireEvent.click(screen.getByTestId(testId))
@@ -183,10 +201,26 @@ describe('FramedShell', () => {
     expect(screen.getByTestId('quick-switcher')).not.toBe(null)
   })
 
-  it('lets the call pop out of the tab from every screen of the frame', () => {
+  it('lets the call pop out of the tab from every screen of the frame', async () => {
+    startCall()
     renderAt('/contacts')
 
-    expect(screen.getByTestId('pip-call')).not.toBe(null)
+    expect(await screen.findByTestId('pip-call')).not.toBe(null)
+  })
+
+  it('keeps the window of the call over every screen of the frame', async () => {
+    startCall()
+    renderAt('/contacts')
+
+    expect(await screen.findByTestId('floating-call')).not.toBe(null)
+  })
+
+  it('shows nothing of the call without one', async () => {
+    renderAt('/contacts')
+
+    await act(() => Promise.resolve())
+    expect(screen.queryByTestId('pip-call')).toBe(null)
+    expect(screen.queryByTestId('floating-call')).toBe(null)
   })
 
   it('shows the bar of the platform when there is one, which signs out', () => {

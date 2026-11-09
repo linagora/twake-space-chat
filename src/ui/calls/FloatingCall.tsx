@@ -1,6 +1,5 @@
-import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
-import { useMatch, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 
 import { Icon } from '@linagora/twake-icons'
 import { useMediaQuery, useTheme } from '@linagora/twake-mui'
@@ -17,7 +16,6 @@ import {
   type WindowRect,
   type WindowSize
 } from '@/domain/callWindow'
-import { roomIdOfRoute } from '@/domain/roomRoute'
 import {
   CallBand,
   CallWindow,
@@ -28,12 +26,11 @@ import { Fullscreen, OpenInFull, PictureInPicture, Videocam } from '@/ds/icons'
 
 import { useChatApp } from '../chatAppContext'
 import { CallView } from '../lazyPanels'
-import { roomListQuery } from '../queries'
 import { useI18n, type Translate } from '../useI18n'
-import { expandCall, notePlacement, useCallPlacement } from './callPlacement'
+import { expandCall, useCallPlacement } from './callPlacement'
 import { keepWindow, readWindow, screenSize } from './callWindowStorage'
-import { canPopOutCall, popOutCall } from './PipCall'
-import { useCallRoomId } from './useCall'
+import { canPopOutCall, popOutCall } from './popOut'
+import { useNotePlacement } from './useNotePlacement'
 
 const CORNERS: { corner: WindowCorner; id: string; mark: CallWindowMark }[] = [
   {
@@ -202,29 +199,20 @@ function floatingRoomId(
  * frame (D571): a window on a large screen, a band on a phone. The media lives
  * in the adapter, so nothing of the call stops while it moves here. Never
  * inside Twake Space, whose call window already follows its tabs (ADR 012).
+ *
+ * How it works: notes the placement (`useNotePlacement`) while it is mounted,
+ * during a call; outside one FramedShell notes it. Its chunk is loaded only
+ * during a call.
+ *
+ * Used by: FramedShell (AppFrame) through lazyPanels.
  */
 export function FloatingCall(): ReactElement | null {
+  const { shownRoomId, callRoomId, rooms } = useNotePlacement()
   const { t } = useI18n()
-  const { app, accountKey } = useChatApp()
+  const { app } = useChatApp()
   const navigate = useNavigate()
-  const callRoomId = useCallRoomId()
-  const route = useMatch('/rooms/:roomId/*')?.params.roomId
   const stored = useCallPlacement()
   const isNarrow = useMediaQuery(useTheme().breakpoints.down('md'))
-  const { data: rooms } = useQuery({
-    ...roomListQuery(app, accountKey),
-    enabled: callRoomId !== null
-  })
-  const shownRoomId =
-    route === undefined
-      ? null
-      : roomIdOfRoute(
-          route,
-          (rooms ?? []).map(({ room }) => room)
-        )
-  useEffect(() => {
-    notePlacement({ shownRoomId, callRoomId })
-  }, [shownRoomId, callRoomId])
   const roomId = floatingRoomId(stored, { shownRoomId, callRoomId })
   if (roomId === null) return null
   const title =
