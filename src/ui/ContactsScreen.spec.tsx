@@ -15,6 +15,7 @@ import { withToasts } from '@/test/withToasts'
 
 import { ContactsList } from './ContactsScreen'
 import { ChatAppProvider } from './chatAppContext'
+import { showToast } from './toasts'
 import { contactSearchKey } from './useContactChoices'
 
 jest.mock('react-router', () => ({
@@ -136,5 +137,20 @@ describe('the toasts of Contacts', () => {
     expect(screen.queryByText('Contact added.')).not.toBe(null)
     await wait(1000)
     expect(screen.queryByText('Contact added.')).toBe(null)
+  })
+
+  // A new search: what was said of the last action of Contacts goes, a toast
+  // of another screen stays (D374, Dxxx)
+  it('typing in the search closes « Contact added. » and keeps a toast of another kind', async () => {
+    await addContact()
+    act(() => {
+      showToast({ message: 'Link copied' })
+    })
+    fireEvent.change(screen.getByTestId('contacts-search'), {
+      target: { value: 'p' }
+    })
+    await wait(300)
+    expect(screen.queryByText('Contact added.')).toBe(null)
+    expect(screen.queryByText('Link copied')).not.toBe(null)
   })
 })
