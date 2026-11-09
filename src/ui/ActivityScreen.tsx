@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactElement } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 
 import { CheckCircle, Icon, Phone, Star } from '@linagora/twake-icons'
 import { Button, List, Typography } from '@linagora/twake-mui'
@@ -282,22 +282,20 @@ function ActivityBody({
  * The Activity (D179), in the left column: what asks for the user across the
  * rooms (unread rooms, mentions, reactions to their messages, threads they
  * follow) and their saved messages, as one list by day that the chips filter.
- * The chip chosen first comes from `?filter=` of the address, so that a link
- * (the « View » of the toast of a saved message) opens « Saved » and a reload
- * keeps it; a value it does not know means « All ».
+ * The chip chosen lives in `?filter=` of the address, read on every render:
+ * a link (the « View » of the toast of a saved message) chooses « Saved »
+ * even with the Activity already open, and a reload keeps the chip. A chip
+ * writes it in place of the current history entry, « All » removes it; a
+ * value it does not know means « All ».
  * Used by: the `/activity` and `/rooms/:id/activity` routes.
  */
 export function ActivityScreen(): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
-  const { pathname, search } = useLocation()
-  // Read once: the chips change the filter afterwards, not the address
-  const [filter, setFilter] = useState<FeedFilter>(
-    () =>
-      FILTERS.find(
-        value => value === new URLSearchParams(search).get('filter')
-      ) ?? 'all'
-  )
+  const { pathname } = useLocation()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const filter =
+    FILTERS.find(value => value === searchParams.get('filter')) ?? 'all'
   const [query, setQuery] = useState('')
   const { data: activity } = useQuery({
     queryKey: chatKeys.activity(accountKey),
@@ -375,7 +373,17 @@ export function ActivityScreen(): ReactElement {
             filter: value,
             input: 'pointer'
           })
-          setFilter(value)
+          // Replace: a chip is no step that Back should undo. The other
+          // parameters (?thread= of a window over the Activity) stay
+          setSearchParams(
+            previous => {
+              const next = new URLSearchParams(previous)
+              if (value === 'all') next.delete('filter')
+              else next.set('filter', value)
+              return next
+            },
+            { replace: true }
+          )
         }}
       />
       <ActivityBody shown={shown} filter={filter} query={query} />
