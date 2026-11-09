@@ -129,7 +129,9 @@ point) are in `DECISION.md`: read it first.
   itself) is for the identity of the user and the other Twake services.
 - **Call window** (D571): leaving the room of a call, or its « Detach », sends
   the call to `ui/calls/FloatingCall` (`ds/CallWindow`), over every screen of
-  the frame: dragged and resized freely up to the edges of the screen, its one
+  the frame: dragged and resized freely up to the edges of the screen (the
+  DOM follows the pointer, the rect is state on release; edges of 24 px and
+  more on a coarse pointer, Dxxx), its one
   button a menu of the corners, the sizes and « Full screen », which goes back
   to the call in its room. Over the thread windows. A band on a phone, none
   inside Twake Space. Changing account ends the call.

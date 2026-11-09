@@ -9357,3 +9357,12 @@ Firefox has the window of D618 (151) but not the action that opens it at a tab s
 - **Where**: the menu of the window of D571 gets « Pop out of the tab », which opens the window of D618 from the click: the gesture that the window asks for without the action. Same window, same way back.
 - **Shown** only when the browser has the window (Chromium, Firefox 151 as far as we know). Not on the band of a phone.
 - **Safari**: neither the window nor the action; only one video could leave the page there (Picture-in-Picture of a video), without the grid or the buttons. Not done until it is checked.
+
+## Dxxx. The call window follows the pointer without redrawing; 24 px edges on touch (Emil skills audit, asked by Clément, 2026-11-09)
+
+The audit of the motion of the app (Emil Kowalski's skills) found the window of D571 redrawn by React at each move of the pointer, over a live video, and its edges too thin for a finger.
+
+- **Drag**: while the pointer drags, `ds/CallWindow` shows the window where its parent computes it (`onDrag` answers the rect), by writing its style: a move is a `transform` (no layout), a resize writes its box. The rect becomes state once, when the pointer lets go or the system takes it; it is kept and tracked then, as before. 60 moves of the pointer made 60 React commits, now 0. The `transform` is cleared before that commit: kept, it would hold every `position: fixed` inside the window.
+- **Edges on a coarse pointer** (`@media (pointer: coarse)`, a tablet: the window shows from `md` up): 28 px each, 16 px past the window and 12 inside, so that every side and corner is a target of 24 px at least (WCAG 2.5.8) while the bar keeps most of its height. The button of the menu sits over them: its press never resizes. A fine pointer keeps the edges of D571 (6 px, corners 14 px). The menu stays the way without dragging (WCAG 2.5.7).
+- **Chips** (`ds/FilterChips`): a move with no button pressed ends the drag of the row with the mouse, for a release outside the row that it never heard of; it no longer scrolls under a free pointer.
+- `src/ds/CallWindow/CallWindow.tsx`, `src/ds/CallWindow/windowDrag.ts`, `src/ui/calls/FloatingCall.tsx`, `src/ds/FilterChips/FilterChips.tsx`.
