@@ -10,7 +10,7 @@ import { gzipSync } from 'node:zlib'
 // twake-mui brings a good part of the rest (its index keeps every
 // component, and its markdown parser). 644 kB on 2026-11-09 after nine PRs
 // of 0.1 to 0.7 kB each: 650 while code is moved out of the first page, then
-// back to 640 (Dxxx)
+// back to 640 (D644)
 const INITIAL_JS_GZIP_KB = 650
 
 const html = readFileSync('dist/index.html', 'utf8')
