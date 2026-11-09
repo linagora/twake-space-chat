@@ -9469,3 +9469,13 @@ The audit of the motion of the app (Emil Kowalski's skills) found the window of 
 
 - The fixed row of quick reactions (hover over a message, and the « … » menu) starts with 💜 instead of ❤️; the others keep their order: 💜 👍 👎 😂 😮 😢. ❤️ stays in the emoji picker.
 - `src/ui/MessageItem.tsx` (`QUICK_REACTIONS`).
+
+## D631. A right click in the viewer keeps the menu of the browser (asked by Clément, 2026-11-09; completes D171)
+
+> « quand j'ouvre une image en plein écran […] quand je fais clic droit je veux avoir copier l'image »
+
+The full-screen viewer is a dialog rendered inside the React tree of its message (and of its album tile). React passes the events of a portal up that tree, so the right click of D171 caught the one on the viewer's image: the browser menu was blocked and the « … » menu of the message opened behind the viewer.
+
+- The bubble and the album tile open their menu only for a right click on their own DOM (`currentTarget.contains(target)`). A right click inside a portal (the viewer, a menu, a dialog) keeps the menu of the browser: « Copy image », « Save image as »…
+- No « Copy image » of our own: the browser offers it on any image.
+- `src/ds/MessageBubble/MessageBubble.tsx`, `src/ds/AlbumGrid/AlbumGrid.tsx`; spec `src/ui/MessageItem.viewer.spec.tsx`, e2e `e2e/tests/image-viewer-context-menu.e2e.ts`.
