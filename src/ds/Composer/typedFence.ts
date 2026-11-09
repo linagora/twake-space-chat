@@ -1,13 +1,14 @@
 /**
  * What follows the third backtick of « ``` » typed just before `caret` (the
  * change from `previous` to `next`), as Slack sees a fence being typed, or
- * null when no fence was typed. Only an insertion of backticks counts (a
- * key, or the end of a dead-key composition, which can write two), so a
- * pasted block never does; nor does a fourth backtick. On US International
+ * null when no fence was typed. Only an insertion of at most two characters
+ * counts (a key writes one, the end of a dead-key composition two), so a
+ * paste of three or more never does; nor does a fourth backtick. A paste of
+ * two (« `` », « `x ») is told from a composition by nothing, and counts. On US International
  * the dead third backtick is committed with the key after it when they do
  * not combine (« `t »): that one character is returned, the rest being ''.
  *
- * Used by: fenceOpening, fenceClosing.
+ * Used by: closedFence, fenceClosing.
  */
 function typedFence(
   previous: string,
@@ -18,6 +19,7 @@ function typedFence(
   // A deletion or no change leaves no backtick between start and caret
   const typed = next.slice(start, caret)
   if (
+    typed.length > 2 ||
     !/^`+[^`\n]?$/.test(typed) ||
     next.slice(0, start) + next.slice(caret) !== previous
   )
@@ -31,31 +33,37 @@ function typedFence(
 }
 
 /**
- * The card a fence typed in the text opens, or null: the part of `previous`
- * it replaces (from the backticks of the fence already there to the end of
- * the line), its code (the letter that committed a dead third backtick,
- * then that line after the caret), and the caret in it (`at`, after that
- * letter), as `openCodeBlock` and `openCard` take them. Positions are in
- * `previous`, the text the composer still holds.
+ * The card « ```code``` » makes once its closing « ``` » is typed just before
+ * `caret` (the change from `previous` to `next`), or null: the line must hold
+ * an open « ``` » before it, the fences of the line (never four backticks or
+ * more) pairing from its start, so « ```a``` » before it opens nothing. Returns the part of `previous` it replaces (`from` the opening
+ * fence to the caret, as `openCodeBlock` takes them: positions are in
+ * `previous`, the text the composer still holds), its code, and the letter
+ * that committed a dead closing backtick (`tail`, '' otherwise), which goes
+ * at the start of the text after the card.
  *
  * Used by: Composer, on each change of a text field.
  */
-export function fenceOpening(
+export function closedFence(
   previous: string,
   next: string,
   caret: number
-): { from: number; to: number; code: string; at: number } | null {
+): { from: number; to: number; code: string; tail: string } | null {
   const fence = typedFence(previous, next, caret)
   if (!fence) return null
   const { start, end, tail } = fence
-  const lineEnd = previous.indexOf('\n', start)
-  const to = lineEnd === -1 ? previous.length : lineEnd
-  return {
-    from: end - 3,
-    to,
-    code: tail + previous.slice(start, to),
-    at: tail.length
-  }
+  // Where the closing fence starts: its first backticks may be there already
+  const close = end - 3
+  const lineStart = previous.lastIndexOf('\n', close) + 1
+  // The fences of the line pair from its start: an odd count leaves the last
+  // one open
+  const fences = [
+    ...previous.slice(lineStart, close).matchAll(/(?<!`)```(?!`)/g)
+  ]
+  const open = fences.at(-1)
+  if (fences.length % 2 === 0 || !open) return null
+  const from = lineStart + open.index
+  return { from, to: start, code: previous.slice(from + 3, close), tail }
 }
 
 /**

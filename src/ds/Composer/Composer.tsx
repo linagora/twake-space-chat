@@ -46,7 +46,7 @@ import {
   writeCode,
   type Segment
 } from './segments'
-import { fenceClosing, fenceOpening } from './typedFence'
+import { closedFence, fenceClosing } from './typedFence'
 import { type ComposerSuggestion, type ComposerTrigger } from './types'
 import { useFormatting } from './useFormatting'
 import { useSuggestions } from './useSuggestions'
@@ -280,17 +280,12 @@ export function Composer({
     )
     setCaret(nextCaret)
   }
-  // The selection, or the line of « ``` » just typed, becomes a card; the
-  // caret goes `at` in its code (its end by default)
-  const openCard = (
-    from: number,
-    to: number,
-    code: string,
-    at = code.length
-  ): void => {
+  // The selection, or the line of « ``` » followed by Enter, becomes a card;
+  // the caret goes to the end of its code
+  const openCard = (from: number, to: number, code: string): void => {
     changeSegments(openCodeBlock(segments, editing, from, to, code))
     setEditing(editing + 2)
-    focusField(editing + 1, at)
+    focusField(editing + 1, code.length)
   }
   // From a card to the text after it, `at` (its start by default), even
   // while that text is empty and hidden
@@ -709,13 +704,18 @@ export function Composer({
                     }}
                     onChange={(value, at) => {
                       if (index !== editing) return
-                      // « ``` » typed opens a card at once, as in Slack
+                      // « ```code``` » becomes a card once its closing
+                      // « ``` » is typed, the caret in the text after it
                       const fence = formatting
-                        ? fenceOpening(text, value, at)
+                        ? closedFence(text, value, at)
                         : null
-                      if (fence)
-                        openCard(fence.from, fence.to, fence.code, fence.at)
-                      else changeText(value, at)
+                      if (fence) {
+                        const { from, to, code, tail } = fence
+                        changeSegments(
+                          openCodeBlock(segments, index, from, to, code, tail)
+                        )
+                        enterTextAfter(index + 1, tail.length)
+                      } else changeText(value, at)
                     }}
                     inputRef={handle => {
                       fieldRefs.current[index] = handle

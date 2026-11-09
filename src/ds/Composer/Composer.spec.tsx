@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 
 import { createTheme, ThemeProvider } from '@linagora/twake-mui'
 
@@ -273,8 +273,10 @@ describe('Composer', () => {
     expect(onSend).toHaveBeenCalledWith('see\n```\nif x:\n    y()\n```', [])
   })
 
-  // Clément, 2026-11-06: as in Slack, the code block appears as « ``` » is
-  // typed, and « ``` » typed at the end of the code ends it
+  // Clément, 2026-11-08 (reverses the opening of 2026-11-06): « ```test »
+  // typed stays text; the card appears only when the closing « ``` » is
+  // typed, holding what was between. « ``` » typed at the end of the code
+  // of a card still ends it.
   describe('a code block as it is typed', () => {
     const formatting = {
       label: 'Formatting',
@@ -328,56 +330,59 @@ describe('Composer', () => {
           })
       )
 
-    it('opens the code card at the third backtick, the caret in it', async () => {
+    it('keeps « ```test » typed key by key as text, with no card', async () => {
       const onSend = jest.fn()
       renderComposer({ onSend, formatting })
       typeKeys(message(), '```')
-
-      expect(code().value).toBe('')
+      expect(codeCards()).toHaveLength(0)
+      typeKeys(message(), 'test')
       await frame()
-      expect(document.activeElement).toBe(code())
+
+      expect(codeCards()).toHaveLength(0)
+      expect(message().textContent).toBe('```test')
+      expect(document.activeElement).toBe(message())
+      // What was typed shows as typed: no inline code chip either
+      expect(within(message()).queryByRole('code')).toBeNull()
       expect(onSend).not.toHaveBeenCalled()
     })
 
-    it('opens it after text on the line too, the text staying text', async () => {
-      renderComposer({ formatting })
-      typeKeys(message(), 'see ```')
-
-      expect(code().value).toBe('')
-      expect(message().textContent.trimEnd()).toBe('see')
-      await frame()
-      expect(document.activeElement).toBe(code())
-    })
-
-    it('moves the rest of the line after the caret into the card, the next lines staying text', async () => {
+    it('moves the rest of the line after the caret into the text after the card, the caret before it', async () => {
       renderComposer({ formatting })
       typeInto(message(), 'see world\nbelow')
       typeKeys(message(), '```', 4)
-
-      expect(code().value).toBe('world')
-      expect(
-        screen
-          .getAllByRole('textbox', { name: 'Message' })
-          .map(field => field.textContent.trimEnd())
-      ).toEqual(['see', 'below'])
+      expect(codeCards()).toHaveLength(0)
+      typeKeys(message(), 'x', 7)
+      expect(codeCards()).toHaveLength(0)
+      expect(message().textContent).toBe('see ```xworld\nbelow')
+      typeKeys(message(), '```', 8)
       await frame()
-      expect(document.activeElement).toBe(code())
-      // The caret stays where it was typed: before what moved into the card
-      expect(code().selectionStart).toBe(0)
+
+      expect(code().value).toBe('x')
+      expect(textFields().map(field => field.textContent.trimEnd())).toEqual([
+        'see',
+        'world\nbelow'
+      ])
+      const after = textFields()[1]
+      expect(document.activeElement).toBe(after)
+      // The caret stays where it was typed: before what followed it
+      expect(textBeforeCaret(after)).toBe('')
     })
 
-    it('opens it when the third backtick comes from a dead key', () => {
+    it('makes the card when the closing third backtick comes from a dead key', async () => {
       renderComposer({ formatting })
       const field = message()
-      typeKeys(field, '``')
+      typeKeys(field, '```')
+      expect(codeCards()).toHaveLength(0)
+      typeKeys(field, 'test``')
+      expect(codeCards()).toHaveLength(0)
       // US International: the backtick is written when the composition ends
       fireEvent.compositionStart(field)
-      field.textContent = '```'
-      selectIn(field, 3, 3)
+      field.textContent = '```test```'
+      selectIn(field, 10, 10)
       fireEvent.input(field)
       fireEvent.compositionEnd(field)
 
-      expect(code().value).toBe('')
+      await expectOnlyCardHolding('test')
     })
 
     it('opens no card for a backtick typed after three others', () => {
@@ -424,8 +429,10 @@ describe('Composer', () => {
       const onSend = jest.fn()
       renderComposer({ onSend, formatting })
       typeKeys(message(), '```')
-      await frame()
-      typeInCard('code```')
+      expect(codeCards()).toHaveLength(0)
+      typeKeys(message(), 'code')
+      expect(codeCards()).toHaveLength(0)
+      typeKeys(message(), '```')
       await frame()
       const after = document.activeElement as HTMLElement
       typeKeys(after, 'done')
@@ -449,7 +456,8 @@ describe('Composer', () => {
 
     // Clément, 2026-11-07: « ```test``` » typed must give a card holding
     // « test », never inline chips, a card under the raw text, or a stray
-    // backtick. He types on macOS « U.S. International – PC », where the
+    // backtick; since 2026-11-08 the card appears at the closing « ``` »
+    // only. He types on macOS « U.S. International – PC », where the
     // backtick is a dead key: a composition.
     //
     // The order Chrome dispatches, modelled by `compose`:
@@ -471,12 +479,17 @@ describe('Composer', () => {
       field: HTMLElement,
       pending: string,
       committed: string,
-      key: string
+      key: string,
+      // Where the composition starts: the end of the field by default
+      at?: number
     ): Promise<void> => {
-      const before =
+      const now =
         field instanceof HTMLTextAreaElement ? field.value : field.textContent
+      const before = now.slice(0, at ?? now.length)
+      const rest = now.slice(at ?? now.length)
       const write = (chunk: string): void => {
-        const value = before + chunk
+        const caret = before.length + chunk.length
+        const value = before + chunk + rest
         const init = {
           isComposing: true,
           inputType: 'insertCompositionText',
@@ -486,14 +499,14 @@ describe('Composer', () => {
           fireEvent.input(field, {
             target: {
               value,
-              selectionStart: value.length,
-              selectionEnd: value.length
+              selectionStart: caret,
+              selectionEnd: caret
             },
             ...init
           })
         } else {
           field.textContent = value
-          selectIn(field, value.length, value.length)
+          selectIn(field, caret, caret)
           fireEvent.input(field, init)
         }
       }
@@ -549,11 +562,23 @@ describe('Composer', () => {
       })
     }
 
+    // Where the caret is in `field`: the text before it
+    const textBeforeCaret = (field: HTMLElement | undefined): string => {
+      const selection = document.getSelection()
+      if (!field || !selection?.focusNode) throw new Error('no caret')
+      const before = document.createRange()
+      before.setStart(field, 0)
+      before.setEnd(selection.focusNode, selection.focusOffset)
+      return before.toString()
+    }
+
     it('gives one card holding « test » for « ```test``` » typed key by key, the caret after it', async () => {
       renderComposer({ formatting })
       typeKeys(message(), '```')
-      await frame()
-      typeInCard('test```')
+      expect(codeCards()).toHaveLength(0)
+      typeKeys(message(), 'test``')
+      expect(codeCards()).toHaveLength(0)
+      typeKeys(message(), '`')
 
       await expectOnlyCardHolding('test')
     })
@@ -562,8 +587,10 @@ describe('Composer', () => {
       const onSend = jest.fn()
       renderComposer({ onSend, formatting })
       typeKeys(message(), '```')
-      await frame()
-      typeInCard('test```')
+      expect(codeCards()).toHaveLength(0)
+      typeKeys(message(), 'test')
+      expect(codeCards()).toHaveLength(0)
+      typeKeys(message(), '```')
       await expectOnlyCardHolding('test')
       sendFromTextAfter()
 
@@ -572,66 +599,73 @@ describe('Composer', () => {
       expect(codeCards()).toHaveLength(0)
     })
 
-    it('opens the card when the third backtick of a dead key is committed alone by a space', async () => {
+    it('keeps « ``` » of a dead key committed alone by a space as text, then makes the card at the close', async () => {
       const onSend = jest.fn()
       renderComposer({ onSend, formatting })
       // « `` » by one composition, the third marked, then a space: « ` »
       await deadFence(message(), '`', ' ')
-      expect(code().value).toBe('')
-      typeInCard('test```')
+      expect(codeCards()).toHaveLength(0)
+      expect(message().textContent).toBe('```')
+      typeKeys(message(), 'test```')
 
       await expectOnlyCardHolding('test')
       sendFromTextAfter()
       expect(onSend).toHaveBeenCalledWith('```\ntest\n```', [])
     })
 
-    it('puts the letter that commits the third backtick into the card: « `t » gives « t »', async () => {
+    it('keeps « ```t » of a dead key committed by the letter as text, then makes the card of « test »', async () => {
       const onSend = jest.fn()
       renderComposer({ onSend, formatting })
       await deadFence(message(), '`t', 't')
-      expect(code().value).toBe('t')
-      typeInCard('est```')
+      expect(codeCards()).toHaveLength(0)
+      expect(message().textContent).toBe('```t')
+      typeKeys(message(), 'est```')
 
       await expectOnlyCardHolding('test')
       sendFromTextAfter()
       expect(onSend).toHaveBeenCalledWith('```\ntest\n```', [])
     })
 
-    it('opens the card when « `` » written at once by one composition is the end of « ``` »', async () => {
+    it('makes the card when « `` » written at once by one composition is the end of the closing « ``` »', async () => {
       const onSend = jest.fn()
       renderComposer({ onSend, formatting })
       // « ` » then a space writes one backtick; « `` » then writes two more
       await compose(message(), '`', '`', ' ')
       await compose(message(), '`', '``', '`')
-      expect(code().value).toBe('')
-      typeInCard('test')
-      await compose(code(), '`', '`', ' ')
-      await compose(code(), '`', '``', '`')
+      expect(codeCards()).toHaveLength(0)
+      typeKeys(message(), 'test')
+      expect(message().textContent).toBe('```test')
+      await compose(message(), '`', '`', ' ')
+      await compose(message(), '`', '``', '`')
 
       await expectOnlyCardHolding('test')
       sendFromTextAfter()
       expect(onSend).toHaveBeenCalledWith('```\ntest\n```', [])
     })
 
-    it('ends the card when the closing third backtick is a dead key committed alone by a space', async () => {
+    it('makes the card when the closing third backtick is a dead key committed alone by a space', async () => {
       const onSend = jest.fn()
       renderComposer({ onSend, formatting })
       await deadFence(message(), '`', ' ')
-      typeInCard('test')
-      await deadFence(code(), '`', ' ')
+      expect(codeCards()).toHaveLength(0)
+      typeKeys(message(), 'test')
+      expect(codeCards()).toHaveLength(0)
+      await deadFence(message(), '`', ' ')
 
       await expectOnlyCardHolding('test')
       sendFromTextAfter()
       expect(onSend).toHaveBeenCalledWith('```\ntest\n```', [])
     })
 
-    it('ends the card when Enter commits the closing third backtick, and sends on the next Enter', async () => {
+    it('makes the card when Enter commits the closing third backtick, and sends on the next Enter', async () => {
       const onSend = jest.fn()
       renderComposer({ onSend, formatting })
       await deadFence(message(), '`', ' ')
-      typeInCard('test')
+      expect(codeCards()).toHaveLength(0)
+      typeKeys(message(), 'test')
+      expect(codeCards()).toHaveLength(0)
       // The Enter that commits the accent belongs to the composition
-      await deadFence(code(), '`', 'Enter')
+      await deadFence(message(), '`', 'Enter')
 
       expect(onSend).not.toHaveBeenCalled()
       await expectOnlyCardHolding('test')
@@ -640,21 +674,25 @@ describe('Composer', () => {
       expect(onSend).toHaveBeenCalledWith('```\ntest\n```', [])
     })
 
-    it('ends the card when a letter commits the closing third backtick, the letter in the text after it', async () => {
+    it('makes the card when a letter commits the closing third backtick, the letter in the text after it, the caret after the letter', async () => {
       const onSend = jest.fn()
       renderComposer({ onSend, formatting })
       await deadFence(message(), '`', ' ')
-      typeInCard('test')
+      expect(codeCards()).toHaveLength(0)
+      typeKeys(message(), 'test')
+      expect(codeCards()).toHaveLength(0)
       // « `x »: the closing backtick and the next letter in one chunk. The
       // commit lands where the composition began, as `compose` models it;
       // a page that rewrites the field while the accent is still marked
       // leaves it to the browser (Chrome 10 kept the composition,
       // https://lists.w3.org/Archives/Public/public-webapps/2011JanMar/0716.html;
       // Chrome interrupts the IME, https://bugzilla.mozilla.org/show_bug.cgi?id=1170603)
-      await deadFence(code(), '`x', 'x')
+      await deadFence(message(), '`x', 'x')
 
       await expectOnlyCardHolding('test')
-      expect((document.activeElement as HTMLElement).textContent).toBe('x')
+      const after = document.activeElement as HTMLElement
+      expect(after.textContent).toBe('x')
+      expect(textBeforeCaret(after)).toBe('x')
       sendFromTextAfter()
       expect(onSend).toHaveBeenCalledWith('```\ntest\n```\nx', [])
     })
@@ -664,8 +702,11 @@ describe('Composer', () => {
       renderComposer({ onSend, formatting })
       // As he types « ```test``` »: the third backtick taken by « t »
       await deadFence(message(), '`t', 't')
-      typeInCard('est')
-      await deadFence(code(), '`', ' ')
+      expect(codeCards()).toHaveLength(0)
+      typeKeys(message(), 'est')
+      expect(codeCards()).toHaveLength(0)
+      expect(message().textContent).toBe('```test')
+      await deadFence(message(), '`', ' ')
 
       await expectOnlyCardHolding('test')
       sendFromTextAfter()
@@ -676,8 +717,10 @@ describe('Composer', () => {
       const onSend = jest.fn()
       renderComposer({ onSend, formatting })
       typeKeys(message(), 'see ```')
-      await frame()
-      typeInCard('test```')
+      expect(codeCards()).toHaveLength(0)
+      typeKeys(message(), 'test')
+      expect(codeCards()).toHaveLength(0)
+      typeKeys(message(), '```')
 
       await expectOnlyCardHolding('test')
       expect(message().textContent.trimEnd()).toBe('see')
@@ -692,8 +735,11 @@ describe('Composer', () => {
       renderComposer({ formatting })
       typeKeys(message(), 'see ')
       await deadFence(message(), '`t', 't')
-      typeInCard('est')
-      await deadFence(code(), '`', ' ')
+      expect(codeCards()).toHaveLength(0)
+      typeKeys(message(), 'est')
+      expect(codeCards()).toHaveLength(0)
+      expect(message().textContent).toBe('see ```test')
+      await deadFence(message(), '`', ' ')
 
       await expectOnlyCardHolding('test')
       expect(message().textContent.trimEnd()).toBe('see')
@@ -705,13 +751,126 @@ describe('Composer', () => {
       // The new line of Shift+Enter, as the field writes it
       typeInto(message(), 'see\n')
       typeKeys(message(), '```')
-      await frame()
-      typeInCard('test```')
+      expect(codeCards()).toHaveLength(0)
+      typeKeys(message(), 'test')
+      expect(codeCards()).toHaveLength(0)
+      typeKeys(message(), '```')
 
       await expectOnlyCardHolding('test')
       expect(message().textContent.trimEnd()).toBe('see')
       sendFromTextAfter()
       expect(onSend).toHaveBeenCalledWith('see\n```\ntest\n```', [])
+    })
+
+    it('makes no card when « `` » written at once closes « ```code`` » with four backticks', async () => {
+      renderComposer({ formatting })
+      typeKeys(message(), '```')
+      expect(codeCards()).toHaveLength(0)
+      typeKeys(message(), 'code``')
+      await compose(message(), '`', '``', '`')
+
+      expect(codeCards()).toHaveLength(0)
+      expect(message().textContent).toBe('```code````')
+    })
+
+    it('makes the card when « `` » written at once closes « ```test` » on a line above another, that line after the card', async () => {
+      renderComposer({ formatting })
+      typeInto(message(), '\nnext', 0)
+      typeKeys(message(), '```', 0)
+      expect(codeCards()).toHaveLength(0)
+      typeKeys(message(), 'test`', 3)
+      await compose(message(), '`', '``', '`', 8)
+
+      await expectOnlyCardHolding('test')
+      expect((document.activeElement as HTMLElement).textContent.trim()).toBe(
+        'next'
+      )
+    })
+
+    // Review of #1107: a key writes one character, a dead key at most two
+    // (« `` », « `x »); more at once is a paste, never a typed fence
+    it('makes no card when « ``` » comes in one input after « ```code »', async () => {
+      renderComposer({ formatting })
+      typeKeys(message(), '```')
+      expect(codeCards()).toHaveLength(0)
+      typeKeys(message(), 'code')
+      typeInto(message(), '```code```')
+      await frame()
+
+      expect(codeCards()).toHaveLength(0)
+      expect(message().textContent).toBe('```code```')
+    })
+
+    it('keeps the card when « ``` » comes in one input at the end of its code', async () => {
+      renderComposer({ formatting })
+      openCardFromToolbar()
+      await frame()
+      typeInCard('code')
+      fireEvent.change(code(), { target: { value: 'code```' } })
+      await frame()
+
+      expect(codeCards()).toHaveLength(1)
+      expect(code().value).toBe('code```')
+      expect(document.activeElement).toBe(code())
+    })
+
+    // Review of #1107: a fence closed earlier on the line opens nothing
+    it('makes no card when « ``` » is typed after « ```a``` » on its line', async () => {
+      renderComposer({ formatting })
+      // A draft or a paste: opens nothing
+      typeInto(message(), '```a```')
+      typeKeys(message(), ' ```')
+      await frame()
+
+      expect(codeCards()).toHaveLength(0)
+      expect(message().textContent).toBe('```a``` ```')
+    })
+
+    it('closes the open fence after « ```a``` » on its line: « ```a``` ```b``` » gives a card « b »', async () => {
+      renderComposer({ formatting })
+      typeInto(message(), '```a``` ```b')
+      expect(codeCards()).toHaveLength(0)
+      typeKeys(message(), '```')
+      await frame()
+
+      expect(codeCards()).toHaveLength(1)
+      expect(code().value).toBe('b')
+      expect(message().textContent.trimEnd()).toBe('```a```')
+      const active = document.activeElement
+      expect(active?.getAttribute('aria-label')).toBe('Message')
+      expect(
+        screen
+          .getByTestId('composer-code-card')
+          .compareDocumentPosition(active as Node) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy()
+    })
+
+    it('puts the letter that commits a dead closing backtick before the next line, the caret after the letter', async () => {
+      renderComposer({ formatting })
+      typeInto(message(), '\nnext', 0)
+      typeKeys(message(), '```', 0)
+      expect(codeCards()).toHaveLength(0)
+      typeKeys(message(), 'test``', 3)
+      await compose(message(), '`', '`x', 'x', 9)
+
+      await expectOnlyCardHolding('test')
+      const after = document.activeElement as HTMLElement
+      expect(after.textContent).toBe('x\nnext')
+      expect(textBeforeCaret(after)).toBe('x')
+    })
+
+    it('keeps a pasted « ```code``` » on one line as it is, with no card', () => {
+      renderComposer({ formatting })
+      const field = message()
+      field.focus()
+      selectIn(field, 0, 0)
+      fireEvent.paste(field, {
+        clipboardData: { getData: () => '```code```', files: [] }
+      })
+
+      expect(codeCards()).toHaveLength(0)
+      expect(field.textContent).toBe('```code```')
     })
 
     it('leaves the card by ↓ at the end of its code for the start of the text after it', async () => {
@@ -727,13 +886,7 @@ describe('Composer', () => {
 
       const after = textFields()[1]
       expect(document.activeElement).toBe(after)
-      // Where the caret is in the text: the length of what comes before it
-      const selection = document.getSelection()
-      if (!after || !selection?.focusNode) throw new Error('no caret')
-      const before = document.createRange()
-      before.setStart(after, 0)
-      before.setEnd(selection.focusNode, selection.focusOffset)
-      expect(before.toString()).toBe('')
+      expect(textBeforeCaret(after)).toBe('')
     })
 
     it('stays in the card on ↑ from a line of its code below the first', async () => {
