@@ -1,5 +1,5 @@
 // Where the call shows: in its room, in its window (D571), or out of the tab in
-// a window of the browser (Dxxx). Kept above the screens, as the frame is
+// a window of the browser (D618). Kept above the screens, as the frame is
 // mounted again from one screen to the next.
 import { useSyncExternalStore } from 'react'
 

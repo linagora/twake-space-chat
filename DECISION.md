@@ -9333,7 +9333,7 @@ Asked by Clément: an option in the settings so that the messages received show 
 - Analytics: `auto_translate_changed` (`prompt` or null, `input`), `auto_translate_failed`, `message_auto_translated` (`roomId`, `prompt`).
 - `src/domain/languageGuess.ts`, `src/domain/scribe.ts` (`readAutoTranslate`), `src/domain/extensions.ts`, `src/adapters/matrix/MatrixAccountPrefs.ts`, `src/application/useCases/roomActions.ts`, `src/ui/autoTranslate.ts`, `src/ui/MessageTranslation.tsx`, `src/ui/useMessageActions.tsx`, `src/ui/AutoTranslateSetting.tsx`, `src/ui/useReadOnScreen.ts`.
 
-## Dxxx. A call pops out of the tab when the user switches tab (asked by Clément, 2026-11-09; updates D571)
+## D618. A call pops out of the tab when the user switches tab (asked by Clément, 2026-11-09; updates D571)
 
 > « ça peut être pratique pour changer de page d'onglet, genre comme sur youtube sur arc quand tu changes de page t'as un petit player en détaché »
 

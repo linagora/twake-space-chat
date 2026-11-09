@@ -108,7 +108,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_section_folded` | A section of the room list folded or shown again by its title | `section`: `invites`, `spaces`, `channels`, `directs`, `low_priority`, `isFolded`: boolean, `input` |
 | `info_panel_toggled` | The info panel is shown or hidden | `roomId`, `isOpen`: boolean, `input` |
 | `latest_messages_shown` | The button over the messages that takes a reader who went up down to the latest ones | `roomId`, `count`: messages of others that came below (0 for none), `input` |
-| `call_window_changed` | The call goes to its window, back to its room, out of the tab or back in (a hang-up while out counts as back in), or its window is moved or resized (D571, Dxxx) | `roomId`, `change`: `detached`, `expanded`, `moved`, `resized`, `popped_out`, `popped_in`, `input` |
+| `call_window_changed` | The call goes to its window, back to its room, out of the tab or back in (a hang-up while out counts as back in), or its window is moved or resized (D571, D618) | `roomId`, `change`: `detached`, `expanded`, `moved`, `resized`, `popped_out`, `popped_in`, `input` |
 | `call_channel_shown` | During a call in a channel, the channel is shown in place of the thread of the call, or the thread again (D105) | `roomId`, `isShown`: boolean, `input` |
 | `thread_window_minimized` | The window of a thread is folded down to its header, or brought back | `roomId`, `isMinimized`: boolean, `input` |
 | `thread_window_expanded` | A thread leaves its window for the middle column, in place of the conversation, or goes back to its window | `roomId`, `isExpanded`: boolean, `input` |

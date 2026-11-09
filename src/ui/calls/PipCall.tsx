@@ -125,7 +125,7 @@ function usePoppedOutWindow(callRoomId: string | null): PoppedOut | null {
 
 /**
  * The call out of the tab, in a window of the browser that stays over the
- * other tabs (Document Picture-in-Picture, Dxxx): Chrome asks for it when the
+ * other tabs (Document Picture-in-Picture, D618): Chrome asks for it when the
  * user switches tabs during a call, and closes it when the tab is back. While
  * out, the room and the window of the page (FloatingCall, D571) draw nothing,
  * so the call shows once. Without the API (Firefox, Safari) nothing changes.
