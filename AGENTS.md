@@ -142,7 +142,7 @@ settled in silence (D620).
   inside Twake Space. Changing account ends the call.
   Switching tab during a call pops it out into a window of the system
   (Document Picture-in-Picture, `ui/calls/PipCall`, D618), Chromium only and
-  never inside Twake Space; it shows nowhere else meanwhile, and Chrome closes
+  never inside Twake Space; meanwhile the page shows only a band, « Bring back » and hang up (D646), and Chrome closes
   it on the return to the tab; « Pop out of the tab » of the window menu
   opens it by hand (Firefox 151, D619).
 - **Calls**: MatrixRTC with LiveKit, own UI. No Element Call. `MatrixCalls`
