@@ -224,6 +224,50 @@ describe('ReactionChips, a message with very many reactions', () => {
     expect(list.textContent).toContain('Person 499')
   })
 
+  it('keeps 12 different reactions as 12 chips, no « +N »', () => {
+    renderWithTheme(
+      <ReactionChips
+        reactions={manyKeys(12)}
+        onToggle={jest.fn()}
+        moreLabel="Who reacted"
+      />
+    )
+
+    expect(screen.getAllByTestId('reaction')).toHaveLength(12)
+    expect(screen.queryByText(/^\+\d+$/)).toBeNull()
+  })
+
+  it('shows 12 chips and « +1 » for 13 different reactions, « +1 » in place of « … »', () => {
+    renderWithTheme(
+      <ReactionChips
+        reactions={manyKeys(13)}
+        onToggle={jest.fn()}
+        moreLabel="Who reacted"
+      />
+    )
+
+    expect(screen.getAllByTestId('reaction')).toHaveLength(12)
+    expect(screen.getByText('+1')).toBeTruthy()
+    expect(screen.queryByText('…')).toBeNull()
+    // The 13th is not lost: « +1 » lists it, and says it is open
+    const more = screen.getByRole('button', { name: 'Who reacted' })
+    expect(more.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(more)
+    expect(more.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByTestId('reactions-who').textContent).toContain(
+      'Person 12'
+    )
+  })
+
+  it('counts the reactions left out even where no « … » is offered', () => {
+    renderWithTheme(
+      <ReactionChips reactions={manyKeys(13)} onToggle={jest.fn()} />
+    )
+
+    expect(screen.getAllByTestId('reaction')).toHaveLength(12)
+    expect(screen.getByText('+1')).toBeTruthy()
+  })
+
   it('keeps every chip of a message with few reactions, no « +N »', () => {
     renderWithTheme(
       <ReactionChips

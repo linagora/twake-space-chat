@@ -23,6 +23,22 @@ async function translatorOf(lang: SupportedLanguage): Promise<Translate> {
   return result.current.t
 }
 
+describe('useI18n, words without a count', () => {
+  it('translates a key given alone', async () => {
+    const t = await translatorOf('en')
+
+    expect(t('common.cancel')).toBe('Cancel')
+  })
+
+  it('fills in a name, with no count to write', async () => {
+    const t = await translatorOf('en')
+
+    expect(t('rooms.options', { name: 'Design 1284' })).toBe(
+      'Options of Design 1284'
+    )
+  })
+})
+
 describe('useI18n, counts', () => {
   it('writes a large count with the separators of English', async () => {
     const t = await translatorOf('en')
