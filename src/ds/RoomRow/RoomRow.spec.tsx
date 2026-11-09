@@ -7,6 +7,7 @@
 import { cleanup, screen, type RenderResult } from '@testing-library/react'
 import { type ReactElement } from 'react'
 
+import { isolatesText } from '@/test/isolatesText'
 import { transitionsOf } from '@/test/motion'
 import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
@@ -699,6 +700,27 @@ describe('RoomRow, the chevron of a space', () => {
       ? transitionsOf(chevron).find(({ property }) => property === 'transform')
       : undefined
     expect(turn).toMatchObject({ ms: 200, easing: EASE_OUT })
+  })
+})
+
+// Emil skills audit (break-ui, report E #5), asked by Clément, 2026-11-09:
+// a name in Arabic cut by the ellipsis loses its end, never its start, and
+// the « : » after the author stays after it (D632).
+describe('RoomRow, names written right to left', () => {
+  const ARABIC_ROOM = 'نور الهدى عبد الرحمن — فريق المبيعات الإقليمي'
+  const ARABIC_AUTHOR = 'نور الهدى'
+
+  it('a room named in Arabic takes its direction from its name', () => {
+    renderRow({ name: ARABIC_ROOM })
+
+    expect(screen.getByTestId('room-name').textContent).toBe(ARABIC_ROOM)
+    expect(isolatesText(ARABIC_ROOM)).toBe(true)
+  })
+
+  it('the author of the last message is set apart from the « : » that follows', () => {
+    renderRow({ sender: ARABIC_AUTHOR, preview: 'مرحبا', time: TIME })
+
+    expect(isolatesText(ARABIC_AUTHOR)).toBe(true)
   })
 })
 

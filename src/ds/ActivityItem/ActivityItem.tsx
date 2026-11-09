@@ -6,6 +6,7 @@ import { type ReactElement, type ReactNode } from 'react'
 
 import { Box, Typography } from '@linagora/twake-mui'
 
+import { capitalisedName } from '@/ds/capitalisedName'
 import { rem } from '@/ds/rem'
 
 export interface ActivityItemProps {
@@ -37,12 +38,14 @@ export function ActivityItem({
             <Typography
               variant="body2"
               noWrap
+              // A capital first (D209), the author's Matrix id as it is
+              // (D383); with no author, the action starts the line
+              className={capitalisedName(actor ?? '')}
               sx={{
                 flex: 1,
                 minWidth: 0,
                 fontSize: rem(14),
-                letterSpacing: '0.25px',
-                '&::first-letter': { textTransform: 'uppercase' }
+                letterSpacing: '0.25px'
               }}
             >
               {actor ? (

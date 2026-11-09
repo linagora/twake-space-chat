@@ -156,16 +156,30 @@ describe('RoomMembers', () => {
     )
   })
 
-  it('keeps a long name and id on one line, ending in an ellipsis', async () => {
+  it('keeps a long name on one line, ending in an ellipsis', async () => {
+    setup({ members: [aMember('@bob:localhost', { name: 'Bob' })] })
+
+    const name = getComputedStyle(
+      within(await memberRow('@bob:localhost')).getByText('Bob')
+    )
+    expect(name.whiteSpace).toBe('nowrap')
+    expect(name.textOverflow).toBe('ellipsis')
+  })
+
+  it('cuts a long id in its middle, its server always in view', async () => {
     setup({ members: [aMember('@bob:localhost', { name: 'Bob' })] })
 
     const row = await memberRow('@bob:localhost')
-    expect(within(row).getByText('Bob').className).toContain(
-      'MuiTypography-noWrap'
-    )
-    expect(within(row).getByText('@bob:localhost').className).toContain(
-      'MuiTypography-noWrap'
-    )
+    // The whole id is still read and found whole
+    expect(row.textContent).toContain('@bob:localhost')
+    const start = getComputedStyle(within(row).getByText('@bob'))
+    expect(start.minWidth).toBe('0')
+    expect(start.overflow).toBe('hidden')
+    expect(start.textOverflow).toBe('ellipsis')
+    expect(start.whiteSpace).toBe('nowrap')
+    expect(
+      getComputedStyle(within(row).getByText(':localhost')).flexShrink
+    ).toBe('0')
   })
 
   it('draws a member at the size of a room of the list', async () => {

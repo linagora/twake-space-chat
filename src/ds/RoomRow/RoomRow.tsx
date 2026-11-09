@@ -32,9 +32,11 @@ import { InlineMarkdown } from '@/ds/InlineMarkdown/InlineMarkdown'
 import { firstPreviewLine } from '@/ds/InlineMarkdown/parseInlineMarkdown'
 import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
 import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
+import { capitalisedName } from '@/ds/capitalisedName'
 import { Campaign, ExpandMore, Mic, VolumeOff } from '@/ds/icons'
 import { CHEVRON_TURN } from '@/ds/motion'
 import { rem } from '@/ds/rem'
+import { tabularNums } from '@/ds/text'
 
 /** A direct conversation has none: its avatar is the person (Figma). */
 export type RoomKindBadge =
@@ -178,15 +180,21 @@ const BADGE_TONES = {
   primary: { color: 'primary.contrastText', backgroundColor: 'primary.main' }
 } as const
 
-/** The pill holding a count, and the dot of a room marked unread (D615). */
+/**
+ * The pill holding a count, and the dot of a room marked unread (D615). The
+ * pill and its count follow the text size of the settings (D261, D632): a
+ * fixed 10 px count stayed small in large text.
+ */
 const BADGE_SHAPES = {
   pill: {
-    minWidth: 16,
-    height: 16,
+    minWidth: rem(16),
+    height: rem(16),
     px: 0.5,
     borderRadius: 8,
-    fontSize: 10,
-    fontWeight: 500
+    fontSize: rem(10),
+    fontWeight: 500,
+    // 9 → 10 → 99+: the pill keeps its width, the row does not move
+    ...tabularNums
   },
   dot: { width: 8, height: 8, borderRadius: '50%' }
 } as const
@@ -439,14 +447,18 @@ export function RoomRow({
             component="div"
             noWrap
             data-testid="room-name"
+            // A name in Arabic reads right to left, its start kept by the
+            // ellipsis
+            dir="auto"
+            // A capital first, whatever its owner typed (D209); an id as it
+            // is (D383)
+            className={capitalisedName(name)}
             sx={{
               minWidth: 0,
               // Medium, read or not, as the Figma list: the badge tells
               fontSize: rem(14),
               fontWeight: 500,
               letterSpacing: '0.25px',
-              // A capital first, whatever its owner typed (D209)
-              '&::first-letter': { textTransform: 'uppercase' },
               color: 'text.primary',
               // Nothing under it: centred on the row with its marks
               ...(!hasDetails && { alignSelf: 'center' })
@@ -527,7 +539,9 @@ export function RoomRow({
                 flexShrink: 0,
                 ml: 'auto',
                 fontWeight: 500,
-                color: palette.text.secondary
+                color: palette.text.secondary,
+                // The times line up at the right edge of the list
+                ...tabularNums
               }}
             >
               {time}
@@ -564,23 +578,24 @@ export function RoomRow({
                   component="div"
                   color="text.secondary"
                   noWrap
+                  // The author starts with a capital, as the name (D209), an
+                  // id as it is (D383); the line, not its inline span, takes
+                  // ::first-letter
+                  className={sender ? capitalisedName(sender) : undefined}
                   sx={{
                     fontWeight: 500,
                     color: palette.text.secondary,
                     // 13 px, 11 px in compact so the name stands out (D589,
                     // D599); rem() keeps the text size setting (D261)
-                    fontSize: isDense ? rem(11) : rem(13),
-                    // The author starts with a capital, as the name (D209);
-                    // the line, not its inline span, takes ::first-letter
-                    ...(sender && {
-                      '&::first-letter': { textTransform: 'uppercase' }
-                    })
+                    fontSize: isDense ? rem(11) : rem(13)
                   }}
                 >
                   {sender ? (
-                    <Box component="span">
-                      {preview ? `${sender} : ` : sender}
-                    </Box>
+                    <span>
+                      {/* Set apart: an author in Arabic keeps the « : » after it */}
+                      <bdi>{sender}</bdi>
+                      {preview ? ' : ' : null}
+                    </span>
                   ) : null}
                   {media ? (
                     <Box

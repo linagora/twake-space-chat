@@ -112,7 +112,7 @@ export const AVATAR_SIZE = 32
 const PREVIEW_SIDE = 320
 
 /** The quick row of the message menu (mockup 4): fixed. */
-const QUICK_REACTIONS = ['❤️', '👍', '👎', '😂', '😮', '😢']
+const QUICK_REACTIONS = ['💜', '👍', '👎', '😂', '😮', '😢']
 
 /** The bars of a voice message: 40, flat when the sender gave none. */
 const VOICE_BARS = 40
@@ -1072,10 +1072,11 @@ function MessageItemView({
             name: attachment.name
           })}
           icon={<Icon icon={isPdf ? File : Download} size={14} />}
-          label={
+          label={attachment.name}
+          size={
             attachment.size === null
-              ? attachment.name
-              : `${attachment.name} · ${formatFileSize(attachment.size, lang)}`
+              ? undefined
+              : formatFileSize(attachment.size, lang)
           }
           onClick={() => {
             if (isPdf) openViewer()

@@ -332,7 +332,7 @@
     "nothing": "Rien de partagé pour l'instant.",
     "searchPlaceholder": "Rechercher dans la conversation",
     "searchAdvanced": "Recherche avancée",
-    "searchResults": "%{count} résultat(s)",
+    "searchResults": "%{smart_count} résultat |||| %{smart_count} résultats",
     "searchIncomplete": "Seul l'historique récent a été parcouru.",
     "searchOlder": "Chercher avant",
     "searchOlderRunning": "Lecture des anciens messages…",

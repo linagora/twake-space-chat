@@ -1,6 +1,10 @@
 import { useRef, useState, type ReactElement } from 'react'
 
-import { emptyCardOf, footerOf } from '@/domain/conversationParts'
+import {
+  emptyCardOf,
+  footerOf,
+  headOverWindow
+} from '@/domain/conversationParts'
 import { isEmptyConversation } from '@/domain/conversationView'
 import { CallLayout } from '@/ds/CallLayout/CallLayout'
 import { type ComposerSuggestion } from '@/ds/Composer/Composer'
@@ -119,7 +123,8 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
     anchorEventId: anchor,
     onAnchor: setAnchor,
     isJumping: room.isJumping,
-    scroller
+    scroller,
+    shown: room.shown
   })
   const composer = useRoomComposer({
     roomId,
@@ -258,7 +263,10 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
         >
           <TimelineHead
             roomId={roomId}
-            room={room}
+            room={{
+              ...room,
+              head: headOverWindow(room.head, history.hiddenAbove)
+            }}
             loadOlder={history.loadOlder}
             onOpenInfo={props.onToggleInfo}
           />
@@ -267,7 +275,8 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
             roomId={roomId}
             // Of the messages of a space, its landing keeps the calls:
             // their thread is read from there (D170, D172)
-            messages={room.shown.messages}
+            // and of a room, the window over what it holds
+            messages={history.shown.messages}
             actionsFor={messageActions.actionsFor}
             firstNewId={firstNewId}
             focusEventId={highlight.highlightedId}
@@ -275,7 +284,7 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
             onOpenProfile={onOpenProfile}
             selection={messageActions.selection}
             openQuestion={openQuestion}
-            lines={room.shown.lines}
+            lines={history.shown.lines}
           />
           {cardBelow}
           {assistant.requestCard}

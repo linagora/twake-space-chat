@@ -63,7 +63,12 @@ export function PollCard({
         gap: 1
       }}
     >
-      <Typography variant="subtitle1" component="p" sx={{ fontWeight: 600 }}>
+      {/* A long link in the question wraps inside the poll */}
+      <Typography
+        variant="subtitle1"
+        component="p"
+        sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}
+      >
         {question}
       </Typography>
       <Box
