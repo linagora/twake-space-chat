@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 // Emil skills audit (break-ui, report E #4, #5), asked by Clément,
 // 2026-11-09: user text in Arabic or Hebrew reads in its own order, the
-// `!`, `?` and numbers at its end on the right side (D631).
+// `!`, `?` and numbers at its end on the right side (D632).
 import { screen } from '@testing-library/react'
 
 import { isolatesText } from '@/test/isolatesText'

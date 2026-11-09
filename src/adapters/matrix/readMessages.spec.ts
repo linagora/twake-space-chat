@@ -1199,7 +1199,7 @@ describe('findLastReactionToMe', () => {
 // Emil skills audit (break-ui, report E #14), asked by Clément, 2026-11-09:
 // a name that holds U+202E reads « Alice‮txt.exe » and turns around the text
 // after it; every place that shows a name gets it without these characters,
-// as the authors of the timeline already do (D631).
+// as the authors of the timeline already do (D632).
 describe('a name that would turn the text around it', () => {
   const REVERSING = 'Alice‮txt.exe'
   /** The name read in order; the SDK may add the Matrix id after it. */

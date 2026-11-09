@@ -9480,7 +9480,7 @@ The full-screen viewer is a dialog rendered inside the React tree of its message
 - No « Copy image » of our own: the browser offers it on any image.
 - `src/ds/MessageBubble/MessageBubble.tsx`, `src/ds/AlbumGrid/AlbumGrid.tsx`; spec `src/ui/MessageItem.viewer.spec.tsx`, e2e `e2e/tests/image-viewer-context-menu.e2e.ts`.
 
-## D631. Worst-case text: ids keep their case, RTL isolated, long names cut, counts formatted (Emil skills audit, asked by Clément, 2026-11-09; completes D209, D383)
+## D632. Worst-case text: ids keep their case, RTL isolated, long names cut, counts formatted (Emil skills audit, asked by Clément, 2026-11-09; completes D209, D383)
 
 The break-ui pass of the Emil skills audit (report E) fed the screens their worst data: a Matrix id with no break, a name of 200 characters, Arabic and Hebrew, 150 poll answers, 500 reactions, 1284 members.
 

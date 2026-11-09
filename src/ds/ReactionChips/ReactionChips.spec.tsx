@@ -182,7 +182,7 @@ describe('ReactionChips', () => {
 // Emil skills audit (break-ui, report E #13, #19), asked by Clément,
 // 2026-11-09: 500 different reactions under one message fold into « +N »
 // instead of a wall of chips; a count reads with the separators of the
-// language (D631). The cap of 12 chips is the recommendation of the report.
+// language (D632). The cap of 12 chips is the recommendation of the report.
 describe('ReactionChips, a message with very many reactions', () => {
   const manyKeys = (count: number): ReactionChip[] =>
     Array.from({ length: count }, (_, index) => ({

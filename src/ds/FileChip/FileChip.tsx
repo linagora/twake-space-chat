@@ -25,7 +25,7 @@ const KEPT_END = 8
 /**
  * A file of a message as a chip: its name, then its size. A long name is cut
  * in its middle, `IMG_2025…_v12.HEIC · 4.2 MB`: the start gives way under an
- * ellipsis, the last characters and the size stay (D631).
+ * ellipsis, the last characters and the size stay (D632).
  *
  * Used by: MessageItem.
  */

@@ -126,7 +126,7 @@ describe('buildPollEdit', () => {
 
 // Emil skills audit (break-ui, report E #12), asked by Clément, 2026-11-09:
 // MSC3381 allows 20 answers at most; a poll of another client with 150
-// shows its first 20, never a wall of 150 buttons (D631).
+// shows its first 20, never a wall of 150 buttons (D632).
 describe('readPollStart, a poll with too many answers', () => {
   const pollWith = (count: number): Record<string, unknown> => ({
     'org.matrix.msc3381.poll.start': {

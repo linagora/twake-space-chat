@@ -350,7 +350,7 @@ export function CallStage({
                 position: 'absolute',
                 left: 8,
                 bottom: 6,
-                // As far as the right edge, with the same margin (D631)
+                // As far as the right edge, with the same margin (D632)
                 maxWidth: 'calc(100% - 16px)',
                 px: 0.75,
                 borderRadius: 1,
@@ -358,7 +358,7 @@ export function CallStage({
                 backgroundColor: alpha(theme.palette.common.black, 0.6)
               }}
             >
-              {/* A long name gives way, the status after it stays (D631) */}
+              {/* A long name gives way, the status after it stays (D632) */}
               <MiddleCut
                 start={tile.name}
                 end={tile.statusLabel ? ` · ${tile.statusLabel}` : ''}

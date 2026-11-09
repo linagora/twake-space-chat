@@ -37,7 +37,7 @@ export interface ReactionChip {
 /** One person: their face. Several: the count (Feed of Twake Space). */
 const MAX_AVATARS = 1
 
-/** The chips under a message; the others are counted in « +N » (D631). */
+/** The chips under a message; the others are counted in « +N » (D632). */
 const MAX_CHIPS = 12
 
 /** The names a chip's tooltip shows; the others are counted, and listed in « … ». */
@@ -115,7 +115,7 @@ export function ReactionChips({
   moreLabel?: string
 }): ReactElement | null {
   if (reactions.length === 0) return null
-  // 500 different emojis never make a wall of chips: about two lines (D631)
+  // 500 different emojis never make a wall of chips: about two lines (D632)
   const shown = reactions.slice(0, MAX_CHIPS)
   const hidden = reactions.length - shown.length
   return (

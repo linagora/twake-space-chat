@@ -24,7 +24,7 @@ const TEXT = POLL_TEXT
 export const START_TYPES = [POLL_START, 'm.poll.start']
 export const RESPONSE_TYPES = [POLL_RESPONSE, 'm.poll.response']
 const END_TYPES = [POLL_END, 'm.poll.end']
-/** MSC3381 allows 20 answers at most: a poll that sends more shows its first 20 (D631). */
+/** MSC3381 allows 20 answers at most: a poll that sends more shows its first 20 (D632). */
 const MAX_ANSWERS = 20
 
 /** A text of MSC1767: a string, `org.matrix.msc1767.text`, or `m.text`. */

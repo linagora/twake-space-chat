@@ -184,7 +184,7 @@ describe('readThreadSummaries', () => {
 
 // Emil skills audit (break-ui, report E #14), asked by Clément, 2026-11-09:
 // the last author of a thread with U+202E in their name would turn around
-// the text after it on the thread card (D631).
+// the text after it on the thread card (D632).
 describe('readThreadSummaries, a name that would turn the text around it', () => {
   it('shows the last author without the reversing character', () => {
     const room = makeRoom()

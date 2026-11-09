@@ -1,7 +1,7 @@
 // D383: the capital of D209 goes to names only, never to a Matrix id. Emil
 // skills audit (break-ui, report E #3), asked by Clément, 2026-11-09: a room
 // with no name nor heroes shows its id `!abc:server`, which must read as
-// it is, never `!Abc` (D631).
+// it is, never `!Abc` (D632).
 import { capitalisedName } from './capitalisedName'
 
 describe('capitalisedName', () => {
