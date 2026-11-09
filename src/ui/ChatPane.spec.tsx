@@ -17,6 +17,7 @@ import { type MyBot } from '@/domain/bot'
 import { DEFAULT_CALL_CHOICE } from '@/domain/call'
 import { type Contact } from '@/domain/contact'
 import { type Message, type RoomInfo } from '@/domain/message'
+import { type RoomReadState } from '@/domain/readState'
 import { type Room } from '@/domain/room'
 import { type RoomEvent } from '@/domain/roomLine'
 import {
@@ -41,6 +42,7 @@ import { expandCall } from './calls/callPlacement'
 import { ChatAppProvider } from './chatAppContext'
 import { formatShortDate } from './format'
 import { setRoomSearchMatches } from './roomSearchMatches'
+import { savePosition } from './scrollMemory'
 
 /*
  * The conversation pane (header, waits, empty states, composer area, head of
@@ -66,9 +68,19 @@ jest.mock('react-router', () => ({
   },
   useSearchParams: () => [
     new URLSearchParams(mockAddress),
-    (change: (params: URLSearchParams) => URLSearchParams) => {
+    (
+      change:
+        ((params: URLSearchParams) => URLSearchParams) | Record<string, string>
+    ) => {
+      // A whole new address replaces the one read (« Go to a date »)
+      if (typeof change !== 'function') {
+        mockAddress = new URLSearchParams(change).toString()
+      }
       mockAddressWrites.push(
-        change(new URLSearchParams(mockAddress)).toString()
+        (typeof change === 'function'
+          ? change(new URLSearchParams(mockAddress))
+          : new URLSearchParams(change)
+        ).toString()
       )
     }
   ],
@@ -179,6 +191,8 @@ interface Seed {
   hasScribe?: boolean
   /** The address book of the user; none: no address book (no ToM). */
   contacts?: readonly Contact[]
+  /** What the user has read of the room, as the sync says it. */
+  readStates?: readonly RoomReadState[]
 }
 
 interface PaneProps {
@@ -198,6 +212,8 @@ interface Pane {
   follow: (focusEventId: string | null) => void
   /** The user joins the call of the room (needs `hasCalls`). */
   joinCall: () => Promise<void>
+  /** The user goes to another room and comes back: the pane opens again. */
+  reopen: () => void
   /** The address book, wired to the app when the seed has `contacts`. */
   directory: InMemoryDirectory
   /**
@@ -214,7 +230,8 @@ function renderPane(seed: Seed, props: PaneProps = {}): Pane {
     rooms: seed.room ? [seed.room] : [],
     infos: seed.info ? [seed.info] : [],
     messages: { [ROOM]: served },
-    olderPages: seed.olderPages ? { [ROOM]: seed.olderPages } : {}
+    olderPages: seed.olderPages ? { [ROOM]: seed.olderPages } : {},
+    ...(seed.readStates && { readStates: seed.readStates })
   })
   repository.syncState = seed.syncState ?? 'ready'
   if (seed.isViewPending) {
@@ -290,6 +307,9 @@ function renderPane(seed: Seed, props: PaneProps = {}): Pane {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } }
   })
+  // ChatPane is keyed by its room: opened again, it mounts again
+  let opening = 0
+  let linked = props.focusEventId ?? null
   const tree = (focusEventId: string | null): ReactElement => (
     <QueryClientProvider client={client}>
       <ChatAppProvider
@@ -301,6 +321,7 @@ function renderPane(seed: Seed, props: PaneProps = {}): Pane {
         }}
       >
         <ChatPane
+          key={opening}
           roomId={ROOM}
           isInfoOpen={props.isInfoOpen ?? false}
           onToggleInfo={props.onToggleInfo ?? (() => undefined)}
@@ -321,7 +342,12 @@ function renderPane(seed: Seed, props: PaneProps = {}): Pane {
     repository,
     analytics,
     follow: focusEventId => {
+      linked = focusEventId
       rerender(themed(tree(focusEventId)))
+    },
+    reopen: () => {
+      opening += 1
+      rerender(themed(tree(linked)))
     },
     receive: async messages => {
       served.splice(0, served.length, ...messages)
@@ -2534,6 +2560,730 @@ describe('ChatPane', () => {
       expect(
         screen.queryByRole('button', { name: 'chat.jumpToLatest' })
       ).toBeNull()
+    })
+  })
+
+  // During a call, people write in its channel while the user is away: each
+  // return to it mounted every message held since the page loaded, slower
+  // and slower until a reload (2026-11-09). A room opens on its latest page,
+  // as after a reload, and shows more from memory as the reader goes up
+  describe('a room with many messages held in memory', () => {
+    /** One page of the conversation: what a room shows as it opens. */
+    const PAGE = 50
+    // Hundreds of bubbles mount in jsdom while the bug is there
+    const SLOW = 30_000
+    /** `count` messages of Peer, `m0` the oldest, a minute apart. */
+    const held = (count: number, from = 0): Message[] =>
+      Array.from({ length: count }, (_, offset) => {
+        const index = from + offset
+        return aMessage({
+          id: `$m${String(index)}`,
+          senderId: PEER,
+          senderName: 'Peer',
+          text: `m${String(index)}`,
+          sentAt: 10_000_000 + index * 60_000
+        })
+      })
+    /** The bubbles the conversation mounted. */
+    const bubbles = (): number =>
+      document.querySelectorAll('[data-message]').length
+    const shows = (text: string): boolean => screen.queryByText(text) !== null
+    // « Load earlier » by its text: a role query over hundreds of bubbles
+    // takes minutes in jsdom
+    const earlierButton = (): HTMLElement | null =>
+      screen.queryByText('chat.older')?.closest('button') ?? null
+    const loadEarlier = async (): Promise<void> => {
+      fireEvent.click(await screen.findByText('chat.older'))
+    }
+    /** The room open on its latest message, every read answered. */
+    /** The room, read after the sync, nothing unread unless the seed says so. */
+    function renderHolding(seed: Seed, props: PaneProps = {}): Pane {
+      const lastId = seed.messages?.at(-1)?.id ?? null
+      const readStates: readonly RoomReadState[] = [
+        {
+          roomId: ROOM,
+          main: { unreadCount: 0, mentionCount: 0, latestEventId: lastId },
+          threads: []
+        }
+      ]
+      return renderPane(
+        { room: channel(), info: anInfo(), readStates, ...seed },
+        props
+      )
+    }
+    async function openHolding(
+      seed: Seed,
+      props: PaneProps = {}
+    ): Promise<Pane> {
+      const pane = renderHolding(seed, props)
+      await screen.findByText(seed.messages?.at(-1)?.text ?? '')
+      await pane.settled()
+      return pane
+    }
+
+    // A first page that fills the timeline: no older page loads by itself
+    beforeEach(() => {
+      jest
+        .spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
+        .mockReturnValue(1000)
+      jest
+        .spyOn(HTMLElement.prototype, 'clientHeight', 'get')
+        .mockReturnValue(400)
+      // Never left: the room opens at its bottom
+      savePosition(ROOM, 'bottom')
+      // jsdom has no layout: nothing covers the timeline
+      document.elementFromPoint = () => null
+    })
+    afterEach(() => {
+      jest.restoreAllMocks()
+      savePosition(ROOM, 'bottom')
+    })
+
+    it(
+      'opens on its latest page only, as after a reload',
+      async () => {
+        await openHolding({ messages: held(200) })
+
+        expect(shows('m199')).toBe(true)
+        expect(shows('m150')).toBe(true)
+        expect(shows('m149')).toBe(false)
+        expect(bubbles()).toBe(PAGE)
+      },
+      SLOW
+    )
+
+    it(
+      'shows no room line older than the first message shown',
+      async () => {
+        const lateJoin: RoomEvent = {
+          id: '$late-join',
+          at: 10_000_000 + 180 * 60_000 + 30_000,
+          kind: 'joined',
+          actorId: PEER,
+          actorName: 'Peer',
+          targetId: PEER,
+          targetName: 'Peer'
+        }
+        await openHolding({
+          messages: held(200),
+          events: [...ROOM_EVENTS, lateJoin]
+        })
+
+        // « Peer created », « Me joined » lie above the page: only the join
+        // among the messages shown is there
+        expect(screen.getAllByTestId('room-line')).toHaveLength(1)
+        expect(screen.queryByText(/^roomLine\.created/)).toBeNull()
+      },
+      SLOW
+    )
+
+    it(
+      'offers « Load earlier » while messages are held above, though the server has no more',
+      async () => {
+        await openHolding({
+          messages: held(200),
+          info: anInfo({ predecessor: '!old:test' })
+        })
+
+        expect(
+          (await screen.findByText('chat.older')).closest('button')
+        ).not.toBeNull()
+        // Not the start of the history yet: no link to the older room
+        expect(screen.queryByTestId('room-predecessor')).toBeNull()
+      },
+      SLOW
+    )
+
+    it(
+      'shows the next page held in memory on « Load earlier », without asking the server',
+      async () => {
+        const pane = await openHolding({
+          messages: held(200),
+          olderPages: [[aMessage({ id: '$server', text: 'from the server' })]]
+        })
+        const older = jest.spyOn(pane.repository, 'saveOlderMessages')
+
+        await loadEarlier()
+
+        expect(await screen.findByText('m100')).toBeTruthy()
+        expect(shows('m99')).toBe(false)
+        expect(bubbles()).toBe(2 * PAGE)
+        expect(older).not.toHaveBeenCalled()
+      },
+      SLOW
+    )
+
+    it(
+      'asks the server for older messages only once every message held is shown',
+      async () => {
+        const pane = await openHolding({
+          messages: held(100),
+          olderPages: [[aMessage({ id: '$server', text: 'from the server' })]]
+        })
+        const older = jest.spyOn(pane.repository, 'saveOlderMessages')
+
+        await loadEarlier()
+        expect(await screen.findByText('m0')).toBeTruthy()
+        await pane.settled()
+        expect(older).not.toHaveBeenCalled()
+
+        await loadEarlier()
+        expect(await screen.findByText('from the server')).toBeTruthy()
+        expect(older).toHaveBeenCalledTimes(1)
+      },
+      SLOW
+    )
+
+    it(
+      'offers no « Load earlier » once every message held is shown and the server has no more',
+      async () => {
+        const pane = await openHolding({ messages: held(80) })
+
+        await loadEarlier()
+        expect(await screen.findByText('m0')).toBeTruthy()
+        await pane.settled()
+
+        expect(earlierButton()).toBeNull()
+      },
+      SLOW
+    )
+
+    it(
+      'keeps the earlier messages shown as new ones arrive',
+      async () => {
+        const pane = await openHolding({ messages: held(200) })
+
+        await pane.receive(held(210))
+
+        expect(await screen.findByText('m209')).toBeTruthy()
+        // Appended under what was shown: nothing goes at the top
+        expect(shows('m150')).toBe(true)
+        expect(shows('m149')).toBe(false)
+        expect(bubbles()).toBe(PAGE + 10)
+      },
+      SLOW
+    )
+
+    it(
+      'keeps what « Load earlier » showed as new ones arrive',
+      async () => {
+        const pane = await openHolding({ messages: held(200) })
+        await loadEarlier()
+        await screen.findByText('m100')
+
+        await pane.receive(held(205))
+
+        expect(await screen.findByText('m204')).toBeTruthy()
+        expect(shows('m100')).toBe(true)
+        expect(bubbles()).toBe(2 * PAGE + 5)
+      },
+      SLOW
+    )
+
+    it(
+      'opens again on the latest page when the user comes back to the room',
+      async () => {
+        const pane = await openHolding({ messages: held(200) })
+        await loadEarlier()
+        await screen.findByText('m100')
+
+        pane.reopen()
+
+        expect(await screen.findByText('m199')).toBeTruthy()
+        await pane.settled()
+        expect(shows('m100')).toBe(false)
+        expect(bubbles()).toBe(PAGE)
+      },
+      SLOW
+    )
+
+    it(
+      'reaches back to the first unread message, under its « New messages » separator',
+      async () => {
+        await openHolding({
+          messages: held(200),
+          readStates: [
+            {
+              roomId: ROOM,
+              main: {
+                unreadCount: 80,
+                mentionCount: 0,
+                latestEventId: '$m199'
+              },
+              threads: []
+            }
+          ]
+        })
+
+        // The 80 latest are unread: the first of them is m120
+        expect(await screen.findByText('chat.newMessages')).toBeTruthy()
+        expect(shows('m120')).toBe(true)
+        expect(shows('m0')).toBe(false)
+        expect(bubbles()).toBeLessThan(200)
+      },
+      SLOW
+    )
+
+    it(
+      'reaches back to the message where the reader left the room',
+      async () => {
+        savePosition(ROOM, { messageId: '$m60', offset: 0 })
+
+        await openHolding({ messages: held(200) })
+
+        expect(shows('m60')).toBe(true)
+        expect(shows('m0')).toBe(false)
+        expect(bubbles()).toBeLessThan(200)
+      },
+      SLOW
+    )
+
+    it(
+      'reaches back to a linked message held in memory, without a jump',
+      async () => {
+        const shown = jest.spyOn(Element.prototype, 'scrollIntoView')
+
+        await openHolding({ messages: held(200) }, { focusEventId: '$m60' })
+
+        expect(shows('m60')).toBe(true)
+        expect(shows('m0')).toBe(false)
+        expect(bubbles()).toBeLessThan(200)
+        // Scrolled to where it is
+        await waitFor(() => {
+          expect(
+            shown.mock.contexts.some(
+              element => (element as Element).id === 'message-$m60'
+            )
+          ).toBe(true)
+        })
+        // No view far back read around it: the latest messages stay
+        expect(shows('m199')).toBe(true)
+      },
+      SLOW
+    )
+
+    it(
+      'counts the new messages below over the whole room',
+      async () => {
+        const pane = await openHolding({ messages: held(200) })
+        const timeline = screen.getByRole('log', { name: 'chat.timeline' })
+        timeline.scrollTop = 0
+        fireEvent.scroll(timeline)
+
+        await pane.receive(held(203))
+
+        expect(
+          await screen.findByLabelText(
+            'chat.jumpToLatest, chat.newBelow {"smart_count":3}'
+          )
+        ).toBeTruthy()
+      },
+      SLOW
+    )
+
+    // Images and videos above the message a room opened on take their
+    // height as they load (the Timeline sees a resize): the message stays
+    // where it was on screen, until the reader moves or is at the bottom
+    describe('content above the message it opened on growing', () => {
+      /** Where the message sits in the list, before anything grows. */
+      const TOP_IN_LIST = 300
+      /** The « New messages » separator just above a message, px. */
+      const SEPARATOR = 30
+      const GROWTH = 120
+      const resizes: ResizeObserverCallback[] = []
+      let grown = 0
+      let watched = ''
+      const timeline = (): HTMLElement =>
+        screen.getByRole('log', { name: 'chat.timeline' })
+      /** The distance of the message from the top of the timeline on screen. */
+      const topOnScreen = (id: string): number =>
+        (document.getElementById(`message-${id}`)?.getBoundingClientRect()
+          .top ?? Number.NaN) - timeline().getBoundingClientRect().top
+      /** Images above the message loaded: it is lower in the list. */
+      const growAbove = (): void => {
+        grown += GROWTH
+        act(() => {
+          for (const resized of resizes) {
+            resized([], {} as ResizeObserver)
+          }
+        })
+      }
+      const rect = (top: number): DOMRect => ({
+        top,
+        bottom: top + 40,
+        y: top,
+        left: 0,
+        right: 0,
+        x: 0,
+        width: 0,
+        height: 40,
+        toJSON: () => ({})
+      })
+      /** A layout of the watched message only; the list scrolls over it. */
+      function layOut(id: string): void {
+        watched = `message-${id}`
+        jest
+          .spyOn(Element.prototype, 'getBoundingClientRect')
+          .mockImplementation(function (this: Element): DOMRect {
+            const scrolled = this.closest('[role="log"]')?.scrollTop ?? 0
+            const top = TOP_IN_LIST + grown - scrolled
+            if (this.id === watched) return rect(top)
+            if (
+              this.getAttribute('role') === 'separator' &&
+              this.nextElementSibling?.id === watched
+            ) {
+              return rect(top - SEPARATOR)
+            }
+            return rect(0)
+          })
+      }
+
+      // The wheel of the reader is told apart from a pointer: jsdom has none
+      const hadPointerEvent = 'PointerEvent' in globalThis
+      beforeAll(() => {
+        if (!hadPointerEvent) {
+          Object.assign(globalThis, {
+            PointerEvent: class extends MouseEvent {}
+          })
+        }
+      })
+      afterAll(() => {
+        if (!hadPointerEvent) Reflect.deleteProperty(globalThis, 'PointerEvent')
+      })
+
+      let noLayout: typeof ResizeObserver
+      beforeEach(() => {
+        grown = 0
+        resizes.length = 0
+        noLayout = globalThis.ResizeObserver
+        globalThis.ResizeObserver = class {
+          constructor(callback: ResizeObserverCallback) {
+            resizes.push(callback)
+          }
+          observe = (): void => undefined
+          unobserve = (): void => undefined
+          disconnect = (): void => undefined
+        }
+      })
+      afterEach(() => {
+        globalThis.ResizeObserver = noLayout
+      })
+
+      it(
+        'keeps the message where the reader left the room in place',
+        async () => {
+          savePosition(ROOM, { messageId: '$m60', offset: 40 })
+          layOut('$m60')
+
+          await openHolding({ messages: held(200) })
+          await waitFor(() => {
+            expect(topOnScreen('$m60')).toBe(40)
+          })
+          growAbove()
+          growAbove()
+
+          expect(topOnScreen('$m60')).toBe(40)
+        },
+        SLOW
+      )
+
+      it(
+        'keeps the first unread message in place, under its separator',
+        async () => {
+          layOut('$m120')
+
+          await openHolding({
+            messages: held(200),
+            readStates: [
+              {
+                roomId: ROOM,
+                main: {
+                  unreadCount: 80,
+                  mentionCount: 0,
+                  latestEventId: '$m199'
+                },
+                threads: []
+              }
+            ]
+          })
+          await waitFor(() => {
+            expect(topOnScreen('$m120')).toBe(SEPARATOR)
+          })
+          growAbove()
+
+          expect(topOnScreen('$m120')).toBe(SEPARATOR)
+        },
+        SLOW
+      )
+
+      it(
+        'no longer moves the timeline once the reader scrolled by themselves',
+        async () => {
+          savePosition(ROOM, { messageId: '$m60', offset: 40 })
+          layOut('$m60')
+          await openHolding({ messages: held(200) })
+          await waitFor(() => {
+            expect(topOnScreen('$m60')).toBe(40)
+          })
+
+          // The wheel, then the scroll it makes
+          fireEvent.wheel(timeline())
+          timeline().scrollTop += 50
+          fireEvent.scroll(timeline())
+          const scrolled = timeline().scrollTop
+          growAbove()
+
+          expect(timeline().scrollTop).toBe(scrolled)
+          expect(topOnScreen('$m60')).toBe(40 - 50 + GROWTH)
+        },
+        SLOW
+      )
+
+      it(
+        'stays at the latest messages once the reader went down to them',
+        async () => {
+          savePosition(ROOM, { messageId: '$m60', offset: 40 })
+          layOut('$m60')
+          await openHolding({ messages: held(200) })
+          await waitFor(() => {
+            expect(topOnScreen('$m60')).toBe(40)
+          })
+
+          // Down to the end of the list (1000 high, 400 shown)
+          timeline().scrollTop = 600
+          fireEvent.scroll(timeline())
+          growAbove()
+
+          expect(timeline().scrollTop).toBeGreaterThanOrEqual(600)
+        },
+        SLOW
+      )
+    })
+
+    // Every way to a message still reaches it (Clément, 2026-11-09): the
+    // window widens to it from memory, and only what memory lacks is asked
+    // to the server
+    describe('every way to a message', () => {
+      const DAY = 24 * 60 * 60 * 1000
+      // Noon: each message on a day of its own
+      const FIRST_DAY = Date.UTC(2026, 0, 1, 12)
+      // Tens of server pages, each one rendering every bubble while the
+      // bug is there
+      const SLOWER = 120_000
+      /** `count` messages of Peer from `from` on, one a day. */
+      const daily = (count: number, from = 0): Message[] =>
+        held(count, from).map((message, offset) => ({
+          ...message,
+          sentAt: FIRST_DAY + (from + offset) * DAY
+        }))
+      /** Pages of `size` messages from `from` on, oldest first, as the server keeps them. */
+      const serverPages = (
+        pages: number,
+        size: number,
+        from = 0
+      ): Message[][] =>
+        Array.from({ length: pages }, (_, page) =>
+          daily(size, from + page * size)
+        )
+      /** « Go to a date » (`?date=`): the day of the message `index`. */
+      const dayOf = (index: number): string =>
+        new Date(FIRST_DAY + index * DAY).toISOString().slice(0, 10)
+      /**
+       * The room opened on `?date=`, its pages of the server counted from
+       * the start; once it found its message, the address links to it, and
+       * RoomsScreen hands the link to the pane.
+       */
+      async function goToDate(
+        seed: Seed,
+        date: string
+      ): Promise<{ pane: Pane; older: jest.SpyInstance; eventId: string }> {
+        mockAddress = `date=${date}`
+        const pane = renderHolding({ events: ROOM_EVENTS, ...seed })
+        const older = jest.spyOn(pane.repository, 'saveOlderMessages')
+        const eventId = await waitFor(
+          () => {
+            const found = mockAddressWrites
+              .map(write => new URLSearchParams(write).get('event'))
+              .find(id => id !== null)
+            expect(found).toBeTruthy()
+            return found ?? ''
+          },
+          { timeout: SLOWER }
+        )
+        mockAddress = `event=${eventId}`
+        pane.follow(eventId)
+        return { pane, older, eventId }
+      }
+      /** The message was scrolled to, as a link does. */
+      const scrolledTo = (shown: jest.SpyInstance, id: string): boolean =>
+        shown.mock.contexts.some(
+          element => (element as Element).id === `message-${id}`
+        )
+      /** The views read around a message far back (D605). */
+      const anchoredReads = (read: jest.SpyInstance): unknown[] =>
+        read.mock.calls
+          .map(call => (call as unknown[])[1])
+          .filter(anchor => anchor !== undefined)
+
+      it(
+        '« Jump to the beginning » shows the first message, held in memory, without the server',
+        async () => {
+          const shown = jest.spyOn(Element.prototype, 'scrollIntoView')
+          const { pane, older } = await goToDate(
+            { messages: daily(200) },
+            '1970-01-01'
+          )
+
+          expect(await screen.findByText('m0')).toBeTruthy()
+          await pane.settled()
+          await waitFor(() => {
+            expect(scrolledTo(shown, '$m0')).toBe(true)
+          })
+          // The start of the room: its creation shows above it
+          expect(screen.getByText(/^roomLine\.created/)).toBeTruthy()
+          expect(older).not.toHaveBeenCalled()
+        },
+        SLOWER
+      )
+
+      it(
+        '« Jump to the beginning » reads the server back to the creation when the first message is not held',
+        async () => {
+          const { pane, older, eventId } = await goToDate(
+            {
+              messages: daily(120, 20),
+              olderPages: serverPages(2, 10)
+            },
+            '1970-01-01'
+          )
+
+          expect(eventId).toBe('$m0')
+          expect(await screen.findByText('m0')).toBeTruthy()
+          await pane.settled()
+          // Both pages of the server read, nothing older to load
+          expect(older).toHaveBeenCalledTimes(2)
+          expect(screen.getByText(/^roomLine\.created/)).toBeTruthy()
+          expect(earlierButton()).toBeNull()
+        },
+        SLOWER
+      )
+
+      it(
+        'a date far back lands on its message, held in memory, without the server',
+        async () => {
+          const shown = jest.spyOn(Element.prototype, 'scrollIntoView')
+          const { pane, older, eventId } = await goToDate(
+            { messages: daily(200) },
+            dayOf(10)
+          )
+
+          expect(eventId).toBe('$m10')
+          expect(await screen.findByText('m10')).toBeTruthy()
+          await pane.settled()
+          await waitFor(() => {
+            expect(scrolledTo(shown, '$m10')).toBe(true)
+          })
+          expect(older).not.toHaveBeenCalled()
+        },
+        SLOWER
+      )
+
+      it(
+        'a date far back still gets its 20 pages of the server, whatever memory holds',
+        async () => {
+          const shown = jest.spyOn(Element.prototype, 'scrollIntoView')
+          // 21 pages of 2 on the server, 120 held: the day of m2 is 20
+          // pages back, past what memory holds
+          const { older, eventId } = await goToDate(
+            { messages: daily(120, 42), olderPages: serverPages(21, 2) },
+            dayOf(2)
+          )
+
+          // The first message of that day, not one of a later day
+          expect(eventId).toBe('$m2')
+          expect(older).toHaveBeenCalledTimes(20)
+          expect(await screen.findByText('m2')).toBeTruthy()
+          await waitFor(() => {
+            expect(scrolledTo(shown, '$m2')).toBe(true)
+          })
+        },
+        SLOWER
+      )
+
+      it(
+        'a link to a message held in memory shows it at once, without a view far back',
+        async () => {
+          const shown = jest.spyOn(Element.prototype, 'scrollIntoView')
+          const pane = await openHolding({ messages: held(200) })
+          const read = jest.spyOn(pane.repository, 'fetchRoomMessages')
+          const older = jest.spyOn(pane.repository, 'saveOlderMessages')
+
+          // A search result, a pin, a link of `?event=`
+          pane.follow('$m10')
+
+          expect(await screen.findByText('m10')).toBeTruthy()
+          await waitFor(() => {
+            expect(scrolledTo(shown, '$m10')).toBe(true)
+          })
+          await pane.settled()
+          expect(anchoredReads(read)).toEqual([])
+          expect(older).not.toHaveBeenCalled()
+          // The latest messages stay under it
+          expect(shows('m199')).toBe(true)
+        },
+        SLOWER
+      )
+
+      it(
+        'a link to a message not held reads the view around it, then « Jump to latest » shows the latest page only',
+        async () => {
+          const pane = await openHolding({
+            messages: held(200, 100),
+            olderPages: [held(30), held(30, 30), held(40, 60)]
+          })
+          const read = jest.spyOn(pane.repository, 'fetchRoomMessages')
+
+          pane.follow('$m5')
+
+          // The view far back of D605, as today
+          expect(await screen.findByText('m5')).toBeTruthy()
+          expect(anchoredReads(read)).toContain('$m5')
+          fireEvent.click(await screen.findByTestId('jump-to-latest'))
+
+          expect(await screen.findByText('m299')).toBeTruthy()
+          await pane.settled()
+          expect(shows('m5')).toBe(false)
+          expect(shows('m250')).toBe(true)
+          expect(shows('m249')).toBe(false)
+          expect(bubbles()).toBe(PAGE)
+        },
+        SLOWER
+      )
+
+      it(
+        '« Load earlier » goes on with the server once memory is shown, until the room has no older history',
+        async () => {
+          const pane = await openHolding({
+            messages: held(100, 20),
+            olderPages: [held(10), held(10, 10)],
+            events: ROOM_EVENTS
+          })
+          const older = jest.spyOn(pane.repository, 'saveOlderMessages')
+
+          for (let click = 0; click < 6 && earlierButton(); click += 1) {
+            fireEvent.click(screen.getByText('chat.older'))
+            await pane.settled()
+          }
+
+          // Every page of the server read, the oldest message shown
+          expect(older).toHaveBeenCalledTimes(2)
+          expect(shows('m0')).toBe(true)
+          expect(shows('m10')).toBe(true)
+          expect(screen.getByText(/^roomLine\.created/)).toBeTruthy()
+          expect(earlierButton()).toBeNull()
+        },
+        SLOWER
+      )
     })
   })
 })
