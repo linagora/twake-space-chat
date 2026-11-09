@@ -1,0 +1,121 @@
+/** @jest-environment jsdom */
+import { act, fireEvent, screen } from '@testing-library/react'
+
+import { type RoomListEntry } from '@/application/ports/RoomListCache'
+import { aRoom } from '@/test/builders'
+import { renderWithTheme } from '@/test/renderWithTheme'
+import { withToasts } from '@/test/withToasts'
+
+import { RoomRowMenu } from './RoomRowMenu'
+
+// The toasts of the « … » of a row of the list (D186, D374, D636): an error
+// stays until closed and can be closed; a deleted chat says so with Undo
+
+jest.mock('react-router', () => ({ useLocation: () => ({ pathname: '/' }) }))
+jest.mock('./useI18n', () => ({
+  useI18n: () => ({
+    t: (key: string, params?: object) =>
+      params ? `${key} ${JSON.stringify(params)}` : key,
+    lang: 'en'
+  })
+}))
+const mockRooms = {
+  leaveRoom: jest.fn(),
+  deleteChat: jest.fn(),
+  markRoomAsRead: jest.fn(),
+  markRoomAsUnread: jest.fn(),
+  undeleteChat: jest.fn()
+}
+jest.mock('./chatAppContext', () => ({
+  useChatApp: () => ({
+    app: { rooms: mockRooms, tracking: { trackUiAction: () => undefined } },
+    accountKey: 'account',
+    userId: '@me:localhost'
+  })
+}))
+
+const entryOf = (isDirect: boolean): RoomListEntry => ({
+  room: aRoom({
+    id: '!row:localhost',
+    name: 'Team',
+    kind: isDirect ? 'direct' : 'discussion'
+  }),
+  unread: { unreadCount: 0, mentionCount: 0 },
+  lastActivityAt: 1,
+  lastMessage: null,
+  notificationLevel: 'all'
+})
+
+function renderRow(isDirect = false): void {
+  renderWithTheme(
+    withToasts(
+      <ul>
+        <li>
+          <RoomRowMenu
+            entry={entryOf(isDirect)}
+            onSelect={() => undefined}
+            onLeft={() => undefined}
+          />
+        </li>
+      </ul>
+    )
+  )
+}
+
+// The time goes by, then what it closed leaves the screen
+async function wait(ms: number): Promise<void> {
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(ms)
+  })
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(0)
+  })
+}
+
+async function leaveOrDelete(item: string): Promise<void> {
+  fireEvent.click(screen.getByTestId('room-row-menu'))
+  fireEvent.click(screen.getByTestId(item))
+  fireEvent.click(screen.getByTestId('confirm'))
+  await wait(300)
+}
+
+describe('the toasts of the « … » of a row', () => {
+  beforeEach(() => {
+    jest.useFakeTimers()
+    mockRooms.leaveRoom.mockResolvedValue({ ok: false, error: 'forbidden' })
+    mockRooms.deleteChat.mockResolvedValue({ ok: true })
+    mockRooms.undeleteChat.mockResolvedValue({ ok: true })
+  })
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  it('a room that could not be left says the action failed, and it stays until closed', async () => {
+    renderRow()
+    await leaveOrDelete('row-leave-room')
+    expect(screen.queryByText(/^chat\.actionFailed/)).not.toBe(null)
+    await wait(60_000)
+    expect(screen.queryByText(/^chat\.actionFailed/)).not.toBe(null)
+  })
+
+  it('the error has a Close button that closes it', async () => {
+    renderRow()
+    await leaveOrDelete('row-leave-room')
+    fireEvent.click(screen.getByRole('button', { name: 'common.close' }))
+    await wait(300)
+    expect(screen.queryByText(/^chat\.actionFailed/)).toBe(null)
+  })
+
+  it('a deleted direct chat says « Chat deleted » with Undo, which brings it back', async () => {
+    renderRow(true)
+    await leaveOrDelete('row-delete-chat')
+    expect(screen.queryByText('header.deleted')).not.toBe(null)
+    fireEvent.click(screen.getByRole('button', { name: 'header.undoDelete' }))
+    await wait(300)
+    expect(mockRooms.undeleteChat).toHaveBeenCalledWith(
+      '!row:localhost',
+      'pointer'
+    )
+    expect(screen.queryByText('header.deleted')).toBe(null)
+  })
+})

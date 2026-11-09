@@ -126,12 +126,12 @@ test('a keyboard user reads, reacts and writes without the pointer', async fixtu
   ).toBeVisible()
   await expect
     .poll(async () => (await focused(browser)).label)
-    .toBe('React with ❤️')
+    .toBe('React with 💜')
   await browser.keyboard.press('ArrowRight')
   expect((await focused(browser)).label).toBe('React with 👍')
   await browser.keyboard.press('ArrowLeft')
   await browser.keyboard.press('Enter')
-  await expect(screen.getByTestId('reaction')).toContainText('❤️')
+  await expect(screen.getByTestId('reaction')).toContainText('💜')
   await tabTo('after the toolbar', browser, element => element.label !== null)
   expect((await focused(browser)).label).not.toMatch(
     /^React with|^More|^Reply|^Message actions/

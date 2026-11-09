@@ -24,6 +24,7 @@ import { AddRowContent } from '@/ds/AddRowContent/AddRowContent'
 import { useDense } from '@/ds/Density/Density'
 import { HoverRow, Reveal, RowButton } from '@/ds/HoverRow/HoverRow'
 import { IconAction } from '@/ds/IconAction/IconAction'
+import { MiddleCut } from '@/ds/MiddleCut/MiddleCut'
 import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { Stack } from '@/ds/Stack/Stack'
 import { capitalisedName } from '@/ds/capitalisedName'
@@ -73,7 +74,14 @@ function MemberIdentity({
       />
       <ListItemText
         primary={member.name}
-        secondary={member.userId}
+        // Cut in its middle, its server in view: `@alice:linagora.com` and
+        // `@alice:linagora.com.evil.example` never read the same (D632)
+        secondary={
+          <MiddleCut
+            start={member.userId.slice(0, member.userId.indexOf(':'))}
+            end={member.userId.slice(member.userId.indexOf(':'))}
+          />
+        }
         slotProps={{
           // Cut by an ellipsis, whole on hover
           primary: {

@@ -334,7 +334,7 @@
     "nothing": "Ancora niente di condiviso.",
     "searchPlaceholder": "Cerca in questa stanza",
     "searchAdvanced": "Ricerca avanzata",
-    "searchResults": "%{count} risultato/i",
+    "searchResults": "%{smart_count} risultato |||| %{smart_count} risultati",
     "searchIncomplete": "È stata cercata solo la cronologia recente.",
     "searchOlder": "Cerca prima",
     "searchOlderRunning": "Lettura dei messaggi precedenti…",

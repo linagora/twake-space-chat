@@ -6,6 +6,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type ComponentProps,
   type KeyboardEvent,
   type ReactElement,
   type ReactNode,
@@ -28,6 +29,7 @@ import {
 
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ExpandMore } from '@/ds/icons'
+import { EASE_OUT, MENU_TIMEOUT } from '@/ds/motion'
 import { useOpenedOnce } from '@/ds/useOpenedOnce'
 
 export interface MessageToolbarAction {
@@ -598,6 +600,25 @@ function MenuCards({
 }
 
 /**
+ * Where the menu of a message stands against its « … »: above it at the foot
+ * of a message, below it elsewhere; at the pointer it grows from its left.
+ * Used by: MessageToolbarMenu.
+ */
+function menuOrigins(
+  isAbove: boolean,
+  align: 'left' | 'right',
+  isAtPointer: boolean
+): Pick<ComponentProps<typeof Popover>, 'anchorOrigin' | 'transformOrigin'> {
+  return {
+    anchorOrigin: { vertical: isAbove ? 'top' : 'bottom', horizontal: align },
+    transformOrigin: {
+      vertical: isAbove ? 'bottom' : 'top',
+      horizontal: isAtPointer ? 'left' : align
+    }
+  }
+}
+
+/**
  * The menu of the « … » of a message, with the toolbar at its head.
  */
 export function MessageToolbarMenu({
@@ -639,21 +660,18 @@ export function MessageToolbarMenu({
       anchorPosition={point ?? undefined}
       open={isOpen}
       onClose={onClose}
+      // At a right click (or the menu key) it is just there, as a context
+      // menu; from its « … » it opens quickly and closes at once (D633)
+      transitionDuration={point ? 0 : MENU_TIMEOUT}
       // Without a toolbar the keyboard starts on the first item, once the
       // popover has entered, as Menu of MUI does: a focus set on mount is
       // taken back by the focus trap in StrictMode
       disableAutoFocus={header === undefined}
-      anchorOrigin={{
-        vertical: isAbove ? 'top' : 'bottom',
-        horizontal: align
-      }}
-      transformOrigin={{
-        vertical: isAbove ? 'bottom' : 'top',
-        horizontal: point ? 'left' : align
-      }}
+      {...menuOrigins(isAbove, align, !!point)}
       slotProps={{
         paper: menuPaper(header !== undefined, isAbove),
         transition: {
+          easing: EASE_OUT,
           onEntering: (element: HTMLElement) => {
             // The first action: the toolbar at the head, else the first item
             element

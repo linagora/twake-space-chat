@@ -334,7 +334,7 @@
     "nothing": "Todavía no se ha compartido nada.",
     "searchPlaceholder": "Buscar en esta sala",
     "searchAdvanced": "Búsqueda avanzada",
-    "searchResults": "%{count} resultado(s)",
+    "searchResults": "%{smart_count} resultado |||| %{smart_count} resultados",
     "searchIncomplete": "Solo se ha buscado en el historial reciente.",
     "searchOlder": "Buscar antes",
     "searchOlderRunning": "Leyendo mensajes anteriores…",

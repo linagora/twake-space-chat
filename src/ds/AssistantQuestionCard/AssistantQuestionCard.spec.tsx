@@ -1,8 +1,11 @@
 /** @jest-environment jsdom */
 import { fireEvent, screen } from '@testing-library/react'
+import { type ReactElement } from 'react'
 
-import { renderWithTheme } from '@/test/renderWithTheme'
+import { entranceOf, transitionsOf } from '@/test/motion'
+import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
+import { EASE_OUT } from '../motion'
 import {
   AssistantQuestionCard,
   AssistantQuestionStack
@@ -177,5 +180,64 @@ describe('AssistantQuestionStack', () => {
     expect(screen.getByTestId('question-more').textContent).toBe(
       '2 more questions'
     )
+  })
+})
+
+// A question of the assistant comes from the system, over any screen: it
+// arrives from its edge in 200 ms on the curve of the app, and the cards
+// behind move back on the same curve (Emil skills audit, D633)
+describe('AssistantQuestionCard, its motion', () => {
+  const card = (depth: number): ReactElement => (
+    <AssistantQuestionCard
+      label="Question from your assistant"
+      context="Michel · tomorrow 8:00–8:30"
+      title="Call with Michel"
+      body="Shall I invite him?"
+      yesLabel="Yes"
+      noLabel="No"
+      openLabel="Open"
+      closeLabel="Close"
+      moreLabel="More"
+      lessLabel="Less"
+      isDisabled={false}
+      depth={depth}
+      onAnswer={jest.fn()}
+      onOpen={jest.fn()}
+      onClose={jest.fn()}
+    />
+  )
+
+  it('arrives in 200 ms on the curve of the app when a new question shows', () => {
+    renderWithTheme(card(0))
+
+    expect(
+      entranceOf(
+        screen.getByRole('region', { name: 'Question from your assistant' })
+      )
+    ).toMatchObject({ ms: 200, easing: EASE_OUT })
+  })
+
+  it('moves back with the stack on the same 200 ms and the same curve', () => {
+    renderWithTheme(card(1))
+
+    const behind = screen.getByTestId('assistant-question-card-behind')
+    const moves = transitionsOf(behind).filter(({ property }) =>
+      ['transform', 'opacity'].includes(property)
+    )
+    expect(moves).not.toEqual([])
+    moves.forEach(move => {
+      expect(move).toMatchObject({ ms: 200, easing: EASE_OUT })
+    })
+  })
+
+  it('does not arrive again when it comes forward in the stack', () => {
+    const view = renderWithTheme(card(1))
+    view.rerender(themed(card(0)))
+
+    expect(
+      entranceOf(
+        screen.getByRole('region', { name: 'Question from your assistant' })
+      )
+    ).toBeNull()
   })
 })

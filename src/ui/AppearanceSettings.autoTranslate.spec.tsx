@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
@@ -13,6 +13,7 @@ import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { chatPorts } from '@/test/fakes/chatPorts'
 import { renderWithTheme } from '@/test/renderWithTheme'
+import { withToasts } from '@/test/withToasts'
 
 import { AppearanceSettings } from './AppearanceSettings'
 import { ChatAppProvider } from './chatAppContext'
@@ -80,7 +81,7 @@ const renderSettings = (
         }
       >
         <ChatAppProvider value={{ app, accountKey: ACCOUNT, userId: ACCOUNT }}>
-          <AppearanceSettings />
+          {withToasts(<AppearanceSettings />)}
         </ChatAppProvider>
       </QueryClientProvider>
     </I18nProvider>
@@ -251,5 +252,49 @@ describe('the automatic translation in Settings › Appearance', () => {
     expect(await screen.findByTestId('toggle-autoplay')).toBeTruthy()
     expect(screen.queryByTestId('toggle-auto-translate')).toBeNull()
     expect(screen.queryByTestId('auto-translate-language')).toBeNull()
+  })
+
+  // An error stays until closed, with a way to close it (D374, D636)
+  describe('when the save fails', () => {
+    const FAILED = 'The automatic translation could not be saved. Try again.'
+
+    async function wait(ms: number): Promise<void> {
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(ms)
+      })
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(0)
+      })
+    }
+
+    async function failToSave(): Promise<void> {
+      const { repository } = renderSettings()
+      repository.saveAutoTranslate = () =>
+        Promise.resolve({ ok: false, error: 'request_failed' })
+      await wait(0)
+      fireEvent.click(await theSwitch())
+      await wait(300)
+    }
+
+    beforeEach(() => {
+      jest.useFakeTimers()
+    })
+    afterEach(() => {
+      jest.useRealTimers()
+    })
+
+    it('says the translation could not be saved, and it stays until closed', async () => {
+      await failToSave()
+      expect(screen.queryByText(FAILED)).not.toBe(null)
+      await wait(60_000)
+      expect(screen.queryByText(FAILED)).not.toBe(null)
+    })
+
+    it('its Close button closes it', async () => {
+      await failToSave()
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+      await wait(300)
+      expect(screen.queryByText(FAILED)).toBe(null)
+    })
   })
 })

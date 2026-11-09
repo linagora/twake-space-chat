@@ -4,8 +4,10 @@ import { type ReactElement } from 'react'
 
 import { TwakeMuiThemeProvider } from '@linagora/twake-mui'
 
+import { withAncestors } from '@/test/motion'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
+import { EASE_OUT } from '../motion'
 import { PickedStrip, type PickedItem } from './PickedStrip'
 
 const item = (id: string): PickedItem => ({
@@ -74,5 +76,25 @@ describe('PickedStrip', () => {
     let up = box?.parentElement ?? null
     while (up && !positioned(up)) up = up.parentElement
     expect(up).toBe(person)
+  })
+
+  // What unfolds takes the 200 ms and the curve of D34, as the spaces of the
+  // room list (Emil skills audit, D633), not the 300 ms of MUI
+  it('opens at the first pick in 200 ms, on the curve of the app', () => {
+    const view = renderWithTheme(
+      <PickedStrip testId="s" items={[]} onRemove={jest.fn()} />
+    )
+    view.rerender(
+      themed(
+        <PickedStrip testId="s" items={[item('a')]} onRemove={jest.fn()} />
+      )
+    )
+
+    const unfolding = withAncestors(screen.getByTestId('s')).find(
+      element =>
+        element instanceof HTMLElement && element.style.transitionDuration
+    ) as HTMLElement | undefined
+    expect(unfolding?.style.transitionDuration).toBe('200ms')
+    expect(unfolding?.style.transitionTimingFunction).toBe(EASE_OUT)
   })
 })

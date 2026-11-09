@@ -6,7 +6,7 @@ import {
   useState,
   type ReactElement
 } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, type NavigateFunction } from 'react-router'
 
 import {
   Button,
@@ -37,8 +37,12 @@ import {
 
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { ConfirmDialog } from './ConfirmDialog'
-import { MessageDialogs, type MessageDialog } from './MessageDialogs'
-import { MessageNotice, type Notice } from './MessageNotice'
+import {
+  MessageDialogs,
+  notifyMessage,
+  notifyMessageFailed,
+  type MessageDialog
+} from './MessageDialogs'
 import { type AutoTranslateJob } from './autoTranslate'
 import { useChatApp } from './chatAppContext'
 import { savedMessagesPath } from './createPath'
@@ -61,7 +65,8 @@ import {
   roomListQuery,
   savedQuery
 } from './queries'
-import { useI18n } from './useI18n'
+import { showToast } from './toasts'
+import { useI18n, type Translate } from './useI18n'
 import { assistantRoomKey, useIsMyAssistant, useMyBot } from './useMyBot'
 
 /** What a message lets the user do; an absent handler hides its button. */
@@ -134,6 +139,38 @@ function autoJobOf(
 }
 
 /**
+ * « Message saved », on the toast host, with « View » to Activity › Saved
+ * (`viewPath`, savedMessagesPath); without it inside Twake Space, which has
+ * no Activity. The action makes it stay until closed (D636).
+ */
+function notifySaved(
+  t: Translate,
+  viewPath: string | undefined,
+  navigate: NavigateFunction
+): void {
+  showToast({
+    message: t('chat.messageSaved'),
+    testId: 'message-notice',
+    action:
+      viewPath === undefined
+        ? undefined
+        : close => (
+            <Button
+              size="small"
+              color="inherit"
+              data-testid="message-notice-view"
+              onClick={() => {
+                close()
+                void navigate(viewPath)
+              }}
+            >
+              {t('chat.viewSaved')}
+            </Button>
+          )
+  })
+}
+
+/**
  * Reply, edit, delete and react, for one list of messages (a room or a
  * thread) and its composer. `send` posts a new message, `replyToId` set when
  * it answers one; null when the list has no replies (a thread). `draft`:
@@ -172,7 +209,6 @@ export function useMessageActions(
     /** `ordered`: the ids that can be ticked, in timeline order. */
     toggle: (id: string, isRange: boolean, ordered: readonly string[]) => void
     stop: () => void
-    notify: (text: string) => void
   }
   dialog: ReactElement
 } {
@@ -230,7 +266,6 @@ export function useMessageActions(
   const pinnedKey = (pins?.messages ?? []).map(pinned => pinned.id).join(' ')
   const [editing, setEditing] = useState<Message | null>(null)
   const [deleting, setDeleting] = useState<Message | null>(null)
-  const [notice, setNotice] = useState<Notice | null>(null)
   const [selected, setSelected] = useState<ReadonlySet<string> | null>(null)
   const [anchorId, setAnchorId] = useState<string | null>(null)
 
@@ -256,11 +291,8 @@ export function useMessageActions(
         'pointer'
       )
       // Refused clipboard (no https, no permission): the link to copy by hand
-      setNotice({
-        text: result.ok
-          ? t('chat.linkCopied')
-          : t('chat.linkToCopy', { link: result.link })
-      })
+      if (result.ok) notifyMessage(t('chat.linkCopied'))
+      else notifyMessageFailed(t('chat.linkToCopy', { link: result.link }))
     },
     [app, roomId, t]
   )
@@ -274,9 +306,9 @@ export function useMessageActions(
           roomId,
           input: 'pointer'
         })
-        setNotice({ text: t('chat.messageCopied') })
+        notifyMessage(t('chat.messageCopied'))
       } catch {
-        setNotice({ text: t('chat.copyRefused') })
+        notifyMessageFailed(t('chat.copyRefused'))
       }
     },
     [app, roomId, t]
@@ -325,9 +357,8 @@ export function useMessageActions(
   )
 
   // Saved messages live in the Activity (D59, D318), where nobody found them
-  // (Bob, 2026-11-09): a save says so, its « View » opens « Saved ». Inside
-  // Twake Space there is no Activity, no « View ». Read at the click, not
-  // from the router: the hook re-renders on no navigation for it
+  // (Bob, 2026-11-09): a save says so. Read at the click, not from the
+  // router: the hook re-renders on no navigation for it
   const toggleSaved = useCallback(
     async (messageId: string, isSaved: boolean): Promise<void> => {
       const result = await app.messages.setSaved(
@@ -338,15 +369,12 @@ export function useMessageActions(
       )
       reportFailure(result)
       if (result.ok && isSaved)
-        setNotice({
-          text: t('chat.messageSaved'),
-          viewPath: savedMessagesPath(window.location.pathname)
-        })
+        notifySaved(t, savedMessagesPath(window.location.pathname), navigate)
       await queryClient.invalidateQueries({
         queryKey: chatKeys.saved(accountKey)
       })
     },
-    [accountKey, app, queryClient, reportFailure, roomId, t]
+    [accountKey, app, navigate, queryClient, reportFailure, roomId, t]
   )
 
   // One object per message, kept while the message is the same: the
@@ -573,7 +601,7 @@ export function useMessageActions(
       // Run here, never sent: the room only stops seeing the user type
       app.messages.notifyTyping(roomId, false)
       const result = await app.encryption.discardRoomSession(roomId, 'keyboard')
-      if (result.ok) setNotice({ text: t('chat.sessionDiscarded') })
+      if (result.ok) notifyMessage(t('chat.sessionDiscarded'))
       else reportFailure(result)
     } else {
       const outcome = await send(text, answered?.id ?? null, mentions)
@@ -623,9 +651,6 @@ export function useMessageActions(
       stop: () => {
         setSelected(null)
         setAnchorId(null)
-      },
-      notify: text => {
-        setNotice({ text })
       }
     },
     composer: {
@@ -676,15 +701,8 @@ export function useMessageActions(
           onClose={() => {
             setMessageDialog(null)
           }}
-          onDone={text => {
-            setNotice({ text })
-          }}
-        />
-        <MessageNotice
-          notice={notice}
-          onClose={() => {
-            setNotice(null)
-          }}
+          onDone={notifyMessage}
+          onFailed={notifyMessageFailed}
         />
         <ConfirmDialog
           open={deleting !== null && !deleting.isOwn}

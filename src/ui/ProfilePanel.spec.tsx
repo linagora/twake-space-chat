@@ -1,22 +1,25 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
 import { NO_PERMISSIONS } from '@/domain/roomManagement'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { InMemoryDirectory } from '@/test/fakes/InMemoryDirectory'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
 import { InMemoryPresence } from '@/test/fakes/InMemoryPresence'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { chatPorts } from '@/test/fakes/chatPorts'
 import { renderWithTheme } from '@/test/renderWithTheme'
+import { withToasts } from '@/test/withToasts'
 
 import { ProfilePanel } from './ProfilePanel'
 import { ChatAppProvider } from './chatAppContext'
 
 jest.mock('react-router', () => ({
   useNavigate: () => () => undefined,
+  useLocation: () => ({ pathname: '/' }),
   useSearchParams: () => [new URLSearchParams(), () => undefined]
 }))
 jest.mock('@/app/session', () => ({}))
@@ -32,7 +35,8 @@ jest.mock('./useI18n', () => ({
 
 function renderProfile(
   avatarUrl: string | null = null,
-  status: string | null = null
+  status: string | null = null,
+  directory?: InMemoryDirectory
 ): void {
   const rooms = new InMemoryRoomManagement('@a:localhost')
   rooms.members.set('!r', [
@@ -58,19 +62,22 @@ function renderProfile(
     encryption: new InMemoryEncryption({ validKey: 'k' }),
     verification: new InMemoryEncryption({ validKey: 'k' }),
     analytics: new InMemoryAnalytics(),
-    presence
+    presence,
+    ...(directory && { directory })
   })
   renderWithTheme(
     <QueryClientProvider client={new QueryClient()}>
       <ChatAppProvider
         value={{ app, accountKey: '@a:localhost', userId: '@a:localhost' }}
       >
-        <ProfilePanel
-          roomId="!r"
-          userId="@bob:localhost"
-          onClose={() => undefined}
-          onMention={() => undefined}
-        />
+        {withToasts(
+          <ProfilePanel
+            roomId="!r"
+            userId="@bob:localhost"
+            onClose={() => undefined}
+            onMention={() => undefined}
+          />
+        )}
       </ChatAppProvider>
     </QueryClientProvider>
   )
@@ -106,6 +113,46 @@ describe('ProfilePanel', () => {
     const shown = await screen.findByTestId('profile-status')
     expect(shown.textContent).toBe(status)
     expect(breaksAnywhere(shown)).toBe(true)
+  })
+})
+
+// The toast of a contact added from a profile (D333, D636): it says so, and
+// goes after the one duration of a toast without action
+describe('the toast of a contact added from a profile', () => {
+  async function wait(ms: number): Promise<void> {
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(ms)
+    })
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(0)
+    })
+  }
+
+  async function addBob(): Promise<void> {
+    renderProfile(null, null, new InMemoryDirectory({}))
+    fireEvent.click(await screen.findByTestId('profile-more'))
+    const item = await screen.findByTestId('profile-contact')
+    // The time of the toast is counted from here
+    jest.useFakeTimers()
+    fireEvent.click(item)
+    await wait(300)
+  }
+
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  it('says the person was added to the contacts', async () => {
+    await addBob()
+    expect(screen.queryByText('profile.contactAdded')).not.toBe(null)
+  })
+
+  it('goes after the one duration of a toast without action', async () => {
+    await addBob()
+    await wait(3200)
+    expect(screen.queryByText('profile.contactAdded')).not.toBe(null)
+    await wait(1000)
+    expect(screen.queryByText('profile.contactAdded')).toBe(null)
   })
 })
 

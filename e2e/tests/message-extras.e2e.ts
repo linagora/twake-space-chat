@@ -392,7 +392,7 @@ test('the hover of a message offers reply then the menu; a right click and the f
   await expect(screen.getByTestId('message-forward')).toBeVisible()
   const quick = screen.getByTestId('message-menu-quick')
   await expect(quick.getByRole('button')).toHaveCount(7)
-  await expect(quick.getByRole('button').first()).toHaveAccessibleName(/❤️/)
+  await expect(quick.getByRole('button').first()).toHaveAccessibleName(/💜/)
   // Under the pointer
   expect(
     await browser.evaluate(() => {
