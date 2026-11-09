@@ -121,7 +121,10 @@ function renderInI18n(ui: ReactElement): ReturnType<typeof renderWithTheme> {
 }
 
 /** The room open at `path`, the message saved or not yet. */
-function renderRoom(path: string, isSaved = false): void {
+function renderRoom(
+  path: string,
+  isSaved = false
+): ReturnType<typeof renderWithTheme> {
   window.history.pushState({}, '', path)
   mockLocation = { pathname: path, search: '', hash: '', state: null, key: 'k' }
   savedList = isSaved
@@ -136,7 +139,7 @@ function renderRoom(path: string, isSaved = false): void {
       ]
     : []
   client.setQueryData(chatKeys.saved('account'), savedList)
-  renderInI18n(<Room />)
+  return renderInI18n(<Room />)
 }
 
 async function clickSave(label: string): Promise<void> {
@@ -206,7 +209,7 @@ describe('the toast of a saved message (Bob, 2026-11-09)', () => {
   })
 
   it('« View » opens the Activity beside the room, « Saved » chosen and the message listed', async () => {
-    renderRoom(`/rooms/${ROOM}`)
+    const { unmount } = renderRoom(`/rooms/${ROOM}`)
     await clickSave('Save')
     fireEvent.click(await screen.findByRole('button', { name: 'View' }))
 
@@ -215,7 +218,7 @@ describe('the toast of a saved message (Bob, 2026-11-09)', () => {
     expect(next.pathname).toBe(`/rooms/${ROOM}/activity`)
 
     // The router shows the Activity at that address
-    document.body.innerHTML = ''
+    unmount()
     mockLocation = next
     renderInI18n(<ActivityScreen />)
     expect(
@@ -268,6 +271,7 @@ describe('the toast of a saved message (Bob, 2026-11-09)', () => {
     await waitFor(() => {
       expect(report).toHaveBeenCalledTimes(1)
     })
+    expect(screen.queryByRole('alert')).toBeNull()
     expect(screen.queryByRole('button', { name: 'View' })).toBeNull()
   })
 

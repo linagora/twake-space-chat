@@ -15,8 +15,9 @@ import { chatKeys } from './queries'
 let mockPathname = '/activity'
 const mockNavigate = jest.fn()
 jest.mock('react-router', () => ({
-  useLocation: () => ({ pathname: mockPathname }),
-  useNavigate: () => mockNavigate
+  useLocation: () => ({ pathname: mockPathname, search: '', state: null }),
+  useNavigate: () => mockNavigate,
+  useSearchParams: () => [new URLSearchParams(''), () => undefined]
 }))
 jest.mock('./useI18n', () => ({
   useI18n: () => ({
