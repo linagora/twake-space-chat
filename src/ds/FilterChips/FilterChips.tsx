@@ -17,6 +17,7 @@ import { Box, Chip, useTheme } from '@linagora/twake-mui'
 import { useDense } from '@/ds/Density/Density'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { ChevronLeft, ChevronRight, MoreVert } from '@/ds/icons'
+import { prefersReducedMotion } from '@/ds/motion'
 import { rem } from '@/ds/rem'
 
 export interface FilterChipOption<T extends string> {
@@ -145,7 +146,8 @@ export function FilterChips<T extends string>({
     const el: Partial<HTMLElement> | null = row.current
     el?.scrollBy?.({
       left: sign * (el.clientWidth ?? 0) * 0.7,
-      behavior: 'smooth'
+      // Asked from script, a smooth scroll ignores the CSS of the theme
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth'
     })
   }
   const arrow = (side: 'left' | 'right'): ReactElement | null =>

@@ -34,6 +34,7 @@ import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
 import { ReadTicks } from '@/ds/ReadTicks/ReadTicks'
 import { capitalisedName } from '@/ds/capitalisedName'
 import { Campaign, ExpandMore, Mic, VolumeOff } from '@/ds/icons'
+import { CHEVRON_TURN } from '@/ds/motion'
 import { rem } from '@/ds/rem'
 import { tabularNums } from '@/ds/text'
 
@@ -812,10 +813,7 @@ function SpaceChevron({
         sx={{
           // The chevron of NavDropdown of twake-mui
           color: 'text.primary',
-          '& svg': { transition: 'transform 150ms' },
-          '@media (prefers-reduced-motion: reduce)': {
-            '& svg': { transition: 'none' }
-          }
+          ...CHEVRON_TURN
         }}
       >
         <ExpandMore
