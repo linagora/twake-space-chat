@@ -1,78 +1,56 @@
-import { useEffect, useSyncExternalStore, type ReactElement } from 'react'
+import { useEffect } from 'react'
 import { useLocation } from 'react-router'
 
-import { Button, Snackbar } from '@linagora/twake-mui'
+import { Button } from '@linagora/twake-mui'
 
-import { ToastClose } from './ToastClose'
-import { useChatApp } from './chatAppContext'
-import { useI18n } from './useI18n'
+import { type ChatApp } from '@/app/createChatApp'
 
-// ponytail: one module-level notice (the menus that delete are gone by the
-// time it shows); a store per app if several accounts ever delete at once
-let deletedRoomId: string | null = null
-const listeners = new Set<() => void>()
-function setDeleted(roomId: string | null): void {
-  deletedRoomId = roomId
-  listeners.forEach(listener => {
-    listener()
+import { dismissToasts, showToast } from './toasts'
+import { type Translate } from './useI18n'
+
+const KIND = 'chat-deleted'
+
+/**
+ * Shows « Chat deleted » with Undo once `deleteChat` succeeded (D186, D374):
+ * a toast with an action, so it stays until closed, or until a room opens.
+ * Used by RoomHeaderMenu and RoomRowMenu.
+ */
+export function announceDeletedChat(
+  app: ChatApp,
+  roomId: string,
+  t: Translate
+): void {
+  showToast({
+    kind: KIND,
+    message: t('header.deleted'),
+    testId: 'chat-deleted-notice',
+    action: close => (
+      <Button
+        color="inherit"
+        size="small"
+        data-testid="chat-deleted-undo"
+        onClick={() => {
+          void app.rooms.undeleteChat(roomId, 'pointer').then(result => {
+            if (result.ok) close()
+            return result
+          })
+        }}
+      >
+        {t('header.undoDelete')}
+      </Button>
+    )
   })
 }
 
-/** Shows « Chat deleted » with Undo once `deleteChat` succeeded (D186). */
-export function announceDeletedChat(roomId: string): void {
-  setDeleted(roomId)
-}
-
 /**
- * The notice of Delete chat: it stays until closed, or until the user opens
- * a room (no timer, WCAG 2.2.1 for a notice with an action).
+ * Closes the « Chat deleted » toasts once the user opens a room (D374): it
+ * watches the path of the router, the one thing outside React it follows.
+ * Mounted once by RoomsScreen; it draws nothing.
  */
-export function DeletedChatNotice(): ReactElement {
-  const { app } = useChatApp()
-  const { t } = useI18n()
-  const roomId = useSyncExternalStore(
-    listener => {
-      listeners.add(listener)
-      return () => listeners.delete(listener)
-    },
-    () => deletedRoomId
-  )
+export function DeletedChatNotice(): null {
   const { pathname } = useLocation()
   useEffect(() => {
-    if (pathname.startsWith('/rooms/')) setDeleted(null)
+    if (pathname.startsWith('/rooms/')) dismissToasts(KIND)
   }, [pathname])
-  return (
-    <Snackbar
-      open={roomId !== null}
-      onClose={(_event, reason) => {
-        if (reason !== 'clickaway') setDeleted(null)
-      }}
-      data-testid="chat-deleted-notice"
-      message={t('header.deleted')}
-      action={
-        <>
-          <Button
-            color="inherit"
-            size="small"
-            data-testid="chat-deleted-undo"
-            onClick={() => {
-              if (roomId !== null) {
-                void app.rooms.undeleteChat(roomId, 'pointer').then(result => {
-                  if (result.ok) setDeleted(null)
-                  return result
-                })
-              }
-            }}
-          >
-            {t('header.undoDelete')}
-          </Button>
-          <ToastClose
-            onClose={() => {
-              setDeleted(null)
-            }}
-          />
-        </>
-      }
-    />
-  )
+  return null
 }

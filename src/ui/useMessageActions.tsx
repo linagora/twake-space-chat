@@ -8,14 +8,12 @@ import {
 } from 'react'
 import { useNavigate } from 'react-router'
 
-import { Cross, Icon } from '@linagora/twake-icons'
 import {
   Button,
   Dialog,
   DialogActions,
   DialogContent,
-  DialogContentText,
-  Snackbar
+  DialogContentText
 } from '@linagora/twake-mui'
 
 import { isEmbedded } from '@/app/embedSignIn'
@@ -36,11 +34,15 @@ import {
   type ComposerContext,
   type ComposerSuggestion
 } from '@/ds/Composer/Composer'
-import { IconAction } from '@/ds/IconAction/IconAction'
 
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { ConfirmDialog } from './ConfirmDialog'
-import { MessageDialogs, type MessageDialog } from './MessageDialogs'
+import {
+  MessageDialogs,
+  notifyMessage,
+  notifyMessageFailed,
+  type MessageDialog
+} from './MessageDialogs'
 import { type AutoTranslateJob } from './autoTranslate'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
@@ -173,7 +175,6 @@ export function useMessageActions(
     /** `ordered`: the ids that can be ticked, in timeline order. */
     toggle: (id: string, isRange: boolean, ordered: readonly string[]) => void
     stop: () => void
-    notify: (text: string) => void
   }
   dialog: ReactElement
 } {
@@ -231,7 +232,6 @@ export function useMessageActions(
   const pinnedKey = (pins?.messages ?? []).map(pinned => pinned.id).join(' ')
   const [editing, setEditing] = useState<Message | null>(null)
   const [deleting, setDeleting] = useState<Message | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
   const [selected, setSelected] = useState<ReadonlySet<string> | null>(null)
   const [anchorId, setAnchorId] = useState<string | null>(null)
 
@@ -257,11 +257,8 @@ export function useMessageActions(
         'pointer'
       )
       // Refused clipboard (no https, no permission): the link to copy by hand
-      setNotice(
-        result.ok
-          ? t('chat.linkCopied')
-          : t('chat.linkToCopy', { link: result.link })
-      )
+      if (result.ok) notifyMessage(t('chat.linkCopied'))
+      else notifyMessageFailed(t('chat.linkToCopy', { link: result.link }))
     },
     [app, roomId, t]
   )
@@ -275,9 +272,9 @@ export function useMessageActions(
           roomId,
           input: 'pointer'
         })
-        setNotice(t('chat.messageCopied'))
+        notifyMessage(t('chat.messageCopied'))
       } catch {
-        setNotice(t('chat.copyRefused'))
+        notifyMessageFailed(t('chat.copyRefused'))
       }
     },
     [app, roomId, t]
@@ -557,7 +554,7 @@ export function useMessageActions(
       // Run here, never sent: the room only stops seeing the user type
       app.messages.notifyTyping(roomId, false)
       const result = await app.encryption.discardRoomSession(roomId, 'keyboard')
-      if (result.ok) setNotice(t('chat.sessionDiscarded'))
+      if (result.ok) notifyMessage(t('chat.sessionDiscarded'))
       else reportFailure(result)
     } else {
       const outcome = await send(text, answered?.id ?? null, mentions)
@@ -607,8 +604,7 @@ export function useMessageActions(
       stop: () => {
         setSelected(null)
         setAnchorId(null)
-      },
-      notify: setNotice
+      }
     },
     composer: {
       // A new key starts the composer from the text being corrected
@@ -658,28 +654,8 @@ export function useMessageActions(
           onClose={() => {
             setMessageDialog(null)
           }}
-          onDone={setNotice}
-        />
-        <Snackbar
-          open={notice !== null}
-          message={notice}
-          // Closed at will: it may hold an error or a link to copy by hand
-          // (WCAG 2.2.1)
-          action={
-            <IconAction
-              size="small"
-              label={t('common.close')}
-              onClick={() => {
-                setNotice(null)
-              }}
-            >
-              <Icon icon={Cross} size={16} />
-            </IconAction>
-          }
-          data-testid="message-notice"
-          onClose={() => {
-            setNotice(null)
-          }}
+          onDone={notifyMessage}
+          onFailed={notifyMessageFailed}
         />
         <ConfirmDialog
           open={deleting !== null && !deleting.isOwn}

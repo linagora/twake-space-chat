@@ -9470,6 +9470,117 @@ The audit of the motion of the app (Emil Kowalski's skills) found the window of 
 - The fixed row of quick reactions (hover over a message, and the « … » menu) starts with 💜 instead of ❤️; the others keep their order: 💜 👍 👎 😂 😮 😢. ❤️ stays in the emoji picker.
 - `src/ui/MessageItem.tsx` (`QUICK_REACTIONS`).
 
+## D631. A right click in the viewer keeps the menu of the browser (asked by Clément, 2026-11-09; completes D171)
+
+> « quand j'ouvre une image en plein écran […] quand je fais clic droit je veux avoir copier l'image »
+
+The full-screen viewer is a dialog rendered inside the React tree of its message (and of its album tile). React passes the events of a portal up that tree, so the right click of D171 caught the one on the viewer's image: the browser menu was blocked and the « … » menu of the message opened behind the viewer.
+
+- The bubble and the album tile open their menu only for a right click on their own DOM (`currentTarget.contains(target)`). A right click inside a portal (the viewer, a menu, a dialog) keeps the menu of the browser: « Copy image », « Save image as »…
+- No « Copy image » of our own: the browser offers it on any image.
+- `src/ds/MessageBubble/MessageBubble.tsx`, `src/ds/AlbumGrid/AlbumGrid.tsx`; spec `src/ui/MessageItem.viewer.spec.tsx`, e2e `e2e/tests/image-viewer-context-menu.e2e.ts`.
+
+## D632. Worst-case text: ids keep their case, RTL isolated, long names cut, counts formatted (Emil skills audit, asked by Clément, 2026-11-09; completes D209, D383)
+
+The break-ui pass of the Emil skills audit (report E) fed the screens their worst data: a Matrix id with no break, a name of 200 characters, Arabic and Hebrew, 150 poll answers, 500 reactions, 1284 members.
+
+- **Ids keep their case** (D383): the room list (name and author of the preview) and the author of a bubble and of an activity take the capital of D209 only through `ds/capitalisedName`, which now leaves `!room` and `#alias` as they are, as `@person`. No inline `::first-letter` is left.
+- **User text is isolated**: what a user wrote (message, author, quote, reply bar of the composer, room name, title of a pane, status) sits in a box of its own with `dir="auto"`, the author of a preview in `<bdi>`. Arabic reads right to left, its start kept by the ellipsis, and the « : », « ! » and numbers stay on their side; English is unchanged. The composer field is `dir="auto"`: the caret follows the words.
+- **Long names are cut, never overflow**: a Matrix id wraps in a line of the room (`RoomLine`); the author of a bubble shrinks under an ellipsis, the Bot badge in view; the quoted author and the reply bar are one line each; the card of a thread gives its last author 40 % at most, the reply and its time stay in view; the name of an incoming call and of a space card take two lines at most (the whole name in a tip), as `PanelHero` takes three; the question of a poll wraps; the name on a call tile is one line, cut by an ellipsis inside the tile, its status after it in view.
+- **Cut in the middle where the end tells things apart** (`ds/MiddleCut`, one rule for all): a file name keeps its last 8 characters and its size; a Matrix id in the members keeps its `:server`, so `@alice:linagora.com` and `@alice:linagora.com.evil.example` never read the same. The whole text stays in the page.
+- **The unread badge follows the text size of the settings** (D261): its count, height and width are in `rem`, no longer a fixed 10 px count in a 16 px pill.
+- **Polls read 20 answers at most** (MSC3381, D418): a poll of another client with more shows its first 20.
+- **Reactions**: 12 chips at most under a message, then « +N », which opens the list of every reaction and who gave it, as « … » does. Each chip keeps every name for the screen readers.
+- **Numbers that change in place keep their width**: tabular figures (`ds/text` `tabularNums`) on the timers of a recording and of the players, the time and the unread badge of the room list, the count of a reaction.
+- **Counts read as their language writes them**: `ui/useI18n` writes every `smart_count` with the separators of the language (« 1,284 members », « 1 284 membres »), as the count of a reaction (`ds/text` `formatCount`). « result(s) » became a real plural in every language; Russian has its three forms where a count changes the words; the roles of a group are translated into Russian.
+- Not done: the message of a toast (E #22, twake-mui).
+
+## D633. Motion: no animation on keyboard and right-click actions, menus 150 ms, MUI follows reduced motion (Emil skills audit, asked by Clément, 2026-11-09)
+
+The audit of the motion against the Emil Kowalski skills found the defaults of MUI where D34 had chosen nothing: a fade on a palette opened from the keyboard, menus that grow for about 300 ms and make the next click wait for their exit, a search field that gets the keyboard only once its picker has entered.
+
+- **Keyboard and right click: nothing moves.** Spotchat (Ctrl+K) shows at once, its card and the page behind it with no fade. The menu of a message opened by a right click (or the menu key) is just there, as a context menu; so is the one of a row of the room list.
+- **Menus and pickers opened by a click: 150 ms in, out at once**, on `EASE_OUT` (`MENU_TIMEOUT` of `src/ds/motion.ts`): the « … » of a message (its submenu, a Popper since D623, is just there), the emoji picker of the composer and « More reactions ». Nothing waits for an exit, so the backdrop never takes the next click. The search of a picker has the keyboard as it opens (`onEntering`), or as it mounts when its chunk comes later (`autoFocus`); never a timer.
+- **One entrance per container.** The format toolbar of the composer no longer arrives each time a room or a thread window opens: it is drawn with them. A page of the side pane (the info, Edit, Permissions) has no entrance of its own: the pane carries it, and a page that replaces another is just there.
+- **What unfolds**: every `Collapse` takes the 200 ms on `EASE_OUT` of D34 (`UNFOLD`), the people picked in Create and the roles of Permissions too, and the chevrons of a space or a section turn with it, same time, same curve (`CHEVRON_TURN`). The hover of a thread card is a 150 ms change of colour.
+- **The question of the assistant** arrives from its edge (8 px, 200 ms, `EASE_OUT`) when it shows at the front; the cards behind move back on the same curve, and one that comes forward does not arrive again.
+- **Reduced motion**: the theme sets `motion.reducedMotion: 'system'` (MUI 9): with « reduce motion », the transitions of MUI take no time at all, and nothing waits for them (focus, closing, the backdrop). The CSS rule of D34 that cuts every animation stays. The arrows of the filter chips scroll at once there: a smooth scroll asked from script ignores that CSS.
+- **Tooltips** still wait 1 s before the first one (Clément, 2026-10-07); once one shows, its neighbours show at once (`enterNextDelay: 0`, the hysteresis of MUI).
+- **Kept**: D34 as it was (little motion, where it helps; nothing waits for an exit), D53, D352.
+- **Not done here**: the default Grow of the other menus, the ripple, the indicator of the tabs and the fade of the dialogs come from twake-mui and MUI: to change there, not overridden in Chat.
+
+## D634. Touch: long press opens a message's menu, hover only with a mouse, safe areas (Emil skills audit, asked by Clément, 2026-11-09; completes D234, D478)
+
+The audit of the app against the `mobile-native` and `gestures` skills
+(`~/.claude/dev-notes/twake-space-chat/emil-pass/D-mobile-gestes.md`) found
+that a touch screen reached the « … » of a message through a hover that
+stays after a tap (iOS), and that the page ignored the notch and the
+keyboard of Android.
+
+- **Long press on a message**: a finger (or a pen) held 500 ms on a message
+  opens the menu of its « … » where the finger is, as a right click does
+  (D234) and as a room row does (D478): `watchLongPress`, wired by
+  `MessageToolbarFor`. A finger that moves (a scroll), a short tap and a
+  held mouse open nothing; the click that ends the press is swallowed. On a
+  touch screen the message is not selectable and shows no callout of iOS:
+  « Copy » is in the menu (as WhatsApp). Product choice: a part of a message
+  can no longer be selected on a touch screen.
+- **Hover with a mouse only**: the toolbar of a message (quick reactions,
+  Reply, « … ») shows on hover only under `(hover: hover) and (pointer:
+  fine)`; on a touch screen the long press is the way in, the keyboard keeps
+  its focus. One place says it: `CAN_HOVER` / `CANNOT_HOVER` of
+  `src/ds/hover.ts`, used by every hover of `src/ds/` (a MUI button keeps
+  its colour at rest under a tap, over the transparent hover MUI gives it
+  there). A tap no longer leaves a hover colour behind: the send button and
+  « jump to latest » stay blue, the microphone and camera keep the tint
+  that tells on from off, rows, chips, tiles and cards keep their look. The
+  own answer of a poll keeps its rule, which is its colour at rest. The close button of the mini player
+  always shows on a touch screen.
+- **Search fields**: a `small` search field (14 px) is drawn `medium` (16 px)
+  on a touch screen (`pointer: coarse`), as iOS zooms the page into a field
+  under 16 px and never zooms back (`ds/SearchField`): the list, the emoji
+  and GIF pickers, the search of a room, the pickers of people. To fix in
+  twake-mui too.
+- **The page** (`public/index.html`): `viewport-fit=cover` with the bottom
+  bar, the app bar and the foot of the composer (the last thing of a room on
+  a phone, where the bottom bar is gone) padded by `env(safe-area-inset-*)`
+  (0 off a phone),
+  `interactive-widget=resizes-content` so that the keyboard of Android
+  shrinks the layout instead of sliding the page up, and one `theme-color`
+  for the light scheme (`#ffffff`) and one for the dark one (`#4E5052`, the
+  paper of twake-mui), the page staying zoomable. A theme picked in
+  Settings › Appearance gives every `theme-color` its colour; « Theme of the
+  system » gives each its own back (`paintBrowserBar`, run by
+  `SharedTheme`).
+- **Not done**: the platform bar (`@linagora/twake-bar`) gets no safe area
+  yet.
+- **Risk**: nothing was tried on a phone; the end-to-end tests emulate a
+  touch screen (`e2e/tests/touch.ts`).
+
+## D635. The composer types in 16 px on a touch screen (Emil skills audit, approved by Clément, 2026-11-09; updates D435)
+
+D435 (Clément, 2026-10-28) set the text typed in the composer at 15 px, as
+in a bubble. iOS zooms the page into a field under 16 px and does not zoom
+back out (mobile-native §4).
+
+- **With a mouse**: 15 px, as D435.
+- **On a touch screen** (`pointer: coarse`): 16 px at least, the code block
+  of the composer too (13 px with a mouse); a larger text size of the
+  settings still grows it (`max(16px, …rem)`, `typedTextSize` of
+  `src/ds/rem.ts`). What is typed there is 1 px larger than the bubble it
+  sends.
+
+## D636. One toast host: a queue, 4 s for information, until closed with an action or an error (Emil skills audit, asked by Clément, 2026-11-09; completes D374, D488)
+
+The audit of the libraries (Emil Kowalski's skills) found 18 toasts built one by one on the twake-mui Snackbar, each with its own open state, two singleton stores copied from one another (`backgroundNotice`, `DeletedChatNotice`), durations from 2 to 10 s, or none, one toast at the top of the window, and two toasts that could show over each other.
+
+- **One host**: `ui/toasts.tsx` keeps one queue for the page; `ToastHost`, mounted once by `App`, draws its first toast with the bare twake-mui `Snackbar` (`message` and `action`, no Alert, no `sx`), at the bottom centre where twake-mui puts it (D488). A screen asks with `showToast({ message, action?, isError? })`; a toast told by a screen that closed since (the selection bar, the page of a new room) still shows. Neither Sonner (it doubles the Snackbar of twake-mui) nor `useAlert` of twake-mui (it puts an `Alert` in the Snackbar, which D488 refuses).
+- **One at a time, in order**: a toast asked for while another shows waits behind it. A toast that stays until closed keeps its place, and the later ones wait until it is closed: an Undo is never pushed away (Clément's answer to the open question of the audit).
+- **Durations, in one place** (`TOAST_MS`): a toast of information without action goes after 4 s (twake-mui's theme defaults to 2 s, too short to read a sentence); MUI pauses it while the pointer is on it, and a click elsewhere closes it, as before. A toast with an action, or an error, has no timer and a Close button (D374, WCAG 2.2.1), and a click elsewhere leaves it.
+- **What is an error**: an action that failed, a copy the browser refused, a link to copy by hand, the people or the picture a new room could not get. The dialogs of a message say a failure through their own `onFailed`, a success through `onDone`.
+- « Chat deleted » still closes once a room opens (D374). « The people could not be added » (`backgroundNotice`, D374) now shows at the bottom like the others, as an error. A switch of account no longer drops the toasts: each names its room or its account.
+- **Risk**: a forgotten error toast holds the queue; it says what failed, and Close is one click.
+
 ## D632. A picked GIF is sent in its small size (asked by Clément, 2026-11-09; updates D63)
 
 > Clément, 2026-11-09: « sur NG les GIFS sont EXTREMEMENT longs à s'envoyer c'est inutilisable » (10 to 30 s, no VPN).

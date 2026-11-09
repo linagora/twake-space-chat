@@ -11,6 +11,7 @@ import {
 } from '@linagora/twake-mui'
 
 import { useDense } from '@/ds/Density/Density'
+import { CAN_HOVER } from '@/ds/hover'
 
 /** A list of `ListItem`s, a line across between two of them (none in Compact, as the room list). */
 export function ListRows(props: ListProps): ReactElement {
@@ -51,7 +52,9 @@ export function ListRowButton(props: ListItemButtonProps): ReactElement {
         '& .MuiListItemText-root': { my: 0, minWidth: 0 },
         // Selected: the grey tokens of the room list (D230)
         '&.Mui-selected': { backgroundColor: 'action.selected' },
-        '&.Mui-selected:hover': { backgroundColor: 'action.focus' }
+        [CAN_HOVER]: {
+          '&.Mui-selected:hover': { backgroundColor: 'action.focus' }
+        }
       }}
     />
   )

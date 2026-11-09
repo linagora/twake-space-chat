@@ -26,7 +26,7 @@ import { IconAction } from '@/ds/IconAction/IconAction'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { SearchField } from '@/ds/SearchField/SearchField'
 import { Stack } from '@/ds/Stack/Stack'
-import { EASE_OUT } from '@/ds/motion'
+import { UNFOLD } from '@/ds/motion'
 
 import { useChatApp } from './chatAppContext'
 import { membersQuery } from './queries'
@@ -106,7 +106,7 @@ export function RoomSearch({
       setResult(found)
       setOlderOutcome(
         found.stop === 'found'
-          ? t('info.searchResults', { count: found.messages.length })
+          ? t('info.searchResults', { smart_count: found.messages.length })
           : t(`info.searchOlder_${found.stop}`)
       )
       setRoomSearchMatches(
@@ -245,12 +245,7 @@ export function RoomSearch({
         </Stack>
       ) : null}
       {/* Unfolds under its button (D34), as a space in the room list */}
-      <Collapse
-        in={SHOWS_ADVANCED && isAdvanced}
-        timeout={200}
-        easing={EASE_OUT}
-        unmountOnExit
-      >
+      <Collapse in={SHOWS_ADVANCED && isAdvanced} {...UNFOLD} unmountOnExit>
         <form
           onSubmit={event => {
             event.preventDefault()
@@ -322,7 +317,7 @@ export function RoomSearch({
           (result?.ok
             ? result.messages.length === 0
               ? t('info.searchNone')
-              : t('info.searchResults', { count: result.messages.length })
+              : t('info.searchResults', { smart_count: result.messages.length })
             : '')
         }
       />
@@ -380,7 +375,9 @@ export function RoomSearch({
           <Typography variant="caption" color="text.secondary">
             {result.messages.length === 0
               ? t('info.searchNone')
-              : t('info.searchResults', { count: result.messages.length })}
+              : t('info.searchResults', {
+                  smart_count: result.messages.length
+                })}
             {result.isComplete ? '' : ` ${t('info.searchIncomplete')}`}
           </Typography>
           <List dense>

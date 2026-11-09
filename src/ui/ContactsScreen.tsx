@@ -13,8 +13,7 @@ import {
   ListItem,
   ListItemButton,
   ListItemText,
-  Typography,
-  Snackbar
+  Typography
 } from '@linagora/twake-mui'
 
 import { parseInvitationTarget, type Contact } from '@/domain/contact'
@@ -30,9 +29,9 @@ import { FramedShell } from './AppFrame'
 import { ContactRow } from './ContactRow'
 import { InviteDialog } from './InviteDialog'
 import { NewContactDialog } from './NewContactDialog'
-import { ToastClose } from './ToastClose'
 import { useChatApp } from './chatAppContext'
 import { chatKeys, addressBookQuery, sentInvitationsQuery } from './queries'
+import { dismissToasts, showToast } from './toasts'
 import { contactSearchKey, useContactChoices } from './useContactChoices'
 import { useI18n } from './useI18n'
 
@@ -42,6 +41,13 @@ import { useI18n } from './useI18n'
  * contact opens the direct conversation with them, an e-mail or a phone
  * number nobody has is invited.
  */
+const KIND = 'contacts'
+
+/** What came of an action of Contacts, an error or not. */
+function say(message: string, isError = false): void {
+  showToast({ kind: KIND, message, isError })
+}
+
 export function ContactsList(): ReactElement {
   const { t } = useI18n()
   const { app, accountKey } = useChatApp()
@@ -49,12 +55,6 @@ export function ContactsList(): ReactElement {
   const queryClient = useQueryClient()
   const [query, setQuery] = useState('')
   const [dialog, setDialog] = useState<'new' | 'invite' | null>(null)
-  const [notice, setNotice] = useState<{
-    severity: 'success' | 'error'
-    text: string
-    /** A contact of the user nobody answers to: offered for deletion. */
-    contactId?: string
-  } | null>(null)
   const { data: contacts = [], isPending } = useQuery(
     addressBookQuery(app, accountKey)
   )
@@ -69,15 +69,8 @@ export function ContactsList(): ReactElement {
       void navigate(`/rooms/${encodeURIComponent(roomId)}`)
     },
     onError: (error, contact) => {
-      setNotice(
-        error.message === 'unknown_user'
-          ? {
-              severity: 'error',
-              text: t('contacts.unknownUser', { id: contact.userId }),
-              contactId: contact.contactId
-            }
-          : { severity: 'error', text: t('contacts.openFailed') }
-      )
+      if (error.message === 'unknown_user') sayUnknown(contact)
+      else say(t('contacts.openFailed'), true)
     }
   })
   const remove = useMutation({
@@ -86,7 +79,6 @@ export function ContactsList(): ReactElement {
       if (result?.ok === false) throw new Error(result.error)
     },
     onSuccess: () => {
-      setNotice(null)
       void queryClient.invalidateQueries({
         queryKey: addressBookQuery(app, accountKey).queryKey
       })
@@ -96,9 +88,34 @@ export function ContactsList(): ReactElement {
       })
     },
     onError: () => {
-      setNotice({ severity: 'error', text: t('contacts.openFailed') })
+      say(t('contacts.openFailed'), true)
     }
   })
+  // A contact of the user nobody answers to: offered for deletion
+  const sayUnknown = (contact: Contact): void => {
+    const { contactId } = contact
+    const canRemove = contactId !== undefined && app.contacts.removeContact
+    showToast({
+      kind: KIND,
+      message: t('contacts.unknownUser', { id: contact.userId }),
+      isError: true,
+      action: canRemove
+        ? close => (
+            <Button
+              color="inherit"
+              size="small"
+              data-testid="contacts-delete-unknown"
+              onClick={() => {
+                close()
+                remove.mutate(contactId)
+              }}
+            >
+              {t('contacts.deleteContact')}
+            </Button>
+          )
+        : undefined
+    })
+  }
   const invitation = parseInvitationTarget(query)
   const invite = useMutation({
     mutationFn: async () => {
@@ -110,14 +127,14 @@ export function ContactsList(): ReactElement {
       if (!result.ok) throw new Error(result.error)
     },
     onSuccess: () => {
-      setNotice({ severity: 'success', text: t('contacts.invited') })
+      say(t('contacts.invited'))
       setQuery('')
       void queryClient.invalidateQueries({
         queryKey: chatKeys.sentInvitations(accountKey)
       })
     },
     onError: () => {
-      setNotice({ severity: 'error', text: t('contacts.inviteFailed') })
+      say(t('contacts.inviteFailed'), true)
     }
   })
 
@@ -185,7 +202,8 @@ export function ContactsList(): ReactElement {
           value: query,
           onChange: event => {
             setQuery(event.target.value)
-            setNotice(null)
+            // A new search: what was said of the last one goes
+            dismissToasts(KIND)
           },
           onClear: () => {
             setQuery('')
@@ -196,39 +214,6 @@ export function ContactsList(): ReactElement {
             }
           }
         }}
-      />
-      <Snackbar
-        open={notice !== null}
-        // An error, or a notice with a button, stays until closed (WCAG 2.2.1)
-        autoHideDuration={
-          notice?.severity === 'error' || notice?.contactId ? null : 6000
-        }
-        onClose={() => {
-          setNotice(null)
-        }}
-        message={notice?.text}
-        action={
-          <>
-            {notice?.contactId && app.contacts.removeContact ? (
-              <Button
-                color="inherit"
-                size="small"
-                data-testid="contacts-delete-unknown"
-                disabled={remove.isPending}
-                onClick={() => {
-                  if (notice.contactId) remove.mutate(notice.contactId)
-                }}
-              >
-                {t('contacts.deleteContact')}
-              </Button>
-            ) : null}
-            <ToastClose
-              onClose={() => {
-                setNotice(null)
-              }}
-            />
-          </>
-        }
       />
       <Stack grow scroll>
         {/* The count of a search, said when it changes (WCAG 4.1.3) */}
@@ -321,7 +306,7 @@ export function ContactsList(): ReactElement {
             setDialog(null)
           }}
           onAdded={() => {
-            setNotice({ severity: 'success', text: t('contacts.added') })
+            say(t('contacts.added'))
           }}
         />
       ) : null}

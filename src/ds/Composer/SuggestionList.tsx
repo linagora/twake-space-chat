@@ -4,6 +4,8 @@ import { type ReactElement, useEffect, useRef } from 'react'
 
 import { Box, Paper, Popper } from '@linagora/twake-mui'
 
+import { CAN_HOVER } from '@/ds/hover'
+
 import { type ComposerSuggestion } from './types'
 import { Highlight } from '../Highlight/Highlight'
 
@@ -109,7 +111,7 @@ export function SuggestionList({
               cursor: 'pointer',
               backgroundColor:
                 index === activeIndex ? 'action.selected' : undefined,
-              '&:hover': { backgroundColor: 'action.hover' }
+              [CAN_HOVER]: { '&:hover': { backgroundColor: 'action.hover' } }
             }}
           >
             {suggestion.avatar}
