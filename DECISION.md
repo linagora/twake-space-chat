@@ -9397,10 +9397,12 @@ keyboard of Android.
   `interactive-widget=resizes-content` so that the keyboard of Android
   shrinks the layout instead of sliding the page up, and one `theme-color`
   for the light scheme (`#ffffff`) and one for the dark one (`#4E5052`, the
-  paper of twake-mui), the page staying zoomable.
-- **Not done**: the `theme-color` follows the scheme of the system, not the
-  theme picked in the settings; the platform bar (`@linagora/twake-bar`)
-  gets no safe area yet.
+  paper of twake-mui), the page staying zoomable. A theme picked in
+  Settings › Appearance gives every `theme-color` its colour; « Theme of the
+  system » gives each its own back (`paintBrowserBar`, run by
+  `SharedTheme`).
+- **Not done**: the platform bar (`@linagora/twake-bar`) gets no safe area
+  yet.
 - **Risk**: nothing was tried on a phone; the end-to-end tests emulate a
   touch screen (`e2e/tests/touch.ts`).
 
