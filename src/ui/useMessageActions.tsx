@@ -6,7 +6,7 @@ import {
   useState,
   type ReactElement
 } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, type NavigateFunction } from 'react-router'
 
 import {
   Button,
@@ -45,6 +45,7 @@ import {
 } from './MessageDialogs'
 import { type AutoTranslateJob } from './autoTranslate'
 import { useChatApp } from './chatAppContext'
+import { savedMessagesPath } from './createPath'
 import { describeError } from './describeError'
 import { downloadAttachment } from './downloadAttachment'
 import {
@@ -64,7 +65,8 @@ import {
   roomListQuery,
   savedQuery
 } from './queries'
-import { useI18n } from './useI18n'
+import { showToast } from './toasts'
+import { useI18n, type Translate } from './useI18n'
 import { assistantRoomKey, useIsMyAssistant, useMyBot } from './useMyBot'
 
 /** What a message lets the user do; an absent handler hides its button. */
@@ -134,6 +136,38 @@ function autoJobOf(
   return into === undefined
     ? undefined
     : { isReady, translate: () => translate(into, message.text) }
+}
+
+/**
+ * « Message saved », on the toast host, with « View » to Activity › Saved
+ * (`viewPath`, savedMessagesPath); without it inside Twake Space, which has
+ * no Activity. The action makes it stay until closed (D636).
+ */
+function notifySaved(
+  t: Translate,
+  viewPath: string | undefined,
+  navigate: NavigateFunction
+): void {
+  showToast({
+    message: t('chat.messageSaved'),
+    testId: 'message-notice',
+    action:
+      viewPath === undefined
+        ? undefined
+        : close => (
+            <Button
+              size="small"
+              color="inherit"
+              data-testid="message-notice-view"
+              onClick={() => {
+                close()
+                void navigate(viewPath)
+              }}
+            >
+              {t('chat.viewSaved')}
+            </Button>
+          )
+  })
 }
 
 /**
@@ -322,6 +356,27 @@ export function useMessageActions(
     [app, roomId, scribe]
   )
 
+  // Saved messages live in the Activity (D59, D318), where nobody found them
+  // (Bob, 2026-11-09): a save says so. Read at the click, not from the
+  // router: the hook re-renders on no navigation for it
+  const toggleSaved = useCallback(
+    async (messageId: string, isSaved: boolean): Promise<void> => {
+      const result = await app.messages.setSaved(
+        roomId,
+        messageId,
+        isSaved,
+        'pointer'
+      )
+      reportFailure(result)
+      if (result.ok && isSaved)
+        notifySaved(t, savedMessagesPath(window.location.pathname), navigate)
+      await queryClient.invalidateQueries({
+        queryKey: chatKeys.saved(accountKey)
+      })
+    },
+    [accountKey, app, navigate, queryClient, reportFailure, roomId, t]
+  )
+
   // One object per message, kept while the message is the same: the
   // memoised `MessageItem` renders again only when its message changed
   const actionsFor = useMemo(() => {
@@ -458,19 +513,10 @@ export function useMessageActions(
         save: {
           isSaved: savedKey.split(' ').includes(message.id),
           onToggle: () => {
-            void app.messages
-              .setSaved(
-                roomId,
-                message.id,
-                !savedKey.split(' ').includes(message.id),
-                'pointer'
-              )
-              .then(result => {
-                reportFailure(result)
-                return queryClient.invalidateQueries({
-                  queryKey: chatKeys.saved(accountKey)
-                })
-              })
+            void toggleSaved(
+              message.id,
+              !savedKey.split(' ').includes(message.id)
+            )
           }
         },
         isPinned: pinnedKey.split(' ').includes(message.id),
@@ -512,6 +558,7 @@ export function useMessageActions(
     roomId,
     savedKey,
     scribe,
+    toggleSaved,
     translateText
   ])
 

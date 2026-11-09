@@ -51,3 +51,15 @@ export function createHubPath(pathname: string): string {
 export function asCreateKind(kind: string): CreateKind {
   return CREATE_KINDS.find(each => each === kind) ?? 'group'
 }
+
+/**
+ * The Activity with « Saved » chosen (D59, D318): beside the open room
+ * (`/rooms/<id>/activity`) or in the place of the list (`/activity`).
+ * Undefined inside Twake Space, which has no Activity.
+ * Used by: the toast of a saved message (useMessageActions).
+ */
+export function savedMessagesPath(pathname: string): string | undefined {
+  return isEmbedded(pathname)
+    ? undefined
+    : `${createBase(pathname)}/activity?filter=saved`
+}

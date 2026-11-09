@@ -230,6 +230,8 @@
     "unpin": "Bỏ ghim",
     "save": "Lưu",
     "unsave": "Bỏ khỏi mục đã lưu",
+    "messageSaved": "Đã lưu tin nhắn",
+    "viewSaved": "Xem",
     "pinnedOf": "Tin nhắn đã ghim %{index}/%{count}",
     "versions": "Lịch sử chỉnh sửa",
     "versionsTitle": "Lịch sử chỉnh sửa",
