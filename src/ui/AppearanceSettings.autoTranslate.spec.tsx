@@ -254,7 +254,7 @@ describe('the automatic translation in Settings › Appearance', () => {
     expect(screen.queryByTestId('auto-translate-language')).toBeNull()
   })
 
-  // An error stays until closed, with a way to close it (D374, Dxxx)
+  // An error stays until closed, with a way to close it (D374, D636)
   describe('when the save fails', () => {
     const FAILED = 'The automatic translation could not be saved. Try again.'
 

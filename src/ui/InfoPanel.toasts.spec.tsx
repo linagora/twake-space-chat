@@ -8,7 +8,7 @@ import { withToasts } from '@/test/withToasts'
 
 import { InfoPanel } from './InfoPanel'
 
-// The toasts of the info of a room (D172, D374, Dxxx): « Link copied » goes
+// The toasts of the info of a room (D172, D374, D636): « Link copied » goes
 // after the one duration of a toast without action; a refused copy is an
 // error, which stays until closed and can be closed
 

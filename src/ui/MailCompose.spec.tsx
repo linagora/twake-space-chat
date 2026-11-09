@@ -254,7 +254,7 @@ describe('MailComposeHost', () => {
   })
 })
 
-// The toasts of the e-mail (D374, Dxxx): « sent » goes after the one duration
+// The toasts of the e-mail (D374, D636): « sent » goes after the one duration
 // of a toast without action; the offer to open Twake Mail carries a link,
 // so it stays until closed
 describe('the toasts of the e-mail', () => {

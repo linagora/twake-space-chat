@@ -77,7 +77,7 @@ describe('ContactsList', () => {
   })
 })
 
-// The toasts of Contacts (D333, D374, Dxxx): « Contact added. » goes after
+// The toasts of Contacts (D333, D374, D636): « Contact added. » goes after
 // the one duration of a toast without action
 describe('the toasts of Contacts', () => {
   async function wait(ms: number): Promise<void> {
@@ -140,7 +140,7 @@ describe('the toasts of Contacts', () => {
   })
 
   // A new search: what was said of the last action of Contacts goes, a toast
-  // of another screen stays (D374, Dxxx)
+  // of another screen stays (D374, D636)
   it('typing in the search closes « Contact added. » and keeps a toast of another kind', async () => {
     await addContact()
     act(() => {

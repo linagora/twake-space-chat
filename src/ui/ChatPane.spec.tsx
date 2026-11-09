@@ -1484,7 +1484,7 @@ describe('ChatPane', () => {
         })
       })
 
-      it('the error that the person could not be added stays, and its Close button closes it (D374, Dxxx)', async () => {
+      it('the error that the person could not be added stays, and its Close button closes it (D374, D636)', async () => {
         const { directory } = renderPane({ ...DIRECT, contacts: [] })
         directory.saveContact = () =>
           Promise.resolve({ ok: false, error: 'request_failed' })
@@ -3320,7 +3320,7 @@ describe('ChatPane', () => {
   })
 })
 
-// The toasts of the messages (D374, Dxxx): « Link copied » goes after the one
+// The toasts of the messages (D374, D636): « Link copied » goes after the one
 // duration of a toast without action; a link to copy by hand stays until
 // closed, with a way to close it
 describe('the toasts of the messages', () => {

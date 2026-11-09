@@ -7,7 +7,7 @@ import { withToasts } from '@/test/withToasts'
 
 import { RoomHeaderMenu } from './RoomHeaderMenu'
 
-// The toasts of the « … » of the header (D374, D488, Dxxx): one duration for
+// The toasts of the « … » of the header (D374, D488, D636): one duration for
 // a plain message, an error stays until closed and can be closed.
 
 jest.mock('react-router', () => ({

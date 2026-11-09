@@ -116,7 +116,7 @@ describe('ProfilePanel', () => {
   })
 })
 
-// The toast of a contact added from a profile (D333, Dxxx): it says so, and
+// The toast of a contact added from a profile (D333, D636): it says so, and
 // goes after the one duration of a toast without action
 describe('the toast of a contact added from a profile', () => {
   async function wait(ms: number): Promise<void> {

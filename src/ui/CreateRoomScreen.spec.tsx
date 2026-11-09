@@ -79,7 +79,7 @@ describe('CreateRoomView', () => {
   })
 })
 
-// What is left of a new room after its page closed (D374, D488, Dxxx): the
+// What is left of a new room after its page closed (D374, D488, D636): the
 // people who could not be added are said in a toast, an error, which stays
 // until closed and can be closed
 describe('the toast of a new room whose people could not be added', () => {

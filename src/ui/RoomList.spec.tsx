@@ -339,7 +339,7 @@ describe('RoomList', () => {
   })
 })
 
-// The toasts of the list (D313, D374, D488, Dxxx): a plain message goes
+// The toasts of the list (D313, D374, D488, D636): a plain message goes
 // after the one duration of a toast, and not while the pointer is on it
 describe('the toasts of the room list', () => {
   const work = { name: 'Work', include: [], exclude: [] }

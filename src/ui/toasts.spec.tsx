@@ -17,7 +17,7 @@ import { type Translate } from './useI18n'
 // A toast of information goes on a click elsewhere, as MUI does; one that
 // stays until closed (an error, or one with an action) ignores that click,
 // so that its message or its Undo is not lost, and Escape closes it
-// (WCAG 2.2.1, Dxxx)
+// (WCAG 2.2.1, D636)
 
 jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
@@ -88,7 +88,7 @@ describe('a toast and a click elsewhere', () => {
 })
 
 // « Chat deleted » belongs to the list it was said in: opening a room closes
-// it, a toast of another kind stays (D374, Dxxx)
+// it, a toast of another kind stays (D374, D636)
 describe('« Chat deleted » and opening a room', () => {
   const t = ((key: string) =>
     key === 'header.deleted' ? 'Chat deleted' : key) as Translate
@@ -124,7 +124,7 @@ describe('« Chat deleted » and opening a room', () => {
 })
 
 // Toasts show one at a time, in the order they were asked for: a toast that
-// stays until closed keeps its place (Dxxx)
+// stays until closed keeps its place (D636)
 describe('two toasts in a row', () => {
   it('the second waits, and closing the first shows it', async () => {
     renderWithTheme(<ToastHost />)
@@ -141,7 +141,7 @@ describe('two toasts in a row', () => {
 })
 
 // « The action failed: <reason> » for an action with no place of its own to
-// say it: an error, which stays until closed (Dxxx)
+// say it: an error, which stays until closed (D636)
 describe('an action that failed', () => {
   const t = ((key: string, options?: Record<string, unknown>) => {
     if (key === 'chat.actionFailed')

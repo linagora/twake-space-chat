@@ -7,7 +7,7 @@ import { withToasts } from '@/test/withToasts'
 
 import { RoomSelectionBar } from './RoomSelectionBar'
 
-// The toast of the selection bar of the list (D374, Dxxx): a bulk action that
+// The toast of the selection bar of the list (D374, D636): a bulk action that
 // failed says so, and the error stays until closed, after the bar is gone
 
 jest.mock('react-router', () => ({ useLocation: () => ({ pathname: '/' }) }))

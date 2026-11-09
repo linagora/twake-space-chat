@@ -1,4 +1,4 @@
-// The toasts of the app (D374, D488, Dxxx): one host draws them one at a
+// The toasts of the app (D374, D488, D636): one host draws them one at a
 // time, in the order they were asked for, with the bare twake-mui Snackbar.
 import {
   useEffect,
@@ -14,7 +14,7 @@ import { describeError } from './describeError'
 import { type Translate } from './useI18n'
 
 /**
- * How long a toast of information without action stays (Dxxx). twake-mui
+ * How long a toast of information without action stays (D636). twake-mui
  * defaults to 2 s (its theme), too short to read a sentence.
  */
 export const TOAST_MS = 4000
@@ -55,7 +55,7 @@ function setQueue(next: readonly Queued[]): void {
 /**
  * Asks for a toast. It shows at once when none is on screen, else after the
  * ones asked before it: a toast that stays until closed keeps its place, so
- * that an Undo is never pushed away (Dxxx).
+ * that an Undo is never pushed away (D636).
  * Used by every screen that says what came of an action.
  */
 export function showToast(toast: Toast): void {

@@ -1,4 +1,4 @@
-// The toasts of the app (D374, D488, Dxxx): one at a time, at the bottom of
+// The toasts of the app (D374, D488, D636): one at a time, at the bottom of
 // the window; a second one waits until the first is gone, then shows; a
 // toast without action goes after one duration (4 s).
 import { afterEach, test } from '@e2e-dev/web'

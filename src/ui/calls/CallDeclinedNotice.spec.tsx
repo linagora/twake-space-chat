@@ -7,7 +7,7 @@ import { withToasts } from '@/test/withToasts'
 import { CallDeclinedNotice } from './CallDeclinedNotice'
 
 // A direct call the other declined says so (MSC4075), as a toast without
-// action: it goes after the one duration of such a toast (D374, Dxxx)
+// action: it goes after the one duration of such a toast (D374, D636)
 
 jest.mock('../useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })

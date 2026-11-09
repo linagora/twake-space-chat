@@ -39,7 +39,7 @@ export type MessageDialog = {
  * read its earlier versions, see who read it, correct its poll.
  */
 /**
- * What came of an action on messages, as a toast of information (Dxxx).
+ * What came of an action on messages, as a toast of information (D636).
  * Used by useMessageActions and MessageSelectionBar.
  */
 export function notifyMessage(notice: string): void {
