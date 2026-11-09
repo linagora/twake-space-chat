@@ -787,20 +787,63 @@ describe('Composer', () => {
       )
     })
 
-    // The browser may write the three backticks in one input (a text
-    // replacement, say); a paste goes another way and makes no card
-    it('makes the card when the closing « ``` » comes in one input right before a line break', async () => {
+    // Review of #1107: a key writes one character, a dead key at most two
+    // (« `` », « `x »); more at once is a paste, never a typed fence
+    it('makes no card when « ``` » comes in one input after « ```code »', async () => {
       renderComposer({ formatting })
-      typeInto(message(), '\nnext', 0)
-      typeKeys(message(), '```', 0)
+      typeKeys(message(), '```')
       expect(codeCards()).toHaveLength(0)
-      typeKeys(message(), 'code', 3)
-      typeInto(message(), '```code```\nnext', 10)
+      typeKeys(message(), 'code')
+      typeInto(message(), '```code```')
+      await frame()
 
-      await expectOnlyCardHolding('code')
-      expect((document.activeElement as HTMLElement).textContent.trim()).toBe(
-        'next'
-      )
+      expect(codeCards()).toHaveLength(0)
+      expect(message().textContent).toBe('```code```')
+    })
+
+    it('keeps the card when « ``` » comes in one input at the end of its code', async () => {
+      renderComposer({ formatting })
+      openCardFromToolbar()
+      await frame()
+      typeInCard('code')
+      fireEvent.change(code(), { target: { value: 'code```' } })
+      await frame()
+
+      expect(codeCards()).toHaveLength(1)
+      expect(code().value).toBe('code```')
+      expect(document.activeElement).toBe(code())
+    })
+
+    // Review of #1107: a fence closed earlier on the line opens nothing
+    it('makes no card when « ``` » is typed after « ```a``` » on its line', async () => {
+      renderComposer({ formatting })
+      // A draft or a paste: opens nothing
+      typeInto(message(), '```a```')
+      typeKeys(message(), ' ```')
+      await frame()
+
+      expect(codeCards()).toHaveLength(0)
+      expect(message().textContent).toBe('```a``` ```')
+    })
+
+    it('closes the open fence after « ```a``` » on its line: « ```a``` ```b``` » gives a card « b »', async () => {
+      renderComposer({ formatting })
+      typeInto(message(), '```a``` ```b')
+      expect(codeCards()).toHaveLength(0)
+      typeKeys(message(), '```')
+      await frame()
+
+      expect(codeCards()).toHaveLength(1)
+      expect(code().value).toBe('b')
+      expect(message().textContent.trimEnd()).toBe('```a```')
+      const active = document.activeElement
+      expect(active?.getAttribute('aria-label')).toBe('Message')
+      expect(
+        screen
+          .getByTestId('composer-code-card')
+          .compareDocumentPosition(active as Node) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy()
     })
 
     it('puts the letter that commits a dead closing backtick before the next line, the caret after the letter', async () => {

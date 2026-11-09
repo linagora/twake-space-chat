@@ -9296,5 +9296,7 @@ A webm opened in the viewer showed an empty dark screen for seconds, then played
 D602 opened the card at the third backtick of « ``` », as in Slack: « ```test » became a card while the block was still being typed.
 
 - **Opening**: « ``` » typed in the text opens nothing. The closing « ``` » typed on the line of an open fence turns « ```code``` » into a card holding « code », the caret in the text after it; the text before the fence stays text, the rest of the line after the caret goes after the card. On US International the letter that commits the dead closing backtick goes after the card too (D602, 2026-11-08 section).
+- **Pairs**: the fences of the line pair from its start; only an odd one is open, so « ```a``` » before the typed fence opens nothing, and « ```a``` ```b``` » gives a card « b ».
+- **Typed only**: an insertion of more than two characters is never a typed fence (a key writes one, a dead-key composition two): a paste of « ``` » alone neither opens a card nor ends one (review of #1107, 2026-11-09).
 - Unchanged: « ``` » then Enter opens a card (D35); a pasted block and a fourth backtick open nothing; « ``` » typed at the end of the code of a card ends it; « ```code``` » sent is a block (D584).
 - `src/ds/Composer/typedFence.ts`, `Composer.tsx`.

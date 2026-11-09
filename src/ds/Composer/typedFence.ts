@@ -1,9 +1,9 @@
 /**
  * What follows the third backtick of « ``` » typed just before `caret` (the
  * change from `previous` to `next`), as Slack sees a fence being typed, or
- * null when no fence was typed. Only an insertion of backticks counts (a
- * key, or the end of a dead-key composition, which can write two), so a
- * pasted block never does; nor does a fourth backtick. On US International
+ * null when no fence was typed. Only an insertion of at most two characters
+ * counts (a key writes one, the end of a dead-key composition two), so a
+ * paste never does, even of « ``` » alone; nor does a fourth backtick. On US International
  * the dead third backtick is committed with the key after it when they do
  * not combine (« `t »): that one character is returned, the rest being ''.
  *
@@ -18,6 +18,7 @@ function typedFence(
   // A deletion or no change leaves no backtick between start and caret
   const typed = next.slice(start, caret)
   if (
+    typed.length > 2 ||
     !/^`+[^`\n]?$/.test(typed) ||
     next.slice(0, start) + next.slice(caret) !== previous
   )
@@ -33,8 +34,8 @@ function typedFence(
 /**
  * The card « ```code``` » makes once its closing « ``` » is typed just before
  * `caret` (the change from `previous` to `next`), or null: the line must hold
- * an opening « ``` » before it (not of four backticks or more, no other fence
- * between). Returns the part of `previous` it replaces (`from` the opening
+ * an open « ``` » before it, the fences of the line (never four backticks or
+ * more) pairing from its start, so « ```a``` » before it opens nothing. Returns the part of `previous` it replaces (`from` the opening
  * fence to the caret, as `openCodeBlock` takes them: positions are in
  * `previous`, the text the composer still holds), its code, and the letter
  * that committed a dead closing backtick (`tail`, '' otherwise), which goes
@@ -52,12 +53,14 @@ export function closedFence(
   const { start, end, tail } = fence
   // Where the closing fence starts: its first backticks may be there already
   const close = end - 3
-  const lineStart = previous.lastIndexOf('\n', close - 1) + 1
-  // The last « ``` » of the line, with no other fence up to the closing one
-  const open = /(?<!`)```(?!`)(?:(?!```).)*$/.exec(
-    previous.slice(lineStart, close)
-  )
-  if (!open) return null
+  const lineStart = previous.lastIndexOf('\n', close) + 1
+  // The fences of the line pair from its start: an odd count leaves the last
+  // one open
+  const fences = [
+    ...previous.slice(lineStart, close).matchAll(/(?<!`)```(?!`)/g)
+  ]
+  const open = fences.at(-1)
+  if (fences.length % 2 === 0 || !open) return null
   const from = lineStart + open.index
   return { from, to: start, code: previous.slice(from + 3, close), tail }
 }
