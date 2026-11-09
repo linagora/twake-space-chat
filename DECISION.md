@@ -9357,3 +9357,15 @@ Firefox has the window of D618 (151) but not the action that opens it at a tab s
 - **Where**: the menu of the window of D571 gets « Pop out of the tab », which opens the window of D618 from the click: the gesture that the window asks for without the action. Same window, same way back.
 - **Shown** only when the browser has the window (Chromium, Firefox 151 as far as we know). Not on the band of a phone.
 - **Safari**: neither the window nor the action; only one video could leave the page there (Picture-in-Picture of a video), without the grid or the buttons. Not done until it is checked.
+
+## Dxxx. The hover row of an album tile holds the inner edge of its tile (asked by Clément, 2026-11-09, Bob's feedback; completes D89, D493)
+
+> Bob: the quick reactions of a picture of a gallery go off the screen.
+
+The row of quick reactions shown on the hover of a tile (D493) was placed against the small box of its Reply / « … » pill, at the top right of the tile, and held its right edge: wider than the box, it grew to the left, out of the bubble and off the timeline from a tile of the left column.
+
+- **Placed against the tile**: the image and the pill share the one cell of the tile (`display: grid`), the pill not positioned, so the tile is the box the row is placed against.
+- **Its inner edge**: a tile of the left column holds its left edge and the row grows to the right, over the album; a tile of the right column holds its right edge and the row grows to the left. The wide last tile of an odd count, as wide as the album, keeps the left edge: the row stays inside the album either way, and the side of the bubble is not decided twice (`MessageBubble` decides it).
+- **A message** keeps its row on its right (`MessageHoverReactions` `align`, right by default).
+- **The pill** of Reply and « … » has round ends (`20px`, as the hover row): a radius of `50%` drew an ellipse.
+- `src/ds/AlbumGrid/AlbumGrid.tsx`, `src/ds/MessageToolbar/MessageToolbar.tsx`, `src/ui/ImageAlbum.tsx`, `src/ui/MessageItem.tsx`; e2e `e2e/tests/album-tile-hover.e2e.ts`.

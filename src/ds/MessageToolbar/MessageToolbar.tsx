@@ -54,10 +54,14 @@ export const KEY_STEPS: Record<
  * on the edge of the hover box, never over a one-line bubble (D493). */
 export function MessageHoverReactions({
   label,
-  actions
+  actions,
+  align = 'right'
 }: {
   label: string
   actions: readonly MessageToolbarAction[]
+  /** The edge of its box the row holds: the right one of a message, the
+   * inner one of an album tile, so that it grows over the album (Dxxx). */
+  align?: 'left' | 'right'
 }): ReactElement {
   return (
     <Paper
@@ -67,7 +71,7 @@ export function MessageHoverReactions({
         position: 'absolute',
         // Touching the hover box: the pointer reaches it without a gap
         bottom: '100%',
-        right: 8,
+        [align]: 8,
         zIndex: 1,
         borderRadius: '20px'
       }}
