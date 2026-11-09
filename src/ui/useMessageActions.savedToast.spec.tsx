@@ -13,6 +13,7 @@ import { I18n } from 'twake-i18n'
 import { type SavedMessage } from '@/domain/savedMessages'
 import { aMessage } from '@/test/builders'
 import { renderWithTheme } from '@/test/renderWithTheme'
+import { withToasts } from '@/test/withToasts'
 
 import { ActivityScreen } from './ActivityScreen'
 import { chatKeys } from './queries'
@@ -139,7 +140,8 @@ function renderRoom(
       ]
     : []
   client.setQueryData(chatKeys.saved('account'), savedList)
-  return renderInI18n(<Room />)
+  // The app mounts its one toast host beside the screens (D636)
+  return renderInI18n(withToasts(<Room />))
 }
 
 async function clickSave(label: string): Promise<void> {
