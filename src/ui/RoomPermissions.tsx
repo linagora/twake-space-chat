@@ -46,6 +46,7 @@ import { roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { SearchField } from '@/ds/SearchField/SearchField'
 import { Stack } from '@/ds/Stack/Stack'
 import { ExpandMore } from '@/ds/icons'
+import { UNFOLD } from '@/ds/motion'
 
 import { ConfirmDialog } from './ConfirmDialog'
 import { PeopleSelect, type PickedPeople } from './PeopleSelect'
@@ -468,7 +469,7 @@ function AssignRolesDialog({
                     <Icon icon={ExpandMore} />
                   </IconAction>
                 </Stack>
-                <Collapse in={isOpen === each} unmountOnExit>
+                <Collapse in={isOpen === each} {...UNFOLD} unmountOnExit>
                   {/* What the role can do in this room: its thresholds, read only */}
                   {ROLE_ACTIONS[each].map(action => (
                     <Stack

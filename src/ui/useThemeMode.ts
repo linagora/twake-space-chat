@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useEffect } from 'react'
 
 import { useColorScheme } from '@linagora/twake-mui'
 
@@ -29,7 +30,7 @@ export function followSystemByDefault(): void {
 /** The choice of this device, set aside while the shared theme wins. */
 const LOCAL_MODE_STORAGE_KEY = 'twake-chat.local-theme'
 
-function toThemeMode(value: string | null): ThemeMode {
+function toThemeMode(value: string | null | undefined): ThemeMode {
   return value === 'light' || value === 'dark' ? value : 'system'
 }
 
@@ -70,13 +71,36 @@ function useSharedTheme(): ThemeMode | null | undefined {
 }
 
 /**
+ * Gives the bar of the browser the colour of `mode` (D634): every
+ * `theme-color` meta of public/index.html takes the colour of that scheme,
+ * or, for the theme of the system, its own back (each meta names its scheme
+ * in `media`). The colours of the page are kept in `data-scheme-colour`.
+ */
+export function paintBrowserBar(mode: ThemeMode): void {
+  const metas = [
+    ...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')
+  ]
+  for (const meta of metas) meta.dataset.schemeColour ??= meta.content
+  const chosen = document.querySelector<HTMLMetaElement>(
+    `meta[name="theme-color"][media*="prefers-color-scheme: ${mode}"]`
+  )?.dataset.schemeColour
+  for (const meta of metas)
+    meta.content = chosen ?? meta.dataset.schemeColour ?? meta.content
+}
+
+/**
  * Puts the theme of the common settings over the one of this device, once
  * signed in. MUI keeps it, so the next start shows it at once. The choice of
  * the device is set aside, and comes back once the shared theme is removed.
+ * The bar of the browser follows the theme in use (an Effect: the metas are
+ * outside React).
  */
 export function SharedTheme(): null {
   const shared = useSharedTheme()
-  const { setMode } = useColorScheme()
+  const { mode, setMode } = useColorScheme()
+  useEffect(() => {
+    paintBrowserBar(toThemeMode(mode))
+  }, [mode])
   useSharedOverride({
     shared,
     stashKey: LOCAL_MODE_STORAGE_KEY,

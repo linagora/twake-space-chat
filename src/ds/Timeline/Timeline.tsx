@@ -12,6 +12,8 @@ import {
 
 import { Badge, Box } from '@linagora/twake-mui'
 
+import { CANNOT_HOVER } from '@/ds/hover'
+
 import { IconAction } from '../IconAction/IconAction'
 import { LiveStatus } from '../LiveStatus/LiveStatus'
 import { ExpandMore } from '../icons'
@@ -261,7 +263,10 @@ export function Timeline({
                 bgcolor: theme.vars.palette.primary.main,
                 color: theme.vars.palette.primary.contrastText,
                 boxShadow: 2,
-                '&:hover': { bgcolor: theme.vars.palette.primary.dark }
+                '&:hover': {
+                  bgcolor: theme.vars.palette.primary.dark,
+                  [CANNOT_HOVER]: { bgcolor: theme.vars.palette.primary.main }
+                }
               })}
             >
               <ExpandMore width={24} height={24} fill="currentColor" />

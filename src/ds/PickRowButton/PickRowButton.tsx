@@ -10,6 +10,8 @@ import {
   type ListItemButtonProps
 } from '@linagora/twake-mui'
 
+import { CAN_HOVER } from '@/ds/hover'
+
 export function PickRowButton(
   props: ListItemButtonProps & { 'data-testid'?: string }
 ): ReactElement {
@@ -18,8 +20,10 @@ export function PickRowButton(
     <ListItemButton
       {...props}
       sx={{
-        '&:hover': {
-          backgroundColor: theme.alpha(theme.vars.palette.primary.main, 0.06)
+        [CAN_HOVER]: {
+          '&:hover': {
+            backgroundColor: theme.alpha(theme.vars.palette.primary.main, 0.06)
+          }
         },
         '&.Mui-selected, &.Mui-selected:hover': {
           backgroundColor: theme.alpha(theme.vars.palette.primary.main, 0.12)

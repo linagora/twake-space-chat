@@ -9,6 +9,7 @@ import { type MouseEvent, type ReactElement, type ReactNode } from 'react'
 
 import { Box, ButtonBase, Typography, useTheme } from '@linagora/twake-mui'
 
+import { CAN_HOVER } from '@/ds/hover'
 import { rem } from '@/ds/rem'
 
 import { UnreadBadge } from '../RoomRow/RoomRow'
@@ -42,7 +43,12 @@ export function BottomNav({
         listStyle: 'none',
         margin: 0,
         padding: 0,
-        paddingY: 1,
+        paddingTop: 1,
+        // Clear of the home indicator and of the rounded corners of a phone
+        // (viewport-fit=cover, D634); 0 elsewhere
+        paddingBottom: 'calc(8px + env(safe-area-inset-bottom, 0px))',
+        paddingLeft: 'env(safe-area-inset-left, 0px)',
+        paddingRight: 'env(safe-area-inset-right, 0px)',
         display: 'flex'
       }}
     >
@@ -64,10 +70,12 @@ export function BottomNav({
               color: palette.text.secondary,
               '&.Mui-disabled': { color: palette.text.disabled },
               '&.Mui-focusVisible': { outline: 2, outlineOffset: -2 },
-              '&:hover > span:first-of-type': {
-                backgroundColor: item.isSelected
-                  ? undefined
-                  : palette.action.hover
+              [CAN_HOVER]: {
+                '&:hover > span:first-of-type': {
+                  backgroundColor: item.isSelected
+                    ? undefined
+                    : palette.action.hover
+                }
               }
             }}
           >

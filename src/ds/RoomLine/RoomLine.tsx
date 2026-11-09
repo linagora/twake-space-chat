@@ -13,7 +13,10 @@ export function RoomLine({ children }: { children: ReactNode }): ReactElement {
         py: 0.5,
         textAlign: 'center',
         typography: 'caption',
-        color: 'text.secondary'
+        color: 'text.secondary',
+        // A Matrix id has no break: it wraps in its line, never scrolls the
+        // conversation sideways
+        overflowWrap: 'anywhere'
       }}
     >
       {children}

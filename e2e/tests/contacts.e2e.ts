@@ -94,9 +94,9 @@ test('a user adds a person to the contacts from their profile, then removes them
     .getByTestId('message-author')
     .first()
     .click()
-  await screen.getByTestId('profile-more').click()
+  await screen.getByTestId('profile-panel').getByTestId('profile-more').click()
   await screen.getByTestId('profile-contact').click()
-  await screen.getByTestId('profile-more').click()
+  await screen.getByTestId('profile-panel').getByTestId('profile-more').click()
   await expect(screen.getByTestId('profile-contact')).toHaveText(
     'Add to contacts'
   )

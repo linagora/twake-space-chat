@@ -1,16 +1,15 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 
 import { Cross, Icon } from '@linagora/twake-icons'
-import { Button, Snackbar } from '@linagora/twake-mui'
+import { Button } from '@linagora/twake-mui'
 
 import { type Result } from '@/domain/result'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { Stack } from '@/ds/Stack/Stack'
 
 import { ConfirmDialog } from './ConfirmDialog'
-import { ToastClose } from './ToastClose'
 import { useChatApp } from './chatAppContext'
-import { describeError } from './describeError'
+import { showActionFailed } from './toasts'
 import { useI18n } from './useI18n'
 
 type BulkAction = 'mark_read' | 'mute' | 'favourite' | 'leave'
@@ -40,7 +39,6 @@ export function RoomSelectionBar({
   const { t } = useI18n()
   const { app } = useChatApp()
   const [isLeaving, setIsLeaving] = useState(false)
-  const [failure, setFailure] = useState<string | null>(null)
   const bar = useRef<HTMLDivElement>(null)
   const count = roomIds.length
 
@@ -70,7 +68,8 @@ export function RoomSelectionBar({
     })
     void Promise.all(roomIds.map(each)).then(results => {
       const failed = results.find(result => !result.ok)
-      if (failed) setFailure(failed.error)
+      // The toast outlives the bar, which closes right after
+      if (failed) showActionFailed(t, failed.error)
       if (action === 'leave') {
         onLeft(roomIds.filter((_, index) => results[index]?.ok))
       }
@@ -169,19 +168,6 @@ export function RoomSelectionBar({
         onConfirm={() => {
           run('leave', id => app.rooms.leaveRoom(id, 'pointer'))
         }}
-      />
-      <Snackbar
-        open={failure !== null}
-        // An error stays until closed (WCAG 2.2.1)
-        autoHideDuration={null}
-        message={t('chat.actionFailed', { reason: describeError(t, failure) })}
-        action={
-          <ToastClose
-            onClose={() => {
-              setFailure(null)
-            }}
-          />
-        }
       />
     </>
   )

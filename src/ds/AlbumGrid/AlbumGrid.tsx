@@ -7,6 +7,8 @@ import { type ReactElement, type ReactNode } from 'react'
 
 import { Box } from '@linagora/twake-mui'
 
+import { CAN_HOVER, CANNOT_HOVER } from '@/ds/hover'
+
 /** The side of a square tile, in pixels: two make the width of an image. */
 const ALBUM_TILE = 158
 const GAP = 4
@@ -65,9 +67,15 @@ export function AlbumTile({
       id={anchorId}
       data-testid="album-tile"
       // A right click on the image opens the menu of its « … » under the
-      // pointer, as on a message (D171): the album has no toolbar of its own
+      // pointer, as on a message (D171): the album has no toolbar of its own.
+      // An event from a portal (the viewer of the footer) keeps the browser menu
       onContextMenu={event => {
-        if (event.defaultPrevented || getSelection()?.toString()) return
+        if (
+          event.defaultPrevented ||
+          !event.currentTarget.contains(event.target as Node) ||
+          getSelection()?.toString()
+        )
+          return
         const more = event.currentTarget.querySelector<HTMLElement>(
           '.album-tile-menu [aria-haspopup="menu"]'
         )
@@ -103,13 +111,13 @@ export function AlbumTile({
         '&:has(:focus-visible) .album-tile-menu': SHOWN,
         // Not on a touch screen: the first tap would only show it (iOS), and
         // Safari does not focus a tapped button: always shown there
-        '@media (hover: hover)': {
+        [CAN_HOVER]: {
           '&:hover .album-tile-menu': SHOWN,
           // Above the row of a neighbour with keyboard focus, which is at 1
           // among the tiles: on a tie the later tile would win
           '&:hover': { zIndex: 2 }
         },
-        '@media (hover: none)': { '& .album-tile-menu': SHOWN }
+        [CANNOT_HOVER]: { '& .album-tile-menu': SHOWN }
       }}
     >
       {image}

@@ -12,8 +12,6 @@ import {
   Flag,
   Icon,
   Link,
-  Magnifier,
-  Email,
   Previous,
   Key
 } from '@linagora/twake-icons'
@@ -29,8 +27,7 @@ import {
   Tabs,
   Typography,
   useMediaQuery,
-  useTheme,
-  Snackbar
+  useTheme
 } from '@linagora/twake-mui'
 
 import { type NotificationLevel } from '@/domain/notifications'
@@ -49,18 +46,15 @@ import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
 import { ClampedText, PanelCard, PanelSurface } from '@/ds/PanelCard/PanelCard'
 import { HeroName } from '@/ds/PanelHero/PanelHero'
-import { PanelTile, PanelTiles } from '@/ds/PanelTile/PanelTile'
 import { Stack } from '@/ds/Stack/Stack'
 import { ToggleRow } from '@/ds/ToggleRow/ToggleRow'
-import { ChatBubble, MoreVert, NotificationsOff, Videocam } from '@/ds/icons'
+import { NotificationsOff } from '@/ds/icons'
 
-import { BlockAction } from './BlockAction'
-import { ContactCard } from './ContactCard'
-import { ShareContactAction, SharedChats } from './ContactExtras'
 import { JumpToDate } from './JumpToDate'
-import { useComposeMail } from './MailCompose'
 import { PageSettings } from './PageSettings'
 import { PersonAvatar } from './PersonAvatar'
+import { ContactTiles, EmailMenuItem, PersonContact } from './PersonCard'
+import { PersonHero } from './PersonHero'
 import { PinnedMessages } from './PinnedMessages'
 import { PinnedView } from './PinnedView'
 import { ReasonDialog } from './ReasonDialog'
@@ -81,12 +75,12 @@ import {
   personQuery,
   roomListQuery
 } from './queries'
+import { showActionFailed, showToast } from './toasts'
 import { useCopy } from './useCopy'
 import { useI18n } from './useI18n'
 import { useMediaUrl } from './useMediaUrl'
 import { useIsMyAssistant } from './useMyBot'
 import { usePublicLink } from './usePublicLink'
-import { usePresenceText } from './useStatus'
 
 export type InfoTab = 'members' | 'media' | 'links' | 'files'
 const INFO_TABS: readonly InfoTab[] = ['members', 'media', 'links', 'files']
@@ -156,8 +150,6 @@ export function InfoPanel({
   const [isReporting, setIsReporting] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [isPhotoLarge, setIsPhotoLarge] = useState(false)
-  const [notice, setNotice] = useState<string | null>(null)
-  const [isFailure, setIsFailure] = useState(false)
   const { data: permissions } = useQuery(
     permissionsQuery(app, accountKey, roomId)
   )
@@ -169,7 +161,6 @@ export function InfoPanel({
   const contact = isDirect
     ? members.find(member => member.userId !== ownUserId)
     : undefined
-  const lastActive = usePresenceText(contact?.userId ?? null)
   // The e-mail ToM knows of that contact: a tile writes to it (D65). Read
   // again at each opening: the contact may have shared it since (#449)
   const { data: person } = useQuery({
@@ -190,7 +181,6 @@ export function InfoPanel({
     (contactId !== undefined
       ? app.contacts.updateContact !== null
       : app.contacts.addContact !== null)
-  const composeMail = useComposeMail()
   const [blockProblem, setBlockProblem] = useState<string | null>(null)
   // The owner of a group in the clear invites their assistant (D27, D367),
   // as from the header; elsewhere the header asks first (D128, D203)
@@ -375,7 +365,18 @@ export function InfoPanel({
     <DetailPage data-testid="info-panel" header={header} isInScroller>
       {/* The grey of the frame behind the white tiles (Flutter mockup) */}
       <DetailHero>
-        {isPhotoLarge && largePhoto ? (
+        {/* Between two people, the card of the other one (one person
+            card, Clément, 2026-11-09); else the room and its member count */}
+        {isDirect ? (
+          <PersonHero
+            userId={contact?.userId ?? null}
+            name={info.name}
+            avatarUrl={info.avatarUrl}
+            isBot={contact?.isBot ?? false}
+            component="h2"
+            isInDetailHero
+          />
+        ) : isPhotoLarge && largePhoto ? (
           <HeroPhoto
             src={largePhoto}
             label={t('info.photoSmall')}
@@ -385,9 +386,7 @@ export function InfoPanel({
           >
             <HeroName name={info.name} component="h2" color="inherit" />
             <Typography variant="body1" color="inherit">
-              {isDirect
-                ? lastActive
-                : t('info.members', { smart_count: info.memberCount })}
+              {t('info.members', { smart_count: info.memberCount })}
             </Typography>
           </HeroPhoto>
         ) : (
@@ -404,7 +403,6 @@ export function InfoPanel({
                   mxcUrl={info.avatarUrl}
                   size={112}
                   inButton
-                  presenceOf={contact?.userId}
                 />
               </PhotoButton>
             ) : (
@@ -413,87 +411,58 @@ export function InfoPanel({
                 mxcUrl={info.avatarUrl}
                 size={112}
                 isAssistant={assistant.isRoom(info.roomId)}
-                presenceOf={contact?.userId}
               />
             )}
             <Stack align="center" textAlign="center">
               <HeroName name={info.name} component="h2" />
-              {/* Between two people, when they were last active; else the count */}
-              {isDirect ? (
-                lastActive ? (
-                  <Typography variant="body1" color="text.secondary">
-                    {lastActive}
-                  </Typography>
-                ) : null
-              ) : (
-                <Typography variant="body1" color="text.secondary">
-                  {t('info.members', { smart_count: info.memberCount })}
-                </Typography>
-              )}
+              <Typography variant="body1" color="text.secondary">
+                {t('info.members', { smart_count: info.memberCount })}
+              </Typography>
             </Stack>
           </Stack>
         )}
-        <PanelTiles>
-          {/* Beside the conversation (D103, D220: from 769 px), « Message »
-              has nothing to open; only a pane shown alone offers it. A space
-              is no conversation (D170): no Message, no Video */}
-          {isSide || !isPaneAlone || isSpace ? null : (
-            <PanelTile
-              data-testid="info-message"
-              icon={<Icon icon={ChatBubble} />}
-              label={t('info.message')}
-              onClick={() => {
-                onClose()
-                focusLater('[data-testid="composer-input"]')
-              }}
-            />
-          )}
-          {/* The assistant takes no call; the header of the room opens the
-              screen before it, `?call=start` asks for it (D91) */}
-          {assistant.isRoom(info.roomId) || isSpace ? null : (
-            <PanelTile
-              data-testid="info-video"
-              icon={<Icon icon={Videocam} />}
-              label={t('info.video')}
-              onClick={() => {
-                setSearchParams(
-                  params => {
-                    params.set('call', 'start')
-                    return params
-                  },
-                  { replace: true }
-                )
-              }}
-            />
-          )}
-          <PanelTile
-            data-testid="info-search"
-            icon={<Icon icon={Magnifier} />}
-            label={t('info.search')}
-            onClick={() => {
-              setIsSearching(true)
-            }}
-          />
-          <PanelTile
-            data-testid="info-more"
-            icon={<Icon icon={MoreVert} />}
-            label={t('info.moreTile')}
-            hasMenu
-            onClick={setMoreMenu}
-          />
-        </PanelTiles>
+        {/* Beside the conversation (D103, D220: from 769 px), « Message »
+            has nothing to open; only a pane shown alone offers it. A space
+            is no conversation (D170): no Message, no Video. The assistant
+            takes no call; the header of the room opens the screen before
+            it, `?call=start` asks for it (D91) */}
+        <ContactTiles
+          idPrefix={isDirect ? 'profile' : 'info'}
+          onMessage={
+            isSide || !isPaneAlone || isSpace
+              ? undefined
+              : () => {
+                  onClose()
+                  focusLater('[data-testid="composer-input"]')
+                }
+          }
+          onVideo={
+            assistant.isRoom(info.roomId) || isSpace
+              ? undefined
+              : () => {
+                  setSearchParams(
+                    params => {
+                      params.set('call', 'start')
+                      return params
+                    },
+                    { replace: true }
+                  )
+                }
+          }
+          onSearch={() => {
+            setIsSearching(true)
+          }}
+          onMore={setMoreMenu}
+        />
         {isDirect && contact ? (
           <>
-            <ContactCard userId={contact.userId} person={person ?? null}>
-              <ShareContactAction userId={contact.userId} name={info.name} />
-              <BlockAction
-                data-testid="block-user"
-                userId={contact.userId}
-                name={info.name}
-                onFailed={setBlockProblem}
-              />
-            </ContactCard>
-            <SharedChats userId={contact.userId} />
+            <PersonContact
+              userId={contact.userId}
+              name={info.name}
+              person={person ?? null}
+              blockTestId="block-user"
+              onFailed={setBlockProblem}
+            />
             {permissions?.canEncrypt ? (
               <PanelSurface>
                 <Stack paddingY={1.75}>
@@ -694,8 +663,11 @@ export function InfoPanel({
               input: 'pointer'
             })
             void copy(roomLink(window.location.origin, roomId)).then(done => {
-              setIsFailure(!done)
-              setNotice(done ? t('info.linkCopied') : t('info.linkRefused'))
+              showToast({
+                message: done ? t('info.linkCopied') : t('info.linkRefused'),
+                isError: !done,
+                testId: 'room-report-notice'
+              })
               return done
             })
           }}
@@ -725,18 +697,12 @@ export function InfoPanel({
           </MenuItem>
         ) : null}
         {contactEmail ? (
-          <MenuItem
-            data-testid="info-email"
-            onClick={() => {
+          <EmailMenuItem
+            email={contactEmail}
+            onDone={() => {
               setMoreMenu(null)
-              composeMail(contactEmail)
             }}
-          >
-            <ListItemIcon>
-              <Icon icon={Email} />
-            </ListItemIcon>
-            <ListItemText primary={t('profile.sendEmail')} />
-          </MenuItem>
+          />
         ) : null}
         <MenuItem
           data-testid="report-room"
@@ -764,29 +730,17 @@ export function InfoPanel({
             void app.rooms
               .reportRoom(roomId, reason, 'pointer')
               .then(result => {
-                setIsFailure(!result.ok)
-                setNotice(
-                  result.ok
-                    ? t('info.reported')
-                    : t('chat.actionFailed', {
-                        reason: describeError(t, result.error)
-                      })
-                )
+                if (result.ok)
+                  showToast({
+                    message: t('info.reported'),
+                    testId: 'room-report-notice'
+                  })
+                else showActionFailed(t, result.error, 'room-report-notice')
                 return result
               })
           }}
         />
       ) : null}
-      <Snackbar
-        open={notice !== null}
-        message={notice}
-        data-testid="room-report-notice"
-        // Time to read it, closed at will; an error stays (WCAG 2.2.1)
-        autoHideDuration={isFailure ? null : 10_000}
-        onClose={() => {
-          setNotice(null)
-        }}
-      />
       <JumpToDate
         roomId={roomId}
         anchor={dateAnchor}

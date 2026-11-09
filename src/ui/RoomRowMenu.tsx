@@ -11,7 +11,7 @@ import {
   Sound,
   Trash
 } from '@linagora/twake-icons'
-import { useTheme, Snackbar } from '@linagora/twake-mui'
+import { useTheme } from '@linagora/twake-mui'
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import { isRoomUnread, type RoomTag } from '@/domain/readState'
@@ -22,9 +22,8 @@ import { VolumeOff } from '@/ds/icons'
 
 import { ConfirmDialog } from './ConfirmDialog'
 import { announceDeletedChat } from './DeletedChatNotice'
-import { ToastClose } from './ToastClose'
 import { useChatApp } from './chatAppContext'
-import { describeError } from './describeError'
+import { showActionFailed } from './toasts'
 import { useI18n } from './useI18n'
 import { watchLongPress } from './watchLongPress'
 
@@ -70,7 +69,6 @@ export function RoomRowMenu({
       stopWatching()
     }
   }, [])
-  const [failure, setFailure] = useState<string | null>(null)
   const [isLeaving, setIsLeaving] = useState(false)
   const unread = isRoomUnread(entry.unread, entry.silentCount)
   // A direct message is deleted, never left: leaving is for groups (D225)
@@ -82,7 +80,7 @@ export function RoomRowMenu({
     setAnchor(null)
     setPoint(null)
     void action.then(result => {
-      if (!result.ok) setFailure(result.error)
+      if (!result.ok) showActionFailed(t, result.error)
       return result
     })
   }
@@ -191,9 +189,9 @@ export function RoomRowMenu({
           setIsLeaving(false)
           void app.rooms.deleteChat(entry.room.id, 'pointer').then(result => {
             if (result.ok) {
-              announceDeletedChat(entry.room.id)
+              announceDeletedChat(app, entry.room.id, t)
               onLeft()
-            } else setFailure(result.error)
+            } else showActionFailed(t, result.error)
             return result
           })
         }}
@@ -216,23 +214,10 @@ export function RoomRowMenu({
           setIsLeaving(false)
           void app.rooms.leaveRoom(entry.room.id, 'pointer').then(result => {
             if (result.ok) onLeft()
-            else setFailure(result.error)
+            else showActionFailed(t, result.error)
             return result
           })
         }}
-      />
-      <Snackbar
-        open={failure !== null}
-        // An error stays until closed (WCAG 2.2.1)
-        autoHideDuration={null}
-        message={t('chat.actionFailed', { reason: describeError(t, failure) })}
-        action={
-          <ToastClose
-            onClose={() => {
-              setFailure(null)
-            }}
-          />
-        }
       />
     </>
   )

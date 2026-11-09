@@ -572,11 +572,6 @@
       "count": 1
     }
   },
-  "src/ui/App.tsx": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "src/ui/AppFrame.tsx": {
     "max-lines": {
       "count": 1
@@ -622,11 +617,6 @@
     },
     "max-lines": {
       "count": 1
-    }
-  },
-  "src/ui/DeviceVerificationDialog.tsx": {
-    "complexity": {
-      "count": 2
     }
   },
   "src/ui/EditOwnProfileDialog.tsx": {
@@ -705,9 +695,6 @@
   },
   "src/ui/ProfilePanel.tsx": {
     "complexity": {
-      "count": 1
-    },
-    "max-lines": {
       "count": 1
     }
   },

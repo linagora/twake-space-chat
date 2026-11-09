@@ -5,6 +5,8 @@ import { type ReactElement, type ReactNode } from 'react'
 
 import { ListItem } from '@linagora/twake-mui'
 
+import { CAN_HOVER, CANNOT_HOVER } from '@/ds/hover'
+
 export interface HoverActionItemProps {
   action: ReactNode
   children: ReactNode
@@ -39,13 +41,13 @@ export function HoverActionItem({
         '&:has(.MuiListItemSecondaryAction-root > *):has(:focus-visible) [data-gives-way]':
           { visibility: 'hidden' },
         // Not on a touch screen: the first tap would only show it (iOS)
-        '@media (hover: hover)': {
+        [CAN_HOVER]: {
           '&:hover .MuiListItemSecondaryAction-root': { opacity: 1 },
           '&:has(.MuiListItemSecondaryAction-root > *):hover [data-gives-way]':
             { visibility: 'hidden' }
         },
         // No hover to reveal it: always shown, the title makes room for it
-        '@media (hover: none)': {
+        [CANNOT_HOVER]: {
           '& .MuiListItemSecondaryAction-root': { opacity: 1 },
           '&:has(.MuiListItemSecondaryAction-root > *) > .MuiListItemButton-root':
             { pr: 5 }

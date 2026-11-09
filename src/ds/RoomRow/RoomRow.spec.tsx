@@ -16,8 +16,11 @@ import {
   drawnPills,
   hasPageRing
 } from '@/test/badge'
+import { isolatesText } from '@/test/isolatesText'
+import { transitionsOf } from '@/test/motion'
 import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
+import { EASE_OUT } from '../motion'
 import { RoomRow, type RoomRowProps } from './RoomRow'
 
 const TIME = '10:34'
@@ -715,6 +718,50 @@ describe('RoomRow, the kind badge is flat', () => {
 
   it('on a selected row the kind badge takes the grey of the row, not the page colour of a row at rest', () => {
     expect(kindBadgeFill(true)).not.toBe(kindBadgeFill(false))
+  })
+})
+
+// The chevron of a space turns with the rooms that unfold under it: the same
+// 200 ms and the same curve as their Collapse (D34; Emil skills audit, D633)
+describe('RoomRow, the chevron of a space', () => {
+  it('turns in 200 ms, on the curve of the rooms that unfold', () => {
+    renderRow({
+      kind: 'space',
+      expander: {
+        isOpen: false,
+        label: 'Show the rooms',
+        onToggle: () => undefined
+      }
+    })
+
+    const chevron = screen
+      .getByRole('button', { name: 'Show the rooms' })
+      .querySelector('svg')
+    const turn = chevron
+      ? transitionsOf(chevron).find(({ property }) => property === 'transform')
+      : undefined
+    expect(turn).toMatchObject({ ms: 200, easing: EASE_OUT })
+  })
+})
+
+// Emil skills audit (break-ui, report E #5), asked by Clément, 2026-11-09:
+// a name in Arabic cut by the ellipsis loses its end, never its start, and
+// the « : » after the author stays after it (D632).
+describe('RoomRow, names written right to left', () => {
+  const ARABIC_ROOM = 'نور الهدى عبد الرحمن — فريق المبيعات الإقليمي'
+  const ARABIC_AUTHOR = 'نور الهدى'
+
+  it('a room named in Arabic takes its direction from its name', () => {
+    renderRow({ name: ARABIC_ROOM })
+
+    expect(screen.getByTestId('room-name').textContent).toBe(ARABIC_ROOM)
+    expect(isolatesText(ARABIC_ROOM)).toBe(true)
+  })
+
+  it('the author of the last message is set apart from the « : » that follows', () => {
+    renderRow({ sender: ARABIC_AUTHOR, preview: 'مرحبا', time: TIME })
+
+    expect(isolatesText(ARABIC_AUTHOR)).toBe(true)
   })
 })
 
