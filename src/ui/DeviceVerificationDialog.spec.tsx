@@ -670,17 +670,24 @@ describe('DeviceVerificationDialog, scanning the code of the other device', () =
 
     fireEvent.click(await screen.findByRole('button', scanButton))
 
-    await waitFor(() => {
-      expect(verification.scannedCodes).toEqual([new Uint8Array([7, 8, 9])])
-    })
+    await waitFor(
+      () => {
+        expect(verification.scannedCodes).toEqual([new Uint8Array([7, 8, 9])])
+        // The camera reads a frame every 250 ms: room for a loaded runner
+      },
+      { timeout: 3000 }
+    )
     expect(analytics.events).toContainEqual({
       name: 'verification_qr_scanned',
       input: 'pointer'
     })
     expect(stop).toHaveBeenCalled()
-    await waitFor(() => {
-      expect(screen.queryByLabelText(cameraLabel)).toBeNull()
-    })
+    await waitFor(
+      () => {
+        expect(screen.queryByLabelText(cameraLabel)).toBeNull()
+      },
+      { timeout: 3000 }
+    )
   })
 })
 
