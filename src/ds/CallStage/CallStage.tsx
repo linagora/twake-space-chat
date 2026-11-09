@@ -186,8 +186,14 @@ export function CallStage({
   useEffect(() => {
     const element = grid.current
     if (!element || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(() => {
-      setSize({ width: element.clientWidth, height: element.clientHeight })
+    // contentRect is fractional: clientWidth rounds 611.7 up to 612, the
+    // tiles sized for 612 do not fit and the last one wraps
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry)
+        setSize({
+          width: entry.contentRect.width,
+          height: entry.contentRect.height
+        })
     })
     observer.observe(element)
     return () => {
@@ -233,7 +239,8 @@ export function CallStage({
           display: 'flex',
           flexWrap: 'wrap',
           justifyContent: 'center',
-          alignContent: 'center',
+          // safe: an overflowing column stays reachable from its top
+          alignContent: 'safe center',
           gap: `${String(TILE_GAP)}px`,
           overflowX: 'hidden',
           overflowY: 'auto',
