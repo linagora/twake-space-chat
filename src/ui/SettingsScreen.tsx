@@ -8,7 +8,7 @@ import {
   Archive,
   Assistant,
   Bell,
-  Folder,
+  FolderOutlined,
   Icon,
   InfoOutlined,
   Lock,
@@ -136,7 +136,7 @@ export function SettingsScreen(): ReactElement {
     {
       id: 'folders',
       label: t('folders.title'),
-      icon: <Icon icon={Folder} />,
+      icon: <Icon icon={FolderOutlined} />,
       content: <FolderSettings />
     },
     {

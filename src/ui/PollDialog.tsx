@@ -123,7 +123,9 @@ export function PollDialog({
         onClose={onClose}
       />
       <DialogContent dividers>
-        <Stack gap={1}>
+        {/* The theme gives a content with dividers no bottom padding: without
+            its own, the last row sat on the divider (Bob, 2026-11-09) */}
+        <Stack gap={1} paddingY={1}>
           <Typography
             component="label"
             htmlFor={questionId}
