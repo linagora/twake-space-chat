@@ -9581,6 +9581,15 @@ The audit of the libraries (Emil Kowalski's skills) found 18 toasts built one by
 - « Chat deleted » still closes once a room opens (D374). « The people could not be added » (`backgroundNotice`, D374) now shows at the bottom like the others, as an error. A switch of account no longer drops the toasts: each names its room or its account.
 - **Risk**: a forgotten error toast holds the queue; it says what failed, and Close is one click.
 
+## D637. A verification outcome, once closed, never shows again (reported by Bob, 2026-11-09; completes D427)
+
+« Person verified » came back at every reload: the Matrix client lives in the shared worker (D19), which kept the finished request, and the dialog remembered its closing only in the page.
+
+- Closing a finished outcome (verified or stopped) forgets it in the worker (`verification.dismiss`): no reload, no other tab shows it again. Closing a running verification still cancels it.
+- An outcome not closed yet still shows after a reload.
+- This holds while the worker lives (another tab of Chat or the frame of Twake Space). If the dialog comes back after every tab of Chat and Space was closed, the cause is another one.
+- The dialog is split by phase (`VerificationActions`, `useDeviceVerification`) to stay under CRAP 10; the body of a phase mounts again when the phase changes, so a focused button never turns into another action under the cursor.
+
 ## Dxxx. A saved message says so, its « View » opens Activity › Saved, `?filter=` of the address (asked by Clément, 2026-11-09, from Bob's feedback; completes D59, D318)
 
 Bob could not find his saved messages: they live in the Activity under the « Saved » chip (D59), behind the bell of the room list (D318), and nothing led there.

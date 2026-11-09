@@ -619,11 +619,6 @@
       "count": 1
     }
   },
-  "src/ui/DeviceVerificationDialog.tsx": {
-    "complexity": {
-      "count": 2
-    }
-  },
   "src/ui/EditOwnProfileDialog.tsx": {
     "complexity": {
       "count": 1

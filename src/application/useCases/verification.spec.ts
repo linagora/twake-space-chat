@@ -174,4 +174,26 @@ describe('verification', () => {
     ).toEqual({ ok: false, error: 'request_failed' })
     expect(encryption.personRequests).toEqual([])
   })
+
+  it('forgets a finished verification once the user saw its outcome', async () => {
+    const encryption = new InMemoryEncryption({ validKey: 'k' })
+    const analytics = new InMemoryAnalytics()
+    const verification = makeVerification({
+      verification: encryption,
+      roomManagement: new InMemoryRoomManagement(),
+      analytics
+    })
+    encryption.verification = {
+      phase: 'done',
+      peer: '@bob:localhost',
+      emojis: [],
+      qrCode: null
+    }
+
+    await verification.dismiss()
+
+    expect(await verification.fetch()).toBeNull()
+    // Nothing was cancelled: no event says so
+    expect(analytics.events).toEqual([])
+  })
 })
