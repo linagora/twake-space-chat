@@ -19,18 +19,9 @@ export type WindowCorner =
 /** The side or corner of the window that a resize pulls. */
 export type WindowEdge = 'n' | 's' | 'e' | 'w' | 'nw' | 'ne' | 'sw' | 'se'
 
-export type WindowSize = 'small' | 'medium' | 'large'
-
-export const CALL_WINDOW_SIZES: Record<
-  WindowSize,
-  { width: number; height: number }
-> = {
-  small: { width: 320, height: 260 },
-  medium: { width: 420, height: 340 },
-  large: { width: 640, height: 480 }
-}
-
-const LEAST = CALL_WINDOW_SIZES.small
+/** The smallest window; resized only by its edges (D645). */
+const LEAST = { width: 320, height: 260 }
+const START = { width: 420, height: 340 }
 /** At the start only: off the edge of the page, above the send button. */
 const START_RIGHT = 16
 const START_BOTTOM = 88
@@ -54,7 +45,7 @@ export function fitWindow(
 }
 
 export function defaultCallWindow(screen: WindowViewport): WindowRect {
-  const { width, height } = CALL_WINDOW_SIZES.medium
+  const { width, height } = START
   return fitWindow(
     {
       x: screen.width - width - START_RIGHT,
@@ -88,14 +79,6 @@ export function placeInCorner(
     },
     screen
   )
-}
-
-export function setWindowSize(
-  rect: WindowRect,
-  size: WindowSize,
-  screen: WindowViewport
-): WindowRect {
-  return fitWindow({ ...rect, ...CALL_WINDOW_SIZES[size] }, screen)
 }
 
 /** One axis of a resize: `isStart` pulls its left or top side. */
