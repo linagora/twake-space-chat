@@ -110,46 +110,58 @@ const renderSettings = (): void => {
   )
 }
 
+// The whole Appearance screen mounts slowly while the full suite loads the
+// machine: past the 5 s of Jest there (PR #1122), a few seconds alone
+const WHOLE_SCREEN_TIMEOUT_MS = 30_000
+
 const choose = async (name: string): Promise<void> => {
   fireEvent.click(await screen.findByRole('radio', { name }))
 }
 
 describe('the colour of the bar of the browser', () => {
-  it('turns every theme-color meta dark when Dark theme is chosen, then light when Light theme is', async () => {
-    const dark = shippedColourOf('dark')
-    const light = shippedColourOf('light')
-    renderSettings()
+  it(
+    'turns every theme-color meta dark when Dark theme is chosen, then light when Light theme is',
+    async () => {
+      const dark = shippedColourOf('dark')
+      const light = shippedColourOf('light')
+      renderSettings()
 
-    await choose('Dark theme')
-    await waitFor(() => {
-      expect(pageColours()).toEqual(pageColours().map(() => dark))
-    })
-    expect(pageColours().length).toBeGreaterThan(0)
+      await choose('Dark theme')
+      await waitFor(() => {
+        expect(pageColours()).toEqual(pageColours().map(() => dark))
+      })
+      expect(pageColours().length).toBeGreaterThan(0)
 
-    await choose('Light theme')
-    await waitFor(() => {
-      expect(pageColours()).toEqual(pageColours().map(() => light))
-    })
-    expect(pageColours().length).toBeGreaterThan(0)
-  })
+      await choose('Light theme')
+      await waitFor(() => {
+        expect(pageColours()).toEqual(pageColours().map(() => light))
+      })
+      expect(pageColours().length).toBeGreaterThan(0)
+    },
+    WHOLE_SCREEN_TIMEOUT_MS
+  )
 
-  it('gives the bar back to the system when Theme of the system is chosen', async () => {
-    renderSettings()
+  it(
+    'gives the bar back to the system when Theme of the system is chosen',
+    async () => {
+      renderSettings()
 
-    await choose('Dark theme')
-    await waitFor(() => {
-      expect(pageColours()).not.toContain(shippedColourOf('light'))
-    })
+      await choose('Dark theme')
+      await waitFor(() => {
+        expect(pageColours()).not.toContain(shippedColourOf('light'))
+      })
 
-    await choose('Theme of the system')
-    // Each scheme of the system shows its own colour again
-    await waitFor(() => {
-      expect(pageColours()).toEqual(
-        expect.arrayContaining([
-          shippedColourOf('light'),
-          shippedColourOf('dark')
-        ])
-      )
-    })
-  })
+      await choose('Theme of the system')
+      // Each scheme of the system shows its own colour again
+      await waitFor(() => {
+        expect(pageColours()).toEqual(
+          expect.arrayContaining([
+            shippedColourOf('light'),
+            shippedColourOf('dark')
+          ])
+        )
+      })
+    },
+    WHOLE_SCREEN_TIMEOUT_MS
+  )
 })
