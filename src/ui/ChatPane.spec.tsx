@@ -68,9 +68,19 @@ jest.mock('react-router', () => ({
   },
   useSearchParams: () => [
     new URLSearchParams(mockAddress),
-    (change: (params: URLSearchParams) => URLSearchParams) => {
+    (
+      change:
+        ((params: URLSearchParams) => URLSearchParams) | Record<string, string>
+    ) => {
+      // A whole new address replaces the one read (« Go to a date »)
+      if (typeof change !== 'function') {
+        mockAddress = new URLSearchParams(change).toString()
+      }
       mockAddressWrites.push(
-        change(new URLSearchParams(mockAddress)).toString()
+        (typeof change === 'function'
+          ? change(new URLSearchParams(mockAddress))
+          : new URLSearchParams(change)
+        ).toString()
       )
     }
   ],
@@ -2586,11 +2596,8 @@ describe('ChatPane', () => {
       fireEvent.click(await screen.findByText('chat.older'))
     }
     /** The room open on its latest message, every read answered. */
-    async function openHolding(
-      seed: Seed,
-      props: PaneProps = {}
-    ): Promise<Pane> {
-      // Read after the sync, nothing unread unless the seed says so
+    /** The room, read after the sync, nothing unread unless the seed says so. */
+    function renderHolding(seed: Seed, props: PaneProps = {}): Pane {
       const lastId = seed.messages?.at(-1)?.id ?? null
       const readStates: readonly RoomReadState[] = [
         {
@@ -2599,10 +2606,16 @@ describe('ChatPane', () => {
           threads: []
         }
       ]
-      const pane = renderPane(
+      return renderPane(
         { room: channel(), info: anInfo(), readStates, ...seed },
         props
       )
+    }
+    async function openHolding(
+      seed: Seed,
+      props: PaneProps = {}
+    ): Promise<Pane> {
+      const pane = renderHolding(seed, props)
       await screen.findByText(seed.messages?.at(-1)?.text ?? '')
       await pane.settled()
       return pane
@@ -2867,5 +2880,231 @@ describe('ChatPane', () => {
       },
       SLOW
     )
+
+    // Every way to a message still reaches it (Clément, 2026-11-09): the
+    // window widens to it from memory, and only what memory lacks is asked
+    // to the server
+    describe('every way to a message', () => {
+      const DAY = 24 * 60 * 60 * 1000
+      // Noon: each message on a day of its own
+      const FIRST_DAY = Date.UTC(2026, 0, 1, 12)
+      // Tens of server pages, each one rendering every bubble while the
+      // bug is there
+      const SLOWER = 120_000
+      /** `count` messages of Peer from `from` on, one a day. */
+      const daily = (count: number, from = 0): Message[] =>
+        held(count, from).map((message, offset) => ({
+          ...message,
+          sentAt: FIRST_DAY + (from + offset) * DAY
+        }))
+      /** Pages of `size` messages from `from` on, oldest first, as the server keeps them. */
+      const serverPages = (
+        pages: number,
+        size: number,
+        from = 0
+      ): Message[][] =>
+        Array.from({ length: pages }, (_, page) =>
+          daily(size, from + page * size)
+        )
+      /** « Go to a date » (`?date=`): the day of the message `index`. */
+      const dayOf = (index: number): string =>
+        new Date(FIRST_DAY + index * DAY).toISOString().slice(0, 10)
+      /**
+       * The room opened on `?date=`, its pages of the server counted from
+       * the start; once it found its message, the address links to it, and
+       * RoomsScreen hands the link to the pane.
+       */
+      async function goToDate(
+        seed: Seed,
+        date: string
+      ): Promise<{ pane: Pane; older: jest.SpyInstance; eventId: string }> {
+        mockAddress = `date=${date}`
+        const pane = renderHolding({ events: ROOM_EVENTS, ...seed })
+        const older = jest.spyOn(pane.repository, 'saveOlderMessages')
+        const eventId = await waitFor(
+          () => {
+            const found = mockAddressWrites
+              .map(write => new URLSearchParams(write).get('event'))
+              .find(id => id !== null)
+            expect(found).toBeTruthy()
+            return found ?? ''
+          },
+          { timeout: SLOWER }
+        )
+        mockAddress = `event=${eventId}`
+        pane.follow(eventId)
+        return { pane, older, eventId }
+      }
+      /** The message was scrolled to, as a link does. */
+      const scrolledTo = (shown: jest.SpyInstance, id: string): boolean =>
+        shown.mock.contexts.some(
+          element => (element as Element).id === `message-${id}`
+        )
+      /** The views read around a message far back (D605). */
+      const anchoredReads = (read: jest.SpyInstance): unknown[] =>
+        read.mock.calls
+          .map(call => (call as unknown[])[1])
+          .filter(anchor => anchor !== undefined)
+
+      it(
+        '« Jump to the beginning » shows the first message, held in memory, without the server',
+        async () => {
+          const shown = jest.spyOn(Element.prototype, 'scrollIntoView')
+          const { pane, older } = await goToDate(
+            { messages: daily(200) },
+            '1970-01-01'
+          )
+
+          expect(await screen.findByText('m0')).toBeTruthy()
+          await pane.settled()
+          await waitFor(() => {
+            expect(scrolledTo(shown, '$m0')).toBe(true)
+          })
+          // The start of the room: its creation shows above it
+          expect(screen.getByText(/^roomLine\.created/)).toBeTruthy()
+          expect(older).not.toHaveBeenCalled()
+        },
+        SLOWER
+      )
+
+      it(
+        '« Jump to the beginning » reads the server back to the creation when the first message is not held',
+        async () => {
+          const { pane, older, eventId } = await goToDate(
+            {
+              messages: daily(120, 20),
+              olderPages: serverPages(2, 10)
+            },
+            '1970-01-01'
+          )
+
+          expect(eventId).toBe('$m0')
+          expect(await screen.findByText('m0')).toBeTruthy()
+          await pane.settled()
+          // Both pages of the server read, nothing older to load
+          expect(older).toHaveBeenCalledTimes(2)
+          expect(screen.getByText(/^roomLine\.created/)).toBeTruthy()
+          expect(earlierButton()).toBeNull()
+        },
+        SLOWER
+      )
+
+      it(
+        'a date far back lands on its message, held in memory, without the server',
+        async () => {
+          const shown = jest.spyOn(Element.prototype, 'scrollIntoView')
+          const { pane, older, eventId } = await goToDate(
+            { messages: daily(200) },
+            dayOf(10)
+          )
+
+          expect(eventId).toBe('$m10')
+          expect(await screen.findByText('m10')).toBeTruthy()
+          await pane.settled()
+          await waitFor(() => {
+            expect(scrolledTo(shown, '$m10')).toBe(true)
+          })
+          expect(older).not.toHaveBeenCalled()
+        },
+        SLOWER
+      )
+
+      it(
+        'a date far back still gets its 20 pages of the server, whatever memory holds',
+        async () => {
+          const shown = jest.spyOn(Element.prototype, 'scrollIntoView')
+          // 21 pages of 2 on the server, 120 held: the day of m2 is 20
+          // pages back, past what memory holds
+          const { older, eventId } = await goToDate(
+            { messages: daily(120, 42), olderPages: serverPages(21, 2) },
+            dayOf(2)
+          )
+
+          // The first message of that day, not one of a later day
+          expect(eventId).toBe('$m2')
+          expect(older).toHaveBeenCalledTimes(20)
+          expect(await screen.findByText('m2')).toBeTruthy()
+          await waitFor(() => {
+            expect(scrolledTo(shown, '$m2')).toBe(true)
+          })
+        },
+        SLOWER
+      )
+
+      it(
+        'a link to a message held in memory shows it at once, without a view far back',
+        async () => {
+          const shown = jest.spyOn(Element.prototype, 'scrollIntoView')
+          const pane = await openHolding({ messages: held(200) })
+          const read = jest.spyOn(pane.repository, 'fetchRoomMessages')
+          const older = jest.spyOn(pane.repository, 'saveOlderMessages')
+
+          // A search result, a pin, a link of `?event=`
+          pane.follow('$m10')
+
+          expect(await screen.findByText('m10')).toBeTruthy()
+          await waitFor(() => {
+            expect(scrolledTo(shown, '$m10')).toBe(true)
+          })
+          await pane.settled()
+          expect(anchoredReads(read)).toEqual([])
+          expect(older).not.toHaveBeenCalled()
+          // The latest messages stay under it
+          expect(shows('m199')).toBe(true)
+        },
+        SLOWER
+      )
+
+      it(
+        'a link to a message not held reads the view around it, then « Jump to latest » shows the latest page only',
+        async () => {
+          const pane = await openHolding({
+            messages: held(200, 100),
+            olderPages: [held(30), held(30, 30), held(40, 60)]
+          })
+          const read = jest.spyOn(pane.repository, 'fetchRoomMessages')
+
+          pane.follow('$m5')
+
+          // The view far back of D605, as today
+          expect(await screen.findByText('m5')).toBeTruthy()
+          expect(anchoredReads(read)).toContain('$m5')
+          fireEvent.click(await screen.findByTestId('jump-to-latest'))
+
+          expect(await screen.findByText('m299')).toBeTruthy()
+          await pane.settled()
+          expect(shows('m5')).toBe(false)
+          expect(shows('m250')).toBe(true)
+          expect(shows('m249')).toBe(false)
+          expect(bubbles()).toBe(PAGE)
+        },
+        SLOWER
+      )
+
+      it(
+        '« Load earlier » goes on with the server once memory is shown, until the room has no older history',
+        async () => {
+          const pane = await openHolding({
+            messages: held(100, 20),
+            olderPages: [held(10), held(10, 10)],
+            events: ROOM_EVENTS
+          })
+          const older = jest.spyOn(pane.repository, 'saveOlderMessages')
+
+          for (let click = 0; click < 6 && earlierButton(); click += 1) {
+            fireEvent.click(screen.getByText('chat.older'))
+            await pane.settled()
+          }
+
+          // Every page of the server read, the oldest message shown
+          expect(older).toHaveBeenCalledTimes(2)
+          expect(shows('m0')).toBe(true)
+          expect(shows('m10')).toBe(true)
+          expect(screen.getByText(/^roomLine\.created/)).toBeTruthy()
+          expect(earlierButton()).toBeNull()
+        },
+        SLOWER
+      )
+    })
   })
 })
