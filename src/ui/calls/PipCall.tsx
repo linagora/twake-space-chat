@@ -37,6 +37,31 @@ function setTabSwitchHandler(handler: (() => void) | null): void {
   }
 }
 
+/** What opened the window: the tab switch (`auto`) or the menu (`pointer`). */
+type PopOutInput = 'pointer' | 'auto'
+
+// The opener of the call on screen, set by usePoppedOutWindow while it lasts:
+// one call at a time, one PipCall in the frame
+let opener: ((input: PopOutInput) => void) | null = null
+
+/**
+ * Pops the call out of the tab into the window of the browser, at once: the
+ * one way to open it, for the tab switch and for the menu of the window of the
+ * call (FloatingCall, Firefox 151 has no tab switch action). Nothing without a
+ * call, without the API, or with the window already open.
+ *
+ * How it works: it calls the opener that the effect of PipCall registers, in
+ * the same task, so `requestWindow` still has the user activation of the click.
+ *
+ * Used by: the media session handler below, CallInWindow (FloatingCall).
+ */
+export function popOutCall(input: PopOutInput): void {
+  opener?.(input)
+}
+
+/** Whether the browser can open the call in a window of its own. */
+export const canPopOutCall = (): boolean => pictureInPicture() !== null
+
 interface PoppedOut {
   window: Window
   /** Emotion inserts there the styles of what is first drawn in the window. */
@@ -44,7 +69,8 @@ interface PoppedOut {
 }
 
 /**
- * Opens the window when the user leaves the tab, while a call lasts: at the
+ * Opens the window when the user leaves the tab or asks for it from the menu
+ * of the window of the call (`popOutCall`), while a call lasts: at the
  * size of the window of the call, styled as the page. Its `pagehide` (closed
  * by the user, or by Chrome when the tab is back) is the one way back in; the
  * end of the call closes it.
@@ -54,32 +80,39 @@ function usePoppedOutWindow(callRoomId: string | null): PoppedOut | null {
   const [poppedOut, setPoppedOut] = useState<PoppedOut | null>(null)
   // Effect Events: the app and the state read at the event are no reason to
   // set the handler of the tab switch again
-  const track = (roomId: string, change: 'popped_out' | 'popped_in'): void => {
+  const track = (
+    roomId: string,
+    change: 'popped_out' | 'popped_in',
+    input: PopOutInput
+  ): void => {
     app.tracking.trackUiAction({
       name: 'call_window_changed',
       roomId,
       change,
-      input: 'auto'
+      input
     })
   }
-  const onOpened = useEffectEvent((roomId: string, opened: Window) => {
-    copyStyles(document, opened.document)
-    popCall(roomId)
-    track(roomId, 'popped_out')
-    setPoppedOut({
-      window: opened,
-      // First in the head, as in the page (its insertion point): the
-      // global sheets copied after it win the ties
-      cache: createCache({
-        key: 'pip',
-        container: opened.document.head,
-        prepend: true
+  const onOpened = useEffectEvent(
+    (roomId: string, opened: Window, input: PopOutInput) => {
+      copyStyles(document, opened.document)
+      popCall(roomId)
+      track(roomId, 'popped_out', input)
+      setPoppedOut({
+        window: opened,
+        // First in the head, as in the page (its insertion point): the
+        // global sheets copied after it win the ties
+        cache: createCache({
+          key: 'pip',
+          container: opened.document.head,
+          prepend: true
+        })
       })
-    })
-  })
+    }
+  )
   const onClosed = useEffectEvent((roomId: string) => {
     popCall(null)
-    track(roomId, 'popped_in')
+    // ponytail: closed by the user or by the browser, never told apart
+    track(roomId, 'popped_in', 'auto')
     setPoppedOut(null)
   })
   useEffect(() => {
@@ -87,10 +120,11 @@ function usePoppedOutWindow(callRoomId: string | null): PoppedOut | null {
     if (callRoomId === null || pip === null) return
     let opened: Window | null = null
     let isOver = false
-    const open = async (): Promise<void> => {
+    const open = async (input: PopOutInput): Promise<void> => {
       const { width, height } = readWindow()
       try {
-        // Asked before any wait: Chrome lets the window open during the event
+        // Asked before any wait: the browser lets the window open only during
+        // the event (the tab switch, or the click on Firefox)
         opened = await pip.requestWindow({ width, height })
       } catch {
         // ponytail: refused (no permission, a frame): the call stays put
@@ -104,13 +138,18 @@ function usePoppedOutWindow(callRoomId: string | null): PoppedOut | null {
       opened.addEventListener('pagehide', () => {
         onClosed(callRoomId)
       })
-      onOpened(callRoomId, opened)
+      onOpened(callRoomId, opened, input)
+    }
+    opener = input => {
+      if (!pip.window) void open(input)
     }
     setTabSwitchHandler(() => {
-      if (!pip.window) void open()
+      popOutCall('auto')
     })
     return () => {
       isOver = true
+      // ponytail: one PipCall; React runs this before the next setup
+      opener = null
       setTabSwitchHandler(null)
       opened?.close()
     }

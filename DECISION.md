@@ -9347,3 +9347,13 @@ The window of D571 follows the call across the screens of Chat, not across the t
 - **Where**: Chromium (Chrome, Edge, Opera, Arc as far as we know). Firefox has the window (151) but, as far as we know, not the action that opens it at a tab switch; Safari has neither. There, D571 alone. Never inside Twake Space: the API is only for a top-level page (https://wicg.github.io/document-picture-in-picture/), and Space has its own call window.
 - **Not done**: a button to pop the call out by hand; the same window would serve.
 - **Risk**: Arc may show its own player of one video first; Playwright cannot switch a real tab, so the end-to-end test calls the action itself.
+
+## Dxxx. « Pop out of the tab » in the menu of the call window (asked by Clément, 2026-11-09; completes D618)
+
+> « Firefox et Safari ne changent pas > On peut rien faire pour eux ? »
+
+Firefox has the window of D618 (151) but not the action that opens it at a tab switch; a user of Chrome may turn that action off in the settings of the site.
+
+- **Where**: the menu of the window of D571 gets « Pop out of the tab », which opens the window of D618 from the click: the gesture that the window asks for without the action. Same window, same way back.
+- **Shown** only when the browser has the window (Chromium, Firefox 151 as far as we know). Not on the band of a phone.
+- **Safari**: neither the window nor the action; only one video could leave the page there (Picture-in-Picture of a video), without the grid or the buttons. Not done until it is checked.

@@ -904,6 +904,7 @@
     "detach": "Détacher l’appel",
     "windowMenu": "Déplacer et redimensionner",
     "windowExpand": "Plein écran",
+    "windowPopOut": "Sortir de l'onglet",
     "windowTopLeft": "En haut à gauche",
     "windowTopRight": "En haut à droite",
     "windowBottomLeft": "En bas à gauche",

@@ -904,6 +904,7 @@
     "detach": "Separar la llamada",
     "windowMenu": "Mover y cambiar tamaño",
     "windowExpand": "Pantalla completa",
+    "windowPopOut": "Sacar de la pestaña",
     "windowTopLeft": "Arriba a la izquierda",
     "windowTopRight": "Arriba a la derecha",
     "windowBottomLeft": "Abajo a la izquierda",

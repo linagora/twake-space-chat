@@ -904,6 +904,7 @@
     "detach": "Detach the call",
     "windowMenu": "Move and resize",
     "windowExpand": "Full screen",
+    "windowPopOut": "Pop out of the tab",
     "windowTopLeft": "Top left",
     "windowTopRight": "Top right",
     "windowBottomLeft": "Bottom left",
