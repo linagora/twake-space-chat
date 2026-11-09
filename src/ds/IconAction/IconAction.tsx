@@ -67,10 +67,16 @@ export function IconAction({
         {badge && badge.count > 0 ? (
           <Box
             component="span"
+            // Beside the icon, not over it, as on the Chat tab of BottomNav:
+            // its left edge on the drawn right edge of the icon. Past the
+            // 8 px padding of a small IconButton of twake-mui and the 20 px
+            // icon box, minus 2 px: the bell (its only caller with a badge)
+            // has a 14x16 viewBox, so its drawing is 16 px wide, centred,
+            // and leaves 2 px blank on each side of the box.
             sx={{
               position: 'absolute',
               top: -2,
-              left: 18,
+              left: 8 + 20 - 2,
               pointerEvents: 'none'
             }}
           >

@@ -9462,3 +9462,13 @@ The audit of the motion of the app (Emil Kowalski's skills) found the window of 
 - **Edges on a coarse pointer** (`@media (pointer: coarse)`, a tablet: the window shows from `md` up): 28 px each, 16 px past the window and 12 inside, so that every side and corner is a target of 24 px at least (WCAG 2.5.8) while the bar keeps most of its height. The button of the menu sits over them: its press never resizes. A fine pointer keeps the edges of D571 (6 px, corners 14 px). The menu stays the way without dragging (WCAG 2.5.7).
 - **Chips** (`ds/FilterChips`): a move with no button pressed ends the drag of the row with the mouse, for a release outside the row that it never heard of; it no longer scrolls under a free pointer.
 - `src/ds/CallWindow/CallWindow.tsx`, `src/ds/CallWindow/windowDrag.ts`, `src/ui/calls/FloatingCall.tsx`, `src/ds/FilterChips/FilterChips.tsx`.
+
+## D630. The count of the bell beside its icon, as on the Chat tab (asked by Clément, 2026-11-09)
+
+> « le badge avec le compteur sur la bell doit etre positioné comme sur l'icon en bas un peu à côté » ; « j'ai l'impression que les badge sont pas a la meme distance »
+
+- The count of the bell (`IconAction`, its only caller with a badge) started 10 px inside the drawing of the bell; the count of the Chat tab starts on the right edge of its bubble. Both now start on the drawn right edge of their icon, at the same height.
+- Measured on the drawing, not on the 20 px box: the bell has a 14x16 viewBox, so it is 16 px wide, centred, with 2 px blank on each side; the bubble fills its box. Hence `left: 8 + 20 - 2` (padding of a small IconButton, icon box, blank side).
+- Measured in the page (1280 px): gap between the count and the drawing 0 px for both, top offset 10.56 px for both.
+- Risk: the offset holds for the bell only; an IconAction with a badge on an icon that fills its box would need 28. At « 99+ » the count may touch the pen beside it by about 1 px (estimated); it takes no pointer event.
+- `src/ds/IconAction/IconAction.tsx`, `e2e/tests/bell-badge-position.e2e.ts`.
