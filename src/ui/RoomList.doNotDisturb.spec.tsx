@@ -15,8 +15,9 @@ import { chatKeys } from './queries'
 import { ToastHost } from './toasts'
 
 /*
- * « Do not disturb » is a moon left of the bell of the room list (Clément,
- * 2026-11-09, D650, updates D439). Since 2026-11-10 (Clément) it is the
+ * « Do not disturb » is a moon of the room list header, left of the create
+ * pen (Clément, 2026-11-09, D650, updates D439; the bell it sat next to is
+ * a tab of the bottom bar since D654). Since 2026-11-10 (Clément) it is the
  * master push rule of the account, `.m.rule.master` (Matrix spec): the moon
  * shows the rule and writes it, nothing on the device keeps a copy, so it
  * is the same after a reload, in every tab and on every device, and follows
