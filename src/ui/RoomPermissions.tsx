@@ -217,6 +217,7 @@ export function RoomPermissions({
         <SearchField
           size="small"
           placeholder={t('members.searchContacts')}
+          data-testid="permissions-search"
           value={query}
           onChange={event => {
             setQuery(event.target.value)
@@ -467,6 +468,7 @@ function AssignRolesDialog({
                       role: t(`permissions.${each}`)
                     })}
                     aria-expanded={isOpen === each}
+                    data-testid="assign-details"
                     onClick={() => {
                       setIsOpen(isOpen === each ? null : each)
                     }}
@@ -492,6 +494,7 @@ function AssignRolesDialog({
                         size="small"
                         readOnly
                         disabled
+                        data-testid="assign-action-switch"
                         checked={
                           levels !== undefined &&
                           levelOfRole(each) >= levels[action]

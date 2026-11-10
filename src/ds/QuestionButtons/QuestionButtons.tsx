@@ -63,7 +63,11 @@ export function QuestionButtons({
           <Typography variant="caption" color="error" role="alert">
             {failure.text}
           </Typography>
-          <Button size="small" onClick={failure.onRetry}>
+          <Button
+            size="small"
+            data-testid="question-retry"
+            onClick={failure.onRetry}
+          >
             {failure.retryLabel}
           </Button>
         </Box>

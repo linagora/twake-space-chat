@@ -82,6 +82,7 @@ function PhoneLink({
     <>
       <a
         href={href}
+        data-testid="message-phone"
         onClick={() => phone.onAction?.('call')}
         onContextMenu={event => {
           event.preventDefault()
@@ -94,6 +95,7 @@ function PhoneLink({
         <MenuItem
           component="a"
           href={href}
+          data-testid="message-phone-call"
           onClick={() => {
             phone.onAction?.('call')
             close()
@@ -105,6 +107,7 @@ function PhoneLink({
           {phone.callLabel(number)}
         </MenuItem>
         <MenuItem
+          data-testid="message-phone-copy"
           onClick={() => {
             void navigator.clipboard.writeText(number).catch(() => undefined)
             phone.onAction?.('copy')
@@ -312,6 +315,7 @@ export function RichText({
             <a
               key={index}
               href={part.href}
+              data-testid="message-link"
               target="_blank"
               rel="noreferrer noopener"
             >

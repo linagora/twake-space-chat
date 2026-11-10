@@ -760,14 +760,15 @@ function CopyAction({
   onCopy
 }: {
   isCopied: boolean
-  /** `<testId>-copy`, then `<testId>-copied`. */
-  testId: string
+  /** `<testId>-copy`, then `<testId>-copied`; the button `<testId>-copy-button`. */
+  testId: 'link' | 'page-link'
   onCopy: () => void
 }): ReactElement {
   const { t } = useI18n()
   return (
     <IconAction
       size="small"
+      data-testid={`${testId}-copy-button`}
       label={isCopied ? t('info.copied') : t('info.copy')}
       onClick={onCopy}
     >

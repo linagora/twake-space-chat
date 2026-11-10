@@ -66,7 +66,11 @@ export function App({ config }: { config: AppConfig }): ReactElement | null {
         isPage
         data-testid="other-tab"
       >
-        <Button variant="contained" onClick={takeOver}>
+        <Button
+          variant="contained"
+          data-testid="other-tab-take-over"
+          onClick={takeOver}
+        >
           {t('session.takeOver')}
         </Button>
       </CenteredState>

@@ -28,6 +28,7 @@ export function RoomLineItem({ line }: { line: Line }): ReactElement {
           <Button
             size="small"
             aria-expanded={isOpen}
+            data-testid="room-line-toggle"
             onClick={() => {
               setIsOpen(open => !open)
             }}

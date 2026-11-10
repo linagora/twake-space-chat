@@ -61,3 +61,65 @@ describe('sanitizeMessageHtml, bare addresses', () => {
     ).toContain('<a href="https://a.b"')
   })
 })
+
+/*
+ * D647, privacy of analytics: a click is named by the nearest `data-testid`.
+ * A message's HTML is written by its sender, so it never carries a test id
+ * the sender chose; its links carry the one static id of the app. The Matrix
+ * `data-mx-*` attributes (colour, background, spoiler, maths) still work.
+ */
+describe('sanitizeMessageHtml, test ids of the sender (D647)', () => {
+  const testIdsOf = (html: string) =>
+    [
+      ...new DOMParser()
+        .parseFromString(sanitizeMessageHtml(html), 'text/html')
+        .querySelectorAll('[data-testid]')
+    ].map(
+      node =>
+        `${node.tagName.toLowerCase()}:${node.getAttribute('data-testid')}`
+    )
+
+  it.each([
+    ['a span', '<span data-testid="zorg-vexmira">hi</span>'],
+    ['a paragraph', '<p data-testid="zorg-vexmira">hi</p>'],
+    ['a strong', '<strong data-testid="zorg-vexmira">hi</strong>'],
+    [
+      'a span inside a link',
+      '<a href="https://a.b"><span data-testid="zorg-vexmira">hi</span></a>'
+    ]
+  ])('drops a test id the sender put on %s', (_case, html) => {
+    expect(testIdsOf(html).filter(id => id.includes('zorg'))).toEqual([])
+  })
+
+  it('replaces a test id the sender put on a link with the static one', () => {
+    expect(
+      testIdsOf('<a href="https://a.b" data-testid="zorg-vexmira">hi</a>')
+    ).toEqual(['a:message-link'])
+  })
+
+  it('gives every link of a formatted body, bare addresses too, the static id', () => {
+    expect(
+      testIdsOf(
+        '<p><a href="https://a.b">a</a> and https://c.d</p><ul><li><em>www.e.f</em></li></ul>'
+      )
+    ).toEqual(['a:message-link', 'a:message-link', 'a:message-link'])
+  })
+
+  it.each([
+    ['colour', '<span data-mx-color="#ff0000">red</span>'],
+    ['background', '<span data-mx-bg-color="#00ff00">green</span>'],
+    [
+      'colour and background',
+      '<span data-mx-color="#ff0000" data-mx-bg-color="#00ff00">both</span>'
+    ],
+    ['maths', '<span data-mx-maths="x^2">x²</span>']
+  ])('keeps the Matrix %s attributes', (_case, html) => {
+    expect(sanitizeMessageHtml(html)).toBe(html)
+  })
+
+  it('keeps a spoiler with its reason', () => {
+    expect(
+      sanitizeMessageHtml('<span data-mx-spoiler="plot">Bruce dies</span>')
+    ).toBe('<span data-mx-spoiler="plot" tabindex="0">Bruce dies</span>')
+  })
+})

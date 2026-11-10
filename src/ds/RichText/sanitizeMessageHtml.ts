@@ -33,13 +33,17 @@ const ALLOWED_TAGS = [
   'ul'
 ]
 const ALLOWED_ATTR = ['href']
+const MESSAGE_LINK = 'message-link'
 
-// Links open outside the app, without handing it to the target. A spoiler
+// Links open outside the app, without handing it to the target, under one
+// static test id: the analytics name a click by it, never by the href the
+// sender wrote (D647). A spoiler
 // (`data-mx-spoiler`) is hidden until clicked or reached by the keyboard
 DOMPurify.addHook('afterSanitizeAttributes', node => {
   if (node.tagName === 'A') {
     node.setAttribute('target', '_blank')
     node.setAttribute('rel', 'noreferrer noopener')
+    node.setAttribute('data-testid', MESSAGE_LINK)
   }
   if (node.hasAttribute('data-mx-spoiler')) {
     node.setAttribute('tabindex', '0')
@@ -73,6 +77,7 @@ function linkifyText(html: string): string {
         a.textContent = part.text
         a.target = '_blank'
         a.rel = 'noreferrer noopener'
+        a.dataset.testid = MESSAGE_LINK
         return a
       })
     )
@@ -86,6 +91,10 @@ export function sanitizeMessageHtml(html: string): string {
     DOMPurify.sanitize(html.replace(/<mx-reply>[\s\S]*?<\/mx-reply>/g, ''), {
       ALLOWED_TAGS,
       ALLOWED_ATTR,
+      // A test id names a click in the analytics: the sender never chooses
+      // one (D647). DOMPurify drops it before `afterSanitizeAttributes`
+      // runs, so the hook's own `message-link` stays; `data-mx-*` still pass.
+      FORBID_ATTR: ['data-testid'],
       ALLOWED_URI_REGEXP: /^(?:https?|mailto):/i
     })
   )

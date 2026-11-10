@@ -123,6 +123,7 @@ function CommonSettingsLink(): ReactElement | null {
   return (
     <Link
       href={app.settings.commonSettingsUrl}
+      data-testid="common-settings-link"
       underline="always"
       target="_blank"
       rel="noreferrer noopener"
@@ -231,14 +232,19 @@ export function AppearanceSettings(): ReactElement {
                 })
               }}
             >
-              <MenuItem value="auto">
+              <MenuItem value="auto" data-testid="language-auto">
                 <ListItemIcon>
                   <Icon icon={Laptop} />
                 </ListItemIcon>
                 {t('display.languageAuto')}
               </MenuItem>
               {SUPPORTED_LANGUAGES.map(lang => (
-                <MenuItem key={lang} value={lang} lang={lang}>
+                <MenuItem
+                  key={lang}
+                  value={lang}
+                  lang={lang}
+                  data-testid="language-option"
+                >
                   <ListItemIcon>
                     <Icon icon={Globe} />
                   </ListItemIcon>

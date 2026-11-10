@@ -963,10 +963,19 @@ function MessageItemView({
           <Typography variant="caption" color="error" role="alert">
             {t('chat.notSent')}
           </Typography>
-          <Button size="small" onClick={actions.onRetry}>
+          <Button
+            size="small"
+            data-testid="message-retry"
+            onClick={actions.onRetry}
+          >
             {t('common.retry')}
           </Button>
-          <Button size="small" color="error" onClick={actions.onDiscard}>
+          <Button
+            size="small"
+            color="error"
+            data-testid="message-discard"
+            onClick={actions.onDiscard}
+          >
             {t('chat.discard')}
           </Button>
         </Stack>

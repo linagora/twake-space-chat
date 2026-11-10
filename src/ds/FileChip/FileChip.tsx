@@ -47,6 +47,7 @@ export function FileChip({
       <Chip
         sx={isBelowText ? { mt: 1 } : undefined}
         icon={icon}
+        data-testid="file-chip"
         // The whole name and size, never two pieces read apart
         aria-label={text}
         label={

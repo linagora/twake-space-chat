@@ -136,7 +136,7 @@ export function AddAccountDialog({
                       key={provider.id}
                       variant="outlined"
                       disabled={isBusy}
-                      data-testid={`add-account-idp-${provider.id}`}
+                      data-testid="add-account-idp"
                       onClick={() => {
                         add.mutate({ idpId: provider.id })
                       }}
@@ -227,6 +227,7 @@ export function AddAccountDialog({
           <>
             <Button
               disabled={isBusy}
+              data-testid="add-account-back"
               onClick={() => {
                 setChoices(null)
                 setProblem(null)

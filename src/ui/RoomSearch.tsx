@@ -264,14 +264,18 @@ export function RoomSearch({
                 setSenderId(event.target.value)
               }}
             >
-              <MenuItem value="">
+              <MenuItem value="" data-testid="search-author-anyone">
                 <ListItemIcon>
                   <Icon icon={Peoples} />
                 </ListItemIcon>
                 {t('info.searchAnyone')}
               </MenuItem>
               {members.map(member => (
-                <MenuItem key={member.userId} value={member.userId}>
+                <MenuItem
+                  key={member.userId}
+                  value={member.userId}
+                  data-testid="search-author-option"
+                >
                   <ListItemIcon>
                     <Icon icon={Account} />
                   </ListItemIcon>
@@ -283,6 +287,7 @@ export function RoomSearch({
               type="date"
               size="small"
               label={t('info.searchSince')}
+              data-testid="search-since"
               value={since}
               slotProps={{ inputLabel: { shrink: true } }}
               onChange={event => {
@@ -293,6 +298,7 @@ export function RoomSearch({
               control={
                 <Checkbox
                   checked={hasFile}
+                  data-testid="search-has-file"
                   onChange={event => {
                     setHasFile(event.target.checked)
                   }}

@@ -241,6 +241,7 @@ export function SecuritySettings(): ReactElement {
                   device.isVerified ? null : (
                     <Button
                       size="small"
+                      data-testid="device-use-other"
                       onClick={() => {
                         void askVerification(null)
                       }}
@@ -277,6 +278,7 @@ export function SecuritySettings(): ReactElement {
                     <Button
                       size="small"
                       color="error"
+                      data-testid="device-sign-out"
                       onClick={() => {
                         setRemoving({
                           ids: [device.id],
@@ -593,6 +595,7 @@ function IgnoredPeople({
               <Button
                 size="small"
                 disabled={unignore.isPending}
+                data-testid="ignored-unignore"
                 onClick={() => {
                   unignore.mutate(userId)
                 }}

@@ -126,6 +126,7 @@ export function VerifyDeviceDialog({
             type="submit"
             variant="contained"
             disabled={isBusy || key.trim() === ''}
+            data-testid="recovery-key-submit"
           >
             {t('security.submit')}
           </Button>

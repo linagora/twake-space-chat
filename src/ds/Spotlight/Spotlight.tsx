@@ -107,6 +107,7 @@ export function Spotlight({
         <SearchIcon aria-hidden width={24} height={24} fill="currentColor" />
         <InputBase
           inputRef={inputRef}
+          data-testid="spotlight-input"
           fullWidth
           autoComplete="off"
           placeholder={placeholder}

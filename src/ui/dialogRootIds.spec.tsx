@@ -1,5 +1,4 @@
 /** @jest-environment jsdom */
-import { readFileSync, readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { TextEncoder } from 'node:util'
 
@@ -13,6 +12,7 @@ import { CallInvite } from '@/ds/CallInvite/CallInvite'
 import { Spotlight } from '@/ds/Spotlight/Spotlight'
 import { aMessage } from '@/test/builders'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { openingTags, productionSources } from '@/test/jsxTags'
 import { renderInChatApp } from '@/test/renderInChatApp'
 
 import { AddMembersDialog } from './AddMembersDialog'
@@ -277,57 +277,9 @@ describe('a shared dialog carries the id its caller gives', () => {
 describe('in the sources', () => {
   const SRC = join(__dirname, '..')
 
-  function sources(dir: string): string[] {
-    return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
-      const path = join(dir, entry.name)
-      if (entry.isDirectory()) return entry.name === 'test' ? [] : sources(path)
-      return entry.name.endsWith('.tsx') && !entry.name.endsWith('.spec.tsx')
-        ? [path]
-        : []
-    })
-  }
-
-  /**
-   * Each opening tag `<Name …>` of the file, with its attributes at the top
-   * level only: whatever sits inside braces (`slotProps`, handlers) is
-   * replaced by `{}`.
-   */
-  function openingTags(
-    file: string,
-    name: string
-  ): { line: number; attributes: string }[] {
-    const text = readFileSync(file, 'utf8')
-    const tags: { line: number; attributes: string }[] = []
-    const start = new RegExp(`<${name}(?=[\\s>])`, 'g')
-    for (let found = start.exec(text); found; found = start.exec(text)) {
-      let depth = 0
-      let attributes = ''
-      let at = found.index + found[0].length
-      for (; at < text.length; at++) {
-        const char = text.charAt(at)
-        if (char === '{') {
-          if (depth === 0) attributes += '{'
-          depth++
-        } else if (char === '}') {
-          depth--
-          if (depth === 0) attributes += '}'
-        } else if (depth === 0) {
-          if (char === '>') break
-          attributes += char
-        }
-      }
-      tags.push({
-        line: text.slice(0, found.index).split('\n').length,
-        attributes
-      })
-      start.lastIndex = at
-    }
-    return tags
-  }
-
   /** `file:line` of each tag whose root id is missing or not static. */
   function withoutStaticId(name: string): string[] {
-    return sources(SRC).flatMap(file =>
+    return productionSources(SRC).flatMap(file =>
       openingTags(file, name)
         .filter(({ attributes }) => {
           const id = /(?:^|\s)data-testid=(?:"([^"]*)"|'([^']*)'|(\{\}))/.exec(
@@ -355,7 +307,7 @@ describe('in the sources', () => {
 
   it('finds the dialogs it reads (what the cases above rely on)', () => {
     expect(
-      sources(SRC).flatMap(file => openingTags(file, 'Dialog')).length
+      productionSources(SRC).flatMap(file => openingTags(file, 'Dialog')).length
     ).toBeGreaterThan(20)
   })
 })

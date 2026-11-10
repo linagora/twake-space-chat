@@ -226,6 +226,7 @@ function BannedMembers({
               <Button
                 size="small"
                 aria-label={t('members.unbanName', { name: member.name })}
+                data-testid="member-unban"
                 onClick={() => {
                   onUnban(member)
                 }}

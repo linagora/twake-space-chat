@@ -92,7 +92,12 @@ export function BannerStack({
         </>
       ) : null}
       {item.onClose ? (
-        <IconAction size="small" label={closeLabel} onClick={item.onClose}>
+        <IconAction
+          size="small"
+          label={closeLabel}
+          data-testid="banner-stack-close"
+          onClick={item.onClose}
+        >
           <Icon icon={CrossSmall} />
         </IconAction>
       ) : null}

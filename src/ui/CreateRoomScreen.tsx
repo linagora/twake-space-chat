@@ -515,14 +515,21 @@ export function CreateRoomView({
                             setParent(event.target.value)
                           }}
                         >
-                          <MenuItem value={NO_PARENT}>
+                          <MenuItem
+                            value={NO_PARENT}
+                            data-testid="create-parent-none"
+                          >
                             <ListItemIcon>
                               <Icon icon={Dash} />
                             </ListItemIcon>
                             {t('create.noSpace')}
                           </MenuItem>
                           {spaces.map(entry => (
-                            <MenuItem key={entry.room.id} value={entry.room.id}>
+                            <MenuItem
+                              key={entry.room.id}
+                              value={entry.room.id}
+                              data-testid="create-parent-space"
+                            >
                               <ListItemIcon>
                                 <Icon icon={Space} />
                               </ListItemIcon>

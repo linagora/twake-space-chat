@@ -530,6 +530,7 @@ export function Composer({
               <IconAction
                 size="small"
                 label={context.cancelLabel}
+                data-testid="composer-context-cancel"
                 onClick={context.onCancel}
               >
                 <Icon icon={Cross} />

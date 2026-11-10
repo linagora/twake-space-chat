@@ -169,7 +169,11 @@ function ActivityRow({ item }: { item: FeedItem }): ReactElement {
       data-testid={ROW_TEST_IDS[item.kind] ?? `activity-${item.kind}`}
       action={<RowAction item={item} />}
     >
-      <ListRowButton alignItems="flex-start" onClick={open}>
+      <ListRowButton
+        alignItems="flex-start"
+        data-testid="activity-open"
+        onClick={open}
+      >
         <ActivityItem
           avatar={
             <PersonAvatar

@@ -97,6 +97,7 @@ function RoomOutside({
         <Button
           variant="contained"
           disabled={join.isPending || join.data?.ok === true}
+          data-testid="room-unavailable-join"
           onClick={() => {
             join.mutate()
           }}
