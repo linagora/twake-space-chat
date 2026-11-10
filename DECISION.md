@@ -9734,7 +9734,7 @@ Clément: Do not disturb must cut the notifications and the calls, and stay afte
 - **Not used**: the « busy » presence of MSC3026, abandoned on 2026-07-20 (matrix-spec-proposals#3026). The presence stays `unavailable`; the moon seen by the others comes in a later change (a profile field under `app.twake.chat.*`, MSC4133).
 - **Risk**: a « mute all » set in another client shows as Do not disturb here, it is the same rule; the mentions are silent too, as on iOS.
 
-## Dxxx. Right click on a message opens its menu, on text and on album captions (asked by Clément, 2026-11-10; updates D171, D234)
+## D653. Right click on a message opens its menu, on text and on album captions (asked by Clément, 2026-11-10; updates D171, D234)
 
 Clément: a right click anywhere on a message opens the message menu at the pointer; on macOS it worked only on images, the text showed the browser menu.
 
