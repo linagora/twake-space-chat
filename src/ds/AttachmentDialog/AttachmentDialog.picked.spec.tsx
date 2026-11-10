@@ -1,10 +1,12 @@
 /** @jest-environment jsdom */
 import { fireEvent, screen } from '@testing-library/react'
 
-import { mentionPattern } from '@/domain/mention'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { AttachmentDialog } from './AttachmentDialog'
+
+const mentionPattern = (names: readonly string[]): RegExp | null =>
+  names.length === 0 ? null : new RegExp(`(${names.join('|')})`, 'gu')
 
 // Bug of 2026-11-10: the people picked after « @ » in the composer were lost
 // when the text became the caption of a pasted image

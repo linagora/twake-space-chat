@@ -180,7 +180,8 @@ describe('useAttachmentSender', () => {
   })
   // Bug of 2026-11-10: the caption went out with `m.mentions: {}` and no links
   it('sends the people picked in the draft as mentions of the caption', async () => {
-    attachments.sendAttachment = jest.fn().mockResolvedValue({ ok: true })
+    const sendAttachment = jest.fn().mockResolvedValue({ ok: true })
+    attachments.sendAttachment = sendAttachment
     Object.defineProperty(File.prototype, 'arrayBuffer', {
       configurable: true,
       value: () => Promise.resolve(new ArrayBuffer(1))
@@ -202,11 +203,15 @@ describe('useAttachmentSender', () => {
     })
 
     await waitFor(() => {
-      expect(attachments.sendAttachment).toHaveBeenCalled()
+      expect(sendAttachment).toHaveBeenCalled()
     })
-    expect(attachments.sendAttachment?.mock.calls[0]?.[1]).toMatchObject({
-      caption: 'Hello Ada Lovelace',
-      captionMentions: [{ userId: '@ada:x', name: 'Ada Lovelace' }]
-    })
+    expect(sendAttachment).toHaveBeenCalledWith(
+      '!room',
+      expect.objectContaining({
+        caption: 'Hello Ada Lovelace',
+        captionMentions: [{ userId: '@ada:x', name: 'Ada Lovelace' }]
+      }),
+      expect.anything()
+    )
   })
 })
