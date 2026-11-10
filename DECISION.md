@@ -9675,3 +9675,11 @@ In Arc the window of D618 vanished without `pagehide`: the call went on, microph
 - **Lost window**: a window found closed when the page shows again or gets the focus brings the call back, as its `pagehide` does. One way back in, whatever ends the window.
 - **Back on the tab** (asked by Clément: « les users vont perdre les appels et pas les retrouver »): when the page is shown again, the call comes back into it and the window closes, even still open. Chrome does so by itself for its automatic window; it is now the rule, as Arc may hide the window without closing it. The focus alone (a click from the window into the page) leaves an open window out.
 - **Risk**: a call popped out by hand, then a tab switch and back, comes back into the page; the user pops it out again.
+
+## D647. A pinned message reads as a bubble (asked by Clément, 2026-11-09)
+
+> « le padding doit pas etre global car du coup l'effet de hover s'arrete au padding et ça devrait aller jusqu'à la border »
+
+- **Hover**: the rows of « All pinned messages » have no padding around them; the hover reaches the edges of the pane, the button's own padding keeps the content inset.
+- **Avatar**: as far from the text as from the edge (2 units of the theme).
+- **Order**: the author, then the message, then its date and time below, as on a bubble; no more « Name · date » line above the text.
