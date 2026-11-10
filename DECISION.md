@@ -9747,7 +9747,7 @@ Clément: a right click anywhere on a message opens the message menu at the poin
 
 Clément: the bell of Activity belongs in the bottom bar, at the left of Chat; it was the first action of the room list header since D318.
 
-- **Bottom bar**: Contacts, Activity, Chat, Settings. The bell carries the mentions count of the account, red as before (a red pill with the count, not « @ »); its tab is the current one on `/activity` and `/rooms/:id/activity`, and on a wide screen it keeps the open room in the centre (`tabBase`), as Contacts and Chat do. No filled form of the bell: the pill alone tells the current tab.
+- **Bottom bar**: Contacts, Activity, Chat, Settings. The bell carries the mentions count of every account of the browser, red as before (a red pill with the count, not « @ »; `AccountUnread` gains `mentionCount`, as the Chat badge sums `unreadCount`, D373); its tab is the current one on `/activity` and `/rooms/:id/activity`, shows the filled bell then (D615, `BellFilled` of `ds/icons`), and on a wide screen it keeps the open room in the centre (`tabBase`), as Contacts and Chat do.
 - **Room list header**: the moon of Do not disturb (D650) and the create pen stay; the moon is now the first action.
 - **Twake Space**: the frame of `/embed/` draws no bottom bar, hence still no bell there, as D318 had it.
 - **Risk**: the habits of the bell in the header (one click less from the list) are gone; the badge of the bell now shares the geometry of the Chat badge, which `bell-badge-position.e2e.ts` already requires.

@@ -18,6 +18,7 @@ export function useAccounts(): {
 
 export interface AccountUnread {
   unreadCount: number
+  mentionCount: number
   hasUnread: boolean
 }
 
@@ -32,11 +33,12 @@ export function useAccountsUnread(): ReadonlyMap<string, AccountUnread> {
   return new Map(
     accounts.map((account, index) => {
       const entries = lists[index]?.data ?? []
+      const total = computeTotalUnread(entries.map(entry => entry.unread))
       return [
         account.userId,
         {
-          unreadCount: computeTotalUnread(entries.map(entry => entry.unread))
-            .unreadCount,
+          unreadCount: total.unreadCount,
+          mentionCount: total.mentionCount,
           hasUnread: entries.some(entry => isUnread(entry.unread))
         }
       ]

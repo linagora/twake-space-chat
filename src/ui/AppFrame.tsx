@@ -35,7 +35,12 @@ import { BottomNav } from '@/ds/BottomNav/BottomNav'
 import { ChatShell, type ChatShellProps } from '@/ds/ChatShell/ChatShell'
 import { Stack } from '@/ds/Stack/Stack'
 import { MiniPlayer } from '@/ds/VideoPreview/MiniPlayer'
-import { DiscussFilled, PeoplesFilled, SettingFilled } from '@/ds/icons'
+import {
+  BellFilled,
+  DiscussFilled,
+  PeoplesFilled,
+  SettingFilled
+} from '@/ds/icons'
 
 import { AccountMenuItems, SignOutAllItem } from './AccountsSettings'
 import { AddAccountDialog } from './AddAccountDialog'
@@ -120,7 +125,10 @@ function FrameBottomNav(): ReactElement {
   const accountsUnread = useAccountsUnread()
   const unread = computeTotalUnread(entries.map(entry => entry.unread))
   for (const [other, waiting] of accountsUnread) {
-    if (other !== userId) unread.unreadCount += waiting.unreadCount
+    if (other !== userId) {
+      unread.unreadCount += waiting.unreadCount
+      unread.mentionCount += waiting.mentionCount
+    }
   }
   return (
     <BottomNav
@@ -145,6 +153,7 @@ function FrameBottomNav(): ReactElement {
         {
           key: 'activity',
           icon: <Icon icon={Bell} />,
+          selectedIcon: <Icon icon={BellFilled} />,
           label: t('activity.title'),
           isSelected: isActivity,
           // Red: the mentions target the user, as the bell of the list did
@@ -153,7 +162,7 @@ function FrameBottomNav(): ReactElement {
             label: t('activity.mentionCount', {
               smart_count: unread.mentionCount
             }),
-            alert: true
+            isAlert: true
           },
           'data-testid': 'nav-activity',
           onClick: () => {

@@ -116,6 +116,24 @@ describe('BottomNav, the current item', () => {
     ).toBe('var(--twake-palette-primary-main)')
   })
 
+  // The bell of Activity: the mentions target the user, their count is red
+  it('an alert count is red, it targets the user', () => {
+    renderWithTheme(
+      <BottomNav
+        items={[
+          item('activity', {
+            badge: { count: 2, label: '2 mentions', isAlert: true }
+          })
+        ]}
+      />
+    )
+
+    expect(
+      getComputedStyle(screen.getByRole('img', { name: '2 mentions' }))
+        .backgroundColor
+    ).toBe('var(--twake-palette-error-main)')
+  })
+
   // Clément, 2026-11-09: a badge that sits on an icon has a 2 px ring of the
   // page around it
   it('a count waiting on an item has a 2 px ring of the page around it', () => {

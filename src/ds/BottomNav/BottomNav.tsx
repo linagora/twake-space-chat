@@ -22,8 +22,8 @@ export interface BottomNavItem {
   label: string
   /** The section on screen: on the pill, `aria-current="page"`. */
   isSelected?: boolean
-  /** What waits there; nothing is drawn at 0. `alert`: red, it targets the user. */
-  badge?: { count: number; label: string; alert?: boolean }
+  /** What waits there; nothing is drawn at 0. `isAlert`: red, it targets the user. */
+  badge?: { count: number; label: string; isAlert?: boolean }
   /** Absent: the item is disabled. */
   onClick?: (event: MouseEvent<HTMLElement>) => void
   'data-testid'?: string
@@ -114,7 +114,7 @@ export function BottomNav({
                   <UnreadBadge
                     count={item.badge.count}
                     hasMention={false}
-                    isAlert={item.badge.alert ?? false}
+                    isAlert={item.badge.isAlert ?? false}
                     label={item.badge.label}
                   />
                 </Box>

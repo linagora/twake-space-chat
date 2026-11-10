@@ -81,7 +81,10 @@ jest.mock('./chatAppContext', () => ({
 }))
 let mockPerson: { displayName: string; avatarUrl: string | null } | null = null
 jest.mock('./usePerson', () => ({ usePerson: () => mockPerson }))
-let mockOtherAccounts: [string, { unreadCount: number }][] = []
+let mockOtherAccounts: [
+  string,
+  { unreadCount: number; mentionCount: number }
+][] = []
 jest.mock('./accounts', () => ({
   useAccountsUnread: () => new Map(mockOtherAccounts)
 }))
@@ -121,6 +124,7 @@ jest.mock('@/ds/VideoPreview/MiniPlayer', () => ({ MiniPlayer: () => null }))
 // The filled icons of the current tab, told apart from the outlined ones
 jest.mock('@/ds/icons', () => ({
   ...jest.requireActual<object>('@/ds/icons'),
+  BellFilled: () => <svg data-testid="filled-icon" data-of="activity" />,
   DiscussFilled: () => <svg data-testid="filled-icon" data-of="chat" />,
   PeoplesFilled: () => <svg data-testid="filled-icon" data-of="contacts" />,
   SettingFilled: () => <svg data-testid="filled-icon" data-of="settings" />
@@ -130,7 +134,7 @@ const ME = { name: 'Me', avatarUrl: 'mxc://me' }
 
 function renderAt(
   path: string,
-  unreadCounts: number[] = [],
+  waiting: { unread: number; mentions?: number }[] = [],
   profile: typeof ME | null = ME
 ): void {
   mockPath = path
@@ -139,8 +143,8 @@ function renderAt(
   })
   client.setQueryData(
     chatKeys.rooms('account'),
-    unreadCounts.map(unreadCount => ({
-      unread: { unreadCount, mentionCount: 0 }
+    waiting.map(({ unread, mentions = 0 }) => ({
+      unread: { unreadCount: unread, mentionCount: mentions }
     }))
   )
   client.setQueryData(chatKeys.ownProfile('account'), profile)
@@ -297,6 +301,7 @@ describe('the bottom bar', () => {
   // Clément, 2026-11-09: the current tab shows its filled icon
   it.each([
     ['/rooms/!r', 'nav-chat', 'chat'],
+    ['/activity', 'nav-activity', 'activity'],
     ['/contacts', 'nav-contacts', 'contacts'],
     ['/settings', 'open-settings', 'settings']
   ])('on %s, only the current tab shows its filled icon', (path, tab, of) => {
@@ -309,12 +314,22 @@ describe('the bottom bar', () => {
 
   it('counts the other accounts of the browser, not this one twice', () => {
     mockOtherAccounts = [
-      ['@me:t', { unreadCount: 100 }],
-      ['@other:t', { unreadCount: 3 }]
+      ['@me:t', { unreadCount: 100, mentionCount: 0 }],
+      ['@other:t', { unreadCount: 3, mentionCount: 0 }]
     ]
-    renderAt('/', [2, 5])
+    renderAt('/', [{ unread: 2 }, { unread: 5 }])
 
     expect(screen.getByTestId('nav-chat').textContent).toContain('10')
+  })
+
+  it('counts the mentions of every account on the bell of Activity', () => {
+    mockOtherAccounts = [
+      ['@me:t', { unreadCount: 0, mentionCount: 100 }],
+      ['@other:t', { unreadCount: 0, mentionCount: 2 }]
+    ]
+    renderAt('/', [{ unread: 0, mentions: 3 }])
+
+    expect(screen.getByTestId('nav-activity').textContent).toContain('5')
   })
 })
 
