@@ -61,7 +61,10 @@ test('a folder of two rooms has its chip, which filters the list (D237)', async 
   ).toContainText('2 chats', { timeout: 30_000 })
 
   await fixtures.app.open('/')
-  const chip = screen.getByTestId(`room-view-folder:Team ${stamp}`)
+  const chip = screen.getByRole('button', {
+    name: `Team ${stamp}`,
+    exact: true
+  })
   await expect(chip).toBeVisible({ timeout: 30_000 })
   await chip.click()
   await expect(rowOf(first)).toBeVisible()
@@ -76,7 +79,10 @@ test('a folder of two rooms has its chip, which filters the list (D237)', async 
   await expect(screen.getByTestId('folder-page')).toBeVisible()
   await screen.getByTestId('folder-name').fill(`Squad ${stamp}`)
   await screen.getByTestId('folder-save').click()
-  const renamed = screen.getByTestId(`room-view-folder:Squad ${stamp}`)
+  const renamed = screen.getByRole('button', {
+    name: `Squad ${stamp}`,
+    exact: true
+  })
   await expect(renamed).toBeVisible({ timeout: 30_000 })
   await expect(chip).toHaveCount(0, { timeout: 30_000 })
   await renamed.click()
@@ -125,7 +131,7 @@ test('a folder takes in a kind of chats, new ones too, and keeps out the exclude
   ).toBeVisible({ timeout: 30_000 })
 
   await fixtures.app.open('/')
-  const chip = screen.getByTestId(`room-view-folder:${name}`)
+  const chip = screen.getByRole('button', { name, exact: true })
   await chip.click()
   await expect(rowOf(kept)).toBeVisible({ timeout: 30_000 })
   await expect(rowOf(excluded)).toHaveCount(0)
@@ -293,16 +299,20 @@ test('a long folder name ends in « … », its colour dot whole', async fixture
   ).toBeVisible({ timeout: 30_000 })
 
   await fixtures.app.open('/')
-  const chip = screen.getByTestId(`room-view-folder:${name}`)
+  const chip = screen.getByRole('button', { name, exact: true })
   await expect(chip).toBeVisible({ timeout: 30_000 })
   const box = await chip.boundingBox()
   expect(box!.width).toBeLessThanOrEqual(240)
-  const dot = await browser.evaluate(testId => {
-    const icon = document
-      .querySelector(`[data-testid="${testId}"]`)
+  // Every folder chip has the same test id (no name in analytics): the one
+  // of this folder is found by its text
+  const dot = await browser.evaluate(folderName => {
+    const icon = [
+      ...document.querySelectorAll('[data-testid="room-view-folder"]')
+    ]
+      .find(chip => chip.textContent === folderName)
       ?.querySelector('.MuiChip-icon')
     const rect = icon?.getBoundingClientRect()
     return rect ? { width: rect.width, height: rect.height } : null
-  }, `room-view-folder:${name}`)
+  }, name)
   expect(dot).toEqual({ width: 8, height: 8 })
 })

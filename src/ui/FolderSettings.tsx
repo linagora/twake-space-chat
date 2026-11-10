@@ -285,6 +285,7 @@ export function FolderSettings(): ReactElement {
         </Menu>
       ) : null}
       <ConfirmDialog
+        data-testid="delete-folder-confirm"
         open={toDelete !== undefined}
         title={t('folders.deleteTitle')}
         text={t('folders.deleteText')}

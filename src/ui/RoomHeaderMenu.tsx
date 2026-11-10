@@ -175,6 +175,7 @@ export function RoomHeaderMenu({
       />
       {dialog === 'report' ? (
         <ReasonDialog
+          data-testid="report-room-dialog"
           title={t('info.reportTitle')}
           text={t('info.reportText')}
           label={t('chat.reportReason')}
@@ -199,6 +200,7 @@ export function RoomHeaderMenu({
         />
       ) : null}
       <ConfirmDialog
+        data-testid="block-user-confirm"
         open={dialog === 'block'}
         title={t('header.blockTitle', { name })}
         text={t('header.blockText')}
@@ -219,6 +221,7 @@ export function RoomHeaderMenu({
         }}
       />
       <ConfirmDialog
+        data-testid="delete-chat-confirm"
         open={dialog === 'delete'}
         title={t('header.deleteTitle')}
         text={t('header.deleteText')}
@@ -240,6 +243,7 @@ export function RoomHeaderMenu({
         }}
       />
       <ConfirmDialog
+        data-testid="leave-room-confirm"
         open={dialog === 'leave'}
         title={t('settings.leaveTitle', { name })}
         text={t('settings.leaveText')}

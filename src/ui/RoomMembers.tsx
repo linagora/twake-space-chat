@@ -282,12 +282,14 @@ const CONFIRM_KEYS = {
   ban: {
     title: 'members.banTitle',
     text: 'members.banText',
-    confirm: 'members.ban'
+    confirm: 'members.ban',
+    testId: 'ban-member-confirm'
   },
   remove: {
     title: 'members.removeTitle',
     text: 'members.removeText',
-    confirm: 'members.removeConfirm'
+    confirm: 'members.removeConfirm',
+    testId: 'remove-member-confirm'
   }
 } as const
 
@@ -307,6 +309,7 @@ function ConfirmMember({
   const keys = CONFIRM_KEYS[action]
   return (
     <ConfirmDialog
+      data-testid={keys.testId}
       open={member !== null}
       title={t(keys.title, { name: member?.name ?? '' })}
       text={t(keys.text)}

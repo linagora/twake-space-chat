@@ -11,8 +11,13 @@ import {
 
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 
-/** A destructive action that takes an optional reason: ban a member, report a room. */
+/**
+ * A destructive action that takes an optional reason: ban a member, report a
+ * room. `data-testid` names the action on the root of the dialog, read by
+ * `dialog_left` (`watchDialogs`): static, never a name or an id.
+ */
 export function ReasonDialog({
+  'data-testid': testId,
   title,
   text,
   label,
@@ -20,6 +25,7 @@ export function ReasonDialog({
   onConfirm,
   onClose
 }: {
+  'data-testid': string
   title: string
   text: string
   label: string
@@ -30,7 +36,13 @@ export function ReasonDialog({
   const [reason, setReason] = useState('')
   const titleId = useId()
   return (
-    <Dialog open size="small" aria-labelledby={titleId} onClose={onClose}>
+    <Dialog
+      open
+      size="small"
+      aria-labelledby={titleId}
+      data-testid={testId}
+      onClose={onClose}
+    >
       <ClosableDialogTitle id={titleId} onClose={onClose}>
         {title}
       </ClosableDialogTitle>

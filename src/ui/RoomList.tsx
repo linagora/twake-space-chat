@@ -922,6 +922,8 @@ export function RoomList(): ReactElement {
               ? `${folder.emoji} ${folderLabel(folder, t)}`
               : folderLabel(folder, t),
             color: folder.color,
+            // The name of a folder of the user stays out of its id (D404)
+            ...(folder.builtin ? {} : { 'data-testid': 'room-view-folder' }),
             onContextMenu: (anchor: HTMLElement) => {
               setFolderMenu({ folder, anchor })
             }
@@ -971,6 +973,7 @@ export function RoomList(): ReactElement {
         </Menu>
       ) : null}
       <ConfirmDialog
+        data-testid="delete-folder-confirm"
         open={folderToDelete !== undefined}
         title={t('folders.deleteTitle')}
         text={t('folders.deleteText')}

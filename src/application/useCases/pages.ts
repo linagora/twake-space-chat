@@ -115,8 +115,16 @@ export function makeSavePageStyle({
       {
         name: 'page_style_saved',
         roomId,
-        field: 'cover' in change ? 'cover' : 'accent_color',
-        input
+        input,
+        ...('cover' in change
+          ? { field: 'cover' as const }
+          : {
+              field: 'accent_color' as const,
+              // Sent before the save: a colour refused is not sent
+              ...(isValidColor(change.accentColor) && {
+                color: change.accentColor
+              })
+            })
       },
       async (): Promise<Result<SavePageStyleError>> => {
         if ('cover' in change) {

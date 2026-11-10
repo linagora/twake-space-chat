@@ -298,6 +298,7 @@ export function ProfilePanel({
       {canManage ? (
         <>
           <ConfirmDialog
+            data-testid="remove-member-confirm"
             open={isRemoving}
             title={t('members.removeTitle', { name })}
             text={t('members.removeText')}

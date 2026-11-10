@@ -203,7 +203,11 @@ export function AppearanceSettings(): ReactElement {
                 htmlInput: { 'data-testid': 'language' },
                 // The section title is the label: no second one in the field
                 select: {
-                  SelectDisplayProps: { 'aria-label': t('display.language') },
+                  SelectDisplayProps: {
+                    'aria-label': t('display.language'),
+                    // The field the user presses; `language` is its hidden input
+                    'data-testid': 'language-select'
+                  } as object,
                   // The name alone: the icon of the menu item stays out
                   renderValue: value =>
                     value === 'auto'

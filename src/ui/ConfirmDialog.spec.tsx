@@ -10,6 +10,7 @@ jest.mock('./useI18n', () => ({
 }))
 
 const props = {
+  'data-testid': 'leave-room-confirm',
   title: 'Leave?',
   text: 'Sure?',
   confirmLabel: 'Leave',

@@ -108,6 +108,7 @@ export function PollDialog({
 
   return (
     <Dialog
+      data-testid="poll-dialog"
       open
       fullWidth
       size="small"

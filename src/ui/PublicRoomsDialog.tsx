@@ -77,6 +77,7 @@ export function PublicRoomsDialog({
 
   return (
     <Spotlight
+      data-testid="public-rooms-dialog"
       label={t('rooms.browsePublic.title')}
       emoji="🪐"
       placeholder={t('rooms.browsePublic.search')}

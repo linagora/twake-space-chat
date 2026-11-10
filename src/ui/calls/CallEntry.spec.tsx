@@ -4,6 +4,7 @@ import { screen } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
 
+import { staticIdOr } from '../analyticsCapture'
 import { CallButton } from './CallEntry'
 
 // react-router 8 is ES modules only, which Jest cannot run as CommonJS: the
@@ -74,5 +75,17 @@ describe('CallButton on ?call=start', () => {
     expect(screen.queryByTestId('start-call')).toBeNull()
     expect(screen.queryByTestId('join-call')).toBeNull()
     expect(mockSearch.has('call')).toBe(false)
+  })
+})
+
+// Need of 2026-11-09 (every page viewed is tracked): `dialog_left` names a
+// dialog after the test id of its root on the body
+describe('the screen before the call', () => {
+  test('names its dialog on its root', () => {
+    renderAsked(false)
+
+    const root = document.body.querySelector(':scope > .MuiDialog-root')
+    expect(root).not.toBeNull()
+    expect(staticIdOr(root?.getAttribute('data-testid'))).not.toBe('unknown')
   })
 })

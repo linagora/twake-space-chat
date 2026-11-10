@@ -95,7 +95,8 @@ export function CallInvite({
   onAnswer: () => void
   /** Answered, the call connecting: no second answer. */
   isAnswering?: boolean
-  'data-testid'?: string
+  /** Static, on the root of the dialog: what `dialog_left` names it after. */
+  'data-testid': string
   answerTestId?: string
   declineTestId?: string
 }): ReactElement {
@@ -105,9 +106,10 @@ export function CallInvite({
       onClose={onDecline}
       aria-labelledby="call-invite-name"
       aria-describedby="call-invite-subtitle"
+      data-testid={testId}
       slotProps={{
         paper: {
-          'data-testid': testId,
+          'data-testid': `${testId}-card`,
           // Sized to its content: the theme gives every dialog the whole
           // width, which fills a narrow window (split screen)
           sx: {
@@ -117,6 +119,7 @@ export function CallInvite({
             px: 4,
             py: 5
           }
+          // The paper slot type has no data-* keys; MUI spreads them on the element
         } as object
       }}
     >

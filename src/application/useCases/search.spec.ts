@@ -421,11 +421,77 @@ describe('searchAllMessages', () => {
     })
     const search = makeSearchAllMessages({
       ...chatPorts(chatRepository),
-      searchIndex
+      searchIndex,
+      analytics: new InMemoryAnalytics()
     })
 
     const found = await search('quantum', ['!c'])
     expect(found.map(message => message.messageId)).toEqual(['$9', '$2', '$1'])
     expect(await search('  ', ['!c'])).toEqual([])
+  })
+})
+
+// Need of 2026-11-09 (« every action tracked »): a search of every room is an
+// event with how much it found, never what was searched, not even its length
+describe('searchAllMessages tracking', () => {
+  const setup = (): {
+    search: ReturnType<typeof makeSearchAllMessages>
+    analytics: InMemoryAnalytics
+  } => {
+    const chatRepository = new InMemoryChatRepository({
+      messages: {
+        '!c': [
+          makeMessage('$8', 'quantum leap'),
+          makeMessage('$9', 'quantum jump')
+        ]
+      }
+    })
+    const analytics = new InMemoryAnalytics()
+    const search = makeSearchAllMessages({
+      ...chatPorts(chatRepository),
+      searchIndex: new InMemorySearchIndex(),
+      analytics
+    })
+    return { search, analytics }
+  }
+
+  it('tracks one search with the number of messages found', async () => {
+    const { search, analytics } = setup()
+
+    await search('quantum', ['!c'])
+
+    expect(analytics.events).toEqual([
+      { name: 'messages_searched', resultCount: 2 }
+    ])
+  })
+
+  it('tracks a search that found nothing as zero', async () => {
+    const { search, analytics } = setup()
+
+    await search('zebra', ['!c'])
+
+    expect(analytics.events).toEqual([
+      { name: 'messages_searched', resultCount: 0 }
+    ])
+  })
+
+  it('never sends the words searched, nor how long they are', async () => {
+    const { search, analytics } = setup()
+
+    await search('quantum', ['!c'])
+
+    expect(analytics.events).toHaveLength(1)
+    const sent = JSON.stringify(analytics.events)
+    expect(sent).not.toContain('quantum')
+    expect(sent).not.toMatch(/length|query|term/i)
+  })
+
+  it('tracks nothing for an empty or blank search', async () => {
+    const { search, analytics } = setup()
+
+    await search('', ['!c'])
+    await search('   ', ['!c'])
+
+    expect(analytics.events).toEqual([])
   })
 })

@@ -324,6 +324,7 @@ export function QuickSwitcher(): ReactElement | null {
 
   return (
     <Spotlight
+      data-testid="quick-switcher"
       label={t('switcher.title')}
       placeholder={t('switcher.placeholder')}
       value={query}

@@ -385,6 +385,8 @@ export function MessageToolbarFor({
   const quick: MessageToolbarAction[] = QUICK_REACTIONS.map(emoji => ({
     label: t('chat.react', { emoji }),
     icon: emoji,
+    // One id for the six: the reaction itself is `reaction_toggled`
+    'data-testid': 'quick-reaction',
     onClick: closing(() => {
       react(emoji)
     })

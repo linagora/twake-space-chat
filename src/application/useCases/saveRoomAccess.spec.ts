@@ -29,7 +29,9 @@ describe('makeSaveRoomAccess (D516)', () => {
       name: 'room_settings_saved',
       roomId: '!r:t',
       field: 'access',
-      input: 'pointer'
+      input: 'pointer',
+      joinRule: 'public',
+      isListed: true
     })
   })
 
@@ -44,5 +46,37 @@ describe('makeSaveRoomAccess (D516)', () => {
     await expect(save('!r:t', { isListed: false }, 'pointer')).resolves.toEqual(
       { ok: true }
     )
+  })
+
+  // Need of 2026-11-09 (« every choice of personalisation tracked »): the
+  // save of the access says the choice made, not only that it was saved
+  it('tracks who may now join, as chosen', async () => {
+    const { analytics, save } = setUp()
+
+    await save('!r:t', { joinRule: 'knock' }, 'pointer')
+
+    expect(analytics.events).toContainEqual(
+      expect.objectContaining({
+        name: 'room_settings_saved',
+        roomId: '!r:t',
+        field: 'access',
+        joinRule: 'knock'
+      })
+    )
+  })
+
+  it('tracks whether the directory now lists the room, both ways', async () => {
+    const { analytics, save } = setUp()
+
+    await save('!r:t', { isListed: true }, 'pointer')
+    await save('!r:t', { isListed: false }, 'pointer')
+
+    const saves = (analytics.events as readonly { name: string }[]).filter(
+      event => event.name === 'room_settings_saved'
+    )
+    expect(saves).toEqual([
+      expect.objectContaining({ field: 'access', isListed: true }),
+      expect.objectContaining({ field: 'access', isListed: false })
+    ])
   })
 })

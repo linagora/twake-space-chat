@@ -50,7 +50,7 @@ test('two toasts in a row: the second waits until the first is closed, then goes
   expect((box?.y ?? 0) + (box?.height ?? 0) / 2).toBeGreaterThan(height / 2)
 
   // Second toast asked for while the first shows: « Folder deleted »
-  const chip = screen.getByTestId(`room-view-folder:${folder}`)
+  const chip = screen.getByRole('button', { name: folder, exact: true })
   await expect(chip).toBeVisible({ timeout: 30_000 })
   await chip.click()
   await chip.getByTestId('room-view-menu').click()

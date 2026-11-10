@@ -203,6 +203,7 @@ export function UnblockBar({
         </Typography>
       ) : null}
       <ConfirmDialog
+        data-testid="unblock-user-confirm"
         open={isAsking}
         title={t('header.unblockTitle', { name })}
         text={t('header.unblockText')}

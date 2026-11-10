@@ -58,7 +58,13 @@ export function InviteDialog({
   }
 
   return (
-    <Dialog open size="small" aria-labelledby={titleId} onClose={onClose}>
+    <Dialog
+      data-testid="invite-friend-dialog"
+      open
+      size="small"
+      aria-labelledby={titleId}
+      onClose={onClose}
+    >
       <ClosableDialogTitle id={titleId} onClose={onClose}>
         {t('contacts.inviteFriend')}
       </ClosableDialogTitle>

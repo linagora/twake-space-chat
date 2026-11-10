@@ -301,8 +301,9 @@ export function makeSearchAllMessages(deps: {
   timelines: Pick<Timelines, 'fetchRoomMessages'>
   accountPrefs: Pick<AccountPrefs, 'fetchDeletedChats'>
   searchIndex: SearchIndex
+  analytics: Analytics
 }): SearchAllMessages {
-  const { timelines, accountPrefs, searchIndex } = deps
+  const { timelines, accountPrefs, searchIndex, analytics } = deps
   return async (query, roomIds) => {
     const filter = { query, senderId: null, since: null, hasFile: false }
     if (isEmptyFilter(filter)) return []
@@ -315,6 +316,9 @@ export function makeSearchAllMessages(deps: {
         !isLocalEchoId(message.messageId) &&
         isAfterDeletion(deleted, message.roomId, message.sentAt)
     )
-    return found.slice(0, SPOTCHAT_MESSAGE_LIMIT)
+    const shown = found.slice(0, SPOTCHAT_MESSAGE_LIMIT)
+    // How much it found, never what was searched
+    analytics.track({ name: 'messages_searched', resultCount: shown.length })
+    return shown
   }
 }

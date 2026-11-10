@@ -69,6 +69,7 @@ export function RoomSettings({
         }}
       />
       <ConfirmDialog
+        data-testid="leave-room-confirm"
         open={isLeaving}
         title={t('settings.leaveTitle', { name: info.name })}
         text={t(

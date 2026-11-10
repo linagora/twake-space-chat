@@ -93,7 +93,8 @@ const mockFolders = {
 }
 jest.mock('./useFolders', () => ({
   useFolders: () => mockFolders,
-  folderLabel: () => '',
+  // A user folder reads as its name, as on screen
+  folderLabel: (folder: { name: string }) => folder.name,
   folderEditPath: () => ''
 }))
 const mockDisplay = {
@@ -371,7 +372,7 @@ describe('the toasts of the room list', () => {
   }
 
   async function deleteFolder(): Promise<void> {
-    fireEvent.contextMenu(screen.getByTestId('room-view-folder:Work'))
+    fireEvent.contextMenu(screen.getByRole('button', { name: 'Work' }))
     fireEvent.click(screen.getByTestId('folder-delete'))
     fireEvent.click(screen.getByTestId('confirm'))
     await wait(300)

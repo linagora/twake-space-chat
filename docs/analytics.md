@@ -95,8 +95,9 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | Event | When | Properties |
 |---|---|---|
 | `page_viewed` | A screen is shown (wire name of `page()`) | `view`: the route pattern of `viewOf` (`src/ui/analyticsCapture.ts`): `/`, `/rooms/:roomId`, `/embed/rooms/:roomId`, `/activity`, `/contacts`, `/settings`, `/settings/:section`, `/new`, `/new/:kind`, `/folders/...`, `*` |
-| `ui_clicked` | Any click or key activation on a button, link, tab, menu item, option, switch, checkbox, radio, summary or text field (autocapture). Sends the static test id only: never the text, label, value, link or an id | `target`: the `data-testid` or `unknown`, `role`: `button`, `link`, `menuitem`, `tab`, `option`, `switch`, `checkbox`, `radio`, `summary`, `textbox`, `view`, `input` |
+| `ui_clicked` | Any click or key activation on a button, link, tab, menu item, option, switch, checkbox, radio, summary or text field (autocapture), on the page or on the overlay of Twake Space (D111). Sends the static test id only: never the text, label, value, link or an id | `target`: the `data-testid` (letters, digits, `-`, `_`) or `unknown`, `role`: `button`, `link`, `menuitem`, `menuitemcheckbox`, `menuitemradio`, `tab`, `option`, `switch`, `checkbox`, `radio`, `summary`, `textbox`, `view`, `input`, `checked`: boolean, the state a switch, checkbox or radio is set to by the click (a radio: always true), absent for any other control |
 | `page_left` | A screen is left (route change) or the page is hidden: the visible time on it, a hidden tab not counted | `view`, `durationMs` |
+| `dialog_left` | A dialog is closed, on the page or on the overlay of Twake Space, or the page is hidden while it is open (its time so far, then it counts again): its visible time | `dialog`: the static `data-testid` of the dialog or `unknown`, `view`: the route pattern under it, `durationMs` |
 | `session_started` | Once per page load, after consent | — |
 | `performance_measured` | A speed measure, once consent is given: the Web Vitals of the page (`web-vitals`, loaded after the first paint; each reported once, when the page is hidden or the value is final), `room_list` (time to the room list, reported when the page is hidden), `room_open` (route to first message or empty state; one opening in 10) | `metric`: `INP`, `LCP`, `CLS`, `FCP`, `TTFB`, `room_list`, `room_open`; `value`: ms, rounded (CLS: score times 1000); `sampleRate`: 1, or 10 for `room_open` (multiply counts by it) |
 | `session_ended` | The page is hidden: visible time since the last report | `activeMs` |
@@ -359,18 +360,19 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `member_role_change_failed` | | `roomId`, `errorCode` |
 | `ownership_transferred` | The owner hands the room over to a member (rooms below v12, D95) | `roomId`, `input` |
 | `ownership_transfer_failed` | | `roomId`, `errorCode` |
-| `room_settings_saved` | The name, topic or picture of a room | `roomId`, `field`: `name`, `topic`, `avatar`, `access` (who can join, listing in the directory, D516), `input` |
+| `room_settings_saved` | The name, topic or picture of a room | `roomId`, `field`: `name`, `topic`, `avatar`, `access` (who can join, listing in the directory, D516), `input`, with `access` and when changed: `joinRule`: `invite`, `knock`, `public`, `isListed`: boolean |
 | `room_settings_save_failed` | | `roomId`, `errorCode` |
 | `page_followed` | A Broadcast of the directory is followed (joined), or asked for when it is on approval (knock, D90) | `access`: `open`, `approval`, `input` |
 | `page_follow_failed` | | `errorCode` |
 | `follow_request_answered` | An administrator approves (invitation) or refuses (kick) a request to follow a Broadcast (D90) | `roomId`, `accept`: boolean, `input` |
 | `follow_request_answer_failed` | | `roomId`, `errorCode` |
-| `page_style_saved` | The cover or the colour of the public page of a Broadcast is changed (D90) | `roomId`, `field`: `cover`, `accent_color`, `input` |
+| `page_style_saved` | The cover or the colour of the public page of a Broadcast is changed (D90) | `roomId`, `field`: `cover`, `accent_color`, `input`, with `accent_color`: `color`, the hex of the palette chosen |
 | `page_style_save_failed` | | `roomId`, `errorCode`: `not_an_image`, `invalid_color`, … |
 | `public_rooms_searched` | The public directory of the homeserver is searched from Spotchat (D42), never the text | `resultCount`: number |
 | `public_rooms_browsed` | « Browse public groups » under the search of the room list lists the whole public directory (D202) | `resultCount`: number |
 | `picked_person_removed` | The cross on a person of the strip of people picked (new group, add members, assign roles; D480) | `input` |
 | `contacts_searched` | A search of contacts through ToM | `input`, `resultCount`: number |
+| `messages_searched` | A search of the messages of every room this device has read (the search of the room list, the quick switcher); none for empty words. Never the words, nor their length | `resultCount`: number, the messages shown |
 | `invitation_sent` | An invitation by e-mail or phone through ToM | `medium`: `email`, `msisdn`, `unknown` (neither), `input` |
 | `invitation_succeeded` | | `medium` |
 | `invitation_failed` | | `errorCode` |

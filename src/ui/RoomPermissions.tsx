@@ -290,6 +290,7 @@ export function RoomPermissions({
         />
       ) : null}
       <ConfirmDialog
+        data-testid="make-admin-confirm"
         open={promoting !== null}
         title={t('permissions.makeAdminTitle', { name: promoting?.name ?? '' })}
         text={t(
@@ -396,7 +397,11 @@ function AssignRolesDialog({
         <Stack grow>
           <DialogTitle id={titleId}>{t('permissions.assign')}</DialogTitle>
         </Stack>
-        <IconAction label={t('common.close')} onClick={onClose}>
+        <IconAction
+          label={t('common.close')}
+          data-testid="dialog-close"
+          onClick={onClose}
+        >
           <Icon icon={Cross} />
         </IconAction>
       </Stack>

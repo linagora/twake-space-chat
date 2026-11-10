@@ -240,6 +240,7 @@ function HelpMenu({
         />
       ) : null}
       <Dialog
+        data-testid="about-dialog"
         open={isAboutOpen}
         size="small"
         aria-labelledby="about-title"

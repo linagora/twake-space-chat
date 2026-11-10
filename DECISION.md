@@ -9675,3 +9675,14 @@ In Arc the window of D618 vanished without `pagehide`: the call went on, microph
 - **Lost window**: a window found closed when the page shows again or gets the focus brings the call back, as its `pagehide` does. One way back in, whatever ends the window.
 - **Back on the tab** (asked by Clément: « les users vont perdre les appels et pas les retrouver »): when the page is shown again, the call comes back into it and the window closes, even still open. Chrome does so by itself for its automatic window; it is now the rule, as Arc may hide the window without closing it. The focus alone (a click from the window into the page) leaves an open window out.
 - **Risk**: a call popped out by hand, then a tab switch and back, comes back into the page; the user pops it out again.
+
+## Dxxx. Analytics name every control, choice and dialog (asked by Clément, 2026-11-09; updates D404)
+
+> « toutes les features, boutons, choix de personnalisation, action, pages vues doivent etre track »
+
+- **Controls**: every control of the screens has its own static `data-testid`; a repeated one (a row, a quick reaction) shares one id, and a suffix only comes from an enum. A test id may hold capitals and underscores (`rule-mentionsOfMe`); `!`, `@` and `:` still make it `unknown`. The chip of a user folder no longer carries the folder name in its id.
+- **Choices**: `ui_clicked` of a switch, checkbox, radio, `menuitemcheckbox` or `menuitemradio` carries `checked`, the state chosen. The room access and the page colour carry their value on `room_settings_saved` and `page_style_saved`; the other settings already did.
+- **Dialogs**: every dialog closed sends `dialog_left` with the static id of its root, the route pattern and its visible time; a page hidden while it is open reports the time seen so far. A floating window or a popover is not a dialog. Every `<Dialog>` carries an id, the shared ones (`ConfirmDialog`, `ReasonDialog`, `Spotlight`, `CallInvite`) by a required prop, one per action.
+- **Twake Space**: clicks and dialogs on the overlay of Twake Space (D111) are captured as on the page.
+- **Searches**: `messages_searched` with the count of results, never the query nor its length; nothing for an empty query. The search of the room list stays `room_list_filtered`, the cancel of an attachment `attachment_discarded`.
+- **Risk**: `messages_searched` comes from the query of the search, so a refetch sends it again; a dialog open when the overlay connects is not reported.

@@ -719,6 +719,7 @@ export function InfoPanel({
       </Menu>
       {isReporting ? (
         <ReasonDialog
+          data-testid="report-room-dialog"
           title={t('info.reportTitle')}
           text={t('info.reportText')}
           label={t('chat.reportReason')}

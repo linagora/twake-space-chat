@@ -65,6 +65,7 @@ export function VerifyDeviceDialog({
 
   return (
     <Dialog
+      data-testid="verify-device-dialog"
       open={open}
       onClose={onClose}
       size="small"
