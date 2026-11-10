@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 
 import { Icon } from '@linagora/twake-icons'
 
+import { CallCover } from '@/ds/CallLayout/CallLayout'
 import { CallOutBand } from '@/ds/CallWindow/CallWindow'
 import { CallEnd, PictureInPicture } from '@/ds/icons'
 
@@ -208,7 +209,8 @@ function usePoppedOutWindow(callRoomId: string | null): PoppedOut | null {
  *
  * How it works: the media session handler `enterpictureinpicture` opens the
  * window; the call is rendered into its document with `createPortal`, under
- * an Emotion cache of that document so its styles land there too.
+ * an Emotion cache of that document so its styles land there too, inside a
+ * `CallCover` fixed to the edges of the window, so it fills it at any size.
  *
  * Its chunk is loaded only during a call (`PipCall` of lazyPanels, mounted by
  * FramedShell while `useCallRoomId` is set): the auto pop out needs the
@@ -240,7 +242,11 @@ export function PipCall(): ReactElement | null {
       />
       {createPortal(
         <CacheProvider value={poppedOut.cache}>
-          <CallView roomId={callRoomId} fills="always" />
+          {/* The stage fills only a flex box of a set size: the cover is fixed
+              to the edges of the window, so the call follows its resizing */}
+          <CallCover>
+            <CallView roomId={callRoomId} fills="always" />
+          </CallCover>
         </CacheProvider>,
         poppedOut.window.document.body
       )}

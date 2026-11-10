@@ -83,7 +83,13 @@ export function CallLayout({
 
 /**
  * A call over the whole frame, whatever shows below: the call of another
- * room than the one shown, inside Twake Space.
+ * room than the one shown, inside Twake Space, and the call alone in its
+ * window out of the tab (Document Picture-in-Picture, D618).
+ *
+ * How it works: a flex box fixed to the edges of the viewport, so a filling
+ * `CallStage` inside takes all of it and follows its resizing.
+ *
+ * Used by: EmbedCall, PipCall.
  */
 export function CallCover({
   children,
