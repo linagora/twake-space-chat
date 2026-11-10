@@ -9703,7 +9703,7 @@ The initial JavaScript reached 642 kB gzip, over its 640 kB budget, after nine s
 - Risk: a later twake-mui that adds a top-level effect (a registration, a default locale) would see it dropped silently. The fix belongs in twake-mui: `"sideEffects": false` in its package.json, after which the rule goes.
 - `rsbuild.config.ts`, `docs/performance.md`.
 
-## D649. Settings, Do not disturb, room header, profile and Activity polish (asked by Clément, 2026-11-09; updates D439, D188, D505)
+## D650. Settings, Do not disturb, room header, profile and Activity polish (asked by Clément, 2026-11-09; updates D439, D188, D505)
 
 - **Auto-translate**: while the switch is off, the language field and its help text are hidden, not greyed.
 - **Settings order**: the Language section comes first, before the Theme; « Autoplay animated images » sits right under the auto-translate switch, out of the Density section.
