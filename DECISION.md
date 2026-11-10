@@ -9676,7 +9676,7 @@ In Arc the window of D618 vanished without `pagehide`: the call went on, microph
 - **Back on the tab** (asked by Clément: « les users vont perdre les appels et pas les retrouver »): when the page is shown again, the call comes back into it and the window closes, even still open. Chrome does so by itself for its automatic window; it is now the rule, as Arc may hide the window without closing it. The focus alone (a click from the window into the page) leaves an open window out.
 - **Risk**: a call popped out by hand, then a tab switch and back, comes back into the page; the user pops it out again.
 
-## Dxxx. Analytics name every control, choice and dialog (asked by Clément, 2026-11-09; updates D404)
+## D647. Analytics name every control, choice and dialog (asked by Clément, 2026-11-09; updates D404)
 
 > « toutes les features, boutons, choix de personnalisation, action, pages vues doivent etre track »
 
