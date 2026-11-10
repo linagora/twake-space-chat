@@ -4,6 +4,7 @@
 // for twake-ui.
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type CompositionEvent,
@@ -39,6 +40,7 @@ import { ScribeIcon, ScribeOptions } from './ScribeBar'
 import { SuggestionList } from './SuggestionList'
 import { pasteLink, type TextFormat } from './applyFormat'
 import { isInCodeBlock } from './isInCodeBlock'
+import { eraseMention } from './mentionMarks'
 import {
   closeCodeBlock,
   openCodeBlock,
@@ -57,6 +59,10 @@ import { arriving, EASE_OUT, MENU_TIMEOUT, useHasChanged } from '../motion'
 import { wallpaper } from '../wallpaper'
 
 export type { ComposerSuggestion, ComposerTrigger }
+
+/** The name a picked suggestion wrote in the text: a room as inserted, not as listed. */
+export const pickedName = (suggestion: ComposerSuggestion): string =>
+  (suggestion.insert ?? suggestion.label).trim()
 
 /** What the next message does besides being sent: answer, or correct. */
 export interface ComposerContext {
@@ -167,6 +173,11 @@ export interface ComposerProps {
   scribe?: ScribeProps & {
     onPick: (prompt: string, text: string) => Promise<string | null>
   }
+  /**
+   * The pattern of the names picked (global, one group), marked in the field
+   * as they will be sent and erased whole by Backspace; absent: no mark.
+   */
+  mentionPattern?: (names: readonly string[]) => RegExp | null
 }
 
 // The `id` of each insertion done, for the life of the page
@@ -199,7 +210,8 @@ export function Composer({
   formatting,
   scribe,
   focusKey,
-  focusRef
+  focusRef,
+  mentionPattern
 }: ComposerProps): ReactElement {
   const theme = useTheme()
   const isDense = useDense()
@@ -271,6 +283,11 @@ export function Composer({
     setPickedState(next)
     onPickedChange?.(next)
   }
+  // Kept while `picked` stays: the field marks its text again on a new one
+  const pattern = useMemo(
+    () => mentionPattern?.(picked.map(pickedName)) ?? null,
+    [mentionPattern, picked]
+  )
 
   const changeSegments = (next: Segment[]): void => {
     setSegments(next)
@@ -417,6 +434,18 @@ export function Composer({
     setPicked(() => [])
     setCaret(0)
   }
+  // Backspace right after a marked name erases it whole, as in Slack; it
+  // is no longer picked once no other copy is left
+  const eraseMentionBefore = (event: KeyboardEvent): void => {
+    const erased = eraseMention(event, text, input.current, pattern)
+    if (!erased) return
+    event.preventDefault()
+    changeText(erased.text, erased.caret)
+    setPicked(current =>
+      current.filter(suggestion => erased.names.has(pickedName(suggestion)))
+    )
+    focusField(editing, erased.caret)
+  }
   const handleKey = (event: KeyboardEvent): void => {
     // A key that ends a composition (an accent, the predictive text of
     // macOS) belongs to it: an Enter here sent the message while the field,
@@ -424,6 +453,8 @@ export function Composer({
     if (event.nativeEvent.isComposing) return
     if (formatting && formats.handleShortcut(event)) return
     if (suggestions.handleKey(event)) return
+    // A Backspace: none of the keys below
+    eraseMentionBefore(event)
     if (
       event.key === 'ArrowUp' &&
       message === '' &&
@@ -667,6 +698,7 @@ export function Composer({
                       segments.length === 1 ? placeholder : undefined
                     }
                     value={segment.value}
+                    mentionPattern={pattern}
                     disabled={disabled}
                     // The first field keeps its name: the one tests and drafts know
                     testId={index === 0 ? 'composer-input' : 'composer-text'}

@@ -334,7 +334,7 @@ describe('the call window under the pointer', () => {
     expect(kept()).toEqual(end)
   })
 
-  it('goes to a corner, then to a size, from its menu', () => {
+  it('goes to a corner from its menu', () => {
     floating()
     fireEvent.click(screen.getByRole('button', { name: 'call.windowMenu' }))
     fireEvent.click(
@@ -345,23 +345,28 @@ describe('the call window under the pointer', () => {
       x: SCREEN.width - START.width,
       y: SCREEN.height - START.height
     })
-    const widthOf = (size: string): number => {
-      fireEvent.click(screen.getByRole('button', { name: 'call.windowMenu' }))
-      fireEvent.click(screen.getByRole('menuitem', { name: size }))
-      const rect = shown()
-      // Whole on the screen
-      expect(rect.x).toBeGreaterThanOrEqual(0)
-      expect(rect.y).toBeGreaterThanOrEqual(0)
-      expect(rect.x + rect.width).toBeLessThanOrEqual(SCREEN.width)
-      expect(rect.y + rect.height).toBeLessThanOrEqual(SCREEN.height)
-      return rect.width
-    }
-    const small = widthOf('call.windowSmall')
-    const medium = widthOf('call.windowMedium')
-    const large = widthOf('call.windowLarge')
-    expect(small).toBeLessThan(medium)
-    expect(medium).toBeLessThan(large)
     expect(kept()).toEqual(shown())
+  })
+
+  it('offers full screen and the four corners in its menu, no size', () => {
+    floating()
+    fireEvent.click(screen.getByRole('button', { name: 'call.windowMenu' }))
+    for (const name of [
+      'call.windowExpand',
+      'call.windowTopLeft',
+      'call.windowTopRight',
+      'call.windowBottomLeft',
+      'call.windowBottomRight'
+    ]) {
+      expect(screen.getByRole('menuitem', { name })).not.toBeNull()
+    }
+    for (const name of [
+      'call.windowSmall',
+      'call.windowMedium',
+      'call.windowLarge'
+    ]) {
+      expect(screen.queryByRole('menuitem', { name })).toBeNull()
+    }
   })
 
   it('a drag after the menu starts from where the menu put it', () => {

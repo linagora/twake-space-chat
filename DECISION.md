@@ -8794,7 +8794,7 @@ Colleagues asked to keep navigating the app during a call, as with the windows o
 
 - **When**: leaving the room of the call detaches it, and so does « Detach the call » in its controls. Coming back to the room leaves it detached, so the conversation can be read at full width; only « Full screen » brings it back.
 - **Window**: free placement up to the edges of the screen, with no magnet; resized by its edges and corners; the grid of the call follows the size of the window. It starts at the bottom right, above the composer, and the browser keeps its last place.
-- **Its bar** has one button, which opens a menu as the green button of macOS does: « Full screen », the four corners, three sizes. The menu is also the way without dragging (WCAG 2.5.7). « Full screen » means the call as it shows in its room, not a larger window.
+- **Its bar** has one button, which opens a menu as the green button of macOS does: « Full screen », the four corners (three sizes until D645). The menu is also the way without dragging (WCAG 2.5.7). « Full screen » means the call as it shows in its room, not a larger window.
 - **Over the thread windows** and the corner player, under the menus and dialogs. Clément chose the bottom right knowing it covers the windows of the threads; the window moves.
 - **Call thread** (D105): detached, the room shows the channel and its toggle hides. To write in the thread, the user brings the call back.
 - **Phone**: a band with the room name; a press brings the call back.
@@ -9344,7 +9344,7 @@ The window of D571 follows the call across the screens of Chat, not across the t
 - **Once**: while the window is open, the call shows nowhere else in the page, so its view mounts once (the microphone of D571).
 - **Its size** is the one of the window of D571; its place is the browser's, a page cannot set it.
 - **Styles**: the CSS of the app is copied in once, the styles of what renders there are written in its document, and the attributes of `<html>` (theme, language) follow.
-- **Where**: Chromium (Chrome, Edge, Opera, Arc as far as we know). Firefox has the window (151) but, as far as we know, not the action that opens it at a tab switch; Safari has neither. There, D571 alone. Never inside Twake Space: the API is only for a top-level page (https://wicg.github.io/document-picture-in-picture/), and Space has its own call window.
+- **Where**: Chromium (Chrome, Edge, Opera). Arc has the window but does not call the action at a tab switch (seen by Clément on ng, 2026-11-09): there, « Pop out of the tab » of D619 alone. Firefox has the window (151) but, as far as we know, not the action that opens it at a tab switch; Safari has neither. There, D571 alone. Never inside Twake Space: the API is only for a top-level page (https://wicg.github.io/document-picture-in-picture/), and Space has its own call window.
 - **Not done**: a button to pop the call out by hand; the same window would serve.
 - **Risk**: Arc may show its own player of one video first; Playwright cannot switch a real tab, so the end-to-end test calls the action itself.
 
@@ -9651,6 +9651,49 @@ The team preferred blue badges; on the bottom bar a blue count sat on the blue o
 - Once the identity provider refused the hidden frame, the next click of the page goes straight to the popup.
 - **Risk**: the popup of the fallback opens after that wait (the discovery of the SSO, then 3 s at most for the frame); a browser that no longer counts it as from the click blocks it, and the action says it failed; the next click opens it.
 
+## D644. Initial JavaScript budget at 650 kB for now (decided by Clément, 2026-11-09; updates D459)
+
+The dispatch of `main` before the deploy of 2026-11-09 failed on the budget: 644 kB gzip > 640 kB. No single culprit: nine PRs of the day add 0.1 to 0.7 kB each (measured commit by commit, 638 kB at #1132, 642.4 kB locally at #1141).
+
+- `scripts/check-budgets.mjs` allows 650 kB, so that the day's work deploys.
+- The code the first page does not need moves to lazy chunks, then the budget goes back to 640 kB.
+
+## D645. The call window menu has no sizes (asked by Clément, 2026-11-09; updates D571)
+
+« Small », « Medium » and « Large » of the menu of the call window did nothing in Clément's browser, while « Full screen », « Pop out of the tab » and the four corners worked. He asked to remove them.
+
+- The menu keeps « Full screen », « Pop out of the tab » and the four corners. The window is resized by its edges only.
+- **Risk**: no way to resize the window without dragging (WCAG 2.5.7, which D571 met with the sizes); the corners still move it without dragging.
+
+## D646. A call out of the tab is never lost (asked by Clément, 2026-11-09; updates D618)
+
+> « En pip, ma fenetre a disparu et je ne peux plus lancer d'appel l'icon a disparu dans le salon d'origin »
+
+In Arc the window of D618 vanished without `pagehide`: the call went on, microphone open, with no view and no hang-up in the page.
+
+- **Band**: while the call is out of the tab, the page shows a band where the window of D571 draws (any room, a phone too): « The call goes on out of the tab », « Bring back » (closes the window, the call shows in the page again) and hang up. This updates « Once » of D618: the call view still mounts once, the band is not the call.
+- **Lost window**: a window found closed when the page shows again or gets the focus brings the call back, as its `pagehide` does. One way back in, whatever ends the window.
+- **Back on the tab** (asked by Clément: « les users vont perdre les appels et pas les retrouver »): when the page is shown again, the call comes back into it and the window closes, even still open. Chrome does so by itself for its automatic window; it is now the rule, as Arc may hide the window without closing it. The focus alone (a click from the window into the page) leaves an open window out.
+- **Risk**: a call popped out by hand, then a tab switch and back, comes back into the page; the user pops it out again.
+
+## D647. A pinned message reads as a bubble (asked by Clément, 2026-11-09)
+
+> « le padding doit pas etre global car du coup l'effet de hover s'arrete au padding et ça devrait aller jusqu'à la border »
+
+- **Hover**: the rows of « All pinned messages » have no padding around them; the hover reaches the edges of the pane, the button's own padding keeps the content inset.
+- **Avatar**: as far from the text as from the edge (2 units of the theme).
+- **Order**: the author, then the message, then its date and time below, as on a bubble; no more « Name · date » line above the text.
+
+## D648. A mention is a pill, in the bubble and in the composer (asked by Clément, 2026-11-09; updates D487)
+
+A name picked after « @ » was plain text in the field and an underlined link once sent: Clément found the difference confusing, and asked for the mentions of the bubbles as Discord draws them.
+
+- A mention of a person or a room in a bubble is a pill: the name in bold, in blue, on a pale block of the blue of the theme (`primary.main` at 12 %, 18 % on hover), never underlined, still opening the person or the room; « @room » takes the same pill. A pasted matrix.to address, a link to a message and a web link stay links.
+- The composer draws a picked name with the same pill as soon as it is picked, by the rule of the send (`namePattern` of `domain/mention`): whole, not glued to a word, never in inline code. A name changed by hand loses the pill, and is not linked.
+- Backspace right after a pill erases the whole name, as Slack and Discord do; the person is no longer mentioned unless the name is still elsewhere in the text.
+- Drawn by spans in the field, as the inline code chips, rather than the CSS Custom Highlight API: one way of drawing the field, testable in jsdom.
+- The pill meets WCAG AA (4.5:1) on every bubble, at Clément's request (2026-11-10): the name takes Primary 800 in light and Primary 100 in dark, from the scale of twake-css, since `primary.dark` and `primary.light` stay under 4.5:1 on own bubbles (light own 3.6, dark own 2.2 with `primary.dark`). Measured, received / own: light 6.1 / 5.4, dark 5.9 / 4.9; hover light 5.7 / 5.0, dark 5.3 / 4.6. The palette of twake-mui stays untouched (D245): two steps of its own scale, no override.
+- **Risk**: the name of a mention is no longer the exact blue of the links around it. Writing the field again when a name gains or loses its pill empties the undo of the browser, as the chips already do.
 ## Dxxx. The bundler reads twake-mui as free of side effects (2026-11-09; follows D534)
 
 The initial JavaScript reached 642 kB gzip, over its 640 kB budget, after nine small changes. The weight was not in the app: twake-mui 19.3.0 has no `sideEffects` field, so the bundler kept every module its index names, used or not.

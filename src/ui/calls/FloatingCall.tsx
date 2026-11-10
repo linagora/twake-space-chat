@@ -11,10 +11,8 @@ import {
   placeCall,
   placeInCorner,
   resizeWindow,
-  setWindowSize,
   type WindowCorner,
-  type WindowRect,
-  type WindowSize
+  type WindowRect
 } from '@/domain/callWindow'
 import {
   CallBand,
@@ -55,12 +53,6 @@ const CORNERS: { corner: WindowCorner; id: string; mark: CallWindowMark }[] = [
   }
 ]
 
-const SIZES: { size: WindowSize; share: number }[] = [
-  { size: 'small', share: 0.35 },
-  { size: 'medium', share: 0.6 },
-  { size: 'large', share: 0.85 }
-]
-
 const cornerLabel = (corner: WindowCorner, t: Translate): string =>
   ({
     'top-left': t('call.windowTopLeft'),
@@ -68,13 +60,6 @@ const cornerLabel = (corner: WindowCorner, t: Translate): string =>
     'bottom-left': t('call.windowBottomLeft'),
     'bottom-right': t('call.windowBottomRight')
   })[corner]
-
-const sizeLabel = (size: WindowSize, t: Translate): string =>
-  ({
-    small: t('call.windowSmall'),
-    medium: t('call.windowMedium'),
-    large: t('call.windowLarge')
-  })[size]
 
 /** The window of the call, on a large screen; its menu may pop it out of the tab. */
 function CallInWindow({
@@ -144,15 +129,6 @@ function CallInWindow({
       startsGroup: index === 0,
       onClick: () => {
         choose(placeInCorner(rect, corner, screenSize()), 'moved')
-      }
-    })),
-    ...SIZES.map(({ size, share }, index): CallWindowAction => ({
-      id: size,
-      label: sizeLabel(size, t),
-      icon: { x: 0, y: 1 - share, width: share, height: share },
-      startsGroup: index === 0,
-      onClick: () => {
-        choose(setWindowSize(rect, size, screenSize()), 'resized')
       }
     }))
   ]

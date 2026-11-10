@@ -1,5 +1,4 @@
 import {
-  CALL_WINDOW_SIZES,
   defaultCallWindow,
   fitWindow,
   isCallFloating,
@@ -7,8 +6,7 @@ import {
   parseCallWindow,
   placeCall,
   placeInCorner,
-  resizeWindow,
-  setWindowSize
+  resizeWindow
 } from './callWindow'
 
 const screen = { width: 1000, height: 800 }
@@ -121,12 +119,6 @@ describe('the size of the call window', () => {
       width: 320,
       height: 260
     })
-  })
-
-  it('takes a size of the menu and stays on screen', () => {
-    expect(setWindowSize({ ...rect, x: 580, y: 460 }, 'large', screen)).toEqual(
-      { x: 360, y: 320, ...CALL_WINDOW_SIZES.large }
-    )
   })
 })
 
