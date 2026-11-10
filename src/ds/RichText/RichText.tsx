@@ -12,7 +12,7 @@ import {
 import { Copy, Icon, Telephone } from '@linagora/twake-icons'
 import { Box, ListItemIcon, Menu, MenuItem } from '@linagora/twake-mui'
 
-import { MENTION_LINK, MENTION_PILL } from '@/ds/mentionPill'
+import { mentionLink, mentionPill } from '@/ds/mentionPill'
 
 import { splitLinks } from './linkify'
 import { sanitizeMessageHtml } from './sanitizeMessageHtml'
@@ -295,11 +295,11 @@ export function RichText({
     return (
       <Box
         component="span"
-        sx={{
+        sx={theme => ({
           whiteSpace: 'pre-wrap',
           overflowWrap: 'anywhere',
-          '& [data-mention-room]': MENTION_PILL
-        }}
+          '& [data-mention-room]': mentionPill(theme)
+        })}
         onClick={onClick}
       >
         {splitLinks(text).map((part, index) =>
@@ -361,9 +361,9 @@ export function RichText({
         }),
         // A person or a room to open, its block stronger on hover; it wins
         // over the colour of the links of the bubble
-        '& a[data-mention]': MENTION_LINK,
+        '& a[data-mention]': mentionLink(theme),
         // As a pill of a person, but nothing to open
-        '& [data-mention-room]': MENTION_PILL,
+        '& [data-mention-room]': mentionPill(theme),
         // A spoiler is a block of the colour of the text until revealed
         '& [data-mx-spoiler]:not([data-revealed]):not(:focus)': {
           color: 'transparent',

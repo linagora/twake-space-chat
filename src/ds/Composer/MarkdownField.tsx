@@ -15,7 +15,7 @@ import {
 
 import { Box, useTheme } from '@linagora/twake-mui'
 
-import { MENTION_PILL } from '@/ds/mentionPill'
+import { mentionPill } from '@/ds/mentionPill'
 import { rem, typedTextSize } from '@/ds/rem'
 
 /** What the composer reads and moves in a field: a textarea, or this one. */
@@ -397,7 +397,7 @@ export function MarkdownField({
         // make the line with a chip 6 px taller than the others
         '& [data-tick]': { fontSize: 0, lineHeight: 0 },
         // A mention as the pill it will be in the bubble
-        '& [data-mention]': MENTION_PILL,
+        '& [data-mention]': mentionPill(theme),
         '& code': {
           fontFamily:
             'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
