@@ -72,6 +72,9 @@ export default {
     bob: { username: 'bob@twake.test', password: 'password' },
     // The owner of the real assistant (tests/assistant.e2e.ts)
     dana: { username: 'dana@twake.test', password: 'password' },
+    // Whose « Do not disturb » (the master push rule of the account) the
+    // tests switch: no other test signs in as her, so none is silenced (D652)
+    erin: { username: 'erin@twake.test', password: 'password' },
     // The large account of tests/perf-large.e2e.ts (scripts/seed-large.mjs)
     perf: { username: 'perf@twake.test', password: 'password' },
     // An account no device nor key can unlock (tests/stranded-identity.mjs)

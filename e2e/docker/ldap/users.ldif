@@ -37,3 +37,12 @@ sn: Account
 givenName: Perf
 mail: perf@twake.test
 mobile: +33600000003
+
+dn: uid=erin,ou=users,dc=twake,dc=test
+objectClass: inetOrgPerson
+uid: erin
+cn: Erin Moreau
+sn: Moreau
+givenName: Erin
+mail: erin@twake.test
+mobile: +33600000006

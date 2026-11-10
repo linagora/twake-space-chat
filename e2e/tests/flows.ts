@@ -21,11 +21,9 @@ export async function signIn(
   fixtures: Fixtures,
   user = 'alice',
   {
-    rings = false,
     sections = false,
     isFirstVisit = false
   }: {
-    rings?: boolean
     /** The dialog of the first visit shows (D261). */
     isFirstVisit?: boolean
     /** The room list by kind under titles, not the Figma list (D190). */
@@ -44,25 +42,66 @@ export async function signIn(
   } else {
     await skipPersonalization(fixtures)
   }
-  // A call of another test rings every device of the account, and its
-  // window covers the screen: « Do not disturb » on this device, unless
-  // the test is about rings. Read when the page loads, after the SSO.
-  if (!rings || sections) {
-    await browser.evaluate(
-      (display: string) => {
-        localStorage.setItem('twake-chat.display', display)
-        return true
-      },
-      JSON.stringify({
-        ...(!rings && { doNotDisturb: true }),
-        ...(sections && { roomOrder: 'sections' })
-      })
-    )
+  // « Do not disturb » is the master push rule of the account (D652), not a
+  // choice of this device: nothing here silences the rings. Accepted risk: a
+  // call of another test, run at the same time, rings every session of alice
+  // and its window covers the screen. If the nightly shows it, the callee of
+  // those tests moves to an account of its own. The tests that switch the
+  // rule sign in as erin (the serial group of do-not-disturb.e2e.ts).
+  // Read when the page loads, after the SSO.
+  if (sections) {
+    await browser.evaluate(() => {
+      localStorage.setItem(
+        'twake-chat.display',
+        JSON.stringify({ roomOrder: 'sections' })
+      )
+      return true
+    })
   }
   await screen.getByTestId('sign-in').click()
   await screen.getByLabel('Email Address').fill(account.username)
   await screen.getByLabel('Password').fill(account.password)
   await screen.getByRole('button', { name: 'Login' }).click()
+}
+
+/**
+ * `user` signed in, whether this browser already is (a serial group) or not.
+ * Opens the app either way.
+ */
+export async function signedIn(
+  fixtures: Fixtures,
+  user = 'alice'
+): Promise<void> {
+  const { app, screen } = fixtures
+  await app.open('/')
+  const deadline = Date.now() + 30_000
+  let isSignedIn = false
+  while (Date.now() < deadline) {
+    if (
+      await screen
+        .getByTestId('room-list')
+        .isVisible()
+        .catch(() => false)
+    ) {
+      isSignedIn = true
+      break
+    }
+    if (
+      await screen
+        .getByTestId('sign-in')
+        .isVisible()
+        .catch(() => false)
+    ) {
+      await signIn(fixtures, user)
+      break
+    }
+    await new Promise(resolve => setTimeout(resolve, 500))
+  }
+  if (!isSignedIn) {
+    await expect(screen.getByTestId('room-list')).toBeVisible({
+      timeout: 120_000
+    })
+  }
 }
 
 /**

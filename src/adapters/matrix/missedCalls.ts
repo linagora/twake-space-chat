@@ -4,6 +4,7 @@ import { isRecord } from '@/domain/json'
 
 import { liveMemberEvents, readDeclinedRing, readRing } from './callRing'
 import { liveState } from './liveState'
+import { pushActionsWithoutMaster } from './pushActionsWithoutMaster'
 import { readDirectRooms } from './roomFlags'
 
 export interface MissedCall {
@@ -37,7 +38,7 @@ function isAimedAt(event: MatrixEvent, userId: string): boolean {
 /** A room rings as its push does: never when muted (spec, push rules). */
 function isNotified(room: Room, event: MatrixEvent): boolean {
   if (!room.client.pushRules) return true
-  return room.client.getPushActionsForEvent(event)?.notify === true
+  return pushActionsWithoutMaster(room.client, event).notify
 }
 
 function readRings(room: Room, userId: string): Ring[] {

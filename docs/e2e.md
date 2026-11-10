@@ -10,7 +10,10 @@ request, by hand or locally; read the nightly results for a failure. The
 nightly runs `cd e2e && scripts/run.sh [files]` (`npx e2e run` behind it, then always the perf tests alone and their report, `docs/performance.md`), on the stack of
 `e2e/scripts/start.sh`, which also seeds the demo data (`e2e/scripts/seed.mjs`,
 once). Integration specs create their own users and rooms: never reuse the
-names of the demo data. The stack builds ToM and Meet from local clones:
+names of the demo data. « Do not disturb » is the master push rule of the
+account (D652) and silences every session of it: only `erin`, whom no other
+test signs in as, switches it (`setsDoNotDisturb`), and sets it back off; the
+rule of alice stays off. The stack builds ToM and Meet from local clones:
 `../ToM-Server` (github.com/linagora/ToM-Server, branch
 `feat/twake-chat-calls`) and `../meet` (github.com/linto-ai/meet, tag
 `v1.25`, the first with the LiveKit token route of the calls), or `TOM_SRC` /

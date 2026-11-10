@@ -1,27 +1,27 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { type ReactNode } from 'react'
 
 import { type RoomListEntry } from '@/application/ports/RoomListCache'
 import en from '@/locales/en.json'
 import { aRoom } from '@/test/builders'
+import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { RoomList } from './RoomList'
-import {
-  readDisplayPreferences,
-  saveDisplayPreferences,
-  saveStatusPreset
-} from './displayPreferences'
+import { saveDisplayPreferences, saveStatusPreset } from './displayPreferences'
 import { chatKeys } from './queries'
+import { ToastHost } from './toasts'
 
 /*
- * « Do not disturb » is a moon left of the bell of the room list, no longer
- * a switch of the settings (Clément, 2026-11-09, D646, updates D439): a
- * press turns it on or off, as the switch did. On, no incoming call window
- * on this device and the status preset « Do not disturb »; off, back to
- * « Available » when the preset was that one.
+ * « Do not disturb » is a moon left of the bell of the room list (Clément,
+ * 2026-11-09, D650, updates D439). Since 2026-11-10 (Clément) it is the
+ * master push rule of the account, `.m.rule.master` (Matrix spec): the moon
+ * shows the rule and writes it, nothing on the device keeps a copy, so it
+ * is the same after a reload, in every tab and on every device, and follows
+ * a change made by another client. A press also moves the status preset
+ * (on: « Do not disturb »; off: back to « Available »).
  */
 
 jest.mock('react-router', () => ({
@@ -47,10 +47,21 @@ jest.mock('./useI18n', () => ({
 const mockApp: {
   tracking: { trackUiAction: jest.Mock }
   profile: { setPreset: jest.Mock | null }
+  notifications: {
+    fetchDoNotDisturb: () => Promise<boolean>
+    saveDoNotDisturb: jest.Mock
+    subscribeDoNotDisturb: (listener: (isOn: boolean) => void) => () => void
+  }
   [port: string]: unknown
 } = {
   tracking: { trackUiAction: jest.fn() },
   profile: { setPreset: jest.fn(() => Promise.resolve({ ok: true })) },
+  // Set before each case, on the push rules of a fresh account
+  notifications: {
+    fetchDoNotDisturb: () => Promise.resolve(false),
+    saveDoNotDisturb: jest.fn(),
+    subscribeDoNotDisturb: () => () => undefined
+  },
   contacts: { searchContacts: null },
   messages: { searchAllMessages: () => Promise.resolve([]) },
   rooms: {
@@ -123,6 +134,7 @@ async function renderList(): Promise<HTMLElement> {
   renderWithTheme(
     <QueryClientProvider client={client}>
       <RoomList />
+      <ToastHost />
     </QueryClientProvider>
   )
   await screen.findByTestId('nav-activity')
@@ -132,15 +144,35 @@ async function renderList(): Promise<HTMLElement> {
 const isPressed = (button: HTMLElement): string | null =>
   button.getAttribute('aria-pressed')
 
+/** What this device keeps in its storage, by key. */
+const storedDisplay = (): Record<string, unknown> =>
+  JSON.parse(localStorage.getItem('twake-chat.display') ?? '{}') as Record<
+    string,
+    unknown
+  >
+
+// The push rules of the account, as the server holds them
+let rules: InMemoryChatRepository
+
 beforeEach(() => {
   jest.clearAllMocks()
   // jsdom has no performance timeline: the mark of the first rooms drawn
   performance.getEntriesByName = () => []
   performance.mark = () => ({}) as PerformanceMark
   mockApp.profile.setPreset = jest.fn(() => Promise.resolve({ ok: true }))
+  rules = new InMemoryChatRepository({})
+  mockApp.notifications = {
+    fetchDoNotDisturb: () => rules.fetchDoNotDisturb(),
+    saveDoNotDisturb: jest.fn((isOn: boolean) => rules.saveDoNotDisturb(isOn)),
+    subscribeDoNotDisturb: listener => rules.subscribeDoNotDisturb(listener)
+  }
   localStorage.clear()
   // The choices of this device are kept by the module: back to the defaults
-  saveDisplayPreferences({ doNotDisturb: false, statusPreset: 'available' })
+  // (and to « off » for the version that kept Do not disturb there)
+  saveDisplayPreferences({
+    statusPreset: 'available',
+    ...({ doNotDisturb: false } as object)
+  })
 })
 
 describe('the moon of the room list (Do not disturb)', () => {
@@ -155,23 +187,35 @@ describe('the moon of the room list (Do not disturb)', () => {
     ).not.toBe(0)
   })
 
-  it('is off by default', async () => {
+  it('is off while the master rule of the account is off', async () => {
     const moon = await renderList()
 
     expect(isPressed(moon)).toBe('false')
-    expect(readDisplayPreferences().doNotDisturb).toBe(false)
   })
 
-  it('a press turns it on: no call window here, the status « Do not disturb »', async () => {
+  it('is on when the master rule is on: after a reload, or set on another device', async () => {
+    rules.changeDoNotDisturbElsewhere(true)
+
+    const moon = await renderList()
+
+    await waitFor(() => {
+      expect(isPressed(moon)).toBe('true')
+    })
+  })
+
+  it('a press turns the master rule on, and the status « Do not disturb »', async () => {
     const moon = await renderList()
 
     fireEvent.click(moon)
 
-    expect(isPressed(moon)).toBe('true')
-    expect(readDisplayPreferences()).toMatchObject({
-      doNotDisturb: true,
-      statusPreset: 'dnd'
+    await waitFor(() => {
+      expect(isPressed(moon)).toBe('true')
     })
+    expect(mockApp.notifications.saveDoNotDisturb).toHaveBeenCalledWith(
+      true,
+      'pointer'
+    )
+    expect(await rules.fetchDoNotDisturb()).toBe(true)
     expect(mockApp.profile.setPreset).toHaveBeenCalledWith('dnd', 'pointer')
     expect(mockApp.tracking.trackUiAction).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -183,17 +227,23 @@ describe('the moon of the room list (Do not disturb)', () => {
     )
   })
 
-  it('a second press turns it off, back to « Available »', async () => {
+  it('a second press turns the master rule off, back to « Available »', async () => {
     const moon = await renderList()
 
     fireEvent.click(moon)
+    await waitFor(() => {
+      expect(isPressed(moon)).toBe('true')
+    })
     fireEvent.click(moon)
 
-    expect(isPressed(moon)).toBe('false')
-    expect(readDisplayPreferences()).toMatchObject({
-      doNotDisturb: false,
-      statusPreset: 'available'
+    await waitFor(() => {
+      expect(isPressed(moon)).toBe('false')
     })
+    expect(mockApp.notifications.saveDoNotDisturb).toHaveBeenLastCalledWith(
+      false,
+      'pointer'
+    )
+    expect(await rules.fetchDoNotDisturb()).toBe(false)
     expect(mockApp.profile.setPreset).toHaveBeenLastCalledWith(
       'available',
       'pointer'
@@ -207,40 +257,81 @@ describe('the moon of the room list (Do not disturb)', () => {
     )
   })
 
-  it('shows on when « Do not disturb » was picked as the status', async () => {
+  it('follows the master rule changed by another client while on screen', async () => {
+    const moon = await renderList()
+
+    act(() => {
+      rules.changeDoNotDisturbElsewhere(true)
+    })
+    await waitFor(() => {
+      expect(isPressed(moon)).toBe('true')
+    })
+    act(() => {
+      rules.changeDoNotDisturbElsewhere(false)
+    })
+    await waitFor(() => {
+      expect(isPressed(moon)).toBe('false')
+    })
+  })
+
+  it('keeps no copy on this device: the storage of the browser never says it', async () => {
+    const moon = await renderList()
+
+    fireEvent.click(moon)
+    await waitFor(() => {
+      expect(isPressed(moon)).toBe('true')
+    })
+
+    expect(storedDisplay().doNotDisturb).not.toBe(true)
+    expect(storedDisplay().statusPreset).not.toBe('dnd')
+  })
+
+  it('ignores a choice an earlier version kept on the device, the master rule off', async () => {
+    // Stored by the version of D650: on, with the status of the same name
+    localStorage.setItem(
+      'twake-chat.display',
+      JSON.stringify({ doNotDisturb: true, statusPreset: 'dnd' })
+    )
     saveStatusPreset('dnd')
 
     const moon = await renderList()
-
-    expect(isPressed(moon)).toBe('true')
-  })
-
-  it('follows a status picked elsewhere while it is on screen', async () => {
-    const moon = await renderList()
-
-    act(() => {
-      saveStatusPreset('dnd')
+    // Whatever it reads first, it settles on the rule
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 0))
     })
-    expect(isPressed(moon)).toBe('true')
-    act(() => {
-      saveStatusPreset('away')
-    })
+
     expect(isPressed(moon)).toBe('false')
   })
 
-  it('turned off, keeps a status other than « Do not disturb »', async () => {
-    // Stored by an earlier version: on, with another status
-    saveDisplayPreferences({ doNotDisturb: true, statusPreset: 'away' })
+  it('stays off and says so when the server refuses the rule', async () => {
+    rules.failsDoNotDisturb = true
     const moon = await renderList()
-    expect(isPressed(moon)).toBe('true')
 
     fireEvent.click(moon)
 
+    expect(await screen.findByRole('alert')).not.toBeNull()
     expect(isPressed(moon)).toBe('false')
-    expect(readDisplayPreferences()).toMatchObject({
-      doNotDisturb: false,
-      statusPreset: 'away'
+    expect(await rules.fetchDoNotDisturb()).toBe(false)
+  })
+
+  it('a refused press changes neither the status nor the analytics', async () => {
+    rules.changeDoNotDisturbElsewhere(true)
+    saveStatusPreset('away')
+    const moon = await renderList()
+    await waitFor(() => {
+      expect(isPressed(moon)).toBe('true')
     })
+    rules.failsDoNotDisturb = true
+
+    fireEvent.click(moon)
+
+    expect(await screen.findByRole('alert')).not.toBeNull()
+    expect(isPressed(moon)).toBe('true')
+    expect(mockApp.profile.setPreset).not.toHaveBeenCalled()
+    expect(storedDisplay().statusPreset).toBe('away')
+    expect(mockApp.tracking.trackUiAction).not.toHaveBeenCalledWith(
+      expect.objectContaining({ setting: 'do_not_disturb' })
+    )
   })
 
   it('still turns on where the server has no presence', async () => {
@@ -249,7 +340,9 @@ describe('the moon of the room list (Do not disturb)', () => {
 
     fireEvent.click(moon)
 
-    expect(isPressed(moon)).toBe('true')
-    expect(readDisplayPreferences().doNotDisturb).toBe(true)
+    await waitFor(() => {
+      expect(isPressed(moon)).toBe('true')
+    })
+    expect(await rules.fetchDoNotDisturb()).toBe(true)
   })
 })

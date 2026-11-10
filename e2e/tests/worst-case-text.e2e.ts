@@ -40,9 +40,9 @@ afterEach(async ({ browser }) => {
 
 const PHONE = { width: 360, height: 760 }
 
-async function onPhone(fixtures: Fixtures, isRinging = false): Promise<void> {
+async function onPhone(fixtures: Fixtures): Promise<void> {
   await fixtures.browser.setViewport(PHONE)
-  await signIn(fixtures, 'alice', { rings: isRinging })
+  await signIn(fixtures)
 }
 
 test('a Matrix id without a name wraps in its line and never scrolls the conversation sideways', async fixtures => {
@@ -271,7 +271,7 @@ test('an incoming call from a long Matrix id fits its window', async fixtures =>
   const nameless = await registerPerson(LONG_LOCALPART, null)
   const roomId = await aliceRoomWith(name, [nameless])
   await says(nameless, roomId, 'Calling you')
-  await onPhone(fixtures, true)
+  await onPhone(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({
     timeout: 30_000
   })

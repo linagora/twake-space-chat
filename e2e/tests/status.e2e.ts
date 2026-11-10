@@ -254,41 +254,6 @@ test('a long status of bob with no space in it stays inside his profile', async 
   })
 })
 
-test('a user picks a status preset, and Do not disturb follows it (D439)', async fixtures => {
-  const { screen } = fixtures
-  await signIn(fixtures)
-
-  await screen.getByTestId('app-bar-account').click({ timeout: 30_000 })
-  await screen.getByTestId('set-my-status').click()
-  // Each preset shows its colour: green, orange, red, grey (Dxxx), and a
-  // beach for « On holiday »
-  for (const dot of ['success', 'warning', 'error', 'disabled']) {
-    await expect(screen.getByTestId(`choice-dot-${dot}`)).toBeVisible()
-  }
-  await expect(screen.getByTestId('choice-dot-emoji')).toHaveText('🏖️')
-  await screen.getByTestId('status-preset-dnd').click()
-  await screen.getByTestId('status-save').click()
-  await expect(screen.getByTestId('status-field')).toHaveCount(0)
-
-  // The switch of the settings is on, and the dialog shows the preset
-  await screen.getByTestId('app-bar-account').click()
-  await screen.getByTestId('set-my-status').click()
-  await expect(screen.getByTestId('status-preset-dnd')).toBeChecked()
-  await screen.getByTestId('status-preset-away').click()
-  await screen.getByTestId('status-save').click()
-  await expect(screen.getByTestId('status-field')).toHaveCount(0)
-  await screen.getByTestId('app-bar-account').click()
-  await screen.getByTestId('set-my-status').click()
-  await expect(screen.getByTestId('status-preset-away')).toBeChecked()
-  await expect(screen.getByTestId('status-preset-dnd')).not.toBeChecked()
-  await screen.getByTestId('status-preset-vacation').click()
-  await screen.getByTestId('status-save').click()
-  await expect(screen.getByTestId('status-field')).toHaveCount(0)
-  await screen.getByTestId('app-bar-account').click()
-  await screen.getByTestId('set-my-status').click()
-  await expect(screen.getByTestId('status-preset-vacation')).toBeChecked()
-})
-
 test('alice sees that bob is online in his profile', async fixtures => {
   const { screen } = fixtures
   const name = `Presence ${String(Date.now())}`

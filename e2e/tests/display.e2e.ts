@@ -195,31 +195,27 @@ test('the first visit asks how the app looks, and the settings hold the rest', a
 })
 
 // Clément, 2026-11-09 (D646): the Language first, the autoplay of animated
-// images out of the layout, and « Do not disturb » a moon left of the bell
+// images out of the layout, and « Do not disturb » a moon left of the bell.
+// Since 2026-11-10 (Clément) the moon is the master push rule of the
+// account: off for alice, never switched here (it would silence every
+// session of hers); do-not-disturb.e2e.ts switches it, as erin (D652)
 test('the appearance starts with the language, and « Do not disturb » is a moon of the room list', async fixtures => {
   const { browser, screen } = fixtures
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
-  // signIn turns it on for this device: the moon says so, left of the bell
+  // The rule is off: the moon says so, left of the bell
   const moon = screen.getByTestId('nav-dnd')
   await expect(moon).toHaveAccessibleName('Do not disturb')
-  await expect(moon).toHaveAttribute('aria-pressed', 'true')
+  await expect(moon).toHaveAttribute('aria-pressed', 'false', {
+    timeout: 30_000
+  })
   const moonBox = await moon.boundingBox()
   const bellBox = await screen.getByTestId('nav-activity').boundingBox()
   expect((moonBox?.x ?? 0) + (moonBox?.width ?? 0)).toBeLessThanOrEqual(
     bellBox?.x ?? 0
   )
   expect(Math.abs((moonBox?.y ?? 0) - (bellBox?.y ?? 0))).toBeLessThan(4)
-  await moon.click()
-  await expect(moon).toHaveAttribute('aria-pressed', 'false')
-  // Kept by this device, across a reload
-  await browser.reload()
-  await expect(screen.getByTestId('nav-dnd')).toHaveAttribute(
-    'aria-pressed',
-    'false',
-    { timeout: 30_000 }
-  )
   await expectNoAxeViolations(browser)
 
   await screen.getByTestId('open-settings').click()
@@ -234,14 +230,6 @@ test('the appearance starts with the language, and « Do not disturb » is a moo
     await top('density-comfortable')
   )
   await expect(screen.getByTestId('toggle-do_not_disturb')).toHaveCount(0)
-
-  // On again, as signIn leaves it for the tests that follow in this browser
-  await screen.getByTestId('nav-chat').click()
-  await screen.getByTestId('nav-dnd').click()
-  await expect(screen.getByTestId('nav-dnd')).toHaveAttribute(
-    'aria-pressed',
-    'true'
-  )
 })
 
 test('the text of a message can stay out of the notifications', async fixtures => {

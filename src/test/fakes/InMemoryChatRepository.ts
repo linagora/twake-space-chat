@@ -570,6 +570,40 @@ export class InMemoryChatRepository
     return Promise.resolve()
   }
 
+  // « Do not disturb »: the master push rule of the account (D-dnd v2)
+  #doNotDisturb = false
+  readonly #doNotDisturbListeners = new Set<(isOn: boolean) => void>()
+  /** The next save of « Do not disturb » fails (tests). */
+  failsDoNotDisturb = false
+
+  fetchDoNotDisturb(): Promise<boolean> {
+    return Promise.resolve(this.#doNotDisturb)
+  }
+
+  saveDoNotDisturb(isOn: boolean): Promise<Result<RoomRequestError>> {
+    if (this.failsDoNotDisturb) {
+      return Promise.resolve({ ok: false, error: 'request_failed' })
+    }
+    this.changeDoNotDisturbElsewhere(isOn)
+    return Promise.resolve({ ok: true })
+  }
+
+  subscribeDoNotDisturb(listener: (isOn: boolean) => void): () => void {
+    this.#doNotDisturbListeners.add(listener)
+    return () => {
+      this.#doNotDisturbListeners.delete(listener)
+    }
+  }
+
+  /** Another client or device turns the master rule on or off (tests). */
+  changeDoNotDisturbElsewhere(isOn: boolean): void {
+    if (this.#doNotDisturb === isOn) return
+    this.#doNotDisturb = isOn
+    this.#doNotDisturbListeners.forEach(listener => {
+      listener(isOn)
+    })
+  }
+
   privateReceipts = false
 
   fetchPrivateReceipts(): Promise<boolean> {

@@ -3,7 +3,7 @@ import { expect } from 'e2e'
 
 import { expectNoAxeViolations } from './a11y'
 import { bobJoinsTheCall } from './callBob'
-import { openRoom, signIn, startCall } from './flows'
+import { openRoom, signedIn, startCall } from './flows'
 import { bobRoomAliceReadOnly, createRoom, putInSpace } from './rooms'
 import {
   LONG_NAME,
@@ -24,45 +24,10 @@ afterEach(async ({ browser }) => {
   await expectNoAxeViolations(browser)
 })
 
-/** Alice signed in, whether this browser already is (a serial group) or not. */
-async function aliceSignedIn(fixtures: Fixtures): Promise<void> {
-  const { app, screen } = fixtures
-  await app.open('/')
-  const deadline = Date.now() + 30_000
-  let signedIn = false
-  while (Date.now() < deadline) {
-    if (
-      await screen
-        .getByTestId('room-list')
-        .isVisible()
-        .catch(() => false)
-    ) {
-      signedIn = true
-      break
-    }
-    if (
-      await screen
-        .getByTestId('sign-in')
-        .isVisible()
-        .catch(() => false)
-    ) {
-      // Rings are under test here: no « Do not disturb »
-      await signIn(fixtures, 'alice', { rings: true })
-      break
-    }
-    await new Promise(resolve => setTimeout(resolve, 500))
-  }
-  if (!signedIn) {
-    await expect(screen.getByTestId('room-list')).toBeVisible({
-      timeout: 120_000
-    })
-  }
-}
-
 /**
  * Waits for the incoming call and declines it: the dialog is modal. The
- * rings of the earlier tests of the group may still last (2 min, and their
- * Bob left without a word): declined too, one after the other.
+ * rings of the earlier tests of the group may still last (60 s, D579, and
+ * their Bob left without a word): declined too, one after the other.
  */
 async function declineRing(
   screen: Fixtures['screen'],
@@ -96,7 +61,7 @@ async function aliceJoins(
   options: { ring?: boolean } = {}
 ): Promise<void> {
   const { app, screen } = fixtures
-  await aliceSignedIn(fixtures)
+  await signedIn(fixtures)
   // Whoever started the call rang the room (MSC4075): Alice is asked
   // wherever she is, unless her device cannot read the ring (`ring: false`)
   const rings = options.ring !== false
@@ -106,8 +71,8 @@ async function aliceJoins(
     })
   }
   await app.open(`/rooms/${encodeURIComponent(roomId)}`)
-  // The ring lasts 2 min and the dialog is modal: declined before joining
-  // from the room, without a microphone
+  // The ring lasts 60 s (D579) and the dialog is modal: declined before
+  // joining from the room, without a microphone
   await declineRing(screen, rings)
   const start = screen.getByTestId('start-call')
   await expect(start).toHaveAttribute(
@@ -175,7 +140,7 @@ describe('calls', { serial: true }, () => {
       const roomId = await createRoom(callName, 'Hello')
       const otherName = `Window other ${stamp}`
       await createRoom(otherName, 'Elsewhere')
-      await aliceSignedIn(fixtures)
+      await signedIn(fixtures)
       await app.open(`/rooms/${encodeURIComponent(roomId)}`)
       await startCall(fixtures)
       await screen.getByTestId('join-call').click()
@@ -248,7 +213,7 @@ describe('calls', { serial: true }, () => {
               )
           )
       })
-      await aliceSignedIn(fixtures)
+      await signedIn(fixtures)
       await browser.evaluate(() => {
         sessionStorage.setItem('e2e-coarse-pointer', '1')
         // In the middle of the screen: every side of it can be pressed
@@ -443,7 +408,7 @@ describe('calls', { serial: true }, () => {
 
       const stamp = String(Date.now())
       const roomId = await createRoom(`Pop out call ${stamp}`, 'Hello')
-      await aliceSignedIn(fixtures)
+      await signedIn(fixtures)
       await app.open(`/rooms/${encodeURIComponent(roomId)}`)
       const hasWindow = await browser.evaluate(
         () => 'documentPictureInPicture' in window
@@ -538,7 +503,7 @@ describe('calls', { serial: true }, () => {
 
       const stamp = String(Date.now())
       const roomId = await createRoom(`Pop out by hand ${stamp}`, 'Hello')
-      await aliceSignedIn(fixtures)
+      await signedIn(fixtures)
       await app.open(`/rooms/${encodeURIComponent(roomId)}`)
       const hasWindow = await browser.evaluate(
         () => 'documentPictureInPicture' in window
@@ -607,7 +572,7 @@ describe('calls', { serial: true }, () => {
 
       const stamp = String(Date.now())
       const roomId = await createRoom(`Never lost ${stamp}`, 'Hello')
-      await aliceSignedIn(fixtures)
+      await signedIn(fixtures)
       await app.open(`/rooms/${encodeURIComponent(roomId)}`)
       const hasWindow = await browser.evaluate(
         () => 'documentPictureInPicture' in window
@@ -667,7 +632,7 @@ describe('calls', { serial: true }, () => {
       const firstId = await createRoom(firstName, 'First call')
       const secondName = `Fold second ${stamp}`
       await createRoom(secondName, 'Second call')
-      await aliceSignedIn(fixtures)
+      await signedIn(fixtures)
       await app.open(`/rooms/${encodeURIComponent(firstId)}`)
 
       // The call starts: the list folds by itself; she brings it back
@@ -712,38 +677,6 @@ describe('calls', { serial: true }, () => {
   )
 
   test(
-    'in « Do not disturb », a call rings without a window: the room still says it',
-    { timeout: 300_000 },
-    async fixtures => {
-      const { app, screen } = fixtures
-      const stamp = String(Date.now())
-      const roomId = await createRoom(`Quiet call ${stamp}`, 'Busy now')
-      await aliceSignedIn(fixtures)
-      // A choice of this device, the moon left of the bell (D646)
-      const moon = screen.getByTestId('nav-dnd')
-      await expect(moon).toHaveAttribute('aria-pressed', 'false', {
-        timeout: 30_000
-      })
-      await moon.click()
-      await expect(moon).toHaveAttribute('aria-pressed', 'true')
-      const bob = await bobJoinsTheCall(app.baseUrl ?? '', roomId)
-      try {
-        await app.open(`/rooms/${encodeURIComponent(roomId)}`)
-        await expect(screen.getByTestId('ongoing-call')).toBeVisible({
-          timeout: 30_000
-        })
-        await expect(screen.getByTestId('incoming-call')).toHaveCount(0)
-      } finally {
-        bob.stop()
-      }
-      // Back to normal for the next tests of the group
-      await screen.getByTestId('nav-chat').click()
-      await moon.click()
-      await expect(moon).toHaveAttribute('aria-pressed', 'false')
-    }
-  )
-
-  test(
     'two people hold a call: each sees the other, and Bob is heard',
     { timeout: 300_000 },
     async fixtures => {
@@ -752,7 +685,7 @@ describe('calls', { serial: true }, () => {
       const roomId = await createRoom(`Call ${stamp}`, 'Call me when you can')
       const bob = await bobJoinsTheCall(app.baseUrl ?? '', roomId)
       try {
-        await aliceSignedIn(fixtures)
+        await signedIn(fixtures)
         // Bob started the call of a group: everyone of the room is rung
         // (MSC4075), Alice too, wherever she is in the app
         await expect(screen.getByTestId('incoming-call')).toBeVisible({
@@ -1189,7 +1122,7 @@ describe('calls', { serial: true }, () => {
         'Call from the info',
         []
       )
-      await aliceSignedIn(fixtures)
+      await signedIn(fixtures)
       await app.open(`/rooms/${encodeURIComponent(roomId)}`)
       await declineRing(screen, false)
       await screen.getByTestId('pane-title-button').click({ timeout: 30_000 })
@@ -1212,7 +1145,7 @@ describe('calls', { serial: true }, () => {
         'Camera beside the search',
         []
       )
-      await aliceSignedIn(fixtures)
+      await signedIn(fixtures)
       await app.open(`/rooms/${encodeURIComponent(roomId)}`)
       await declineRing(screen, false)
       await expect(screen.getByTestId('start-call')).toBeVisible({
@@ -1286,7 +1219,7 @@ describe('calls', { serial: true }, () => {
       const { app, browser, screen } = fixtures
       const stamp = String(Date.now())
       const roomId = await createRoom(`Standup ${stamp}`, 'Standup at ten')
-      await aliceSignedIn(fixtures)
+      await signedIn(fixtures)
       await app.open(`/rooms/${encodeURIComponent(roomId)}`)
       // Alice starts the call: no one in it yet
       await startCall(fixtures)
@@ -1352,7 +1285,7 @@ describe('calls', { serial: true }, () => {
         `Read only call ${String(Date.now())}`,
         'Announcements only'
       )
-      await aliceSignedIn(fixtures)
+      await signedIn(fixtures)
       await app.open(`/rooms/${encodeURIComponent(roomId)}`)
 
       // Starting a call sends the message that opens its thread (D105)
@@ -1469,7 +1402,7 @@ addEventListener('message', event => {
 </script></body></html>`
         })
       )
-      await aliceSignedIn(fixtures)
+      await signedIn(fixtures)
       await app.open('/twake-space-e2e/call')
       const frame = browser.locator('iframe[title="Chat"]')
       const chat = browser.frameLocator('iframe[title="Chat"]')
@@ -1536,7 +1469,7 @@ addEventListener('message', event => {
 </script></body></html>`
         })
       )
-      await aliceSignedIn(fixtures)
+      await signedIn(fixtures)
       await app.open('/twake-space-e2e/meeting')
       const chat = browser.frameLocator('iframe[title="Chat"]')
       const frameSearch = (): Promise<string> =>
@@ -1736,7 +1669,7 @@ addEventListener('message', event => {
 </script></body></html>`
         })
       )
-      await aliceSignedIn(fixtures)
+      await signedIn(fixtures)
       await app.open('/twake-space-e2e/ring')
       const frame = browser.locator('iframe[title="Chat"]')
       const chat = browser.frameLocator('iframe[title="Chat"]')

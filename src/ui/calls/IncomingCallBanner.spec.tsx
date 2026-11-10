@@ -5,6 +5,7 @@ import { type ReactElement } from 'react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
 
+import { saveDisplayPreferences } from '../displayPreferences'
 import { chatKeys } from '../queries'
 import { IncomingCallBanner, useIsRinging } from './IncomingCallBanner'
 import { answerAsked, askToAnswer, cancelAnswerRequest } from './answerRequest'
@@ -26,7 +27,10 @@ let mockSyncState = 'ready'
 // The room of the call the user is in
 let mockCurrentRoom: string | null = null
 let mockHasCalls = true
+// « Do not disturb »: the master push rule of the account (Clément,
+// 2026-11-10), read and followed through the app, never kept on the device
 let mockDoNotDisturb = false
+const mockDoNotDisturbListeners = new Set<(isOn: boolean) => void>()
 // The address a crafted link would open: it must answer nothing
 let mockSearch = ''
 // How many times the rooms that ring were asked for
@@ -51,7 +55,14 @@ const mockApp = {
     }
   },
   notifications: {
-    tellIncomingCall: (...args: unknown[]) => mockTell(...args)
+    tellIncomingCall: (...args: unknown[]) => mockTell(...args),
+    fetchDoNotDisturb: () => Promise.resolve(mockDoNotDisturb),
+    subscribeDoNotDisturb: (listener: (isOn: boolean) => void) => {
+      mockDoNotDisturbListeners.add(listener)
+      return () => {
+        mockDoNotDisturbListeners.delete(listener)
+      }
+    }
   },
   rooms: {
     fetchRoomList: () => Promise.resolve(mockRooms),
@@ -71,9 +82,6 @@ jest.mock('react-router', () => ({
 }))
 jest.mock('../useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key })
-}))
-jest.mock('../displayPreferences', () => ({
-  useDisplayPreferences: () => ({ doNotDisturb: mockDoNotDisturb })
 }))
 jest.mock('../PersonAvatar', () => ({ PersonAvatar: () => null }))
 jest.mock('./useCall', () => ({
@@ -193,6 +201,9 @@ describe('the ring of a call', () => {
   })
 
   afterEach(() => {
+    mockDoNotDisturbListeners.clear()
+    // The version of D650 kept the choice on the device: back to off
+    saveDisplayPreferences({ ...({ doNotDisturb: false } as object) })
     cancelAnswerRequest()
     jest.restoreAllMocks()
     jest.useRealTimers()
@@ -314,6 +325,45 @@ describe('the ring of a call', () => {
     await act(() => Promise.resolve())
 
     expect(screen.queryByTestId('answer-call')).toBeNull()
+  })
+
+  it('rings although an earlier version kept « Do not disturb » on the device, the master rule off', async () => {
+    saveDisplayPreferences({ ...({ doNotDisturb: true } as object) })
+    show()
+
+    expect(await ringShown()).not.toBeNull()
+  })
+
+  it('goes silent when another device turns « Do not disturb » on while it rings', async () => {
+    show()
+    await ringShown()
+    await waitFor(() => {
+      expect(mockTell).toHaveBeenCalled()
+    })
+
+    act(() => {
+      mockDoNotDisturb = true
+      mockDoNotDisturbListeners.forEach(listener => {
+        listener(true)
+      })
+    })
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('answer-call')).toBeNull()
+    })
+    expect(mockStopRing).toHaveBeenCalled()
+  })
+
+  // D652: if the rule cannot be read, the app rings
+  it('rings when « Do not disturb » cannot be read', async () => {
+    const read = jest
+      .spyOn(mockApp.notifications, 'fetchDoNotDisturb')
+      .mockRejectedValue(new Error('offline'))
+    // As the app builds it (main.tsx): a failed read is not tried again
+    show(new QueryClient({ defaultOptions: { queries: { retry: false } } }))
+
+    expect(await ringShown()).not.toBeNull()
+    expect(read).toHaveBeenCalled()
   })
 
   it('in « Do not disturb », without a click, stays silent', async () => {

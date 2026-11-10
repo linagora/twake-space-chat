@@ -7,7 +7,7 @@ import { CallInvite } from '@/ds/CallInvite/CallInvite'
 
 import { PersonAvatar } from '../PersonAvatar'
 import { useChatApp } from '../chatAppContext'
-import { useDisplayPreferences } from '../displayPreferences'
+import { useDoNotDisturb } from '../useDoNotDisturb'
 import { useI18n } from '../useI18n'
 import { saveDeclined, useDeclined } from './declinedCalls'
 import { type RingDescription, stillRings } from './ringingCall'
@@ -22,14 +22,15 @@ import {
 
 /**
  * Whether a call rings for the user: not declined, not the one they are in,
- * and not in « Do not disturb ». The same reading as the banner's. Used by
- * `AssistantQuestionHost`, which holds its card while a call rings.
+ * and not in « Do not disturb » (the master push rule, silent until it is
+ * read). The same reading as the banner's. Used by `AssistantQuestionHost`,
+ * which holds its card while a call rings.
  */
 export function useIsRinging(): boolean {
   const { app, userId } = useChatApp()
   const declined = useDeclined(userId)
   const { calls } = useIncomingCalls(false)
-  const { doNotDisturb } = useDisplayPreferences()
+  const doNotDisturb = useDoNotDisturb() !== false
   const state = {
     asked: null,
     answering: null,
@@ -143,7 +144,9 @@ export function IncomingCallBanner({
   const { app, userId } = useChatApp()
   const controls = app.calls.callControls
   const navigate = useNavigate()
-  const { doNotDisturb } = useDisplayPreferences()
+  // The master push rule of the account (D652); unknown yet, a ring would
+  // show for a moment and go: silent until it is read
+  const doNotDisturb = useDoNotDisturb() !== false
   // Answered: the ring stops at once, the call takes seconds to connect
   const [answering, setAnswering] = useState<string | null>(null)
   const [answerError, setAnswerError] = useState<string | null>(null)
@@ -192,9 +195,8 @@ export function IncomingCallBanner({
     })
   }
   answerOnArrival.current = answer
-  // Silent, but a click of the user on the notification still answers (the
-  // push worker shows it, and knows nothing of this setting), and says how it
-  // goes
+  // Silent, but a click of the user on a notification still answers (one
+  // shown before the rule was on, or by another tab), and says how it goes
   if (doNotDisturb && !isAnswering && answerError === null) return null
   const decline = (): void => {
     setAnswerError(null)

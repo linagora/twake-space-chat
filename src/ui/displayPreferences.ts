@@ -32,9 +32,10 @@ export interface DisplayPreferences {
   bubbleAlign: BubbleAlign
   /** `auto`: the language of the browser. */
   language: 'auto' | SupportedLanguage
-  /** Do not disturb: no dialog for an incoming call on this device. */
-  doNotDisturb: boolean
-  /** The preset of the status picker; `dnd` goes with `doNotDisturb` (D439). */
+  /**
+   * The preset of the status picker (D439). « Do not disturb » is the master
+   * push rule of the account (useDoNotDisturb), never this value.
+   */
   statusPreset: StatusPreset
   wallpaper: Wallpaper
   seenStyle: SeenStyle
@@ -52,7 +53,6 @@ const DEFAULTS: DisplayPreferences = {
   textSize: 'normal',
   bubbleAlign: 'own-right',
   language: 'auto',
-  doNotDisturb: false,
   statusPreset: 'available',
   wallpaper: 'default',
   seenStyle: 'ticks',
@@ -89,7 +89,6 @@ export function readDisplayPreferences(): DisplayPreferences {
     bubbleAlign: value.bubbleAlign === 'left' ? 'left' : 'own-right',
     language:
       SUPPORTED_LANGUAGES.find(lang => lang === value.language) ?? 'auto',
-    doNotDisturb: value.doNotDisturb === true,
     statusPreset:
       STATUS_PRESETS.find(preset => preset === value.statusPreset) ??
       'available',
@@ -122,12 +121,13 @@ export function saveDisplayPreferences(
   })
 }
 
-/** « Do not disturb » and the status preset are one choice (D439). */
+/**
+ * Keeps the preset of the status on the device (D439), except « Do not
+ * disturb »: that one is the master push rule, never a copy here (D652).
+ * Used by StatusDialog and DoNotDisturbToggle.
+ */
 export function saveStatusPreset(preset: StatusPreset): void {
-  saveDisplayPreferences({
-    statusPreset: preset,
-    doNotDisturb: preset === 'dnd'
-  })
+  if (preset !== 'dnd') saveDisplayPreferences({ statusPreset: preset })
 }
 
 export function useDisplayPreferences(): DisplayPreferences {

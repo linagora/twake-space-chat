@@ -8,6 +8,8 @@ export class InMemoryPresence implements Presence {
   readonly presences = new Map<string, PresenceState>()
   readonly saved: (string | null)[] = []
   readonly presets: StatusPreset[] = []
+  /** The preset the presence shows now, kept as the adapter keeps it. */
+  preset: StatusPreset | null = null
 
   fetchStatus(userId: string): Promise<string | null> {
     return Promise.resolve(this.statuses.get(userId) ?? null)
@@ -29,13 +31,18 @@ export class InMemoryPresence implements Presence {
     return () => undefined
   }
 
-  saveStatus(text: string | null): ReturnType<Presence['saveStatus']> {
+  saveStatus(
+    text: string | null,
+    preset?: StatusPreset
+  ): ReturnType<Presence['saveStatus']> {
     this.saved.push(text)
+    if (preset) this.preset = preset
     return Promise.resolve({ ok: true })
   }
 
   savePreset(preset: StatusPreset): ReturnType<Presence['savePreset']> {
     this.presets.push(preset)
+    this.preset = preset
     return Promise.resolve({ ok: true })
   }
 }

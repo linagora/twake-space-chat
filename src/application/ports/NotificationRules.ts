@@ -29,4 +29,12 @@ export interface NotificationRules {
    * (D132). Kept once written; never throws.
    */
   saveAssistantRequestRule(): Promise<void>
+  /**
+   * « Do not disturb »: the master push rule of the account,
+   * `.m.rule.master` (spec, push rules). Off when the account never had it.
+   */
+  fetchDoNotDisturb(): Promise<boolean>
+  saveDoNotDisturb(isOn: boolean): Promise<Result<RoomRequestError>>
+  /** Tells the change made on any device; answers its unsubscribe. */
+  subscribeDoNotDisturb(listener: (isOn: boolean) => void): () => void
 }

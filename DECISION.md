@@ -9723,3 +9723,13 @@ The initial JavaScript reached 642 kB gzip, over its 640 kB budget, after nine s
 - **Twake Space**: clicks and dialogs on the overlay of Twake Space (D111) are captured as on the page.
 - **Searches**: `messages_searched` with the count of results, never the query nor its length; nothing for an empty query. The search of the room list stays `room_list_filtered`, the cancel of an attachment `attachment_discarded`.
 - **Risk**: `messages_searched` comes from the query of the search (deferred, not debounced), so each settled search while typing and a refetch send it again; a dialog open when the overlay connects is not reported.
+
+## D652. Do not disturb is the account's master push rule (asked by Clément, 2026-11-10; updates D439, D650)
+
+Clément: Do not disturb must cut the notifications and the calls, and stay after a reload.
+
+- **One truth**: Do not disturb is the push rule `.m.rule.master` of the account (Matrix spec, push rules), enabled while on. The moon of the room list and the « Do not disturb » preset of « My status » read and write it; nothing is kept in the browser or in custom account data. It survives a reload, is the same on every tab and device, and follows a change made by another client.
+- **What it cuts**: the server sends no push (closed browser, other devices, the Flutter client too); the app shows no notification and no incoming call window or ring. If the rule cannot be read, the app rings: a call is never lost to an error.
+- **What it keeps**: mentions, unread counts, Activity and missed calls are computed as if the rule were off (`isShownMessage`, `missedCalls`).
+- **Not used**: the « busy » presence of MSC3026, abandoned on 2026-07-20 (matrix-spec-proposals#3026). The presence stays `unavailable`; the moon seen by the others comes in a later change (a profile field under `app.twake.chat.*`, MSC4133).
+- **Risk**: a « mute all » set in another client shows as Do not disturb here, it is the same rule; the mentions are silent too, as on iOS.

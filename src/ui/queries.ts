@@ -100,6 +100,7 @@ export const chatKeys = {
     ['spotchatMessages', accountKey, term] as const,
   autoplay: (accountKey: string) => ['autoplay', accountKey] as const,
   autoTranslate: (accountKey: string) => ['autoTranslate', accountKey] as const,
+  doNotDisturb: (accountKey: string) => ['doNotDisturb', accountKey] as const,
   typing: (accountKey: string, roomId: string) =>
     ['typing', accountKey, roomId] as const,
   messageReaders: (accountKey: string, roomId: string, messageId: string) =>
@@ -234,6 +235,9 @@ export const FOLLOWS_SYNC: Record<KeyHead, boolean> = {
   spotchatMessages: true,
   autoplay: true,
   autoTranslate: true,
+  // The master push rule: set by its subscription (useDoNotDisturb); a read
+  // at each sync could lag a save and turn the moon back for a moment
+  doNotDisturb: false,
   typing: true,
   messageReaders: true,
   messageVersions: true,
@@ -669,6 +673,19 @@ export const autoTranslateQuery = (app: ChatApp, accountKey: string) =>
   queryOptions({
     queryKey: chatKeys.autoTranslate(accountKey),
     queryFn: () => app.notifications.fetchAutoTranslate()
+  })
+
+/**
+ * « Do not disturb », the master push rule of the account (D652): read once,
+ * then kept by its subscription (useDoNotDisturb). Never stale: the read is
+ * the cache of the client, which a save changes only once the rules come
+ * back from the server, so a read again on mount could undo a press.
+ */
+export const doNotDisturbQuery = (app: ChatApp, accountKey: string) =>
+  queryOptions({
+    queryKey: chatKeys.doNotDisturb(accountKey),
+    queryFn: () => app.notifications.fetchDoNotDisturb(),
+    staleTime: Infinity
   })
 
 export const savedQuery = (app: ChatApp, accountKey: string) =>
