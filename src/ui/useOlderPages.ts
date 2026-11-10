@@ -47,8 +47,8 @@ export function useReadOlderPage(
  * list while the reader keeps scrolling; when the page shows, a layout
  * Effect (after React wrote the page in the DOM, before the browser paints)
  * puts that message back at that distance, or the reader at the bottom if
- * sent there meanwhile. It replaces the browser's scroll anchoring, which
- * Safari lacks.
+ * sent there meanwhile. It corrects whatever the browser's scroll anchoring
+ * did, or did not do (Safari has none).
  *
  * Used by: useTimelineHistory.
  */
