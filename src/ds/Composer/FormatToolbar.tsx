@@ -112,7 +112,11 @@ export function FormatToolbar({
             event.preventDefault()
             const next = step(activeFormat, shownFormats.length)
             setActiveFormat(next)
-            formatting.buttons.current[next]?.focus()
+            // Found in the toolbar, not kept by a ref: a callback ref on the
+            // child of a Tooltip, new at each render, made the Tooltip set
+            // its state twice per commit, and a screen rendering the
+            // composer ~50 times in a row threw « Maximum update depth »
+            event.currentTarget.querySelectorAll('button')[next]?.focus()
           }}
           sx={{
             display: 'flex',
@@ -174,9 +178,6 @@ export function FormatToolbar({
                   }
                 >
                   <IconButton
-                    ref={(element: HTMLButtonElement | null) => {
-                      formatting.buttons.current[index] = element
-                    }}
                     size="small"
                     aria-label={label}
                     aria-keyshortcuts={ariaShortcut(shortcut)}

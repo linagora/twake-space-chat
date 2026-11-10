@@ -1,11 +1,16 @@
 /** @jest-environment jsdom */
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { useEffect, useState, type ReactElement } from 'react'
 
 import { fadesAndMovesOf, withAncestors } from '@/test/motion'
 import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
 import { EASE_OUT } from '../motion'
-import { MessageToolbarMenu } from './MessageToolbar'
+import {
+  MessageHoverReactions,
+  MessageToolbar,
+  MessageToolbarMenu
+} from './MessageToolbar'
 
 describe('MessageToolbarMenu', () => {
   it('puts the keyboard on its first item when it has no toolbar', async () => {
@@ -575,5 +580,140 @@ describe('MessageToolbarMenu, a submenu follows the pointer', () => {
     expect(items[0]?.onClick).not.toHaveBeenCalled()
     expect(onClose).not.toHaveBeenCalled()
     expect(document.activeElement).toBe(copy)
+  })
+})
+
+const quickActions = (): {
+  label: string
+  icon: string
+  onClick: () => void
+}[] => [
+  { label: 'React with 👍', icon: '👍', onClick: jest.fn() },
+  { label: 'React with ❤️', icon: '❤️', onClick: jest.fn() },
+  { label: 'Reply', icon: '↩', onClick: jest.fn() }
+]
+
+describe('MessageHoverReactions, a screen that renders it again and again', () => {
+  const RENDERS = 60
+
+  // A timeline around the hovered message that renders it again and again,
+  // each render asking for the next one: receipts, reactions and counts
+  // arriving one after the other while the pointer stays on the message
+  function Restless(): ReactElement {
+    const [renders, setRenders] = useState(0)
+    useEffect(() => {
+      if (renders > 0 && renders < RENDERS) setRenders(renders + 1)
+    }, [renders])
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => {
+            setRenders(1)
+          }}
+        >
+          Start
+        </button>
+        <output aria-label="Renders">{renders}</output>
+        <div style={{ position: 'relative' }}>
+          <MessageHoverReactions
+            label="Quick reactions"
+            actions={quickActions()}
+          />
+        </div>
+      </>
+    )
+  }
+
+  it('the hover toolbar of a message survives a screen that renders it many times in a row', async () => {
+    renderWithTheme(<Restless />)
+
+    await act(async () => {
+      screen.getByRole('button', { name: 'Start' }).click()
+      await new Promise(resolve => {
+        setTimeout(resolve, 200)
+      })
+    })
+
+    // Still on screen, every render done, its buttons there
+    expect(screen.getByRole('status', { name: 'Renders' }).textContent).toBe(
+      String(RENDERS)
+    )
+    const toolbar = screen.getByRole('toolbar', { name: 'Quick reactions' })
+    expect(within(toolbar).getByRole('button', { name: 'Reply' })).toBeTruthy()
+  })
+})
+
+describe('MessageToolbar, its keyboard', () => {
+  const tabStops = (toolbar: HTMLElement): HTMLElement[] =>
+    within(toolbar)
+      .getAllByRole('button')
+      .filter(button => button.tabIndex === 0)
+
+  it('is one tab stop, on its first button', () => {
+    renderWithTheme(
+      <MessageToolbar label="Quick reactions" actions={quickActions()} />
+    )
+    const toolbar = screen.getByRole('toolbar', { name: 'Quick reactions' })
+
+    expect(tabStops(toolbar)).toEqual([
+      within(toolbar).getByRole('button', { name: 'React with 👍' })
+    ])
+  })
+
+  it('the arrows move the keyboard between its buttons, round from one end to the other, the tab stop following', () => {
+    renderWithTheme(
+      <MessageToolbar label="Quick reactions" actions={quickActions()} />
+    )
+    const toolbar = screen.getByRole('toolbar', { name: 'Quick reactions' })
+    const thumb = within(toolbar).getByRole('button', { name: 'React with 👍' })
+    const heart = within(toolbar).getByRole('button', { name: 'React with ❤️' })
+    const reply = within(toolbar).getByRole('button', { name: 'Reply' })
+    act(() => {
+      thumb.focus()
+    })
+
+    fireEvent.keyDown(thumb, { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(heart)
+    expect(tabStops(toolbar)).toEqual([heart])
+
+    fireEvent.keyDown(heart, { key: 'ArrowRight' })
+    fireEvent.keyDown(reply, { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(thumb)
+
+    fireEvent.keyDown(thumb, { key: 'ArrowLeft' })
+    expect(document.activeElement).toBe(reply)
+    expect(tabStops(toolbar)).toEqual([reply])
+  })
+
+  it('Home and End put the keyboard on its first and last buttons', () => {
+    renderWithTheme(
+      <MessageToolbar label="Quick reactions" actions={quickActions()} />
+    )
+    const toolbar = screen.getByRole('toolbar', { name: 'Quick reactions' })
+    const thumb = within(toolbar).getByRole('button', { name: 'React with 👍' })
+    const reply = within(toolbar).getByRole('button', { name: 'Reply' })
+    act(() => {
+      thumb.focus()
+    })
+
+    fireEvent.keyDown(thumb, { key: 'End' })
+    expect(document.activeElement).toBe(reply)
+    fireEvent.keyDown(reply, { key: 'Home' })
+    expect(document.activeElement).toBe(thumb)
+  })
+
+  it('keeps its arrows for itself: the timeline around it does not move', () => {
+    const timelineKeys = jest.fn()
+    renderWithTheme(
+      <div onKeyDown={timelineKeys}>
+        <MessageToolbar label="Quick reactions" actions={quickActions()} />
+      </div>
+    )
+    const thumb = screen.getByRole('button', { name: 'React with 👍' })
+
+    fireEvent.keyDown(thumb, { key: 'ArrowRight' })
+
+    expect(timelineKeys).not.toHaveBeenCalled()
   })
 })

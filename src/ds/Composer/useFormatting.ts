@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useId, useState, type KeyboardEvent } from 'react'
 
 import { type FieldHandle } from './MarkdownField'
 import {
@@ -24,7 +24,6 @@ export interface Formatting {
   shownFormats: typeof FORMATS
   activeFormat: number
   setActiveFormat: (index: number) => void
-  buttons: { current: (HTMLButtonElement | null)[] }
   format: (format: TextFormat, method: 'pointer' | 'keyboard') => void
   /** A shortcut of the toolbar pressed in the text; true: handled. */
   handleShortcut: (event: KeyboardEvent) => boolean
@@ -69,7 +68,6 @@ export function useFormatting({
   const shownFormats = FORMATS
   // The toolbar is one tab stop; the arrows move between its buttons
   const [activeFormat, setActiveFormat] = useState(0)
-  const buttons = useRef<(HTMLButtonElement | null)[]>([])
 
   const [link, setLink] = useState<LinkTarget | null>(null)
 
@@ -152,7 +150,6 @@ export function useFormatting({
     shownFormats,
     activeFormat,
     setActiveFormat,
-    buttons,
     format,
     link,
     submitLink,
