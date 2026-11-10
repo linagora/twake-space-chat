@@ -546,9 +546,11 @@ describe.each([
   ['without scroll anchoring', false]
 ])('a page of older messages, in a browser %s', (_browser, anchoring) => {
   // jsdom lays nothing out: every message is a row of ROW px, the list
-  // shows LIST px of them
+  // shows LIST px of them, LIST_TOP px down the page, under the app bar and
+  // the header of the room
   const ROW = 60
   const LIST = 500
+  const LIST_TOP = 120
   let layout: jest.SpyInstance | undefined
   let rooms = 0
 
@@ -607,10 +609,11 @@ describe.each([
     layout = jest
       .spyOn(Element.prototype, 'getBoundingClientRect')
       .mockImplementation(function (this: Element) {
-        if (!element || this === element) return { top: 0 } as DOMRect
+        if (!element) return { top: 0 } as DOMRect
+        if (this === element) return { top: LIST_TOP } as DOMRect
         lay()
         const index = rows().indexOf(this as HTMLElement)
-        const at = index * ROW - top
+        const at = LIST_TOP + index * ROW - top
         return { top: at, bottom: at + ROW } as DOMRect
       })
     const scroller = {
