@@ -25,7 +25,8 @@ const ignoreAnchor = (): undefined => undefined
  * whether the reader is at the bottom, the message kept in place):
  * `useReaderMoves` (the reader's own scrolling), `useTimelinePlace` (the
  * bottom, the opening, the place kept), `useLinkJump` and `useDateJump`
- * (a linked message, a date), `useOlderPages` (the next page up).
+ * (a linked message, a date), `useOlderPages` (the next page up, which
+ * keeps the first message the window shows where the reader saw it).
  *
  * A linked message out of what is loaded (a pin, a link far back) is reached
  * by one jump: the hook sets the anchor (`onAnchor`), ChatPane reads the view
@@ -139,6 +140,7 @@ export function useTimelineHistory({
   const { loadOlder, canLoadOlder } = useOlderPages({
     hasOlderMessages: Boolean(view?.hasOlderMessages),
     hiddenAbove,
+    shownMessages: timelineWindow.shown.messages,
     showOlder,
     readOlderPage,
     toBottom,

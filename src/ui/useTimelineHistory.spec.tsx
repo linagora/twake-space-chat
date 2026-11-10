@@ -1,7 +1,13 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, renderHook, waitFor } from '@testing-library/react'
-import { type ReactElement, type ReactNode } from 'react'
+import {
+  act,
+  fireEvent,
+  render as mount,
+  renderHook,
+  waitFor
+} from '@testing-library/react'
+import { type ReactElement, type ReactNode, type RefObject } from 'react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
@@ -529,5 +535,345 @@ describe('useTimelineHistory', () => {
       mockLocation.key = 'k1'
       expect(scroller.current.scrollTop).toBe(FOUND_TOP)
     })
+  })
+})
+
+// « When you scroll until "Load older messages" and keep scrolling, you jump
+// straight to the next "Load older messages" » (Clément, 2026-11-10): a page
+// of older messages comes above what the reader sees, never moves it
+describe.each([
+  ['with scroll anchoring (Chrome, Firefox)', true],
+  ['without scroll anchoring', false]
+])('a page of older messages, in a browser %s', (_browser, anchoring) => {
+  // jsdom lays nothing out: every message is a row of ROW px, the list
+  // shows LIST px of them, LIST_TOP px down the page, under the app bar and
+  // the header of the room
+  const ROW = 60
+  const LIST = 500
+  const LIST_TOP = 120
+  let layout: jest.SpyInstance | undefined
+  let rooms = 0
+
+  // jsdom has no pointer events; the reader's moves are told from them
+  const hadPointerEvent = 'PointerEvent' in globalThis
+  beforeAll(() => {
+    if (!hadPointerEvent) {
+      Object.assign(globalThis, { PointerEvent: class extends MouseEvent {} })
+    }
+  })
+  afterAll(() => {
+    if (!hadPointerEvent) Reflect.deleteProperty(globalThis, 'PointerEvent')
+  })
+  afterEach(() => {
+    layout?.mockRestore()
+  })
+
+  /**
+   * A list laid out as a browser does: its rows from the messages in the
+   * page, its scroll kept within them and, with scroll anchoring, the row
+   * at the top kept in place when rows come above it.
+   */
+  function laidOutList(): {
+    scroller: RefObject<HTMLDivElement | null>
+    list: () => HTMLDivElement
+    firstInView: () => { id: string; distance: number }
+    distanceOf: (id: string) => number
+  } {
+    let element: HTMLDivElement | null = null
+    let top = 0
+    let anchor: { id: string; distance: number } | null = null
+    const list = (): HTMLDivElement => {
+      if (!element) throw new Error('the list is not in the page')
+      return element
+    }
+    const rows = (): HTMLElement[] => [
+      ...list().querySelectorAll<HTMLElement>('[data-message]')
+    ]
+    const clamp = (value: number): number =>
+      Math.max(0, Math.min(value, rows().length * ROW - LIST))
+    const noteAnchor = (): void => {
+      const index = Math.floor(top / ROW)
+      const row = rows()[index]
+      anchor = row ? { id: row.id, distance: index * ROW - top } : null
+    }
+    // Run before every read of the layout, as a browser lays out then
+    const lay = (): void => {
+      const index = anchor ? rows().findIndex(row => row.id === anchor?.id) : -1
+      if (anchoring && anchor && index >= 0) {
+        top = clamp(index * ROW - anchor.distance)
+      } else {
+        top = clamp(top)
+      }
+      noteAnchor()
+    }
+    layout = jest
+      .spyOn(Element.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: Element) {
+        if (!element) return { top: 0 } as DOMRect
+        if (this === element) return { top: LIST_TOP } as DOMRect
+        lay()
+        const index = rows().indexOf(this as HTMLElement)
+        const at = LIST_TOP + index * ROW - top
+        return { top: at, bottom: at + ROW } as DOMRect
+      })
+    const scroller = {
+      get current(): HTMLDivElement | null {
+        return element
+      },
+      set current(attached: HTMLDivElement | null) {
+        element = attached
+        if (!attached) return
+        Object.defineProperty(attached, 'clientHeight', { value: LIST })
+        Object.defineProperty(attached, 'scrollHeight', {
+          get: () => {
+            lay()
+            return rows().length * ROW
+          }
+        })
+        Object.defineProperty(attached, 'scrollTop', {
+          get: () => {
+            lay()
+            return top
+          },
+          set: (value: number) => {
+            lay()
+            top = clamp(value)
+            noteAnchor()
+          }
+        })
+      }
+    }
+    const distanceOf = (id: string): number => {
+      const row = document.getElementById(id)
+      if (!row) throw new Error(`${id} is not in the page`)
+      return (
+        row.getBoundingClientRect().top - list().getBoundingClientRect().top
+      )
+    }
+    return {
+      scroller,
+      list,
+      distanceOf,
+      firstInView: () => {
+        const scrollTop = list().scrollTop
+        const row = rows().find((_row, index) => index * ROW + ROW > scrollTop)
+        if (!row) throw new Error('no message in view')
+        return { id: row.id, distance: distanceOf(row.id) }
+      }
+    }
+  }
+
+  /** The messages `from` to `to` (excluded), oldest first. */
+  const messagesFrom = (from: number, to: number): { id: string }[] =>
+    Array.from({ length: to - from }, (_, index) => ({
+      id: `m${String(from + index)}`,
+      sentAt: from + index,
+      isOwn: false
+    }))
+
+  const viewOf = (
+    messages: { id: string }[],
+    hasOlderMessages: boolean
+  ): ChatView =>
+    // The hook reads the messages and the flag only
+    // eslint-disable-next-line no-restricted-syntax
+    ({ messages, hasOlderMessages }) as unknown as ChatView
+
+  /** The list of a conversation as ChatPane and Timeline mount it. */
+  function Conversation({
+    roomId,
+    view: held,
+    scroller
+  }: {
+    roomId: string
+    view: ChatView
+    scroller: RefObject<HTMLDivElement | null>
+  }): ReactElement {
+    const history = useTimelineHistory({
+      roomId,
+      view: held,
+      focusEventId: null,
+      scroller
+    })
+    return (
+      <div
+        ref={scroller}
+        onScroll={event => {
+          const element = event.currentTarget
+          // As Timeline tells it
+          history.atBottom.current =
+            element.scrollHeight - element.scrollTop - element.clientHeight < 1
+          history.onScroll(history.atBottom.current)
+        }}
+      >
+        {history.shown.messages.map(message => (
+          <div key={message.id} id={`message-${message.id}`} data-message />
+        ))}
+      </div>
+    )
+  }
+
+  /** Opens a conversation holding `held`, its reader at the bottom. */
+  function open(held: ChatView): {
+    list: ReturnType<typeof laidOutList>
+    showView: (next: ChatView) => void
+  } {
+    rooms += 1
+    // A room of its own: where the previous one was left stays in memory
+    const roomId = `!older${String(rooms)}:x`
+    const list = laidOutList()
+    const { rerender } = mount(
+      <QueryClientProvider client={new QueryClient()}>
+        <ChatAppProvider value={{ app, accountKey: 'a', userId: '@me:x' }}>
+          <Conversation roomId={roomId} view={held} scroller={list.scroller} />
+        </ChatAppProvider>
+      </QueryClientProvider>
+    )
+    return {
+      list,
+      showView: next => {
+        rerender(
+          <QueryClientProvider client={new QueryClient()}>
+            <ChatAppProvider value={{ app, accountKey: 'a', userId: '@me:x' }}>
+              <Conversation
+                roomId={roomId}
+                view={next}
+                scroller={list.scroller}
+              />
+            </ChatAppProvider>
+          </QueryClientProvider>
+        )
+      }
+    }
+  }
+
+  /** The reader turns the wheel and the list scrolls to `scrollTop`. */
+  function readTo(list: HTMLDivElement, scrollTop: number): void {
+    fireEvent.wheel(list)
+    list.scrollTop = scrollTop
+    fireEvent.scroll(list)
+  }
+
+  /** The page from the server comes when the test says so. */
+  function holdServerPage(): {
+    load: jest.SpyInstance
+    answer: () => void
+  } {
+    const page = Promise.withResolvers<never>()
+    const load = jest
+      .spyOn(app.messages, 'loadOlderMessages')
+      .mockReturnValue(page.promise)
+    return {
+      load,
+      answer: () => {
+        page.resolve(undefined as never)
+      }
+    }
+  }
+
+  const frames = (count: number): Promise<void> =>
+    act(async () => {
+      for (let frame = 0; frame < count; frame += 1) {
+        await new Promise(resolve => requestAnimationFrame(resolve))
+      }
+    })
+
+  // 50 messages of 60 px: the reader 320 px down is in the top 20 % of the
+  // history, which asks for the next page, the first message in view 20 px
+  // over the top of the list
+  const READING_AT = 320
+
+  it('keeps the message the reader is on in place when a page from the server comes above it', async () => {
+    const { load, answer } = holdServerPage()
+    const { list, showView } = open(viewOf(messagesFrom(50, 100), true))
+    readTo(list.list(), READING_AT)
+    const seen = list.firstInView()
+    await waitFor(() => {
+      expect(load).toHaveBeenCalled()
+    })
+
+    act(() => {
+      answer()
+      showView(viewOf(messagesFrom(0, 100), true))
+    })
+    await frames(2)
+
+    expect(document.getElementById('message-m0')).not.toBeNull()
+    expect(list.distanceOf(seen.id)).toBe(seen.distance)
+  })
+
+  it('keeps the message the reader is on in place when a page held in memory shows above it', async () => {
+    const { load } = holdServerPage()
+    // 120 held, the latest 50 shown: the next page needs no request
+    const { list } = open(viewOf(messagesFrom(0, 120), false))
+    expect(document.getElementById('message-m69')).toBeNull()
+    readTo(list.list(), READING_AT)
+    const seen = list.firstInView()
+
+    await frames(2)
+
+    expect(document.getElementById('message-m69')).not.toBeNull()
+    expect(load).not.toHaveBeenCalled()
+    expect(list.distanceOf(seen.id)).toBe(seen.distance)
+  })
+
+  it('leaves the reader where they are while a page the server answered has not shown yet', async () => {
+    const { load, answer } = holdServerPage()
+    const { list } = open(viewOf(messagesFrom(50, 100), true))
+    readTo(list.list(), READING_AT)
+    const seen = list.firstInView()
+    await waitFor(() => {
+      expect(load).toHaveBeenCalled()
+    })
+
+    // The request answered; the views of the room are read again
+    act(() => {
+      answer()
+    })
+    await frames(2)
+
+    expect(document.getElementById('message-m49')).toBeNull()
+    expect(list.distanceOf(seen.id)).toBe(seen.distance)
+  })
+
+  it('keeps the message the reader is on in place when the page shows a few frames after the server answered', async () => {
+    const { load, answer } = holdServerPage()
+    const { list, showView } = open(viewOf(messagesFrom(50, 100), true))
+    readTo(list.list(), READING_AT)
+    const seen = list.firstInView()
+    await waitFor(() => {
+      expect(load).toHaveBeenCalled()
+    })
+
+    act(() => {
+      answer()
+    })
+    await frames(2)
+    showView(viewOf(messagesFrom(0, 100), true))
+    await frames(2)
+
+    expect(document.getElementById('message-m0')).not.toBeNull()
+    expect(list.distanceOf(seen.id)).toBe(seen.distance)
+  })
+
+  it('keeps the message a reader still scrolling has reached in place when the page comes above it', async () => {
+    const { load, answer } = holdServerPage()
+    const { list, showView } = open(viewOf(messagesFrom(50, 100), true))
+    readTo(list.list(), READING_AT)
+    await waitFor(() => {
+      expect(load).toHaveBeenCalled()
+    })
+    // The reader keeps scrolling up while the page is on its way
+    readTo(list.list(), 200)
+    const seen = list.firstInView()
+
+    act(() => {
+      answer()
+      showView(viewOf(messagesFrom(0, 100), true))
+    })
+    await frames(2)
+
+    expect(document.getElementById('message-m0')).not.toBeNull()
+    expect(list.distanceOf(seen.id)).toBe(seen.distance)
   })
 })

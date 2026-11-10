@@ -1,9 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useEffect, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
+
+import { type Message } from '@/domain/message'
 
 import { useChatApp } from './chatAppContext'
 import { chatKeys } from './queries'
-import { type PlacedMessage } from './scrollMemory'
+import { placeMessage, type PlacedMessage } from './scrollMemory'
 import { SCROLL_KEYS } from './useReaderMoves'
 
 /**
@@ -40,13 +42,20 @@ export function useReadOlderPage(
  * How it works: a TanStack Query mutation, asked by the button, by the
  * reader's own scroll near the top (useTimelineHistory) and by an Effect
  * here when nothing scrolls: a wheel or touch at the very top, or a first
- * page that does not fill the list, fires no scroll event.
+ * page that does not fill the list, fires no scroll event. As it starts,
+ * it follows the first message shown and its distance from the top of the
+ * list while the reader keeps scrolling; when the page shows, a layout
+ * Effect (after React wrote the page in the DOM, before the browser paints)
+ * puts that message back at that distance, or the reader at the bottom if
+ * sent there meanwhile. It corrects whatever the browser's scroll anchoring
+ * did, or did not do (Safari has none).
  *
  * Used by: useTimelineHistory.
  */
 export function useOlderPages({
   hasOlderMessages,
   hiddenAbove,
+  shownMessages,
   showOlder,
   readOlderPage,
   toBottom,
@@ -58,6 +67,8 @@ export function useOlderPages({
   hasOlderMessages: boolean
   /** Messages held above the window. */
   hiddenAbove: number
+  /** What the window shows: its first message is the one kept in place. */
+  shownMessages: readonly Message[]
   showOlder: () => void
   readOlderPage: () => Promise<void>
   toBottom: () => void
@@ -68,18 +79,20 @@ export function useOlderPages({
   loadOlder: { isPending: boolean; mutate: () => void }
   canLoadOlder: boolean
 } {
+  const follow = useKeptAbovePage({
+    firstShownId: shownMessages[0]?.id,
+    scroller,
+    atBottomRef,
+    toBottom
+  })
   const loadOlder = useMutation({
     mutationFn: async () => {
-      const element = scroller.current
-      const before = element?.scrollHeight ?? 0
+      follow()
       atBottomRef.current = false
       placeRef.current = null
       // Held but not shown: the next page comes from memory, no request
       if (hiddenAbove > 0) showOlder()
       else await readOlderPage()
-      requestAnimationFrame(() => {
-        if (element) keepReader(element, before, atBottomRef, toBottom)
-      })
     }
   })
   const canLoadOlder =
@@ -88,23 +101,74 @@ export function useOlderPages({
   return { loadOlder, canLoadOlder }
 }
 
-/** After a page came above: the reader stays where they were, or at the bottom if sent there meanwhile. */
-function keepReader(
-  element: HTMLElement,
-  before: number,
-  atBottomRef: RefObject<boolean>,
+/**
+ * Keeps the first message shown where the reader sees it while a page comes
+ * above it: `follow` (as the page is asked) follows it, and once the first
+ * message shown is another one, a layout Effect puts it back, or the reader
+ * at the bottom if sent there meanwhile.
+ */
+function useKeptAbovePage({
+  firstShownId,
+  scroller,
+  atBottomRef,
+  toBottom
+}: {
+  firstShownId: string | undefined
+  scroller: RefObject<HTMLDivElement | null>
+  atBottomRef: RefObject<boolean>
   toBottom: () => void
-): void {
-  // Sent to the bottom while the page came: they stay there
-  if (atBottomRef.current) {
-    toBottom()
-    return
+}): () => void {
+  const followed = useRef<FollowedMessage | null>(null)
+  // The page is in the DOM, not painted yet: the reader sees no jump
+  useLayoutEffect(() => {
+    const message = followed.current
+    if (!message || message.messageId === firstShownId) return
+    followed.current = null
+    message.stop()
+    const element = scroller.current
+    // Sent to the bottom while the page came: they stay there
+    if (atBottomRef.current) toBottom()
+    else if (element) placeMessage(element, message.messageId, message.offset)
+  }, [firstShownId, scroller, atBottomRef, toBottom])
+  useEffect(() => () => followed.current?.stop(), [])
+  return () => {
+    followed.current?.stop()
+    // ponytail: a page that never shows (an error, nothing older) leaves
+    // this one listener until the next page; drop it in onSettled if a
+    // page can end without showing on a hot path
+    followed.current = followMessage(scroller.current, firstShownId)
   }
-  // Keep the reader where they were.
-  // ponytail: a page below that came meanwhile (a view far back that
-  // does not fill the screen asks both at once) moves them by its
-  // height; keep a message in place (placeMessage) if it shows
-  element.scrollTop = element.scrollHeight - before
+}
+
+/** A message whose distance from the top of the list is followed, until `stop`. */
+type FollowedMessage = PlacedMessage & { stop: () => void }
+
+/**
+ * Follows where `messageId` sits under the top of the list as the reader
+ * scrolls (their momentum while a page comes is theirs to keep): one
+ * passive listener, two measures per scroll. Null without a list or the
+ * message in it.
+ */
+function followMessage(
+  element: HTMLElement | null,
+  messageId: string | undefined
+): FollowedMessage | null {
+  const target = messageId && document.getElementById(`message-${messageId}`)
+  if (!element || !target) return null
+  const offsetNow = (): number =>
+    target.getBoundingClientRect().top - element.getBoundingClientRect().top
+  const message: FollowedMessage = {
+    messageId,
+    offset: offsetNow(),
+    stop: () => {
+      element.removeEventListener('scroll', onScroll)
+    }
+  }
+  function onScroll(): void {
+    message.offset = offsetNow()
+  }
+  element.addEventListener('scroll', onScroll, { passive: true })
+  return message
 }
 
 /**
