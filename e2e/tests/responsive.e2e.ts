@@ -217,7 +217,7 @@ test('in French at 320 px, the label of each tile of a person stays inside its t
   await browser.evaluate(() => {
     localStorage.setItem(
       'twake-chat.display',
-      JSON.stringify({ language: 'fr', doNotDisturb: true })
+      JSON.stringify({ language: 'fr' })
     )
   })
   await app.open(`/rooms/${encodeURIComponent(roomId)}`)

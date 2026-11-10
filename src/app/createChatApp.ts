@@ -168,6 +168,7 @@ import {
 import {
   makeFetchActivity,
   makeFetchNotificationDevice,
+  makeSaveDoNotDisturb,
   makeSaveNotificationDevice,
   makeTellIncomingCall,
   makeWatchNotifications
@@ -883,7 +884,11 @@ export function createChatApp(deps: {
           }))
         })
       ),
-      tellIncomingCall: makeTellIncomingCall({ notifier }),
+      tellIncomingCall: makeTellIncomingCall({ notifier, notificationRules }),
+      fetchDoNotDisturb: () => notificationRules.fetchDoNotDisturb(),
+      saveDoNotDisturb: makeSaveDoNotDisturb({ notificationRules }),
+      subscribeDoNotDisturb: (listener: (isOn: boolean) => void) =>
+        notificationRules.subscribeDoNotDisturb(listener),
       /** The ring of a call reaches every device of the user (D106). */
       saveCallRingRule: () => notificationRules.saveCallRingRule(),
       saveAssistantRequestRule: () =>

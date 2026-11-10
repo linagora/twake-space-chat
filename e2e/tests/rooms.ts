@@ -741,10 +741,11 @@ export async function bobReplies(
   })
 }
 
-/** Bob names alice in the room, as a mention (m.mentions). */
+/** Bob names alice (or `user`) in the room, as a mention (m.mentions). */
 export async function bobMentionsAlice(
   roomId: string,
-  text: string
+  text: string,
+  user = 'alice'
 ): Promise<string> {
   sequence += 1
   const json = await call(
@@ -754,7 +755,7 @@ export async function bobMentionsAlice(
     {
       msgtype: 'm.text',
       body: text,
-      'm.mentions': { user_ids: ['@alice:localhost'] }
+      'm.mentions': { user_ids: [`@${user}:localhost`] }
     }
   )
   return json.event_id as string
@@ -1857,4 +1858,26 @@ export async function createUnnamedRoomWithBob(
   )
   await send(bob, roomId, 'hello')
   return roomId
+}
+
+const MASTER_RULE =
+  '/_matrix/client/v3/pushrules/global/override/.m.rule.master/enabled'
+
+/**
+ * « Do not disturb » of a user is the master push rule of the account
+ * (Clément, 2026-11-10, D652): set as another client of theirs (Element, a
+ * phone) would. It outlives the browser and silences every session of the
+ * account: only erin's is switched, a test that changes it sets it back.
+ */
+export async function setsDoNotDisturb(
+  user: string,
+  isOn: boolean
+): Promise<void> {
+  await call('PUT', MASTER_RULE, await login(user), { enabled: isOn })
+}
+
+/** What the server holds: the master push rule of the user is enabled. */
+export async function hasDoNotDisturb(user: string): Promise<boolean> {
+  const json = await call('GET', MASTER_RULE, await login(user))
+  return json.enabled === true
 }

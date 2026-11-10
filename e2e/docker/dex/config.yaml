@@ -25,7 +25,8 @@ staticClients:
 
 # Password of every user: `password`. `perf` owns the large account of the
 # perf tests (scripts/seed-large.mjs), `stranded` an account nothing unlocks,
-# `dana` the real assistant (tests/assistant.e2e.ts)
+# `dana` the real assistant (tests/assistant.e2e.ts), `erin` the account whose
+# « Do not disturb » the tests switch (tests/do-not-disturb.e2e.ts, D652)
 staticPasswords:
   - email: alice@twake.test
     hash: '$2a$10$2b2cU8CPhOTaGrs1HRQuAueS7JTT5ZHsHSzYiFPm1leZck7Mc8T4W'
@@ -48,3 +49,7 @@ staticPasswords:
     hash: '$2a$10$2b2cU8CPhOTaGrs1HRQuAueS7JTT5ZHsHSzYiFPm1leZck7Mc8T4W'
     username: dana
     userID: 6d5c0b0e-0000-4000-8000-000000000005
+  - email: erin@twake.test
+    hash: '$2a$10$2b2cU8CPhOTaGrs1HRQuAueS7JTT5ZHsHSzYiFPm1leZck7Mc8T4W'
+    username: erin
+    userID: 6d5c0b0e-0000-4000-8000-000000000006

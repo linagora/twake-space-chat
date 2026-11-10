@@ -32,8 +32,7 @@ test(
     // requests of a shared worker
     await browser.addInitScript('delete window.SharedWorker')
     await strangerAsks(stranger, roomId, 'Shall I wait for your call?')
-    // Rings are under test: no « Do not disturb »
-    await signIn(fixtures, 'alice', { rings: true })
+    await signIn(fixtures)
     await expect(screen.getByTestId('room-list')).toBeVisible({
       timeout: 30_000
     })

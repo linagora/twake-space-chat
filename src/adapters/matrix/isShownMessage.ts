@@ -1,6 +1,7 @@
 import { RelationType, type MatrixEvent, type Room } from 'matrix-js-sdk'
 
 import { isPollStart } from './polls'
+import { pushActionsWithoutMaster } from './pushActionsWithoutMaster'
 
 /**
  * A message the user sees: not a reaction, not the edit of another one (the
@@ -44,7 +45,7 @@ export function isMention(
 ): boolean {
   // The rules come with the first sync: until then, the intentional mentions
   if (!room.client.pushRules) return mentionsUser(event, userId)
-  return room.client.getPushActionsForEvent(event)?.tweaks.highlight === true
+  return pushActionsWithoutMaster(room.client, event).tweaks.highlight === true
 }
 
 function mentionsUser(event: MatrixEvent, userId: string): boolean {

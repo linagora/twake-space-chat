@@ -1,7 +1,10 @@
 import { type InputMethod } from '@/application/analytics/events'
 import { type AccountPrefs } from '@/application/ports/AccountPrefs'
 import { type Analytics } from '@/application/ports/Analytics'
-import { type ChatRepository } from '@/application/ports/ChatRepository'
+import {
+  type ChatRepository,
+  type RoomRequestError
+} from '@/application/ports/ChatRepository'
 import { type NotificationRules } from '@/application/ports/NotificationRules'
 import { type Notifier } from '@/application/ports/Notifier'
 import { type RoomList } from '@/application/ports/RoomList'
@@ -13,6 +16,7 @@ import {
   type IncomingNotice,
   type NotificationPreferences
 } from '@/domain/notifications'
+import { type Result } from '@/domain/result'
 
 /**
  * Tells the user about the messages that deserve it (`shouldNotify`), unless
@@ -36,7 +40,10 @@ export type WatchNotifications = (screen: {
 export function makeWatchNotifications(deps: {
   chatRepository: Pick<ChatRepository, 'subscribeToIncoming'>
   roomList: Pick<RoomList, 'fetchRoomFlags'>
-  notificationRules: Pick<NotificationRules, 'fetchNotificationSettings'>
+  notificationRules: Pick<
+    NotificationRules,
+    'fetchNotificationSettings' | 'fetchDoNotDisturb'
+  >
   notifier: Notifier
 }): WatchNotifications {
   const { chatRepository, roomList, notificationRules, notifier } = deps
@@ -46,6 +53,8 @@ export function makeWatchNotifications(deps: {
     screen: Parameters<WatchNotifications>[0]
   ): Promise<void> => {
     if (screen.isRoomOnScreen(notice.roomId)) return
+    // The master push rule: nothing here either, whatever the room
+    if (await notificationRules.fetchDoNotDisturb()) return
     const [flags, settings] = await Promise.all([
       roomList.fetchRoomFlags(notice.roomId),
       notificationRules.fetchNotificationSettings()
@@ -112,27 +121,44 @@ export const callTag = (roomId: string): string => `call:${roomId}`
 
 export function makeTellIncomingCall(deps: {
   notifier: Notifier
+  notificationRules: Pick<NotificationRules, 'fetchDoNotDisturb'>
 }): TellIncomingCall {
-  const { notifier } = deps
+  const { notifier, notificationRules } = deps
   return call => {
     const tag = callTag(call.roomId)
-    if (!call.isOnScreen && notifier.fetchPreferences().browser) {
-      notifier.show({
-        title: call.title,
-        body: call.body,
-        tag,
-        roomId: call.roomId,
-        answerLabel: call.answerLabel,
-        declineLabel: call.declineLabel,
-        ...(call.ring === undefined ? {} : { ring: call.ring }),
-        ...(call.spaceId === undefined ? {} : { spaceId: call.spaceId })
-      })
+    let stops: (() => void) | undefined
+    let isStopped = false
+    const start = (): void => {
+      if (!call.isOnScreen && notifier.fetchPreferences().browser) {
+        notifier.show({
+          title: call.title,
+          body: call.body,
+          tag,
+          roomId: call.roomId,
+          answerLabel: call.answerLabel,
+          declineLabel: call.declineLabel,
+          ...(call.ring === undefined ? {} : { ring: call.ring }),
+          ...(call.spaceId === undefined ? {} : { spaceId: call.spaceId })
+        })
+      }
+      stops = call.isInCall ? () => undefined : notifier.startRing()
     }
-    // A phone rings whatever the sound of the messages: « Do not disturb »
-    // silences it, before this is called
-    const stopRing = call.isInCall ? () => undefined : notifier.startRing()
+    // « Do not disturb » (the master push rule) silences it; a rule that
+    // cannot be read counts as off: a call is never missed for that
+    const startUnlessSilenced = async (): Promise<void> => {
+      let isOn = false
+      try {
+        isOn = await notificationRules.fetchDoNotDisturb()
+        // eslint-disable-next-line no-restricted-syntax -- expected: an unreadable rule counts as off, a call is never missed
+      } catch {
+        // off
+      }
+      if (!isOn && !isStopped) start()
+    }
+    void startUnlessSilenced()
     return () => {
-      stopRing()
+      isStopped = true
+      stops?.()
       notifier.close(tag)
     }
   }
@@ -189,6 +215,20 @@ export function makeSaveNotificationDevice(deps: {
     })
     return { preferences: saved, permission }
   }
+}
+
+export type SaveDoNotDisturb = (
+  isOn: boolean,
+  input: InputMethod
+) => Promise<Result<RoomRequestError>>
+
+/** « Do not disturb »: the master push rule of the account. */
+export function makeSaveDoNotDisturb(deps: {
+  notificationRules: Pick<NotificationRules, 'saveDoNotDisturb'>
+}): SaveDoNotDisturb {
+  const { notificationRules } = deps
+  // ponytail: `input` is for the screen's own event; nothing to track here
+  return isOn => notificationRules.saveDoNotDisturb(isOn)
 }
 
 export type FetchActivity = () => Promise<Activity>

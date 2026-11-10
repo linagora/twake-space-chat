@@ -103,7 +103,10 @@ describe('the registry of keys and the sync', () => {
     'presence',
     'link-preview',
     // A room the user is not in: read once, maybe from another server
-    'roomPreview'
+    'roomPreview',
+    // Lives through subscribeDoNotDisturb: a refetch at each sync would
+    // flicker between the PUT and its echo (D652)
+    'doNotDisturb'
   ]
   const keys = Object.values(chatKeys).map(make =>
     (make as (...args: string[]) => readonly unknown[])(

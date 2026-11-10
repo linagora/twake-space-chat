@@ -70,6 +70,12 @@ jest.mock('./useI18n', () => ({
 const mockLoadMore = jest.fn(() => Promise.resolve())
 const mockApp = {
   tracking: { trackUiAction: () => undefined },
+  // « Do not disturb », the master push rule of the account: off here
+  notifications: {
+    fetchDoNotDisturb: () => Promise.resolve(false),
+    saveDoNotDisturb: () => Promise.resolve({ ok: true }),
+    subscribeDoNotDisturb: () => () => undefined
+  },
   contacts: { searchContacts: null },
   messages: { searchAllMessages: () => Promise.resolve([]) },
   rooms: {

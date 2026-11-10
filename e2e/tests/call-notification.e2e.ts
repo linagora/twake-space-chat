@@ -63,7 +63,7 @@ describe('declining a call', () => {
       const bob = await bobJoinsTheCall(app.baseUrl ?? '', roomId)
       try {
         await app.open('/')
-        await signIn(fixtures, 'alice', { rings: true })
+        await signIn(fixtures)
         await screen.getByTestId('decline-call').click({ timeout: 60_000 })
         await expect
           .poll(async () => (await eventsOf(roomId, [DECLINE])).length, {
@@ -89,8 +89,7 @@ describe('the button of the notification of a call', () => {
       const bob = await bobJoinsTheCall(app.baseUrl ?? '', roomId)
       try {
         await app.open('/')
-        // Rings are under test here: no « Do not disturb »
-        await signIn(fixtures, 'alice', { rings: true })
+        await signIn(fixtures)
         await clickedAnswer(browser, roomId)
         await app.open(`/rooms/${encodeURIComponent(roomId)}`)
         await expect(screen.getByTestId('call-stage')).toBeVisible({
@@ -113,7 +112,7 @@ describe('the button of the notification of a call', () => {
       const bob = await bobJoinsTheCall(app.baseUrl ?? '', roomId)
       try {
         await app.open('/')
-        await signIn(fixtures, 'alice', { rings: true })
+        await signIn(fixtures)
         await app.open(`/rooms/${encodeURIComponent(roomId)}?call=answer`)
         await expect(screen.getByTestId('incoming-call')).toBeVisible({
           timeout: 60_000

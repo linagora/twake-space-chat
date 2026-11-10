@@ -1,10 +1,13 @@
 import {
+  ClientEvent,
   ConditionKind,
   EventType,
   PushRuleActionName,
   PushRuleKind,
   TweakName,
+  type IPushRules,
   type MatrixClient,
+  type MatrixEvent,
   type PushRuleAction
 } from 'matrix-js-sdk'
 
@@ -22,6 +25,7 @@ import {
 import { type Result } from '@/domain/result'
 
 import { ASSISTANT_REQUEST_TYPE } from './assistantConsent'
+import { MASTER_RULE_ID } from './pushActionsWithoutMaster'
 import {
   DIRECT_RULES,
   EVENT_RULES,
@@ -29,6 +33,8 @@ import {
   GROUP_RULES,
   readNotificationSettings
 } from './roomFlags'
+
+const PUSH_RULES_TYPE: string = EventType.PushRules
 
 /** The push rules of the user: the level of a room, the account settings. */
 export class MatrixNotificationSettings implements NotificationRules {
@@ -90,6 +96,43 @@ export class MatrixNotificationSettings implements NotificationRules {
       return { ok: false, error: 'request_failed' }
     }
     return { ok: true }
+  }
+
+  fetchDoNotDisturb(): Promise<boolean> {
+    return Promise.resolve(this.#isDoNotDisturb())
+  }
+
+  async saveDoNotDisturb(isOn: boolean): Promise<Result<RoomRequestError>> {
+    try {
+      await this.#client.setPushRuleEnabled(
+        'global',
+        PushRuleKind.Override,
+        MASTER_RULE_ID,
+        isOn
+      )
+      // eslint-disable-next-line no-restricted-syntax -- expected: the refusal is the result, `request_failed`
+    } catch {
+      return { ok: false, error: 'request_failed' }
+    }
+    return { ok: true }
+  }
+
+  subscribeDoNotDisturb(listener: (isOn: boolean) => void): () => void {
+    const onData = (event: MatrixEvent): void => {
+      if (event.getType() === PUSH_RULES_TYPE) {
+        listener(this.#isDoNotDisturb())
+      }
+    }
+    this.#client.on(ClientEvent.AccountData, onData)
+    return () => this.#client.off(ClientEvent.AccountData, onData)
+  }
+
+  #isDoNotDisturb(): boolean {
+    const rules = this.pushRules() as IPushRules | undefined
+    return (
+      rules?.global.override?.find(rule => rule.rule_id === MASTER_RULE_ID)
+        ?.enabled === true
+    )
   }
 
   fetchNotificationSettings(): Promise<NotificationSettings> {

@@ -158,6 +158,10 @@ settled in silence (D620).
   lasts 60 s and « Decline » tells the caller (D579). The push worker reads the
   session while a call rings, for that alone (`public/call-watch.js`). With the
   browser closed nothing rings: a browser with no window gets no push.
+  « Do not disturb » (D652) is the push rule `.m.rule.master` of the account,
+  nowhere else: the moon of the room list and the status preset write it; while
+  on, no push, notification or ring, but mentions and missed calls still count
+  (`pushActionsWithoutMaster`).
   The token service is ToM, with Meet behind it (D30): `adapters/meet/`
   asks Meet what it does in a call beyond the media (recording, captions,
   transcription, raised hands), with the LiveKit token of the call. A call

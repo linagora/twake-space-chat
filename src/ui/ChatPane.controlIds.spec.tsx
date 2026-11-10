@@ -154,7 +154,6 @@ async function renderRoom(): Promise<void> {
               onSearch={() => undefined}
               onOpenThread={() => undefined}
               onOpenProfile={() => undefined}
-              mentionInsertion={null}
               focusEventId={null}
               isListFolded={false}
               onToggleList={() => undefined}
