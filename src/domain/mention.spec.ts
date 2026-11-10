@@ -1,6 +1,8 @@
 import {
   keepPresentMentions,
   matchMembers,
+  mentionPattern,
+  namePattern,
   offersEveryone,
   withEveryone
 } from './mention'
@@ -65,5 +67,65 @@ describe('withEveryone', () => {
     expect(withEveryone([], '@room', '', true)).toEqual([])
     expect(withEveryone(['bob'], '@room', 'bo', true)).toEqual(['bob'])
     expect(withEveryone(['bob'], '@room', 'ro', false)).toEqual(['bob'])
+  })
+})
+
+// The rule of the send (the matrix.to links), shared with the composer that
+// marks the names picked while writing
+describe('mentionPattern', () => {
+  const found = (text: string, names: readonly string[]): string[] => {
+    const pattern = mentionPattern(names)
+    if (!pattern) throw new Error('no pattern')
+    return [...text.matchAll(pattern)].map(match => match[1] ?? '')
+  }
+
+  it('finds no name when none was picked', () => {
+    expect(mentionPattern([])).toBeNull()
+  })
+
+  it('takes the longest name first: « Jean Lepierre » is not « Jean » and text', () => {
+    const pattern = mentionPattern(['Jean', 'Jean Lepierre'])
+    if (!pattern) throw new Error('no pattern')
+    // One group: split keeps each name found, between the texts around it
+    expect('hi Jean Lepierre and Jean'.split(pattern)).toEqual([
+      'hi ',
+      'Jean Lepierre',
+      ' and ',
+      'Jean',
+      ''
+    ])
+  })
+
+  it('finds every occurrence of a name', () => {
+    expect(found('Ada, Ada and Ada', ['Ada'])).toEqual(['Ada', 'Ada', 'Ada'])
+  })
+
+  it('finds a name only whole, never glued to a word, accented letters too', () => {
+    expect(found('Pierre Martinx xPierre Martin', ['Pierre Martin'])).toEqual(
+      []
+    )
+    expect(found('Zoéa, Zoé!', ['Zoé'])).toEqual(['Zoé'])
+  })
+
+  it('guards only an end of a name that is a letter: « #general » in « x#general » is found', () => {
+    expect(found('x#general', ['#general'])).toEqual(['#general'])
+    // A name that starts with a letter, a sign after it, is still not glued
+    expect(found("xO'Brien, O'Brien", ["O'Brien"])).toEqual(["O'Brien"])
+  })
+
+  it('reads the signs of a name as text', () => {
+    expect(found('a.b (c) or axb (c)', ['a.b (c)'])).toEqual(['a.b (c)'])
+    expect(found('#general:t, #general:tx', ['#general:t'])).toEqual([
+      '#general:t'
+    ])
+  })
+})
+
+describe('namePattern', () => {
+  it('matches a name not glued to a word, as the send links it', () => {
+    const whole = new RegExp(namePattern('Jean'), 'u')
+    expect(whole.test('hi Jean!')).toBe(true)
+    expect(whole.test('Jeanne')).toBe(false)
+    expect(whole.test('Marie-Jean')).toBe(true)
   })
 })

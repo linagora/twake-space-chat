@@ -14,7 +14,7 @@ import {
   type AttachmentUpload
 } from '@/domain/attachment'
 import { fitPreview } from '@/domain/format'
-import { type Mention } from '@/domain/mention'
+import { mentionPattern, type Mention } from '@/domain/mention'
 import { AttachmentDialog } from '@/ds/AttachmentDialog/AttachmentDialog'
 import {
   type ComposerSuggestion,
@@ -464,6 +464,7 @@ export function useAttachmentSender(
         }}
         initialCaption={first.draftText}
         triggers={triggers}
+        mentionPattern={mentionPattern}
         onSend={confirm}
         onCancel={cancel}
       />

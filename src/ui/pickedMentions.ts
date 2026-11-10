@@ -1,5 +1,5 @@
 import { type Mention } from '@/domain/mention'
-import { type ComposerSuggestion } from '@/ds/Composer/Composer'
+import { pickedName, type ComposerSuggestion } from '@/ds/Composer/Composer'
 
 /**
  * The suggestions picked while writing, as mentions: a member (its id the
@@ -10,7 +10,6 @@ export function pickedMentions(
 ): Mention[] {
   return picked.map(suggestion => ({
     userId: suggestion.id,
-    // A room is shown as inserted in the text, not as listed
-    name: (suggestion.insert ?? suggestion.label).trim()
+    name: pickedName(suggestion)
   }))
 }
