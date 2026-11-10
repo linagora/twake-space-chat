@@ -6,6 +6,7 @@ import { useRef, type ReactElement } from 'react'
 import { Composer } from '@/ds/Composer/Composer'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
+import { saveDraft, saveDraftPicked } from './drafts'
 import { useAttachmentSender } from './useAttachmentSender'
 
 const attachments: { sendAttachment?: jest.Mock } = {}
@@ -175,6 +176,37 @@ describe('useAttachmentSender', () => {
     })
     await waitFor(() => {
       expect(screen.queryByTestId('outgoing-attachment')).toBeNull()
+    })
+  })
+  // Bug of 2026-11-10: the caption went out with `m.mentions: {}` and no links
+  it('sends the people picked in the draft as mentions of the caption', async () => {
+    attachments.sendAttachment = jest.fn().mockResolvedValue({ ok: true })
+    Object.defineProperty(File.prototype, 'arrayBuffer', {
+      configurable: true,
+      value: () => Promise.resolve(new ArrayBuffer(1))
+    })
+    saveDraft('draft', 'Hello Ada Lovelace')
+    saveDraftPicked('draft', [{ id: '@ada:x', label: 'Ada Lovelace' }])
+    renderWithTheme(
+      <QueryClientProvider client={queryClient}>
+        <Host />
+      </QueryClientProvider>
+    )
+    await pickFile()
+    act(() => {
+      fireEvent.click(
+        within(screen.getByTestId('attachment-dialog')).getByRole('button', {
+          name: 'Send'
+        })
+      )
+    })
+
+    await waitFor(() => {
+      expect(attachments.sendAttachment).toHaveBeenCalled()
+    })
+    expect(attachments.sendAttachment?.mock.calls[0]?.[1]).toMatchObject({
+      caption: 'Hello Ada Lovelace',
+      captionMentions: [{ userId: '@ada:x', name: 'Ada Lovelace' }]
     })
   })
 })
