@@ -360,9 +360,10 @@ export function MessageBubble({
         // A checkbox holds no control: links and buttons are off
         inert={selection ? true : undefined}
         // A right click on the message opens the menu of its « … » under the
-        // pointer (D171, D234); a selected text keeps the menu of the browser,
-        // a link with a menu of its own (a phone number) keeps that one; an
-        // event from a portal (the viewer, a menu) keeps the browser menu
+        // pointer (D171, D234); a text selected before the click keeps the
+        // menu of the browser, a link with a menu of its own (a phone number)
+        // keeps that one; an event from a portal (the viewer, a menu) keeps
+        // the browser menu
         {...menuAtPointer}
         sx={{
           display: 'flex',
