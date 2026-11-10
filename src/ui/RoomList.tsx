@@ -17,7 +17,7 @@ import {
 } from 'react'
 import { useLocation, useMatch, useNavigate } from 'react-router'
 
-import { Bell, Icon, Planet, Trash } from '@linagora/twake-icons'
+import { Icon, Planet, Trash } from '@linagora/twake-icons'
 import {
   Alert,
   Collapse,
@@ -69,12 +69,7 @@ import { RoomListRow, type RoomListRowActions } from './RoomListRow'
 import { RoomSelectionBar } from './RoomSelectionBar'
 import { useToggleVoiceRoom, useVoiceCalls } from './VoiceRooms'
 import { useChatApp } from './chatAppContext'
-import {
-  createBase,
-  createHubPath,
-  createPath,
-  type CreateKind
-} from './createPath'
+import { createHubPath, createPath, type CreateKind } from './createPath'
 import { useDisplayPreferences } from './displayPreferences'
 import { draftKey, readDraft, useDraftsVersion } from './drafts'
 import { foldedSpaceEntry } from './foldedSpaceUnread'
@@ -209,7 +204,6 @@ export function RoomList(): ReactElement {
   // The time to the room list, read by the perf e2e test: the first time
   // rooms are on screen in this page
   const hasRooms = entries.length > 0
-  const { mentionCount } = computeTotalUnread(entries.map(e => e.unread))
   useEffect(() => {
     if (hasRooms && performance.getEntriesByName(ROOM_LIST_MARK).length === 0) {
       performance.mark(ROOM_LIST_MARK)
@@ -828,27 +822,7 @@ export function RoomList(): ReactElement {
         actions={
           <>
             <DoNotDisturbToggle />
-            {/* The bell opens Activity in the left pane, with the mentions (D182) */}
-            <IconAction
-              size="small"
-              color="primary"
-              label={t('activity.title')}
-              badge={{
-                count: mentionCount,
-                label: t('activity.mentionCount', { smart_count: mentionCount })
-              }}
-              data-testid="nav-activity"
-              onClick={() => {
-                app.tracking.trackUiAction({
-                  name: 'app_frame_used',
-                  target: 'activity',
-                  input: 'pointer'
-                })
-                void navigate(`${createBase(pathname)}/activity`)
-              }}
-            >
-              <Icon icon={Bell} size={20} />
-            </IconAction>
+            {/* Activity is the bell of the bottom bar, left of Chat (D654) */}
             <IconAction
               size="small"
               color="primary"

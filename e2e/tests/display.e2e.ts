@@ -195,27 +195,29 @@ test('the first visit asks how the app looks, and the settings hold the rest', a
 })
 
 // Clément, 2026-11-09 (D646): the Language first, the autoplay of animated
-// images out of the layout, and « Do not disturb » a moon left of the bell.
+// images out of the layout, and « Do not disturb » a moon of the room list.
 // Since 2026-11-10 (Clément) the moon is the master push rule of the
 // account: off for alice, never switched here (it would silence every
-// session of hers); do-not-disturb.e2e.ts switches it, as erin (D652)
+// session of hers); do-not-disturb.e2e.ts switches it, as erin (D652).
+// Since D654 the bell is a tab of the bottom bar: the moon sits left of
+// the create pen.
 test('the appearance starts with the language, and « Do not disturb » is a moon of the room list', async fixtures => {
   const { browser, screen } = fixtures
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
 
-  // The rule is off: the moon says so, left of the bell
+  // The rule is off: the moon says so, left of the create pen
   const moon = screen.getByTestId('nav-dnd')
   await expect(moon).toHaveAccessibleName('Do not disturb')
   await expect(moon).toHaveAttribute('aria-pressed', 'false', {
     timeout: 30_000
   })
   const moonBox = await moon.boundingBox()
-  const bellBox = await screen.getByTestId('nav-activity').boundingBox()
+  const penBox = await screen.getByTestId('create-room').boundingBox()
   expect((moonBox?.x ?? 0) + (moonBox?.width ?? 0)).toBeLessThanOrEqual(
-    bellBox?.x ?? 0
+    penBox?.x ?? 0
   )
-  expect(Math.abs((moonBox?.y ?? 0) - (bellBox?.y ?? 0))).toBeLessThan(4)
+  expect(Math.abs((moonBox?.y ?? 0) - (penBox?.y ?? 0))).toBeLessThan(4)
   await expectNoAxeViolations(browser)
 
   await screen.getByTestId('open-settings').click()

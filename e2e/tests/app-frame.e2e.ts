@@ -182,7 +182,7 @@ test('the bottom bar moves between Contacts, Activity, Settings and Chat', async
   await signIn(fixtures)
   await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
   const bar = screen.getByRole('navigation', { name: 'Sections' })
-  await expect(bar.getByRole('button')).toHaveCount(3)
+  await expect(bar.getByRole('button')).toHaveCount(4)
   // The chips of Library Twake (D221): pills with a line around
   const chip = await browser.evaluate(() => {
     const all = document.querySelector('[data-testid="room-view-all"]')
@@ -198,10 +198,13 @@ test('the bottom bar moves between Contacts, Activity, Settings and Chat', async
     'aria-current',
     'page'
   )
-  // Activity is the bell of the chat list, no tab of the bottom bar
-  await screen.getByTestId('nav-chat').click()
+  // Activity is a tab of the bottom bar, left of Chat (D654)
   await screen.getByTestId('nav-activity').click()
   await expect(screen.getByTestId('activity')).toBeVisible()
+  await expect(screen.getByTestId('nav-activity')).toHaveAttribute(
+    'aria-current',
+    'page'
+  )
   await screen.getByTestId('open-settings').click()
   await expect(screen.getByTestId('open-notifications')).toBeVisible()
   await screen.getByTestId('nav-chat').click()

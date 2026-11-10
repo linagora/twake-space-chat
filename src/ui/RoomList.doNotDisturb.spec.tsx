@@ -137,7 +137,7 @@ async function renderList(): Promise<HTMLElement> {
       <ToastHost />
     </QueryClientProvider>
   )
-  await screen.findByTestId('nav-activity')
+  await screen.findByTestId('create-room')
   return screen.getByRole('button', { name: 'Do not disturb' })
 }
 
@@ -176,14 +176,14 @@ beforeEach(() => {
 })
 
 describe('the moon of the room list (Do not disturb)', () => {
-  it('sits left of the bell, in the header of the room list', async () => {
+  it('sits left of the create pen, in the header of the room list', async () => {
     const moon = await renderList()
 
     expect(moon.getAttribute('data-testid')).toBe('nav-dnd')
-    const bell = screen.getByTestId('nav-activity')
-    // Before the bell in the reading order: at its left
+    const pen = screen.getByTestId('create-room')
+    // Before the pen in the reading order: at its left
     expect(
-      moon.compareDocumentPosition(bell) & Node.DOCUMENT_POSITION_FOLLOWING
+      moon.compareDocumentPosition(pen) & Node.DOCUMENT_POSITION_FOLLOWING
     ).not.toBe(0)
   })
 

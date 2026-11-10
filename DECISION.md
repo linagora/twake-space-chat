@@ -9742,3 +9742,13 @@ Clément: a right click anywhere on a message opens the message menu at the poin
 - **Album**: a right click on the caption, the name or the time of an album opens the menu of its last image, which the caption goes with (D89).
 - **Kept**: the viewer keeps the browser menu (Copy image, D631), a phone number its own menu, a long press on touch the message menu (D634).
 - **Risk**: on macOS a right click inside a text selected beforehand shows the browser menu, not the message menu.
+
+## D654. Activity is a tab of the bottom bar, left of Chat (asked by Clément, 2026-11-10; updates D318, D650)
+
+Clément: the bell of Activity belongs in the bottom bar, at the left of Chat; it was the first action of the room list header since D318.
+
+- **Bottom bar**: Contacts, Activity, Chat, Settings. The bell carries the mentions count of the account, red as before (a red pill with the count, not « @ »); its tab is the current one on `/activity` and `/rooms/:id/activity`, and on a wide screen it keeps the open room in the centre (`tabBase`), as Contacts and Chat do. No filled form of the bell: the pill alone tells the current tab.
+- **Room list header**: the moon of Do not disturb (D650) and the create pen stay; the moon is now the first action.
+- **Twake Space**: the frame of `/embed/` draws no bottom bar, hence still no bell there, as D318 had it.
+- **Risk**: the habits of the bell in the header (one click less from the list) are gone; the badge of the bell now shares the geometry of the Chat badge, which `bell-badge-position.e2e.ts` already requires.
+- `src/ds/BottomNav/BottomNav.tsx` (badge `alert`), `src/ui/AppFrame.tsx`, `src/ui/RoomList.tsx`.

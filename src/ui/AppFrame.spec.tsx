@@ -240,6 +240,8 @@ describe('the bottom bar', () => {
 
     pick('nav-contacts')
     expect(mockNavigate).toHaveBeenLastCalledWith('/rooms/!r/contacts')
+    pick('nav-activity')
+    expect(mockNavigate).toHaveBeenLastCalledWith('/rooms/!r/activity')
     pick('nav-chat')
     expect(mockNavigate).toHaveBeenLastCalledWith('/rooms/!r')
   })
@@ -250,6 +252,8 @@ describe('the bottom bar', () => {
 
     pick('nav-contacts')
     expect(mockNavigate).toHaveBeenLastCalledWith('/contacts')
+    pick('nav-activity')
+    expect(mockNavigate).toHaveBeenLastCalledWith('/activity')
     pick('nav-chat')
     expect(mockNavigate).toHaveBeenLastCalledWith('/')
   })
@@ -269,7 +273,8 @@ describe('the bottom bar', () => {
 
   it.each([
     ['/rooms/!r', 'nav-chat'],
-    ['/activity', 'nav-chat'],
+    ['/activity', 'nav-activity'],
+    ['/rooms/!r/activity', 'nav-activity'],
     ['/contacts', 'nav-contacts'],
     ['/rooms/!r/contacts', 'nav-contacts'],
     ['/settings', 'open-settings'],
@@ -277,7 +282,12 @@ describe('the bottom bar', () => {
   ])('marks the tab of %s', (path, selected) => {
     renderAt(path)
 
-    for (const tab of ['nav-chat', 'nav-contacts', 'open-settings']) {
+    for (const tab of [
+      'nav-chat',
+      'nav-activity',
+      'nav-contacts',
+      'open-settings'
+    ]) {
       expect(screen.getByTestId(tab).getAttribute('aria-current')).toBe(
         tab === selected ? 'page' : null
       )

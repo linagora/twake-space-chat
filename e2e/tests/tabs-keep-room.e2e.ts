@@ -25,7 +25,7 @@ test('switching tabs keeps the open room in the centre', async fixtures => {
   await expect(screen.getByTestId('contacts')).toBeVisible()
   await expect(screen.getByTestId('composer-input')).toBeVisible()
 
-  // Activity is the bell of the chat list (D318)
+  // Activity is a tab of the bottom bar, left of Chat (D654)
   await screen.getByTestId('nav-chat').click()
   await screen.getByTestId('nav-activity').click()
   await expect(screen.getByTestId('activity')).toBeVisible()
