@@ -18,7 +18,7 @@ export interface Mention {
  */
 export function matchMembers<
   T extends { userId: string; name: string; matrixName?: string }
->(members: readonly T[], query: string, ownUserId: string, limit = 6): T[] {
+>(members: readonly T[], query: string, ownUserId: string, limit = 25): T[] {
   const wanted = normalizeForSearch(query)
   const scored = members
     .filter(member => member.userId !== ownUserId)

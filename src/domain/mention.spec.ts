@@ -38,6 +38,33 @@ describe('matchMembers', () => {
     expect(matchMembers(MEMBERS, '', '@me:t')).toHaveLength(3)
     expect(matchMembers(MEMBERS, 'clem', '@me:t')).toEqual([])
   })
+
+  describe('in a big room', () => {
+    const crowd = (count: number) => [
+      member('@me:t', 'Clément Guyon'),
+      ...Array.from({ length: count }, (_, index) => {
+        const n = String(index + 1).padStart(2, '0')
+        return member(`@person${n}:t`, `Person ${n}`)
+      })
+    ]
+
+    it('offers up to 25 people after a bare « @ », best first, never the user', () => {
+      const found = matchMembers(crowd(30), '', '@me:t')
+
+      expect(found).toHaveLength(25)
+      expect(found.map(person => person.name)).toEqual(
+        Array.from(
+          { length: 25 },
+          (_, index) => `Person ${String(index + 1).padStart(2, '0')}`
+        )
+      )
+      expect(found.some(person => person.userId === '@me:t')).toBe(false)
+    })
+
+    it('offers every one of 10 people', () => {
+      expect(matchMembers(crowd(10), '', '@me:t')).toHaveLength(10)
+    })
+  })
 })
 
 describe('keepPresentMentions', () => {
