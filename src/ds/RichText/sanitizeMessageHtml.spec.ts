@@ -69,14 +69,14 @@ describe('sanitizeMessageHtml, bare addresses', () => {
  * `data-mx-*` attributes (colour, background, spoiler, maths) still work.
  */
 describe('sanitizeMessageHtml, test ids of the sender (D647)', () => {
-  const testIdsOf = (html: string) =>
+  const testIdsOf = (html: string): string[] =>
     [
       ...new DOMParser()
         .parseFromString(sanitizeMessageHtml(html), 'text/html')
         .querySelectorAll('[data-testid]')
     ].map(
       node =>
-        `${node.tagName.toLowerCase()}:${node.getAttribute('data-testid')}`
+        `${node.tagName.toLowerCase()}:${String(node.getAttribute('data-testid'))}`
     )
 
   it.each([
