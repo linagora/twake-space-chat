@@ -24,6 +24,8 @@ for what was closed. Menus and dialogs are built at their first opening
 view, poll, Create pages, viewers and emoji picker are chunks of
 `ui/lazyPanels.tsx`, fetched on idle. Initial JavaScript: 906 → 900 kB
 gzip (DECISION.md D534). Do not import those modules elsewhere.
+twake-mui is read as free of side effects (`rsbuild.config.ts`), or every
+component its index names would ship: 642 → 556 kB gzip (DECISION.md D649).
 ## Fonts and compression
 
 Inter is a woff2 (344 kB, was an 859 kB TTF), preloaded in `index.html`,

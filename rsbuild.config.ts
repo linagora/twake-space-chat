@@ -88,5 +88,26 @@ export default defineConfig({
     }
   },
   resolve: { alias: { '@': './src' } },
+  // ponytail: until twake-mui declares `"sideEffects": false` in its
+  // package.json, then delete this rule. Its index re-exports every
+  // component, and without that field the bundler keeps every module it
+  // names, used or not: the bottom sheet (react-spring, use-gesture), the
+  // virtualized table (react-virtuoso), the markdown parser, cozy-intent.
+  // Its modules only define components and constants (no top-level call
+  // into another module, checked on 19.3.0): 642 to 556 kB gzip of
+  // initial JavaScript. Risk: a later version that adds a top-level effect
+  // would see it dropped silently
+  tools: {
+    rspack: {
+      module: {
+        rules: [
+          {
+            test: /[\\/]node_modules[\\/]@linagora[\\/]twake-mui[\\/]/,
+            sideEffects: false
+          }
+        ]
+      }
+    }
+  },
   output: { distPath: { root: 'dist' } }
 })
