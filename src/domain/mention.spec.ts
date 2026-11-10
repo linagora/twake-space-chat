@@ -40,12 +40,15 @@ describe('matchMembers', () => {
   })
 
   describe('in a big room', () => {
-    const crowd = (count: number) => [
+    const crowd = (count: number): ReturnType<typeof member>[] => [
       member('@me:t', 'Clément Guyon'),
-      ...Array.from({ length: count }, (_, index) => {
-        const n = String(index + 1).padStart(2, '0')
-        return member(`@person${n}:t`, `Person ${n}`)
-      })
+      ...Array.from(
+        { length: count },
+        (_, index): ReturnType<typeof member> => {
+          const n = String(index + 1).padStart(2, '0')
+          return member(`@person${n}:t`, `Person ${n}`)
+        }
+      )
     ]
 
     it('offers up to 25 people after a bare « @ », best first, never the user', () => {
