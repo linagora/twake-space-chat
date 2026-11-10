@@ -1152,6 +1152,264 @@ describe('Composer', () => {
     })
   })
 
+  // Report of 2026-11-09: a name picked after « @ » looked like plain text
+  // in the field, while once sent it is a link. It shows marked, as sent
+  describe('a name picked after « @ » or « # », marked as it will be linked', () => {
+    // Stands for the rule of the send (the domain, which ds may not import):
+    // a whole name, longest first, in one group
+    const wholeNames = (names: readonly string[]): RegExp | null =>
+      names.length === 0
+        ? null
+        : new RegExp(
+            `(?<![\\p{L}\\p{N}_])(${[...names]
+              .sort((a, b) => b.length - a.length)
+              .map(name => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+              .join('|')})(?![\\p{L}\\p{N}_])`,
+            'gu'
+          )
+    const ada = { id: '@ada:x', label: 'Ada' }
+    const mentions: ComposerTrigger = {
+      kind: 'mention',
+      label: 'People',
+      find: (text, caret) => {
+        const match = /(?:^|\s)@(\w*)$/.exec(text.slice(0, caret))
+        if (!match) return null
+        const query = match[1] ?? ''
+        return { start: caret - query.length - 1, query }
+      },
+      suggest: query =>
+        [
+          ada,
+          { id: '@bob:x', label: 'Bob' },
+          // The list shows the user's own name for him, the text his own
+          { id: '@zed:x', label: 'Zed (my boss)', insert: 'Zed Smith ' }
+        ].filter(each => each.label.toLowerCase().startsWith(query))
+    }
+    const rooms: ComposerTrigger = {
+      kind: 'room',
+      label: 'Rooms',
+      find: (text, caret) => {
+        const match = /(?:^|\s)#(\w*)$/.exec(text.slice(0, caret))
+        if (!match) return null
+        const query = match[1] ?? ''
+        return { start: caret - query.length - 1, query }
+      },
+      suggest: () => [
+        { id: '#general:x', label: 'General', insert: '#general:x ' }
+      ]
+    }
+    const triggers = [mentions, rooms]
+    const field = (): HTMLElement =>
+      screen.getByRole('textbox', { name: 'Message' })
+    // Types up to the caret, then takes the first person offered
+    const pick = (typed: string): void => {
+      typeInto(field(), typed)
+      fireEvent.keyDown(field(), { key: 'Enter' })
+    }
+    const marks = (): string[] =>
+      [...field().querySelectorAll('[data-mention]')].map(
+        mark => mark.textContent
+      )
+    // The point of the page at an offset of the text, a mark crossed or not
+    const pointAt = (offset: number): [Node, number] => {
+      const walker = document.createTreeWalker(field(), NodeFilter.SHOW_TEXT)
+      let rest = offset
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const length = (node as Text).length
+        if (rest <= length) return [node, rest]
+        rest -= length
+      }
+      throw new Error(`no offset ${String(offset)} in the field`)
+    }
+    // The caret moved by the user (an arrow, a click), the text unchanged
+    const selectAt = (start: number, end = start): void => {
+      const [startNode, startOffset] = pointAt(start)
+      const [endNode, endOffset] = pointAt(end)
+      document
+        .getSelection()
+        ?.setBaseAndExtent(startNode, startOffset, endNode, endOffset)
+      fireEvent(document, new Event('selectionchange'))
+    }
+    const textBeforeCaret = (): string => {
+      const selection = document.getSelection()
+      if (!selection?.focusNode) throw new Error('no caret')
+      const before = document.createRange()
+      before.setStart(field(), 0)
+      before.setEnd(selection.focusNode, selection.focusOffset)
+      return before.toString()
+    }
+    const frame = (): Promise<void> =>
+      act(
+        () =>
+          new Promise<void>(resolve => {
+            requestAnimationFrame(() => {
+              resolve()
+            })
+          })
+      )
+    /** False when the composer kept the browser from erasing. */
+    const backspace = (): boolean =>
+      fireEvent.keyDown(field(), { key: 'Backspace' })
+
+    it('marks the name picked after « @ » in the field', () => {
+      renderComposer({ triggers, mentionPattern: wholeNames })
+      pick('Hi @ad')
+
+      expect(field().textContent).toBe('Hi Ada ')
+      expect(marks()).toEqual(['Ada'])
+    })
+
+    it('marks what the pick wrote in the text, not the name shown in the list', () => {
+      renderComposer({ triggers, mentionPattern: wholeNames })
+      pick('@ze')
+
+      expect(field().textContent).toBe('Zed Smith ')
+      expect(marks()).toEqual(['Zed Smith'])
+    })
+
+    it('marks the room picked after « # »', () => {
+      renderComposer({ triggers, mentionPattern: wholeNames })
+      pick('see #ge')
+
+      expect(field().textContent).toBe('see #general:x ')
+      expect(marks()).toEqual(['#general:x'])
+    })
+
+    it('marks every copy of a picked name, and no name never picked', () => {
+      renderComposer({ triggers, mentionPattern: wholeNames })
+      pick('Hi @ad')
+      typeInto(field(), 'Hi Ada, Bob and Ada ')
+
+      expect(marks()).toEqual(['Ada', 'Ada'])
+    })
+
+    it('unmarks a picked name once one of its letters changes', () => {
+      renderComposer({ triggers, mentionPattern: wholeNames })
+      pick('Hi @ad')
+      expect(marks()).toEqual(['Ada'])
+
+      typeInto(field(), 'Hi Adx ')
+      expect(marks()).toEqual([])
+    })
+
+    it('marks a name picked in the draft it opens with', () => {
+      renderComposer({
+        triggers,
+        mentionPattern: wholeNames,
+        initialText: 'Hi Ada ',
+        initialPicked: [ada]
+      })
+
+      expect(marks()).toEqual(['Ada'])
+    })
+
+    it('marks nothing without the rule of the send', () => {
+      renderComposer({ triggers })
+      pick('Hi @ad')
+
+      expect(field().textContent).toBe('Hi Ada ')
+      expect(marks()).toEqual([])
+    })
+
+    it('erases a marked name whole on Backspace at its end, and forgets the pick', async () => {
+      const onSend = jest.fn()
+      const onPickedChange = jest.fn()
+      renderComposer({
+        triggers,
+        mentionPattern: wholeNames,
+        onSend,
+        onPickedChange
+      })
+      pick('Hi @ad')
+      selectAt('Hi Ada'.length)
+
+      expect(backspace()).toBe(false)
+      expect(field().textContent).toBe('Hi  ')
+      expect(marks()).toEqual([])
+      await frame()
+      expect(textBeforeCaret()).toBe('Hi ')
+      expect(onPickedChange).toHaveBeenLastCalledWith([])
+
+      fireEvent.keyDown(field(), { key: 'Enter' })
+      expect(onSend).toHaveBeenCalledTimes(1)
+      expect(onSend).toHaveBeenCalledWith(expect.any(String), [])
+    })
+
+    it('keeps the pick when another copy of the erased name is still there', () => {
+      const onSend = jest.fn()
+      renderComposer({ triggers, mentionPattern: wholeNames, onSend })
+      pick('@ad')
+      pick('Ada @ad')
+      expect(field().textContent).toBe('Ada Ada ')
+      selectAt('Ada Ada'.length)
+
+      expect(backspace()).toBe(false)
+      expect(field().textContent).toBe('Ada  ')
+      expect(marks()).toEqual(['Ada'])
+
+      fireEvent.keyDown(field(), { key: 'Enter' })
+      expect(onSend).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.arrayContaining([expect.objectContaining({ id: '@ada:x' })])
+      )
+    })
+
+    it('leaves Backspace to the browser anywhere but right at the end of a marked name', () => {
+      renderComposer({ triggers, mentionPattern: wholeNames })
+      // A name typed by hand is no mention
+      typeInto(field(), 'Bob ', 'Bob'.length)
+      expect(backspace()).toBe(true)
+      expect(field().textContent).toBe('Bob ')
+
+      pick('Hi @ad')
+      // After the space, in the name, or with a selection: as before
+      for (const [start, end] of [
+        [7, 7],
+        [4, 4],
+        [4, 6],
+        [3, 6]
+      ] as const) {
+        selectAt(start, end)
+        expect(backspace()).toBe(true)
+        expect(field().textContent).toBe('Hi Ada ')
+      }
+      // Inside inline code the picked name is no mention
+      typeInto(field(), '`Ada` ok', '`Ada'.length)
+      expect(backspace()).toBe(true)
+      expect(field().textContent).toBe('`Ada` ok')
+
+      typeInto(field(), 'Hi Ada ')
+      selectAt('Hi Ada'.length)
+      expect(backspace()).toBe(false)
+      expect(field().textContent).toBe('Hi  ')
+    })
+
+    it('leaves another key than Backspace at the end of a marked name to the browser', () => {
+      renderComposer({ triggers, mentionPattern: wholeNames })
+      pick('Hi @ad')
+      selectAt('Hi Ada'.length)
+
+      expect(fireEvent.keyDown(field(), { key: 'Delete' })).toBe(true)
+      expect(field().textContent).toBe('Hi Ada ')
+      expect(marks()).toEqual(['Ada'])
+    })
+
+    it.each(['altKey', 'ctrlKey', 'metaKey', 'shiftKey'])(
+      'leaves Backspace with %s at the end of a marked name to the browser',
+      modifier => {
+        renderComposer({ triggers, mentionPattern: wholeNames })
+        pick('Hi @ad')
+        selectAt('Hi Ada'.length)
+
+        expect(
+          fireEvent.keyDown(field(), { key: 'Backspace', [modifier]: true })
+        ).toBe(true)
+        expect(field().textContent).toBe('Hi Ada ')
+        expect(marks()).toEqual(['Ada'])
+      }
+    )
+  })
+
   it('unfolds the Scribe in place of the formats, and replaces the text with its answer', async () => {
     const onPick = jest.fn<Promise<string | null>, [string, string]>(() =>
       Promise.resolve('Bonjour le monde\n')

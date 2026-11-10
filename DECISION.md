@@ -9684,7 +9684,18 @@ In Arc the window of D618 vanished without `pagehide`: the call went on, microph
 - **Avatar**: as far from the text as from the edge (2 units of the theme).
 - **Order**: the author, then the message, then its date and time below, as on a bubble; no more « Name · date » line above the text.
 
-## D648. Analytics name every control, choice and dialog (asked by Clément, 2026-11-09; updates D404)
+## D648. A mention is a pill, in the bubble and in the composer (asked by Clément, 2026-11-09; updates D487)
+
+A name picked after « @ » was plain text in the field and an underlined link once sent: Clément found the difference confusing, and asked for the mentions of the bubbles as Discord draws them.
+
+- A mention of a person or a room in a bubble is a pill: the name in bold, in blue, on a pale block of the blue of the theme (`primary.main` at 12 %, 18 % on hover), never underlined, still opening the person or the room; « @room » takes the same pill. A pasted matrix.to address, a link to a message and a web link stay links.
+- The composer draws a picked name with the same pill as soon as it is picked, by the rule of the send (`namePattern` of `domain/mention`): whole, not glued to a word, never in inline code. A name changed by hand loses the pill, and is not linked.
+- Backspace right after a pill erases the whole name, as Slack and Discord do; the person is no longer mentioned unless the name is still elsewhere in the text.
+- Drawn by spans in the field, as the inline code chips, rather than the CSS Custom Highlight API: one way of drawing the field, testable in jsdom.
+- The pill meets WCAG AA (4.5:1) on every bubble, at Clément's request (2026-11-10): the name takes Primary 800 in light and Primary 100 in dark, from the scale of twake-css, since `primary.dark` and `primary.light` stay under 4.5:1 on own bubbles (light own 3.6, dark own 2.2 with `primary.dark`). Measured, received / own: light 6.1 / 5.4, dark 5.9 / 4.9; hover light 5.7 / 5.0, dark 5.3 / 4.6. The palette of twake-mui stays untouched (D245): two steps of its own scale, no override.
+- **Risk**: the name of a mention is no longer the exact blue of the links around it. Writing the field again when a name gains or loses its pill empties the undo of the browser, as the chips already do.
+
+## D649. Analytics name every control, choice and dialog (asked by Clément, 2026-11-09; updates D404)
 
 > « toutes les features, boutons, choix de personnalisation, action, pages vues doivent etre track »
 

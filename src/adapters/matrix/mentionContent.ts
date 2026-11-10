@@ -3,26 +3,12 @@ import {
   isEveryoneMention,
   keepPresentMentions,
   isRoomMention,
+  namePattern,
   type Mention
 } from '@/domain/mention'
 import { roomPermalink, userPermalink } from '@/domain/permalink'
 
 import { escapeHtml, markdownToHtml } from './markdown'
-
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
-
-const WORD = /[\p{L}\p{N}_]/u
-
-/** A name to link, never glued to a word. */
-function namePattern(name: string): string {
-  const before = WORD.test(name.charAt(0)) ? '(?<![\\p{L}\\p{N}_])' : ''
-  const after = WORD.test(name.charAt(name.length - 1))
-    ? '(?![\\p{L}\\p{N}_])'
-    : ''
-  return before + escapeRegExp(name) + after
-}
 
 const permalinkOf = (userId: string, name: string): string =>
   isRoomMention({ userId, name })

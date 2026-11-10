@@ -187,3 +187,98 @@ describe('RichText everyone', () => {
     expect(off.container.querySelector('[data-mention-room]')).toBeNull()
   })
 })
+
+// Clément, 2026-11-09: a mention in a bubble is a pill, as in Discord,
+// apart from the other links
+describe('RichText mention pills', () => {
+  // Stands for the parser of the app: matrix.to, ids decoded
+  const parseLink: NonNullable<Parameters<typeof RichText>[0]['parseLink']> = (
+    href: string
+  ) => {
+    const match = /^https:\/\/matrix\.to\/#\/([^/?]+)(?:\/([^?]+))?/.exec(href)
+    if (!match) return null
+    const id = decodeURIComponent(match[1] ?? '')
+    if (id.startsWith('@')) return { kind: 'user', userId: id }
+    const event = match[2]
+    return {
+      kind: 'room',
+      roomId: id,
+      eventId: event === undefined ? null : decodeURIComponent(event),
+      via: []
+    }
+  }
+  const pills = (): string[] =>
+    screen
+      .getAllByRole('link')
+      .filter(link => link.hasAttribute('data-mention'))
+      .map(link => link.textContent)
+
+  it('draws a link to a person or a room as a pill, which still opens here', () => {
+    const onUserLinkClick = jest.fn()
+    const onRoomLinkClick = jest.fn()
+    render(
+      <RichText
+        html={
+          'Hi <a href="https://matrix.to/#/%40bob%3Ax">bob</a>, see <a href="https://matrix.to/#/%23general%3Ax">#general</a>'
+        }
+        text="Hi bob, see #general"
+        parseLink={parseLink}
+        onUserLinkClick={onUserLinkClick}
+        onRoomLinkClick={onRoomLinkClick}
+      />
+    )
+    const person = screen.getByRole('link', { name: 'bob' })
+    const onPerson = createEvent.click(person)
+    fireEvent(person, onPerson)
+    expect(onPerson.defaultPrevented).toBe(true)
+    expect(onUserLinkClick).toHaveBeenCalledWith('@bob:x')
+
+    fireEvent.click(screen.getByRole('link', { name: '#general' }))
+    expect(onRoomLinkClick).toHaveBeenCalledWith('#general:x', null, [])
+    expect(pills()).toEqual(['bob', '#general'])
+  })
+
+  it('leaves a pasted matrix.to address, a link to a message and a web link as links', () => {
+    render(
+      <RichText
+        html={
+          '<a href="https://matrix.to/#/@ann:x">https://matrix.to/#/@ann:x</a> ' +
+          '<a href="https://matrix.to/#/!r:x/$e">this message</a> ' +
+          '<a href="https://example.org">example</a> ' +
+          '<a href="https://matrix.to/#/@bob:x">bob</a>'
+        }
+        text=""
+        parseLink={parseLink}
+      />
+    )
+    expect(pills()).toEqual(['bob'])
+  })
+
+  it('leaves a matrix.to address pasted in a plain text as a link', () => {
+    render(
+      <RichText
+        html={null}
+        text="ask https://matrix.to/#/@ann:x"
+        parseLink={parseLink}
+      />
+    )
+    expect(screen.getByRole('link').hasAttribute('data-mention')).toBe(false)
+  })
+
+  it('keeps « @room » as the pill of everyone beside a person', () => {
+    const { container } = render(
+      <RichText
+        html={'@room and <a href="https://matrix.to/#/@bob:x">bob</a>'}
+        text="@room and bob"
+        parseLink={parseLink}
+        everyone
+      />
+    )
+    expect(
+      [...container.querySelectorAll('[data-mention-room]')].map(
+        pill => pill.textContent
+      )
+    ).toEqual(['@room'])
+    expect(pills()).toEqual(['bob'])
+  })
+})

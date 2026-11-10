@@ -911,7 +911,7 @@ test('a user sees who is typing in the header, in place of the members', async f
 })
 
 test('a user mentions someone picked from the « @ » list', async fixtures => {
-  const { screen } = fixtures
+  const { screen, browser } = fixtures
   const stamp = String(Date.now())
   await createRoom(`Mention ${stamp}`, 'Who checks the release?')
   await signIn(fixtures)
@@ -933,6 +933,21 @@ test('a user mentions someone picked from the « @ » list', async fixtures => {
     'href',
     'https://matrix.to/#/%40bob%3Alocalhost'
   )
+  // A pill, as in Discord (Clément, 2026-11-09): bold, never underlined
+  const pill = await browser.evaluate(text => {
+    const message = [
+      ...document.querySelectorAll('[data-testid="message"]')
+    ].find(each => each.textContent?.includes(text))
+    const link = message?.querySelector('a[data-mention]')
+    if (!link) return null
+    const style = getComputedStyle(link)
+    return {
+      underline: style.textDecorationLine,
+      weight: Number(style.fontWeight)
+    }
+  }, stamp)
+  expect(pill?.underline).toBe('none')
+  expect(pill?.weight).toBeGreaterThanOrEqual(600)
 })
 
 test('the « @ » list takes a full Matrix id, and a formatted message is named without its Markdown', async fixtures => {

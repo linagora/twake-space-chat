@@ -46,6 +46,8 @@ export interface AttachmentDialogProps {
   initialCaption?: string
   /** People after « @ », as in the composer. */
   triggers?: readonly ComposerTrigger[]
+  /** The names picked marked in the caption, as in the composer. */
+  mentionPattern?: ComposerProps['mentionPattern']
   emoji?: ComposerProps['emoji']
   /** `picked`: the suggestions chosen while writing the caption. */
   onSend: (caption: string, picked: readonly ComposerSuggestion[]) => void
@@ -63,6 +65,7 @@ export function AttachmentDialog({
   closeLabel,
   initialCaption = '',
   triggers = [],
+  mentionPattern,
   emoji,
   onSend,
   onAttach,
@@ -129,6 +132,7 @@ export function AttachmentDialog({
         sendLabel={sendLabel}
         initialText={initialCaption}
         triggers={triggers}
+        mentionPattern={mentionPattern}
         emoji={emoji}
         onAttach={onAttach}
         onSend={onSend}

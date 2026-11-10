@@ -37,7 +37,7 @@ const MESSAGE_LINK = 'message-link'
 
 // Links open outside the app, without handing it to the target, under one
 // static test id: the analytics name a click by it, never by the href the
-// sender wrote (D648). A spoiler
+// sender wrote (D649). A spoiler
 // (`data-mx-spoiler`) is hidden until clicked or reached by the keyboard
 DOMPurify.addHook('afterSanitizeAttributes', node => {
   if (node.tagName === 'A') {
@@ -92,7 +92,7 @@ export function sanitizeMessageHtml(html: string): string {
       ALLOWED_TAGS,
       ALLOWED_ATTR,
       // A test id names a click in the analytics: the sender never chooses
-      // one (D648). DOMPurify drops it before `afterSanitizeAttributes`
+      // one (D649). DOMPurify drops it before `afterSanitizeAttributes`
       // runs, so the hook's own `message-link` stays; `data-mx-*` still pass.
       FORBID_ATTR: ['data-testid'],
       ALLOWED_URI_REGEXP: /^(?:https?|mailto):/i
