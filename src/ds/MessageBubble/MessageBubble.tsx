@@ -13,8 +13,10 @@ import {
   useTheme
 } from '@linagora/twake-mui'
 
+import { TILE_MORE } from '@/ds/AlbumGrid/AlbumGrid'
 import { NameAvatar } from '@/ds/NameAvatar/NameAvatar'
 import { capitalisedName } from '@/ds/capitalisedName'
+import { useMenuAtPointer } from '@/ds/menuAtPointer'
 import { rem } from '@/ds/rem'
 import { oneLine } from '@/ds/text'
 
@@ -26,6 +28,15 @@ const settling = keyframes({ from: { opacity: 1 }, to: { opacity: 0 } })
 
 /** A button of the toolbar whose menu is open. */
 const EXPANDED = '[data-message-toolbar] [aria-expanded="true"]'
+/**
+ * The « … » of the message, or else of the last image of an album, whose
+ * bubble has no toolbar of its own: its caption goes with that image (D89).
+ */
+const findMore = (bubble: HTMLElement): HTMLElement | undefined =>
+  bubble.querySelector<HTMLElement>(
+    '[data-message-toolbar] [aria-haspopup="menu"]'
+  ) ?? Array.from(bubble.querySelectorAll<HTMLElement>(TILE_MORE)).at(-1)
+
 /** The message under the pointer: its bubble, avatar and reactions, and the toolbar inside it. */
 const HOVER = '[data-message-hover]:hover'
 
@@ -202,6 +213,7 @@ export function MessageBubble({
   'data-testid': testId
 }: MessageBubbleProps): ReactElement {
   const theme = useTheme()
+  const menuAtPointer = useMenuAtPointer(findMore)
   // CSS variables: the colours follow the light or dark scheme
   const palette = theme.vars.palette
   // On the right: the avatar and the name are not drawn
@@ -348,30 +360,11 @@ export function MessageBubble({
         // A checkbox holds no control: links and buttons are off
         inert={selection ? true : undefined}
         // A right click on the message opens the menu of its « … » under the
-        // pointer (D171, D234); a selected text keeps the menu of the browser,
-        // a link with a menu of its own (a phone number) keeps that one; an
-        // event from a portal (the viewer, a menu) keeps the browser menu
-        onContextMenu={event => {
-          if (
-            event.defaultPrevented ||
-            !(event.target instanceof Element) ||
-            !event.currentTarget.contains(event.target) ||
-            getSelection()?.toString()
-          )
-            return
-          const more = event.currentTarget.querySelector<HTMLElement>(
-            '[data-message-toolbar] [aria-haspopup="menu"]'
-          )
-          if (!more) return
-          event.preventDefault()
-          more.dispatchEvent(
-            new MouseEvent('contextmenu', {
-              bubbles: true,
-              clientX: event.clientX,
-              clientY: event.clientY
-            })
-          )
-        }}
+        // pointer (D171, D234); a text selected before the click keeps the
+        // menu of the browser, a link with a menu of its own (a phone number)
+        // keeps that one; an event from a portal (the viewer, a menu) keeps
+        // the browser menu
+        {...menuAtPointer}
         sx={{
           display: 'flex',
           gap: 1,
