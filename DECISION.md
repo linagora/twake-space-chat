@@ -9733,3 +9733,12 @@ Clément: Do not disturb must cut the notifications and the calls, and stay afte
 - **What it keeps**: mentions, unread counts, Activity and missed calls are computed as if the rule were off (`isShownMessage`, `missedCalls`).
 - **Not used**: the « busy » presence of MSC3026, abandoned on 2026-07-20 (matrix-spec-proposals#3026). The presence stays `unavailable`; the moon seen by the others comes in a later change (a profile field under `app.twake.chat.*`, MSC4133).
 - **Risk**: a « mute all » set in another client shows as Do not disturb here, it is the same rule; the mentions are silent too, as on iOS.
+
+## Dxxx. Right click on a message opens its menu, on text and on album captions (asked by Clément, 2026-11-10; updates D171, D234)
+
+Clément: a right click anywhere on a message opens the message menu at the pointer; on macOS it worked only on images, the text showed the browser menu.
+
+- **Text**: on macOS the browser selects the word under the pointer when the right button goes down, before the `contextmenu` event. The selection is read when the right button (or Ctrl with a click) goes down: one that was there before keeps the browser menu (Copy); one made by the click itself is cleared and the menu of the « … » opens at the pointer (`ds/menuAtPointer`, shared by the bubble and the album tiles).
+- **Album**: a right click on the caption, the name or the time of an album opens the menu of its last image, which the caption goes with (D89).
+- **Kept**: the viewer keeps the browser menu (Copy image, D631), a phone number its own menu, a long press on touch the message menu (D634).
+- **Risk**: on macOS a right click inside a text selected beforehand shows the browser menu, not the message menu.

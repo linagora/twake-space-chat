@@ -8,12 +8,15 @@ import { type ReactElement, type ReactNode } from 'react'
 import { Box } from '@linagora/twake-mui'
 
 import { CAN_HOVER, CANNOT_HOVER } from '@/ds/hover'
+import { useMenuAtPointer } from '@/ds/menuAtPointer'
 
 /** The side of a square tile, in pixels: two make the width of an image. */
 const ALBUM_TILE = 158
 const GAP = 4
 /** The menu of a tile on hover, focus, or always on a touch screen. */
 const SHOWN = { opacity: 1, pointerEvents: 'auto' } as const
+/** The « … » of a tile, whose menu a right click opens. */
+export const TILE_MORE = '.album-tile-menu [aria-haspopup="menu"]'
 
 /** The size of the image of a tile. */
 export function albumTileSize(isWide: boolean): {
@@ -62,33 +65,16 @@ export function AlbumTile({
   /** Out of the flow: a dialog, as the viewer. */
   footer?: ReactNode
 }): ReactElement {
+  const menuAtPointer = useMenuAtPointer(tile =>
+    tile.querySelector<HTMLElement>(TILE_MORE)
+  )
   return (
     <Box
       id={anchorId}
       data-testid="album-tile"
       // A right click on the image opens the menu of its « … » under the
-      // pointer, as on a message (D171): the album has no toolbar of its own.
-      // An event from a portal (the viewer of the footer) keeps the browser menu
-      onContextMenu={event => {
-        if (
-          event.defaultPrevented ||
-          !event.currentTarget.contains(event.target as Node) ||
-          getSelection()?.toString()
-        )
-          return
-        const more = event.currentTarget.querySelector<HTMLElement>(
-          '.album-tile-menu [aria-haspopup="menu"]'
-        )
-        if (!more) return
-        event.preventDefault()
-        more.dispatchEvent(
-          new MouseEvent('contextmenu', {
-            bubbles: true,
-            clientX: event.clientX,
-            clientY: event.clientY
-          })
-        )
-      }}
+      // pointer, as on a message (D171): the album has no toolbar of its own
+      {...menuAtPointer}
       sx={{
         // The image and its menu share the one cell of the tile, the menu
         // not positioned: the tile is the box its hover row is placed
