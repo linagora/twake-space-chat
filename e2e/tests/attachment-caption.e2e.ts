@@ -98,6 +98,58 @@ test('a user mentions someone in the caption of a photo', async fixtures => {
   ).toHaveAttribute('href', /matrix\.to/)
 })
 
+test('a person picked in the draft before attaching a photo stays a mention in its caption', async fixtures => {
+  // Report of 2026-11-10: the mention picked in the composer was lost once
+  // the photo was added (plain text, no m.mentions)
+  const { screen, browser } = fixtures
+  const stamp = String(Date.now())
+  const roomId = await createRoom(`Caption draft mention ${stamp}`, 'Show me')
+  await signIn(fixtures)
+  await openRoom(fixtures, `Caption draft mention ${stamp}`)
+
+  const input = screen.getByTestId('composer-input')
+  await input.fill('@bo')
+  await expect(screen.getByTestId('mention-suggestion')).toContainText('bob')
+  await input.press('Enter')
+  await expect(input).toHaveText('bob ')
+  await input.pressSequentially(`look ${stamp}`)
+  await screen.getByTestId('composer-file').setInputFiles(PHOTO)
+
+  // The dialog starts from the draft, the person still marked
+  const dialog = screen.getByTestId('attachment-dialog')
+  await expect(dialog.getByTestId('composer-input')).toHaveText(
+    `bob look ${stamp}`
+  )
+  await dialog.getByTestId('composer-send').click()
+
+  // Sent as a real mention
+  await expect
+    .poll(() => bobReadsLastContent(roomId), { timeout: 30_000 })
+    .toMatchObject({
+      msgtype: 'm.image',
+      body: `bob look ${stamp}`,
+      'm.mentions': { user_ids: ['@bob:localhost'] },
+      formatted_body: expect.stringContaining(
+        'https://matrix.to/#/%40bob%3Alocalhost'
+      ) as string
+    })
+
+  // Drawn as a mention pill in the caption of the bubble
+  await expect(
+    screen.getByTestId('message').filter({ hasText: `look ${stamp}` })
+  ).toBeVisible({ timeout: 30_000 })
+  await expect
+    .poll(() =>
+      browser.evaluate(text => {
+        const message = [
+          ...document.querySelectorAll('[data-testid="message"]')
+        ].find(each => each.textContent?.includes(text))
+        return message?.querySelector('a[data-mention]')?.textContent ?? null
+      }, `look ${stamp}`)
+    )
+    .toBe('bob')
+})
+
 test('the people after « @ » in a caption show whole over the dialog, and scroll', async fixtures => {
   // Report of 2026-11-09 (Bob): the dialog of a photo cut the list, which
   // did not scroll. Rule of the product owner: no menu or popup is cut by

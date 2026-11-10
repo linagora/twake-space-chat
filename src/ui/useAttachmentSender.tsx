@@ -25,7 +25,7 @@ import { OutgoingAttachment } from '@/ds/OutgoingAttachment/OutgoingAttachment'
 
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
-import { readDraft } from './drafts'
+import { readDraft, readDraftPicked } from './drafts'
 import { formatFileSize } from './format'
 import { EmojiPickerPanel } from './lazyPanels'
 import { pickedMentions } from './pickedMentions'
@@ -119,6 +119,8 @@ interface StagedFile {
   previewUrl: string | null
   /** What the user had typed in the composer: it starts the caption. */
   draftText: string
+  /** The people picked after « @ » in that text: they stay mentions. */
+  draftPicked: readonly ComposerSuggestion[]
   /** Read as soon as it is picked: its bubble has its size from the start. */
   info: Promise<MediaInfo>
 }
@@ -292,7 +294,9 @@ export function useAttachmentSender(
     if (staged.length === 0) opener.current = document.activeElement
     report(null)
     // The first file of a batch takes the text typed before it
-    const typed = staged.length === 0 ? readDraft(draft.key).trim() : ''
+    const isFirstBatch = staged.length === 0
+    const typed = isFirstBatch ? readDraft(draft.key).trim() : ''
+    const typedPicked = isFirstBatch ? readDraftPicked(draft.key) : []
     const added = files.map((file, index) => ({
       file,
       previewUrl:
@@ -301,6 +305,7 @@ export function useAttachmentSender(
           ? URL.createObjectURL(file)
           : null,
       draftText: index === 0 ? typed : '',
+      draftPicked: index === 0 ? typedPicked : [],
       info: readMediaInfo(file)
     }))
     setStaged(current => [...current, ...added])
@@ -463,6 +468,7 @@ export function useAttachmentSender(
           send([file])
         }}
         initialCaption={first.draftText}
+        initialPicked={first.draftPicked}
         triggers={triggers}
         mentionPattern={mentionPattern}
         onSend={confirm}
