@@ -108,7 +108,11 @@ export function AutoTranslateSetting({
               }}
             >
               {TRANSLATE_PROMPTS.map(name => (
-                <MenuItem key={name} value={name}>
+                <MenuItem
+                  key={name}
+                  value={name}
+                  data-testid="auto-translate-option"
+                >
                   {t(`scribe.option.${name}`)}
                 </MenuItem>
               ))}

@@ -182,7 +182,13 @@ function PreCallDialog({
   const isJoining = joinCall.isPending
 
   return (
-    <Dialog open size="small" onClose={onClose} aria-labelledby={titleId}>
+    <Dialog
+      data-testid="pre-call-dialog"
+      open
+      size="small"
+      onClose={onClose}
+      aria-labelledby={titleId}
+    >
       <ClosableDialogTitle id={titleId} onClose={onClose}>
         {isOngoing ? t('call.joinTitle') : t('call.prepare')}
       </ClosableDialogTitle>

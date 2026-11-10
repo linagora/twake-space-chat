@@ -8,6 +8,7 @@ import { type Sdk } from '@linagora/twake-sdk'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { FramedShell } from './AppFrame'
+import { staticIdOr } from './analyticsCapture'
 import { chatKeys } from './queries'
 
 // react-router 8 is ES modules only, which Jest cannot run as CommonJS
@@ -391,6 +392,19 @@ describe('the help menu', () => {
     await waitFor(() => {
       expect(screen.queryByTestId('about-version')).toBe(null)
     })
+  })
+
+  // Need of 2026-11-09 (every page viewed is tracked): `dialog_left` names a
+  // dialog after the test id of its root on the body
+  it('names the About dialog on its root, for the time it was seen', () => {
+    renderAt('/')
+
+    pick('app-bar-help')
+    pick('help-about')
+
+    const root = document.body.querySelector(':scope > .MuiDialog-root')
+    expect(root).not.toBeNull()
+    expect(staticIdOr(root?.getAttribute('data-testid'))).not.toBe('unknown')
   })
 
   it('disables the support without a contact in the well-known', () => {

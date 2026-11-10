@@ -60,6 +60,7 @@ export function BlockAction({
         }}
       />
       <ConfirmDialog
+        data-testid="block-user-confirm"
         open={isAsking}
         title={t('profile.ignoreTitle', { name })}
         text={t('profile.ignoreText')}

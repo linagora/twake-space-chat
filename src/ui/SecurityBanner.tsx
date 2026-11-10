@@ -123,6 +123,7 @@ function DeviceBanner(): ReactElement | null {
             <Button
               color="inherit"
               size="small"
+              data-testid="security-banner-verify"
               onClick={() => {
                 setIsOpen(true)
               }}

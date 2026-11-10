@@ -100,6 +100,7 @@ export function RoomOwnershipDialog({
   if (isConfirming) {
     return action === 'transfer' ? (
       <ConfirmDialog
+        data-testid="transfer-ownership-confirm"
         open
         title={t('members.transferTitle', { name })}
         text={t('members.transferText', { name })}
@@ -113,6 +114,7 @@ export function RoomOwnershipDialog({
       />
     ) : (
       <ConfirmDialog
+        data-testid="make-owner-confirm"
         open
         confirmColor="primary"
         title={t('members.makeOwnerTitle', { name })}

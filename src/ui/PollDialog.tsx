@@ -108,6 +108,7 @@ export function PollDialog({
 
   return (
     <Dialog
+      data-testid="poll-dialog"
       open
       fullWidth
       size="small"
@@ -181,6 +182,7 @@ export function PollDialog({
                   {answers.length > MIN_POLL_ANSWERS ? (
                     <IconAction
                       label={t('poll.removeAnswer', { index: index + 1 })}
+                      data-testid="poll-remove-answer"
                       onClick={() => {
                         setAnswers(current =>
                           current.filter(field => field.key !== answer.key)

@@ -136,7 +136,11 @@ export function ProfilePanel({
         focusKey={userId}
         title={t('info.title.contact')}
         navigation={
-          <IconAction label={t('common.close')} onClick={onClose}>
+          <IconAction
+            label={t('common.close')}
+            data-testid="profile-close"
+            onClick={onClose}
+          >
             <Icon icon={Previous} />
           </IconAction>
         }
@@ -281,6 +285,7 @@ export function ProfilePanel({
       {canManage ? (
         <>
           <ConfirmDialog
+            data-testid="remove-member-confirm"
             open={isRemoving}
             title={t('members.removeTitle', { name })}
             text={t('members.removeText')}

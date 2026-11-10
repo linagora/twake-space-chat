@@ -328,3 +328,86 @@ test('after consent, a click and a route change are captured with a test id and 
   // Never the name of a room of the list
   expect(JSON.stringify(batches)).not.toContain(name)
 })
+
+// Need of 2026-11-09 (Clément): « every choice of personalisation and every
+// page viewed is tracked »: a switch says the state chosen (`checked`), a
+// dialog closed says how long it was seen (`dialog_left`)
+test('with consent, a switch reports the state chosen and a dialog closed reports its time', async fixtures => {
+  const { browser, screen } = fixtures
+  const batches: Batch[] = []
+  await browser.route('**/.env.js', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/javascript',
+      body: [
+        `window.HOMESERVER_URL = '${HOMESERVER}'`,
+        `window.ANALYTICS_URL = '${ANALYTICS_URL}'`
+      ].join('\n')
+    })
+  )
+  const cors = {
+    'access-control-allow-origin': '*',
+    'access-control-allow-headers': 'authorization, content-type',
+    'access-control-allow-methods': 'POST'
+  }
+  await browser.route(`${ANALYTICS_URL}/**`, async route => {
+    if (route.request.method === 'POST' && route.request.postData) {
+      batches.push(JSON.parse(route.request.postData) as Batch)
+    }
+    await route.fulfill({ status: 202, headers: cors, json: {} })
+  })
+  await forgetConsent()
+
+  await signIn(fixtures)
+  await expect(screen.getByTestId('consent-bar')).toBeVisible({
+    timeout: 30_000
+  })
+  await screen.getByTestId('analytics-accept').click()
+  await expect(screen.getByTestId('consent-bar')).toHaveCount(0)
+
+  // A switch of the Settings: the state it is turned to
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  await expect(screen.getByTestId('toggle-grayscale')).toBeVisible()
+  const wasOn = await browser.evaluate(
+    () =>
+      (
+        document.querySelector(
+          '[data-testid="toggle-grayscale"]'
+        ) as HTMLInputElement | null
+      )?.checked ?? false
+  )
+  await screen.getByTestId('toggle-grayscale').click()
+
+  // A dialog opened then closed
+  await screen.getByTestId('open-accounts').click()
+  await screen.getByTestId('accounts-add').click()
+  await expect(screen.getByTestId('add-account-dialog')).toBeVisible()
+  await browser.keyboard.press('Escape')
+  await expect(screen.getByTestId('add-account-dialog')).toHaveCount(0)
+
+  const sent = (): Batch['events'] => batches.flatMap(batch => batch.events)
+  await expect
+    .poll(() => sent().some(event => event.name === 'dialog_left'), {
+      timeout: 15_000
+    })
+    .toBe(true)
+  // Plain reads: the runner of the e2e has no asymmetric matchers
+  const events = sent()
+  const toggle = events.find(
+    event =>
+      event.name === 'ui_clicked' &&
+      (event.properties as { target?: string }).target === 'toggle-grayscale'
+  )?.properties as { checked?: boolean } | undefined
+  expect(toggle?.checked).toBe(!wasOn)
+  const dialog = events.find(event => event.name === 'dialog_left')
+    ?.properties as
+    { dialog?: string; view?: string; durationMs?: number } | undefined
+  expect(dialog?.dialog).toBe('add-account-dialog')
+  expect(dialog?.view).toBe('/settings/:section')
+  expect(typeof dialog?.durationMs).toBe('number')
+
+  // Back as it was, for the other tests
+  await screen.getByTestId('open-appearance').click()
+  await screen.getByTestId('toggle-grayscale').click()
+})

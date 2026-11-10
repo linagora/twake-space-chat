@@ -178,6 +178,7 @@ export function RoomRowMenu({
         ]}
       />
       <ConfirmDialog
+        data-testid="delete-chat-confirm"
         open={isLeaving && isDirect}
         title={t('header.deleteTitle')}
         text={t('header.deleteText')}
@@ -197,6 +198,7 @@ export function RoomRowMenu({
         }}
       />
       <ConfirmDialog
+        data-testid="leave-room-confirm"
         open={isLeaving && !isDirect}
         title={t('settings.leaveTitle', { name: entry.room.name })}
         text={t(

@@ -21,6 +21,7 @@ import {
 import { SearchIcon } from '../icons'
 
 export function Spotlight({
+  'data-testid': testId,
   label,
   emoji = '🐈',
   placeholder,
@@ -33,6 +34,8 @@ export function Spotlight({
   onClose,
   children
 }: {
+  /** Static, on the root of the dialog: what `dialog_left` names it after. */
+  'data-testid': string
   /** The name of the dialog and of its field. */
   label: string
   /** Before the title: the ginger cat of Spotchat by default. */
@@ -61,6 +64,7 @@ export function Spotlight({
       // of the page behind it (D633)
       transitionDuration={0}
       aria-labelledby={titleId}
+      data-testid={testId}
       onClose={onClose}
       slotProps={{
         paper: {
@@ -103,6 +107,7 @@ export function Spotlight({
         <SearchIcon aria-hidden width={24} height={24} fill="currentColor" />
         <InputBase
           inputRef={inputRef}
+          data-testid="spotlight-input"
           fullWidth
           autoComplete="off"
           placeholder={placeholder}

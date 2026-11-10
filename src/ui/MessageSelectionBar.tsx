@@ -248,6 +248,7 @@ export function MessageSelectionBar({
         />
       ) : null}
       <ConfirmDialog
+        data-testid="delete-messages-confirm"
         open={dialog === 'delete'}
         title={t('chat.bulkDeleteTitle', { smart_count: deletable.length })}
         text={t(

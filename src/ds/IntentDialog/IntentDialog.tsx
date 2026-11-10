@@ -18,8 +18,11 @@ export interface IntentDialogProps {
   onClose: () => void
   /** Where the picker goes, once the dialog is shown. */
   onContainer: (element: HTMLDivElement | null) => void
-  /** Prefix of its test ids: another intent in the same dialog. */
-  name?: string
+  /**
+   * Prefix of its test ids: another intent in the same dialog. A closed
+   * set, so that no caller names it after a service, a file or a person.
+   */
+  name?: 'drive' | 'mail-compose'
   /**
    * Only the service closes it (« Save & close » of Twake Mail): a click
    * beside it or Escape would drop what is being written.

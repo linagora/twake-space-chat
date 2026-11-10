@@ -719,6 +719,7 @@ export function InfoPanel({
       </Menu>
       {isReporting ? (
         <ReasonDialog
+          data-testid="report-room-dialog"
           title={t('info.reportTitle')}
           text={t('info.reportText')}
           label={t('chat.reportReason')}
@@ -759,14 +760,15 @@ function CopyAction({
   onCopy
 }: {
   isCopied: boolean
-  /** `<testId>-copy`, then `<testId>-copied`. */
-  testId: string
+  /** `<testId>-copy`, then `<testId>-copied`; the button `<testId>-copy-button`. */
+  testId: 'link' | 'page-link'
   onCopy: () => void
 }): ReactElement {
   const { t } = useI18n()
   return (
     <IconAction
       size="small"
+      data-testid={`${testId}-copy-button`}
       label={isCopied ? t('info.copied') : t('info.copy')}
       onClick={onCopy}
     >

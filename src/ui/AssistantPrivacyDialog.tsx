@@ -46,7 +46,13 @@ export function AssistantPrivacyDialog({
     }
   })
   return (
-    <Dialog open size="small" aria-labelledby={titleId} onClose={onClose}>
+    <Dialog
+      data-testid="assistant-privacy-dialog"
+      open
+      size="small"
+      aria-labelledby={titleId}
+      onClose={onClose}
+    >
       <ClosableDialogTitle id={titleId} onClose={onClose}>
         {t('chat.assistantPrivacy.title')}
       </ClosableDialogTitle>

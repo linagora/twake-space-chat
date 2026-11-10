@@ -123,4 +123,59 @@ describe('savePageStyle', () => {
       accentColor: '#c0ffee'
     })
   })
+
+  // Need of 2026-11-09 (« every choice of personalisation tracked »): the save
+  // of the colour says the colour chosen, not only that it was saved
+  it('tracks the colour chosen for the page', async () => {
+    const deps = setup()
+
+    await makeSavePageStyle(deps)('!p', { accentColor: '#c0ffee' }, 'pointer')
+
+    expect(deps.analytics.events).toContainEqual(
+      expect.objectContaining({
+        name: 'page_style_saved',
+        roomId: '!p',
+        field: 'accent_color',
+        color: '#c0ffee'
+      })
+    )
+  })
+
+  // A save that fails or hangs still counts as a choice made
+  it('tracks the choice before the page is saved', async () => {
+    const deps = setup()
+    let seenAtSave: readonly unknown[] = []
+    jest.spyOn(deps.roomManagement, 'savePageStyle').mockImplementation(() => {
+      seenAtSave = [...deps.analytics.events]
+      return Promise.resolve({ ok: true })
+    })
+
+    await makeSavePageStyle(deps)('!p', { accentColor: '#c0ffee' }, 'pointer')
+
+    expect(seenAtSave).toEqual([
+      expect.objectContaining({ name: 'page_style_saved', color: '#c0ffee' })
+    ])
+  })
+
+  // Only a colour of the page goes out: what was typed in its place, never
+  it('tracks a colour refused without it, then the refusal', async () => {
+    const deps = setup()
+
+    await makeSavePageStyle(deps)('!p', { accentColor: 'red' }, 'pointer')
+
+    expect(deps.analytics.events).toStrictEqual([
+      {
+        name: 'page_style_saved',
+        roomId: '!p',
+        input: 'pointer',
+        field: 'accent_color'
+      },
+      {
+        name: 'page_style_save_failed',
+        roomId: '!p',
+        errorCode: 'invalid_color'
+      }
+    ])
+    expect(JSON.stringify(deps.analytics.events)).not.toMatch(/"red"/)
+  })
 })

@@ -128,6 +128,7 @@ export function AddMembersDialog({
 
   return (
     <Dialog
+      data-testid="add-members-dialog"
       open
       fullWidth
       size="small"
@@ -138,7 +139,11 @@ export function AddMembersDialog({
         <Stack grow textAlign="center">
           <DialogTitle id={titleId}>{t('members.add')}</DialogTitle>
         </Stack>
-        <IconAction label={t('common.close')} onClick={onClose}>
+        <IconAction
+          label={t('common.close')}
+          data-testid="dialog-close"
+          onClick={onClose}
+        >
           <Icon icon={Cross} />
         </IconAction>
       </Stack>

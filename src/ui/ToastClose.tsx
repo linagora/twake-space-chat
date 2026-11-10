@@ -11,7 +11,12 @@ import { useI18n } from './useI18n'
 export function ToastClose({ onClose }: { onClose: () => void }): ReactElement {
   const { t } = useI18n()
   return (
-    <IconAction size="small" label={t('common.close')} onClick={onClose}>
+    <IconAction
+      size="small"
+      label={t('common.close')}
+      data-testid="toast-close"
+      onClick={onClose}
+    >
       <Icon icon={Cross} size={16} />
     </IconAction>
   )

@@ -39,6 +39,7 @@ export function PinnedMessages({
         {pins.messages.map(message => (
           <ListItem key={message.id} disablePadding>
             <ListItemButton
+              data-testid="pinned-message"
               onClick={() => {
                 setSearchParams(pinnedLink(message))
                 app.tracking.trackUiAction({

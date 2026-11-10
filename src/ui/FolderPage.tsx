@@ -397,6 +397,7 @@ export function FolderPage({
                     </Stack>
                     <Checkbox
                       checked={picked.has(entry.room.id)}
+                      data-testid="folder-room-check"
                       onChange={() => {
                         setPicked(currentPicked => {
                           const next = new Set(currentPicked)

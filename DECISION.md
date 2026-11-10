@@ -9712,3 +9712,14 @@ The initial JavaScript reached 642 kB gzip, over its 640 kB budget, after nine s
 - **Profile of a member**: no « More » tile. « Add to contacts » is a row of the contact card, above « Share contact ». « Mention » and « Send an e-mail » go with the tile; the e-mail stays in the card with its copy.
 - **Activity**: « Mark all as read » is an icon alone, its name in a tooltip, so the title is no longer cut.
 - **Risk**: Do not disturb is found from the room list only; mentioning a person from their profile is gone.
+
+## D651. Analytics name every control, choice and dialog (asked by Clément, 2026-11-09; updates D404)
+
+> « toutes les features, boutons, choix de personnalisation, action, pages vues doivent etre track »
+
+- **Controls**: every control of the screens has its own static `data-testid`; a repeated one (a row, a quick reaction) shares one id, and a suffix only comes from an enum. A test id may hold capitals and underscores (`rule-mentionsOfMe`); `!`, `@` and `:` still make it `unknown`. The chip of a user folder no longer carries the folder name in its id, the providers of « Add account » share one id, and a link of a message is `message-link`: the sanitizer drops any `data-testid` the sender wrote. A spec reads the sources and fails on a control without its id.
+- **Choices**: `ui_clicked` of a switch, checkbox, radio, `menuitemcheckbox` or `menuitemradio` carries `checked`, the state chosen. The room access and the page colour carry their value on `room_settings_saved` and `page_style_saved`; the other settings already did.
+- **Dialogs**: every dialog closed sends `dialog_left` with the static id of its root, the route pattern and its visible time; a page hidden while it is open reports the time seen so far. A floating window or a popover is not a dialog. Every `<Dialog>` carries an id, the shared ones (`ConfirmDialog`, `ReasonDialog`, `Spotlight`, `CallInvite`) by a required prop, one per action.
+- **Twake Space**: clicks and dialogs on the overlay of Twake Space (D111) are captured as on the page.
+- **Searches**: `messages_searched` with the count of results, never the query nor its length; nothing for an empty query. The search of the room list stays `room_list_filtered`, the cancel of an attachment `attachment_discarded`.
+- **Risk**: `messages_searched` comes from the query of the search (deferred, not debounced), so each settled search while typing and a refetch send it again; a dialog open when the overlay connects is not reported.

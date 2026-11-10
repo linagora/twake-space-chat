@@ -91,6 +91,7 @@ export function LinkRow({
         ) : null}
         <Link
           href={href}
+          data-testid="link-row-open"
           target="_blank"
           rel="noreferrer noopener"
           onClick={event => {

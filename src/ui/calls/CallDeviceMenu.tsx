@@ -50,7 +50,11 @@ export function CallDeviceMenu({
             />
           )),
           isEmpty ? (
-            <MenuItem key={`${kind}-none`} disabled>
+            <MenuItem
+              key={`${kind}-none`}
+              disabled
+              data-testid="call-no-device"
+            >
               {t('call.noDevice')}
             </MenuItem>
           ) : null

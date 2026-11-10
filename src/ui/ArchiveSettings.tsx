@@ -146,6 +146,7 @@ export function ArchiveSettings(): ReactElement {
         ))}
       </List>
       <ConfirmDialog
+        data-testid="forget-room-confirm"
         open={forgetting !== null}
         title={t('archive.forgetTitle', {
           name: forgetting ? forgetting.name || forgetting.roomId : ''

@@ -25,7 +25,13 @@ export function ShortcutsDialog({
     ['Esc', t('help.escape')]
   ]
   return (
-    <Dialog open size="small" aria-labelledby={titleId} onClose={onClose}>
+    <Dialog
+      data-testid="shortcuts-dialog"
+      open
+      size="small"
+      aria-labelledby={titleId}
+      onClose={onClose}
+    >
       <ClosableDialogTitle id={titleId} onClose={onClose}>
         {t('help.shortcuts')}
       </ClosableDialogTitle>

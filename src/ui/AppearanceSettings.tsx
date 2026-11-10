@@ -149,6 +149,7 @@ function CommonSettingsLink(): ReactElement | null {
   return (
     <Link
       href={app.settings.commonSettingsUrl}
+      data-testid="common-settings-link"
       underline="always"
       target="_blank"
       rel="noreferrer noopener"
@@ -193,7 +194,11 @@ export function AppearanceSettings(): ReactElement {
                 htmlInput: { 'data-testid': 'language' },
                 // The section title is the label: no second one in the field
                 select: {
-                  SelectDisplayProps: { 'aria-label': t('display.language') },
+                  SelectDisplayProps: {
+                    'aria-label': t('display.language'),
+                    // The field the user presses; `language` is its hidden input
+                    'data-testid': 'language-select'
+                  } as object,
                   // The name alone: the icon of the menu item stays out
                   renderValue: value =>
                     value === 'auto'
@@ -217,14 +222,19 @@ export function AppearanceSettings(): ReactElement {
                 })
               }}
             >
-              <MenuItem value="auto">
+              <MenuItem value="auto" data-testid="language-auto">
                 <ListItemIcon>
                   <Icon icon={Laptop} />
                 </ListItemIcon>
                 {t('display.languageAuto')}
               </MenuItem>
               {SUPPORTED_LANGUAGES.map(lang => (
-                <MenuItem key={lang} value={lang} lang={lang}>
+                <MenuItem
+                  key={lang}
+                  value={lang}
+                  lang={lang}
+                  data-testid="language-option"
+                >
                   <ListItemIcon>
                     <Icon icon={Globe} />
                   </ListItemIcon>

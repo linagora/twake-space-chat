@@ -1,8 +1,15 @@
 import { type InputMethod } from '@/application/analytics/events'
 
-const INTERACTIVE =
+/**
+ * What a user clicks or types in: a click reaches `ui_clicked` only inside one.
+ *
+ * Used by: resolveClickTarget, and the specs listing the controls of a screen
+ * (`src/test/controlIds.ts`).
+ */
+export const INTERACTIVE =
   'button, a, summary, input, textarea, [contenteditable=true], ' +
-  '[role=button], [role=menuitem], [role=tab], [role=option], ' +
+  '[role=button], [role=menuitem], [role=menuitemcheckbox], ' +
+  '[role=menuitemradio], [role=tab], [role=option], ' +
   '[role=switch], [role=checkbox], [role=radio], [role=textbox], ' +
   '[role=searchbox], [role=combobox]'
 
@@ -11,6 +18,8 @@ const ROLES = [
   'button',
   'link',
   'menuitem',
+  'menuitemcheckbox',
+  'menuitemradio',
   'tab',
   'option',
   'switch',
@@ -21,12 +30,58 @@ const ROLES = [
 ] as const
 type ClickRole = (typeof ROLES)[number]
 
-/** A static test id only: an id of a room or user never looks like this. */
-const TEST_ID = /^[a-z][a-z0-9-]{0,63}$/
+/** The roles of a choice: their click reports the state chosen. */
+const CHOICES: readonly string[] = [
+  'switch',
+  'checkbox',
+  'radio',
+  'menuitemcheckbox',
+  'menuitemradio'
+]
+
+/**
+ * A static test id only: an id of a room or user never looks like this. The
+ * screens build some from their enums (`rule-mentionsOfMe`,
+ * `toggle-high_contrast`); a Matrix id holds `!`, `@` or `:`.
+ */
+const TEST_ID = /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/
+
+/**
+ * The id as reported: itself when static, `unknown` otherwise.
+ *
+ * Used by: resolveClickTarget, watchDialogs.
+ */
+export function staticIdOr(id: string | null | undefined): string {
+  return id && TEST_ID.test(id) ? id : 'unknown'
+}
 
 export interface ClickTarget {
   target: string
   role: ClickRole
+  /** The state a switch, checkbox or radio is set to by this click. */
+  checked?: boolean
+}
+
+/**
+ * An element of any document: a node of the overlay of Twake Space (D111)
+ * comes from another window, where `instanceof Element` is false.
+ *
+ * Used by: resolveClickTarget, watchDialogs.
+ */
+export function isElement(node: unknown): node is Element {
+  return (node as Node | null)?.nodeType === 1
+}
+
+/** A field: where the user went to type, never what they typed. */
+function isField(element: Element, tag: string): boolean {
+  return (
+    tag === 'input' ||
+    tag === 'textarea' ||
+    element.getAttribute('contenteditable') === 'true' ||
+    ['textbox', 'searchbox', 'combobox'].includes(
+      element.getAttribute('role') ?? ''
+    )
+  )
 }
 
 function roleOf(element: Element): ClickRole {
@@ -37,35 +92,46 @@ function roleOf(element: Element): ClickRole {
   if (tag === 'summary') return 'summary'
   const type = element.getAttribute('type')
   if (tag === 'input' && (type === 'radio' || type === 'checkbox')) return type
-  // A field: where the user went to type, never what they typed
-  if (
-    tag === 'input' ||
-    tag === 'textarea' ||
-    element.getAttribute('contenteditable') === 'true' ||
-    ['textbox', 'searchbox', 'combobox'].includes(
-      element.getAttribute('role') ?? ''
-    )
-  ) {
-    return 'textbox'
-  }
-  return 'button'
+  return isField(element, tag) ? 'textbox' : 'button'
 }
 
 /**
- * What was clicked: the nearest static `data-testid` and the role of the
- * interactive element, never its text, label, value or link. Null when the
- * click was not on an interactive element.
+ * The state this click chooses, or undefined for what is no choice. A native
+ * box is already toggled when the click is captured; an element drawn with
+ * `aria-checked` still shows the old state, and a radio is always chosen.
+ */
+function checkedOf(element: Element, role: ClickRole): boolean | undefined {
+  const type = element.getAttribute('type')
+  if (
+    element.tagName.toLowerCase() === 'input' &&
+    (type === 'checkbox' || type === 'radio')
+  ) {
+    return (element as HTMLInputElement).checked
+  }
+  if (!CHOICES.includes(role)) return undefined
+  if (role === 'radio' || role === 'menuitemradio') return true
+  return element.getAttribute('aria-checked') !== 'true'
+}
+
+/**
+ * What was clicked: the nearest static `data-testid`, the role of the
+ * interactive element and, for a choice, the state chosen; never its text,
+ * label, value or link. Null when the click was not on an interactive element.
  */
 export function resolveClickTarget(
   from: EventTarget | null
 ): ClickTarget | null {
-  if (!(from instanceof Element)) return null
+  if (!isElement(from)) return null
   const element = from.closest(INTERACTIVE)
   if (!element) return null
-  const id = element.closest('[data-testid]')?.getAttribute('data-testid')
+  const role = roleOf(element)
+  const checked = checkedOf(element, role)
   return {
-    target: id && TEST_ID.test(id) ? id : 'unknown',
-    role: roleOf(element)
+    target: staticIdOr(
+      element.closest('[data-testid]')?.getAttribute('data-testid')
+    ),
+    role,
+    ...(checked !== undefined && { checked })
   }
 }
 

@@ -151,6 +151,7 @@ function offerMailLink(t: Translate, mailUrl: string | null, to: string): void {
         href={mailHref(mailUrl, to)}
         target="_blank"
         rel="noopener"
+        data-testid="mail-compose-open-mail"
         onClick={close}
       >
         {t('profile.openMail')}

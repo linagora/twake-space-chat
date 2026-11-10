@@ -13,6 +13,7 @@ describe('Spotlight', () => {
   it('shows at once: neither its card nor the page behind it fades in', () => {
     renderWithTheme(
       <Spotlight
+        data-testid="quick-switcher"
         label="Spotchat"
         placeholder="Search"
         value=""

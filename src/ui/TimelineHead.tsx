@@ -81,6 +81,7 @@ function OlderMessages({
         // Not `disabled`: the button pressed keeps the focus of the
         // keyboard while the page loads (WCAG 2.4.3)
         aria-disabled={loadOlder.isPending}
+        data-testid="chat-older"
         onClick={() => {
           if (!loadOlder.isPending) loadOlder.mutate()
         }}
@@ -138,6 +139,7 @@ function Predecessor({
       </Typography>
       <Button
         size="small"
+        data-testid="room-predecessor-open"
         onClick={() => {
           void navigate(`/rooms/${encodeURIComponent(roomId)}`)
         }}
@@ -164,6 +166,7 @@ function Loading({ state }: { state: Head['loading'] }): ReactElement | null {
         </Typography>
         <Button
           size="small"
+          data-testid="chat-loading-retry"
           onClick={() => {
             window.location.reload()
           }}

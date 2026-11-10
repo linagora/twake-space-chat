@@ -238,10 +238,15 @@ export function OutgoingAttachment({
           <Typography variant="caption" color="error" role="alert">
             {labels.failed}
           </Typography>
-          <Button size="small" onClick={onRetry}>
+          <Button size="small" data-testid="outgoing-retry" onClick={onRetry}>
             {labels.retry}
           </Button>
-          <Button size="small" color="error" onClick={onDiscard}>
+          <Button
+            size="small"
+            color="error"
+            data-testid="outgoing-discard"
+            onClick={onDiscard}
+          >
             {labels.discard}
           </Button>
         </Stack>

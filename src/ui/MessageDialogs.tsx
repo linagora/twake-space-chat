@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useEffect, useId, useRef, useState, type ReactElement } from 'react'
+import { useId, useState, type ReactElement } from 'react'
 
 import {
   Button,
@@ -8,8 +8,6 @@ import {
   DialogContent,
   DialogContentText,
   List,
-  ListItem,
-  ListItemText,
   TextField
 } from '@linagora/twake-mui'
 
@@ -18,12 +16,11 @@ import { type Message } from '@/domain/message'
 
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { ForwardRoomRow } from './ForwardRoomRow'
+import { MessageVersionsDialog } from './MessageVersionsDialog'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
-import { useDisplayPreferences } from './displayPreferences'
-import { formatDay, formatTime } from './format'
 import { PollDialog } from './lazyPanels'
-import { chatKeys, roomListQuery } from './queries'
+import { roomListQuery } from './queries'
 import { forwardTargets, roomLabelWithSpace } from './rankRooms'
 import { showToast } from './toasts'
 import { useI18n } from './useI18n'
@@ -86,7 +83,7 @@ export function MessageDialogs({
         />
       )
     case 'versions':
-      return <VersionsDialog {...props} />
+      return <MessageVersionsDialog {...props} />
     case 'poll':
       return dialog.message.poll ? (
         <PollDialog
@@ -135,7 +132,13 @@ function ReportDialog({
     }
   })
   return (
-    <Dialog open size="small" aria-labelledby={titleId} onClose={onClose}>
+    <Dialog
+      data-testid="report-message-dialog"
+      open
+      size="small"
+      aria-labelledby={titleId}
+      onClose={onClose}
+    >
       <ClosableDialogTitle id={titleId} onClose={onClose}>
         {t('chat.reportTitle')}
       </ClosableDialogTitle>
@@ -209,7 +212,13 @@ export function ForwardDialog({
     }
   })
   return (
-    <Dialog open size="small" aria-labelledby={titleId} onClose={onClose}>
+    <Dialog
+      data-testid="forward-dialog"
+      open
+      size="small"
+      aria-labelledby={titleId}
+      onClose={onClose}
+    >
       <ClosableDialogTitle id={titleId} onClose={onClose}>
         {t('chat.forwardTitle')}
       </ClosableDialogTitle>
@@ -285,69 +294,4 @@ async function forwardAll(
     }
   }
   return { ok: true }
-}
-
-/**
- * Calls `close` once, the first time `failed` is true.
- *
- * How it works: an Effect, since the failure is learnt from a query result
- * (TanStack Query v5 has no `onError` on `useQuery`); a ref remembers that it
- * ran, so that the double run of StrictMode or a later render never closes
- * twice. Used by: VersionsDialog.
- */
-function useCloseOnceFailed(failed: boolean, close: () => void): void {
-  const closed = useRef(false)
-  useEffect(() => {
-    if (!failed || closed.current) return
-    closed.current = true
-    close()
-  }, [failed, close])
-}
-
-/**
- * The « Edit history » of a message, newest first. It closes with a toast
- * when the history cannot be loaded, or comes back empty (the server no
- * longer knows the message). Used by: MessageDialogs.
- */
-function VersionsDialog({
-  roomId,
-  message,
-  onClose,
-  onFailed
-}: DialogProps): ReactElement {
-  const { t, lang } = useI18n()
-  const { app, accountKey } = useChatApp()
-  const { clock } = useDisplayPreferences()
-  const titleId = useId()
-  const { data: versions, isError } = useQuery({
-    queryKey: chatKeys.messageVersions(accountKey, roomId, message.id),
-    queryFn: () =>
-      app.messages.fetchMessageVersions(roomId, message.id, 'pointer')
-  })
-  useCloseOnceFailed(isError || versions?.length === 0, () => {
-    onClose()
-    onFailed(t('chat.versionsFailed'))
-  })
-  return (
-    <Dialog open size="small" aria-labelledby={titleId} onClose={onClose}>
-      <ClosableDialogTitle id={titleId} onClose={onClose}>
-        {t('chat.versionsTitle')}
-      </ClosableDialogTitle>
-      <DialogContent>
-        <List data-testid="message-versions">
-          {(versions ?? []).toReversed().map((version, index) => (
-            <ListItem key={`${String(version.sentAt)}-${String(index)}`}>
-              <ListItemText
-                primary={version.text}
-                secondary={`${formatDay(version.sentAt, Date.now(), lang)} ${formatTime(version.sentAt, lang, clock)}${
-                  index === 0 ? ` · ${t('chat.currentVersion')}` : ''
-                }`}
-              />
-            </ListItem>
-          ))}
-        </List>
-      </DialogContent>
-      <DialogActions></DialogActions>
-    </Dialog>
-  )
 }

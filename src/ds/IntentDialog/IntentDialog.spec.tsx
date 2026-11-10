@@ -3,7 +3,7 @@ import { fireEvent, screen } from '@testing-library/react'
 
 import { renderWithTheme } from '@/test/renderWithTheme'
 
-import { IntentDialog } from './IntentDialog'
+import { IntentDialog, type IntentDialogProps } from './IntentDialog'
 
 function renderDialog(
   closeButton: { label: string; isShown: boolean } | undefined,
@@ -48,5 +48,36 @@ describe('IntentDialog', () => {
     renderDialog({ label: 'Close', isShown: false })
 
     expect(screen.queryByRole('button', { name: 'Close' })).toBe(null)
+  })
+
+  /*
+   * Need of 2026-11-09 (Clément): a dialog closed is counted by the static id
+   * of its root (`dialog_left`), never named after anything the app did not
+   * choose. Its name is one of the intents the app opens, so that no caller
+   * can put a name of a service, a file or a person in it.
+   */
+  it('takes its name from the intents the app opens only', () => {
+    const intents: NonNullable<IntentDialogProps['name']>[] = [
+      'drive',
+      'mail-compose'
+    ]
+    // @ts-expect-error -- any other word is refused by `npm run typecheck`
+    const other: IntentDialogProps['name'] = 'zorgservice'
+
+    for (const name of intents) {
+      const { unmount } = renderWithTheme(
+        <IntentDialog
+          open
+          title="Twake"
+          error={null}
+          onClose={jest.fn()}
+          onContainer={jest.fn()}
+          name={name}
+        />
+      )
+      expect(screen.getByTestId(`${name}-dialog`)).toBeTruthy()
+      unmount()
+    }
+    expect(other).toBe('zorgservice')
   })
 })

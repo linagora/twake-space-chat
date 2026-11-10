@@ -91,7 +91,11 @@ export function AttachmentDialog({
         >
           {title}
         </DialogTitle>
-        <IconAction label={closeLabel} onClick={onCancel}>
+        <IconAction
+          label={closeLabel}
+          data-testid="attachment-dialog-close"
+          onClick={onCancel}
+        >
           <Icon icon={Cross} />
         </IconAction>
       </Box>

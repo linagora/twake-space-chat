@@ -115,6 +115,7 @@ export function MyAssistantSetting(): ReactElement | null {
             <Button
               color="inherit"
               size="small"
+              data-testid="my-assistant-activate-retry"
               onClick={() => {
                 activate.mutate()
               }}

@@ -468,7 +468,15 @@ export function makeSaveRoomAccess({
   return (roomId, change, input) =>
     tracked(
       analytics,
-      { name: 'room_settings_saved', roomId, field: 'access', input },
+      {
+        name: 'room_settings_saved',
+        roomId,
+        field: 'access',
+        input,
+        // The choice made, as chosen: what was left as it was is absent
+        joinRule: change.joinRule,
+        isListed: change.isListed
+      },
       async (): Promise<Result<RoomManagementError>> => {
         if (
           (change.joinRule === 'public' || change.isListed === true) &&

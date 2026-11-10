@@ -705,6 +705,7 @@ export function useMessageActions(
           onFailed={notifyMessageFailed}
         />
         <ConfirmDialog
+          data-testid="delete-message-confirm"
           open={deleting !== null && !deleting.isOwn}
           title={t('chat.deleteOthersTitle')}
           text={t('chat.deleteOthersText')}
@@ -717,6 +718,7 @@ export function useMessageActions(
           }}
         />
         <Dialog
+          data-testid="delete-message-confirm"
           open={deleting?.isOwn === true}
           size="small"
           aria-labelledby="delete-title"

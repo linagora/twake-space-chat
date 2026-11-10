@@ -217,6 +217,7 @@ export function RoomPermissions({
         <SearchField
           size="small"
           placeholder={t('members.searchContacts')}
+          data-testid="permissions-search"
           value={query}
           onChange={event => {
             setQuery(event.target.value)
@@ -290,6 +291,7 @@ export function RoomPermissions({
         />
       ) : null}
       <ConfirmDialog
+        data-testid="make-admin-confirm"
         open={promoting !== null}
         title={t('permissions.makeAdminTitle', { name: promoting?.name ?? '' })}
         text={t(
@@ -396,7 +398,11 @@ function AssignRolesDialog({
         <Stack grow>
           <DialogTitle id={titleId}>{t('permissions.assign')}</DialogTitle>
         </Stack>
-        <IconAction label={t('common.close')} onClick={onClose}>
+        <IconAction
+          label={t('common.close')}
+          data-testid="dialog-close"
+          onClick={onClose}
+        >
           <Icon icon={Cross} />
         </IconAction>
       </Stack>
@@ -462,6 +468,7 @@ function AssignRolesDialog({
                       role: t(`permissions.${each}`)
                     })}
                     aria-expanded={isOpen === each}
+                    data-testid="assign-details"
                     onClick={() => {
                       setIsOpen(isOpen === each ? null : each)
                     }}
@@ -487,6 +494,7 @@ function AssignRolesDialog({
                         size="small"
                         readOnly
                         disabled
+                        data-testid="assign-action-switch"
                         checked={
                           levels !== undefined &&
                           levelOfRole(each) >= levels[action]

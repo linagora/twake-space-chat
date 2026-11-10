@@ -17,7 +17,9 @@ function IncomingActions({
   const { app } = useChatApp()
   return (
     <>
-      <Button onClick={onDecline}>{t('verification.decline')}</Button>
+      <Button data-testid="verification-decline" onClick={onDecline}>
+        {t('verification.decline')}
+      </Button>
       <Button
         variant="contained"
         data-testid="verification-accept"
@@ -64,11 +66,13 @@ function MethodActions({
 function AnswerActions({
   noLabel,
   yesLabel,
+  noTestId,
   yesTestId,
   onAnswer
 }: {
   noLabel: string
   yesLabel: string
+  noTestId: string
   yesTestId: string
   onAnswer: (isYes: boolean) => void
 }): ReactElement {
@@ -77,6 +81,7 @@ function AnswerActions({
     <>
       <Button
         color="error"
+        data-testid={noTestId}
         onClick={() => {
           onAnswer(false)
         }}
@@ -133,6 +138,7 @@ export function VerificationActions({
         <AnswerActions
           noLabel="verification.scanNotOk"
           yesLabel="verification.scanOk"
+          noTestId="verification-scan-not-ok"
           yesTestId="verification-scan-ok"
           onAnswer={isOk => void verification.confirmScan(isOk, 'pointer')}
         />
@@ -142,6 +148,7 @@ export function VerificationActions({
         <AnswerActions
           noLabel="verification.different"
           yesLabel="verification.same"
+          noTestId="verification-different"
           yesTestId="verification-same"
           onAnswer={isSame => void verification.compare(isSame, 'pointer')}
         />

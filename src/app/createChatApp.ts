@@ -643,7 +643,8 @@ export function createChatApp(deps: {
         makeSearchAllMessages({
           timelines,
           accountPrefs,
-          searchIndex
+          searchIndex,
+          analytics
         }),
         renameHits
       ),

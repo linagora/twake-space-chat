@@ -127,6 +127,7 @@ export function PollMessage({
       />
       {isEnding ? (
         <ConfirmDialog
+          data-testid="end-poll-confirm"
           open
           title={t('poll.endTitle')}
           text={t('poll.endText')}

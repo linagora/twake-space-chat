@@ -28,6 +28,8 @@ export interface FilterChipOption<T extends string> {
   color?: string
   /** The press of the right button or the menu key on the chip. */
   onContextMenu?: (anchor: HTMLElement) => void
+  /** Its own test id, for a value that holds what the user typed. */
+  'data-testid'?: string
 }
 
 /** Pixels the mouse moves before a press becomes a drag of the row. */
@@ -266,7 +268,9 @@ export function FilterChips<T extends string>({
                 }
               })
             }}
-            data-testid={`${testId ?? 'filter'}-${option.value}`}
+            data-testid={
+              option['data-testid'] ?? `${testId ?? 'filter'}-${option.value}`
+            }
             onClick={() => {
               onChange(option.value)
             }}

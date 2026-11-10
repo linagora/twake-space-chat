@@ -76,7 +76,13 @@ export function StatusDialog({
   const isSaving = save.isPending
 
   return (
-    <Dialog open size="small" aria-labelledby={titleId} onClose={onClose}>
+    <Dialog
+      data-testid="status-dialog"
+      open
+      size="small"
+      aria-labelledby={titleId}
+      onClose={onClose}
+    >
       <ClosableDialogTitle id={titleId} onClose={onClose}>
         {t('status.title')}
       </ClosableDialogTitle>

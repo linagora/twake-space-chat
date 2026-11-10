@@ -281,7 +281,7 @@ test('an incoming call from a long Matrix id fits its window', async fixtures =>
     timeout: 30_000
   })
   expect(
-    await overflowingAcross(browser, '[data-testid="incoming-call"]')
+    await overflowingAcross(browser, '[data-testid="incoming-call-card"]')
   ).toEqual([])
   // A name over two lines at most: Answer and Decline stay where they are
   const layout = await browser.evaluate(() => {

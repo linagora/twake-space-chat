@@ -158,6 +158,7 @@ export function RoomSelectionBar({
         </Stack>
       </div>
       <ConfirmDialog
+        data-testid="leave-rooms-confirm"
         open={isLeaving}
         title={t('rooms.bulkLeaveTitle', { smart_count: count })}
         text={t('settings.leaveText')}

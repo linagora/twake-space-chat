@@ -7,16 +7,12 @@ import { Button } from '@linagora/twake-mui'
 import { type ConsentScope } from '@/application/useCases/analyticsConsent'
 import { ConsentBar } from '@/ds/ConsentBar/ConsentBar'
 
-import {
-  createVisibleClock,
-  inputOf,
-  viewOf,
-  resolveClickTarget
-} from './analyticsCapture'
+import { createVisibleClock, viewOf } from './analyticsCapture'
 import { useChatApp } from './chatAppContext'
 import { usePerformanceReport } from './performanceReport'
 import { chatKeys, syncStateQuery } from './queries'
 import { useI18n } from './useI18n'
+import { usePageCapture } from './usePageCapture'
 
 /** The texts of the choice, for what is configured (D40). */
 export function consentTexts(scope: ConsentScope): {
@@ -107,7 +103,8 @@ export function AnalyticsConsentBar(): ReactElement | null {
 /**
  * Reports each screen shown (`$pageview`) and left (`page_left`, with its
  * visible time), every click on a control (`ui_clicked`, its static test id
- * only, D404) and the session, once consent is given.
+ * only, D404) and dialog closed (`dialog_left`, through `usePageCapture`),
+ * and the session, once consent is given.
  */
 export function PageViews(): null {
   const { app } = useChatApp()
@@ -125,6 +122,7 @@ export function PageViews(): null {
   )
   const isStarted = useRef(false)
   usePerformanceReport(app, isGranted)
+  usePageCapture(current)
   // Another room is another view shown, under the same pattern
   useEffect(() => {
     app.tracking.trackPage(view)
@@ -144,16 +142,6 @@ export function PageViews(): null {
     app.tracking.trackUiAction({ name: 'session_started' })
   }, [app, isGranted])
   useEffect(() => {
-    const onClick = (event: MouseEvent): void => {
-      const hit = resolveClickTarget(event.target)
-      if (!hit) return
-      app.tracking.trackUiAction({
-        name: 'ui_clicked',
-        ...hit,
-        view: current.current,
-        input: inputOf(event)
-      })
-    }
     // Capture phase, so that it runs before the flush of HttpAnalytics made on
     // the same event: what is reported on hide leaves with it
     const onVisibility = (): void => {
@@ -174,10 +162,8 @@ export function PageViews(): null {
         activeMs: sessionClock.current.take()
       })
     }
-    document.addEventListener('click', onClick, true)
     document.addEventListener('visibilitychange', onVisibility, true)
     return () => {
-      document.removeEventListener('click', onClick, true)
       document.removeEventListener('visibilitychange', onVisibility, true)
     }
   }, [app])
