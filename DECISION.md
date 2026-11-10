@@ -9694,3 +9694,11 @@ A name picked after « @ » was plain text in the field and an underlined link o
 - Drawn by spans in the field, as the inline code chips, rather than the CSS Custom Highlight API: one way of drawing the field, testable in jsdom.
 - The pill meets WCAG AA (4.5:1) on every bubble, at Clément's request (2026-11-10): the name takes Primary 800 in light and Primary 100 in dark, from the scale of twake-css, since `primary.dark` and `primary.light` stay under 4.5:1 on own bubbles (light own 3.6, dark own 2.2 with `primary.dark`). Measured, received / own: light 6.1 / 5.4, dark 5.9 / 4.9; hover light 5.7 / 5.0, dark 5.3 / 4.6. The palette of twake-mui stays untouched (D245): two steps of its own scale, no override.
 - **Risk**: the name of a mention is no longer the exact blue of the links around it. Writing the field again when a name gains or loses its pill empties the undo of the browser, as the chips already do.
+## D649. The bundler reads twake-mui as free of side effects (2026-11-09; follows D534)
+
+The initial JavaScript reached 642 kB gzip, over its 640 kB budget, after nine small changes. The weight was not in the app: twake-mui 19.3.0 has no `sideEffects` field, so the bundler kept every module its index names, used or not.
+
+- A rule of `rsbuild.config.ts` declares the modules of `@linagora/twake-mui` free of side effects. Out of the first page, and of the build: the bottom sheet (react-spring, use-gesture), the virtualized table (react-virtuoso), its markdown parser (micromark, mdast), cozy-intent, post-me and 79 modules of twake-mui. Initial JavaScript: 642 → 556 kB gzip.
+- Checked on 19.3.0: its modules define components and constants, with no top-level call into another module and no bare import.
+- Risk: a later twake-mui that adds a top-level effect (a registration, a default locale) would see it dropped silently. The fix belongs in twake-mui: `"sideEffects": false` in its package.json, after which the rule goes.
+- `rsbuild.config.ts`, `docs/performance.md`.
