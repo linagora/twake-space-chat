@@ -9713,7 +9713,7 @@ The initial JavaScript reached 642 kB gzip, over its 640 kB budget, after nine s
 - **Activity**: « Mark all as read » is an icon alone, its name in a tooltip, so the title is no longer cut.
 - **Risk**: Do not disturb is found from the room list only; mentioning a person from their profile is gone.
 
-## D649. Analytics name every control, choice and dialog (asked by Clément, 2026-11-09; updates D404)
+## D651. Analytics name every control, choice and dialog (asked by Clément, 2026-11-09; updates D404)
 
 > « toutes les features, boutons, choix de personnalisation, action, pages vues doivent etre track »
 

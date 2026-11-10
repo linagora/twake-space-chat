@@ -289,7 +289,7 @@ side service publishes them to twake-user-activity, which records them in
 PostHog. Every click on a control (its static test id, and `checked` for a
 choice), every screen and its visible time, every dialog closed
 (`dialog_left`) and the session are captured too, on the overlay of Twake
-Space as well (`ui/analyticsCapture.ts`, `ui/watchDialogs.ts`, D649). Every
+Space as well (`ui/analyticsCapture.ts`, `ui/watchDialogs.ts`, D651). Every
 control and every `<Dialog>` carries its own static `data-testid` (the shared
 dialogs by a required prop), built from enums only, never a name or an id.
 No `identify()`: the server knows the user by the token. The consent lives in
