@@ -678,7 +678,6 @@
     "lastSeen": "Ultimo accesso %{when}",
     "open": "Vedi il profilo di %{name}",
     "sendEmail": "Invia un'e-mail",
-    "mention": "Menziona",
     "email": "E-mail",
     "phone": "Telefono",
     "role": "Ruolo",
@@ -750,7 +749,6 @@
     "thisDevice": "Su questo dispositivo",
     "browser": "Notifiche del browser",
     "sound": "Suono",
-    "doNotDisturb": "Non disturbare: nessuna finestra per le chiamate in arrivo",
     "permission": {
       "denied": "Il browser blocca le notifiche di questo sito: consentile nelle sue impostazioni.",
       "unsupported": "Questo browser non può mostrare notifiche."

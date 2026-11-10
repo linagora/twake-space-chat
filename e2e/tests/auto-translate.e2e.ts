@@ -49,18 +49,38 @@ test('a reader turns on the automatic translation and reads a French message in 
   await createRoom(name, french)
   await signIn(fixtures)
 
-  // Off by default: the language waits for the switch
+  // Off by default: neither the language nor its help, hidden, not greyed
+  // out (D646)
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   const toggle = screen.getByTestId('toggle-auto-translate')
   await expect(toggle).toBeVisible()
   await expect(toggle).not.toBeChecked()
-  await expect(screen.getByTestId('auto-translate-language')).toBeDisabled()
+  await expect(screen.getByTestId('auto-translate-language')).toHaveCount(0)
+  await expect(
+    screen.getByText(/goes to the Scribe of your workplace/)
+  ).toHaveCount(0)
+  // « Play animated images automatically » right under its switch (D646)
+  const top = async (testId: string): Promise<number> =>
+    (await screen.getByTestId(testId).boundingBox())?.y ?? 0
+  expect(await top('toggle-autoplay')).toBeGreaterThan(
+    await top('toggle-auto-translate')
+  )
+  expect(await top('toggle-autoplay')).toBeLessThan(
+    await top('density-comfortable')
+  )
 
-  // On, in the language of the screen: English
+  // On, in the language of the screen: English, with its help
   await toggle.click()
   await expect(toggle).toBeChecked()
   await expect(screen.getByTestId('auto-translate-language')).toBeEnabled()
+  await expect(
+    screen.getByText(/goes to the Scribe of your workplace/)
+  ).toBeVisible()
+  // The language and its help between the two switches
+  expect(await top('auto-translate-language')).toBeLessThan(
+    await top('toggle-autoplay')
+  )
   await expect
     .poll(() => aliceAutoTranslate())
     .toEqual({ enabled: true, prompt: 'translate-english' })

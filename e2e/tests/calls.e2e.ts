@@ -719,11 +719,13 @@ describe('calls', { serial: true }, () => {
       const stamp = String(Date.now())
       const roomId = await createRoom(`Quiet call ${stamp}`, 'Busy now')
       await aliceSignedIn(fixtures)
-      await screen.getByTestId('open-settings').click()
-      // A switch of this device, in Personalisation
-      await screen.getByTestId('open-appearance').click()
-      await screen.getByTestId('toggle-do_not_disturb').click()
-      await expect(screen.getByTestId('toggle-do_not_disturb')).toBeChecked()
+      // A choice of this device, the moon left of the bell (D646)
+      const moon = screen.getByTestId('nav-dnd')
+      await expect(moon).toHaveAttribute('aria-pressed', 'false', {
+        timeout: 30_000
+      })
+      await moon.click()
+      await expect(moon).toHaveAttribute('aria-pressed', 'true')
       const bob = await bobJoinsTheCall(app.baseUrl ?? '', roomId)
       try {
         await app.open(`/rooms/${encodeURIComponent(roomId)}`)
@@ -735,12 +737,9 @@ describe('calls', { serial: true }, () => {
         bob.stop()
       }
       // Back to normal for the next tests of the group
-      await screen.getByTestId('open-settings').click()
-      await screen.getByTestId('open-appearance').click()
-      await screen.getByTestId('toggle-do_not_disturb').click()
-      await expect(
-        screen.getByTestId('toggle-do_not_disturb')
-      ).not.toBeChecked()
+      await screen.getByTestId('nav-chat').click()
+      await moon.click()
+      await expect(moon).toHaveAttribute('aria-pressed', 'false')
     }
   )
 

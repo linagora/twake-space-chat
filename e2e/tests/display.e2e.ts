@@ -147,12 +147,13 @@ test('the first visit asks how the app looks, and the settings hold the rest', a
   await expect(list).toBeVisible({ timeout: 30_000 })
   await expect(dialog).toHaveCount(0)
 
-  // Settings, Personalization: background, greys, do not disturb
+  // Settings, Personalization: background, greys; « Do not disturb » is no
+  // longer there, it is the moon of the room list (D646)
   await screen.getByTestId('open-settings').click()
   await screen.getByTestId('open-appearance').click()
   await screen.getByTestId('wallpaper-none').click()
   await screen.getByTestId('toggle-grayscale').click()
-  await expect(screen.getByTestId('toggle-do_not_disturb')).toBeChecked()
+  await expect(screen.getByTestId('toggle-do_not_disturb')).toHaveCount(0)
   const root = (): Promise<string> =>
     browser.evaluate(() =>
       [
@@ -191,6 +192,56 @@ test('the first visit asks how the app looks, and the settings hold the rest', a
   await screen.getByTestId('density-comfortable').click()
   await screen.getByTestId('order-recent').click()
   await expect.poll(root).toBe('default false')
+})
+
+// Clément, 2026-11-09 (D646): the Language first, the autoplay of animated
+// images out of the layout, and « Do not disturb » a moon left of the bell
+test('the appearance starts with the language, and « Do not disturb » is a moon of the room list', async fixtures => {
+  const { browser, screen } = fixtures
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  // signIn turns it on for this device: the moon says so, left of the bell
+  const moon = screen.getByTestId('nav-dnd')
+  await expect(moon).toHaveAccessibleName('Do not disturb')
+  await expect(moon).toHaveAttribute('aria-pressed', 'true')
+  const moonBox = await moon.boundingBox()
+  const bellBox = await screen.getByTestId('nav-activity').boundingBox()
+  expect((moonBox?.x ?? 0) + (moonBox?.width ?? 0)).toBeLessThanOrEqual(
+    bellBox?.x ?? 0
+  )
+  expect(Math.abs((moonBox?.y ?? 0) - (bellBox?.y ?? 0))).toBeLessThan(4)
+  await moon.click()
+  await expect(moon).toHaveAttribute('aria-pressed', 'false')
+  // Kept by this device, across a reload
+  await browser.reload()
+  await expect(screen.getByTestId('nav-dnd')).toHaveAttribute(
+    'aria-pressed',
+    'false',
+    { timeout: 30_000 }
+  )
+  await expectNoAxeViolations(browser)
+
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('open-appearance').click()
+  const top = async (testId: string): Promise<number> =>
+    (await screen.getByTestId(testId).boundingBox())?.y ?? 0
+  await expect(screen.getByTestId('theme-system')).toBeAttached({
+    timeout: 30_000
+  })
+  expect(await top('language')).toBeLessThan(await top('theme-system'))
+  expect(await top('toggle-autoplay')).toBeLessThan(
+    await top('density-comfortable')
+  )
+  await expect(screen.getByTestId('toggle-do_not_disturb')).toHaveCount(0)
+
+  // On again, as signIn leaves it for the tests that follow in this browser
+  await screen.getByTestId('nav-chat').click()
+  await screen.getByTestId('nav-dnd').click()
+  await expect(screen.getByTestId('nav-dnd')).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  )
 })
 
 test('the text of a message can stay out of the notifications', async fixtures => {

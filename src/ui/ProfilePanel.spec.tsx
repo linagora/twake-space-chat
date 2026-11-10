@@ -101,7 +101,6 @@ interface Rendered {
   repository: InMemoryChatRepository
   rooms: InMemoryRoomManagement
   onClose: jest.Mock
-  onMention: jest.Mock
 }
 
 function renderPanel(setup: Setup = {}): Rendered {
@@ -164,22 +163,16 @@ function renderPanel(setup: Setup = {}): Rendered {
       : {})
   })
   const onClose = jest.fn()
-  const onMention = jest.fn()
   renderWithTheme(
     <QueryClientProvider client={new QueryClient()}>
       <ChatAppProvider value={{ app, accountKey: ME, userId: ME }}>
         {withToasts(
-          <ProfilePanel
-            roomId="!r"
-            userId={userId}
-            onClose={onClose}
-            onMention={onMention}
-          />
+          <ProfilePanel roomId="!r" userId={userId} onClose={onClose} />
         )}
       </ChatAppProvider>
     </QueryClientProvider>
   )
-  return { repository, rooms, onClose, onMention }
+  return { repository, rooms, onClose }
 }
 
 function renderProfile(
@@ -272,18 +265,19 @@ describe('Profile of an author in a group', () => {
     ).toBe('profile.online')
   })
 
-  it('offers Message, Video, Search and More', async () => {
-    renderPanel()
+  // No « More » tile on the profile of a member (D646)
+  it('offers Message, Video and Search, and no « More »', async () => {
+    renderPanel({ contacts: [bobContact({ emails: ['bob@example.org'] })] })
 
-    await shown()
-    for (const name of [
-      'info.message',
-      'info.video',
-      'info.search',
-      'info.moreTile'
-    ]) {
-      expect(screen.getByRole('button', { name })).toBeTruthy()
+    const panel = await shown()
+    for (const name of ['info.message', 'info.video', 'info.search']) {
+      expect(within(panel).getByRole('button', { name })).toBeTruthy()
     }
+    await within(panel).findByTestId('profile-email-send')
+    expect(
+      within(panel).queryByRole('button', { name: 'info.moreTile' })
+    ).toBeNull()
+    expect(within(panel).queryByTestId('profile-more')).toBeNull()
   })
 
   it('Message opens the direct message with the person', async () => {
@@ -338,36 +332,22 @@ describe('Profile of an author in a group', () => {
     })
   })
 
-  it('More holds the menu of a person: mention, e-mail, address book', async () => {
-    const { onMention } = renderPanel({
+  // The menu of « More » is gone with its tile (D646): the e-mail is written
+  // from the card, the address book is a row of the card
+  it('writes an e-mail from the card, with no menu and no « Mention »', async () => {
+    renderPanel({
       shown: member(BOB, 'Bobby', { matrixName: 'Bob' }),
       contacts: [bobContact({ emails: ['bob@example.org'] })]
     })
 
-    await shown('Bobby')
-    await waitFor(() => {
-      fireEvent.click(screen.getByRole('button', { name: 'info.moreTile' }))
-      expect(
-        screen.getByRole('menuitem', { name: 'profile.sendEmail' })
-      ).toBeTruthy()
-    })
-    const menu = screen.getByRole('menu')
-    expect(
-      within(menu).getByRole('menuitem', { name: 'profile.addContact' })
-    ).toBeTruthy()
-    // Never the menu of a room
-    expect(
-      within(menu).queryByRole('menuitem', { name: 'info.report' })
-    ).toBeNull()
-    fireEvent.click(
-      within(menu).getByRole('menuitem', { name: 'profile.sendEmail' })
-    )
+    const panel = await shown('Bobby')
+    fireEvent.click(await within(panel).findByTestId('profile-email-send'))
     expect(mockComposeMail).toHaveBeenCalledWith('bob@example.org')
-
-    fireEvent.click(screen.getByRole('button', { name: 'info.moreTile' }))
-    fireEvent.click(screen.getByRole('menuitem', { name: 'profile.mention' }))
-    // Mentioned by the Matrix name, the one the others see (D302)
-    expect(onMention).toHaveBeenCalledWith({ userId: BOB, name: 'Bob' })
+    expect(
+      within(panel).getByRole('button', { name: 'profile.addContact' })
+    ).toBeTruthy()
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(screen.queryByText('profile.mention')).toBeNull()
   })
 
   it('reads the role of the member, never changes it here (D353)', async () => {
@@ -498,33 +478,18 @@ describe('Profile of an author in a direct message', () => {
     expect(mockNavigate).not.toHaveBeenCalled()
   })
 
-  it('More has nothing to offer without ToM nor e-mail', async () => {
-    renderPanel({ isDirect: true })
-
-    await shown()
-    await waitFor(() => {
-      expect(
-        screen.getByRole('button', { name: 'info.moreTile' })
-      ).toHaveProperty('disabled', true)
-    })
-  })
-
-  it('More holds no mention there', async () => {
+  it('has no « More » there either, its card offers the address book', async () => {
     renderPanel({
       isDirect: true,
       contacts: [bobContact({ emails: ['bob@example.org'] })]
     })
 
-    await shown()
-    await waitFor(() => {
-      fireEvent.click(screen.getByRole('button', { name: 'info.moreTile' }))
-      expect(
-        screen.getByRole('menuitem', { name: 'profile.sendEmail' })
-      ).toBeTruthy()
-    })
+    const panel = await shown()
+    await within(panel).findByRole('button', { name: 'profile.addContact' })
     expect(
-      screen.queryByRole('menuitem', { name: 'profile.mention' })
+      within(panel).queryByRole('button', { name: 'info.moreTile' })
     ).toBeNull()
+    expect(screen.queryByText('profile.mention')).toBeNull()
   })
 })
 
@@ -597,36 +562,49 @@ function breaksAnywhere(element: HTMLElement): boolean {
   return false
 }
 
-// The address book from « … » (D351): gaps left by the mutator on PersonMenu
+// The address book (D351), a row of the card above « Share contact » (D646)
 describe('Profile: the address book', () => {
-  /** Opens « … » once the address book is read, and gives its menu. */
-  async function openMore(label: string): Promise<HTMLElement> {
-    await waitFor(() => {
-      fireEvent.click(screen.getByRole('button', { name: 'info.moreTile' }))
-      expect(screen.getByRole('menuitem', { name: label })).toBeTruthy()
+  /** The row of the card, once the address book is read, by what it says. */
+  async function contactRow(label: string): Promise<HTMLElement> {
+    return within(screen.getByTestId('profile-panel')).findByRole('button', {
+      name: label
     })
-    return screen.getByRole('menu')
   }
+
+  it('offers « Add to contacts » in the card, just above « Share contact »', async () => {
+    renderPanel({
+      directory: new InMemoryDirectory({ contacts: [bobContact()] })
+    })
+
+    await shown()
+    const add = await contactRow('profile.addContact')
+    expect(add.getAttribute('data-testid')).toBe('profile-contact')
+    expect(add.nextElementSibling).toBe(screen.getByTestId('share-contact'))
+  })
+
+  it('offers no « Add to contacts » without an address book (no ToM)', async () => {
+    renderPanel()
+
+    const panel = await shown()
+    await within(panel).findByTestId('share-contact')
+    expect(within(panel).queryByTestId('profile-contact')).toBeNull()
+    expect(screen.queryByText('profile.addContact')).toBeNull()
+  })
 
   it('adds a person of the organisation, says so aloud, then offers to remove them', async () => {
     const directory = new InMemoryDirectory({ contacts: [bobContact()] })
     renderPanel({ directory })
 
     await shown()
-    const menu = await openMore('profile.addContact')
-    fireEvent.click(
-      within(menu).getByRole('menuitem', { name: 'profile.addContact' })
-    )
+    fireEvent.click(await contactRow('profile.addContact'))
     expect((await screen.findByTestId('contact-added')).textContent).toContain(
       'profile.contactAdded'
     )
-    // The menu closes on the choice
-    await waitFor(() => {
-      expect(screen.queryByRole('menu')).toBeNull()
-    })
     const book = await directory.fetchOwnContacts()
     expect(book.map(contact => contact.userId)).toEqual([BOB])
-    await openMore('profile.removeContact')
+    // The same row, still just above « Share contact »
+    const remove = await contactRow('profile.removeContact')
+    expect(remove.nextElementSibling).toBe(screen.getByTestId('share-contact'))
   })
 
   it('keeps the name it adds within the length of a typed one', async () => {
@@ -635,10 +613,7 @@ describe('Profile: the address book', () => {
     renderPanel({ directory, shown: member(BOB, `  ${long}  `) })
 
     await shown('B')
-    const menu = await openMore('profile.addContact')
-    fireEvent.click(
-      within(menu).getByRole('menuitem', { name: 'profile.addContact' })
-    )
+    fireEvent.click(await contactRow('profile.addContact'))
     await screen.findByTestId('contact-added')
     const [saved] = await directory.fetchOwnContacts()
     expect(saved?.displayName).toBe(long.slice(0, MAX_NAME_LENGTH))
@@ -651,14 +626,11 @@ describe('Profile: the address book', () => {
     renderPanel({ directory })
 
     await shown()
-    const menu = await openMore('profile.removeContact')
-    fireEvent.click(
-      within(menu).getByRole('menuitem', { name: 'profile.removeContact' })
-    )
+    fireEvent.click(await contactRow('profile.removeContact'))
     await waitFor(async () => {
       expect(await directory.fetchOwnContacts()).toEqual([])
     })
-    await openMore('profile.addContact')
+    await contactRow('profile.addContact')
     expect(screen.queryByTestId('contact-added')).toBeNull()
   })
 
@@ -673,10 +645,7 @@ describe('Profile: the address book', () => {
     })
 
     await shown()
-    const menu = await openMore('profile.addContact')
-    fireEvent.click(
-      within(menu).getByRole('menuitem', { name: 'profile.addContact' })
-    )
+    fireEvent.click(await contactRow('profile.addContact'))
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toContain('chat.actionFailed')
     expect(screen.queryByTestId('contact-added')).toBeNull()
@@ -788,7 +757,6 @@ describe('the toast of a contact added from a profile', () => {
 
   async function addBob(): Promise<void> {
     renderPanel({ directory: new InMemoryDirectory({}) })
-    fireEvent.click(await screen.findByTestId('profile-more'))
     const item = await screen.findByTestId('profile-contact')
     // The time of the toast is counted from here
     jest.useFakeTimers()

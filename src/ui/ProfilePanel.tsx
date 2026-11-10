@@ -5,7 +5,6 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { Icon, Previous, Trash } from '@linagora/twake-icons'
 import { Alert, Button, Link } from '@linagora/twake-mui'
 
-import { mentionText } from '@/domain/mention'
 import { canManageMember } from '@/domain/roomManagement'
 import { IconAction } from '@/ds/IconAction/IconAction'
 import { PaneHeader } from '@/ds/PaneHeader/PaneHeader'
@@ -14,11 +13,11 @@ import { Stack } from '@/ds/Stack/Stack'
 
 import { useOwnProfile } from './AppFrame'
 import { ConfirmDialog } from './ConfirmDialog'
+import { ContactBookAction, useContactId } from './ContactBookAction'
 import { EditContactDialog } from './EditContactDialog'
 import { EditOwnProfileDialog } from './EditOwnProfileDialog'
 import { ContactTiles, PersonContact, type ContactTile } from './PersonCard'
 import { PersonHero } from './PersonHero'
-import { PersonMenu, useContactId } from './PersonMenu'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import {
@@ -46,14 +45,11 @@ const DIRECT_QUERY = {
 export function ProfilePanel({
   roomId,
   userId,
-  onClose,
-  onMention
+  onClose
 }: {
   roomId: string
   userId: string
   onClose: () => void
-  /** Puts the name of the person in the composer, as a mention. */
-  onMention: (person: { userId: string; name: string }) => void
 }): ReactElement {
   const level = useSidePaneLevel()
   const { t } = useI18n()
@@ -66,7 +62,6 @@ export function ProfilePanel({
   const ownEdit = useOwnProfileEdit()
   const ownProfile = useOwnProfile()
   const commonSettingsUrl = app.settings.commonSettingsUrl
-  const [moreMenu, setMoreMenu] = useState<HTMLElement | null>(null)
   const [, setSearchParams] = useSearchParams()
 
   const { data: members = [] } = useQuery(membersQuery(app, accountKey, roomId))
@@ -85,7 +80,6 @@ export function ProfilePanel({
       ...personQuery(app, accountKey, userId),
       staleTime: 0
     }).data ?? null
-  const email = person?.emails[0]
 
   const member = members.find(candidate => candidate.userId === userId)
   const isSelf = userId === ownUserId
@@ -215,12 +209,12 @@ export function ProfilePanel({
       />
       {isSelf ? null : (
         // The tiles of a person are those of the info of a direct room,
-        // everywhere (D188, D355). In a direct room, the user already writes
-        // to that person: no Message tile, no Mention in More (D197)
+        // everywhere (D188, D355), without More: « Add to contacts » is in
+        // the card. In a direct room, the user already writes to that
+        // person: no Message tile (D197)
         <ContactTiles
           idPrefix="profile"
           pendingTile={openDirect.isPending ? openDirect.variables : undefined}
-          isMoreDisabled={isDirect && !app.contacts.addContact && !email}
           onMessage={
             isDirect
               ? undefined
@@ -236,22 +230,8 @@ export function ProfilePanel({
             if (isDirect) stayHere('search', '1')
             else openDirect.mutate('search')
           }}
-          onMore={setMoreMenu}
         />
       )}
-      <PersonMenu
-        anchor={moreMenu}
-        userId={userId}
-        name={name}
-        mentionName={member ? mentionText(member) : name}
-        email={email}
-        isDirect={isDirect}
-        onMention={onMention}
-        onFailed={report}
-        onClose={() => {
-          setMoreMenu(null)
-        }}
-      />
       {problem ? (
         <Stack paddingX={2} paddingY={1}>
           <Alert
@@ -274,6 +254,9 @@ export function ProfilePanel({
         isVerifiable
         blockTestId="profile-ignore"
         onFailed={setProblem}
+        contactAction={
+          <ContactBookAction userId={userId} name={name} onFailed={report} />
+        }
         extraSections={
           // Read only: roles change in « Assign roles » (D353). None in a
           // direct room: two people, no role to tell (D355)

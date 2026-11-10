@@ -4,7 +4,7 @@ import { useLocation } from 'react-router'
 
 import { type Footer } from '@/domain/conversationParts'
 import { offersScribe } from '@/domain/room'
-import { Composer, type ComposerSuggestion } from '@/ds/Composer/Composer'
+import { Composer } from '@/ds/Composer/Composer'
 import { LiveStatus } from '@/ds/LiveStatus/LiveStatus'
 import { Stack } from '@/ds/Stack/Stack'
 
@@ -60,8 +60,6 @@ interface FooterBarProps {
   room: FooterRoom
   composer: RoomComposer
   report: (problem: string | null) => void
-  /** A person to mention, sent from their profile. */
-  insertion: { id: number; suggestion: ComposerSuggestion } | null
 }
 
 function FooterBar({
@@ -114,8 +112,7 @@ function RoomComposerField({
   roomId,
   room,
   composer,
-  report,
-  insertion
+  report
 }: FooterBarProps): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
@@ -134,7 +131,6 @@ function RoomComposerField({
       messages={room.messages}
       report={report}
       hasScribe={listedRoom !== undefined && offersScribe(listedRoom)}
-      insertion={insertion}
       focusKey={roomId}
       // eslint-disable-next-line jsx-a11y-x/no-autofocus -- asked for: the user picked this room in Spotchat to write in it (D509)
       autoFocus={isToCompose}

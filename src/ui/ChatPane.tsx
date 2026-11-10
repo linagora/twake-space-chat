@@ -7,7 +7,6 @@ import {
 } from '@/domain/conversationParts'
 import { isEmptyConversation } from '@/domain/conversationView'
 import { CallLayout } from '@/ds/CallLayout/CallLayout'
-import { type ComposerSuggestion } from '@/ds/Composer/Composer'
 import { DropZone } from '@/ds/DropZone/DropZone'
 import { Timeline } from '@/ds/Timeline/Timeline'
 
@@ -60,8 +59,6 @@ interface ChatPaneProps {
   ) => void
   /** The message a link points to (`?event=`): scrolled to and highlighted. */
   focusEventId: string | null
-  /** A person to mention, sent from their profile. */
-  mentionInsertion: { id: number; suggestion: ComposerSuggestion } | null
 }
 
 /**
@@ -308,7 +305,6 @@ export function ChatPane(props: ChatPaneProps): ReactElement {
           room={room}
           composer={composer}
           report={setProblem}
-          insertion={props.mentionInsertion}
         />
       </CallLayout>
       {messageActions.dialog}

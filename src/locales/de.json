@@ -678,7 +678,6 @@
     "lastSeen": "Zuletzt online %{when}",
     "open": "Profil von %{name} anzeigen",
     "sendEmail": "E-Mail senden",
-    "mention": "Erwähnen",
     "email": "E-Mail",
     "phone": "Telefon",
     "role": "Rolle",
@@ -750,7 +749,6 @@
     "thisDevice": "Auf diesem Gerät",
     "browser": "Browser-Benachrichtigungen",
     "sound": "Ton",
-    "doNotDisturb": "Nicht stören: kein Fenster für eingehende Anrufe",
     "permission": {
       "denied": "Der Browser blockiert Benachrichtigungen dieser Seite: erlauben Sie sie in seinen Einstellungen.",
       "unsupported": "Dieser Browser kann keine Benachrichtigungen anzeigen."

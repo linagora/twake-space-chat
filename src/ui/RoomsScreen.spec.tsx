@@ -187,7 +187,6 @@ jest.mock('./ChatPane', () => ({
     isAwayFromFrame,
     focusEventId,
     isListFolded,
-    mentionInsertion,
     onToggleInfo,
     onSearch,
     onShowPins,
@@ -199,9 +198,6 @@ jest.mock('./ChatPane', () => ({
     isAwayFromFrame: boolean
     focusEventId: string | null
     isListFolded: boolean
-    mentionInsertion: {
-      suggestion: { id: string; label: string; detail: string }
-    } | null
     onToggleInfo: () => void
     onSearch: () => void
     onShowPins: () => void
@@ -243,11 +239,6 @@ jest.mock('./ChatPane', () => ({
       >
         Open the thread
       </button>
-      {mentionInsertion ? (
-        <p data-testid="composer-mention">
-          {`${mentionInsertion.suggestion.id} ${mentionInsertion.suggestion.label} ${mentionInsertion.suggestion.detail}`}
-        </p>
-      ) : null}
     </div>
   )
 }))
@@ -306,24 +297,14 @@ jest.mock('./NotificationsWatcher', () => ({
 jest.mock('./ProfilePanel', () => ({
   ProfilePanel: ({
     userId,
-    onClose,
-    onMention
+    onClose
   }: {
     userId: string
     onClose: () => void
-    onMention: (person: { userId: string; name: string }) => void
   }) => (
     <aside aria-label={`Profile of ${userId}`}>
       <button type="button" onClick={onClose}>
         Close the profile
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          onMention({ userId, name: 'Bob' })
-        }}
-      >
-        Mention
       </button>
     </aside>
   )
@@ -662,16 +643,6 @@ describe('RoomsScreen in a room', () => {
       screen.getByRole('complementary', { name: 'Info of !a:localhost' })
     ).not.toBe(null)
     expect(mockInfoAskedFor).toEqual(['!a:localhost'])
-  })
-
-  it('puts the person mentioned from the profile in the composer', () => {
-    renderAt('/rooms/!a:localhost?user=@bob:localhost')
-
-    fireEvent.click(screen.getByRole('button', { name: 'Mention' }))
-
-    expect(screen.getByTestId('composer-mention').textContent).toBe(
-      '@bob:localhost Bob @bob:localhost'
-    )
   })
 
   it('goes to the message of `?event=` in the conversation', () => {

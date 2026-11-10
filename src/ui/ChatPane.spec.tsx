@@ -330,7 +330,6 @@ function renderPane(seed: Seed, props: PaneProps = {}): Pane {
             onSearch={props.onSearch ?? (() => undefined)}
             onOpenThread={() => undefined}
             onOpenProfile={() => undefined}
-            mentionInsertion={null}
             focusEventId={focusEventId}
             isListFolded={false}
             onToggleList={() => undefined}
