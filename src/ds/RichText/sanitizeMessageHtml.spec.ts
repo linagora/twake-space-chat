@@ -63,12 +63,12 @@ describe('sanitizeMessageHtml, bare addresses', () => {
 })
 
 /*
- * D647, privacy of analytics: a click is named by the nearest `data-testid`.
+ * D648, privacy of analytics: a click is named by the nearest `data-testid`.
  * A message's HTML is written by its sender, so it never carries a test id
  * the sender chose; its links carry the one static id of the app. The Matrix
  * `data-mx-*` attributes (colour, background, spoiler, maths) still work.
  */
-describe('sanitizeMessageHtml, test ids of the sender (D647)', () => {
+describe('sanitizeMessageHtml, test ids of the sender (D648)', () => {
   const testIdsOf = (html: string): string[] =>
     [
       ...new DOMParser()

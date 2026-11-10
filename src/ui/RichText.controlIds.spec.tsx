@@ -35,7 +35,7 @@ describe('a link of a message names its click', () => {
   })
 })
 
-// D647: the sender never names the click, even on the words inside a link
+// D648: the sender never names the click, even on the words inside a link
 describe('a click on the words of a link of a message', () => {
   it.each([
     ['in bold', `<p><a href="${HREF}"><strong>see</strong></a></p>`],

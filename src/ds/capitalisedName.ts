@@ -4,7 +4,7 @@
  * e-mail is no name: left as it is (D383, D632).
  *
  * Used by: RoomRow, MessageBubble, ReactionChips, RoomMembers, ContactRow,
- * ChatRows.
+ * ChatRows, PinnedView.
  */
 export function capitalisedName(name: string): string | undefined {
   return /^[@!#]/.test(name) ? undefined : 'capitalised-name'
