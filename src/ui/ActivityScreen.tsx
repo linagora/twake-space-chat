@@ -3,7 +3,7 @@ import { useState, type ReactElement } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 
 import { CheckCircle, Icon, Phone, Star } from '@linagora/twake-icons'
-import { Button, List, Typography } from '@linagora/twake-mui'
+import { List, Typography } from '@linagora/twake-mui'
 
 import {
   buildFeed,
@@ -196,33 +196,28 @@ function ActivityRow({ item }: { item: FeedItem }): ReactElement {
   )
 }
 
-/** Two blue ticks and the words in the colour of the text (Figma). */
+/**
+ * Two ticks, blue while there is something to read, grey otherwise; its name
+ * in a tooltip, so that the title of the screen keeps its room.
+ */
 function MarkAllRead({ roomIds }: { roomIds: string[] }): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
-  const isEmpty = roomIds.length === 0
   return (
-    <Button
+    <IconAction
       size="small"
-      color="inherit"
+      color="primary"
+      label={t('activity.markAllRead')}
       data-testid="inbox-mark-all-read"
-      disabled={isEmpty}
-      startIcon={
-        <DoneAll
-          width={16}
-          height={16}
-          fill={isEmpty ? 'currentColor' : 'var(--twake-palette-primary-main)'}
-          aria-hidden
-        />
-      }
+      disabled={roomIds.length === 0}
       onClick={() => {
         roomIds.forEach(roomId => {
           void app.rooms.markRoomAsRead(roomId, 'pointer')
         })
       }}
     >
-      {t('activity.markAllRead')}
-    </Button>
+      <DoneAll width={20} height={20} fill="currentColor" aria-hidden />
+    </IconAction>
   )
 }
 

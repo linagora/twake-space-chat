@@ -276,6 +276,27 @@ describe('ActivityScreen, its rows', () => {
     ).toBe(true)
   })
 
+  // An icon alone, its name in a tooltip: the title is no longer cut (D646)
+  // Its tooltip is that of every icon button (IconAction): the e2e reads it
+  it('« Mark all read » is an icon alone, still named for screen readers', () => {
+    renderScreen({ rooms: [room('!a', 2, 0)] })
+
+    const markAll = screen.getByRole('button', { name: 'activity.markAllRead' })
+    expect(markAll.textContent.trim()).toBe('')
+    expect(markAll.hasAttribute('disabled')).toBe(false)
+
+    fireEvent.click(markAll)
+    expect(mockApp.rooms.markRoomAsRead).toHaveBeenCalledWith('!a', 'pointer')
+  })
+
+  it('« Mark all read » stays an icon, disabled, when nothing is unread', () => {
+    renderScreen()
+
+    const markAll = screen.getByRole('button', { name: 'activity.markAllRead' })
+    expect(markAll.textContent.trim()).toBe('')
+    expect(markAll.hasAttribute('disabled')).toBe(true)
+  })
+
   it('opens a mention at its message, without counting a room opening', () => {
     renderScreen({
       activity: {

@@ -9702,3 +9702,13 @@ The initial JavaScript reached 642 kB gzip, over its 640 kB budget, after nine s
 - Checked on 19.3.0: its modules define components and constants, with no top-level call into another module and no bare import.
 - Risk: a later twake-mui that adds a top-level effect (a registration, a default locale) would see it dropped silently. The fix belongs in twake-mui: `"sideEffects": false` in its package.json, after which the rule goes.
 - `rsbuild.config.ts`, `docs/performance.md`.
+
+## D650. Settings, Do not disturb, room header, profile and Activity polish (asked by Clément, 2026-11-09; updates D439, D188, D505)
+
+- **Auto-translate**: while the switch is off, the language field and its help text are hidden, not greyed.
+- **Settings order**: the Language section comes first, before the Theme; « Autoplay animated images » sits right under the auto-translate switch, out of the Density section.
+- **Do not disturb** (D439): no longer a switch of the settings. A moon left of the bell of the room list toggles it, filled when on, outlined when off, as on iOS. It still hides the incoming call window on this device and sets the status preset (presence `unavailable`).
+- **Room header**: the hover of the title covers the avatar, the name and the subtitle only, not the whole row, and stays clear of the bottom border; no element changes size.
+- **Profile of a member**: no « More » tile. « Add to contacts » is a row of the contact card, above « Share contact ». « Mention » and « Send an e-mail » go with the tile; the e-mail stays in the card with its copy.
+- **Activity**: « Mark all as read » is an icon alone, its name in a tooltip, so the title is no longer cut.
+- **Risk**: Do not disturb is found from the room list only; mentioning a person from their profile is gone.

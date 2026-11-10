@@ -1506,14 +1506,12 @@ test('a user opens the profile of an author, mentions them and writes to them', 
   await expect(panel.getByRole('heading', { name: 'bob' })).toBeVisible()
   await expect(panel.getByRole('button', { name: 'Close' })).toBeVisible()
 
-  // The tiles of a person are those of a direct room: Message / Video /
-  // Search / More, everywhere (D355); Mention is under « More »
+  // The tiles of a person: Message / Video / Search, no « More » on the
+  // profile of a member (D646, updates D355)
   await expect(panel.getByTestId('profile-search')).toBeVisible()
   await expect(panel.getByTestId('profile-search')).toHaveText('Search')
   await expect(panel.getByTestId('profile-message')).toHaveText('Message')
-  await panel.getByTestId('profile-more').click()
-  await screen.getByTestId('profile-mention').click()
-  await expect(screen.getByTestId('composer-input')).toHaveText('bob ')
+  await expect(panel.getByTestId('profile-more')).toHaveCount(0)
 
   // A new e-mail to bob, in Twake Mail (or the mail app of the device), in
   // another tab: the address ToM knows
@@ -1523,9 +1521,8 @@ test('a user opens the profile of an author, mentions them and writes to them', 
       return null
     }
   })
-  // Under « More » of the panel
-  await panel.getByTestId('profile-more').click()
-  await screen.getByTestId('profile-email').click()
+  // From the e-mail row of the card
+  await panel.getByTestId('profile-email-send').click({ timeout: 30_000 })
   expect(
     await fixtures.browser.evaluate(() => document.body.dataset.opened)
   ).toMatch(/mailto(:|%3A)bob(@|%40)twake\.test/)
@@ -1542,23 +1539,20 @@ test('a user opens the profile of an author, mentions them and writes to them', 
   const directUrl = (await fixtures.browser.url()).split('?')[0]
   await fixtures.browser.goto(`${directUrl}?user=%40bob%3Alocalhost`)
   await expect(
-    screen.getByTestId('profile-panel').getByTestId('profile-more')
+    screen.getByTestId('profile-panel').getByTestId('profile-video')
   ).toBeVisible({
     timeout: 30_000
   })
   await expect(
-    screen.getByTestId('profile-panel').getByTestId('profile-video')
-  ).toBeVisible()
+    screen.getByTestId('profile-panel').getByTestId('profile-more')
+  ).toHaveCount(0)
   // but none to write to him nor to mention him: that is the room (D197)
   await expect(
     screen.getByTestId('profile-panel').getByTestId('profile-message')
   ).toHaveCount(0)
   // and no role: two people, nothing to tell (D355)
   await expect(screen.getByTestId('profile-panel')).not.toContainText('Role')
-  await screen.getByTestId('profile-panel').getByTestId('profile-more').click()
-  await expect(screen.getByTestId('profile-email')).toBeVisible()
   await expect(screen.getByTestId('profile-mention')).toHaveCount(0)
-  await fixtures.browser.keyboard.press('Escape')
   // The e-mail row has its own « Send an e-mail » button, at the right under
   // the address
   const sendEmail = screen.getByTestId('profile-email-send')
@@ -1613,9 +1607,8 @@ test('the profile of a person shows the e-mail they shared since it was last ope
   await expect(screen.getByTestId('copy-email')).toBeVisible({
     timeout: 30_000
   })
-  // Its « More » menu then offers to write
-  await panel.getByTestId('profile-more').click()
-  await expect(screen.getByTestId('profile-email')).toBeVisible({
+  // Its row then offers to write (no « More » menu, D646)
+  await expect(panel.getByTestId('profile-email-send')).toBeVisible({
     timeout: 30_000
   })
 })

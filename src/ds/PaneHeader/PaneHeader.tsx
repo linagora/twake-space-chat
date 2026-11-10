@@ -103,94 +103,105 @@ export function PaneHeader({
       }}
     >
       {navigation}
-      <Box
-        sx={{
-          flex: 1,
-          minWidth: 0,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 1,
-          ...(onTitleClick && {
-            // The button of the title covers the avatar and the subtitle too
-            position: 'relative',
-            mx: -1,
-            px: 1,
-            py: 0.5,
-            borderRadius: '12px',
-            cursor: 'pointer',
-            [CAN_HOVER]: { '&:hover': { backgroundColor: 'action.hover' } },
-            '&:has(button:focus-visible)': { outline: 2, outlineOffset: -2 }
-          })
-        }}
-      >
-        {avatar}
-        <Box sx={isTitleHidden ? visuallyHidden : { flex: 1, minWidth: 0 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-            {titleMark}
-            <Typography
-              variant="h5"
-              component={level === 1 ? 'h1' : 'h2'}
-              noWrap
-              // A name in Arabic keeps its start, the ellipsis at its end
-              dir="auto"
-              ref={heading}
-              tabIndex={focusKey === undefined ? undefined : -1}
-              sx={{ '&:focus': { outline: 'none' }, minWidth: 0 }}
-            >
-              {onTitleClick ? (
-                // A button in the heading, not around it: a heading may not
-                // sit in a button; its area stretches over the whole block
-                <Box
-                  component="button"
-                  type="button"
-                  data-testid="pane-title-button"
-                  // The name stays the title (that of the heading too); what a
-                  // press does is its description
-                  aria-describedby={titleActionLabel ? actionId : undefined}
-                  onClick={onTitleClick}
-                  sx={{
-                    all: 'unset',
-                    cursor: 'pointer',
-                    // A target of 24 px at least (WCAG 2.5.8)
-                    display: 'inline-block',
-                    minHeight: 24,
-                    lineHeight: '24px',
-                    maxWidth: '100%',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    verticalAlign: 'middle',
-                    '&::after': {
-                      content: '""',
-                      position: 'absolute',
-                      inset: 0
-                    }
-                  }}
-                >
-                  {title}
-                </Box>
-              ) : (
-                title
-              )}
-            </Typography>
-            {titleBadge}
-          </Box>
-          {subtitle ? (
-            <Typography
-              variant="caption"
-              component="p"
-              noWrap
-              // The grey of the secondary line of a room row
-              sx={{ color: theme.vars.palette.text.secondary }}
-              data-testid="pane-subtitle"
-            >
-              {subtitle}
-            </Typography>
-          ) : null}
-          {onTitleClick && titleActionLabel ? (
-            <Box component="span" id={actionId} sx={visuallyHidden}>
-              {titleActionLabel}
+      {/* Takes the row up to the actions; what it holds may be narrower */}
+      <Box sx={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center' }}>
+        <Box
+          sx={{
+            minWidth: 0,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1,
+            ...(onTitleClick
+              ? {
+                  // The button of the title covers the avatar and the
+                  // subtitle too, and its hover them alone: as wide as they
+                  // are, as tall (no vertical padding: it would reach the
+                  // border of the 48 px header), nothing moved
+                  position: 'relative',
+                  mx: -1,
+                  px: 1,
+                  borderRadius: '12px',
+                  cursor: 'pointer',
+                  [CAN_HOVER]: {
+                    '&:hover': { backgroundColor: 'action.hover' }
+                  },
+                  '&:has(button:focus-visible)': {
+                    outline: 2,
+                    outlineOffset: -2
+                  }
+                }
+              : { flex: 1 })
+          }}
+        >
+          {avatar}
+          <Box sx={isTitleHidden ? visuallyHidden : { flex: 1, minWidth: 0 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+              {titleMark}
+              <Typography
+                variant="h5"
+                component={level === 1 ? 'h1' : 'h2'}
+                noWrap
+                // A name in Arabic keeps its start, the ellipsis at its end
+                dir="auto"
+                ref={heading}
+                tabIndex={focusKey === undefined ? undefined : -1}
+                sx={{ '&:focus': { outline: 'none' }, minWidth: 0 }}
+              >
+                {onTitleClick ? (
+                  // A button in the heading, not around it: a heading may not
+                  // sit in a button; its area stretches over the whole block
+                  <Box
+                    component="button"
+                    type="button"
+                    data-testid="pane-title-button"
+                    // The name stays the title (that of the heading too); what a
+                    // press does is its description
+                    aria-describedby={titleActionLabel ? actionId : undefined}
+                    onClick={onTitleClick}
+                    sx={{
+                      all: 'unset',
+                      cursor: 'pointer',
+                      // A target of 24 px at least (WCAG 2.5.8)
+                      display: 'inline-block',
+                      minHeight: 24,
+                      lineHeight: '24px',
+                      maxWidth: '100%',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      verticalAlign: 'middle',
+                      '&::after': {
+                        content: '""',
+                        position: 'absolute',
+                        inset: 0
+                      }
+                    }}
+                  >
+                    {title}
+                  </Box>
+                ) : (
+                  title
+                )}
+              </Typography>
+              {titleBadge}
             </Box>
-          ) : null}
+            {subtitle ? (
+              <Typography
+                variant="caption"
+                component="p"
+                noWrap
+                // The grey of the secondary line of a room row
+                sx={{ color: theme.vars.palette.text.secondary }}
+                data-testid="pane-subtitle"
+              >
+                {subtitle}
+              </Typography>
+            ) : null}
+            {onTitleClick && titleActionLabel ? (
+              <Box component="span" id={actionId} sx={visuallyHidden}>
+                {titleActionLabel}
+              </Box>
+            ) : null}
+          </Box>
         </Box>
       </Box>
       {actions}

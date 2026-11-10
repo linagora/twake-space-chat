@@ -61,6 +61,7 @@ import { EditSquare } from '@/ds/icons'
 import { UNFOLD } from '@/ds/motion'
 
 import { ConfirmDialog } from './ConfirmDialog'
+import { DoNotDisturbToggle } from './DoNotDisturbToggle'
 import { InvitesSection } from './InvitesSection'
 import { PersonAvatar } from './PersonAvatar'
 import { PublicRoomsDialog } from './PublicRoomsDialog'
@@ -826,6 +827,7 @@ export function RoomList(): ReactElement {
         title={t('rooms.heading')}
         actions={
           <>
+            <DoNotDisturbToggle />
             {/* The bell opens Activity in the left pane, with the mentions (D182) */}
             <IconAction
               size="small"

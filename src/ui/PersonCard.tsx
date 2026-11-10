@@ -27,17 +27,16 @@ export type ContactTile = 'message' | 'video' | 'search'
  * The tiles of the « Contact info » template (D188): Message / Video /
  * Search / More, each shown only when its place gives it an action.
  *
- * How it works: a missing `onMessage` or `onVideo` leaves its tile out; the
- * tile named by `pendingTile` is disabled while what it opens loads. The test
+ * How it works: a missing `onMessage`, `onVideo` or `onMore` leaves its tile
+ * out; the tile named by `pendingTile` is disabled while what it opens loads. The test
  * ids are `profile-*` for a person and `info-*` for a group room, whose info
  * keeps the same template.
  *
- * Used by: ProfilePanel, InfoPanel.
+ * Used by: ProfilePanel (no More), InfoPanel.
  */
 export function ContactTiles({
   idPrefix,
   pendingTile,
-  isMoreDisabled = false,
   onMessage,
   onVideo,
   onSearch,
@@ -45,12 +44,11 @@ export function ContactTiles({
 }: {
   idPrefix: 'profile' | 'info'
   pendingTile?: ContactTile
-  isMoreDisabled?: boolean
   onMessage?: () => void
   onVideo?: () => void
   onSearch: () => void
   /** Opens the « … » menu of the place under the tile. */
-  onMore: (anchor: HTMLElement) => void
+  onMore?: (anchor: HTMLElement) => void
 }): ReactElement {
   const { t } = useI18n()
   return (
@@ -80,14 +78,15 @@ export function ContactTiles({
         disabled={pendingTile === 'search'}
         onClick={onSearch}
       />
-      <PanelTile
-        data-testid={`${idPrefix}-more`}
-        icon={<Icon icon={MoreVert} />}
-        label={t('info.moreTile')}
-        hasMenu
-        disabled={isMoreDisabled}
-        onClick={onMore}
-      />
+      {onMore ? (
+        <PanelTile
+          data-testid={`${idPrefix}-more`}
+          icon={<Icon icon={MoreVert} />}
+          label={t('info.moreTile')}
+          hasMenu
+          onClick={onMore}
+        />
+      ) : null}
     </PanelTiles>
   )
 }
@@ -97,7 +96,8 @@ export function ContactTiles({
  * (ContactCard), then « Share contact » and « Block user », and the chats in
  * common under it. One's own card has the ids alone.
  *
- * How it works: `children` are the rows of the place between Share and
+ * How it works: `contactAction` is the row of the place just above Share
+ * (« Add to contacts » of a profile), `children` those between Share and
  * Block (« Remove » of a member); `isVerifiable` puts « Verify » first. A
  * failed block or verification goes to `onFailed`: each place shows it where
  * it shows its other errors. Blocking never leaves the room (D225).
@@ -114,6 +114,7 @@ export function PersonContact({
   isVerifiable = false,
   blockTestId,
   onFailed,
+  contactAction,
   children
 }: {
   userId: string
@@ -128,6 +129,7 @@ export function PersonContact({
   /** `profile-ignore` in a profile, `block-user` in a direct message. */
   blockTestId: string
   onFailed: (message: string) => void
+  contactAction?: ReactNode
   children?: ReactNode
 }): ReactElement {
   return (
@@ -143,6 +145,7 @@ export function PersonContact({
               {isVerifiable ? (
                 <VerifyAction userId={userId} onFailed={onFailed} />
               ) : null}
+              {contactAction}
               <ShareContactAction userId={userId} name={name} />
               {children}
               <BlockAction
@@ -164,7 +167,7 @@ export function PersonContact({
  * « Send an e-mail » to the address ToM knows of a person, a row of a « … »
  * menu (D65). `onDone` closes the menu before the composer opens.
  *
- * Used by: ProfilePanel, InfoPanel (direct message).
+ * Used by: InfoPanel (direct message).
  */
 export function EmailMenuItem({
   email,

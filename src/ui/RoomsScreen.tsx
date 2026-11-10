@@ -25,7 +25,6 @@ import { findSpaceGeneral } from '@/domain/room'
 import { roomIdOfRoute } from '@/domain/roomRoute'
 import { CenteredState } from '@/ds/CenteredState/CenteredState'
 import { ChatShell, type ShellPane } from '@/ds/ChatShell/ChatShell'
-import { type ComposerSuggestion } from '@/ds/Composer/Composer'
 import { KeptPage } from '@/ds/DetailPage/DetailPage'
 import { FloatingWindowStack } from '@/ds/FloatingWindow/FloatingWindow'
 import { MainColumn } from '@/ds/MainColumn/MainColumn'
@@ -295,15 +294,8 @@ function useListFold(id: string): {
   return { isListFolded, toggleList }
 }
 
-/** A person to insert as a mention in the composer, new at each request. */
-interface MentionInsertion {
-  id: number
-  suggestion: ComposerSuggestion
-}
-
 /**
- * The profile of `?user=` beside the room, and the mention it asks the
- * composer for.
+ * The profile of `?user=` beside the room.
  *
  * The profile lives in the address; `openProfile` is a `useCallback` so that
  * the messages that get it do not render again. Used by: RoomScreen.
@@ -319,11 +311,8 @@ function useProfilePanel(
     source: 'author' | 'mention' | 'warning' | 'header_menu'
   ) => void
   closeProfile: () => void
-  mention: MentionInsertion | null
-  mentionPerson: (person: { userId: string; name: string }) => void
 } {
   const { app } = useChatApp()
-  const [mention, setMention] = useState<MentionInsertion | null>(null)
   // Stable: a new function would render every message again
   const openProfile = useCallback(
     (
@@ -343,22 +332,10 @@ function useProfilePanel(
       return params
     })
   }
-  const mentionPerson = (person: { userId: string; name: string }): void => {
-    setMention({
-      id: Date.now(),
-      suggestion: {
-        id: person.userId,
-        label: person.name,
-        detail: person.userId
-      }
-    })
-  }
   return {
     profileId: searchParams.get('user'),
     openProfile,
-    closeProfile,
-    mention,
-    mentionPerson
+    closeProfile
   }
 }
 
@@ -499,8 +476,7 @@ function sidePane({
   infoPanel,
   closeInfo,
   profileId,
-  closeProfile,
-  mentionPerson
+  closeProfile
 }: {
   id: string
   isEmbedded: boolean
@@ -508,7 +484,6 @@ function sidePane({
   closeInfo: () => void
   profileId: string | null
   closeProfile: () => void
-  mentionPerson: (person: { userId: string; name: string }) => void
 }): ReactElement | undefined {
   const isInfoOpen = infoPanel !== 'closed'
   if (!profileId && !isInfoOpen) return undefined
@@ -536,7 +511,6 @@ function sidePane({
           roomId={id}
           userId={profileId}
           onClose={closeProfile}
-          onMention={mentionPerson}
         />
       ) : null}
     </>
@@ -607,7 +581,6 @@ function RoomScreen(props: RoomScreenProps): ReactElement {
             }}
             onOpenThread={openThread}
             onOpenProfile={profile.openProfile}
-            mentionInsertion={profile.mention}
             focusEventId={focusEventId}
             isListFolded={isListFolded}
             onToggleList={toggleList}
@@ -623,8 +596,7 @@ function RoomScreen(props: RoomScreenProps): ReactElement {
               infoPanel: info.infoPanel,
               closeInfo,
               profileId: profile.profileId,
-              closeProfile: profile.closeProfile,
-              mentionPerson: profile.mentionPerson
+              closeProfile: profile.closeProfile
             })
       }
     />

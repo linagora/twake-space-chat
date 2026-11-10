@@ -678,7 +678,6 @@
     "lastSeen": "Visto %{when}",
     "open": "Ver el perfil de %{name}",
     "sendEmail": "Enviar un correo",
-    "mention": "Mencionar",
     "email": "Correo",
     "phone": "Teléfono",
     "role": "Rol",
@@ -750,7 +749,6 @@
     "thisDevice": "En este dispositivo",
     "browser": "Notificaciones del navegador",
     "sound": "Sonido",
-    "doNotDisturb": "No molestar: sin ventana de llamada entrante",
     "permission": {
       "denied": "El navegador bloquea las notificaciones de este sitio: permítalas en sus ajustes.",
       "unsupported": "Este navegador no puede mostrar notificaciones."
