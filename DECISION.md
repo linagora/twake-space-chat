@@ -9784,3 +9784,13 @@ Product meeting: the LiveKit client rewritten in Chat duplicates Meet. Chat show
 - **Headers (this step)**: `Permissions-Policy` was `camera=(self), microphone=(self)`, which no `allow=` can delegate; it is now `camera=*, microphone=*`: a frame gets them only when the page asks with `allow=`, and `frame-src` bounds which frames exist. The origin of Meet goes to `frame-src` by `CSP_FRAME_SRC`.
 - **Open**: end-to-end encryption in a cross-origin frame on Chrome, Firefox and Safari (a throwaway prototype first); accounts of another homeserver (no stack, no intent); the floating window and PiP (D571, D618); `allow=` in cozy-interapp.
 - **Risk**: the keys live in the JavaScript of Meet's origin, so the encryption no longer protects against the operator of Meet; until the open points are closed LiveKit stays for what the frame cannot do.
+
+## Dxxx. The composer of Twake Mail inside Twake Space too, signing in as Drive (asked by Clément, 2026-11-11; updates D65)
+
+Clément: inside Twake Space, « Send an e-mail » opens the composer of Twake Mail as « Schedule a meeting » opens Calendar (linagora/twake-space-chat#1050), not a tab.
+
+- **What changes**: inside Twake Space (`/embed/`) the composer intent of Twake Mail shows in the dialog of Chat, on the overlay of Twake Space (D111), its messages relayed (D158), as the picker of Drive. Reverses « Inside Twake Space, the button keeps opening a new tab » of D65. `MailComposeHost` is mounted under `/embed/` too.
+- **Sign-in**: not signed in to the stack of the workplace (usual inside Twake Space before Drive or the Scribe), the button signs in as the Drive picker does (`MailComposer.signIn`, the hidden frame, then a popup), then shows the dialog. Already signed in, the dialog opens at once. On its own and inside Twake Space alike.
+- **Fallback**: the sign-in refused, or still signed out after it, Twake Mail opens in a tab as before; without Twake Mail, `mailto:` (unchanged). One `profile_email_opened` once the outcome is known, `isInWindow` true for the dialog.
+- **Risk**: that tab opens after the sign-in, out of the click, so the browser may block it; `window.open` with `noopener` answers null whether it opened or not, so Chat cannot tell and offers no link then.
+- `src/ui/MailCompose.tsx`, `src/adapters/mail/TwakeMailComposer.ts`, `src/ui/RoomsScreen.tsx`, `e2e/tests/mail-compose.e2e.ts`.

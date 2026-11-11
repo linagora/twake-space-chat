@@ -8,7 +8,6 @@ import {
 
 import { Button } from '@linagora/twake-mui'
 
-import { isEmbedded } from '@/app/embedSignIn'
 import {
   type MailComposeOutcome,
   type MailComposer
@@ -50,37 +49,53 @@ function openMailInTab(mailUrl: string | null, to: string): void {
 }
 
 /**
- * A new message to `to` (D65): the composer of Twake Mail in a dialog of
- * Chat, a Cozy intent, when Chat is signed in to the Twake SSO on its own;
- * a tab inside Twake Space, without the stack of the workplace or without
- * Twake Mail. Returns whether it shows in Chat.
+ * Signs in to the Twake SSO as for the picker of Drive (a hidden frame, then
+ * a popup); whether the composer can show after it: refused, or still
+ * signed out, it cannot.
  */
-export function composeMail(
-  mailUrl: string | null,
-  to: string,
-  { canCompose, isEmbedded }: { canCompose: boolean; isEmbedded: boolean }
-): boolean {
-  if (mailUrl === null || isEmbedded || !canCompose) {
-    openMailInTab(mailUrl, to)
-    return false
-  }
-  setComposingTo(to)
-  return true
+async function signIn(composer: MailComposer): Promise<boolean> {
+  // Refused (popup closed or blocked): told by the state read below
+  await composer.signIn().catch(() => undefined)
+  return composer.isSignedIn()
 }
 
-/** Writes a new e-mail to `to` (D65), tracked as from a profile. */
+/**
+ * Writes a new e-mail to `to` (D65), tracked as from a profile, on its own
+ * and inside Twake Space alike: the composer of Twake Mail in a dialog of
+ * Chat (on the overlay of Twake Space there, D111), signed in to the stack
+ * of the workplace as Drive is; Twake Mail in a tab when the sign-in fails;
+ * the mail app of the device without Twake Mail. The composer itself is
+ * drawn by `MailComposeHost`, which this hook opens through `composingTo`.
+ * Used by: PersonCard, ContactCard.
+ */
 export function useComposeMail(): (to: string) => void {
-  const { app, twakeMailUrl } = useChatApp()
-  return to => {
-    const isInWindow = composeMail(twakeMailUrl ?? null, to, {
-      canCompose: app.mailComposer?.isSignedIn() ?? false,
-      isEmbedded: isEmbedded()
-    })
+  const { app, twakeMailUrl = null } = useChatApp()
+  const composer = app.mailComposer
+  const opened = (to: string, isInWindow: boolean): void => {
+    if (isInWindow) setComposingTo(to)
+    // ponytail: a tab opened after the sign-in may be blocked by the browser;
+    // with « noopener » window.open answers null either way, so it cannot tell
+    else openMailInTab(twakeMailUrl, to)
     app.tracking.trackUiAction({
       name: 'profile_email_opened',
-      hasTwakeMail: twakeMailUrl !== null && twakeMailUrl !== undefined,
+      hasTwakeMail: twakeMailUrl !== null,
       isInWindow,
       input: 'pointer'
+    })
+  }
+  return to => {
+    if (twakeMailUrl === null || !composer) {
+      opened(to, false)
+      return
+    }
+    // Signed in already (Drive or the Scribe did it): the dialog at once
+    if (composer.isSignedIn()) {
+      opened(to, true)
+      return
+    }
+    void signIn(composer).then(isSignedIn => {
+      opened(to, isSignedIn)
+      return isSignedIn
     })
   }
 }

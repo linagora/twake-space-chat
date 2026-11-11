@@ -50,6 +50,10 @@ export class TwakeMailComposer implements MailComposer {
     return this.#stack.isSignedIn()
   }
 
+  signIn(): Promise<void> {
+    return this.#stack.signIn()
+  }
+
   async compose(
     container: HTMLElement,
     draft: MailDraft,
