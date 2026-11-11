@@ -22,8 +22,34 @@ export interface CallFrameHandlers {
 export type CallFrameResult =
   { ok: true; close: () => void } | { ok: false; error: CallFrameError }
 
-/** The call of a room drawn by the page of Meet in a frame (D657, D658). */
+/** How long `open` waits for a container before it gives up (`frame_unavailable`). */
+export const CALL_FRAME_CONTAINER_WAIT_MS = 5000
+
+/**
+ * The call of a room drawn by the page of Meet in a frame (D657, D658).
+ *
+ * The frame is drawn in an element the screen owns (`attach`), a bare port as
+ * `mailComposer`: an adapter may not import `ui/`. The frame never changes
+ * parent: moving an iframe reloads it, which leaves the call.
+ */
 export interface CallFrame {
+  /**
+   * Hands the element the frame is drawn in, or `null` when the screen has
+   * none any more.
+   * - With no frame open it only keeps the element for the next `open`; a
+   *   `open` waiting for one (`CALL_FRAME_CONTAINER_WAIT_MS`) goes on.
+   * - With a frame open, another element is ignored: the frame stays where it
+   *   is.
+   * - `null` with a frame open removes the frame as if the user left from
+   *   inside it: `onLeft` once, nothing after. After `close` it only forgets
+   *   the element.
+   */
+  attach(container: HTMLElement | null): void
+  /**
+   * Draws the frame in the attached element. Without one it waits up to
+   * `CALL_FRAME_CONTAINER_WAIT_MS` for `attach`, then answers
+   * `frame_unavailable`.
+   */
   open(
     options: CallFrameOptions,
     handlers: CallFrameHandlers

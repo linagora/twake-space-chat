@@ -908,6 +908,7 @@
     "windowMenu": "Move and resize",
     "windowExpand": "Full screen",
     "windowPopOut": "Pop out of the tab",
+    "frameTitle": "Meet call",
     "poppedOut": "The call goes on out of the tab",
     "bringBack": "Bring back",
     "windowTopLeft": "Top left",

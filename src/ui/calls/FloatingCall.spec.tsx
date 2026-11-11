@@ -3,10 +3,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen } from '@testing-library/react'
 import { Profiler } from 'react'
 
+import { type FrameState } from '@/application/useCases/callFrameJoin'
 import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
-import { notePlacement, useIsCallInRoom } from './callPlacement'
 import { FloatingCall } from './FloatingCall'
+import { notePlacement, useIsCallInRoom } from './callPlacement'
 
 // jsdom has no PointerEvent, and drops the coordinates of its fallback
 class TestPointerEvent extends MouseEvent {
@@ -24,9 +25,12 @@ jest.mock('react-router', () => ({
   useNavigate: () => mockNavigate
 }))
 let mockCallRoom: string | null = 'r'
+let mockFrame: FrameState = 'none'
 jest.mock('./useCall', () => ({
   useCallRoomId: () => mockCallRoom,
-  useIsInCall: (roomId: string) => mockCallRoom === roomId
+  useIsInCall: (roomId: string) => mockCallRoom === roomId,
+  useFrameState: () => mockFrame,
+  useFrameRoomId: () => (mockFrame === 'none' ? null : mockCallRoom)
 }))
 const mockTrack = jest.fn()
 jest.mock('../chatAppContext', () => ({
@@ -90,6 +94,7 @@ beforeEach(() => {
   mockShownRoom = 'r'
   mockCallRoom = 'r'
   mockNarrow = false
+  mockFrame = 'none'
   mockNavigate.mockClear()
   mockTrack.mockClear()
   act(() => {
@@ -416,5 +421,113 @@ describe('the call window under the pointer', () => {
     expect(shown()).toEqual({ ...START, width: 480, height: 400 })
     expect(kept()).toEqual({ ...START, width: 480, height: 400 })
     expect(duringMoves).toBeLessThanOrEqual(1)
+  })
+})
+
+describe('the call in a frame of Meet, over the other screens (D657, D571)', () => {
+  it('keeps the native view in its window while the call is not in a frame', () => {
+    const { showRoom } = renderFrame()
+    showRoom('s')
+
+    expect(screen.getByTestId('call-view')).not.toBeNull()
+    expect(screen.queryByTestId('call-frame-slot')).toBeNull()
+  })
+
+  it.each(['opening', 'in'] as const)(
+    'holds the slot of the frame in its window, never the native view, while the frame is %s',
+    state => {
+      mockFrame = state
+      const { showRoom } = renderFrame()
+      showRoom('s')
+
+      expect(
+        screen
+          .getByTestId('call-window')
+          .querySelector('[data-testid="call-frame-slot"]')
+      ).not.toBeNull()
+      expect(screen.queryByTestId('call-view')).toBeNull()
+    }
+  )
+
+  it('draws no slot on a phone: the band alone, the call going on', () => {
+    mockFrame = 'in'
+    mockNarrow = true
+    const { showRoom } = renderFrame()
+    showRoom('s')
+
+    expect(screen.getByTestId('call-band')).not.toBeNull()
+    expect(screen.queryByTestId('call-frame-slot')).toBeNull()
+    expect(screen.queryByTestId('call-view')).toBeNull()
+  })
+
+  it('keeps the same slot element while the window is dragged, the frame follows it', () => {
+    mockFrame = 'in'
+    const { showRoom } = renderFrame()
+    showRoom('s')
+    const slot = screen.getByTestId('call-frame-slot')
+
+    const bar = screen.getByTestId('call-window-bar')
+    fireEvent.pointerDown(bar, { button: 0, clientX: 200, clientY: 200 })
+    fireEvent.pointerMove(bar, { clientX: 150, clientY: 200 })
+    fireEvent.pointerUp(bar)
+
+    expect(screen.getByTestId('call-frame-slot')).toBe(slot)
+  })
+})
+
+describe('the window over a frame of Meet: its layer and its body', () => {
+  const body = (): HTMLElement => {
+    const slot = screen.getByTestId('call-frame-slot')
+    const parent = slot.parentElement
+    if (!parent) throw new Error('the slot has no body')
+    return parent
+  }
+  const isClear = (value: string): boolean =>
+    ['', 'transparent', 'rgba(0, 0, 0, 0)'].includes(value)
+
+  it('tells the host that its slot is the one of the window', () => {
+    mockFrame = 'in'
+    const { showRoom } = renderFrame()
+    showRoom('s')
+
+    expect(
+      screen.getByTestId('call-frame-slot').getAttribute('data-layer')
+    ).toBe('window')
+  })
+
+  it.each(['opening', 'in'] as const)(
+    'lets the frame under it show and take the clicks while the frame is %s',
+    state => {
+      mockFrame = state
+      const { showRoom } = renderFrame()
+      showRoom('s')
+
+      const root = screen.getByTestId('call-window')
+      expect(isClear(getComputedStyle(root).backgroundColor)).toBe(true)
+      expect(getComputedStyle(root).pointerEvents).toBe('none')
+      expect(getComputedStyle(body()).pointerEvents).toBe('none')
+    }
+  )
+
+  it('keeps its bar and its menu its own while the frame shows through', () => {
+    mockFrame = 'in'
+    const { showRoom } = renderFrame()
+    showRoom('s')
+
+    expect(
+      getComputedStyle(screen.getByTestId('call-window-bar')).pointerEvents
+    ).toBe('auto')
+    expect(
+      getComputedStyle(screen.getByTestId('call-window-menu')).pointerEvents
+    ).toBe('auto')
+  })
+
+  it('keeps its dark body and its clicks with the native view of the call', () => {
+    const { showRoom } = renderFrame()
+    showRoom('s')
+
+    const root = screen.getByTestId('call-window')
+    expect(isClear(getComputedStyle(root).backgroundColor)).toBe(false)
+    expect(getComputedStyle(root).pointerEvents).not.toBe('none')
   })
 })

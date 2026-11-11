@@ -23,11 +23,12 @@ import {
 import { Fullscreen, OpenInFull, PictureInPicture, Videocam } from '@/ds/icons'
 
 import { useChatApp } from '../chatAppContext'
-import { CallView } from '../lazyPanels'
 import { useI18n, type Translate } from '../useI18n'
+import { CallSurface } from './CallSurface'
 import { expandCall, useCallPlacement } from './callPlacement'
 import { keepWindow, readWindow, screenSize } from './callWindowStorage'
 import { canPopOutCall, popOutCall } from './popOut'
+import { useFrameState } from './useCall'
 import { useNotePlacement } from './useNotePlacement'
 
 const CORNERS: { corner: WindowCorner; id: string; mark: CallWindowMark }[] = [
@@ -73,10 +74,11 @@ function CallInWindow({
 }): ReactElement {
   const { t } = useI18n()
   const { app } = useChatApp()
+  const isFramed = useFrameState() !== 'none'
   const [rect, setRect] = useState(readWindow)
   // The same element at each new rect: the call does not draw again
   const call = useMemo(
-    () => <CallView roomId={roomId} fills="always" />,
+    () => <CallSurface roomId={roomId} fills="always" layer="window" />,
     [roomId]
   )
   useEffect(() => {
@@ -109,8 +111,9 @@ function CallInWindow({
       onClick: onExpand
     },
     // Out of the tab by hand (D618): Firefox has no tab switch action, and a
-    // Chrome user may turn it off
-    ...(canPopOutCall()
+    // Chrome user may turn it off. Never for a frame of Meet: moving it
+    // reloads it (D657)
+    ...(canPopOutCall() && !isFramed
       ? [
           {
             id: 'pop-out',
@@ -140,6 +143,7 @@ function CallInWindow({
       menuIcon={<Icon icon={OpenInFull} size={18} />}
       actions={actions}
       rect={rect}
+      clearBody={isFramed}
       // The window follows the pointer by itself; the rect is state only
       // once let go (D629): 0 renders over 60 moves, 60 before
       onDrag={({ from, edge, dx, dy }) =>

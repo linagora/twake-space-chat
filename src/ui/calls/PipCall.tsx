@@ -22,7 +22,7 @@ import {
   type DocumentPictureInPicture,
   type PopOutInput
 } from './popOut'
-import { useCallRoomId } from './useCall'
+import { useCallRoomId, useFrameState } from './useCall'
 
 // ponytail: kept for PipCall.spec, which reaches the opener through this module
 export { popOutCall } from './popOut'
@@ -231,7 +231,9 @@ function usePoppedOutWindow(callRoomId: string | null): PoppedOut | null {
 export function PipCall(): ReactElement | null {
   const { t } = useI18n()
   const { app } = useChatApp()
-  const callRoomId = useCallRoomId()
+  // A frame of Meet never moves: out of the tab is the native call only (D657)
+  const nativeRoomId = useCallRoomId()
+  const callRoomId = useFrameState() === 'none' ? nativeRoomId : null
   const poppedOut = usePoppedOutWindow(callRoomId)
   if (poppedOut === null || callRoomId === null) return null
   return (
