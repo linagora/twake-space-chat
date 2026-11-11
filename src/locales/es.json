@@ -137,9 +137,8 @@
     "messageCount": "%{smart_count} mensaje |||| %{smart_count} mensajes",
     "download": "Descargar %{name}",
     "openImage": "Abrir %{name}",
-    "sendFileTitle": "Enviar %{name}",
-    "sendFilesTitle": "Enviar %{smart_count} archivo |||| Enviar %{smart_count} archivos",
-    "caption": "Añadir leyenda",
+    "openAttachment": "Abrir %{name}",
+    "removeAttachment": "Quitar %{name}",
     "videoPlayer": {
       "play": "Reproducir %{name}",
       "compact": "Minirreproductor"

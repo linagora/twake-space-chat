@@ -24,7 +24,6 @@ export function useConversationUploads({
   threadId,
   report,
   isReady,
-  draft,
   reply,
   onSending
 }: {
@@ -33,8 +32,6 @@ export function useConversationUploads({
   report: (problem: string | null) => void
   /** The conversation is loaded: back from the SSO, Drive can take files. */
   isReady: boolean
-  /** The composer of the conversation, whose text starts the caption. */
-  draft: { key: string; clear: () => void }
   /** The message being answered: the next file or GIF answers it too. */
   reply?: { id: string | null; clear: () => void }
   /** Files are about to go out. */
@@ -56,7 +53,6 @@ export function useConversationUploads({
     roomId,
     threadId,
     report,
-    draft,
     reply,
     composerFocus
   )
@@ -133,7 +129,7 @@ export function useConversationUploads({
     ),
     dialogs: (
       <>
-        {attachments.dialog}
+        {attachments.viewer}
         {drive.dialog}
       </>
     )

@@ -137,9 +137,8 @@
     "messageCount": "%{smart_count} messaggio |||| %{smart_count} messaggi",
     "download": "Scarica %{name}",
     "openImage": "Apri %{name}",
-    "sendFileTitle": "Invia %{name}",
-    "sendFilesTitle": "Invia %{smart_count} file |||| Invia %{smart_count} file",
-    "caption": "Aggiungi didascalia",
+    "openAttachment": "Apri %{name}",
+    "removeAttachment": "Rimuovi %{name}",
     "videoPlayer": {
       "play": "Riproduci %{name}",
       "compact": "Mini player"

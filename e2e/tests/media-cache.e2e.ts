@@ -55,10 +55,7 @@ test('an image of an unencrypted room is still shown after a reload (D536)', asy
     )
     .toBe(true)
   await screen.getByTestId('composer-file').setInputFiles(PICTURE)
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  await screen.getByTestId('composer-send').click()
   // Sent before the page goes: a reload would cut the upload short
   await expect(screen.getByTestId('image-preview')).toBeVisible({
     timeout: 30_000

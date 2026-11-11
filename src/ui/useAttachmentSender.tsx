@@ -14,24 +14,19 @@ import {
   type AttachmentUpload
 } from '@/domain/attachment'
 import { fitPreview } from '@/domain/format'
-import { mentionPattern, type Mention } from '@/domain/mention'
-import { AttachmentDialog } from '@/ds/AttachmentDialog/AttachmentDialog'
-import {
-  type ComposerSuggestion,
-  type ComposerTrigger
-} from '@/ds/Composer/Composer'
-import { findMentionQuery } from '@/ds/Composer/findMentionQuery'
+import { type Mention } from '@/domain/mention'
+import { type ComposerAttachments } from '@/ds/Composer/AttachmentStrip'
+import { type ComposerSuggestion } from '@/ds/Composer/Composer'
+import { ImageViewer } from '@/ds/ImageViewer/ImageViewer'
 import { OutgoingAttachment } from '@/ds/OutgoingAttachment/OutgoingAttachment'
+import { setMiniVideo } from '@/ds/VideoPreview/MiniPlayer'
 
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
-import { readDraft, readDraftPicked } from './drafts'
 import { formatFileSize } from './format'
-import { EmojiPickerPanel } from './lazyPanels'
 import { pickedMentions } from './pickedMentions'
 import { chatKeys } from './queries'
 import { useI18n } from './useI18n'
-import { useMemberSuggestions } from './useMemberSuggestions'
 
 type MediaInfo = Pick<AttachmentUpload, 'dimensions' | 'duration' | 'thumbnail'>
 
@@ -114,13 +109,11 @@ function readMediaInfo(file: File): Promise<MediaInfo> {
 
 /** A file the user picked and has not confirmed yet. */
 interface StagedFile {
+  /** Names its tile in the composer. */
+  id: string
   file: File
-  /** Of an image or a video, to show it in the dialog and while it goes up. */
+  /** Of an image or a video, to show it in the composer and while it goes up. */
   previewUrl: string | null
-  /** What the user had typed in the composer: it starts the caption. */
-  draftText: string
-  /** The people picked after « @ » in that text: they stay mentions. */
-  draftPicked: readonly ComposerSuggestion[]
   /** Read as soon as it is picked: its bubble has its size from the start. */
   info: Promise<MediaInfo>
 }
@@ -149,9 +142,11 @@ function release(staged: StagedFile): void {
 }
 
 /**
- * Sends files picked, dropped or pasted, in the room or in a thread. Nothing
- * leaves before the user confirms them in `dialog`, all at once; the caption
- * goes with the last file, so that images sent together stay one album (D89).
+ * Sends files picked, dropped or pasted, in the room or in a thread. They
+ * wait as tiles above the text field (`composerAttachments`, D136); nothing
+ * leaves before the composer sends them with `confirm`, all at once, its text
+ * as the caption of the last file, so that images sent together stay one
+ * album (D89). A tile opens its file alone in `viewer`.
  * Each file shows at once in `outgoing`, from the file itself, with the
  * progress of its upload and a button to stop it, until it is sent; one that
  * failed stays there, to send again or drop (D322). `isSending` and
@@ -162,32 +157,28 @@ export function useAttachmentSender(
   roomId: string,
   threadId: string | null,
   report: (problem: string | null) => void,
-  /** The composer: its text goes into the caption, then it is emptied. */
-  draft: { key: string; clear: () => void },
   /** The reply in progress: the file answers it, then the reply ends. */
   reply?: { id: string | null; clear: () => void },
-  /** The dialog closed, sent or not: the focus goes back to the composer. */
+  /** A file taken out of the waiting ones: the focus goes back to the composer. */
   composerFocus?: RefObject<(() => void) | null>
 ): {
   send: (files: readonly File[]) => void
   isSending: boolean
   progress: number | null
-  dialog: ReactElement | null
+  /** The files waiting, for the composer; undefined when none. */
+  composerAttachments: ComposerAttachments | undefined
+  /** Sends the waiting files, `caption` being the text of the composer. */
+  confirm: (caption: string, picked: readonly ComposerSuggestion[]) => void
+  /** The viewer of a waiting file, when one is open. */
+  viewer: ReactElement | null
   outgoing: ReactElement | null
 } {
   const { t, lang } = useI18n()
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
-  const suggestMembers = useMemberSuggestions(roomId)
-  const triggers: ComposerTrigger[] = [
-    {
-      kind: 'mention',
-      find: findMentionQuery,
-      suggest: suggestMembers,
-      label: t('chat.mentionSuggestions')
-    }
-  ]
   const [staged, setStaged] = useState<readonly StagedFile[]>([])
+  // The waiting file open in the viewer
+  const [viewingId, setViewingId] = useState<string | null>(null)
   const [outgoing, setOutgoing] = useState<readonly OutgoingFile[]>([])
   const [progress, setProgress] = useState<number | null>(null)
   // The file going up now: the others wait their turn
@@ -285,33 +276,21 @@ export function useAttachmentSender(
       })
   }
 
-  // What had the focus when the dialog opened: it gets it back if the
-  // composer does not take it (a touch screen)
-  const opener = useRef<Element | null>(null)
-
   const send = (files: readonly File[]): void => {
     if (files.length === 0) return
-    if (staged.length === 0) opener.current = document.activeElement
     report(null)
-    // The first file of a batch takes the text typed before it
-    const isFirstBatch = staged.length === 0
-    const typed = isFirstBatch ? readDraft(draft.key).trim() : ''
-    const typedPicked = isFirstBatch ? readDraftPicked(draft.key) : []
-    const added = files.map((file, index) => ({
+    const added = files.map(file => ({
+      id: crypto.randomUUID(),
       file,
       previewUrl:
         file.type.startsWith('image/') ||
         computeAttachmentKind(inferMimeType(file.name, file.type)) === 'video'
           ? URL.createObjectURL(file)
           : null,
-      draftText: index === 0 ? typed : '',
-      draftPicked: index === 0 ? typedPicked : [],
       info: readMediaInfo(file)
     }))
     setStaged(current => [...current, ...added])
   }
-
-  const [first] = staged
 
   const queue = (
     item: StagedFile,
@@ -376,12 +355,12 @@ export function useAttachmentSender(
     picked: readonly ComposerSuggestion[]
   ): void => {
     if (staged.length === 0) return
-    if (staged.some(item => item.draftText)) draft.clear()
     // Taken now: the reply may end before the upload starts. The first file
     // answers it, the caption goes with the last one
     const replyToId = reply?.id ?? null
     if (replyToId) reply?.clear()
     setStaged([])
+    setViewingId(null)
     const batch = crypto.randomUUID()
     staged.forEach((item, index) => {
       const isLast = index === staged.length - 1
@@ -395,84 +374,97 @@ export function useAttachmentSender(
     })
   }
 
-  /** Nothing left to send by accident: the files not confirmed yet go too. */
-  const cancel = (): void => {
-    staged.forEach(release)
-    setStaged([])
+  /** Takes a waiting file out; nothing was sent. */
+  const remove = (id: string): void => {
+    const item = staged.find(other => other.id === id)
+    if (!item) return
+    release(item)
+    setStaged(staged.filter(other => other.id !== id))
+    if (viewingId === id) setViewingId(null)
     app.tracking.trackUiAction({
       name: 'attachment_discarded',
       roomId,
       input: 'pointer'
     })
+    composerFocus?.current?.()
   }
 
-  const isDialogOpen = first !== undefined
-  useEffect(() => {
-    if (!isDialogOpen) return
-    const focus = composerFocus
-    return () => {
-      focus?.current?.()
-      const { activeElement } = document
-      const back = opener.current
-      if (
-        (!activeElement || activeElement === document.body) &&
-        back instanceof HTMLElement &&
-        back.isConnected
-      )
-        back.focus({ preventScroll: true })
-    }
-  }, [isDialogOpen, composerFocus])
+  const viewing = staged.find(item => item.id === viewingId)
 
   return {
     send,
     isSending: outgoing.some(entry => !entry.isFailed),
     progress,
-    dialog: first ? (
-      <AttachmentDialog
-        // Files added while it is open join it; the caption stays
-        title={
-          staged.length > 1
-            ? t('chat.sendFilesTitle', { smart_count: staged.length })
-            : t('chat.sendFileTitle', { name: first.file.name })
-        }
-        previews={staged.map(({ file, previewUrl }) => {
-          // An SVG shows in an <img>, where no script runs
-          const kind = file.type.startsWith('image/')
-            ? 'image'
-            : computeAttachmentKind(inferMimeType(file.name, file.type))
-          return {
-            src: previewUrl ?? file.name,
-            kind:
-              previewUrl && (kind === 'image' || kind === 'video')
-                ? kind
-                : ('file' as const),
-            name: file.name,
-            sizeLabel: formatFileSize(file.size, lang)
+    confirm,
+    composerAttachments:
+      staged.length > 0
+        ? {
+            items: staged.map(({ id, file, previewUrl }) => {
+              const kind = computeAttachmentKind(
+                inferMimeType(file.name, file.type)
+              )
+              return {
+                id,
+                name: file.name,
+                // An SVG shows in an <img>, where no script runs
+                kind: !previewUrl
+                  ? ('file' as const)
+                  : file.type.startsWith('image/')
+                    ? ('image' as const)
+                    : kind === 'video'
+                      ? ('video' as const)
+                      : ('file' as const),
+                src: previewUrl
+              }
+            }),
+            openLabel: name => t('chat.openAttachment', { name }),
+            removeLabel: name => t('chat.removeAttachment', { name }),
+            onOpen: setViewingId,
+            onRemove: remove
           }
-        })}
-        placeholder={t('chat.caption')}
-        attachLabel={t('chat.attach')}
+        : undefined,
+    viewer: viewing?.previewUrl ? (
+      <ImageViewer
+        src={viewing.previewUrl}
+        alt={viewing.file.name}
+        title={viewing.file.name}
+        video={
+          computeAttachmentKind(
+            inferMimeType(viewing.file.name, viewing.file.type)
+          ) === 'video'
+            ? {
+                unplayableLabel: null,
+                poster: null,
+                compactLabel: t('chat.videoPlayer.compact'),
+                onError: () => undefined,
+                // ponytail: the corner player keeps the local file; once the
+                // file is sent its object URL is released and it stops
+                onCompact: player => {
+                  setMiniVideo({
+                    src: viewing.previewUrl ?? '',
+                    label: viewing.file.name,
+                    ratio: 16 / 9,
+                    time: player.currentTime,
+                    playing: !player.paused,
+                    closeLabel: t('common.close')
+                  })
+                  setViewingId(null)
+                }
+              }
+            : undefined
+        }
+        downloadLabel={t('chat.download', { name: viewing.file.name })}
         closeLabel={t('common.close')}
-        sendLabel={t('common.send')}
-        emoji={{
-          buttonLabel: t('emoji.insert'),
-          picker: onPick => (
-            <EmojiPickerPanel
-              label={t('emoji.picker')}
-              labelFor={emoji => t('emoji.insertOne', { emoji })}
-              onPick={onPick}
-            />
-          )
+        loadingLabel={t('common.loading')}
+        onDownload={() => {
+          const link = document.createElement('a')
+          link.href = viewing.previewUrl ?? ''
+          link.download = viewing.file.name
+          link.click()
         }}
-        onAttach={file => {
-          send([file])
+        onClose={() => {
+          setViewingId(null)
         }}
-        initialCaption={first.draftText}
-        initialPicked={first.draftPicked}
-        triggers={triggers}
-        mentionPattern={mentionPattern}
-        onSend={confirm}
-        onCancel={cancel}
       />
     ) : null,
     outgoing:

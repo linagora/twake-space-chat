@@ -137,9 +137,8 @@
     "messageCount": "%{smart_count} сообщение |||| %{smart_count} сообщения |||| %{smart_count} сообщений",
     "download": "Скачать %{name}",
     "openImage": "Открыть %{name}",
-    "sendFileTitle": "Отправить %{name}",
-    "sendFilesTitle": "Отправить %{smart_count} файл |||| Отправить %{smart_count} файла |||| Отправить %{smart_count} файлов",
-    "caption": "Добавить подпись",
+    "openAttachment": "Открыть %{name}",
+    "removeAttachment": "Убрать %{name}",
     "videoPlayer": {
       "play": "Воспроизвести %{name}",
       "compact": "Мини-плеер"

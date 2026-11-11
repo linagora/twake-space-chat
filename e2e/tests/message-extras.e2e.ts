@@ -1047,10 +1047,7 @@ test('the « … » menu of a message with a file offers Download, a text messag
   await screen
     .getByTestId('composer-file')
     .setInputFiles(new URL('../fixtures/photo.png', import.meta.url).pathname)
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  await screen.getByTestId('composer-send').click()
   await expect(screen.getByTestId('image-preview')).toBeVisible({
     timeout: 30_000
   })

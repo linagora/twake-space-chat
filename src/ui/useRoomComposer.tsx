@@ -103,10 +103,6 @@ export function useRoomComposer({
     threadId: null,
     report,
     isReady: !room.isPending && room.view !== undefined,
-    draft: {
-      key: draftKey(roomId),
-      clear: messageActions.composer.clearDraft
-    },
     reply: messageActions.composer.reply,
     onSending: stickToBottom
   })

@@ -39,10 +39,7 @@ test('a video of an unencrypted room streams from the homeserver', async fixture
     )
     .toBe(true)
   await screen.getByTestId('composer-file').setInputFiles(CLIP)
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  await screen.getByTestId('composer-send').click()
   await expect(screen.getByTestId('video-play')).toBeVisible({
     timeout: 30_000
   })
@@ -72,10 +69,7 @@ test('a video of an encrypted room still plays from a blob', async fixtures => {
   await signIn(fixtures)
   await openRoom(fixtures, name)
   await screen.getByTestId('composer-file').setInputFiles(CLIP)
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  await screen.getByTestId('composer-send').click()
   await expect(screen.getByTestId('video-play')).toBeVisible({
     timeout: 30_000
   })

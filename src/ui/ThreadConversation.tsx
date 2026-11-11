@@ -126,11 +126,7 @@ export function ThreadConversation({
     roomId,
     threadId,
     report: onProblem,
-    isReady: messages !== undefined,
-    draft: {
-      key: draftKey(roomId, threadId),
-      clear: messageActions.composer.clearDraft
-    }
+    isReady: messages !== undefined
   })
   const { attachments } = uploads
 

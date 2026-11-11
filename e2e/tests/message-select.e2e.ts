@@ -125,10 +125,7 @@ test('with a file ticked the bar says « 1 file », downloads it, and forwards (
   await signIn(fixtures)
   await openRoom(fixtures, name)
   await screen.getByTestId('composer-file').setInputFiles(PHOTO)
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  await screen.getByTestId('composer-send').click()
   const message = screen.getByTestId('message').filter({
     has: screen.getByTestId('image-preview')
   })
