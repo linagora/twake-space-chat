@@ -103,7 +103,7 @@ export type FetchMeetingAttendees = (
 
 /**
  * Who a meeting of a room invites. The address book gives the addresses of the
- * organisation, where `/user_info` hides those a person keeps private (D575).
+ * organisation, where `/user_info` hides those a person keeps private (Dxxx).
  */
 export function makeFetchMeetingAttendees(deps: {
   roomManagement: Pick<RoomManagement, 'fetchMembers'>

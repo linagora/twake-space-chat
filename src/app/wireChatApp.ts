@@ -6,6 +6,7 @@ import { BrowserPushSubscriber } from '@/adapters/browser/BrowserPushSubscriber'
 import { StorageContactNamesCache } from '@/adapters/browser/StorageContactNamesCache'
 import { clearRoomListCache } from '@/adapters/browser/StorageRoomListCache'
 import { pausedWhileHidden } from '@/adapters/browser/pausedWhileHidden'
+import { TwakeCalendarScheduler } from '@/adapters/calendar/TwakeCalendarScheduler'
 import { TwakeDrivePicker } from '@/adapters/drive/TwakeDrivePicker'
 import { type WorkplaceStack } from '@/adapters/drive/WorkplaceStack'
 import { lazyCallMedia } from '@/adapters/livekit/lazyCallMedia'
@@ -200,7 +201,11 @@ export function wireChatApp(
     // The stack of the workplace that serves Drive serves the assistant too
     scribe: workplace ? new TwakeScribe(workplace) : undefined,
     // and sends the intent of the composer to Twake Mail (D65)
-    mailComposer: workplace ? new TwakeMailComposer(workplace) : undefined
+    mailComposer: workplace ? new TwakeMailComposer(workplace) : undefined,
+    // and the one of the form of a new event to Twake Calendar (Dxxx)
+    meetingScheduler: workplace
+      ? new TwakeCalendarScheduler(workplace)
+      : undefined
   })
   const stop = async (): Promise<void> => {
     app.settings.analyticsConsent?.end()

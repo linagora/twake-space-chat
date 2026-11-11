@@ -20,6 +20,7 @@ import { type Encryption } from '@/application/ports/Encryption'
 import { type Gifs } from '@/application/ports/Gifs'
 import { type MailComposer } from '@/application/ports/MailComposer'
 import { type MeetingActions } from '@/application/ports/MeetingActions'
+import { type MeetingScheduler } from '@/application/ports/MeetingScheduler'
 import { type MessageSender } from '@/application/ports/MessageSender'
 import { type NotificationRules } from '@/application/ports/NotificationRules'
 import { type Notifier } from '@/application/ports/Notifier'
@@ -347,6 +348,8 @@ export function createChatApp(deps: {
   scribe?: Scribe
   /** Absent without the stack of the workplace and the Twake SSO (D65). */
   mailComposer?: MailComposer
+  /** Absent without the stack of the workplace and the Twake SSO (Dxxx). */
+  meetingScheduler?: MeetingScheduler
   /** Absent in tests: no status, no polls (D54). */
   presence?: Presence
   polls?: Polls
@@ -389,6 +392,7 @@ export function createChatApp(deps: {
     drivePicker,
     scribe,
     mailComposer,
+    meetingScheduler,
     presence,
     polls,
     ownProfile,
@@ -468,6 +472,11 @@ export function createChatApp(deps: {
      * an e-mail » opens Twake Mail in a tab.
      */
     mailComposer: mailComposer ?? null,
+    /**
+     * Null without the stack of the workplace (Dxxx): « Schedule a meeting »
+     * opens Twake Calendar in a tab.
+     */
+    meetingScheduler: meetingScheduler ?? null,
     /** GIFs through twake-common-proxy (D63); null without it. */
     gifs: gifs ?? null,
     /** Calls the listener after any change, with what changed; returns the unsubscribe function. */

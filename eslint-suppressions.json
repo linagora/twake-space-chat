@@ -33,11 +33,6 @@
       "count": 4
     }
   },
-  "src/adapters/mail/TwakeMailComposer.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "src/adapters/matrix/MatrixAccountPrefs.ts": {
     "max-lines": {
       "count": 1

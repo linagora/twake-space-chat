@@ -1,18 +1,12 @@
 // Local design system: the dialog that holds the picker of Twake Drive, an
 // iframe another script puts in it (cozy-interapp, D36), or another intent
-// (the composer of Twake Mail, D65), or one Chat renders itself (the form of
-// Twake Calendar, Dxxx). The service draws its own title, and its close
-// button once ready. Candidate for twake-ui.
-import { useEffect, useRef, type ReactElement, type ReactNode } from 'react'
+// (the composer of Twake Mail, D65, the form of Twake Calendar, Dxxx). The
+// service draws its own title, and its close button once ready. Candidate
+// for twake-ui.
+import { useEffect, useRef, type ReactElement } from 'react'
 
 import { Cross, Icon } from '@linagora/twake-icons'
-import {
-  Alert,
-  Box,
-  CircularProgress,
-  Dialog,
-  type DialogProps
-} from '@linagora/twake-mui'
+import { Alert, Box, CircularProgress, Dialog } from '@linagora/twake-mui'
 
 import { IconAction } from '../IconAction/IconAction'
 
@@ -24,16 +18,12 @@ export interface IntentDialogProps {
   error: string | null
   onClose: () => void
   /** Where the picker goes, once the dialog is shown. */
-  onContainer?: (element: HTMLDivElement | null) => void
-  /** What Chat renders in the box itself, in place of another script. */
-  children?: ReactNode
-  /** A progress bar of that name, centred, in place of the children. */
-  loadingLabel?: string
+  onContainer: (element: HTMLDivElement | null) => void
   /**
-   * Where the dialog is drawn; absent: the theme's (the overlay of Twake
-   * Space there, D111).
+   * A progress bar of that name, centred, while Chat prepares what it asks
+   * the service for (the attendees of a meeting); the service comes after.
    */
-  container?: DialogProps['container']
+  loadingLabel?: string
   /**
    * Prefix of its test ids: another intent in the same dialog. A closed
    * set, so that no caller names it after a service, a file or a person.
@@ -60,14 +50,12 @@ export function IntentDialog({
   name = 'drive',
   isClosedByService = false,
   closeButton,
-  children,
-  loadingLabel,
-  container
+  loadingLabel
 }: IntentDialogProps): ReactElement {
-  const box = useRef<HTMLDivElement | null>(null)
+  const container = useRef<HTMLDivElement | null>(null)
   // The iframe comes without a title: screen readers get the dialog's
   useEffect(() => {
-    const element = box.current
+    const element = container.current
     if (!open || !element) return
     const name = (): void => {
       element.querySelector('iframe')?.setAttribute('title', title)
@@ -82,7 +70,6 @@ export function IntentDialog({
   return (
     <Dialog
       open={open}
-      container={container}
       onClose={() => {
         if (!isClosedByService) onClose()
       }}
@@ -117,8 +104,8 @@ export function IntentDialog({
       ) : null}
       <Box
         ref={(element: HTMLDivElement | null) => {
-          box.current = element
-          onContainer?.(element)
+          container.current = element
+          onContainer(element)
         }}
         data-testid={`${name}-picker`}
         // cozy-interapp writes the size the service asks for (`resize`) on
@@ -147,7 +134,7 @@ export function IntentDialog({
           }
         }}
       >
-        <BoxContent loadingLabel={loadingLabel}>{children}</BoxContent>
+        {loadingLabel ? <Loading label={loadingLabel} /> : null}
       </Box>
       {closeButton?.isShown ? (
         <IconAction
@@ -163,15 +150,8 @@ export function IntentDialog({
   )
 }
 
-/** What Chat renders in the box, or a progress bar while it loads. */
-function BoxContent({
-  loadingLabel,
-  children
-}: {
-  loadingLabel: string | undefined
-  children: ReactNode
-}): ReactNode {
-  if (!loadingLabel) return children
+/** A progress bar, centred in the box. */
+function Loading({ label }: { label: string }): ReactElement {
   return (
     <Box
       sx={{
@@ -181,7 +161,7 @@ function BoxContent({
         justifyContent: 'center'
       }}
     >
-      <CircularProgress aria-label={loadingLabel} />
+      <CircularProgress aria-label={label} />
     </Box>
   )
 }
