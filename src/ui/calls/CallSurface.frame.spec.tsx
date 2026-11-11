@@ -8,6 +8,7 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { CallFrameHost } from './CallFrameHost'
 import { CallSurface } from './CallSurface'
+import { FrameCallBar } from './FrameCallBar'
 
 // While the call is drawn by the page of Meet in a frame (D657), Chat draws
 // the way out itself, beside the frame: the buttons of Meet can be out of
@@ -30,23 +31,26 @@ const control: {
 } = { state: 'none', listeners: new Set() }
 const frame = new FakeCallFrame()
 const mockLeave = jest.fn(() => Promise.resolve())
+const mockNoControls = { value: false }
 jest.mock('../chatAppContext', () => ({
   useChatApp: () => ({
     accountKey: 'a',
     app: {
       callFrame: frame,
       calls: {
-        callControls: {
-          leave: mockLeave,
-          subscribe: (listener: () => void) => {
-            control.listeners.add(listener)
-            return () => control.listeners.delete(listener)
-          },
-          subscribeMembers: () => () => undefined,
-          frameState: () => control.state,
-          frameRoomId: () => (control.state === 'none' ? null : 'r'),
-          currentRoomId: () => (control.state === 'in' ? 'r' : null)
-        }
+        callControls: mockNoControls.value
+          ? null
+          : {
+              leave: mockLeave,
+              subscribe: (listener: () => void) => {
+                control.listeners.add(listener)
+                return () => control.listeners.delete(listener)
+              },
+              subscribeMembers: () => () => undefined,
+              frameState: () => control.state,
+              frameRoomId: () => (control.state === 'none' ? null : 'r'),
+              currentRoomId: () => (control.state === 'in' ? 'r' : null)
+            }
       }
     }
   })
@@ -89,6 +93,7 @@ beforeEach(() => {
   control.state = 'none'
   control.listeners.clear()
   mockLeave.mockClear()
+  mockNoControls.value = false
   frame.container = null
 })
 
@@ -230,5 +235,19 @@ describe('where the bar stands', () => {
     setFrame('in')
 
     expect(screen.getByTestId('call-frame-slot')).toBe(slot)
+  })
+})
+
+// The type of `callControls` allows null anywhere in the app: Leave then
+// does nothing, without an error.
+describe('the bar without call controls', () => {
+  it('Leave does not throw and ends no call', () => {
+    mockNoControls.value = true
+    renderWithTheme(<FrameCallBar />)
+
+    expect(() => {
+      fireEvent.click(screen.getByTestId('leave-call'))
+    }).not.toThrow()
+    expect(mockLeave).not.toHaveBeenCalled()
   })
 })
