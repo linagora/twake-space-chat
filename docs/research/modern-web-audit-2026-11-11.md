@@ -14,14 +14,13 @@ Scope: `src/` (680 production files, specs excluded). Two passes:
 
 The app is already modern. The scan finds 3 issues, all one rule.
 
-### To fix
+### Fixed (D661)
 
 | Guide | Where | Problem |
 | --- | --- | --- |
 | `ime-safe-enter-submit` | `ui/AddAccountDialog.tsx:114`, `:196`, `ui/StatusDialog.tsx:117` | `onKeyDown` sends on `Enter` without `event.nativeEvent.isComposing`: with a Japanese, Chinese or Korean IME, the key that confirms a character sends the form. The composer is fine (`ds/Composer/Composer.tsx` and `MarkdownField.tsx` already check `isComposing`). |
 
-Fix: `if (event.key === 'Enter' && !event.nativeEvent.isComposing)`.
-Not applied here: the audit stays read-only (React code is written by `react-dev`).
+Fixed by `ui/isSubmitEnter.ts` (not composing, and not `keyCode` 229, which is what Safari reports on the confirming key). A rescan of the three files finds nothing.
 
 ### Already on the platform (nothing to do)
 
