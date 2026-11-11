@@ -168,6 +168,61 @@ describe('RichText highlight', () => {
   })
 })
 
+describe('RichText code blocks', () => {
+  const expandCode = {
+    buttonLabel: 'Expand the code block',
+    title: 'Code block',
+    closeLabel: 'Close'
+  }
+  const view = (
+    props: Partial<Parameters<typeof RichText>[0]>
+  ): ReactElement => (
+    <ThemeProvider theme={createTheme({ cssVariables: true })}>
+      <RichText
+        html={'<p>see</p><pre><code>def f():\n    return 1</code></pre>'}
+        text="see def f(): return 1"
+        {...props}
+      />
+    </ThemeProvider>
+  )
+
+  it('opens a code block in a windowed full screen from the button on it', () => {
+    const { container } = render(view({ expandCode }))
+    const pre = container.querySelector('pre')
+    if (!pre) throw new Error('no code block')
+    expect(screen.queryByTestId('code-expand')).toBeNull()
+    fireEvent.mouseOver(pre)
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Expand the code block' })
+    )
+    const dialog = screen.getByTestId('code-expand-dialog')
+    expect(dialog.querySelector('pre')?.textContent).toBe(
+      'def f():\n    return 1'
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByTestId('code-expand-dialog')).toBeNull()
+  })
+
+  it('keeps the button while the pointer is on it, hides it off the block', () => {
+    const { container } = render(view({ expandCode }))
+    const pre = container.querySelector('pre')
+    if (!pre) throw new Error('no code block')
+    fireEvent.mouseOver(pre)
+    fireEvent.mouseOver(screen.getByTestId('code-expand'))
+    expect(screen.getByTestId('code-expand')).toBeDefined()
+    fireEvent.mouseOver(container.querySelector('p') as Element)
+    expect(screen.queryByTestId('code-expand')).toBeNull()
+  })
+
+  it('draws no button without the expandCode prop', () => {
+    const { container } = render(view({}))
+    const pre = container.querySelector('pre')
+    if (!pre) throw new Error('no code block')
+    fireEvent.mouseOver(pre)
+    expect(screen.queryByTestId('code-expand')).toBeNull()
+  })
+})
+
 describe('RichText everyone', () => {
   it('draws « @room » as a pill, in text and in formatted text, never in a link', () => {
     const { container } = render(

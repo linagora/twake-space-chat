@@ -1,19 +1,18 @@
 // Local design system: the formatted text of a message. The HTML comes from
 // other users, so it is sanitised here, with a short list of allowed tags,
 // before React inserts it. Candidate for twake-ui.
-import {
-  type MouseEvent,
-  type ReactElement,
-  useEffect,
-  useRef,
-  useState
-} from 'react'
+import { type MouseEvent, type ReactElement, useEffect, useState } from 'react'
 
 import { Copy, Icon, Telephone } from '@linagora/twake-icons'
 import { Box, ListItemIcon, Menu, MenuItem } from '@linagora/twake-mui'
 
 import { mentionLink, mentionPill } from '@/ds/mentionPill'
 
+import {
+  CodeExpandButton,
+  CodeExpandDialog,
+  useCodeExpandPre
+} from './CodeExpand'
 import { splitLinks } from './linkify'
 import { sanitizeMessageHtml } from './sanitizeMessageHtml'
 import { Highlight } from '../Highlight/Highlight'
@@ -64,6 +63,17 @@ export interface RichTextProps {
     callLabel: (number: string) => string
     copyLabel: string
     onAction?: (action: 'call' | 'copy') => void
+  }
+  /**
+   * The expand button of a code block, shown while the pointer is over it;
+   * it opens the code in a windowed full screen. Absent: no button.
+   */
+  expandCode?: {
+    /** The name of the button. */
+    buttonLabel: string
+    /** The title of the window it opens. */
+    title: string
+    closeLabel: string
   }
 }
 
@@ -234,13 +244,17 @@ export function RichText({
   onRoomLinkClick,
   parseLink,
   onWebLinkClick,
-  phone
+  phone,
+  expandCode
 }: RichTextProps): ReactElement {
-  const formatted = useRef<HTMLDivElement>(null)
+  // A state, not a ref: the expand button of a code block is placed against
+  // it, and renders on mouse over, after the box is in the page
+  const [root, setRoot] = useState<HTMLDivElement | null>(null)
+  const codePre = useCodeExpandPre()
+  const [expandedCode, setExpandedCode] = useState<string | null>(null)
   // The sanitised HTML is React's own string: the marks go in its text nodes
   // once it is in the page, never into the HTML that gets sanitised
   useEffect(() => {
-    const root = formatted.current
     if (!root || !highlight) return undefined
     const marks: HTMLElement[] = []
     const nodes: Text[] = []
@@ -268,7 +282,7 @@ export function RichText({
       })
       root.normalize()
     }
-  }, [highlight, html])
+  }, [highlight, html, root])
   // A link to a person, a room or a message opens here, not matrix.to
   const onClick = (event: MouseEvent): void => {
     const spoiler = (event.target as Element).closest('[data-mx-spoiler]')
@@ -345,9 +359,10 @@ export function RichText({
       </Box>
     )
   }
-  return (
+  const formatted = (
     <Box
-      ref={formatted}
+      // With the expand button the wrapper is the root (it holds the text)
+      ref={expandCode ? undefined : setRoot}
       dangerouslySetInnerHTML={{
         __html: (everyone ? pillEveryone : (h: string) => h)(
           markPills(sanitizeMessageHtml(html), parseLink, personName)
@@ -379,5 +394,37 @@ export function RichText({
         }
       })}
     />
+  )
+  if (!expandCode) return formatted
+  // The expand button floats over a code block of the message, placed
+  // against this wrapper; the window it opens is kept by the message,
+  // not by the hover (moving onto it does not unhover the block)
+  return (
+    <Box
+      ref={setRoot}
+      onMouseOver={codePre.onMouseOver}
+      onMouseLeave={codePre.onMouseLeave}
+      sx={{ position: 'relative' }}
+    >
+      {formatted}
+      {codePre.pre && root ? (
+        <CodeExpandButton
+          pre={codePre.pre}
+          host={root}
+          label={expandCode.buttonLabel}
+          onOpen={setExpandedCode}
+        />
+      ) : null}
+      {expandedCode !== null ? (
+        <CodeExpandDialog
+          code={expandedCode}
+          title={expandCode.title}
+          closeLabel={expandCode.closeLabel}
+          onClose={() => {
+            setExpandedCode(null)
+          }}
+        />
+      ) : null}
+    </Box>
   )
 }

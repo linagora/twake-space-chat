@@ -188,6 +188,8 @@
     "messageCopied": "Message copié",
     "copyLink": "Copier le lien",
     "linkCopied": "Lien copié",
+    "expandCode": "Agrandir le bloc de code",
+    "codeBlock": "Bloc de code",
     "sessionDiscarded": "Votre prochain message dans cette conversation utilisera de nouvelles clés.",
     "linkToCopy": "Copiez ce lien : %{link}",
     "sending": "Envoi…",
