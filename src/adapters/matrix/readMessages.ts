@@ -637,7 +637,22 @@ export function readRoomName(room: Room, fallback: string): string {
     ?.getContent().name
   if (typeof name === 'string' && name !== '') return fallback
   const former = readFormerMember(room)
-  return former ? stripBidi(former.name) : fallback
+  return former ? stripBidi(former.name) : withMemberNames(room, fallback)
+}
+
+/**
+ * A name built from heroes without a displayname holds Matrix ids: each one
+ * the room knows as a member is shown by the member's name instead.
+ */
+function withMemberNames(room: Room, name: string): string {
+  if (!name.includes('@')) return name
+  return name
+    .split(', ')
+    .map(part => {
+      const member = part.startsWith('@') ? room.getMember(part) : null
+      return member?.name ? stripBidi(member.name) : part
+    })
+    .join(', ')
 }
 
 /** The room that replaces this one (`m.room.tombstone`), null if it was not upgraded. */
