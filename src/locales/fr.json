@@ -942,6 +942,7 @@
       "media_failed": "Le micro ou la caméra n’a pas pu être ouvert. Vérifiez les autorisations du navigateur.",
       "connection_failed": "Le serveur d’appel est injoignable.",
       "joined_elsewhere": "Vous êtes déjà dans cet appel dans un autre onglet.",
+      "frame_failed": "L’appel n’a pas pu s’ouvrir. Réessayez dans un instant.",
       "meet_failed": "Le service d’appel n’a pas pu le faire. Réessayez dans un instant.",
       "meet_forbidden": "Le service d’appel ne l’a pas autorisé."
     },
