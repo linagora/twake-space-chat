@@ -1,7 +1,11 @@
 import { useQueries } from '@tanstack/react-query'
 
 import { type ReadyAccount, useSession } from '@/app/session'
-import { computeTotalUnread, isUnread } from '@/domain/readState'
+import {
+  computeTotalUnread,
+  isUnread,
+  type UnreadCount
+} from '@/domain/readState'
 
 import { roomListQuery } from './queries'
 
@@ -44,6 +48,22 @@ export function useAccountsUnread(): ReadonlyMap<string, AccountUnread> {
       ]
     })
   )
+}
+
+/** The counts of the account on screen plus those of every other account (D373). */
+export function addOtherAccounts(
+  total: UnreadCount,
+  accountsUnread: ReadonlyMap<string, AccountUnread>,
+  userId: string
+): UnreadCount {
+  const sum = { ...total }
+  for (const [other, waiting] of accountsUnread) {
+    if (other !== userId) {
+      sum.unreadCount += waiting.unreadCount
+      sum.mentionCount += waiting.mentionCount
+    }
+  }
+  return sum
 }
 
 /** The text of an error of a sign-in, from its Matrix code or its message. */

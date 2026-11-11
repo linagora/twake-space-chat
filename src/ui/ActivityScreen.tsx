@@ -303,7 +303,8 @@ export function ActivityScreen(): ReactElement {
   const { data: saved = [] } = useQuery(savedQuery(app, accountKey))
   const { data: rooms = [] } = useQuery(roomListQuery(app, accountKey))
   const inbox = rooms.filter(entry => isUnread(entry.unread))
-  // What the bell of the bottom bar counts, and « Mark all as read » clears
+  // The current account alone: « Mark all as read » clears this count, while
+  // the bell of the bottom bar sums every account (D373)
   const { mentionCount } = computeTotalUnread(rooms.map(e => e.unread))
   const feed = buildFeed(
     activity,

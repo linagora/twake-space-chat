@@ -86,6 +86,7 @@ let mockOtherAccounts: [
   { unreadCount: number; mentionCount: number }
 ][] = []
 jest.mock('./accounts', () => ({
+  ...jest.requireActual<object>('./accounts'),
   useAccountsUnread: () => new Map(mockOtherAccounts)
 }))
 jest.mock('./AccountsSettings', () => ({
@@ -329,7 +330,9 @@ describe('the bottom bar', () => {
     ]
     renderAt('/', [{ unread: 0, mentions: 3 }])
 
-    expect(screen.getByTestId('nav-activity').textContent).toContain('5')
+    expect(screen.getByTestId('nav-activity').textContent).toMatch(
+      /(^|\D)5(\D|$)/
+    )
   })
 })
 

@@ -52,7 +52,7 @@ import { PersonalizeDialog } from './PersonalizeDialog'
 import { QuickSwitcher } from './QuickSwitcher'
 import { ShortcutsDialog } from './ShortcutsDialog'
 import { StatusDialog } from './StatusDialog'
-import { useAccountsUnread } from './accounts'
+import { addOtherAccounts, useAccountsUnread } from './accounts'
 import { useCallRoomId } from './calls/useCall'
 import { useNotePlacement } from './calls/useNotePlacement'
 import { useChatApp } from './chatAppContext'
@@ -123,13 +123,11 @@ function FrameBottomNav(): ReactElement {
   const { data: entries = [] } = useQuery(roomListQuery(app, accountKey))
   // The badge counts every account of the browser (D373)
   const accountsUnread = useAccountsUnread()
-  const unread = computeTotalUnread(entries.map(entry => entry.unread))
-  for (const [other, waiting] of accountsUnread) {
-    if (other !== userId) {
-      unread.unreadCount += waiting.unreadCount
-      unread.mentionCount += waiting.mentionCount
-    }
-  }
+  const unread = addOtherAccounts(
+    computeTotalUnread(entries.map(entry => entry.unread)),
+    accountsUnread,
+    userId
+  )
   return (
     <BottomNav
       items={[

@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { fireEvent, screen, within } from '@testing-library/react'
 
-import { hasPageRing } from '@/test/badge'
+import { hasPageRing, RED } from '@/test/badge'
 import { renderWithTheme } from '@/test/renderWithTheme'
 
 import { BottomNav, type BottomNavItem } from './BottomNav'
@@ -131,7 +131,7 @@ describe('BottomNav, the current item', () => {
     expect(
       getComputedStyle(screen.getByRole('img', { name: '2 mentions' }))
         .backgroundColor
-    ).toBe('var(--twake-palette-error-main)')
+    ).toBe(RED)
   })
 
   // Clément, 2026-11-09: a badge that sits on an icon has a 2 px ring of the
