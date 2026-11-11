@@ -294,6 +294,11 @@ jest.mock('./InfoPanel', () => ({
 jest.mock('./NotificationsWatcher', () => ({
   NotificationsWatcher: () => null
 }))
+// The composer of Twake Mail (D65), there to open over every screen
+jest.mock('./MailCompose', () => ({
+  ...jest.requireActual<object>('./MailCompose'),
+  MailComposeHost: () => <div data-testid="mail-compose-host" />
+}))
 jest.mock('./ProfilePanel', () => ({
   ProfilePanel: ({
     userId,
@@ -398,6 +403,22 @@ describe('RoomsScreen feedback button', () => {
     expect(screen.getByTestId('chat-pane')).not.toBe(null)
     expect(screen.queryByTestId('twake-feedback-button')).toBe(null)
     expect(screen.queryByTestId('quick-switcher')).toBe(null)
+  })
+})
+
+describe('RoomsScreen and the composer of Twake Mail', () => {
+  it('holds it in Chat on its own', () => {
+    renderAt('/rooms/!room:localhost')
+
+    expect(screen.queryByTestId('mail-compose-host')).not.toBe(null)
+  })
+
+  // « Send an e-mail » opens it in the dialog inside Twake Space too, on its
+  // overlay (D111), no longer a tab (reverses that part of D65)
+  it('holds it inside Twake Space too', () => {
+    renderAt('/embed/rooms/!room:localhost')
+
+    expect(screen.queryByTestId('mail-compose-host')).not.toBe(null)
   })
 })
 

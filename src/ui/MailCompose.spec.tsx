@@ -1,5 +1,6 @@
 /** @jest-environment jsdom */
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { type ReactElement } from 'react'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
@@ -15,28 +16,49 @@ import { chatPorts } from '@/test/fakes/chatPorts'
 import { renderWithTheme } from '@/test/renderWithTheme'
 import { withToasts } from '@/test/withToasts'
 
-import { MailComposeHost, composeMail } from './MailCompose'
+import { MailComposeHost, useComposeMail } from './MailCompose'
 import { ChatAppProvider } from './chatAppContext'
 
 jest.mock('react-router', () => ({ useLocation: () => ({ pathname: '/' }) }))
 jest.mock('./useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key, lang: 'en' })
 }))
+// Inside Twake Space (the /embed/ routes) or Chat on its own
+const mockIsEmbedded = jest.fn(() => false)
+jest.mock('@/app/embedSignIn', () => ({
+  isEmbedded: () => mockIsEmbedded()
+}))
 
 const MAIL = 'https://mail.twake.test'
+/**
+ * How the sign-in to the workplace stack ends, as the Drive picker's does:
+ * signed in, refused (popup closed or blocked), or done but still signed out
+ */
+type SignIn = 'succeeds' | 'fails' | 'staysSignedOut'
+
 /** The composer of Twake Mail, as the port shows it: settled by the test. */
-function makeComposer(): MailComposer & {
+function makeComposer(
+  isSignedInAtFirst = true,
+  signIn: SignIn = 'succeeds'
+): MailComposer & {
+  signIn: jest.Mock
   compose: jest.Mock
   stop: jest.Mock
   settle: (outcome: MailComposeOutcome) => void
   fail: () => void
   hideCross: () => void
 } {
+  let isSignedIn = isSignedInAtFirst
   let resolve: (outcome: MailComposeOutcome) => void = () => undefined
   let reject: (error: Error) => void = () => undefined
   let events: MailComposeEvents | null = null
   return {
-    isSignedIn: () => true,
+    isSignedIn: () => isSignedIn,
+    signIn: jest.fn(() => {
+      if (signIn === 'fails') return Promise.reject(new Error('popup_closed'))
+      if (signIn === 'succeeds') isSignedIn = true
+      return Promise.resolve()
+    }),
     compose: jest.fn(
       (_container: HTMLElement, _draft: unknown, given: MailComposeEvents) => {
         events = given
@@ -59,7 +81,25 @@ function makeComposer(): MailComposer & {
   }
 }
 
-function renderHost(composer: MailComposer): InMemoryAnalytics {
+/** « Send an e-mail » on a profile, as its card offers it */
+function SendEmail(): ReactElement {
+  const composeMail = useComposeMail()
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        composeMail('bob@twake.test')
+      }}
+    >
+      Send an e-mail
+    </button>
+  )
+}
+
+function renderHost(
+  composer: MailComposer,
+  twakeMailUrl: string | null = MAIL
+): InMemoryAnalytics {
   const analytics = new InMemoryAnalytics()
   const app = createChatApp({
     ...chatPorts(new InMemoryChatRepository({})),
@@ -75,10 +115,15 @@ function renderHost(composer: MailComposer): InMemoryAnalytics {
         app,
         accountKey: '@alice:localhost',
         userId: '@alice:localhost',
-        twakeMailUrl: MAIL
+        twakeMailUrl
       }}
     >
-      {withToasts(<MailComposeHost />)}
+      {withToasts(
+        <>
+          <MailComposeHost />
+          <SendEmail />
+        </>
+      )}
     </ChatAppProvider>
   )
   return analytics
@@ -86,15 +131,14 @@ function renderHost(composer: MailComposer): InMemoryAnalytics {
 
 async function openComposer(): Promise<void> {
   await act(async () => {
-    composeMail(MAIL, 'bob@twake.test', {
-      canCompose: true,
-      isEmbedded: false
-    })
+    fireEvent.click(screen.getByRole('button', { name: 'Send an e-mail' }))
     await Promise.resolve()
   })
 }
 
-describe('composeMail', () => {
+const TAB = `${MAIL}/mailto/?uri=mailto%3Abob%40twake.test`
+
+describe('Send an e-mail', () => {
   let open: jest.SpyInstance
 
   beforeEach(() => {
@@ -103,41 +147,159 @@ describe('composeMail', () => {
 
   afterEach(() => {
     open.mockRestore()
+    mockIsEmbedded.mockReturnValue(false)
   })
 
-  it('opens Twake Mail in a tab inside Twake Space, or without the intent', () => {
-    expect(
-      composeMail(MAIL, 'bob@twake.test', {
-        canCompose: true,
-        isEmbedded: true
+  it('on its own, signed in to the workplace, writes in the composer of Twake Mail in a dialog of Chat', async () => {
+    const composer = makeComposer()
+    const analytics = renderHost(composer)
+
+    await openComposer()
+
+    expect(screen.queryByTestId('mail-compose-dialog')).not.toBe(null)
+    expect(open).not.toHaveBeenCalled()
+    expect(composer.signIn).not.toHaveBeenCalled()
+    expect(analytics.events).toContainEqual(
+      expect.objectContaining({
+        name: 'profile_email_opened',
+        hasTwakeMail: true,
+        isInWindow: true
       })
-    ).toBe(false)
-    expect(
-      composeMail(MAIL, 'bob@twake.test', {
-        canCompose: false,
-        isEmbedded: false
-      })
-    ).toBe(false)
-    expect(open).toHaveBeenCalledWith(
-      `${MAIL}/mailto/?uri=mailto%3Abob%40twake.test`,
-      '_blank',
-      'noopener'
     )
+    await act(async () => {
+      composer.settle('cancelled')
+      await Promise.resolve()
+    })
   })
 
-  it('opens the mail app of the device without Twake Mail', () => {
-    expect(
-      composeMail(null, 'bob@twake.test', {
-        canCompose: true,
-        isEmbedded: false
-      })
-    ).toBe(false)
-    expect(open).toHaveBeenCalledWith(
-      'mailto:bob@twake.test',
-      '_blank',
-      'noopener'
+  // Reverses « inside Twake Space, the button keeps opening a new tab » (D65)
+  it('inside Twake Space, signed in to the workplace, writes in the composer of Twake Mail in the dialog, not in a tab', async () => {
+    mockIsEmbedded.mockReturnValue(true)
+    const composer = makeComposer()
+    const analytics = renderHost(composer)
+
+    await openComposer()
+
+    expect(open).not.toHaveBeenCalled()
+    expect(composer.signIn).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('mail-compose-dialog')).not.toBe(null)
+    expect(composer.compose).toHaveBeenCalledWith(
+      expect.any(HTMLElement),
+      { to: ['bob@twake.test'] },
+      expect.anything()
     )
+    expect(analytics.events).toContainEqual(
+      expect.objectContaining({
+        name: 'profile_email_opened',
+        hasTwakeMail: true,
+        isInWindow: true
+      })
+    )
+    await act(async () => {
+      composer.settle('cancelled')
+      await Promise.resolve()
+    })
   })
+
+  /** The one « opened » event of the click */
+  function openedEvents(analytics: InMemoryAnalytics): unknown[] {
+    return analytics.events.filter(
+      event => event.name === 'profile_email_opened'
+    )
+  }
+
+  // Not signed in to the stack (inside Twake Space before Drive or the
+  // Scribe signed the frame in): the button signs in as Drive does, then
+  // writes in the dialog (Clément, 2026-11-11)
+  it.each([
+    ['on its own', false],
+    ['inside Twake Space', true]
+  ])(
+    '%s, not signed in to the workplace, signs in, then writes in the composer of Twake Mail in the dialog, not in a tab',
+    async (_where, isInSpace) => {
+      mockIsEmbedded.mockReturnValue(isInSpace)
+      const composer = makeComposer(false, 'succeeds')
+      const analytics = renderHost(composer)
+
+      await openComposer()
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('mail-compose-dialog')).not.toBe(null)
+      })
+      expect(composer.signIn).toHaveBeenCalledTimes(1)
+      expect(composer.compose).toHaveBeenCalledWith(
+        expect.any(HTMLElement),
+        { to: ['bob@twake.test'] },
+        expect.anything()
+      )
+      expect(open).not.toHaveBeenCalled()
+      expect(openedEvents(analytics)).toEqual([
+        expect.objectContaining({ hasTwakeMail: true, isInWindow: true })
+      ])
+      await act(async () => {
+        composer.settle('cancelled')
+        await Promise.resolve()
+      })
+    }
+  )
+
+  // The sign-in refused, or over without a session: Twake Mail in a tab, as
+  // before the sign-in existed
+  it.each([
+    ['on its own', 'is refused', false, 'fails'],
+    ['inside Twake Space', 'is refused', true, 'fails'],
+    ['on its own', 'ends signed out', false, 'staysSignedOut'],
+    ['inside Twake Space', 'ends signed out', true, 'staysSignedOut']
+  ] as const)(
+    '%s, when the sign-in to the workplace %s, opens Twake Mail in a tab',
+    async (_where, _how, isInSpace, signIn) => {
+      mockIsEmbedded.mockReturnValue(isInSpace)
+      const composer = makeComposer(false, signIn)
+      const analytics = renderHost(composer)
+
+      await openComposer()
+
+      await waitFor(() => {
+        expect(open).toHaveBeenCalledWith(TAB, '_blank', 'noopener')
+      })
+      expect(composer.signIn).toHaveBeenCalledTimes(1)
+      expect(open).toHaveBeenCalledTimes(1)
+      expect(screen.queryByTestId('mail-compose-dialog')).toBe(null)
+      expect(composer.compose).not.toHaveBeenCalled()
+      expect(openedEvents(analytics)).toEqual([
+        expect.objectContaining({ hasTwakeMail: true, isInWindow: false })
+      ])
+    }
+  )
+
+  it.each([
+    ['on its own', false],
+    ['inside Twake Space', true]
+  ])(
+    '%s, without Twake Mail, opens the mail app of the device',
+    async (_where, isInSpace) => {
+      mockIsEmbedded.mockReturnValue(isInSpace)
+      const composer = makeComposer()
+      const analytics = renderHost(composer, null)
+
+      await openComposer()
+
+      expect(open).toHaveBeenCalledWith(
+        'mailto:bob@twake.test',
+        '_blank',
+        'noopener'
+      )
+      expect(composer.compose).not.toHaveBeenCalled()
+      expect(composer.signIn).not.toHaveBeenCalled()
+      expect(analytics.events).toContainEqual(
+        expect.objectContaining({
+          name: 'profile_email_opened',
+          hasTwakeMail: false,
+          isInWindow: false
+        })
+      )
+    }
+  )
 })
 
 describe('MailComposeHost', () => {
