@@ -9762,3 +9762,12 @@ Clément: no dialog when a file is added in Chat; the file shows above the text 
 - **Gone**: `ds/AttachmentDialog` and its keys (`sendFileTitle`, `sendFilesTitle`, `caption`); the caption no longer has a field of its own, it is the field of the composer (the growth of D136 is the composer's).
 - **Risk**: a file is no longer sent by one gesture from the picker; a draft and a file now go out together, so a text typed for another purpose becomes the caption.
 - `src/ui/useAttachmentSender.tsx`, `src/ui/ConversationComposer.tsx`, `src/ds/Composer/`.
+
+## D656. A code block of a message expands into a windowed full screen (asked by Clément, 2026-11-11)
+
+Clément: a button on code blocks to open the message in a "windowed full screen".
+
+- **Button**: an expand icon (four diagonal arrows, `OpenInFull`) at the top right of a code block, shown while the pointer is over the block (`ds/RichText/CodeExpand`, prop `expandCode` of `RichText`; messages and album captions). Without the prop the DOM is unchanged.
+- **Window**: a `Dialog size="full"` of twake-mui holding the code in a scrollable area, titled « Code block », closed by its button, Esc or a click outside. It lives with the message, not with the hover, so moving the pointer does not close it.
+- **Risk**: hover only, so the button is out of reach of the keyboard and of a finger; the code stays selectable in the message itself.
+- `src/ds/RichText/CodeExpand.tsx`, `e2e/tests/formatting.e2e.ts`.

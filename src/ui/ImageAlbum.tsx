@@ -211,6 +211,11 @@ export function ImageAlbum({
           <RichText
             html={last.html}
             text={last.text}
+            expandCode={{
+              buttonLabel: t('chat.expandCode'),
+              title: t('chat.codeBlock'),
+              closeLabel: t('common.close')
+            }}
             onUserLinkClick={
               onOpenProfile
                 ? userId => {

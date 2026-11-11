@@ -188,6 +188,8 @@
     "messageCopied": "Đã sao chép tin nhắn",
     "copyLink": "Sao chép liên kết",
     "linkCopied": "Đã sao chép liên kết",
+    "expandCode": "Mở rộng khối mã",
+    "codeBlock": "Khối mã",
     "sessionDiscarded": "Tin nhắn tiếp theo của bạn trong cuộc trò chuyện này sẽ dùng khóa mới.",
     "linkToCopy": "Hãy sao chép liên kết này: %{link}",
     "sending": "Đang gửi…",

@@ -794,6 +794,11 @@ function MessageItemView({
                 everyone={message.mentionsRoom === true}
                 text={shown.text}
                 highlight={highlight}
+                expandCode={{
+                  buttonLabel: t('chat.expandCode'),
+                  title: t('chat.codeBlock'),
+                  closeLabel: t('common.close')
+                }}
                 onWebLinkClick={href => openCallInTwakeSpace(href, app.meetUrl)}
                 parseLink={parseLink}
                 personName={userId => contactNames?.get(userId)}

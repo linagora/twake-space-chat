@@ -14,7 +14,14 @@
     "jest": true,
     "node": true
   },
-  "ignorePatterns": ["dist/", "coverage/", "node_modules/", "e2e/", ".claude/"],
+  "ignorePatterns": [
+    "dist/",
+    "coverage/",
+    "node_modules/",
+    "e2e/",
+    ".claude/",
+    ".worktrees/"
+  ],
   "rules": {
     "constructor-super": "error",
     "for-direction": "error",
