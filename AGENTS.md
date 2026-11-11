@@ -74,7 +74,9 @@ No `ponytail:` comments.
   device; never send its content anywhere.
 - **Embedding**: only `/embed/`, `/intents` and `/oidc/callback` may be framed
   (`docker/nginx/embed-headers.conf`). A page under `/embed/` keeps its one
-  room and never navigates for the SSO (`src/app/embedSignIn.ts`).
+  room and never navigates for the SSO (`src/app/embedSignIn.ts`). It talks
+  only to the Twake Space of `TWAKE_SPACE_URL` (D971); without it, it runs on
+  its own.
 - **Third parties**: GIFs go through twake-common-proxy with a Matrix OpenID
   token, never the access token; the browser never calls Klipy (D63).
   Analytics go to the side service, never to PostHog, and no event says who

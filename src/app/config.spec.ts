@@ -1,6 +1,6 @@
 import { parseClientConfig } from '@/domain/clientConfig'
 
-import { fetchClientConfig, readConfig } from './config'
+import { fetchClientConfig, readConfig, readTwakeSpaceUrl } from './config'
 
 describe('readConfig', () => {
   it('takes the homeserver from the environment, else from config.json, else Linagora', () => {
@@ -92,6 +92,18 @@ describe('readConfig', () => {
     expect(config.twakeProxyUrl).toBe('http://127.0.0.1:8000')
     expect(config.twakeDriveUrl).toBe(null)
     expect(config.sso).toBe(null)
+  })
+
+  it('reads Twake Space as an http(s) URL only', () => {
+    expect(
+      readTwakeSpaceUrl({
+        TWAKE_SPACE_URL: 'https://space.twake.app/'
+      } as Window)
+    ).toBe('https://space.twake.app')
+    expect(readTwakeSpaceUrl({} as Window)).toBe(null)
+    expect(
+      readTwakeSpaceUrl({ TWAKE_SPACE_URL: 'javascript:alert(1)' } as Window)
+    ).toBe(null)
   })
 
   it('reads Twake Mail as an http(s) URL only', () => {

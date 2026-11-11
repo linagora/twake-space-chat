@@ -126,7 +126,7 @@ Turned into `/.env.js` and the Content-Security-Policy at start. All optional.
 | `HOMESERVER_URL`   | `https://matrix.linagora.com`                   | Matrix homeserver; its well-known gives ToM, identity server, LiveKit   |
 | `SSO_IDP_ID`       | —                                               | Identity provider of the Synapse SSO; unset, its only one               |
 | `ANALYTICS_URL`    | side service `/analytics`                       | Where events go (`POST {url}/events`)                                   |
-| `TWAKE_SPACE_URL`  | —                                               | Twake Space: its origin may frame `/embed/` (D39)                       |
+| `TWAKE_SPACE_URL`  | —                                               | Twake Space: its origin may frame `/embed/` (D39) and is the one page the frame talks to (D971) |
 | `PUSH_GATEWAY_URL` | `https://push.twake.app/_matrix/push/v1/notify` | Sygnal gateway for notifications with the tab closed                    |
 | `CSP_CONNECT_SRC`  | —                                               | `http:` origins the browser may call (dev); every `https:`/`wss:` origin is allowed (D385) |
 

@@ -10,10 +10,12 @@ const EMBED_ROOMS_PREFIX = '/embed/rooms/'
 let connection: TwakeSpaceConnection | null = null
 
 export function connectTwakeSpace(
+  hostOrigins: readonly string[] = [],
   parent?: Window
 ): TwakeSpaceConnection | null {
   connection = connectToTwakeSpace({
     embedPrefix: EMBED_ROOMS_PREFIX,
+    hostOrigins,
     parent
   })
   return connection

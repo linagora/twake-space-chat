@@ -113,11 +113,21 @@ describe('the contract with Twake Space', () => {
       value: window,
       configurable: true
     })
-    expect(connectTwakeSpace()).toBeNull()
+    expect(connectTwakeSpace([SPACE])).toBeNull()
+  })
+
+  it('answers the Twake Space of TWAKE_SPACE_URL, and no other page', () => {
+    expect(connectTwakeSpace([])).toBeNull()
+    const space = connected(connectTwakeSpace([SPACE]))
+    greet(parent, 'https://other.twake.test')
+    expect(space.hostOrigin()).toBeNull()
+    expectOnlyReady(post)
+    greet(parent)
+    expect(space.hostOrigin()).toBe(SPACE)
   })
 
   it('reports the path, and shows the room Twake Space asks for with a replace', () => {
-    const space = connectTwakeSpace()
+    const space = connectTwakeSpace([SPACE])
     const navigate = jest.fn((to: string, _options: { replace: true }) => {
       window.history.replaceState(null, '', to)
     })
@@ -152,7 +162,7 @@ describe('the contract with Twake Space', () => {
   })
 
   it('shows a path of the same room on navigate, with a replace', () => {
-    const space = connectTwakeSpace()
+    const space = connectTwakeSpace([SPACE])
     const navigate = jest.fn()
     const stop = syncEmbedHistory(connected(space), navigate)
     greet(parent)
@@ -175,7 +185,7 @@ describe('the contract with Twake Space', () => {
   })
 
   it('ignores a message that does not come from the parent', () => {
-    const space = connectTwakeSpace()
+    const space = connectTwakeSpace([SPACE])
     const navigate = jest.fn()
     const stop = syncEmbedHistory(connected(space), navigate)
     greet(parent)
@@ -191,7 +201,7 @@ describe('the contract with Twake Space', () => {
   })
 
   it('turns pushState into replaceState', () => {
-    const space = connectTwakeSpace()
+    const space = connectTwakeSpace([SPACE])
     const stop = syncEmbedHistory(connected(space), jest.fn())
     const length = window.history.length
     window.history.pushState(null, '', '/embed/rooms/!a%3At?thread=1')
@@ -200,7 +210,7 @@ describe('the contract with Twake Space', () => {
   })
 
   it('asks Twake Space to sign the user in again', () => {
-    connectTwakeSpace()
+    connectTwakeSpace([SPACE])
     getTwakeSpace()?.notifyLoginRequired()
     expectOnlyReady(post)
     greet(parent)
@@ -216,12 +226,12 @@ describe('the contract with Twake Space', () => {
       value: window,
       configurable: true
     })
-    connectTwakeSpace()
+    connectTwakeSpace([SPACE])
     expect(connectChatOverlay()).toBeNull()
   })
 
   it('keeps the dialogs in the frame while a call takes the page', () => {
-    connectTwakeSpace()
+    connectTwakeSpace([SPACE])
     greet(parent)
     const body = document.createElement('body')
     const overlay: SpaceOverlay = {
@@ -238,7 +248,7 @@ describe('the contract with Twake Space', () => {
   })
 
   it('opens a room of Meet in the call window of Twake Space, nothing else', () => {
-    connectTwakeSpace()
+    connectTwakeSpace([SPACE])
     greet(parent)
     const room = 'https://meet.test/abc-defg-hij'
 
@@ -258,7 +268,7 @@ describe('the contract with Twake Space', () => {
   })
 
   it('leaves a room of Meet to the link off Twake Space', () => {
-    expect(connectTwakeSpace(window)).toBeNull()
+    expect(connectTwakeSpace([SPACE], window)).toBeNull()
     expect(
       openCallInTwakeSpace(
         'https://meet.test/abc-defg-hij',
@@ -268,7 +278,7 @@ describe('the contract with Twake Space', () => {
   })
 
   it('keeps the whole page of Twake Space while a ring or a call asks for it', () => {
-    connectTwakeSpace()
+    connectTwakeSpace([SPACE])
     greet(parent)
     const fills = (): boolean[] =>
       (post.mock.calls as [{ type: string; fill?: boolean }, string][])
@@ -288,7 +298,7 @@ describe('the contract with Twake Space', () => {
   })
 
   it('tells Twake Space whether the conversation left its top (D900)', () => {
-    connectTwakeSpace()
+    connectTwakeSpace([SPACE])
     greet(parent)
     const timeline = document.createElement('div')
     const scrolls = (): boolean[] =>
@@ -315,7 +325,7 @@ describe('the contract with Twake Space', () => {
   })
 
   it('reports no scroll off Twake Space', () => {
-    expect(connectTwakeSpace(window)).toBeNull()
+    expect(connectTwakeSpace([SPACE], window)).toBeNull()
     watchConversationScroll(document.createElement('div'))()
 
     expect(post).not.toHaveBeenCalled()
@@ -328,7 +338,7 @@ describe('the contract with Twake Space', () => {
 
     function open(fake: ReturnType<typeof staleOverlay>): SpaceOverlay {
       mockOverlay = fake.overlay
-      connectTwakeSpace()
+      connectTwakeSpace([SPACE])
       greet(parent)
       const overlay = connectChatOverlay()
       if (!overlay) throw new Error('no overlay')

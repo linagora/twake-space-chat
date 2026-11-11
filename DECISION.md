@@ -4241,3 +4241,7 @@ Messages were missing without a word: D611 never asked the server (no room was e
 - **« Search older »** also reads the threads of the pages it loads: the SDK drops their replies.
 - **Limits**: Synapse finds whole words, with English rules; a long thread is read on one page.
 - `src/application/useCases/searchAll.ts`, `searchSources.ts`, `src/adapters/matrix/MatrixServerSearch.ts`.
+
+## D971. `/embed/` talks to `TWAKE_SPACE_URL` only (2026-11-11; updates D39)
+
+It answers that origin alone (`hostOrigins`); unset, it runs alone.

@@ -19,7 +19,12 @@ import { useDisplayPreferences, useHighContrast } from '@/ui/displayPreferences'
 import { revokeMediaUrls } from '@/ui/revokeMediaUrls'
 import { followSystemByDefault } from '@/ui/useThemeMode'
 
-import { loadConfig, readSentry, type AppConfig } from './config'
+import {
+  loadConfig,
+  readSentry,
+  readTwakeSpaceUrl,
+  type AppConfig
+} from './config'
 import { isEmbedded, isSpaceEmbed, relayEmbedCallback } from './embedSignIn'
 import { startErrorReporting } from './errorReporting'
 import { I18nProvider } from './i18n'
@@ -35,7 +40,8 @@ const sentryChunk = readSentry(window)
   ? import('@/adapters/sentry/SentryReporting')
   : null
 sentryChunk?.catch(() => undefined)
-connectTwakeSpace()
+const twakeSpaceUrl = readTwakeSpaceUrl(window)
+connectTwakeSpace(twakeSpaceUrl === null ? [] : [new URL(twakeSpaceUrl).origin])
 if (isEmbedded()) document.documentElement.dataset.embedded = ''
 const overlay = isSpaceEmbed() ? connectChatOverlay() : null
 const theme =

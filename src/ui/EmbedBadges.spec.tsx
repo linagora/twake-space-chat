@@ -122,9 +122,12 @@ describe('the badges of Chat in Twake Space', () => {
     connectTwakeSpace()
     document.body.innerHTML = ''
   })
+  // The tests below connect with the Twake Space the frame answers
+  const connect = (): ReturnType<typeof connectTwakeSpace> =>
+    connectTwakeSpace([SPACE])
 
   it('sends the unread messages of every space, once Twake Space greets the frame', async () => {
-    connectTwakeSpace()
+    connect()
     const reads = renderBadges(
       new InMemoryChatRepository({
         rooms: ROOMS,
@@ -153,7 +156,7 @@ describe('the badges of Chat in Twake Space', () => {
       rooms: ROOMS,
       readStates: [unread('!design', 3), unread('!dm', 7)]
     })
-    connectTwakeSpace()
+    connect()
     act(greet)
     const reads = renderBadges(chatRepository)
     await waitFor(() => {
@@ -185,7 +188,7 @@ describe('the badges of Chat in Twake Space', () => {
       readStates: [unread('!design', 3)]
     })
     chatRepository.syncState = 'initial'
-    connectTwakeSpace()
+    connect()
     act(greet)
     const reads = renderBadges(chatRepository)
 
@@ -201,7 +204,7 @@ describe('the badges of Chat in Twake Space', () => {
       readStates: [unread('!design', 3)]
     })
     chatRepository.syncState = 'initial'
-    connectTwakeSpace()
+    connect()
     act(greet)
     const reads = renderBadges(chatRepository)
     await waitFor(() => {

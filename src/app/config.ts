@@ -13,6 +13,7 @@ declare global {
     TWAKE_DRIVE_URL?: string
     TWAKE_PROXY_URL?: string
     TWAKE_MAIL_URL?: string
+    TWAKE_SPACE_URL?: string
     TWAKE_CALENDAR_URL?: string
     TWAKE_TASKS_URL?: string
     TWAKE_CALENDAR_API_URL?: string
@@ -107,6 +108,10 @@ function readRoomIdOrAlias(value: string | undefined): string | null {
 
 const DEFAULT_HOMESERVER_URL = 'https://matrix.linagora.com'
 const DEFAULT_PUSH_GATEWAY_URL = 'https://push.twake.app/_matrix/push/v1/notify'
+
+export function readTwakeSpaceUrl(source: Window): string | null {
+  return readBaseUrl(source.TWAKE_SPACE_URL)
+}
 
 export function readSentry(source: Window): SentryConfig | null {
   const dsn = readSentryDsn(source.SENTRY_DSN)
