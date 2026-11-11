@@ -27,6 +27,7 @@ import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { saveStatusPreset, useDisplayPreferences } from './displayPreferences'
+import { isSubmitEnter } from './isSubmitEnter'
 import { lengthHint } from './lengthHint'
 import { chatKeys } from './queries'
 import { useDoNotDisturb, useSaveDoNotDisturb } from './useDoNotDisturb'
@@ -188,7 +189,7 @@ export function StatusDialog({
             setText(event.target.value)
           }}
           onKeyDown={event => {
-            if (event.key === 'Enter') save.mutate(value)
+            if (isSubmitEnter(event)) save.mutate(value)
           }}
         />
         {problem ? (

@@ -308,3 +308,33 @@ test('the presence of bob stays shown while messages arrive, set by its poll onl
     screen.getByTestId('profile-panel').getByTestId('profile-presence')
   ).toHaveText('Online')
 })
+
+// Enter that confirms an IME candidate must not save (Japanese, Chinese,
+// Korean). A browser test cannot drive a real IME: the keydown is the one
+// Chromium sends while composing (isComposing, keyCode 229).
+test('Enter that confirms an IME candidate does not save the status, a plain Enter does', async fixtures => {
+  const { screen, browser } = fixtures
+  const status = `Composing ${Date.now()}`
+  await signIn(fixtures)
+  await screen.getByTestId('open-settings').click()
+  await screen.getByTestId('profile-set-status').click()
+  await screen.getByTestId('status-field').fill(status)
+
+  await browser.evaluate(() => {
+    document.querySelector('[data-testid="status-field"]')?.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Enter',
+        keyCode: 229,
+        isComposing: true,
+        bubbles: true
+      })
+    )
+  })
+  await expect(screen.getByTestId('status-field')).toBeVisible()
+  expect(await bobReadsStatusOf('@alice:localhost')).not.toBe(status)
+
+  await browser.keyboard.press('Enter')
+  await expect(screen.getByTestId('status-field')).toHaveCount(0, {
+    timeout: 30_000
+  })
+})

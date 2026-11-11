@@ -302,3 +302,31 @@ test('an account the server signed out is said, and « Add it again » opens the
     second.userId
   )
 })
+
+// Enter that confirms an IME candidate must not move the dialog on (the
+// keydown Chromium sends while composing: isComposing, keyCode 229).
+test('Enter that confirms an IME candidate does not advance the add-account dialog, a plain Enter does', async fixtures => {
+  const { screen, browser } = fixtures
+  await signIn(fixtures)
+  await openAccountMenu(fixtures)
+  await screen.getByTestId('add-account').click()
+  await screen.getByTestId('add-account-server').fill(HOMESERVER)
+
+  await browser.evaluate(() => {
+    document.querySelector('[data-testid="add-account-server"]')?.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Enter',
+        keyCode: 229,
+        isComposing: true,
+        bubbles: true
+      })
+    )
+  })
+  await expect(screen.getByTestId('add-account-continue')).toBeVisible()
+  await expect(screen.getByTestId('add-account-server-name')).toHaveCount(0)
+
+  await browser.keyboard.press('Enter')
+  await expect(screen.getByTestId('add-account-server-name')).toBeVisible({
+    timeout: 30_000
+  })
+})

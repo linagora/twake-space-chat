@@ -16,6 +16,7 @@ import { Stack } from '@/ds/Stack/Stack'
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { accountErrorKey } from './accounts'
 import { useChatApp } from './chatAppContext'
+import { isSubmitEnter } from './isSubmitEnter'
 import { useI18n } from './useI18n'
 
 /**
@@ -111,7 +112,7 @@ export function AddAccountDialog({
               setServer(event.target.value)
             }}
             onKeyDown={event => {
-              if (event.key === 'Enter' && server.trim() !== '') {
+              if (isSubmitEnter(event) && server.trim() !== '') {
                 discover.mutate()
               }
             }}
@@ -193,7 +194,7 @@ export function AddAccountDialog({
                     setPassword(event.target.value)
                   }}
                   onKeyDown={event => {
-                    if (event.key === 'Enter') signInWithPassword()
+                    if (isSubmitEnter(event)) signInWithPassword()
                   }}
                 />
               </Stack>
