@@ -36,7 +36,10 @@ const signedIn = (): TwakeCalendarScheduler =>
     new WorkplaceStack('https://{workplaceFqdn}', sso, 'alice')
   )
 
-type StartOptions = { onReadyToUse?: () => void; onHideCross?: () => void }
+interface StartOptions {
+  onReadyToUse?: () => void
+  onHideCross?: () => void
+}
 
 /**
  * cozy-interapp, its intent created at once; `start` shows the service,
@@ -56,6 +59,41 @@ async function serviceIs(
       })
     )
   return { create, stop }
+}
+
+/** A form of Calendar shown by cozy-interapp: its own stop, closed by the test. */
+interface ShownForm {
+  stop: jest.Mock
+  close: (result: unknown) => void
+}
+
+/** cozy-interapp, each form it shows open until the test closes it. */
+async function formsOfCalendar(): Promise<ShownForm[]> {
+  const intents = await import('cozy-interapp')
+  const forms: ShownForm[] = []
+  jest.spyOn(intents.default.prototype, 'create').mockImplementation(() =>
+    Object.assign(Promise.resolve(), {
+      start: () => {
+        let close: (result: unknown) => void = () => undefined
+        const shown = new Promise(resolve => {
+          close = resolve
+        })
+        const stop = jest.fn()
+        forms.push({ stop, close })
+        return Object.assign(shown, { stop })
+      }
+    })
+  )
+  return forms
+}
+
+/** Lets the steps of the stack and of cozy-interapp run. */
+async function settle(): Promise<void> {
+  for (let tries = 0; tries < 10; tries += 1) {
+    await new Promise(resolve => {
+      setTimeout(resolve, 0)
+    })
+  }
 }
 
 describe('TwakeCalendarScheduler', () => {
@@ -212,6 +250,48 @@ describe('TwakeCalendarScheduler', () => {
     await expect(scheduling).resolves.toEqual(EVENT)
   })
 
+  it('leaves the form of Calendar in place while it is filled in', async () => {
+    const forms = await formsOfCalendar()
+
+    const scheduling = signedIn().schedule(
+      document.createElement('div'),
+      DRAFT,
+      quiet
+    )
+    await settle()
+
+    expect(forms).toHaveLength(1)
+    expect(forms[0]?.stop).not.toHaveBeenCalled()
+    forms[0]?.close(EVENT)
+    await expect(scheduling).resolves.toEqual(EVENT)
+  })
+
+  // The dialog closed, then opened again at once
+  it('closes the form opened again when the dialog closes again', async () => {
+    const forms = await formsOfCalendar()
+    const scheduler = signedIn()
+
+    const first = scheduler.schedule(
+      document.createElement('div'),
+      DRAFT,
+      quiet
+    )
+    await settle()
+    scheduler.stop()
+    const second = scheduler.schedule(
+      document.createElement('div'),
+      DRAFT,
+      quiet
+    )
+    await expect(first).resolves.toBeNull()
+    await settle()
+    scheduler.stop()
+
+    expect(forms).toHaveLength(2)
+    expect(forms[1]?.stop).toHaveBeenCalled()
+    await expect(second).resolves.toBeNull()
+  })
+
   describe('when Calendar does not show', () => {
     let release: () => void = () => undefined
 
@@ -256,21 +336,39 @@ describe('TwakeCalendarScheduler', () => {
       jest.useFakeTimers()
       await serviceIs(() => new Promise<never>(() => undefined))
 
-      let isSettled = false
-      signedIn()
+      const outcome = signedIn()
         .schedule(document.createElement('div'), DRAFT, quiet)
         .then(
-          () => {
-            isSettled = true
-          },
-          () => {
-            isSettled = true
-          }
+          () => 'settled',
+          () => 'settled'
         )
       release()
       await jest.advanceTimersByTimeAsync(READY_TIMEOUT_MS - 1_000)
 
-      expect(isSettled).toBe(false)
+      await expect(
+        Promise.race([outcome, Promise.resolve('waiting')])
+      ).resolves.toBe('waiting')
+    })
+
+    it('shows only the second form when asked twice during the sign-in', async () => {
+      const { create } = await serviceIs(() => Promise.resolve(EVENT))
+      const scheduler = signedIn()
+
+      const first = scheduler.schedule(
+        document.createElement('div'),
+        DRAFT,
+        quiet
+      )
+      const second = scheduler.schedule(
+        document.createElement('div'),
+        DRAFT,
+        quiet
+      )
+      release()
+
+      await expect(first).resolves.toBeNull()
+      await expect(second).resolves.toEqual(EVENT)
+      expect(create).toHaveBeenCalledTimes(1)
     })
 
     it('shows no frame when stopped during the sign-in to the stack', async () => {
@@ -333,14 +431,6 @@ describe('TwakeCalendarScheduler', () => {
         })
       }
       expect(answerIntent).not.toBe(null)
-    }
-
-    async function settle(): Promise<void> {
-      for (let tries = 0; tries < 10; tries += 1) {
-        await new Promise(resolve => {
-          setTimeout(resolve, 0)
-        })
-      }
     }
 
     function messageListeners(): () => number {

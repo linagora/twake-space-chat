@@ -179,7 +179,6 @@ function renderPane(seed: Seed = {}): Pane {
               onSearch={() => undefined}
               onOpenThread={() => undefined}
               onOpenProfile={() => undefined}
-              mentionInsertion={null}
               focusEventId={null}
               isListFolded={false}
               onToggleList={() => undefined}
@@ -248,10 +247,12 @@ async function openMeetingForm(scheduler: InMemoryMeetingScheduler): Promise<{
   dialog: HTMLElement
   attendees: readonly string[]
 }> {
+  // A second opening: the form asked for is the new one, not the last one
+  const before = scheduler.scheduled.length
   await chooseScheduleMeeting()
   const dialog = await screen.findByRole('dialog', { name: SCHEDULE })
   const asked = await waitFor(() => {
-    const last = scheduler.scheduled.at(-1)
+    const last = scheduler.scheduled.at(before)
     if (!last) throw new Error('No form of Calendar asked for yet')
     return last
   })

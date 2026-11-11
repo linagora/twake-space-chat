@@ -111,7 +111,9 @@ async function stubAddressBook(
 }
 
 /** Keeps where each tab goes, without leaving for a server that does not exist. */
-async function stubTabs({ browser }: Fixtures): Promise<() => Promise<string[]>> {
+async function stubTabs({
+  browser
+}: Fixtures): Promise<() => Promise<string[]>> {
   await browser.evaluate(() => {
     const opened: string[] = []
     const tab = {
