@@ -9795,7 +9795,7 @@ Clément: the feature flag of the Meet iframe (D657) is turned on from a Develop
 - **Risk**: the choice is per device and per origin: inside the frame of Twake Space the storage is partitioned, so a switch set in standalone Chat is not seen there; test standalone first. The translations de, es, it, ru, vi are not reviewed.
 - `src/ui/devFlags.ts`, `src/ui/DevelopmentSettings.tsx`, `src/ui/SettingsScreen.tsx`.
 
-## Dxxx. The composer of Twake Mail inside Twake Space too, signing in as Drive (asked by Clément, 2026-11-11; updates D65)
+## D659. The composer of Twake Mail inside Twake Space too, signing in as Drive (asked by Clément, 2026-11-11; updates D65)
 
 Clément: inside Twake Space, « Send an e-mail » opens the composer of Twake Mail as « Schedule a meeting » opens Calendar (linagora/twake-space-chat#1050), not a tab.
 
