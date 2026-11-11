@@ -6,6 +6,13 @@ import {
 import { type CreatedMeeting } from '@/domain/meeting'
 
 /**
+ * How a sign-in to the Twake SSO ends (Clément, 2026-11-11, « Se connecter
+ * comme Drive »): signed in; refused (popup blocked or closed); or done
+ * without a session.
+ */
+export type SignInOutcome = 'signsIn' | 'fails' | 'staysSignedOut'
+
+/**
  * The form of Twake Calendar as the port shows it (Dxxx): what Chat asked
  * for, and Calendar's side played by the test, which says when it is ready,
  * hides the close button of Chat, saves the event, cancels or fails.
@@ -15,17 +22,34 @@ export class InMemoryMeetingScheduler implements MeetingScheduler {
   readonly scheduled: { container: HTMLElement; draft: MeetingDraft }[] = []
   /** How many times Chat removed the form. */
   stopCount = 0
+  /** How many times Chat asked for the sign-in. */
+  signInCount = 0
+  /** How the next sign-in ends; the test may change it between two clicks. */
+  signInOutcome: SignInOutcome
   #isSignedIn: boolean
   #events: MeetingScheduleEvents | null = null
   #resolve: (meeting: CreatedMeeting | null) => void = () => undefined
   #reject: (error: Error) => void = () => undefined
 
-  constructor({ isSignedIn = true }: { isSignedIn?: boolean } = {}) {
+  constructor({
+    isSignedIn = true,
+    signIn = 'signsIn'
+  }: { isSignedIn?: boolean; signIn?: SignInOutcome } = {}) {
     this.#isSignedIn = isSignedIn
+    this.signInOutcome = signIn
   }
 
   isSignedIn(): boolean {
     return this.#isSignedIn
+  }
+
+  signIn(): Promise<void> {
+    this.signInCount += 1
+    if (this.signInOutcome === 'fails') {
+      return Promise.reject(new Error('popup_blocked'))
+    }
+    if (this.signInOutcome === 'signsIn') this.#isSignedIn = true
+    return Promise.resolve()
   }
 
   schedule(

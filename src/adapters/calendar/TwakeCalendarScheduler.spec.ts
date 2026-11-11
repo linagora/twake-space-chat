@@ -123,6 +123,68 @@ describe('TwakeCalendarScheduler', () => {
     ).toBe(false)
   })
 
+  // As the Drive picker (Clément, 2026-11-11, « Se connecter comme Drive »)
+  it('signs in to the Twake SSO by the hidden frame while its session lives, no popup', async () => {
+    const popup = jest.fn(() => Promise.resolve())
+    const silently = jest.fn(() => Promise.resolve())
+    const scheduler = new TwakeCalendarScheduler(
+      new WorkplaceStack(
+        'https://{workplaceFqdn}',
+        { ...sso, startLoginInPopup: popup, startLoginSilently: silently },
+        'alice'
+      )
+    )
+
+    await scheduler.signIn()
+
+    expect(silently).toHaveBeenCalledTimes(1)
+    expect(popup).not.toHaveBeenCalled()
+  })
+
+  it('signs in by the popup when the hidden frame is refused, and is signed in after', async () => {
+    let idToken: string | null = null
+    const popup = jest.fn(() => {
+      idToken = 'id'
+      return Promise.resolve()
+    })
+    const scheduler = new TwakeCalendarScheduler(
+      new WorkplaceStack(
+        'https://{workplaceFqdn}',
+        {
+          ...sso,
+          getIdToken: () => idToken,
+          startLoginInPopup: popup,
+          // No live SSO session: the sign-in goes on to the popup
+          startLoginSilently: () => Promise.reject(new Error('login_required'))
+        },
+        'alice'
+      )
+    )
+    expect(scheduler.isSignedIn()).toBe(false)
+
+    await scheduler.signIn()
+
+    expect(popup).toHaveBeenCalledTimes(1)
+    expect(scheduler.isSignedIn()).toBe(true)
+  })
+
+  it('fails when the popup of the sign-in is blocked', async () => {
+    const scheduler = new TwakeCalendarScheduler(
+      new WorkplaceStack(
+        'https://{workplaceFqdn}',
+        {
+          ...sso,
+          getIdToken: () => null,
+          startLoginInPopup: () => Promise.reject(new Error('popup_blocked')),
+          startLoginSilently: () => Promise.reject(new Error('login_required'))
+        },
+        'alice'
+      )
+    )
+
+    await expect(scheduler.signIn()).rejects.toThrow('popup_blocked')
+  })
+
   it('refuses to open the form before the sign-in', async () => {
     const scheduler = new TwakeCalendarScheduler(
       new WorkplaceStack(

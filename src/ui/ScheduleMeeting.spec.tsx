@@ -417,20 +417,137 @@ describe('Schedule a meeting from the composer', () => {
     })
   })
 
-  // As the composer of Twake Mail (D65): not signed in to the Twake SSO in
-  // this page, the stack gives no token for the intent
+  // Not signed in to the Twake SSO in this page (inside Twake Space, before
+  // Drive or the Scribe signed the frame in): Chat signs in as the Drive
+  // picker does, hidden frame then popup, and opens the form once signed in
+  // (Clément, 2026-11-11, « Se connecter comme Drive »)
   describe('with the stack of the workplace, not signed in to the Twake SSO', () => {
-    it('opens the form of Calendar in a tab, never an intent', async () => {
+    it('signs in, then opens the form of Calendar in the dialog, the other people invited', async () => {
       const tabs = stubTabs()
       const scheduler = new InMemoryMeetingScheduler({ isSignedIn: false })
+      const { analytics } = renderPane({ scheduler })
+
+      await chooseScheduleMeeting()
+
+      await waitFor(() => {
+        expect(scheduler.signInCount).toBe(1)
+      })
+      const dialog = await screen.findByRole('dialog', { name: SCHEDULE })
+      await waitFor(() => {
+        expect(scheduler.scheduled).toHaveLength(1)
+      })
+      // Calendar shows in the dialog, nowhere else
+      expect(dialog.contains(scheduler.scheduled[0]?.container ?? null)).toBe(
+        true
+      )
+      expect(scheduler.scheduled[0]?.draft.attendees).toEqual([
+        'bob@twake.test'
+      ])
+      expect(tabs.opened()).toEqual([])
+      expect(
+        analytics.events.filter(event => event.name === 'meeting_form_opened')
+      ).toEqual([{ name: 'meeting_form_opened', input: 'pointer' }])
+    })
+
+    it('asks for the sign-in within the click, so that the browser lets its popup open', async () => {
+      stubTabs()
+      const scheduler = new InMemoryMeetingScheduler({ isSignedIn: false })
       renderPane({ scheduler })
+      await openAttachMenu()
+      const item = await screen.findByRole('menuitem', { name: SCHEDULE })
+
+      fireEvent.click(item, { detail: 1 })
+
+      // Nothing awaited since the click: a popup opened later is blocked
+      expect(scheduler.signInCount).toBe(1)
+    })
+
+    it('opens the form of Calendar in a tab when the sign-in fails', async () => {
+      const tabs = stubTabs()
+      const scheduler = new InMemoryMeetingScheduler({
+        isSignedIn: false,
+        signIn: 'fails'
+      })
+      const { analytics, repository } = renderPane({ scheduler })
 
       await chooseScheduleMeeting()
 
       await waitFor(() => {
         expect(tabs.opened()).toEqual([TAB])
       })
+      expect(scheduler.signInCount).toBe(1)
       expect(scheduler.scheduled).toEqual([])
+      await isClosed()
+      expect(repository.sentMessages).toEqual([])
+      expect(formEvents(analytics)).toEqual(['meeting_form_opened'])
+    })
+
+    it('gives a link to the form when the sign-in fails and the browser refuses the tab', async () => {
+      stubTabs(true)
+      const scheduler = new InMemoryMeetingScheduler({
+        isSignedIn: false,
+        signIn: 'fails'
+      })
+      renderPane({ scheduler })
+
+      await chooseScheduleMeeting()
+
+      await waitFor(() => {
+        expect(linkTo(TAB)).toBe(true)
+      })
+      expect(scheduler.signInCount).toBe(1)
+    })
+
+    it('opens the form of Calendar in a tab when still not signed in after the sign-in', async () => {
+      const tabs = stubTabs()
+      const scheduler = new InMemoryMeetingScheduler({
+        isSignedIn: false,
+        signIn: 'staysSignedOut'
+      })
+      const { analytics } = renderPane({ scheduler })
+
+      await chooseScheduleMeeting()
+
+      await waitFor(() => {
+        expect(tabs.opened()).toEqual([TAB])
+      })
+      expect(scheduler.signInCount).toBe(1)
+      expect(scheduler.scheduled).toEqual([])
+      await isClosed()
+      expect(formEvents(analytics)).toEqual(['meeting_form_opened'])
+    })
+
+    it('signs in again at the next click after a failed sign-in, the form opened then', async () => {
+      const tabs = stubTabs()
+      const scheduler = new InMemoryMeetingScheduler({
+        isSignedIn: false,
+        signIn: 'fails'
+      })
+      renderPane({ scheduler })
+      await chooseScheduleMeeting()
+      await waitFor(() => {
+        expect(tabs.opened()).toEqual([TAB])
+      })
+
+      // The popup, blocked the first time, opens at the second click
+      scheduler.signInOutcome = 'signsIn'
+      const { attendees } = await openMeetingForm(scheduler)
+
+      expect(scheduler.signInCount).toBe(2)
+      expect(attendees).toEqual(['bob@twake.test'])
+      expect(tabs.opened()).toEqual([TAB])
+    })
+  })
+
+  describe('with the stack of the workplace, already signed in', () => {
+    it('opens the form at once, never asking for the sign-in', async () => {
+      const scheduler = new InMemoryMeetingScheduler({ isSignedIn: true })
+      renderPane({ scheduler })
+
+      const { attendees } = await openMeetingForm(scheduler)
+
+      expect(attendees).toEqual(['bob@twake.test'])
+      expect(scheduler.signInCount).toBe(0)
     })
   })
 
