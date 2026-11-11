@@ -95,8 +95,9 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | Event | When | Properties |
 |---|---|---|
 | `page_viewed` | A screen is shown (wire name of `page()`) | `view`: the route pattern of `viewOf` (`src/ui/analyticsCapture.ts`): `/`, `/rooms/:roomId`, `/embed/rooms/:roomId`, `/activity`, `/contacts`, `/settings`, `/settings/:section`, `/new`, `/new/:kind`, `/folders/...`, `*` |
-| `ui_clicked` | Any click or key activation on a button, link, tab, menu item, option, switch, checkbox, radio, summary or text field (autocapture). Sends the static test id only: never the text, label, value, link or an id | `target`: the `data-testid` or `unknown`, `role`: `button`, `link`, `menuitem`, `tab`, `option`, `switch`, `checkbox`, `radio`, `summary`, `textbox`, `view`, `input` |
+| `ui_clicked` | Any click or key activation on a button, link, tab, menu item, option, switch, checkbox, radio, summary or text field (autocapture), on the page or on the overlay of Twake Space (D111). Sends the static test id only: never the text, label, value, link or an id | `target`: the `data-testid` (letters, digits, `-`, `_`) or `unknown`, `role`: `button`, `link`, `menuitem`, `menuitemcheckbox`, `menuitemradio`, `tab`, `option`, `switch`, `checkbox`, `radio`, `summary`, `textbox`, `view`, `input`, `checked`: boolean, the state a switch, checkbox or radio is set to by the click (a radio: always true), absent for any other control |
 | `page_left` | A screen is left (route change) or the page is hidden: the visible time on it, a hidden tab not counted | `view`, `durationMs` |
+| `dialog_left` | A dialog is closed, on the page or on the overlay of Twake Space, or the page is hidden while it is open (its time so far, then it counts again): its visible time | `dialog`: the static `data-testid` of the dialog or `unknown`, `view`: the route pattern under it, `durationMs` |
 | `session_started` | Once per page load, after consent | — |
 | `performance_measured` | A speed measure, once consent is given: the Web Vitals of the page (`web-vitals`, loaded after the first paint; each reported once, when the page is hidden or the value is final), `room_list` (time to the room list, reported when the page is hidden), `room_open` (route to first message or empty state; one opening in 10) | `metric`: `INP`, `LCP`, `CLS`, `FCP`, `TTFB`, `room_list`, `room_open`; `value`: ms, rounded (CLS: score times 1000); `sampleRate`: 1, or 10 for `room_open` (multiply counts by it) |
 | `session_ended` | The page is hidden: visible time since the last report | `activeMs` |
@@ -108,7 +109,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `room_section_folded` | A section of the room list folded or shown again by its title | `section`: `invites`, `spaces`, `channels`, `directs`, `low_priority`, `isFolded`: boolean, `input` |
 | `info_panel_toggled` | The info panel is shown or hidden | `roomId`, `isOpen`: boolean, `input` |
 | `latest_messages_shown` | The button over the messages that takes a reader who went up down to the latest ones | `roomId`, `count`: messages of others that came below (0 for none), `input` |
-| `call_window_changed` | The call goes to its window, back to its room, or its window is moved or resized (D571) | `roomId`, `change`: `detached`, `expanded`, `moved`, `resized`, `input` |
+| `call_window_changed` | The call goes to its window, back to its room, out of the tab or back in (a hang-up while out counts as back in), or its window is moved or resized (D571, D618) | `roomId`, `change`: `detached`, `expanded`, `moved`, `resized`, `popped_out`, `popped_in`, `input` |
 | `call_channel_shown` | During a call in a channel, the channel is shown in place of the thread of the call, or the thread again (D105) | `roomId`, `isShown`: boolean, `input` |
 | `thread_window_minimized` | The window of a thread is folded down to its header, or brought back | `roomId`, `isMinimized`: boolean, `input` |
 | `thread_window_expanded` | A thread leaves its window for the middle column, in place of the conversation, or goes back to its window | `roomId`, `isExpanded`: boolean, `input` |
@@ -117,10 +118,11 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `phone_number_used` | A phone number of a received message is called (tel: link) or copied from its menu | `roomId`, `action`: `call`, `copy`, `input` |
 | `shared_media_opened` | A picture or a video of the Media tab of the info is opened in the viewer | `roomId`, `input` |
 | `settings_opened` | The settings screen (from the rail) or one of its sections | `what`: `screen`, `account`, `accounts`, `notifications`, `appearance`, `archive`, `folders`, `assistant`, `analytics`, `security`, `about`, `input` |
-| `display_setting_changed` | A display setting of this device: the clock, the reduced view | `setting`: `clock`, `density`, `room_order` (the order of the room list), `text_size` (`small`, `normal`, `large`), `bubble_align` (`own-right`, `left`), `language`, `do_not_disturb` (no window for an incoming call), `wallpaper` (`default`, `none`), `seen_style` (who has read, under the messages: `avatars`, `names`, `ticks`), `grayscale` (the app in shades of grey), `high_contrast` (the high-contrast palette), `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `recent`, `sections`, a language code, a wallpaper, `true`, `false`), `input` |
+| `display_setting_changed` | A display setting of this device: the clock, the reduced view | `setting`: `clock`, `density`, `room_order` (the order of the room list), `text_size` (`small`, `normal`, `large`), `bubble_align` (`own-right`, `left`), `language`, `do_not_disturb` (Do not disturb of the account, the push rule `.m.rule.master`: no notification, no ring; D652), `wallpaper` (`default`, `none`), `seen_style` (who has read, under the messages: `avatars`, `names`, `ticks`), `grayscale` (the app in shades of grey), `high_contrast` (the high-contrast palette), `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `recent`, `sections`, a language code, a wallpaper, `true`, `false`), `input` |
 | `drive_picker_opened` | The Twake Drive button of the composer (the first time in a page, it goes through the Twake SSO) | `roomId`, `input` |
 | `drive_files_picked` | Files picked in Twake Drive, sent as attachments or as public links (D200) | `roomId`, `count`: number, `as`: `attachment` or `link`, `input` |
 | `scribe_used` | An option of the Scribe of the composer: the AI of Twake Assistant rewrites the text in place (the first time in a page, it goes through the Twake SSO) | `roomId`, `prompt`: the prompt of the catalogue (`correct-grammar`, `make-shorter`, `expand-context`, `emojify`, `transform-to-bullets`, `change-tone-professional`, `change-tone-casual`, `change-tone-polite`, `translate-french`, `translate-english`, `translate-russian`, `translate-vietnamese`, `summarize`), `input` |
+| `message_auto_translated` | The Scribe translated a message of someone else by itself, the automatic translation on: once per message, on screen, in a room in the clear, at most 20 a minute per tab | `roomId`, `prompt`: `translate-french`, `translate-english`, `translate-russian`, `translate-vietnamese` |
 | `message_translated` | A language of « Translate » in the menu of a message of someone else: the Scribe shows it translated in its bubble, for the reader alone, nothing sent to the room (the first time in a page, it goes through the Twake SSO) | `roomId`, `prompt`: `translate-french`, `translate-english`, `translate-russian`, `translate-vietnamese`, `input` |
 | `search_result_opened` | A message found by the search of a room, opened from the list of results | `roomId`, `input` |
 | `search_match_moved` | ↑ or ↓ of the bar of a search, to an older or newer message found | `roomId`, `direction`: `older`, `newer`, `input` |
@@ -170,7 +172,7 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `activity_missed_call_back` | The call-back button of a missed call in the activity | `roomId`, `input` |
 | `activity_reaction_opened` | A message opened from a reaction in the activity view | `roomId`, `input` |
 | `activity_filter_changed` | A chip of the activity view chosen (D179) | `filter`, `input` |
-| `display_setting_changed` | A display setting of this device: clock, compact layout | `setting`: `clock`, `density`, `room_order` (the order of the room list), `text_size` (`small`, `normal`, `large`), `bubble_align` (`own-right`, `left`), `language`, `do_not_disturb` (no window for an incoming call), `wallpaper` (`default`, `none`), `seen_style` (who has read, under the messages: `avatars`, `names`, `ticks`), `grayscale` (the app in shades of grey), `high_contrast` (the high-contrast palette), `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `recent`, `sections`, a language code, a wallpaper, `true`, `false`), `input` |
+| `display_setting_changed` | A display setting of this device: clock, compact layout | `setting`: `clock`, `density`, `room_order` (the order of the room list), `text_size` (`small`, `normal`, `large`), `bubble_align` (`own-right`, `left`), `language`, `do_not_disturb` (Do not disturb of the account, the push rule `.m.rule.master`: no notification, no ring; D652), `wallpaper` (`default`, `none`), `seen_style` (who has read, under the messages: `avatars`, `names`, `ticks`), `grayscale` (the app in shades of grey), `high_contrast` (the high-contrast palette), `value`: the choice (`auto`, `12h`, `24h`, `comfortable`, `compact`, `recent`, `sections`, a language code, a wallpaper, `true`, `false`), `input` |
 | `attachment_discarded` | The files about to be sent are given up, in the dialog shown before sending, or a file going up is stopped, or one that failed is dropped | `roomId`, `input` |
 | `profile_opened` | The profile of a person is opened | `roomId`, `source`: `author`, `mention`, `warning`, `account_menu` (« My profile »), `header_menu` (« View contact »), `member` (the members of a room), `input` |
 | `analytics_consent_given` | The user says yes to the measurement | `input` |
@@ -279,6 +281,8 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `private_receipts_failed` | | `errorCode` |
 | `autoplay_changed` | The switch of animated images playing by themselves in the display settings | `isAutoplay`, `input` |
 | `autoplay_failed` | | `errorCode` |
+| `auto_translate_changed` | The switch, or the language, of the automatic translation of received messages by the Scribe in the display settings (off by default) | `prompt`: `translate-french`, `translate-english`, `translate-russian`, `translate-vietnamese`, or null when turned off, `input` |
+| `auto_translate_failed` | | `errorCode` |
 | `notification_device_changed` | Browser notifications, sound and the text of the message in them, on this device | `browser`: boolean, `sound`: boolean, `showText`: boolean, `permission`: `default`, `granted`, `denied`, `unsupported`, `input` |
 
 ### Rooms and people
@@ -358,18 +362,19 @@ An action that calls a server reports how it ended: `<action>_succeeded` /
 | `member_role_change_failed` | | `roomId`, `errorCode` |
 | `ownership_transferred` | The owner hands the room over to a member (rooms below v12, D95) | `roomId`, `input` |
 | `ownership_transfer_failed` | | `roomId`, `errorCode` |
-| `room_settings_saved` | The name, topic or picture of a room | `roomId`, `field`: `name`, `topic`, `avatar`, `access` (who can join, listing in the directory, D516), `input` |
+| `room_settings_saved` | The name, topic or picture of a room | `roomId`, `field`: `name`, `topic`, `avatar`, `access` (who can join, listing in the directory, D516), `input`, with `access` and when changed: `joinRule`: `invite`, `knock`, `public`, `isListed`: boolean |
 | `room_settings_save_failed` | | `roomId`, `errorCode` |
 | `page_followed` | A Broadcast of the directory is followed (joined), or asked for when it is on approval (knock, D90) | `access`: `open`, `approval`, `input` |
 | `page_follow_failed` | | `errorCode` |
 | `follow_request_answered` | An administrator approves (invitation) or refuses (kick) a request to follow a Broadcast (D90) | `roomId`, `accept`: boolean, `input` |
 | `follow_request_answer_failed` | | `roomId`, `errorCode` |
-| `page_style_saved` | The cover or the colour of the public page of a Broadcast is changed (D90) | `roomId`, `field`: `cover`, `accent_color`, `input` |
+| `page_style_saved` | The cover or the colour of the public page of a Broadcast is changed (D90) | `roomId`, `field`: `cover`, `accent_color`, `input`, with `accent_color`: `color`, the hex of the palette chosen |
 | `page_style_save_failed` | | `roomId`, `errorCode`: `not_an_image`, `invalid_color`, … |
 | `public_rooms_searched` | The public directory of the homeserver is searched from Spotchat (D42), never the text | `resultCount`: number |
 | `public_rooms_browsed` | « Browse public groups » under the search of the room list lists the whole public directory (D202) | `resultCount`: number |
 | `picked_person_removed` | The cross on a person of the strip of people picked (new group, add members, assign roles; D480) | `input` |
 | `contacts_searched` | A search of contacts through ToM | `input`, `resultCount`: number |
+| `messages_searched` | A search of the messages of every room this device has read (the search of the room list, the quick switcher); none for empty words. Never the words, nor their length. Sent by the query of the search: each settled search (`useDeferredValue`, no debounce) and a refetch send it again | `resultCount`: number, the messages shown |
 | `invitation_sent` | An invitation by e-mail or phone through ToM | `medium`: `email`, `msisdn`, `unknown` (neither), `input` |
 | `invitation_succeeded` | | `medium` |
 | `invitation_failed` | | `errorCode` |
