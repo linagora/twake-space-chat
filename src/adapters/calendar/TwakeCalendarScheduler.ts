@@ -25,9 +25,11 @@ export const READY_TIMEOUT_MS = 30_000
  * twake-calendar-frontend, « Cozy-stack intents »).
  */
 export class TwakeCalendarScheduler implements MeetingScheduler {
+  readonly #stack: WorkplaceStack
   readonly #intent: ShownIntent
 
   constructor(stack: WorkplaceStack) {
+    this.#stack = stack
     this.#intent = new ShownIntent(
       stack,
       'io.cozy.calendar.events',
@@ -37,6 +39,10 @@ export class TwakeCalendarScheduler implements MeetingScheduler {
 
   isSignedIn(): boolean {
     return this.#intent.isSignedIn()
+  }
+
+  signIn(): Promise<void> {
+    return this.#stack.signIn()
   }
 
   async schedule(

@@ -3,6 +3,7 @@ import { useState, type ReactElement } from 'react'
 
 import { Button, Snackbar } from '@linagora/twake-mui'
 
+import { type MeetingScheduler } from '@/application/ports/MeetingScheduler'
 import {
   meetingMessageText,
   newEventUrl,
@@ -28,9 +29,10 @@ export interface ScheduleMeeting {
  * « Schedule a meeting » of a room (Dxxx), only with TWAKE_CALENDAR_URL: the
  * form of Twake Calendar in a dialog (`MeetingDialog`), a cozy-stack intent,
  * then, the event created, a message to the room through `send`, the
- * composer's. Without the stack of the workplace, or not signed in to the
- * Twake SSO in this page, `/newEvent` of Calendar opens in a tab instead,
- * as the composer of Twake Mail (D65).
+ * composer's. Not signed in to the Twake SSO in this page, the click signs
+ * in first, as the Drive picker does (hidden frame, then popup); without the
+ * stack of the workplace, or when that sign-in fails, `/newEvent` of
+ * Calendar opens in a tab instead.
  *
  * How it works: keeps whether the dialog is open, tracks its opening at the
  * click and its end with who it invited, and, when Calendar cannot show its
@@ -80,18 +82,32 @@ export function useScheduleMeeting(
           name: 'meeting_form_opened',
           input: inputOf(event)
         })
-        if (app.meetingScheduler?.isSignedIn()) {
+        const scheduler = app.meetingScheduler
+        if (scheduler?.isSignedIn()) {
           setIsOpen(true)
           return
         }
-        // No form in Chat: Calendar's own page, the attendees read meanwhile
+        // Read now for the tab of Calendar; the dialog reads the same query
         const attendees = queryClient.query(
           meetingAttendeesQuery(app, queryClient, accountKey, roomId, userId)
         )
-        openTab(
-          attendees.then(({ emails }) => formUrl(emails)),
-          setRefusedTab
-        )
+        const tabOfForm = (): void => {
+          openTab(
+            attendees.then(({ emails }) => formUrl(emails)),
+            setRefusedTab
+          )
+        }
+        if (scheduler) {
+          signInThenOpen(
+            scheduler,
+            () => {
+              setIsOpen(true)
+            },
+            tabOfForm
+          )
+        } else {
+          tabOfForm()
+        }
       }
     },
     dialog: (
@@ -109,6 +125,29 @@ export function useScheduleMeeting(
       </>
     )
   }
+}
+
+/**
+ * Signs in to the Twake SSO as the Drive picker does (hidden frame, then
+ * popup), then `onSignedIn`; a refused sign-in (popup blocked or closed), or
+ * a page still signed out after it, goes to `onFailed`. The sign-in is asked
+ * synchronously, so call it within the click: a popup opened after an await
+ * is blocked by the browser.
+ */
+function signInThenOpen(
+  scheduler: MeetingScheduler,
+  onSignedIn: () => void,
+  onFailed: () => void
+): void {
+  void scheduler
+    .signIn()
+    .then(() => scheduler.isSignedIn())
+    .catch(() => false)
+    .then(isSignedIn => {
+      if (isSignedIn) onSignedIn()
+      else onFailed()
+      return isSignedIn
+    })
 }
 
 /**

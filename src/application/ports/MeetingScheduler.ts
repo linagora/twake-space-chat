@@ -21,6 +21,12 @@ export interface MeetingScheduler {
   /** Signed in to the Twake SSO in this page: the stack takes its token. */
   isSignedIn: () => boolean
   /**
+   * Signs in to the Twake SSO as the Drive picker does: the hidden frame,
+   * then a popup. Call it within the click, before any await, or the browser
+   * blocks the popup. Rejects when the popup is blocked or closed.
+   */
+  signIn: () => Promise<void>
+  /**
    * Shows the form in `container`, with `draft`. The event created, or null
    * when closed without saving or stopped; rejects when Calendar cannot show
    * its form, or has not in 30 s.
