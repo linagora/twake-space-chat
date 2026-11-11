@@ -147,6 +147,9 @@ function usePoppedOutWindow(callRoomId: string | null): PoppedOut | null {
   })
   useEffect(() => {
     const pip = pictureInPicture()
+    // The handler is cleared when the call ends, never between two rooms of
+    // calls: the browser must not see it empty in that gap
+    if (callRoomId === null) setTabSwitchHandler(null)
     if (callRoomId === null || pip === null) return
     // The way back in of the window open now, for the end of the call
     let back: ((input: PopOutInput) => void) | null = null
@@ -184,10 +187,16 @@ function usePoppedOutWindow(callRoomId: string | null): PoppedOut | null {
       isOver = true
       // ponytail: one PipCall; React runs this before the next setup
       setPopOutOpener(null)
-      setTabSwitchHandler(null)
       back?.('auto')
     }
   }, [callRoomId])
+  // Unmount: nothing may keep the handler
+  useEffect(
+    () => () => {
+      setTabSwitchHandler(null)
+    },
+    []
+  )
   useEffect(
     () =>
       poppedOut ? followRoot(document, poppedOut.window.document) : undefined,
