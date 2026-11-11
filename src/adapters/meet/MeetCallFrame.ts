@@ -28,7 +28,9 @@ interface Live {
   handlers: CallFrameHandlers
   timer: ReturnType<typeof setTimeout>
   listener: (event: MessageEvent) => void
+  onViolation: (event: Event) => void
   isDone: boolean
+  isReady: boolean
   isJoined: boolean
   joinsSent: number
 }
@@ -58,6 +60,31 @@ function recognize(live: Live, event: MessageEvent): Heard | null {
   if (!isFromFrame(live, event) || !isRecord(data)) return null
   const { source, v, type, code, reason } = data
   return source === SOURCE && v === 1 ? { type, code, reason } : null
+}
+
+const FRAME_DIRECTIVES = ['frame-src', 'child-src']
+
+/** A CSP violation of Chat that forbids the frame of Meet (`frame-src`). */
+function isFrameBlocked(live: Live, event: Event): boolean {
+  const { blockedURI, effectiveDirective, violatedDirective } =
+    event as SecurityPolicyViolationEvent
+  const isMeet =
+    blockedURI === live.origin || blockedURI.startsWith(`${live.origin}/`)
+  return (
+    isMeet &&
+    [effectiveDirective, violatedDirective].some(directive =>
+      FRAME_DIRECTIVES.includes(directive)
+    )
+  )
+}
+
+function styleFrame(iframe: HTMLIFrameElement): void {
+  Object.assign(iframe.style, {
+    width: '100%',
+    height: '100%',
+    border: '0',
+    display: 'block'
+  })
 }
 
 /**
@@ -93,6 +120,7 @@ export class MeetCallFrame implements CallFrame {
     clearTimeout(live.timer)
     if (leave) post(live, { type: 'leave' })
     window.removeEventListener('message', live.listener)
+    document.removeEventListener('securitypolicyviolation', live.onViolation)
     live.iframe.remove()
     // `isDone` above makes an old frame's close a no-op, so this is the live one
     this.#live = null
@@ -134,6 +162,7 @@ export class MeetCallFrame implements CallFrame {
       'camera; microphone; display-capture; fullscreen; autoplay'
     )
     iframe.setAttribute('referrerpolicy', 'origin')
+    styleFrame(iframe)
     container.append(iframe)
     const { contentWindow: frameWindow } = iframe
     if (!frameWindow) {
@@ -157,11 +186,16 @@ export class MeetCallFrame implements CallFrame {
       listener: event => {
         this.#hear(live, event)
       },
+      onViolation: event => {
+        this.#blocked(live, event)
+      },
       isDone: false,
+      isReady: false,
       isJoined: false,
       joinsSent: 0
     }
     window.addEventListener('message', live.listener)
+    document.addEventListener('securitypolicyviolation', live.onViolation)
     this.#live = live
     return {
       ok: true,
@@ -169,6 +203,13 @@ export class MeetCallFrame implements CallFrame {
         this.#teardown(live, true)
       }
     }
+  }
+
+  /** The browser refused the frame: no `ready` will come, say so at once. */
+  #blocked(live: Live, event: Event): void {
+    if (live.isDone || live.isReady || !isFrameBlocked(live, event)) return
+    this.#teardown(live, false)
+    live.handlers.onError('unreachable')
   }
 
   #hear(live: Live, event: MessageEvent): void {
@@ -193,6 +234,7 @@ export class MeetCallFrame implements CallFrame {
   /** `ready` comes once per page: a second one is Meet loaded again. */
   #ready(live: Live): void {
     clearTimeout(live.timer)
+    live.isReady = true
     if (live.isJoined) {
       this.#teardown(live, false)
       live.handlers.onLeft()

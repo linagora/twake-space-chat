@@ -203,6 +203,16 @@ describe('the frame MeetCallFrame draws', () => {
     ).toMatch(/^(origin|strict-origin)$/)
   })
 
+  it('fills its element: full width and height, no border, a block', async () => {
+    const { container } = await setup()
+
+    const { style } = container.querySelector('iframe') ?? {}
+    expect(style?.width).toBe('100%')
+    expect(style?.height).toBe('100%')
+    expect(style?.border).toMatch(/^(0|0px|none)\b/)
+    expect(style?.display).toBe('block')
+  })
+
   it('is not drawn, and the call is unavailable, when the token tells no Meet room', async () => {
     const adapter = new MeetCallFrame()
     const container = aContainer()
@@ -473,6 +483,129 @@ describe('when Meet does not answer', () => {
 
     close()
     await jest.advanceTimersByTimeAsync(60_000)
+
+    expect(events).toEqual([])
+  })
+})
+
+/** jsdom has no SecurityPolicyViolationEvent: a plain Event with its fields. */
+const violation = (
+  fields: {
+    blockedURI: string
+    effectiveDirective: string
+    violatedDirective?: string
+  } = {
+    blockedURI: `${MEET_URL}/embed/${MEET_ROOM}`,
+    effectiveDirective: 'frame-src'
+  }
+): void => {
+  document.dispatchEvent(
+    Object.assign(new Event('securitypolicyviolation', { bubbles: true }), {
+      violatedDirective: fields.effectiveDirective,
+      ...fields
+    })
+  )
+}
+
+describe('when the policy of Chat forbids Meet', () => {
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it.each(['frame-src', 'child-src'])(
+    'a %s violation on the origin of Meet says "unreachable" at once, once, and takes the frame out',
+    async directive => {
+      jest.useFakeTimers()
+      const { container, events } = await setup()
+
+      violation({
+        blockedURI: `${MEET_URL}/embed/${MEET_ROOM}`,
+        effectiveDirective: directive
+      })
+
+      expect(events).toEqual(['error:unreachable'])
+      expect(container.querySelector('iframe')).toBeNull()
+      // the ready timer is cancelled: 15 s later there is still one error
+      await jest.advanceTimersByTimeAsync(20_000)
+      expect(events).toEqual(['error:unreachable'])
+    }
+  )
+
+  it('knows the origin of Meet in a blocked URI that is the origin alone', async () => {
+    const { events } = await setup()
+
+    violation({ blockedURI: MEET_URL, effectiveDirective: 'frame-src' })
+
+    expect(events).toEqual(['error:unreachable'])
+  })
+
+  it('reads the violated directive too when the effective one is not a frame one', async () => {
+    const { events } = await setup()
+
+    violation({
+      blockedURI: MEET_URL,
+      effectiveDirective: 'default-src',
+      violatedDirective: 'frame-src'
+    })
+
+    expect(events).toEqual(['error:unreachable'])
+  })
+
+  it('ignores a violation of another origin, and the wait goes on', async () => {
+    jest.useFakeTimers()
+    const { container, events } = await setup()
+
+    violation({
+      blockedURI: 'https://other.test/embed/x',
+      effectiveDirective: 'frame-src'
+    })
+
+    expect(events).toEqual([])
+    expect(container.querySelector('iframe')).not.toBeNull()
+    await jest.advanceTimersByTimeAsync(15_000)
+    expect(events).toEqual(['error:unreachable'])
+  })
+
+  it('ignores a violation of another directive on Meet', async () => {
+    const { container, events } = await setup()
+
+    violation({ blockedURI: MEET_URL, effectiveDirective: 'script-src' })
+    violation({ blockedURI: MEET_URL, effectiveDirective: 'img-src' })
+
+    expect(events).toEqual([])
+    expect(container.querySelector('iframe')).not.toBeNull()
+  })
+
+  it('says nothing once ready came: Meet is shown', async () => {
+    const { page, events } = await setup()
+    page.ready()
+
+    violation()
+
+    expect(events).toEqual([])
+  })
+
+  it('listens on the document from the opening to the closing, once', async () => {
+    const add = jest.spyOn(document, 'addEventListener')
+    const remove = jest.spyOn(document, 'removeEventListener')
+    const calls = (spy: jest.SpyInstance): unknown[] =>
+      spy.mock.calls
+        .filter(([type]: [string]) => type === 'securitypolicyviolation')
+        .map(([, listener]: [string, unknown]) => listener)
+
+    const { close } = await setup()
+    expect(calls(add)).toHaveLength(1)
+    expect(calls(remove)).toHaveLength(0)
+    close()
+
+    expect(calls(remove)).toEqual(calls(add))
+  })
+
+  it('is deaf to a violation after the close', async () => {
+    const { events, close } = await setup()
+    close()
+
+    violation()
 
     expect(events).toEqual([])
   })
