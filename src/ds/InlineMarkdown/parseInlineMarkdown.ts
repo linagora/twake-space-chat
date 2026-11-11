@@ -13,6 +13,10 @@ export interface InlineRun {
 const TOKEN =
   /`([^`\n]+)`|\*\*(?=\S)(.+?)(?<=\S)\*\*|__(?=\S)(.+?)(?<=\S)__|~~(?=\S)(.+?)(?<=\S)~~|<u>(.+?)<\/u>|\[([^\]\n]+)\]\([^)\s]+\)|(?<![\w*])\*(?=\S)([^*]+?)(?<=\S)\*(?![\w*])|(?<!\w)_(?=\S)([^_]+?)(?<=\S)_(?!\w)/g
 
+// A preview or a label shows a few lines: the unclosed openers of a hostile
+// message scan to the end of their line, so the text parsed is capped
+const MAX_PARSED = 2000
+
 type Marks = Omit<InlineRun, 'text'>
 
 function parse(text: string, marks: Marks): InlineRun[] {
@@ -46,6 +50,7 @@ function parse(text: string, marks: Marks): InlineRun[] {
  */
 export function parseInlineMarkdown(text: string): InlineRun[] {
   const lines = text
+    .slice(0, MAX_PARSED)
     .split('\n')
     .filter(row => !row.startsWith('```'))
     .map(row =>
