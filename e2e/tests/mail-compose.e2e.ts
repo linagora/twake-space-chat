@@ -4,6 +4,7 @@ import { expect } from 'e2e'
 import { expectNoAxeViolations } from './a11y'
 import { openRoom, signIn } from './flows'
 import { bobShowsHisEmail, createRoom } from './rooms'
+import { OVERLAY, SPACE_PAGE, spacePage } from './space'
 import { INTENT, routeTwakeServices } from './twakeServices'
 
 // Every test ends on a screen that must hold RGAA / WCAG 2.1 AA (phase 8)
@@ -75,4 +76,104 @@ test('a user writes an e-mail to the author of a message in the composer of Twak
     'E-mail sent'
   )
   await expect(screen.getByTestId('mail-compose-dialog')).toHaveCount(0)
+})
+
+// Reverses « inside Twake Space, the button keeps opening a new tab » (D65):
+// the composer shows in the dialog, on the overlay of Twake Space (D111),
+// its messages relayed (D158), as the picker of Drive. Not signed in to the
+// stack yet, the button signs in as Drive does (hidden frame, then popup;
+// Clément, 2026-11-11), then shows the composer
+test('inside Twake Space, a user not yet signed in to the workplace writes an e-mail in the composer of Twake Mail, on the page of Twake Space, without a tab', async fixtures => {
+  const { app, browser, screen } = fixtures
+  const services = await routeTwakeServices(browser, MAIL, [
+    `window.TWAKE_MAIL_URL = 'https://mail.twake.test'`
+  ])
+  const stamp = String(Date.now())
+  const roomId = await createRoom(`Mail in Space ${stamp}`, 'Who wants tea?')
+  await bobShowsHisEmail()
+  await browser.route(`**${SPACE_PAGE}`, route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: spacePage(roomId)
+    })
+  )
+  // Signed in in this tab: the frame of Twake Space shares the session (D39)
+  await signIn(fixtures)
+  await expect(screen.getByTestId('room-list')).toBeVisible({ timeout: 30_000 })
+
+  await app.open(SPACE_PAGE)
+  const chat = browser.frameLocator('iframe[title="Chat"]')
+  const overlay = browser.frameLocator(`iframe[name="${OVERLAY}"]`)
+  await expect(chat.getByTestId('timeline')).toContainText('Who wants tea?', {
+    timeout: 30_000
+  })
+
+  // A tab of Twake Mail the frame would open is recorded, not opened; the
+  // popup of the SSO still opens
+  await browser.evaluate(() => {
+    const frame = document.querySelector<HTMLIFrameElement>(
+      'iframe[title="Chat"]'
+    )
+    const view = frame?.contentWindow
+    if (view) {
+      const open = view.open.bind(view)
+      view.open = (url?: string | URL, target?: string, features?: string) => {
+        if (!String(url).startsWith('https://mail.twake.test')) {
+          return open(url, target, features)
+        }
+        document.body.dataset.opened = String(url)
+        return null
+      }
+    }
+  })
+  // No Drive first: the frame signs in to the Twake SSO on this click (D39)
+  await chat
+    .getByRole('button', { name: 'View the profile of bob' })
+    .first()
+    .click()
+  await chat
+    .getByTestId('profile-panel')
+    .getByTestId('profile-email-send')
+    .click({ timeout: 30_000 })
+
+  // The stack sends the intent to Twake Mail, in the dialog on the overlay
+  const dialog = overlay.getByTestId('mail-compose-dialog')
+  const mail = overlay.frameLocator(
+    '[data-testid="mail-compose-picker"] iframe'
+  )
+  await expect(
+    mail.getByRole('heading', { name: 'New message to bob@twake.test' })
+  ).toBeVisible({ timeout: 30_000 })
+  // Signed in to the stack on the way: it took the ID token of the SSO
+  expect(services.exchanged).toContain('"exchange_type":"app"')
+  expect(JSON.parse(services.intent)).toMatchObject({
+    data: { attributes: { action: 'CREATE', type: 'io.cozy.mails' } }
+  })
+  await expect(dialog).toBeVisible()
+  await expect(chat.getByTestId('mail-compose-dialog')).toHaveCount(0)
+  // Twake Space shows the whole overlay over its page
+  await expect
+    .poll(() =>
+      browser.evaluate(() =>
+        (window as unknown as { regions: unknown[] }).regions.at(-1)
+      )
+    )
+    .toBe('full')
+  expect(await browser.evaluate(() => document.body.dataset.opened)).toBe(
+    undefined
+  )
+  expect(await browser.url()).toContain(SPACE_PAGE)
+
+  await mail.getByRole('button', { name: 'Send' }).click()
+
+  // Closed by Twake Mail, the overlay shows nothing again
+  await expect(dialog).toHaveCount(0)
+  await expect
+    .poll(() =>
+      browser.evaluate(() =>
+        (window as unknown as { regions: unknown[] }).regions.at(-1)
+      )
+    )
+    .toEqual([])
 })

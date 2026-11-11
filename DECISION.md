@@ -9794,3 +9794,12 @@ Clément: the feature flag of the Meet iframe (D657) is turned on from a Develop
 - **Events**: `settings_opened` with `what: 'development'`, and `dev_flag_changed` at each switch.
 - **Risk**: the choice is per device and per origin: inside the frame of Twake Space the storage is partitioned, so a switch set in standalone Chat is not seen there; test standalone first. The translations de, es, it, ru, vi are not reviewed.
 - `src/ui/devFlags.ts`, `src/ui/DevelopmentSettings.tsx`, `src/ui/SettingsScreen.tsx`.
+
+## D659. The composer of Twake Mail inside Twake Space too, signing in as Drive (asked by Clément, 2026-11-11; updates D65)
+
+Clément: inside Twake Space, « Send an e-mail » opens the composer of Twake Mail as « Schedule a meeting » opens Calendar (linagora/twake-space-chat#1050), not a tab.
+
+- **What changes**: inside Twake Space (`/embed/`) the composer intent of Twake Mail shows in the dialog of Chat, on the overlay of Twake Space (D111), its messages relayed (D158), as the picker of Drive. Reverses « Inside Twake Space, the button keeps opening a new tab » of D65. `MailComposeHost` is mounted under `/embed/` too.
+- **Sign-in**: not signed in to the stack of the workplace (usual inside Twake Space before Drive or the Scribe), the button signs in as the Drive picker does (`MailComposer.signIn`, the hidden frame, then a popup), then shows the dialog. Already signed in, the dialog opens at once. On its own and inside Twake Space alike.
+- **Fallback**: sign-in refused, or still signed out after it → a toast with the link to Twake Mail (`offerMailLink`), never a tab opened out of the click, which the browser would block. Without a composer, Twake Mail in a tab inside the click; without Twake Mail, `mailto:` (unchanged). One `profile_email_opened` once the outcome is known, `isInWindow` true for the dialog.
+- `src/ui/MailCompose.tsx`, `src/adapters/mail/TwakeMailComposer.ts`, `src/ui/RoomsScreen.tsx`, `e2e/tests/mail-compose.e2e.ts`.

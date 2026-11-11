@@ -881,6 +881,8 @@ export function RoomsScreen(): ReactElement {
   }, [app])
   return (
     <>
+      {/* Inside Twake Space too: its dialog shows on the overlay (D111) */}
+      <MailComposeHost />
       {isInEmbed ? (
         <>
           <EmbedCall />
@@ -893,7 +895,6 @@ export function RoomsScreen(): ReactElement {
           <AssistantQuestionHost />
           <IncomingCallBanner />
           <CallDeclinedNotice />
-          <MailComposeHost />
         </>
       )}
       <PageViews />

@@ -19,6 +19,12 @@ export interface MailComposer {
   /** Signed in to the Twake SSO in this page: the stack takes its token. */
   isSignedIn: () => boolean
   /**
+   * Signs in to the Twake SSO as the picker of Drive does: a hidden frame,
+   * then a popup. Rejects when the user closes the popup or the browser
+   * blocks it.
+   */
+  signIn: () => Promise<void>
+  /**
    * Shows the composer in `container`, with `draft`. How it closed; rejects
    * when Twake Mail cannot be reached or refuses the message.
    */
