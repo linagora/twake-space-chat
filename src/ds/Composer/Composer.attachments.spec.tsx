@@ -152,6 +152,37 @@ describe('Composer, files waiting to be sent', () => {
     expect(onOpen).toHaveBeenCalledWith(id)
   })
 
+  it('shows a file as an icon and its name, with no button to open it', () => {
+    renderComposer({ attachments: strip([notes]) })
+
+    const tile = screen.getByTestId('composer-attachment')
+    expect(within(tile).getByText('notes.txt')).toBeTruthy()
+    expect(tile.querySelector('svg')).toBeTruthy()
+    expect(within(tile).queryByTestId('composer-attachment-open')).toBeNull()
+    // Only the cross is a button
+    expect(within(tile).getAllByRole('button')).toHaveLength(1)
+  })
+
+  it('shows an image with its source as a button that opens it, its name on the picture', () => {
+    renderComposer({ attachments: strip([photo]) })
+
+    const tile = screen.getByTestId('composer-attachment')
+    const open = within(tile).getByTestId('composer-attachment-open')
+    expect(open.getAttribute('aria-label')).toBe('Open photo.png')
+    expect(within(open).getByRole('img').getAttribute('src')).toBe('blob:photo')
+    expect(within(open).getByText('photo.png')).toBeTruthy()
+  })
+
+  it('shows a file as a file even if it carries a source', () => {
+    renderComposer({
+      attachments: strip([{ ...notes, src: 'blob:notes' }])
+    })
+
+    const tile = screen.getByTestId('composer-attachment')
+    expect(within(tile).queryByTestId('composer-attachment-open')).toBeNull()
+    expect(tile.querySelector('img, video')).toBeNull()
+  })
+
   it('offers no viewer for a file that is neither a picture nor a video', () => {
     renderComposer({ attachments: strip([notes]) })
 
