@@ -12,11 +12,11 @@ import {
 
 import { MAX_ACCOUNTS, useSession, type LoginChoices } from '@/app/session'
 import { Stack } from '@/ds/Stack/Stack'
+import { isSubmitEnter } from '@/ds/imeEnter'
 
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { accountErrorKey } from './accounts'
 import { useChatApp } from './chatAppContext'
-import { isSubmitEnter } from './isSubmitEnter'
 import { useI18n } from './useI18n'
 
 /**

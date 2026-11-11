@@ -213,6 +213,22 @@ describe('StatusDialog, Enter and the IME', () => {
     expect(presence.saved).toEqual([])
   })
 
+  it('Chrome/Firefox: Enter with isComposing true and no keyCode 229 does not save', async () => {
+    const presence = renderDialog()
+    type()
+
+    fireEvent.keyDown(field(), {
+      key: 'Enter',
+      code: 'Enter',
+      isComposing: true
+    })
+
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 20))
+    })
+    expect(presence.saved).toEqual([])
+  })
+
   it('Safari: Enter that confirms an IME candidate (keyCode 229, isComposing false) does not save', async () => {
     const presence = renderDialog()
     type()

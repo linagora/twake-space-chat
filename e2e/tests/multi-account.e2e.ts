@@ -312,7 +312,7 @@ test('Enter that confirms an IME candidate does not advance the add-account dial
   await screen.getByTestId('add-account').click()
   await screen.getByTestId('add-account-server').fill(HOMESERVER)
 
-  await browser.evaluate(() => {
+  await browser.evaluate(async () => {
     document.querySelector('[data-testid="add-account-server"]')?.dispatchEvent(
       new KeyboardEvent('keydown', {
         key: 'Enter',
@@ -321,6 +321,9 @@ test('Enter that confirms an IME candidate does not advance the add-account dial
         bubbles: true
       })
     )
+    // The effect we exclude is asynchronous (a save, a server discovery):
+    // wait in the page so the negative assertions below mean something.
+    await new Promise(resolve => setTimeout(resolve, 2000))
   })
   await expect(screen.getByTestId('add-account-continue')).toBeVisible()
   await expect(screen.getByTestId('add-account-server-name')).toHaveCount(0)

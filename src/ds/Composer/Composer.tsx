@@ -56,6 +56,7 @@ import { useFormatting } from './useFormatting'
 import { useSuggestions } from './useSuggestions'
 import { Arriving } from '../Arriving/Arriving'
 import { Mic, Smiley } from '../icons'
+import { isImeEnter, isSubmitEnter } from '../imeEnter'
 import { arriving, EASE_OUT, MENU_TIMEOUT, useHasChanged } from '../motion'
 import { wallpaper } from '../wallpaper'
 
@@ -461,8 +462,9 @@ export function Composer({
   const handleKey = (event: KeyboardEvent): void => {
     // A key that ends a composition (an accent, the predictive text of
     // macOS) belongs to it: an Enter here sent the message while the field,
-    // written back at the end of the composition, kept it for a second send
-    if (event.nativeEvent.isComposing) return
+    // written back at the end of the composition, kept it for a second send.
+    // Safari reports the confirming Enter with isComposing false (isImeEnter)
+    if (event.nativeEvent.isComposing || isImeEnter(event)) return
     if (formatting && formats.handleShortcut(event)) return
     if (suggestions.handleKey(event)) return
     // A Backspace: none of the keys below
@@ -961,10 +963,7 @@ function CodeCard({
           if (event.key === 'Backspace' && value === '') {
             event.preventDefault()
             onRemove()
-          } else if (
-            event.key === 'Enter' &&
-            (event.metaKey || event.ctrlKey)
-          ) {
+          } else if (isSubmitEnter(event) && (event.metaKey || event.ctrlKey)) {
             event.preventDefault()
             onSend()
           } else if (event.key === 'ArrowUp' && start === 0 && end === 0) {

@@ -22,12 +22,12 @@ import {
   type StatusPreset
 } from '@/domain/text'
 import { ProfileChoices, type ChoiceDot } from '@/ds/ProfileCard/ProfileCard'
+import { isSubmitEnter } from '@/ds/imeEnter'
 
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { useChatApp } from './chatAppContext'
 import { describeError } from './describeError'
 import { saveStatusPreset, useDisplayPreferences } from './displayPreferences'
-import { isSubmitEnter } from './isSubmitEnter'
 import { lengthHint } from './lengthHint'
 import { chatKeys } from './queries'
 import { useDoNotDisturb, useSaveDoNotDisturb } from './useDoNotDisturb'

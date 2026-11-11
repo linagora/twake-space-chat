@@ -18,6 +18,7 @@ import { type IndexedMessage } from '@/domain/search'
 import { RoomRow, roomAvatarSize } from '@/ds/RoomRow/RoomRow'
 import { Spotlight, SpotlightSection } from '@/ds/Spotlight/Spotlight'
 import { Stack } from '@/ds/Stack/Stack'
+import { isSubmitEnter } from '@/ds/imeEnter'
 
 import { PersonAvatar } from './PersonAvatar'
 import { ShortcutsDialog } from './ShortcutsDialog'
@@ -361,7 +362,7 @@ export function QuickSwitcher(): ReactElement | null {
           setActive((current + step + options.length) % options.length)
         }
         const chosen = options[current]
-        if (event.key === 'Enter' && chosen) {
+        if (isSubmitEnter(event) && chosen) {
           event.preventDefault()
           void openRoom(chosen, 'keyboard')
         }

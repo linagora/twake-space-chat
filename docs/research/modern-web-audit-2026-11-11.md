@@ -12,15 +12,18 @@ Scope: `src/` (680 production files, specs excluded). Two passes:
 
 ## Result
 
-The app is already modern. The scan finds 3 issues, all one rule.
+The app is already modern. The scan (run again on `origin/main`) found 3 issues, all one rule. A manual inventory of every `key === 'Enter'` found five more places with the same defect, which the scan skips (it keeps text-submit handlers only).
 
 ### Fixed (D661)
 
-| Guide | Where | Problem |
-| --- | --- | --- |
-| `ime-safe-enter-submit` | `ui/AddAccountDialog.tsx:114`, `:196`, `ui/StatusDialog.tsx:117` | `onKeyDown` sends on `Enter` without `event.nativeEvent.isComposing`: with a Japanese, Chinese or Korean IME, the key that confirms a character sends the form. The composer is fine (`ds/Composer/Composer.tsx` and `MarkdownField.tsx` already check `isComposing`). |
+| Where | Problem |
+| --- | --- |
+| `ui/AddAccountDialog.tsx` (server and password fields), `ui/StatusDialog.tsx` | The scan's 3 hits: `Enter` sends without `isComposing`. |
+| `ds/Composer/Composer.tsx` (`handleKey`, code card) | Checked `isComposing` only: the Safari confirming key (`isComposing` false, `keyCode` 229) still sent the message. |
+| `ds/Composer/useSuggestions.ts` | Same, in the list of suggestions. |
+| `ui/QuickSwitcher.tsx`, `ui/PublicRoomsDialog.tsx` | No check at all: the key that confirms a character opened or joined the chosen result. |
 
-Fixed by `ui/isSubmitEnter.ts` (not composing, and not `keyCode` 229, which is what Safari reports on the confirming key). A rescan of the three files finds nothing.
+With a Japanese, Chinese or Korean IME, the key that confirms a candidate sent the form or opened a result. `ds/imeEnter.ts` (`isImeEnter`, `isSubmitEnter`) now decides in one place: not while `isComposing`, and not on `keyCode` 229, trusted only with `key === 'Enter'` (Android virtual keyboards report 229 for other keys). Rule in `AGENTS.md`: never a bare `event.key === 'Enter'`.
 
 ### Already on the platform (nothing to do)
 

@@ -38,6 +38,8 @@ jest.mock('@/app/session', () => ({
 
 const ENTER = { key: 'Enter', code: 'Enter', keyCode: 13 }
 const COMPOSING_ENTER = { ...ENTER, keyCode: 229, isComposing: true }
+// Chrome and Firefox: isComposing alone, no keyCode 229
+const COMPOSING_ONLY_ENTER = { key: 'Enter', code: 'Enter', isComposing: true }
 // Safari: compositionend came first, so isComposing is already false
 const SAFARI_CONFIRM_ENTER = { ...ENTER, keyCode: 229, isComposing: false }
 
@@ -73,10 +75,25 @@ describe('AddAccountDialog, Enter and the IME', () => {
     expect(mockDiscover).not.toHaveBeenCalled()
   })
 
+  it('Chrome/Firefox: Enter with isComposing true and no keyCode 229 in the server field does not continue', async () => {
+    renderDialog()
+
+    fireEvent.keyDown(
+      screen.getByTestId('add-account-server'),
+      COMPOSING_ONLY_ENTER
+    )
+
+    await new Promise(resolve => setTimeout(resolve, 20))
+    expect(mockDiscover).not.toHaveBeenCalled()
+  })
+
   it('Safari: Enter that confirms an IME candidate (keyCode 229, isComposing false) in the server field does not continue', async () => {
     renderDialog()
 
-    fireEvent.keyDown(screen.getByTestId('add-account-server'), SAFARI_CONFIRM_ENTER)
+    fireEvent.keyDown(
+      screen.getByTestId('add-account-server'),
+      SAFARI_CONFIRM_ENTER
+    )
 
     await new Promise(resolve => setTimeout(resolve, 20))
     expect(mockDiscover).not.toHaveBeenCalled()
@@ -104,6 +121,15 @@ describe('AddAccountDialog, Enter and the IME', () => {
     const password = await toPasswordStep()
 
     fireEvent.keyDown(password, COMPOSING_ENTER)
+
+    await new Promise(resolve => setTimeout(resolve, 20))
+    expect(mockAddWithPassword).not.toHaveBeenCalled()
+  })
+
+  it('Chrome/Firefox: Enter with isComposing true and no keyCode 229 in the password field does not sign in', async () => {
+    const password = await toPasswordStep()
+
+    fireEvent.keyDown(password, COMPOSING_ONLY_ENTER)
 
     await new Promise(resolve => setTimeout(resolve, 20))
     expect(mockAddWithPassword).not.toHaveBeenCalled()

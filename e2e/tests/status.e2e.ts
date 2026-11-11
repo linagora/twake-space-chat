@@ -320,7 +320,7 @@ test('Enter that confirms an IME candidate does not save the status, a plain Ent
   await screen.getByTestId('profile-set-status').click()
   await screen.getByTestId('status-field').fill(status)
 
-  await browser.evaluate(() => {
+  await browser.evaluate(async () => {
     document.querySelector('[data-testid="status-field"]')?.dispatchEvent(
       new KeyboardEvent('keydown', {
         key: 'Enter',
@@ -329,6 +329,9 @@ test('Enter that confirms an IME candidate does not save the status, a plain Ent
         bubbles: true
       })
     )
+    // The effect we exclude is asynchronous (a save, a server discovery):
+    // wait in the page so the negative assertions below mean something.
+    await new Promise(resolve => setTimeout(resolve, 2000))
   })
   await expect(screen.getByTestId('status-field')).toBeVisible()
   expect(await bobReadsStatusOf('@alice:localhost')).not.toBe(status)

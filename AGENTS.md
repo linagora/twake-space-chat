@@ -316,6 +316,7 @@ are (no `Popover` or `Dialog` rebuilt on the `popover` attribute), and a guide
 applies only inside the supported browsers. Skip it for backend, tooling and
 tests. Before a PR, `npx -y modern-web-guidance@latest legacy-scan <changed
 files>`, never the whole tree. State of the app: `docs/research/modern-web-audit-2026-11-11.md`.
+An Enter that submits or picks goes through `isSubmitEnter` / `isImeEnter` of `ds/imeEnter`, never a bare `event.key === 'Enter'`.
 
 ## Accessibility
 
