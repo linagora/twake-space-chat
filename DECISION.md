@@ -9777,10 +9777,20 @@ Clément: a button on code blocks to open the message in a "windowed full screen
 Product meeting: the LiveKit client rewritten in Chat duplicates Meet. Chat shows Meet in an iframe instead, with the design kept, as it does for Drive and Mail. Clément wants a lasting, solid solution, with as many pull requests on `linto-ai/meet` as needed.
 
 - **Intent**: the platform answers « I want a video call » with the URL of Meet's companion app; Chat puts it in a frame through cozy-interapp (model: `adapters/mail/TwakeMailComposer`). No Meet URL in an env file or in the code: the platform names it.
-- **Flag**: a switch of the device, in the Development section of the Settings, shown after ten clicks on « About » (D658). Without it the call is today's.
+- **Flag**: a switch of the device, in the Development section of the Settings, shown after ten taps on the version line of the About page (D658). Without it the call is today's.
 - **Room**: first the room the side service already creates for the Matrix room (D387), so the two UIs meet in one call; later a room created by the intent.
 - **Encryption kept (reverses nothing of D430)**: Chat keeps the Matrix keys and relays to the frame the token of `/sfu/get` (identity `@user:server:device`) and, as a stream, the key of each participant; Meet gives them to the E2EE of LiveKit with the same key provider as Chat (one key per participant, no ratchet). A key shared by all would break Element Call and mixed calls. Meet has no E2EE today: the work is a series of pull requests on Meet (frame-ancestors, host bridge, external token, E2EE, server refusal of recording and transcription in an encrypted room).
 - **Signalling stays**: MatrixRTC members, ring, missed calls, badges (D577, D578).
 - **Headers (this step)**: `Permissions-Policy` was `camera=(self), microphone=(self)`, which no `allow=` can delegate; it is now `camera=*, microphone=*`: a frame gets them only when the page asks with `allow=`, and `frame-src` bounds which frames exist. The origin of Meet goes to `frame-src` by `CSP_FRAME_SRC`.
 - **Open**: end-to-end encryption in a cross-origin frame on Chrome, Firefox and Safari (a throwaway prototype first); accounts of another homeserver (no stack, no intent); the floating window and PiP (D571, D618); `allow=` in cozy-interapp.
 - **Risk**: the keys live in the JavaScript of Meet's origin, so the encryption no longer protects against the operator of Meet; until the open points are closed LiveKit stays for what the frame cannot do.
+
+## D658. A hidden Development section holds trial switches, shown after ten taps on the version line (asked by Clément, 2026-11-11; completes D657)
+
+Clément: the feature flag of the Meet iframe (D657) is turned on from a Development section of the Settings, which users see only after tapping ten times on « Version x.y.z » in the About page (first asked as ten clicks on the About entry of the list; changed the same day, because on a phone that entry hides the list and ten clicks meant ten returns).
+
+- **Reveal**: ten taps on the version line of the About page, less than 3 s apart, show the section; a longer pause, or another section chosen in the list, starts the count again. Choosing « About » in the list counts for nothing. The state is kept on the device (`twake-chat.dev.revealed`). The line stays plain text (no role, no focus): a hidden pointer gesture, like Android's build number.
+- **Switch**: « Meet call in a frame (trial) », off by default, kept on the device (`twake-chat.dev.meetIframe`), read through `useDevFlag('meetIframe')` so every screen follows it without a reload. With a blocked storage it lasts for the session only. Nothing reads it yet.
+- **Events**: `settings_opened` with `what: 'development'`, and `dev_flag_changed` at each switch.
+- **Risk**: the choice is per device and per origin: inside the frame of Twake Space the storage is partitioned, so a switch set in standalone Chat is not seen there; test standalone first. The translations de, es, it, ru, vi are not reviewed.
+- `src/ui/devFlags.ts`, `src/ui/DevelopmentSettings.tsx`, `src/ui/SettingsScreen.tsx`.

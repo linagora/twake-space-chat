@@ -580,6 +580,8 @@
   "settings": {
     "appearance": "Personalization",
     "about": "About",
+    "development": "Development",
+    "devMeetIframe": "Meet call in a frame (trial)",
     "back": "Back to the settings",
     "title": "Settings",
     "avatar": "Change the picture",

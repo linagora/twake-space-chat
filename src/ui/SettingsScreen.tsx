@@ -8,6 +8,7 @@ import {
   Archive,
   Assistant,
   Bell,
+  BugReport,
   FolderOutlined,
   Icon,
   InfoOutlined,
@@ -44,6 +45,7 @@ import {
   useAssistantSuggestions
 } from './AssistantSuggestionsSetting'
 import { BackToList } from './BackToList'
+import { DevelopmentSettings } from './DevelopmentSettings'
 import { FolderSettings } from './FolderSettings'
 import {
   MyAssistantSetting,
@@ -56,6 +58,7 @@ import { QuestionPopupsSetting } from './QuestionPopupsSetting'
 import { SecurityBanner } from './SecurityBanner'
 import { SecuritySettings } from './SecuritySettings'
 import { useChatApp } from './chatAppContext'
+import { useDevReveal } from './devFlags'
 import {} from './displayPreferences'
 import {} from './sharedLanguage'
 import { useI18n } from './useI18n'
@@ -72,6 +75,7 @@ type SectionId =
   | 'analytics'
   | 'security'
   | 'about'
+  | 'development'
 
 /**
  * The settings of the account, a screen of their own (DECISION.md D32): the
@@ -90,6 +94,8 @@ export function SettingsScreen(): ReactElement {
   const suggestions = useAssistantSuggestions()
   const hasAssistantAction = useHasMyAssistantAction()
   const profile = useOwnProfile()
+  // 10 clicks on « About » reveal the Development section (per device)
+  const dev = useDevReveal()
   // The direct room with the support contact of the well-known (D12)
   const contactSupport = useMutation({
     mutationFn: async () => {
@@ -208,7 +214,7 @@ export function SettingsScreen(): ReactElement {
       // For support: which release is running, and where to ask
       content: (
         <>
-          <Typography data-testid="app-version">
+          <Typography data-testid="app-version" onClick={dev.onVersionClick}>
             {t('rooms.version', { version: APP_VERSION })}
           </Typography>
           {supportUrl ? (
@@ -251,7 +257,17 @@ export function SettingsScreen(): ReactElement {
           ) : null}
         </>
       )
-    }
+    },
+    ...(dev.revealed
+      ? [
+          {
+            id: 'development' as const,
+            label: t('settings.development'),
+            icon: <Icon icon={BugReport} />,
+            content: <DevelopmentSettings />
+          }
+        ]
+      : [])
   ]
   // A wide screen shows the first section until one is chosen
   const shown =
@@ -295,6 +311,7 @@ export function SettingsScreen(): ReactElement {
           onSelect={id => {
             const section = sections.find(found => found.id === id)
             if (!section) return
+            dev.onSelect(id)
             app.tracking.trackUiAction({
               name: 'settings_opened',
               what: section.id,
