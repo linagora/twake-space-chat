@@ -37,10 +37,7 @@ test('a large photo goes with a thumbnail other clients preview', async fixtures
   await openRoom(fixtures, `Thumbnail ${stamp}`)
 
   await screen.getByTestId('composer-file').setInputFiles(LARGE_PHOTO)
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  await screen.getByTestId('composer-send').click()
   await expect(screen.getByTestId('image-preview')).toBeVisible({
     timeout: 30_000
   })

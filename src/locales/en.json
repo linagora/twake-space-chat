@@ -137,9 +137,8 @@
     "messageCount": "%{smart_count} message |||| %{smart_count} messages",
     "download": "Download %{name}",
     "openImage": "Open %{name}",
-    "sendFileTitle": "Send %{name}",
-    "sendFilesTitle": "Send %{smart_count} file |||| Send %{smart_count} files",
-    "caption": "Add caption",
+    "openAttachment": "Open %{name}",
+    "removeAttachment": "Remove %{name}",
     "videoPlayer": {
       "play": "Play %{name}",
       "compact": "Mini player"

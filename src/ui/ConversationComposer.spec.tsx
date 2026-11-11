@@ -48,7 +48,8 @@ const renderComposer = (): void => {
     composerFocus: { current: null },
     gif: { tab: null },
     attach: () => undefined,
-    drive: { button: undefined }
+    drive: { button: undefined },
+    attachments: { composerAttachments: undefined, confirm: jest.fn() }
   } as never
   renderInChatApp(
     <ConversationComposer

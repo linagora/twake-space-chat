@@ -39,15 +39,6 @@
     "status": "no-figma",
     "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"
   },
-  "AttachmentDialog": {
-    "status": "mapped",
-    "figma": {
-      "library": "Library Twake",
-      "key": "46e8e2b6a97cae7c3c6fe61144df7aa8b7e49755",
-      "name": "Attachmentcard"
-    },
-    "note": "Page ❖ Attachment; its cards inside a 🔷 dialog"
-  },
   "AudioPlayer": {
     "status": "no-figma",
     "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"

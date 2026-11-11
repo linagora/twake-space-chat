@@ -108,10 +108,7 @@ test('a user finds the pictures of a room in a grid and opens one in the viewer'
   await screen
     .getByTestId('composer-file')
     .setInputFiles(new URL('../fixtures/photo.png', import.meta.url).pathname)
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  await screen.getByTestId('composer-send').click()
   await expect(screen.getByTestId('image-preview')).toBeVisible({
     timeout: 30_000
   })
@@ -356,10 +353,7 @@ test('a user saves a file of a room from its info, which says who sent it and wh
   await screen
     .getByTestId('composer-file')
     .setInputFiles(new URL('../fixtures/notes.txt', import.meta.url).pathname)
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  await screen.getByTestId('composer-send').click()
   // The chip says the size of the file too
   await expect(screen.getByTestId('timeline')).toContainText(
     'notes.txt · 22 bytes',

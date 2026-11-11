@@ -27,10 +27,10 @@ test('a photo sent during a reply answers the quoted message', async fixtures =>
   await expect(screen.getByTestId('composer-context')).toBeVisible()
 
   await screen.getByTestId('composer-file').setInputFiles(PHOTO)
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  // The reply stays on while the photo waits above the field
+  await expect(screen.getByTestId('composer-attachment')).toBeVisible()
+  await expect(screen.getByTestId('composer-context')).toBeVisible()
+  await screen.getByTestId('composer-send').click()
 
   // The image shows the quote, and the reply is over
   const sent = screen
@@ -42,21 +42,21 @@ test('a photo sent during a reply answers the quoted message', async fixtures =>
   await expect(screen.getByTestId('composer-context')).toBeHidden()
 })
 
-test('after a photo is sent or cancelled the message field has the focus', async fixtures => {
+test('after a photo is sent or removed the message field has the focus', async fixtures => {
   const { screen } = fixtures
   const stamp = String(Date.now())
   await createRoom(`Focus photo ${stamp}`, 'Show me')
   await signIn(fixtures)
   await openRoom(fixtures, `Focus photo ${stamp}`)
-  const dialog = screen.getByTestId('attachment-dialog')
+  const tile = screen.getByTestId('composer-attachment')
 
   await screen.getByTestId('composer-file').setInputFiles(PHOTO)
-  await dialog.getByRole('button', { name: 'Close' }).click()
-  await expect(dialog).toBeHidden()
+  await tile.getByRole('button', { name: 'Remove photo.png' }).click()
+  await expect(tile).toBeHidden()
   await expect(screen.getByTestId('composer-input')).toBeFocused()
 
   await screen.getByTestId('composer-file').setInputFiles(PHOTO)
-  await dialog.getByTestId('composer-send').click()
-  await expect(dialog).toBeHidden()
+  await screen.getByTestId('composer-send').click()
+  await expect(tile).toBeHidden()
   await expect(screen.getByTestId('composer-input')).toBeFocused()
 })

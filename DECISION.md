@@ -9752,3 +9752,13 @@ Clément: the bell of Activity belongs in the bottom bar, at the left of Chat; i
 - **Twake Space**: the frame of `/embed/` draws no bottom bar, hence still no bell there, as D318 had it.
 - **Risk**: the habits of the bell in the header (one click less from the list) are gone; the badge of the bell now shares the geometry of the Chat badge, which `bell-badge-position.e2e.ts` already requires.
 - `src/ds/BottomNav/BottomNav.tsx` (badge `alert`), `src/ui/AppFrame.tsx`, `src/ui/RoomList.tsx`.
+
+## D655. A file waits as a tile above the composer, no caption dialog (asked by Clément, 2026-11-11; reverses D136, D264, D342, D390; updates D89)
+
+Clément: no dialog when a file is added in Chat; the file shows above the text field as a square of fixed size with a cross, and a click opens it in the viewer.
+
+- **Waiting**: a file picked, dropped, pasted or taken from Drive stays in the composer as a 72 px tile (`ds/Composer/AttachmentStrip`): the picture, the first frame of a video, or an icon and the name of any other file. The cross takes it out (nothing was sent) and the focus goes back to the field; a picture or video opens alone in the viewer (`ImageViewer`).
+- **Sending**: the composer sends them with its text, which is the caption of the last file, so that images sent together stay one album (D89); the people picked after « @ » stay mentions of the caption (`confirm(caption, picked)`). Send is on while a file waits, even with an empty field. A reply in progress is answered by the first file and ends when they go. Room and thread alike.
+- **Gone**: `ds/AttachmentDialog` and its keys (`sendFileTitle`, `sendFilesTitle`, `caption`); the caption no longer has a field of its own, it is the field of the composer (the growth of D136 is the composer's).
+- **Risk**: a file is no longer sent by one gesture from the picker; a draft and a file now go out together, so a text typed for another purpose becomes the caption.
+- `src/ui/useAttachmentSender.tsx`, `src/ui/ConversationComposer.tsx`, `src/ds/Composer/`.

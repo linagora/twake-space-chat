@@ -137,9 +137,8 @@
     "messageCount": "%{smart_count} Nachricht |||| %{smart_count} Nachrichten",
     "download": "%{name} herunterladen",
     "openImage": "%{name} öffnen",
-    "sendFileTitle": "%{name} senden",
-    "sendFilesTitle": "%{smart_count} Datei senden |||| %{smart_count} Dateien senden",
-    "caption": "Bildunterschrift hinzufügen",
+    "openAttachment": "%{name} öffnen",
+    "removeAttachment": "%{name} entfernen",
     "videoPlayer": {
       "play": "%{name} abspielen",
       "compact": "Mini-Player"

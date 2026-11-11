@@ -194,10 +194,7 @@ test('a video of a thread window opens in the viewer over the whole page, and co
   await threadWindow
     .getByTestId('composer-file')
     .setInputFiles(new URL('../fixtures/clip.mp4', import.meta.url).pathname)
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  await threadWindow.getByTestId('composer-send').click()
   await threadWindow.getByTestId('video-play').click({ timeout: 30_000 })
 
   // The viewer covers the page, not the window alone

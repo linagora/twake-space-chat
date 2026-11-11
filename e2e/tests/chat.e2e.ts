@@ -631,19 +631,13 @@ test('a user sends an image with a caption, sees it in the timeline and opens it
     .getByTestId('composer-file')
     .setInputFiles(new URL('../fixtures/photo.png', import.meta.url).pathname)
 
-  // Nothing leaves before the user confirms it, with a caption if they like
-  const dialog = screen.getByTestId('attachment-dialog')
-  await expect(dialog).toContainText('Send photo.png')
-  await expect(dialog.getByTestId('attachment-image')).toBeVisible()
+  // Nothing leaves before the user sends it from the composer, with a caption if they like
+  const tile = screen.getByTestId('composer-attachment')
+  await expect(tile).toContainText('photo.png')
+  await expect(tile.getByRole('img')).toBeVisible()
   await expectNoAxeViolations(browser)
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-input')
-    .fill('Our new office')
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  await screen.getByTestId('composer-input').fill('Our new office')
+  await screen.getByTestId('composer-send').click()
 
   // Shown at its own size (64 × 48), decoded from the bytes of the server
   const image = screen.getByTestId('image-preview').getByRole('img')
@@ -720,10 +714,7 @@ test('a user sends a video, sees its tile with its length, and plays it in the v
   await screen
     .getByTestId('composer-file')
     .setInputFiles(new URL('../fixtures/clip.mp4', import.meta.url).pathname)
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  await screen.getByTestId('composer-send').click()
 
   // A tile: its length read by the sender from the file (1.2 s), a play
   // button, and no player in the message: being in view never starts it
@@ -801,10 +792,7 @@ test('a video going up shows its first frame and its progress, and stops on canc
   const file = new URL('../fixtures/clip.mp4', import.meta.url).pathname
 
   await screen.getByTestId('composer-file').setInputFiles(file)
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  await screen.getByTestId('composer-send').click()
 
   // Shown at once from the file itself: its first frame, under a ring
   const outgoing = screen.getByTestId('outgoing-attachment')
@@ -829,10 +817,7 @@ test('a video going up shows its first frame and its progress, and stops on canc
   // Sent again, freely: the bubble becomes the message
   held = false
   await screen.getByTestId('composer-file').setInputFiles(file)
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  await screen.getByTestId('composer-send').click()
   await expect(screen.getByTestId('video-preview')).toHaveCount(1, {
     timeout: 30_000
   })
@@ -848,10 +833,7 @@ test('a video of the viewer folds into the corner of the page, where it was (D39
   await screen
     .getByTestId('composer-file')
     .setInputFiles(new URL('../fixtures/clip.mp4', import.meta.url).pathname)
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  await screen.getByTestId('composer-send').click()
   await screen.getByTestId('video-play').click({ timeout: 30_000 })
   const viewer = screen.getByTestId('image-viewer')
   await expect(viewer).toBeVisible({ timeout: 30_000 })
@@ -981,18 +963,16 @@ test('a user sends an image inside a thread', async fixtures => {
   await expect(panel).toContainText('Any mockup?')
 
   const photo = new URL('../fixtures/photo.png', import.meta.url).pathname
-  // Given up in the dialog: nothing is sent
+  // Removed from the thread composer with its cross: nothing is sent
   await panel.getByTestId('composer-file').setInputFiles(photo)
-  const dialog = screen.getByTestId('attachment-dialog')
-  await dialog.getByRole('button', { name: 'Close' }).click()
-  await expect(dialog).toBeHidden()
+  const tile = panel.getByTestId('composer-attachment')
+  await expect(tile).toBeVisible()
+  await tile.getByRole('button', { name: 'Remove photo.png' }).click()
+  await expect(tile).toBeHidden()
   await expect(panel.getByTestId('upload-progress')).toHaveCount(0)
 
   await panel.getByTestId('composer-file').setInputFiles(photo)
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  await panel.getByTestId('composer-send').click()
 
   // In the thread, not in the main timeline
   await expect(panel.getByTestId('image-preview').getByRole('img')).toBeVisible(

@@ -21,10 +21,7 @@ test('an audio file is played in the timeline, with its speed and download', asy
   await openRoom(fixtures, name)
 
   await screen.getByTestId('composer-file').setInputFiles(TONE)
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  await screen.getByTestId('composer-send').click()
 
   const player = screen.getByTestId('audio-player')
   await expect(player).toHaveCount(1, { timeout: 30_000 })

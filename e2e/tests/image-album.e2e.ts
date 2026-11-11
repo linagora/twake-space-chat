@@ -20,18 +20,10 @@ test('three images picked at once go in one dialog and make one album', async fi
 
   const photo = new URL('../fixtures/photo.png', import.meta.url).pathname
   await screen.getByTestId('composer-file').setInputFiles([photo, photo, photo])
-  // One dialog for the three, one caption for the album
-  const dialog = screen.getByTestId('attachment-dialog')
-  await expect(dialog).toContainText('Send 3 files')
-  await expect(dialog.getByTestId('attachment-image')).toHaveCount(3)
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-input')
-    .fill('Our trip')
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  // Three tiles above the field, one caption for the album
+  await expect(screen.getByTestId('composer-attachment')).toHaveCount(3)
+  await screen.getByTestId('composer-input').fill('Our trip')
+  await screen.getByTestId('composer-send').click()
 
   const album = screen.getByTestId('image-album')
   await expect(album.getByTestId('album-tile')).toHaveCount(3, {
@@ -73,10 +65,7 @@ test('two separate sends make two bubbles, not one album (#567)', async fixtures
     await screen
       .getByTestId('composer-file')
       .setInputFiles(Array.from({ length: count }, () => photo))
-    await screen
-      .getByTestId('attachment-dialog')
-      .getByTestId('composer-send')
-      .click()
+    await screen.getByTestId('composer-send').click()
   }
   await sendPhotos(2)
   await expect(screen.getByTestId('album-tile')).toHaveCount(2, {

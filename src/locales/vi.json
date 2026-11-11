@@ -137,9 +137,8 @@
     "messageCount": "%{smart_count} tin nhắn",
     "download": "Tải xuống %{name}",
     "openImage": "Mở %{name}",
-    "sendFileTitle": "Gửi %{name}",
-    "sendFilesTitle": "Gửi %{smart_count} tệp",
-    "caption": "Thêm chú thích",
+    "openAttachment": "Mở %{name}",
+    "removeAttachment": "Bỏ %{name}",
     "videoPlayer": {
       "play": "Phát %{name}",
       "compact": "Trình phát nhỏ"

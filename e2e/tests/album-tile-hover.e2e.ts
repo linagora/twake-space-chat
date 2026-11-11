@@ -78,10 +78,7 @@ test('the quick reactions of an album tile stay within the album, its pill has r
 
   const photo = new URL('../fixtures/photo.png', import.meta.url).pathname
   await screen.getByTestId('composer-file').setInputFiles([photo, photo])
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  await screen.getByTestId('composer-send').click()
   const album = screen.getByTestId('image-album')
   const tiles = album.getByTestId('album-tile')
   await expect(tiles).toHaveCount(2, { timeout: 30_000 })

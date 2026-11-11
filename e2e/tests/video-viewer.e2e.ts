@@ -21,10 +21,7 @@ test('a video opens in the viewer of Chat and plays there', async fixtures => {
   await signIn(fixtures)
   await openRoom(fixtures, name)
   await screen.getByTestId('composer-file').setInputFiles(CLIP)
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  await screen.getByTestId('composer-send').click()
   await expect(screen.getByTestId('video-play')).toBeVisible({
     timeout: 30_000
   })

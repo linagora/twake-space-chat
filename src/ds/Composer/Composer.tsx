@@ -28,6 +28,7 @@ import { typedTextSize } from '@/ds/rem'
 import { oneLine } from '@/ds/text'
 
 import { AttachMenu } from './AttachMenu'
+import { AttachmentStrip, type ComposerAttachments } from './AttachmentStrip'
 import {
   FormatToolbar,
   type FormattingLabels,
@@ -131,6 +132,11 @@ export interface ComposerProps {
    * them; alone, it picks the file at once. None of them: no « + ».
    */
   onAttach?: (file: File) => void
+  /**
+   * Files waiting to be sent, as tiles above the field (D136). Send is on
+   * while there is one, even with an empty field.
+   */
+  attachments?: ComposerAttachments
   /** Files of Twake Drive, in the menu of the « + » (D36); absent: none. */
   drive?: { label: string; onClick: () => void }
   /** A poll, in the menu of the « + » (D54); absent: none. */
@@ -203,6 +209,7 @@ export function Composer({
   onEditLast,
   insertion,
   onAttach,
+  attachments,
   drive,
   poll,
   voice,
@@ -251,7 +258,10 @@ export function Composer({
   const edge = theme.vars.palette.divider
   const canSend =
     !disabled &&
-    (message.trim() !== '' || allowEmpty || context?.allowEmpty === true)
+    (message.trim() !== '' ||
+      allowEmpty ||
+      context?.allowEmpty === true ||
+      (attachments?.items.length ?? 0) > 0)
   // As in messaging apps: the round button records while the field is empty
   const showMic = Boolean(voice) && !canSend && message.trim() === ''
   // The mic gives way to the arrow at the first letter, and back: the icon
@@ -429,6 +439,8 @@ export function Composer({
   const send = (): void => {
     if (!canSend) return
     onSend(message, picked)
+    // The field empties without `changeSegments`: the draft is told too
+    onTextChange?.('')
     setSegments([{ kind: 'text', value: '' }])
     setEditing(0)
     setPicked(() => [])
@@ -526,6 +538,9 @@ export function Composer({
             backgroundColor: 'background.paper'
           }}
         >
+          {attachments && attachments.items.length > 0 ? (
+            <AttachmentStrip {...attachments} />
+          ) : null}
           {context ? (
             <Box
               data-testid="composer-context"

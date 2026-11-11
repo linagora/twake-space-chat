@@ -30,14 +30,13 @@ test('a user adds a file from Twake Drive, signing in to the Twake SSO on the wa
   // In the menu of the « + », beside the files of the computer
   await screen.getByTestId('composer-attach').click()
   await screen.getByTestId('composer-drive').click()
-  const dialog = screen.getByTestId('attachment-dialog')
-  await expect(dialog).toContainText('report.txt', { timeout: 30_000 })
+  await expect(screen.getByTestId('composer-attachment')).toContainText(
+    'report.txt',
+    { timeout: 30_000 }
+  )
   // Drive took the ID token of the SSO in exchange for its own
   expect(services.exchanged).toContain('"exchange_type":"app"')
-  await screen
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  await screen.getByTestId('composer-send').click()
 
   await expect
     .poll(async () => (await bobReadsLastContent(roomId)).body, {
@@ -100,14 +99,13 @@ test('inside Twake Space, Drive signs in through a popup and the frame stays', a
   // The SSO in a popup: the code comes back to the frame, which never moved
   await chat.getByTestId('composer-attach').click()
   await chat.getByTestId('composer-drive').click()
-  const dialog = chat.getByTestId('attachment-dialog')
-  await expect(dialog).toContainText('report.txt', { timeout: 30_000 })
+  await expect(chat.getByTestId('composer-attachment')).toContainText(
+    'report.txt',
+    { timeout: 30_000 }
+  )
   expect(services.exchanged).toContain('"exchange_type":"app"')
   expect(await browser.url()).toContain(space)
-  await chat
-    .getByTestId('attachment-dialog')
-    .getByTestId('composer-send')
-    .click()
+  await chat.getByTestId('composer-send').click()
   await expect
     .poll(async () => (await bobReadsLastContent(roomId)).body, {
       timeout: 30_000
@@ -146,7 +144,7 @@ test('a shortcut picked in Twake Drive is not sent, and the user is told to send
   const banner = await screen.getByTestId('composer-problem').boundingBox()
   const composer = await screen.getByTestId('composer').boundingBox()
   expect(banner && composer && banner.y < composer.y / 2).toBe(true)
-  await expect(screen.getByTestId('attachment-dialog')).toHaveCount(0)
+  await expect(screen.getByTestId('composer-attachment')).toHaveCount(0)
   expect((await bobReadsLastContent(roomId)).body).toBe('Share the team drive')
 })
 

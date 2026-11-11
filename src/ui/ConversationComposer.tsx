@@ -123,7 +123,13 @@ export function ConversationComposer({
       initialText={composer.initialText}
       initialPicked={composer.initialPicked}
       onPickedChange={composer.onPickedChange}
-      onSend={composer.onSend}
+      attachments={uploads.attachments.composerAttachments}
+      // Files waiting: the text goes with them as their caption
+      onSend={
+        uploads.attachments.composerAttachments
+          ? uploads.attachments.confirm
+          : composer.onSend
+      }
       triggers={triggers}
       mentionPattern={mentionPattern}
       formatting={composerFormatting(t, app, roomId)}
