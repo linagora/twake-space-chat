@@ -867,3 +867,77 @@ describe('the call never lost while out of the tab', () => {
     expectToldOut()
   })
 })
+
+// Chrome (and Arc) decide on the tab switch from the handler they hold at that
+// moment: a gap, even a short one, is a tab switch that pops nothing out (D618).
+describe('the handler of the tab switch through the life of a call', () => {
+  afterEach(async () => {
+    const opened = pip.current
+    if (opened) await closeByUser(opened)
+  })
+
+  /** Same tree kept (the theme wrapper too): a render, not a remount. */
+  function renderKept(): { rerender: () => void } {
+    const tree = (): React.ReactElement => (
+      <QueryClientProvider client={client()}>
+        <PipCall />
+      </QueryClientProvider>
+    )
+    const { rerender } = renderWithTheme(tree())
+    return {
+      rerender: () => {
+        rerender(themed(tree()))
+      }
+    }
+  }
+
+  const actionCalls = (): unknown[][] =>
+    setActionHandler.mock.calls.filter(
+      ([action]) => action === 'enterpictureinpicture'
+    )
+
+  it('is there as soon as a call exists', () => {
+    renderKept()
+    expect(pipHandler()).toEqual(expect.any(Function))
+  })
+
+  it('is set again when the call is on another room, never left empty between the two', () => {
+    const { rerender } = renderKept()
+    setActionHandler.mockClear()
+    mockCallRoom = 's'
+    rerender()
+    const calls = actionCalls()
+    expect(calls.some(([, handler]) => handler === null)).toBe(false)
+    expect(pipHandler()).toEqual(expect.any(Function))
+  })
+
+  it('pops the call of the new room out after the call moved to another room', async () => {
+    const { rerender } = renderKept()
+    mockCallRoom = 's'
+    rerender()
+    await switchTab()
+    expect(pip.requestWindow).toHaveBeenCalledTimes(1)
+    const opened = await openedWindow()
+    expect(
+      within(opened.document.body).getByTestId('call-view').textContent
+    ).toBe('s')
+  })
+
+  it('is not set again by a render that changes nothing for the call', () => {
+    const { rerender } = renderKept()
+    const before = actionCalls().length
+    rerender()
+    rerender()
+    expect(actionCalls()).toHaveLength(before)
+  })
+
+  it('is taken away once the call ends, and only then', () => {
+    const { rerender } = renderKept()
+    mockCallRoom = 's'
+    rerender()
+    expect(pipHandler()).toEqual(expect.any(Function))
+    mockCallRoom = null
+    rerender()
+    expect(actionCalls().at(-1)?.[1]).toBeNull()
+  })
+})

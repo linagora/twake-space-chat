@@ -32,14 +32,20 @@ export function outcomeOf(result: unknown): MailComposeOutcome {
  * the stack, which creates the intent.
  */
 export class TwakeMailComposer implements MailComposer {
+  readonly #stack: WorkplaceStack
   readonly #intent: ShownIntent
 
   constructor(stack: WorkplaceStack) {
+    this.#stack = stack
     this.#intent = new ShownIntent(stack, 'io.cozy.mails', READY_TIMEOUT_MS)
   }
 
   isSignedIn(): boolean {
     return this.#intent.isSignedIn()
+  }
+
+  signIn(): Promise<void> {
+    return this.#stack.signIn()
   }
 
   async compose(

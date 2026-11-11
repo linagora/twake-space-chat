@@ -35,6 +35,34 @@ describe('TwakeMailComposer', () => {
     ).toBe(false)
   })
 
+  // « Send an e-mail » signs in as the Drive picker does (Clément, 2026-11-11):
+  // the hidden frame first, then the popup
+  it('signs in to the stack of the workplace as the Drive picker does', async () => {
+    const popup = jest.fn(() => Promise.resolve())
+    const silently = jest.fn(() => Promise.reject(new Error('login_required')))
+    let idToken: string | null = null
+    const composer = new TwakeMailComposer(
+      new WorkplaceStack(
+        'https://{workplaceFqdn}',
+        {
+          ...sso,
+          getIdToken: () => idToken,
+          startLoginInPopup: popup,
+          startLoginSilently: silently
+        },
+        'alice'
+      )
+    )
+    expect(composer.isSignedIn()).toBe(false)
+
+    await composer.signIn()
+
+    expect(silently).toHaveBeenCalledTimes(1)
+    expect(popup).toHaveBeenCalledTimes(1)
+    idToken = 'id'
+    expect(composer.isSignedIn()).toBe(true)
+  })
+
   it('refuses to compose before the sign-in', async () => {
     const composer = new TwakeMailComposer(
       new WorkplaceStack(
