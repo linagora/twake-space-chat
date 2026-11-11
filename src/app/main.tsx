@@ -42,7 +42,9 @@ const sentryChunk = import('@/adapters/sentry/SentryReporting')
 sentryChunk.catch(() => undefined)
 const config = await loadConfig()
 // Framed by Twake Space: the contract of ADR 010 (history, sign-in, overlay)
-connectTwakeSpace()
+connectTwakeSpace(
+  config.twakeSpaceUrl === null ? [] : [new URL(config.twakeSpaceUrl).origin]
+)
 // The room is a part of Space there: no wallpaper of Twake Chat (D99)
 if (isEmbedded()) document.documentElement.dataset.embedded = ''
 // Its dialogs cover the page of Twake Space, on the overlay it frames (D111)

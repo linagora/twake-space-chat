@@ -25,7 +25,7 @@ describe('SpaceNotifier', () => {
   })
 
   it('shows the notifications itself off Twake Space', () => {
-    connectTwakeSpace()
+    connectTwakeSpace([SPACE])
     const browser = new InMemoryNotifier()
 
     new SpaceNotifier(browser).show(NOTICE)
@@ -48,7 +48,7 @@ describe('SpaceNotifier', () => {
       configurable: true
     })
     window.history.replaceState(null, '', '/embed/rooms/!a')
-    connectTwakeSpace()
+    connectTwakeSpace([SPACE])
     window.dispatchEvent(
       new MessageEvent('message', {
         origin: SPACE,

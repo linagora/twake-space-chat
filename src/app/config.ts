@@ -13,6 +13,7 @@ declare global {
     TWAKE_DRIVE_URL?: string
     TWAKE_PROXY_URL?: string
     TWAKE_MAIL_URL?: string
+    TWAKE_SPACE_URL?: string
     PUBLIC_PAGES_URL?: string
     SSO_URL?: string
     SSO_CLIENT_ID?: string
@@ -43,6 +44,8 @@ export interface AppConfig {
   twakeProxyUrl: string | null
   /** Twake Mail, where « Send an e-mail » of a profile opens; null: none. */
   twakeMailUrl: string | null
+  /** Twake Space, the one page the frame of `/embed/` talks to (D661); null: none. */
+  twakeSpaceUrl: string | null
   /** The service of the public pages of the Broadcasts (D90); null: no link. */
   publicPagesUrl: string | null
   /** The Twake SSO, for the services that want its token (Drive); null: none. */
@@ -153,6 +156,7 @@ export function readConfig(
       : null,
     twakeProxyUrl: readServiceUrl(source.TWAKE_PROXY_URL),
     twakeMailUrl: readBaseUrl(source.TWAKE_MAIL_URL),
+    twakeSpaceUrl: readBaseUrl(source.TWAKE_SPACE_URL),
     publicPagesUrl: readBaseUrl(source.PUBLIC_PAGES_URL),
     sso:
       ssoUrl && source.SSO_CLIENT_ID

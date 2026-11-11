@@ -9813,3 +9813,9 @@ Clément chose how the frame enters the room: with the LiveKit token of `/sfu/ge
 - **State**: `frameState()` is `none`, `opening` (asked, the user not yet in: the host of the frame shows it) or `in`; `frameRoomId()` names the room. Leaving, or joining another room, while it opens cancels it: the frame is closed and no `call_failed` is traced; if the user was already being announced, that announcement alone is withdrawn (`saveLeave` of that room), never the call that took over. No answer from the frame within 30 s: `frame_failed`. The frame leaving or failing once in hangs the call up.
 - **Risk**: until the host of the frame and the adapter exist, nothing passes `inFrame`; mixed calls (a native peer and a frame) show the frame's identity as the Matrix one only because the token keeps it. A `leave` during the decision awaits of `join` (room encryption, voice room) does not cancel the opening yet.
 - `src/application/useCases/calls.ts`, `src/application/useCases/callFrameJoin.ts`, `src/application/ports/CallFrame.ts`.
+
+## D661. The frame of `/embed/` talks to the Twake Space of `TWAKE_SPACE_URL` only (2026-11-11; updates D39)
+
+- **The rule**: `connectTwakeSpace` lists `TWAKE_SPACE_URL` as the host of the frame (`hostOrigins` of `@linagora/twake-embed`): the frame answers the greeting of that origin and no other, and posts nothing until it comes. Without `TWAKE_SPACE_URL`, the frame runs on its own, as off Twake Space.
+- **Why**: `frame-ancestors` says who may frame `/embed/` (D39), and the same address now says who the frame talks to. One variable for both.
+- `src/app/twakeSpace.ts`, `src/app/config.ts`, `src/app/main.tsx`.
