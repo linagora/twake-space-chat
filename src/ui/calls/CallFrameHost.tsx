@@ -15,9 +15,11 @@ type Written = Partial<
 const SLOT = '[data-testid="call-frame-slot"]'
 
 /** The slot to follow: the one of the window wins, wherever it is in the document. */
-const findSlot = (): Element | null =>
-  document.querySelector(`${SLOT}[data-layer="window"]`) ??
-  document.querySelector(SLOT)
+function findSlot(): Element | null {
+  const windowSlot = document.querySelector(`${SLOT}[data-layer="window"]`)
+  if (windowSlot) return windowSlot
+  return document.querySelector(SLOT)
+}
 
 /** What the host should look like now, from the slot and the two layers. */
 function wanted(
@@ -88,15 +90,17 @@ export function CallFrameHost(): ReactElement | null {
   const frame = app.callFrame
   useEffect(() => {
     const host = ref.current
-    if (!isOpen || !host) return
-    let id = 0
+    // The host is rendered only while a frame lives, so no host means closed;
+    // `isOpen` stays in the deps to run the effect again when it opens.
+    if (!host) return
     const done: Written = {}
     const layers = { room, window: windowLayer }
+    lay(host, done, layers)
     const loop = (): void => {
       lay(host, done, layers)
       id = requestAnimationFrame(loop)
     }
-    loop()
+    let id = requestAnimationFrame(loop)
     frame?.attach(host)
     return () => {
       cancelAnimationFrame(id)
