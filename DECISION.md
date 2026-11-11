@@ -9814,7 +9814,7 @@ Clément chose how the frame enters the room: with the LiveKit token of `/sfu/ge
 - **Risk**: until the host of the frame and the adapter exist, nothing passes `inFrame`; mixed calls (a native peer and a frame) show the frame's identity as the Matrix one only because the token keeps it. A `leave` during the decision awaits of `join` (room encryption, voice room) does not cancel the opening yet.
 - `src/application/useCases/calls.ts`, `src/application/useCases/callFrameJoin.ts`, `src/application/ports/CallFrame.ts`.
 
-## D661. Web platform guides before browser code; an Enter that confirms an IME candidate never submits (asked by Clément, 2026-11-11)
+## D662. Web platform guides before browser code; an Enter that confirms an IME candidate never submits (asked by Clément, 2026-11-11)
 
 Clément asked that the agents stop reinventing what the browser already does. The skill `modern-web-guidance` of Google Chrome ([GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance)) is installed in `.claude/skills/modern-web-guidance/` and `AGENTS.md` ("Modern web platform") makes it the first step before HTML, CSS or browser-side JS. It never beats the rules of `AGENTS.md`: twake-mui components stay as they are, and a guide applies only inside the supported browsers.
 

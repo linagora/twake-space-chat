@@ -17,7 +17,7 @@ ignores the others. Scan file by file.
 
 The app is already modern. The scan (run again on `origin/main`) found 3 issues, all one rule. A manual inventory of every `key === 'Enter'` found four more places with the same defect, which the scan did not report.
 
-### Fixed (D661)
+### Fixed (D662)
 
 | Where | Problem |
 | --- | --- |
