@@ -1,7 +1,6 @@
 import { useId, useState, type KeyboardEvent } from 'react'
 
 import { type ComposerSuggestion, type ComposerTrigger } from './types'
-import { isSubmitEnter } from '../imeEnter'
 
 /**
  * The suggestions of the word the caret is in, from the first trigger that
@@ -87,7 +86,7 @@ export function useSuggestions({
       })
       return true
     }
-    if (isSubmitEnter(event) || event.key === 'Tab') {
+    if (event.key === 'Enter' || event.key === 'Tab') {
       event.preventDefault()
       pick(chosen, 'keyboard')
       return true

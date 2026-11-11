@@ -8,7 +8,7 @@ import type { KeyboardEvent } from 'react'
  * is trusted only with key 'Enter': Android virtual keyboards report 229 for
  * other keys.
  *
- * Used by: Composer, useSuggestions, and isSubmitEnter below
+ * Used by: Composer, and isSubmitEnter below
  */
 export function isImeEnter(event: KeyboardEvent): boolean {
   return (
@@ -23,7 +23,7 @@ export function isImeEnter(event: KeyboardEvent): boolean {
  * True when a keydown is an Enter meant to submit or pick, not one that
  * confirms an IME candidate.
  *
- * Used by: AddAccountDialog, StatusDialog, Composer, useSuggestions,
+ * Used by: AddAccountDialog, StatusDialog, Composer (code card),
  * QuickSwitcher, PublicRoomsDialog
  */
 export function isSubmitEnter(event: KeyboardEvent): boolean {
