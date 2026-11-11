@@ -63,22 +63,17 @@ async function signIn(composer: MailComposer): Promise<boolean> {
  * Writes a new e-mail to `to` (D65), tracked as from a profile, on its own
  * and inside Twake Space alike: the composer of Twake Mail in a dialog of
  * Chat (on the overlay of Twake Space there, D111), signed in to the stack
- * of the workplace as Drive is; Twake Mail in a tab when the sign-in fails;
- * the mail app of the device without Twake Mail. The composer itself is
- * drawn by `MailComposeHost`, which this hook opens through `composingTo`.
+ * of the workplace as Drive is; a toast with the link to Twake Mail when the
+ * sign-in fails; Twake Mail in a tab without a composer; the mail app of the
+ * device without Twake Mail. The composer itself is drawn by
+ * `MailComposeHost`, which this hook opens through `composingTo`.
  * Used by: PersonCard, ContactCard.
  */
 export function useComposeMail(): (to: string) => void {
+  const { t } = useI18n()
   const { app, twakeMailUrl = null } = useChatApp()
   const composer = app.mailComposer
-  const opened = (to: string, isInWindow: boolean): void => {
-    if (isInWindow) setComposingTo(to)
-    // ponytail: after a refused sign-in this tab opens out of the click and
-    // the browser blocks it; Chat cannot tell, as window.open with
-    // « noopener » returns null even when it opened (HTML, window open steps:
-    // https://html.spec.whatwg.org/multipage/nav-history-apis.html#window-open-steps).
-    // A link toast (offerMailLink) would fix it, once a spec asks for it.
-    else openMailInTab(twakeMailUrl, to)
+  const tracked = (isInWindow: boolean): void => {
     app.tracking.trackUiAction({
       name: 'profile_email_opened',
       hasTwakeMail: twakeMailUrl !== null,
@@ -88,16 +83,23 @@ export function useComposeMail(): (to: string) => void {
   }
   return to => {
     if (twakeMailUrl === null || !composer) {
-      opened(to, false)
+      openMailInTab(twakeMailUrl, to)
+      tracked(false)
       return
     }
     // Signed in already (Drive or the Scribe did it): the dialog at once
     if (composer.isSignedIn()) {
-      opened(to, true)
+      setComposingTo(to)
+      tracked(true)
       return
     }
     void signIn(composer).then(isSignedIn => {
-      opened(to, isSignedIn)
+      // Not a tab: opened after the await it is out of the click, the
+      // browser blocks it, and window.open with « noopener » returns null
+      // either way, so Chat could not tell. A link is one click away.
+      if (isSignedIn) setComposingTo(to)
+      else offerMailLink(t, twakeMailUrl, to)
+      tracked(isSignedIn)
       return isSignedIn
     })
   }
