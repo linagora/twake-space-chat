@@ -12,6 +12,7 @@ import { ACCESSIBLE_THEME } from '@/app/theme'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryDirectory } from '@/test/fakes/InMemoryDirectory'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
+import { InMemoryMeetingScheduler } from '@/test/fakes/InMemoryMeetingScheduler'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { chatPorts } from '@/test/fakes/chatPorts'
 
@@ -56,7 +57,10 @@ function renderHost(): InMemoryAnalytics {
     directory: new InMemoryDirectory({}),
     encryption: new InMemoryEncryption({ validKey: 'k' }),
     verification: new InMemoryEncryption({ validKey: 'k' }),
-    analytics
+    analytics,
+    // The stack of the workplace: the form shows in a dialog of Chat, whose
+    // code is what fails to load (without it, a tab opens at once)
+    meetingScheduler: new InMemoryMeetingScheduler()
   })
   render(
     <TwakeMuiThemeProvider themeOptions={ACCESSIBLE_THEME}>

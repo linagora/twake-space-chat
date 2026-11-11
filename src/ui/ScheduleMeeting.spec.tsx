@@ -8,20 +8,13 @@ import {
   waitFor,
   within
 } from '@testing-library/react'
-import { type ReactElement } from 'react'
 
-import {
-  Dialog,
-  SpaceOverlayProvider,
-  TwakeMuiThemeProvider,
-  overlayThemeOptions,
-  type SpaceOverlay
-} from '@linagora/twake-mui'
+import { TwakeMuiThemeProvider } from '@linagora/twake-mui'
 
 import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
 import { createChatApp } from '@/app/createChatApp'
 import { I18nProvider } from '@/app/i18n'
-import { ACCESSIBLE_THEME, withThemeOptions } from '@/app/theme'
+import { ACCESSIBLE_THEME } from '@/app/theme'
 import { type Contact } from '@/domain/contact'
 import { type RoomInfo } from '@/domain/message'
 import { type RoomMemberDetail } from '@/domain/roomManagement'
@@ -29,6 +22,7 @@ import { aMessage, aRoom } from '@/test/builders'
 import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
 import { InMemoryDirectory } from '@/test/fakes/InMemoryDirectory'
 import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
+import { InMemoryMeetingScheduler } from '@/test/fakes/InMemoryMeetingScheduler'
 import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
 import { chatPorts } from '@/test/fakes/chatPorts'
 
@@ -37,9 +31,11 @@ import { ChatAppProvider } from './chatAppContext'
 
 /*
  * « Schedule a meeting » in the « + » of the composer (Clément, 2026-11-07):
- * the form of Twake Calendar framed in a dialog of Chat, the other members
- * invited, and the room told of the meeting once created. The messages are
- * those of the contract agreed with Calendar (`twake-calendar:*`).
+ * the form of Twake Calendar in a dialog of Chat, the other members invited,
+ * and the room told of the meeting once created. Since 2026-11-11 the form
+ * is a cozy-stack intent (`CREATE io.cozy.calendar.events`, as the composer
+ * of Twake Mail, D65), behind the port `MeetingScheduler`: here its fake,
+ * Calendar's side played by the test.
  */
 
 // react-router ships as ES modules only
@@ -58,13 +54,12 @@ const BOB = '@bob:twake.test'
 const STRANGER = '@stranger:twake.test'
 const BOT = '@bot_me:twake.test'
 const ROOM = '!room:twake.test'
-// A path: the origin Chat talks to is not the address of the form
 const CALENDAR = 'https://twake.test/calendar'
-const CALENDAR_ORIGIN = 'https://twake.test'
-const FORM = `${CALENDAR}/embed/newEvent?attendee=bob%40twake.test`
+/** The page of Calendar for a new event, Bob invited: where a tab goes. */
 const TAB = `${CALENDAR}/newEvent?attendee=bob%40twake.test`
 
 const SCHEDULE = 'Schedule a meeting'
+const UNAVAILABLE = 'Twake Calendar could not open here.'
 
 const bob: Contact = {
   userId: BOB,
@@ -98,6 +93,7 @@ const info: RoomInfo = {
   notificationLevel: 'all'
 }
 
+/** The event Calendar gives back once saved. */
 const MEETING = {
   uid: 'uid-1',
   title: 'Sprint review',
@@ -106,14 +102,14 @@ const MEETING = {
   allDay: false,
   timeZone: 'Europe/Paris',
   videoConferenceUrl: 'https://meet.twake.test/abc-defg-hij',
-  url: 'https://twake.test/calendar/event/uid-1'
+  url: 'https://twake.test/calendar/events/uid-1'
 }
 
 interface Seed {
   /** The Calendar of the deployment; null: none. */
   calendarUrl?: string | null
-  /** Inside Twake Space: its dialogs go to the overlay (D111). */
-  overlay?: SpaceOverlay
+  /** The form of Calendar in Chat; null: no stack of the workplace. */
+  scheduler?: InMemoryMeetingScheduler | null
   /** The members are read by this; default: the room as it is. */
   fetchMembers?: () => Promise<readonly RoomMemberDetail[]>
   /** The homeserver has no ToM: no address book at all. */
@@ -124,6 +120,7 @@ interface Pane {
   repository: InMemoryChatRepository
   analytics: InMemoryAnalytics
   directory: InMemoryDirectory
+  scheduler: InMemoryMeetingScheduler
 }
 
 /** The pane of a room of four: me, Bob, a stranger to the book and a bot. */
@@ -144,81 +141,61 @@ function renderPane(seed: Seed = {}): Pane {
   if (seed.fetchMembers) roomManagement.fetchMembers = seed.fetchMembers
   const analytics = new InMemoryAnalytics()
   const directory = new InMemoryDirectory({ contacts: [bob] })
+  const scheduler =
+    seed.scheduler === undefined
+      ? new InMemoryMeetingScheduler()
+      : seed.scheduler
   const app = createChatApp({
     ...chatPorts(repository),
     roomManagement,
     ...(seed.hasNoDirectory ? {} : { directory }),
     encryption: new InMemoryEncryption({ validKey: 'k' }),
     verification: new InMemoryEncryption({ validKey: 'k' }),
-    analytics
+    analytics,
+    ...(scheduler ? { meetingScheduler: scheduler } : {})
   })
   const calendarUrl =
     seed.calendarUrl === undefined ? CALENDAR : seed.calendarUrl
   render(
-    inTheme(
-      seed.overlay ?? null,
-      <QueryClientProvider
-        client={
-          new QueryClient({ defaultOptions: { queries: { retry: false } } })
-        }
-      >
-        <ChatAppProvider
-          value={{
-            app,
-            accountKey: ME,
-            userId: ME,
-            twakeCalendarUrl: calendarUrl
-          }}
+    <TwakeMuiThemeProvider themeOptions={ACCESSIBLE_THEME}>
+      <I18nProvider lang="en">
+        <QueryClientProvider
+          client={
+            new QueryClient({ defaultOptions: { queries: { retry: false } } })
+          }
         >
-          <ChatPane
-            roomId={ROOM}
-            isInfoOpen={false}
-            onToggleInfo={() => undefined}
-            onSearch={() => undefined}
-            onOpenThread={() => undefined}
-            onOpenProfile={() => undefined}
-            mentionInsertion={null}
-            focusEventId={null}
-            isListFolded={false}
-            onToggleList={() => undefined}
-            isEmbedded={seed.overlay !== undefined}
-          />
-        </ChatAppProvider>
-      </QueryClientProvider>
-    )
-  )
-  return { repository, analytics, directory }
-}
-
-/** In English, in the theme of the app; inside Twake Space, as main.tsx builds it. */
-function inTheme(overlay: SpaceOverlay | null, ui: ReactElement): ReactElement {
-  return (
-    <TwakeMuiThemeProvider
-      themeOptions={
-        overlay
-          ? withThemeOptions(ACCESSIBLE_THEME, overlayThemeOptions(overlay))
-          : ACCESSIBLE_THEME
-      }
-    >
-      <SpaceOverlayProvider overlay={overlay}>
-        <I18nProvider lang="en">{ui}</I18nProvider>
-      </SpaceOverlayProvider>
+          <ChatAppProvider
+            value={{
+              app,
+              accountKey: ME,
+              userId: ME,
+              twakeCalendarUrl: calendarUrl
+            }}
+          >
+            <ChatPane
+              roomId={ROOM}
+              isInfoOpen={false}
+              onToggleInfo={() => undefined}
+              onSearch={() => undefined}
+              onOpenThread={() => undefined}
+              onOpenProfile={() => undefined}
+              mentionInsertion={null}
+              focusEventId={null}
+              isListFolded={false}
+              onToggleList={() => undefined}
+              isEmbedded={false}
+            />
+          </ChatAppProvider>
+        </QueryClientProvider>
+      </I18nProvider>
     </TwakeMuiThemeProvider>
   )
-}
-
-/** The overlay Twake Space frames over its page, connected. */
-function makeOverlay(): { overlay: SpaceOverlay; body: HTMLElement } {
-  const body = document.createElement('div')
-  body.dataset.overlay = ''
-  document.body.append(body)
   return {
-    body,
-    overlay: {
-      getStatus: () => 'connected',
-      getBody: () => body,
-      subscribe: () => () => undefined
-    }
+    repository,
+    analytics,
+    directory,
+    // The tests that give none never read it
+    scheduler: scheduler ?? new InMemoryMeetingScheduler()
   }
 }
 
@@ -255,48 +232,40 @@ async function openAttachMenu(): Promise<void> {
   fireEvent.click(await screen.findByTestId('composer-attach'))
 }
 
-/** « Schedule a meeting », chosen: the dialog and the frame of Calendar. */
-async function openMeetingForm(): Promise<{
-  dialog: HTMLElement
-  frame: HTMLIFrameElement
-}> {
+/** « Schedule a meeting », chosen by a pointer (detail 1, not the keyboard). */
+async function chooseScheduleMeeting(): Promise<void> {
   await openAttachMenu()
-  // A click of a pointer (detail 1): one with detail 0 comes from the keyboard
   fireEvent.click(await screen.findByRole('menuitem', { name: SCHEDULE }), {
     detail: 1
   })
+}
+
+/**
+ * « Schedule a meeting », chosen: the dialog, and the form of Calendar asked
+ * for, shown in it, with the attendees read.
+ */
+async function openMeetingForm(scheduler: InMemoryMeetingScheduler): Promise<{
+  dialog: HTMLElement
+  attendees: readonly string[]
+}> {
+  await chooseScheduleMeeting()
   const dialog = await screen.findByRole('dialog', { name: SCHEDULE })
-  const frame = await waitFor(() => {
-    const found = dialog.querySelector('iframe')
-    if (!found) throw new Error('No frame yet')
-    return found
+  const asked = await waitFor(() => {
+    const last = scheduler.scheduled.at(-1)
+    if (!last) throw new Error('No form of Calendar asked for yet')
+    return last
   })
-  return { dialog, frame }
+  // Calendar shows in the dialog, nowhere else
+  expect(dialog.contains(asked.container)).toBe(true)
+  return { dialog, attendees: asked.draft.attendees }
 }
 
-/** The window of the frame, where Chat greets Calendar. */
-function windowOf(frame: HTMLIFrameElement): Window {
-  const target = frame.contentWindow
-  if (!target) throw new Error('A frame out of the page')
-  return target
-}
-
-/** A message posted to Chat, by the frame of Calendar unless said otherwise. */
-function post(
-  frame: HTMLIFrameElement,
-  data: unknown,
-  from: { origin?: string; source?: Window | null } = {}
-): void {
-  act(() => {
-    window.dispatchEvent(
-      new MessageEvent('message', {
-        data,
-        origin: from.origin ?? CALENDAR_ORIGIN,
-        source: from.source === undefined ? frame.contentWindow : from.source
-      })
-    )
+/** What Calendar does, and what Chat does of it. */
+const fromCalendar = (step: () => void): Promise<void> =>
+  act(async () => {
+    step()
+    await Promise.resolve()
   })
-}
 
 const isClosed = async (): Promise<void> => {
   await waitFor(() => {
@@ -339,11 +308,15 @@ function clickBeside(): void {
   fireEvent.click(beside)
 }
 
-/** Lets a second message, if any, reach the room before counting. */
+/** Lets a late message, tab or event, if any, come before counting. */
 const settle = (): Promise<void> =>
   act(async () => {
     await new Promise(resolve => setTimeout(resolve, 50))
   })
+
+/** A link one click away, to `href`. */
+const linkTo = (href: string): boolean =>
+  screen.queryAllByRole('link').some(link => link.getAttribute('href') === href)
 
 describe('Schedule a meeting from the composer', () => {
   // jsdom lays nothing out
@@ -370,9 +343,6 @@ describe('Schedule a meeting from the composer', () => {
   afterEach(() => {
     jest.useRealTimers()
     jest.restoreAllMocks()
-    document.querySelectorAll('[data-overlay]').forEach(node => {
-      node.remove()
-    })
   })
 
   describe('the « + » of the composer', () => {
@@ -393,18 +363,85 @@ describe('Schedule a meeting from the composer', () => {
 
       expect(meetingItem()).toBeNull()
     })
+
+    it('offers nothing without Twake Calendar, even with the stack of the workplace', async () => {
+      renderPane({
+        calendarUrl: null,
+        scheduler: new InMemoryMeetingScheduler()
+      })
+
+      await openAttachMenu()
+
+      expect(meetingItem()).toBeNull()
+    })
+  })
+
+  describe('without the stack of the workplace', () => {
+    it('still offers to schedule a meeting', async () => {
+      renderPane({ scheduler: null })
+
+      await openAttachMenu()
+
+      expect(
+        await screen.findByRole('menuitem', { name: SCHEDULE })
+      ).toBeTruthy()
+    })
+
+    it('opens the form of Calendar in a tab, the other people invited', async () => {
+      const tabs = stubTabs()
+      const { repository, analytics } = renderPane({ scheduler: null })
+
+      await chooseScheduleMeeting()
+
+      await waitFor(() => {
+        expect(tabs.opened()).toEqual([TAB])
+      })
+      await isClosed()
+      expect(repository.sentMessages).toEqual([])
+      expect(analytics.events).toContainEqual({
+        name: 'meeting_form_opened',
+        input: 'pointer'
+      })
+    })
+
+    it('gives a link to the form when the browser refuses the tab', async () => {
+      stubTabs(true)
+      renderPane({ scheduler: null })
+
+      await chooseScheduleMeeting()
+
+      await waitFor(() => {
+        expect(linkTo(TAB)).toBe(true)
+      })
+    })
+  })
+
+  // As the composer of Twake Mail (D65): not signed in to the Twake SSO in
+  // this page, the stack gives no token for the intent
+  describe('with the stack of the workplace, not signed in to the Twake SSO', () => {
+    it('opens the form of Calendar in a tab, never an intent', async () => {
+      const tabs = stubTabs()
+      const scheduler = new InMemoryMeetingScheduler({ isSignedIn: false })
+      renderPane({ scheduler })
+
+      await chooseScheduleMeeting()
+
+      await waitFor(() => {
+        expect(tabs.opened()).toEqual([TAB])
+      })
+      expect(scheduler.scheduled).toEqual([])
+    })
   })
 
   describe('the dialog', () => {
-    it('frames the form of Calendar with the other people of the room invited', async () => {
-      const { analytics } = renderPane()
+    it('opens the form of Calendar with the other people of the room invited', async () => {
+      const { analytics, scheduler } = renderPane()
 
-      const { frame } = await openMeetingForm()
+      const { attendees } = await openMeetingForm(scheduler)
 
       // Bob by his address; the stranger has none, the bot is nobody to invite
-      expect(frame.getAttribute('src')).toBe(FORM)
-      // A frame has a name for a screen reader (axe: frame-title)
-      expect(frame.getAttribute('title')).toBeTruthy()
+      expect(attendees).toEqual(['bob@twake.test'])
+      expect(scheduler.scheduled).toHaveLength(1)
       // Tracked at the click, before the members are read: no counts there
       // (coordinator, 2026-11-07), they go on `meeting_form_closed`
       expect(analytics.events).toContainEqual({
@@ -413,78 +450,42 @@ describe('Schedule a meeting from the composer', () => {
       })
     })
 
-    it('shows it is loading while the members are read', async () => {
+    it('shows it is loading while the members are read, Calendar asked only after', async () => {
       let answer: (members: readonly RoomMemberDetail[]) => void = () =>
         undefined
-      renderPane({
+      const { scheduler } = renderPane({
         fetchMembers: () =>
           new Promise(resolve => {
             answer = resolve
           })
       })
 
-      await openAttachMenu()
-      fireEvent.click(await screen.findByRole('menuitem', { name: SCHEDULE }))
+      await chooseScheduleMeeting()
       const dialog = await screen.findByRole('dialog', { name: SCHEDULE })
 
       // The members of the room before the form, never an empty one first
       await waitFor(() => {
         within(dialog).getByRole('progressbar')
       })
-      expect(dialog.querySelector('iframe')).toBeNull()
+      expect(scheduler.scheduled).toEqual([])
       act(() => {
         answer([member(ME), member(BOB)])
       })
       await waitFor(() => {
-        expect(dialog.querySelector('iframe')?.getAttribute('src')).toBe(FORM)
+        expect(scheduler.scheduled.map(form => form.draft)).toEqual([
+          { attendees: ['bob@twake.test'] }
+        ])
       })
     })
 
-    it('ignores a message of Calendar while the members are still read', async () => {
-      let answer: (members: readonly RoomMemberDetail[]) => void = () =>
-        undefined
-      const { repository } = renderPane({
-        fetchMembers: () =>
-          new Promise(resolve => {
-            answer = resolve
-          })
-      })
-      await openAttachMenu()
-      fireEvent.click(await screen.findByRole('menuitem', { name: SCHEDULE }))
-      const dialog = await screen.findByRole('dialog', { name: SCHEDULE })
-      await waitFor(() => {
-        within(dialog).getByRole('progressbar')
+    it('opens an empty form when the members cannot be read', async () => {
+      const { scheduler } = renderPane({
+        fetchMembers: () => Promise.reject(new Error('down'))
       })
 
-      // No frame yet: nothing can come from it, whatever its origin says
-      for (const source of [null, window]) {
-        act(() => {
-          window.dispatchEvent(
-            new MessageEvent('message', {
-              data: { type: 'twake-calendar:event-created', event: MEETING },
-              origin: CALENDAR_ORIGIN,
-              source
-            })
-          )
-        })
-      }
+      const { attendees } = await openMeetingForm(scheduler)
 
-      expect(screen.getByRole('dialog', { name: SCHEDULE })).toBeTruthy()
-      expect(repository.sentMessages).toEqual([])
-      act(() => {
-        answer([member(ME), member(BOB)])
-      })
-      await waitFor(() => {
-        expect(dialog.querySelector('iframe')?.getAttribute('src')).toBe(FORM)
-      })
-    })
-
-    it('frames an empty form when the members cannot be read', async () => {
-      renderPane({ fetchMembers: () => Promise.reject(new Error('down')) })
-
-      const { frame } = await openMeetingForm()
-
-      expect(frame.getAttribute('src')).toBe(`${CALENDAR}/embed/newEvent`)
+      expect(attendees).toEqual([])
     })
 
     // Mutator on #1050 (2026-11-07): who the form invited, when nobody could be read
@@ -492,9 +493,9 @@ describe('Schedule a meeting from the composer', () => {
       ['the members', 'members'],
       ['the address book', 'book']
     ] as const)(
-      'frames an empty form when %s cannot be read, and says it invited nobody',
+      'opens an empty form when %s cannot be read, and says it invited nobody',
       async (_case, failing) => {
-        const { analytics, directory } = renderPane(
+        const { analytics, directory, scheduler } = renderPane(
           failing === 'members'
             ? { fetchMembers: () => Promise.reject(new Error('down')) }
             : {}
@@ -505,10 +506,10 @@ describe('Schedule a meeting from the composer', () => {
             .mockRejectedValue(new Error('down'))
         }
 
-        const { dialog, frame } = await openMeetingForm()
+        const { dialog, attendees } = await openMeetingForm(scheduler)
         fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
 
-        expect(frame.getAttribute('src')).toBe(`${CALENDAR}/embed/newEvent`)
+        expect(attendees).toEqual([])
         await isClosed()
         expect(analytics.events).toContainEqual({
           name: 'meeting_form_closed',
@@ -518,96 +519,91 @@ describe('Schedule a meeting from the composer', () => {
         })
       }
     )
+  })
 
-    it('stays in the page of Chat inside Twake Space, never on its overlay', async () => {
-      const { overlay, body } = makeOverlay()
-      renderPane({ overlay })
-
-      const { dialog } = await openMeetingForm()
-
-      // Calendar greets only its window.parent: the window of Chat
-      expect(body.contains(dialog)).toBe(false)
-      expect(document.body.contains(dialog)).toBe(true)
-    })
-
-    it('(the harness) sends any other dialog to the overlay of Twake Space', async () => {
-      const { overlay, body } = makeOverlay()
-
-      render(
-        inTheme(
-          overlay,
-          <Dialog open>
-            <p>Another dialog</p>
-          </Dialog>
-        )
-      )
-
-      expect(body.contains(await screen.findByText('Another dialog'))).toBe(
-        true
-      )
-    })
-
-    it('closes by its close button, nothing sent', async () => {
-      const { repository, analytics } = renderPane()
-      const { dialog } = await openMeetingForm()
+  describe('before Calendar shows its form', () => {
+    it('closes by its close button, Calendar removed, nothing sent', async () => {
+      const { repository, analytics, scheduler } = renderPane()
+      const { dialog } = await openMeetingForm(scheduler)
 
       fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
 
       await isClosed()
+      expect(scheduler.stopCount).toBeGreaterThan(0)
       expect(repository.sentMessages).toEqual([])
       expect(analytics.events).toContainEqual(closedWith('cancelled'))
     })
 
     it('closes with Escape, nothing sent', async () => {
-      const { repository } = renderPane()
-      const { dialog } = await openMeetingForm()
+      const { repository, scheduler } = renderPane()
+      const { dialog } = await openMeetingForm(scheduler)
 
       fireEvent.keyDown(dialog, { key: 'Escape' })
 
       await isClosed()
+      expect(scheduler.stopCount).toBeGreaterThan(0)
       expect(repository.sentMessages).toEqual([])
+    })
+
+    it('closes by a click beside it', async () => {
+      const { analytics, scheduler } = renderPane()
+      await openMeetingForm(scheduler)
+
+      clickBeside()
+
+      await isClosed()
+      expect(closings(analytics)).toEqual(['cancelled'])
     })
   })
 
-  describe('talking with Calendar', () => {
-    it('greets the frame, at its origin only, once it is loaded', async () => {
-      renderPane()
-      const { frame } = await openMeetingForm()
-      const toFrame = jest.spyOn(windowOf(frame), 'postMessage')
+  describe('once Calendar shows its form', () => {
+    it('keeps it: Escape and a click beside do nothing, only its own close ends it', async () => {
+      const { repository, analytics, scheduler } = renderPane()
+      const { dialog } = await openMeetingForm(scheduler)
+      await fromCalendar(() => {
+        scheduler.ready()
+      })
 
-      fireEvent.load(frame)
+      // What is being written in the form is never lost by a stray key or click
+      fireEvent.keyDown(dialog, { key: 'Escape' })
+      clickBeside()
+      await settle()
 
-      expect(toFrame).toHaveBeenCalledWith(
-        { type: 'twake-calendar:hello' },
-        CALENDAR_ORIGIN
-      )
+      expect(screen.getByRole('dialog', { name: SCHEDULE })).toBeTruthy()
+      expect(scheduler.stopCount).toBe(0)
+      expect(closings(analytics)).toEqual([])
+      expect(repository.sentMessages).toEqual([])
     })
 
-    it('greets the frame again when Calendar says it is ready', async () => {
-      renderPane()
-      const { frame } = await openMeetingForm()
-      const toFrame = jest.spyOn(windowOf(frame), 'postMessage')
+    it('hides its own close button when Calendar draws its own', async () => {
+      const { scheduler } = renderPane()
+      const { dialog } = await openMeetingForm(scheduler)
+      expect(within(dialog).getByRole('button', { name: 'Close' })).toBeTruthy()
 
-      post(frame, { type: 'twake-calendar:ready' })
+      await fromCalendar(() => {
+        scheduler.ready()
+        scheduler.hideCross()
+      })
 
-      expect(toFrame).toHaveBeenCalledWith(
-        { type: 'twake-calendar:hello' },
-        CALENDAR_ORIGIN
-      )
+      expect(within(dialog).queryByRole('button', { name: 'Close' })).toBeNull()
     })
+  })
 
-    it('closes the dialog and tells the room of the meeting created', async () => {
-      const { repository, analytics } = renderPane()
-      const { frame } = await openMeetingForm()
+  describe('when the meeting is created in Calendar', () => {
+    it('closes the dialog and tells the room of the meeting', async () => {
+      const { repository, analytics, scheduler } = renderPane()
+      await openMeetingForm(scheduler)
 
-      post(frame, { type: 'twake-calendar:event-created', event: MEETING })
+      await fromCalendar(() => {
+        scheduler.create(MEETING)
+      })
 
       await isClosed()
       await waitFor(() => {
         expect(repository.sentMessages).toHaveLength(1)
       })
       const [sent] = repository.sentMessages
-      // A plain message of the room, its text made in calendarEmbed.spec.ts
+      // A plain message of the room, its text made in meetingMessage.spec.ts
       expect(sent).toMatchObject({
         roomId: ROOM,
         replyToId: null,
@@ -621,17 +617,32 @@ describe('Schedule a meeting from the composer', () => {
       expect(sent?.text).toMatch(/\b10:00\b/)
       expect(sent?.text).toContain('GMT+1')
       expect(sent?.text).toContain('https://meet.twake.test/abc-defg-hij')
-      expect(sent?.text).toContain('https://twake.test/calendar/event/uid-1')
+      expect(sent?.text).toContain('https://twake.test/calendar/events/uid-1')
       expect(analytics.events).toContainEqual(closedWith('created'))
     })
 
-    it('gives the hours in the zone of the sender, named, when Calendar gives none', async () => {
-      const { repository } = renderPane()
-      const { frame } = await openMeetingForm()
+    it('tells the room once, and opens no tab', async () => {
+      const tabs = stubTabs()
+      const { repository, analytics, scheduler } = renderPane()
+      await openMeetingForm(scheduler)
 
-      post(frame, {
-        type: 'twake-calendar:event-created',
-        event: { ...MEETING, timeZone: '' }
+      await fromCalendar(() => {
+        scheduler.create(MEETING)
+      })
+      await isClosed()
+      await settle()
+
+      expect(repository.sentMessages).toHaveLength(1)
+      expect(tabs.opened()).toEqual([])
+      expect(closings(analytics)).toEqual(['created'])
+    })
+
+    it('gives the hours in the zone of the sender, named, when Calendar gives none', async () => {
+      const { repository, scheduler } = renderPane()
+      await openMeetingForm(scheduler)
+
+      await fromCalendar(() => {
+        scheduler.create({ ...MEETING, timeZone: '' })
       })
 
       // The zone of the browser of the sender: UTC in Jest (jest.config.js)
@@ -643,12 +654,11 @@ describe('Schedule a meeting from the composer', () => {
     })
 
     it('tells the room of a meeting whose title starts with a slash', async () => {
-      const { repository } = renderPane()
-      const { frame } = await openMeetingForm()
+      const { repository, scheduler } = renderPane()
+      await openMeetingForm(scheduler)
 
-      post(frame, {
-        type: 'twake-calendar:event-created',
-        event: { ...MEETING, title: '/weekly sync' }
+      await fromCalendar(() => {
+        scheduler.create({ ...MEETING, title: '/weekly sync' })
       })
 
       // Never read as a command of a bot, never refused as an unknown one
@@ -660,171 +670,184 @@ describe('Schedule a meeting from the composer', () => {
     })
 
     it('says so when the message of the meeting cannot be sent', async () => {
-      const { repository } = renderPane()
+      const { repository, scheduler } = renderPane()
       repository.failSendingWith('request_failed')
-      const { frame } = await openMeetingForm()
+      await openMeetingForm(scheduler)
 
-      post(frame, { type: 'twake-calendar:event-created', event: MEETING })
+      await fromCalendar(() => {
+        scheduler.create(MEETING)
+      })
 
       await isClosed()
       expect(await screen.findByTestId('composer-problem')).toBeTruthy()
     })
+  })
 
-    it('closes the dialog when the user closes the form of Calendar', async () => {
-      const { repository, analytics } = renderPane()
-      const { frame } = await openMeetingForm()
+  describe('when the form is closed in Calendar without saving', () => {
+    it('closes the dialog, nothing sent, no tab', async () => {
+      const tabs = stubTabs()
+      const { repository, analytics, scheduler } = renderPane()
+      await openMeetingForm(scheduler)
+      await fromCalendar(() => {
+        scheduler.ready()
+      })
 
-      post(frame, { type: 'twake-calendar:closed' })
+      await fromCalendar(() => {
+        scheduler.cancel()
+      })
 
       await isClosed()
+      await settle()
       expect(repository.sentMessages).toEqual([])
+      expect(tabs.opened()).toEqual([])
       expect(analytics.events).toContainEqual(closedWith('cancelled'))
-    })
-
-    it('ignores a message of another origin, even from its frame', async () => {
-      const { repository } = renderPane()
-      const { frame } = await openMeetingForm()
-
-      post(
-        frame,
-        { type: 'twake-calendar:event-created', event: MEETING },
-        { origin: 'https://evil.test' }
-      )
-      post(
-        frame,
-        { type: 'twake-calendar:closed' },
-        { origin: 'https://evil.test' }
-      )
-
-      expect(screen.getByRole('dialog', { name: SCHEDULE })).toBeTruthy()
-      expect(repository.sentMessages).toEqual([])
-    })
-
-    it('ignores a message of the origin of Calendar that its frame did not send', async () => {
-      const { repository } = renderPane()
-      const { frame } = await openMeetingForm()
-
-      post(
-        frame,
-        { type: 'twake-calendar:event-created', event: MEETING },
-        { source: window }
-      )
-      post(frame, { type: 'twake-calendar:closed' }, { source: null })
-
-      expect(screen.getByRole('dialog', { name: SCHEDULE })).toBeTruthy()
-      expect(repository.sentMessages).toEqual([])
     })
   })
 
+  // Calendar failed (session ended, intent refused, not served) or did not
+  // show its form in 30 s: its page for a new event, in a tab
   describe('when Calendar cannot show its form in Chat', () => {
-    it('opens the form in a tab when Calendar asks the user to sign in', async () => {
+    it('closes the dialog and opens the form of Calendar in a tab, the other people invited', async () => {
       const tabs = stubTabs()
-      const { analytics } = renderPane()
-      const { frame } = await openMeetingForm()
+      const { repository, analytics, scheduler } = renderPane()
+      await openMeetingForm(scheduler)
 
-      post(frame, { type: 'twake-calendar:login-required' })
-
-      await isClosed()
-      await waitFor(() => {
-        expect(tabs.opened()).toEqual([TAB])
-      })
-      expect(analytics.events).toContainEqual(closedWith('login_required'))
-    })
-
-    it('opens the form in a tab when Calendar has not answered 10 s after its frame loaded', async () => {
-      jest.useFakeTimers()
-      const tabs = stubTabs()
-      const { analytics } = renderPane()
-      const { frame } = await openMeetingForm()
-
-      fireEvent.load(frame)
-      act(() => {
-        jest.advanceTimersByTime(5_000)
-      })
-      expect(screen.getByRole('dialog', { name: SCHEDULE })).toBeTruthy()
-      expect(tabs.opened()).toEqual([])
-      act(() => {
-        jest.advanceTimersByTime(5_100)
+      await fromCalendar(() => {
+        scheduler.fail('session ended')
       })
 
       await isClosed()
       await waitFor(() => {
         expect(tabs.opened()).toEqual([TAB])
       })
-      expect(analytics.events).toContainEqual(closedWith('no_answer'))
+      expect(repository.sentMessages).toEqual([])
+      expect(analytics.events).toContainEqual(closedWith('unavailable'))
     })
 
-    it('waits for the frame to load before counting the 10 s', async () => {
-      jest.useFakeTimers()
+    it('opens the form in a tab when Calendar gives up after showing it', async () => {
       const tabs = stubTabs()
-      renderPane()
-      const { frame } = await openMeetingForm()
-
-      // A slow network: the frame takes 20 s to load
-      act(() => {
-        jest.advanceTimersByTime(20_000)
-      })
-      expect(screen.getByRole('dialog', { name: SCHEDULE })).toBeTruthy()
-      expect(tabs.opened()).toEqual([])
-      fireEvent.load(frame)
-      act(() => {
-        jest.advanceTimersByTime(5_000)
+      const { scheduler } = renderPane()
+      await openMeetingForm(scheduler)
+      await fromCalendar(() => {
+        scheduler.ready()
+        scheduler.hideCross()
       })
 
-      expect(screen.getByRole('dialog', { name: SCHEDULE })).toBeTruthy()
-      expect(tabs.opened()).toEqual([])
-    })
-
-    it('keeps the form once Calendar said it is ready, however long it takes', async () => {
-      jest.useFakeTimers()
-      const tabs = stubTabs()
-      renderPane()
-      const { frame } = await openMeetingForm()
-
-      fireEvent.load(frame)
-      post(frame, { type: 'twake-calendar:ready' })
-      act(() => {
-        jest.advanceTimersByTime(60_000)
+      await fromCalendar(() => {
+        scheduler.fail('session ended')
       })
 
-      expect(screen.getByRole('dialog', { name: SCHEDULE })).toBeTruthy()
-      expect(tabs.opened()).toEqual([])
+      await isClosed()
+      await waitFor(() => {
+        expect(tabs.opened()).toEqual([TAB])
+      })
     })
 
     it('gives a link to the form when the browser refuses the tab', async () => {
       stubTabs(true)
-      renderPane()
-      const { frame } = await openMeetingForm()
+      const { scheduler } = renderPane()
+      await openMeetingForm(scheduler)
 
-      post(frame, { type: 'twake-calendar:login-required' })
+      await fromCalendar(() => {
+        scheduler.fail()
+      })
 
       await isClosed()
       // A tab opened without a click of the user is blocked: one click away
       await waitFor(() => {
-        expect(
-          screen
-            .getAllByRole('link')
-            .some(link => link.getAttribute('href') === TAB)
-        ).toBe(true)
+        expect(linkTo(TAB)).toBe(true)
       })
+      expect(screen.getByText(UNAVAILABLE)).toBeTruthy()
+    })
+
+    it('opens an empty form in the tab when nobody could be read', async () => {
+      const tabs = stubTabs()
+      const { scheduler } = renderPane({
+        fetchMembers: () => Promise.reject(new Error('down'))
+      })
+      await openMeetingForm(scheduler)
+
+      await fromCalendar(() => {
+        scheduler.fail()
+      })
+
+      await waitFor(() => {
+        expect(tabs.opened()).toEqual([`${CALENDAR}/newEvent`])
+      })
+    })
+  })
+
+  describe('closed by the user before Calendar answered', () => {
+    it('opens no tab and tracks nothing more when Calendar fails afterwards', async () => {
+      const tabs = stubTabs()
+      const { analytics, scheduler } = renderPane()
+      const { dialog } = await openMeetingForm(scheduler)
+
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+      await isClosed()
+      await fromCalendar(() => {
+        scheduler.fail()
+      })
+      await settle()
+
+      expect(tabs.opened()).toEqual([])
+      expect(linkTo(TAB)).toBe(false)
+      expect(closings(analytics)).toEqual(['cancelled'])
+    })
+
+    it('sends nothing when Calendar answers afterwards', async () => {
+      const { repository, analytics, scheduler } = renderPane()
+      const { dialog } = await openMeetingForm(scheduler)
+
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+      await isClosed()
+      await fromCalendar(() => {
+        scheduler.create(MEETING)
+      })
+      await settle()
+
+      expect(repository.sentMessages).toEqual([])
+      expect(closings(analytics)).toEqual(['cancelled'])
+    })
+
+    it('never asks Calendar for the form when closed while the members are read', async () => {
+      let answer: (members: readonly RoomMemberDetail[]) => void = () =>
+        undefined
+      const { scheduler } = renderPane({
+        fetchMembers: () =>
+          new Promise(resolve => {
+            answer = resolve
+          })
+      })
+      await chooseScheduleMeeting()
+      const dialog = await screen.findByRole('dialog', { name: SCHEDULE })
+
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+      await isClosed()
+      act(() => {
+        answer([member(ME), member(BOB)])
+      })
+      await settle()
+
+      expect(scheduler.scheduled).toEqual([])
     })
   })
 
   // Review of #1050 (2026-11-07)
   describe('opened again in the same session', () => {
     it('reads the address book once, not at every opening', async () => {
-      const { directory } = renderPane()
+      const { directory, scheduler } = renderPane()
       const reads = jest.spyOn(directory, 'fetchAddressBook')
 
-      const first = await openMeetingForm()
+      const first = await openMeetingForm(scheduler)
       fireEvent.click(
         within(first.dialog).getByRole('button', { name: 'Close' })
       )
       await isClosed()
-      const second = await openMeetingForm()
+      const second = await openMeetingForm(scheduler)
 
       // The address book of the app, read once and kept: never per opening
-      expect(second.frame.getAttribute('src')).toBe(FORM)
+      expect(second.attendees).toEqual(['bob@twake.test'])
       expect(reads).toHaveBeenCalledTimes(1)
     })
   })
@@ -834,24 +857,24 @@ describe('Schedule a meeting from the composer', () => {
   describe('when the address book cannot be read', () => {
     const ATTENDEES_UNAVAILABLE = 'Attendees could not be added'
 
-    it('frames the form all the same, with no attendee', async () => {
-      const { directory } = renderPane()
+    it('opens the form all the same, with no attendee', async () => {
+      const { directory, scheduler } = renderPane()
       jest
         .spyOn(directory, 'fetchAddressBook')
         .mockRejectedValue(new Error('ToM answered 500'))
 
-      const { frame } = await openMeetingForm()
+      const { attendees } = await openMeetingForm(scheduler)
 
-      expect(frame.getAttribute('src')).toBe(`${CALENDAR}/embed/newEvent`)
+      expect(attendees).toEqual([])
     })
 
     it('says in a toast that the attendees could not be added', async () => {
-      const { directory } = renderPane()
+      const { directory, scheduler } = renderPane()
       jest
         .spyOn(directory, 'fetchAddressBook')
         .mockRejectedValue(new Error('ToM answered 500'))
 
-      await openMeetingForm()
+      await openMeetingForm(scheduler)
 
       expect((await screen.findByRole('alert')).textContent).toContain(
         ATTENDEES_UNAVAILABLE
@@ -859,238 +882,106 @@ describe('Schedule a meeting from the composer', () => {
     })
 
     it('says it in a toast, never inside the dialog over the form', async () => {
-      const { directory } = renderPane()
+      const { directory, scheduler } = renderPane()
       jest
         .spyOn(directory, 'fetchAddressBook')
         .mockRejectedValue(new Error('ToM answered 500'))
 
-      const { dialog } = await openMeetingForm()
+      const { dialog } = await openMeetingForm(scheduler)
 
       await screen.findByRole('alert')
       expect(within(dialog).queryByText(ATTENDEES_UNAVAILABLE)).toBeNull()
     })
 
     it('closes the toast by its close button, the form still open', async () => {
-      const { directory } = renderPane()
+      const { directory, scheduler } = renderPane()
       jest
         .spyOn(directory, 'fetchAddressBook')
         .mockRejectedValue(new Error('ToM answered 500'))
 
-      const { frame } = await openMeetingForm()
+      await openMeetingForm(scheduler)
       const toast = await screen.findByRole('alert')
       fireEvent.click(within(toast).getByRole('button', { name: 'Close' }))
 
       await waitFor(() => {
         expect(screen.queryByRole('alert')).toBeNull()
       })
-      expect(
-        screen.getByRole('dialog', { name: SCHEDULE }).contains(frame)
-      ).toBe(true)
+      const dialog = screen.getByRole('dialog', { name: SCHEDULE })
+      expect(dialog.contains(scheduler.scheduled[0]?.container ?? null)).toBe(
+        true
+      )
+      expect(scheduler.stopCount).toBe(0)
     })
 
     it('reads the address book again at the next opening, the attendees back', async () => {
-      const { directory } = renderPane()
+      const { directory, scheduler } = renderPane()
       jest
         .spyOn(directory, 'fetchAddressBook')
         .mockRejectedValueOnce(new TypeError('Failed to fetch'))
 
-      const first = await openMeetingForm()
-      expect(first.frame.getAttribute('src')).toBe(`${CALENDAR}/embed/newEvent`)
+      const first = await openMeetingForm(scheduler)
+      expect(first.attendees).toEqual([])
       fireEvent.click(
         within(first.dialog).getByRole('button', { name: 'Close' })
       )
       await isClosed()
-      const second = await openMeetingForm()
+      const second = await openMeetingForm(scheduler)
 
       // ToM is back: Bob is an attendee again, nothing of the outage kept
-      expect(second.frame.getAttribute('src')).toBe(FORM)
+      expect(second.attendees).toEqual(['bob@twake.test'])
     })
   })
 
   // No ToM, or people without an address: nothing went wrong, no toast
   // (Clément, 2026-11-08: « pas de mail, tant pis »)
   describe('when there is nothing to tell', () => {
-    it('shows no toast without ToM, the form framed with no attendee', async () => {
-      renderPane({ hasNoDirectory: true })
+    it('shows no toast without ToM, the form opened with no attendee', async () => {
+      const { scheduler } = renderPane({ hasNoDirectory: true })
 
-      const { frame } = await openMeetingForm()
+      const { attendees } = await openMeetingForm(scheduler)
 
-      expect(frame.getAttribute('src')).toBe(`${CALENDAR}/embed/newEvent`)
+      expect(attendees).toEqual([])
       await settle()
       expect(screen.queryByRole('alert')).toBeNull()
     })
 
     // The toast is of an address book that cannot be read, not of the members
     it('shows no toast when the members cannot be read, the book read', async () => {
-      renderPane({ fetchMembers: () => Promise.reject(new Error('down')) })
+      const { scheduler } = renderPane({
+        fetchMembers: () => Promise.reject(new Error('down'))
+      })
 
-      const { frame } = await openMeetingForm()
+      const { attendees } = await openMeetingForm(scheduler)
 
-      expect(frame.getAttribute('src')).toBe(`${CALENDAR}/embed/newEvent`)
+      expect(attendees).toEqual([])
       await settle()
       expect(screen.queryByRole('alert')).toBeNull()
     })
 
     it('shows no toast when a member has no address, left out silently', async () => {
-      renderPane()
+      const { scheduler } = renderPane()
 
-      const { frame } = await openMeetingForm()
+      const { attendees } = await openMeetingForm(scheduler)
 
       // The stranger has no address in the book: only Bob is invited
-      expect(frame.getAttribute('src')).toBe(FORM)
+      expect(attendees).toEqual(['bob@twake.test'])
       await settle()
       expect(screen.queryByRole('alert')).toBeNull()
     })
   })
 
-  describe('when the frame of Calendar loads another page once ready', () => {
-    it('gives back the close button of Chat', async () => {
-      renderPane()
-      const { dialog, frame } = await openMeetingForm()
-      fireEvent.load(frame)
-      post(frame, { type: 'twake-calendar:ready' })
-      expect(within(dialog).queryByRole('button', { name: 'Close' })).toBeNull()
-
-      // Its session ended: the frame went to another page (the SSO, an error)
-      fireEvent.load(frame)
-
-      expect(within(dialog).getByRole('button', { name: 'Close' })).toBeTruthy()
-    })
-
-    it('opens the form in a tab when Calendar does not say ready again in 10 s', async () => {
-      jest.useFakeTimers()
-      const tabs = stubTabs()
-      const { analytics } = renderPane()
-      const { frame } = await openMeetingForm()
-      fireEvent.load(frame)
-      post(frame, { type: 'twake-calendar:ready' })
-
-      fireEvent.load(frame)
-      act(() => {
-        jest.advanceTimersByTime(10_100)
-      })
-
-      await isClosed()
-      await waitFor(() => {
-        expect(tabs.opened()).toEqual([TAB])
-      })
-      expect(closings(analytics)).toEqual(['no_answer'])
-    })
-
-    it('keeps the form when Calendar says ready again', async () => {
-      jest.useFakeTimers()
-      const tabs = stubTabs()
-      renderPane()
-      const { frame } = await openMeetingForm()
-      fireEvent.load(frame)
-      post(frame, { type: 'twake-calendar:ready' })
-
-      fireEvent.load(frame)
-      post(frame, { type: 'twake-calendar:ready' })
-      act(() => {
-        jest.advanceTimersByTime(60_000)
-      })
-
-      expect(screen.getByRole('dialog', { name: SCHEDULE })).toBeTruthy()
-      expect(tabs.opened()).toEqual([])
-    })
-  })
-
-  describe('a click beside the dialog', () => {
-    it('closes it while Calendar is not ready', async () => {
-      const { analytics } = renderPane()
-      const { frame } = await openMeetingForm()
-      fireEvent.load(frame)
-
-      clickBeside()
-
-      await isClosed()
-      expect(closings(analytics)).toEqual(['cancelled'])
-    })
-
-    it('keeps the form of Calendar once ready: only its own close ends it', async () => {
-      const { repository, analytics } = renderPane()
-      const { frame } = await openMeetingForm()
-      fireEvent.load(frame)
-      post(frame, { type: 'twake-calendar:ready' })
-
-      // What is being written in the form is never lost by a stray click
-      clickBeside()
-
-      expect(screen.getByRole('dialog', { name: SCHEDULE })).toBeTruthy()
-      expect(closings(analytics)).toEqual([])
-      expect(repository.sentMessages).toEqual([])
-    })
-  })
-
-  describe('one end of the form only', () => {
-    /** Two messages of the frame, before the page draws again. */
-    const postTwice = (
-      frame: HTMLIFrameElement,
-      first: unknown,
-      second: unknown
-    ): void => {
-      act(() => {
-        for (const data of [first, second]) {
-          window.dispatchEvent(
-            new MessageEvent('message', {
-              data,
-              origin: CALENDAR_ORIGIN,
-              source: frame.contentWindow
-            })
-          )
-        }
-      })
-    }
-
-    it('tells the room once when Calendar says the meeting was created twice', async () => {
-      const { repository, analytics } = renderPane()
-      const { frame } = await openMeetingForm()
-      const created = { type: 'twake-calendar:event-created', event: MEETING }
-
-      postTwice(frame, created, created)
-
-      await isClosed()
-      await waitFor(() => {
-        expect(repository.sentMessages.length).toBeGreaterThan(0)
-      })
-      await settle()
-      expect(repository.sentMessages).toHaveLength(1)
-      expect(closings(analytics)).toEqual(['created'])
-    })
-
-    it('ends as created when Calendar closes its form right after', async () => {
-      const { repository, analytics } = renderPane()
-      const { frame } = await openMeetingForm()
-
-      postTwice(
-        frame,
-        { type: 'twake-calendar:event-created', event: MEETING },
-        { type: 'twake-calendar:closed' }
-      )
-
-      await isClosed()
-      await waitFor(() => {
-        expect(repository.sentMessages.length).toBeGreaterThan(0)
-      })
-      await settle()
-      expect(repository.sentMessages).toHaveLength(1)
-      expect(closings(analytics)).toEqual(['created'])
-    })
-  })
-
   describe('the opening, tracked', () => {
     it('says the form was opened from the keyboard', async () => {
-      const { analytics } = renderPane()
+      const { analytics, scheduler } = renderPane()
       await openAttachMenu()
       const item = await screen.findByRole('menuitem', { name: SCHEDULE })
 
       item.focus()
       fireEvent.keyDown(item, { key: 'Enter' })
 
-      const dialog = await screen.findByRole('dialog', { name: SCHEDULE })
+      await screen.findByRole('dialog', { name: SCHEDULE })
       await waitFor(() => {
-        expect(dialog.querySelector('iframe')).not.toBeNull()
+        expect(scheduler.scheduled).toHaveLength(1)
       })
       expect(analytics.events).toContainEqual(
         expect.objectContaining({
@@ -1105,10 +996,7 @@ describe('Schedule a meeting from the composer', () => {
         // Never answers: the user gives up first
         fetchMembers: () => new Promise(() => undefined)
       })
-      await openAttachMenu()
-      fireEvent.click(await screen.findByRole('menuitem', { name: SCHEDULE }), {
-        detail: 1
-      })
+      await chooseScheduleMeeting()
       const dialog = await screen.findByRole('dialog', { name: SCHEDULE })
 
       fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
@@ -1124,25 +1012,6 @@ describe('Schedule a meeting from the composer', () => {
           input: 'pointer'
         })
       )
-    })
-  })
-
-  describe('closed before Calendar answered', () => {
-    it('opens no tab and tracks nothing more, 10 s later', async () => {
-      jest.useFakeTimers()
-      const tabs = stubTabs()
-      const { analytics } = renderPane()
-      const { dialog, frame } = await openMeetingForm()
-      fireEvent.load(frame)
-
-      fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
-      await isClosed()
-      act(() => {
-        jest.advanceTimersByTime(11_000)
-      })
-
-      expect(tabs.opened()).toEqual([])
-      expect(closings(analytics)).toEqual(['cancelled'])
     })
   })
 })

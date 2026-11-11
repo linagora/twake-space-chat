@@ -1,27 +1,19 @@
 import {
-  embedNewEventUrl,
   meetingMessageText,
-  readCalendarMessage,
+  readCreatedMeeting,
   type CreatedMeeting
-} from './calendarEmbed'
+} from './meeting'
 
 /*
- * « Schedule a meeting » of the composer (Dxxx): the form of Twake Calendar
- * framed in a dialog of Chat, its messages read, and the message the room
- * gets once the event is created. The contract is the one agreed with
- * Calendar (`twake-calendar:*` messages).
+ * « Schedule a meeting » of the composer (Dxxx): the event Twake Calendar
+ * gives back to the intent `CREATE io.cozy.calendar.events` (README of
+ * twake-calendar-frontend, « Cozy-stack intents »), read, and the message the
+ * room gets once it is created. What Calendar gives is read as untrusted: a
+ * result of another shape is no meeting.
  */
 
-const CALENDAR = 'https://twake.test/calendar'
-
-const created = (
-  event: Record<string, unknown>
-): { type: string; event: Record<string, unknown> } => ({
-  type: 'twake-calendar:event-created',
-  event
-})
-
-const SENT_EVENT = {
+/** The result of the intent, as Calendar gives it once the event is saved. */
+const RESULT = {
   uid: 'uid-1',
   title: 'Sprint review',
   start: '2026-11-12T09:00:00Z',
@@ -29,7 +21,7 @@ const SENT_EVENT = {
   allDay: false,
   timeZone: 'Europe/Paris',
   videoConferenceUrl: 'https://meet.twake.test/abc-defg-hij',
-  url: 'https://twake.test/calendar/event/uid-1'
+  url: 'https://twake.test/calendar/events/uid-1'
 }
 
 const aMeeting = (overrides: Partial<CreatedMeeting> = {}): CreatedMeeting => ({
@@ -44,89 +36,62 @@ const aMeeting = (overrides: Partial<CreatedMeeting> = {}): CreatedMeeting => ({
   ...overrides
 })
 
-describe('the address of the framed form', () => {
-  it('opens the embedded form of Calendar with each attendee, escaped', () => {
-    expect(
-      embedNewEventUrl(CALENDAR, ['bob@twake.test', 'eve+team@twake.test'])
-    ).toBe(
-      `${CALENDAR}/embed/newEvent?attendee=bob%40twake.test&attendee=eve%2Bteam%40twake.test`
-    )
-  })
+/** The meeting the room is told of, for a result of Calendar. */
+function read(result: unknown): CreatedMeeting {
+  const meeting = readCreatedMeeting(result)
+  if (meeting === null) throw new Error('Not read as a meeting')
+  return meeting
+}
 
-  it('opens an empty form without an attendee', () => {
-    expect(embedNewEventUrl(CALENDAR, [])).toBe(`${CALENDAR}/embed/newEvent`)
-  })
-})
-
-describe('a message of the Calendar frame', () => {
-  it('reads that the form is ready', () => {
-    expect(readCalendarMessage({ type: 'twake-calendar:ready' })).toEqual({
-      kind: 'ready'
-    })
-  })
-
-  it('reads that the user closed the form', () => {
-    expect(readCalendarMessage({ type: 'twake-calendar:closed' })).toEqual({
-      kind: 'closed'
-    })
-  })
-
-  it('reads that Calendar wants the user to sign in', () => {
-    expect(
-      readCalendarMessage({ type: 'twake-calendar:login-required' })
-    ).toEqual({ kind: 'login-required' })
-  })
-
+describe('the event Calendar created, as the intent gives it', () => {
   it('reads the event the user created', () => {
-    expect(readCalendarMessage(created(SENT_EVENT))).toEqual({
-      kind: 'event-created',
-      event: SENT_EVENT
-    })
+    expect(readCreatedMeeting(RESULT)).toEqual(RESULT)
   })
 
   it('reads an event without a video conference or a link to it', () => {
-    const { videoConferenceUrl: _video, url: _url, ...bare } = SENT_EVENT
-    expect(readCalendarMessage(created(bare))).toEqual({
-      kind: 'event-created',
-      event: { ...bare, videoConferenceUrl: null, url: null }
+    const { videoConferenceUrl: _video, url: _url, ...bare } = RESULT
+    expect(readCreatedMeeting(bare)).toEqual({
+      ...bare,
+      videoConferenceUrl: null,
+      url: null
     })
   })
 
   it('reads a null video conference as none', () => {
-    expect(
-      readCalendarMessage(created({ ...SENT_EVENT, videoConferenceUrl: null }))
-    ).toEqual({
-      kind: 'event-created',
-      event: { ...SENT_EVENT, videoConferenceUrl: null }
-    })
+    expect(readCreatedMeeting({ ...RESULT, videoConferenceUrl: null })).toEqual(
+      { ...RESULT, videoConferenceUrl: null }
+    )
   })
 
+  it('reads an all-day event', () => {
+    const allDay = {
+      ...RESULT,
+      start: '2026-11-09T00:00:00.000Z',
+      end: '2026-11-10T00:00:00.000Z',
+      allDay: true
+    }
+    expect(readCreatedMeeting(allDay)).toEqual(allDay)
+  })
+
+  // Calendar answers null when the form was closed without saving
   it.each([
-    ['nothing', null],
-    ['a string', 'twake-calendar:ready'],
-    ['a message of another app', { type: 'twake-space:navigate' }],
-    ['a type without its prefix', { type: 'ready' }],
-    ['an unknown type of Calendar', { type: 'twake-calendar:deleted' }],
+    ['nothing (cancelled)', null],
+    ['undefined', undefined],
+    ['a string', 'uid-1'],
+    ['a number', 42],
+    ['an array', [RESULT]],
+    ['the answer of another intent', { status: 'sent' }],
+    ['an event without a title', { ...RESULT, title: 3 }],
+    ['an event without a start', { ...RESULT, start: undefined }],
+    ['an event without an end', { ...RESULT, end: null }],
     [
-      'a created event without its event',
-      { type: 'twake-calendar:event-created' }
+      'an event whose start is a number',
+      { ...RESULT, start: 1_789_000_000_000 }
     ],
-    ['a created event without a title', created({ ...SENT_EVENT, title: 3 })],
-    [
-      'a created event without a start',
-      created({ ...SENT_EVENT, start: undefined })
-    ],
-    ['a created event without an end', created({ ...SENT_EVENT, end: null })],
-    [
-      'a created event whose start is a number',
-      created({ ...SENT_EVENT, start: 1_789_000_000_000 })
-    ],
-    [
-      'a created event whose end is a number',
-      created({ ...SENT_EVENT, end: 1_789_000_000_000 })
-    ]
-  ])('ignores %s', (_case, data) => {
-    expect(readCalendarMessage(data)).toBeNull()
+    ['an event whose end is a number', { ...RESULT, end: 1_789_000_000_000 }],
+    ['an event whose start is no date', { ...RESULT, start: 'tomorrow-ish' }]
+  ])('reads no meeting from %s', (_case, result) => {
+    expect(readCreatedMeeting(result)).toBeNull()
   })
 })
 
@@ -257,12 +222,12 @@ describe('the message the room gets for a new meeting', () => {
   ])(
     'leaves out a link of Calendar that is %s, not a web page',
     (_case, link) => {
-      // As the room gets it: read from the frame, then written
-      const message = readCalendarMessage(
-        created({ ...SENT_EVENT, videoConferenceUrl: link, url: link })
+      // As the room gets it: read from the result of the intent, then written
+      const text = meetingMessageText(
+        read({ ...RESULT, videoConferenceUrl: link, url: link }),
+        'en',
+        'Europe/Paris'
       )
-      if (message?.kind !== 'event-created') throw new Error('Not read')
-      const text = meetingMessageText(message.event, 'en', 'Europe/Paris')
 
       expect(text).not.toContain(link)
       expect(text).toContain('Sprint review')
@@ -276,13 +241,11 @@ describe('the message the room gets for a new meeting', () => {
     ['a carriage return', 'https://meet.twake.test/abc\r\nfake line'],
     ['spaces', 'https://twake.test/calendar/event/uid 1 fake line']
   ])('adds no line for a link of Calendar with %s', (_case, link) => {
-    const message = readCalendarMessage(
-      created({ ...SENT_EVENT, videoConferenceUrl: link, url: link })
-    )
-    if (message?.kind !== 'event-created') throw new Error('Not read')
-    const lines = meetingMessageText(message.event, 'en', 'Europe/Paris').split(
-      '\n'
-    )
+    const lines = meetingMessageText(
+      read({ ...RESULT, videoConferenceUrl: link, url: link }),
+      'en',
+      'Europe/Paris'
+    ).split('\n')
 
     // The title, the date, then at most the two links, each a whole address
     expect(lines.length).toBeLessThanOrEqual(4)
@@ -294,19 +257,19 @@ describe('the message the room gets for a new meeting', () => {
   })
 
   it('gives a link of Calendar as the browser writes it', () => {
-    const message = readCalendarMessage(
-      created({
-        ...SENT_EVENT,
+    const text = meetingMessageText(
+      read({
+        ...RESULT,
         videoConferenceUrl: 'HTTPS://Meet.Twake.Test/abc-defg-hij',
-        url: 'https://twake.test/calendar/event/../event/uid-1'
-      })
+        url: 'https://twake.test/calendar/events/../events/uid-1'
+      }),
+      'en',
+      'Europe/Paris'
     )
-    if (message?.kind !== 'event-created') throw new Error('Not read')
-    const text = meetingMessageText(message.event, 'en', 'Europe/Paris')
 
     expect(text).toContain('https://meet.twake.test/abc-defg-hij')
     expect(text).not.toContain('HTTPS://Meet.Twake.Test')
-    expect(text).toContain('https://twake.test/calendar/event/uid-1')
+    expect(text).toContain('https://twake.test/calendar/events/uid-1')
     expect(text).not.toContain('/../')
   })
 
