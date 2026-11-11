@@ -580,6 +580,8 @@
   "settings": {
     "appearance": "Personnalisation",
     "about": "À propos",
+    "development": "Développement",
+    "devMeetIframe": "Appel Meet dans un cadre (essai)",
     "back": "Retour aux réglages",
     "title": "Réglages",
     "avatar": "Changer l’image",

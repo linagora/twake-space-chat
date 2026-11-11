@@ -235,6 +235,13 @@ export type UiActionEvent =
         | 'analytics'
         | 'security'
         | 'about'
+        | 'development'
+      input: InputMethod
+    }
+  | {
+      name: 'dev_flag_changed'
+      flag: 'meet_iframe'
+      value: boolean
       input: InputMethod
     }
   | {
