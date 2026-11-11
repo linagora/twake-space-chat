@@ -12,6 +12,7 @@ import {
 
 import { MAX_ACCOUNTS, useSession, type LoginChoices } from '@/app/session'
 import { Stack } from '@/ds/Stack/Stack'
+import { isSubmitEnter } from '@/ds/imeEnter'
 
 import { ClosableDialogTitle } from './ClosableDialogTitle'
 import { accountErrorKey } from './accounts'
@@ -111,7 +112,7 @@ export function AddAccountDialog({
               setServer(event.target.value)
             }}
             onKeyDown={event => {
-              if (event.key === 'Enter' && server.trim() !== '') {
+              if (isSubmitEnter(event) && server.trim() !== '') {
                 discover.mutate()
               }
             }}
@@ -193,7 +194,7 @@ export function AddAccountDialog({
                     setPassword(event.target.value)
                   }}
                   onKeyDown={event => {
-                    if (event.key === 'Enter') signInWithPassword()
+                    if (isSubmitEnter(event)) signInWithPassword()
                   }}
                 />
               </Stack>

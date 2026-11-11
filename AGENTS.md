@@ -302,6 +302,24 @@ app: nothing is kept before it. Every event is documented in
 `docs/analytics.md` (a test fails when one is missing).
 No file may import `posthog-js` (ESLint).
 
+## Modern web platform
+
+Before writing HTML, CSS or browser-side JS (dialogs and menus, forms and
+inputs, animation, scroll, layout, dates and times, sanitizing, performance,
+clipboard, media), use the `modern-web-guidance` skill
+(`.claude/skills/modern-web-guidance/`, from
+[GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance)):
+`npx -y modern-web-guidance@latest search "<2-5 word capability>"`, then
+`retrieve "<id>"`. Platform first, no new dependency for what the browser does.
+It never beats the rules of this file: twake-mui components are used as they
+are (no `Popover` or `Dialog` rebuilt on the `popover` attribute), and a guide
+applies only inside the supported browsers. Skip it for backend, tooling and
+tests. Before a PR, `npx -y modern-web-guidance@latest legacy-scan <file>` once per
+changed file (it reads one path only; never the whole tree): this rule of the
+project comes before step 3 of the skill, which says not to run it. State of the app: `docs/research/modern-web-audit-2026-11-11.md`.
+
+An Enter that submits or picks goes through `isSubmitEnter` / `isImeEnter` of `ds/imeEnter`, never a bare `event.key === 'Enter'`.
+
 ## Accessibility
 
 Every e2e test ends with axe (`e2e/tests/a11y.ts`): a violation fails it,

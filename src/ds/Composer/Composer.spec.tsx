@@ -93,6 +93,19 @@ describe('Composer', () => {
     expect(onSend).toHaveBeenCalledWith('déjà', [])
   })
 
+  it('Safari: an Enter that confirms a candidate (keyCode 229, isComposing false) does not send', () => {
+    const onSend = jest.fn()
+    renderComposer({ onSend })
+    const input = screen.getByRole('textbox', { name: 'Message' })
+
+    typeInto(input, 'こんにちは')
+    fireEvent.keyDown(input, { key: 'Enter', keyCode: 229, isComposing: false })
+    expect(onSend).not.toHaveBeenCalled()
+
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(onSend).toHaveBeenCalledTimes(1)
+  })
+
   it('makes a new line on Enter inside a code block instead of sending', () => {
     const onSend = jest.fn()
     renderComposer({ onSend })
@@ -1693,5 +1706,57 @@ describe('Composer, text written right to left', () => {
     expect(screen.getByText(ARABIC)).toBeTruthy()
     expect(isolatesText('שלום כהן')).toBe(true)
     expect(isolatesText(ARABIC)).toBe(true)
+  })
+})
+
+describe('Composer, Enter and the IME in the list of suggestions', () => {
+  const mentions: ComposerTrigger = {
+    kind: 'mention',
+    label: 'People',
+    find: (text, caret) => {
+      const match = /(?:^|\s)@(\w*)$/.exec(text.slice(0, caret))
+      if (!match) return null
+      const query = match[1] ?? ''
+      return { start: caret - query.length - 1, query }
+    },
+    suggest: () => [{ id: '@ada:x', label: 'Ada' }],
+    onPicked: (suggestion: { id: string }) => {
+      mockPicked(suggestion.id)
+    }
+  }
+  const mockPicked = jest.fn()
+  const open = (onSend = jest.fn()): HTMLElement => {
+    mockPicked.mockReset()
+    renderComposer({ triggers: [mentions], onSend })
+    const input = screen.getByRole('textbox', { name: 'Message' })
+    typeInto(input, '@')
+    expect(screen.getAllByRole('option')).toHaveLength(1)
+    return input
+  }
+
+  it('Enter picks the suggestion', () => {
+    const input = open()
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(mockPicked).toHaveBeenCalledTimes(1)
+  })
+
+  it('Tab picks the suggestion', () => {
+    const input = open()
+    fireEvent.keyDown(input, { key: 'Tab' })
+    expect(mockPicked).toHaveBeenCalledTimes(1)
+  })
+
+  it('an Enter that confirms a candidate (isComposing) picks nothing', () => {
+    const input = open()
+    fireEvent.keyDown(input, { key: 'Enter', isComposing: true })
+    expect(mockPicked).not.toHaveBeenCalled()
+  })
+
+  it('Safari: an Enter that confirms a candidate (keyCode 229, isComposing false) picks nothing and sends nothing', () => {
+    const onSend = jest.fn()
+    const input = open(onSend)
+    fireEvent.keyDown(input, { key: 'Enter', keyCode: 229, isComposing: false })
+    expect(mockPicked).not.toHaveBeenCalled()
+    expect(onSend).not.toHaveBeenCalled()
   })
 })
