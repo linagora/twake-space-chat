@@ -9771,3 +9771,16 @@ Clément: a button on code blocks to open the message in a "windowed full screen
 - **Window**: a `Dialog size="full"` of twake-mui holding the code in a scrollable area, titled « Code block », closed by its button, Esc or a click outside. It lives with the message, not with the hover, so moving the pointer does not close it.
 - **Risk**: hover only, so the button is out of reach of the keyboard and of a finger; the code stays selectable in the message itself.
 - `src/ds/RichText/CodeExpand.tsx`, `e2e/tests/formatting.e2e.ts`.
+
+## D657. The call moves to an iframe of Meet, end-to-end encryption kept (asked by Clément, 2026-11-11; updates D30, D430, D571, D618)
+
+Product meeting: the LiveKit client rewritten in Chat duplicates Meet. Chat shows Meet in an iframe instead, with the design kept, as it does for Drive and Mail. Clément wants a lasting, solid solution, with as many pull requests on `linto-ai/meet` as needed.
+
+- **Intent**: the platform answers « I want a video call » with the URL of Meet's companion app; Chat puts it in a frame through cozy-interapp (model: `adapters/mail/TwakeMailComposer`). No Meet URL in an env file or in the code: the platform names it.
+- **Flag**: a switch of the device, in the Development section of the Settings, shown after ten clicks on « About » (D658). Without it the call is today's.
+- **Room**: first the room the side service already creates for the Matrix room (D387), so the two UIs meet in one call; later a room created by the intent.
+- **Encryption kept (reverses nothing of D430)**: Chat keeps the Matrix keys and relays to the frame the token of `/sfu/get` (identity `@user:server:device`) and, as a stream, the key of each participant; Meet gives them to the E2EE of LiveKit with the same key provider as Chat (one key per participant, no ratchet). A key shared by all would break Element Call and mixed calls. Meet has no E2EE today: the work is a series of pull requests on Meet (frame-ancestors, host bridge, external token, E2EE, server refusal of recording and transcription in an encrypted room).
+- **Signalling stays**: MatrixRTC members, ring, missed calls, badges (D577, D578).
+- **Headers (this step)**: `Permissions-Policy` was `camera=(self), microphone=(self)`, which no `allow=` can delegate; it is now `camera=*, microphone=*`: a frame gets them only when the page asks with `allow=`, and `frame-src` bounds which frames exist. The origin of Meet goes to `frame-src` by `CSP_FRAME_SRC`.
+- **Open**: end-to-end encryption in a cross-origin frame on Chrome, Firefox and Safari (a throwaway prototype first); accounts of another homeserver (no stack, no intent); the floating window and PiP (D571, D618); `allow=` in cozy-interapp.
+- **Risk**: the keys live in the JavaScript of Meet's origin, so the encryption no longer protects against the operator of Meet; until the open points are closed LiveKit stays for what the frame cannot do.
