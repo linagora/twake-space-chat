@@ -73,8 +73,11 @@ export function useComposeMail(): (to: string) => void {
   const composer = app.mailComposer
   const opened = (to: string, isInWindow: boolean): void => {
     if (isInWindow) setComposingTo(to)
-    // ponytail: a tab opened after the sign-in may be blocked by the browser;
-    // with « noopener » window.open answers null either way, so it cannot tell
+    // ponytail: after a refused sign-in this tab opens out of the click and
+    // the browser blocks it; Chat cannot tell, as window.open with
+    // « noopener » returns null even when it opened (HTML, window open steps:
+    // https://html.spec.whatwg.org/multipage/nav-history-apis.html#window-open-steps).
+    // A link toast (offerMailLink) would fix it, once a spec asks for it.
     else openMailInTab(twakeMailUrl, to)
     app.tracking.trackUiAction({
       name: 'profile_email_opened',
