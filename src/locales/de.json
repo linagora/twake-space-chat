@@ -580,6 +580,8 @@
   "settings": {
     "appearance": "Personalisierung",
     "about": "Über",
+    "development": "Entwicklung",
+    "devMeetIframe": "Meet-Anruf in einem Frame (Test)",
     "back": "Zurück zu den Einstellungen",
     "title": "Einstellungen",
     "avatar": "Bild ändern",

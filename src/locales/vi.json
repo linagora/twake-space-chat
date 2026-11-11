@@ -580,6 +580,8 @@
   "settings": {
     "appearance": "Cá nhân hóa",
     "about": "Giới thiệu",
+    "development": "Phát triển",
+    "devMeetIframe": "Cuộc gọi Meet trong khung (thử)",
     "back": "Quay lại cài đặt",
     "title": "Cài đặt",
     "avatar": "Đổi ảnh",
