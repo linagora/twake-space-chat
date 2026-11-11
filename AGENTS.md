@@ -38,7 +38,7 @@ has none): the room alone, without that frame or the room list; its info opens i
 the side pane, beside the conversation (D103). Its call asks for the
 page of Twake Space (`fillPage` of `@linagora/twake-embed`, D47), which draws
 it in a call window on its other tabs, while on the Chat tab the frame
-stays in place (D593); below 769 px the call shows alone, and `?call=start`
+stays in place (D594); below 769 px the call shows alone, and `?call=start`
 opens the screen before the call (D91). While a call lasts, the frame
 shows the room of the call, under its name, its conversation beside it,
 whichever room it is (D195). It is a route,
@@ -162,7 +162,7 @@ settled in silence (D620).
   nowhere else: the moon of the room list and the status preset write it; while
   on, no push, notification or ring, but mentions and missed calls still count
   (`pushActionsWithoutMaster`).
-  The token service is ToM, with Meet behind it (D30): `adapters/meet/`
+  The token service is twake-chat-side-service, with Meet behind it (D387, D30): `adapters/meet/`
   asks Meet what it does in a call beyond the media (recording, captions,
   transcription, raised hands), with the LiveKit token of the call. A call
   is encrypted when its room is, never otherwise (D430, reverses D-c); an

@@ -9,11 +9,14 @@ import { renderWithTheme } from '@/test/renderWithTheme'
 import { useAttachmentSender } from './useAttachmentSender'
 
 const attachments: { sendAttachment?: jest.Mock } = {}
+const mockTrack = jest.fn()
+const mockCancel = jest.fn()
+const mockReport = jest.fn()
 jest.mock('./chatAppContext', () => ({
   useChatApp: () => ({
     app: {
-      tracking: { trackUiAction: jest.fn() },
-      attachments: { cancelAttachment: jest.fn(), ...attachments }
+      tracking: { trackUiAction: mockTrack },
+      attachments: { cancelAttachment: mockCancel, ...attachments }
     },
     accountKey: 'account'
   })
@@ -49,6 +52,8 @@ const clearReply = jest.fn()
 let threadId: string | null = null
 let sender: ReturnType<typeof useAttachmentSender> | undefined
 let replyId: string | null = null
+// Where the pane says the focus goes back to: its composer, or nowhere yet
+let focusTarget: 'composer' | 'none' | 'unset' = 'composer'
 
 /**
  * What the panes do with the hook: the strip goes to the composer, and the
@@ -59,9 +64,13 @@ function Host(): ReactElement {
   const hook = useAttachmentSender(
     '!room',
     threadId,
-    jest.fn(),
-    replyId ? { id: replyId, clear: clearReply } : undefined,
-    composerFocus
+    mockReport,
+    replyId === null ? undefined : { id: replyId, clear: clearReply },
+    focusTarget === 'composer'
+      ? composerFocus
+      : focusTarget === 'unset'
+        ? { current: null }
+        : undefined
   )
   sender = hook
   return (
@@ -136,6 +145,9 @@ describe('useAttachmentSender, files in the composer', () => {
     threadId = null
     replyId = null
     clearReply.mockClear()
+    mockTrack.mockClear()
+    mockCancel.mockClear()
+    mockReport.mockClear()
     // jsdom has no File.arrayBuffer
     Object.defineProperty(File.prototype, 'arrayBuffer', {
       configurable: true,
@@ -480,5 +492,548 @@ describe('useAttachmentSender, files in the composer', () => {
     await waitFor(() => {
       expect(screen.queryByTestId('outgoing-attachment')).toBeNull()
     })
+  })
+
+  it('shows no strip while no file waits, and none again once the last is removed', async () => {
+    renderHost()
+    expect(screen.queryByTestId('composer-attachments')).toBeNull()
+
+    pick(NOTE)
+    await screen.findByTestId('composer-attachments')
+    fireEvent.click(
+      screen.getByRole('button', { name: 'chat.removeAttachment note.txt' })
+    )
+
+    expect(screen.queryByTestId('composer-attachments')).toBeNull()
+  })
+
+  it('opens a video known only by its extension (.mov, no type) in the viewer', async () => {
+    renderHost()
+    pick(new File(['x'], 'movie.mov', { type: '' }))
+    await screen.findByTestId('composer-attachment')
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'chat.openAttachment movie.mov' })
+    )
+
+    expect(
+      screen.getByTestId('image-viewer').querySelector('video')
+    ).toBeTruthy()
+  })
+
+  it('shows an SVG as a picture that opens in the viewer', async () => {
+    renderHost()
+    pick(new File(['<svg/>'], 'logo.svg', { type: 'image/svg+xml' }))
+    await screen.findByTestId('composer-attachment')
+
+    expect(
+      within(screen.getByTestId('composer-attachment'))
+        .getByRole('img')
+        .getAttribute('src')
+    ).toBe('blob:x')
+    expect(
+      screen.getByRole('button', { name: 'chat.openAttachment logo.svg' })
+    ).toBeTruthy()
+  })
+
+  it('does nothing when the composer sends with no file waiting', () => {
+    replyId = '$quoted'
+    renderHost()
+
+    act(() => {
+      sender?.confirm('hello', [])
+    })
+
+    expect(attachments.sendAttachment).not.toHaveBeenCalled()
+    expect(clearReply).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('outgoing-attachment')).toBeNull()
+  })
+
+  it('tells the analytics a waiting file was taken out', async () => {
+    renderHost()
+    pick(NOTE)
+    await screen.findByTestId('composer-attachment')
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'chat.removeAttachment note.txt' })
+    )
+
+    expect(mockTrack).toHaveBeenCalledWith({
+      name: 'attachment_discarded',
+      roomId: '!room',
+      input: 'pointer'
+    })
+  })
+})
+
+interface Upload {
+  uploadId: string
+  onProgress: (p: { loaded: number; total: number }) => void
+  finish: (result: unknown) => void
+}
+
+/** Uploads that stay open until the test finishes them. */
+function holdUploads(): Upload[] {
+  const uploads: Upload[] = []
+  attachments.sendAttachment = jest.fn(
+    (
+      _room: string,
+      _file: unknown,
+      options: {
+        uploadId: string
+        onProgress: Upload['onProgress']
+      }
+    ) =>
+      new Promise(resolve => {
+        uploads.push({
+          uploadId: options.uploadId,
+          onProgress: options.onProgress,
+          finish: resolve
+        })
+      })
+  )
+  return uploads
+}
+
+async function sendFiles(...files: File[]): Promise<void> {
+  pick(...files)
+  await waitFor(() => {
+    expect(screen.getAllByTestId('composer-attachment')).toHaveLength(
+      files.length
+    )
+  })
+  send()
+}
+
+describe('useAttachmentSender, files going up', () => {
+  beforeEach(() => {
+    queryClient = new QueryClient()
+    threadId = null
+    replyId = null
+    clearReply.mockClear()
+    mockTrack.mockClear()
+    mockCancel.mockClear()
+    mockReport.mockClear()
+    Object.defineProperty(File.prototype, 'arrayBuffer', {
+      configurable: true,
+      value: () => Promise.resolve(new ArrayBuffer(1))
+    })
+    window.matchMedia = jest.fn().mockReturnValue({
+      matches: true,
+      addListener: jest.fn(),
+      removeListener: jest.fn(),
+      addEventListener: jest.fn(),
+      removeEventListener: jest.fn()
+    })
+    URL.createObjectURL = jest.fn(() => 'blob:x')
+    revokeObjectURL = jest.fn()
+    URL.revokeObjectURL = revokeObjectURL
+  })
+
+  it('shows the share of the file already up, rounded to the nearest percent', async () => {
+    const uploads = holdUploads()
+    renderHost()
+    await sendFiles(NOTE)
+    await waitFor(() => {
+      expect(uploads).toHaveLength(1)
+    })
+
+    act(() => {
+      nth(uploads, 0).onProgress({ loaded: 2, total: 3 })
+    })
+
+    expect(screen.getByText('67%')).toBeTruthy()
+    expect(
+      screen.getByTestId('outgoing-progress').getAttribute('aria-valuenow')
+    ).toBe('67')
+    expect(sender?.progress).toBe(67)
+    expect(sender?.isSending).toBe(true)
+  })
+
+  it('shows no percentage while the size is unknown (total 0)', async () => {
+    const uploads = holdUploads()
+    renderHost()
+    await sendFiles(NOTE)
+    await waitFor(() => {
+      expect(uploads).toHaveLength(1)
+    })
+
+    act(() => {
+      nth(uploads, 0).onProgress({ loaded: 0, total: 0 })
+    })
+
+    expect(screen.queryByText(/%/)).toBeNull()
+    expect(
+      screen.getByTestId('outgoing-progress').getAttribute('aria-valuenow')
+    ).toBeNull()
+    expect(sender?.progress).toBeNull()
+  })
+
+  it('gives the progress to the file going up, not to those waiting their turn', async () => {
+    const uploads = holdUploads()
+    renderHost()
+    await sendFiles(NOTE, new File(['y'], 'other.txt', { type: 'text/plain' }))
+    await waitFor(() => {
+      expect(uploads).toHaveLength(1)
+    })
+
+    act(() => {
+      nth(uploads, 0).onProgress({ loaded: 1, total: 2 })
+    })
+
+    const rings = screen.getAllByTestId('outgoing-progress')
+    expect(rings).toHaveLength(2)
+    expect(nth(rings, 0).getAttribute('aria-valuenow')).toBe('50')
+    expect(nth(rings, 1).getAttribute('aria-valuenow')).toBeNull()
+  })
+
+  it('sends the files one after the other', async () => {
+    const uploads = holdUploads()
+    renderHost()
+    await sendFiles(NOTE, new File(['y'], 'other.txt', { type: 'text/plain' }))
+    await waitFor(() => {
+      expect(uploads).toHaveLength(1)
+    })
+
+    await act(async () => {
+      nth(uploads, 0).finish({ ok: true })
+      await Promise.resolve()
+    })
+
+    await waitFor(() => {
+      expect(uploads).toHaveLength(2)
+    })
+  })
+
+  it('stops a file going up: the upload is cancelled and its bubble goes', async () => {
+    const uploads = holdUploads()
+    renderHost()
+    await sendFiles(NOTE)
+    await waitFor(() => {
+      expect(uploads).toHaveLength(1)
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'common.cancel' }))
+
+    expect(mockCancel).toHaveBeenCalledWith(nth(uploads, 0).uploadId)
+    expect(screen.queryByTestId('outgoing-attachment')).toBeNull()
+    expect(mockTrack).toHaveBeenCalledWith({
+      name: 'attachment_discarded',
+      roomId: '!room',
+      input: 'pointer'
+    })
+  })
+
+  it('stops a file waiting its turn: it is cancelled and never goes up', async () => {
+    const uploads = holdUploads()
+    renderHost()
+    await sendFiles(NOTE, new File(['y'], 'other.txt', { type: 'text/plain' }))
+    await waitFor(() => {
+      expect(uploads).toHaveLength(1)
+    })
+
+    fireEvent.click(nth(screen.getAllByTestId('outgoing-cancel'), 1))
+    expect(mockCancel).toHaveBeenCalledTimes(1)
+    expect(mockCancel).not.toHaveBeenCalledWith(nth(uploads, 0).uploadId)
+    await act(async () => {
+      nth(uploads, 0).finish({ ok: true })
+      await Promise.resolve()
+    })
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('outgoing-attachment')).toBeNull()
+    })
+    expect(attachments.sendAttachment).toHaveBeenCalledTimes(1)
+  })
+
+  it('says nothing when the user stopped the upload', async () => {
+    const uploads = holdUploads()
+    renderHost()
+    await sendFiles(NOTE)
+    await waitFor(() => {
+      expect(uploads).toHaveLength(1)
+    })
+    mockReport.mockClear()
+
+    fireEvent.click(screen.getByRole('button', { name: 'common.cancel' }))
+    await act(async () => {
+      nth(uploads, 0).finish({ ok: false, error: 'cancelled' })
+      await Promise.resolve()
+    })
+
+    expect(mockReport).not.toHaveBeenCalled()
+  })
+
+  it('keeps a failed file in the timeline as not sent, with Retry and Discard', async () => {
+    attachments.sendAttachment = jest
+      .fn()
+      .mockResolvedValue({ ok: false, error: 'network' })
+    renderHost()
+    await sendFiles(NOTE)
+
+    expect(await screen.findByTestId('outgoing-failed')).toBeTruthy()
+    expect(screen.getByText('chat.notSent')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'common.retry' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'chat.discard' })).toBeTruthy()
+    expect(screen.queryByTestId('outgoing-progress')).toBeNull()
+    expect(sender?.isSending).toBe(false)
+    expect(mockReport).toHaveBeenCalledWith(
+      expect.stringContaining('chat.sendFailed')
+    )
+  })
+
+  it('sends a failed file again with Retry, and clears the problem shown', async () => {
+    attachments.sendAttachment = jest
+      .fn()
+      .mockResolvedValueOnce({ ok: false, error: 'network' })
+      .mockResolvedValue({ ok: true })
+    renderHost()
+    await sendFiles(NOTE)
+    await screen.findByTestId('outgoing-failed')
+    mockReport.mockClear()
+
+    fireEvent.click(screen.getByRole('button', { name: 'common.retry' }))
+
+    expect(mockReport).toHaveBeenCalledWith(null)
+    await waitFor(() => {
+      expect(attachments.sendAttachment).toHaveBeenCalledTimes(2)
+    })
+    await waitFor(() => {
+      expect(screen.queryByTestId('outgoing-attachment')).toBeNull()
+    })
+  })
+
+  it('shows a retried file as sending again, not failed', async () => {
+    attachments.sendAttachment = jest
+      .fn()
+      .mockResolvedValueOnce({ ok: false, error: 'network' })
+      .mockReturnValue(new Promise(() => undefined))
+    renderHost()
+    await sendFiles(NOTE)
+    await screen.findByTestId('outgoing-failed')
+
+    fireEvent.click(screen.getByRole('button', { name: 'common.retry' }))
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('outgoing-failed')).toBeNull()
+    })
+    expect(screen.getByTestId('outgoing-progress')).toBeTruthy()
+  })
+
+  it('drops a failed file with Discard: nothing more is sent, the preview is freed', async () => {
+    attachments.sendAttachment = jest
+      .fn()
+      .mockResolvedValue({ ok: false, error: 'network' })
+    renderHost()
+    await sendFiles(PHOTO)
+    await screen.findByTestId('outgoing-failed')
+    mockReport.mockClear()
+    mockTrack.mockClear()
+    revokeObjectURL.mockClear()
+
+    fireEvent.click(screen.getByRole('button', { name: 'chat.discard' }))
+
+    expect(screen.queryByTestId('outgoing-attachment')).toBeNull()
+    expect(attachments.sendAttachment).toHaveBeenCalledTimes(1)
+    expect(mockReport).toHaveBeenCalledWith(null)
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:x')
+    expect(mockTrack).toHaveBeenCalledWith({
+      name: 'attachment_discarded',
+      roomId: '!room',
+      input: 'pointer'
+    })
+  })
+
+  it('names the file in the problem when it is too large, and drops the bubble', async () => {
+    attachments.sendAttachment = jest
+      .fn()
+      .mockResolvedValue({ ok: false, error: 'too_large' })
+    renderHost()
+    await sendFiles(NOTE)
+
+    await waitFor(() => {
+      expect(mockReport).toHaveBeenCalledWith('chat.tooLarge note.txt')
+    })
+    expect(screen.queryByTestId('outgoing-attachment')).toBeNull()
+  })
+
+  it('drops the bubble of an empty file', async () => {
+    attachments.sendAttachment = jest
+      .fn()
+      .mockResolvedValue({ ok: false, error: 'empty_file' })
+    renderHost()
+    await sendFiles(NOTE)
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('outgoing-attachment')).toBeNull()
+    })
+  })
+
+  it('says the room is not ready, and keeps the file to send again', async () => {
+    attachments.sendAttachment = jest
+      .fn()
+      .mockResolvedValue({ ok: false, error: 'room_not_ready' })
+    renderHost()
+    await sendFiles(NOTE)
+
+    await waitFor(() => {
+      expect(mockReport).toHaveBeenCalledWith('chat.notReady')
+    })
+    expect(screen.getByTestId('outgoing-failed')).toBeTruthy()
+  })
+})
+
+describe('useAttachmentSender, edges of the waiting files and the bubbles', () => {
+  beforeEach(() => {
+    queryClient = new QueryClient()
+    attachments.sendAttachment = jest.fn().mockResolvedValue({ ok: true })
+    threadId = null
+    replyId = null
+    focusTarget = 'composer'
+    clearReply.mockClear()
+    mockTrack.mockClear()
+    mockCancel.mockClear()
+    mockReport.mockClear()
+    Object.defineProperty(File.prototype, 'arrayBuffer', {
+      configurable: true,
+      value: () => Promise.resolve(new ArrayBuffer(1))
+    })
+    window.matchMedia = jest.fn().mockReturnValue({
+      matches: true,
+      addListener: jest.fn(),
+      removeListener: jest.fn(),
+      addEventListener: jest.fn(),
+      removeEventListener: jest.fn()
+    })
+    URL.createObjectURL = jest.fn(() => 'blob:x')
+    revokeObjectURL = jest.fn()
+    URL.revokeObjectURL = revokeObjectURL
+  })
+
+  /** The cross of a tile, as the strip hands it to the composer. */
+  function removeTile(index: number, id?: string): void {
+    const strip = sender?.composerAttachments
+    if (!strip) throw new Error('no strip')
+    act(() => {
+      strip.onRemove(id ?? nth([...strip.items], index).id)
+    })
+  }
+
+  function openTile(name: string): void {
+    fireEvent.click(
+      screen.getByRole('button', { name: `chat.openAttachment ${name}` })
+    )
+  }
+
+  it('offers no strip and no bubbles while nothing is picked or going up', () => {
+    renderHost()
+
+    expect(sender?.composerAttachments).toBeUndefined()
+    expect(sender?.outgoing).toBeNull()
+    expect(sender?.viewer).toBeNull()
+  })
+
+  it('leaves the problem shown alone when nothing is picked', () => {
+    renderHost()
+
+    act(() => {
+      sender?.send([])
+    })
+
+    expect(mockReport).not.toHaveBeenCalled()
+  })
+
+  it('clears the problem shown when a file is picked', async () => {
+    renderHost()
+
+    pick(NOTE)
+    await screen.findByTestId('composer-attachment')
+
+    expect(mockReport).toHaveBeenCalledWith(null)
+  })
+
+  it('ignores the removal of a file that does not wait: nothing goes, nothing is counted', async () => {
+    renderHost()
+    pick(PHOTO)
+    await screen.findByTestId('composer-attachment')
+
+    removeTile(0, 'unknown')
+
+    expect(screen.getByTestId('composer-attachment')).toBeTruthy()
+    expect(revokeObjectURL).not.toHaveBeenCalled()
+    expect(mockTrack).not.toHaveBeenCalled()
+    expect(document.activeElement).not.toBe(
+      screen.getByRole('textbox', { name: 'Message' })
+    )
+  })
+
+  it('closes the viewer when the file it shows is taken out', async () => {
+    renderHost()
+    pick(PHOTO)
+    await screen.findByTestId('composer-attachment')
+    openTile('photo.png')
+    expect(screen.getByTestId('image-viewer')).toBeTruthy()
+
+    removeTile(0)
+
+    expect(screen.queryByTestId('image-viewer')).toBeNull()
+  })
+
+  it('keeps the viewer open when another file is taken out', async () => {
+    renderHost()
+    pick(PHOTO)
+    pick(SNAP)
+    await waitFor(() => {
+      expect(screen.getAllByTestId('composer-attachment')).toHaveLength(2)
+    })
+    openTile('photo.png')
+
+    removeTile(1)
+
+    expect(screen.getByTestId('image-viewer')).toBeTruthy()
+    expect(screen.getAllByTestId('composer-attachment')).toHaveLength(1)
+  })
+
+  it('closes the viewer once the files are sent', async () => {
+    renderHost()
+    pick(PHOTO)
+    await screen.findByTestId('composer-attachment')
+    openTile('photo.png')
+
+    act(() => {
+      sender?.confirm('', [])
+    })
+
+    expect(screen.queryByTestId('image-viewer')).toBeNull()
+  })
+
+  it.each(['none', 'unset'] as const)(
+    'takes a file out whatever the pane did for the focus (%s)',
+    async target => {
+      focusTarget = target
+      renderHost()
+      pick(NOTE)
+      await screen.findByTestId('composer-attachment')
+
+      removeTile(0)
+
+      expect(screen.queryByTestId('composer-attachment')).toBeNull()
+      expect(mockTrack).toHaveBeenCalledTimes(1)
+    }
+  )
+
+  it('shows 100 % for a file whose size is one byte and which is all up', async () => {
+    const uploads = holdUploads()
+    renderHost()
+    await sendFiles(NOTE)
+    await waitFor(() => {
+      expect(uploads).toHaveLength(1)
+    })
+
+    act(() => {
+      nth(uploads, 0).onProgress({ loaded: 1, total: 1 })
+    })
+
+    expect(sender?.progress).toBe(100)
   })
 })

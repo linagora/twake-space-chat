@@ -855,11 +855,6 @@
       "count": 2
     }
   },
-  "src/ui/useAttachmentSender.tsx": {
-    "max-lines": {
-      "count": 1
-    }
-  },
   "src/ui/useContactChoices.ts": {
     "complexity": {
       "count": 1

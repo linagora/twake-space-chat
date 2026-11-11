@@ -8,13 +8,14 @@ import { Box, ButtonBase, Typography } from '@linagora/twake-mui'
 import { IconAction } from '@/ds/IconAction/IconAction'
 
 /** A file picked and not sent yet. */
-export interface ComposerAttachment {
+export type ComposerAttachment = {
   id: string
   name: string
-  kind: 'image' | 'video' | 'file'
+} & (
+  | { kind: 'image' | 'video'; src: string }
   /** A local URL of an image or a video; null for any other file. */
-  src: string | null
-}
+  | { kind: 'file'; src: string | null }
+)
 
 export interface ComposerAttachments {
   items: readonly ComposerAttachment[]
@@ -117,7 +118,7 @@ function Content({
       {item.name}
     </Typography>
   )
-  if (item.src === null || item.kind === 'file') {
+  if (item.kind === 'file') {
     return (
       <Box
         sx={{
