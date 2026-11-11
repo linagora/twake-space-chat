@@ -1,10 +1,11 @@
+/** @jest-environment jsdom */
 import { describeCallFrameContract } from '@/application/ports/contracts/CallFrame.contract'
 
 import { FakeCallFrame } from './FakeCallFrame'
 
 describe('FakeCallFrame', () => {
   describeCallFrameContract(() => {
-    const fake = new FakeCallFrame()
+    const fake = new FakeCallFrame({ strict: true })
     return Promise.resolve({
       port: fake,
       joined: () => {
@@ -22,7 +23,9 @@ describe('FakeCallFrame', () => {
       makeUnreachable: () => {
         fake.openError = 'frame_unavailable'
       },
-      closed: () => fake.closeCount
+      closed: () => fake.closeCount,
+      makeContainer: () => document.createElement('div'),
+      drawnIn: () => fake.drawnIn
     })
   })
 })

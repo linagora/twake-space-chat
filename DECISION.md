@@ -9814,6 +9814,18 @@ Clément chose how the frame enters the room: with the LiveKit token of `/sfu/ge
 - **Risk**: until the host of the frame and the adapter exist, nothing passes `inFrame`; mixed calls (a native peer and a frame) show the frame's identity as the Matrix one only because the token keeps it. A `leave` during the decision awaits of `join` (room encryption, voice room) does not cancel the opening yet.
 - `src/application/useCases/calls.ts`, `src/application/useCases/callFrameJoin.ts`, `src/application/ports/CallFrame.ts`.
 
+## D661. The frame of Meet has a host above the routes, laid over a slot (asked by Clément, 2026-11-11; completes D660; updates D571, D594, D618)
+
+The part of the frame that the user sees. No adapter yet and nothing passes `inFrame`: nothing visible changes.
+
+- **Port**: `CallFrame.attach(container)` gives the adapter the element in which to draw. `open` without an element waits for `attach` up to 5 s, then answers `frame_unavailable`. `attach(null)` while a frame is open takes it away as if the user left from inside (`onLeft` once, then silence); `attach(other)` while open is ignored.
+- **Host** (`ui/calls/CallFrameHost`): mounted once beside `MailComposeHost`, shown while `frameState()` is not `none`. The iframe never changes parent in the DOM (a move reloads it, which leaves the call): the host is `position: fixed`, laid by an animation-frame loop over the empty `CallFrameSlot` that the room, the window of the call or Twake Space draws, writing a style only when it changed. With no slot (the band on a phone) it is hidden and stays mounted. Two slots at once: the window wins.
+- **Layers**: the slot says its layer. In the room the host is at `appBar + 1`, over the frame of Twake Space and under the thread windows (`drawer`); in the detached window it is at `drawer + 1`, under `CallWindow` (`drawer + 2`), whose body is clear and lets the pointer through (`clearBody`) while its bar, edges and menu keep theirs.
+- **Hooks**: `useCallRoomId` and `useIsInCall` count `frameRoomId()` while the frame opens; `useFrameState`, `useFrameRoomId`.
+- **No picture-in-picture in a frame** (D618): moving the iframe into another document reloads it; the pop-out action and the tab-switch handler are off while a frame lives. No frame in Twake Space (`/embed/`) for the first version (D594).
+- **Risk**: the floating info pane (D220, `zIndex: 2`) is under the room frame: to check in a browser. Layout, pointer pass-through, rounded corners and no flash of the frame cannot be seen by the unit tests; they come with the e2e written with the adapter.
+- `src/ui/calls/CallFrameHost.tsx`, `src/ds/CallFrame/CallFrame.tsx`, `src/ds/CallWindow/CallWindow.tsx`.
+
 ## D662. Web platform guides before browser code; an Enter that confirms an IME candidate never submits (asked by Clément, 2026-11-11)
 
 Clément asked that the agents stop reinventing what the browser already does. The skill `modern-web-guidance` of Google Chrome ([GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance)) is installed in `.claude/skills/modern-web-guidance/` and `AGENTS.md` ("Modern web platform") makes it the first step before HTML, CSS or browser-side JS. It never beats the rules of `AGENTS.md`: twake-mui components stay as they are, and a guide applies only inside the supported browsers.

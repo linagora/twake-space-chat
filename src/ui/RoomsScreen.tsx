@@ -49,8 +49,9 @@ import { ProfilePanel } from './ProfilePanel'
 import { RoomList } from './RoomList'
 import { SecurityBanner } from './SecurityBanner'
 import { ThreadPanel } from './ThreadPanel'
-import { EmbedCall } from './calls/EmbedCall'
 import { CallDeclinedNotice } from './calls/CallDeclinedNotice'
+import { CallFrameHost } from './calls/CallFrameHost'
+import { EmbedCall } from './calls/EmbedCall'
 import { IncomingCallBanner } from './calls/IncomingCallBanner'
 import { useIsCallInRoom } from './calls/callPlacement'
 import { useCallRoomId } from './calls/useCall'
@@ -883,6 +884,7 @@ export function RoomsScreen(): ReactElement {
     <>
       {/* Inside Twake Space too: its dialog shows on the overlay (D111) */}
       <MailComposeHost />
+      <CallFrameHost />
       {isInEmbed ? (
         <>
           <EmbedCall />

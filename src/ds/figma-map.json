@@ -61,6 +61,10 @@
     },
     "note": "As the bottom nav of ❖ Chat / sidebar (18718:42072): grey pill, red badge"
   },
+  "CallFrame": {
+    "status": "no-figma",
+    "note": "Empty slot and host element of the Meet frame (D657), no visual of its own"
+  },
   "CallInvite": {
     "status": "no-figma",
     "note": "Chat only, absent from Library Twake (drawn in the Twake Matrix mockups)"

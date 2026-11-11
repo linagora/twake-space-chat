@@ -174,7 +174,8 @@ jest.mock('./calls/CallDeclinedNotice', () => ({
 let mockCallRoomId: string | null = null
 jest.mock('./calls/useCall', () => ({
   useIsInCall: (roomId: string) => mockCallRoomId === roomId,
-  useCallRoomId: () => mockCallRoomId
+  useCallRoomId: () => mockCallRoomId,
+  useFrameState: () => 'none'
 }))
 jest.mock('./AssistantQuestionHost', () => ({
   AssistantQuestionHost: () => null

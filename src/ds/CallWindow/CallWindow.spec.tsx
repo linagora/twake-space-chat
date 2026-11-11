@@ -1,9 +1,12 @@
 /** @jest-environment jsdom */
 import { fireEvent, screen } from '@testing-library/react'
 
-import { renderWithTheme } from '@/test/renderWithTheme'
+import { useTheme } from '@linagora/twake-mui'
+
+import { renderWithTheme, themed } from '@/test/renderWithTheme'
 
 import { CallWindow } from './CallWindow'
+import { EDGES } from './windowDrag'
 
 // jsdom has no PointerEvent, and drops the coordinates of its fallback
 class TestPointerEvent extends MouseEvent {
@@ -164,5 +167,158 @@ describe('the call window', () => {
     fireEvent.click(button)
     fireEvent.click(screen.getByRole('menuitem', { name: 'Full screen' }))
     expect(onExpand).toHaveBeenCalled()
+  })
+})
+
+// The call drawn by the page of Meet in a frame (D657) lives in an element
+// OUTSIDE the window (CallFrameHost, one layer under the window, laid over
+// the body of the window). So the body of the window has to let it show and
+// let it take the clicks, while the bar, the edges and the menu stay the
+// window's. API: `clearBody` (false by default) on CallWindow; the body is the box that
+// holds the children.
+describe('the call window over a call drawn elsewhere', () => {
+  // The grey of the theme the app gives the window, read where it is rendered
+  let grey900 = ''
+  function ReadTheme(): null {
+    grey900 = useTheme().palette.grey[900]
+    return null
+  }
+  const isClear = (value: string): boolean =>
+    ['', 'transparent', 'rgba(0, 0, 0, 0)'].includes(value)
+  const style = (element: HTMLElement): CSSStyleDeclaration =>
+    window.getComputedStyle(element)
+
+  function renderOver(clearBody?: boolean): void {
+    renderWithTheme(
+      <CallWindow
+        title="General"
+        menuLabel="Move and resize"
+        menuIcon={<span />}
+        actions={[]}
+        rect={rect}
+        onDrag={jest.fn(follow)}
+        onDone={jest.fn()}
+        clearBody={clearBody}
+      >
+        <ReadTheme />
+        <p>the call</p>
+      </CallWindow>
+    )
+  }
+
+  // The body is the box that holds the children, whatever its test id
+  const body = (): HTMLElement => {
+    const parent = screen.getByText('the call').parentElement
+    if (!parent) throw new Error('the call has no body')
+    return parent
+  }
+  const root = (): HTMLElement =>
+    screen.getByRole('dialog', { name: 'General' })
+
+  it('keeps its dark body and takes every click, as before, when nothing is drawn elsewhere', () => {
+    renderOver()
+
+    expect(style(root()).backgroundColor).not.toBe('')
+    expect(isClear(style(root()).backgroundColor)).toBe(false)
+    expect(style(body()).pointerEvents).not.toBe('none')
+    expect(style(root()).pointerEvents).not.toBe('none')
+  })
+
+  it('lets the call under it show: no dark fill over the body', () => {
+    renderOver(true)
+
+    expect(isClear(style(root()).backgroundColor)).toBe(true)
+    expect(isClear(style(body()).backgroundColor)).toBe(true)
+  })
+
+  it('lets the clicks of the body through to the call under it', () => {
+    renderOver(true)
+
+    expect(style(root()).pointerEvents).toBe('none')
+    expect(style(body()).pointerEvents).toBe('none')
+  })
+
+  it('keeps the bar dark and its own, so the title is read and the window is dragged', () => {
+    renderOver(true)
+
+    const bar = screen.getByTestId('call-window-bar')
+
+    const dark = document.createElement('div')
+    dark.style.backgroundColor = grey900
+
+    expect(style(bar).backgroundColor).toBe(dark.style.backgroundColor)
+    expect(style(bar).pointerEvents).toBe('auto')
+  })
+
+  it('keeps every edge of resize and the menu button its own', () => {
+    renderOver(true)
+
+    for (const edge of EDGES) {
+      expect(
+        style(screen.getByTestId(`call-window-edge-${edge}`)).pointerEvents
+      ).toBe('auto')
+    }
+    expect(style(screen.getByTestId('call-window-menu')).pointerEvents).toBe(
+      'auto'
+    )
+  })
+
+  it('still moves by its bar while its body lets the clicks through', () => {
+    const onDrag = jest.fn(follow)
+    renderWithTheme(
+      <CallWindow
+        title="General"
+        menuLabel="Move and resize"
+        menuIcon={<span />}
+        actions={[]}
+        rect={rect}
+        onDrag={onDrag}
+        onDone={jest.fn()}
+        clearBody
+      >
+        <p>the call</p>
+      </CallWindow>
+    )
+
+    drag(screen.getByTestId('call-window-bar'), 30, 10)
+
+    expect(onDrag).toHaveBeenCalled()
+  })
+
+  it('takes its dark body back when the call is no longer drawn elsewhere', () => {
+    const { rerender } = renderWithTheme(
+      <CallWindow
+        title="General"
+        menuLabel="m"
+        menuIcon={<span />}
+        actions={[]}
+        rect={rect}
+        onDrag={jest.fn(follow)}
+        onDone={jest.fn()}
+        clearBody
+      >
+        <p>the call</p>
+      </CallWindow>
+    )
+    rerender(
+      themed(
+        <CallWindow
+          title="General"
+          menuLabel="m"
+          menuIcon={<span />}
+          actions={[]}
+          rect={rect}
+          onDrag={jest.fn(follow)}
+          onDone={jest.fn()}
+          clearBody={false}
+        >
+          <p>the call</p>
+        </CallWindow>
+      )
+    )
+
+    expect(isClear(style(root()).backgroundColor)).toBe(false)
+    expect(style(root()).pointerEvents).not.toBe('none')
+    expect(style(body()).pointerEvents).not.toBe('none')
   })
 })
