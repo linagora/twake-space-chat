@@ -26,9 +26,12 @@ function wanted(
 ): Written {
   if (!slot) return { visibility: 'hidden' }
   const rect = slot.getBoundingClientRect()
+  // No room (a column 0 wide on a phone): a visible 0 by 0 box would sit in
+  // the way of what is under it (D664)
+  const empty = !rect.width || !rect.height
   const px = (value: number): string => `${String(value)}px`
   return {
-    visibility: 'visible',
+    visibility: empty ? 'hidden' : 'visible',
     left: px(rect.left),
     top: px(rect.top),
     width: px(rect.width),

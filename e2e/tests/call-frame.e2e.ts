@@ -189,6 +189,98 @@ describe('the call in a frame of Meet', { serial: true }, () => {
   )
 
   test(
+    'leave from Chat: the room offers Leave beside the frame, and the call ends without the button of Meet',
+    { timeout: 300_000 },
+    async fixtures => {
+      const { app, browser, screen } = fixtures
+      const callName = `Frame leave ${String(Date.now())}`
+      const roomId = await createRoom(callName, 'Hello')
+      await meetIsHere(browser)
+      try {
+        await signedIn(fixtures)
+        await turnTheSwitchOn(fixtures)
+        await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+        await startCall(fixtures)
+        await screen.getByTestId('join-call').click()
+        await expect(screen.getByTestId('call-frame-host')).toBeVisible({
+          timeout: 60_000
+        })
+
+        // Chat draws the way out itself, outside the frame (D657)
+        await expect(screen.getByTestId('leave-call')).toBeVisible()
+        await expect(screen.getByTestId('call-detach')).toBeVisible()
+        await expectNoAxeViolations(browser)
+
+        await screen.getByTestId('leave-call').click()
+        await expect(screen.getByTestId('call-frame-host')).toBeHidden()
+        await expect(screen.getByTestId('call-window')).toHaveCount(0)
+        await expect(screen.getByTestId('start-call')).toBeVisible({
+          timeout: 30_000
+        })
+      } finally {
+        await browser.evaluate(() => {
+          localStorage.removeItem('twake-chat.dev.revealed')
+          localStorage.removeItem('twake-chat.dev.meetIframe')
+        })
+      }
+    }
+  )
+
+  test(
+    'detach from the room: the call goes to its window with the same frame, Leave in the window ends it',
+    { timeout: 300_000 },
+    async fixtures => {
+      const { app, browser, screen } = fixtures
+      const callName = `Frame detach ${String(Date.now())}`
+      const roomId = await createRoom(callName, 'Hello')
+      await meetIsHere(browser)
+      try {
+        await signedIn(fixtures)
+        await turnTheSwitchOn(fixtures)
+        await app.open(`/rooms/${encodeURIComponent(roomId)}`)
+        await startCall(fixtures)
+        await screen.getByTestId('join-call').click()
+        await expect(screen.getByTestId('call-frame-host')).toBeVisible({
+          timeout: 60_000
+        })
+        await browser.evaluate(() => {
+          const frame = document.querySelector('iframe')
+          if (frame) Object.assign(frame, { markedByTheTest: true })
+        })
+
+        await screen.getByTestId('call-detach').click()
+        await expect(screen.getByTestId('call-window')).toBeVisible()
+        await expect(screen.getByTestId('call-frame-host')).toBeVisible()
+        // Not a reload: the iframe of the room is the one in the window
+        await expect
+          .poll(() =>
+            browser.evaluate(
+              () =>
+                (
+                  document.querySelector('iframe') as unknown as {
+                    markedByTheTest?: boolean
+                  } | null
+                )?.markedByTheTest === true
+            )
+          )
+          .toBe(true)
+        await expectNoAxeViolations(browser)
+
+        // Leave is Chat's, so it stays in reach in a small window
+        await expect(screen.getByTestId('leave-call')).toBeVisible()
+        await screen.getByTestId('leave-call').click()
+        await expect(screen.getByTestId('call-frame-host')).toBeHidden()
+        await expect(screen.getByTestId('call-window')).toHaveCount(0)
+      } finally {
+        await browser.evaluate(() => {
+          localStorage.removeItem('twake-chat.dev.revealed')
+          localStorage.removeItem('twake-chat.dev.meetIframe')
+        })
+      }
+    }
+  )
+
+  test(
     'switch off (the default): the call is the native one, with no frame',
     { timeout: 300_000 },
     async fixtures => {

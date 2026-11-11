@@ -9848,3 +9848,12 @@ The adapter that fills the host of D661. The platform decides where the call goe
 - **Departure**: Quentin asked for cozy-interapp as the channel between Chat and Meet (2026-11-11). This path needs no stack, works for accounts of another homeserver and for a customer's own Meet; the intent path comes behind the same port when the platform side exists (option `allow` of cozy-interapp, Meet as an app). The page of Meet speaks both then.
 - **Risk**: it assumes the origin of the well-known also serves Meet's interface (to confirm on dev and ng); a Meet that serves its API elsewhere has no `/embed`. Nothing passes `inFrame` yet: the join sites come with the flag of D658.
 - `src/adapters/meet/MeetCallFrame.ts`, `src/app/wireChatApp.ts`, `src/app/createChatApp.ts`.
+
+## D664. Join sites under the flag; Chat draws Leave and Detach beside the frame of Meet; the host hides at an empty slot (asked by Clément, 2026-11-12; completes D657, D661, D663; number to choose again at merge)
+
+While the call is drawn by the page of Meet in a frame, the join sites pass `inFrame` under the flag of D658, and the surface of the call changes in two ways.
+
+- **Bar of Chat**: `CallSurface` in frame mode (`opening` included) is a column: `FrameCallBar` then the slot, siblings. Leave (`call.leave`, `leave-call`, `callControls.leave('pointer')`) and Detach (`call.detach`, `call-detach`, only where the screen has a window: the room, not the window nor Twake Space), the same names as the native view. Meet does not guarantee its own buttons in a small frame, and the room had none. The bar is outside the host and the slot: the host lies over the slot alone, never covers the bar, and never changes parent, so the bar showing does not reload the page of Meet. The phone band of the window (`CallBand`) gets Leave beside Expand in frame mode only; its click does not expand.
+- **Hidden host**: `CallFrameHost` sets `visibility: hidden` when the slot rectangle has no width or no height (a column of 0 px below 769 px), visible otherwise; the loop still writes only what changed. The frame stays mounted, so the call goes on.
+- **Risk**: a Leave that Meet's page also draws is a second way out, same effect. The e2e `call-frame.e2e.ts` is written, not run (nightly).
+- `src/ui/calls/FrameCallBar.tsx`, `src/ui/calls/CallSurface.tsx`, `src/ui/calls/FloatingCall.tsx`, `src/ui/calls/CallFrameHost.tsx`, `src/ds/CallWindow/CallWindow.tsx`.

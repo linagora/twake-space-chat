@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import { Profiler } from 'react'
 
 import { type FrameState } from '@/application/useCases/callFrameJoin'
@@ -33,11 +33,13 @@ jest.mock('./useCall', () => ({
   useFrameRoomId: () => (mockFrame === 'none' ? null : mockCallRoom)
 }))
 const mockTrack = jest.fn()
+const mockLeave = jest.fn(() => Promise.resolve())
 jest.mock('../chatAppContext', () => ({
   useChatApp: () => ({
     accountKey: 'a',
     app: {
       tracking: { trackUiAction: mockTrack },
+      calls: { callControls: { leave: mockLeave } },
       rooms: {
         fetchRoomList: () =>
           Promise.resolve([
@@ -97,6 +99,7 @@ beforeEach(() => {
   mockFrame = 'none'
   mockNavigate.mockClear()
   mockTrack.mockClear()
+  mockLeave.mockClear()
   act(() => {
     notePlacement({ shownRoomId: null, callRoomId: null })
   })
@@ -529,5 +532,99 @@ describe('the window over a frame of Meet: its layer and its body', () => {
     const root = screen.getByTestId('call-window')
     expect(isClear(getComputedStyle(root).backgroundColor)).toBe(false)
     expect(getComputedStyle(root).pointerEvents).not.toBe('none')
+  })
+})
+
+// The call drawn by the page of Meet in a frame (D657) has no controls of
+// Chat: the page of Meet draws its own, and its button can be out of sight in
+// a small window. Chat draws a way out beside the frame, never over it.
+describe('hanging up a call in a frame of Meet from the window and the band', () => {
+  beforeEach(() => {
+    mockFrame = 'in'
+  })
+
+  it('the window offers Leave, named and pressable, which ends the call', () => {
+    const { showRoom } = renderFrame()
+    showRoom('s')
+
+    const leave = within(screen.getByTestId('call-window')).getByRole(
+      'button',
+      { name: 'call.leave' }
+    )
+    fireEvent.click(leave)
+
+    expect(mockLeave).toHaveBeenCalledTimes(1)
+    expect(mockLeave).toHaveBeenCalledWith('pointer')
+  })
+
+  it('the window offers no Detach: it is already detached', () => {
+    const { showRoom } = renderFrame()
+    showRoom('s')
+
+    expect(screen.queryByTestId('call-detach')).toBeNull()
+  })
+
+  it('the window offers Leave while the frame is still opening (a way out of a join that hangs)', () => {
+    mockFrame = 'opening'
+    const { showRoom } = renderFrame()
+    showRoom('s')
+
+    expect(screen.getByTestId('leave-call')).not.toBeNull()
+  })
+
+  it('the window keeps its way back to the room', () => {
+    const { showRoom } = renderFrame()
+    showRoom('s')
+
+    fireEvent.click(screen.getByTestId('call-window-menu'))
+    fireEvent.click(screen.getByTestId('call-window-expand'))
+
+    expect(mockNavigate).toHaveBeenCalledWith('/rooms/r')
+    expect(mockLeave).not.toHaveBeenCalled()
+  })
+
+  it('the band on a phone offers Leave beside Expand', () => {
+    mockNarrow = true
+    const { showRoom } = renderFrame()
+    showRoom('s')
+
+    const band = screen.getByTestId('call-band')
+    expect(
+      within(band).getByRole('button', { name: 'call.leave' })
+    ).not.toBeNull()
+    expect(
+      within(band).getByRole('button', { name: 'call.bandExpand' })
+    ).not.toBeNull()
+  })
+
+  it('Leave on the band ends the call and does not expand it', () => {
+    mockNarrow = true
+    const { showRoom } = renderFrame()
+    showRoom('s')
+
+    fireEvent.click(screen.getByTestId('leave-call'))
+
+    expect(mockLeave).toHaveBeenCalledTimes(1)
+    expect(mockLeave).toHaveBeenCalledWith('pointer')
+    expect(mockNavigate).not.toHaveBeenCalled()
+  })
+
+  it('Expand on the band still goes back to the room, without leaving', () => {
+    mockNarrow = true
+    const { showRoom } = renderFrame()
+    showRoom('s')
+
+    fireEvent.click(screen.getByTestId('call-band-expand'))
+
+    expect(mockNavigate).toHaveBeenCalledWith('/rooms/r')
+    expect(mockLeave).not.toHaveBeenCalled()
+  })
+
+  it('the native call changes nothing: its band keeps Expand alone and its window gets no bar of Chat', () => {
+    mockFrame = 'none'
+    mockNarrow = true
+    const { showRoom } = renderFrame()
+    showRoom('s')
+    expect(screen.queryByTestId('leave-call')).toBeNull()
   })
 })

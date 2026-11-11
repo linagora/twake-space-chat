@@ -14,8 +14,8 @@ import {
   type WindowCorner,
   type WindowRect
 } from '@/domain/callWindow'
+import { CallBand } from '@/ds/CallWindow/CallBand'
 import {
-  CallBand,
   CallWindow,
   type CallWindowAction,
   type CallWindowMark
@@ -190,6 +190,7 @@ export function FloatingCall(): ReactElement | null {
   const navigate = useNavigate()
   const stored = useCallPlacement()
   const isNarrow = useMediaQuery(useTheme().breakpoints.down('md'))
+  const isFramed = useFrameState() !== 'none'
   const roomId = floatingRoomId(stored, { shownRoomId, callRoomId })
   if (roomId === null) return null
   const title =
@@ -210,6 +211,14 @@ export function FloatingCall(): ReactElement | null {
       actionLabel={t('call.bandExpand')}
       icon={<Icon icon={Videocam} />}
       onClick={expand}
+      {...(isFramed
+        ? {
+            leaveLabel: t('call.leave'),
+            onLeave: () => {
+              void app.calls.callControls?.leave('pointer')
+            }
+          }
+        : {})}
     />
   ) : (
     <CallInWindow roomId={roomId} title={title} onExpand={expand} />
