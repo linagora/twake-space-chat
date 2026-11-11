@@ -15,15 +15,18 @@ const EMBED_ROOMS_PREFIX = '/embed/rooms/'
 let connection: TwakeSpaceConnection | null = null
 
 /**
- * Connects once, at boot. Null when the app is not framed: it then runs on
- * its own. Nothing is posted until Twake Space greets the frame: its origin
- * is the one of the greeting, not a setting of the app.
+ * Connects once, at boot. Null when the app is not framed, or lists no host:
+ * it then runs on its own. `hostOrigins` is the Twake Space of the
+ * deployment (`TWAKE_SPACE_URL`, D661): nothing is posted until it greets the
+ * frame, and no other page is answered.
  */
 export function connectTwakeSpace(
+  hostOrigins: readonly string[] = [],
   parent?: Window
 ): TwakeSpaceConnection | null {
   connection = connectToTwakeSpace({
     embedPrefix: EMBED_ROOMS_PREFIX,
+    hostOrigins,
     parent
   })
   return connection

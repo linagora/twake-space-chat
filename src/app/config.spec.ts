@@ -95,6 +95,18 @@ describe('readConfig', () => {
     expect(config.sso).toBe(null)
   })
 
+  it('reads Twake Space as an http(s) URL only', () => {
+    expect(
+      readConfig({ TWAKE_SPACE_URL: 'https://space.twake.app/' } as Window)
+        .twakeSpaceUrl
+    ).toBe('https://space.twake.app')
+    expect(readConfig({} as Window).twakeSpaceUrl).toBe(null)
+    expect(
+      readConfig({ TWAKE_SPACE_URL: 'javascript:alert(1)' } as Window)
+        .twakeSpaceUrl
+    ).toBe(null)
+  })
+
   it('reads Twake Mail as an http(s) URL only', () => {
     expect(
       readConfig({ TWAKE_MAIL_URL: 'https://mail.twake.app/' } as Window)
