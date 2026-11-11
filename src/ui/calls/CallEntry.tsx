@@ -16,11 +16,11 @@ import { Stack } from '@/ds/Stack/Stack'
 import { Videocam } from '@/ds/icons'
 
 import { ClosableDialogTitle } from '../ClosableDialogTitle'
-import { useChatApp } from '../chatAppContext'
 import { useDisplayPreferences } from '../displayPreferences'
 import { formatTime } from '../format'
 import { useI18n } from '../useI18n'
 import { describeCallError, joinChoice, useCall, useIsInCall } from './useCall'
+import { useJoinCall } from './useJoinCall'
 
 /** The screen before a call: `open` shows it, `dialog` is to be rendered. */
 function usePreCall(
@@ -157,12 +157,12 @@ function PreCallDialog({
 }): ReactElement {
   const { t, lang } = useI18n()
   const { clock } = useDisplayPreferences()
-  const { app } = useChatApp()
+  const join = useJoinCall()
   const [error, setError] = useState<string | null>(null)
   const titleId = useId()
   const joinCall = useMutation({
     mutationFn: async () =>
-      app.calls.callControls?.join(
+      join(
         roomId,
         joinChoice(),
         isDirect,
