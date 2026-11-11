@@ -97,7 +97,7 @@ function SendEmail(): ReactElement {
 }
 
 function renderHost(
-  composer: MailComposer,
+  composer: MailComposer | undefined,
   twakeMailUrl: string | null = MAIL
 ): InMemoryAnalytics {
   const analytics = new InMemoryAnalytics()
@@ -243,15 +243,17 @@ describe('Send an e-mail', () => {
     }
   )
 
-  // The sign-in refused, or over without a session: Twake Mail in a tab, as
-  // before the sign-in existed
+  // The sign-in refused, or over without a session: a tab opened then is out
+  // of the click, the browser blocks it and Chat cannot tell (window.open
+  // with « noopener » answers null anyway). A link to Twake Mail instead,
+  // one click away, which no browser blocks (orchestrator, 2026-11-11)
   it.each([
     ['on its own', 'is refused', false, 'fails'],
     ['inside Twake Space', 'is refused', true, 'fails'],
     ['on its own', 'ends signed out', false, 'staysSignedOut'],
     ['inside Twake Space', 'ends signed out', true, 'staysSignedOut']
   ] as const)(
-    '%s, when the sign-in to the workplace %s, opens Twake Mail in a tab',
+    '%s, when the sign-in to the workplace %s, offers a link to Twake Mail and opens no tab',
     async (_where, _how, isInSpace, signIn) => {
       mockIsEmbedded.mockReturnValue(isInSpace)
       const composer = makeComposer(false, signIn)
@@ -260,10 +262,15 @@ describe('Send an e-mail', () => {
       await openComposer()
 
       await waitFor(() => {
-        expect(open).toHaveBeenCalledWith(TAB, '_blank', 'noopener')
+        expect(screen.queryByTestId('mail-compose-fallback')).not.toBe(null)
       })
+      expect(
+        screen
+          .getByRole('link', { name: 'profile.openMail' })
+          .getAttribute('href')
+      ).toBe(TAB)
+      expect(open).not.toHaveBeenCalled()
       expect(composer.signIn).toHaveBeenCalledTimes(1)
-      expect(open).toHaveBeenCalledTimes(1)
       expect(screen.queryByTestId('mail-compose-dialog')).toBe(null)
       expect(composer.compose).not.toHaveBeenCalled()
       expect(openedEvents(analytics)).toEqual([
@@ -271,6 +278,20 @@ describe('Send an e-mail', () => {
       ])
     }
   )
+
+  // No sign-in to wait for: the tab opens inside the click, unchanged
+  it('with Twake Mail but no composer, opens Twake Mail in a tab inside the click', () => {
+    const analytics = renderHost(undefined)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Send an e-mail' }))
+
+    expect(open).toHaveBeenCalledWith(TAB, '_blank', 'noopener')
+    expect(screen.queryByTestId('mail-compose-dialog')).toBe(null)
+    expect(screen.queryByTestId('mail-compose-fallback')).toBe(null)
+    expect(openedEvents(analytics)).toEqual([
+      expect.objectContaining({ hasTwakeMail: true, isInWindow: false })
+    ])
+  })
 
   it.each([
     ['on its own', false],
@@ -391,6 +412,57 @@ describe('MailComposeHost', () => {
     })
     expect(composer.stop).toHaveBeenCalled()
   })
+
+  it('writes in one composer, put in the dialog once, and opens none after it closes', async () => {
+    const composer = makeComposer()
+    renderHost(composer)
+    await openComposer()
+
+    expect(composer.compose).toHaveBeenCalledTimes(1)
+    expect(composer.compose).toHaveBeenCalledWith(
+      expect.any(HTMLElement),
+      { to: ['bob@twake.test'] },
+      expect.anything()
+    )
+    fireEvent.keyDown(screen.getByTestId('mail-compose-dialog'), {
+      key: 'Escape'
+    })
+    await waitFor(() => {
+      expect(screen.queryByTestId('mail-compose-dialog')).toBe(null)
+    })
+    expect(composer.compose).toHaveBeenCalledTimes(1)
+  })
+
+  // Closed by the user, the composer is gone: what it answers late is not
+  // told (no « sent », no link to Twake Mail)
+  it.each([
+    ['sent', 'mail-compose-outcome'],
+    ['fails', 'mail-compose-fallback']
+  ] as const)(
+    'says nothing when a composer the user closed answers %s late',
+    async (answer, toast) => {
+      const composer = makeComposer()
+      const analytics = renderHost(composer)
+      await openComposer()
+      fireEvent.keyDown(screen.getByTestId('mail-compose-dialog'), {
+        key: 'Escape'
+      })
+      await waitFor(() => {
+        expect(screen.queryByTestId('mail-compose-dialog')).toBe(null)
+      })
+
+      await act(async () => {
+        if (answer === 'sent') composer.settle('sent')
+        else composer.fail()
+        await Promise.resolve()
+      })
+
+      expect(screen.queryByTestId(toast)).toBe(null)
+      expect(
+        analytics.events.filter(event => event.name === 'profile_email_closed')
+      ).toEqual([])
+    }
+  )
 
   it('offers to open Twake Mail when its composer does not show', async () => {
     const composer = makeComposer()
