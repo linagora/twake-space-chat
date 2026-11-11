@@ -5,6 +5,15 @@ export interface CallFrameOptions {
   roomId: string
   /** The LiveKit server and the token of `/sfu/get`: no session of Meet. */
   server: { url: string; token: string }
+  /**
+   * Where the interface of Meet is: the `baseUrl` of the `app.twake.chat.meet`
+   * of the well-known (D30), which may carry a path (`https://meet.example.org/api`).
+   * The adapter keeps its ORIGIN alone (`new URL(meetUrl).origin`): the frame
+   * is `<origin>/embed/<room>`, and that origin alone is spoken to. Only
+   * `http:` and `https:` are drawn; any other scheme, or a value that is no
+   * URL, is `frame_unavailable`. `http://localhost:…` is allowed (local stack).
+   */
+  meetUrl: string
   withCamera: boolean
   withMicrophone: boolean
   displayName?: string

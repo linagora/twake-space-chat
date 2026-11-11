@@ -17,7 +17,12 @@ const CHOICE = { ...DEFAULT_CALL_CHOICE, withCamera: true }
 const IN_FRAME = true
 
 const setup = (
-  options: { withFrame?: boolean; frameJoinTimeoutMs?: number } = {}
+  options: {
+    withFrame?: boolean
+    frameJoinTimeoutMs?: number
+    /** The Meet of the well-known; `null` or absent: none configured. */
+    meetUrl?: string | null
+  } = {}
 ): {
   calls: InMemoryCalls
   callMedia: InMemoryCallMedia
@@ -48,6 +53,9 @@ const setup = (
     callMedia,
     ...chatPorts(repository),
     analytics,
+    // The well-known of the deployment says where Meet is (D30)
+    meetUrl:
+      options.meetUrl === undefined ? 'https://meet.test' : options.meetUrl,
     ...(options.withFrame === false ? {} : { callFrame: frame }),
     ...(options.frameJoinTimeoutMs === undefined
       ? {}
@@ -111,6 +119,26 @@ describe('callControls.join in a frame', () => {
       token: 't-!team'
     })
     expect(s.callMedia.connected).toBe(null)
+    s.frame.joined()
+    await pending
+  })
+
+  it('hands the frame the address of Meet the well-known gave, as it is', async () => {
+    const s = setup({ meetUrl: 'https://meet.example.org/api' })
+
+    const pending = s.controls.join(
+      '!team',
+      CHOICE,
+      false,
+      'pointer',
+      undefined,
+      IN_FRAME
+    )
+    await flush()
+
+    expect(s.frame.opened[0]?.options.meetUrl).toBe(
+      'https://meet.example.org/api'
+    )
     s.frame.joined()
     await pending
   })
@@ -376,6 +404,26 @@ describe('callControls.join keeps the native path when the frame does not apply'
       expect(s.calls.joined).toHaveLength(1)
     }
   )
+
+  it('when the well-known gives no Meet: the native call, no frame, no error', async () => {
+    // A short delay: were the frame asked, it would fail here, not hang
+    const s = setup({ frameJoinTimeoutMs: 50, meetUrl: null })
+
+    const result = await s.controls.join(
+      '!team',
+      CHOICE,
+      false,
+      'pointer',
+      undefined,
+      IN_FRAME
+    )
+
+    expect(result).toEqual({ ok: true })
+    expect(s.callMedia.connected).not.toBe(null)
+    expect(s.frame.opened).toEqual([])
+    expect(s.controls.frameState()).toBe('none')
+    expect(s.calls.joined).toHaveLength(1)
+  })
 
   it('hangs a native call up before it opens a frame for another room', async () => {
     const s = setup()

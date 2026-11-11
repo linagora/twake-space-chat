@@ -133,6 +133,8 @@ export function makeCallControls(deps: {
   meetFeatures?: MeetFeatures | null
   /** Absent where the call cannot be drawn in a frame. */
   callFrame?: CallFrame
+  /** The Meet of the well-known (D30); absent or empty: no frame. */
+  meetUrl?: string | null
   /** How long the frame has to say the user is in; 30 s when absent. */
   frameJoinTimeoutMs?: number
 }): CallControls {
@@ -329,6 +331,8 @@ export function makeCallControls(deps: {
     fail,
     announceJoin,
     leave: () => controls.leave('auto'),
+    frame: deps.callFrame,
+    meetUrl: deps.meetUrl ?? undefined,
     timeoutMs: deps.frameJoinTimeoutMs ?? 30_000
   })
 
@@ -353,16 +357,11 @@ export function makeCallControls(deps: {
       if (
         inFrame &&
         deps.callFrame &&
+        deps.meetUrl &&
         !(await calls.fetchCallEncryption(roomId)) &&
         !(await isVoiceRoom(roomId))
       ) {
-        return frameJoin.join(
-          deps.callFrame,
-          roomId,
-          choice,
-          isDirect,
-          threadRoot
-        )
+        return frameJoin.join(roomId, choice, isDirect, threadRoot)
       }
       const media = await connectMedia(roomId, choice)
       if (!media.ok) return fail(roomId, media.error)
