@@ -1,5 +1,5 @@
-// The count of the bell at the top of the room list sits beside its icon,
-// as the count of the Chat tab of the bottom bar does, never over the bell
+// The count of the bell, a tab of the bottom bar (D654), sits beside its
+// icon, as the count of the Chat tab does, never over the bell
 // (Clément, 2026-11-09).
 import { afterEach, test } from '@e2e-dev/web'
 import { expect } from 'e2e'

@@ -23,7 +23,7 @@ themes. The info pane is a 360 px column beside the
 conversation from 769 px up, as wide as the list (`ds/ChatShell/layout.ts`); where
 the conversation would keep less than 360 px it floats over it (D220). Around them, Chat always draws its own frame, whatever
 `TWAKE_SPACE_URL` says (DECISION.md D29): the app bar (logo; help, Twake
-apps, account menu) and the bottom bar under the list (Contacts, Chat, Activity, Settings, with
+apps, account menu) and the bottom bar under the list (Contacts, Activity, Chat, Settings, with
 the unread count on Chat and the mentions on Activity, D182), built in
 `src/ds/AppBar` and `src/ds/BottomNav`, wired
 in `src/ui/AppFrame.tsx`. A button without an action is shown disabled. With

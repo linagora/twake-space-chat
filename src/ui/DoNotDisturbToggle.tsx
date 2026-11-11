@@ -9,9 +9,9 @@ import { useDoNotDisturb, useSaveDoNotDisturb } from './useDoNotDisturb'
 import { useI18n } from './useI18n'
 
 /**
- * « Do not disturb » of the account: a moon beside the bell, filled while on,
- * outlined while off (D650). On, no notification and no window for an
- * incoming call, and the status says Do not disturb (D439).
+ * « Do not disturb » of the account: a moon of the room list header, filled
+ * while on, outlined while off (D650). On, no notification and no window for
+ * an incoming call, and the status says Do not disturb (D439).
  *
  * How it works: the moon shows the master push rule of the account, read
  * with `useDoNotDisturb` (unknown counts as off); a press saves the opposite
@@ -19,7 +19,7 @@ import { useI18n } from './useI18n'
  * follows (on: `dnd`; off: back to `available`) and the change is tracked as
  * the other display settings. A refusal leaves everything as it was.
  *
- * Used by: RoomList, in the header of the list, left of the bell.
+ * Used by: RoomList, in the header of the list, left of the create pen.
  */
 export function DoNotDisturbToggle(): ReactElement {
   const { t } = useI18n()

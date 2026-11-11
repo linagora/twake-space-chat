@@ -233,6 +233,12 @@ export const PictureInPicture = icon(
   'M19 11h-8v6h8v-6zm4 8V4.98C23 3.88 22.1 3 21 3H3c-1.1 0-2 .88-2 1.98V19c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2zm-2 .02H3V4.97h18v14.05z'
 )
 
+/** Filled form of the twake icon Bell, for the current tab of the bottom bar (D615): the silhouette and the clapper of the outlined Bell, without its inner hole. */
+export const BellFilled = icon(
+  'M1.4 13.6a.77.77 0 0 1-.57-.23.77.77 0 0 1-.23-.57q0-.34.23-.57A.77.77 0 0 1 1.4 12h.8V6.4q0-1.66 1-2.95a4.6 4.6 0 0 1 2.6-1.69V1.2q0-.5.35-.85T7 0t.85.35.35.85v.56a4.6 4.6 0 0 1 2.6 1.69q1 1.29 1 2.95V12h.8q.34 0 .57.23t.23.57a.77.77 0 0 1-.23.57.77.77 0 0 1-.57.23zM7 16a1.54 1.54 0 0 1-1.13-.47 1.54 1.54 0 0 1-.47-1.13h3.2q0 .66-.47 1.13A1.54 1.54 0 0 1 7 16z',
+  '0 0 14 16'
+)
+
 /** Filled form of the twake icon Discuss, for the current tab of the bottom bar (D615). */
 export const DiscussFilled = icon(
   'M.931 12.565a12 12 0 0 0 .605-1.264C.584 10.143 0 8.698 0 7.108 0 2.988 3.79 0 8 0s8 2.989 8 7.108c0 4.12-3.79 7.109-8 7.109q-.947-.002-1.837-.188c-.908.546-2.057.963-3.373 1.293a1.76 1.76 0 0 1-1.968-2.56z',

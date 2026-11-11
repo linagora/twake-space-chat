@@ -81,8 +81,12 @@ jest.mock('./chatAppContext', () => ({
 }))
 let mockPerson: { displayName: string; avatarUrl: string | null } | null = null
 jest.mock('./usePerson', () => ({ usePerson: () => mockPerson }))
-let mockOtherAccounts: [string, { unreadCount: number }][] = []
+let mockOtherAccounts: [
+  string,
+  { unreadCount: number; mentionCount: number }
+][] = []
 jest.mock('./accounts', () => ({
+  ...jest.requireActual<object>('./accounts'),
   useAccountsUnread: () => new Map(mockOtherAccounts)
 }))
 jest.mock('./AccountsSettings', () => ({
@@ -121,6 +125,7 @@ jest.mock('@/ds/VideoPreview/MiniPlayer', () => ({ MiniPlayer: () => null }))
 // The filled icons of the current tab, told apart from the outlined ones
 jest.mock('@/ds/icons', () => ({
   ...jest.requireActual<object>('@/ds/icons'),
+  BellFilled: () => <svg data-testid="filled-icon" data-of="activity" />,
   DiscussFilled: () => <svg data-testid="filled-icon" data-of="chat" />,
   PeoplesFilled: () => <svg data-testid="filled-icon" data-of="contacts" />,
   SettingFilled: () => <svg data-testid="filled-icon" data-of="settings" />
@@ -130,7 +135,7 @@ const ME = { name: 'Me', avatarUrl: 'mxc://me' }
 
 function renderAt(
   path: string,
-  unreadCounts: number[] = [],
+  waiting: { unread: number; mentions?: number }[] = [],
   profile: typeof ME | null = ME
 ): void {
   mockPath = path
@@ -139,8 +144,8 @@ function renderAt(
   })
   client.setQueryData(
     chatKeys.rooms('account'),
-    unreadCounts.map(unreadCount => ({
-      unread: { unreadCount, mentionCount: 0 }
+    waiting.map(({ unread, mentions = 0 }) => ({
+      unread: { unreadCount: unread, mentionCount: mentions }
     }))
   )
   client.setQueryData(chatKeys.ownProfile('account'), profile)
@@ -240,6 +245,8 @@ describe('the bottom bar', () => {
 
     pick('nav-contacts')
     expect(mockNavigate).toHaveBeenLastCalledWith('/rooms/!r/contacts')
+    pick('nav-activity')
+    expect(mockNavigate).toHaveBeenLastCalledWith('/rooms/!r/activity')
     pick('nav-chat')
     expect(mockNavigate).toHaveBeenLastCalledWith('/rooms/!r')
   })
@@ -250,6 +257,8 @@ describe('the bottom bar', () => {
 
     pick('nav-contacts')
     expect(mockNavigate).toHaveBeenLastCalledWith('/contacts')
+    pick('nav-activity')
+    expect(mockNavigate).toHaveBeenLastCalledWith('/activity')
     pick('nav-chat')
     expect(mockNavigate).toHaveBeenLastCalledWith('/')
   })
@@ -269,7 +278,8 @@ describe('the bottom bar', () => {
 
   it.each([
     ['/rooms/!r', 'nav-chat'],
-    ['/activity', 'nav-chat'],
+    ['/activity', 'nav-activity'],
+    ['/rooms/!r/activity', 'nav-activity'],
     ['/contacts', 'nav-contacts'],
     ['/rooms/!r/contacts', 'nav-contacts'],
     ['/settings', 'open-settings'],
@@ -277,7 +287,12 @@ describe('the bottom bar', () => {
   ])('marks the tab of %s', (path, selected) => {
     renderAt(path)
 
-    for (const tab of ['nav-chat', 'nav-contacts', 'open-settings']) {
+    for (const tab of [
+      'nav-chat',
+      'nav-activity',
+      'nav-contacts',
+      'open-settings'
+    ]) {
       expect(screen.getByTestId(tab).getAttribute('aria-current')).toBe(
         tab === selected ? 'page' : null
       )
@@ -287,6 +302,7 @@ describe('the bottom bar', () => {
   // Clément, 2026-11-09: the current tab shows its filled icon
   it.each([
     ['/rooms/!r', 'nav-chat', 'chat'],
+    ['/activity', 'nav-activity', 'activity'],
     ['/contacts', 'nav-contacts', 'contacts'],
     ['/settings', 'open-settings', 'settings']
   ])('on %s, only the current tab shows its filled icon', (path, tab, of) => {
@@ -299,12 +315,24 @@ describe('the bottom bar', () => {
 
   it('counts the other accounts of the browser, not this one twice', () => {
     mockOtherAccounts = [
-      ['@me:t', { unreadCount: 100 }],
-      ['@other:t', { unreadCount: 3 }]
+      ['@me:t', { unreadCount: 100, mentionCount: 0 }],
+      ['@other:t', { unreadCount: 3, mentionCount: 0 }]
     ]
-    renderAt('/', [2, 5])
+    renderAt('/', [{ unread: 2 }, { unread: 5 }])
 
     expect(screen.getByTestId('nav-chat').textContent).toContain('10')
+  })
+
+  it('counts the mentions of every account on the bell of Activity', () => {
+    mockOtherAccounts = [
+      ['@me:t', { unreadCount: 0, mentionCount: 100 }],
+      ['@other:t', { unreadCount: 0, mentionCount: 2 }]
+    ]
+    renderAt('/', [{ unread: 0, mentions: 3 }])
+
+    expect(screen.getByTestId('nav-activity').textContent).toMatch(
+      /(^|\D)5(\D|$)/
+    )
   })
 })
 

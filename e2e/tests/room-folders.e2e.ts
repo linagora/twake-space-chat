@@ -28,7 +28,7 @@ test('a folder of two rooms has its chip, which filters the list (D237)', async 
 
   // The icons of the header keep the size of those of the list (20 px)
   const widths = await fixtures.browser.evaluate(() =>
-    ['nav-activity', 'create-room'].map(
+    ['nav-dnd', 'create-room'].map(
       id =>
         document
           .querySelector(`[data-testid="${id}"] svg`)

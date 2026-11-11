@@ -215,7 +215,7 @@ describe('the toast of a saved message (Bob, 2026-11-09)', () => {
     await clickSave('Save')
     fireEvent.click(await screen.findByRole('button', { name: 'View' }))
 
-    // The route of the bell with a room open (D285, D318)
+    // The route of the bell with a room open (D285, D654)
     const next = locationNavigatedTo()
     expect(next.pathname).toBe(`/rooms/${ROOM}/activity`)
 

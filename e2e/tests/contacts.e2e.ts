@@ -255,7 +255,7 @@ test('the tabs of the left column share the title, rows and avatars of the room 
       [actions, search] as [string[], string]
     )
   const chatsHeader = await header(
-    ['nav-activity', 'create-room'],
+    ['nav-dnd', 'create-room'],
     'room-list-search'
   )
 
