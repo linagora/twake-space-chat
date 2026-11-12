@@ -6,6 +6,7 @@ import { InMemoryChatRepository } from './InMemoryChatRepository'
 const ROOM = '!room:test'
 const PAGES = 12
 const PAGE = 30
+const NOISY = '!noisy:test'
 
 /** `count` messages from `first` on, oldest first. */
 const messagesFrom = (
@@ -25,11 +26,25 @@ describe('InMemoryChatRepository as Timelines', () => {
       messagesFrom(page * PAGE, PAGE)
     )
     const latest = messagesFrom(PAGES * PAGE, 20)
+    const port = new InMemoryChatRepository({
+      messages: { [ROOM]: latest, [NOISY]: [aMessage({ id: '$first' })] },
+      olderPages: { [ROOM]: olderPages }
+    })
+    // The lines of a room are no message: 35 of them before the first one.
+    // The fake keeps them apart from its messages, so it passes by
+    // construction: only Synapse, with its filter of types, proves the page
+    port.roomEvents[NOISY] = Array.from({ length: 35 }, (_, i) => ({
+      id: `$line${String(i)}`,
+      at: i,
+      kind: 'joined' as const,
+      actorId: '@a:test',
+      actorName: 'A',
+      targetId: '@a:test',
+      targetName: 'A'
+    }))
     return Promise.resolve({
-      port: new InMemoryChatRepository({
-        messages: { [ROOM]: latest },
-        olderPages: { [ROOM]: olderPages }
-      }),
+      port,
+      noisyRoom: { roomId: NOISY, firstId: '$first' },
       roomId: ROOM,
       farId: '$m40',
       latestId: latest.at(-1)?.id ?? ''

@@ -12,7 +12,7 @@ import { SCROLL_KEYS } from './useReaderMoves'
  * Reads one older page from the server: above the first message of the
  * view far back when there is one (`anchorEventId`), else of the latest
  * view; then the views of the room read again (TanStack Query
- * invalidation).
+ * invalidation). Throws when the server did not give the page.
  *
  * Used by: useTimelineHistory, for useOlderPages and useDateJump.
  */
@@ -23,11 +23,13 @@ export function useReadOlderPage(
   const { app, accountKey } = useChatApp()
   const queryClient = useQueryClient()
   return async () => {
-    await app.messages.loadOlderMessages(
+    const result = await app.messages.loadOlderMessages(
       roomId,
       'pointer',
       anchorEventId ?? undefined
     )
+    // Told to the caller (the date jump stops on it), never swallowed
+    if (!result.ok) throw new Error(result.error)
     await queryClient.invalidateQueries({
       queryKey: chatKeys.chatView(accountKey, roomId)
     })
