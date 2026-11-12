@@ -1,7 +1,7 @@
-// One suite of behaviours for `CallFrame`, run against the fake (`npm test`)
-// and, when the intent adapter exists, against it with a page of Meet that
-// the subject drives (`npm run test:integration`). A bug from a gap between
-// the two adds a case here.
+// One suite of behaviours for `CallFrame`, run against the fake and against
+// `MeetCallFrame` (both in `npm test`, the second in jsdom with a page of Meet
+// the subject drives: `FakeMeetPage`). A bug from a gap between the two adds
+// a case here.
 import {
   CALL_FRAME_CONTAINER_WAIT_MS,
   type CallFrame,
@@ -26,9 +26,19 @@ export interface CallFrameSubject {
   drawnIn(): HTMLElement | null
 }
 
+/** A token as the token service gives one: its `video.room` is the Meet room. */
+export const MEET_ROOM = '3f0c8a52-6a39-4d7e-9a47-0b1f5c2d8e11'
+export const MEET_TOKEN = [
+  'e30',
+  btoa(JSON.stringify({ video: { room: MEET_ROOM } })),
+  'sig'
+].join('.')
+export const MEET_URL = 'https://meet.test'
+
 const OPTIONS: CallFrameOptions = {
   roomId: '!room:test',
-  server: { url: 'wss://sfu.test', token: 'jwt' },
+  server: { url: 'wss://sfu.test', token: MEET_TOKEN },
+  meetUrl: MEET_URL,
   withCamera: false,
   withMicrophone: true
 }

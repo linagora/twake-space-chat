@@ -204,6 +204,7 @@ interface JoinRequest {
   choice: CallChoice
   isDirect: boolean
   threadRoot?: string
+  meetUrl: string
 }
 
 /** The frame has the user in: announces them to the call. */
@@ -257,6 +258,7 @@ const runJoin = async (
   const outcome = await waitForJoined(deps, frame, attempt, {
     roomId: attempt.roomId,
     server: { url: server.url, token: server.token },
+    meetUrl: request.meetUrl,
     withCamera: request.choice.withCamera,
     withMicrophone: request.choice.withMicrophone
   })
@@ -282,10 +284,12 @@ export function makeFrameJoin(deps: {
   announceJoin: (call: FrameAnnounce) => Promise<Result<CallError>>
   /** Hangs the call up, as the frame going away does. */
   leave: () => Promise<void>
+  /** The frame and where it goes; `join` is only called with both. */
+  frame?: CallFrame
+  meetUrl?: string
   timeoutMs: number
 }): {
   join: (
-    frame: CallFrame,
     roomId: string,
     choice: CallChoice,
     isDirect: boolean,
@@ -312,16 +316,23 @@ export function makeFrameJoin(deps: {
   }
 
   const join = (
-    frame: CallFrame,
     roomId: string,
     choice: CallChoice,
     isDirect: boolean,
     threadRoot?: string
   ): Promise<Result<CallError>> => {
+    const { frame, meetUrl } = deps
+    if (!frame || !meetUrl)
+      return Promise.resolve(deps.fail(roomId, 'frame_failed'))
     const attempt = newAttempt(roomId)
     current = attempt
     notify()
-    return runJoin(ctx, frame, attempt, { choice, isDirect, threadRoot })
+    return runJoin(ctx, frame, attempt, {
+      choice,
+      isDirect,
+      threadRoot,
+      meetUrl
+    })
   }
 
   return {

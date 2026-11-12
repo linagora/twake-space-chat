@@ -53,7 +53,8 @@ function setUp(): {
       })
     ),
     analytics: new InMemoryAnalytics(),
-    callFrame: frame
+    callFrame: frame,
+    meetUrl: 'https://meet.test'
   })
   mockApp.current = { calls: { callControls: controls } }
   return {

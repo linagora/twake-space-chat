@@ -705,7 +705,8 @@ export function createChatApp(deps: {
               analytics,
               meetingActions,
               meetFeatures,
-              callFrame: undefined
+              callFrame,
+              meetUrl
             })
           : null
     },
