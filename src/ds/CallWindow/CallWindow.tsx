@@ -257,38 +257,6 @@ export function CallWindow({
   )
 }
 
-/** The call on a phone: a band, a press away from the call. */
-export function CallBand({
-  label,
-  actionLabel,
-  icon,
-  onClick
-}: {
-  label: string
-  actionLabel: string
-  icon: ReactNode
-  onClick: () => void
-}): ReactElement {
-  return (
-    <Alert
-      severity="success"
-      role="status"
-      square
-      icon={icon}
-      data-testid="call-band"
-      onClick={onClick}
-      sx={{ cursor: 'pointer' }}
-      action={
-        <Button color="inherit" data-testid="call-band-expand">
-          {actionLabel}
-        </Button>
-      }
-    >
-      {label}
-    </Alert>
-  )
-}
-
 /**
  * The call while it shows out of the tab (D618): a band that says so, with
  * the way back and the hang up, so the call is never out of reach.

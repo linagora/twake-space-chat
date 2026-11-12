@@ -11,6 +11,7 @@ jest.mock('react-router', () => ({
   useSearchParams: () => [new URLSearchParams(), () => undefined]
 }))
 jest.mock('./useCall', () => ({
+  useFrameState: () => 'none',
   useCall: () => ({ peopleCount: 0, isJoined: false }),
   useIsInCall: () => false,
   joinChoice: () => null,

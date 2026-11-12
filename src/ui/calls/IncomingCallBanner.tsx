@@ -19,6 +19,7 @@ import {
   useRingAlert,
   useRingingRoom
 } from './useIncomingRing'
+import { useJoinCall } from './useJoinCall'
 
 /**
  * Whether a call rings for the user: not declined, not the one they are in,
@@ -143,6 +144,7 @@ export function IncomingCallBanner({
   const { t } = useI18n()
   const { app, userId } = useChatApp()
   const controls = app.calls.callControls
+  const join = useJoinCall()
   const navigate = useNavigate()
   // The master push rule of the account (D652); unknown yet, a ring would
   // show for a moment and go: silent until it is read
@@ -182,6 +184,7 @@ export function IncomingCallBanner({
   const answer = (): void => {
     answerRing({
       controls,
+      join,
       roomId,
       room,
       userId,

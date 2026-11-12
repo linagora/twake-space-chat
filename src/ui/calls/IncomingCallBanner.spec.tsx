@@ -1021,3 +1021,101 @@ describe('the ring of a call', () => {
     })
   })
 })
+
+/*
+ * Need of 2026-11-11 (Clément, D657, D658): answering a ring joins through
+ * the one decision of `useJoinCall`: in the frame of Meet only with the
+ * switch `meetIframe` on, never under `/embed/`; the click on the system
+ * notification (no click on the page) is the same answer, so the same
+ * decision.
+ */
+describe('answering a ring and the frame of Meet', () => {
+  const FLAG = 'twake-chat.dev.meetIframe'
+  const inFrameOfTheAnswer = (): unknown => mockJoin.mock.calls[0]?.[5]
+
+  beforeEach(() => {
+    localStorage.clear()
+    mockRinging = ['!a']
+    mockActive = null
+    mockRings = []
+    mockRooms = [direct('!a')]
+    mockMembers = []
+    mockSyncState = 'ready'
+    mockCurrentRoom = null
+    mockHasCalls = true
+    mockDoNotDisturb = false
+    mockSearch = ''
+    mockJoin.mockReset()
+    mockJoin.mockResolvedValue({ ok: true })
+    mockFetchCall.mockImplementation(() => callOf(['@pierre:t']))
+    mockTell.mockImplementation(() => mockStopRing)
+  })
+
+  afterEach(() => {
+    cancelAnswerRequest()
+    window.history.pushState({}, '', '/')
+    jest.restoreAllMocks()
+  })
+
+  const answerWithAClick = async (): Promise<void> => {
+    fireEvent.click(await answerButton())
+    await waitFor(() => {
+      expect(mockJoin).toHaveBeenCalledTimes(1)
+    })
+  }
+
+  it('switch off: the click answers as today, not in the frame', async () => {
+    show()
+
+    await answerWithAClick()
+
+    expect(mockJoin.mock.calls[0]?.slice(0, 4)).toEqual([
+      '!a',
+      { withMicrophone: false, withCamera: false },
+      true,
+      'pointer'
+    ])
+    expect(inFrameOfTheAnswer()).not.toBe(true)
+  })
+
+  it('switch on: the click answers in the frame', async () => {
+    localStorage.setItem(FLAG, 'true')
+    show()
+
+    await answerWithAClick()
+
+    expect(mockJoin.mock.calls[0]?.[0]).toBe('!a')
+    expect(inFrameOfTheAnswer()).toBe(true)
+  })
+
+  it('switch on, the answer of the system notification: in the frame too', async () => {
+    localStorage.setItem(FLAG, 'true')
+    askToAnswer('!a', ME)
+    show()
+
+    await waitFor(() => {
+      expect(mockJoin).toHaveBeenCalledTimes(1)
+    })
+    expect(inFrameOfTheAnswer()).toBe(true)
+  })
+
+  it('switch off, the answer of the system notification: not in the frame', async () => {
+    askToAnswer('!a', ME)
+    show()
+
+    await waitFor(() => {
+      expect(mockJoin).toHaveBeenCalledTimes(1)
+    })
+    expect(inFrameOfTheAnswer()).not.toBe(true)
+  })
+
+  it('switch on, in the frame of Twake Space (/embed/): not in the frame of Meet', async () => {
+    localStorage.setItem(FLAG, 'true')
+    window.history.pushState({}, '', '/embed/rooms/!a')
+    show(new QueryClient(), { isEmbedded: true })
+
+    await answerWithAClick()
+
+    expect(inFrameOfTheAnswer()).not.toBe(true)
+  })
+})
