@@ -82,8 +82,14 @@ function useNewerPages(
   // does not change
   useEffect(() => {
     const element = scroller.current
-    // Nothing to scroll: the page does not fill the timeline
-    if (next && element && element.scrollHeight <= element.clientHeight) {
+    // Nothing to scroll: the page does not fill the timeline. Put away, a
+    // list has no height and fills nothing
+    if (
+      next &&
+      element &&
+      element.clientHeight > 0 &&
+      element.scrollHeight <= element.clientHeight
+    ) {
       mutate(next)
     }
   }, [next, mutate, scroller, submittedAt])
