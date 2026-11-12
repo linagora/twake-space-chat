@@ -1,0 +1,133 @@
+/** @jest-environment jsdom */
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { screen, waitFor } from '@testing-library/react'
+
+import { InMemoryAnalytics } from '@/adapters/memory/InMemoryAnalytics'
+import { createChatApp } from '@/app/createChatApp'
+import { type RoomInfo } from '@/domain/message'
+import { type Room } from '@/domain/room'
+import { NO_PERMISSIONS } from '@/domain/roomManagement'
+import { aRoom } from '@/test/builders'
+import { InMemoryCallMedia, InMemoryCalls } from '@/test/fakes/InMemoryCalls'
+import { InMemoryChatRepository } from '@/test/fakes/InMemoryChatRepository'
+import { InMemoryEncryption } from '@/test/fakes/InMemoryEncryption'
+import { InMemoryRoomManagement } from '@/test/fakes/InMemoryRoomManagement'
+import { chatPorts } from '@/test/fakes/chatPorts'
+import { stubMediaBrowser } from '@/test/renderInChatApp'
+import { renderWithTheme } from '@/test/renderWithTheme'
+
+import { InfoPanel } from './InfoPanel'
+import { ChatAppProvider } from './chatAppContext'
+
+// react-router ships as ES modules only
+jest.mock('react-router', () => ({
+  useLocation: () => ({ pathname: '/', search: '', state: null, key: 'k' }),
+  useNavigate: () => () => undefined,
+  useSearchParams: () => [new URLSearchParams(), () => undefined],
+  useMatch: () => null,
+  useParams: () => ({}),
+  useNavigationType: () => 'POP',
+  NavigationType: { Replace: 'REPLACE', Pop: 'POP', Push: 'PUSH' }
+}))
+jest.mock('./useI18n', () => ({
+  useI18n: () => ({ t: (key: string) => key, lang: 'en' })
+}))
+
+const ME = '@me:test'
+const ROOM = '!room:test'
+
+const info: RoomInfo = {
+  roomId: ROOM,
+  name: 'Announcements',
+  avatarUrl: null,
+  memberCount: 3,
+  description: null,
+  shareAlias: null,
+  notificationLevel: 'all'
+}
+
+/** A channel only moderators (level 50) post in; the user has level 0 or 50. */
+function setup({
+  mayPost,
+  isCallOngoing = false
+}: {
+  mayPost: boolean
+  isCallOngoing?: boolean
+}): void {
+  stubMediaBrowser()
+  const room: Room = aRoom({
+    id: ROOM,
+    name: 'Announcements',
+    kind: mayPost ? 'discussion' : 'broadcast',
+    postPowerLevel: 50
+  })
+  const repository = new InMemoryChatRepository({
+    rooms: [room],
+    infos: [info],
+    messages: { [ROOM]: [] }
+  })
+  repository.syncState = 'ready'
+  const roomManagement = new InMemoryRoomManagement(ME)
+  roomManagement.permissions.set(ROOM, {
+    ...NO_PERMISSIONS,
+    ownPowerLevel: mayPost ? 50 : 0
+  })
+  const calls = new InMemoryCalls()
+  if (isCallOngoing) {
+    calls.members.set(ROOM, [{ userId: '@peer:test', deviceId: 'D' }])
+  }
+  const app = createChatApp({
+    ...chatPorts(repository),
+    roomManagement,
+    encryption: new InMemoryEncryption({ validKey: 'k' }),
+    verification: new InMemoryEncryption({ validKey: 'k' }),
+    analytics: new InMemoryAnalytics(),
+    calls,
+    callMedia: new InMemoryCallMedia()
+  })
+  renderWithTheme(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <ChatAppProvider value={{ app, accountKey: ME, userId: ME }}>
+        <InfoPanel roomId={ROOM} onClose={() => undefined} />
+      </ChatAppProvider>
+    </QueryClientProvider>
+  )
+}
+
+/** The tiles are drawn once the room and its rights are read. */
+const tilesShown = (): Promise<HTMLElement> =>
+  screen.findByTestId('info-search')
+
+describe('InfoPanel Video tile', () => {
+  it('is offered where the user may post', async () => {
+    setup({ mayPost: true })
+
+    await tilesShown()
+    await waitFor(() => {
+      expect(screen.getByTestId('info-video')).toBeTruthy()
+    })
+  })
+
+  it('is not offered in a channel the user can only read, with no call going', async () => {
+    setup({ mayPost: false })
+
+    await tilesShown()
+    // Rights are read after the room: give them the time to settle
+    await waitFor(() => {
+      expect(screen.queryByTestId('info-video')).toBeNull()
+    })
+    await new Promise(resolve => setTimeout(resolve, 50))
+    expect(screen.queryByTestId('info-video')).toBeNull()
+  })
+
+  it('is offered in a read-only channel while a call is going, to join it', async () => {
+    setup({ mayPost: false, isCallOngoing: true })
+
+    await tilesShown()
+    expect(await screen.findByTestId('info-video')).toBeTruthy()
+  })
+})

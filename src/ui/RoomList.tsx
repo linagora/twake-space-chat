@@ -352,7 +352,7 @@ export function RoomList(): ReactElement {
     entry =>
       matches(entry) &&
       entry.room.id !== assistantRoomId &&
-      isInView(entry, shownView, selectedId, entries, folders)
+      isInView(entry, shownView, entries, folders)
   )
   // Favourites on top, low priority at the bottom; the rest by kind, each
   // channel and sub-space under its space (D2b). A favourite that lives in
@@ -727,7 +727,7 @@ export function RoomList(): ReactElement {
   const messageRows = foundMessages.flatMap(message => {
     const entry = entryOf.get(message.roomId)
     if (!entry || messageTerm !== messageQuery) return []
-    if (!isInView(entry, shownView, selectedId, entries, folders)) return []
+    if (!isInView(entry, shownView, entries, folders)) return []
     return [
       <RoomRow
         key={message.messageId}

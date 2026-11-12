@@ -15,14 +15,30 @@ describe('isInView', () => {
   const space = entry({ id: '!s', isSpace: true, kind: 'broadcast' })
 
   it('never lists a space as a Broadcast, even with a posting level', () => {
-    expect(isInView(space, 'broadcasts', null, [space])).toBe(false)
+    expect(isInView(space, 'broadcasts', [space])).toBe(false)
     const page = entry({ isPage: true })
-    expect(isInView(page, 'broadcasts', null, [page])).toBe(true)
+    expect(isInView(page, 'broadcasts', [page])).toBe(true)
   })
 
-  it('keeps the open room in Unread, never the open space', () => {
-    const room = entry({ id: '!a' })
-    expect(isInView(room, 'unread', '!a', [room])).toBe(true)
-    expect(isInView(space, 'unread', '!s', [space])).toBe(false)
+  const unread = (
+    id: string,
+    unreadCount: number
+  ): { room: Room; unread: UnreadCount } => ({
+    room: aRoom({ id }),
+    unread: { unreadCount, mentionCount: 0 }
+  })
+
+  it('does not list a read room in Unread', () => {
+    const room = unread('!a', 0)
+    expect(isInView(room, 'unread', [room])).toBe(false)
+  })
+
+  it('lists an unread room in Unread', () => {
+    const room = unread('!a', 2)
+    expect(isInView(room, 'unread', [room])).toBe(true)
+  })
+
+  it('never lists a space in Unread', () => {
+    expect(isInView(space, 'unread', [space])).toBe(false)
   })
 })

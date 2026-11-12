@@ -5478,8 +5478,8 @@ Items 1, 2, 3 and 5 of the review of Swann Maillard:
   keeps the documented rule (on top, naming its space, and in its space).
 - A space is never a Broadcast: its posting power level made it look like one
   under that chip.
-- The open room stays in « Unread » as Slack keeps it, but a space is no
-  conversation (D170): it does not.
+- The open room stays in « Unread » as Slack keeps it (reversed by D666), but a
+  space is no conversation (D170): it does not.
 - The rule of the chips is `isInView` (`src/domain/roomListView.ts`).
 
 
@@ -9867,6 +9867,13 @@ Chat sends the call token to Meet as `Authorization: X-LiveKit-Token <jwt>`, and
 - **Reason**: Meet v1.27 changed the scheme (commit 81876a10, `src/backend/core/authentication/livekit.py`); v1.25 (dev) and the e2e stack (v1.22+12) accept `Bearer` only.
 - **Risk**: one extra request on an old Meet at first use, remembered after. The token never goes in a URL or a log.
 - `src/adapters/meet/MeetActions.ts`.
+
+## D666. Unread chip no longer keeps the open room (asked by Clément, 2026-11-12; reverses part of D286)
+
+- The « Unread » chip lists unread rooms only: the open room leaves it once read. `isInView` (`src/domain/roomListView.ts`) lost its `selectedId` parameter.
+- Why: a read room under « Unread » looks like a wrong unread state.
+- Risk: the list can shorten under the cursor when a room is read.
+- The info panel shows no « Video » tile in a channel where the user cannot post and no call goes on (as the header button, D105): it did nothing there.
 
 ## D667. Jump to the beginning asks the server for the first event (asked by Clément, 2026-11-12; updates D319, D605)
 
