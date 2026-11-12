@@ -96,6 +96,45 @@ export function OngoingCallBanner({
 }
 
 /**
+ * What the button needs to know of the call of the room: `isOngoing` (someone
+ * is in it) and `canShow` (the user is not in it, and either may start one or
+ * one goes on: a call going on can always be joined, starting one needs the
+ * right to post, D105). Pure. Used by: CallButton.
+ */
+function readCall(
+  call: { peopleCount: number; isJoined: boolean } | null | undefined,
+  mayStart: boolean
+): { isOngoing: boolean; canShow: boolean } {
+  const isOngoing = !!call && call.peopleCount > 0
+  return {
+    isOngoing,
+    canShow: !!call && !call.isJoined && (mayStart || isOngoing)
+  }
+}
+
+/**
+ * `?call=start` opens the screen before the call, as a press would (Twake
+ * Space asks for it, ADR 012), then drops the query. Runs an Effect since it
+ * synchronises with the URL. `canOpen`: the screen may open now.
+ * Used by: CallButton.
+ */
+function useOpenOnStartQuery(canOpen: boolean, open: () => void): void {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const isStartAsked = searchParams.get('call') === 'start'
+  useEffect(() => {
+    if (!isStartAsked) return
+    if (canOpen) open()
+    setSearchParams(
+      params => {
+        params.delete('call')
+        return params
+      },
+      { replace: true }
+    )
+  }, [isStartAsked, canOpen, open, setSearchParams])
+}
+
+/**
  * Starts or joins the call of the room, through the screen before it.
  * `?call=start` opens that screen, as a press would: Twake Space asks for it
  * (ADR 012), the user still joins with a click (D47). `isButtonHidden`:
@@ -104,7 +143,7 @@ export function OngoingCallBanner({
 export function CallButton({
   roomId,
   isDirect,
-  isButtonHidden = false,
+  isButtonHidden,
   mayStart = true
 }: {
   roomId: string
@@ -116,30 +155,14 @@ export function CallButton({
   const { t } = useI18n()
   const call = useCall(roomId)
   const isInCall = useIsInCall(roomId)
-  const isOngoing = !!call && call.peopleCount > 0
+  const { isOngoing, canShow } = readCall(call, mayStart)
   const preCall = usePreCall(roomId, isDirect, isOngoing)
-  const [searchParams, setSearchParams] = useSearchParams()
-  const isStartAsked = searchParams.get('call') === 'start'
-  // A call going on can always be joined; starting one needs the right to post
-  const canOpen = mayStart || isOngoing
-  const openPreCall = preCall.open
-  useEffect(() => {
-    if (!isStartAsked) return
-    if (call && !call.isJoined && !isInCall && canOpen) openPreCall()
-    setSearchParams(
-      params => {
-        params.delete('call')
-        return params
-      },
-      { replace: true }
-    )
-  }, [isStartAsked, call, isInCall, canOpen, openPreCall, setSearchParams])
-  if (!call || call.isJoined || !canOpen) return null
+  useOpenOnStartQuery(canShow && !isInCall, preCall.open)
+  if (!call || !canShow) return null
   if (isButtonHidden) return preCall.dialog
-  const label =
-    call.peopleCount > 0
-      ? t('call.join', { smart_count: call.peopleCount })
-      : t('call.start')
+  const label = isOngoing
+    ? t('call.join', { smart_count: call.peopleCount })
+    : t('call.start')
   return (
     <>
       <IconAction label={label} data-testid="start-call" onClick={preCall.open}>
